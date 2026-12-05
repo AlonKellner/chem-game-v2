@@ -312,6 +312,12 @@
             "type": "string"
           }
         },
+        "bubbling": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "carried": {
           "type": "array"
         }

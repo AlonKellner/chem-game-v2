@@ -55,6 +55,42 @@ void Journal::flush_run() {
 	}
 }
 
+// (Stage 200) frames with nothing of the screen's between: one record
+void Journal::flush_frames() {
+	if (!frames_.empty()) {
+		line(json{ { "r", "f" }, { "s", frames_ } }.dump());
+		frames_.clear();
+	}
+}
+
+void Journal::input(std::string_view kind, const std::vector<double> &values) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	flush_frames();
+	line(json{ { "r", "in" }, { std::string(kind), values } }.dump());
+}
+
+void Journal::framed(double seconds, int64_t cut) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	const size_t n = frames_.size();
+	if (cut < 0 && n >= 3 && frames_[n - 3] == seconds && frames_[n - 1] < 0.0) {
+		frames_[n - 2] += 1.0;
+		return;
+	}
+	frames_.insert(frames_.end(), { seconds, 1.0, static_cast<double>(cut) });
+}
+
+void Journal::screen(std::string_view screen_json, std::string_view frame) {
+	json r{ { "r", "screen" }, { "screen", json::parse(screen_json) } };
+	if (!frame.empty()) {
+		r["frame"] = json::parse(frame);
+	}
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	flush_frames();
+	line(r.dump());
+}
+
 void Journal::set_digest_every(int64_t ticks) {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	digest_every_ = ticks;
@@ -141,14 +177,22 @@ void Journal::opened(const Lab &lab, std::string_view why) {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	digested_at_ = lab.ticks();
 	flush_run();
+	flush_frames(); // (Stage 200: a screen replay places it after the frames before it)
 	line(r.dump());
 }
 
-void Journal::checkpoint(const Lab &lab) {
+void Journal::checkpoint(const Lab &lab, std::string_view screen, std::string_view frame) {
 	json r{ { "r", "checkpoint" }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
+	if (!screen.empty()) {
+		r["screen"] = json::parse(screen);
+	}
+	if (!frame.empty()) {
+		r["frame"] = json::parse(frame);
+	}
 	const std::lock_guard<std::mutex> hold(mutex_);
 	digested_at_ = lab.ticks();
 	flush_run();
+	flush_frames();
 	line(r.dump());
 }
 
@@ -156,6 +200,7 @@ void Journal::mark(const Lab &lab) {
 	json r{ { "r", "mark" }, { "digest", lab.digest() }, { "save_sha256", sha256_of(lab.save()) } };
 	const std::lock_guard<std::mutex> hold(mutex_);
 	flush_run();
+	flush_frames();
 	line(r.dump());
 }
 
@@ -173,12 +218,15 @@ std::string Journal::text() const {
 	if (open_run_) {
 		out += json{ { "r", "run" }, { "ticks", run_ticks_ }, { "longest", run_longest_ } }.dump() + "\n";
 	}
+	if (!frames_.empty()) {
+		out += json{ { "r", "f" }, { "s", frames_ } }.dump() + "\n";
+	}
 	return out;
 }
 
 size_t Journal::records() const {
 	const std::lock_guard<std::mutex> hold(mutex_);
-	return records_ + (open_run_ ? 1 : 0);
+	return records_ + (open_run_ ? 1 : 0) + (frames_.empty() ? 0 : 1);
 }
 
 // ---------------------------------------------------------------- the replay
@@ -234,6 +282,9 @@ bool Replay::apply(size_t n) {
 	const json r = json::parse(records_[n]);
 	const std::string kind = r.at("r").get<std::string>();
 	std::string why;
+	if (kind == "in" || kind == "f" || kind == "screen") {
+		return true; // (Stage 200: the screen's layer, a screen replay's; the lab's is what follows from it)
+	}
 	if (kind == "open" || (kind == "checkpoint" && lab_ == nullptr)) {
 		lab_ = Lab::load(r.at("save").get<std::string>(), why);
 		if (!lab_) {

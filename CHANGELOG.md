@@ -16,6 +16,78 @@
   calls), one thread and four the same.
 - `make core-run`, `make asan-run` (the runs alone; `GATE_ARGS`); `tools/ci.py`.
 
+## 0.202.1 (2026-12-05, Stage 200; the journal's screen layer, the visual replay, kept with the player's approval)
+
+- `docs/TDD_200_VISUAL_REPLAY.md` (GAME_SPEC §13.9, §14, §18 D9; the roadmap's T-EXP-4; R-EXP-3). **A behaviour
+  change** (the user's choice): the Godot host keeps a session's journal only when the player says so, asked as the
+  window closes. No digest, record or lab format moves: the journal gains records, the screen's work three fields.
+- **The screen's layer** (`chem-journal/1`): every input as given (`in`) and the frames (`f`: run-length, a cut
+  frame's ticks); the first `open` carries the screen's work; checkpoints wait for a quiet moment and carry the
+  frame's debt and the screen's clock. The screen's work keeps the selection and the cabinet's and Storage's scroll
+  and search.
+- **`lab::ScreenReplay`**: a journal played on a screen of its own, each lab record held to the recorded one (D9, with
+  its self-test); seeking back from the replay's own copies at each checkpoint, ahead by playing on. Seeking from a
+  checkpoint's own save is exact too: the D2 gap found here (a save mid-reaction) was closed by Stage 202.
+- **On the screen**: the closing question (Keep, Discard); the experiments' menu's replays (the menu there with no
+  catalogue once one is kept); a replay's bar (play, speed 1x to 32x, a scrub bar with the checkpoints, the time,
+  back to the lab) and the hand drawn.
+- **C API**: `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals`, `cg_ui_take_replay_asked`,
+  `cg_replay_*`. **`chem_tool replay JOURNAL --screen`** (ctest `chem_tool_replay`).
+- **The Godot host**: `<time>.jsonl.part`, kept on "keep" as `.jsonl`, deleted on "discard"; a run with nothing done
+  discarded unasked; a `.part` left by a crash asked about at launch; the kept ones replayed from the menu.
+## 0.202.0 (2026-12-05, Stage 202; a lab loaded from a save goes on as the lab it was saved from, its bubbles' stirring saved)
+
+- `docs/TDD_202_BUBBLES_SAVED.md` (GAME_SPEC §7, §13 Save and load, §18 D2). **No behaviour changes in a run played
+  straight through: every digest and record as it is.** What a cell's bubbles stir it by on the next step (Stage 92:
+  the gas its rated reactions made, rising through its liquid; read by the next step's transport to a surface) lived
+  in the simulation and was in no save: a loaded lab's first step stirred its surfaces at nothing, and while a metal
+  or a carbonate fizzed in acid it went on otherwise than the lab it was saved from (found by the stage-200
+  session's screen replay, seeking from a checkpoint). The save now holds it (`remainders.bubbling`, written where
+  any cell bubbles; `data/schema/chem-save-2.json`); an older save reads as none. `test_copy.cpp`: magnesium fizzing
+  in acid, copied and loaded mid-run, goes on as it does, digest for digest.
+
+## 0.198.1 (2026-12-05, Stage 187; the frame's ray budget held to what a frame costs)
+
+- `docs/TDD_187_GOVERNOR.md` (GAME_SPEC §12.3 The rays have a budget, §18 O34; the roadmap's T-GPU-4, GPU_QUALITY §4's
+  governor; R-GPU-5). **Behaviour changes on the GPU only**: what each frame traces, not what the rays find; no digest,
+  record or CPU picture moves.
+- **`lab::Governor`**: a host gives it each frame's time and its CPU's part and traces the next frame's rays under what
+  it gives: lowered after two frames in a row miss a refresh at 120 Hz (a tenth over) while the CPU keeps it, by what
+  they missed by (to a half at most, never under 30,000 points); a cut judged by the four frames after it and taken
+  back, the budget held 120 frames, where it shortened nothing; raised by a quarter after eight frames kept, the wait
+  doubled after a raise that missed. Through the C API (`cg_ui_set_governor`, `cg_ui_frame_cost`,
+  `cg_ui_governor_lowered`); the Godot host on at 120 Hz (`LAB_GOVERNOR=0`: off). O34 and its self-test.
+- On the M3 Pro (windowed, ms a frame, off against on): Le Chatelier's bath seen close 181 → 64, a restart 90 → 23, set
+  down 27 → 22, the whole view after the zoom 37 → 26, settled 14.5 → 13.2; the cost play within a run's noise (pour
+  12.8 → 13.0, stir 12.0 → 10.4 and 12.1).
+- **A play's step at rest** (`"rest": true`): its frames begin once the view is at rest. The marks after a zoom timed a
+  moving view (120 ms of the clock, nothing traced: Stage 170's "whole view 28 → 3 ms" was so); every play's are now
+  at rest. `LAB_PLAY_SERIES=1` prints each mark's budget.
+- GAME_SPEC §18: O33 reserved for Stage 170's routes (built, not landed: no gain on main, `docs/TDD_170_ROUTES.md` §6).
+
+## 0.198.0 (2026-12-05, Stage 198; a lab written back as a bench)
+
+- `docs/TDD_198_BENCH_WRITTEN_BACK.md` (GAME_SPEC §13, A bench written back; §18 D8; the roadmap's T-ED-2, its first
+  part; R-ED-1). **No behaviour changes:** every digest, record and format as it was.
+- **`Lab::bench()`**: a lab before any time has passed in it, written as the bench it was opened from with every command
+  it took since in its `setup`; opened, the same lab (D8, over every bench of the game and arranged ones). After a
+  step, or loaded from a save, refused: its save holds it.
+- `cg_lab_bench` (C API); `chem_tool run SESSION --bench FILE` (ctest `chem_tool_bench_out`).
+## 0.196.0 (2026-12-04, Stage 196; the screen's work kept, and the game resumed)
+
+- `docs/TDD_196_SCREEN_WORK.md` (GAME_SPEC §13.6, §13.9, §14, §18 D7; the roadmap's T-EXP-2; R-EXP-4, R-TEACH-2).
+  **A behaviour change** (the user's choice): the game opens where it was closed. Nothing of the lab's own behaviour
+  changes: every digest and record as it was.
+- **The screen's work** (`chem-screen/1`): the tutorial and where it stands, the report's answers, guesses,
+  predictions and latest checks, the notebook's plot and unwritten row, the calculator, the clock's speed, the view and
+  the panels. **A resume point** (`chem-resume/1`): the lab's save and the screen's work (`Ui::resume_point`,
+  `Ui::resume`, `Ui::open`); a tutorial or report that does not fit is refused, the screen left as it was.
+- **D7: a resumed screen continues as the one it was taken of**, with its self-test.
+- **The debug panel's export** is a resume point; **the journal's checkpoints** carry the screen's work.
+- **A fix to Stage 186:** a refused command that would take a supply out kept the lab as it was but lost its journal
+  (nothing after it recorded) and its step's length, guide limits and cost clock; they go on with the lab now.
+- **The host** keeps a resume point at `user://resume.json` every five minutes and as it closes, and opens from it at
+  launch (one that does not open set aside as `.bad`). C API: `cg_ui_resume_point`, `cg_ui_resume`.
 ## 0.190.0 (2026-12-04, Stage 190; cheaper rebuilds)
 
 - `docs/TDD_190_CHEAPER_REBUILDS.md` (the redesign's T-DEV-6). **No behaviour changes**: the libraries and the tools

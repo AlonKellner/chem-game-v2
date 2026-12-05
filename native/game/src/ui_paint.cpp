@@ -506,6 +506,8 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (tutorial && !menu) {
 		paint_guide();
 	}
+	paint_replay(); // (Stage 200) a replay's bar and hand, over all
+	paint_keep(); // and the closing question over that
 }
 
 auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {

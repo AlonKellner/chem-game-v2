@@ -127,6 +127,10 @@ CG_API const char *cg_lab_digest(cg_lab *lab);
 CG_API const char *cg_lab_save(cg_lab *lab);
 /* NULL, with cg_last_error, when the text is not a save of this build's data. */
 CG_API cg_lab *cg_lab_load(const char *save_json);
+/* (Stage 198) The lab as a bench ("chem-bench/2"): the bench it was opened from, with every command it took since in
+ * its "setup"; opened, it is this lab. Borrowed until the next call on this lab. NULL, with cg_last_error, after any
+ * time has passed or for a lab loaded from a save (its save holds it). */
+CG_API const char *cg_lab_bench(cg_lab *lab);
 
 /* (Stage 145, GAME_SPEC §13.9) The lab's notebook as text: "json"
  * (chem-notebook/1), "csv" (an entry a row, each reading with what its
@@ -179,6 +183,16 @@ CG_API void cg_ui_set_budget(cg_ui *ui, double ms);
  * in that order). */
 CG_API void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms);
 CG_API int64_t cg_ui_waits(cg_ui *ui);
+/* (Stage 187, GAME_SPEC §12.2; lab::Governor) The frame's ray budget held to what a frame costs. A host gives each
+ * frame's time (from the frame before to it, ms) and its CPU's part (the screen, the scene, the pass sent, the list
+ * painted), and traces the next frame's rays under the points returned: lowered while frames miss the target and
+ * the GPU is what is slow, never under 30,000, raised again while they keep it, never over the ceiling.
+ * cg_ui_set_governor: the target (ms a frame; 0 or less: off, the budget always the ceiling) and the ceiling (the
+ * rays' budget, CG_OPTICS_RAY_POINTS); as opened, off. cg_ui_governor_lowered: whether it holds the budget under
+ * its ceiling now. */
+CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
+CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
+CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */
@@ -436,9 +450,10 @@ CG_API cg_status cg_ui_signals(cg_ui *ui, cg_signals *out);
 /* The last notice (a refusal's reason, a failed invariant), "" if none; the
  * lab's report (as cg_lab_report). Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_message(cg_ui *ui);
-/* The lab's save (chem-save/1) once the debug panel's "export" was pressed
- * (GAME_SPEC §13.6), for the host to write; "" when it was not since the last
- * call. Borrowed until the next call on this ui. */
+/* The lab's save and the screen's work (chem-resume/1, Stage 196) once the
+ * debug panel's "export" was pressed (GAME_SPEC §13.6), for the host to write;
+ * "" when it was not since the last call. Borrowed until the next call on this
+ * ui. */
 CG_API const char *cg_ui_take_export(cg_ui *ui);
 /* (Stage 186, GAME_SPEC §13.9) The lab journal ("chem-journal/1", JSON lines):
  * from cg_ui_record on, everything done to the screen's lab and every lab that
@@ -450,6 +465,57 @@ CG_API const char *cg_ui_take_export(cg_ui *ui);
 CG_API cg_status cg_ui_record(cg_ui *ui, const char *host);
 CG_API const char *cg_ui_take_journal(cg_ui *ui);
 CG_API cg_status cg_ui_mark_journal(cg_ui *ui);
+/* (Stage 196, GAME_SPEC §13.9) Where the game stands ("chem-resume/1": the
+ * lab's save and the screen's work: the tutorial and its place, the report's
+ * answers, the notebook, the calculator, the clock, the view, the panels), for
+ * the host to keep; borrowed until the next call on this ui. cg_ui_resume: one
+ * placed (its lab, then the screen's work), or CG_ERR_INVALID_ARGUMENT with the
+ * reason in cg_last_error and the screen as it was. cg_ui_open takes one too. */
+CG_API const char *cg_ui_resume_point(cg_ui *ui);
+CG_API cg_status cg_ui_resume(cg_ui *ui, const char *resume_point);
+/* (Stage 200, GAME_SPEC §13.9) A journal is kept only with the player's
+ * approval. cg_ui_ask_keep_journal: the screen asks it (Keep, Discard) over
+ * everything else, its input the question's alone until it is answered;
+ * cg_ui_take_keep_answer: "keep" or "discard" once, "" before (borrowed until
+ * the next call on this ui). cg_ui_set_journals: the kept journals listed in
+ * the experiments' menu's replays, a JSON array of [name, label], newest first;
+ * cg_ui_take_replay_asked: the name of the one chosen there, once, "" else. */
+CG_API void cg_ui_ask_keep_journal(cg_ui *ui, const char *question);
+CG_API const char *cg_ui_take_keep_answer(cg_ui *ui);
+CG_API cg_status cg_ui_set_journals(cg_ui *ui, const char *journals_json);
+CG_API const char *cg_ui_take_replay_asked(cg_ui *ui);
+
+/* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,
+ * played on a screen of its own from its inputs and frames (D9). Opened on the
+ * journal's text and the catalogue the recording screen had (as for
+ * cg_ui_experiments; each file read at once, kept for the replay's seeks);
+ * NULL, with cg_last_error, for a journal that is not a screen's.
+ * cg_replay_ui: the replaying screen, borrowed for as long as the replay is
+ * open (the same pointer throughout, whatever a seek does), to draw, paint and
+ * locate on; it is not closed, and its input is the replay's. cg_replay_watch:
+ * a frame of the host's, playing the recorded frames its length holds at the
+ * replay's speed; cg_replay_pointer: the host's pointer, for the replay's bar
+ * (play, speed, the scrub bar, back to the lab); cg_replay_seek: to a frame,
+ * exactly. */
+typedef struct cg_replay cg_replay;
+typedef struct cg_replay_state {
+	uint32_t size; /* sizeof(cg_replay_state), set by the caller */
+	int64_t frame, frames; /* the frames played, the journal's */
+	double seconds, length; /* the screen's clock played, the journal's */
+	double speed;
+	int32_t playing, over, back_asked;
+	const char *difference; /* "" while the lab agrees with the record; borrowed until the next call on this replay */
+} cg_replay_state;
+CG_API cg_replay *cg_replay_open(const char *journal, const char *catalogue_json, cg_read_file read, void *user);
+CG_API void cg_replay_close(cg_replay *replay);
+CG_API cg_ui *cg_replay_ui(cg_replay *replay);
+CG_API cg_status cg_replay_add_pictures(cg_replay *replay, const char *pictures_json);
+CG_API void cg_replay_set_title(cg_replay *replay, const char *title);
+CG_API void cg_replay_watch(cg_replay *replay, double seconds);
+CG_API void cg_replay_pointer(cg_replay *replay, float x, float y, int32_t state);
+CG_API void cg_replay_set_playing(cg_replay *replay, int32_t on);
+CG_API cg_status cg_replay_seek(cg_replay *replay, int64_t frame);
+CG_API cg_status cg_replay_state_of(cg_replay *replay, cg_replay_state *out);
 /* (Stage 145, GAME_SPEC §13.9) A set of exported files, each a name
  * ("notebook.csv") and its UTF-8 text, for the host to write in a folder of its
  * own. Borrowed until the next call on this ui. */

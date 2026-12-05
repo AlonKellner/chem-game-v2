@@ -1,5 +1,6 @@
 // Lab::Impl::save, Lab::save, Lab::load (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13). Stage 177:
 // made from the state's records (state_tables.cpp); what is here is the order a save is built in
+#include "lab/reasons.hpp"
 #include "lab_impl.hpp"
 #include "kinds.hpp"
 #include "schema_check.hpp"
@@ -17,6 +18,32 @@ std::string Lab::save() const {
 
 std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 	return load(save_json, why, builtin_tables());
+}
+
+// ------------------------------------------------------------- a bench written back (Stage 198)
+
+// (Stage 198, GAME_SPEC §13, A bench written back; D7) the bench as opened, its setup the bench's own and then every
+// command taken since: opened, the same commands on the same bench, the same lab
+std::string Lab::bench(std::string &why) const {
+	const Impl &m = *impl_;
+	if (m.opened.is_null()) {
+		why = refuse("bench_of_loaded_lab", "the lab was loaded from a save, not opened from a bench: its save holds it");
+		return {};
+	}
+	if (m.world().step() != 0 || m.world().ticks() != 0) {
+		why = refuse("bench_after_time", "time has passed in the lab ({steps} steps): a bench is a lab before it runs; its save holds it as it is",
+				{ { "steps", std::to_string(m.world().step()) } });
+		return {};
+	}
+	json out = m.opened;
+	if (!m.arranged.empty()) {
+		json setup = out.contains("setup") ? out.at("setup") : json::array();
+		for (const json &c : m.arranged) {
+			setup.push_back(c);
+		}
+		out["setup"] = std::move(setup);
+	}
+	return out.dump(1, '\t');
 }
 
 // ------------------------------------------------------------- a copy (Stage 188)
@@ -103,6 +130,7 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 		out.carried.emplace_back(key, rest);
 	}
 	out.flows = m.sim->flows();
+	out.bubbling = m.sim->bubbling(); // (Stage 202)
 	return out;
 }
 
@@ -396,6 +424,9 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	impl->sim->restore_remainders(std::move(top.heat), std::move(top.reaction), std::move(top.nucleation), std::move(top.work));
 	if (!top.carried.empty()) { // (Stage 116)
 		impl->sim->restore_carried(std::map<uint64_t, double>(top.carried.begin(), top.carried.end()));
+	}
+	if (!top.bubbling.empty()) { // (Stage 202: D2)
+		impl->sim->restore_bubbling(std::move(top.bubbling));
 	}
 	for (state::SavedTubing &st : stage.tubings) { // (Stage 97) glass tubing: each tube made again of its cells and edges
 		Impl::Tubing t = std::move(st.tubing);

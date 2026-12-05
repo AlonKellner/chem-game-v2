@@ -23,7 +23,7 @@ int usage() {
 	std::fprintf(stderr, "usage: chem_tool <command>\n"
 						 "  version    the build's name and the C API version\n"
 						 "  tables     the built-in species and reactions\n"
-						 "  run SESSION [--record FILE | --check FILE] [--quiet] [--export DIR]\n"
+						 "  run SESSION [--record FILE | --check FILE] [--quiet] [--export DIR] [--bench FILE]\n"
 						 "             a session script played through the C API, every invariant checked;\n"
 						 "             --export: its notebook at the end, as JSON, CSV and wide CSV, into DIR\n"
 						 "  bench SESSION [--record FILE | --check FILE]   the same with the checks off, timed (its digests the same)\n"
@@ -55,7 +55,8 @@ int usage() {
 						 "  state                 the lab's state as declared: every record's fields, their members, their digest (Stage 177)\n"
 						 "  state SAVE...         each save loaded, saved again and loaded again: the same lab (Stage 177)\n"
 						 "  record BENCH PLAY OUT [--catalogue EXPERIMENTS] [--frames N]  a play through the screen, recorded as a journal (Stage 186)\n"
-						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n");
+						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n"
+						 "  replay JOURNAL --screen [--catalogue EXPERIMENTS]  a screen's journal replayed through a screen (D9), and sought\n");
 	return 2;
 }
 

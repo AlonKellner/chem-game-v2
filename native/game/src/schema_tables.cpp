@@ -58,6 +58,7 @@ const char *const NOTE = "a note for the file's reader, read by nothing";
 #define COMPARES "above", "below", "at_least", "at_most", "reaches", "between", "outside"
 
 const Object &command();
+const Object &screen_work();
 const Object &bench();
 const Object &tutorial();
 
@@ -954,6 +955,7 @@ const Object &play() {
 			K("mark", STRING).d("its frames' name"),
 			K("do", OBJECT).of_(command()).d("(Stage 42) a lab command at its start"),
 			K("zoom", NUMBER).d("the view zoomed by this each frame"),
+			K("rest", BOOL).d("(Stage 187) its frames begin once the view is at rest, the frames before unmarked"),
 			K("shot", STRING).d("a picture's name, at its end"),
 			K("type", STRING).d("(Stage 58) text typed at its end"),
 		} };
@@ -1026,16 +1028,42 @@ const Object &journal_record() {
 	static const Object pace{ .name = "pace", .keys = { K("step_ticks", INTEGER).req().d("the step's length set") } };
 	static const Object guide{ .name = "guide", .keys = { K("limits", ARRAY).req().el(NUMBER).len(10).d("the guide's limits set (Lab::set_guide_limits)") } };
 	static const Object fail{ .name = "fail", .keys = { K("why", STRING).req().d("the invariant that failed: the lab took nothing more") } };
+	static const Object frame_debt{ .name = "the screen's frame",
+		.keys = {
+			K("clock", NUMBER).req().d("the screen's clock, in seconds"),
+			K("checkpointed", NUMBER).req().d("the screen's clock at the last checkpoint"),
+			K("every", NUMBER).req().d("the screen's clock between checkpoints, in seconds"),
+			K("owed", NUMBER).req().d("the ticks its frames owe the lab"),
+			K("owed_speed", NUMBER).req().d("the speed they were owed at"),
+		} };
 	static const Object checkpoint{ .name = "checkpoint",
 		.keys = {
 			K("ticks", UNSIGNED).req().d("its clock"),
 			K("save", STRING).req().d("the lab's save, as text"),
 			K("digest", STRING).req().d("its digest"),
+			K("screen", OBJECT).of_(screen_work()).d("(Stage 196) the screen's work (chem-screen/1), where a screen takes the checkpoint"),
+			K("frame", OBJECT).of_(frame_debt).d("(Stage 200) the screen's clock and what its frames owe, where a screen takes the checkpoint"),
 		} };
 	static const Object mark{ .name = "mark",
 		.keys = {
 			K("digest", STRING).req().d("the lab's digest"),
 			K("save_sha256", STRING).req().d("its save's SHA-256"),
+		} };
+	// (Stage 200) the screen's layer: an input, frames, the screen's work where a screen replay begins
+	static const Object in{ .name = "in",
+		.keys = {
+			K("p", ARRAY).el(NUMBER).len(4).d("the pointer: x, y, whether its button is down (1), the keys held with it (Ui::Mod)"),
+			K("k", ARRAY).el(NUMBER).len(2).d("a key (Ui::Key) and its code point"),
+			K("z", ARRAY).el(NUMBER).len(3).d("the view zoomed: about x, y, by a factor"),
+			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),
+			K("o", ARRAY).el(NUMBER).d("the view seen whole again (no numbers)"),
+		} };
+	static const Object f{ .name = "f",
+		.keys = { K("s", ARRAY).req().el(NUMBER).d("frames, three numbers a run of equal ones: the length in seconds, how many, the ticks a frame cut short ran (-1: not cut)") } };
+	static const Object screen{ .name = "screen",
+		.keys = {
+			K("screen", OBJECT).req().of_(screen_work()).d("the screen's work as it stands (chem-screen/1)"),
+			K("frame", OBJECT).of_(frame_debt).d("the screen's clock and what its frames owe"),
 		} };
 	static const Object o{ .name = "a journal's record",
 		.variant = "r",
@@ -1049,8 +1077,106 @@ const Object &journal_record() {
 			{ "fail", &fail },
 			{ "checkpoint", &checkpoint },
 			{ "mark", &mark },
+			{ "in", &in },
+			{ "f", &f },
+			{ "screen", &screen },
 		},
-		.doc = "a record of chem-journal/1 (Stage 186), its kind in r" };
+		.doc = "a record of chem-journal/1 (Stage 186; the screen's layer, Stage 200), its kind in r" };
+	return o;
+}
+
+// (Stage 196, GAME_SPEC §13.9) the screen's work, and a resume point (ui_resume.cpp)
+const Object &screen_work() {
+	static const Object result{ .name = "a result's reading",
+		.keys = {
+			K("start", NUMBER).d("as the run began"),
+			K("least", NUMBER).d("its least while it ran"),
+			K("most", NUMBER).d("its most"),
+		} };
+	static const Object tutorial_state{ .name = "where the tutorial stands",
+		.keys = {
+			K("state", STRING).req().words({ "running", "complete", "failed" }).d("running, complete or failed"),
+			K("step", UNSIGNED).req().d("its step, from 0"),
+			K("steps", UNSIGNED).req().d("its steps (a state of another tutorial is refused)"),
+			K("began", INTEGER).req().d("when its step began, on the lab's clock (below 0: not yet followed)"),
+			K("results", ARRAY).req().el(OBJECT).of_(result).d("each result's readings"),
+			K("failure", STRING).d("why it failed"),
+		} };
+	static const Object check{ .name = "a report item's check",
+		.keys = {
+			K("done", BOOL).req().d("checked"),
+			K("within", BOOL).req().d("within its tolerance"),
+			K("truth", NUMBER).req().d("the truth it was checked against"),
+			K("yours", NUMBER).req().d("the answer as read"),
+			K("why", STRING).d("why it was not within"),
+			K("held", ARRAY).el(BOOL).d("a choice item's choices that hold"),
+		} };
+	static const Object report{ .name = "the report",
+		.keys = {
+			K("answers", ARRAY).req().el(STRING).d("each item's answer as typed"),
+			K("guesses", ARRAY).req().el(STRING).d("each item's prediction as typed"),
+			K("predictions", ARRAY).req().el(NUMBER | NUL).d("each prediction made (none: not made)"),
+			K("checks", ARRAY).req().el(OBJECT).of_(check).d("each item as checked"),
+		} };
+	static const Object plot{ .name = "the plot",
+		.keys = {
+			K("x", STRING).req().d("its x: a label, or \"\" for the time"),
+			K("y", STRING).req().d("its y: a label"),
+			K("x_transform", STRING).req().words({ "plain", "log", "inverse" }).d("x's transform"),
+			K("y_transform", STRING).req().words({ "plain", "log", "inverse" }).d("y's transform"),
+			K("fit", BOOL).req().d("the fitted line shown"),
+		} };
+	static const Object note{ .name = "the notebook's write row",
+		.keys = { K("label", STRING).req().d("its label as typed"), K("value", STRING).req().d("its value as typed") } };
+	static const Object calculator{ .name = "the calculator",
+		.keys = {
+			K("kind", INTEGER).req().d("what it works out"),
+			K("reaction", INTEGER).req().d("the reaction chosen"),
+			K("fields", ARRAY).req().el(STRING).len(8).d("its fields as typed"),
+		} };
+	static const Object view{ .name = "the room's view",
+		.keys = { K("scale", NUMBER).req().d("its zoom"), K("x", NUMBER).req().d("where the room's corner is"), K("y", NUMBER).req().d("and its y") } };
+	static const Object panels{ .name = "the panels",
+		.keys = {
+			K("notebook", BOOL).req().d("the notebook's open"),
+			K("tab", INTEGER).req().d("its tab"),
+			K("notices", BOOL).req().d("the notices' open"),
+			K("hear", ARRAY).req().el(BOOL).len(4).d("the notices' levels heard"),
+			K("cabinet_from", UNSIGNED).d("(Stage 200) the cabinet's first row shown"),
+			K("storage_from", UNSIGNED).d("(Stage 200) Storage's first slot shown"),
+			K("supplies_query", STRING).d("(Stage 200) the cabinet's search, as typed"),
+			K("storage_query", STRING).d("(Stage 200) Storage's search, as typed"),
+		} };
+	static const Object o{ .name = "the screen's work",
+		.keys = {
+			K("format", STRING).req().words({ "chem-screen/1" }).d("the format"),
+			K("bench", STRING).req().d("the bench a reset opens again, as text"),
+			K("tutorial", STRING).d("its tutorial, as text (none: no tutorial)"),
+			K("tutorial_state", OBJECT).of_(tutorial_state).d("where its tutorial stands"),
+			K("strict", BOOL).d("the tutorial's switch"),
+			K("report", OBJECT).req().of_(report).d("the report"),
+			K("plot", OBJECT).req().of_(plot).d("the notebook's plot"),
+			K("note", OBJECT).req().of_(note).d("the notebook's write row"),
+			K("calculator", OBJECT).req().of_(calculator).d("the calculator"),
+			K("speed", NUMBER).req().d("the clock's speed"),
+			K("paused", BOOL).req().d("the clock paused"),
+			K("check_every_step", BOOL).req().d("every step checked"),
+			K("view", OBJECT).req().of_(view).d("the room's view"),
+			K("panels", OBJECT).req().of_(panels).d("the panels open"),
+			K("selection", ARRAY).el(STRING).d("(Stage 200) the items chosen, by id, in order: the last is the one selected"),
+		},
+		.doc = "chem-screen/1 (Stage 196): what a student did on the screen and nowhere in the lab" };
+	return o;
+}
+
+const Object &resume_point() {
+	static const Object o{ .name = "a resume point",
+		.keys = {
+			K("format", STRING).req().words({ "chem-resume/1" }).d("the format"),
+			K("save", STRING).req().d("the lab's save (chem-save/2), as text"),
+			K("screen", OBJECT).req().of_(screen_work()).d("the screen's work"),
+		},
+		.doc = "chem-resume/1 (Stage 196): where the game stands, the lab and the screen's work" };
 	return o;
 }
 
@@ -1066,6 +1192,8 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "command", [] { return &command(); } },
 		{ "chem-journal/1", [] { return &journal(); } }, // (Stage 186)
 		{ "chem-journal-record", [] { return &journal_record(); } },
+		{ "chem-screen/1", [] { return &screen_work(); } }, // (Stage 196)
+		{ "chem-resume/1", [] { return &resume_point(); } },
 		{ "chem-save/2", [] { return &state::save_format(); } }, // (Stage 177) made from the state's records
 	};
 	return named;

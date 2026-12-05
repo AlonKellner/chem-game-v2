@@ -1,0 +1,412 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-screen/1",
+  "$ref": "#/$defs/screen_s_work",
+  "$defs": {
+    "screen_s_work": {
+      "type": "object",
+      "description": "chem-screen/1 (Stage 196): what a student did on the screen and nowhere in the lab",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-screen/1"
+          ]
+        },
+        "bench": {
+          "description": "the bench a reset opens again, as text",
+          "type": "string"
+        },
+        "tutorial": {
+          "description": "its tutorial, as text (none: no tutorial)",
+          "type": "string"
+        },
+        "tutorial_state": {
+          "description": "where its tutorial stands",
+          "$ref": "#/$defs/where_the_tutorial_stands"
+        },
+        "strict": {
+          "description": "the tutorial's switch",
+          "type": "boolean"
+        },
+        "report": {
+          "description": "the report",
+          "$ref": "#/$defs/report"
+        },
+        "plot": {
+          "description": "the notebook's plot",
+          "$ref": "#/$defs/plot"
+        },
+        "note": {
+          "description": "the notebook's write row",
+          "$ref": "#/$defs/notebook_s_write_row"
+        },
+        "calculator": {
+          "description": "the calculator",
+          "$ref": "#/$defs/calculator"
+        },
+        "speed": {
+          "description": "the clock's speed",
+          "type": "number"
+        },
+        "paused": {
+          "description": "the clock paused",
+          "type": "boolean"
+        },
+        "check_every_step": {
+          "description": "every step checked",
+          "type": "boolean"
+        },
+        "view": {
+          "description": "the room's view",
+          "$ref": "#/$defs/room_s_view"
+        },
+        "panels": {
+          "description": "the panels open",
+          "$ref": "#/$defs/panels"
+        },
+        "selection": {
+          "description": "(Stage 200) the items chosen, by id, in order: the last is the one selected",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "bench",
+        "report",
+        "plot",
+        "note",
+        "calculator",
+        "speed",
+        "paused",
+        "check_every_step",
+        "view",
+        "panels"
+      ],
+      "additionalProperties": false
+    },
+    "where_the_tutorial_stands": {
+      "type": "object",
+      "description": "where the tutorial stands",
+      "properties": {
+        "state": {
+          "description": "running, complete or failed",
+          "type": "string",
+          "enum": [
+            "running",
+            "complete",
+            "failed"
+          ]
+        },
+        "step": {
+          "description": "its step, from 0",
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "steps": {
+          "description": "its steps (a state of another tutorial is refused)",
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "began": {
+          "description": "when its step began, on the lab's clock (below 0: not yet followed)",
+          "type": "integer"
+        },
+        "results": {
+          "description": "each result's readings",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/result_s_reading"
+          }
+        },
+        "failure": {
+          "description": "why it failed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "step",
+        "steps",
+        "began",
+        "results"
+      ],
+      "additionalProperties": false
+    },
+    "result_s_reading": {
+      "type": "object",
+      "description": "a result's reading",
+      "properties": {
+        "start": {
+          "description": "as the run began",
+          "type": "number"
+        },
+        "least": {
+          "description": "its least while it ran",
+          "type": "number"
+        },
+        "most": {
+          "description": "its most",
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "report": {
+      "type": "object",
+      "description": "the report",
+      "properties": {
+        "answers": {
+          "description": "each item's answer as typed",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "guesses": {
+          "description": "each item's prediction as typed",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "predictions": {
+          "description": "each prediction made (none: not made)",
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "checks": {
+          "description": "each item as checked",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/report_item_s_check"
+          }
+        }
+      },
+      "required": [
+        "answers",
+        "guesses",
+        "predictions",
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "report_item_s_check": {
+      "type": "object",
+      "description": "a report item's check",
+      "properties": {
+        "done": {
+          "description": "checked",
+          "type": "boolean"
+        },
+        "within": {
+          "description": "within its tolerance",
+          "type": "boolean"
+        },
+        "truth": {
+          "description": "the truth it was checked against",
+          "type": "number"
+        },
+        "yours": {
+          "description": "the answer as read",
+          "type": "number"
+        },
+        "why": {
+          "description": "why it was not within",
+          "type": "string"
+        },
+        "held": {
+          "description": "a choice item's choices that hold",
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        }
+      },
+      "required": [
+        "done",
+        "within",
+        "truth",
+        "yours"
+      ],
+      "additionalProperties": false
+    },
+    "plot": {
+      "type": "object",
+      "description": "the plot",
+      "properties": {
+        "x": {
+          "description": "its x: a label, or \"\" for the time",
+          "type": "string"
+        },
+        "y": {
+          "description": "its y: a label",
+          "type": "string"
+        },
+        "x_transform": {
+          "description": "x's transform",
+          "type": "string",
+          "enum": [
+            "plain",
+            "log",
+            "inverse"
+          ]
+        },
+        "y_transform": {
+          "description": "y's transform",
+          "type": "string",
+          "enum": [
+            "plain",
+            "log",
+            "inverse"
+          ]
+        },
+        "fit": {
+          "description": "the fitted line shown",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "x_transform",
+        "y_transform",
+        "fit"
+      ],
+      "additionalProperties": false
+    },
+    "notebook_s_write_row": {
+      "type": "object",
+      "description": "the notebook's write row",
+      "properties": {
+        "label": {
+          "description": "its label as typed",
+          "type": "string"
+        },
+        "value": {
+          "description": "its value as typed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "calculator": {
+      "type": "object",
+      "description": "the calculator",
+      "properties": {
+        "kind": {
+          "description": "what it works out",
+          "type": "integer"
+        },
+        "reaction": {
+          "description": "the reaction chosen",
+          "type": "integer"
+        },
+        "fields": {
+          "description": "its fields as typed",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 8,
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "kind",
+        "reaction",
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "room_s_view": {
+      "type": "object",
+      "description": "the room's view",
+      "properties": {
+        "scale": {
+          "description": "its zoom",
+          "type": "number"
+        },
+        "x": {
+          "description": "where the room's corner is",
+          "type": "number"
+        },
+        "y": {
+          "description": "and its y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "scale",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    },
+    "panels": {
+      "type": "object",
+      "description": "the panels",
+      "properties": {
+        "notebook": {
+          "description": "the notebook's open",
+          "type": "boolean"
+        },
+        "tab": {
+          "description": "its tab",
+          "type": "integer"
+        },
+        "notices": {
+          "description": "the notices' open",
+          "type": "boolean"
+        },
+        "hear": {
+          "description": "the notices' levels heard",
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "cabinet_from": {
+          "description": "(Stage 200) the cabinet's first row shown",
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "storage_from": {
+          "description": "(Stage 200) Storage's first slot shown",
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "supplies_query": {
+          "description": "(Stage 200) the cabinet's search, as typed",
+          "type": "string"
+        },
+        "storage_query": {
+          "description": "(Stage 200) Storage's search, as typed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "notebook",
+        "tab",
+        "notices",
+        "hear"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

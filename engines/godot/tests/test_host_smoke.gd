@@ -52,11 +52,16 @@ func test_the_extension_registers_the_host_node() -> void:
 func test_the_main_scene_is_the_host() -> void:
 	var scene: PackedScene = load("res://scenes/main.tscn")
 	var node := scene.instantiate()
+	# (Stage 196) it keeps where the game stands; the player's own resume point neither read nor written here
+	assert_eq(node.resume_path, "user://resume.json")
+	node.resume_path = ""
 	add_child(node)
 	assert_true(node is ChemLab)
-	# (Stage 186) it records the lab journal: its file taken away with it
+	# (Stage 186) it records the lab journal: its file taken away with it; (Stage 200) as .part, kept only with the
+	# player's approval
 	var journal: String = node.journal_path()
 	assert_string_starts_with(journal, "user://journals/")
+	assert_string_ends_with(journal, ".jsonl.part")
 	remove_child(node)
 	node.free()
 	DirAccess.remove_absolute(journal)
@@ -74,6 +79,7 @@ func test_the_lab_journal_is_written_as_it_is_played() -> void:
 	await wait_process_frames(2)
 	var path := lab.journal_path()
 	assert_string_starts_with(path, "user://journals-test/")
+	assert_string_ends_with(path, ".jsonl.part") # (Stage 200: freed unasked, it stays .part)
 	lab.frame(1.0 / 60.0)
 	remove_child(lab)
 	lab.free()
@@ -85,6 +91,155 @@ func test_the_lab_journal_is_written_as_it_is_played() -> void:
 	assert_eq(JSON.parse_string(lines[lines.size() - 1])["r"], "mark")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute("user://journals-test")
+
+func _journalling(folder: String) -> ChemLab:
+	var lab := ChemLab.new()
+	lab.tutorial_path = ""
+	lab.experiments_path = ""
+	lab.progress_path = ""
+	lab.capture_pictures = false
+	lab.resume_path = ""
+	lab.journals_folder = folder
+	add_child(lab)
+	return lab
+
+func _click_on(lab: ChemLab, what: String) -> void:
+	var at := lab.locate(what)
+	assert_ne(at, Vector2(-1, -1), what + " is on the screen")
+	lab.pointer(at.x, at.y, true)
+	lab.pointer(at.x, at.y, false)
+
+func _clear(folder: String) -> void:
+	if DirAccess.dir_exists_absolute(folder):
+		for name in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder.path_join(name))
+		DirAccess.remove_absolute(folder)
+
+func _done_something(lab: ChemLab) -> void: # a flask out on the bench: a command in the journal
+	var a := lab.locate("item:flask")
+	var b := lab.locate("square:25,27")
+	lab.pointer(a.x, a.y, true)
+	lab.pointer(a.x, a.y, false)
+	lab.pointer(b.x, b.y, true)
+	lab.pointer(b.x, b.y, false)
+	for i in 20:
+		lab.frame(1.0 / 60.0)
+
+func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -> void:
+	# (Stage 200, GAME_SPEC §13.9) a run in which nothing was done: not asked about, its journal discarded
+	var folder := "user://journals-keep-test"
+	_clear(folder)
+	var lab := _journalling(folder)
+	await wait_process_frames(2)
+	lab.close_asked()
+	assert_false(lab.asking())
+	assert_eq(DirAccess.get_files_at(folder).size(), 0, "nothing kept")
+	remove_child(lab)
+	lab.free()
+	# something done: asked as it closes, and kept on "keep"
+	lab = _journalling(folder)
+	await wait_process_frames(2)
+	_done_something(lab)
+	lab.close_asked()
+	assert_true(lab.asking())
+	_click_on(lab, "journal:keep")
+	await wait_process_frames(2)
+	assert_false(lab.asking())
+	var kept := lab.journal_path()
+	assert_string_ends_with(kept, ".jsonl")
+	assert_true(FileAccess.file_exists(kept))
+	assert_false(FileAccess.file_exists(kept + ".part"))
+	# the replays: the one kept, chosen from the menu, watched on the screen as it was played, then back to the lab
+	_click_on(lab, "menu:experiments")
+	_click_on(lab, "replay:" + kept.get_file())
+	await wait_process_frames(2)
+	assert_true(lab.replaying())
+	assert_ne(lab.locate("replay:back"), Vector2(-1, -1), "the replay's bar")
+	for i in 120:
+		lab.frame(1.0 / 30.0)
+	assert_eq(lab.replay_difference(), "", "the lab as it was recorded")
+	_click_on(lab, "replay:back")
+	await wait_process_frames(2)
+	assert_false(lab.replaying())
+	assert_eq(lab.locate("replay:back"), Vector2(-1, -1))
+	remove_child(lab)
+	lab.free()
+	_clear(folder)
+
+func test_a_journal_a_run_left_unasked_is_asked_about_at_the_next_launch() -> void:
+	# (Stage 200) freed without the question (as a run that ends badly): asked about at the next launch, discarded
+	# on "discard"; one with nothing done in it discarded unasked
+	var folder := "user://journals-left-test"
+	_clear(folder)
+	var lab := _journalling(folder)
+	await wait_process_frames(2)
+	_done_something(lab)
+	var left := lab.journal_path()
+	remove_child(lab)
+	lab.free()
+	assert_true(FileAccess.file_exists(left))
+	var again := _journalling(folder)
+	await wait_process_frames(2)
+	assert_true(again.asking())
+	_click_on(again, "journal:discard")
+	await wait_process_frames(2)
+	assert_false(again.asking())
+	assert_false(FileAccess.file_exists(left))
+	var this_run := again.journal_path()
+	remove_child(again)
+	again.free()
+	var third := _journalling(folder) # (the second run did nothing: its .part discarded unasked)
+	await wait_process_frames(2)
+	assert_false(third.asking())
+	assert_false(FileAccess.file_exists(this_run))
+	remove_child(third)
+	third.free()
+	_clear(folder)
+
+func _resuming(path: String) -> ChemLab:
+	var lab := ChemLab.new()
+	lab.tutorial_path = ""
+	lab.experiments_path = ""
+	lab.progress_path = ""
+	lab.capture_pictures = false
+	lab.resume_path = path
+	add_child(lab)
+	return lab
+
+func test_the_game_resumes_where_it_was_left() -> void:
+	# (Stage 196, GAME_SPEC §13.9) kept as the node goes: the lab's save and the screen's work (the notebook left
+	# open); the next opens there, the notebook's tabs on the screen
+	var path := "user://resume-test/resume.json"
+	var lab := _resuming(path)
+	await wait_process_frames(2)
+	var at := lab.locate("notebook")
+	lab.pointer(at.x, at.y, true)
+	lab.pointer(at.x, at.y, false)
+	lab.frame(1.0 / 60.0)
+	assert_ne(lab.locate("notebook:tab:calculator"), Vector2(-1, -1), "the notebook is open")
+	remove_child(lab)
+	lab.free()
+	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert_eq(kept["format"], "chem-resume/1")
+	assert_true(kept["screen"]["panels"]["notebook"])
+	var again := _resuming(path)
+	await wait_process_frames(2)
+	assert_ne(again.locate("notebook:tab:calculator"), Vector2(-1, -1), "the notebook is open again")
+	remove_child(again)
+	again.free()
+	# one that does not open: set aside as .bad, the bench as it opens
+	var broken := FileAccess.open(path, FileAccess.WRITE)
+	broken.store_string("{\"format\": \"chem-resume/1\"}")
+	broken.close()
+	var fresh := _resuming(path)
+	await wait_process_frames(2)
+	assert_true(FileAccess.file_exists(path + ".bad"))
+	assert_eq(fresh.locate("notebook:tab:calculator"), Vector2(-1, -1), "the bench as it opens")
+	remove_child(fresh)
+	fresh.free()
+	for name in ["resume.json", "resume.json.bad"]:
+		DirAccess.remove_absolute("user://resume-test/" + name)
+	DirAccess.remove_absolute("user://resume-test")
 
 func test_it_opens_the_bench_with_everything_in_supplies() -> void:
 	# (Stage 61) what the bench gives without a square is a supply, no item until a copy of it is taken out
@@ -258,7 +413,8 @@ func test_the_debug_panels_export_is_written_to_user_saves() -> void:
 	var path := _lab.exported()
 	assert_string_starts_with(path, "user://saves/")
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	assert_eq(saved["format"], "chem-save/2") # (Stage 177)
+	assert_eq(saved["format"], "chem-resume/1") # (Stage 196: the lab's save and the screen's work)
+	assert_eq(JSON.parse_string(saved["save"])["format"], "chem-save/2") # (Stage 177)
 	DirAccess.remove_absolute(path)
 
 func test_the_notebooks_export_is_written_to_a_folder_of_its_own() -> void:

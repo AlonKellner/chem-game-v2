@@ -669,6 +669,10 @@ Record<SavedLab> make_saved_record() {
 	f.push_back(some<L>("remainders",
 		{ nums<L>("heat", &L::heat, "heat").always().req(), nums<L>("reaction", &L::reaction, "reaction").always().req(), nums<L>("nucleation", &L::nucleation, "nucleation").always().req(),
 			nums<L>("work", &L::work, "work"),
+			// (Stage 202) the bubbles' stirring the next step's surfaces read (Stage 92): written where any cell bubbles
+			nums<L>("bubbling", &L::bubbling, "bubbling")
+				.when([](const L &l) { return std::any_of(l.bubbling.begin(), l.bubbling.end(), [](double b) { return b != 0.0; }); })
+				.since(202),
 			custom<L>(
 				"carried", { "carried" }, schema::ARRAY, [](const L &l) { return !l.carried.empty(); },
 				[](const L &l, const Ctx &) {
@@ -1105,6 +1109,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));
 	f.push_back(derived<M>({ "refusal_kept" }, "the last command's reason, where it was refused (Stage 180): for the screen and the analytics, not state"));
+	f.push_back(derived<M>({ "opened", "arranged" }, "the bench a lab was opened from and the commands it took before any time passed (Stage 198): Lab::bench's, not state; a save holds the lab itself"));
 	f.push_back(derived<M>({ "last_taken" }, "the last copy taken out of Supplies: a command's answer to the screen, right after it"));
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
 	f.push_back(derived<M>({ "read_view", "speciated", "above_of", "above_version", "above_edges", "below_of", "shaped_with" }, "caches of what the state implies"));

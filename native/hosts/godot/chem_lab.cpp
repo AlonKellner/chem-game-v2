@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <cstring>
 
 #include <godot_cpp/classes/dir_access.hpp>
@@ -18,12 +19,15 @@
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/input_event_magnify_gesture.hpp>
+#include <godot_cpp/classes/input_event_mouse.hpp>
 #include <godot_cpp/classes/input_event_mouse_button.hpp>
 #include <godot_cpp/classes/input_event_mouse_motion.hpp>
 #include <godot_cpp/classes/input_event_pan_gesture.hpp>
+#include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/theme_db.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/viewport.hpp>
@@ -42,6 +46,8 @@
 // screen to take its lab back in and for a step that runs over
 constexpr double LAB_STEP_BUDGET_MS = 3.0;
 constexpr double LAB_STEP_SHARE = 0.75;
+// (Stage 196) where the game stands, kept every five minutes (and as the node goes)
+constexpr uint64_t RESUME_EVERY_USEC = 300'000'000;
 
 namespace chem_godot {
 
@@ -51,12 +57,198 @@ void on_log(void *, const char *message) {
 	godot::UtilityFunctions::push_error(godot::String::utf8(message));
 }
 
+// (Stage 200) a kept journal's name (<date>_<time>.jsonl) as the replays' list shows it
+godot::String journal_label(const godot::String &name) {
+	const godot::String stem = name.trim_suffix(".jsonl");
+	if (stem.length() >= 19 && stem[10] == '_') {
+		return stem.substr(0, 10) + " " + stem.substr(11, 8).replace("-", ":") + stem.substr(19);
+	}
+	return stem;
+}
+
 } // namespace
 
 ChemLab::~ChemLab() {
+	close_replay(); // (Stage 200: the lab's own screen again)
 	keep_progress(); // (the last frame's: Stage 164)
-	keep_journal(true); // (Stage 186: its mark, where it ends)
+	keep_resume(); // (Stage 196: where the game stands, as it closes)
+	keep_journal(true); // (Stage 186: its mark, where it ends; Stage 200: still .part, unasked: asked about at the next launch)
 	cg_ui_close(ui_);
+}
+
+// (Stage 200, GAME_SPEC §13.9) the window's close waits for the journal's question, once a journal is written
+void ChemLab::_notification(int what) {
+	if (what == NOTIFICATION_WM_CLOSE_REQUEST) {
+		quit_after_ = true;
+		close_asked();
+	} else if (what == NOTIFICATION_EXIT_TREE && holds_quit_ && get_tree() != nullptr) {
+		get_tree()->set_auto_accept_quit(true);
+		holds_quit_ = false;
+	}
+}
+
+void ChemLab::close_asked() {
+	close_replay();
+	keep_journal(); // (what was written last: whether a command was among it)
+	if (ui_ == nullptr || journal_.is_null() || !journal_commanded_) {
+		// nothing done in it: not asked about, discarded
+		if (!journal_.is_null()) {
+			keep_journal(true);
+			godot::DirAccess::remove_absolute(journal_path_);
+			journal_path_ = "";
+		}
+		if (quit_after_ && get_tree() != nullptr) {
+			keep_progress();
+			keep_resume();
+			get_tree()->quit();
+		}
+		return;
+	}
+	if (asking_ != Asking::Closing) {
+		asking_ = Asking::Closing; // (a leftover asked about meanwhile stays: asked about at the next launch)
+		cg_ui_ask_keep_journal(ui_, "Keep this session's journal, to replay it?");
+	}
+}
+
+bool ChemLab::asking() const {
+	return asking_ != Asking::None;
+}
+
+void ChemLab::answered(const godot::String &answer) {
+	const bool keep = answer == "keep";
+	const Asking was = asking_;
+	asking_ = Asking::None;
+	if (was == Asking::Closing) {
+		keep_journal(true);
+		const godot::String kept = journal_path_.trim_suffix(".part");
+		if (keep) {
+			godot::DirAccess::rename_absolute(journal_path_, kept);
+		} else {
+			godot::DirAccess::remove_absolute(journal_path_);
+		}
+		journal_path_ = keep ? kept : godot::String();
+		list_journals();
+		if (quit_after_ && get_tree() != nullptr) {
+			keep_progress();
+			keep_resume();
+			get_tree()->quit();
+		}
+	} else if (was == Asking::Leftover) {
+		if (keep) {
+			godot::DirAccess::rename_absolute(asked_path_, asked_path_.trim_suffix(".part"));
+		} else {
+			godot::DirAccess::remove_absolute(asked_path_);
+		}
+		asked_path_ = "";
+		list_journals();
+		ask_next_leftover();
+	}
+}
+
+// a journal a run left unasked (the newest first): one in which nothing was done is discarded unasked
+void ChemLab::ask_next_leftover() {
+	while (asking_ == Asking::None && !leftovers_.empty() && ui_ != nullptr) {
+		const godot::String path = leftovers_.back();
+		leftovers_.pop_back();
+		if (godot::FileAccess::get_file_as_string(path).find("\"r\":\"cmd\"") < 0) {
+			godot::DirAccess::remove_absolute(path);
+			continue;
+		}
+		asked_path_ = path;
+		asking_ = Asking::Leftover;
+		cg_ui_ask_keep_journal(ui_, ("A session of " + journal_label(path.get_file().trim_suffix(".part")) + " closed without being asked: keep its journal, to replay it?").utf8().get_data());
+	}
+}
+
+// the kept journals, newest first, for the replays' list
+void ChemLab::list_journals() {
+	cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_;
+	if (lab == nullptr || journals_folder_.is_empty()) {
+		return;
+	}
+	std::vector<godot::String> kept;
+	for (const godot::String &name : godot::DirAccess::get_files_at(journals_folder_)) {
+		// (one a screen recorded: its frames; a lab journal of Stage 186's replays headless alone, chem_tool replay)
+		if (name.ends_with(".jsonl") && godot::FileAccess::get_file_as_string(journals_folder_.path_join(name)).find("\"r\":\"f\"") >= 0) {
+			kept.push_back(name);
+		}
+	}
+	std::sort(kept.begin(), kept.end(), [](const godot::String &a, const godot::String &b) { return b < a; });
+	godot::Array list;
+	for (const godot::String &name : kept) {
+		godot::Array entry;
+		entry.append(name);
+		entry.append(journal_label(name));
+		list.append(entry);
+	}
+	if (cg_ui_set_journals(lab, godot::JSON::stringify(list).utf8().get_data()) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the journals' list: ", godot::String::utf8(cg_last_error()));
+	}
+}
+
+bool ChemLab::read_catalogue(godot::String &catalogue) const {
+	catalogue = experiments_path_.is_empty() ? godot::String() : godot::FileAccess::get_file_as_string(experiments_path_);
+	return !catalogue.is_empty();
+}
+
+// a file the catalogue names, from its own folder (cg_read_file: borrowed until the next)
+const char *ChemLab::read_beside_catalogue(void *user, const char *path) {
+	ChemLab *self = static_cast<ChemLab *>(user);
+	const godot::String text = godot::FileAccess::get_file_as_string(self->experiments_path_.get_base_dir().path_join(godot::String::utf8(path)));
+	if (text.is_empty()) {
+		return nullptr;
+	}
+	self->read_ = text.utf8();
+	return self->read_.get_data();
+}
+
+// (Stage 200) a kept journal watched: the screen shown is the replay's until its bar's "back"
+void ChemLab::open_replay(const godot::String &name) {
+	if (replay_ != nullptr || journals_folder_.is_empty()) {
+		return;
+	}
+	const godot::String path = journals_folder_.path_join(name);
+	const godot::CharString text = godot::FileAccess::get_file_as_string(path).utf8();
+	godot::String catalogue;
+	const godot::CharString catalogue_text = read_catalogue(catalogue) ? catalogue.utf8() : godot::CharString();
+	cg_replay *opened = cg_replay_open(text.get_data(), catalogue_text.length() > 0 ? catalogue_text.get_data() : nullptr, &ChemLab::read_beside_catalogue, this);
+	if (opened == nullptr) {
+		godot::UtilityFunctions::push_warning("ChemLab: the journal ", path, " cannot be replayed: ", godot::String::utf8(cg_last_error()));
+		return;
+	}
+	for (const godot::String &pictures : { pictures_built_, pictures_kept_ }) {
+		const godot::String kept = godot::FileAccess::file_exists(pictures) ? godot::FileAccess::get_file_as_string(pictures) : godot::String();
+		if (!kept.is_empty()) {
+			cg_replay_add_pictures(opened, kept.utf8().get_data());
+		}
+	}
+	cg_replay_set_title(opened, journal_label(name).utf8().get_data());
+	cg_replay_set_playing(opened, 1);
+	replay_ = opened;
+	main_ui_ = ui_;
+	ui_ = cg_replay_ui(opened);
+	down_ = false;
+}
+
+void ChemLab::close_replay() {
+	if (replay_ == nullptr) {
+		return;
+	}
+	ui_ = main_ui_;
+	main_ui_ = nullptr;
+	cg_replay_close(replay_);
+	replay_ = nullptr;
+	down_ = false;
+}
+
+bool ChemLab::replaying() const {
+	return replay_ != nullptr;
+}
+
+godot::String ChemLab::replay_difference() const {
+	cg_replay_state state{};
+	state.size = sizeof state;
+	return replay_ != nullptr && cg_replay_state_of(replay_, &state) == CG_OK ? godot::String::utf8(state.difference) : godot::String();
 }
 
 // the lab's steps' most in a frame on their own thread, while nobody waits for the lab
@@ -119,16 +311,68 @@ godot::String ChemLab::journal_path() const {
 	return journal_path_;
 }
 
+void ChemLab::set_resume_path(const godot::String &path) {
+	resume_path_ = path;
+}
+
+godot::String ChemLab::get_resume_path() const {
+	return resume_path_;
+}
+
+// (Stage 196, GAME_SPEC §13.9) where the game stands, kept: written beside its file, then put in its place (a run that
+// ends while it is written keeps the last whole one)
+void ChemLab::keep_resume() {
+	if (ui_ == nullptr || resume_path_.is_empty()) {
+		return;
+	}
+	resume_kept_usec_ = godot::Time::get_singleton()->get_ticks_usec();
+	const char *point = cg_ui_resume_point(ui_);
+	if (point == nullptr) {
+		godot::UtilityFunctions::push_warning("ChemLab: where the game stands could not be kept: ", godot::String::utf8(cg_last_error()));
+		return;
+	}
+	godot::DirAccess::make_dir_recursive_absolute(resume_path_.get_base_dir());
+	const godot::String writing = resume_path_ + ".new";
+	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(writing, godot::FileAccess::WRITE);
+	if (file.is_null()) {
+		godot::UtilityFunctions::push_warning("ChemLab: where the game stands cannot be written to ", writing);
+		return;
+	}
+	const size_t size = std::strlen(point);
+	godot::PackedByteArray bytes;
+	bytes.resize(static_cast<int64_t>(size));
+	std::memcpy(bytes.ptrw(), point, size);
+	file->store_buffer(bytes);
+	file->close();
+	godot::DirAccess::rename_absolute(writing, resume_path_);
+}
+
+// (Stage 196) the game opened where it was left; one that does not open (another build's tables, a broken file) set
+// aside as `.bad`, with a warning, the bench as it opened
+void ChemLab::open_resume() {
+	if (ui_ == nullptr || resume_path_.is_empty() || !godot::FileAccess::file_exists(resume_path_)) {
+		return;
+	}
+	const godot::PackedByteArray bytes = godot::FileAccess::get_file_as_bytes(resume_path_);
+	const std::string text(reinterpret_cast<const char *>(bytes.ptr()), static_cast<size_t>(bytes.size()));
+	if (cg_ui_resume(ui_, text.c_str()) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the game could not resume from ", resume_path_, " (set aside as .bad): ", godot::String::utf8(cg_last_error()));
+		godot::DirAccess::remove_absolute(resume_path_ + ".bad");
+		godot::DirAccess::rename_absolute(resume_path_, resume_path_ + ".bad");
+	}
+}
+
 // (Stage 186, GAME_SPEC §13.9) the journal's text written since the last frame, appended as it is, byte for byte;
 // flushed where a lab was placed or a checkpoint taken (so a run that ends badly keeps them), and at its end
 void ChemLab::keep_journal(bool last) {
-	if (ui_ == nullptr || journal_.is_null()) {
+	cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_; // (Stage 200: the lab's journal, not a replay's)
+	if (lab == nullptr || journal_.is_null()) {
 		return;
 	}
 	if (last) {
-		cg_ui_mark_journal(ui_);
+		cg_ui_mark_journal(lab);
 	}
-	const char *text = cg_ui_take_journal(ui_);
+	const char *text = cg_ui_take_journal(lab);
 	const size_t size = std::strlen(text);
 	if (size > 0) {
 		godot::PackedByteArray bytes;
@@ -136,6 +380,7 @@ void ChemLab::keep_journal(bool last) {
 		std::memcpy(bytes.ptrw(), text, size);
 		journal_->store_buffer(bytes);
 		const std::string_view written(text, size);
+		journal_commanded_ = journal_commanded_ || written.find("\"r\":\"cmd\"") != std::string_view::npos; // (Stage 200)
 		if (last || written.find("\"r\":\"open\"") != std::string_view::npos || written.find("\"r\":\"checkpoint\"") != std::string_view::npos) {
 			journal_->flush();
 		}
@@ -278,16 +523,7 @@ void ChemLab::_ready() {
 	// the experiments (Stage 41): the catalogue, its benches and tutorials read from its own folder
 	if (!experiments_path_.is_empty()) {
 		const godot::String catalogue = godot::FileAccess::get_file_as_string(experiments_path_);
-		const cg_read_file read = [](void *user, const char *path) -> const char * {
-			ChemLab *self = static_cast<ChemLab *>(user);
-			const godot::String text = godot::FileAccess::get_file_as_string(self->experiments_path_.get_base_dir().path_join(godot::String::utf8(path)));
-			if (text.is_empty()) {
-				return nullptr;
-			}
-			self->read_ = text.utf8();
-			return self->read_.get_data();
-		};
-		if (catalogue.is_empty() || cg_ui_experiments(ui_, catalogue.utf8().get_data(), read, this) != CG_OK) {
+		if (catalogue.is_empty() || cg_ui_experiments(ui_, catalogue.utf8().get_data(), &ChemLab::read_beside_catalogue, this) != CG_OK) {
 			godot::UtilityFunctions::push_error("ChemLab: the experiments ", experiments_path_, ": ", catalogue.is_empty() ? godot::String("cannot be read") : godot::String::utf8(cg_last_error()));
 		}
 	}
@@ -299,10 +535,25 @@ void ChemLab::_ready() {
 		}
 	}
 	progress_ = cg_ui_progress(ui_);
-	// (Stage 186) the lab journal, from the first frame: a file a run, named by the time
+	open_resume(); // (Stage 196: after the bench, the tutorial and the catalogue; before the journal, which opens on it)
+	resume_kept_usec_ = godot::Time::get_singleton()->get_ticks_usec();
+	// (Stage 186) the lab journal, from the first frame: a file a run, named by the time; (Stage 200) written as
+	// .part, kept only with the player's approval: those earlier runs left unasked are asked about now
 	if (!journals_folder_.is_empty()) {
 		godot::DirAccess::make_dir_recursive_absolute(journals_folder_);
-		journal_path_ = journals_folder_.path_join(godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_") + ".jsonl");
+		for (const godot::String &name : godot::DirAccess::get_files_at(journals_folder_)) {
+			if (name.ends_with(".jsonl.part")) {
+				leftovers_.push_back(journals_folder_.path_join(name));
+			}
+		}
+		std::sort(leftovers_.begin(), leftovers_.end()); // (the newest asked first: taken from the back)
+		// (a name no journal has: two runs in a second are two files, and a leftover is never written over)
+		const godot::String stem = journals_folder_.path_join(godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_"));
+		godot::String named = stem;
+		for (int n = 2; godot::FileAccess::file_exists(named + ".jsonl.part") || godot::FileAccess::file_exists(named + ".jsonl"); ++n) {
+			named = stem + godot::String(".") + godot::String::num_int64(n);
+		}
+		journal_path_ = named + ".jsonl.part";
 		journal_ = godot::FileAccess::open(journal_path_, godot::FileAccess::WRITE);
 		if (journal_.is_null()) {
 			godot::UtilityFunctions::push_warning("ChemLab: the journal cannot be written to ", journal_path_);
@@ -310,7 +561,11 @@ void ChemLab::_ready() {
 		} else {
 			cg_ui_record(ui_, "godot");
 			keep_journal();
+			get_tree()->set_auto_accept_quit(false); // (the window's close asks first: _notification)
+			holds_quit_ = true;
 		}
+		list_journals();
+		ask_next_leftover();
 	}
 	// the optical pass: a compute shader over the whole screen, shown under what is painted over it
 	optics_ = memnew(godot::TextureRect);
@@ -320,6 +575,10 @@ void ChemLab::_ready() {
 	add_child(optics_);
 	if (compute_.open(godot::FileAccess::get_file_as_string("res://shaders/optics_pixel.glslinc"), optics_why_)) {
 		optics_->set_texture(compute_.shown());
+		// (Stage 187) the frame's ray budget held to what a frame costs, a refresh at 120 Hz (LAB_GOVERNOR=0: off,
+		// the pass's own cost timed; its ceiling the rays' budget, LAB_RAY_POINTS's where given)
+		const char *governed = std::getenv("LAB_GOVERNOR");
+		cg_ui_set_governor(ui_, governed != nullptr && std::string(governed) == "0" ? 0.0 : 1000.0 / 120.0, compute_.ray_ceiling());
 	} else if (godot::DisplayServer::get_singleton() == nullptr || godot::DisplayServer::get_singleton()->get_name() != "headless") {
 		godot::UtilityFunctions::push_error("ChemLab: ", optics_why_);
 	}
@@ -331,6 +590,23 @@ void ChemLab::_ready() {
 }
 
 void ChemLab::_process(double delta) {
+	if (replay_ != nullptr) {
+		// (Stage 200) a replay watched: its recorded frames played, its bar the host's pointer's; the lab's own screen
+		// waits, its clock not run, until the bar's "back"
+		cg_replay_watch(replay_, delta);
+		cg_replay_state state{};
+		state.size = sizeof state;
+		if (cg_replay_state_of(replay_, &state) == CG_OK && state.back_asked != 0) {
+			close_replay();
+		} else {
+			if (compute_.ready()) {
+				godot::RenderingServer::get_singleton()->call_on_render_thread(callable_mp(this, &ChemLab::optics_frame));
+			}
+			queue_redraw();
+			overlay_->queue_redraw();
+			return;
+		}
+	}
 	if (ui_ != nullptr) {
 		// a play's frames are timed from one _process to the next, each under the mark it was given
 		const uint64_t now = godot::Time::get_singleton()->get_ticks_usec();
@@ -345,8 +621,13 @@ void ChemLab::_process(double delta) {
 			t->scene_ms.push_back(scene_ms_);
 			t->pass_ms.push_back(pass_ms_);
 			t->paint_ms.push_back(paint_ms_);
-			paint_ms_ = 0.0;
+			t->rays.push_back(compute_.ray_points());
 		}
+		// (Stage 187) the frame's time and its CPU's part to the governor, which gives the next frame's rays
+		if (last_usec_ != 0 && compute_.ready()) {
+			compute_.set_ray_points(cg_ui_frame_cost(ui_, static_cast<double>(now - last_usec_) / 1000.0, ui_ms_ + scene_ms_ + pass_ms_ + paint_ms_));
+		}
+		paint_ms_ = 0.0;
 		last_usec_ = now;
 		// (Stage 164) What asks the screen of its lab comes before the frame: from cg_ui_frame until the next of these
 		// the frame's steps are on their own thread, and the scene and the draw list are made while they run (the
@@ -356,6 +637,26 @@ void ChemLab::_process(double delta) {
 		keep_export();
 		keep_exports();
 		keep_journal(); // (Stage 186)
+		// (Stage 200) the journal's question answered; a replay chosen in the menu's list
+		if (asking_ != Asking::None) {
+			const godot::String answer = godot::String::utf8(cg_ui_take_keep_answer(ui_));
+			if (!answer.is_empty()) {
+				answered(answer);
+				if (ui_ == nullptr || (quit_after_ && asking_ == Asking::None)) {
+					return;
+				}
+			}
+		}
+		const godot::String asked = godot::String::utf8(cg_ui_take_replay_asked(ui_));
+		if (!asked.is_empty()) {
+			open_replay(asked);
+			if (replay_ != nullptr) {
+				return;
+			}
+		}
+		if (now - resume_kept_usec_ >= RESUME_EVERY_USEC) {
+			keep_resume(); // (Stage 196)
+		}
 		// (a play's frames are a 120 Hz display's, whatever this machine makes of them: the same play each time)
 		cg_ui_frame(ui_, cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta);
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
@@ -399,6 +700,19 @@ void ChemLab::_process(double delta) {
 
 void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 	if (ui_ == nullptr) {
+		return;
+	}
+	if (replay_ != nullptr) {
+		// (Stage 200) a replay's screen takes what was recorded: the host's pointer is its bar's alone
+		const godot::Ref<godot::InputEventMouseButton> pressed = event;
+		const godot::Ref<godot::InputEventMouse> mouse = event;
+		if (pressed.is_valid() && pressed->get_button_index() == godot::MOUSE_BUTTON_LEFT) {
+			down_ = pressed->is_pressed();
+		}
+		if (mouse.is_valid()) {
+			const godot::Vector2 at = get_global_transform_with_canvas().affine_inverse().xform(mouse->get_position());
+			cg_replay_pointer(replay_, at.x, at.y, down_ ? CG_POINTER_DOWN : 0);
+		}
 		return;
 	}
 	const godot::Ref<godot::InputEventMouseButton> button = event;
@@ -472,6 +786,11 @@ int32_t ChemLab::state_of(const godot::InputEventWithModifiers *event) const {
 }
 
 void ChemLab::pointer(double x, double y, bool down, int mods) {
+	if (replay_ != nullptr) {
+		down_ = down;
+		cg_replay_pointer(replay_, static_cast<float>(x), static_cast<float>(y), down ? CG_POINTER_DOWN : 0);
+		return;
+	}
 	if (ui_ != nullptr) {
 		down_ = down;
 		cg_ui_pointer(ui_, static_cast<float>(x), static_cast<float>(y), (down ? CG_POINTER_DOWN : 0) | mods);
@@ -535,6 +854,10 @@ godot::String ChemLab::exports_folder() const {
 }
 
 void ChemLab::frame(double seconds) {
+	if (replay_ != nullptr) {
+		cg_replay_watch(replay_, seconds); // (Stage 200: a replay's frames, as _process plays them)
+		return;
+	}
 	if (ui_ != nullptr) {
 		// (Stage 164) a frame asked by hand (a tool's, a test's) runs its steps before it returns, under the budget
 		// alone: nothing is painted meanwhile, and whoever asked reads the lab at once
@@ -647,7 +970,7 @@ ChemLab::Timed *ChemLab::timed_for(const godot::String &mark) {
 			return &t;
 		}
 	}
-	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {} });
+	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {}, {} });
 	return &timed_.back();
 }
 
@@ -684,6 +1007,10 @@ godot::Array ChemLab::played() const {
 			std::printf("\n the game's frame, the scene composed, the pass sent, the list painted (CPU):");
 			for (size_t i = 0; i < t.frame_ms.size(); ++i) {
 				std::printf("%s%.0f/%.0f/%.0f/%.0f", i % 20 == 0 ? "\n  " : " ", t.ui_ms[i], t.scene_ms[i], t.pass_ms[i], t.paint_ms[i]);
+			}
+			std::printf("\n the rays' budget (the governor's, thousands of points):");
+			for (size_t i = 0; i < t.rays.size(); ++i) {
+				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.rays[i] / 1000.0);
 			}
 			std::printf("\n");
 		}
@@ -784,6 +1111,13 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("get_journals_folder"), &ChemLab::get_journals_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "journals_folder"), "set_journals_folder", "get_journals_folder");
 	godot::ClassDB::bind_method(godot::D_METHOD("journal_path"), &ChemLab::journal_path);
+	godot::ClassDB::bind_method(godot::D_METHOD("close_asked"), &ChemLab::close_asked);
+	godot::ClassDB::bind_method(godot::D_METHOD("asking"), &ChemLab::asking);
+	godot::ClassDB::bind_method(godot::D_METHOD("replaying"), &ChemLab::replaying);
+	godot::ClassDB::bind_method(godot::D_METHOD("replay_difference"), &ChemLab::replay_difference);
+	godot::ClassDB::bind_method(godot::D_METHOD("set_resume_path", "path"), &ChemLab::set_resume_path);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_resume_path"), &ChemLab::get_resume_path);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "resume_path"), "set_resume_path", "get_resume_path");
 	godot::ClassDB::bind_method(godot::D_METHOD("tutorial"), &ChemLab::tutorial);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_strict", "strict"), &ChemLab::set_strict);
 	godot::ClassDB::bind_method(godot::D_METHOD("experiment"), &ChemLab::experiment);

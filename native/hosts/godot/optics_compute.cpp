@@ -392,6 +392,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 	if (const char *asked = std::getenv("LAB_RAY_POINTS")) {
 		ray_points_ = static_cast<float>(std::atof(asked));
 	}
+	ray_ceiling_ = ray_points_;
 	// (Stage 136) LAB_COMPILE_TIMES: each pass's compile, its parts (to SPIR-V; the device's own; the pipeline) and its
 	// SPIR-V's size
 	const bool timed = std::getenv("LAB_COMPILE_TIMES") != nullptr;

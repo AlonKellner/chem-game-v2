@@ -9,6 +9,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <optional>
@@ -597,6 +598,65 @@ void Tutorial::restart() {
 	*impl_->began = -1;
 	impl_->view.failure.clear();
 	impl_->view.results.clear();
+}
+
+// (Stage 196) where it stands, kept and set again
+std::string Tutorial::state() const {
+	const Impl &m = *impl_;
+	json results = json::array();
+	for (const Result &r : m.results) {
+		json one = json::object();
+		if (r.start) {
+			one["start"] = *r.start;
+		}
+		if (r.least) {
+			one["least"] = *r.least;
+		}
+		if (r.most) {
+			one["most"] = *r.most;
+		}
+		results.push_back(one);
+	}
+	const char *state = m.view.state == TutorialView::Complete ? "complete" : m.view.state == TutorialView::Failed ? "failed" : "running";
+	json out{ { "state", state }, { "step", m.view.step }, { "steps", m.steps.size() }, { "began", *m.began }, { "results", results } };
+	if (!m.view.failure.empty()) {
+		out["failure"] = m.view.failure;
+	}
+	return out.dump();
+}
+
+bool Tutorial::restore(std::string_view state_json, const LabView &lv, std::string &why) {
+	Impl &m = *impl_;
+	const json s = json::parse(state_json, nullptr, false);
+	if (!s.is_object() || s.value("steps", -1) != static_cast<int>(m.steps.size()) || !s.contains("results") || !s.at("results").is_array() ||
+			s.at("results").size() != m.results.size()) {
+		why = "the tutorial's state is not of this tutorial";
+		return false;
+	}
+	const std::string state = s.value("state", "running");
+	m.view.state = state == "complete" ? TutorialView::Complete : state == "failed" ? TutorialView::Failed : TutorialView::Running;
+	m.view.step = std::clamp(s.value("step", 0), 0, static_cast<int>(m.steps.size()));
+	m.view.failure = s.value("failure", "");
+	*m.began = s.value("began", int64_t{ -1 });
+	for (size_t k = 0; k < m.results.size(); ++k) {
+		const json &r = s.at("results")[k];
+		Result &to = m.results[k];
+		to.start = r.contains("start") ? std::optional<double>(r.at("start").get<double>()) : std::nullopt;
+		to.least = r.contains("least") ? std::optional<double>(r.at("least").get<double>()) : std::nullopt;
+		to.most = r.contains("most") ? std::optional<double>(r.at("most").get<double>()) : std::nullopt;
+	}
+	// its card as it stood: what a running one shows is filled again at the next follow; a finished one is followed no
+	// more, so it is filled now
+	m.view.results.clear();
+	if (m.view.state != TutorialView::Running) {
+		const TutorialScreen screen{};
+		const CondContext x{ lv, 1.0, false, "", &screen };
+		m.fill(x);
+		if (m.view.state == TutorialView::Complete) {
+			m.measure(lv);
+		}
+	}
+	return true;
 }
 
 const std::vector<TutorialReport> &Tutorial::report() const {

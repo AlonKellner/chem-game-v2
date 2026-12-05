@@ -19,7 +19,7 @@
 		{"frames": 10, "mark": "frame-moved"},
 		{"to": "screen:camera@0.5,0.5", "frames": 20},
 		{"frames": 12, "zoom": 1.25, "mark": "zoom"},
-		{"frames": 90, "mark": "rest", "shot": "thermal-screen-14x"},
+		{"rest": true, "frames": 90, "mark": "rest", "shot": "thermal-screen-14x"},
 		{"frames": 10, "mark": "rest"}
 	]
 }
