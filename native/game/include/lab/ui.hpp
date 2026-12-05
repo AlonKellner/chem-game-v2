@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -199,6 +200,9 @@ public:
 	// entry's words (its id's, title's, summary's and its "keywords"' if it has them; lab/search.hpp), Enter opens
 	// the first row left, Escape clears the query or, with none, closes the list; closed, the query is let go.
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 222) the catalogue's experiment of this id, its bench and its tutorial as text (none: no such experiment,
+	// or one without a tutorial): what the class's reference is played from
+	std::optional<std::pair<std::string, std::string>> experiment_files(std::string_view id) const;
 	// opens the experiment of this id, as a click on it does; false, with the reason, for none such
 	bool choose(std::string_view id, std::string &why);
 	// (Stage 214, GAME_SPEC §13.10) the student's id: an experiment whose limits ask for a seed per student opens as

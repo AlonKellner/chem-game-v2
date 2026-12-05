@@ -10,6 +10,7 @@
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -24,6 +25,8 @@ namespace lab {
 // it names is not on the screen.
 struct Pupil {
 	std::unique_ptr<Ui> ui;
+	// (Stage 222) set: every wait ends at its next frame, false ("stopped"); a play beside a screen, let go of
+	const std::atomic<bool> *stop = nullptr;
 
 	// the bench and the tutorial as text; null, with why, where either is refused
 	static std::unique_ptr<Pupil> open(std::string_view bench, std::string_view tutorial, bool strict, std::string &why);
