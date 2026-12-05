@@ -21,7 +21,7 @@ thought out". Then: "Approved, land when appropriate, and proceed with layered p
 | 208.2 | What is in the air carries what it is made of; a stretch's colour a band of each alike run | done |
 | 208.3 | What is in the air drawn at the frame's clock | done |
 | 208.4 | A layered vessel's bands at its surface's own shape; the readout's layer count | done |
-| 208.5 | Tests; docs; the commit gate, the pre-land; the user's look | open |
+| 208.5 | Tests; docs; the commit gate, the pre-land; the user's look (2026-12-05: "LGTM, approved") | done |
 
 - **The colour.** The lab drains a layered vessel's top layer at its lip (Stage 47), and its air cell holds what
   left; but the screen drew every stream and drop of a vessel as its liquid whole (`of_stream`: the vessel's
