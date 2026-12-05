@@ -6090,6 +6090,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
     (Open: `docs/TDD_42_VIEWER.md`).
 ## 20. Declared simplifications of the demo
 
+(Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)
+
 | Simplification | Size of the error |
 |---|---|
 | Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer stirs each liquid in itself and makes no drops of one in the other; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; a stirred beaker of oil and water shows two clear layers, never a cloudy emulsion; mercury over water in a wide tube would not fall through it (Stage 102) |

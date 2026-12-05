@@ -972,6 +972,26 @@ const Object &experiments() {
 	return o;
 }
 
+// (Stage 223, GAME_SPEC §20) the declared simplifications, each with what it touches (lab::trust)
+const Object &simplifications() {
+	static const Object entry{ .name = "a simplification",
+		.keys = {
+			K("id", STRING).req().d("its name"),
+			K("about", STRING).req().words({ "model", "picture", "instrument" }).d("what the lab computes, what the optical pass draws, or what an instrument reads"),
+			K("touches", ARRAY).req().el(STRING | ARRAY).d("the facts of an experiment it touches, any of them (a list: all of those): all, species:<id>, reaction:<id>, kind:<kind>, glassware:<id>, phase:<phase>, tube, sides, scene:<name>"),
+			K("text", STRING).req().d("the simplification, as GAME_SPEC §20 says it"),
+			K("error", STRING).req().d("the size of its error, where it is known"),
+		} };
+	static const Object o{ .name = "the declared simplifications",
+		.keys = {
+			K("format", STRING).req().words({ "chem-simplifications/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("simplifications", ARRAY).req().el(OBJECT).of_(entry).d("GAME_SPEC §20's rows, in its order"),
+		},
+		.doc = "chem-simplifications/1 (GAME_SPEC §20; Stage 223)" };
+	return o;
+}
+
 const Object &play() {
 	static const Object step{ .name = "a play's step",
 		.keys = {
@@ -1235,6 +1255,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-bench/2", [] { return &bench(); } },
 		{ "chem-tutorial/1", [] { return &tutorial(); } },
 		{ "chem-experiments/1", [] { return &experiments(); } },
+		{ "chem-simplifications/1", [] { return &simplifications(); } }, // (Stage 223)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },
 		{ "command", [] { return &command(); } },

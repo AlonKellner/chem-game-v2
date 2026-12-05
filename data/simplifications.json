@@ -1,0 +1,1145 @@
+{
+	"format": "chem-simplifications/1",
+	"note": "The declared simplifications (GAME_SPEC §20, written from this file by tools/simplifications.py; Stage 223, docs/TDD_223_TRUST_PAGE.md): each one's text and the size of its error, what it is about (model: what the lab computes; picture: what the optical pass draws; instrument: what an instrument reads), and the facts of an experiment it touches (any of them; a list: all of those): all, species:<id>, reaction:<id> ('*' any part), kind:<item kind>, glassware:<id>, phase:gas|liquid|solid|aqueous, tube, sides, scene:<name>. An experiment's trust page lists those that touch it (lab::trust).",
+	"simplifications": [
+		{
+			"id": "liquids_that_do",
+			"about": "model",
+			"touches": [
+				"species:cyclohexane",
+				"species:dodecane",
+				"species:mercury"
+			],
+			"text": "Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer stirs each liquid in itself and makes no drops of one in the other; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume",
+			"error": "Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; a stirred beaker of oil and water shows two clear layers, never a cloudy emulsion; mercury over water in a wide tube would not fall through it (Stage 102)"
+		},
+		{
+			"id": "picture_liquids_that",
+			"about": "picture",
+			"touches": [
+				"species:cyclohexane",
+				"species:dodecane",
+				"species:mercury"
+			],
+			"text": "The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium of their mean index, whatever their gradient; a ray's way in the liquid is one chord, coloured by the band where the pixel looks; a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's; two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index",
+			"error": "Ethanol laid on water shows no line where they meet, and a gradient no mirage; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102)"
+		},
+		{
+			"id": "flexible_tubing_drawn",
+			"about": "model",
+			"touches": [
+				"tube"
+			],
+			"text": "Flexible tubing (Stage 98): drawn as glass tubing is (silicone's index is 1.41 for glass's 1.47); a nozzle's own bore (2 mm over 1 cm) is not in its law; it hangs as two straight legs and a bend, or along the floor, not as a chain's curve; it does not stretch, and comes off where it would have to",
+			"error": "The hose a little brighter-edged than silicone; a syringe's water into its hose a little too easily; its shape a V where a chain's is a curve; a syringe moved 30 cm off loses its hose"
+		},
+		{
+			"id": "glass_tubing_on",
+			"about": "model",
+			"touches": [
+				"tube"
+			],
+			"text": "Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell",
+			"error": "A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air"
+		},
+		{
+			"id": "liquid_end_tube",
+			"about": "model",
+			"touches": [
+				"tube",
+				"glassware:thermometer"
+			],
+			"text": "A liquid's end in a tube (Stage 100): a meniscus is a cap of a sphere whatever the bore (right under a capillary length across, 2.7 mm for water; in a wider tube it flattens and pulls less); one angle of contact a liquid, its equilibrium one at 25 C, on glass whatever the tube is said to be made of; no hysteresis (mercury's advancing angle is 147° and its receding one 122°: NASA CR-54708); the same angle at every temperature (mercury's rises 6.5° to 150 C); what is dissolved does not change a liquid's tension; no step between two liquids; a vessel's own liquid lies level, with no meniscus at its wall",
+			"error": "A wide tube's water stands a little too high (a bore of 12 mm: 2.4 mm, where a flattened meniscus gives about half); a real thread of mercury sticks and jumps as it falls back; soapy water climbs as high as clean; a burette's reading has no meniscus to read the bottom of"
+		},
+		{
+			"id": "fine_tube_picture",
+			"about": "picture",
+			"touches": [
+				"tube",
+				"glassware:thermometer"
+			],
+			"text": "A fine tube's picture (Stage 100): a bore under a pixel across (0.5 mm is 0.6 of one) is drawn as the truth has it once its liquid stands; while its thread's end moves, every pixel across it is traced again at each frame (its rays part, so its record holds for no change of what lies in the tube) and shows its fixed estimate alone, which has neither the glass's shade nor the thread (`docs/TDD_100_LIQUID_IN_GLASS.md`, Open)",
+			"error": "A thread of water in a 0.5 mm tube is not seen while it climbs or runs out (five seconds after its beaker is taken away), and is there again when it stands; its readout says where it is throughout"
+		},
+		{
+			"id": "thermometer_mercury_glass",
+			"about": "instrument",
+			"touches": [
+				"glassware:thermometer"
+			],
+			"text": "A thermometer of mercury in glass (Stage 100): its glass's expansion is one number, the mean from 20 to 300 °C, the same at every temperature; the stem's bore does not grow; the stem's glass holds no heat of its own (the bulb's does); it has no chamber at its top; its divisions are not drawn",
+			"error": "Its even scale reads 49.84 at 50 °C, the mercury's own bend, where a real one's error there is by its glass's bend as well; 0.03 °C at mid-scale for the bore; its thread answers a change about its stem in a twentieth of a second, where a real stem takes a minute"
+		},
+		{
+			"id": "thermometer_picture_metal",
+			"about": "picture",
+			"touches": [
+				"glassware:thermometer"
+			],
+			"text": "A thermometer's picture (Stage 100): a metal in a tube is not drawn as one (a tube's slugs are media that light crosses: the thread of mercury is not seen, in the truth as in the pass), and a vessel whose liquid is a metal, standing in another vessel's liquid, is not traced (a test tube of mercury in a beaker of water is not seen either: the truth and the pass alike); both are Stage 102's, whose columns of mercury need them (`docs/TDD_100_LIQUID_IN_GLASS.md`, Open)",
+			"error": "A mercury thermometer shows its glass and, on the bench, its bulb; its thread is read from its readout, not seen; stood in a bath its bulb is not seen"
+		},
+		{
+			"id": "room_pressure_one",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "The room's pressure (Stage 101): one for a world, fixed for its life; a liquid's density and compressibility are taken as its room's (measured at one atmosphere); the air's properties (a wall's convection, a flame's) stay at one atmosphere; a balloon and the tray are held at the room's pressure wherever they are (in a bell jar too)",
+			"error": "A barometer reads one pressure all day; water at 70 kPa is 1.4e-5 too large; a wall loses heat to thinner air as to air at sea level; a balloon in a pumped jar does not swell"
+		},
+		{
+			"id": "columns_mercury_column",
+			"about": "model",
+			"touches": [
+				"species:mercury"
+			],
+			"text": "Columns of mercury (Stage 102): a column settles without swinging (no inertia); a tube's picture takes its largest liquid's medium alone; the instruments start in balance",
+			"error": "A manometer jolted does not oscillate about its rest; water over mercury in one tube is drawn as one medium; a column let fall from rest over the air under it, all in one upright leg, stalls the solver (docs/TDD_102_COLUMNS.md, Open)"
+		},
+		{
+			"id": "tube_as_drawn",
+			"about": "picture",
+			"touches": [
+				"tube"
+			],
+			"text": "A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane",
+			"error": "Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by"
+		},
+		{
+			"id": "every_open_cell",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's",
+			"error": "Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less)"
+		},
+		{
+			"id": "no_gravitational_energy",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "No gravitational energy in the ledger",
+			"error": "About 0.2 J per pour"
+		},
+		{
+			"id": "liquid_surface_shape",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A liquid's surface's shape (Stage 165, §11): its edge an arc of a circle of the law's height and inclination; around a turned vessel's surface, between its two ends' by a cosine; the glass taken upright over the edge's height; its footprint an ellipse of the cut's area; a pool only in an upright vessel on a level floor with no sediment, at the floor's middle, round, and over to the level surface by a share of each as its volume doubles; turned, the level one at once, a wedge's tip sharp; one advancing angle and one at wetted glass, no hysteresis; a layered vessel's top takes the whole column's liquid; within 0.005 mm of the glass an edge stands as at that distance (the wedge it makes there is never thinner than single precision tells apart); the simulation reads the level surface (a pour's head, the wetted floor, the evaporating surface); the tray's liquid is not drawn",
+			"error": "The true profile is longer than the arc (a tenth of its height is left two capillary lengths from a wall; the arc ends at 1.4) and overhangs for mercury on a floor; what stands beyond the cut over a leaning wall is some h² cot β; a real pool lies where it was put and runs to the low side when its floor tips, a drop hangs on a washed wall at 12° receding; a pool wets less of its floor and shows less surface than the level film the simulation reads, so a few millilitres warm and dry faster here than they would (`docs/TDD_165_SURFACE.md`, Open)"
+		},
+		{
+			"id": "pile_vortex_are",
+			"about": "picture",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A pile and a vortex are cones, each centred on its own level surface; no sloshing; a liquid's surface is level at once as its vessel turns",
+			"error": "A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing"
+		},
+		{
+			"id": "stirrer_work_liquid",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies",
+			"error": "0.015 J of a liquid's turning, against the joules a minute of stirring adds"
+		},
+		{
+			"id": "grains_settle_at",
+			"about": "model",
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
+			"text": "Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature",
+			"error": "Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this"
+		},
+		{
+			"id": "lip_hold_stream",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A lip's hold and a stream as drawn (Stage 172): a lip holds a puddle's thickness whatever its turn and its shape, dry again the moment none stands over it, and lets go at once along its whole wet width; a stream's middle falls straight from its shoulder, which is a quarter of a circle of constant thickness, 1.5 cm at most; an outlet's stream is a thread at once, whatever its rate (no drops: T-LIQ-3)",
+			"error": "A real lip's edge pins more than a puddle's thickness (some 3 to 5 mm of water over a sharp rim) and stays wet (the next pour starts at once, a drop hangs); a real stream keeps its sideways speed (an arc: 4 cm out in a fall of 10 cm from a head of 5 mm), clings under a lip at a trickle, and is a sheet as wide as the wet lip before it draws into a thread"
+		},
+		{
+			"id": "pour_hand_ideal",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above)",
+			"error": "A bottle turned right over empties in about 2 s where a real one takes 5 to 10"
+		},
+		{
+			"id": "sediment_runs_over",
+			"about": "model",
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
+			"text": "Sediment runs over a lip by the liquid's law",
+			"error": "A powder really slides at once past its angle of repose, and not at all before it"
+		},
+		{
+			"id": "boiling_bubbles_are",
+			"about": "model",
+			"touches": [
+				"kind:burner",
+				"kind:spirit_burner",
+				"kind:oven"
+			],
+			"text": "Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45)",
+			"error": "A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
+		},
+		{
+			"id": "long_wave_range",
+			"about": "picture",
+			"touches": [
+				"kind:thermal"
+			],
+			"text": "The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm",
+			"error": "A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey"
+		},
+		{
+			"id": "thermal_camera_one",
+			"about": "instrument",
+			"touches": [
+				"kind:thermal"
+			],
+			"text": "A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font",
+			"error": "A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: \"same resolution and frame rate as the rest of the rendered lab\")"
+		},
+		{
+			"id": "vessel_column_layers",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A vessel's column (Stage 47): layers homogeneous, its volumes the table's at 25 °C; a layer's middle by volume (Stage 51)",
+			"error": "A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume"
+		},
+		{
+			"id": "vessel_side_side",
+			"about": "model",
+			"touches": [
+				"sides"
+			],
+			"text": "A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height",
+			"error": "Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side"
+		},
+		{
+			"id": "vessel_wall_rings",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; a bed with no grain of known conductivity conducts as its fluid",
+			"error": "A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike)"
+		},
+		{
+			"id": "pour_stream_free",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2",
+			"error": "A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could"
+		},
+		{
+			"id": "stirring_column_mixing",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone; the potential energy it raises not in the ledger",
+			"error": "A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last; the joules raised (under a millijoule) are not taken from the liquid's heat"
+		},
+		{
+			"id": "one_temperature_per",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "One temperature per vessel (a vessel of no standard shape; any vessel while it is mixed)",
+			"error": "The whole flask reaches the solid's temperature in stage 1; heat losses are overstated"
+		},
+		{
+			"id": "constant_heat_capacities",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "Constant heat capacities",
+			"error": "A few percent over the demo's temperature range"
+		},
+		{
+			"id": "activity_coefficients_are",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "Activity coefficients are those of 25 °C at every temperature; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility",
+			"error": "The solubility is within 2.6% of the handbook from 0 to 100 °C in water alone. There is no heat of dilution. The dissolved salt's fitted heat capacity (+212 J/mol·K, where real ions have strongly negative ones) carries the temperature dependence of its activity: the demo's solution holds about 4% too much heat per kelvin"
+		},
+		{
+			"id": "activity_coefficients_are_extrapolated",
+			"about": "model",
+			"touches": [
+				"species:copper_sulfate_aq",
+				"species:sulfuric_acid_aq",
+				"species:copper_ion"
+			],
+			"text": "The activity coefficients are extrapolated beyond their data: CuSO₄'s to 1.4 mol/kg, the acid's to 5",
+			"error": "In a solution boiled down past them only the trend is right; the lower hydrates crystallise there. CuSO₄'s C^φ is left out so that the water's activity falls at every strength"
+		},
+		{
+			"id": "between_acid_salt",
+			"about": "model",
+			"touches": [
+				[
+					"species:copper_ion",
+					"species:hydrogen_sulfate_ion"
+				]
+			],
+			"text": "Between the acid's and the salt's ions one term alone, copper's with the bisulfate (Stage 63: its β0 calibrated to one old measurement; no θ or ψ)",
+			"error": "The acid lowers the salt's solubility to 0.54 of it at 15 °C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only"
+		},
+		{
+			"id": "sulfuric_acid_pitzer",
+			"about": "model",
+			"touches": [
+				"species:sulfuric_acid_aq",
+				"species:hydrogen_sulfate_ion"
+			],
+			"text": "Sulfuric acid by Pitzer, Roy and Silvester with its bisulfate at PHREEQC's constant (Stage 63); no vapour of its own",
+			"error": "Its stoichiometric activity within 1.1% of Staples to 3 mol/kg, 3.2% at 5; its osmotic coefficient within 2% to 5 (Stage 129: at 25 °C). (Stage 64: its heat capacity NBS's at infinite dilution, −293.8 J/K mol, no longer the pure liquid's; water's ionisation −223.8, pKw from the tables 12.31 at 100 °C against IAPWS's 12.25, its heat capacity held constant)"
+		},
+		{
+			"id": "metals_precipitates_precipitate",
+			"about": "model",
+			"touches": [
+				"reaction:*_precipitation",
+				"species:copper",
+				"species:zinc",
+				"species:magnesium",
+				"species:iron",
+				"species:silver",
+				"species:aluminium"
+			],
+			"text": "Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; no complex (zincate and aluminate in a strong base, silver's and copper's with ammonia: step E's next stage); silver chloride does not grey in light; FeOH²⁺'s absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 °C's",
+			"error": "Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 °C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 °C; zinc and aluminium hydroxides do not redissolve in excess base"
+		},
+		{
+			"id": "conductivity_one_ion",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "Conductivity (Stage 65): one ion size for every ion; the per-ion Onsager form exact only for a 1:1 electrolyte's pair; no ion association; no viscosity of the solution itself; Walden's exponent one for all ions but H⁺, from KCl and HCl (OH⁻ and the rest assumed as K⁺ and Cl⁻); a meter reads at the solution's temperature, uncompensated",
+			"error": "Within 0.5 % of the measured to 0.1 mol/L; past it HCl reads high (2.5 % at 0.5 mol/L, 8 % at 1) and 1 M KCl low (1.5 % at 25 °C, 6 % at 0 °C); a doubly charged ion's conductivity is less exact"
+		},
+		{
+			"id": "weak_acids_indicators",
+			"about": "model",
+			"touches": [
+				"species:phenolphthalein*",
+				"species:bromothymol_blue*",
+				"species:methyl_red*",
+				"species:acetic_acid_aq",
+				"species:*phthala*",
+				"species:ammonium_ion"
+			],
+			"text": "The weak acids' and indicators' activity (Stage 64): neutral solutes ideal (no λ); no Pitzer pair for K⁺ with hydrogen phthalate, for the indicators' ions or NH₄⁺ with acetate; no mixing terms (θ, ψ)",
+			"error": "IUPAC's phosphate and carbonate standards within 0.03, KHP's 0.02 low; bromothymol blue's apparent pKa at I = 0.1 within 0.02 of the measured; no salting out of a neutral solute"
+		},
+		{
+			"id": "indicators_ionisation_has",
+			"about": "model",
+			"touches": [
+				"species:phenolphthalein*",
+				"species:bromothymol_blue*",
+				"species:methyl_red*"
+			],
+			"text": "The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64)",
+			"error": "Their colours do not move with temperature; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes"
+		},
+		{
+			"id": "salts_grow_at",
+			"about": "model",
+			"touches": [
+				"reaction:*_crystallization"
+			],
+			"text": "The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables",
+			"error": "A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous"
+		},
+		{
+			"id": "ammonia_carbon_dioxide",
+			"about": "model",
+			"touches": [
+				"species:ammonia_aq",
+				"species:carbon_dioxide_aq"
+			],
+			"text": "Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64)",
+			"error": "An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes"
+		},
+		{
+			"id": "copper_hydrolysis_cuoh",
+			"about": "model",
+			"touches": [
+				"species:copper_ion"
+			],
+			"text": "Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺, no basic copper sulfate",
+			"error": "0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Hot copper sulfate gives up a little hydroxide that turns to oxide (a few percent of the copper boiled down over 20 minutes), where a real one makes a pale basic sulfate"
+		},
+		{
+			"id": "past_ionic_strength",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no fast equilibrium takes a solution past it (Stage 85)",
+			"error": "A solution boiled nearly dry keeps the traces of ions it held there (a percent or two of a salt), dissolved in the last trace of its water; a very soluble salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held"
+		},
+		{
+			"id": "copper_hydroxide_turns",
+			"about": "model",
+			"touches": [
+				"species:copper_hydroxide"
+			],
+			"text": "Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44)",
+			"error": "In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water"
+		},
+		{
+			"id": "solution_ph_only",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "A solution's pH only to 6 mol/kg of acid or base left over (Stage 44)",
+			"error": "Beyond the activity model's fits a boiled-down base reads no pH, where a real one reads about 15"
+		},
+		{
+			"id": "sodium_hydroxide_sodium",
+			"about": "model",
+			"touches": [
+				"species:sodium_hydroxide_aq",
+				"species:sodium_sulfate_aq"
+			],
+			"text": "Sodium hydroxide and sodium sulfate exist only in solution, and take no room (Stage 43)",
+			"error": "No solid NaOH to dissolve, no salt crystallising from a boiled-down solution: it stays dissolved at any strength; their volumes are left out (NaOH's is near zero)"
+		},
+		{
+			"id": "dissolved_species_takes",
+			"about": "model",
+			"touches": [
+				"phase:aqueous"
+			],
+			"text": "A dissolved species takes a constant volume, its apparent molar volume from densities at 20 °C (low confidence)",
+			"error": "The acid's 35.7 cm³/mol is 1.8 mL in 50 mL of its solution; the true apparent volumes vary by a few cm³/mol over the range"
+		},
+		{
+			"id": "hydrates_lose_their",
+			"about": "model",
+			"touches": [
+				"reaction:*hydrate_dehydration"
+			],
+			"text": "The hydrates lose their water in three first-order steps",
+			"error": "Each step's activation energy is Cheng's (n-th order fits, abstract only), its prefactor put where the fastest rate falls at Yu's thermogravimetric peak (90, 120 and 256 °C at 10 °C/min); the two sources' own prefactors agree within a factor of 1.3 to 5"
+		},
+		{
+			"id": "ice_growth_into",
+			"about": "model",
+			"touches": [
+				"species:ice"
+			],
+			"text": "Ice (Stage 71): its growth into a supercooled liquid a mush of 100 µm grains, not dendrites; a floating solid drawn as a sediment on the floor and counted whole in its vessel; no sublimation; no hydrohalite; Pitzer's 25 °C parameters at 0 °C",
+			"error": "A tube's recalescence takes seconds where a dendrite's takes less; a brim-full glass with ice spills 9 % of the ice's volume more than it would; ice and salt meet at −23 °C, not −21.1; sodium chloride's freezing points 3 % low at 1 mol/kg, 9 % at 4"
+		},
+		{
+			"id": "particles_solid_are",
+			"about": "model",
+			"touches": [
+				"phase:solid"
+			],
+			"text": "Particles of a solid are equal spheres, counted per cell",
+			"error": "No size distribution; crystals do not move with a liquid that is poured off. Stage 66: a seed's fragments share its mass at once (a 2 mm seed and its first thousand 6 µm fragments are a thousand crystals of 0.2 mm), so a bred crop's area is overstated at first and the seed itself is not seen apart; the calibrated breeding rate takes it in"
+		},
+		{
+			"id": "crystal_nucleus_one",
+			"about": "model",
+			"touches": [
+				"reaction:*_crystallization"
+			],
+			"text": "A crystal nucleus is one quantum, about 6 µm",
+			"error": "Real nuclei are a thousand times smaller"
+		},
+		{
+			"id": "complete_decanting",
+			"about": "model",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "Complete decanting",
+			"error": "Real crystals keep a film of liquid"
+		},
+		{
+			"id": "tipping_instantaneous_pour",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "Tipping is instantaneous; a pour's stream falls straight, with no splash; a held pour's tilt is the player's, not its liquid's",
+			"error": "A stream lands where it falls; the rate is not the lip's flow, but the vessel's calibrated pouring rate by its tilt"
+		},
+		{
+			"id": "bench_opens_out",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "The bench opens out of equilibrium",
+			"error": "The acid's water wets the air above it and the condenser cools to its coolant in the first seconds"
+		},
+		{
+			"id": "kinetic_parameters_measured",
+			"about": "model",
+			"touches": [
+				"reaction:*"
+			],
+			"text": "Kinetic parameters measured, some second-hand or extrapolated (Stage 23)",
+			"error": "Malachite: Koga's main step, first order. The oxide's rate is second-hand (one table citing Majima), its activation energy the middle of the four acids' range, 52–86 kJ/mol; its order is in the acid's concentration, Majima's in the hydrogen ion's activity. Growth: Tanimoto's surface step from 20 to 40 °C, used at every temperature, and for the other hydrates too. Nucleation: fitted to Sheng's induction times as one nucleus each, at supersaturations under 1.09, extrapolated far beyond them; a lower bound, since a nucleus must grow to be seen (`docs/DATA_SOURCES.md`). Secondary nucleation (Stage 66) calibrated, not measured: its form the textbook's, its order Lyall's, its rate a seed's minutes"
+		},
+		{
+			"id": "transport_diffusion_sphere",
+			"about": "model",
+			"touches": [
+				"reaction:*_dissolution"
+			],
+			"text": "Transport is diffusion to a sphere, `Sh = 2`, times the stirring",
+			"error": "No convection from settling crystals or a warm flask; ions diffuse as at infinite dilution"
+		},
+		{
+			"id": "reverse_reaction_rate",
+			"about": "model",
+			"touches": [
+				"reaction:*"
+			],
+			"text": "A reverse reaction's rate is proportional to the same reactant as the forward one",
+			"error": "Malachite reforms from CuO, CO₂ and steam only where some malachite is left; fully decomposed, it never does"
+		},
+		{
+			"id": "processes_applied_sequence",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "Processes applied in sequence",
+			"error": "A time shift of about one step"
+		},
+		{
+			"id": "no_pressure_below",
+			"about": "model",
+			"touches": [
+				"kind:stopper"
+			],
+			"text": "No pressure below 1 atm: a rigid cell that cannot draw enough gas is left under-full and flagged",
+			"error": "Arises only when a closed flask cools below the temperature at which it was closed with nothing to draw from"
+		},
+		{
+			"id": "gas_moves_bulk",
+			"about": "model",
+			"touches": [
+				"phase:gas"
+			],
+			"text": "Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening); none between cells joined otherwise",
+			"error": "A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's"
+		},
+		{
+			"id": "air_79_n",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "Air is 79% N₂ and 21% O₂",
+			"error": "Argon (0.9%) and the rest are left out"
+		},
+		{
+			"id": "steam_ideal_gas",
+			"about": "model",
+			"touches": [
+				"species:steam"
+			],
+			"text": "Steam is an ideal gas with a constant heat capacity",
+			"error": "Water boils at 100.44 °C at 1 atm (373.124 K is 99.97 °C); its saturation pressure is within 2% from 25 to 100 °C"
+		},
+		{
+			"id": "fast_phase_change",
+			"about": "model",
+			"touches": [
+				"reaction:*_vaporization",
+				"reaction:water_freezing"
+			],
+			"text": "Fast phase change has no barrier",
+			"error": "No superheating, no supercooling, no fog: vapour condenses the moment it is saturated"
+		},
+		{
+			"id": "drain_instantaneous_takes",
+			"about": "model",
+			"touches": [
+				"glassware:filter_funnel",
+				"glassware:filter_crucible"
+			],
+			"text": "A drain is instantaneous and takes all the liquid",
+			"error": "A condenser never holds a film of liquid for more than a step"
+		},
+		{
+			"id": "stopper_holds_calibrated",
+			"about": "model",
+			"touches": [
+				"kind:stopper"
+			],
+			"text": "A stopper holds by a calibrated force over its neck's bore; glass bursts at a calibrated pressure over the room's; a vacuum never implodes glass nor draws a stopper in; a burst is at once, its contents split between the room's air (gas) and the tray (the rest) (Stage 28)",
+			"error": "A stopper pops at +37 kPa in the flask, where a real one pops anywhere from a few kPa to a bar by how hard it was pushed; a bottle bursts at +300 kPa, where a real one may hold several times that or fail far below at a flaw (`docs/DATA_SOURCES.md`, low confidence)"
+		},
+		{
+			"id": "sealed_vessel_boils",
+			"about": "model",
+			"touches": [
+				"kind:stopper"
+			],
+			"text": "A sealed vessel boils while its water goes to steam under a gas that is nearly all steam; a vessel is sealed only at the room's pressure (Stage 28)",
+			"error": "No superheating, no bumping; a flask stoppered while starved (its gas short of an atmosphere) is refused rather than given the vacuum it would have"
+		},
+		{
+			"id": "burst_balloon_gas",
+			"about": "model",
+			"touches": [
+				"kind:balloon"
+			],
+			"text": "A burst balloon's gas is the room's at once",
+			"error": "No bang, no jet"
+		},
+		{
+			"id": "one_item_grid",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "One item to a grid cell, and position decides nothing",
+			"error": "A beaker \"under\" a condenser is a connection, not a place"
+		},
+		{
+			"id": "vessel_wall_at",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "A vessel's wall is at its contents' temperature",
+			"error": "The balloon's rubber and the flask's glass add heat capacity and nothing else"
+		},
+		{
+			"id": "every_optical_spectrum",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "Every optical spectrum is calibrated to the substance's known colour, not measured",
+			"error": "Colours are right in kind (the blue of copper sulfate deepens as it should with concentration and depth); the exact hue is the calibration's. `docs/DATA_SOURCES.md`"
+		},
+		{
+			"id": "balloon_ball_whatever",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "A balloon is a ball, whatever it is drawn as; a vessel is its glassware turned about its axis, with no spout, no thread and no cap; its floor is a slab of calibrated thickness, and what a standard leaves open of its curves is calibrated (Stage 24; until then every vessel was a cylinder)",
+			"error": "A beaker pours over its whole brim; a bottle stands open"
+		},
+		{
+			"id": "glass_acid_gases",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11)",
+			"error": "A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added"
+		},
+		{
+			"id": "heap_mixed_powders",
+			"about": "picture",
+			"touches": [
+				"phase:solid"
+			],
+			"text": "A heap of mixed powders has the mass-weighted mean of their reflectances",
+			"error": "Real powders mix darker than that"
+		},
+		{
+			"id": "haze_single_scattering",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "Haze is single scattering, with the return path taken as half a chord",
+			"error": "A stirred suspension's colour is approximate; its opacity follows the particles' count and size"
+		},
+		{
+			"id": "balloon_seen_only",
+			"about": "picture",
+			"touches": [
+				"kind:balloon",
+				"kind:burner",
+				"kind:spirit_burner"
+			],
+			"text": "A balloon is seen only by the light through it; a flame is drawn, not simulated",
+			"error": "No sheen on the rubber; the burner is a hot reservoir with no chemistry"
+		},
+		{
+			"id": "flame_test_drop",
+			"about": "picture",
+			"touches": [
+				"kind:burner"
+			],
+			"text": "A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g",
+			"error": "The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only)"
+		},
+		{
+			"id": "discharge_lamp_lines",
+			"about": "model",
+			"touches": [
+				"kind:lamp",
+				"kind:oven"
+			],
+			"text": "A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85)",
+			"error": "A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it"
+		},
+		{
+			"id": "filter_crucible_suction",
+			"about": "model",
+			"touches": [
+				"glassware:filter_crucible"
+			],
+			"text": "A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85)",
+			"error": "The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59)"
+		},
+		{
+			"id": "no_test_tube",
+			"about": "model",
+			"touches": [
+				"glassware:test_tube"
+			],
+			"text": "No test-tube rack (Stage 85)",
+			"error": "Test tubes stand on the bench's squares by themselves"
+		},
+		{
+			"id": "display_exposure_display",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "The display's exposure is a display transform, metered over 16 x 9 blocks, its time constants a design (Stage 90)",
+			"error": "A view moving carries the picture at the exposure it was shown at; a lamp's lines in eleven stretches of the spectrum, each read at one point a frame: a neon tube's 158 lines at the room's dimmest steps settle within 17 on the eye metric of the truth (TDD 90, Open)"
+		},
+		{
+			"id": "fescn2_pair_with",
+			"about": "model",
+			"touches": [
+				"species:iron_thiocyanate"
+			],
+			"text": "FeSCN2+'s pair with nitrate is calibrated to two quotients in perchlorate, nitrate in perchlorate's place (Stage 85)",
+			"error": "Past an ionic strength of 1.0, and in a medium of iron(III) nitrate itself, the quotient is the model's alone: a textbook standard of 0.2 M iron(III) nitrate takes up 84 % of its thiocyanate, not about 95 %"
+		},
+		{
+			"id": "colour_outside_srgb",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "A colour outside sRGB keeps its lightness and hue and loses chroma (OKLCh, onto sRGB, not the display's own gamut); light brighter than the display scaled down by its brightest channel (Stage 82); exposure is fixed",
+			"error": "Deep copper blue is drawn as a less saturated blue of the same lightness; a bright flame or a hot body is drawn at the display's brightest of its own colour, no brighter than a white wall"
+		},
+		{
+			"id": "what_vessel_clear",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "What a vessel's clear surfaces reflect: the first one's is a ray walked as a mirror's (Stage 109: it shows what is held in front, the room's faces, the wall), the rest the room in front, one radiance, not traced (a metal's is traced, Stage 78); only a first reflection or a mirror shows another thing; a ray meets each layer once and at most one complex in it, nothing of its own layer: vessels side by side do not see each other, a mirror shows only the layers in front of it (Stage 114, the user's rules); a body of a complex is traced inside it, but what its own surfaces turn away, its haze and its heap send toward the eye through all of the outer one's liquid and surfaces, the half behind it too (Stage 83: each body's light is gathered as one, the outer first); a complex holds four bodies at most; a pixel's rays are its corners' and its middle's at four wavelengths, a ray between them the cubic through them, and what that leaves out comes by the mean of a few traced rays a frame; a ray is followed through sixteen surfaces and four turnings back in one body, then goes straight on",
+			"error": "A glass rim's inner glints show the room's mean, not a reflected image; a tube in a coloured bath shows its own glints a little darker than they are (the bath's back wall and liquid between); a pixel on a rim, a liquid's surface or a fold is grainy for some frames after what it looks through moves, and right once it rests (`O4`); light held in the glass of a rim is not followed to its end (1 to 2% of the pixels read by rays differ visibly from rays followed without limit)"
+		},
+		{
+			"id": "solution_index_liquids",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "A solution's index is its liquids' by volume (water's; from Stage 78 a metal's own, complex); the solutes' share (about 0.01 for 1 mol/L of copper sulfate) is not modelled; a heap of solid, the balloon and anything up and down (a liquid's surface, a vessel's floor) bend nothing",
+			"error": "A strong solution bends as water does; a pool in a balloon is seen straight"
+		},
+		{
+			"id": "room_cube_with",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "The room is a cube with black cells along its edges (twice the screen's width, sixteen cells across a face), what glass reflects is its faces' mean as one radiance (a metal's reflection is traced to them, ruled: Stage 78), the ruling of its faces is not drawn off the screen, and the wall is 20 cm behind the vessels: all design, not measured",
+			"error": "Rims are darker than the wall, as on a lit bench; how much is the room's own"
+		},
+		{
+			"id": "screen_one_world",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "The screen is one world in pixels: the wall 284 px behind the bench's plane for every body (20 cm at a 250 mL vessel's scale), the hand's plane 120 px in front of it, both calibrated; a body's own scale gives only its lengths in centimetres",
+			"error": "A small vessel sees the wall from nearer, in its own centimetres, than a large one; a vessel picked up magnifies a little more"
+		},
+		{
+			"id": "where_ray_at",
+			"about": "picture",
+			"touches": [
+				"scene:prism"
+			],
+			"text": "Where a ray at one end of the spectrum is turned back inside a prism and at the other is not, the piece of the spectrum between is read by chance rays alone (open: `docs/TDD_35_ONE.md`); a pixel stops asking for rays when its own estimate of its error is 2 on the eye metric (8 is visible), from its last sixteen batches: about one pixel in ten thousand, where rays are chaotic (a vessel's floor near its axis), stops visibly off the truth, on the CPU in double as in single precision, and on the GPU by a cause not found (open: `docs/TDD_35_ONE.md`, `docs/TDD_37_RIGHT.md`)",
+			"error": "A few pixels of a prism's spectrum beside the slit's image stay dark or dim; none to eight pixels of a bench's picture, of 30,000 to 69,000, are tinted where the truth is grey"
+		},
+		{
+			"id": "vessel_glass_one",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "A vessel's glass is one thickness all round, the standard's least for a beaker of its capacity, and its floor glass all through, flat and square-cornered (calibrated: 2.6 mm at 250 mL); its lip, its flare and spout, the rounded corner of its floor and the curve of a liquid's surface against the glass are not modelled, and nothing is drawn in their place",
+			"error": "Through an empty 250 mL vessel the wall behind is seen 1.15 times its size, as through a thin shell; a real beaker's rim distorts a little more"
+		},
+		{
+			"id": "room_only_light",
+			"about": "picture",
+			"touches": [
+				"all"
+			],
+			"text": "The room's is the only light besides what glows; a hot solid's glow is seen through half a chord of the liquid it lies in",
+			"error": "No lamp or glowing gas lights the scene yet (§12.2 is built for them); a glowing solid lights nothing else"
+		},
+		{
+			"id": "spectral_viewer_screen",
+			"about": "picture",
+			"touches": [
+				"kind:viewer"
+			],
+			"text": "The spectral viewer's screen is an LED panel of three smooth primaries (Gaussians of 30 nm at 620, 530 and 450 nm, design), its pixels' subpixels side by side, each 0.8 of its third lit across and the pixel 0.9 lit down; its colour management is the panel's own, toward grey of a colour's luminance where its primaries cannot reach (Stage 42)",
+			"error": "Its rainbow is each wavelength as the game shows a spike of it, seen through the pass within 3 on the eye metric (8 is visible); a real panel's primaries are narrower and its maker's colour management its own"
+		},
+		{
+			"id": "probe_disc_4",
+			"about": "instrument",
+			"touches": [
+				"kind:viewer"
+			],
+			"text": "A probe's disc is 4 px of the layout across its radius, and reads the light that reaches the eye from it (the probe's own head and cable are not in its reading), at 1 nm with no noise of its own (Stage 42)",
+			"error": "A real fibre probe sees a cone and adds its own noise and stray light"
+		},
+		{
+			"id": "view_room_room",
+			"about": "picture",
+			"touches": [
+				"kind:viewer"
+			],
+			"text": "A view of the room is the room laid out anew at it; past the view's own screen its wall is the far wall's mean, not the wall drawn (Stage 42), for a ray and for what a clear surface reflects (Stage 109)",
+			"error": "A ray that a vessel bends past the view's screen (at its rims, zoomed in) reads about 1% other light than it would laid out"
+		},
+		{
+			"id": "instruments_every_vessel",
+			"about": "instrument",
+			"touches": [
+				"all"
+			],
+			"text": "By instruments (Stage 50), every vessel has a thermometer and a pH meter in it that read at once, with no lag, and are not bodies of the pass; each instrument's error is a fixed offset, with no noise and no drift; marks are read to the nearest one, as by an eye level with them",
+			"error": "A real thermometer lags by seconds (the calorimeter's extrapolation is the next stage's), a reading flickers in its last digit, and a student misreads a meniscus"
+		},
+		{
+			"id": "instruments_tutorial_checks",
+			"about": "instrument",
+			"touches": [
+				"all"
+			],
+			"text": "By instruments, the tutorial's checks still read the truth (Stage 50; monitors, controllers and goals read instruments where a file's `sensing` asks, Stage 214)",
+			"error": "A real monitor reads its sensor; until sensing parts read instruments, a lesson that hides composition can be read around through them"
+		},
+		{
+			"id": "balance_reads_conventional",
+			"about": "instrument",
+			"touches": [
+				"kind:balance"
+			],
+			"text": "A balance (Stage 50) reads a conventional mass with no drift, no noise, no warm-up, no draught and no convection over a hot load; its tare and its zero are exact",
+			"error": "A hot vessel on a real balance reads light by its convection too (several mg on an analytical one); here only by its air's buoyancy"
+		},
+		{
+			"id": "burette_pipette_drain",
+			"about": "instrument",
+			"touches": [
+				"glassware:burette",
+				"glassware:pipette"
+			],
+			"text": "A burette and a pipette (Stage 52) drain as a sharp-edged orifice under their head, with no viscosity's own pull; a pipette delivers all it holds (no drop left in its tip, no drainage of its wall); a meniscus is set on its mark exactly; marks stand at their true volume at any temperature (no glass's expansion)",
+			"error": "A real tip is a capillary whose flow viscosity slows; a real pipette's calibrated \"to deliver\" leaves its last drop and a film; a student sets a meniscus within about 0.01 mL"
+		},
+		{
+			"id": "thermometer_follows_vessel",
+			"about": "instrument",
+			"touches": [
+				"all"
+			],
+			"text": "A thermometer (Stage 52) follows its vessel with one time constant, stirred or not",
+			"error": "A probe in still water lags several times as long as in stirred (NBS: 4.3 s against 14.5 s)"
+		},
+		{
+			"id": "grains_held_up",
+			"about": "model",
+			"touches": [
+				[
+					"glassware:cuvette",
+					"phase:solid"
+				]
+			],
+			"text": "Grains held up in a cuvette (Stage 56) take twice their cross-section out of the beam, at every wavelength, all of them alike",
+			"error": "A detector takes in some light scattered forward, so a real suspension reads a little less; small grains scatter blue more than red"
+		},
+		{
+			"id": "filter_paper_keeps",
+			"about": "model",
+			"touches": [
+				"glassware:filter_funnel"
+			],
+			"text": "A filter paper (Stage 59) keeps every grain, adds no resistance as its cake grows, and holds no water once drained: a residue is dry and clean",
+			"error": "Whatman grade 1 keeps grains over 11 µm and a fresh precipitate's 0.3 µm grains would pass it but for their flocs; a cake slows a filtration; a residue is washed and dried in an oven"
+		},
+		{
+			"id": "grain_transport_one",
+			"about": "model",
+			"touches": [
+				"phase:solid"
+			],
+			"text": "A grain's transport (Stage 57) is one correlation for every grain, crystal or oxide, its slip in the liquid set by the stirring's dissipation alone; a crystal's dissolving surface a fixed thousand times its growth's",
+			"error": "Sano's correlation holds within 31 %; a crystal resting on a floor, unstirred, has natural convection about it; real faces dissolve at their own rates"
+		},
+		{
+			"id": "cell_holder_heats",
+			"about": "model",
+			"touches": [
+				"kind:spectrophotometer"
+			],
+			"text": "A cell holder (Stage 56) heats in proportion, a little under its set temperature (0.3 K at 50 C), and never cools; its heat goes into the cuvette's lowest layer at once",
+			"error": "A real holder is a Peltier under a PID controller: it settles on its set point, cools as well as heats, and warms the cell through its walls in a minute or two"
+		},
+		{
+			"id": "spectrophotometer_has_no",
+			"about": "instrument",
+			"touches": [
+				"kind:spectrophotometer"
+			],
+			"text": "A spectrophotometer (Stage 55) has no noise and no drift: a reading is the same each time; its cuvette's glass is not in the beam (a blank in the same kind of cell takes it off); its lamp's light is Planck's at one temperature, its detector equally sensitive at every wavelength; stray light a fixed share",
+			"error": "A real instrument's last digit flickers, its lamp warms and drifts (it is blanked again every few minutes), cells are matched within a few thousandths of an absorbance, and a silicon detector is weak in the blue"
+		},
+		{
+			"id": "logger_reads_at",
+			"about": "instrument",
+			"touches": [
+				"all"
+			],
+			"text": "A logger (Stage 54) reads at the end of the step that reaches its time, every reading at once; the plot's fit is an unweighted least squares",
+			"error": "A student reads a thermometer and a burette a second or so apart, and weighs points by their errors"
+		},
+		{
+			"id": "foam_cup_loses",
+			"about": "model",
+			"touches": [
+				"glassware:foam_cup"
+			],
+			"text": "A foam cup (Stage 52) loses heat at one calibrated conductance, with no lid to lift; its light a flat translucent white",
+			"error": "Its loss is of the right order (a double cup with a lid loses about 24 C in 40 minutes); a real cup's foam scatters white and lets little through"
+		},
+		{
+			"id": "hand_misses_typed",
+			"about": "model",
+			"touches": [
+				"all"
+			],
+			"text": "The hand (Stage 50) misses a typed amount by a share uniform within ±10 %, whatever it pours or scoops, and never spills",
+			"error": "A practised hand pours closer, and a scoop of a coarse solid misses by more"
+		},
+		{
+			"id": "circuit_quasi_static",
+			"about": "model",
+			"touches": [
+				"kind:electrode",
+				"kind:supply",
+				"kind:resistor",
+				"kind:led"
+			],
+			"text": "A circuit is quasi-static (Stage 110): its potentials balance at each step's start and hold over the step; no electrical double layer charges, no wire or cell has an inductance or a capacitance",
+			"error": "A double layer charges in micro- to milliseconds, a lab step is 1/240 s at least: a reading after a switch is the step's, not the microseconds'"
+		},
+		{
+			"id": "how_cell_reversible",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "How a cell's reversible heat divides between its two electrodes (Stage 110): each half-reaction's −T ΔS from the tables' ion entropies (S°(H⁺) = 0), an electron on the hydrogen scale (half a hydrogen molecule less a hydrogen ion: 65.3 J/(K mol)); an ion's transported entropy (thermal diffusion) not reckoned",
+			"error": "The cell's whole reversible heat is exact; a single electrode's Peltier heat is not measurable, so its share is a convention (some tens of millikelvin a coulomb in a beaker)"
+		},
+		{
+			"id": "segment_diffusion_potential",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "A segment's diffusion potential (Stage 110) is Henderson's: over its ions' concentrations, not their activities, with a linear mixing between its two solutions; a liquid's ions in a layer are uniform (no diffusion layer at an electrode but its limiting current's)",
+			"error": "A single ion's activity is not measurable (its convention, MacInnes', is a choice); a junction's potential is some millivolts (Buckbee et al.'s KCl bridge: −0.4 mV; zinc sulfate against copper sulfate 0.2 mV), and its activity term a fraction of that"
+		},
+		{
+			"id": "ion_transport_number",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "An ion's transport number (Stage 110) is its share of the limiting terms, `c λ°` (Kohlrausch's), not of the conductivity's corrected ones; the conductivity itself is §10's",
+			"error": "Stage 65's corrections for the ion atmosphere hold to some 0.1 mol/L; beyond, in a strong 2:2 salt (1 mol/kg zinc sulfate, ionic strength 4), they would leave the cations no share. At infinite dilution KCl's t+ is 0.491, KNO3's 0.507, CuSO4's 0.40: measured ones at 0.01 to 0.1 mol/L differ by some 0.01"
+		},
+		{
+			"id": "electrode_limiting_current",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "An electrode's limiting current (Stage 110) is Wilke, Eisenberg and Tobias's free convection with the reacting ion's own diffusion coefficient and the solution's density against its solvent's: no migration factor",
+			"error": "In an unsupported salt (copper sulfate alone) migration raises the limit up to about twice (Hsueh and Newman 1970); a galvanic cell runs far below its limit, plating with acid has the support the correlation was measured in"
+		},
+		{
+			"id": "gel_obstructs_nothing",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "A gel obstructs nothing (Stage 110): what is dissolved in agar moves as in its water, its conductivity the water's",
+			"error": "Agar at a few per cent slows small ions by some per cent (its fibres' volume and tortuosity); a bridge's resistance and its leak into a beaker by that much"
+		},
+		{
+			"id": "no_gas_dissolved",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "No gas is dissolved at an electrode (Stage 139): a gas a couple makes forms as a bubble of itself at the layer's pressure and rises off; a couple that would use a gas (hydrogen oxidised, oxygen reduced) runs nothing that way",
+			"error": "Hydrogen and oxygen dissolve a little, supersaturate the film at an electrode before bubbles form (some tens of millivolts more), and a dissolved gas carried to the other electrode is used there"
+		},
+		{
+			"id": "copper_exchange_current",
+			"about": "model",
+			"touches": [
+				[
+					"kind:electrode",
+					"species:copper"
+				]
+			],
+			"text": "Copper's exchange current in acid (Stage 139, the user's choice): two paths, Parsons' (neutral) and Mattsson and Bockris's first order in H⁺, calibrated so their sum meets each source in its own solution",
+			"error": "What acid does to copper's kinetics is its anions' and the surface's (Cu⁺ adsorbed, sulfate's complexes), not a simple order in H⁺; between neutral and 1 N acid the model's i₀ is an interpolation"
+		},
+		{
+			"id": "no_oxygen_on",
+			"about": "model",
+			"touches": [
+				[
+					"kind:electrode",
+					"species:graphite"
+				]
+			],
+			"text": "No oxygen on graphite (Stage 139): its couple is not listed; an anode in iodide oxidises the iodide",
+			"error": "Graphite gives oxygen in a solution without iodide (with its own corrosion to CO₂), some 0.4 V over water's potential"
+		},
+		{
+			"id": "gas_electrode_makes",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "The gas an electrode makes bubbles up through its vessel's liquid as a reaction's does (Stage 151), not as a plume at the rod",
+			"error": "Hydrogen leaves a cathode as a column of fine bubbles rising from the rod, stirring the liquid beside it"
+		},
+		{
+			"id": "electrons_enthalpy_taken",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "The electrons' enthalpy is taken at 25 C at every electrode (Stage 151)",
+			"error": "Each electrode is at its own liquid's temperature; the difference (a Thomson-like heat of microjoules) is a convention's"
+		},
+		{
+			"id": "led_light_spectrum",
+			"about": "model",
+			"touches": [
+				"kind:led"
+			],
+			"text": "An LED's light (Stage 140): its spectrum by its current, as bright against the room as a lamp at its full power at its test current (judged by eye); its V I all to the room",
+			"error": "Its luminous flux is some 12 mlm at 10 mA, its wall-plug efficiency about 0.3 %: nearly all of its V I is heat in its junction"
+		},
+		{
+			"id": "porous_pot_cell",
+			"about": "model",
+			"touches": [
+				[
+					"kind:electrode",
+					"sides"
+				]
+			],
+			"text": "A porous pot's cell (Stage 140) holds some hundreds of ohms inside (its divider's slab and its liquid's paths): two light an LED at a couple of milliamperes",
+			"error": "A telegraph's Daniell cell was 3 ohms (1911 Britannica); a beaker's school cell is tens to hundreds"
+		},
+		{
+			"id": "salt_bridge_one",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "A salt bridge is one slug of gel (Stage 110, the user's choice): what crosses at one end mixes through its whole length at once",
+			"error": "A real bridge's ions take weeks to cross 10 cm (L²/D); a beaker's ions reach the other only after the bridge has taken up a share of them comparable to their trace: below a reading's last digit over a lab's hours"
+		},
+		{
+			"id": "electrode_rod_uniform",
+			"about": "model",
+			"touches": [
+				"kind:electrode"
+			],
+			"text": "An electrode is a rod (Stage 110, the user's choice), a uniform surface over its immersed height in each layer: no edge effects, no roughness, no deposit's own area",
+			"error": "A strip's edges and a rough deposit carry more current where the field crowds; the cell's total and its EMF are unchanged"
+		},
+		{
+			"id": "metal_solution_more",
+			"about": "model",
+			"touches": [
+				[
+					"kind:electrode",
+					"reaction:*_displaces_*"
+				]
+			],
+			"text": "A metal in a solution of a more noble metal's ions both cements by its grains' surface law (§7) and, as an electrode, by its mixed potential: the two are separate models of one reaction (Stage 110)",
+			"error": "A zinc rod in copper sulfate corrodes by the first alone while no circuit joins it; joined, the circuit's current adds the second"
+		}
+	]
+}

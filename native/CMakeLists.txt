@@ -458,6 +458,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_submission COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json submission_cost.zip --frames 900 && unzip -tq submission_cost.zip && \"$<TARGET_FILE:chem_tool>\" submission submission_cost.zip")
     # (Stage 211, GAME_SPEC §18: D11) a class of two submissions (the cost play's first 120 and 240 frames) read by replay:
     # class.html, class.csv, items.csv; a file that is not a submission listed as not verified, and the exit says so
+    # (Stage 223) every experiment's trust page written, in HTML and in Word (D16); an id not in the catalogue refused
+    add_test(NAME chem_tool_trust COMMAND sh -c "rm -rf trust_pages && \"$<TARGET_FILE:chem_tool>\" trust --data ../../data --out trust_pages --format html && test $(ls trust_pages | wc -l) -ge 80 && grep -q 'How far to trust it' trust_pages/trust_beer.html && \"$<TARGET_FILE:chem_tool>\" trust beer --data ../../data --out trust_pages --format docx && test -s trust_pages/trust_beer.docx && ! \"$<TARGET_FILE:chem_tool>\" trust no_such_experiment --data ../../data --out trust_pages")
+    set_property(TEST chem_tool_trust APPEND PROPERTY LABELS "reads:data")
     add_test(NAME chem_tool_class COMMAND sh -c "rm -rf class_cost && mkdir class_cost && \"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json class_cost/a.zip --frames 120 && \"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json class_cost/b.zip --frames 240 && \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && grep -q '<table>' class_cost/report/class.html && test $(wc -l < class_cost/report/class.csv) -eq 3 && test -s class_cost/report/items.csv && grep -q 'experiment,kind,what' class_cost/report/mistakes.csv && cp class_cost/a.zip class_cost/reference.zip && \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && test $(wc -l < class_cost/report/class.csv) -eq 3 && grep -q '^a.zip,.*,reference.zip,0,0,,' class_cost/report/class.csv && rm class_cost/reference.zip && echo not-a-zip > class_cost/c.zip && ! \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && grep -q '^c.zip,,,no,' class_cost/report/class.csv")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
@@ -540,6 +543,12 @@ if(CHEM_BUILD_TESTS)
     # the supplies' pictures from a store every tree shares, by key: none captured twice (Stage 93)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)
     add_test(NAME data_sources COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py)
+    # (Stage 223) GAME_SPEC §20 is what data/simplifications.json writes (tools/simplifications.py --write)
+    add_test(NAME simplifications_drift COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/simplifications.py)
+    add_test(NAME simplifications_drift_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/simplifications.py --self-test)
+    foreach(t simplifications_drift simplifications_drift_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/simplifications.py" "reads:data/simplifications.json" "reads:GAME_SPEC.md")
+    endforeach()
     # one gate at a time on the machine: the queue every worktree's heavy runs wait in (docs/WORKFLOW.md)
     add_test(NAME gate_queue COMMAND bash ${CHEM_REPO_ROOT}/tools/test_gate_queue.sh)
     # (Stage 189) the long runs' scheduler class (tools/qos.sh): each class runs its command, an unknown one refused
