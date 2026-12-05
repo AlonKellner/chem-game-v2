@@ -641,6 +641,9 @@ struct Lab::Impl {
 	// every command it took since, while no time had passed: Lab::bench writes them as one bench
 	json opened;
 	std::vector<json> arranged;
+	// (Stage 220, GAME_SPEC §13.11) what each of those commands made, by id: the items it brought (a copy taken out), and
+	// "" where it made anything else (a part, a tubing): Lab::bench's items form folds only a copy alone
+	std::vector<std::vector<std::string>> arranged_made;
 	// (Stage 188) the tables as a pattern's key names them: the species table (the caller's, by where it is) and each
 	// reaction (its id, its law, its terms, its constants)
 	std::string tables_key() const;

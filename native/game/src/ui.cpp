@@ -695,6 +695,7 @@ void Ui::frame(double seconds) {
 		return;
 	}
 	m.follow_pictures(); // (Stage 61)
+	m.author_settle(); // (Stage 220) a gesture done while authoring: the file written from it, the lab opened from that
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
 		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
@@ -929,27 +930,17 @@ std::optional<std::pair<std::string, std::string>> Ui::experiment_files(std::str
 	return std::nullopt;
 }
 
-bool Ui::experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
-	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	Impl &m = *impl_;
-	const json doc = json::parse(catalogue_json, nullptr, false);
-	if (doc.is_discarded() || !doc.is_object() || !doc.contains("format") || doc.at("format") != "chem-experiments/1" || !doc.contains("experiments") ||
-			!doc["experiments"].is_array() || doc["experiments"].empty()) {
-		why = "experiments: not a chem-experiments/1 catalogue with a list of experiments";
-		return false;
-	}
-	// (Stage 143, GAME_SPEC §13.8) of its format, or refused before anything of it is read
-	if (!schema::check(doc, *schema::table("chem-experiments/1"), why)) {
-		why = "experiments: " + why;
-		return false;
-	}
-	std::vector<Impl::Experiment> out;
+// (Stage 41; Stage 220: the game's or the author's own) a catalogue's entries, each opened: one that cannot be is
+// refused, and the catalogue with it
+bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<std::optional<std::string>(const std::string &)> &read, std::vector<Experiment> &out, std::string &why) {
+	Impl &m = *this;
 	for (const json &e : doc["experiments"]) {
 		if (!e.is_object() || !e.contains("id") || !e["id"].is_string() || !e.contains("title") || !e["title"].is_string() || (!e.contains("bench") && !e.contains("scene"))) {
 			why = "experiments: each needs an id, a title and its bench (or its scene)";
 			return false;
 		}
 		Impl::Experiment x;
+		x.yours = own;
 		x.id = e["id"].get<std::string>();
 		x.title = e["title"].get<std::string>();
 		x.summary = e.value("summary", "");
@@ -1020,20 +1011,83 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 			why = "experiment " + x.id + ": " + why;
 			return false;
 		}
-		std::unique_ptr<Lab> bench = Lab::open(x.bench, why, m.lab->tables()); // (Stage 148: on the screen's lab's tables)
-		if (!bench) {
+		std::unique_ptr<Lab> trial_lab = Lab::open(x.bench, why, m.lab->tables()); // (Stage 148: on the screen's lab's tables)
+		if (!trial_lab) {
 			why = "experiment " + x.id + ": " + why;
 			return false;
 		}
-		if (!x.tutorial.empty() && !Tutorial::open(x.tutorial, bench->view(), why)) {
+		if (!x.tutorial.empty() && !Tutorial::open(x.tutorial, trial_lab->view(), why)) {
 			why = "experiment " + x.id + ": " + why;
 			return false;
 		}
 		out.push_back(std::move(x));
 	}
-	m.catalogue = std::move(out);
-	m.set_menu(false);
-	m.shown_k = m.shown_now();
+	return true;
+}
+
+// (Stage 220) the game's catalogue and then the author's, but for an authored entry the game's names already
+void Ui::Impl::join_catalogue() {
+	catalogue = builtin;
+	for (const Experiment &e : yours) {
+		if (std::none_of(builtin.begin(), builtin.end(), [&](const Experiment &b) { return b.id == e.id; })) {
+			catalogue.push_back(e);
+		}
+	}
+	set_menu(false);
+	shown_k = shown_now();
+}
+
+bool Ui::experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	Impl &m = *impl_;
+	const json doc = json::parse(catalogue_json, nullptr, false);
+	if (doc.is_discarded() || !doc.is_object() || !doc.contains("format") || doc.at("format") != "chem-experiments/1" || !doc.contains("experiments") ||
+			!doc["experiments"].is_array() || doc["experiments"].empty()) {
+		why = "experiments: not a chem-experiments/1 catalogue with a list of experiments";
+		return false;
+	}
+	// (Stage 143, GAME_SPEC §13.8) of its format, or refused before anything of it is read
+	if (!schema::check(doc, *schema::table("chem-experiments/1"), why)) {
+		why = "experiments: " + why;
+		return false;
+	}
+	std::vector<Impl::Experiment> out;
+	if (!m.parse_catalogue(doc, false, read, out, why)) {
+		return false;
+	}
+	m.builtin = std::move(out);
+	m.join_catalogue();
+	return true;
+}
+
+// (Stage 220, GAME_SPEC §13.11) the author's own catalogue (user://authored/experiments.json): listed after the game's
+// under "Yours"; an entry the game's catalogue names already is left out
+bool Ui::authored(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	Impl &m = *impl_;
+	const json doc = json::parse(catalogue_json, nullptr, false);
+	if (doc.is_discarded() || !doc.is_object() || doc.value("format", "") != "chem-experiments/1" || !doc.contains("experiments") || !doc.at("experiments").is_array()) {
+		why = "authored: not a chem-experiments/1 catalogue";
+		return false;
+	}
+	if (doc.at("experiments").empty()) {
+		m.yours.clear();
+		m.authored = doc;
+		m.join_catalogue();
+		return true;
+	}
+	if (!schema::check(doc, *schema::table("chem-experiments/1"), why)) {
+		why = "authored: " + why;
+		return false;
+	}
+	std::vector<Impl::Experiment> out;
+	if (!m.parse_catalogue(doc, true, read, out, why)) {
+		why = "authored: " + why;
+		return false;
+	}
+	m.yours = std::move(out);
+	m.authored = doc;
+	m.join_catalogue();
 	return true;
 }
 
@@ -1045,6 +1099,44 @@ void Ui::set_student(std::string_view id) {
 std::string Ui::student() const {
 	impl_->collect();
 	return impl_->student;
+}
+
+// (Stage 220, GAME_SPEC §13.11) the author mode
+bool Ui::author(std::string_view id, std::string &why) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	Impl &m = *impl_;
+	if (id.empty()) {
+		return m.author_open(empty_bench(), std::string(), why);
+	}
+	for (const Impl::Experiment &e : m.catalogue) {
+		if (e.id == id) {
+			if (!e.scene.empty()) {
+				why = "\"" + e.title + "\" is a scene: it has no bench";
+				return false;
+			}
+			const json file = json::parse(e.bench, nullptr, false);
+			return !file.is_discarded() && m.author_open(file, e.yours ? e.id : std::string(), why);
+		}
+	}
+	why = "no experiment is named " + std::string(id);
+	return false;
+}
+
+bool Ui::authoring() const {
+	impl_->collect();
+	return impl_->author.on;
+}
+
+std::string Ui::authored_bench() const {
+	impl_->collect();
+	return impl_->author.on ? impl_->author.file.dump(1, '\t') : std::string();
+}
+
+std::vector<exports::File> Ui::take_authored() {
+	impl_->collect();
+	std::vector<exports::File> out = std::move(impl_->authored_files);
+	impl_->authored_files.clear();
+	return out;
 }
 
 bool Ui::choose(std::string_view id, std::string &why) {
@@ -1352,16 +1444,33 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		return true;
 	}
 	if (what == "pause") {
-		return centre(Impl::pause_rect());
+		return !m.author.on && centre(Impl::pause_rect()); // (Stage 220: the author's bar in its place)
 	}
 	if (what == "check") {
-		return centre(Impl::check_rect());
+		return !m.author.on && centre(Impl::check_rect()); // (Stage 220: the author's bar in its place)
 	}
 	if (what == "reset") {
-		return centre(Impl::reset_rect());
+		return !m.author.on && centre(Impl::reset_rect()); // (Stage 220: the author's bar in its place)
 	}
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());
+	}
+	// (Stage 220, GAME_SPEC §13.11) the author mode: the list's "author a new bench" and a row's "author"; the author's bar
+	if (what == "menu:author:new") {
+		return m.menu && !m.menu_replays && centre(Impl::author_new_button());
+	}
+	if (after("menu:author:", rest)) {
+		for (int j = 0; m.menu && !m.menu_replays && j < static_cast<int>(m.menu_shown.size()); ++j) {
+			const Impl::Experiment &e = m.catalogue[static_cast<size_t>(m.menu_shown[static_cast<size_t>(j)])];
+			if (e.id == rest && e.scene.empty()) {
+				const std::optional<Rect> row = m.menu_row(j);
+				return row && centre(Impl::author_row_button(*row));
+			}
+		}
+		return false;
+	}
+	if (what == "author:name" || what == "author:keep" || what == "author:leave") {
+		return m.author.on && centre(what == "author:name" ? Impl::author_name_rect() : what == "author:keep" ? Impl::author_keep_rect() : Impl::author_leave_rect());
 	}
 	if (what == "menu:experiments") {
 		return !(m.catalogue.empty() && m.journals_listed.empty()) && centre(Impl::menu_button()); // (Stage 200: or the replays)

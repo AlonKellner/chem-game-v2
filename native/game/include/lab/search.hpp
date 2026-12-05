@@ -1,6 +1,8 @@
 #pragma once
 // Search in Supplies and in Storage (GAME_SPEC §13.1, Stage 61), pure: an item's keywords, and whether a query
-// matches them. A query's words, in any order and any case, each the start of one keyword.
+// matches them. A query's words, in any order and any case, each one keyword's: its start, a part of it, or (Stage 225)
+// a slip or two of spelling from its start. Every search of the game is this one (Supplies, Storage, the experiments'
+// list, the author's palette).
 #include "lab/lab.hpp"
 
 #include <string>
@@ -23,7 +25,28 @@ std::vector<std::string> keywords(const ItemView &item, std::string_view goal = 
 // title and summary, for the experiments' list, GAME_SPEC §13.7)
 std::vector<std::string> words(std::string_view text);
 
-// true when every word of the query starts one of the keywords; an empty query matches everything
+// true when every word of the query matches one of the keywords (`word_matches`); an empty query matches everything
 bool matches(std::string_view query, const std::vector<std::string> &keywords);
+
+// (Stage 225) how near a query is to the keywords, every word matching (0 the nearest, -1 a word matching none): the sum
+// of each word's nearest `word_rank`. The experiments' list is in this order, the catalogue's among equals.
+int rank(std::string_view query, const std::vector<std::string> &keywords);
+
+// (Stage 225) one typed word (lowercase) and one keyword, how near: the keyword itself 0, one it starts 1, one it lies
+// within 2, a slip or two from one of its starts 2 + its slips; no match -1 (`word_matches`)
+int word_rank(std::string_view word, std::string_view keyword);
+
+// (Stage 225) one typed word (lowercase) and one keyword: the word starts the keyword; or, three characters or more and
+// from a letter, lies within it; or, its first letter the keyword's, is within its slips (`slips_allowed`) of one of the
+// keyword's starts, a letter put in, taken out, changed or two neighbours swapped each one
+bool word_matches(std::string_view word, std::string_view keyword);
+
+// (Stage 225) the slips of spelling a typed word is allowed: none under five characters or with a digit in it, one to
+// seven, two from eight
+int slips_allowed(std::string_view word);
+
+// (Stage 225) the fewest edits that make `word` the start of `keyword` (insert, delete, change, swap neighbours); above
+// `most` it is most + 1
+int edits_to_a_start(std::string_view word, std::string_view keyword, int most);
 
 } // namespace lab::search

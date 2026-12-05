@@ -14,6 +14,57 @@
   - **The GPU alone** (`tools/slots.py gpu`): `pass-cost`, `screenshots`, `gpu-parity` and `prism-shots`' windowed
     runs one at a time across every worktree, a Godot outside the lock said (a peer's timings had overlapped another's
     screenshots).
+## 0.225.1 (2026-12-05, Stage 220; the author mode: a bench arranged in the game and kept under a name)
+
+- `docs/TDD_220_AUTHOR_MODE.md` (GAME_SPEC §13.11 The author mode; §18 D14; the roadmap's T-ED-4 part 1, R-ED-1).
+  **Every digest, record and session as it was**: no lab behaviour moves; what is added is a form of the bench
+  written back, the screen's author mode, its palette and the files it keeps.
+  - **The items form** (`Lab::bench(why, BenchForm::items)`, `cg_lab_bench_items`, `chem_tool run --bench FILE
+    --items`): the commands taken before any time passed folded into the bench's items, in order (a take onto a
+    square, a take then a place, a place or a move: an item's spec and square); the first that cannot be stays in the
+    `setup` with every one after it. D14: opened, the same items at the same squares holding the same, written again
+    the same text, the digest the same where no copy was taken. `Lab::open` lets an item bear a supply's name.
+  - **The author mode**: "author a new bench" or "author" on any entry of the list; the clock held; after each
+    gesture the lab written as items and opened again (a gesture that would pass time refused: "arranging passes no
+    time"); a bench item dropped on the cabinet a supply, on the outbox or trash out of the file; "keep" under a
+    name, "leave" asking once when unkept.
+  - **The palette** (`data/palette.json`, `lab::palette`): every kind of item, every glassware size, and a jar of each
+    of 71 species (design values), offered as the bench's supplies (built with the bench: 0.08 s), the file keeping
+    only what was taken.
+  - **Kept** in `user://authored/<name>/bench.json` with the author's `experiments.json` (`cg_ui_take_authored`, the
+    Godot host's `keep_authored`), read at start (`cg_ui_authored`) and listed under "Yours", played and authored
+    again.
+  - A play's typed text may hold Enter, Backspace and Escape (`\n`, `\b`, `\u001b`); `data/plays/author.json`, the
+    author mode at a person's pace.
+## 0.225.0 (2026-12-05, Stage 225; every search a soft match: a part of a word, a slip or two of spelling)
+
+- `docs/TDD_225_SOFT_SEARCH.md` (GAME_SPEC §13.1 Search, §13.7). The user, 2026-12-05: "I want all search
+  capabilities in this game to be a fuzzy soft partial match, which will help with small changes and mistakes in
+  spelling." **Every digest, record and session as it was**: a search filters what the screen shows, and no session,
+  play or tutorial types into one.
+  - One matching for every search (`lab::search::matches`: Supplies, Storage, the experiments' list, the author's
+    palette). A typed word matches a keyword it starts (as before); one it lies within, three characters or more from
+    a letter; or one a slip or two of spelling from its start, its first letter as typed (a letter in, out, changed,
+    two neighbours swapped: one slip from five characters, two from eight).
+  - A word under five characters or with a digit in it has no slips: "titr" met "litres" and "nitrate" with one; a
+    capacity or a formula is meant as typed ("250ml" no 200 mL flask, "h2so3" no sulfuric acid).
+  - The experiments' list ranks its rows, the nearest first (the user: "rank exact matches first in the experiments
+    list"): each word's nearest keyword summed (itself, one it starts, within one, a slip, two), the catalogue's
+    order among equals; "cell" the galvanic cell before Torricelli's barometer. Supplies and Storage keep their order.
+  - Its cost a frame 36-76 µs over the demo's 50 supplies,
+    against 1.9 ms for their keywords (unchanged).
+## 0.222.2 (2026-12-05, Stage 215; one surface from a drop to a level, and a round-bottomed flask)
+
+- `docs/TDD_215_ONE_SURFACE.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape from a drop to a level). **No behaviour
+  changes in the lab**: it reads a level surface, so every digest as it was; the picture alone. In an upright
+  vessel a liquid is one surface at every amount: its edge's foot slides along the glass's inside from the floor's
+  middle, round its corner and up the wall to the brim, the edge Laplace's for the glass's slope there and an angle
+  between dry glass's and wetted glass's by that slope, the middle held where Laplace's would fall (rising by half
+  what the foot does). Stage 165's floor pool and its blend into the level surface are gone. `surface::Arc::area` and
+  `moment` keep their digits for an arc barely turned. The round-bottomed flask (`round_flask`, DURAN's 250 mL to
+  ISO 1773: a sphere 85 mm across on its lowest point, a neck 34 mm, 144 mm high), the user's test. O9's bound is
+  now 1e-5 of the way a ray goes (one ray landing 2223 px away, 1.7e-3 apart). Open: a turned vessel keeps Stage
+  172's gathered pool, a step of up to 0.5 cm in a little liquid's reach at no turn.
 
 ## 0.222.1 (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)
 

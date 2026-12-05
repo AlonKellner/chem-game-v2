@@ -9,8 +9,10 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <initializer_list>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -364,8 +366,11 @@ TEST_CASE("surface: H3, as a vessel fills nothing of its surface jumps: a pool g
 					CHECK(std::fabs(e - edge) < 0.02 + 1.5 * level_moved);
 					CHECK(std::fabs(r - reach) < 0.04 + 0.01 * reach + 1.5 * reach_moved);
 				}
-				met_wall = met_wall || (was_pooled && !l.pooled);
-				was_pooled = l.pooled;
+				// (Stage 215: a pool is one whose edge comes down to its foot, mercury's at a wall too; it has met the wall
+				// when its foot leaves the floor)
+				const bool on_floor = l.liquid_level + l.edge_hi.height <= l.lowest + 1e-9;
+				met_wall = met_wall || (was_pooled && !on_floor);
+				was_pooled = on_floor;
 				first = false;
 				middle = m;
 				edge = e;
@@ -481,4 +486,121 @@ TEST_CASE("surface: H3, a little water's pool as its vessel turns and as it grow
 	}
 	MESSAGE("growing by a hundredth at a time on its side, its level by ", jump, " cm at the most");
 	CHECK(jump < 0.008);
+}
+
+namespace {
+
+// (Stage 215) every upright vessel of the table, the round-bottomed flask among them
+const std::vector<std::pair<const char *, double>> &upright_kinds() {
+	static const std::vector<std::pair<const char *, double>> kinds = { { "beaker", 50 }, { "beaker", 250 }, { "beaker", 1000 }, { "conical_flask", 250 }, { "round_flask", 250 },
+		{ "bottle", 500 }, { "test_tube", 18 }, { "volumetric_flask", 100 }, { "measuring_cylinder", 10 }, { "cuvette", 5 }, { "crucible", 30 }, { "foam_cup", 237 },
+		{ "filter_crucible", 30 }, { "burette", 50 }, { "pipette", 5 }, { "thermometer", 0.6 } };
+	return kinds;
+}
+
+// how far a point (r, y) is from a vessel's inside outline
+double off_glass(const lab::glass::Vessel &v, double r, double y) {
+	double best = 1e300;
+	for (const lab::glass::Piece &p : v.inside) {
+		const auto off = [&](double t) {
+			const lab::glass::Point at = p.at(std::clamp(t, 0.0, 1.0));
+			return std::hypot(at.r - r, at.y - y);
+		};
+		// the nearest of 200 samples, then a golden search about it
+		int nearest = 0;
+		for (int i = 1; i <= 200; ++i) {
+			nearest = off(i / 200.0) < off(nearest / 200.0) ? i : nearest;
+		}
+		double a = (nearest - 1) / 200.0, b = (nearest + 1) / 200.0;
+		for (int k = 0; k < 40; ++k) {
+			const double m1 = b - 0.618034 * (b - a), m2 = a + 0.618034 * (b - a);
+			if (off(m1) < off(m2)) {
+				b = m2;
+			} else {
+				a = m1;
+			}
+		}
+		best = std::min({ best, off(0.5 * (a + b)), off(nearest / 200.0) });
+	}
+	return best;
+}
+
+} // namespace
+
+TEST_CASE("surface: upright, a liquid is one shape at every amount: its edge's foot slides along the glass from a drop to a pool to a meniscus, its middle never falling, holding what there is (Stage 215)") {
+	int pools = 0, climbs = 0, held = 0;
+	for (const auto &[kind, ml] : upright_kinds()) {
+		const lab::glass::Vessel *v = lab::glass::find(kind, ml);
+		REQUIRE_MESSAGE(v != nullptr, kind);
+		for (const S::Liquid &of : { WATER_ON_GLASS, MERCURY_ON_GLASS, SPIRIT_ON_GLASS }) {
+			const std::string named = kind;
+			CAPTURE(named);
+			CAPTURE(of.wall_cos);
+			double middle = -1e300, foot = -1e300;
+			for (double cm3 = 1e-3 * v->capacity(); cm3 < 0.999 * v->capacity(); cm3 *= 1.03) {
+				CAPTURE(cm3);
+				const C::Lying l = C::lying(*v, 0.0, cm3, 0.0, 0.0, 1, of);
+				REQUIRE(l.sliding);
+				CHECK(C::check_H1(*v, l, cm3, 0.0) == "");
+				// its edge's foot on the glass, the edge an arc as wide as it is high
+				const double y = l.liquid_level + l.edge_hi.height;
+				CHECK(off_glass(*v, l.foot_across, y) < 2e-3);
+				CHECK(l.edge_hi.width >= std::fabs(l.edge_hi.height) * (1.0 - 1e-9));
+				CHECK(l.edge_lo.height == l.edge_hi.height);
+				// growing, its middle and its foot never come down
+				CHECK(l.liquid_level >= middle - 1e-9);
+				CHECK(y >= foot - 1e-9);
+				pools += l.pooled ? 1 : 0;
+				climbs += l.edge_hi.height > 0.0 ? 1 : 0;
+				held += l.pooled && y > l.lowest + 1e-6 ? 1 : 0;
+				middle = l.liquid_level;
+				foot = y;
+			}
+		}
+	}
+	MESSAGE(pools, " pools (an edge down to its foot), ", climbs, " edges climbing, ", held, " pools with their foot off the floor");
+	CHECK(pools > 100);
+	CHECK(climbs > 100);
+	CHECK(held > 10);
+}
+
+TEST_CASE("surface: H3, as a round-bottomed flask or a test tube fills nothing of its surface jumps: a drop, a pool and a meniscus are one (Stage 215)") {
+	for (const auto &[kind, ml] : std::vector<std::pair<const char *, double>>{ { "round_flask", 250 }, { "test_tube", 18 }, { "beaker", 250 } }) {
+		const lab::glass::Vessel &v = made(kind, ml);
+		for (const S::Liquid &of : { WATER_ON_GLASS, MERCURY_ON_GLASS, SPIRIT_ON_GLASS }) {
+			const std::string named = kind;
+			CAPTURE(named);
+			CAPTURE(of.wall_cos);
+			// each step of a hundredth of the volume: where its middle stands, where its foot stands and how far out,
+			// and its edge's height and width, each moved by little more than a level surface's middle and its cut's half
+			// width move (a sphere's shoulder narrows fast as it rises)
+			double worst = 0.0;
+			C::Lying was;
+			C::Lying plain_was;
+			bool first = true;
+			for (double cm3 = 0.002; cm3 < 0.98 * v.capacity(); cm3 *= 1.01) {
+				CAPTURE(cm3);
+				const C::Lying l = C::lying(v, 0.0, cm3, 0.0, 0.0, 1, of), plain = C::lying(v, 0.0, cm3, 0.0, 0.0, 1);
+				if (!first) {
+					const double level_moved = std::max(std::fabs(plain.liquid_level - plain_was.liquid_level),
+						std::fabs(C::cut(v, 0.0, plain.liquid_level).half - C::cut(v, 0.0, plain_was.liquid_level).half));
+					const double foot = l.liquid_level + l.edge_hi.height, foot_was = was.liquid_level + was.edge_hi.height;
+					const double moved = std::max({ std::fabs(l.liquid_level - was.liquid_level), std::fabs(foot - foot_was), std::fabs(l.foot_across - was.foot_across),
+						std::fabs(l.edge_hi.height - was.edge_hi.height), std::fabs(l.edge_hi.width - was.edge_hi.width) });
+					worst = std::max(worst, moved / (0.01 + 1.5 * level_moved));
+					CAPTURE(level_moved);
+					CAPTURE(l.liquid_level - was.liquid_level);
+					CAPTURE(foot - foot_was);
+					CAPTURE(l.foot_across - was.foot_across);
+					CAPTURE(l.edge_hi.height - was.edge_hi.height);
+					CAPTURE(l.edge_hi.width - was.edge_hi.width);
+					CHECK(moved < 0.01 + 1.5 * level_moved + 0.01 * l.foot_across);
+				}
+				first = false;
+				was = l;
+				plain_was = plain;
+			}
+			MESSAGE(named, " (", of.wall_cos, "): the most a step moved, over its bound's first part: ", worst);
+		}
+	}
 }

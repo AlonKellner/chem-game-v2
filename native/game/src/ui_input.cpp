@@ -215,6 +215,9 @@ auto Ui::Impl::drop_wiring(int source, float x, float y) -> void {
 }
 
 auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
+	if (type_author(key, codepoint)) {
+		return; // (Stage 220) the authored bench's name, being typed
+	}
 	if (type_menu(key, codepoint)) {
 		return; // the experiments' search, while their list is open (Stage 78)
 	}
