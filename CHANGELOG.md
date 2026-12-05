@@ -11,6 +11,8 @@
   `Ui::resume`, `Ui::open`); a tutorial or report that does not fit is refused, the screen left as it was.
 - **D7: a resumed screen continues as the one it was taken of**, with its self-test.
 - **The debug panel's export** is a resume point; **the journal's checkpoints** carry the screen's work.
+- **A fix to Stage 186:** a refused command that would take a supply out kept the lab as it was but lost its journal
+  (nothing after it recorded) and its step's length, guide limits and cost clock; they go on with the lab now.
 - **The host** keeps a resume point at `user://resume.json` every five minutes and as it closes, and opens from it at
   launch (one that does not open set aside as `.bad`). C API: `cg_ui_resume_point`, `cg_ui_resume`.
 

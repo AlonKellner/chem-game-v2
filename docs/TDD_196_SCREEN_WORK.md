@@ -80,6 +80,13 @@ report of another length, or with a key its format does not hold, is refused and
 
 ## Notes
 
+- **A fix to Stage 186's journal** (found by the peer session of Stage 188, 2026-12-05). A refused command that would
+  take a supply out puts back the lab as it was before it (Stage 61) by loading its save, and kept only whether the
+  lab checks: a journal set on the lab was lost there (the refusal and everything after it unrecorded), and the step's
+  length, the guide's limits and the cost's clock went back to a fresh lab's. They go on with the lab now
+  (`Lab::command_run`); `lab_tests.journal`'s new case (the interactive bench, the condenser named while in Supplies)
+  failed before it. The screen sets none of the three, so no digest moves (`make sessions-check`: every record).
+
 - **D7's gestures under the view.** The demo's tutorial's gestures name squares of the bench; with the room zoomed 2x
   and the notebook open, a square can lie under the panel or off the room, and the gesture misses. The D7 test closes
   the notebook and zooms out on both screens before playing on (the same gestures on both: D7 holds either way).
