@@ -68,8 +68,9 @@ Release build, median of 50, the machine loaded (the "before" figures varied wit
 
 - **A refused take's rollback loses the host's settings** (since Stage 186, unchanged here): `Lab::command_run` puts
   the lab before the command in place and keeps only `check`, so a journaled lab stops recording, and its cost clock,
-  step length and guide limits are as opened. With `copy()` the fix is to carry them over; left to the journal's
-  owner (Stage 186), being a behaviour of the journal.
+  step length and guide limits are as opened. Fixed by the journal's owner in Stage 196 (the journal, the step's
+  length, the guide's limits and the cost clock carried over; `test_journal.cpp`); whichever of 188 and 196 lands
+  second keeps that carry-over around the copy.
 - **Shadow labs and a replay's seeking** (REDESIGN T-LAB-4) can now start from `copy()`; the journal's replay
   still loads its checkpoints from their saves, as their text is what it holds.
 - **A pattern's key names the species table by its address:** right while the labs that share the pattern hold the
