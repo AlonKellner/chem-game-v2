@@ -414,6 +414,7 @@ struct Ui::Impl {
 	bool class_press(float x, float y, bool pressed);
 	bool class_locate(std::string_view what, Rect &out) const;
 	void watch_student(int i, int64_t frame);
+	std::vector<size_t> class_order() const; // (Stage 229) the students as the panel lists them: a group's together
 	void paint_class();
 	void paint_student();
 	Ui::ReplayBar replay_bar;
@@ -490,6 +491,8 @@ struct Ui::Impl {
 	std::string student;
 	int asking_student = -1;
 	std::string student_typed;
+	std::string group_id; // (Stage 229) the group's id; while asking_group, the list's field is the group's
+	bool asking_group = false;
 	LabView view;
 	DrawList list;
 	OpticsScene scene;

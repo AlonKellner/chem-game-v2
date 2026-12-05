@@ -536,6 +536,9 @@ bool Reading::work(std::chrono::steady_clock::time_point deadline) {
 			s.title = checked.title;
 			s.build = checked.build;
 			s.same_build = s.build == build_name();
+			const Limits named = m.check.replay()->ui().lab().view().limits; // (Stage 229) whose
+			s.student = named.student;
+			s.group = named.group;
 			m.files = m.check.replay()->ui().experiment_files(s.experiment);
 			for (const auto &[name, data] : checked.files) {
 				if (name == "journal.jsonl") {
@@ -817,19 +820,19 @@ std::string mistakes_html(const std::vector<Student> &students) {
 // ---- the class
 std::string class_csv(const std::vector<Student> &students) {
 	std::string out(exports::BOM);
-	out += csv_line({ "file", "experiment", "title", "verified", "why", "same build", "items", "within", "tutorial", "step", "steps", "invariants held", "screen s", "active s", "lab s",
+	out += csv_line({ "file", "group", "student", "experiment", "title", "verified", "why", "same build", "items", "within", "tutorial", "step", "steps", "invariants held", "screen s", "active s", "lab s",
 			"first reading s", "notebook", "by instruments", "written", "commands", "refused", "rollbacks", "warnings", "dangers", "checks", "instruments", "loggers", "plot", "fitted",
 			"procedure steps", "reference", "deviation", "deviation share", "missed", "added" });
 	for (const Student &s : students) {
 		if (!s.verified) { // nothing else read: blanks, not a default's numbers
-			std::vector<std::string> row(35);
+			std::vector<std::string> row(37);
 			row[0] = s.file;
-			row[3] = "no";
-			row[4] = s.why;
+			row[5] = "no";
+			row[6] = s.why;
 			out += csv_line(row);
 			continue;
 		}
-		out += csv_line({ s.file, s.experiment, s.title, s.verified ? "yes" : "no", s.why, s.same_build ? "yes" : "no", std::to_string(s.items.size()), std::to_string(s.within), s.tutorial,
+		out += csv_line({ s.file, s.group, s.student, s.experiment, s.title, s.verified ? "yes" : "no", s.why, s.same_build ? "yes" : "no", std::to_string(s.items.size()), std::to_string(s.within), s.tutorial,
 				std::to_string(s.step), std::to_string(s.steps), s.invariants_held ? "yes" : "no", exports::number(s.screen_s), exports::number(s.active_s), exports::number(s.lab_s),
 				optional_number(s.first_reading_s), std::to_string(s.notebook), std::to_string(s.by_instruments), std::to_string(s.written), std::to_string(s.commands),
 				std::to_string(s.refused), std::to_string(s.rollbacks), std::to_string(s.warnings), std::to_string(s.dangers), std::to_string(s.checks), instruments(s),
@@ -842,10 +845,10 @@ std::string class_csv(const std::vector<Student> &students) {
 
 std::string items_csv(const std::vector<Student> &students) {
 	std::string out(exports::BOM);
-	out += csv_line({ "file", "experiment", "item", "unit", "answer", "prediction", "truth", "distance", "share", "tolerance", "relative", "within", "checked", "checked within", "holds", "why" });
+	out += csv_line({ "file", "group", "student", "experiment", "item", "unit", "answer", "prediction", "truth", "distance", "share", "tolerance", "relative", "within", "checked", "checked within", "holds", "why" });
 	for (const Student &s : students) {
 		for (const Item &it : s.items) {
-			out += csv_line({ s.file, s.experiment, it.label, it.unit, it.answer, optional_number(it.prediction), optional_number(it.truth), optional_number(it.distance),
+			out += csv_line({ s.file, s.group, s.student, s.experiment, it.label, it.unit, it.answer, optional_number(it.prediction), optional_number(it.truth), optional_number(it.distance),
 					optional_number(it.share), exports::number(it.tolerance), it.relative ? "yes" : "no", it.within ? "yes" : "no", it.checked ? "yes" : "no",
 					it.checked ? (it.checked_within ? "yes" : "no") : "", it.holds, it.why });
 		}
@@ -862,19 +865,42 @@ std::string class_html(const std::vector<Student> &students, std::string_view ti
 					".bar span.failed { background: #f2a0a0; }\n.bar em { position: relative; font-style: normal; font-size: 0.85em; padding-left: 0.3em; }\n"
 					"section { border-top: 1px solid #bbb; margin-top: 2em; }\n</style>\n</head>\n<body>\n<h1>" +
 			h(title) + "</h1>\n<p>Every number is read from replaying each submission's journal; a submission that does not verify is listed with why, and nothing else is read from it.</p>\n";
-	o += "<table>\n<tr><th>file</th><th>experiment</th><th>verified</th><th>within</th><th>tutorial</th><th>screen</th><th>active</th><th>lab</th><th>first reading</th><th>refused</th><th>warnings</th></tr>\n";
+	o += "<table>\n<tr><th>file</th><th>group</th><th>student</th><th>experiment</th><th>verified</th><th>within</th><th>tutorial</th><th>screen</th><th>active</th><th>lab</th><th>first reading</th><th>refused</th><th>warnings</th></tr>\n";
 	for (const Student &s : students) {
 		if (!s.verified) {
-			o += "<tr><td><a href=\"#" + h(s.file) + "\">" + h(s.file) + "</a></td><td></td><td class=\"bad\">no: " + h(s.why) + "</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>\n";
+			o += "<tr><td><a href=\"#" + h(s.file) + "\">" + h(s.file) + "</a></td><td></td><td></td><td></td><td class=\"bad\">no: " + h(s.why) + "</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>\n";
 			continue;
 		}
-		o += "<tr><td><a href=\"#" + h(s.file) + "\">" + h(s.file) + "</a></td><td>" + h(s.title.empty() ? s.experiment : s.title) + "</td><td class=\"good\">yes" +
+		o += "<tr><td><a href=\"#" + h(s.file) + "\">" + h(s.file) + "</a></td><td>" + h(s.group) + "</td><td>" + h(s.student) + "</td><td>" + h(s.title.empty() ? s.experiment : s.title) + "</td><td class=\"good\">yes" +
 			 (s.same_build ? std::string() : " (another build)") + "</td><td class=\"n\">" + std::to_string(s.within) + " of " + std::to_string(s.items.size()) + "</td><td>" + h(s.tutorial) +
 			 (s.steps > 0 ? " (" + std::to_string(std::min(s.step, s.steps)) + " of " + std::to_string(s.steps) + ")" : std::string()) + "</td><td class=\"n\">" + clock(s.screen_s) +
 			 "</td><td class=\"n\">" + clock(s.active_s) + "</td><td class=\"n\">" + lab_clock(s.lab_s) + "</td><td class=\"n\">" + (s.first_reading_s ? clock(*s.first_reading_s) : std::string("—")) +
 			 "</td><td class=\"n\">" + std::to_string(s.refused) + "</td><td class=\"n\">" + std::to_string(s.warnings + s.dangers) + "</td></tr>\n";
 	}
-	o += "</table>\n" + mistakes_html(students);
+	o += "</table>\n";
+	// (Stage 229) a group's members together: who, and their answers within
+	std::map<std::string, std::vector<const Student *>> groups;
+	for (const Student &s : students) {
+		if (s.verified && !s.group.empty()) {
+			groups[s.group].push_back(&s);
+		}
+	}
+	if (!groups.empty()) {
+		o += "<h2>Groups</h2>\n<table>\n<tr><th>group</th><th>members</th><th>within</th></tr>\n";
+		for (const auto &[group, members] : groups) {
+			std::string names;
+			int within = 0;
+			size_t items = 0;
+			for (const Student *m : members) {
+				names += (names.empty() ? "" : ", ") + h(m->student.empty() ? m->file : m->student);
+				within += m->within;
+				items += m->items.size();
+			}
+			o += "<tr><td>" + h(group) + "</td><td>" + names + "</td><td class=\"n\">" + std::to_string(within) + " of " + std::to_string(items) + "</td></tr>\n";
+		}
+		o += "</table>\n";
+	}
+	o += mistakes_html(students);
 	for (const Student &s : students) {
 		o += "<section id=\"" + h(s.file) + "\">\n<h2>" + h(s.file) + "</h2>\n";
 		if (!s.verified) {

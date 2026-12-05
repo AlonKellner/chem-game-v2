@@ -751,7 +751,7 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 			if (joined.empty()) {
 				v.problems.push_back("its limits: " + no);
 			} else {
-				bench = bench_as(joined, options.student);
+				bench = bench_as(joined, options.student, options.group);
 			}
 		}
 		if (v.problems.empty() && bench && tutorial) {

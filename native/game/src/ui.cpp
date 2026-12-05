@@ -1134,6 +1134,16 @@ std::string Ui::student() const {
 	return impl_->student;
 }
 
+void Ui::set_group(std::string_view id) {
+	impl_->collect(); // (Stage 229)
+	impl_->group_id = std::string(id);
+}
+
+std::string Ui::group() const {
+	impl_->collect();
+	return impl_->group_id;
+}
+
 // (Stage 220, GAME_SPEC §13.11) the author mode
 bool Ui::author(std::string_view id, std::string &why) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)

@@ -23,6 +23,7 @@ auto Ui::Impl::set_menu(bool open) -> void {
 	menu_replays = catalogue.empty(); // (Stage 200: it opens on the experiments; with none, on the replays)
 	menu_query.clear();
 	asking_student = -1; // (Stage 214)
+	asking_group = false; // (Stage 229)
 	menu_scrolling = false;
 	menu_pan = 0.0f;
 	menu_filter();
@@ -68,12 +69,14 @@ auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 			student_typed = student_typed.empty() ? student_typed : student_typed.substr(0, student_typed.size() - 1);
 		} else if (key == Ui::KeyEscape) {
 			asking_student = -1;
+			asking_group = false;
 		} else if (key == Ui::KeyEnter && !student_typed.empty()) {
-			student = student_typed;
+			(asking_group ? group_id : student) = student_typed; // (Stage 229: the group's, then the student's)
 			const int k = asking_student;
 			asking_student = -1;
+			asking_group = false;
 			std::string why;
-			if (!open_experiment(k, why)) {
+			if (!open_experiment(k, why) && asking_student < 0) { // (Stage 229: or it asks the student's next)
 				message = why;
 			}
 		}
@@ -129,18 +132,20 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 		return true;
 	}
 	{
-		// (Stage 214, GAME_SPEC §13.10) a per-student bench asks who first: the list's field becomes the student's
+		// (Stage 214, GAME_SPEC §13.10) a per-student bench asks who first: the list's field becomes the student's;
+		// (Stage 229) a per-group one asks the group's id first, then the student's
 		Limits own;
 		const json doc = json::parse(e.bench, nullptr, false);
-		if (!doc.is_discarded() && limits_of(doc, own, why) && own.per_student && own.student.empty() && student.empty()) {
+		if (!doc.is_discarded() && limits_of(doc, own, why) && ((asks_group(own) && group_id.empty()) || (asks_student(own) && student.empty()))) {
 			asking_student = menu ? k : -1;
+			asking_group = asks_group(own) && group_id.empty();
 			student_typed.clear();
-			why = "\"" + e.title + "\" is played as a student: your student id first";
+			why = "\"" + e.title + "\" is played as " + (asking_group ? "a group: your group's id first" : "a student: your student id first");
 			return false;
 		}
 	}
-	// (Stage 148: on the tables of the lab it follows; Stage 214: as the student)
-	std::unique_ptr<Lab> again = Lab::open(bench_as(e.bench, student), why, lab->tables());
+	// (Stage 148: on the tables of the lab it follows; Stage 214: as the student; Stage 229: as the group)
+	std::unique_ptr<Lab> again = Lab::open(bench_as(e.bench, student, group_id), why, lab->tables());
 	if (!again) {
 		return false;
 	}
@@ -309,8 +314,14 @@ auto Ui::Impl::paint_menu() -> void {
 	outline(f, GUIDE, 2);
 	if (asking_student >= 0) { // (Stage 214) the field is the student's id's
 		outline(f, GUIDE, 3);
-		text(f.x + 10, f.y + 24, "your student id, then Enter (Escape: not now): " + student_typed + "_", INK, 16);
-		text(r.x + 20, f.y - 8, "\"" + catalogue[static_cast<size_t>(asking_student)].title + "\" is played as you: its unknowns are your own", GUIDE, 15);
+		const std::string &title = catalogue[static_cast<size_t>(asking_student)].title;
+		if (asking_group) { // (Stage 229)
+			text(f.x + 10, f.y + 24, "your group's id, then Enter (Escape: not now): " + student_typed + "_", INK, 16);
+			text(r.x + 20, f.y - 8, "\"" + title + "\" is played as a group: every member has the same unknowns", GUIDE, 15);
+		} else {
+			text(f.x + 10, f.y + 24, "your student id, then Enter (Escape: not now): " + student_typed + "_", INK, 16);
+			text(r.x + 20, f.y - 8, "\"" + title + "\" is played as you: its unknowns are " + (group_id.empty() ? "your own" : "your group's"), GUIDE, 15);
+		}
 	} else {
 		text(f.x + 10, f.y + 24, menu_query.empty() ? "search: type a title's, a summary's or an id's words" : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
 	}

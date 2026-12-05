@@ -228,6 +228,10 @@ public:
 	// theirs (chosen with none, it is refused, and the list asks for it). The host keeps it between runs.
 	void set_student(std::string_view id);
 	std::string student() const;
+	// (Stage 229) the group's id: a per-group experiment opens as the group's (every member the same bench), and as the
+	// student's (whose submission it is); chosen with none, the list asks for the group's, then the student's
+	void set_group(std::string_view id);
+	std::string group() const;
 	// the id of the experiment shown, "" for none of the catalogue's
 	std::string experiment() const;
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a

@@ -55,6 +55,8 @@ struct Student {
 	// the submission
 	std::string file, experiment, title, build;
 	bool same_build = false, verified = false;
+	// (Stage 229) whose: the student's id and their group's, as the bench they played names them ("" for none)
+	std::string student, group;
 	std::string why; // not verified: what differs
 	// (Stage 218) whether its journal can be watched (verified or not), and where its replay stopped agreeing with its
 	// record (-1: it did not; a file in it differs, or it was not replayed)

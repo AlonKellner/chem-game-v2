@@ -255,10 +255,11 @@ const Object &limits() {
 			K("report_truth", STRING).words({ "after_check", "never" }).d("a checked report's truth shown, or never"),
 			K("speed_most", NUMBER).in(1e-6, 1e6).u("x").d("the clock no faster"),
 			K("supplies", ARRAY).el(STRING).d("the cabinet only these, by id"),
-			K("seed", STRING).words({ "shared", "per_student" }).d("per_student: the seed from the course, the assignment and the student"),
+			K("seed", STRING).words({ "shared", "per_student", "per_group" }).d("per_student: the seed from the course, the assignment and the student; per_group (Stage 229): from the group's"),
 			K("course", STRING).d("the course's key, for a student's seed"),
 			K("assignment", STRING).d("the assignment, for a student's seed (the experiment's id unless named)"),
 			K("student", STRING).d("the student's id, written by the screen as it opens the bench"),
+			K("group", STRING).d("(Stage 229) the group's id, written by the screen as it opens a per-group bench"),
 		},
 		.doc = "the strictest of a bench's, its tutorial's and its entry's holds while they are open" };
 	return o;
