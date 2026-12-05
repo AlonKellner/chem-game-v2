@@ -23,7 +23,9 @@ replayed.
   the loggers set, whether the notebook's plot was drawn and with what fit (the screen's work, `Ui::screen_work`).
 - **Commands as steps** (`analytics::procedure_steps`): each command a word (its verb and the items it names: "take
   jar", "pour jar flask"; where on the bench, how much and how fast left out), a run of the same word one (a pour by hand
-  is many commands, one step). Refused commands are not steps.
+  is many commands, one step). Refused commands are not steps. Read from the screen's procedure (`Ui::procedure`, the
+  journal's: what was done to the lab shown, as its lab report's procedure is), so what a student did to a lab before
+  choosing the experiment is not counted.
 
 ### 2.2 The deviation (`analytics::deviation`, `analytics::Class`)
 
@@ -70,9 +72,24 @@ student's step dropped is found, named as missed).
 
 | Phase | Topic | Status |
 |---|---|---|
-| 222.1 | A student's refusals by reason, instruments, steps; `mistakes`; `mistakes.csv`, the class page's section | |
-| 222.2 | `deviation`; the reference (marked, `reference.zip`, the tutorial played); `Class`; D15 | |
-| 222.3 | The panel: the class's mistakes, a student's instruments and deviation, "use as the reference" | |
+| 222.1 | A student's refusals by reason, instruments, steps; `mistakes`; `mistakes.csv`, the class page's section | Done |
+| 222.2 | `deviation`; the reference (marked, `reference.zip`, the tutorial played); `Class`; D15 | Done |
+| 222.3 | The panel: the class's mistakes, a student's instruments and deviation, "use as the reference" | Done |
 | 222.4 | GAME_SPEC §13.9, §18 D15; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | |
 
+## What was found
+
+- Beer and Lambert's tutorial followed through and submitted is 24 steps, 0 from its tutorial played strict: the
+  report's typing, the notebook and "submit" are the screen's, not commands, and are no steps.
+- The tutorial's play needs its screen recording (`Ui::record`): the procedure is the journal's.
+- `Class::wait` before reading a class whose tutorial still plays: D11 extended holds once the references are in
+  (the test reads both classes after it).
+
 ## Open
+
+- Refusals by reason are tested over students made by hand: no gesture of the screen that the lab refuses is known
+  (a command sent to the lab directly is not screen-replayable, D9; Stage 211's Open).
+- The tutorial's reference is played at its bench's own seed; an experiment whose limits seed each student (Stage
+  214) has the same commands whatever the seed, so its steps are the same.
+- The reference is played again each time a class is opened (some seconds an experiment); not cached.
+- A step's word leaves out where, how much and how fast: two students pouring different volumes take the same step.
