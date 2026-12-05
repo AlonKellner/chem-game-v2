@@ -855,6 +855,22 @@ const Picture *Ui::screen(std::string_view viewer) const {
 bool Ui::tutor(std::string_view tutorial_json, std::string &why) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	Limits more;
+	if (!limits_of(json::parse(tutorial_json, nullptr, false), more, why)) {
+		why = "the tutorial's " + why;
+		return false;
+	}
+	if (strictest(more, m.lab_view.limits) != m.lab_view.limits) {
+		// (Stage 214, GAME_SPEC §13.10) a tutorial that limits more than its bench: the bench opened again under them
+		const std::string text = bench_limited(m.bench, more, why);
+		std::unique_ptr<Lab> again = text.empty() ? nullptr : Lab::open(Impl::opening(text, m.student), why, m.lab->tables());
+		if (!again) {
+			why = "the tutorial's limits: its bench cannot be opened again under them: " + why;
+			return false;
+		}
+		m.bench = text;
+		m.begin(std::move(again), "choose");
+	}
 	std::unique_ptr<Tutorial> t = Tutorial::open(tutorial_json, m.view, why);
 	if (!t) {
 		return false;
@@ -961,6 +977,26 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 			out.push_back(std::move(x));
 			continue;
 		}
+		{
+			// (Stage 214, GAME_SPEC §13.10) the entry's and its tutorial's limits joined into its bench, the strictest
+			// held by the lab it opens; a student's seed's assignment the entry's id unless a file names one
+			Limits more, of_tutorial, own;
+			if (!limits_of(e, more, why) || (!x.tutorial.empty() && !limits_of(json::parse(x.tutorial, nullptr, false), of_tutorial, why)) ||
+					!limits_of(json::parse(x.bench, nullptr, false), own, why)) {
+				why = "experiment " + x.id + ": " + why;
+				return false;
+			}
+			more = strictest(more, of_tutorial);
+			const Limits joined = strictest(more, own);
+			if (joined.per_student && joined.assignment.empty()) {
+				more.assignment = x.id;
+			}
+			x.bench = bench_limited(x.bench, more, why);
+			if (x.bench.empty()) {
+				why = "experiment " + x.id + ": " + why;
+				return false;
+			}
+		}
 		std::unique_ptr<Lab> bench = Lab::open(x.bench, why, m.lab->tables()); // (Stage 148: on the screen's lab's tables)
 		if (!bench) {
 			why = "experiment " + x.id + ": " + why;
@@ -976,6 +1012,16 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 	m.set_menu(false);
 	m.shown_k = m.shown_now();
 	return true;
+}
+
+void Ui::set_student(std::string_view id) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	impl_->student = std::string(id);
+}
+
+std::string Ui::student() const {
+	impl_->collect();
+	return impl_->student;
 }
 
 bool Ui::choose(std::string_view id, std::string &why) {
@@ -1171,7 +1217,7 @@ double Ui::achieved() const {
 
 double Ui::speed() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	return impl_->speed;
+	return impl_->speed_now(); // (Stage 214: no faster than the open file allows)
 }
 
 bool Ui::paused() const {
@@ -1449,7 +1495,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		return centre(Impl::notices_button());
 	}
 	if (what == "debug") {
-		return centre(Impl::debug_button());
+		return m.lab_view.limits.debug && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
 	}
 	if (what == "lights") { // (Stage 90)
 		return centre(Impl::lights_button());

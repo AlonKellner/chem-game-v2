@@ -308,12 +308,24 @@ auto Ui::Impl::paint_readout() -> void {
 			if (!v.label.empty()) {
 				row("\"" + v.label + "\"", INK, 16);
 			}
+			// (Stage 214, GAME_SPEC §13.10) a quantity the open file withholds: no part of the line
+			const Limits &limits = lab_view.limits;
+			const auto joined = [](std::vector<std::string> parts) {
+				std::string line;
+				for (const std::string &p : parts) {
+					line += p.empty() ? std::string() : (line.empty() ? "" : ", ") + p;
+				}
+				return line;
+			};
 			if (measured) {
-				row((v.read_c ? text_of("thermometer %.1f C", *v.read_c) : std::string()) + (v.read_ph ? text_of(", pH meter %.2f", *v.read_ph) : std::string()) +
-						(v.read_us_cm ? ", " + shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string())); // (Stage 65: its conductivity meter's)
+				row(joined({ v.read_c && !limits.withholds("celsius") ? text_of("thermometer %.1f C", *v.read_c) : std::string(),
+						v.read_ph && !limits.withholds("ph") ? text_of("pH meter %.2f", *v.read_ph) : std::string(),
+						v.read_us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.read_us_cm) : std::string() })); // (Stage 65: its conductivity meter's)
 			} else {
-				row(text_of("%.2f C", v.celsius) + (v.kind == "vessel" ? text_of(", %.1f kPa", v.pressure_kpa) : std::string()) + (v.ph ? text_of(", pH %.2f", *v.ph) : std::string()) +
-						(v.us_cm ? ", " + shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string()));
+				row(joined({ !limits.withholds("celsius") ? text_of("%.2f C", v.celsius) : std::string(),
+						v.kind == "vessel" && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
+						v.ph && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
+						v.us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() }));
 			}
 			if (v.layers.size() > 1 && measured) {
 				row(text_of("layered: %d layers", static_cast<int>(v.layers.size())), DIM, 15);

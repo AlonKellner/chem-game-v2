@@ -4,6 +4,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -38,6 +39,12 @@ nlohmann::json limits_json(const Limits &l);
 // The strictest of two (GAME_SPEC §13.10, the user's choice): a limit on in either is on; the least speed; the
 // supplies' lists intersected. The names (course, assignment, student) are `a`'s where it has them, else `b`'s.
 Limits strictest(const Limits &a, const Limits &b);
+
+// A file's own limits (a bench's, a tutorial's, an entry's: its `limits`, none where it declares none)
+bool limits_of(const nlohmann::json &file, Limits &out, std::string &why);
+// A bench as it is opened under more limits (its own and `more`, the strictest; the names `more`'s where it has them: an entry's over its tutorial's over its bench's):
+// the text to open, the same text where `more` adds nothing; "" with why where its limits are not limits
+std::string bench_limited(std::string_view bench_json, const Limits &more, std::string &why);
 
 // A student's seed (§13.10): the first eight bytes, little-endian, of SHA-256 over "chem-student-seed/1" and the three,
 // each ended by a zero byte. The same three give the same seed on every machine.

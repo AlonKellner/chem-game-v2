@@ -17,6 +17,7 @@ auto Ui::Impl::set_menu(bool open) -> void {
 	menu = open;
 	menu_replays = catalogue.empty(); // (Stage 200: it opens on the experiments; with none, on the replays)
 	menu_query.clear();
+	asking_student = -1; // (Stage 214)
 	menu_scrolling = false;
 	menu_pan = 0.0f;
 	menu_filter();
@@ -54,6 +55,25 @@ auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 	if (!menu) {
 		return false;
 	}
+	if (asking_student >= 0) {
+		// (Stage 214) the student's id, typed into the list's field: Enter opens the experiment as theirs
+		if (key == Ui::KeyText && codepoint > 32 && codepoint < 127) {
+			student_typed += student_typed.size() < 40 ? std::string(1, static_cast<char>(codepoint)) : std::string();
+		} else if (key == Ui::KeyBackspace) {
+			student_typed = student_typed.empty() ? student_typed : student_typed.substr(0, student_typed.size() - 1);
+		} else if (key == Ui::KeyEscape) {
+			asking_student = -1;
+		} else if (key == Ui::KeyEnter && !student_typed.empty()) {
+			student = student_typed;
+			const int k = asking_student;
+			asking_student = -1;
+			std::string why;
+			if (!open_experiment(k, why)) {
+				message = why;
+			}
+		}
+		return true;
+	}
 	if (menu_replays) {
 		if (key == Ui::KeyEscape) {
 			set_menu(false);
@@ -80,7 +100,7 @@ auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 	} else if (key == Ui::KeyEnter) {
 		if (!menu_shown.empty()) {
 			std::string why;
-			if (!open_experiment(menu_shown.front(), why)) {
+			if (!open_experiment(menu_shown.front(), why) && asking_student < 0) {
 				message = why;
 			}
 		}
@@ -103,7 +123,19 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 		set_menu(false);
 		return true;
 	}
-	std::unique_ptr<Lab> again = Lab::open(e.bench, why, lab->tables()); // (Stage 148: on the tables of the lab it follows)
+	{
+		// (Stage 214, GAME_SPEC §13.10) a per-student bench asks who first: the list's field becomes the student's
+		Limits own;
+		const json doc = json::parse(e.bench, nullptr, false);
+		if (!doc.is_discarded() && limits_of(doc, own, why) && own.per_student && own.student.empty() && student.empty()) {
+			asking_student = menu ? k : -1;
+			student_typed.clear();
+			why = "\"" + e.title + "\" is played as a student: your student id first";
+			return false;
+		}
+	}
+	// (Stage 148: on the tables of the lab it follows; Stage 214: as the student)
+	std::unique_ptr<Lab> again = Lab::open(opening(e.bench, student), why, lab->tables());
 	if (!again) {
 		return false;
 	}
@@ -175,7 +207,7 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 		const std::optional<Rect> row = menu_row(j);
 		if (row && row->has(x, y)) {
 			std::string why;
-			if (!open_experiment(menu_shown[static_cast<size_t>(j)], why)) {
+			if (!open_experiment(menu_shown[static_cast<size_t>(j)], why) && asking_student < 0) {
 				message = why;
 			}
 			return true;
@@ -219,7 +251,13 @@ auto Ui::Impl::paint_menu() -> void {
 	const Rect f = menu_field();
 	rect_fill(f, BACKGROUND);
 	outline(f, GUIDE, 2);
-	text(f.x + 10, f.y + 24, menu_query.empty() ? "search: type a title's, a summary's or an id's words" : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
+	if (asking_student >= 0) { // (Stage 214) the field is the student's id's
+		outline(f, GUIDE, 3);
+		text(f.x + 10, f.y + 24, "your student id, then Enter (Escape: not now): " + student_typed + "_", INK, 16);
+		text(r.x + 20, f.y - 8, "\"" + catalogue[static_cast<size_t>(asking_student)].title + "\" is played as you: its unknowns are your own", GUIDE, 15);
+	} else {
+		text(f.x + 10, f.y + 24, menu_query.empty() ? "search: type a title's, a summary's or an id's words" : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
+	}
 	const std::string count = text_of("%.0f of %.0f", static_cast<double>(menu_shown.size()), static_cast<double>(catalogue.size()));
 	text(f.x + f.w - 90, f.y + 24, count, DIM, 15);
 	if (menu_shown.empty()) {

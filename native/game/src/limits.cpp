@@ -181,6 +181,29 @@ Limits strictest(const Limits &a, const Limits &b) {
 	return l;
 }
 
+bool limits_of(const json &file, Limits &out, std::string &why) {
+	out = Limits{};
+	return !file.is_object() || !file.contains("limits") || limits_from(file.at("limits"), out, why);
+}
+
+std::string bench_limited(std::string_view bench_json, const Limits &more, std::string &why) {
+	if (more.none()) {
+		return std::string(bench_json);
+	}
+	json bench = json::parse(bench_json, nullptr, false);
+	Limits own;
+	if (bench.is_discarded() || !limits_of(bench, own, why)) {
+		why = why.empty() ? "the bench is not JSON" : why;
+		return {};
+	}
+	const Limits joined = strictest(more, own);
+	if (joined == own) {
+		return std::string(bench_json);
+	}
+	bench["limits"] = limits_json(joined);
+	return bench.dump();
+}
+
 uint64_t student_seed(const std::string &course, const std::string &assignment, const std::string &student) {
 	Sha256 h;
 	const char zero = 0;

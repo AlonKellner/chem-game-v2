@@ -452,6 +452,26 @@ struct Ui::Impl {
 	const chem::SpeciesTable &lab_table() const { return *lab.held->tables().species; } // (the tables stand while steps run: Stage 164)
 	std::span<const chem::Reaction> lab_reactions() const { return lab.held->tables().reactions; }
 	std::string bench; // to open it again
+	// (Stage 214, GAME_SPEC §13.10) the student's id, the host's to keep: a per-student bench is opened as theirs; the
+	// experiment whose opening asks for it (the list's field then the student's), and what is typed there
+	std::string student;
+	int asking_student = -1;
+	std::string student_typed;
+	// a bench's text as it opens for `who` (its limits' student, where it asks for one and names none)
+	static std::string opening(const std::string &bench_text, const std::string &who) {
+		if (who.empty()) {
+			return bench_text;
+		}
+		Limits only;
+		only.student = who;
+		std::string why;
+		const json doc = json::parse(bench_text, nullptr, false);
+		Limits own;
+		if (doc.is_discarded() || !limits_of(doc, own, why) || !own.per_student || !own.student.empty()) {
+			return bench_text;
+		}
+		return bench_limited(bench_text, only, why);
+	}
 	LabView view;
 	DrawList list;
 	OpticsScene scene;
@@ -614,6 +634,7 @@ struct Ui::Impl {
 	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
 	// (Stage 174) the clock's speed a key at a time, to the slider's next stop up (`way` 1) or down (-1)
 	void step_speed(int way) {
+		speed = speed_now(); // (Stage 214: from where the clock runs)
 		double next = speed;
 		if (way > 0) {
 			for (const double stop : SPEED_STOPS) {
@@ -627,7 +648,7 @@ struct Ui::Impl {
 				next = stop < speed * (1.0 - 1.0e-9) ? stop : next;
 			}
 		}
-		speed = next;
+		speed = std::min(next, lab_view.limits.speed_most);
 	}
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
@@ -1200,9 +1221,11 @@ struct Ui::Impl {
 	// (Stage 115; the user's choice) a hand at work on the bench (a pour by hand, a plunger's handle) at real time at
 	// most: what it does happens as fast as a hand does it
 	bool hand_working() const { return (pouring && drag >= 0) || plunging >= 0; }
-	double clock_speed() const { return hand_working() ? std::min(speed, 1.0) : speed; }
+	// (Stage 214, GAME_SPEC §13.10) the speed the clock runs at: the player's, no faster than the open file allows
+	double speed_now() const { return std::min(speed, lab_view.limits.speed_most); }
+	double clock_speed() const { return hand_working() ? std::min(speed_now(), 1.0) : speed_now(); }
 	void set_speed(float x) {
-		speed = speed_at(x);
+		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
 	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
 	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
@@ -1459,10 +1482,39 @@ struct Ui::Impl {
 		const int i = item_index(draft.quantity.item);
 		return i >= 0 ? view.items[static_cast<size_t>(i)] : none;
 	}
-	std::vector<QuantityKind> kinds_now() const { return kinds_of(sensed()); }
+	std::vector<QuantityKind> kinds_now() const {
+		std::vector<QuantityKind> out;
+		for (const QuantityKind k : kinds_of(sensed())) {
+			if (!quantities_sensed(k).empty()) {
+				out.push_back(k);
+			}
+		}
+		return out;
+	}
+	// (Stage 214, GAME_SPEC §13.10) a kind's quantities a sensing part may read: by a file's sensing, those an instrument
+	// reads of the item
+	std::vector<std::string> quantities_sensed(QuantityKind kind) const {
+		std::vector<std::string> all = quantities_of_kind(sensed(), kind);
+		if (!lab_view.limits.sensing) {
+			return all;
+		}
+		LabView one;
+		one.instruments = true;
+		one.seed = lab_view.seed;
+		one.limits = lab_view.limits;
+		one.items.push_back(sensed());
+		std::vector<std::string> read;
+		for (const std::string &what : all) {
+			bool instrument = false;
+			if (lab::reading(one, Quantity{ sensed().id, what, "g" }, instrument)) {
+				read.push_back(what);
+			}
+		}
+		return read;
+	}
 	Rect kind_rect(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 156, EDITOR.y + 56, 150, 30 }; }
 	std::vector<std::string> choices_now() const {
-		return draft.kind < 0 ? std::vector<std::string>{} : quantities_of_kind(sensed(), static_cast<QuantityKind>(draft.kind));
+		return draft.kind < 0 ? std::vector<std::string>{} : quantities_sensed(static_cast<QuantityKind>(draft.kind));
 	}
 	int choice_rows() const {
 		const int n = static_cast<int>(choices_now().size());

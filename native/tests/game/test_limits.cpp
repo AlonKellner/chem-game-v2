@@ -10,6 +10,7 @@
 
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -149,4 +150,271 @@ TEST_CASE("limits: a per-student bench draws its seed from the student the scree
 	REQUIRE_MESSAGE(loaded != nullptr, why);
 	CHECK(loaded->view().seed == s1->view().seed);
 	CHECK(loaded->view().limits.student == "s1");
+}
+
+// ---- the screen (Stage 214, GAME_SPEC §13.10) ---------------------------------------------------------------------
+
+#include "lab/notebook.hpp"
+#include "lab/ui.hpp"
+#include "pupil.hpp"
+
+namespace {
+
+// a tutorial's text with limits of its own
+std::string tutorial_limited(const std::string &name, const json &limits) {
+	json t = json::parse(pupil::read("data/tutorials/" + name + ".json"));
+	t["limits"] = limits;
+	return t.dump();
+}
+
+pupil::Pupil limited(const std::string &name, const json &limits) {
+	pupil::Pupil p("data/benches/" + name + ".json", "data/tutorials/" + name + ".json");
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->tutor(tutorial_limited(name, limits), why), why);
+	return p;
+}
+
+bool located(lab::Ui &ui, const std::string &what) {
+	float x = 0.0f, y = 0.0f;
+	return ui.locate(what, x, y);
+}
+
+// D11: what a screen keeps of a limit that its open file does not declare (empty: none); `declared` the open files'
+// limits (the lab's own unless a test gives others: the self-test, a screen checked against a file it is not of)
+std::string kept(lab::Ui &ui, const std::optional<lab::Limits> &declared = std::nullopt) {
+	const lab::Limits l = declared ? *declared : ui.lab().view().limits;
+	std::string out;
+	if (l.debug && !located(ui, "debug")) {
+		out += "the debug button withheld; ";
+	}
+	if (l.speed_most > 1.0 && ui.lab().view().limits.speed_most < l.speed_most) {
+		out += "the clock held to " + std::to_string(ui.lab().view().limits.speed_most) + "; ";
+	}
+	if (l.report_truth && !ui.lab().view().limits.report_truth) {
+		out += "the report's truth kept; ";
+	}
+	if (l.card_values && !ui.lab().view().limits.card_values) {
+		out += "the cards' values kept; ";
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("limits: debug false: no debug button, no panel, no export while the file is open (Stage 214)") {
+	pupil::Pupil open("data/benches/dilution.json", "data/tutorials/dilution.json");
+	REQUIRE(located(*open.ui, "debug"));
+	open.click("debug");
+	CHECK(located(*open.ui, "debug:export"));
+
+	pupil::Pupil p = limited("dilution", { { "debug", false } });
+	CHECK(!p.ui->lab().view().limits.debug);
+	CHECK(!located(*p.ui, "debug"));
+	CHECK(!located(*p.ui, "debug:export"));
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(open.ui->locate("debug", x, y));
+	p.ui->pointer(x, y, true); // where the button would be: nothing opens
+	p.ui->pointer(x, y, false);
+	p.ui->frame(1.0 / 60.0);
+	CHECK(!located(*p.ui, "debug:export"));
+	CHECK(kept(*p.ui).empty());
+}
+
+TEST_CASE("limits: speed_most holds the clock, the slider and the keys to the file's most (Stage 214)") {
+	pupil::Pupil p = limited("dilution", { { "speed_most", 10.0 } });
+	p.click("speed:600");
+	CHECK(p.ui->speed() == 10.0);
+	p.ui->key(lab::Ui::KeyText, ']');
+	CHECK(p.ui->speed() == 10.0);
+	p.ui->key(lab::Ui::KeyText, '[');
+	CHECK(p.ui->speed() < 10.0);
+	p.ui->frame(1.0 / 60.0);
+	CHECK(p.drawn("at most: the file's"));
+}
+
+TEST_CASE("limits: card_values false: no tutorial card shows a live value, the run as it was (Stage 214)") {
+	bool any_shown = false;
+	{
+		pupil::Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json");
+		std::string why;
+		REQUIRE_MESSAGE(lab::follow_through(p, 21600.0, why, nullptr, [&](int, const std::string &) {
+			for (const lab::TutorialCheck &c : p.tutorial().checks) {
+				any_shown = any_shown || !c.now.empty();
+			}
+		}), why);
+	}
+	REQUIRE(any_shown); // (else the case holds nothing)
+	pupil::Pupil p = limited("dilution", { { "card_values", false } });
+	bool none_shown = true;
+	std::string why;
+	REQUIRE_MESSAGE(lab::follow_through(p, 21600.0, why, nullptr, [&](int, const std::string &) {
+		for (const lab::TutorialCheck &c : p.tutorial().checks) {
+			none_shown = none_shown && c.now.empty();
+		}
+	}), why);
+	CHECK(none_shown);
+	CHECK(!p.drawn("(now "));
+}
+
+TEST_CASE("limits: report_truth never: a checked report says right or wrong, not the truth (Stage 214)") {
+	const auto checked = [](pupil::Pupil &p, double typed) {
+		pupil::follow_through(p, 21600.0);
+		p.click("report:0");
+		char number[32];
+		std::snprintf(number, sizeof number, "%.6g", typed);
+		p.type(number);
+		p.click("report:check");
+		p.ui->frame(1.0 / 60.0);
+	};
+	pupil::Pupil open("data/benches/beer.json", "data/tutorials/beer.json");
+	checked(open, 1.0);
+	CHECK(open.drawn("the truth "));
+
+	pupil::Pupil p = limited("beer", { { "report_truth", "never" } });
+	checked(p, 1.0);
+	CHECK(!p.drawn("the truth "));
+	CHECK(p.drawn("yours is not within its tolerance"));
+	CHECK(!p.drawn("the textbook's"));
+	CHECK(p.tutorial().results.size() == 2); // the results kept, and the totals' line
+}
+
+TEST_CASE("limits: an instrument withheld: no readout line of it, and no notebook entry (Stage 214)") {
+	pupil::Pupil open("data/benches/dilution.json", "data/tutorials/dilution.json");
+	pupil::Pupil p = limited("dilution", { { "instruments", { { "celsius", false } } } });
+	bool instrument = false;
+	const lab::Quantity c{ "acid", "celsius", "g" };
+	CHECK(lab::reading(open.ui->lab().view(), c, instrument).has_value());
+	CHECK(!lab::reading(p.ui->lab().view(), c, instrument).has_value());
+	open.click("item:acid");
+	p.click("item:acid");
+	open.ui->frame(1.0 / 60.0);
+	p.ui->frame(1.0 / 60.0);
+	CHECK(open.drawn(" C"));
+	CHECK(!p.drawn("20.00 C"));
+}
+
+namespace {
+
+// a catalogue of dilution twice: as homework (a seed per student, no debug, the clock at 10x at most) and as itself
+std::string homework_catalogue() {
+	const json bench = json::parse(pupil::read("data/benches/dilution.json"));
+	const json tutorial = json::parse(pupil::read("data/tutorials/dilution.json"));
+	json hw = { { "id", "dilution_hw" }, { "title", "Dilution, as homework" }, { "bench", bench }, { "tutorial", tutorial },
+		{ "limits", { { "seed", "per_student" }, { "course", "CHEM101" }, { "debug", false }, { "speed_most", 10.0 } } } };
+	json plain = { { "id", "dilution" }, { "title", "Dilution" }, { "bench", bench }, { "tutorial", tutorial } };
+	return json{ { "format", "chem-experiments/1" }, { "experiments", { hw, plain } } }.dump();
+}
+
+void keys(pupil::Pupil &p, const std::string &text) { // at a person's pace: a key, then frames
+	for (const char c : text) {
+		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		p.frames(6);
+	}
+}
+
+} // namespace
+
+TEST_CASE("limits: a per-student experiment asks the student's id once, in the list, and opens as theirs; another file's limits gone with it (Stage 214)") {
+	pupil::Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json");
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(homework_catalogue(), why), why);
+	const uint64_t s42 = lab::student_seed("CHEM101", "dilution_hw", "s42");
+
+	// chosen with no student: refused, named
+	CHECK(!p.ui->choose("dilution_hw", why));
+	CHECK(why.find("student id") != std::string::npos);
+
+	// through the list, at a person's pace: the row, the field asks, the id typed, Enter
+	p.click("menu:experiments");
+	p.frames(20);
+	p.click("experiment:dilution_hw");
+	p.frames(20);
+	CHECK(p.drawn("your student id"));
+	keys(p, "s42");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(6);
+	CHECK(p.ui->experiment() == "dilution_hw");
+	CHECK(p.ui->student() == "s42");
+	CHECK(p.ui->lab().view().seed == s42);
+	CHECK(p.ui->lab().view().limits.student == "s42");
+	CHECK(p.ui->lab().view().limits.assignment == "dilution_hw"); // (the entry's id: the file names none)
+	CHECK(!located(*p.ui, "debug"));
+	CHECK(kept(*p.ui).empty());
+	const std::string first = p.ui->lab().digest();
+
+	// the same student again: the same lab; reset: the same student's
+	p.click("reset");
+	CHECK(p.ui->lab().view().seed == s42);
+	CHECK(p.ui->lab().digest() == first);
+	std::unique_ptr<lab::Lab> loaded = lab::Lab::load(p.ui->lab().save(), why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	CHECK(loaded->view().seed == s42);
+
+	// D11: the unlimited one after it is as a screen that never saw the homework
+	REQUIRE_MESSAGE(p.ui->choose("dilution", why), why);
+	CHECK(p.ui->lab().view().limits.none());
+	CHECK(located(*p.ui, "debug"));
+	p.click("speed:600");
+	CHECK(p.ui->speed() == 600.0);
+	pupil::Pupil fresh("data/benches/dilution.json", "data/tutorials/dilution.json");
+	REQUIRE_MESSAGE(fresh.ui->experiments(homework_catalogue(), why), why);
+	REQUIRE_MESSAGE(fresh.ui->choose("dilution", why), why);
+	CHECK(p.ui->lab().digest() == fresh.ui->lab().digest());
+	CHECK(p.ui->lab().save() == fresh.ui->lab().save());
+	CHECK(kept(*p.ui).empty());
+
+	// chosen again, the student known: asked no more, the same lab
+	REQUIRE_MESSAGE(p.ui->choose("dilution_hw", why), why);
+	CHECK(p.ui->lab().digest() == first);
+	CHECK(p.ui->speed() == 10.0);
+
+	// another student: another seed
+	p.ui->set_student("s43");
+	REQUIRE_MESSAGE(p.ui->choose("dilution_hw", why), why);
+	CHECK(p.ui->lab().view().seed == lab::student_seed("CHEM101", "dilution_hw", "s43"));
+	CHECK(p.ui->lab().digest() != first);
+}
+
+TEST_CASE("limits: D11's check catches a screen that keeps a limit its file does not declare (self-test, Stage 214)") {
+	// corrupted on purpose: a screen limited by one file, checked as though its open file declared none
+	pupil::Pupil p = limited("dilution", { { "debug", false }, { "speed_most", 10.0 }, { "report_truth", "never" }, { "card_values", false } });
+	REQUIRE(kept(*p.ui).empty()); // its own file's limits are no fault
+	const std::string found = kept(*p.ui, lab::Limits{});
+	CHECK(found.find("debug button withheld") != std::string::npos);
+	CHECK(found.find("clock held") != std::string::npos);
+	CHECK(found.find("report's truth kept") != std::string::npos);
+	CHECK(found.find("cards' values kept") != std::string::npos);
+}
+
+TEST_CASE("limits: sensing by instruments: a goal reads what an instrument reads, and nothing where none does (Stage 214)") {
+	const json base = json::parse(R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+		{"id": "cup", "at": [0, 0], "kind": "vessel", "volume_ml": 50, "wall": "glass", "wall_g": 20, "loss": 0.3, "contents": {"water": {"g": 20}}},
+		{"id": "burner", "at": [6, 0], "kind": "burner", "celsius": 1927, "conductance": 0.25}]})");
+	const json warm = json::parse(R"([{"id": "warm", "name": "warm water", "slot": 1, "terms": [{"quantity": {"what": "celsius"}, "compare": "above", "value": 40}]}])");
+	const json wet = json::parse(R"([{"id": "wet", "name": "water in it", "slot": 1, "terms": [{"quantity": {"what": "water", "measure": "g"}, "compare": "at_least", "value": 10}]}])");
+	// the cup warmed and handed in, under a goal, by instruments or not: whether the goal is met, and the lab's digest
+	const auto met = [&](const json &goals, bool sensing, std::string *digest = nullptr) {
+		json b = base;
+		b["goals"] = goals;
+		if (sensing) {
+			b["limits"] = { { "sensing", "instruments" } };
+		}
+		auto l = opened(b);
+		std::string why;
+		for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "cup"})", R"({"do": "valve", "burner": "burner", "to": 1})",
+					 R"({"do": "wait_until", "item": "cup", "above_c": 60, "timeout": 600})", R"({"do": "submit", "item": "cup", "slot": 1})" }) {
+			REQUIRE_MESSAGE(l->command(c, why), c << ": " << why);
+		}
+		if (digest != nullptr) {
+			*digest = l->digest();
+		}
+		return l->view().goals.at(0).met;
+	};
+	CHECK(met(warm, false));
+	CHECK(met(wet, false));
+	std::string truth, sensed;
+	CHECK(met(warm, true)); // a thermometer reads it
+	CHECK(!met(wet, true, &sensed)); // no instrument reads a mass in a cup
+	met(wet, false, &truth);
+	CHECK(sensed != truth);
 }

@@ -273,12 +273,18 @@ struct Tutorial::Impl {
 	void show_checks(const std::vector<Check> &list, const CondContext &x) {
 		view.checks.clear();
 		for (const Check &c : list) {
-			view.checks.push_back(TutorialCheck{ c.text, holds(c.when, x), c.wait, now_of(c.when, x) });
+			// (Stage 214, GAME_SPEC §13.10) no live value where the open file keeps card values from view
+			view.checks.push_back(TutorialCheck{ c.text, holds(c.when, x), c.wait, x.view.limits.card_values ? now_of(c.when, x) : std::string() });
 		}
 	}
 
 	void measure(const LabView &lv) {
 		view.results.clear();
+		if (!lv.limits.report_truth) { // (Stage 214, GAME_SPEC §13.10) what the model holds, kept from view by the file
+			view.results.push_back("the results: kept by the file (its report_truth is \"never\")");
+			view.results.push_back(lv.conserved ? "every element, mass and energy: unchanged" : "the world's totals moved");
+			return;
+		}
 		for (const Result &r : results) {
 			if (r.quantity) {
 				std::string line = r.label + ":";

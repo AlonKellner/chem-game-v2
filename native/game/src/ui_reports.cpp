@@ -167,6 +167,14 @@ auto Ui::Impl::check_report() -> void {
 			c.why = "nothing to check: type a number";
 		}
 	}
+	if (!lab_view.limits.report_truth) {
+		// (Stage 214, GAME_SPEC §13.10) the open file keeps the truth: right or wrong is said, not what is right, so
+		// neither the panel, the exports, the lab report nor a resume point has it
+		for (ReportCheck &c : report_checks) {
+			c.truth = 0.0;
+			c.held.clear();
+		}
+	}
 }
 
 auto Ui::Impl::report_press(float x, float y) -> bool {
@@ -255,6 +263,9 @@ auto Ui::Impl::paint_report() -> void {
 						right += c.held[i] ? (right.empty() ? "" : ", ") + items[k].choices[i].label : std::string();
 					}
 					says = c.within ? "yours is right: " + right : "not quite: " + (right.empty() ? std::string("none of them") : right);
+					if (!lab_view.limits.report_truth) { // (Stage 214) what is right kept by the file
+						says = c.within ? "yours is right" : "not quite";
+					}
 				}
 				text(READOUT.x + 16, bottom + 18, says, c.within ? GOOD : WARN, 14);
 			}
@@ -269,7 +280,10 @@ auto Ui::Impl::paint_report() -> void {
 		if (k < report_checks.size() && report_checks[k].done) {
 			const ReportCheck &c = report_checks[k];
 			std::string says = c.why.empty() ? text_of("the truth %.4g", c.truth) + (c.within ? ": yours is within it" : text_of(": yours is off by %.3g", c.yours - c.truth)) : c.why;
-			if (items[k].ideal) {
+			if (c.why.empty() && !lab_view.limits.report_truth) { // (Stage 214) the truth kept by the file
+				says = c.within ? "yours is within its tolerance" : "yours is not within its tolerance";
+			}
+			if (items[k].ideal && lab_view.limits.report_truth) {
 				says += text_of("; the textbook's %.4g", *items[k].ideal);
 			}
 			if (k < predictions.size() && predictions[k]) {
@@ -341,7 +355,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 		room_level = LIGHT_LEVELS[(k + 1) % std::size(LIGHT_LEVELS)];
 		return true;
 	}
-	if (debug_button().has(x, y)) {
+	if (lab_view.limits.debug && debug_button().has(x, y)) { // (Stage 214: not while the open file withholds it)
 		debug_open = !debug_open;
 		notices_open = notices_open && !debug_open;
 		debug_from = 0;
@@ -457,7 +471,9 @@ auto Ui::Impl::debug_lines() const -> std::vector<Line> {
 }
 
 auto Ui::Impl::paint_debug() -> void {
-	button(debug_button(), "debug", debug_open, 15);
+	if (lab_view.limits.debug) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
+		button(debug_button(), "debug", debug_open, 15);
+	}
 	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_level), room_level < 1.0, 15); // (Stage 90)
 	if (!debug_open) {
 		return;
