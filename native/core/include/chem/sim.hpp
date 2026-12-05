@@ -51,6 +51,11 @@ inline constexpr double GUIDE_MEASURED = 0.1;
 // heat solve's step (its links' conductance times the step over its capacity): past it the solve would carry the
 // cell to its source, which only its transforms keep it from
 inline constexpr double GUIDE_PINNED = 0.025;
+// (Stage 195) the share a gas may change by a step (`share` until then): what reads a gas reads it exactly over the
+// step (a mouth's exchange by its fraction, the closure by the whole gas, a rated reaction by its driver); kept at
+// `share` in a vessel a pump draws on and in any within it, and for a vapour whose own liquid lies in its cell or in
+// a vessel within it (its evaporation's heat goes with it)
+inline constexpr double GUIDE_GAS = 0.06;
 // (Stage 178) the most of a step's conducted heat a cell's transforms are taken to hide of the next step's
 inline constexpr double MOST_HIDDEN_SHARE = 0.999;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
@@ -306,6 +311,10 @@ public:
 		// last step (Simulation::hides): the guide then counts the hidden heat that share did not foretell, and holds
 		// a cell so held to `pinned` of its driving difference a step. 0: no share is taken, as until then
 		double pinned = GUIDE_PINNED;
+		// (Stage 195) the share a gas may change by a step, by the measure Stage 166 gives it (of itself, its fraction, or
+		// the whole gas): GUIDE_GAS, but `share` in a vessel a pump draws on and in any within it, and for a vapour over
+		// its own liquid
+		double gas = GUIDE_GAS;
 		// (Stage 166) a gas by who reads it (Simulation::guide_after): in a vessel open to its parent, its fraction of
 		// the gas; in one no mouth reads, its share of the whole gas. false: of itself everywhere, as until then
 		bool gas_of_whole = true;
@@ -363,6 +372,10 @@ private:
 	// them (guide_after)
 	std::vector<char> guide_conducted_, guide_rated_, guide_rated_gas_; // (Stage 166: _gas: a rated reaction with a gas in it had a rate there)
 	std::vector<int32_t> guide_gases_; // the table's gases
+	// (Stage 195) per species: its bit as a vapour of a liquid (a fast equilibrium of the two alone), or -1; per bit, the
+	// liquid; per cell, the vapours whose liquid lies in it or in a vessel within it (guide_after's)
+	std::vector<int32_t> guide_vapour_bit_, guide_vapour_liquid_;
+	std::vector<uint32_t> guide_liquid_under_;
 	std::vector<char> guide_mouthed_; // per cell: a mouth exchanges gas with it (guide_after)
 	std::vector<double> guide_made_; // (guide_after's own: what a cell's reactions made or took of each gas in the step)
 	bool guide_made_any_ = false;

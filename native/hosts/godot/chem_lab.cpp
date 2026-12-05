@@ -869,8 +869,15 @@ void ChemLab::read_settings() {
 		return;
 	}
 	const godot::Dictionary d = parsed;
-	if (d.has("export_formats")) {
-		cg_ui_set_export_formats(ui_, godot::String(d["export_formats"]).utf8().get_data());
+	if (d.has("export_formats_off")) { // (Stage 206: what the player turned off, so a format added since is on)
+		const godot::PackedStringArray off = godot::String(d["export_formats_off"]).split(",", false);
+		godot::String on;
+		for (const godot::String &name : godot::String::utf8(cg_ui_export_format_names(ui_)).split(",", false)) {
+			if (!off.has(name)) {
+				on += (on.is_empty() ? godot::String() : godot::String(",")) + name;
+			}
+		}
+		cg_ui_set_export_formats(ui_, on.utf8().get_data());
 	}
 	if (d.has("folder")) {
 		last_folder_ = d["folder"];
@@ -883,7 +890,14 @@ void ChemLab::keep_settings() {
 		return;
 	}
 	godot::Dictionary d;
-	d["export_formats"] = godot::String::utf8(cg_ui_export_formats(lab));
+	const godot::PackedStringArray on = godot::String::utf8(cg_ui_export_formats(lab)).split(",", false);
+	godot::String off;
+	for (const godot::String &name : godot::String::utf8(cg_ui_export_format_names(lab)).split(",", false)) {
+		if (!on.has(name)) {
+			off += (off.is_empty() ? godot::String() : godot::String(",")) + name;
+		}
+	}
+	d["export_formats_off"] = off;
 	d["folder"] = last_folder_;
 	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(settings_path_, godot::FileAccess::WRITE);
 	if (file.is_valid()) {

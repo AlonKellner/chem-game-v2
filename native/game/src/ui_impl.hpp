@@ -765,10 +765,10 @@ struct Ui::Impl {
 	std::string exported;
 	std::vector<exports::File> asked_exports; // (Stage 145) the set the notebook's "export" asked for, for the host to write
 	// (Stage 205) the export panel: open by "export"; a box a format (EXPORT_FORMATS), its "save to..." the chosen set
-	static constexpr const char *EXPORT_FORMATS[] = { "html", "md", "tex", "csv", "json", "svg" };
-	static constexpr int EXPORT_FORMAT_COUNT = 6;
+	static constexpr const char *EXPORT_FORMATS[] = { "docx", "html", "md", "tex", "csv", "json", "svg" }; // (Stage 206: Word first)
+	static constexpr int EXPORT_FORMAT_COUNT = 7;
 	bool export_open = false;
-	std::array<bool, EXPORT_FORMAT_COUNT> export_on{ true, true, true, true, true, true };
+	std::array<bool, EXPORT_FORMAT_COUNT> export_on{ true, true, true, true, true, true, true };
 	std::vector<exports::File> chosen_exports() const; // the lab report in its chosen formats, and the exports in theirs
 	bool export_press(float x, float y);
 	void paint_export_panel();

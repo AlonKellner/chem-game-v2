@@ -172,6 +172,10 @@
               },
               "minItems": 10,
               "maxItems": 10
+            },
+            "gas": {
+              "description": "(Stage 195) the share a gas may change by a step, where it was set (none: as built)",
+              "type": "number"
             }
           },
           "required": [

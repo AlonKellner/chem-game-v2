@@ -141,9 +141,9 @@ func test_a_submission_is_written_and_its_journal_kept_unasked_and_the_formats_r
 		_click_on(lab, what)
 		lab.frame(1.0 / 60.0)
 	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(settings))
-	assert_eq(kept["export_formats"], "html,md,csv,json,svg", "LaTeX unticked, and remembered")
+	assert_eq(kept["export_formats_off"], "tex", "LaTeX unticked, and remembered (Stage 206: what was turned off)")
 	var saved := lab.exports_folder()
-	for name in ["lab-report.html", "lab-report.md", "notebook.csv"]:
+	for name in ["lab-report.docx", "lab-report.html", "lab-report.md", "notebook.csv"]:
 		assert_true(FileAccess.file_exists(saved.path_join(name)), name + " saved")
 	assert_false(FileAccess.file_exists(saved.path_join("lab-report.tex")), "not the format unticked")
 	_click_on(lab, "notebook:submit")
@@ -155,7 +155,7 @@ func test_a_submission_is_written_and_its_journal_kept_unasked_and_the_formats_r
 	var reader := ZIPReader.new()
 	assert_eq(reader.open(zip), OK)
 	var names := reader.get_files()
-	for name in ["manifest.json", "journal.jsonl", "lab-report.html", "lab-report.md", "lab-report.tex", "resume.json"]:
+	for name in ["manifest.json", "journal.jsonl", "lab-report.docx", "lab-report.html", "lab-report.md", "lab-report.tex", "resume.json"]:
 		assert_has(names, name)
 	reader.close()
 	var journal := lab.journal_path()
