@@ -1,0 +1,54 @@
+# (Stage 192, docs/WORKFLOW.md "CI") A merge to main: the full release gate, started from the gate state of the
+# pre-land run that passed on what landed (tools/ci.py landed: main differs from it only by the version), so it runs
+# only what the version changed and saves main's compiler caches and gate state, which every branch's run starts
+# from; then the sanitizers' short tier. The checks `main (full) / verdict`, `main (asan) / verdict`.
+name: main
+on:
+  push:
+    branches: [main]
+
+# a newer merge replaces a run still waiting, never one running
+concurrency:
+  group: main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+jobs:
+  landed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I tools/ci.py landed "${{ github.sha }}" | tee -a "$GITHUB_OUTPUT"
+
+  full:
+    name: main (full)
+    needs: landed
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: full
+      save-ccache: true
+      state-run: ${{ needs.landed.outputs.run }}
+
+  asan:
+    name: main (asan)
+    needs: full
+    if: always()
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: commit
+      tree: asan
+      shards: 2
+      save-ccache: true
