@@ -43,6 +43,20 @@ jobs:
           set +o pipefail
           cmake --build native/build-core -j 4 -- -k 0 2>&1 | tee build-log.txt | grep -E ' error|FAILED' | head -200
           exit ${PIPESTATUS[0]}
+      - name: smoke
+        env:
+          LAB_SPARSE: "3"
+        run: |
+          set +e
+          re=$(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' tools/ci/smoke.txt | paste -sd'|' -)
+          ctest --test-dir native/build-core -R "$re" -j 4 --output-on-failure --timeout 900
+          rc=$?
+          # the demo against its record (0 digest for digest; 3 every reading within its instrument's resolution)
+          native/build-core/chem_tool.exe run data/sessions/demo.json --quiet --check bench/sessions/demo.jsonl > demo.txt 2>&1
+          c=$?
+          tail -3 demo.txt
+          case $c in 0|3) echo "demo: $c" ;; *) echo "::error::the demo against its record: exit $c"; rc=1 ;; esac
+          exit $rc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
