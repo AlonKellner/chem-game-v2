@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 206; the lab report as a Word document, its figures Word's own charts from the data)
+## 0.206.0 (2026-12-05, Stage 206; the lab report as a Word document, its figures Word's own charts from the data)
 
 - `docs/TDD_206_WORD.md` (GAME_SPEC §13.9, §18 A1; the roadmap's T-EXP-5, R-EXP-4). **Every digest, record and session
   as it was.**
