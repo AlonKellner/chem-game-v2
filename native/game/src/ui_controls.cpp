@@ -612,6 +612,16 @@ auto Ui::Impl::breaks_of(const ItemView &v, double across_cm, double cm_s) -> do
 	return drops::breaks_cm(drops::Liquid{ tension, 1000.0, std::sqrt(v.viscous_cm * 1.0e-2 * 1000.0 * tension) }, across_cm, cm_s);
 }
 
+auto Ui::Impl::lead_cm(int index) const -> double {
+	if (index < 0 || index >= static_cast<int>(view.items.size())) {
+		return 0.0;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	const bool liquid = v.liquid_ml > 0.0 && !(v.pours_solid_ml_s > 0.0 && !(v.pours_ml_s > 0.0));
+	return g != nullptr && liquid && !v.inverted ? stream::lip(*g, side_of(index), v.turn, v.head_cm, v.pours_ml_s + v.drips_ml_s).reach : 0.0;
+}
+
 auto Ui::Impl::stream_reach(int index) const -> float {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
@@ -622,9 +632,9 @@ auto Ui::Impl::stream_reach(int index) const -> float {
 	size_of(v, w, h);
 	// from its tip (the pivot it turns about) to its lip as it is turned, and on past the lip by its stream's reach
 	const double angle = side_of(index) * v.turn, across = (lx - tx) * std::cos(angle) - (ly - ty) * std::sin(angle);
-	const bool liquid = v.liquid_ml > 0.0 && !(v.pours_solid_ml_s > 0.0 && !(v.pours_ml_s > 0.0));
-	// (Stage 174: the reach of its stream as the lab's model of it has it, lab/stream.hpp)
-	return static_cast<float>(across + side_of(index) * (liquid ? stream::lip(*g, side_of(index), v.turn, v.head_cm, v.pours_ml_s + v.drips_ml_s).reach : 0.0) * w / (2.0 * g->widest()));
+	// (Stage 174: the reach of its stream as the lab's model of it has it, lab/stream.hpp; in hand, as the hand follows it)
+	const double reach = index == drag && pouring ? reach_cm : lead_cm(index);
+	return static_cast<float>(across + side_of(index) * reach * w / (2.0 * g->widest()));
 }
 
 auto Ui::Impl::tilt_pace() const -> double {
@@ -695,6 +705,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours)) {
 			hand = Hand::Pours; // (pressed again as what it poured died away: it pours on from there)
 		} else {
+			if (hand == Hand::Approach || eased <= 0.0) {
+				reach_cm = lead_cm(drag); // (from the hand: what it will begin with)
+				reach_v = 0.0;
+			}
 			begin_move(Hand::Approach, rate);
 		}
 	} else if (!down && (hand == Hand::Approach || hand == Hand::Pours)) {
@@ -769,6 +783,12 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	}
 	tilt = std::min(1.0, std::max(0.0, tilt));
 	eased = std::min(1.0, std::max(0.0, eased));
+	if (lab_seconds > 0.0) {
+		// its stream's reach, followed as its tilt is
+		const double w = FOLLOW_RATE, c1 = reach_cm - lead_cm(drag), c2 = reach_v + w * c1, e = std::exp(-w * lab_seconds);
+		reach_cm = lead_cm(drag) + (c1 + c2 * lab_seconds) * e;
+		reach_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
+	}
 }
 
 auto Ui::Impl::drawn(int index) const -> Rect {
@@ -879,6 +899,7 @@ auto Ui::Impl::stop_pouring() -> void {
 	pour_since = back_since = -1.0;
 	hand = Hand::Approach;
 	tilt_v = move_v = move_ev = 0.0;
+	reach_cm = reach_v = 0.0;
 	act({ { "do", "unpour" }, { "item", id(drag) } });
 }
 

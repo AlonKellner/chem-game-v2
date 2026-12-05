@@ -33,7 +33,9 @@ changes smoothly as they do (R-LIQ-8).
 | 174.14 | A hand's pour by the lab's clock: five seconds, a smooth step up and down; let go, the same way back | done |
 | 174.15 | Docs; the kernel's and the changed cases under the sanitizers, an uncached lab check, the commit gate, the GPU, the pre-land; the user's third look | done: not passed (2026-12-05; "The user's third look" below) |
 | 174.16 | A hand's four moves: to the pouring place by the screen's clock, turned to where its liquid first leaves its lip (`Lab::pour_starts`); five seconds of the lab's from the press; let go, what runs dies away; back by the screen's; each move from the speed the last left; the clock's speed by `[` and `]` | done |
-| 174.17 | Docs; the commit gate, the pre-land; the user's fourth look | open |
+| 174.17 | Docs; the commit gate, the pre-land; the user's fourth look | done: one layer passed, a jerk after the last drop (2026-12-05; "The user's fourth look" below) |
+| 174.18 | The hand follows its stream's reach as it follows its tilt: no jump where the lip's film takes hold of its last drops | done |
+| 174.19 | The commit gate, the pre-land; the user's sign-off | open |
 
 ## What was measured
 
@@ -313,7 +315,37 @@ was let go and where it came upright, how fast it turned jumped (110 deg/s and m
   drop forms (0.14 s of the lab's, 14 of the screen's) and the plan builds; let go mid-pour, what runs dies away over
   3,600 frames, and it is back in the hand in 30.
 
+## The user's fourth look (2026-12-05)
+
+"With a single liquid layer it works wonderfully!" Two notes, one for this stage:
+
+- "After the last drop, the vessel jerks suddenly to move the lip above the exact center of the target liquid, I
+  expect it to not move or move smoothly, never jerk so suddenly." **Found**: the vessel in hand was placed by its
+  stream's reach at the rate running that frame; where the lip's film takes hold of its last drops (a full bottle's
+  0.32 mL/s to none, at 5.5 s) the reach steps, and the vessel moved 1.4 px in one frame (85 px/s in a frame).
+  **Done**: the hand follows the reach as it follows its tilt, critically damped on the lab's clock (`Ui::Impl::
+  reach_cm`, `lead_cm`), and the drawn stream's axis is the hand's, so neither the vessel nor what falls from it
+  jumps. **Measured** (`ui: a hand's pour takes five seconds ...`): held at its pouring place, from its arrival past the
+  last drop, its middle's speed changes by 2.2 px/s in a frame at the most, its turning's by 5.2 deg/s (where the
+  approach hands over to the plan, its follower starting from rest; 0.9 for 30 mL; bounds 10 and 10).
+- **Two long cases the commit gate's fast tier had not run** failed after the third look's hand (found by running
+  them: not by this change, which they fail without as well): `walks: on the cost play's bench ...` took its
+  pouring scene at 110 frames of the play's 120 a second, meant to be the bottle turned and not yet running; the hand
+  is at its pouring place in half a second now and runs by then, a scene of groups the plain walk does not take: 45
+  frames now, on its way and turned. `column: a layered vessel tipped to pour shows its layers ...` took its picture
+  two seconds after the press: the five seconds' plan has poured most of the top layer by then (14 green samples for
+  more than 20); a second now (31 green, 37 blue).
+- Two layers (the user: "multi layered liquid pouring is not well thought out. We can make it a later stage of its
+  own and land the current one first"): a later stage, below (Open).
+
 ## Open
+
+- **Layered liquids, poured** (the user's fourth look): the lab pours the top layer, but the stream and its drops are
+  drawn as the vessel's liquid as a whole (`ui_compose.cpp`'s `of_stream` takes every liquid in it: a mixture's colour,
+  or the bottom's where it holds most); and as the top layer runs out the vessel moves unevenly (seen by the user;
+  not looked into here: the lip's law and `pour_tilt` as the boundary between the layers comes up to the lip are the
+  first place to look). A stage of its own in the T-LIQ track: what leaves a lip is the layer at it, what is aloft
+  carries what it is made of, and the hand's plan follows the layer that runs.
 
 - **Dripping and a stream are two regimes** of the simulation, with a step in what leaves where the law's rate
   crosses the tip's stream's (1.7 mL/s at a lip): a real tip's is abrupt too. On the screen the stream ends at

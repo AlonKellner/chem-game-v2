@@ -528,6 +528,11 @@ struct Ui::Impl {
 	// screen second), the tilt it goes to; and how fast it turns and moves now
 	double move_s = 0.0, move_long = 0.0, move_tilt = 0.0, move_eased = 0.0, move_tilt_v = 0.0, move_eased_v = 0.0, move_to = 0.0;
 	double move_v = 0.0, move_ev = 0.0;
+	// how far past its lip its stream comes down, as the hand has it (cm): it follows the stream's reach as it follows
+	// its tilt, critically damped on the lab's clock, so that a step in what runs (a lip's film taking hold of its last
+	// drops, a stream's last length leaving it) moves neither the vessel nor what is falling from it by a jump
+	double reach_cm = 0.0, reach_v = 0.0;
+	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
 	void begin_move(Hand goal, double rate);
 	// The powder's own pace once it is at its pouring place (Stage 172), a share of the full tilt a second of the lab's
@@ -588,7 +593,7 @@ struct Ui::Impl {
 	// how far a thread of the item's liquid, `across_cm` wide at `cm_s`, runs before it breaks (lab/drops.hpp, breaks_cm)
 	static double breaks_of(const ItemView &v, double across_cm, double cm_s);
 	static double stream_speed(double head_cm) { return std::sqrt(2.0 * contents::GRAVITY * std::max(head_cm, 0.05)); }
-	float stream_reach(int index) const;
+	float stream_reach(int index) const; // (the vessel in hand: by `reach_cm`)
 	static constexpr double STREAM_PI = 3.14159265358979323846;
 	int valve_drag = -1; // the burner whose valve is being turned
 	// (Stage 79) the syringe whose plunger's handle is held (a physical control on the bench: dragged along its barrel,

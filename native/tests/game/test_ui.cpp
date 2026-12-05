@@ -1404,6 +1404,14 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		CHECK(s.turning < 75.0);
 		CHECK(s.moving < 120.0);
 		CHECK(s.back_while_held == 0);
+		// and at its pouring place, held, from the first drop past the last (the user's fourth look, 2026-12-05: "After
+		// the last drop, the vessel jerks suddenly to move the lip above the exact center of the target liquid"): the
+		// hand follows its stream's reach as it follows its tilt, so a step in what runs is no jump in where it is (it
+		// was 85 px/s in a frame where the lip's film took hold of its last drops; 2 now)
+		const Smooth held = smooth_of(std::vector<HandFrame>(frames.begin() + arrived, frames.begin() + 480));
+		MESSAGE("held at its pouring place: its turning's speed changed by " << held.turning << " deg/s in a frame at the most, its middle's by " << held.moving << " px/s");
+		CHECK(held.turning < 10.0); // (5.2: where the approach hands over to the plan, its follower starting from rest)
+		CHECK(held.moving < 10.0);
 	}
 }
 

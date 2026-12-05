@@ -4173,8 +4173,11 @@ input to them, and a session script is a list of them.
       a second, so that by the end all of it is out but what the lip keeps (its last few drops: the stream ends at
       5.0 s, the lip's film drips on to some 5.6 s). The vessel follows the tilt its law gives that rate at as it is
       filled now (`Lab::pour_tilt`) as a hand follows what it means, critically damped at 12 a second (`FOLLOW_RATE`:
-      no jump in how fast it turns, into its full tilt too), and never back while the button is held. Past the
-      five seconds it comes to rest as it is.
+      no jump in how fast it turns, into its full tilt too), and never back while the button is held. Where it is
+      held follows its stream's reach the same way (the user, 2026-12-05: "After the last drop, the vessel jerks
+      suddenly ... I expect it to not move or move smoothly"): a step in what runs, a lip's film taking hold of its
+      last drops, moves neither the vessel nor what falls from it by a jump. Past the five seconds it comes to rest
+      as it is.
     - **Let go** (the user: "I expect the liquid to simulate as if it's tilted back, slowing down with the
       appropriate flow at each angle"), by the lab's clock: it turns on no further, and what runs dies away as a
       smooth step down over `BACK_SECONDS` (0.6 s) from what ran as it was let go, the vessel following the tilt

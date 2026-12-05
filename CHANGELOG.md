@@ -26,7 +26,8 @@
     it with: to the pouring place in half a second of the screen's, fast and slowing as its liquid comes to the
     lip (`Lab::pour_starts`); then by the lab's clock all that is in the vessel in five seconds **from the press**,
     a smooth step of flow up for 2.5 s and down for 2.5 s, the vessel following the tilt its law gives the rate
-    meant (`Lab::pour_tilt`), critically damped and never back while held; let go, what runs dies away over 0.6 s;
+    meant (`Lab::pour_tilt`), critically damped and never back while held, and where it is held following its
+    stream's reach the same way (no jump after the last drop, the user's fourth look); let go, what runs dies away over 0.6 s;
     back in the hand in half a second. The clock's speed a stop down by `[` or `-`, up by `]`, `+` or `=`.
   - The kept beams (O12) look at a body's heap as the flat read has it: a heap dissolving under a vessel held over it
     is traced again.
