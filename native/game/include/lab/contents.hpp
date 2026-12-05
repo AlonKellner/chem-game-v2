@@ -57,27 +57,18 @@ struct Lying {
 	// between them around it (surface::over). `pooled`: the liquid ends at its footprint, a pool on the floor;
 	// otherwise the footprint is the level's cut and the liquid reaches the glass under its edge.
 	//
-	// (Stage 215, GAME_SPEC §11, One shape from a drop to a level) Upright, `sliding`: one shape at every amount, its
-	// edge's foot on the glass where it has slid to, at `foot_across` from the axis and `liquid_level + edge_hi.height`
-	// high; the footprint the round the foot draws; `pooled` where the edge comes down to its foot (the liquid ends
-	// there). What it holds: the inside under its foot, the cylinder of the footprint from the foot to the level, and
-	// what the edge adds over the footprint (H1).
-	//
-	// `to_wall` (Stage 172's gathered pool) going over to the level surface: from 0 (a pool, its edge `pool_edge`) to 1
-	// (the level's cut, the wall's arcs `wall_lo` and `wall_hi`).
+	// (Stage 215, Stage 226, GAME_SPEC §11, One shape at any turn) `sliding`: one shape at every amount and turn, its
+	// edge's two feet on the glass where they have slid to, one at each end of the footprint; `pooled` where an edge
+	// comes down to its foot (the liquid ends there). Its sole: the plane through the two feet, turned `sole_turn` and
+	// at `sole_level` in that turn's frame, `sole_middle` the room's level of the feet's middle. What it holds: the
+	// inside under its sole, the footprint's prism from the sole to the level, and what the edge adds over the
+	// footprint, less `sole_less`, what lay under its sole where it started (glass past it held lower) (H1).
 	bool pooled = false, sliding = false;
 	double foot_x = 0.0, foot_y = 0.0, foot_across = 0.0, foot_deep = 0.0;
 	surface::Arc edge_lo, edge_hi;
-	double to_wall = 1.0, pool_radius = 0.0;
-	// (Stage 172) A little liquid where the glass under it is not a level floor (a vessel turned, a round bottom): where
-	// it would lie level thinner than a puddle is thick it gathers, `gathered`, a pool as thick as a puddle over where
-	// the glass is lowest: its top at `gather_level`, its footprint about `gather_along` along the level's line (from
-	// the place of that line nearest the frame's origin), `gather_across` and `gather_deep` its half axes, its edge
-	// `pool_edge` down toward the glass. It goes over to the level surface (`to_wall`) as it comes to be as deep as a
-	// puddle lying level.
-	bool gathered = false;
-	double gather_level = 0.0, gather_along = 0.0, gather_across = 0.0, gather_deep = 0.0;
-	surface::Arc pool_edge, wall_lo, wall_hi;
+	double sole_turn = 0.0, sole_level = 0.0, sole_middle = 0.0, sole_less = 0.0;
+	// (Stage 165) with sediment, the wall's arcs at the two ends of the level's line
+	surface::Arc wall_lo, wall_hi;
 	// the pouring lip (the inner edge of the brim, on the side poured from) and tip (its outer edge), and how far
 	// the liquid's surface and the sediment's flat top stand over the lip (0 or less: not at it)
 	double lip_x = 0.0, lip_y = 0.0, tip_x = 0.0, tip_y = 0.0;
@@ -106,16 +97,15 @@ inline constexpr double REPOSE = 0.7, PACKING = 0.5;
 // over PACKING, and the liquid fills the rest of it where it reaches), a vortex of the share `vortex` (0 to 1)
 // of the largest that fits. (Stage 165) `of`: the liquid's surface's (surface::of); none, a level surface.
 //
-// The surface's shape (GAME_SPEC §11): at each end of the level's line the edge stands by Laplace's integral at the
-// glass's slope there (taken over the edge's own reach up the glass, so a corner in the glass is no step in the
-// edge), no higher than the glass and no lower than the liquid is deep, and holding half the liquid at most (a
-// little of a wetting liquid lies in the corner). In an upright vessel with a level floor and no sediment, a
-// liquid that has an angle on dry glass and is too little to reach the floor's end as thick as a puddle is a pool
-// on the floor's middle (surface::pool); from the volume that brings its foot there to twice that, it goes over
-// to the level surface (Lying::to_wall). (Stage 172) In a turned vessel, at the end of the level's line that is the
-// pouring lip's, the liquid stands over the lip as over a floor's edge (its edge down toward the lip from what it
-// stands over it, by a puddle's thickness or a capillary length at most); under the lip, its edge climbs no higher
-// than the lip.
+// The surface's shape (GAME_SPEC §11, One shape at any turn, Stage 226): with no sediment, one model at every amount
+// and turn. Its two feet start at the inside's lowest place and slide apart along the glass, each edge standing by
+// Laplace's integral at the glass's slope where its foot is, held where the glass climbs faster than the middle
+// rises; a little liquid ends at its feet (a pool where the glass is lowest), more reaches up the walls, and at the
+// brim the edge stands no deeper under the middle than a puddle's thickness or a capillary length (at the lip a
+// stream runs over, not down to it), the bound easing in as a foot nears it. Upright it is Stage 215's shape; it moves
+// with the turn and the amount without a step. With sediment, the level surface of Stage 165: at each end of the
+// level's line the edge stands by Laplace's integral at the glass's slope there, no higher than the glass and no
+// lower than the liquid is deep.
 Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of = {});
 
 // The turn at which nothing is held below the lip (the vessel is poured out), and what it holds below its lip

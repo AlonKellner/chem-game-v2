@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 226; one shape at any turn: no jump as a vessel tips)
+
+- `docs/TDD_226_ONE_SHAPE_TURNED.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape at any turn). **No behaviour changes
+  in the lab**: it reads a level surface, so every digest as it was; the picture alone. Stage 215's sliding shape at
+  every turn: the glass's outline one path from brim to brim, the liquid's two feet sliding apart along it from where
+  the glass is lowest (a mean weighted by `exp(−rise / l)`, so it moves smoothly as a floor tips), the sole the plane
+  through them; at the brim the lip's bound eases in by the foot's distance from it. Stage 172's gathered pool and the
+  turned level edges are gone, and with them the step at no turn (up to 0.48 cm in a little liquid's reach, Stage
+  215's Open): at a milliradian the most anything moves is 0.07 cm (a pool on a level floor creeping to its low
+  side), at a tenth of that a tenth; over the whole turn by 0.002 rad no step moves anything more than 0.14 cm, none
+  of it a jump. `surface::arc` at no inclination is 2 l wide (its limit).
+
 ## 0.222.2 (2026-12-05, Stage 215; one surface from a drop to a level, and a round-bottomed flask)
 
 - `docs/TDD_215_ONE_SURFACE.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape from a drop to a level). **No behaviour

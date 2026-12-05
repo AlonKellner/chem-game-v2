@@ -1,0 +1,13 @@
+{
+ "area": "lab",
+ "branch": "stage-226",
+ "kind": "check",
+ "made": 1796513415,
+ "os_split": {
+  "linux": null,
+  "macos": null
+ },
+ "version": 1,
+ "what": "check area=lab",
+ "worktree": "stage-172"
+}

@@ -2216,7 +2216,7 @@ user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find 
   and holds half the liquid at most (the last of a wetting liquid lies in the corner).
 - **One shape from a drop to a level** (Stage 215, `docs/TDD_215_ONE_SURFACE.md`; R-LIQ-10; the user, 2026-12-05:
   "as if the pooling actually reach the vessel edges and just continues as a real liquid would ... I want both
-  effects to compromise together without a real transition"). In an upright vessel, whatever its floor (level, a
+  effects to compromise together without a real transition"; turned, the same: Stage 226, below). In an upright vessel, whatever its floor (level, a
   round bottom, a cone's point), a liquid is one surface at every amount: a level middle and its edge, the edge's
   foot on the glass. As the liquid grows the foot **slides** along the glass's inside from the floor's middle, over
   the floor, round its corner and up the wall, to the brim and over it; no pool turns into a level surface, and
@@ -2236,18 +2236,34 @@ user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find 
   - A pool is the same surface with its edge down to the foot: its footprint the foot's circle, its depth the
     middle's over the lowest point. A wetting liquid with no angle on dry glass has no pool: its foot runs to the
     corner at once and the little there is lies there.
-- **A pool on turned glass** (Stage 172; the user, 2026-12-04: "the liquid disappears while pouring ... The liquid
-  must appear to animate smoothly at all points in time"). In a vessel turned (upright, the one shape above; the
-  two meet at no turn with a step: `docs/TDD_215_ONE_SURFACE.md`, Open), where the liquid, lying level, would be
-  thinner than a puddle of it is thick, it
-  does not lie so: it **gathers** over where the glass is lowest, a pool as thick as a puddle, its edge a puddle's
-  down toward the glass. Its footprint is the level's cut at the pool's top, drawn in about the middle of the cut
-  at half that thickness (on a floor barely turned that is still the floor's middle; turned further, the low
-  side) until the pool holds what there is: what lies between the glass and its cap, summed over the footprint
-  (`gathered_holds`). It goes over to the level surface as that comes to be a puddle's thickness deep, and where
-  the cap over the whole cut would hold no more than there is (in a corner of the glass, where the liquid lying
-  level is deep already). So a beaker's last fifth of a millilitre at its full tilt is a puddle on its wall, not a
-  film along it half a millimetre deep; and a pool on a floor slides to the low side as its vessel turns.
+- **One shape at any turn** (Stage 226, `docs/TDD_226_ONE_SHAPE_TURNED.md`; R-LIQ-10; the user, 2026-12-05: "Fix
+  the tipping jump next"; Stage 172's gathered pool before it: "The liquid must appear to animate smoothly at all
+  points in time"). The shape above at every turn, not only upright: no second model for a turned vessel, so
+  nothing steps as a vessel leaves upright or comes back.
+  - **Two feet on one path.** The glass's inside, seen from the eye, is one path from the brim on one side, down
+    and across the floor, to the brim on the other. The feet start together where the glass is lowest (upright, the
+    floor's middle; turned, its low side: a mean over the glass within a dozen capillary lengths of the lowest
+    level, weighted by `exp(−rise / l)`, so the start moves smoothly as a flat floor tips) and slide apart along the
+    path, one each way.
+  - At each place along the path, as upright: the glass's slope `β` **in the room**, the angle between dry and
+    wetted glass by `sin² β`, Laplace's edge for them no wider than the room the foot has, the middle `L − h`
+    held where it would fall (rising by half what the foot does), a held edge's width eased from Laplace's toward
+    its neighbours' over a tenth of a capillary length of hold (so an edge on a floor barely tipped is not
+    widened at once). How far a foot has gone: its middle, plus 0.03 of the path it has slid and 0.02 cm a radian
+    of the glass's slope it has turned through (so a foot climbs a steep wall later than it slides over a flat
+    floor, and turns a corner as a corner). Both feet are found at one such `ask`; the middle is their mean.
+  - The **footprint** lies on the level between the feet: half as long as they are apart along the level's line,
+    as deep into the depth as the vessel is round about their middle and no deeper than they are apart. Its sole is
+    the plane through the two feet. What it holds: the inside under the sole, the footprint's prism from the sole
+    to the middle, the edge's band, less the vortex and less what the start's sole held (glass past the start that
+    stands lower); found by false position over `ask`.
+  - **At the brim** (the path's end), the edge stands no deeper under the middle than a puddle's thickness or a
+    capillary length (Stage 172: deeper, it runs as deep as it stands; at a lip a stream runs over, it stands no
+    lower than the middle), the bound easing in by the foot's distance from the brim along the glass, so a foot
+    reaching the brim meets it without a step. Past the brim the middle rises over it.
+  - So a little water in a turned beaker is a pool where its glass is lowest, mercury's thicker, a spirit's a film
+    along the glass; a pool on a floor creeps toward the low side as the floor tips (a millimetre for every two
+    milliradians: about where a real one lets go, Furmidge's balance of its weight and its edge's hysteresis).
 - **Kept.** The shape moves no matter and changes no volume: the liquid's region with its edge holds exactly the
   liquid (H1), the level under a climbing edge lower by what the edge holds. Nothing of it jumps as a vessel fills
   or turns (H3; R-LIQ-8). Only the picture has the shape (§12.3): what the simulation reads of a surface (a pour's
