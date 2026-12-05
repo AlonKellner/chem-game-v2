@@ -23,6 +23,7 @@ public:
 	void set_demo(const godot::String &name);
 	godot::String get_demo() const;
 	bool optics_running() const;
+	bool optics_preparing() const; // (Stage 197)
 	godot::String optics_why() const;
 	// For scripted runs: what the mouse does, and a turn.
 	void pointer(double x, double y, bool down);
@@ -47,6 +48,7 @@ private:
 	godot::Node2D *overlay_ = nullptr;
 	OpticsCompute compute_;
 	godot::String why_;
+	bool opened_ = false; // (Stage 197)
 };
 
 void register_demo();

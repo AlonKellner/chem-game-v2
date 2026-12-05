@@ -56,9 +56,12 @@ struct OpticsFramesCore {
 		int number = 0;
 		double budget = 16.0;
 		bool keeping = true, sharing = true;
+		bool splitting = false, lean_blind = false; // (Stage 201) the lean pass's step first; (O36's self-test) its stub for the wall blind
 		double asked = 0.0, ray_asked = 0.0, beams_traced = 0.0, points = 0.0;
 		int64_t read = 0, rays = 0, most_rays = 0;
 		int64_t corrections = 0; // (Stage 167) the corrections' rays among them
+		int64_t walls = 0; // (Stage 201) the walls found under fixed estimates' steps, not read from a kept beam
+		int64_t lean = 0; // (Stage 201) the pixels the lean pass's step stepped
 	};
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)
@@ -66,6 +69,8 @@ struct OpticsFramesCore {
 	virtual void colour(const OpticsScene &scene, int x, int y, double rgb[3]) const = 0;
 	virtual void shown(const OpticsScene &scene, int x, int y, double rgba[4]) const = 0;
 	virtual bool kept_fresh(const OpticsScene &scene, int x, int y, bool &holds) const = 0;
+	virtual bool walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const = 0; // (Stage 201: O35)
+	virtual void corrupt_walls(const OpticsScene &scene, int x, int y, int how) = 0;
 	virtual double spent(int x, int y) const = 0;
 	// A view's change (Stage 42; GAME_SPEC §12.3): a pixel's state as it stands (the nearest of the sample's to x, y),
 	// in double; and every pixel's state carried from another's, made at the view `from`, to the view `now` (each

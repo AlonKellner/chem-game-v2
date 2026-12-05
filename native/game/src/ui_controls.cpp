@@ -700,6 +700,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		// pressed: its five seconds begin, and it goes to where what it holds first leaves its lip, from wherever it is
 		pour_since = 0.0;
 		pour_ml = liquid ? v->liquid_ml : 0.0;
+		aim_tilt = -1.0;
 		const double go = v != nullptr ? lab->pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
 		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours)) {
@@ -736,7 +737,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (lab_seconds > 0.0 && liquid) {
 			// to the tilt its law gives the rate the hand means now, never back while it is held
 			const double was = tilt;
-			follow(std::max(lab->pour_tilt(v->id, pour_means(v->liquid_ml)), tilt)); // (its full tilt, 1, eased into as any target)
+			aim_tilt = lab->pour_tilt(v->id, pour_means(v->liquid_ml), aim_tilt >= 0.0 ? aim_tilt : tilt);
+			follow(std::max(aim_tilt, tilt)); // (its full tilt, 1, eased into as any target)
 			if (tilt < was) {
 				tilt = was;
 				tilt_v = 0.0;
@@ -754,7 +756,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (lab_seconds > 0.0 && liquid && back_since < BACK_SECONDS) {
 			// to the tilt its law gives what is meant to run still, and no further on than it was let go at
 			const double at = back_since / BACK_SECONDS, means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
-			follow(std::min(back_tilt, lab->pour_tilt(v->id, means)));
+			aim_tilt = lab->pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
+			follow(std::min(back_tilt, aim_tilt));
 		} else if (lab_seconds > 0.0 || !liquid) {
 			begin_move(Hand::Return, rate);
 		}

@@ -5,6 +5,7 @@
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
 #include "lab/notebook.hpp"
+#include "lab/record.hpp"
 #include "lab/signals.hpp"
 
 #include <nlohmann/json.hpp>
@@ -255,12 +256,13 @@ bool Pupil::drawn(const std::string &text) {
 
 // The lab waited on a third of a second's frame at a time (Stage 68: the screen's view taken once a frame; Stage 117:
 // at 60x, twenty seconds of the clock, how soon a free run sees a step's end and plays the next)
-bool follow_through(Pupil &p, double wait_s, std::string &why, int *played) {
+bool follow_through(Pupil &p, double wait_s, std::string &why, int *played, const std::function<void(int step, const std::string &title)> &passed) {
 	const double frame = 1.0 / 3.0;
 	const int steps = p.tutorial().steps;
 	int made = 0;
 	while (p.tutorial().state == TutorialView::Running && p.tutorial().step < steps) {
 		const int step = p.tutorial().step;
+		const std::string title = p.tutorial().title;
 		const std::vector<TutorialGesture> gestures = p.ui->tutorial()->gestures();
 		for (const TutorialGesture &g : gestures) {
 			if (!p.play(g, why)) {
@@ -281,6 +283,9 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played) {
 		if (p.tutorial().state == TutorialView::Failed) {
 			why = "step " + std::to_string(step + 1) + " (" + p.tutorial().title + "): " + p.tutorial().failure;
 			return false;
+		}
+		if (passed) {
+			passed(step, title);
 		}
 	}
 	return true;
@@ -452,10 +457,46 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 	if (p == nullptr) {
 		return run;
 	}
-	const bool played = mode == VerifyMode::Person ? play_as_person(*p, options.wait_s, run.why, &run.gestures) : follow_through(*p, options.wait_s, run.why, &run.gestures);
+	// (Stage 204) the golden record: after each step, its digest and what instruments read
+	const bool recording = options.record && mode == VerifyMode::Strict;
+	const auto passed = [&](int step, const std::string &title) {
+		if (!recording) {
+			return;
+		}
+		const int i = static_cast<int>(run.digests.size());
+		const std::string what = "step " + std::to_string(step + 1) + ": " + title;
+		const nlohmann::json line = { { "i", i }, { "do", what }, { "step", p->ui->lab().step() }, { "digest", p->ui->lab().digest() } };
+		run.digests.push_back(line.dump());
+		run.readings.push_back(record_line(i, what, record_readings_json(record_readings(p->ui->lab().view()))));
+	};
+	const bool played = mode == VerifyMode::Person ? play_as_person(*p, options.wait_s, run.why, &run.gestures) : follow_through(*p, options.wait_s, run.why, &run.gestures, passed);
 	run.seconds = seconds_of_ticks(p->ui->lab().ticks());
 	if (played) {
 		run.why = ended_well(*p, run.warnings);
+	}
+	if (recording && played && run.why.empty()) {
+		// the report: each truth and answer, read to its tolerance (a move within it leaves a student's verdict as it was)
+		const LabView view = p->ui->lab().view();
+		ConvergeReadings report;
+		for (const TutorialReport &r : p->ui->tutorial()->report()) {
+			const auto add = [&](const std::string &name, const std::string &expression, double resolution, bool relative) {
+				double value = 0.0;
+				std::string no;
+				if (!expression.empty() && evaluate(expression, view, value, no)) {
+					report[name] = ConvergeReading{ value, resolution, relative };
+				}
+			};
+			if (r.choices.empty()) {
+				add("report: " + r.label + " truth", r.truth, r.tolerance, r.relative);
+				add("report: " + r.label + " answer", r.answer, r.tolerance, r.relative);
+			}
+			for (const TutorialChoice &c : r.choices) {
+				add("report: " + r.label + " " + c.label, c.truth, 1.0, false); // (above 0 it holds: a whole one moves it)
+			}
+		}
+		const int i = static_cast<int>(run.digests.size());
+		run.digests.push_back(nlohmann::json{ { "i", i }, { "do", "the report" }, { "step", p->ui->lab().step() }, { "digest", p->ui->lab().digest() } }.dump());
+		run.readings.push_back(record_line(i, "the report", record_readings_json(report)));
 	}
 	run.ok = played && run.why.empty();
 	return run;
@@ -727,6 +768,31 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 		out.push_back(std::move(v));
 	}
 	return true;
+}
+
+std::string golden_text(const std::vector<std::string> &lines) {
+	std::string out;
+	for (const std::string &l : lines) {
+		out += l + "\n";
+	}
+	return out;
+}
+
+int golden_compare(const VerifyRun &run, std::string_view digests, std::string_view readings, std::string &report) {
+	if (golden_text(run.digests) == digests) {
+		report = "the same, digest for digest";
+		return 0;
+	}
+	const RecordDifference d = record_compare(readings, golden_text(run.readings));
+	if (!d.comparable) {
+		report = "its record is not to be compared with this run's: " + d.why;
+		return 1;
+	}
+	char head[160];
+	std::snprintf(head, sizeof head, "%s (%zu readings moved, the most by %.3g of its resolution)\n", d.beyond == 0 ? "a digest moved, every reading within its resolution of the record's" : "A READING MOVED BEYOND ITS RESOLUTION",
+			d.moved.size(), d.worst);
+	report = head + record_table(d);
+	return d.beyond == 0 ? 3 : 1;
 }
 
 std::string verified_json(const std::vector<Verified> &verified) {
