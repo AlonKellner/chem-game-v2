@@ -194,9 +194,28 @@ always run. `make gate-clear-cache` empties it.
 
 ## CI (GitHub Actions)
 
-(Stage 191, the redesign's T-DEV-7; `docs/TDD_191_CI_BRINGUP.md`.) Every gate but the GPU's is moving to GitHub's
-runners: until Stage 192 they run only on the `ci-bringup` branch and by hand (`tools/ci.py dispatch ci`), and the
-local gates stay the rule.
+(Stages 191–192, the redesign's T-DEV-7 and T-DEV-8; `docs/TDD_191_CI_BRINGUP.md`, `docs/TDD_192_CI_SHADOW.md`.)
+Every gate but the GPU's is moving to GitHub's runners. **In shadow** (from Stage 192 until Stage 193's switch) they
+run on every push beside the local gates, and the local gates still decide: nothing waits on CI yet.
+
+| When | Workflow | The check | What |
+|---|---|---|---|
+| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate, after 3 minutes without a newer push (a newer one cancels it) |
+| `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
+| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier |
+| main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict` | every entry under the sanitizers |
+| by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=5` |
+| after every land | `determinism.yml` | (never a gate) | Linux x64: the sessions against their records |
+
+- **In shadow**: `make pre-land` pushes its merge to `land/<branch>` (`LAND_CI=shadow`, the default; `LAND_CI=0`
+  pushes nothing; a refresh pushes only while CI's queue holds fewer than `LAND_CI_QUEUE_MOST`, 3, runs), and logs
+  its local verdict; `make land` deletes `land/<branch>`. `make ci-compare` (`tools/ci.py compare`) puts each local
+  verdict beside CI's on the same merge, and main's verification beside CI's: a disagreement is what the switch waits
+  on. `tools/ci.py result SHA [CHECK]`: one check's state on a commit.
+- **Caches**: Actions' caches are a branch's own and main's. A branch's run starts from main's compiler caches and
+  gate state, which only main's runs save; main's run takes the land's gate state from its run's artifact
+  (`state-run`). The Godot host's suite runs only when git's trees of what it reads changed since it last passed (a
+  marker in the cache, `godot-key`).
 
 - **`gate (<level>)`** (`.github/workflows/gate.yml`): one macOS arm64 build of the release tree, its entries planned
   in shards (`tools/gate_cache.py ctest BUILD --plan-out PLAN --shards N`: the result cache's skips, whole fixture

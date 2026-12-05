@@ -429,3 +429,9 @@ paragraph: a line break inside one reads as a space.
   ccache, ninja, a tree's compiler cache, `CHEM_CI_IMAGE`); `tools/ci.py`, `tools/ci/gate_env.sh` (a tree's and a
   level's settings for the plan and its shards), `tools/ci/costs_seed.json`; `tools/gate_cache.py`'s `select`,
   `execute`, `shard_plan`, `run_plan`, `merge_state`.
+- (Stage 192) `workflows/stage.yml` (a branch's push: the commit gate, after a debounce), `workflows/preland.yml`
+  (`land/<branch>`: the full gate on a pre-land's merge), `workflows/main.yml` (a merge to main: the full gate from the
+  land's gate state, `tools/ci.py landed`; the sanitizers' short tier), `workflows/verify-main.yml` (the sanitizers'
+  full run once main is quiet; weekly uncached), `workflows/dispatch.yml` (by hand; was `ci-bringup.yml`); gate.yml's
+  `state-run`, `cache` and the Godot suite's marker (`godot-key`); `tools/land.py`'s `ci_push` and `note_shadow`
+  (`LAND_CI=shadow`), `tools/ci.py compare` (`make ci-compare`).
