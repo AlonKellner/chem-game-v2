@@ -17,8 +17,12 @@ is run once more, and fails only if that one is short too. And the record's CPU 
 to --record (several surveys of one build: a quiet machine's figures alone stand above a loaded gate's); their steps
 must be the same in every one, or nothing is recorded (the steps are the run's own: a difference is a determinism
 bug).
+
+(Stage 191) CHEM_PACE_CPU=off (a CI runner's: another machine than the record's, its CPU not the M3 Pro's): the steps
+held as ever, the CPU's misses printed as notes and failing nothing. A CHEM_ variable: in the result cache's key.
 """
 import json
+import os
 import subprocess
 import sys
 
@@ -61,6 +65,16 @@ def cpu_alone(found):
 	return bool(found) and all(kind == 'cpu' for kind, _ in found)
 
 
+def cpu_noted(found, mode):
+	"""(Stage 191) FOUND with the CPU's misses taken out and printed as notes where MODE is 'off'."""
+	if mode != 'off':
+		return found
+	for kind, m in found:
+		if kind == 'cpu':
+			print(f'  (a note, CHEM_PACE_CPU=off: {m})')
+	return [(kind, m) for kind, m in found if kind != 'cpu']
+
+
 def judged(runs, record, rules):
 	"""(Stage 163) The misses that fail an entry, from RUNS (a callable giving chem_tool pace's JSON, or None when it
 	gave none): the first run's; where they are the CPU's alone, the second run's, its own misses or none."""
@@ -93,6 +107,7 @@ def check(tool, experiment):
 		return json.loads(lines[-1])
 
 	run, found = judged(runs, pace['experiments'][experiment], pace['rules'])
+	found = cpu_noted(found, os.environ.get('CHEM_PACE_CPU', 'on'))
 	if run is not None:
 		print(f"{experiment}: {run.get('all_steps')} steps in {run.get('samples')} samples (the most "
 			f"{run.get('most_steps')}), the worst {run.get('worst', 0):.1f} lab s a CPU second "
@@ -244,6 +259,11 @@ def self_test():
 		bad += 1
 	if recorded([[a]]) != ({'e': {k: a[k] for k in ('all_steps', 'most_steps', 'samples', 'worst', 'x100')}}, []):
 		print('check_pace --self-test: one survey not recorded as itself')
+		bad += 1
+	# (Stage 191) CHEM_PACE_CPU=off: the CPU's misses notes, the steps' still misses
+	mixed = [('cpu', 'slow'), ('steps', 'over')]
+	if cpu_noted(mixed, 'off') != [('steps', 'over')] or cpu_noted(mixed, 'on') != mixed or cpu_noted([('cpu', 'x')], 'off'):
+		print('check_pace --self-test: CHEM_PACE_CPU=off does not keep the steps alone')
 		bad += 1
 	print('check_pace --self-test:', 'ok' if bad == 0 else f'{bad} wrong')
 	return 1 if bad else 0
