@@ -901,6 +901,8 @@ struct Ui::Impl {
 	// the chips picked of a choice item, as '1' and '0' in its answer
 	bool picked(size_t k, size_t i) const { return k < answers.size() && i < answers[k].size() && answers[k][i] == '1'; }
 	void check_report();
+	std::vector<ReportCheck> judged() const; // (Stage 211)
+	int64_t checks_made = 0; // (Stage 211) the report's "check" pressed, since the screen opened
 	bool report_press(float x, float y);
 	bool type_report(Ui::Key key, uint32_t codepoint);
 	void paint_report();

@@ -5,7 +5,7 @@
 name: stage
 on:
   push:
-    branches-ignore: [main, "land/**"]
+    branches-ignore: [main, "land/**", "run/**"]  # (Stage 210: a remote run's ref, remote.yml)
 
 concurrency:
   group: stage-${{ github.ref }}

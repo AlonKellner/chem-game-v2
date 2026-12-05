@@ -1,0 +1,103 @@
+# (Stage 210, docs/WORKFLOW.md "The result cache") The map of what each ctest entry reaches (tools/impact.py: the
+# result cache's keys by reach, the sanitizers' cover), made on GitHub's runners instead of this machine: main's
+# verification made it there after every verification (an hour and more at every core, 2026-12-05). Nightly, when main
+# moved since the last map: the coverage tree built once, its entries mapped in shards (each a share by name), each
+# shard's map an artifact; `tools/impact.py fetch` (make quick, make gate) takes it into a machine's map where newer.
+name: impact
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: impact
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GATE_QUEUE: "0"
+  SHARDS: "4"
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.d.outputs.go }}
+    steps:
+      - id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)
+          last=$(gh run list -R "${{ github.repository }}" --workflow impact.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha' || true)
+          if [ "${{ github.event_name }}" = schedule ] && [ "$sha" = "$last" ]; then
+            echo "main ($sha) mapped already"; echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: ./.github/actions/setup-mac
+        with:
+          tree: cov
+          save: "true"
+      - run: |
+          cmake -S native -B native/build-cov -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          cmake --build native/build-cov -j 3
+      - uses: actions/cache/save@v4
+        if: env.CI_CCACHE_KEY != ''
+        with:
+          path: ~/Library/Caches/chem-game-v2/ccache
+          key: ${{ env.CI_CCACHE_KEY }}
+      - run: |
+          mkdir -p .ci
+          tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
+            --exclude=compile_commands.json native/build-cov
+          ls -la .ci/kit.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-cov
+          path: .ci/kit.tgz
+          retention-days: 1
+
+  map:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          submodules: true
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: kit-cov
+          path: .ci
+      - run: tar -xzf .ci/kit.tgz
+      - run: |
+          export IMPACT_FILE="$PWD/.ci/impact/impact.json"
+          python3 -I tools/impact.py map native/build-cov --jobs 3 --shard "${{ matrix.index }}/$SHARDS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: impact-${{ matrix.index }}
+          path: .ci/impact/*.json
+          retention-days: 14

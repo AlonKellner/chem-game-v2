@@ -1,0 +1,759 @@
+#!/usr/bin/env python3
+"""A run on GitHub's runners instead of this machine (Stage 210, docs/WORKFLOW.md "Remote runs").
+
+The worktree as it stands (its commits, its edits, its new files under the source directories) is pushed as a commit
+of its own to refs/heads/run/<branch>/<sha> (the branch itself does not move), with the request in .remote/request.json;
+the workflow remote.yml builds what the request needs on a runner, runs it in shards, and gathers what each shard
+made into one artifact, which `wait` fetches to ~/Library/Caches/chem-game-v2/wip/remote/<run>/. Waiting costs this
+machine nothing: a person (or a session) goes on working, or waits in the background.
+
+  remote.py check [--os auto|linux|macos] [--asan] [--area all|core|lab] [--regex RE | --entries FILE]
+                  [--tc F | --ltc F] [--lsf FILE] [--sparse N] [--shards N] [--no-wait]
+      ctest's entries (the area's, or RE's), every one run (no result cache), at every sample (LAB_SPARSE=1, as
+      `make check`) unless --sparse (--entries: the entries a file names, a line each: `make quick`'s rest,
+      tools/gate_cache.py --local); or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf)
+  remote.py cmd [--os auto|linux|macos] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
+                [--shards N] [--no-wait] -- COMMAND...
+      COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
+      {item} in it is the item, $ITEM too; $OUT a directory whose files come back (one per item: $OUT is
+      .ci/out/<item>/). Without --items, once.
+  remote.py wait RUN [--most S]
+      until the run (its ref, its commit or its number; the newest of this worktree's by default) ends: its summary,
+      its files fetched; exits 0 when every shard passed
+  remote.py list
+      this machine's runs, newest first, with their state
+  remote.py prune
+      the run refs left behind by runs that ended (the run deletes its own; this is for one that died)
+  remote.py --self-test
+
+Where it runs (--os auto, the default): Linux x64 (20 runners at once) for what checks; macOS arm64 (5 at once, the
+gates' too) for what writes a record (sessions, verify's golden records, pace's floors: they are the Mac's) and for
+the entries whose digests are the Mac's (tools/ci/mac_only.txt: on Linux their readings drift within their
+instruments' resolution, and their digests with them). A check over both runs its Mac-only entries on macOS and the
+rest on Linux.
+
+In the runner (remote.yml):  remote.py plan | build OS | shard OS INDEX | collect DIR   (the request: .remote/request.json)
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import ci  # noqa: E402 (gh, offline)
+
+REQUEST = os.path.join(".remote", "request.json")
+MAC_ONLY = os.path.join(ROOT, "tools", "ci", "mac_only.txt")
+# the directories a new (untracked) file is taken from; elsewhere only what git already tracks
+SOURCE_DIRS = ("native", "data", "bench", "tools", "engines", "docs", ".github", "Makefile", "gates.sh",
+               "run_tests_parallel.sh", "CMakeLists.txt")
+FILE_MOST = 2 << 20      # a new file larger than this is left out (said)
+NEW_MOST = 20 << 20      # the new files together: more is refused
+SECRET = re.compile(r"(^|/)(\.env[^/]*|.*\.pem|.*\.p12|.*\.key|id_rsa[^/]*|.*credential[^/]*|.*secret[^/]*|\.netrc)$", re.I)
+AREAS = {"all": ".", "core": "^chem_", "lab": "^lab|^capi"}
+# what writes a record (its numbers are the Mac's) or measures the Mac's CPU: macOS
+RECORDS = re.compile(r"--record\b|\bverify-record\b|\bmake\b[^;&|]*\bsessions\b(?!-)|\bpace(_survey)?\b|\bstepcost\b|"
+                     r"\bbench\b[^;&|]*--write|\bAPPROVED=1\b")
+CORES = {"linux": 4, "macos": 3}
+SHARDS_MOST = {"linux": 8, "macos": 3}
+POLL_S = 15
+
+
+def cache_dir():
+    base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+    return os.path.join(base, "chem-game-v2")
+
+
+def runs_log():
+    return os.path.join(cache_dir(), "remote", "runs.jsonl")
+
+
+# ---------------------------------------------------------------- what runs where (pure; the self-test's)
+
+def mac_patterns(path=MAC_ONLY):
+    """The entries whose digests are the Mac's: one regex a line (after it, a comment: why)."""
+    out = []
+    try:
+        for line in open(path):
+            line = line.split("#", 1)[0].strip()
+            if line:
+                out.append(line)
+    except OSError:
+        pass
+    return out
+
+
+def mac_regex(patterns):
+    return "|".join(f"(?:{p})" for p in patterns)
+
+
+def lsf_entry_prefix(lsf):
+    """test_state.cpp -> lab_tests.state. (a lab_tests entry is lab_tests.<file without test_>.<n>)"""
+    stem = os.path.basename(lsf).replace("*", "")
+    stem = re.sub(r"\.cpp$", "", stem)
+    stem = re.sub(r"^test_", "", stem)
+    return f"lab_tests.{stem}."
+
+
+def writes_records(command):
+    return bool(RECORDS.search(command or ""))
+
+
+def mac_closure(listing, patterns):
+    """The entries that run on macOS: those PATTERNS name, and every entry that needs a fixture one of them sets up
+    (ctest takes a fixture's setup into any run that needs it: on Linux the setup fails, and what needs it is not run).
+    LISTING: ctest's --show-only=json-v1."""
+    if not patterns:
+        return set()
+    rx = mac_regex(patterns)
+    def prop(t, name):
+        v = next((p["value"] for p in t.get("properties", []) if p["name"] == name), []) or []
+        return set(v if isinstance(v, list) else [v])
+    tests = listing.get("tests", [])
+    mac = {t["name"] for t in tests if re.search(rx, t["name"])}
+    setups = set().union(*(prop(t, "FIXTURES_SETUP") for t in tests if t["name"] in mac)) if mac else set()
+    grown = True
+    while grown:
+        grown = False
+        for t in tests:
+            if t["name"] not in mac and prop(t, "FIXTURES_REQUIRED") & setups:
+                mac.add(t["name"])
+                setups |= prop(t, "FIXTURES_SETUP")
+                grown = True
+    return mac
+
+
+def check_regex(request):
+    return request.get("regex") or AREAS.get(request.get("area") or "all", ".")
+
+
+def split(request, listing=None, patterns=None):
+    """The OSes a request goes to: {os: its share's regex, or None (the whole request; a check's exact share is made on
+    the runner from its own tree, mac_closure)}. LISTING: this machine's tree's (ctest's JSON), to leave out an OS
+    none of the request's entries goes to; None: unknown, both."""
+    patterns = mac_patterns() if patterns is None else patterns
+    want = request.get("os", "auto")
+    if want in ("linux", "macos"):
+        return {want: None}
+    if request["kind"] == "cmd":
+        return {"macos" if writes_records(request.get("command")) else "linux": None}
+    if request.get("tc") or request.get("ltc") or request.get("lsf"):
+        if request.get("lsf") and patterns and re.search(mac_regex(patterns), lsf_entry_prefix(request["lsf"]) + "1"):
+            return {"macos": None}
+        return {"linux": None}
+    if not patterns:
+        return {"linux": None}
+    if listing is None:
+        return {"linux": None, "macos": None}
+    rx = check_regex(request)
+    mac = mac_closure(listing, patterns)
+    names = [t["name"] for t in listing.get("tests", []) if re.search(rx, t["name"])]
+    out = {}
+    if any(n not in mac for n in names):
+        out["linux"] = None
+    if any(n in mac for n in names):
+        out["macos"] = None
+    return out or {"linux": None}
+
+
+def share_of(request, os_, listing, patterns=None):
+    """A check's entries on OS_ (an exact list), from the runner's own tree."""
+    patterns = mac_patterns() if patterns is None else patterns
+    rx = check_regex(request)
+    names = [t["name"] for t in listing.get("tests", []) if re.search(rx, t["name"])]
+    if request.get("os", "auto") in ("linux", "macos"):
+        return names
+    mac = mac_closure(listing, patterns)
+    return [n for n in names if (n in mac) == (os_ == "macos")]
+
+
+def expand(items, root=ROOT):
+    """--items: a list (spaces or commas), or @experiments (every one), @surveyed (those with a bench and a tutorial:
+    the convergence survey's), @sessions (data/sessions/*)."""
+    if not items:
+        return []
+    if isinstance(items, list):
+        return items
+    if items in ("@experiments", "@surveyed"):
+        ex = json.load(open(os.path.join(root, "data", "experiments.json")))["experiments"]
+        return [e["id"] for e in ex if items == "@experiments" or (e.get("bench") and e.get("tutorial"))]
+    if items == "@sessions":
+        return sorted(f[:-5] for f in os.listdir(os.path.join(root, "data", "sessions")) if f.endswith(".json"))
+    return [i for i in re.split(r"[\s,]+", items) if i]
+
+
+def deal(items, shards):
+    """Items to shards, one each in turn (what a shard holds is said in its plan)."""
+    n = max(1, min(shards, len(items)))
+    return [items[i::n] for i in range(n)]
+
+
+def entries_regex(names):
+    return "^(?:" + "|".join(re.escape(n) for n in names) + ")$"
+
+
+def ref_name(branch, sha):
+    b = re.sub(r"[^A-Za-z0-9._/-]", "-", branch or "detached").strip("/") or "detached"
+    return f"run/{b}/{sha[:9]}"
+
+
+def summary_of(statuses, expected):
+    """The run's outcome in Markdown, and whether every shard passed: STATUSES the shards' status files,
+    EXPECTED their (os, index) as planned (a shard with no status died)."""
+    lines, ok = [], True
+    seen = {(s["os"], s["index"]) for s in statuses}
+    for os_, i in sorted(expected):
+        if (os_, i) not in seen:
+            ok = False
+            lines.append(f"- {os_} shard {i}: **no outcome** (the shard died before it ran: its job's log)")
+    for s in sorted(statuses, key=lambda s: (s["os"], s["index"])):
+        failed = s.get("failed", [])
+        good = s.get("rc", 1) == 0 and not failed
+        ok = ok and good
+        lines.append(f"- {s['os']} shard {s['index']}: {'ok' if good else '**FAILED**'}, {s.get('count', 0)} "
+                     f"{s.get('unit', 'entries')} in {s.get('seconds', 0):.0f} s"
+                     + (f"; failed: {', '.join(failed[:20])}" + (" ..." if len(failed) > 20 else "") if failed else ""))
+    head = "**remote: every shard passed**" if ok else "**remote: FAILED**"
+    return "\n".join([head, ""] + lines) + "\n", ok
+
+
+# ---------------------------------------------------------------- here: the snapshot, the push, the wait
+
+def git(*args, env=None, input=None, check=True):
+    done = subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True, env=env, input=input)
+    if check and done.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)}: {done.stderr.strip()}")
+    return done.stdout.strip()
+
+
+def snapshot(request):
+    """The worktree as a commit of its own (HEAD its parent; the branch and the index untouched), the request in it."""
+    head = git("rev-parse", "HEAD")
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(d, "index"))
+        git("read-tree", "HEAD", env=env)
+        git("add", "-u", env=env)
+        listed = git("ls-files", "-z", "--others", "--exclude-standard", "--", *SOURCE_DIRS).split("\0")
+        new, total, left = [], 0, []
+        for f in filter(None, listed):
+            p = os.path.join(ROOT, f)
+            if SECRET.search(f):
+                left.append(f"{f} (its name says a secret)")
+                continue
+            size = os.path.getsize(p) if os.path.isfile(p) else 0
+            if size > FILE_MOST:
+                left.append(f"{f} ({size >> 20} MB)")
+                continue
+            new.append(f)
+            total += size
+        if total > NEW_MOST:
+            raise RuntimeError(f"the new files come to {total >> 20} MB (most {NEW_MOST >> 20}): commit or remove some")
+        for i in range(0, len(new), 200):
+            git("add", "--", *new[i:i + 200], env=env)
+        blob = git("hash-object", "-w", "--stdin", input=json.dumps(request, indent=1, sort_keys=True) + "\n")
+        git("update-index", "--add", "--cacheinfo", f"100644,{blob},{REQUEST}", env=env)
+        tree = git("write-tree", env=env)
+    sha = git("commit-tree", tree, "-p", head, "-m", f"remote: {request['what']}")
+    return sha, head, new, left
+
+
+def gh(*args):
+    return ci.gh(*args)
+
+
+_repo = []
+
+
+def repo():
+    if not _repo:
+        _repo.append(ci.repo())
+    return _repo[0]
+
+
+def note(entry):
+    os.makedirs(os.path.dirname(runs_log()), exist_ok=True)
+    with open(runs_log(), "a") as f:
+        f.write(json.dumps(entry, sort_keys=True) + "\n")
+
+
+def notes():
+    try:
+        return [json.loads(l) for l in open(runs_log()) if l.strip()]
+    except OSError:
+        return []
+
+
+def local_listing():
+    """This worktree's release tree's ctest listing (JSON), or None when it has no tree."""
+    build = os.path.join(ROOT, "native", "build-core")
+    if not os.path.isfile(os.path.join(build, "CTestTestfile.cmake")):
+        return None
+    done = subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], capture_output=True, text=True)
+    try:
+        return json.loads(done.stdout) if done.returncode == 0 else None
+    except ValueError:
+        return None
+
+
+def submit(request, wait_after=True):
+    request["os_split"] = split(request, local_listing() if request["kind"] == "check" else None)
+    request["branch"] = git("rev-parse", "--abbrev-ref", "HEAD")
+    request["made"] = int(time.time())
+    request["worktree"] = os.path.basename(ROOT)
+    sha, head, new, left = snapshot(request)
+    ref = ref_name(request["branch"], sha)
+    where = " and ".join(request["os_split"])
+    print(f"remote: {request['what']}: on {where}")
+    if new:
+        print(f"remote: with {len(new)} new file(s) not yet committed")
+    for f in left:
+        print(f"remote: left out {f}")
+    done = subprocess.run(["git", "-C", ROOT, "push", "-q", "origin", f"{sha}:refs/heads/{ref}"],
+                          capture_output=True, text=True)
+    if done.returncode != 0:
+        print(f"!! remote: the push failed: {done.stderr.strip()}")
+        return 3
+    note({"ref": ref, "sha": sha, "head": head, "what": request["what"], "made": request["made"],
+          "worktree": request["worktree"], "os": list(request["os_split"])})
+    print(f"remote: pushed {ref}; `tools/remote.py wait {ref}` fetches its outcome")
+    return wait(ref) if wait_after else 0
+
+
+def run_of(sha):
+    out = json.loads(gh("api", f"repos/{repo()}/actions/runs?head_sha={sha}&per_page=20"))["workflow_runs"]
+    out = [r for r in out if r.get("name") == "remote"]
+    return max(out, key=lambda r: r["id"]) if out else None
+
+
+def find(what):
+    """A run's note by its ref, its commit (a prefix) or a run number; the newest of this worktree's by default."""
+    ns = notes()
+    if not what:
+        mine = [n for n in ns if n.get("worktree") == os.path.basename(ROOT)] or ns
+        return mine[-1] if mine else None
+    for n in reversed(ns):
+        if what in (n["ref"], n["ref"].split("/")[-1]) or n["sha"].startswith(what):
+            return n
+    if what.isdigit():
+        r = json.loads(gh("api", f"repos/{repo()}/actions/runs/{what}"))
+        return {"ref": r["head_branch"], "sha": r["head_sha"], "what": r.get("display_title", ""), "made": 0}
+    return None
+
+
+def progress(run_id):
+    jobs = json.loads(gh("api", f"repos/{repo()}/actions/runs/{run_id}/jobs?per_page=100"))["jobs"]
+    done = sum(1 for j in jobs if j["status"] == "completed")
+    going = [j["name"] for j in jobs if j["status"] == "in_progress"]
+    failed = [j["name"] for j in jobs if j.get("conclusion") == "failure"]
+    return f"{done} of {len(jobs)} jobs done" + (f", running: {', '.join(going[:4])}" if going else "") + \
+        (f", failed: {', '.join(failed[:4])}" if failed else "")
+
+
+def wait(what=None, most=float(os.environ.get("REMOTE_WAIT_S", "10800"))):
+    n = find(what)
+    if not n:
+        print(f"remote: no run {what or 'of this worktree'} noted here (tools/remote.py list)")
+        return 2
+    end, said, run = time.time() + most, "", None
+    while time.time() < end:
+        run = run_of(n["sha"])
+        line = "waiting for the run to start" if run is None else (
+            f"{run['status']}: {progress(run['id'])}" if run["status"] != "completed" else "")
+        if run is not None and run["status"] == "completed":
+            break
+        if line != said:
+            print(f"remote: {time.strftime('%H:%M:%S')} {line}", flush=True)
+            said = line
+        time.sleep(POLL_S)
+    if run is None or run["status"] != "completed":
+        print(f"remote: not done after {most:.0f} s: {run['html_url'] if run else n['ref']}")
+        return 4
+    out = os.path.join(cache_dir(), "wip", "remote", n["ref"].replace("/", "_"))
+    os.makedirs(out, exist_ok=True)
+    got = subprocess.run(["gh", "run", "download", str(run["id"]), "-n", "remote", "-D", out], cwd=ROOT,
+                         capture_output=True, text=True)
+    summary = os.path.join(out, "summary.md")
+    if os.path.isfile(summary):
+        print(open(summary).read().rstrip())
+    elif got.returncode != 0:
+        print(f"remote: no outcome to fetch ({got.stderr.strip()})")
+    minutes = (time.time() - n["made"]) / 60 if n.get("made") else 0
+    print(f"remote: {run['conclusion']} after {minutes:.1f} min; files in {out}; {run['html_url']}")
+    return 0 if run["conclusion"] == "success" else 1
+
+
+def list_runs():
+    for n in reversed(notes()[-30:]):
+        try:
+            run = run_of(n["sha"])
+            state = "not started" if run is None else (run["conclusion"] or run["status"])
+        except Exception as e:  # offline: the notes alone
+            state = f"? ({str(e)[:40]})"
+        print(f"{time.strftime('%m-%d %H:%M', time.localtime(n['made']))}  {state:11s} {n['ref']}  {n['what']}")
+    return 0
+
+
+def prune():
+    out = subprocess.run(["git", "-C", ROOT, "ls-remote", "origin", "refs/heads/run/*"], capture_output=True, text=True).stdout
+    gone = 0
+    for line in out.splitlines():
+        sha, ref = line.split()
+        run = run_of(sha)
+        if run is None or run["status"] == "completed":
+            subprocess.run(["git", "-C", ROOT, "push", "-q", "origin", "--delete", ref], capture_output=True)
+            gone += 1
+    print(f"remote: {gone} run ref(s) deleted")
+    return 0
+
+
+# ---------------------------------------------------------------- the runner's side (remote.yml)
+
+def sh(cmd, env=None, log=None):
+    print(f"$ {cmd}", flush=True)
+    if log:
+        with open(log, "a") as f:
+            return subprocess.run(cmd, shell=True, cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT,
+                                  executable="/bin/bash").returncode
+    return subprocess.run(cmd, shell=True, cwd=ROOT, env=env, executable="/bin/bash").returncode
+
+
+def output(**kv):
+    target = os.environ.get("GITHUB_OUTPUT")
+    text = "".join(f"{k}={v}\n" for k, v in kv.items())
+    if target:
+        with open(target, "a") as f:
+            f.write(text)
+    print(text, end="")
+
+
+def load_request():
+    return json.load(open(os.path.join(ROOT, REQUEST)))
+
+
+def runner_plan():
+    r = load_request()
+    shares = r.get("os_split") or split(r)
+    output(linux="true" if "linux" in shares else "false", macos="true" if "macos" in shares else "false")
+    print(f"remote: {r['what']} ({r['kind']}), on {', '.join(shares)}")
+    return 0
+
+
+def tree_of(r):
+    return "asan" if r.get("asan") else "core"
+
+
+def run_env(r, os_):
+    """The environment the plan and the shards share (gate_cache checks it): the gates' on a runner, LAB_SPARSE as asked."""
+    env = dict(os.environ, GATE_CACHE="0", GATE_QUEUE="0", GATE_IMPACT="0", GATE_LEVEL="merge", CHEM_PACE_CPU="off",
+               CTEST_JOBS=str(CORES[os_]), JOBS=str(CORES[os_]))
+    if os_ == "linux":
+        env["ASAN_OPTIONS"] = "detect_leaks=0"  # the Mac's sanitizers find no leaks: the same entries on Linux
+    return env
+
+
+def sparse_of(r):
+    """LAB_SPARSE: as asked; else every sample (`make check`'s), and the sanitizers' every third (the gates')."""
+    return int(r.get("sparse") or (3 if r.get("asan") else 1))
+
+
+def make_vars(r):
+    return f"GATE_SPARSE={sparse_of(r)}" + (f" ASAN_SPARSE={sparse_of(r)} ASAN_MOST_S=0 ASAN_OWN_MOST_S=0" if r.get("asan") else "")
+
+
+CONFIGURE = {
+    "core": "cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF "
+            "-DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null",
+    # (the Makefile's asan-build's)
+    "asan": "cmake -S native -B native/build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG='-g -O2' "
+            "-DCMAKE_C_FLAGS_DEBUG='-g -O2' -DCHEM_SANITIZE=address,undefined -DCHEM_BUILD_EXTENSION=OFF "
+            "-DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null",
+}
+
+
+def build_tree(tree, targets, jobs, env):
+    """The tree configured and its TARGETS built (every one when empty)."""
+    return sh(f"{CONFIGURE[tree]} && cmake --build native/build-{tree} -j {jobs}"
+              + "".join(f" --target {t}" for t in targets), env)
+
+
+def runner_build(os_):
+    r = load_request()
+    env = run_env(r, os_)
+    os.makedirs(os.path.join(ROOT, ".ci"), exist_ok=True)
+    tree = tree_of(r)
+    jobs = CORES[os_]
+    rc = 0
+    if r["kind"] == "check":
+        target = "chem_tests" if r.get("tc") else ("lab_tests" if r.get("ltc") or r.get("lsf") else "")
+        rc = build_tree(tree, [target] if target else [], jobs, env)
+        if rc == 0 and target:
+            json.dump({"kind": "filter", "shards": [[target]]}, open(os.path.join(ROOT, ".ci", "plan.json"), "w"))
+        elif rc == 0:
+            listing = json.loads(subprocess.run(["ctest", "--test-dir", f"native/build-{tree}", "--show-only=json-v1"],
+                                                cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+            share = share_of(r, os_, listing)
+            print(f"remote: {len(share)} entries on {os_}", flush=True)
+            with open(os.path.join(ROOT, ".ci", "share.txt"), "w") as f:
+                f.write(entries_regex(share) if share else "^$")
+            run = "asan-run" if tree == "asan" else "core-run"
+            rc = sh(f"make -s {run} {make_vars(r)} GATE_ARGS=\"--regex @.ci/share.txt --plan-out .ci/plan.json "
+                    f"--shards {min(r.get('shards') or SHARDS_MOST[os_], SHARDS_MOST[os_])} --cores {jobs}\"", env)
+    else:
+        targets = r.get("build") or ["chem_tool"]
+        if targets != ["none"]:
+            rc = build_tree("core", [] if targets == ["all"] else targets, jobs, env)
+        items = expand(r.get("items")) or [""]
+        json.dump({"kind": "cmd", "shards": deal(items, r.get("shards") or SHARDS_MOST[os_])},
+                  open(os.path.join(ROOT, ".ci", "plan.json"), "w"))
+    if rc != 0:
+        print(f"!! remote: the build failed ({rc})")
+        return rc
+    plan = json.load(open(os.path.join(ROOT, ".ci", "plan.json")))
+    held = [i for i, s in enumerate(plan["shards"]) if s]
+    output(shards=json.dumps(held), empty="true" if not held else "false")
+    return 0
+
+
+def runner_shard(os_, index):
+    r = load_request()
+    env = run_env(r, os_)
+    plan = json.load(open(os.path.join(ROOT, ".ci", "plan.json")))
+    out = os.path.join(ROOT, ".ci", "out")
+    os.makedirs(out, exist_ok=True)
+    log = os.path.join(out, f"{os_}-{index}.log")
+    t0 = time.time()
+    status = {"os": os_, "index": index, "rc": 0, "failed": [], "count": 0}
+    tree = tree_of(r)
+    build = f"native/build-{tree}"
+    asan_env = "CHEM_SWEEP_WORLDS=300 LAB_CHECK=0 " if tree == "asan" else ""
+    sparse = f"LAB_SPARSE={sparse_of(r)} "
+    if plan.get("kind") == "filter":
+        binary = plan["shards"][0][0]
+        args = (f"-tc='{r['tc']}'" if r.get("tc") else "") + (f" -tc='{r['ltc']}'" if r.get("ltc") else "") + \
+            (f" -sf='*{r['lsf']}'" if r.get("lsf") else "")
+        status["rc"] = sh(f"{asan_env}{sparse}{build}/{binary} {args}", env, log)
+        status["unit"], status["count"] = "filter", 1
+        if status["rc"]:
+            status["failed"] = [f"{binary} {args}"]
+    elif plan.get("kind") == "cmd":
+        items = plan["shards"][index]
+        status["unit"], status["count"] = "items", len(items)
+        for item in items:
+            d = os.path.join(out, item or "out")
+            os.makedirs(d, exist_ok=True)
+            cmd = r["command"].replace("{item}", item)
+            e = dict(env, ITEM=item, OUT=d)
+            with open(log, "a") as f:
+                f.write(f"\n=== {item or '(once)'}: {cmd}\n")
+            rc = sh(cmd, e, log)
+            if rc:
+                status["failed"].append(f"{item or 'the command'} (exit {rc})")
+                status["rc"] = rc
+    else:
+        run = "asan-run" if tree == "asan" else "core-run"
+        results = os.path.join(out, f"results-{os_}-{index}.json")
+        status["rc"] = sh(f"make -s {run} {make_vars(r)} GATE_ARGS=\"--plan .ci/plan.json --index {index} "
+                          f"--results-out {results}\"", env, log)
+        try:
+            res = json.load(open(results))
+            status["count"] = len(res["ran"])
+            status["failed"] = sorted(set(res["ran"]) - set(res["ok"]))
+        except (OSError, ValueError, KeyError):
+            status["failed"] = status["failed"] or ["(no results: the shard's log)"]
+        for f in ("Testing/Temporary/LastTest.log",):
+            p = os.path.join(ROOT, build, f)
+            if status["failed"] and os.path.isfile(p):
+                subprocess.run(["cp", p, os.path.join(out, f"{os_}-{index}-LastTest.log")])
+    status["seconds"] = time.time() - t0
+    json.dump(status, open(os.path.join(out, f"status-{os_}-{index}.json"), "w"), indent=1)
+    print(open(log).read()[-20000:] if os.path.isfile(log) else "")
+    return 0 if status["rc"] == 0 and not status["failed"] else 1
+
+
+def runner_collect(d):
+    statuses = []
+    for root, _, files in os.walk(d):
+        for f in files:
+            if f.startswith("status-") and f.endswith(".json"):
+                statuses.append(json.load(open(os.path.join(root, f))))
+    expected = []
+    for os_ in ("linux", "macos"):
+        try:
+            expected += [(os_, i) for i in json.loads(os.environ.get(f"SHARDS_{os_.upper()}") or "[]")]
+        except ValueError:
+            pass
+    text, ok = summary_of(statuses, expected)
+    for k in ("LINUX", "MACOS"):
+        if os.environ.get(f"BUILD_{k}") not in (None, "", "success", "skipped"):
+            ok = False
+            text = text.replace("**remote: every shard passed**", "**remote: FAILED**")
+            text += f"- the {k.lower()} build: **{os.environ[f'BUILD_{k}']}** (its job's log)\n"
+    if not statuses and not expected and all(os.environ.get(f"BUILD_{k}") in (None, "", "skipped") for k in ("LINUX", "MACOS")):
+        ok, text = False, "**remote: FAILED**: nothing ran\n"
+    open(os.path.join(d, "summary.md"), "w").write(text)
+    print(text)
+    step = os.environ.get("GITHUB_STEP_SUMMARY")
+    if step:
+        open(step, "a").write(text)
+    return 0 if ok else 1
+
+
+# ---------------------------------------------------------------- the self-test (ctest remote_self_test)
+
+def self_test():
+    pats = ["demo_record", r"lab_tests\.state\."]
+    def t(name, setup=None, required=None):
+        props = ([{"name": "FIXTURES_SETUP", "value": [setup]}] if setup else []) + \
+            ([{"name": "FIXTURES_REQUIRED", "value": [required]}] if required else [])
+        return {"name": name, "properties": props}
+    listing = {"tests": [t("chem_tests.acidity.1"), t("lab_tests.state.3"), t("demo_record", setup="demo"),
+                         t("lab_tests.lab.14.0", required="demo"), t("lab_tests.ui.2")]}
+    names = [x["name"] for x in listing["tests"]]
+    # the Mac's: those named, and what needs a fixture one of them sets up
+    assert mac_closure(listing, pats) == {"lab_tests.state.3", "demo_record", "lab_tests.lab.14.0"}
+    # a check over both: each share exactly its own, together every entry once
+    req = {"kind": "check", "area": "all"}
+    assert set(split(req, listing, pats)) == {"linux", "macos"}
+    lin, mac = share_of(req, "linux", listing, pats), share_of(req, "macos", listing, pats)
+    assert lin == ["chem_tests.acidity.1", "lab_tests.ui.2"], lin
+    assert sorted(lin + mac) == sorted(names)
+    # an area none of whose entries is the Mac's: Linux alone; one of the Mac's dependents alone: macOS alone
+    assert set(split({"kind": "check", "area": "core"}, listing, pats)) == {"linux"}
+    assert set(split({"kind": "check", "regex": r"lab\.14"}, listing, pats)) == {"macos"}
+    # the tree unknown: both (the empty share plans nothing)
+    assert set(split({"kind": "check", "area": "lab"}, None, pats)) == {"linux", "macos"}
+    # asked: as asked, every entry there
+    assert split({"kind": "check", "os": "macos"}, listing, pats) == {"macos": None}
+    assert share_of({"kind": "check", "os": "linux"}, "linux", listing, pats) == names
+    # a filter: Linux, but a file of the Mac's entries on macOS
+    assert split({"kind": "check", "ltc": "journal*"}, listing, pats) == {"linux": None}
+    assert split({"kind": "check", "lsf": "test_state.cpp"}, listing, pats) == {"macos": None}
+    assert lsf_entry_prefix("test_state.cpp") == "lab_tests.state."
+    # a command: what writes a record on macOS, what checks on Linux
+    for c in ("native/build-core/chem_tool verify {item} --record", "make verify-record", "make sessions",
+              "python3 tools/pace_survey.py --runs 3", "make sessions APPROVED=1"):
+        assert writes_records(c), c
+        assert split({"kind": "cmd", "command": c}) == {"macos": None}, c
+    for c in ("native/build-core/chem_tool verify {item}", "make sessions-check", "python3 -I tools/converge_survey.py {item}",
+              "native/build-core/chem_tool study cooling"):
+        assert not writes_records(c), c
+    # items: dealt in turn, no shard empty
+    assert deal(list("abcde"), 2) == [["a", "c", "e"], ["b", "d"]]
+    assert deal(["a"], 8) == [["a"]]
+    assert expand("a, b c") == ["a", "b", "c"]
+    assert len(expand("@experiments")) >= len(expand("@surveyed")) > 0
+    assert "demo" in expand("@sessions")
+    # entries named: exactly those
+    rx = entries_regex(["lab_tests.ui.2", "demo_record"])
+    assert [n for n in names if re.search(rx, n)] == ["demo_record", "lab_tests.ui.2"]
+    assert not re.search(rx, "lab_tests.ui.20")
+    # a ref per run
+    assert ref_name("stage-210", "0123456789abcdef") == "run/stage-210/012345678"
+    assert ref_name("we ird", "abcdef0123") == "run/we-ird/abcdef012"
+    # secrets and big files stay here
+    for f in (".env", "tools/.env.local", "data/x.pem", "native/id_rsa", "docs/aws_credentials.txt", "tools/my_secret.json"):
+        assert SECRET.search(f), f
+    for f in ("native/game/src/ui.cpp", "data/experiments.json", "tools/remote.py"):
+        assert not SECRET.search(f), f
+    # the summary: a shard with no outcome fails the run; a failed entry is named
+    text, ok = summary_of([{"os": "linux", "index": 0, "rc": 0, "failed": [], "count": 3, "seconds": 5}],
+                          [("linux", 0), ("linux", 1)])
+    assert not ok and "no outcome" in text
+    text, ok = summary_of([{"os": "linux", "index": 0, "rc": 8, "failed": ["lab_tests.ui.2"], "count": 3, "seconds": 5}],
+                          [("linux", 0)])
+    assert not ok and "lab_tests.ui.2" in text
+    text, ok = summary_of([{"os": "macos", "index": 0, "rc": 0, "failed": [], "count": 1, "seconds": 5}], [("macos", 0)])
+    assert ok and "every shard passed" in text
+    # the Mac's list parses (a pattern a line, comments after #)
+    assert all(re.compile(p) for p in mac_patterns())
+    print("remote: self-test ok")
+    return 0
+
+
+# ---------------------------------------------------------------- the command line
+
+def parse(argv, spec):
+    """--name value / --flag options into a dict; the rest after -- as 'rest'."""
+    out, i = {}, 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--":
+            out["rest"] = argv[i + 1:]
+            break
+        key = a[2:].replace("-", "_") if a.startswith("--") else None
+        if key not in spec:
+            raise SystemExit(f"remote: unknown option {a}\n{__doc__}")
+        if spec[key] is bool:
+            out[key], i = True, i + 1
+        else:
+            out[key], i = spec[key](argv[i + 1]), i + 2
+    return out
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    cmd, args = argv[0], argv[1:]
+    if cmd == "--self-test":
+        return self_test()
+    if cmd == "plan":
+        return runner_plan()
+    if cmd == "build" and len(args) == 1:
+        return runner_build(args[0])
+    if cmd == "shard" and len(args) == 2:
+        return runner_shard(args[0], int(args[1]))
+    if cmd == "collect" and len(args) == 1:
+        return runner_collect(args[0])
+    try:
+        if cmd == "check":
+            o = parse(args, {"os": str, "asan": bool, "area": str, "regex": str, "tc": str, "ltc": str, "lsf": str,
+                             "sparse": int, "shards": int, "no_wait": bool, "entries": str})
+            if o.get("entries"):
+                names = [l.strip() for l in open(o.pop("entries")) if l.strip()]
+                if not names:
+                    print("remote: no entries named")
+                    return 0
+                o["regex"] = entries_regex(names)
+                o["entries_count"] = len(names)
+            if o.get("area", "all") not in AREAS:
+                raise SystemExit(f"remote: no area {o['area']} ({', '.join(AREAS)})")
+            what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait", "regex" if o.get("entries_count") else "")
+                                       and v not in (None, ""))
+            req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}
+            return submit(req, not o.get("no_wait"))
+        if cmd == "cmd":
+            o = parse(args, {"os": str, "build": lambda s: s.split(","), "items": str, "shards": int, "no_wait": bool})
+            command = " ".join(o.get("rest") or [])
+            if not command:
+                raise SystemExit("remote: cmd needs -- COMMAND")
+            items = o.get("items")
+            req = {"version": 1, "kind": "cmd", "command": command, "what": command[:120],
+                   **{k: v for k, v in o.items() if k not in ("no_wait", "rest")}}
+            if items and not items.startswith("@"):
+                req["items"] = expand(items)
+            return submit(req, not o.get("no_wait"))
+        if cmd == "wait":
+            o = parse(args[1:] if args and not args[0].startswith("--") else args, {"most": float})
+            return wait(args[0] if args and not args[0].startswith("--") else None, o.get("most", 10800.0))
+        if cmd == "list":
+            return list_runs()
+        if cmd == "prune":
+            return prune()
+    except ci.Offline as e:
+        print(f"remote: offline or refused ({e})")
+        return 3
+    except RuntimeError as e:
+        print(f"!! remote: {e}")
+        return 2
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

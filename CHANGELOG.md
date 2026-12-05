@@ -1,5 +1,72 @@
 # GAME_SPEC version history
 
+## 0.217.2 (2026-12-05, Stage 210; no session waits more than five minutes for this machine: what is longer runs on GitHub's runners)
+
+- `docs/TDD_210_LOCAL_WAITS.md` (the redesign's T-DEV-12). **The game's behaviour does not move**: every digest,
+  record and session as it was; the tools and the workflows alone.
+  - **The survey** (every session's transcript since 2026-12-04, six sessions): 192 local runs over five minutes, 51
+    hours of 66; about 85 % of them needed no part of this machine but its CPU (builds and test runs, verify and the
+    surveys, the sanitizers), the GPU's 2.9 hours and a profiler's 0.5 the rest; main's verification still ran here
+    (an 81-minute map at every core).
+  - **The machine's slots** (`tools/slots.py`): every build and test run of the Makefile takes slots first, the cores
+    less two between every worktree, admitted in order; a test run refused (exit 75) when its history and its wait say
+    it would pass `LOCAL_MOST_S` (300 s), any run whose wait passes it, with its remote run said; `LOCAL=gpu` and
+    `LOCAL=only REASON=` excepted. `JOBS` and `CTEST_JOBS` half the cores. `make local-waits`: the report.
+  - **Remote runs** (`tools/remote.py`, `remote.yml`; `make remote-check`, `make remote`, `make remote-wait`): the
+    worktree pushed to `run/<branch>/<sha>`, built and run in shards on Linux (checks) or macOS (records, the Mac's
+    digests: `tools/ci/mac_only.txt`), its files fetched into `wip/remote/`. A command after an edit: 1.7 minutes
+    from the push to its files.
+  - **`make quick`** runs here what fits `LOCAL_MOST_S` and names the rest for a remote run (`gate_cache.py --local`).
+  - **Main's verification on CI alone**: `tools/verify_main.py`'s loop retired (`VERIFY_LOCAL=1`: as before), its
+    banner reads `main.yml`'s and `verify-main.yml`'s newest verdicts; the map of what each entry reaches made nightly
+    on CI (`impact.yml`, four macOS shards) and fetched by `make quick` (`tools/impact.py fetch`).
+## Stage 209 (2026-12-05; GAME_SPEC stays 0.205.0: CI's workflows only, no behaviour of the game changes)
+
+- `docs/TDD_209_CI_CANCELLED.md`: Stage 192's CI, two faults found in its first hours. **A pre-land run that a newer
+  push to `land/<branch>` cancelled reported its verdict as a failure** (the verdict ran `if: always()`): it now
+  runs only for a run not cancelled (`!cancelled()`), and `tools/ci.py compare` reads the pre-land's workflow run,
+  which says cancelled (no verdict, not a disagreement; the two logged as failures are read again). **Main's run
+  did not wait for a pre-land still running** (`tools/ci.py landed` looked for its verdict's check, which is made
+  only once that job starts, and ran every entry again: 1,688 in 24 minutes): it finds the pre-land's workflow run by
+  its commit and waits for it.
+## 0.217.1 (2026-12-05, Stage 216; the governor lowers a load that misses every other frame)
+
+- `docs/TDD_216_GOVERNOR_WINDOW.md` (GAME_SPEC §12.3 The budget is held, §18 O34; the roadmap's T-GPU-4; R-GPU-5).
+  **Behaviour changes on the GPU only**: what each frame traces, not what the rays find; no digest, record or CPU
+  picture moves.
+- **`lab::Governor` counts misses over the last ten frames**: two of them lower the budget (Stage 187 asked two in a
+  row, which Le Chatelier's bath seen close never made: re-coloured at each lab step and at rest between, its budget
+  stood where its first frames left it, 29 to 55 ms a frame run to run). A cut is judged by the frames after it that
+  still miss. O34 gains a periodic load (`check_governor`'s `period`, `light_ms`) and a self-test on the old count
+  (`Rules::in_a_row`).
+- On the M3 Pro, busy (both rules on one build, back to back): the close mark 93, 88, 158 → 74, 74, 58 ms a frame; the
+  budget at the floor within 16 frames, where it stood at the ceiling for 120.
+
+## 0.217.0 (2026-12-05, Stage 217; the golden records made again after Stage 195)
+
+- `docs/TDD_217_GOLDEN_AFTER_195.md` (a fix to main). No code changes. Stage 204's golden records were made on a
+  build without Stage 195 (a gas 6 % a step, approved), which landed beside them: 14 of the 72 moved beyond their
+  readings' resolution on main, all Stage 195's (main with its merge reverted plays them digest for digest). Made
+  again with the user's approval; `verify_golden.*` all pass.
+
+## 0.211.0 (2026-12-05, Stage 211; what the instructor sees of a class, read from each submission's replay)
+
+- `docs/TDD_211_ANALYTICS.md` (GAME_SPEC §13.9 What the instructor sees; §18 D11; the roadmap's T-EXP-6 part 1,
+  R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: nothing in the lab or on the screen moves.
+  - `lab::analytics` (`lab/analytics.hpp`): a submission verified (D10) and read in the same replay, after every
+    record it plays and at the mark. The outcome: each report item's answer, truth (checked or not), distance, within,
+    and the student's own check; the tutorial's state and step; the invariants. The timeline: screen, lab and active
+    time; each tutorial step entered and left; the time to the first reading; the notebook; commands by item,
+    refusals, rollbacks, warnings and dangers, checks, by time. A submission that does not verify: why, and nothing else.
+  - `chem_tool class FOLDER [--catalogue F] [--out DIR]`: `class.html` (one page, no script), `class.csv` and
+    `items.csv`; the exit 1 where any did not verify (ctest `chem_tool_class`). A submission read with a catalogue other than the
+    student's is not verified, and its why names both experiments; `chem_tool submit` presses "submit" with the
+    notebook open or shut.
+  - The screen gains what the instructor reads of it, without changing it: `Ui::report_judged` (each item judged, a
+    checked one as its check judged it), `Ui::report_checks_made`, `Ui::lab_view`; `ScreenReplay::inputs`;
+    `verify_submission` told after each record and at the end, and its files and build returned.
+  - D11: analytics are a replay's: the analysis says what the bundle's own report, screen work and notebook say, and
+    is the same byte for byte from the same bundle.
 ## 0.207.3 (2026-12-05, Stage 197; the game opens at once, its optical pass compiled behind it)
 
 - `docs/TDD_197_FAST_LAUNCH.md` (the redesign's T-DEV-11; the user, 2026-12-04: "`make run` takes long to open the

@@ -434,6 +434,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 205, GAME_SPEC §18: D10) the cost play's first 900 frames through a screen, then the notebook's "submit": its
     # bundle a zip any reader opens (unzip -t), verified by replay (its manifest, its journal to its mark, its files made again)
     add_test(NAME chem_tool_submission COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json submission_cost.zip --frames 900 && unzip -tq submission_cost.zip && \"$<TARGET_FILE:chem_tool>\" submission submission_cost.zip")
+    # (Stage 211, GAME_SPEC §18: D11) a class of two submissions (the cost play's first 120 and 240 frames) read by replay:
+    # class.html, class.csv, items.csv; a file that is not a submission listed as not verified, and the exit says so
+    add_test(NAME chem_tool_class COMMAND sh -c "rm -rf class_cost && mkdir class_cost && \"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json class_cost/a.zip --frames 120 && \"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json class_cost/b.zip --frames 240 && \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && grep -q '<table>' class_cost/report/class.html && test $(wc -l < class_cost/report/class.csv) -eq 3 && test -s class_cost/report/items.csv && echo not-a-zip > class_cost/c.zip && ! \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && grep -q '^c.zip,,,no,' class_cost/report/class.csv")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
     # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
@@ -606,6 +609,10 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
+    # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
+    add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
+    # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
+    add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)
     add_test(NAME impact_keys COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_impact.py)
     # the API file godot-cpp generates its bindings from describes the installed binary
