@@ -13,6 +13,161 @@
   experiments are over one resolution as before. `chem_tool pace --converge gN` scales the gas's share alone. A
   journal's `guide` record gains an optional `gas` (`data/schema/chem-journal-record.json`).
 
+## 0.206.0 (2026-12-05, Stage 206; the lab report as a Word document, its figures Word's own charts from the data)
+
+- `docs/TDD_206_WORD.md` (GAME_SPEC §13.9, §18 A1; the roadmap's T-EXP-5, R-EXP-4). **Every digest, record and session
+  as it was.**
+  - `lab::doc::docx`: Office Open XML (transitional), written by the core into Stage 205's zip: Word's own styles
+    (Title, Heading 1–3, Caption, a table style of booktabs' rules, the header row repeated), its own numbered lists,
+    a name in a monospaced style, a quantity on one line. Each figure is Word's own scatter chart from the plot's
+    points and fit, its data cached and in a workbook embedded beside it (`xlsx_of`), so "Edit Data" opens it. No
+    time in the package: the same document gives the same bytes, so D10 holds a submission's `lab-report.docx`.
+  - The export panel gains "lab report: Word" (first); a submission holds `lab-report.docx`; the Godot host keeps the
+    formats turned off (`export_formats_off`), so a format added later is on; the C API's
+    `cg_ui_export_format_names` and `cg_ui_lab_report_file` (any format's bytes).
+  - A1 extended: the package's parts well-formed, typed and related, an embedded workbook too; the body says what the
+    document says; a chart caches the plot's points (`tests/support/doc_check.hpp`: `xml`, `package`).
+
+## 0.205.0 (2026-12-05, Stage 205; the lab report a student hands in, in the formats people read, and the submission an instructor verifies by replay)
+
+- `docs/TDD_205_LAB_REPORT.md` (GAME_SPEC §13.9 The lab report, and the submission; §18 D10, A1; the roadmap's
+  T-EXP-5, R-EXP-4, R-EXP-6). **Every digest, record and session as it was**: nothing in the lab moves; the journal
+  keeps the procedure beside its records, and a submission's mark is one record more.
+  - **One document, a writer a format** (`lab/report_doc.hpp`): HTML (one file, its figures inline), Markdown,
+    LaTeX (`siunitx`, `booktabs`, `pgfplots` from the data), each escaping its own specials (A1); a quantity by its
+    uncertainty's digits. Word is Stage 206's.
+  - **The procedure** (`lab/procedure.hpp`): each command as it ran, with what the vessels it named held before and
+    after; written as merged steps with the lab's time ("0:02–0:07 poured 237.6 mL of solution from *acid* into
+    *flask*"); refusals in the appendix. Kept with the screen's work (`chem-screen/1`'s `procedure`).
+  - **The lab report** (`Ui::lab_report`): title, aim, equipment and materials, the instruments' `a`, `r`, `u`, the
+    procedure, the notebook's data and plot, the results, a discussion and a name left for the student, the appendix.
+  - **The export panel** (the user's choice: every format, the player choosing which and where): the notebook's
+    "export" opens a box a format and "save to…"; the Godot host asks for a folder (its platform's dialog) and keeps
+    the formats and the folder in `user://settings.json`.
+  - **"submit"**: the journal marked, the files made at the press; the bundle (`chem-submission/1`, a zip stored:
+    `lab/zip.hpp`) with its manifest of hashes, the journal to the mark, the lab report, the exports and where the
+    game stood; saved where the player says, the run's journal kept unasked. **Verified by replay** (D10):
+    `chem_tool submission BUNDLE`; `chem_tool submit BENCH PLAY OUT` makes one headless.
+  - The C API: `cg_ui_export_formats`, `cg_ui_set_export_formats`, `cg_ui_lab_report`, `cg_ui_take_submit_asked`,
+    `cg_ui_submission`.
+  - One fix found by D10: a replaying screen wrote a submission's mark twice (the replay's own and the press's); the
+    mark now says it is the press's (`"by": "submit"`), and the replay leaves it to the press.
+## 0.203.0 (2026-12-05, Stage 203; a report's answer from the notebook, the lints, the unknowns' sweep)
+
+- `docs/TDD_203_UNKNOWNS.md` (GAME_SPEC §13.7, A report's answer, The lints, The unknowns' sweep; the roadmap's T-ED-2;
+  R-ED-5). Every digest and record as it was. The tutorial format gains `answer` (its printed schema with it).
+- **A report's `answer`**: what a student works out from the notebook, an expression over its entries (`first`,
+  `last`, `entry`, `least`, `most`, `count`; a curve as the plot pairs it: `endpoint`, `x_at_least`, `x_at_most`,
+  `at`). Verify holds the truth within its tolerance of it; a `single` choice must have one choice holding.
+- **The lints**, before playing: a vessel holding something on a bench read by instruments has a label (vapour's flask
+  had none: labelled), every item a gesture names is on the bench; a warning where a tolerance is tighter than the
+  readings support.
+- **`chem_tool verify --unknowns`**: each range at its ends and middle, each `one_of` entry, the others held, each
+  played strict. Answers written for the 12 experiments with unknowns that record what they need.
+- **qualitative's anion choices fixed:** its carbonate choice held for every salt (the room's carbon dioxide gives any
+  water a trace of hydrogen carbonate), so the right anion alone was marked wrong for 11 of its 12 salts. Each choice
+  holds above a tenth of the salt.
+- **standardise's drops at 10x:** the clock was left at 60x from dissolving the KHP, and a free screen's frame ran
+  0.4 mL past the end point; the drop-by-drop step now slows the clock to 10x.
+## 0.202.5 (2026-12-05, Stage 192; CI in shadow beside the local gates)
+
+- `docs/TDD_192_CI_SHADOW.md` (the redesign's T-DEV-8). **No behaviour changes**: the game, its digests and what a
+  land passes as they were; GitHub's runners now gate every push beside the local gates, which still decide.
+  `.github/workflows/stage.yml`: a branch's push runs the commit gate (`gate (commit) / verdict`) after three minutes
+  without a newer push. `preland.yml`: `make pre-land` pushes its merge to `land/<branch>` (`LAND_CI=shadow`, the
+  default; `0` pushes nothing) and the full release gate runs on it (`gate (full) / verdict`). `main.yml`: a merge
+  to main runs the full gate from the pre-land run's gate state (`tools/ci.py landed`: main differs from it only by
+  the version), then the sanitizers' short tier. `verify-main.yml`: the sanitizers' full run once main has been quiet
+  half an hour, every entry uncached on Sundays. The Godot host's suite runs only when what it reads changed since it
+  passed. `make ci-compare` (`tools/ci.py compare`): every pre-land's local verdict beside CI's on the same merge.
+- `ci-bringup.yml` is now `dispatch.yml`, by hand only; the determinism probe runs after every land.
+
+## 0.202.4 (2026-12-05, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
+
+- `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops and The air between, §12.3 The air between, §13 A hand's pace, §6;
+  the roadmap's T-LIQ-3, R-LIQ-3). **What leaves an outlet's tip or a pouring lip is in the air for its fall, and
+  lands; under a stream's rate it leaves in whole drops. No session's record moves** (none is of an outlet or a
+  hand's pour; a script's pour is as it was; every tutorial's checks hold).
+  - The laws, pure, each held to its source (`lab/drops.hpp`, `data/drops.json`, `docs/DATA_SOURCES.md` "Drops
+    (Stage 174)"): a tip's drop by Tate's law with Lando and Oakley's fit of Harkins and Brown (a stalagmometer's
+    74.36 mg drop of water to half a percent), dripping or a stream by Clanet and Lasheras's Weber number, a
+    stream's length before it breaks by Weber's law at Lienhard and Day's water, the drops a thread breaks into by
+    Rayleigh's relation. A lip's drop: its liquid's capillary length its rim (0.07 mL of water: chosen, not
+    measured).
+  - **One model** (`lab/stream.hpp`, `Lab::Impl::aired`, `Item::aloft`; after the user's looks, 2026-12-04): a
+    stream's lengths and drops alike leave their vessel for a cell of the air (`CellMeta::passing`) in the step
+    they leave, and land from it when their fall along the stream's own path is over. The vessel under a pour
+    gains nothing until its front has landed; a burette's tap barely open delivers 0.043 mL at a time; a pour
+    ended with liquid in the air lands all the same; a lip holds a film too thin to make a drop a second.
+  - **In the picture**: only what the lab has in the air. A stream's stretch along its path from its last bit to
+    its first, as wide along it as what left when (`trace::stream` takes where it begins and ends, and a profile);
+    a tip's drop that hangs and falls; at a lip what is owed standing out over it, and let go, on the stream's own
+    path; a thin stream's foot broken into drops that grow out of its end. At a hundredth of the clock's speed
+    every motion is a fraction of a pixel a frame.
+  - **A hand's pour is four moves** (after the user's third look, 2026-12-05), each from the speed the last left
+    it with: to the pouring place in half a second of the screen's, fast and slowing as its liquid comes to the
+    lip (`Lab::pour_starts`); then by the lab's clock all that is in the vessel in five seconds **from the press**,
+    a smooth step of flow up for 2.5 s and down for 2.5 s, the vessel following the tilt its law gives the rate
+    meant (`Lab::pour_tilt`), critically damped and never back while held, and where it is held following its
+    stream's reach the same way (no jump after the last drop, the user's fourth look); let go, what runs dies away over 0.6 s;
+    back in the hand in half a second. The clock's speed a stop down by `[` or `-`, up by `]`, `+` or `=`.
+  - **Two speed records made again** (the user's approval at the sign-off): `pace_ksp` and `pace_vinegar`, the most
+    steps in a sample 11 to 12 % more while a pipette's liquid falls into the flask (its headspace takes the room's air
+    and steam for the fall's time). No session's record moves.
+  - The kept beams (O12) look at a body's heap as the flat read has it: a heap dissolving under a vessel held over it
+    is traced again.
+  - A stream's steps in both tracers are by its section as it is, 320 a stretch and 400 turns.
+- New: `lab/stream.hpp`, `lab/drops.hpp`, `data/drops.json`; `Lab::pour_tilt`, `Lab::pour_starts`; `ItemView::aloft`, `lands_into`,
+  `drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `breaks_cm`, `viscous_cm`; a save's item `air` and a cell's
+  `passing`; `trace::Stream::profile`. The cost play pours for four seconds and waits for the bottle to be upright.
+## 0.202.3 (2026-12-05, Stage 199; an experiment verified by playing it)
+
+- `docs/TDD_199_VERIFY.md` (GAME_SPEC §13.7, Verified by playing; the roadmap's T-ED-2, its second part; R-ED-5). Every
+  digest, record and format as it was. **One fix:** combustion's report could not be worked out (since Stage 124, a
+  spirit burner measured nothing); a spirit burner is now measured by what its bottle and its wick hold.
+- **`lab/verify.hpp`**: the pupil that plays a tutorial by its own gestures, moved into the game from the tests, and
+  `verify`, which checks and opens a catalogue's experiments and plays each tutorial to its end. The modes are strict, at
+  a person's pace, and free. A run fails on a gesture missed or refused, a step that never passes, a clock that stands,
+  a failed invariant or tutorial, totals not conserved, or a report truth not worked out at the end.
+- `chem_tool verify [ID...] [--modes ...|--static] [--json]` (ctest `chem_tool_verify`), `cg_verify` (C API). The
+  experiments' tests play through the same pupil.
+- Every experiment verified in its three modes: 79 pass (the report checks of 13 test files now also hold that each
+  truth is worked out).
+## 0.202.2 (2026-12-05, Stage 191; the gates on GitHub's runners, brought up)
+
+- `docs/TDD_191_CI_BRINGUP.md` (the redesign's T-DEV-7). **No behaviour changes**: the game, its digests and the local
+  gates as they were; the workflows run on the `ci-bringup` branch and by hand only (Stage 192: in shadow beside the
+  local gates). `.github/workflows/gate.yml`: one macOS build of a tree, its ctest entries planned in shards
+  (`tools/gate_cache.py ctest --plan-out`: the result cache's skips, whole fixture groups, the longest first; an
+  entry's cost its measured, else `tools/ci/costs_seed.json`'s), each shard a runner on a kit of the build checked
+  against the plan (`--plan --index`), the Godot host's suite, and a verdict that merges the shards' results into the
+  gate state (`merge-state`). Measured on the runners: every release entry in 4 shards in 9 to 12 minutes; a commit
+  gate on a `lab_tests` change 4 minutes from push to verdict. `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the
+  Mac's, a note on a runner); the monitors' cost (`signals.12`) held where the work is counted in instructions.
+- **The determinism probe** (`.github/workflows/determinism.yml`, R-CORE-3): Linux x64 on libc++; every session
+  differs from its record from its first command, every reading within its instrument's resolution (the lab's libm
+  calls), one thread and four the same.
+- `make core-run`, `make asan-run` (the runs alone; `GATE_ARGS`); `tools/ci.py`.
+
+## 0.202.1 (2026-12-05, Stage 200; the journal's screen layer, the visual replay, kept with the player's approval)
+
+- `docs/TDD_200_VISUAL_REPLAY.md` (GAME_SPEC §13.9, §14, §18 D9; the roadmap's T-EXP-4; R-EXP-3). **A behaviour
+  change** (the user's choice): the Godot host keeps a session's journal only when the player says so, asked as the
+  window closes. No digest, record or lab format moves: the journal gains records, the screen's work three fields.
+- **The screen's layer** (`chem-journal/1`): every input as given (`in`) and the frames (`f`: run-length, a cut
+  frame's ticks); the first `open` carries the screen's work; checkpoints wait for a quiet moment and carry the
+  frame's debt and the screen's clock. The screen's work keeps the selection and the cabinet's and Storage's scroll
+  and search.
+- **`lab::ScreenReplay`**: a journal played on a screen of its own, each lab record held to the recorded one (D9, with
+  its self-test); seeking back from the replay's own copies at each checkpoint, ahead by playing on. Seeking from a
+  checkpoint's own save is exact too: the D2 gap found here (a save mid-reaction) was closed by Stage 202.
+- **On the screen**: the closing question (Keep, Discard); the experiments' menu's replays (the menu there with no
+  catalogue once one is kept); a replay's bar (play, speed 1x to 32x, a scrub bar with the checkpoints, the time,
+  back to the lab) and the hand drawn.
+- **C API**: `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals`, `cg_ui_take_replay_asked`,
+  `cg_replay_*`. **`chem_tool replay JOURNAL --screen`** (ctest `chem_tool_replay`).
+- **The Godot host**: `<time>.jsonl.part`, kept on "keep" as `.jsonl`, deleted on "discard"; a run with nothing done
+  discarded unasked; a `.part` left by a crash asked about at launch; the kept ones replayed from the menu.
 ## 0.202.0 (2026-12-05, Stage 202; a lab loaded from a save goes on as the lab it was saved from, its bubbles' stirring saved)
 
 - `docs/TDD_202_BUBBLES_SAVED.md` (GAME_SPEC §7, §13 Save and load, §18 D2). **No behaviour changes in a run played

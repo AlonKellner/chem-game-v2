@@ -118,4 +118,83 @@ with tempfile.TemporaryDirectory() as root:
 check("the cover's lines: one line run and one branch taken of the game's code, not the tests'", len(before) == 2)
 check("the cover's lines: the same after code above them moved them", before == after)
 
+# (Stage 191) the CI's plan: fixture groups kept whole, the longest first to the least loaded, the same plan for the
+# same input; a shard's results merged into the state
+listing = {"tests": [
+    {"name": "setup", "properties": [{"name": "FIXTURES_SETUP", "value": ["demo"]}]},
+    {"name": "reads1", "properties": [{"name": "FIXTURES_REQUIRED", "value": ["demo"]}]},
+    {"name": "reads2", "properties": [{"name": "FIXTURES_REQUIRED", "value": ["demo"]}]},
+    {"name": "a"}, {"name": "b"}, {"name": "c"}, {"name": "d"}, {"name": "e"}]}
+names = ["a", "b", "c", "d", "e", "reads1", "reads2", "setup"]
+groups = gate_cache.fixture_groups(listing, names)
+check("a fixture's setup and its readers one group", ["reads1", "reads2", "setup"] in groups)
+check("every other entry a group of its own", sorted(g[0] for g in groups if len(g) == 1) == ["a", "b", "c", "d", "e"])
+check("a reader without its setup in the run: its own group", gate_cache.fixture_groups(listing, ["reads1", "a"]) == [["a"], ["reads1"]])
+cost = {"a": 100.0, "b": 60.0, "c": 50.0, "d": 10.0, "e": 5.0, "reads1": 20.0, "reads2": 20.0, "setup": 30.0}
+parts, loads = gate_cache.shard_plan(groups, cost, {"c": 3}, 3, 3)
+check("every entry in exactly one shard", sorted(n for p in parts for n in p) == sorted(names))
+check("the fixture's group in one shard", any({"setup", "reads1", "reads2"} <= set(p) for p in parts))
+check("the heaviest (three cores of 50 s: a whole runner's 50 s) alone sets the makespan, alone in its shard",
+      max(loads) == 50.0 and ["c"] in parts)
+check("an entry of three cores weighs its whole runner", abs(sum(loads) - (sum(cost.values()) - 50.0) / 3 - 50.0) < 1e-9)
+check("the same input, the same plan", gate_cache.shard_plan(list(reversed(groups)), cost, {"c": 3}, 3, 3) == (parts, loads))
+one, _ = gate_cache.shard_plan(groups, cost, {}, 1, 3)
+check("one shard: everything", sorted(one[0]) == sorted(names))
+many, many_loads = gate_cache.shard_plan(groups, cost, {}, 12, 3)
+check("more shards than groups: some empty, none lost", sorted(n for p in many for n in p) == sorted(names) and many_loads.count(0.0) == 12 - len(groups))
+# (Stage 192) as few shards as the work needs: the groups weigh 50 (c, three cores) + (100+60+10+5+70)/3 s
+check("shards for the work: 131.7 s at 60 s a shard is 3", gate_cache.shards_needed(groups, cost, {"c": 3}, 8, 3, 60) == 3)
+check("shards for the work: never more than asked", gate_cache.shards_needed(groups, cost, {"c": 3}, 2, 3, 60) == 2)
+check("shards for the work: a little work one shard", gate_cache.shards_needed(groups, cost, {"c": 3}, 8, 3, 240) == 1)
+check("shards for the work: nothing to run one (empty) shard", gate_cache.shards_needed([], cost, {}, 4, 3, 240) == 1)
+
+with tempfile.TemporaryDirectory() as home:
+    saved = gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL
+    gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "gate_cache.json"), os.path.join(home, "costs")
+    import json
+    def results(name, ran, ok, level="merge"):
+        path = os.path.join(home, name)
+        json.dump({"version": 1, "kind": "build-core", "level": level, "ran": ran, "ok": ok,
+                   "keys": {n: "k-" + n for n in ran}, "times": {"case:" + n: 1.5 for n in ok},
+                   "costs": {n: [1, 1.5] for n in ran}}, open(path, "w"))
+        return path
+    plan = os.path.join(home, "plan.json")
+    json.dump({"shards": [["a", "b"], ["c"], ["d"]]}, open(plan, "w"))
+    r1, r2 = results("r1.json", ["a", "b"], ["a", "b"]), results("r2.json", ["c"], [])
+    status = gate_cache.merge_state([r1, r2], plan, os.path.join(home, "summary.md"))
+    cache = gate_cache.load()
+    check("merged: a failure and a shard that never ran fail the run", status == 1)
+    check("merged: what passed is a pass at its level, and a commit pass",
+          cache.get("merge|ctest:build-core:a") == ["k-a"] and cache.get("ctest:build-core:a") == ["k-a"])
+    check("merged: what failed is not", not cache.get("ctest:build-core:c"))
+    check("merged: the history by case", gate_cache.quiet_costs("build-core").get("case:b") == 1.5)
+    check("merged: the shared costs", gate_cache.costs_of(gate_cache.shared_costs("build-core")).get("c") == 1.5)
+    summary = open(os.path.join(home, "summary.md")).read()
+    check("merged: the summary names the failure and the missing", "`c`" in summary and "never ran: `d`" in summary)
+    check("merged: every entry passed, the plan whole: passes",
+          gate_cache.merge_state([results("r3.json", ["a", "b", "c", "d"], ["a", "b", "c", "d"])], plan) == 0)
+    check("merged: no results is a failure", gate_cache.merge_state([os.path.join(home, "none.json")]) == 1)
+    gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL = saved
+
+# (Stage 191) a shard refuses a kit that is not its plan's: another binary, another environment, another level
+with tempfile.TemporaryDirectory() as home:
+    import json
+    build = os.path.join(home, "build-core")
+    os.makedirs(build)
+    with open(os.path.join(build, "tool"), "wb") as f:
+        f.write(b"the binary as planned")
+    plan = {"version": 1, "kind": "build-core", "level": gate_cache.LEVEL, "env": [list(e) for e in gate_cache.rc_env()],
+            "cores": 3, "binaries": {"tool": gate_cache.sha_binary(os.path.join(build, "tool"))}, "keys": {}, "ident": {},
+            "cost": {}, "shards": [[]], "loads": [0.0]}
+    def run_with(**changes):
+        path = os.path.join(home, "plan.json")
+        json.dump({**plan, **changes}, open(path, "w"))
+        return gate_cache.run_plan(build, path, 0, 1, None)
+    check("a shard on its plan's kit: runs (its empty shard passes)", run_with() == 0)
+    check("a shard on another binary: refused", run_with(binaries={"tool": "0" * 64}) == 2)
+    check("a shard in another environment: refused", run_with(env=[["LAB_SPARSE", "99"]]) == 2)
+    check("a shard at another level: refused", run_with(level="other") == 2)
+    check("a shard of another tree: refused", run_with(kind="build-asan") == 2)
+    check("a shard the plan has not: refused", run_with(shards=[]) == 2)
+
 sys.exit(1 if failed else 0)

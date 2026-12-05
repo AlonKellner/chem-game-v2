@@ -2,6 +2,8 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/drops.hpp"
+#include "lab/stream.hpp"
 #include "lab/ui.hpp"
 
 #include "lab/flame.hpp"
@@ -337,6 +339,9 @@ struct Ui::Impl {
 				of->collect();
 			}
 			held = std::move(next);
+			if (of != nullptr && std::string_view(why) != "rollback") {
+				of->procedure_kept.clear(); // (Stage 205: another lab's procedure begins; a resume's is its screen's work's)
+			}
 			if (of != nullptr && of->journal && held) {
 				held->set_journal(of->journal.get());
 				of->journal->opened(*held, why);
@@ -348,7 +353,51 @@ struct Ui::Impl {
 	// screen's clock at its last checkpoint
 	std::unique_ptr<Journal> journal;
 	double checkpointed = 0.0;
+	// (Stage 205) the procedure before this journal began (a resume's, from its screen's work): the whole is it and the
+	// journal's own
+	std::vector<ProcedureEntry> procedure_kept;
+	std::vector<ProcedureEntry> procedure() const {
+		std::vector<ProcedureEntry> out = procedure_kept;
+		if (journal) {
+			const std::vector<ProcedureEntry> own = journal->procedure();
+			out.insert(out.end(), own.begin(), own.end());
+		}
+		return out;
+	}
 	static constexpr double CHECKPOINT_SECONDS = 300.0;
+	double checkpoint_seconds = CHECKPOINT_SECONDS; // (Stage 200: a test's, shorter)
+	// (Stage 200, the journal's screen layer: ui_replay.cpp) an input and a frame told to the journal; whether no
+	// gesture is in progress (a checkpoint waits for one); the frame's clock and debt, as JSON; and a replay's frame cut
+	// short: the ticks it runs (-1: what it owes)
+	void recorded(const char *kind, const std::vector<double> &values);
+	void framed(double seconds, int64_t cut);
+	bool quiet() const;
+	json frame_debt() const;
+	void set_frame_debt(const json &f);
+	int64_t replay_cut = -1;
+	bool replaying = false;
+	std::unique_ptr<Lab> checkpoint_copy; // (a replaying screen's, at its last checkpoint)
+	// (Stage 200) the closing question and its answer; the journals kept, the list's replays shown, the one asked; a
+	// replay's bar (ui_replay.cpp)
+	std::string keep_question, keep_answer;
+	bool keep_release = false;
+	std::vector<std::pair<std::string, std::string>> journals_listed;
+	bool menu_replays = false;
+	std::string replay_asked;
+	Ui::ReplayBar replay_bar;
+	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
+	static Rect keep_button(bool keep) { return Rect{ keep_card().x + (keep ? 140.0f : 420.0f), keep_card().y + 150, 240, 50 }; }
+	static Rect replays_button() { return Rect{ menu_rect().x + menu_rect().w - 230, menu_rect().y + 14, 210, 34 }; }
+	static constexpr float REPLAY_ROW = 52;
+	static constexpr int REPLAY_ROWS = 16;
+	static Rect replay_row(int j) { return Rect{ menu_rect().x + 16, menu_rect().y + MENU_TOP + REPLAY_ROW * static_cast<float>(j), menu_rect().w - 48, REPLAY_ROW - 6 }; }
+	static Rect replay_strip() { return Rect{ 0, 1080 - 60, 1920, 60 }; }
+	static Rect replay_control(const char *what);
+	bool keep_press(float x, float y, bool down);
+	bool replays_press(float x, float y);
+	void paint_replays();
+	void paint_keep();
+	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
 	// screen makes of them (an alarm's ring, its view, the tutorial's following) is done as they are collected, on
@@ -503,35 +552,95 @@ struct Ui::Impl {
 	bool pouring = false;
 	int pour_over = -1, pour_side = 1;
 	double tilt = 0.0, eased = 0.0;
-	// (Stage 172, GAME_SPEC §13.1, A hand's pour) How fast a hand turns what it pours, a share of the full tilt a second,
-	// by what it sees: fast (TILT_FAST) while the liquid is far under the lip, slower as it comes within TILT_NEAR cm
-	// of it, down to TILT_SLOW as it arrives; running, it turns on by what the stream is short of the rate a hand
-	// pours at (`pour_aim`: the vessel's nominal volume in TILT_EMPTIES seconds, from TILT_LEAST to TILT_MOST mL/s),
-	// and back by what it is over. `tilt_pace`: that speed for the vessel in hand.
-	static constexpr double TILT_FAST = 1.0, TILT_SLOW = 0.06, TILT_NEAR = 2.0;
-	static constexpr double TILT_EMPTIES = 8.0, TILT_LEAST = 2.0, TILT_MOST = 40.0;
-	static double pour_aim(double nominal_ml) { return std::min(std::max(nominal_ml / TILT_EMPTIES, TILT_LEAST), TILT_MOST); }
+	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-05: "I want pours to take 5 lab seconds from the
+	// moment I press the mouse button ... the approach to make the surface meet the lip ... as quick as possible
+	// without being jarring to look at, not in lab time - but animation time ... Same when releasing the pour"; "The
+	// different animation phases make the vessel jerk around horizontally and angularly") A hand's pour in four
+	// moves, each begun where the last left the vessel and at the speed it was turning and moving then:
+	// - Approach, by the screen's clock: from the hand to the pouring place and turned on to where what it holds first
+	//   leaves its lip (Lab::pour_starts), fast at first and slowing as it arrives (`approach_share`), MOVE_SECONDS
+	//   for the whole way (a part of the way in less: its root)
+	// - Pours, by the lab's clock: the plan below, its tilt followed as a hand follows what it means, critically
+	//   damped at FOLLOW_RATE (no jump in how fast it turns: into its full tilt too), never back while the button is
+	//   held
+	// - Back, by the lab's clock: let go while it runs, what runs dies away over BACK_SECONDS
+	// - Return, by the screen's clock: upright and back to the hand, slow from where it poured and faster after
+	//   (`return_share`, the approach's mirror)
+	enum class Hand { Approach, Pours, Back, Return };
+	Hand hand = Hand::Approach;
+	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
+	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
+	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
+	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
+	// screen second), the tilt it goes to; and how fast it turns and moves now
+	double move_s = 0.0, move_long = 0.0, move_tilt = 0.0, move_eased = 0.0, move_tilt_v = 0.0, move_eased_v = 0.0, move_to = 0.0;
+	double move_v = 0.0, move_ev = 0.0;
+	// how far past its lip its stream comes down, as the hand has it (cm): it follows the stream's reach as it follows
+	// its tilt, critically damped on the lab's clock, so that a step in what runs (a lip's film taking hold of its last
+	// drops, a stream's last length leaving it) moves neither the vessel nor what is falling from it by a jump
+	double reach_cm = 0.0, reach_v = 0.0;
+	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
+	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
+	void begin_move(Hand goal, double rate);
+	// The powder's own pace once it is at its pouring place (Stage 172), a share of the full tilt a second of the lab's
+	// clock: on by what it is short of a slow stream (TILT_SLOW), and a vessel holding nothing at TILT_FAST.
+	static constexpr double TILT_FAST = 1.0, TILT_SLOW = 0.06;
 	double tilt_pace() const;
-	static constexpr double UNTILT_SECONDS = 0.6; // and back upright, let go
-	static constexpr double EASE_SECONDS = 0.25; // from the hand to the pouring place, and back
+	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-04: "a full pour from any vessel with any liquid
+	// quantity should take 5 seconds of lab time until no liquid comes out ... starts slow, increases for 2.5 seconds,
+	// then decreases for 2.5 seconds until empty"; 2026-12-05: "from the moment I press the mouse button") The hand
+	// pours all that is in it in POUR_SECONDS of the lab's clock from the press: the rate it means at each moment a
+	// smooth step up over the first half and down over the second (`pour_means`, mL/s, of what was in it as it was
+	// pressed), the vessel turned to the tilt its law gives that rate at (Lab::pour_tilt). `pour_since`: the lab's
+	// seconds since the press (under nought: not held); `pour_ml`: what was in it then.
+	static constexpr double POUR_SECONDS = 5.0;
+	double pour_since = -1.0, pour_ml = 0.0;
+	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
+	// out but what its lip keeps)
+	static constexpr double POUR_CATCHES = 0.25;
+	double pour_means(double left_ml) const {
+		const double half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
+		const double at = std::min(on, off);
+		// what the plan has out by now: the step's own integral, up and then down
+		const double out = pour_since < half ? on * on * on - 0.5 * on * on * on * on : 1.0 - (off * off * off - 0.5 * off * off * off * off);
+		return std::max(pour_ml / half * at * at * (3.0 - 2.0 * at) + (left_ml - pour_ml * (1.0 - out)) / POUR_CATCHES, 0.0);
+	}
+	// and back, let go (the user, 2026-12-04: "I expect the liquid to simulate as if it's tilted back, slowing down
+	// with the appropriate flow at each angle"): the hand turns it back so that what runs dies away as a smooth step
+	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
+	// seconds since; `back_tilt` where it was), the vessel following the tilt its law gives that rate at
+	static constexpr double BACK_SECONDS = 0.6;
+	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
+	// (Stage 174) the clock's speed a key at a time, to the slider's next stop up (`way` 1) or down (-1)
+	void step_speed(int way) {
+		double next = speed;
+		if (way > 0) {
+			for (const double stop : SPEED_STOPS) {
+				if (stop > speed * (1.0 + 1.0e-9)) {
+					next = stop;
+					break;
+				}
+			}
+		} else {
+			for (const double stop : SPEED_STOPS) { // (in order: the last under it is the nearest)
+				next = stop < speed * (1.0 - 1.0e-9) ? stop : next;
+			}
+		}
+		speed = next;
+	}
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
-	// (Stage 172, GAME_SPEC §12.3, A stream) A stream over a lip, as one body with its vessel's liquid: `poured`, for a
-	// vessel held over another, its form (lab/optics_trace.hpp, trace::Stream: where it leaves, as deep as the lip
-	// is wet and as thick as the liquid stands over it) and how its path lies: `dip` the way it leaves under level
-	// (radians: nothing, but for a vessel turned past level, along its neck), `bend` its shoulder's radius (its
-	// speed's, v^2 / g, twice the head of that speed; no tighter than the stream is thick), `back` how far under the
-	// vessel's surface it begins behind the lip, `reach` how far from the lip, across the screen, it comes down (cm).
-	// A vessel turned and not yet running has the reach it will begin with. `stream_reach`: that from its lip's tip,
-	// the pivot it turns about (pixels).
-	struct Poured {
-		bool runs = false;
-		trace::Stream form;
-		double dip = 0.0, bend = 0.0, back = 0.0, reach = 0.0;
-	};
-	Poured poured(int index) const;
+	static constexpr int DROPS_MOST = 6; // (Stage 174) so many of a tip's drops in the air are drawn, the first that left first
+	static constexpr int TAILS_MOST = 6; // (Stage 174) and so many stretches of its streams in the air at once
+	static constexpr int BROKEN_MOST = 16; // and so many of the drops a stream has broken into, from where it breaks
+	// (Stage 172, GAME_SPEC §12.3, A stream; Stage 174: the stream's form and its path are the lab's model's,
+	// lab/stream.hpp) `stream_reach`: how far from its lip's tip, the pivot it turns about, a held vessel's stream
+	// comes down, across the screen (pixels): its lip as it is turned, and its stream's own reach from there (a vessel
+	// turned and not yet running has the reach it will begin with).
+	// how far a thread of the item's liquid, `across_cm` wide at `cm_s`, runs before it breaks (lab/drops.hpp, breaks_cm)
+	static double breaks_of(const ItemView &v, double across_cm, double cm_s);
 	static double stream_speed(double head_cm) { return std::sqrt(2.0 * contents::GRAVITY * std::max(head_cm, 0.05)); }
-	float stream_reach(int index) const;
+	float stream_reach(int index) const; // (the vessel in hand: by `reach_cm`)
 	static constexpr double STREAM_PI = 3.14159265358979323846;
 	int valve_drag = -1; // the burner whose valve is being turned
 	// (Stage 79) the syringe whose plunger's handle is held (a physical control on the bench: dragged along its barrel,
@@ -654,6 +763,24 @@ struct Ui::Impl {
 	int debug_from = 0;
 	std::string exported;
 	std::vector<exports::File> asked_exports; // (Stage 145) the set the notebook's "export" asked for, for the host to write
+	// (Stage 205) the export panel: open by "export"; a box a format (EXPORT_FORMATS), its "save to..." the chosen set
+	static constexpr const char *EXPORT_FORMATS[] = { "docx", "html", "md", "tex", "csv", "json", "svg" }; // (Stage 206: Word first)
+	static constexpr int EXPORT_FORMAT_COUNT = 7;
+	bool export_open = false;
+	std::array<bool, EXPORT_FORMAT_COUNT> export_on{ true, true, true, true, true, true, true };
+	std::vector<exports::File> chosen_exports() const; // the lab report in its chosen formats, and the exports in theirs
+	bool export_press(float x, float y);
+	void paint_export_panel();
+	// (Stage 205) what "submit" made, as it was pressed: its files, the journal's mark, the experiment; asked of the host
+	struct Submission {
+		std::vector<exports::File> files;
+		std::string digest, save_sha256, experiment, title;
+		int64_t ticks = 0;
+	};
+	std::optional<Submission> submitted;
+	bool submit_asked = false;
+	void submit(); // (ui_submission.cpp)
+	doc::Document lab_report() const; // (ui_lab_report.cpp)
 
 	uint64_t viewed = 0; // the lab's stamp its view was taken at (Stage 68)
 	LabView lab_view; // the lab's own view at that stamp

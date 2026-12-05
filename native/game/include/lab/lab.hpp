@@ -98,6 +98,27 @@ struct ItemView {
 	// solids' own volume)
 	double pours_ml_s = 0.0, pours_solid_ml_s = 0.0;
 	double drains_ml_s = 0.0; // (Stage 172) what runs from its outlet now (a burette's tip, a funnel's stem), mL/s
+	// (Stage 174, GAME_SPEC §11 Drops) what leaves its tip, or its pouring lip, in drops: the rate its law passes
+	// while it drips (mL/s: then no stream runs, and `pours_ml_s` or `drains_ml_s` is nothing), and what is owed to
+	// the drop that has not left (mL, of `drop_ml` a drop, from a rim `drop_rim_cm` in radius): at a tip it hangs,
+	// at a lip it stands out over the lip
+	double drips_ml_s = 0.0, hangs_ml = 0.0, drop_ml = 0.0, drop_rim_cm = 0.0;
+	// and how far its outlet's stream runs from its tip before it breaks into drops (cm: lab/drops.hpp, breaks_cm;
+	// nothing while none runs)
+	double breaks_cm = 0.0;
+	// (Stage 174, The air between) What has left its tip or its lip and not landed, in the order it left: each its
+	// volume with what it carries (mL), how long since its first bit left and since its last did (s), how long
+	// each bit takes to land (s), and how it left (a lip's head and turn, a drop's speed: lab/stream.hpp gives its
+	// path and where each bit is by these). `open`: it leaves still. One after another with no time between is one
+	// stream; `drop`: a drop, which left whole; `solid`: a powder's. `lands_into`: the vessel it lands in. All that
+	// is seen in the air is by these, and nothing else is.
+	struct Aloft {
+		double ml = 0.0, began_s = 0.0, ended_s = 0.0, falls_s = 0.0;
+		bool open = false, drop = false, solid = false;
+		double head_cm = 0.0, turn = 0.0, cm_s = 0.0;
+	};
+	std::vector<Aloft> aloft;
+	int lands_into = -1;
 	bool condenser = false; // a vessel with a coolant
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): its kinetic energy and the most it can hold, J; its
@@ -107,6 +128,9 @@ struct ItemView {
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
 	// cosines of its angles of contact with glass it has wetted and with dry glass
 	double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0;
+	// (Stage 174) and its viscous length, mu^2 / (rho gamma), cm: with its capillary length, what a stream of it needs
+	// to know where it breaks (its Ohnesorge number at a width D is the root of this over D)
+	double viscous_cm = 0.0;
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)
@@ -532,6 +556,15 @@ public:
 	bool rang() const;
 	// What is where, measured, as plain data.
 	LabView view() const;
+	// (Stage 174, GAME_SPEC §13, A hand's pace) The tilt (0 to 1, a share of its full tilt) at which a vessel held
+	// over another lets `ml_s` run over its lip as it is filled now (its law's own, with its lip let go): what a hand
+	// that means to pour at that rate turns it to. 1 where no tilt gives so much; under nought where it is held over
+	// nothing or is no glassware.
+	double pour_tilt(const std::string &id, double ml_s) const;
+	// (Stage 174) The least tilt at which what a vessel held over another holds first leaves over its lip, its liquid
+	// or its powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the
+	// pouring place ends. 1 where nothing leaves at any tilt; under nought as pour_tilt's.
+	double pour_starts(const std::string &id) const;
 	// An item from the inside (GAME_SPEC §13.6): its composition, its flows in
 	// the last step, its reactions and what limits each.
 	ItemDebug debug(const std::string &item) const;

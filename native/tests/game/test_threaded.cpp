@@ -16,7 +16,6 @@
 #include <vector>
 
 using namespace lab;
-using pupil::Pupil;
 
 namespace {
 
@@ -162,7 +161,7 @@ TEST_CASE("threaded: an experiment followed with its own gestures, strict, ends 
 	std::string digests[2];
 	int64_t steps[2] = { 0, 0 };
 	for (int threaded = 0; threaded < 2; ++threaded) {
-		Pupil p("data/benches/neutralisation.json", "data/tutorials/neutralisation.json");
+		pupil::Pupil p("data/benches/neutralisation.json", "data/tutorials/neutralisation.json");
 		p.ui->set_threaded(threaded != 0);
 		CHECK(pupil::follow_through(p, 600) > 10);
 		REQUIRE(p.tutorial().state == TutorialView::Complete);
@@ -177,7 +176,7 @@ TEST_CASE("threaded: an experiment followed with its own gestures, strict, ends 
 
 TEST_CASE("threaded: under a budget a tutorial's frames run on the stepping thread and the experiment completes; a screen closed with a frame in flight closes clean (Stage 164)") {
 	{
-		Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json");
+		pupil::Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json");
 		p.ui->set_threaded(true);
 		p.ui->set_budget(2.0); // (the real clock's: what a frame holds is the machine's)
 		CHECK(pupil::follow_through(p, 600) > 10);

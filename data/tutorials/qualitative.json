@@ -10,27 +10,27 @@
 			"choices": [
 				{
 					"label": "Na+",
-					"truth": "unknown.sodium_ion.mol"
+					"truth": "unknown.sodium_ion.mol - 0.0003"
 				},
 				{
 					"label": "Li+",
-					"truth": "unknown.lithium_ion.mol"
+					"truth": "unknown.lithium_ion.mol - 0.0003"
 				},
 				{
 					"label": "Ca2+",
-					"truth": "unknown.calcium_ion.mol"
+					"truth": "unknown.calcium_ion.mol - 0.0003"
 				},
 				{
 					"label": "Ba2+",
-					"truth": "unknown.barium_ion.mol"
+					"truth": "unknown.barium_ion.mol - 0.0003"
 				},
 				{
 					"label": "Cu2+",
-					"truth": "unknown.copper_ion.mol + unknown.copper_hydroxide_ion.mol"
+					"truth": "(unknown.copper_ion.mol + unknown.copper_hydroxide_ion.mol) - 0.0003"
 				},
 				{
 					"label": "Fe3+",
-					"truth": "unknown.iron_iii_ion.mol + unknown.iron_hydroxo_ion.mol"
+					"truth": "(unknown.iron_iii_ion.mol + unknown.iron_hydroxo_ion.mol) - 0.0003"
 				}
 			],
 			"why": "Sodium hydroxide tells copper (blue) and iron(III) (rust brown); the flame the rest: sodium yellow, lithium crimson, calcium orange-red, barium green."
@@ -41,19 +41,19 @@
 			"choices": [
 				{
 					"label": "Cl-",
-					"truth": "unknown.chloride_ion.mol"
+					"truth": "unknown.chloride_ion.mol - 0.0003"
 				},
 				{
 					"label": "SO4 2-",
-					"truth": "unknown.sulfate_ion.mol + unknown.hydrogen_sulfate_ion.mol"
+					"truth": "(unknown.sulfate_ion.mol + unknown.hydrogen_sulfate_ion.mol) - 0.0003"
 				},
 				{
 					"label": "CO3 2-",
-					"truth": "unknown.carbonate_ion.mol + unknown.bicarbonate_ion.mol"
+					"truth": "(unknown.carbonate_ion.mol + unknown.bicarbonate_ion.mol) - 0.0003"
 				},
 				{
 					"label": "NO3-",
-					"truth": "unknown.nitrate_ion.mol"
+					"truth": "unknown.nitrate_ion.mol - 0.0003"
 				}
 			],
 			"why": "White in tube 1 is chloride, white in tube 2 sulfate, bubbles in tube 3 carbonate; a nitrate answers none of them."

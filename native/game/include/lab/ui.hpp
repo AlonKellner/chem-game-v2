@@ -2,6 +2,7 @@
 
 #include "lab/export.hpp"
 #include "lab/lab.hpp"
+#include "lab/procedure.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/tutorial.hpp"
@@ -229,6 +230,60 @@ public:
 	std::string take_journal();
 	// the lab's digest and its save's SHA-256 written, where a journal ends (a host's last take follows it)
 	void mark_journal();
+	// (Stage 200, GAME_SPEC §13.9) What a screen replay (lab/screen_replay.hpp) asks of the screen it plays on: a frame
+	// cut short where the recorded one was (its ticks; -1: what it owes), the frame's clock and debt where it seeks from
+	// (JSON), and whether it replays (the wall clock it reads is then its own clock, so what it shows is the same each
+	// time; where its hand is drawn)
+	void replay_frame(double seconds, int64_t cut);
+	std::string frame_debt() const;
+	bool set_frame_debt(std::string_view text, std::string &why);
+	void set_replaying(bool on);
+	bool replaying() const;
+	// the screen's clock between the journal's checkpoints (five minutes, as opened; a test's shorter)
+	void set_checkpoint_every(double seconds);
+	// a replaying screen's lab, copied as it wrote its last checkpoint (null: none since the last take): a replay seeks
+	// to that checkpoint from it, exactly (a copy carries all a save does and what a step reads of the last)
+	std::unique_ptr<Lab> take_checkpoint_copy();
+	// a lab placed with the screen's work set on it, as `resume` places a resume point's
+	bool resume(std::unique_ptr<Lab> lab, std::string_view screen_json, std::string &why);
+	// (Stage 200) The closing question (the user's choice: a session's journal is kept only with the player's
+	// approval, asked as the game closes): asked over the screen, which takes no other press while it stands; answered
+	// "keep" or "discard" ("" until then). Nothing of it is recorded.
+	void ask_keep_journal(std::string_view question);
+	bool asking_keep() const;
+	std::string take_keep_answer();
+	// The journals kept (the host's, newest first): each a name, given back when one is chosen in the experiments'
+	// list's replays, and what the list shows of it
+	void set_journals(const std::vector<std::pair<std::string, std::string>> &journals);
+	bool set_journals(std::string_view journals_json, std::string &why); // [[name, label], ...]
+	// (Stage 205) what was done to the lab shown (its journal's procedure, and a resume's before it): what a lab report's
+	// procedure is written from (lab/procedure.hpp)
+	std::vector<ProcedureEntry> procedure() const;
+	// (Stage 205, GAME_SPEC §13.9) the lab report as the screen stands (lab/report_doc.hpp: its writers), from what it
+	// holds and its procedure
+	doc::Document lab_report() const;
+	// (Stage 205, GAME_SPEC §13.9) The notebook's "submit": the journal marked, and what the submission bundle holds made
+	// at once (the lab report as HTML, Markdown and LaTeX, the exports, where the game stands); the host is asked to save
+	// it (take_submit_asked: once). `submission`: the bundle (a zip, chem-submission/1) of those files, the host's whole
+	// journal cut at that mark, and a manifest; empty, with why, where none was made or the journal holds not its mark.
+	// `submission_files`: the files made at the press (none: none asked)
+	bool take_submit_asked();
+	std::string submission(std::string_view journal, std::string &why) const;
+	std::vector<exports::File> submission_files() const;
+	std::string take_replay_asked();
+	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
+	struct ReplayBar {
+		int64_t frame = 0, frames = 0;
+		double seconds = 0.0, length = 0.0, speed = 1.0;
+		bool playing = false;
+		std::vector<int64_t> marks; // where a seek begins (the start, each checkpoint)
+		float hand_x = 0.0f, hand_y = 0.0f;
+		bool hand_down = false;
+		std::string title, difference; // what is replayed; where it stopped differing from its record ("": it does not)
+	};
+	void set_replay_bar(const ReplayBar &bar);
+	// the bar's control at a point of the screen: "play", "speed", "back", "track" (`share`: how far along it), "" none
+	static std::string replay_control_at(float x, float y, double &share);
 	// (Stage 145, GAME_SPEC §13.9) What the bench has to export now, as named files: the notebook (notebook.json,
 	// notebook.csv, notebook-wide.csv), its plot when it has points (plot.svg), a tutorial's report (report.json,
 	// report.csv, report.md: a truth only once checked), each spectral viewer's spectrum (spectrum-<id>.csv)
@@ -236,6 +291,12 @@ public:
 	// The set the notebook's "export" button asked for, once, for the host to write; empty when it was not pressed
 	// since the last call
 	std::vector<exports::File> take_exports();
+	// (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves, each a file's extension: "docx" (Stage 206), "html", "md",
+	// "tex" (the lab report; md also the report's answers), "csv", "json" (the data), "svg" (the plot); every one at
+	// first. Set by the panel's boxes, or by the host from what the player chose before (unknown names ignored).
+	static const std::vector<std::string> &export_format_names();
+	std::vector<std::string> export_formats() const;
+	void set_export_formats(const std::vector<std::string> &formats);
 	double speed() const;
 	bool paused() const;
 

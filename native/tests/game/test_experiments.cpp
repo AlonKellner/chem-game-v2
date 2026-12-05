@@ -1011,7 +1011,9 @@ TEST_CASE("experiment quota: followed with its own gestures, strict, planned fro
 	MESSAGE("malachite " << malachite << " g (the plan's 1.90); the crop " << crop << " g, " << share << " % of the copper");
 	CHECK(malachite == doctest::Approx(1.90).epsilon(0.12)); // a hand's within 10 %
 	CHECK(crop > 2.4);
-	CHECK(p.grams("flask", "copper_sulfate_pentahydrate") == 0.0); // the paper keeps the crystals
+	// the paper keeps the crystals (Stage 174: but what forms in the filtrate on its way down through the air, under a
+	// microgram)
+	CHECK(p.grams("flask", "copper_sulfate_pentahydrate") < 1.0e-6);
 	report(p, { crop, share });
 	CHECK(p.drawn("yours is within it"));
 	CHECK(p.drawn("you predicted 3"));

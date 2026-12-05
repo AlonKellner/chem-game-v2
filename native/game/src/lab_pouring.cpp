@@ -1,5 +1,7 @@
 // amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+
+#include <cstdlib>
 #include "lab/reasons.hpp"
 
 namespace lab {
@@ -70,6 +72,8 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.inverted = inverted;
 	x.tilt = x.cap = 0.0;
 	x.runs = false;
+	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
+	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
 	forget(x.id, "cap"); // the cap it has now is another control (Stage 28)
 	return true;
 }
@@ -89,6 +93,8 @@ auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
 	x.inverted = false;
 	x.tilt = x.cap = 0.0;
 	x.runs = false;
+	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
+	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
 	forget(x.id, "cap");
 	return true;
 }
@@ -251,6 +257,294 @@ auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
 	return surface::puddle(surface::of(table(), whole_column ? column : world().snapshot_cell(x.cell), whole_column ? kelvin(x) : kelvin(x.cell)));
 }
 
+auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool {
+	const double dt = sim->step_seconds();
+	const int64_t now = world().ticks(), step = sim->step_ticks();
+	const bool lip = o.rim_cm < 0.0; // a pouring lip: no tip of its own, its liquid's own length the neck a drop leaves by
+	x.aired = now;
+	x.drips_m3_s = x.streams_m3_s = 0.0;
+	// how long a fall from it to what is under it takes, for what leaves so: along its stream's own path (lab/stream.hpp)
+	// to the liquid there, as a pour's landing has it (set_landings)
+	const auto falls = [&](double all_ml_s, double from_cm_s) -> int64_t {
+		double under_cm = 100.0 * LIP_GAP;
+		if (under >= 0) {
+			const Item &t = items[static_cast<size_t>(under)];
+			if (const glass::Vessel *g = glass::find(t.glassware, t.nominal_ml); g != nullptr) {
+				const Fill held = fill(t);
+				const double level = held.defined ? std::max(shape_of(g).level(held.condensed * 1e6), g->floor) : g->floor;
+				under_cm += std::max(g->height - level, 0.0);
+			}
+		}
+		const stream::Exit exit = lip && o.lip != nullptr ? stream::lip(*o.lip, 1, o.turn, o.head_cm, all_ml_s) : stream::tip(o.bore_cm, all_ml_s);
+		return std::max<int64_t>(std::llround(stream::seconds_to(exit, stream::along_to(exit, under_cm), from_cm_s) * TICKS_PER_SECOND), 0);
+	};
+	const bool was_open = !x.aloft.empty() && x.aloft.back().open;
+	for (Item::Aloft &a : x.aloft) {
+		a.open = false; // (what leaves this step is open again, below)
+	}
+	// what leaves as a stream this step: on the length that is leaving still, if it is short yet; else a new one,
+	// begun where that ended
+	// (a length is of one way of leaving: how it left is as its first bit did, and it is no longer than ALOFT_SLICE,
+	// nor goes on once its rate or its lip's head is a tenth off what it began with; each bit of it is then where its
+	// own fall has brought it, whatever leaves after it)
+	const auto stream_leaves = [&](double m3, double all_m3, bool solid) {
+		const double rate = all_m3 / dt;
+		Item::Aloft *last = was_open && !x.aloft.empty() && !x.aloft.back().drop && x.aloft.back().solid == solid && x.aloft.back().ended == now &&
+											now - x.aloft.back().began < ALOFT_SLICE && std::fabs(rate - x.aloft.back().cm_s) <= 0.1 * x.aloft.back().cm_s &&
+											std::fabs(o.head_cm - x.aloft.back().head_cm) <= 0.1 * std::max(x.aloft.back().head_cm, 0.05) && std::fabs(o.turn - x.aloft.back().turn) <= 0.01
+									? &x.aloft.back()
+									: nullptr;
+		if (last == nullptr) {
+			if (x.aloft.size() >= static_cast<size_t>(ALOFT_MOST)) {
+				// (more lengths than are kept: the two that left first with no time between are one from here on)
+				for (size_t i = 0; i + 1 < x.aloft.size(); ++i) {
+					Item::Aloft &a = x.aloft[i], &b = x.aloft[i + 1];
+					if (!a.drop && !b.drop && a.solid == b.solid && a.ended == b.began) {
+						a.m3 += b.m3;
+						a.all_m3 += b.all_m3;
+						a.ended = b.ended;
+						x.aloft.erase(x.aloft.begin() + static_cast<std::ptrdiff_t>(i) + 1);
+						break;
+					}
+				}
+			}
+			x.aloft.push_back(Item::Aloft{});
+			last = &x.aloft.back();
+			last->began = now;
+			last->solid = solid;
+			last->falls = falls(rate * 1e6, -1.0);
+			last->head_cm = o.head_cm;
+			last->turn = o.turn;
+			last->cm_s = rate; // (a stream's length: the rate it began at, m^3/s with what it carries; a drop's: its speed)
+		}
+		last->m3 += m3;
+		last->all_m3 += all_m3;
+		last->ended = now + step;
+		last->open = true;
+	};
+	double exits = 0.0; // what leaves its vessel this step, m^3/s of the liquid itself
+	if (o.law > 0.0) {
+		// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
+		const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
+		if (of.tension != x.drop_for[0] || of.density != x.drop_for[1] || of.viscosity != x.drop_for[2] || o.rim_cm + 1.0e3 * o.bore_cm != x.drop_for[3]) {
+			x.drop_for[0] = of.tension;
+			x.drop_for[1] = of.density;
+			x.drop_for[2] = of.viscosity;
+			x.drop_for[3] = o.rim_cm + 1.0e3 * o.bore_cm;
+			// (a lip: the liquid's capillary length, sqrt(gamma / rho g), the neck a wet edge with no rim of its own gives)
+			const double rim = lip ? (of.tension > 0.0 && of.density > 0.0 ? 100.0 * std::sqrt(of.tension / (of.density * GRAVITY)) : 0.0) : o.rim_cm;
+			x.drop_rim_cm = drops::rim_cm(of, rim);
+			x.drop_m3 = drops::drop_cm3(of, x.drop_rim_cm) * 1.0e-6;
+			x.jets_m3_s = drops::jets_ml_s(of, std::min(o.bore_cm, 2.0 * x.drop_rim_cm), 2.0 * x.drop_rim_cm) * 1.0e-6;
+		}
+		x.drop_share = o.share > 0.0 && o.share <= 1.0 ? o.share : 1.0;
+		const double drop = x.drop_m3 * x.drop_share; // (of the liquid itself)
+		if (!(x.drop_m3 > 0.0) || o.law >= x.jets_m3_s * x.drop_share) {
+			// a stream (or what is no liquid, which hangs from nothing): and with it what was owed
+			const double leaves = o.law * dt + x.owed_m3;
+			x.owed_m3 = 0.0;
+			x.streams_m3_s = o.law;
+			exits = leaves / dt;
+			stream_leaves(leaves, leaves / x.drop_share, false);
+		} else {
+			x.drips_m3_s = o.law;
+			x.owed_m3 += o.law * dt;
+			if (x.owed_m3 >= drop && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+				// a drop leaves, whole (a long step's several together), at the speed its liquid was passed to it
+				const double left = std::floor(x.owed_m3 / drop) * drop;
+				x.owed_m3 -= left;
+				exits = left / dt;
+				Item::Aloft a;
+				a.m3 = left;
+				a.all_m3 = left / x.drop_share;
+				a.began = a.ended = now;
+				a.drop = true;
+				a.head_cm = o.head_cm;
+				a.turn = o.turn;
+				if (lip && o.lip != nullptr) {
+					const stream::Exit exit = stream::lip(*o.lip, 1, o.turn, o.head_cm, 0.0);
+					a.cm_s = o.law / x.drop_share * 1.0e6 / (3.14159265358979323846 * exit.a0 * exit.b0);
+				}
+				a.falls = falls(0.0, a.cm_s);
+				x.aloft.push_back(a);
+			}
+		}
+	} else if (lip && x.owed_m3 > 0.0) {
+		// nothing passes over a lip: what stood out over it is drawn back behind it (at a tip, what hangs, hangs)
+		x.owed_m3 = x.drop_m3 > 0.0 ? std::max(x.owed_m3 - x.drop_m3 * x.drop_share * dt / LIP_BACK_S, 0.0) : 0.0;
+	}
+	if (o.solids > 0.0 && !(o.law > 0.0)) {
+		stream_leaves(o.solids * dt, o.solids * dt, true); // a powder alone: its stream
+	}
+	// the air between: a cell of its own, made when first something leaves; its drains from the vessel and into the
+	// one under it (the first before the second, so that what a long step lets go can land in it)
+	const bool anything = exits > 0.0 || o.solids > 0.0 || !x.aloft.empty();
+	if (anything && under >= 0) {
+		const CellId into = items[static_cast<size_t>(under)].cell;
+		if (x.aloft_cell.index < 0) {
+			Refusal why = Refusal::None;
+			CellMeta aloft_meta = world().open_meta();
+			aloft_meta.passing = true; // (its liquid only passes through it: no state of the step's guide)
+			x.aloft_cell = world().add_cell(x.id + "~aloft", aloft_meta, &why);
+			CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+		}
+		const std::span<const Edge> edges = world().edges();
+		const bool exits_as_is = x.exits.index >= 0 && edges[static_cast<size_t>(x.exits.index)].open && edges[static_cast<size_t>(x.exits.index)].a == from;
+		const bool lands_as_is = x.lands.index >= 0 && edges[static_cast<size_t>(x.lands.index)].open && edges[static_cast<size_t>(x.lands.index)].b == into;
+		if (!exits_as_is || !lands_as_is) {
+			if (x.exits.index >= 0 && edges[static_cast<size_t>(x.exits.index)].open) {
+				world().disconnect(x.exits);
+			}
+			if (x.lands.index >= 0 && world().edges()[static_cast<size_t>(x.lands.index)].open) {
+				world().disconnect(x.lands);
+			}
+			x.exits = x.lands = EdgeId{};
+			Refusal joined = world().connect_drain(from, x.aloft_cell, &x.exits);
+			CHEM_ASSERT(joined == Refusal::None, refusal_text(joined));
+			joined = world().connect_drain(x.aloft_cell, into, &x.lands);
+			CHEM_ASSERT(joined == Refusal::None, refusal_text(joined));
+		}
+		x.lands_into = under;
+	}
+	if (x.exits.index >= 0) {
+		world().set_drain(x.exits, exits, o.carried, o.solids);
+	}
+	// what lands this step: of each length the share of its fall's end that is within the step (a drop: whole, when
+	// its fall is over); a length whose last has landed is gone
+	double due = 0.0, due_solids = 0.0;
+	const bool had = !x.aloft.empty();
+	for (size_t i = 0; i < x.aloft.size();) {
+		const Item::Aloft &a = x.aloft[i];
+		const int64_t first = a.began + a.falls, last = a.ended + a.falls;
+		double part = 0.0;
+		if (last > first) {
+			const int64_t lo = std::max(first, now), hi = std::min(last, now + step);
+			part = hi > lo ? static_cast<double>(hi - lo) / static_cast<double>(last - first) : 0.0;
+		} else {
+			part = first < now + step ? 1.0 : 0.0;
+		}
+		(a.solid ? due_solids : due) += a.m3 * part;
+		if (!a.open && last <= now + step && (last > first || part > 0.0)) {
+			x.aloft.erase(x.aloft.begin() + static_cast<std::ptrdiff_t>(i));
+		} else {
+			++i;
+		}
+	}
+	if (x.lands.index >= 0) {
+		if (had && x.aloft.empty()) {
+			world().set_drain(x.lands, -1.0, 1.0, 1.0e9); // its last lands: all that is in the air, to the last of it
+		} else {
+			world().set_drain(x.lands, due / dt, 1.0, due_solids / dt);
+		}
+	}
+	return due > 0.0 || due_solids > 0.0 || (had && x.aloft.empty());
+}
+
+auto Lab::Impl::air_lands() -> void {
+	const int64_t now = world().ticks();
+	for (Item &x : items) {
+		if (x.aired == now || (x.aloft.empty() && x.exits.index < 0 && x.lands.index < 0)) {
+			continue;
+		}
+		// its tip or its lip is at nothing now: what of it is aloft lands where it was going (that vessel gone: on the
+		// tray, where what is spilled lies)
+		int under = x.lands_into;
+		if (x.lands.index >= 0 && !world().edges()[static_cast<size_t>(x.lands.index)].open) {
+			x.lands = EdgeId{};
+			if (!x.aloft.empty() && world().spill().index >= 0 && world().connect_drain(x.aloft_cell, world().spill(), &x.lands) != Refusal::None) {
+				x.lands = EdgeId{};
+			}
+			under = -1;
+		}
+		Outflow none;
+		aired(x, none, x.cell, under);
+		if (x.aloft.empty() && x.pours_into < 0 && x.drains_to < 0) {
+			// nothing more of it is aloft (its last lands in this step, down the drain as it is set): its drains are
+			// taken away at the next
+			const std::span<const Edge> edges = world().edges();
+			const bool idle = x.lands.index < 0 || edges[static_cast<size_t>(x.lands.index)].rate == 0.0;
+			if (idle) {
+				for (EdgeId *e : { &x.exits, &x.lands }) {
+					if (e->index >= 0 && world().edges()[static_cast<size_t>(e->index)].open) {
+						world().disconnect(*e);
+					}
+					*e = EdgeId{};
+				}
+				x.lands_into = -1;
+			}
+		}
+	}
+}
+
+double Lab::pour_tilt(const std::string &id, double ml_s) const {
+	for (const Item &item : impl_->items) {
+		if (item.id != id) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
+		if (g == nullptr || item.pours_into < 0 || item.inverted) {
+			return -1.0;
+		}
+		// (its law at another tilt: the item as it is but for its tilt, its lip let go)
+		Item turned = item;
+		turned.runs = true;
+		const auto runs_at = [&](double tilt) {
+			turned.tilt = tilt;
+			return impl_->by_hand(turned, *g).runs_ml_s;
+		};
+		if (!(runs_at(1.0) > ml_s)) {
+			return 1.0;
+		}
+		double lo = 0.0, hi = 1.0;
+		for (int i = 0; i < 40; ++i) {
+			const double mid = 0.5 * (lo + hi);
+			(runs_at(mid) > ml_s ? hi : lo) = mid;
+		}
+		return hi;
+	}
+	return -1.0;
+}
+
+auto Lab::Impl::film_holds(const Item &x, double runs_ml_s) const -> bool {
+	double drop = x.drop_m3;
+	if (!(drop > 0.0)) {
+		const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
+		const double rim = of.tension > 0.0 && of.density > 0.0 ? 100.0 * std::sqrt(of.tension / (of.density * GRAVITY)) : 0.0;
+		drop = drops::drop_cm3(of, drops::rim_cm(of, rim)) * 1.0e-6;
+	}
+	return drop > 0.0 && runs_ml_s * 1.0e-6 < drop / LIP_HOLDS_S;
+}
+
+double Lab::pour_starts(const std::string &id) const {
+	for (const Item &item : impl_->items) {
+		if (item.id != id) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
+		if (g == nullptr || item.pours_into < 0 || item.inverted) {
+			return -1.0;
+		}
+		// (its law at another tilt: the item as it is but for its tilt, its lip as it is, and its film held as set_pours
+		// holds it)
+		Item turned = item;
+		const auto leaves = [&](double tilt) {
+			turned.tilt = tilt;
+			const auto p = impl_->by_hand(turned, *g);
+			return (p.liquid > 0.0 && !impl_->film_holds(turned, p.runs_ml_s)) || p.solids > 0.0;
+		};
+		if (!leaves(1.0)) {
+			return 1.0;
+		}
+		double lo = 0.0, hi = 1.0;
+		for (int i = 0; i < 40; ++i) {
+			const double mid = 0.5 * (lo + hi);
+			(leaves(mid) ? hi : lo) = mid;
+		}
+		return hi;
+	}
+	return -1.0;
+}
+
 auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g) const -> ByHand {
 	ByHand p;
 	p.turn = x.tilt * contents::full_tilt(g, 1);
@@ -340,33 +634,55 @@ auto Lab::Impl::set_pours() -> void {
 			continue;
 		}
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		// (Stage 174, The air between) a hand's pour and an upside-down one's go through the air (`aired`): what leaves
+		// lands when its fall is over, and the pour's own drain carries nothing. A script's pour is no pour through the
+		// air: an amount moved at the vessel's rate within its command, down the drain as it was.
 		double rate = 0.0, solids = 0.0, solids_rate = 0.0;
+		bool lands = false;
+		const CellId from = world().edges()[static_cast<size_t>(x.pour.index)].a;
 		if (g != nullptr && !x.inverted && x.pour_left_m3 >= 0.0) {
 			rate = x.tilt * g->pour_ml_s * 1e-6; // a script's pour: an amount at the vessel's rate, decanted
+			rate = std::min(rate, x.pour_left_m3 / sim->step_seconds()); // its last step: exactly what is left
+			lands = rate > 0.0;
 		} else if (g != nullptr && !x.inverted && !may_run_over(x, *g)) {
-			rate = 0.0; // (nothing stands over its lip: what by_hand would say, without the search)
+			// (nothing stands over its lip: what by_hand would say, without the search)
+			Outflow none;
+			none.lip = g;
+			lands = aired(x, none, from, x.pours_into);
 			x.runs = false;
 		} else if (g != nullptr && !x.inverted) {
-			const ByHand p = by_hand(x, *g);
-			rate = p.liquid;
-			solids = p.carried;
-			solids_rate = p.solids;
+			ByHand p = by_hand(x, *g);
+			// a lip over which its liquid comes slower than a drop in LIP_HOLDS_S holds what is left: so thin a film is
+			// stuck there by its tension, as a dry lip holds a puddle's thickness back (it lets go again as that does)
+			if (p.liquid > 0.0 && film_holds(x, p.runs_ml_s)) {
+				p.liquid = p.runs_ml_s = p.carried = 0.0;
+			}
+			// over a lip, a wet edge with no rim of its own: in drops while its law passes less than a stream's rate
+			Outflow out;
+			out.law = p.liquid;
+			out.share = p.runs_ml_s > 0.0 ? p.liquid / (p.runs_ml_s * 1.0e-6) : 1.0;
+			out.carried = p.carried;
+			out.solids = p.solids;
+			out.head_cm = p.head_cm;
+			out.turn = p.turn;
+			out.lip = g;
+			lands = aired(x, out, from, x.pours_into);
 			x.runs = p.liquid > 0.0; // (Stage 172) its lip has let go while any runs; dry again when none does
 		} else if (g != nullptr) {
+			// upside down: out of its cap's opening, a tip of that bore (what rests lies on the cap, and goes with it)
 			const Fill held = fill(x);
 			const double head_m = held.defined ? g->head_inverted(held.condensed * 1e6) / 100.0 : 0.0;
 			const double bore_m = g->cap_bore / 100.0;
-			rate = x.cap * ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * head_m);
-			solids = 1.0; // upside down, what rests lies on the cap
-		}
-		const double nominal = rate; // (what it pours at, not its last step's remainder)
-		if (x.pour_left_m3 >= 0.0) {
-			rate = std::min(rate, x.pour_left_m3 / sim->step_seconds()); // a scripted pour's last step: exactly what is left
+			Outflow out;
+			out.law = x.cap * ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * head_m);
+			out.carried = 1.0;
+			out.bore_cm = g->cap_bore * std::sqrt(std::max(x.cap, 1.0e-6) * ORIFICE_CD);
+			out.rim_cm = 0.5 * g->cap_bore + TIP_GLASS;
+			lands = aired(x, out, from, x.pours_into);
 		}
 		// what it pours lands as a layer of its own on the liquid there (Stage 47; Stage 51: every pour, its stream
-		// then mixing in what it entrains, §6)
-		(void)nominal;
-		if (rate > 0.0 && x.landed == 0) {
+		// then mixing in what it entrains, §6): when first it lands
+		if (lands && x.landed == 0) {
 			lay.push_back(x.pours_into);
 			x.landed = 1;
 		}

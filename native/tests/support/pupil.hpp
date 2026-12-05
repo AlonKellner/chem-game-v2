@@ -1,11 +1,14 @@
 #pragma once
 // A pupil (GAME_SPEC §13.2): a tutorial played through the screen with the pointer and nothing but its own
-// gestures, instantly or as a person plays; shared by the tutorial's tests and the experiments' (Stage 41).
+// gestures, instantly or as a person plays; shared by the tutorial's tests and the experiments' (Stage 41). Since
+// Stage 199 the game's own (lab/verify.hpp, what `chem_tool verify` plays): this is its doctest face, each failure a
+// test's.
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
 #include "lab/play.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
 
 #include <cmath>
 #include <doctest/doctest.h>
@@ -31,74 +34,45 @@ inline std::string read(const std::string &relative) {
 	return out.str();
 }
 
-struct Pupil {
-	std::unique_ptr<lab::Ui> ui;
-
+struct Pupil : lab::Pupil {
 	explicit Pupil(const std::string &bench = "data/benches/lab.json", const std::string &tutorial = "data/tutorials/demo.json", bool strict = true) {
 		std::string why;
-		ui = lab::Ui::open(read(bench), why);
-		REQUIRE_MESSAGE(ui != nullptr, why);
-		ui->set_strict(strict);
-		REQUIRE_MESSAGE(ui->tutor(read(tutorial), why), why);
+		std::unique_ptr<lab::Pupil> made = lab::Pupil::open(read(bench), read(tutorial), strict, why);
+		REQUIRE_MESSAGE(made != nullptr, why);
+		ui = std::move(made->ui);
 	}
-
-	const TutorialView &tutorial() const { return ui->tutorial()->view(); }
 
 	void at(const std::string &what, float &x, float &y) {
-		REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what << " (step " << tutorial().step + 1 << ": " << tutorial().title << ")");
+		std::string why;
+		REQUIRE_MESSAGE(lab::Pupil::at(what, x, y, why), why);
 	}
-	// (Stage 132: the gestures are the game layer's, lab::tap and lab::drag, shared with `chem_tool study pace`)
 	void click(const std::string &what) {
-		std::string missed;
-		REQUIRE_MESSAGE(lab::tap(*ui, what, missed), "not on the screen: " << missed << " (step " << tutorial().step + 1 << ": " << tutorial().title << ")");
+		std::string why;
+		REQUIRE_MESSAGE(lab::Pupil::click(what, why), why);
 	}
-	// what a drag names: an item is carried, a click to pick it up and a click to put it down (Stage 27), a vessel
-	// onto a vessel with the right button (the menu: what to pour or tip); from a port, the drawer or a slider, a drag
 	void drag(const std::string &what, const std::string &to) {
-		std::string missed;
-		REQUIRE_MESSAGE(lab::drag(*ui, what, to, missed), "not on the screen: " << missed << " (step " << tutorial().step + 1 << ": " << tutorial().title << ")");
+		std::string why;
+		REQUIRE_MESSAGE(lab::Pupil::drag(what, to, why), why);
 	}
-	bool carried_onto_vessel(const std::string &id, const std::string &to) { return lab::carried_onto_vessel(*ui, id, to); }
-	void type(const std::string &text) {
-		for (const char c : text) {
-			ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
-		}
-	}
-	// a paused clock (a timer fired) is played on, as the card says
 	void resume() {
-		if (ui->paused()) {
-			click("pause");
-		}
+		std::string why;
+		REQUIRE_MESSAGE(lab::Pupil::resume(why), why);
 	}
 	void play(const lab::TutorialGesture &g) {
-		if (!g.type.empty()) {
-			type(g.type);
-		} else if (g.drag) {
-			drag(g.what, g.to);
-		} else {
-			click(g.what);
-		}
+		std::string why;
+		REQUIRE_MESSAGE(lab::Pupil::play(g, why), why);
+	}
+	void person(const lab::TutorialGesture &g) {
+		std::string why;
+		REQUIRE_MESSAGE(lab::Pupil::person(g, why), why);
 	}
 	ItemView item(const std::string &id) {
-		for (const ItemView &v : ui->lab().view().items) {
-			if (v.id == id) {
-				return v;
-			}
+		const std::optional<ItemView> v = lab::Pupil::item(id);
+		if (!v) {
+			FAIL("no item " << id);
+			return ItemView{};
 		}
-		FAIL("no item " << id);
-		return ItemView{};
-	}
-	// a supply none of whose copies is out (Stage 61: what the cabinet held, until a copy is taken out of Supplies)
-	bool supplied(const std::string &id) {
-		const lab::LabView view = ui->lab().view();
-		bool found = false;
-		for (const ItemView &s : view.supplies) {
-			found = found || s.id == id;
-		}
-		for (const ItemView &v : view.items) {
-			found = found && !(v.id == id && v.place != "retired");
-		}
-		return found;
+		return *v;
 	}
 	double grams(const std::string &id, const std::string &species) {
 		return lab::grams(item(id), species); // (Stage 63: a retired salt as its ions make it)
@@ -106,180 +80,34 @@ struct Pupil {
 	double mol(const std::string &id, const std::string &species) {
 		return lab::mol_of(item(id).contents, species); // (Stage 138; a retired salt as its ions make it)
 	}
-	// the step's checks not yet holding, with what they wait on
-	std::string open_checks() const {
-		std::string out;
-		for (const lab::TutorialCheck &c : tutorial().checks) {
-			if (!c.done) {
-				out += " [open: " + c.text + (c.now.empty() ? "" : ", now " + c.now) + "]";
-			}
-		}
-		return out;
-	}
 	// frames of `frame` s (1/60: a screen's) until `done`, at most `seconds` of the lab's time
 	template <typename Done>
 	void watch(Done done, double seconds, double frame = 1.0 / 60.0) {
-		const int64_t until = ui->lab().ticks() + static_cast<int64_t>(seconds * lab::TICKS_PER_SECOND); // (Stage 117: by the clock)
-		while (!done()) {
-			resume();
-			REQUIRE_MESSAGE(ui->lab().ticks() < until, "waited too long on step " << tutorial().step + 1 << ": " << tutorial().title << open_checks());
-			REQUIRE_MESSAGE((!ui->strict() || ui->tutorial()->waiting() || tutorial().state != TutorialView::Running),
-					"step " << tutorial().step + 1 << " (" << tutorial().title << "): the clock waits for a gesture its gestures did not make; " << ui->message() << open_checks());
-			ui->frame(frame);
-			REQUIRE_MESSAGE(!ui->lab().failed(), ui->message());
-		}
+		std::string why;
+		REQUIRE_MESSAGE(lab::Pupil::watch(done, seconds, frame, why), why);
 	}
-	// ---- as a person plays: a second and a half to read and reach before each
-	// gesture, the pointer moved across the screen frame by frame, the clock running
-	void frames(int n) {
-		for (int i = 0; i < n; ++i) {
-			ui->frame(1.0 / 60.0);
-		}
-	}
-	// where a person lets go: on an item, its middle; in the outbox, on whatever was handed in last
 	void target(const std::string &what, float &x, float &y) {
-		if (what == "outbox") {
-			for (const ItemView &v : ui->lab().view().items) {
-				if (v.place == "outbox" && ui->locate("item:" + v.id, x, y)) {
-					return; // over it
-				}
-			}
-		}
-		at(what, x, y);
-	}
-	void move(float x0, float y0, float x1, float y1, bool down) {
-		for (int i = 1; i <= 20; ++i) {
-			const float f = static_cast<float>(i) / 20.0f;
-			ui->pointer(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, down);
-			ui->frame(1.0 / 60.0);
-		}
-	}
-	void person(const lab::TutorialGesture &g) {
-		frames(90); // reading the card, finding the thing
-		if (!g.type.empty()) {
-			for (const char c : g.type) {
-				ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
-				frames(12);
-			}
-			return;
-		}
-		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-		if (!g.drag && g.what.rfind("valve:", 0) == 0) {
-			// a slider: taken at its knob, where it is now, and dragged
-			const std::string burner = g.what.substr(6, g.what.find('@') - 6);
-			at("valve:" + burner + "@" + std::to_string(item(burner).valve), x0, y0);
-			at(g.what, x1, y1);
-		} else if (g.drag) {
-			at(g.what, x0, y0);
-			target(g.to, x1, y1);
-		} else {
-			at(g.what, x0, y0);
-			x1 = x0;
-			y1 = y0;
-		}
-		move(x0 - 200, y0 - 100, x0, y0, false);
-		if (g.what.rfind("item:", 0) == 0) {
-			// an item is carried (Stage 27): a click picks it up, it follows the pointer, a click puts it down (onto a
-			// vessel it pours into, with the right button: the menu); a click on it alone, put back where it was
-			ui->pointer(x0, y0, true);
-			ui->frame(1.0 / 60.0);
-			ui->pointer(x0, y0, false);
-			ui->frame(1.0 / 60.0);
-			move(x0, y0, x1, y1, false);
-			const int mods = g.drag && carried_onto_vessel(g.what.substr(5), g.to) ? lab::Ui::ModRight : 0;
-			ui->pointer(x1, y1, true, mods);
-			ui->frame(1.0 / 60.0);
-			ui->pointer(x1, y1, false, mods);
-			ui->frame(1.0 / 60.0);
-			return;
-		}
-		ui->pointer(x0, y0, true);
-		ui->frame(1.0 / 60.0);
-		move(x0, y0, x1, y1, true);
-		if (g.what.rfind("plunger:", 0) == 0) {
-			// (Stage 89) a hand on a plunger holds it until it gets there or stands: what crosses a nozzle takes its time
-			// (a third of a second moved 6 mL of water through two of them), and a person feels it still going
-			const std::string id = g.what.substr(8);
-			double before = item(id).plunger_ml;
-			for (int k = 0; k < 60; ++k) { // (ten seconds at the most)
-				frames(10);
-				const double now = item(id).plunger_ml;
-				if (std::fabs(now - before) < 0.02) {
-					break;
-				}
-				before = now;
-			}
-		}
-		ui->pointer(x1, y1, false);
-		ui->frame(1.0 / 60.0);
-	}
-
-	bool drawn(const std::string &s) {
-		const lab::DrawList &list = ui->draw();
-		return list.text.find(s) != std::string::npos;
+		std::string why;
+		REQUIRE_MESSAGE(lab::Pupil::target(what, x, y, why), why);
 	}
 };
 
-
-// The whole run, each step's gestures played at once and then the lab waited on (at most `wait_s` of the
-// lab's time a step); returns the gestures played. Strict or free, as the screen is. The lab waited on a second's
-// frame at a time (Stage 68: the screen's view taken once a frame, sixty steps of the lab at 1x, not once a step; a
-// wait ends at most a second later than in a screen's frames of 1/60 s, and every experiment's results held so)
+// The whole run, each step's gestures played at once and then the lab waited on (at most `wait_s` of the lab's time
+// a step); returns the gestures played. Strict or free, as the screen is (lab::follow_through).
 inline int follow_through(Pupil &p, double wait_s) {
-	// (Stage 117) a third of a second a frame: at 60x, twenty seconds of the clock, as a frame's 1200 steps of 1/60 s were
-	// before the steps were guided; how soon a free run sees a step's end and plays the next
-	const double frame = 1.0 / 3.0;
-	const int steps = p.tutorial().steps;
+	std::string why;
 	int played = 0;
-	while (p.tutorial().state == TutorialView::Running && p.tutorial().step < steps) {
-		const int step = p.tutorial().step;
-		const std::vector<lab::TutorialGesture> gestures = p.ui->tutorial()->gestures();
-		for (const lab::TutorialGesture &g : gestures) {
-			p.play(g);
-			CHECK_MESSAGE(p.ui->message().empty(), "step " << step + 1 << ": " << p.ui->message());
-		}
-		played += static_cast<int>(gestures.size());
-		p.watch([&] { return p.tutorial().step != step || p.tutorial().state != TutorialView::Running; }, wait_s, frame);
-		if (p.tutorial().state == TutorialView::Failed) {
-			FAIL("step " << step + 1 << " (" << p.tutorial().title << "): " << p.tutorial().failure);
-		}
+	if (!lab::follow_through(p, wait_s, why, &played)) {
+		FAIL(why);
 	}
 	return played;
 }
 
-// The whole run as a person plays it: a second and a half before each gesture, the pointer moved across the
-// screen, then the card read every half second while the lab is waited on (Stage 68: those waits a frame each, the
-// same time of the clock, the screen's view taken once a frame; what a person's run holds is its gestures and that
-// it ends).
+// The whole run as a person plays it (lab::play_as_person).
 inline void play_as_person(Pupil &p, double wait_s) {
-	const int steps = p.tutorial().steps;
-	while (p.tutorial().state == TutorialView::Running && p.tutorial().step < steps) {
-		const int step = p.tutorial().step;
-		const std::string title = p.tutorial().title;
-		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures())) {
-			p.person(g);
-			INFO("step " << step + 1 << ": " << title << " (" << std::string(g.drag ? "drag " : "click ") << g.what << (g.drag ? " to " + g.to : std::string()) << ")");
-			REQUIRE_MESSAGE(!p.ui->lab().failed(), "step " << step + 1 << " (" << title << "): " << p.ui->message());
-			CHECK_MESSAGE(p.ui->message().empty(), p.ui->message());
-			if (p.tutorial().state != TutorialView::Running) {
-				break;
-			}
-		}
-		const int64_t limit = p.ui->lab().ticks() + static_cast<int64_t>(wait_s * lab::TICKS_PER_SECOND); // (Stage 117: by the clock)
-		while (p.tutorial().step == step && p.tutorial().state == TutorialView::Running) {
-			REQUIRE_MESSAGE(p.ui->lab().ticks() < limit, "waited too long on step " << step + 1 << ": " << title);
-			p.ui->frame(0.75);
-			p.resume();
-			const int64_t before = p.ui->lab().step();
-			p.ui->frame(0.5);
-			REQUIRE_MESSAGE(!p.ui->lab().failed(), "step " << step + 1 << " (" << title << "): " << p.ui->message());
-			if (p.ui->lab().step() == before && p.tutorial().step == step) {
-				FAIL("step " << step + 1 << " (" << title << "): the clock stands, waiting for a gesture its gestures did not make; " << p.ui->message());
-			}
-		}
-		if (p.tutorial().state == TutorialView::Failed) {
-			FAIL("step " << step + 1 << " (" << title << "): " << p.tutorial().failure);
-		}
+	std::string why;
+	if (!lab::play_as_person(p, wait_s, why)) {
+		FAIL(why);
 	}
 }
 

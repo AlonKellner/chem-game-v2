@@ -207,8 +207,8 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 	}
 	PartKind part = PartKind::Timer;
-	if (v->kind == "burner" || v->kind == "tray" || part_kind_of(v->kind, part)) {
-		return std::nullopt; // a signal part holds no matter
+	if ((v->kind == "burner" && !v->spirit) || v->kind == "tray" || part_kind_of(v->kind, part)) {
+		return std::nullopt; // a signal part holds no matter (Stage 199: a spirit burner holds its bottle's and its wick's)
 	}
 	if (q.what == "fill") {
 		return v->kind == "balloon" && v->capacity_ml > 0.0 ? std::optional<double>(100.0 * v->gas_ml / v->capacity_ml) : std::nullopt;

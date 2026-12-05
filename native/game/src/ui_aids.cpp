@@ -646,6 +646,7 @@ auto Ui::Impl::paint_notebook() -> void {
 	}
 	button(notebook_rect("erase"), "erase");
 	button(notebook_rect("export"), "export"); // (Stage 145)
+	button(notebook_rect("submit"), "submit"); // (Stage 205)
 	if (view.instruments) {
 		text(NOTEBOOK.x + 20, NOTEBOOK.y + 64, "by instruments: what they read", DIM, 13);
 	}
@@ -738,6 +739,25 @@ auto Ui::Impl::paint_notebook() -> void {
 		text(NOTEBOOK.x + 20, ly, "logging " + l.label + text_of(" every %.0f s", l.every_s), WARN, 14);
 		ly -= 20;
 	}
+	paint_export_panel(); // (Stage 205) over the rest
+}
+
+// (Stage 205, GAME_SPEC §13.9) the export panel: a box a format, then "save to..." (the host asks where)
+auto Ui::Impl::paint_export_panel() -> void {
+	if (!export_open) {
+		return;
+	}
+	const Rect box = notebook_rect("export:panel");
+	rect_fill(box, PANEL_FILL);
+	outline(box, GLASS, 1);
+	text(box.x + 12, box.y + 22, "save which formats", DIM, 14);
+	static const char *const LABELS[] = { "lab report: Word", "lab report: HTML (a browser)", "lab report: Markdown", "lab report: LaTeX", "data: CSV (a spreadsheet)", "data: JSON",
+		"the plot: SVG" };
+	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+		button(notebook_rect(std::string("format:") + EXPORT_FORMATS[k]), std::string(export_on[static_cast<size_t>(k)] ? "[x] " : "[ ] ") + LABELS[k], export_on[static_cast<size_t>(k)], 13);
+	}
+	const bool any = std::find(export_on.begin(), export_on.end(), true) != export_on.end();
+	button(notebook_rect("save"), any ? "save to..." : "choose a format", false, 14);
 }
 
 } // namespace lab

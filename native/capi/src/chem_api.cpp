@@ -9,20 +9,35 @@
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/record.hpp"
+#include "lab/screen_replay.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
 
 #include <algorithm>
 
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <map>
 #include <optional>
 #include <memory>
 #include <string>
 #include <vector>
 
+// (Stage 200) a screen the C API owns, or one it only shows (a replay's: cg_replay_ui)
+struct UiDeleter {
+	bool owned = true;
+	UiDeleter() = default;
+	UiDeleter(std::default_delete<lab::Ui>) {} // NOLINT(google-explicit-constructor): what lab::Ui::open gives
+	void operator()(lab::Ui *ui) const {
+		if (owned) {
+			delete ui;
+		}
+	}
+};
+
 struct cg_ui {
-	std::unique_ptr<lab::Ui> ui;
+	std::unique_ptr<lab::Ui, UiDeleter> ui;
 	lab::Play play; // the gestures given before each frame, while it runs (Stage 33)
 	bool playing = false;
 	std::string text; // the last report handed out
@@ -798,6 +813,58 @@ cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file 
 	}
 }
 
+const char *cg_verify(const char *catalogue_json, cg_read_file read, void *user, const char *id, const char *modes) {
+	if (catalogue_json == nullptr) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_verify: null catalogue");
+		return nullptr;
+	}
+	try {
+		std::function<std::optional<std::string>(const std::string &)> reader;
+		if (read != nullptr) {
+			reader = [&](const std::string &path) -> std::optional<std::string> {
+				const char *text = read(user, path.c_str());
+				return text != nullptr ? std::optional<std::string>(text) : std::nullopt;
+			};
+		}
+		lab::VerifyOptions options;
+		if (modes != nullptr) {
+			options.modes.clear();
+			std::string list = modes;
+			for (size_t at = 0; at <= list.size();) {
+				const size_t comma = std::min(list.find(',', at), list.size());
+				const std::string mode = list.substr(at, comma - at);
+				if (mode == "strict") {
+					options.modes.push_back(lab::VerifyMode::Strict);
+				} else if (mode == "person") {
+					options.modes.push_back(lab::VerifyMode::Person);
+				} else if (mode == "free") {
+					options.modes.push_back(lab::VerifyMode::Free);
+				} else {
+					fail(CG_ERR_INVALID_ARGUMENT, ("cg_verify: a mode is strict, person or free, not \"" + mode + "\"").c_str());
+					return nullptr;
+				}
+				at = comma + 1;
+			}
+		}
+		std::vector<std::string> ids;
+		if (id != nullptr) {
+			ids.emplace_back(id);
+		}
+		std::vector<lab::Verified> verified;
+		std::string why;
+		if (!lab::verify(catalogue_json, reader, ids, options, verified, why)) {
+			fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+			return nullptr;
+		}
+		thread_local std::string text;
+		text = lab::verified_json(verified);
+		return text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
 cg_status cg_ui_choose(cg_ui *ui, const char *id) {
 	if (ui == nullptr || id == nullptr) {
 		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_choose: null argument");
@@ -875,6 +942,101 @@ cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out) {
 	return hand_out(ui, ui->ui->take_exports(), out);
 }
 
+// (Stage 205, GAME_SPEC §13.9) the export panel's formats, the lab report, the submission
+const char *cg_ui_export_formats(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text.clear();
+	for (const std::string &f : ui->ui->export_formats()) {
+		ui->text += (ui->text.empty() ? "" : ",") + f;
+	}
+	return ui->text.c_str();
+}
+
+const char *cg_ui_export_format_names(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text.clear();
+	for (const std::string &f : lab::Ui::export_format_names()) {
+		ui->text += (ui->text.empty() ? "" : ",") + f;
+	}
+	return ui->text.c_str();
+}
+
+cg_status cg_ui_set_export_formats(cg_ui *ui, const char *formats) {
+	if (ui == nullptr || formats == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_set_export_formats: null argument");
+	}
+	std::vector<std::string> list;
+	std::string_view rest(formats);
+	while (!rest.empty()) {
+		const size_t comma = rest.find(',');
+		list.emplace_back(rest.substr(0, comma));
+		rest = comma == std::string_view::npos ? std::string_view() : rest.substr(comma + 1);
+	}
+	ui->ui->set_export_formats(list);
+	return CG_OK;
+}
+
+const char *cg_ui_lab_report(cg_ui *ui, const char *format) {
+	if (ui == nullptr || format == nullptr) {
+		return "";
+	}
+	try {
+		const std::string_view f(format);
+		if (f != "html" && f != "md" && f != "tex") {
+			return ""; // (the text formats': Word's is bytes, cg_ui_lab_report_file)
+		}
+		ui->text = lab::doc::written(ui->ui->lab_report(), f);
+		return ui->text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return "";
+	}
+}
+
+cg_status cg_ui_lab_report_file(cg_ui *ui, const char *format, const char **bytes, int64_t *size) {
+	if (ui == nullptr || format == nullptr || bytes == nullptr || size == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_lab_report_file: null argument");
+	}
+	try {
+		const std::string_view f(format);
+		if (std::find_if(std::begin(lab::doc::REPORT_FORMATS), std::end(lab::doc::REPORT_FORMATS), [&](const char *g) { return f == g; }) == std::end(lab::doc::REPORT_FORMATS)) {
+			return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_lab_report_file: not a format of the lab report's (docx, html, md, tex)");
+		}
+		ui->text = lab::doc::written(ui->ui->lab_report(), f);
+		*bytes = ui->text.data();
+		*size = static_cast<int64_t>(ui->text.size());
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+int32_t cg_ui_take_submit_asked(cg_ui *ui) {
+	return ui != nullptr && ui->ui->take_submit_asked() ? 1 : 0;
+}
+
+cg_status cg_ui_submission(cg_ui *ui, const char *journal, int64_t journal_size, const char **bytes, int64_t *size) {
+	if (ui == nullptr || journal == nullptr || journal_size < 0 || bytes == nullptr || size == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_submission: null argument, or a negative size");
+	}
+	try {
+		std::string why;
+		ui->text = ui->ui->submission(std::string_view(journal, static_cast<size_t>(journal_size)), why);
+		if (ui->text.empty()) {
+			return fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+		}
+		*bytes = ui->text.data();
+		*size = static_cast<int64_t>(ui->text.size());
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 const char *cg_ui_take_export(cg_ui *ui) {
 	if (ui == nullptr) {
 		return "";
@@ -933,6 +1095,202 @@ cg_status cg_ui_resume(cg_ui *ui, const char *resume_point) {
 	} catch (const std::exception &e) {
 		return fail(CG_ERR_INTERNAL, e.what());
 	}
+}
+
+// (Stage 200, GAME_SPEC §13.9) a journal kept with the player's approval, and the kept ones' replays
+void cg_ui_ask_keep_journal(cg_ui *ui, const char *question) {
+	if (ui != nullptr && question != nullptr) {
+		ui->ui->ask_keep_journal(question);
+	}
+}
+
+const char *cg_ui_take_keep_answer(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->take_keep_answer();
+	return ui->text.c_str();
+}
+
+cg_status cg_ui_set_journals(cg_ui *ui, const char *journals_json) {
+	if (ui == nullptr || journals_json == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_set_journals: null argument");
+	}
+	try {
+		std::string why;
+		return ui->ui->set_journals(std::string_view(journals_json), why) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+const char *cg_ui_take_replay_asked(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->take_replay_asked();
+	return ui->text.c_str();
+}
+
+// what each screen the replay opens is given, as the recording screen was: the catalogue (its files read once, at
+// the open) and the supplies' pictures
+struct ReplayPrepared {
+	std::string catalogue;
+	std::map<std::string, std::string> files;
+	std::vector<std::string> pictures;
+	bool opening = true; // the read is the host's only while the replay opens
+	std::string failed; // the catalogue a screen refused, at the open (the replay is not opened)
+};
+
+struct cg_replay {
+	std::unique_ptr<lab::ScreenReplay> replay;
+	std::shared_ptr<ReplayPrepared> prepared;
+	cg_ui view; // the replaying screen, not owned: pointed at the replay's own after each call that may replace it
+	std::string text;
+	void show() {
+		const lab::Ui *now = &replay->ui();
+		if (view.ui.get() != now) {
+			view.ui.release();
+			view.ui.reset(&replay->ui());
+		}
+	}
+};
+
+cg_replay *cg_replay_open(const char *journal, const char *catalogue_json, cg_read_file read, void *user) {
+	if (journal == nullptr) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_replay_open: null journal");
+		return nullptr;
+	}
+	try {
+		auto prepared = std::make_shared<ReplayPrepared>();
+		prepared->catalogue = catalogue_json != nullptr ? catalogue_json : "";
+		auto prepare = [prepared, read, user](lab::Ui &ui) {
+			for (const std::string &p : prepared->pictures) {
+				std::string why;
+				ui.add_pictures(p, why);
+			}
+			if (prepared->catalogue.empty()) {
+				return;
+			}
+			std::string why;
+			const bool live = prepared->opening;
+			const bool ok = ui.experiments(prepared->catalogue, why, [&](const std::string &path) -> std::optional<std::string> {
+				const auto kept = prepared->files.find(path);
+				if (kept != prepared->files.end()) {
+					return kept->second;
+				}
+				const char *text = live && read != nullptr ? read(user, path.c_str()) : nullptr;
+				if (text == nullptr) {
+					return std::nullopt;
+				}
+				return prepared->files[path] = text;
+			});
+			if (!ok && live) {
+				prepared->failed = why;
+			}
+		};
+		std::string why;
+		std::unique_ptr<lab::ScreenReplay> made = lab::ScreenReplay::open(journal, why, prepare);
+		prepared->opening = false; // (from here on the prepare reads only what it kept)
+		if (!made || !prepared->failed.empty()) {
+			fail(CG_ERR_INVALID_ARGUMENT, (made ? "cg_replay_open: the catalogue: " + prepared->failed : why).c_str());
+			return nullptr;
+		}
+		auto *out = new cg_replay{ std::move(made), prepared, cg_ui{ std::unique_ptr<lab::Ui, UiDeleter>(nullptr, UiDeleter{}), {}, false, {}, {}, {}, {}, {} }, {} };
+		out->view.ui.get_deleter().owned = false;
+		out->show();
+		return out;
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
+void cg_replay_close(cg_replay *replay) {
+	delete replay;
+}
+
+cg_ui *cg_replay_ui(cg_replay *replay) {
+	return replay != nullptr ? &replay->view : nullptr;
+}
+
+cg_status cg_replay_add_pictures(cg_replay *replay, const char *pictures_json) {
+	if (replay == nullptr || pictures_json == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_replay_add_pictures: null argument");
+	}
+	std::string why;
+	if (!replay->replay->ui().add_pictures(pictures_json, why)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	}
+	replay->prepared->pictures.emplace_back(pictures_json);
+	return CG_OK;
+}
+
+void cg_replay_set_title(cg_replay *replay, const char *title) {
+	if (replay != nullptr && title != nullptr) {
+		replay->replay->set_title(title);
+	}
+}
+
+void cg_replay_watch(cg_replay *replay, double seconds) {
+	if (replay == nullptr) {
+		return;
+	}
+	try {
+		replay->replay->watch(seconds);
+		replay->show();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+void cg_replay_pointer(cg_replay *replay, float x, float y, int32_t state) {
+	if (replay == nullptr) {
+		return;
+	}
+	try {
+		replay->replay->pointer(x, y, (state & CG_POINTER_DOWN) != 0);
+		replay->show();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+void cg_replay_set_playing(cg_replay *replay, int32_t on) {
+	if (replay != nullptr) {
+		replay->replay->set_playing(on != 0);
+	}
+}
+
+cg_status cg_replay_seek(cg_replay *replay, int64_t frame) {
+	if (replay == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_replay_seek: null replay");
+	}
+	try {
+		const bool ok = replay->replay->seek(frame);
+		replay->show();
+		return ok || replay->replay->difference().empty() ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, replay->replay->difference().c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+cg_status cg_replay_state_of(cg_replay *replay, cg_replay_state *out) {
+	if (replay == nullptr || out == nullptr || out->size < sizeof(cg_replay_state)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_replay_state_of: null argument, or the state's size is not set");
+	}
+	const lab::ScreenReplay &r = *replay->replay;
+	replay->text = r.difference();
+	out->frame = r.frame();
+	out->frames = r.frames();
+	out->seconds = r.seconds();
+	out->length = r.length();
+	out->speed = r.speed();
+	out->playing = r.playing() ? 1 : 0;
+	out->over = r.over() ? 1 : 0;
+	out->back_asked = r.back_asked() ? 1 : 0;
+	out->difference = replay->text.c_str();
+	return CG_OK;
 }
 
 const char *cg_ui_report(cg_ui *ui) {

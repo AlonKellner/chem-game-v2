@@ -1,0 +1,9 @@
+{
+	"format": "chem-drops/1",
+	"note": "Drops (GAME_SPEC §11, Drops; Stage 174): what a drop's size and a stream's breaking need beyond the liquid's own surface tension, density and viscosity. weight_fit: Lando and Oakley's fit of Harkins and Brown's drop-weight correction, F(x) = c0 + c1 x + c2 x^2 with x = r / V^(1/3) (a tip's radius over the cube root of the fallen drop's volume), in m g = r gamma / F. weight_range: the x the fit is used within (beyond it, x is taken at the nearer end). jets_k: Clanet and Lasheras's constant in the Weber number at which dripping becomes a stream, for water into air. breaks_log: ln(D / 2 delta) in Weber's length of a stream before it breaks, L = D sqrt(We) ln(D / 2 delta) (1 + 3 sqrt(We) / Re). fastest_ka: the wavenumber, times the thread's radius, of the disturbance that grows fastest on a thread (Rayleigh). Sources: docs/DATA_SOURCES.md.",
+	"weight_fit": [0.14782, 0.27896, -0.166],
+	"weight_range": [0.3, 1.2],
+	"jets_k": 0.37,
+	"breaks_log": 12.0,
+	"fastest_ka": 0.697
+}
