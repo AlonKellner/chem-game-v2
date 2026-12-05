@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lab/limits.hpp"
 #include "lab/reasons.hpp"
 #include "lab/signals.hpp"
 
@@ -116,6 +117,10 @@ struct ItemView {
 		double ml = 0.0, began_s = 0.0, ended_s = 0.0, falls_s = 0.0;
 		bool open = false, drop = false, solid = false;
 		double head_cm = 0.0, turn = 0.0, cm_s = 0.0;
+		// (Stage 208) what it is made of: its liquid (liquid_ml, of the liquid itself) and each liquid or dissolved
+		// species that left with it, of the cell it left from (a layered vessel's layer at its lip or its tip): its colour
+		// is its own, not its vessel's
+		LayerView made;
 	};
 	std::vector<Aloft> aloft;
 	int lands_into = -1;
@@ -199,6 +204,9 @@ struct ItemView {
 	// a vessel's column while it is layered (Stage 47), from the top down (its own cell's liquid first); empty while
 	// it is mixed. `contents` and the rest are the whole column's.
 	std::vector<LayerView> layers;
+	// (Stage 208) while it is layered and pours or drains: the layer its lip or its outlet takes from (what stands out
+	// over the lip or hangs at the tip is of it); empty (no liquid) otherwise: its liquid as a whole
+	LayerView leaving;
 	// (Stage 112, GAME_SPEC §6, Side by side) a vessel split into a left and a right column: the left's share of the
 	// cross-section (0: one column); `layers` then its left's and `layers_right` its right's, each from its top's
 	// surface film (over both) down
@@ -371,6 +379,7 @@ struct LabView {
 	bool instruments = false;
 	uint64_t seed = 0;
 	double air_kg_m3 = 0.0;
+	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	// the equipment, then the signal parts, in the order they were made (one restored from the trash comes last),
 	// then the parts in the trash (Stage 34: place "trash"; with a circuit, what it holds, their `part.in` its id)
 	std::vector<ItemView> items;

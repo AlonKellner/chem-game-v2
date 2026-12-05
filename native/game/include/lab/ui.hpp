@@ -201,6 +201,10 @@ public:
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
 	// opens the experiment of this id, as a click on it does; false, with the reason, for none such
 	bool choose(std::string_view id, std::string &why);
+	// (Stage 214, GAME_SPEC §13.10) the student's id: an experiment whose limits ask for a seed per student opens as
+	// theirs (chosen with none, it is refused, and the list asks for it). The host keeps it between runs.
+	void set_student(std::string_view id);
+	std::string student() const;
 	// the id of the experiment shown, "" for none of the catalogue's
 	std::string experiment() const;
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a
@@ -275,6 +279,27 @@ public:
 	std::string submission(std::string_view journal, std::string &why) const;
 	std::vector<exports::File> submission_files() const;
 	std::string take_replay_asked();
+	// (Stage 218, GAME_SPEC §13.9: the instructor in the game) The replays' "a class's submissions…" pressed (once: the
+	// host asks for a folder); a class opened (`prepare`: what each replaying screen is given, the catalogue the game
+	// has), its submissions added by their files' names and read a little each frame (lab::analytics::Class), shown over
+	// the bench until closed: the class's table, a student, and watching asked (a student's start, a step or an event:
+	// the host opens the journal as a replay, sought to the frame, paused). While it is shown its panel takes every press
+	// and key, and the journal records none of them (a replay of this screen has no class).
+	bool take_class_asked();
+	void class_open(std::string title, std::function<void(Ui &)> prepare);
+	void class_add(std::string name, std::string bundle);
+	void class_close();
+	bool class_shown() const;
+	size_t class_size() const;
+	size_t class_read() const; // how many are read
+	struct ClassWatch {
+		size_t student = 0;
+		int64_t frame = 0; // sought there: the moment before the step or event (D13)
+		bool verified = false;
+		std::string title; // the replay's bar's: the file, and why where it is not verified
+	};
+	std::optional<ClassWatch> take_class_watch();
+	const std::string &class_journal(size_t student) const; // the student's journal (its bundle's), for the replay
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {
 		int64_t frame = 0, frames = 0;

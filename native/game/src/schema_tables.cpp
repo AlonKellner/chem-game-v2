@@ -242,6 +242,28 @@ const Object &room() {
 	return o;
 }
 
+// (Stage 214, GAME_SPEC §13.10) what a file keeps from view while it is open: a bench's, a tutorial's, an entry's
+const Object &limits() {
+	static const Object withheld{ .name = "instruments withheld", .free = BOOL, .doc = "a quantity's name (ph, us_cm, celsius, ...): false, none of it shown or noted" };
+	static const Object o{ .name = "a file's limits",
+		.keys = {
+			K("debug", BOOL).d("false: no debug panel, no export from it"),
+			K("readings", STRING).words({ "truth", "instruments" }).d("readings true, or an instrument's (as a bench's readings)"),
+			K("instruments", OBJECT).of_(withheld).d("quantities withheld: no readout line, no notebook entry"),
+			K("card_values", BOOL).d("false: a tutorial's or a goal's card shows no live value"),
+			K("sensing", STRING).words({ "truth", "instruments" }).d("what monitors, controllers and goals read"),
+			K("report_truth", STRING).words({ "after_check", "never" }).d("a checked report's truth shown, or never"),
+			K("speed_most", NUMBER).in(1e-6, 1e6).u("x").d("the clock no faster"),
+			K("supplies", ARRAY).el(STRING).d("the cabinet only these, by id"),
+			K("seed", STRING).words({ "shared", "per_student" }).d("per_student: the seed from the course, the assignment and the student"),
+			K("course", STRING).d("the course's key, for a student's seed"),
+			K("assignment", STRING).d("the assignment, for a student's seed (the experiment's id unless named)"),
+			K("student", STRING).d("the student's id, written by the screen as it opens the bench"),
+		},
+		.doc = "the strictest of a bench's, its tutorial's and its entry's holds while they are open" };
+	return o;
+}
+
 const Object &bench() {
 	static const Object o{ .name = "a bench",
 		.keys = {
@@ -254,6 +276,7 @@ const Object &bench() {
 			K("items", ARRAY).req().el(OBJECT).of_(item()).d("its equipment; one with no square is a supply"),
 			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
 			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
+			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;
@@ -919,6 +942,7 @@ const Object &tutorial() {
 			K("goal", ARRAY).el(OBJECT).of_(check_()).d("what must hold once every step is done"),
 			K("report", ARRAY).el(OBJECT).of_(report_item()).d("(Stage 54) its report"),
 			K("results", ARRAY).el(OBJECT).of_(result()).d("(Stage 41) the lines shown at its end"),
+			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 		},
 		.doc = "chem-tutorial/1 (GAME_SPEC §13.2)" };
 	return o;
@@ -936,6 +960,7 @@ const Object &experiments() {
 			K("bench", STRING | OBJECT).of_(bench()).d("its bench, or its file's path"),
 			K("tutorial", STRING | OBJECT | NUL).of_(tutorial()).d("its tutorial, its file's path, or none"),
 			K("scene", STRING).words({ "prism", "tubes" }).d("(Stage 47) an optics scene, with no bench"),
+			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 		} };
 	static const Object o{ .name = "the experiments' catalogue",
 		.keys = {

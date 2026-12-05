@@ -86,8 +86,8 @@ void readout_meter(Ui::Impl &ui, const KindReadout &o) {
 		row(std::string(end == std::string("a") ? "mA" : end) + (led.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + led), DIM, 15);
 	}
 	const instruments::Multimeter m = instruments::multimeter();
-	row(text_of("DC volts to %g V,", m.resolution_v) + text_of(" within %g %%", 100.0 * m.accuracy) + text_of(" + %d counts", m.counts), DIM, 14);
-	row(text_of("DC mA to %g mA,", 1000.0 * m.resolution_a) + text_of(" within %g %%", 100.0 * m.accuracy_a) + text_of(" + %d counts", m.counts_a), DIM, 14);
+	row(text_of("DC volts to %g V,", m.resolution_v) + text_of(" within %g %%", 100.0 * m.accuracy) + text_of(" + %.0f counts", static_cast<double>(m.counts)), DIM, 14);
+	row(text_of("DC mA to %g mA,", 1000.0 * m.resolution_a) + text_of(" within %g %%", 100.0 * m.accuracy_a) + text_of(" + %.0f counts", static_cast<double>(m.counts_a)), DIM, 14);
 }
 
 // ------------------------------------------------------------- an LED and a resistor (Stage 140)

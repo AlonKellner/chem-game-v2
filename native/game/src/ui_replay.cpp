@@ -208,6 +208,11 @@ auto Ui::Impl::replays_press(float x, float y) -> bool {
 	if (!menu_replays) {
 		return false;
 	}
+	if (class_menu_button().has(x, y)) {
+		class_asked = true; // (Stage 218: the host asks for a folder)
+		set_menu(false);
+		return true;
+	}
 	for (int j = 0; j < std::min(static_cast<int>(journals_listed.size()), REPLAY_ROWS); ++j) {
 		if (replay_row(j).has(x, y)) {
 			replay_asked = journals_listed[static_cast<size_t>(j)].first;
@@ -225,6 +230,7 @@ auto Ui::Impl::paint_replays() -> void {
 	const Rect r = menu_rect();
 	text(r.x + 20, r.y + 34, "Replays: a session kept, played again as it was played", INK, 20);
 	text(r.x + 20, r.y + 60, "kept only where you said so as the game closed; on this machine alone", DIM, 15);
+	button(class_menu_button(), "a class's submissions...", false, 16); // (Stage 218)
 	if (journals_listed.empty()) {
 		text(r.x + 24, r.y + MENU_TOP + 34, "no session kept yet", DIM, 18);
 		return;

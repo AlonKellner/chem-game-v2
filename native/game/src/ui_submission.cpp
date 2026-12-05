@@ -109,26 +109,33 @@ std::string Ui::submission(std::string_view journal, std::string &why) const {
 	return zip::stored(entries);
 }
 
-bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &prepare, SubmissionChecked &out, std::string &why, const std::function<void(ScreenReplay &)> &each,
-		const std::function<void(ScreenReplay &)> &at_end) {
+bool SubmissionCheck::open(std::string_view bundle, const ScreenReplay::Prepare &prepare, std::string &why) {
 	std::vector<zip::Entry> entries;
 	if (!zip::read(bundle, entries, why)) {
 		return false;
 	}
-	const auto find = [&](const std::string &name) -> const zip::Entry * {
-		for (const zip::Entry &e : entries) {
-			if (e.name == name) {
+	entries_.clear();
+	for (zip::Entry &e : entries) {
+		entries_.emplace_back(std::move(e.name), std::move(e.data));
+	}
+	const auto find = [&](const std::string &name) -> const std::pair<std::string, std::string> * {
+		for (const auto &e : entries_) {
+			if (e.first == name) {
 				return &e;
 			}
 		}
 		return nullptr;
 	};
-	const zip::Entry *manifest_entry = find("manifest.json");
+	if (const auto *j = find("journal.jsonl")) {
+		journal_ = j->second; // (Stage 218: watchable, verified or not)
+	}
+	const auto *manifest_entry = find("manifest.json");
 	if (manifest_entry == nullptr) {
 		why = "no manifest.json";
 		return false;
 	}
-	const nlohmann::json manifest = nlohmann::json::parse(manifest_entry->data, nullptr, false);
+	manifest_text_ = manifest_entry->second;
+	const nlohmann::json manifest = nlohmann::json::parse(manifest_text_, nullptr, false);
 	if (!manifest.is_object() || manifest.value("format", "") != "chem-submission/1" || !manifest.contains("entries") || !manifest.at("entries").is_array()) {
 		why = "manifest.json is not a chem-submission/1 manifest";
 		return false;
@@ -136,68 +143,84 @@ bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &pre
 	// every entry as its manifest says, and none it does not list
 	size_t listed = 0;
 	for (const nlohmann::json &l : manifest.at("entries")) {
-		const zip::Entry *e = find(l.value("name", ""));
+		const auto *e = find(l.value("name", ""));
 		if (e == nullptr) {
 			why = l.value("name", "") + ": listed, and not in the bundle";
 			return false;
 		}
-		if (e->data.size() != l.value("bytes", size_t{ 0 }) || sha256_hex(e->data) != l.value("sha256", "")) {
-			why = e->name + ": not as its manifest says (changed since it was made)";
+		if (e->second.size() != l.value("bytes", size_t{ 0 }) || sha256_hex(e->second) != l.value("sha256", "")) {
+			why = e->first + ": not as its manifest says (changed since it was made)";
 			return false;
 		}
 		++listed;
 	}
-	if (listed + 1 != entries.size()) {
+	if (listed + 1 != entries_.size()) {
 		why = "the bundle holds an entry its manifest does not list";
 		return false;
 	}
 	// the journal replayed through a screen to its mark: every lab record reproduced (D9)
-	const zip::Entry *journal = find("journal.jsonl");
-	if (journal == nullptr) {
+	if (find("journal.jsonl") == nullptr) {
 		why = "no journal.jsonl";
 		return false;
 	}
-	std::unique_ptr<ScreenReplay> replay = ScreenReplay::open(journal->data, why, prepare);
-	if (!replay) {
+	replay_ = ScreenReplay::open(journal_, why, prepare);
+	if (!replay_) {
 		why = "journal.jsonl: " + why;
 		return false;
 	}
-	if (each) {
-		while (replay->step()) {
-			each(*replay);
-		}
+	return true;
+}
+
+bool SubmissionCheck::step() {
+	stepping_ = stepping_ && replay_ && replay_->step();
+	return stepping_;
+}
+
+bool SubmissionCheck::finish(SubmissionChecked &out, std::string &why) {
+	if (!replay_) {
+		why = "not opened";
+		return false;
 	}
-	if (!replay->verify()) {
-		why = "journal.jsonl does not replay: record " + std::to_string(replay->differs_at()) + ": " + replay->difference();
+	const auto find = [&](const std::string &name) -> const std::pair<std::string, std::string> * {
+		for (const auto &e : entries_) {
+			if (e.first == name) {
+				return &e;
+			}
+		}
+		return nullptr;
+	};
+	const nlohmann::json manifest = nlohmann::json::parse(manifest_text_, nullptr, false);
+	if (!replay_->verify()) {
+		why = "journal.jsonl does not replay: record " + std::to_string(replay_->differs_at()) + ": " + replay_->difference();
 		return false;
 	}
 	const std::string digest = manifest.contains("mark") ? manifest.at("mark").value("digest", "") : std::string();
-	if (replay->ui().lab().digest() != digest) {
+	if (replay_->ui().lab().digest() != digest) {
 		why = "the replay ends at another lab than the manifest's mark";
 		return false;
 	}
 	// the files the replaying screen made as "submit" was pressed: the bundle's, byte for byte
-	const std::vector<exports::File> made = replay->ui().submission_files();
+	const std::vector<exports::File> made = replay_->ui().submission_files();
 	if (made.empty()) {
 		why = "the replay pressed no \"submit\"";
 		return false;
 	}
 	for (const exports::File &f : made) {
-		const zip::Entry *e = find(f.name);
+		const auto *e = find(f.name);
 		if (e == nullptr) {
 			why = f.name + ": made by the replay, and not in the bundle";
 			return false;
 		}
-		if (e->data != f.text) {
+		if (e->second != f.text) {
 			size_t at = 0;
-			while (at < e->data.size() && at < f.text.size() && e->data[at] == f.text[at]) {
+			while (at < e->second.size() && at < f.text.size() && e->second[at] == f.text[at]) {
 				++at;
 			}
 			why = f.name + ": not what the replay makes (from byte " + std::to_string(at) + ")";
 			// (Stage 211) a catalogue other than the student's names the experiment otherwise: said so
 			std::string unused;
 			std::vector<zip::Entry> again;
-			if (zip::read(replay->ui().submission(journal->data, unused), again, unused) && !again.empty()) {
+			if (zip::read(replay_->ui().submission(journal_, unused), again, unused) && !again.empty()) {
 				const nlohmann::json ours = nlohmann::json::parse(again.front().data, nullptr, false);
 				if (ours.is_object() && (ours.value("experiment", "") != manifest.value("experiment", "") || ours.value("title", "") != manifest.value("title", ""))) {
 					const auto named = [](const nlohmann::json &m) {
@@ -210,21 +233,35 @@ bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &pre
 			return false;
 		}
 	}
-	if (made.size() + 2 != entries.size()) {
+	if (made.size() + 2 != entries_.size()) {
 		why = "the bundle holds files the replay did not make";
 		return false;
 	}
 	out.experiment = manifest.value("experiment", "");
 	out.title = manifest.value("title", "");
 	out.build = manifest.value("build", "");
-	out.files.clear();
-	for (const zip::Entry &e : entries) {
-		out.files.emplace_back(e.name, e.data);
-	}
+	out.files = entries_;
 	out.ticks = manifest.value("ticks", int64_t{ 0 });
-	out.entries = entries.size();
+	out.entries = entries_.size();
+	return true;
+}
+
+bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &prepare, SubmissionChecked &out, std::string &why, const std::function<void(ScreenReplay &)> &each,
+		const std::function<void(ScreenReplay &)> &at_end) {
+	SubmissionCheck check;
+	if (!check.open(bundle, prepare, why)) {
+		return false;
+	}
+	if (each) {
+		while (check.step()) {
+			each(*check.replay());
+		}
+	}
+	if (!check.finish(out, why)) {
+		return false;
+	}
 	if (at_end) {
-		at_end(*replay);
+		at_end(*check.replay());
 	}
 	return true;
 }

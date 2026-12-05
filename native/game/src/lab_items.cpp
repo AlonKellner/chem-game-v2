@@ -342,6 +342,14 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		read_view.item = i;
 		read_view.bubbling = bubbling;
 	}
+	if (limits.sensing) {
+		// (Stage 214, GAME_SPEC §13.10) a file's sensing by instruments: what an instrument reads, nothing where none does
+		read_view.view.instruments = true;
+		read_view.view.seed = seed;
+		read_view.view.limits = limits;
+		bool instrument = false;
+		return lab::reading(read_view.view, q, instrument);
+	}
 	return measure(read_view.view, q);
 }
 
@@ -354,6 +362,7 @@ auto Lab::Impl::note_reading(const Quantity &q, bool &instrument) const -> std::
 	LabView one = named_view();
 	one.instruments = instruments;
 	one.seed = seed;
+	one.limits = limits; // (Stage 214: a quantity the open file withholds is noted by none)
 	one.items.push_back(item_view(items[static_cast<size_t>(i)], false, q.what == "bubbles_cm"));
 	return lab::reading(one, q, instrument);
 }

@@ -739,6 +739,17 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 				v.problems.push_back("the tutorial " + tutorial_path + " cannot be read");
 			}
 		}
+		if (v.problems.empty() && bench) {
+			// (Stage 214, GAME_SPEC §13.10) the bench as the screen opens it: the entry's and its tutorial's limits joined
+			// into it, as the student's
+			std::string no;
+			const std::string joined = entry_bench(e, *bench, tutorial ? *tutorial : std::string(), no);
+			if (joined.empty()) {
+				v.problems.push_back("its limits: " + no);
+			} else {
+				bench = bench_as(joined, options.student);
+			}
+		}
 		if (v.problems.empty() && bench && tutorial) {
 			try {
 				lint(json::parse(*bench, nullptr, true, true), json::parse(*tutorial, nullptr, true, true), v.problems);

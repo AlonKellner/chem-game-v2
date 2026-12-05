@@ -1,5 +1,6 @@
 // chem_tool verify (Stage 199, GAME_SPEC §13.7, Verified by playing; docs/TDD_199_VERIFY.md): the catalogue's
 // experiments verified by playing them (lab/verify.hpp).
+#include "lab/limits.hpp"
 #include "lab/verify.hpp"
 
 #include <cstdio>
@@ -33,6 +34,16 @@ std::optional<std::string> read_file(const std::filesystem::path &path) {
 // resolution only with --approved; --check DIR: held to it. A line each, or the result as JSON. 0: every one
 // passed (and its record the same, digest for digest); 3: a record's digest moved, every reading within its resolution;
 // 1: one failed, or a reading moved beyond its resolution; 2: the catalogue or the arguments refused.
+// (Stage 214, GAME_SPEC §13.10) a student's seed, as a per-student bench draws it: the instructor's side
+int student_seed(int argc, char **argv) {
+	if (argc != 3) {
+		std::fprintf(stderr, "chem_tool seed COURSE ASSIGNMENT STUDENT\n");
+		return 2;
+	}
+	std::printf("%llu\n", static_cast<unsigned long long>(lab::student_seed(argv[0], argv[1], argv[2])));
+	return 0;
+}
+
 int verify(int argc, char **argv) {
 	std::string catalogue_path = "data/experiments.json";
 	std::vector<std::string> ids;
@@ -71,6 +82,8 @@ int verify(int argc, char **argv) {
 			approved = true;
 		} else if (std::strcmp(argv[i], "--unknowns") == 0) {
 			options.unknowns = true;
+		} else if (std::strcmp(argv[i], "--student") == 0 && i + 1 < argc) {
+			options.student = argv[++i]; // (Stage 214: a per-student experiment as this student's)
 		} else if (std::strcmp(argv[i], "--json") == 0) {
 			as_json = true;
 		} else if (argv[i][0] == '-') {

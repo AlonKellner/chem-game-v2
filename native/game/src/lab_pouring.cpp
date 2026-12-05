@@ -287,6 +287,34 @@ auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool
 	for (Item::Aloft &a : x.aloft) {
 		a.open = false; // (what leaves this step is open again, below)
 	}
+	// (Stage 208) what `m3` of liquid leaving takes with it: of each liquid or dissolved species of the cell it leaves
+	// from, the share of that cell's liquid it is (at its temperature, as the drain reckons it), added to what `a` is
+	// made of
+	const auto made_of = [&](Item::Aloft &a, double m3) {
+		const CellState &cell = world().snapshot_cell(from);
+		const double t = kelvin(from);
+		double runs = 0.0;
+		for (size_t s = 0; s < cell.amount.size(); ++s) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			if (cell.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
+				runs += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, t > 0.0 ? t : T0);
+			}
+		}
+		const double share = runs > 0.0 ? std::min(m3 / runs, 1.0) : 0.0;
+		for (size_t s = 0; s < cell.amount.size() && share > 0.0; ++s) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			if (cell.amount[s] <= 0 || def.wall || (def.phase != Phase::Liquid && def.phase != Phase::Aqueous)) {
+				continue;
+			}
+			const double mol = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * share;
+			auto part = std::find_if(a.made.begin(), a.made.end(), [&](const Item::Aloft::Part &p) { return p.species == def.id; });
+			if (part == a.made.end()) {
+				a.made.push_back(Item::Aloft::Part{ std::string(def.id), mol });
+			} else {
+				part->mol += mol;
+			}
+		}
+	};
 	// what leaves as a stream this step: on the length that is leaving still, if it is short yet; else a new one,
 	// begun where that ended
 	// (a length is of one way of leaving: how it left is as its first bit did, and it is no longer than ALOFT_SLICE,
@@ -308,6 +336,14 @@ auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool
 						a.m3 += b.m3;
 						a.all_m3 += b.all_m3;
 						a.ended = b.ended;
+						for (const Item::Aloft::Part &p : b.made) {
+							auto part = std::find_if(a.made.begin(), a.made.end(), [&](const Item::Aloft::Part &q) { return q.species == p.species; });
+							if (part == a.made.end()) {
+								a.made.push_back(p);
+							} else {
+								part->mol += p.mol;
+							}
+						}
 						x.aloft.erase(x.aloft.begin() + static_cast<std::ptrdiff_t>(i) + 1);
 						break;
 					}
@@ -326,6 +362,9 @@ auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool
 		last->all_m3 += all_m3;
 		last->ended = now + step;
 		last->open = true;
+		if (!solid) {
+			made_of(*last, m3);
+		}
 	};
 	double exits = 0.0; // what leaves its vessel this step, m^3/s of the liquid itself
 	if (o.law > 0.0) {
@@ -371,6 +410,7 @@ auto Lab::Impl::aired(Item &x, const Outflow &o, CellId from, int under) -> bool
 					a.cm_s = o.law / x.drop_share * 1.0e6 / (3.14159265358979323846 * exit.a0 * exit.b0);
 				}
 				a.falls = falls(0.0, a.cm_s);
+				made_of(a, left);
 				x.aloft.push_back(a);
 			}
 		}

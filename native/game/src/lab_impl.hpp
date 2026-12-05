@@ -303,6 +303,15 @@ struct Item {
 		int64_t began = 0, ended = 0, falls = 0;
 		bool open = false, drop = false, solid = false;
 		double head_cm = 0.0, turn = 0.0, cm_s = 0.0;
+		// (Stage 208, GAME_SPEC §11 The air between) what it is made of: each liquid or dissolved species that left with
+		// it, mol: of the cell it left from (a layered vessel's layer at its lip or its tip), by the share of that
+		// cell's liquid that left, as the drain takes it. For the screen alone (the air cell holds the matter): saved,
+		// not digested
+		struct Part {
+			std::string species;
+			double mol = 0.0;
+		};
+		std::vector<Part> made;
 	};
 	std::vector<Aloft> aloft;
 	CellId aloft_cell{};
@@ -667,6 +676,9 @@ struct Lab::Impl {
 	// misses are drawn from
 	bool instruments = false;
 	uint64_t seed = 0;
+	// (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view: the screen's limits, and
+	// `sensing` (monitors, controllers and goals by instruments: Impl::reading)
+	Limits limits;
 	// the notebook (Stage 54): what was recorded, and the loggers
 	std::vector<NoteEntry> notebook;
 	std::vector<NoteLogger> loggers;
