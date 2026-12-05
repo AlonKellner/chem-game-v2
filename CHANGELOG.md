@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 192; CI in shadow beside the local gates)
+## 0.202.5 (2026-12-05, Stage 192; CI in shadow beside the local gates)
 
 - `docs/TDD_192_CI_SHADOW.md` (the redesign's T-DEV-8). **No behaviour changes**: the game, its digests and what a
   land passes as they were; GitHub's runners now gate every push beside the local gates, which still decide.
