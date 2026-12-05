@@ -142,6 +142,11 @@ one, _ = gate_cache.shard_plan(groups, cost, {}, 1, 3)
 check("one shard: everything", sorted(one[0]) == sorted(names))
 many, many_loads = gate_cache.shard_plan(groups, cost, {}, 12, 3)
 check("more shards than groups: some empty, none lost", sorted(n for p in many for n in p) == sorted(names) and many_loads.count(0.0) == 12 - len(groups))
+# (Stage 192) as few shards as the work needs: the groups weigh 50 (c, three cores) + (100+60+10+5+70)/3 s
+check("shards for the work: 131.7 s at 60 s a shard is 3", gate_cache.shards_needed(groups, cost, {"c": 3}, 8, 3, 60) == 3)
+check("shards for the work: never more than asked", gate_cache.shards_needed(groups, cost, {"c": 3}, 2, 3, 60) == 2)
+check("shards for the work: a little work one shard", gate_cache.shards_needed(groups, cost, {"c": 3}, 8, 3, 240) == 1)
+check("shards for the work: nothing to run one (empty) shard", gate_cache.shards_needed([], cost, {}, 4, 3, 240) == 1)
 
 with tempfile.TemporaryDirectory() as home:
     saved = gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL
