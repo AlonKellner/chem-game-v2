@@ -438,15 +438,15 @@
 			}
 		},
 		"ksp": {
-			"all_steps": 2333,
-			"most_steps": 144,
-			"samples": 32,
-			"worst": 61.2,
+			"all_steps": 2408,
+			"most_steps": 157,
+			"samples": 33,
+			"worst": 49.8,
 			"x100": {
-				"all_steps": 962,
-				"most_steps": 116,
-				"samples": 32,
-				"worst": 134.9
+				"all_steps": 988,
+				"most_steps": 130,
+				"samples": 33,
+				"worst": 95.0
 			}
 		},
 		"lechatelier": {
@@ -846,15 +846,15 @@
 			}
 		},
 		"vinegar": {
-			"all_steps": 1298,
-			"most_steps": 142,
+			"all_steps": 1328,
+			"most_steps": 158,
 			"samples": 16,
-			"worst": 84.8,
+			"worst": 71.5,
 			"x100": {
-				"all_steps": 606,
-				"most_steps": 115,
+				"all_steps": 638,
+				"most_steps": 131,
 				"samples": 16,
-				"worst": 216.2
+				"worst": 147.3
 			}
 		},
 		"yield": {

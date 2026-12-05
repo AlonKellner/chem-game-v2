@@ -108,6 +108,7 @@ TEST_CASE("experiment mixtures: followed with its own gestures, strict, each tub
 	p.ui->frame(1.0 / 60.0);
 	CHECK(!p.drawn("not quite"));
 	CHECK(!p.drawn("yours is off by"));
+	CHECK(!p.drawn("cannot be worked out")); // (Stage 199) every truth worked out
 }
 
 TEST_CASE("experiment mixtures: played as a person plays it, strict, it completes (Stage 108)") {
@@ -201,6 +202,7 @@ TEST_CASE("experiment dumas: followed with its own gestures, strict, the tube's 
 	p.ui->frame(1.0 / 60.0);
 	CHECK(!p.drawn("not quite"));
 	CHECK(!p.drawn("yours is off by"));
+	CHECK(!p.drawn("cannot be worked out")); // (Stage 199) every truth worked out
 }
 
 TEST_CASE("experiment dumas: played as a person plays it, strict, it completes (Stage 108)") {

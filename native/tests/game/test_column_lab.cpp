@@ -324,7 +324,9 @@ TEST_CASE("column: a layered vessel tipped to pour shows its layers level in the
 		ui->frame(1.0 / 60.0);
 	}
 	ui->pointer(fx, fy, true);
-	for (int k = 0; k < 120; ++k) { // held: tipped, and pouring
+	// held: tipped, and pouring (Stage 174: a second, the hand at its pouring place in half of it; at two seconds its
+	// five seconds' pour has taken most of the top layer)
+	for (int k = 0; k < 60; ++k) {
 		ui->frame(1.0 / 60.0);
 	}
 	const lab::ItemView v = item(ui->lab(), "beaker");

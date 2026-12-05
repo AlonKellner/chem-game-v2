@@ -133,6 +133,10 @@ configure_file(game/boiling_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/boiling
 file(READ "${CHEM_DATA_DIR}/surface.json" CHEM_SURFACE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/surface.json")
 configure_file(game/surface_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/surface_data.hpp" @ONLY)
+# The drops' data (data/drops.json, GAME_SPEC §11 Drops, Stage 174), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/drops.json" CHEM_DROPS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/drops.json")
+configure_file(game/drops_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/drops_data.hpp" @ONLY)
 # A vessel's wall as rings (data/walls.json, GAME_SPEC §6, Stage 53), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/walls.json" CHEM_WALLS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/walls.json")
@@ -429,6 +433,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl --screen")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
+    # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
+    add_test(NAME chem_tool_verify COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify --static --catalogue ../../data/experiments.json && \"$<TARGET_FILE:chem_tool>\" verify dilution --catalogue ../../data/experiments.json")
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
     # (The demo session against its record: lab_tests.demo_record, Stage 68, which plays it once for the gates, every

@@ -148,6 +148,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		if (meta.gravity) { // (Stage 94)
 			b.set_gravity(id);
 		}
+		if (meta.passing) { // (Stage 174) the air of a pour
+			b.set_passing(id);
+		}
 		if (meta.surface) { // (Stage 100)
 			b.set_surface(id);
 		}

@@ -422,12 +422,13 @@ TEST_CASE("pour: a dry lip holds its liquid back until it stands a puddle's thic
 	for (int k = 0; k < 600; ++k) {
 		REQUIRE(l->advance(6, why));
 		const lab::ItemView now = item(l->view(), "acid");
-		under_hold = under_hold || (now.head_cm > 0.0 && now.head_cm < 0.5 * hold && now.pours_ml_s > 0.0);
+		// (Stage 174: under a stream's rate it runs in drops)
+		under_hold = under_hold || (now.head_cm > 0.0 && now.head_cm < 0.5 * hold && now.pours_ml_s + now.drips_ml_s > 0.0);
 		CHECK(now.head_cm <= last + 1e-9);
 		last = now.head_cm;
 	}
 	CHECK(under_hold);
-	CHECK(last < 0.25 * hold);
+	CHECK(last < 0.3 * hold); // (Stage 174: so thin a film as makes no drop in a second, its lip holds)
 	CHECK(liquid(*l, "flask") > 0.0);
 	// upright, and tilted again to under what it holds: dry, its lip holds again
 	ok(*l, pour_at("acid", 0.0));
@@ -445,6 +446,7 @@ TEST_CASE("pour: a dry lip holds its liquid back until it stands a puddle's thic
 	const double before = liquid(*l, "flask");
 	REQUIRE(l->advance(60, why));
 	CHECK(item(l->view(), "acid").pours_ml_s == 0.0);
+	CHECK(item(l->view(), "acid").drips_ml_s == 0.0);
 	CHECK(liquid(*l, "flask") == doctest::Approx(before).epsilon(1e-6));
 	// saved while it runs and loaded, it runs on as it would have
 	for (int i = 0; i < 400 && item(l->view(), "acid").head_cm <= hold; ++i) {
@@ -452,7 +454,7 @@ TEST_CASE("pour: a dry lip holds its liquid back until it stands a puddle's thic
 		ok(*l, pour_at("acid", back));
 	}
 	REQUIRE(l->advance(30, why));
-	REQUIRE(item(l->view(), "acid").pours_ml_s > 0.0);
+	REQUIRE(item(l->view(), "acid").pours_ml_s + item(l->view(), "acid").drips_ml_s > 0.0);
 	auto loaded = lab::Lab::load(l->save(), why);
 	REQUIRE_MESSAGE(loaded != nullptr, why);
 	REQUIRE(l->advance(120, why));

@@ -13,6 +13,57 @@
   passed. `make ci-compare` (`tools/ci.py compare`): every pre-land's local verdict beside CI's on the same merge.
 - `ci-bringup.yml` is now `dispatch.yml`, by hand only; the determinism probe runs after every land.
 
+## 0.202.4 (2026-12-05, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
+
+- `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops and The air between, §12.3 The air between, §13 A hand's pace, §6;
+  the roadmap's T-LIQ-3, R-LIQ-3). **What leaves an outlet's tip or a pouring lip is in the air for its fall, and
+  lands; under a stream's rate it leaves in whole drops. No session's record moves** (none is of an outlet or a
+  hand's pour; a script's pour is as it was; every tutorial's checks hold).
+  - The laws, pure, each held to its source (`lab/drops.hpp`, `data/drops.json`, `docs/DATA_SOURCES.md` "Drops
+    (Stage 174)"): a tip's drop by Tate's law with Lando and Oakley's fit of Harkins and Brown (a stalagmometer's
+    74.36 mg drop of water to half a percent), dripping or a stream by Clanet and Lasheras's Weber number, a
+    stream's length before it breaks by Weber's law at Lienhard and Day's water, the drops a thread breaks into by
+    Rayleigh's relation. A lip's drop: its liquid's capillary length its rim (0.07 mL of water: chosen, not
+    measured).
+  - **One model** (`lab/stream.hpp`, `Lab::Impl::aired`, `Item::aloft`; after the user's looks, 2026-12-04): a
+    stream's lengths and drops alike leave their vessel for a cell of the air (`CellMeta::passing`) in the step
+    they leave, and land from it when their fall along the stream's own path is over. The vessel under a pour
+    gains nothing until its front has landed; a burette's tap barely open delivers 0.043 mL at a time; a pour
+    ended with liquid in the air lands all the same; a lip holds a film too thin to make a drop a second.
+  - **In the picture**: only what the lab has in the air. A stream's stretch along its path from its last bit to
+    its first, as wide along it as what left when (`trace::stream` takes where it begins and ends, and a profile);
+    a tip's drop that hangs and falls; at a lip what is owed standing out over it, and let go, on the stream's own
+    path; a thin stream's foot broken into drops that grow out of its end. At a hundredth of the clock's speed
+    every motion is a fraction of a pixel a frame.
+  - **A hand's pour is four moves** (after the user's third look, 2026-12-05), each from the speed the last left
+    it with: to the pouring place in half a second of the screen's, fast and slowing as its liquid comes to the
+    lip (`Lab::pour_starts`); then by the lab's clock all that is in the vessel in five seconds **from the press**,
+    a smooth step of flow up for 2.5 s and down for 2.5 s, the vessel following the tilt its law gives the rate
+    meant (`Lab::pour_tilt`), critically damped and never back while held, and where it is held following its
+    stream's reach the same way (no jump after the last drop, the user's fourth look); let go, what runs dies away over 0.6 s;
+    back in the hand in half a second. The clock's speed a stop down by `[` or `-`, up by `]`, `+` or `=`.
+  - **Two speed records made again** (the user's approval at the sign-off): `pace_ksp` and `pace_vinegar`, the most
+    steps in a sample 11 to 12 % more while a pipette's liquid falls into the flask (its headspace takes the room's air
+    and steam for the fall's time). No session's record moves.
+  - The kept beams (O12) look at a body's heap as the flat read has it: a heap dissolving under a vessel held over it
+    is traced again.
+  - A stream's steps in both tracers are by its section as it is, 320 a stretch and 400 turns.
+- New: `lab/stream.hpp`, `lab/drops.hpp`, `data/drops.json`; `Lab::pour_tilt`, `Lab::pour_starts`; `ItemView::aloft`, `lands_into`,
+  `drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `breaks_cm`, `viscous_cm`; a save's item `air` and a cell's
+  `passing`; `trace::Stream::profile`. The cost play pours for four seconds and waits for the bottle to be upright.
+## 0.202.3 (2026-12-05, Stage 199; an experiment verified by playing it)
+
+- `docs/TDD_199_VERIFY.md` (GAME_SPEC §13.7, Verified by playing; the roadmap's T-ED-2, its second part; R-ED-5). Every
+  digest, record and format as it was. **One fix:** combustion's report could not be worked out (since Stage 124, a
+  spirit burner measured nothing); a spirit burner is now measured by what its bottle and its wick hold.
+- **`lab/verify.hpp`**: the pupil that plays a tutorial by its own gestures, moved into the game from the tests, and
+  `verify`, which checks and opens a catalogue's experiments and plays each tutorial to its end. The modes are strict, at
+  a person's pace, and free. A run fails on a gesture missed or refused, a step that never passes, a clock that stands,
+  a failed invariant or tutorial, totals not conserved, or a report truth not worked out at the end.
+- `chem_tool verify [ID...] [--modes ...|--static] [--json]` (ctest `chem_tool_verify`), `cg_verify` (C API). The
+  experiments' tests play through the same pupil.
+- Every experiment verified in its three modes: 79 pass (the report checks of 13 test files now also hold that each
+  truth is worked out).
 ## 0.202.2 (2026-12-05, Stage 191; the gates on GitHub's runners, brought up)
 
 - `docs/TDD_191_CI_BRINGUP.md` (the redesign's T-DEV-7). **No behaviour changes**: the game, its digests and the local

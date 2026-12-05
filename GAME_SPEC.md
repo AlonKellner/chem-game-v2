@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.202.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.202.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -63,7 +63,7 @@ solution, then recover pure water and grow copper sulfate crystals.
     cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5); a
     species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
     under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
-    drain's every-step liquid not counted) (Stage 161, `docs/TDD_161_READ.md`: a half, where the species is
+    drain's every-step liquid not counted; a passing cell, §6, Stage 174, not measured) (Stage 161, `docs/TDD_161_READ.md`: a half, where the species is
     condensed in a cell that took liquid from an outlet or an overflow in the step and no rate read it: no rated
     reaction with a rate in it, no circuit's step, nothing given by an outlet, not sealed, nothing the closure
     moved. The 2 % is there because a rate is taken as the cell stood when the step began; what a burette lets
@@ -515,6 +515,10 @@ the upper cell's solids the liquid takes with it its own share of what it **carr
 share from 0 to 1, what is suspended in it; all of them through an upside-down vessel's mouth), and
 solids run down **by themselves** at a rate of their own (their own volume a second: sediment over
 a lip), liquid or none. The rates and the share are set between steps by whoever owns the drain.
+**A passing cell** (Stage 174: `CellMeta::passing`) is one its liquid only passes through: the air between a
+pouring lip or a tip and the vessel under it (§11, The air between), filled down one drain and emptied down
+another. What it holds as a step ends is the flow of those steps and no state of its own: the step's guide (§3)
+does not measure it (the cells it runs from and into are measured, as any drain's).
 
 **Work** (Stage 32). An edge may have a **power**: that much energy a second crosses it from one
 end to the other whatever their temperatures. It is work, not heat: its source is a reservoir so
@@ -2223,6 +2227,73 @@ user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find 
   or turns (H3; R-LIQ-8). Only the picture has the shape (§12.3): what the simulation reads of a surface (a pour's
   head, the floor a liquid wets, the surface that evaporates) is the level one's (§20).
 
+**Drops** (Stage 174; `lab/drops.hpp`, `docs/TDD_174_DROPS.md`; R-LIQ-3; asked for by the user, 2026-12-03: "a slow
+or thin stream forms drops, both in animation and in simulation, each drop should have a finite volume").
+- **A tip's drop.** A drop hangs from a tip by the tension round the tip's wetted rim and falls when it weighs what
+  that holds, less what stays on the tip: `m g = r γ / F(x)`, `x = r / V^(1/3)`, `F = 0.14782 + 0.27896 x − 0.166
+  x²` (Tate's law with Harkins and Brown's correction as Lando and Oakley fitted it; `1 / 2π` would be Tate's own).
+  Water from a stalagmometer's 5.14 mm end: 74.4 mg, 0.62 of Tate's (measured: 74.36). A burette's tip: a
+  twentieth of a millilitre. A tip wider than the fit reaches (a rod's flat end) lets fall the drop of the widest
+  it covers, 0.22 mL of water: what hangs under a wide wet face is as large as the liquid's own length lets it
+  be. By the liquid's tension and density as they are: a spirit's drop is under half of water's.
+  **A pouring lip is no such face** (the user's look, 2026-12-04: the drops at the rim "look huge, much larger
+  than the ones created by the stream separating into beads"): its liquid comes over a wet edge and has no rim to
+  hang from; the neck its drop leaves by is the liquid's own, its capillary length `sqrt(γ / ρg)` (water 2.7 mm),
+  and the drop that rim gives by the same law is 0.07 mL of water. That rim is chosen, not measured: no source
+  was read for a drop leaving a beaker's lip.
+- **Dripping, or a stream.** A tip of inside diameter D and outside D_o lets its liquid go as drops until the liquid
+  leaves faster than its own free end is drawn back: at the Weber number `ρ V² D / γ = 4 (Bo_o / Bo) [1 + K Bo_o Bo −
+  sqrt((1 + K Bo_o Bo)² − 1)]²`, `Bo = sqrt(ρ g D² / 2γ)` (Clanet and Lasheras; `K = 0.37`): `4 D_o / D` for a fine
+  tip, less for a wide one. A burette's tip goes over at 0.44 mL/s of water.
+- **A stream's length.** A stream runs `L = 12 D sqrt(We) (1 + 3 sqrt(We) / Re)` before it breaks (Weber's length;
+  12 for most streams, Lienhard and Day's water 11.5), a viscous liquid's further; beyond it it is drops, each one
+  wavelength of the thread's fastest disturbance (Rayleigh: `ka = 0.697`, 9.02 radii long), 1.89 of the thread's
+  radius.
+- **The air between: one account of all that leaves** (`Lab::Impl::aired`, `lab/stream.hpp`; the user, 2026-12-04:
+  "a single generalized model of pouring simulation, with no fallbacks and shortcuts at any code path"; "the flow
+  input should not affect a liquid section which is far from the lip"). An outlet's tip (a burette's, a pipette's,
+  a funnel's stem), an upside-down vessel's mouth and a held vessel's pouring lip let their liquid go by a law (§13:
+  the tap's orifice under its head; the lip's weir). What the law passes **leaves** its vessel, is **in the air**
+  for its fall, and **lands**: three places, and it is in one of them at a time.
+  - **Owed, then a drop; or a stream.** While the law passes less than the tip's stream's rate, what it passes is
+    owed to a drop that has not left (it hangs at a tip of glass, or stands out over a lip: its vessel's still);
+    when that comes to a drop's volume the drop leaves, whole. At the stream's rate and over it, all the law passes
+    leaves as it is passed, and what was owed with it. A tip's rim, where its drop hangs, is its bore and a
+    millimetre of glass each side (a design number: a burette's tip some 3 mm across, a drop of 0.043 mL of water;
+    a funnel's stem's 0.13 mL); a lip's is its liquid's capillary length (above: 0.07 mL of water), and it streams
+    from 1.7 mL/s or so. What is owed at a lip and no longer passed (its liquid under the lip again) is drawn back
+    behind it within a fifth of a second (`LIP_BACK_S`); at a tip what hangs, hangs. **A lip holds a film**: where
+    its law would pass less than a drop in a second (`LIP_HOLDS_S`), nothing leaves; so thin a film is stuck there
+    by its tension, as a dry lip holds a puddle's thickness back, and it lets go again as that does. So a pour
+    ends: the last of it is some drops, and then a residue that stays.
+  - **In the air** (`Item::aloft`): what has left and not landed, in the order it left: each **length** of a stream
+    (what left from one moment to another: no longer than a 120th of a second, nor going on once the rate or the
+    lip's head is a tenth off what it began with), each **drop** (left at one moment), a powder's stream the same;
+    with its volume, how long each bit of it takes to land, and how it left (a lip's head and turn, a drop's speed).
+    Its matter is in a cell of its own, the **air between** (`<vessel>~aloft`, made when first something leaves a
+    vessel so; a cell its liquid only passes through, §6): it goes there down a drain in the step it leaves, with
+    its enthalpy and what it carries, and from there down a drain into the vessel under it in the step it lands.
+    The vessel it left holds it no more (its level, its mass and its lip's law are of what is in it), and the vessel
+    under it not yet (its level, its mass and its chemistry wait for it).
+  - **Its fall** (`lab/stream.hpp`: one model, the lab's for when a bit lands and the screen's for where it is).
+    A stream leaves a lip as an ellipse as deep as the mouth is wet and as thick as the liquid stands over the lip,
+    at the speed of what runs over that section (no more than its head gives it); it goes on the way it leaves, round
+    a shoulder as tight as that speed makes it (`v² / g`; no tighter than the stream is thick), and straight down;
+    its speed along that path is that of its fall from where it left (`v² = v0² + 2 g h`). A tip's leaves straight
+    down at the speed its bore gives it. Each bit lands when it has come as far along its path as the liquid under
+    it is (the vessel's level there, a lip a centimetre over its mouth): some tenths of a second.
+  - **Landing**: of each length the share whose fall ends within the step lands in it; a drop lands whole. When
+    the last of what is in the air lands, all that the air's cell holds goes with it (nothing is left there by
+    rounding). A step longer than a fall lets go and lands within itself; a hundred times shorter, the same amounts
+    a hundred times finer: at any speed of the clock the same pour.
+  - **A pour ended, an outlet taken off, with liquid in the air**: the vessel is its own again at once; what is in
+    the air lands where it was going (that vessel gone: on the tray).
+  - Not through the air: **a script's pour** (`pour {from, to, ml}`: an amount moved at the vessel's own rate
+    within its command; no frame of it is ever on the screen), and a filter crucible's frit, which has no tip over
+    the liquid under it. They are as they were.
+  - Saved (an item's `air`: what is owed, what is aloft, its cell and drains) and digested; a lab in which nothing
+    ever left through the air saves and digests as before.
+
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a
 little of one temperature (one cell, §5). What is not uniform is a thin boundary layer against the hot floor,
@@ -2982,6 +3053,40 @@ of every ray through its area, and its colour is their average (a box filter).
       stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
       the stream ends on the surface it lands on.
     A powder's stream and an upside-down vessel's are columns, as before.
+  - **The air between** (Stage 174; §11; R-LIQ-3; the user, 2026-12-04: "start at the top - then the liquid fills
+    from top to bottom, stop at the top - then the liquid is removed from top to bottom"; and, of a pour slowed a
+    hundred times: "a smooth transition in all of those cases ... with no fallbacks and shortcuts"). **What is seen
+    of a liquid in the air is what the lab has aloft, and nothing else**: no body is drawn from a rate, a tilt or a
+    flag. Of what is aloft (`ItemView::aloft`):
+    - **A stream's stretch**: the lengths that left one after another with no time between are one body, the
+      stream's shape (`trace::stream`) along its path from where its last bit is to where its first is, each end
+      closed by a nose. Leaving still, it begins within its vessel behind the lip (one body with the vessel's
+      liquid, of its complex) and its path is the stream's as the vessel stands now, from the lip where the lip is;
+      in the air (its tip let it go), a body alone, on the path it had as its last bit left, from where the lip's
+      edge was then. **As wide along it as what left when**: its section's area at eight places along it is that
+      of the bit that is there (its rate over the last bit's, and their speeds there the other way), straight
+      between them (`trace::Stream::profile`): a stream thins from the top as its rate falls, and what left
+      earlier stays as wide as it left. Where each bit is on the path is by the lab's own account of its fall
+      (`lab/stream.hpp`), so set on the drawn path that it comes to the surface drawn under it in the step the
+      lab lands it in: nothing waits at a surface, and nothing is gone before it is there.
+    - **A drop** at its true size, no smaller than a pixel and a tenth. **A tip's**: the drop that hangs is a ball
+      of what is owed, its top at the tip, growing; let go, it is that ball falling from where it hung. **A
+      lip's**: nothing hangs (the user: "the accumulation which makes the big drops should just be the surface
+      tension stretched to the extreme ... drops are on the move"): what is owed stands out over the lip, the
+      beginning of the stream's own path (one body with the vessel's liquid), as long as an ellipsoid of the lip's
+      section that holds it; let go, it is that ellipsoid, on the stream's path, round the shoulder and down, drawn
+      round into a ball over its liquid's own time for it (`2 sqrt(r³ / (g l²))`, l its capillary length: some
+      hundredths of a second).
+    - **A stream that breaks** before it lands (§11: an outlet's thread's length from its tip, a lip's from its
+      shoulder's foot; only where that is clear of the surface): its body ends where it breaks, and from there its
+      drops, each one wavelength of the thread there, one every wavelength's time by the lab's clock, each as far
+      on as its speed there and its fall since have brought it, sixteen at the most; **each grows out of the
+      thread's end**, as thick as the thread as it leaves and whole a wavelength's time on. Only where the stream's
+      liquid is: between its last bit and its first.
+    - **A powder's stream**: a column from its last bit to its first.
+    So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
+    back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
+    a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
   - **Where it comes down.** On the middle of the first surface under it in the vessel it pours
     into: the liquid's on its axis (under its level by a vortex's depth), a pool's top, a pile's,
     or the floor. The pouring vessel stands so that it does: its lip's tip short of the middle by
@@ -4051,16 +4156,41 @@ input to them, and a session script is a list of them.
     dry glass, nothing; mercury 3.5 mm). Then it lets go and runs by the law above under all its
     head, on down to the lip; once none stands over the lip, the lip is dry and holds again. One
     flag a pour, saved. A script's pour and an upside-down one are not held.
-    **A hand's pace** (Stage 172; the user, 2026-12-04: "going really fast before reaching the
-    liquid, then slow down as the surface arrives, then starts slow as the flow actually begins,
-    accelerates, and then decelerates"). While the button is held the hand turns the vessel by what
-    it sees, a share of the full tilt a second: 1 while the liquid is more than 2 cm under the lip,
-    slower from there (a smooth step) to 0.06 as it arrives; with the stream running, 0.06 times
-    what the stream is short of **a hand's rate**, the vessel's nominal volume in 8 s (no less than
-    2 and no more than 40 mL/s), and back by what it is over. So the stream grows from nothing to
-    that rate over a second or so, stays there as the vessel empties (the hand turning on), and
-    falls away with the last of it at the full tilt. A powder alone is turned at 0.25. The pace is
-    the screen's (`Ui::Impl::tilt_pace`); `pour {from, rate}` is as it was.
+    **A hand's pace** (Stage 172, 174; `Ui::Impl::hand_frame`). The user, 2026-12-04: "a full pour from any
+    vessel with any liquid quantity should take 5 seconds of lab time until no liquid comes out (either empty or
+    some residue is stuck) ... a smooth step of flow, where it starts slow, increases for 2.5 seconds, then
+    decreases for 2.5 seconds until empty"; 2026-12-05: "from the moment I press the mouse button ... the approach
+    to make the surface meet the lip ... as quick as possible without being jarring to look at, not in lab time -
+    but animation time ... Same when releasing the pour", and "The different animation phases make the vessel
+    jerk around horizontally and angularly". A hand's pour is four moves, each begun where the last left the
+    vessel and as fast as it was turning and moving then, so that nothing jumps in where it is or how fast it goes:
+    - **To it**, by the screen's clock: from the hand to the pouring place and turned on to the tilt at which what
+      it holds first leaves its lip as it is (`Lab::pour_starts`: a dry lip's hold and its film's, §12), both on
+      one curve, fast at first and slowing as it arrives (I_u(2, 3), its speed 12 u (1 - u)^2) over
+      `MOVE_SECONDS` (0.5 s) for the whole way, less for part of it (its root). At any speed of the clock the
+      same half second; the lab's clock runs on meanwhile at its own.
+    - **Pouring**, by the lab's clock: all that is in it in `POUR_SECONDS` (5 s) **from the press**: the rate the
+      hand means is a smooth step up over 2.5 s to `V / 2.5` (V what was in it at the press: 96 mL/s for 240 mL, 12
+      for 30) and a smooth step down over 2.5 s; what is behind or ahead of that plan is made up over a quarter of
+      a second, so that by the end all of it is out but what the lip keeps (its last few drops: the stream ends at
+      5.0 s, the lip's film drips on to some 5.6 s). The vessel follows the tilt its law gives that rate at as it is
+      filled now (`Lab::pour_tilt`) as a hand follows what it means, critically damped at 12 a second (`FOLLOW_RATE`:
+      no jump in how fast it turns, into its full tilt too), and never back while the button is held. Where it is
+      held follows its stream's reach the same way (the user, 2026-12-05: "After the last drop, the vessel jerks
+      suddenly ... I expect it to not move or move smoothly"): a step in what runs, a lip's film taking hold of its
+      last drops, moves neither the vessel nor what falls from it by a jump. Past the five seconds it comes to rest
+      as it is.
+    - **Let go** (the user: "I expect the liquid to simulate as if it's tilted back, slowing down with the
+      appropriate flow at each angle"), by the lab's clock: it turns on no further, and what runs dies away as a
+      smooth step down over `BACK_SECONDS` (0.6 s) from what ran as it was let go, the vessel following the tilt
+      its law gives that.
+    - **Back**, by the screen's clock: upright and to the hand, slow from where it poured and faster after
+      (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
+      the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
+    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
+    watch a pour begin slowly (a hand at work still runs at 1x at the most).
+    A powder alone is turned at 0.25, and on by what it is short of a slow stream. The pace is the screen's;
+    `pour {from, rate}` is as it was.
     With the liquid goes what is dissolved in it and the share of its solids it holds up (§11);
     the sediment stays, **decanted**, until its flat section stands over the lip, and then runs by
     the same law, by itself; a dry powder pours so too.
@@ -4353,9 +4483,10 @@ that asks for one asks first for its item to be chosen.
 2026-11-22): a click on it (pressed and let go over it) picks it up, and chooses it; it follows the
 pointer with no button held; the next click puts it down, as the table says; a click where it cannot
 go does nothing; a click on its own place, or Escape, puts it back. Over a vessel it pours into, the
-left button pours by hand while it is held (§13: the vessel goes to the other's mouth in a quarter
-of a second and tilts at a hand's pace, §13 above; let go, it is upright again in 0.6 s at most and
-back in the hand; pressed again before that, it tilts again), and the right button opens the full
+left button pours by hand while it is held (§13: the vessel goes to the other's mouth, turned to
+where its liquid first leaves its lip, in half a second, and pours at a hand's pace, §13 above; let go,
+what runs dies away and it is upright again and back in the hand in half a second; pressed again before
+that, it goes back to pouring), and the right button opens the full
 menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.
 
@@ -4365,6 +4496,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry an item to the cabinet | `stow` |
 | carry an item or a part to the trash (the box at the cabinet's foot), or Backspace with it in hand or chosen and nothing being typed (Stage 34) | `trash`; the last put there stands in the box and is taken up again as an item of the cabinet is (`place`, `stow`) |
 | the undo key (Ctrl+Z, Cmd+Z; Stage 34) | `restore`: the last put in the trash is back where it stood, and chosen |
+| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop of its slider up or down (the screen's: no command) |
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |
@@ -5239,6 +5371,30 @@ stand on.
   layers); two liquids (oil and water); and the lessons' own mechanics (a
   prediction; the notebook and the plot are Stage 54's). The first-year curriculum's experiments, each with what it needs, are listed in
   `docs/CURRICULUM.md`.
+
+- **Verified by playing** (Stage 199, `docs/TDD_199_VERIFY.md`; `lab/verify.hpp`, `chem_tool verify`, `cg_verify`).
+  An experiment is verified in two parts:
+  - **Its files.** The catalogue is opened whole, as a screen opens it. Each experiment's bench must be readable and
+    open.
+  - **Its tutorial played to its end**, through the screen, by nothing but its own gestures (the pupil the tests
+    play by, §13.2), in each of three ways:
+    - strict, each step's gestures made at once;
+    - at a person's pace (a second and a half to read and reach, the pointer moved across the screen);
+    - free.
+
+    Every invariant is checked on every step.
+
+  A run fails on any of these:
+  - a gesture whose thing is not on the screen, or a gesture refused;
+  - a step that does not pass within its wait (two hours of the lab's time unless asked otherwise);
+  - a clock that stands while no gesture is due;
+  - a failed invariant, or a failed tutorial;
+  - totals not what they were at the start;
+  - a report whose truth (or a choice's) cannot be worked out at the end.
+
+  An experiment with no tutorial, and a scene, is verified by its files alone. The experiments' tests play through
+  the same pupil. The reference student's answer, the unknowns' sweep and the lints come in Stage 203; a golden
+  record comes in Stage 204.
 
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
