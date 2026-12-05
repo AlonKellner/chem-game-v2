@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -64,12 +65,25 @@ TEST_CASE("listed: what the pixels the lean pass leaves cost, Le Chatelier's bat
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	// the experiments' catalogue, as the host gives it (the play opens Le Chatelier's from the menu)
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
 	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "close"; ++i) {
 		ui->frame(1.0 / 120.0);
 	}
 	REQUIRE(play.mark() == "close");
+	REQUIRE_MESSAGE(play.missed().empty(), "the play missed ", play.missed());
+	// the zoom come to rest, and the scene made at its view (while the view moves, the scene stands at the view it was made at)
+	for (int i = 0; i < 120 && ui->view_moving(); ++i) {
+		play.next(*ui);
+		ui->frame(1.0 / 120.0);
+	}
+	for (int i = 0; i < 4; ++i) {
+		play.next(*ui);
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(!ui->view_moving());
 	lab::OpticsScene scene = ui->optics();
 	// the rectangles' bounds: where pixels are read by their own rays
 	int x0 = 1920, y0 = 1080, x1 = 0, y1 = 0;
@@ -80,7 +94,8 @@ TEST_CASE("listed: what the pixels the lean pass leaves cost, Le Chatelier's bat
 		y1 = std::max(y1, std::min(1080, static_cast<int>(scene.rectangles[i + 3])));
 	}
 	REQUIRE(x1 > x0);
-	std::printf("listed: %zu rectangles, their bounds (%d, %d) to (%d, %d)\n", scene.rectangles.size() / 4, x0, y0, x1, y1);
+	std::printf("listed: %zu rectangles, their bounds (%d, %d) to (%d, %d); the view's scale %.3f, the scene's %.3f\n", scene.rectangles.size() / 4, x0, y0, x1, y1,
+			static_cast<double>(ui->view().scale), static_cast<double>(ui->scene_view().scale));
 	lab::OpticsFrames frames(x0, y0, x1 - x0, y1 - y0, 16.0, 1);
 	frames.split(true);
 	frames.ray_points(env_int("LAB_LISTED_POINTS", static_cast<int>(lab::Governor::FLOOR)));

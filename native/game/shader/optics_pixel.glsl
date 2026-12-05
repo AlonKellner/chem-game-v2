@@ -1506,7 +1506,11 @@ vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_dept
 const int SHAPE_PATCH = 6;
 // The meetings a ray is allowed in one shape, and how often it may be turned back in it (Stage 33;
 // lab/optics_trace.hpp: MEETINGS_MOST, TURNS_MOST, and why). After either it goes straight on.
+#ifdef OPTICS_TRACE_MOST_ASKED
+const int TRACE_MOST = OPTICS_TRACE_MOST_ASKED; // (Stage 221) a study's limit, for timing alone (the host's LAB_TRACE_MOST)
+#else
 const int TRACE_MOST = 16;
+#endif
 const int TRACE_TURNS = 4;
 // (Stage 96) a patch of a path's shape is bounded about its piece's y as well: from its x toward its z by this angle
 // (0: all the way round; set while a piece's patches are tried, pieces_meet)

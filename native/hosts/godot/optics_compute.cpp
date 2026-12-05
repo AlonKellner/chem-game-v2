@@ -484,6 +484,8 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 				godot::String(WRAPPER_HEAD) + godot::String(TRACE_HEAD) +
 						// (Stage 136) LAB_COMPILE_COLD=n: a test no invocation passes, n in it, so the device's cache has not this source
 						(std::getenv("LAB_COMPILE_COLD") != nullptr ? godot::String("#define OPTICS_COLD_PROBE ") + godot::String(std::getenv("LAB_COMPILE_COLD")) + godot::String("\n") : godot::String()) +
+						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
+						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
 						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n"
 										: pass == BEAMS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_LEAN_PASS 1\n"
 										: pass == BEAMS_GROUPS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_LEAN_PASS 1\n"
