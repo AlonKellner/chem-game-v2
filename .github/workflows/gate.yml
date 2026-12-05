@@ -159,7 +159,8 @@ jobs:
           retention-days: 7
 
   # (Stage 192) the Godot host's suite only when what it reads changed since it last passed (git's trees of what
-  # the extension, the project and the suite are made of): a marker in Actions' cache, looked up on Linux
+  # the extension, the project and the suite are made of; not tools/, which neither make native nor the suite
+  # reads): a marker in Actions' cache, looked up on Linux
   godot-key:
     if: inputs.godot && inputs.tree == 'core'
     runs-on: ubuntu-latest
@@ -170,8 +171,8 @@ jobs:
       - uses: actions/checkout@v4
       - id: key
         run: |
-          k=$(git rev-parse HEAD:native HEAD:engines HEAD:data HEAD:tools HEAD:Makefile HEAD:run_tests_parallel.sh \
-            HEAD:.github | sha1sum | cut -c1-20)
+          k=$(git rev-parse HEAD:native HEAD:engines HEAD:data HEAD:Makefile HEAD:run_tests_parallel.sh HEAD:.github \
+            | sha1sum | cut -c1-20)
           echo "key=godot-passed-$k" >> "$GITHUB_OUTPUT"
       - id: passed
         uses: actions/cache/restore@v4

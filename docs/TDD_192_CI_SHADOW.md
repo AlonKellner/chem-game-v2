@@ -34,7 +34,7 @@ switch.
   So only main's runs save the compiler caches (a branch's would evict main's from the repository's 10 GB), and main's
   run cannot read the `land/<branch>` run's gate state from the cache: it takes it from that run's artifact.
 - **The Godot host's suite only when its inputs changed** (gate.yml's `godot-key`, on Linux): a key of git's trees of
-  `native`, `engines`, `data`, `tools`, `.github`, the Makefile and `run_tests_parallel.sh` (a submodule's commit is
+  `native`, `engines`, `data`, `.github`, the Makefile (not `tools/`: neither `make native` nor the suite reads it) and `run_tests_parallel.sh` (a submodule's commit is
   in its parent's tree); the suite runs when no marker of that key is in the cache, and saves one when it passes.
 - **Shadow** (`tools/land.py`, `LAND_CI=shadow`, the default):
   - `pre_once` pushes its merge to `land/<branch>` (`ci_push`, forced: a later pre-land replaces it) before the
