@@ -18,7 +18,11 @@ public:
 	static constexpr double SLACK = 1.1; // a frame within a tenth over the target keeps it (a display hands out whole refreshes)
 	static constexpr double FLOOR = 30000.0; // the least budget (a zoomed bath's frame 50 ms at it on the M3 Pro, 170 at 300k)
 	static constexpr double STALL_MS = 1000.0; // a frame longer than this is a stall (a shader's first compile), not the pass
-	static constexpr int MISSES = 2; // misses in a row before it lowers: one slow frame is not a trend
+	// (Stage 216) misses among the last WINDOW frames before it lowers: one slow frame is not a trend, and a load that
+	// misses every other frame (a zoomed bath re-coloured at each lab step, at rest between) is one. O34's own measure:
+	// nine frames in ten keep the target
+	static constexpr int MISSES = 2;
+	static constexpr int WINDOW = 10;
 	static constexpr double LEAST_CUT = 0.5, MOST_CUT = 0.9; // a lowering's factor, within these
 	static constexpr double RAISE = 1.25;
 	static constexpr int RAISE_AFTER = 8, RAISE_AFTER_MOST = 128; // frames kept before a raise; doubled when a raise misses, halved when one holds
@@ -34,6 +38,7 @@ public:
 		bool back_off = true; // a raise followed soon by a miss doubles the wait before the next
 		bool cpu_holds = true; // a frame whose CPU's part is over the target lowers nothing
 		bool judges = true; // a cut that shortens nothing is taken back
+		bool in_a_row = false; // (Stage 216's self-test: misses counted only in a row, as Stage 187 counted them)
 	};
 
 	// target_ms 0 or less: off, the budget always the ceiling
@@ -54,23 +59,29 @@ private:
 	Rules rules_;
 	double points_;
 	int misses_ = 0, kept_ = 0, wait_ = RAISE_AFTER, since_raise_ = 1 << 20;
+	// (Stage 216) the last WINDOW frames, whether each missed and its time (a ring, `recent_at` the next)
+	bool recent_missed_[WINDOW] = {};
+	double recent_ms_[WINDOW] = {};
+	int recent_at_ = 0;
+	void forget(); // (the window emptied: a cut's frames are judged afresh)
 	bool cut_since_raise_ = false;
 	// the cut being judged: the budget before it, the frames that missed before it, the frames since
 	bool judging_ = false;
 	double before_points_ = 0.0, before_ms_ = 0.0, cut_ = 1.0;
 	double after_[PROBE_FRAMES] = {};
 	int afters_ = 0, hold_ = 0;
-	double miss_ms_ = 0.0; // the missed frames' sum, for the cut's judgement
+	double miss_ms_ = 0.0; // the missed frames' mean, for the cut's judgement
 	void judge();
 };
 
 // O34 (GAME_SPEC §18): a governor on a GPU whose frame costs base + per_k * points / 1000 ms (and a CPU's part of
-// cpu_ms) holds the frame. Over `frames` frames from its ceiling, after the first `settle`: (a) at least nine frames
+// cpu_ms) holds the frame; (Stage 216) where `period` is over 1, one frame in `period` so, the rest `light_ms` whatever
+// the budget (a zoomed bath re-coloured at each lab step, at rest between). Over `frames` frames from its ceiling, after the first `settle`: (a) at least nine frames
 // in ten keep the target where the floor can (base + per_k * FLOOR / 1000 within it); (b) its mean budget is at least
 // six tenths of the most that keeps the target (it does not starve the pass), or its ceiling where that keeps it;
 // (c) its budget never leaves [FLOOR, ceiling], and a CPU's part over the target never lowers it. (Where the rays cost
 // nothing, per_k 0, the most that keeps the target is its ceiling: a cut there buys nothing.) "" when it holds,
 // else what failed, starting "O34".
-std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames = 600, int settle = 120);
+std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames = 600, int settle = 120, int period = 1, double light_ms = 0.0);
 
 } // namespace lab

@@ -16,6 +16,34 @@
     `cg_ui_class_journal`, `cg_ui_class_close`, `cg_ui_take_class_asked`); the Godot host's `class_folder`.
   - D12: watching is the analysis's moment (each step and event kept with its frame; sought there, the moment before
     it, and a frame on the moment itself).
+## Stage 209 (2026-12-05; GAME_SPEC stays 0.205.0: CI's workflows only, no behaviour of the game changes)
+
+- `docs/TDD_209_CI_CANCELLED.md`: Stage 192's CI, two faults found in its first hours. **A pre-land run that a newer
+  push to `land/<branch>` cancelled reported its verdict as a failure** (the verdict ran `if: always()`): it now
+  runs only for a run not cancelled (`!cancelled()`), and `tools/ci.py compare` reads the pre-land's workflow run,
+  which says cancelled (no verdict, not a disagreement; the two logged as failures are read again). **Main's run
+  did not wait for a pre-land still running** (`tools/ci.py landed` looked for its verdict's check, which is made
+  only once that job starts, and ran every entry again: 1,688 in 24 minutes): it finds the pre-land's workflow run by
+  its commit and waits for it.
+## 0.217.1 (2026-12-05, Stage 216; the governor lowers a load that misses every other frame)
+
+- `docs/TDD_216_GOVERNOR_WINDOW.md` (GAME_SPEC §12.3 The budget is held, §18 O34; the roadmap's T-GPU-4; R-GPU-5).
+  **Behaviour changes on the GPU only**: what each frame traces, not what the rays find; no digest, record or CPU
+  picture moves.
+- **`lab::Governor` counts misses over the last ten frames**: two of them lower the budget (Stage 187 asked two in a
+  row, which Le Chatelier's bath seen close never made: re-coloured at each lab step and at rest between, its budget
+  stood where its first frames left it, 29 to 55 ms a frame run to run). A cut is judged by the frames after it that
+  still miss. O34 gains a periodic load (`check_governor`'s `period`, `light_ms`) and a self-test on the old count
+  (`Rules::in_a_row`).
+- On the M3 Pro, busy (both rules on one build, back to back): the close mark 93, 88, 158 → 74, 74, 58 ms a frame; the
+  budget at the floor within 16 frames, where it stood at the ceiling for 120.
+
+## 0.217.0 (2026-12-05, Stage 217; the golden records made again after Stage 195)
+
+- `docs/TDD_217_GOLDEN_AFTER_195.md` (a fix to main). No code changes. Stage 204's golden records were made on a
+  build without Stage 195 (a gas 6 % a step, approved), which landed beside them: 14 of the 72 moved beyond their
+  readings' resolution on main, all Stage 195's (main with its merge reverted plays them digest for digest). Made
+  again with the user's approval; `verify_golden.*` all pass.
 
 ## 0.211.0 (2026-12-05, Stage 211; what the instructor sees of a class, read from each submission's replay)
 

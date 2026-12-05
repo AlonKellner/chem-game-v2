@@ -60,9 +60,11 @@ def repo():
 
 
 def state_of(run):
-    """A check run's state in one word: ok, failed, running, queued."""
+    """A check run's (or a workflow run's) state in one word: ok, failed, cancelled, running, queued."""
     if run.get("status") != "completed":
         return "running" if run.get("status") == "in_progress" else "queued"
+    if run.get("conclusion") == "cancelled":
+        return "cancelled"  # (Stage 209: a newer push replaced it; no verdict)
     return "ok" if run.get("conclusion") in ("success", "neutral", "skipped") else "failed"
 
 
@@ -112,12 +114,20 @@ def version_only(changed):
     return all(f in VERSION_ONLY for f in changed)
 
 
+def preland_run(sha):
+    """(Stage 209) The newest preland.yml run on a commit, or None: a workflow run is there from its push on (a check
+    run only once its job starts: main's run, started before the pre-land's verdict, found none and did not wait)."""
+    runs = json.loads(gh("api", f"repos/{repo()}/actions/runs?head_sha={sha}&per_page=30"))["workflow_runs"]
+    mine = [r for r in runs if r.get("name") == "preland"]
+    return max(mine, key=lambda r: r.get("created_at") or "") if mine else None
+
+
 def landed(sha, candidates=None, lookup=None, diff=None, wait_s=float(os.environ.get("CI_LANDED_WAIT_S", "2400"))):
-    """The workflow run whose `gate (full)` passed on what SHA (a merge to main) landed, its tree the same but for the
-    version: '' when there is none. CANDIDATES the commits to try (landed_candidates); LOOKUP(commit) -> a check run
-    or None; DIFF(a, b) -> the files that differ."""
+    """The pre-land's workflow run that passed on what SHA (a merge to main) landed, its tree the same but for the
+    version: its id, or '' when there is none. CANDIDATES the commits to try (landed_candidates); LOOKUP(commit) -> a
+    workflow run or None (preland_run); DIFF(a, b) -> the files that differ."""
     candidates = landed_candidates(sha) if candidates is None else candidates
-    lookup = lookup or (lambda c: check_run(c, PRELAND))
+    lookup = lookup or preland_run
     diff = diff or (lambda a, b: git_out("diff", "--name-only", a, b).split())
     for c in candidates:
         if not version_only(diff(c, sha)):
@@ -128,15 +138,19 @@ def landed(sha, candidates=None, lookup=None, diff=None, wait_s=float(os.environ
             time.sleep(30)  # (a sign-off can come before CI's verdict: main's run waits for it)
             run = lookup(c)
         if run and state_of(run) == "ok":
-            return run_id_of(run.get("html_url"))
+            return str(run["id"])
     return ""
+
+
+def minutes_between(start, end):
+    a, b = (time.mktime(time.strptime(t, "%Y-%m-%dT%H:%M:%SZ")) for t in (start, end))
+    return round((b - a) / 60, 1)
 
 
 def minutes_of(run_id):
     """A workflow run's minutes from its creation to its last update (its end, once it is done)."""
     r = json.loads(gh("api", f"repos/{repo()}/actions/runs/{run_id}"))
-    a, b = (time.mktime(time.strptime(r[k], "%Y-%m-%dT%H:%M:%SZ")) for k in ("created_at", "updated_at"))
-    return round((b - a) / 60, 1)
+    return minutes_between(r["created_at"], r["updated_at"])
 
 
 FINAL = ("ok", "failed")
@@ -192,13 +206,19 @@ def compare():
     except (OSError, ValueError):
         pass
     for e in entries:
-        if e.get("ci") in FINAL:
+        # (a pre-land's failure looked at again: before Stage 209 a run a newer push cancelled showed as one)
+        if e.get("ci") in ("ok", "cancelled") or (e.get("ci") == "failed" and e.get("kind") == "main"):
             continue
-        run = check_run(e["sha"], MAIN if e.get("kind") == "main" else PRELAND)
-        if run:
+        if e.get("kind") == "main":
+            run = check_run(e["sha"], MAIN)
+            if run:
+                e["ci"], e["ci_url"] = state_of(run), run.get("html_url", "")
+                if e["ci"] in FINAL:
+                    e["ci_min"] = minutes_of(run_id_of(e["ci_url"]))
+        elif (run := preland_run(e["sha"])) is not None:  # (Stage 209: the workflow run, which says cancelled)
             e["ci"], e["ci_url"] = state_of(run), run.get("html_url", "")
             if e["ci"] in FINAL:
-                e["ci_min"] = minutes_of(run_id_of(e["ci_url"]))
+                e["ci_min"] = minutes_between(run["created_at"], run["updated_at"])
     with open(shadow_path() + ".tmp", "w") as f:
         for e in entries:
             f.write(json.dumps(e, sort_keys=True) + "\n")
@@ -226,14 +246,24 @@ def self_test():
     assert state_of(runs[2]) == "running" and state_of(runs[0]) == "failed" and state_of(runs[1]) == "ok"
     assert run_id_of("https://github.com/o/r/actions/runs/123/job/9") == "123" and run_id_of("") == ""
     # a land: main's merge differs from the pre-land's merge (p) only by the version; the branch's tip (v) is that
-    checks = {"p": {"status": "completed", "conclusion": "success", "html_url": "/actions/runs/7/job/1"},
-              "q": {"status": "completed", "conclusion": "failure", "html_url": "/actions/runs/8/job/1"}}
+    checks = {"p": {"status": "completed", "conclusion": "success", "id": 7},
+              "q": {"status": "completed", "conclusion": "failure", "id": 8}}
     diffs = {"v": [], "p": ["CHANGELOG.md", "GAME_SPEC.md"], "q": ["native/core/src/sim.cpp"]}
     assert landed("m", ["v", "p", "q"], checks.get, lambda a, b: diffs[a]) == "7"   # v unchecked, p passed
     assert landed("m", ["q"], checks.get, lambda a, b: diffs[a]) == ""              # q changes code
     assert landed("m", ["v"], checks.get, lambda a, b: diffs[a]) == ""              # nothing checked
-    going = {"p": {"status": "in_progress", "html_url": "/actions/runs/9/job/1"}}
+    going = {"p": {"status": "in_progress", "id": 9}}
     assert landed("m", ["p"], going.get, lambda a, b: [], wait_s=0) == ""     # still running past the wait: none
+    # (Stage 209) a run that is going is waited for: it passes on the second look
+    looks = iter([{"status": "queued", "id": 5}, {"status": "completed", "conclusion": "success", "id": 5}])
+    real_sleep, time.sleep = time.sleep, lambda s: None
+    try:
+        assert landed("m", ["p"], lambda c: next(looks), lambda a, b: [], wait_s=60) == "5"
+    finally:
+        time.sleep = real_sleep
+    # a run a newer push cancelled: no verdict, and not a disagreement
+    assert state_of({"status": "completed", "conclusion": "cancelled"}) == "cancelled"
+    assert agree({"local": "ok", "ci": "cancelled"}) == ""
     assert version_only([]) and not version_only(["CHANGELOG.md", "tools/ci.py"])
     folded = merged_shadow([{"sha": "a", "local": "ok"}, {"sha": "b", "local": "fail"}, {"sha": "a", "ci": "failed"},
                             {"kind": "main", "sha": "a", "local": "ok"}])
