@@ -201,6 +201,10 @@ public:
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
 	// opens the experiment of this id, as a click on it does; false, with the reason, for none such
 	bool choose(std::string_view id, std::string &why);
+	// (Stage 214, GAME_SPEC §13.10) the student's id: an experiment whose limits ask for a seed per student opens as
+	// theirs (chosen with none, it is refused, and the list asks for it). The host keeps it between runs.
+	void set_student(std::string_view id);
+	std::string student() const;
 	// the id of the experiment shown, "" for none of the catalogue's
 	std::string experiment() const;
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a

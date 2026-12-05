@@ -419,6 +419,11 @@ CG_API const char *cg_ui_experiment(cg_ui *ui);
  * completed; borrowed until the next call on this ui. The host keeps it between runs and gives it back. */
 CG_API const char *cg_ui_progress(cg_ui *ui);
 CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
+/* (Stage 214, GAME_SPEC §13.10) The student's id: an experiment whose limits ask for a seed per student opens as
+ * theirs, and the list asks for it when none is set. "" when none; borrowed until the next call on this ui. The host
+ * keeps it between runs and gives it back. */
+CG_API const char *cg_ui_student(cg_ui *ui);
+CG_API void cg_ui_set_student(cg_ui *ui, const char *id);
 
 /* A key for the screen's focused field (GAME_SPEC §13.3): CG_KEY_TEXT with
  * the character's code point, or backspace, enter, escape. */

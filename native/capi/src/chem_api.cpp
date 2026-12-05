@@ -891,6 +891,20 @@ const char *cg_ui_experiment(cg_ui *ui) {
 	return ui->text.c_str();
 }
 
+const char *cg_ui_student(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->student();
+	return ui->text.c_str();
+}
+
+void cg_ui_set_student(cg_ui *ui, const char *id) {
+	if (ui != nullptr) {
+		ui->ui->set_student(id == nullptr ? "" : id);
+	}
+}
+
 const char *cg_ui_progress(cg_ui *ui) {
 	if (ui == nullptr) {
 		return "";

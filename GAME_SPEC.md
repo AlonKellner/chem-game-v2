@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.219.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.219.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5661,6 +5661,32 @@ student collected leaves the game as files another program reads, so the data is
     `cg_ui_lab_report` (the text formats), `cg_ui_lab_report_file` (any, as bytes), `cg_ui_take_submit_asked`,
     `cg_ui_submission`.
 
+### 13.10 Limits a file declares
+
+(Stage 214, `docs/TDD_214_FILE_LIMITS.md`; R-ED-7, R-ED-8, R-TEACH-1, `docs/roadmap/EDITOR.md` §2.7.) The game is one
+sandbox, unlimited by default. A bench, a tutorial or a catalogue's entry may declare `"limits"`, which hold while
+that file is open and no longer. They keep the answer out of an honest student's view; they are not security (any
+file can be edited): integrity comes from a seed per student, the answer held to the student's own readings and a
+grade by replay.
+
+- **The limits:** `debug: false` (no debug panel, no export from it); `readings: "instruments"` (§13, Readings, from
+  any of the three files); `instruments: {"ph": false, ...}` (a quantity withheld: no readout line, no notebook
+  entry); `card_values: false` (no live value on a tutorial's or a goal's card); `sensing: "instruments"` (monitors,
+  controllers and goals read what an instrument reads, nothing where none reads; a sensing part's editor offers only
+  that); `report_truth: "never"` (a checked report says right or wrong and why, not the truth; none in the exports,
+  the lab report or the tutorial's results); `speed_most` (the clock no faster); `supplies` (the cabinet holds only
+  those listed).
+- **The strictest wins.** A tutorial or an entry may tighten its bench's limits, never loosen them.
+- **Held by the lab.** The screen joins its files' limits into the bench it opens; the lab saves them, writes them
+  back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
+  screen's limits are saved, not digested; a lab with none saves and digests as before.
+- **The screen only.** The C API's report, saves and journals keep the truth.
+- **A seed per student.** A file with `"seed": "per_student"` and a `course` draws its seed from the course, the
+  assignment (the entry's id unless it names one) and the student's id: SHA-256 over `chem-student-seed/1` and the
+  three, each ended by a zero byte, its first eight bytes little-endian. The experiments' list asks the student's id
+  once (the host keeps it); the bench opened holds the student, so a journal, a resume and a submission replay alone.
+  `chem_tool seed` and `chem_tool verify --student` make any student's bench again. A shared seed is the default.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -5874,6 +5900,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D9 | (Stage 200) A screen replay reproduces its lab layer (§13.9): a journal a screen recorded, replayed through a screen of its own from its inputs and frames (the cut ones to the ticks they ran, every budget off, the wall clock its own), writes the recorded lab records line for line (commands, runs, labs placed, checkpoints, the mark); and so again after a seek back to any checkpoint (from the replay's copy of its lab there) and on (`lab_tests.screen_replay`: the cost play, threaded under a budget with frames of varied lengths, the experiments' list; ctest `chem_tool_replay`). Its self-test: the hand's inputs moved, a frame longer and a budget-cut frame's ticks changed are each found at the first lab record that differs | exact | 200 |
 | D10 | (Stage 205) A submission verifies by replay (§13.9): a bundle the screen wrote holds every entry as its manifest says, its journal replays through a screen to the mark's digest (D9), and every file the replaying screen makes at its own press of "submit" (the lab report in four formats, the exports, where the game stood) is the bundle's, byte for byte (`lab_tests.submission`: the cost play set up; ctest `chem_tool_submission`: its pour by hand too, and `unzip -t`). Its self-test: a report's heading edited with its hash made to agree, a CSV changed, a journal's command edited with its hash made to agree, an entry added: each found, named | exact | 205 |
 | D11 | (Stage 211) Analytics are a replay's (§13.9): what `lab::analytics::analyse` reads of a submission is what the student's screen showed: each report item's label, answer, check and within as the bundle's own `report.json` says (a checked item's truth the check's), the tutorial's state and step as its `resume.json`'s screen work, the notebook's entries as its `notebook.json`; and it is a function of the bundle alone, `class.csv`, `items.csv` and `class.html` the same byte for byte from the same bundle (`lab_tests.analytics`: Beer and Lambert's tutorial followed through, its report typed and checked; the cost play's with no tutorial; ctest `chem_tool_class`). Its self-test: a bundle whose answer is edited with its hashes made to agree is not verified and nothing else is read from it (its row blank but for why); an item's answer changed after the replay differs from the bundle's `report.json` | exact | 211 |
+| D12 | (Stage 214) A file's limits hold while it is open and no longer (§13.10): a limited experiment chosen, then an unlimited one, leaves the screen as one that never saw the first, every limit at its default; a per-student experiment opened again as the same student (chosen again, a save, a journal's replay, `chem_tool verify --student`) is the same lab digest for digest, as another student another seed (`lab_tests.limits`; self-test: a screen that kept a limit past its file is caught) | exact | 214 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -6128,7 +6155,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A probe's disc is 4 px of the layout across its radius, and reads the light that reaches the eye from it (the probe's own head and cable are not in its reading), at 1 nm with no noise of its own (Stage 42) | A real fibre probe sees a cone and adds its own noise and stray light |
 | A view of the room is the room laid out anew at it; past the view's own screen its wall is the far wall's mean, not the wall drawn (Stage 42), for a ray and for what a clear surface reflects (Stage 109) | A ray that a vessel bends past the view's screen (at its rims, zoomed in) reads about 1% other light than it would laid out |
 | By instruments (Stage 50), every vessel has a thermometer and a pH meter in it that read at once, with no lag, and are not bodies of the pass; each instrument's error is a fixed offset, with no noise and no drift; marks are read to the nearest one, as by an eye level with them | A real thermometer lags by seconds (the calorimeter's extrapolation is the next stage's), a reading flickers in its last digit, and a student misreads a meniscus |
-| By instruments, monitors, controllers, goals and the tutorial's checks still read the truth, and a sensing part's editor offers what a vessel holds (Stage 50) | A real monitor reads its sensor; until sensing parts read instruments, a lesson that hides composition can be read around through them |
+| By instruments, the tutorial's checks still read the truth (Stage 50; monitors, controllers and goals read instruments where a file's `sensing` asks, Stage 214) | A real monitor reads its sensor; until sensing parts read instruments, a lesson that hides composition can be read around through them |
 | A balance (Stage 50) reads a conventional mass with no drift, no noise, no warm-up, no draught and no convection over a hot load; its tare and its zero are exact | A hot vessel on a real balance reads light by its convection too (several mg on an analytical one); here only by its air's buoyancy |
 | A burette and a pipette (Stage 52) drain as a sharp-edged orifice under their head, with no viscosity's own pull; a pipette delivers all it holds (no drop left in its tip, no drainage of its wall); a meniscus is set on its mark exactly; marks stand at their true volume at any temperature (no glass's expansion) | A real tip is a capillary whose flow viscosity slows; a real pipette's calibrated "to deliver" leaves its last drop and a film; a student sets a meniscus within about 0.01 mL |
 | A thermometer (Stage 52) follows its vessel with one time constant, stirred or not | A probe in still water lags several times as long as in stirred (NBS: 4.3 s against 14.5 s) |
