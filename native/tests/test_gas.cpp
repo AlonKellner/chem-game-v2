@@ -279,7 +279,7 @@ TEST_CASE("gas: a rigid cell with no gas path to an elastic one is sealed, the w
 		b.add_edge(flask, air, PHASES_GAS);
 		b.set_amount(flask, builtin::water, mol(20.0));
 		CHECK_FALSE(b.build(&why));
-		CHECK(why.find("do not fit") != std::string::npos);
+		CHECK(why.find("of solids and liquids: more than its") != std::string::npos); // (Stage 227: named, with its volumes)
 	}
 	{
 		World::Builder b(builtin_species());

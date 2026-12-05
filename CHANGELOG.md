@@ -20,6 +20,20 @@
     (`lab/times.hpp`); kept in `data/times.json` (`chem-times/1`, `make times-record`), held beside each golden
     record (`verify --times-check`, `verify_golden.ID`); "about N min at a person's pace" in the list and on the trust
     page.
+## 0.227.0 (2026-12-05, Stage 227; the author mode's inspector: a vessel's label, temperature and contents)
+
+- `docs/TDD_227_INSPECTOR.md` (GAME_SPEC §13.11 The inspector; §18 D14 extended; the roadmap's T-ED-4 part 2,
+  R-ED-1). **Every digest, record and session as it was**: no lab behaviour moves.
+  - **The inspector**: while authoring, a chosen vessel, balloon or stopper of the file shows its file's own values in
+    the readout: its label and a vessel's temperature typed (or nudged by 1 and 10 C), and its contents a row a
+    species, its amount typed or nudged by the unit's steps, its unit turned between g and mol by its molar mass, taken
+    out by its "x"; a species added by a search (the game's soft matching) at its palette jar's amount
+    (`lab::jar_amount`, `jar_holds`). Each edit is the file's, opened again; refused, the file is as it was and why is
+    said. A range, and an item of layers, sides or alternatives, is shown and left to the unknowns' stage.
+  - **An overfilled vessel's refusal names it**: "the rigid cell \"b\" holds 501 mL of solids and liquids: more than
+    its 75 mL" (the kernel's builder; before: "a rigid cell's solids and liquids do not fit in it").
+  - `data/plays/inspector.json`: the inspector at a person's pace.
+  - The palette offers Stage 215's round-bottomed flask (main's `lab_tests.author.7`).
 
 ## 0.225.3 (2026-12-05, Stage 224; the CI gates run on Linux, macOS keeps the Mac's records and a smoke, and the GPU is one run's at a time)
 

@@ -28,6 +28,29 @@ json empty_bench() {
 	return json::parse(palette_data::PALETTE_JSON).at("bench");
 }
 
+bool jar_holds(const chem::SpeciesDef &s) {
+	return !s.wall && !s.retired && s.charge == 0 && s.has_thermo;
+}
+
+json jar_amount(const chem::SpeciesTable &table, std::string_view species) {
+	const chem::SpeciesId id = table.find(species);
+	if (!table.has(id) || !jar_holds(table.species(id))) {
+		return json();
+	}
+	const json jars = json::parse(palette_data::PALETTE_JSON).at("jars");
+	switch (table.species(id).phase) {
+	case chem::Phase::Solid:
+		return { { "g", jars.at("solid").at("g") }, { "particles", jars.at("solid").at("particles") } };
+	case chem::Phase::Liquid:
+		return { { "g", jars.at("liquid").at("g") } };
+	case chem::Phase::Aqueous:
+		return { { "mol", jars.at("aqueous").at("mol") } };
+	case chem::Phase::Gas:
+		return { { "mol", jars.at("gas").at("mol") } };
+	}
+	return json();
+}
+
 std::vector<json> palette(const chem::SpeciesTable &table) {
 	const json data = json::parse(palette_data::PALETTE_JSON);
 	std::vector<json> out(data.at("items").begin(), data.at("items").end());
@@ -37,39 +60,21 @@ std::vector<json> palette(const chem::SpeciesTable &table) {
 			{ "wall_g", rule.at("wall_g") } };
 	};
 	for (const chem::SpeciesDef &s : table.all_species()) {
-		if (s.wall || s.retired || s.charge != 0 || !s.has_thermo) {
+		if (!jar_holds(s)) {
 			continue;
 		}
 		const std::string id(s.id);
-		json jar;
-		switch (s.phase) {
-		case chem::Phase::Solid: {
-			const json &r = jars.at("solid");
-			jar = vessel(r, id);
-			jar["contents"] = { { id, { { "g", r.at("g") }, { "particles", r.at("particles") } } } };
-			break;
-		}
-		case chem::Phase::Liquid: {
-			const json &r = jars.at("liquid");
-			jar = vessel(r, id);
-			jar["contents"] = { { id, { { "g", r.at("g") } } } };
-			break;
-		}
-		case chem::Phase::Aqueous: {
-			const json &r = jars.at("aqueous");
-			jar = vessel(r, id);
-			jar["contents"] = { { "water", { { "g", r.at("water_g") } } }, { id, { { "mol", r.at("mol") } } } };
+		const json amount = jar_amount(table, id);
+		const char *rule = s.phase == chem::Phase::Solid ? "solid" : s.phase == chem::Phase::Liquid ? "liquid" : s.phase == chem::Phase::Aqueous ? "aqueous" : "gas";
+		const json &r = jars.at(rule);
+		json jar = vessel(r, id);
+		jar["contents"] = { { id, amount } };
+		if (s.phase == chem::Phase::Aqueous) {
+			// the jar's own water, then its species (as before: the water first)
+			jar["contents"] = { { "water", { { "g", r.at("water_g") } } }, { id, amount } };
 			char molar[32];
 			std::snprintf(molar, sizeof molar, "%g M", std::round(r.at("mol").get<double>() / (r.at("water_g").get<double>() / 1000.0) * 100.0) / 100.0);
 			jar["label"] = spaced(id) + ", " + molar;
-			break;
-		}
-		case chem::Phase::Gas: {
-			const json &r = jars.at("gas");
-			jar = vessel(r, id);
-			jar["contents"] = { { id, { { "mol", r.at("mol") } } } };
-			break;
-		}
 		}
 		out.push_back(std::move(jar));
 	}

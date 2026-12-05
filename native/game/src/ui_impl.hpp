@@ -757,6 +757,16 @@ struct Ui::Impl {
 		std::string typed;
 		bool leaving = false; // "leave" pressed with what was not kept: pressed again, left
 		uint64_t folded = 0; // the lab's stamp when it was last opened from the file
+		// (Stage 227, GAME_SPEC §13.11) the inspector's field being typed: the item's (its id), which field (an
+		// amount's: its species), what is typed so far (the add's: its search)
+		struct Inspect {
+			enum Field { None, Label, Celsius, Amount, Add };
+			std::string item;
+			Field focus = None;
+			std::string species;
+			std::string typed;
+			bool fresh = true; // the value shown, replaced by the first key typed (as the part editor's fields)
+		} inspect;
 	};
 	Author author;
 	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
@@ -775,6 +785,17 @@ struct Ui::Impl {
 	void author_leave();
 	void paint_author();
 	const std::vector<nlohmann::json> &palette_entries() const;
+	// (Stage 227, GAME_SPEC §13.11; ui_inspector.cpp) the inspector: the chosen bench item of the file, if one that holds
+	// matter is chosen while authoring (-1: none), its spec in the file, its rows and its rects (by locate's names)
+	int inspected() const;
+	const nlohmann::json *inspected_spec() const;
+	std::vector<std::string> inspect_species() const;
+	std::vector<std::string> inspect_matches() const;
+	bool inspect_rect(std::string_view what, Rect &r) const;
+	bool inspect_edit(const std::function<bool(nlohmann::json &item, std::string &why)> &change);
+	bool inspect_press(float x, float y);
+	bool type_inspector(Ui::Key key, uint32_t codepoint);
+	void paint_inspector();
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	trust::Data trust_data;

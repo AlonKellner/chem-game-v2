@@ -1520,6 +1520,10 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		}
 		return false;
 	}
+	if (what.rfind("inspect:", 0) == 0) { // (Stage 227) the author's inspector
+		Rect r;
+		return m.inspect_rect(what, r) && centre(r);
+	}
 	if (what == "author:name" || what == "author:keep" || what == "author:leave") {
 		return m.author.on && centre(what == "author:name" ? Impl::author_name_rect() : what == "author:keep" ? Impl::author_keep_rect() : Impl::author_leave_rect());
 	}
