@@ -73,7 +73,7 @@ const char *verify_mode_name(VerifyMode mode);
 
 struct VerifyOptions {
 	std::vector<VerifyMode> modes{ VerifyMode::Strict, VerifyMode::Person, VerifyMode::Free };
-	double wait_s = 7200.0; // the longest a step is waited on, of the lab's time
+	double wait_s = 21600.0; // the longest a step is waited on, of the lab's time (six hours: alum's cooling takes over five)
 };
 
 struct VerifyRun {

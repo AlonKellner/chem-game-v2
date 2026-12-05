@@ -72,6 +72,7 @@ TEST_CASE("experiment combustion: followed with its own gestures, strict, the bu
 	p.ui->frame(1.0 / 60.0);
 	CHECK(!p.drawn("not quite"));
 	CHECK(!p.drawn("yours is off by"));
+	CHECK(!p.drawn("cannot be worked out")); // (Stage 199) every truth worked out
 }
 
 TEST_CASE("experiment combustion: played as a person plays it, strict, it completes (Stage 124)") {
