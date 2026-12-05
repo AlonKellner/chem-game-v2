@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.202.5 (2026-12-05, Stage 192; CI in shadow beside the local gates)
+
+- `docs/TDD_192_CI_SHADOW.md` (the redesign's T-DEV-8). **No behaviour changes**: the game, its digests and what a
+  land passes as they were; GitHub's runners now gate every push beside the local gates, which still decide.
+  `.github/workflows/stage.yml`: a branch's push runs the commit gate (`gate (commit) / verdict`) after three minutes
+  without a newer push. `preland.yml`: `make pre-land` pushes its merge to `land/<branch>` (`LAND_CI=shadow`, the
+  default; `0` pushes nothing) and the full release gate runs on it (`gate (full) / verdict`). `main.yml`: a merge
+  to main runs the full gate from the pre-land run's gate state (`tools/ci.py landed`: main differs from it only by
+  the version), then the sanitizers' short tier. `verify-main.yml`: the sanitizers' full run once main has been quiet
+  half an hour, every entry uncached on Sundays. The Godot host's suite runs only when what it reads changed since it
+  passed. `make ci-compare` (`tools/ci.py compare`): every pre-land's local verdict beside CI's on the same merge.
+- `ci-bringup.yml` is now `dispatch.yml`, by hand only; the determinism probe runs after every land.
+
 ## 0.202.4 (2026-12-05, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
 
 - `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops and The air between, §12.3 The air between, §13 A hand's pace, §6;

@@ -27,7 +27,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
+.PHONY: ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -191,6 +191,9 @@ pre-land:
 	python3 -I tools/land.py pre
 land:
 	python3 -I tools/land.py land
+# (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
+ci-compare:
+	@python3 -I tools/ci.py compare
 
 # `schema` writes each format's JSON Schema into data/schema/ (Stage 143, GAME_SPEC §13.8) from lab/schema.hpp's
 # tables: a changed format is reviewed as a golden is (lab_tests holds the files to the tables)

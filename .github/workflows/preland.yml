@@ -1,0 +1,23 @@
+# (Stage 192, docs/WORKFLOW.md "CI") A pre-land on GitHub's runners: tools/land.py pushes the merge of main into the
+# branch to land/<branch>, and this runs the full release gate on it (every entry, the merge level, the Godot
+# host's suite), the check `gate (full) / verdict`. In shadow (Stage 192) the local fast tier still decides the land
+# and `tools/ci.py compare` holds the two side by side; from Stage 193 a land waits for this.
+name: preland
+on:
+  push:
+    branches: ["land/**"]
+
+concurrency:
+  group: preland-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  gate:
+    name: gate (full)
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: full

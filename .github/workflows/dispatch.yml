@@ -1,0 +1,30 @@
+# (Stage 191; Stage 192: by hand only) A gate dispatched: `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan
+# shards=5`. Its compiler caches are saved (on the ref's own scope).
+name: dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: commit or full
+        default: commit
+      tree:
+        description: core or asan
+        default: core
+      shards:
+        description: shards for the ctest entries
+        default: "4"
+
+concurrency:
+  group: dispatch-${{ github.ref }}-${{ inputs.tree }}-${{ inputs.level }}
+  cancel-in-progress: true
+
+jobs:
+  dispatched:
+    name: gate (${{ inputs.level }}, ${{ inputs.tree }})
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: ${{ inputs.level }}
+      tree: ${{ inputs.tree }}
+      shards: ${{ fromJSON(inputs.shards) }}
+      godot: ${{ inputs.tree == 'core' }}
+      save-ccache: true
