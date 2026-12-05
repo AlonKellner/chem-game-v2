@@ -430,6 +430,12 @@ int32_t cg_ui_governor_lowered(cg_ui *ui) {
 	return ui != nullptr && ui->governor.lowered() ? 1 : 0;
 }
 
+void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total) {
+	if (ui != nullptr) {
+		ui->ui->set_preparing(ready, total);
+	}
+}
+
 void cg_ui_frame(cg_ui *ui, double seconds) {
 	if (ui == nullptr) {
 		return;

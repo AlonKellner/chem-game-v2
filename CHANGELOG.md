@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-05, Stage 214; limits a file declares, and a seed per student)
 
-- `docs/TDD_214_FILE_LIMITS.md` (GAME_SPEC §13.10, §18 D11; the roadmap's T-ED-3; R-ED-7, R-ED-8, R-TEACH-1). No
+- `docs/TDD_214_FILE_LIMITS.md` (GAME_SPEC §13.10, §18 D12; the roadmap's T-ED-3; R-ED-7, R-ED-8, R-TEACH-1). No
   behaviour changes: no file declared limits before, so every digest, session record and golden record is as it was;
   the bench's, tutorial's, catalogue's and save's schemas gain `limits` (and the save `sensing`).
 - **A bench, a tutorial or a catalogue's entry may declare `"limits"`**, the strictest of them holding while it is
@@ -14,6 +14,57 @@
   --student`, `cg_ui_student`, `cg_ui_set_student`.
 - An example: the catalogue's `beer_assignment`.
 
+## 0.211.0 (2026-12-05, Stage 211; what the instructor sees of a class, read from each submission's replay)
+
+- `docs/TDD_211_ANALYTICS.md` (GAME_SPEC §13.9 What the instructor sees; §18 D11; the roadmap's T-EXP-6 part 1,
+  R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: nothing in the lab or on the screen moves.
+  - `lab::analytics` (`lab/analytics.hpp`): a submission verified (D10) and read in the same replay, after every
+    record it plays and at the mark. The outcome: each report item's answer, truth (checked or not), distance, within,
+    and the student's own check; the tutorial's state and step; the invariants. The timeline: screen, lab and active
+    time; each tutorial step entered and left; the time to the first reading; the notebook; commands by item,
+    refusals, rollbacks, warnings and dangers, checks, by time. A submission that does not verify: why, and nothing else.
+  - `chem_tool class FOLDER [--catalogue F] [--out DIR]`: `class.html` (one page, no script), `class.csv` and
+    `items.csv`; the exit 1 where any did not verify (ctest `chem_tool_class`). A submission read with a catalogue other than the
+    student's is not verified, and its why names both experiments; `chem_tool submit` presses "submit" with the
+    notebook open or shut.
+  - The screen gains what the instructor reads of it, without changing it: `Ui::report_judged` (each item judged, a
+    checked one as its check judged it), `Ui::report_checks_made`, `Ui::lab_view`; `ScreenReplay::inputs`;
+    `verify_submission` told after each record and at the end, and its files and build returned.
+  - D11: analytics are a replay's: the analysis says what the bundle's own report, screen work and notebook say, and
+    is the same byte for byte from the same bundle.
+## 0.207.3 (2026-12-05, Stage 197; the game opens at once, its optical pass compiled behind it)
+
+- `docs/TDD_197_FAST_LAUNCH.md` (the redesign's T-DEV-11; the user, 2026-12-04: "`make run` takes long to open the
+  game"). **A behaviour change of the Godot host's launch, nothing of the lab's**: no digest, record or format moves.
+  The optical pass's ten passes (Stage 201's lean two among them) compile off the main thread, two at a time, the screen's first: the window and the
+  lab open at once (they waited for every pass: 3.5 minutes cold under a load of 44, the window blank), the picture
+  comes once the screen's passes have compiled (seconds), a body read by its own rays once its passes have (the beams',
+  minutes cold; the screen's pass takes its pixels meanwhile, plainer), and a card over the top bar says how far on
+  (`Ui::set_preparing`, `cg_ui_set_preparing`). Measured: Metal's own cache keeps a compiled pass minutes at most on
+  this machine (its files rotate as the sessions' sources fill them) and Godot 4.7's Metal driver keeps no pipeline
+  cache, so warming ahead in `make play-ready` would not reach `make run`.
+- A close while the pass compiles minimizes the window and quits once it has (Metal's compile cannot be stopped);
+  `make screenshots`, `pass-cost` and `prism-shots` wait for every pass (`LAB_COMPILE_WAIT`).
+
+## 0.207.2 (2026-12-05, Stage 201; a re-colouring's cost on the GPU: the wall kept under a beam, and a lean pass)
+
+- `docs/TDD_201_LEAN_PASS.md` (GAME_SPEC §12.3, §18 O35 and O36; the roadmap's T-GPU-4 and T-REN-3; R-GPU-5).
+  **Behaviour changes on the GPU only, in cost**: what each pixel's step is, and every picture, as they were; no
+  digest, record or CPU picture moves.
+- **The study first** (`test_grid.cpp`, `LAB_GRID_STUDY`): a zoomed view traced on an adaptive grid could fill at most
+  41% of the bath's pixels unseen (53% with one visible); not built. **The floor measured, pass by pass** on the GPU:
+  the corners about 1 ms, the beams' pass ~52 ms at a lab step, the re-colouring of 120,000 kept beams, its cost its
+  shader's size.
+- **A kept beam keeps the wall under it**: its record a head and 16 vec4s more (`KEPT_VECS`, `CG_OPTICS_KEPT_VECS`
+  59), the walls its fixed estimate read at each step under a signature of the bands' edges and the wall's table,
+  read back at a re-colouring. O35 and its self-tests.
+- **A lean pass first**: the beams' pixels stepped by the source compiled without its tracer (a stub that says the step
+  missed); a step that missed stores nothing and is listed, and the full pass steps the listed pixels alone, packed
+  (dispatched indirectly). `LAB_LEAN=0`: the full pass alone. On the CPU, `OpticsFrames::split`; O36 and its
+  self-test; a test that the GPU source's heads test no pass's define.
+- On the M3 Pro (windowed, ms a frame, without against with): Le Chatelier's bath seen close at the floor's budget,
+  ungoverned, 52.5 → 13.3; settled 14.4 → 7.2; a restart 55 → 30; governed, settled 11.6 → 7.0, a restart 48 → 30, the
+  close mark 54 → 29 to 55 (the governor's cuts on alternating frames: Open).
 ## 0.207.1 (2026-12-05, Stage 204; an experiment's golden record)
 
 - `docs/TDD_204_GOLDEN_RECORD.md` (GAME_SPEC §13.7, A golden record; the roadmap's T-ED-2, its last part; R-ED-5). No

@@ -1,4 +1,4 @@
-// Limits a file declares (Stage 214, GAME_SPEC §13.10; §18 D11; the roadmap's T-ED-3): a bench's, a tutorial's or a
+// Limits a file declares (Stage 214, GAME_SPEC §13.10; §18 D12; the roadmap's T-ED-3): a bench's, a tutorial's or a
 // catalogue entry's `limits`, the strictest of them held by the lab it opens (saved, written back), each applied while
 // that file is open and no longer; a seed per student.
 #include "lab/lab.hpp"
@@ -180,7 +180,7 @@ bool located(lab::Ui &ui, const std::string &what) {
 	return ui.locate(what, x, y);
 }
 
-// D11: what a screen keeps of a limit that its open file does not declare (empty: none); `declared` the open files'
+// D12: what a screen keeps of a limit that its open file does not declare (empty: none); `declared` the open files'
 // limits (the lab's own unless a test gives others: the self-test, a screen checked against a file it is not of)
 std::string kept(lab::Ui &ui, const std::optional<lab::Limits> &declared = std::nullopt) {
 	const lab::Limits l = declared ? *declared : ui.lab().view().limits;
@@ -351,7 +351,7 @@ TEST_CASE("limits: a per-student experiment asks the student's id once, in the l
 	REQUIRE_MESSAGE(loaded != nullptr, why);
 	CHECK(loaded->view().seed == s42);
 
-	// D11: the unlimited one after it is as a screen that never saw the homework
+	// D12: the unlimited one after it is as a screen that never saw the homework
 	REQUIRE_MESSAGE(p.ui->choose("dilution", why), why);
 	CHECK(p.ui->lab().view().limits.none());
 	CHECK(located(*p.ui, "debug"));
@@ -376,7 +376,7 @@ TEST_CASE("limits: a per-student experiment asks the student's id once, in the l
 	CHECK(p.ui->lab().digest() != first);
 }
 
-TEST_CASE("limits: D11's check catches a screen that keeps a limit its file does not declare (self-test, Stage 214)") {
+TEST_CASE("limits: D12's check catches a screen that keeps a limit its file does not declare (self-test, Stage 214)") {
 	// corrupted on purpose: a screen limited by one file, checked as though its open file declared none
 	pupil::Pupil p = limited("dilution", { { "debug", false }, { "speed_most", 10.0 }, { "report_truth", "never" }, { "card_values", false } });
 	REQUIRE(kept(*p.ui).empty()); // its own file's limits are no fault

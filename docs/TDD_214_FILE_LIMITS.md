@@ -90,7 +90,7 @@ One object, declared once (`schema_tables.cpp`'s `limits()`), a key of a bench, 
 
 ## 4. Invariant
 
-- **D11** (GAME_SPEC §18): a file's limits hold while it is open and no longer. Opening a limited experiment then an
+- **D12** (GAME_SPEC §18): a file's limits hold while it is open and no longer. Opening a limited experiment then an
   unlimited one leaves the screen as one that never saw the first: the same paint of the same lab, every limit at its
   default. A per-student experiment reopened as the same student (by choosing it again, a save, a journal's replay,
   `chem_tool verify --student`) is the same lab, digest for digest; as another student, another seed. Self-test: a
@@ -100,7 +100,7 @@ One object, declared once (`schema_tables.cpp`'s `limits()`), a key of a bench, 
 
 - `lab_tests.limits` (new, `native/tests/game/test_limits.cpp`): each limit's parse and its strictest join; each
   limit's effect through the screen (`Ui::locate`, the paint's labels, a check's report); a limit gone with its file
-  (D11) and its self-test; the save and `Lab::bench()` round trip; a per-student experiment: asked once, its seed,
+  (D12) and its self-test; the save and `Lab::bench()` round trip; a per-student experiment: asked once, its seed,
   its replay; the student prompt played at a person's pace.
 - `lab_tests.schema`: the three schemas printed equal their files (made again: the `limits` key).
 
@@ -108,7 +108,7 @@ One object, declared once (`schema_tables.cpp`'s `limits()`), a key of a bench, 
 
 | Phase | Topic | Status |
 |---|---|---|
-| 214.0 | The spec: this TDD, GAME_SPEC §13.10 and D11 | Done |
+| 214.0 | The spec: this TDD, GAME_SPEC §13.10 and D12 | Done |
 | 214.1 | `lab/limits.hpp`: parse, strictest, `student_seed`; the schema key; the lab holds them (save, bench, digest) | Done |
 | 214.2 | The screen's limits: debug, card values, report truth, speed, instruments withheld; the files' limits joined as the screen opens them | Done |
 | 214.3 | The lab's limits: readings from any file, sensing, supplies | Done |

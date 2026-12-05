@@ -354,7 +354,9 @@ auto Ui::Impl::report_rows() const -> std::vector<exports::ReportRow> {
 			r.checked = true;
 			r.within = c.within;
 			r.why = c.why;
-			r.held = c.held;
+			if (lab_view.limits.report_truth) {
+				r.held = c.held; // (Stage 214: what holds, only where the open file shows the truth)
+			}
 			if (items[k].choices.empty() && c.why.empty() && lab_view.limits.report_truth) { // (Stage 214: not where the file keeps it)
 				r.truth = c.truth; // as the panel shows it: a truth only where the check had nothing against it
 			}

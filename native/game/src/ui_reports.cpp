@@ -126,11 +126,18 @@ auto Ui::Impl::report_chip(int k, int i) const -> Rect {
 }
 
 auto Ui::Impl::check_report() -> void {
+	answers.resize(tutorial->report().size());
+	report_checks = judged();
+	++checks_made; // (Stage 211: what the instructor reads; not the screen's work)
+}
+
+// (Stage 211) each item as "check" would judge it now, the screen left as it is: what the instructor reads
+auto Ui::Impl::judged() const -> std::vector<ReportCheck> {
 	const std::vector<TutorialReport> &items = tutorial->report();
-	answers.resize(items.size());
-	report_checks.assign(items.size(), ReportCheck{});
+	std::vector<ReportCheck> checks(items.size());
 	for (size_t k = 0; k < items.size(); ++k) {
-		ReportCheck &c = report_checks[k];
+		ReportCheck &c = checks[k];
+		const std::string answer = k < answers.size() ? answers[k] : std::string();
 		c.done = true;
 		if (!items[k].choices.empty()) {
 			// (Stage 85) right where the picks are the choices that hold
@@ -159,22 +166,57 @@ auto Ui::Impl::check_report() -> void {
 			continue;
 		}
 		char *end = nullptr;
-		c.yours = std::strtod(answers[k].c_str(), &end);
-		const bool number = !answers[k].empty() && end != nullptr && *end == '\0';
+		c.yours = std::strtod(answer.c_str(), &end);
+		const bool number = !answer.empty() && end != nullptr && *end == '\0';
 		const double allowed = items[k].relative ? items[k].tolerance * std::fabs(c.truth) : items[k].tolerance;
 		c.within = number && std::fabs(c.yours - c.truth) <= allowed;
 		if (!number) {
 			c.why = "nothing to check: type a number";
 		}
 	}
-	if (!lab_view.limits.report_truth) {
-		// (Stage 214, GAME_SPEC §13.10) the open file keeps the truth: right or wrong is said, not what is right, so
-		// neither the panel, the exports, the lab report nor a resume point has it
-		for (ReportCheck &c : report_checks) {
-			c.truth = 0.0;
-			c.held.clear();
-		}
+	return checks;
+}
+
+std::vector<Ui::Judged> Ui::report_judged() const {
+	impl_->collect();
+	const Impl &m = *impl_;
+	std::vector<Judged> out;
+	if (!m.tutorial) {
+		return out;
 	}
+	const std::vector<exports::ReportRow> rows = m.report_rows();
+	// an item the student checked as their check judged it (its truth then); one not, as "check" would judge it now
+	const std::vector<Impl::ReportCheck> now = m.judged();
+	for (size_t k = 0; k < rows.size() && k < now.size(); ++k) {
+		Judged j;
+		j.student = rows[k];
+		const Impl::ReportCheck &c = rows[k].checked && k < m.report_checks.size() && m.report_checks[k].done ? m.report_checks[k] : now[k];
+		j.within = c.within;
+		j.why = c.why;
+		j.held = c.held;
+		j.tolerance = m.tutorial->report()[k].tolerance;
+		j.relative = m.tutorial->report()[k].relative;
+		if (rows[k].choices.empty() && (c.why.empty() || c.why == "nothing to check: type a number")) {
+			j.truth = c.truth;
+			char *end = nullptr;
+			const double typed = std::strtod(rows[k].answer.c_str(), &end);
+			if (!rows[k].answer.empty() && end != nullptr && *end == '\0') {
+				j.answer = typed;
+			}
+		}
+		out.push_back(std::move(j));
+	}
+	return out;
+}
+
+int64_t Ui::report_checks_made() const {
+	impl_->collect();
+	return impl_->checks_made;
+}
+
+const LabView &Ui::lab_view() const {
+	impl_->collect();
+	return impl_->view;
 }
 
 auto Ui::Impl::report_press(float x, float y) -> bool {
@@ -249,7 +291,8 @@ auto Ui::Impl::paint_report() -> void {
 				const Rect r = report_chip(static_cast<int>(k), static_cast<int>(i));
 				const bool on = picked(k, i);
 				rect_fill(r, on ? rgba(70, 90, 120) : rgba(24, 24, 24));
-				const bool holds = checked && i < report_checks[k].held.size() && report_checks[k].held[i];
+				// (Stage 214) what holds outlined only where the open file shows the truth
+				const bool holds = checked && lab_view.limits.report_truth && i < report_checks[k].held.size() && report_checks[k].held[i];
 				outline(r, holds ? GOOD : on ? GUIDE : GRID, holds ? 2.0f : 1.0f);
 				text(r.x + 10, r.y + 17, items[k].choices[i].label, on ? INK : DIM, 14);
 				bottom = std::max(bottom, r.y + r.h);

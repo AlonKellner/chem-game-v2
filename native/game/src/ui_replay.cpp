@@ -258,6 +258,20 @@ auto Ui::Impl::paint_keep() -> void {
 	button(keep_button(false), "Discard", false, 20);
 }
 
+// (Stage 197) The host's optical pass compiling for its GPU (minutes, cold: Metal's cache seldom holds a source just
+// changed): a card at the top while it does, over everything; the screen works meanwhile
+auto Ui::Impl::paint_preparing() -> void {
+	if (preparing_ready >= preparing_total) {
+		return;
+	}
+	const Rect c{ 712, 6, 828, 62 }; // (the top bar's free stretch: between the speed's slider and the lights)
+	rect_fill(c, PANEL_FILL);
+	outline(c, GUIDE, 2);
+	text(c.x + 20, c.y + 26, text_of("Preparing the optical pass for this GPU: %.0f", static_cast<double>(preparing_ready)) +
+			text_of(" of %.0f passes compiled", static_cast<double>(preparing_total)), INK, 18);
+	text(c.x + 20, c.y + 50, "the lab works meanwhile; what is still compiling shows roughly until it is done", DIM, 14);
+}
+
 auto Ui::Impl::paint_replay() -> void {
 	if (!replaying) {
 		return;
@@ -479,6 +493,7 @@ bool ScreenReplay::step() {
 					ui_->mark_journal(); // (a host's; Stage 205: a submission's the replaying screen's own press makes)
 				}
 			} else if (kind == "in") {
+				++inputs_; // (Stage 211)
 				if (r.contains("p")) {
 					const std::vector<double> p = r.at("p").get<std::vector<double>>();
 					hand_x_ = static_cast<float>(p[0]);

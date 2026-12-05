@@ -821,9 +821,11 @@ const DrawList &Ui::draw() {
 		m.paint_menu();
 		m.paint_replay(); // (Stage 200)
 		m.paint_keep();
+		m.paint_preparing(); // (Stage 197)
 		return m.list;
 	}
 	m.paint();
+	m.paint_preparing(); // (Stage 197)
 	return m.list;
 }
 
@@ -881,6 +883,11 @@ bool Ui::tutor(std::string_view tutorial_json, std::string &why) {
 	m.shown_k = m.shown_now();
 	m.follow();
 	return true;
+}
+
+void Ui::set_preparing(int32_t ready, int32_t total) {
+	impl_->preparing_ready = std::max<int32_t>(0, ready);
+	impl_->preparing_total = std::max<int32_t>(0, total);
 }
 
 void Ui::set_strict(bool strict) {

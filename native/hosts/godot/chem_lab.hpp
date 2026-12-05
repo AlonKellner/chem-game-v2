@@ -117,6 +117,9 @@ public:
 	godot::PackedInt32Array optics_parity(const godot::PackedByteArray &rgba) const;
 	// Whether the pass runs here (a GPU with a RenderingDevice), and why not.
 	bool optics_running() const;
+	// (Stage 197) the optical pass still compiling for the GPU (the window and the lab work meanwhile): a play or a
+	// picture that times or reads the pass waits until it is not
+	bool optics_preparing() const;
 	godot::String optics_why() const;
 	// The most points a pixel may spend in a frame, on average over the screen (GAME_SPEC §12.2):
 	// the setting that trades accuracy for speed on weaker hardware.
@@ -227,6 +230,10 @@ private:
 	godot::Node2D *overlay_ = nullptr; // what is painted over it
 	OpticsCompute compute_;
 	godot::String optics_why_;
+	bool optics_opened_ = false; // (Stage 197) its passes compiling or compiled
+	bool quitting_ = false; // (Stage 197) closed while they compiled: quits once they have
+	void poll_optics();
+	void quit_game();
 	double optics_budget_ = 16.0;
 	int optics_extra_ = 0;
 	bool optics_restarting_ = false;
