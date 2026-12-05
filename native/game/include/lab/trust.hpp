@@ -49,6 +49,7 @@ std::vector<std::string> unknown_facts(const std::vector<Simplification> &all, c
 // The files the page reads besides the experiment's own (each as text; "" where it has none)
 struct Data {
 	std::string simplifications, sources, instruments;
+	std::string times; // (Stage 229) data/times.json, each experiment's time at a person's pace ("": none known)
 };
 struct Experiment {
 	std::string id, title, summary;

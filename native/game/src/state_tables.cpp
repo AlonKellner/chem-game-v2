@@ -777,7 +777,8 @@ Record<NoteEntry> make_page_record() {
 	return unread<N>("notebook's page",
 		{ whole<N>("step", &N::step, "step").always().req(), text<N>("label", &N::label, "label").always().req(), text<N>("item", IN(quantity.item)).always().req(),
 			text<N>("what", IN(quantity.what)).always().req(), text<N>("measure", IN(quantity.measure)).always().req(), num<N>("value", &N::value, "value").always().req(),
-			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step) });
+			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step),
+			text<N>("member", &N::member, "member").when([](const N &e) { return !e.member.empty(); }).since(229) });
 }
 
 Record<NoteLogger> make_logger_record() {

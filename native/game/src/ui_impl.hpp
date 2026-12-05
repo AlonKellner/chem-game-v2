@@ -29,6 +29,7 @@
 #include "lab/view.hpp"
 #include "lab/analytics.hpp"
 #include "lab/trust.hpp"
+#include "lab/times.hpp"
 #include "lab/palette.hpp"
 
 #include "chem/optics.hpp"
@@ -414,6 +415,7 @@ struct Ui::Impl {
 	bool class_press(float x, float y, bool pressed);
 	bool class_locate(std::string_view what, Rect &out) const;
 	void watch_student(int i, int64_t frame);
+	std::vector<size_t> class_order() const; // (Stage 229) the students as the panel lists them: a group's together
 	void paint_class();
 	void paint_student();
 	Ui::ReplayBar replay_bar;
@@ -490,6 +492,8 @@ struct Ui::Impl {
 	std::string student;
 	int asking_student = -1;
 	std::string student_typed;
+	std::string group_id; // (Stage 229) the group's id; while asking_group, the list's field is the group's
+	bool asking_group = false;
 	LabView view;
 	DrawList list;
 	OpticsScene scene;
@@ -794,7 +798,8 @@ struct Ui::Impl {
 	void paint_inspector();
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
-	trust::Data trust_data; // (Stage 223) what an experiment's trust page reads beside it, by the catalogue's reader
+	trust::Data trust_data;
+	std::map<std::string, int> experiment_minutes; // (Stage 229) each experiment's time at a person's pace (data/times.json) // (Stage 223) what an experiment's trust page reads beside it, by the catalogue's reader
 	static Rect trust_button(const Rect &row) { return Rect{ row.x + row.w - 470, row.y + 8, 180, 30 }; } // (left of "yours" and "author")
 	bool trust_asked(int k); // its page queued for the host to save, in the export panel's document formats
 	int shown_k = -1; // (the experiment shown)
@@ -886,6 +891,7 @@ struct Ui::Impl {
 	};
 	std::optional<Submission> submitted;
 	bool submit_asked = false;
+	bool merge_asked = false; // (Stage 229) the notebook's "merge" pressed
 	void submit(); // (ui_submission.cpp)
 	doc::Document lab_report() const; // (ui_lab_report.cpp)
 

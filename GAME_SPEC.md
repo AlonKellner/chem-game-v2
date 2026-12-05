@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.227.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.229.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4043,6 +4043,13 @@ carried onto a vessel it opens the pour menu: its residue is scraped out ("tip i
   the same moment, or else the last x written before it (Stage 55).
 - **`note {label, value, unit?}`** (Stage 55): a number the student writes, under a label (a standard's
   concentration): an entry of no quantity and no instrument.
+- **`merge {member, entries}`** (Stage 229, `docs/TDD_229_GROUPS.md`; R-TEACH-10): a group member's entries, read
+  from their `notebook.json` (`label`, `value`, `unit`, `step`, `seconds`, `item`, `quantity`, `measure`,
+  `instrument`), appended marked with the member (`member`, saved when set); one already merged from that member (the
+  same label, moment and value) is not added again; the merging lab's own entries and its world untouched (D17). A
+  moment of the table and the plot is one member's, so each member's readings pair with their own; the fit reads
+  every row. `notebook.json` names its `student` and `group` and a merged entry's `member`; `notebook.csv` ends with a
+  `member` column, the wide table has one when any entry was merged.
 
 **A spectrophotometer** (Stage 55, `lab/spectro.hpp`; `docs/TDD_55_SPECTRO.md`): a single-beam instrument, matterless
 like a balance, its own kind (`spectrophotometer`, a footprint of 5 × 3).
@@ -4476,6 +4483,9 @@ entries, a plot of one column against another or against time (the column button
 transform cycles as it is, ln, 1/x; "fit" draws the least-squares line, with its slope, intercept and R²), and the
 loggers; "log 1 s", "5 s", "30 s" log the column last recorded, "unlog" stops them. In the readout, a "+" beside each
 reading records it (`record:<item>:<what>`): a vessel's temperature, pH, volume and pressure, a balance's display.
+Its "merge" (Stage 229) asks the host for a member's `notebook.json` (Godot: an open dialog); the file, journalled as
+it was read (an input `n`), becomes a `merge` command, its member the file's `student` (else "member" and a number); a
+merged row's label shows its member.
 
 **The report** (Stage 54): a tutorial's `report` (§13.2) takes the student's numbers on the card once the run is
 complete, in place of the readout: a field for each result, typed (digits, a point, a sign, an exponent; Backspace,
@@ -5509,6 +5519,15 @@ a run may show, never less). §20 is written from the data (`tools/simplificatio
 experiment's where none is named); in the game, the experiments' list's "how far to trust it" on a row saves its page
 through the host's save, in the export panel's document formats (HTML where none is chosen); the lab moves nowhere.
 
+**How long it takes** (Stage 229, `docs/TDD_229_GROUPS.md`; R-TEACH-9). Each experiment with a tutorial has a time
+at a person's pace: verify's person run (its gestures at a person's pace, its waits at the speeds its tutorial sets)
+counts the screen's seconds it passed, and its cards (each step's title, text and why, each report item's label) are
+read at 120 words a minute, a slow reader's pace (a design value). The whole, in minutes (at least one), is kept in
+`data/times.json` (`chem-times/1`; `chem_tool verify --times`, `make times-record`) and held to it beside the golden
+record (`verify --times-check`, `verify_golden.ID`: the same minutes, or within a tenth and at least a minute, as a
+reading within its resolution; beyond fails). The list shows "about N min at a person's pace" on its row and the
+trust page says it after the summary. It is a floor: a person who knows what to do, no answer typed, nothing undone.
+
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
 
@@ -5765,6 +5784,12 @@ grade by replay.
   three, each ended by a zero byte, its first eight bytes little-endian. The experiments' list asks the student's id
   once (the host keeps it); the bench opened holds the student, so a journal, a resume and a submission replay alone.
   `chem_tool seed` and `chem_tool verify --student` make any student's bench again. A shared seed is the default.
+- **A seed per group** (Stage 229, `docs/TDD_229_GROUPS.md`; R-TEACH-9). `"seed": "per_group"` draws it from the
+  course, the assignment and the group's id (`group`): SHA-256 over `chem-group-seed/1` and the three, as above, so
+  every member opens the same bench (D17). The list asks the group's id, then the student's own; the bench holds both
+  (`limits.group`, `limits.student`), so a submission names its group and its student; the class's tables have a
+  `group` and a `student` column, its page a table of the groups, its panel a group's members together. `chem_tool
+  seed COURSE ASSIGNMENT GROUP --group`, `chem_tool verify --group`. Merged notebooks: the notebook's `merge` (§13).
 
 ### 13.11 The author mode
 
@@ -6042,6 +6067,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D14 | (Stage 220) A bench written as items opens to the lab it was written from (§13.11): the same items at the same squares, each holding the same (its temperature and every species' amount), and written as items again the same text (a fixed point); where only moves were folded, the same digest (a copy taken out is made after the bench's own tray and is in the ledger of what came out of supplies, where a bench makes its items before its tray); the author mode's file, opened, is the lab on its screen after every gesture (`lab_tests.author`: every bench of `data/benches` with its supplies taken and its items moved; copies taken into the hand and put down; the palette as a bench's supplies; a person-paced play of the author mode, `data/plays/author.json`). Its self-test: a fold that drops a `move` writes another text and opens to an item on another square. (Stage 227) The inspector's edits are the file's: after each, the file is the lab on the screen, the item's label, temperature and every species' amount as typed (`lab_tests.inspector`; a person-paced play, `data/plays/inspector.json`); an overfilling amount is refused and the file is as before | exact | 220, 227 |
 | D15 | (Stage 222) The class's figures are its students' (§13.9): every count in the class's mistakes is the same count summed over its students verified (refusals by reason, dangers and warnings, a tutorial step's entries and failures, wrong answers), one not verified counting in none; a tutorial followed by its own gestures and submitted is 0 steps from its tutorial played, and a submission marked as the reference 0 from itself, as is one against its `reference.zip` copy (`lab_tests.analytics`: Beer and Lambert's twice, one absorptivity a power of ten off, the cost play's; the panel; ctest `chem_tool_class`). Its self-test: a step dropped from a procedure (its first, middle or last) is distance 1, named as missed; one added, named as added | exact | 222 |
 | D16 | (Stage 223) The trust page is the data's (§13.7): every experiment of the catalogue has a page, its six sections in order and each filled; every simplification on it touches one of the experiment's facts, and every one touching one is on it; every fact a simplification names is one the data knows, its ids unique; §20 is the data's table word for word (`lab_tests.trust`; ctests `simplifications_drift`, `chem_tool_trust`). Its self-test: a row's touch changed to a scene drops it from the pages it was on; a fact unknown to the data is named; §20 edited by hand fails the drift | exact | 223 |
+| D17 | (Stage 229) A group is one bench (§13.10): every member of a group opening a per-group experiment opens the same bench (the same digest at turn 0) whatever their own id, two groups two benches; a member's notebook merged in leaves the merging lab's own entries and its world as they were (its saved lab but the notebook the same, the digest unmoved), its rows marked with the member, merged again adding nothing, and the replay of its journal merges them again (`lab_tests.groups`). Its self-test: a member's id fed into the seed (per-student) gives two members two benches; a merge that rewrote an own entry is caught | exact | 229 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
