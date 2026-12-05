@@ -1,4 +1,4 @@
-# (Stage 191, docs/WORKFLOW.md "CI") One gate on GitHub's runners: the release tree built once on macOS, its ctest
+# (Stage 191, docs/WORKFLOW.md "CI") One gate on GitHub's runners: a tree built once on macOS, its ctest
 # entries planned in shards (tools/gate_cache.py: the result cache's skips, the measured costs, whole fixture
 # groups), each shard a runner of its own on a kit of the build, the Godot host's suite beside them, and one verdict:
 # the check `gate (<level>)`. The verdict merges the shards' results into the gate state (the result cache, the
@@ -6,6 +6,9 @@
 #
 #   level commit: the fast tier (no entry over 10 s), at the commit gate's sampling (LAB_SPARSE=3)
 #   level full:   every release entry, at the merge gate's sampling (a land waits for it on the pre-land merge)
+#   tree asan:    the sanitizers' tree (make asan-build, asan-run: their environment and limits, ASAN_MOST_S and
+#                 ASAN_OWN_MOST_S; level full: every entry), no Godot suite
+# The plan and each shard run through make core-run / asan-run (GATE_ARGS): each tree's environment said once.
 name: gate
 on:
   workflow_call:
@@ -13,6 +16,9 @@ on:
       level:
         type: string
         required: true
+      tree:
+        type: string
+        default: core
       shards:
         type: number
         default: 4
@@ -36,7 +42,7 @@ env:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       empty: ${{ steps.plan.outputs.empty }}
@@ -44,19 +50,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-mac
         with:
-          tree: core
+          tree: ${{ inputs.tree }}
           save: ${{ inputs.save-ccache }}
       - uses: actions/cache/restore@v4
         with:
           path: .ci/gate-state
-          key: gate-state-${{ github.sha }}-${{ github.run_id }}
-          restore-keys: gate-state-
+          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gate-state-${{ inputs.tree }}-${{ inputs.level }}-
+            gate-state-${{ inputs.tree }}-
           enableCrossOsArchive: true
       - name: build
         run: |
-          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
-            -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
-          make core
+          if [ "${{ inputs.tree }}" = asan ]; then
+            cmake -S native -B native/build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCHEM_BUILD_EXTENSION=OFF \
+              -DCHEM_BUILD_TESTS=ON -DCHEM_SANITIZE=address,undefined -DCHEM_CCACHE_SIZE=1500M > /dev/null
+            make asan-build
+          else
+            cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+              -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
+            make core
+          fi
           ccache -s -d ~/Library/Caches/chem-game-v2/ccache | head -12 || true
       - uses: actions/cache/save@v4
         if: env.CI_CCACHE_KEY != ''
@@ -66,24 +80,17 @@ jobs:
       - name: plan
         id: plan
         run: |
-          if [ "${{ inputs.level }}" = full ]; then
-            export GATE_LEVEL=merge
-            limits=""
-          else
-            export GATE_LEVEL=commit
-            limits="--limit build-core:10"
-          fi
-          python3 -I tools/gate_cache.py ctest native/build-core $limits --plan-out .ci/plan.json \
-            --shards ${{ inputs.shards }} --cores 3
+          . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
+          make -s "$RUN" GATE_ARGS="$LIMITS --plan-out .ci/plan.json --shards ${{ inputs.shards }} --cores 3"
           python3 -I tools/ci.py shards .ci/plan.json >> "$GITHUB_OUTPUT"
       - name: kit
         run: |
           tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
-            --exclude=compile_commands.json native/build-core .ci/plan.json
+            --exclude=compile_commands.json native/build-${{ inputs.tree }} .ci/plan.json
           ls -la .ci/kit.tgz
       - uses: actions/upload-artifact@v4
         with:
-          name: kit
+          name: kit-${{ inputs.tree }}-${{ inputs.level }}
           path: .ci/kit.tgz
           retention-days: 3
 
@@ -106,14 +113,13 @@ jobs:
       - run: echo "CHEM_CI_IMAGE=${ImageOS:-mac}-${ImageVersion:-0}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
         with:
-          name: kit
+          name: kit-${{ inputs.tree }}-${{ inputs.level }}
           path: .ci
       - run: tar -xzf .ci/kit.tgz
       - name: run
         run: |
-          export GATE_LEVEL=$([ "${{ inputs.level }}" = full ] && echo merge || echo commit)
-          python3 -I tools/gate_cache.py ctest native/build-core --plan .ci/plan.json --index ${{ matrix.index }} \
-            --jobs 3 --results-out .ci/results/shard-${{ matrix.index }}.json
+          . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
+          make -s "$RUN" GATE_ARGS="--plan .ci/plan.json --index ${{ matrix.index }} --results-out .ci/results/shard-${{ matrix.index }}.json"
       - name: goldens unchanged
         if: always()
         run: |
@@ -123,20 +129,20 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-${{ matrix.index }}
+          name: results-${{ inputs.tree }}-${{ inputs.level }}-${{ matrix.index }}
           path: .ci/results
           retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: logs-${{ matrix.index }}
+          name: logs-${{ inputs.tree }}-${{ inputs.level }}-${{ matrix.index }}
           path: |
-            native/build-core/Testing/Temporary/LastTest*.log
-            native/build-core/Testing/gate_cache_junit.xml
+            native/build-${{ inputs.tree }}/Testing/Temporary/LastTest*.log
+            native/build-${{ inputs.tree }}/Testing/gate_cache_junit.xml
           retention-days: 7
 
   godot:
-    if: inputs.godot
+    if: inputs.godot && inputs.tree == 'core'
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -178,23 +184,25 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .ci/gate-state
-          key: gate-state-${{ github.sha }}-${{ github.run_id }}
-          restore-keys: gate-state-
+          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gate-state-${{ inputs.tree }}-${{ inputs.level }}-
+            gate-state-${{ inputs.tree }}-
           enableCrossOsArchive: true
       - uses: actions/download-artifact@v4
         with:
-          pattern: results-*
+          pattern: results-${{ inputs.tree }}-${{ inputs.level }}-*
           path: .ci/results
           merge-multiple: true
       - uses: actions/download-artifact@v4
         if: needs.build.result == 'success'
         with:
-          name: kit
+          name: kit-${{ inputs.tree }}-${{ inputs.level }}
           path: .ci
       - name: merge
         id: merge
         run: |
-          echo "## gate (${{ inputs.level }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "## gate (${{ inputs.level }}, ${{ inputs.tree }})" >> "$GITHUB_STEP_SUMMARY"
           if [ "${{ needs.build.outputs.empty }}" = true ]; then
             echo "Every entry unchanged since it passed." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -205,7 +213,7 @@ jobs:
         if: always() && steps.merge.outcome != 'skipped'
         with:
           path: .ci/gate-state
-          key: gate-state-${{ github.sha }}-${{ github.run_id }}
+          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
           enableCrossOsArchive: true
       - name: verdict
         if: always()

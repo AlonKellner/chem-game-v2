@@ -1,5 +1,6 @@
 # (Stage 191) The gates' bring-up: on the ci-bringup branch and by hand only (Stage 192 turns on the pushes'
-# triggers). Every run saves its compiler caches, so the next starts warm.
+# triggers). Every run saves its compiler caches, so the next starts warm. A push runs the commit gate; its commit's
+# message with "[ci full]" runs the full release gate too, with "[ci asan]" the sanitizers' at the full level.
 name: ci
 on:
   workflow_dispatch:
@@ -7,25 +8,46 @@ on:
       level:
         description: commit or full
         default: commit
+      tree:
+        description: core or asan
+        default: core
       shards:
         description: shards for the ctest entries
         default: "4"
-      godot:
-        description: the Godot host's suite too
-        type: boolean
-        default: true
   push:
     branches: [ci-bringup]
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ inputs.level || 'commit' }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  gate:
+  commit:
+    if: github.event_name == 'push'
     uses: ./.github/workflows/gate.yml
     with:
-      level: ${{ inputs.level || 'commit' }}
-      shards: ${{ fromJSON(inputs.shards || '4') }}
-      godot: ${{ inputs.godot == null && true || inputs.godot }}
+      level: commit
+      save-ccache: true
+  full:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[ci full]')
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: full
+      godot: false
+      save-ccache: true
+  asan:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[ci asan]')
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: full
+      tree: asan
+      shards: 8
+      save-ccache: true
+  dispatched:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: ${{ inputs.level }}
+      tree: ${{ inputs.tree }}
+      shards: ${{ fromJSON(inputs.shards) }}
       save-ccache: true
