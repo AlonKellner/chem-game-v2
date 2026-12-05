@@ -429,6 +429,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl --screen")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
+    # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
+    add_test(NAME chem_tool_verify COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify --static --catalogue ../../data/experiments.json && \"$<TARGET_FILE:chem_tool>\" verify dilution --catalogue ../../data/experiments.json")
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
     # (The demo session against its record: lab_tests.demo_record, Stage 68, which plays it once for the gates, every

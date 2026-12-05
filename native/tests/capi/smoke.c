@@ -126,6 +126,18 @@ int main(void) {
 	}
 	cg_lab_close(again);
 	cg_lab_close(lab);
+	/* Stage 199: a catalogue verified: an experiment with no tutorial opened; no such experiment refused */
+	const char *catalogue = "{\"format\": \"chem-experiments/1\", \"experiments\": [{\"id\": \"cup\", \"title\": \"A cup\", \"summary\": \"water\", \"tutorial\": null, \"bench\": "
+			"{\"format\": \"chem-bench/2\", \"grid\": [56, 30], \"room\": {\"celsius\": 20}, \"items\": [{\"id\": \"cup\", \"at\": [24, 19], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}}]}";
+	const char *verified = cg_verify(catalogue, NULL, NULL, NULL, NULL);
+	if (verified == NULL || strstr(verified, "\"ok\":true") == NULL || strstr(verified, "\"id\":\"cup\"") == NULL) {
+		fprintf(stderr, "a catalogue was not verified: %s\n", verified != NULL ? verified : cg_last_error());
+		return 1;
+	}
+	if (cg_verify(catalogue, NULL, NULL, "no_such", NULL) != NULL || strstr(cg_last_error(), "no experiment") == NULL) {
+		fprintf(stderr, "an experiment the catalogue has not was verified\n");
+		return 1;
+	}
 	/* Stages 9 and 10: the screen: a draw list in two parts, and the optical pass's table between them */
 	cg_ui *ui = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [4, 1], \"items\": ["
 			"{\"id\": \"cup\", \"at\": [1, 0], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
