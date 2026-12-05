@@ -37,6 +37,11 @@
 			"reading_s": 270.5,
 			"minutes": 6
 		},
+		"beer_group": {
+			"screen_s": 113.6,
+			"reading_s": 270.5,
+			"minutes": 6
+		},
 		"bell_jar": {
 			"screen_s": 27.1,
 			"reading_s": 79.0,

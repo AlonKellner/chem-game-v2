@@ -471,7 +471,7 @@ paragraph: a line break inside one reads as a space.
   Stage 143: `schema/`, each format's JSON Schema as `chem_tool schema` prints it (`make schema`; lab_tests holds the files to the tables).
   Stage 214: `experiments.json`'s `beer_assignment` (Beer's line as an assignment: its limits), `schema/` with the `limits` key; `bench/verify/beer_assignment.jsonl`.
   Stage 223: `simplifications.json` (GAME_SPEC §20 as data: each row's `text`, `error`, `about`, `touches`; `schema/chem-simplifications-1.json`); `tools/simplifications.py` writes §20 from it (`--write`) and checks it (ctests `simplifications_drift`, `simplifications_drift_self_test`).
-  Stage 229: `times.json` (`chem-times/1`: each experiment's time at a person's pace, `make times-record`; `schema/chem-times-1.json`); `schema/` with `seed: per_group`, `group`, the command `merge`, a notebook entry's `member` and a journal's `n`.
+  Stage 229: `experiments.json`'s `beer_group` (Beer's line as a group's assignment: `seed: per_group`), `bench/verify/beer_group.jsonl`; `times.json` (`chem-times/1`: each experiment's time at a person's pace, `make times-record`; `schema/chem-times-1.json`); `schema/` with `seed: per_group`, `group`, the command `merge`, a notebook entry's `member` and a journal's `n`.
   Stage 177: `schema/chem-save-2.json`, the save's, made from the state's records.
   Stage 220: `palette.json` (the author mode's palette: the empty bench, 44 items, the jars' rules; embedded at build, `palette_data.hpp.in`), `plays/author.json` (the author mode at a person's pace), `schema/chem-bench-2.json` (an item may bear a supply's name).
   

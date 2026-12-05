@@ -79,6 +79,10 @@ breaks the first; a merge that rewrote an own entry breaks the second.
 
 ## Findings
 
+- **`beer_group`** (`data/experiments.json`): Beer's line as a group's assignment, `beer_assignment`'s limits with
+  `seed: per_group`, so the prompt and the merge can be played in the game; its golden record is new (verify plays it
+  at the bench's own seed, so its readings are `beer_assignment`'s), its time 6 min.
+
 - **The times** (`make times-record`, 2026-12-05, this machine): all 73 experiments with a tutorial, none failed; the
   median 5 min, 623 min in all. The longest are those whose tutorial waits at a slow clock: solubility 80 min,
   hydrogen's molar volume 63 (3648 s on the screen), alum 35, Dumas's 33, the rates 22; a bench with few cards and

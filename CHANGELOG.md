@@ -12,6 +12,8 @@
     lab's own entries and world untouched); `NoteEntry::member`; the notebook's "merge" (the host's open dialog), a
     merged row's member on the page; the plot's moments a member's, the fit every row's; `notebook.json`'s `student`,
     `group`, `member`, the CSVs' `member` column.
+  - **`beer_group`**: Beer's line as a group's assignment in the catalogue (its golden record new; the same
+    readings as `beer_assignment`'s at the bench's own seed).
   - **The class by group**: `class.csv` and `items.csv` gain `group`, `student` and `merged`; `class.html` a table of
     the groups; the class panel lists a group's members together.
   - **Each experiment's time**: verify's person run counts the screen's seconds, its cards read at 120 words a minute
