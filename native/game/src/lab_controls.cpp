@@ -205,12 +205,11 @@ auto Lab::Impl::tune(int at, bool again) -> void {
 	}
 	const std::optional<double> start = reading(p.quantity);
 	std::string why;
-	const std::string saved = start ? save().dump() : std::string();
 	Trial tried;
 	tried.part = p.id;
 	tried.again = again;
 	for (std::unique_ptr<Lab> &copy : tried.copies) {
-		copy = saved.empty() ? nullptr : Lab::load(saved, why, tables()); // (Stage 148: a trial on the lab's own tables)
+		copy = start ? copied() : nullptr; // (Stage 148: on the lab's own tables; Stage 188: a copy, not a save's text)
 	}
 	const auto untuned = [&](const std::string &reason) {
 		untune();

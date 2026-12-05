@@ -81,7 +81,7 @@ report of another length, or with a key its format does not hold, is refused and
 ## Notes
 
 - **A fix to Stage 186's journal** (found by the peer session of Stage 188, 2026-12-05). A refused command that would
-  take a supply out puts back the lab as it was before it (Stage 61) by loading its save, and kept only whether the
+  take a supply out puts back the lab as it was before it (Stage 61; a copy since Stage 188), and kept only whether the
   lab checks: a journal set on the lab was lost there (the refusal and everything after it unrecorded), and the step's
   length, the guide's limits and the cost's clock went back to a fresh lab's. They go on with the lab now
   (`Lab::command_run`); `lab_tests.journal`'s new case (the interactive bench, the condenser named while in Supplies)
