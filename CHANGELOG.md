@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 222; the class's mistakes, the instruments used, a procedure's deviation from a reference)
+## 0.222.0 (2026-12-05, Stage 222; the class's mistakes, the instruments used, a procedure's deviation from a reference)
 
 - `docs/TDD_222_CLASS_MISTAKES.md` (GAME_SPEC §13.9 The class's mistakes, the instruments, the deviation; §18 D15;
   the roadmap's T-EXP-6 part 3, R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: the lab moves
