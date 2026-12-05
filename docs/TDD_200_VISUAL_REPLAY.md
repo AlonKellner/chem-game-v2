@@ -57,7 +57,8 @@ line** (D9). A difference stops the replay, named (the record, the last that agr
 - **A run in which nothing was done** (no command in its journal) is not asked about: its `.part` is deleted.
 - **A name no journal has**: two runs in one second are two files (`.2`, `.3`, ...), so a leftover is never written over
   before it is asked about.
-- **Kept journals** are listed in the menu's "replays" by their date and time; the host reads the one chosen (as it
+- **Kept journals** a screen recorded (with frames: a lab journal kept before this stage replays headless alone,
+  `chem_tool replay`) are listed in the menu's "replays" by their date and time; the host reads the one chosen (as it
   reads an experiment's files) and opens it with the catalogue and pictures the lab's screen has.
 
 ### 2.4 On the screen

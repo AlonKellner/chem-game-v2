@@ -168,7 +168,8 @@ void ChemLab::list_journals() {
 	}
 	std::vector<godot::String> kept;
 	for (const godot::String &name : godot::DirAccess::get_files_at(journals_folder_)) {
-		if (name.ends_with(".jsonl")) {
+		// (one a screen recorded: its frames; a lab journal of Stage 186's replays headless alone, chem_tool replay)
+		if (name.ends_with(".jsonl") && godot::FileAccess::get_file_as_string(journals_folder_.path_join(name)).find("\"r\":\"f\"") >= 0) {
 			kept.push_back(name);
 		}
 	}
