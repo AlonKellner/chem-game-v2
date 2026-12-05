@@ -229,6 +229,22 @@ public:
 	std::string take_journal();
 	// the lab's digest and its save's SHA-256 written, where a journal ends (a host's last take follows it)
 	void mark_journal();
+	// (Stage 200, GAME_SPEC §13.9) What a screen replay (lab/screen_replay.hpp) asks of the screen it plays on: a frame
+	// cut short where the recorded one was (its ticks; -1: what it owes), the frame's clock and debt where it seeks from
+	// (JSON), and whether it replays (the wall clock it reads is then its own clock, so what it shows is the same each
+	// time; where its hand is drawn)
+	void replay_frame(double seconds, int64_t cut);
+	std::string frame_debt() const;
+	bool set_frame_debt(std::string_view text, std::string &why);
+	void set_replaying(bool on);
+	bool replaying() const;
+	// the screen's clock between the journal's checkpoints (five minutes, as opened; a test's shorter)
+	void set_checkpoint_every(double seconds);
+	// a replaying screen's lab, copied as it wrote its last checkpoint (null: none since the last take): a replay seeks
+	// to that checkpoint from it, exactly (a copy carries all a save does and what a step reads of the last)
+	std::unique_ptr<Lab> take_checkpoint_copy();
+	// a lab placed with the screen's work set on it, as `resume` places a resume point's
+	bool resume(std::unique_ptr<Lab> lab, std::string_view screen_json, std::string &why);
 	// (Stage 145, GAME_SPEC §13.9) What the bench has to export now, as named files: the notebook (notebook.json,
 	// notebook.csv, notebook-wide.csv), its plot when it has points (plot.svg), a tutorial's report (report.json,
 	// report.csv, report.md: a truth only once checked), each spectral viewer's spectrum (spectrum-<id>.csv)

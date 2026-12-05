@@ -1,0 +1,286 @@
+// The journal's screen layer and the visual replay (Stage 200, GAME_SPEC §13.9, §18: D8; docs/TDD_200_VISUAL_REPLAY.md):
+// a session recorded through the screen, played again on a screen from its inputs and frames, does to its lab what
+// was recorded, line for line.
+#include "lab/journal.hpp"
+#include "lab/play.hpp"
+#include "lab/schema.hpp"
+#include "lab/screen_replay.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+using json = nlohmann::json;
+
+std::string read(const std::string &relative) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
+	REQUIRE_MESSAGE(static_cast<bool>(in), relative);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+
+std::vector<json> lines_of(const std::string &text) {
+	std::vector<json> out;
+	std::istringstream in(text);
+	for (std::string line; std::getline(in, line);) {
+		if (!line.empty()) {
+			out.push_back(json::parse(line));
+		}
+	}
+	return out;
+}
+
+std::string text_of(const std::vector<json> &lines) {
+	std::string out;
+	for (const json &l : lines) {
+		out += l.dump() + "\n";
+	}
+	return out;
+}
+
+bool with_catalogue(const std::string &play) {
+	return play == "data/plays/experiments.json";
+}
+
+void catalogue(lab::Ui &ui) {
+	std::string why;
+	REQUIRE_MESSAGE(ui.experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+}
+
+struct Recorded {
+	std::string journal, digest;
+	int frames = 0;
+};
+
+// a play through a screen that records, its frames at `seconds` (or, varied, as a host's are), its steps on a thread
+// of their own or not, under a budget or not, a checkpoint every `every` seconds of its clock
+Recorded record_play(const std::string &play_file, bool threaded, double budget_ms, double every, bool varied = false) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	if (with_catalogue(play_file)) {
+		catalogue(*ui);
+	}
+	ui->set_checkpoint_every(every);
+	ui->record("test");
+	ui->set_threaded(threaded);
+	ui->set_budget(budget_ms);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read(play_file), play, why), why);
+	Recorded out;
+	for (int i = 0; i < 6000 && play.next(*ui); ++i, ++out.frames) {
+		ui->frame(varied ? (i % 7 == 0 ? 0.010417 : 0.008333) : 1.0 / 120.0);
+	}
+	CHECK(play.over());
+	ui->mark_journal();
+	out.journal = ui->take_journal();
+	out.digest = ui->lab().digest();
+	return out;
+}
+
+lab::ScreenReplay::Prepare prepare_for(const std::string &play) {
+	return with_catalogue(play) ? lab::ScreenReplay::Prepare(catalogue) : lab::ScreenReplay::Prepare();
+}
+
+} // namespace
+
+TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a bottle carried, poured by hand, stirred, run at 600x) replays on a screen from its inputs and frames to every lab record (Stage 200: D8)") {
+	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 300.0);
+	std::string why;
+	// every line of its formats, the screen's layer with them (GAME_SPEC §13.8)
+	size_t inputs = 0, frames = 0;
+	for (const json &l : lines_of(r.journal)) {
+		if (l.contains("r")) {
+			CHECK_MESSAGE(lab::schema::check(l.dump(), "chem-journal-record", why), why);
+			inputs += l.at("r") == "in" ? 1 : 0;
+			frames += l.at("r") == "f" ? 1 : 0;
+		}
+	}
+	CHECK(inputs > 10);
+	CHECK(frames > 1);
+	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK(replay->frames() == r.frames);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	CHECK(replay->over());
+	CHECK(replay->ui().lab().digest() == r.digest);
+	CHECK(replay->frame() == r.frames);
+	// and the lab's layer alone, headless, as before (D5)
+	std::unique_ptr<lab::Replay> lab_only = lab::Replay::open(r.journal, why);
+	REQUIRE(lab_only != nullptr);
+	CHECK_MESSAGE(lab_only->verify(), "record " << lab_only->differs_at() << ": " << lab_only->difference());
+}
+
+// ctest: threads 2
+TEST_CASE("screen replay: recorded with the steps on their own thread under a budget, its frames of a host's lengths, each frame the budget cut short is replayed to the ticks it ran (Stage 200: D8)") {
+	const Recorded r = record_play("data/plays/cost.json", true, 0.5, 300.0, true);
+	size_t cut = 0;
+	for (const json &l : lines_of(r.journal)) {
+		if (l.value("r", "") == "f") {
+			const std::vector<double> s = l.at("s").get<std::vector<double>>();
+			for (size_t k = 0; k + 2 < s.size(); k += 3) {
+				cut += s[k + 2] >= 0.0 ? 1 : 0;
+			}
+		}
+	}
+	MESSAGE(cut << " frames cut short by the budget");
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	CHECK(replay->ui().lab().digest() == r.digest);
+}
+
+// a play recorded with a checkpoint every `every` seconds of the screen's clock (at a quiet moment), replayed: ahead it
+// plays on; back, to each checkpoint and a frame after it, from the lab as it was there; on to every record each time
+void seeks_everywhere(const std::string &play, double every) {
+	const Recorded r = record_play(play, false, 0.0, every);
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why, prepare_for(play));
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK(replay->seekable().size() >= 2); // (the start and a checkpoint at least)
+	REQUIRE(replay->seek(replay->frames() / 3));
+	CHECK(replay->frame() == replay->frames() / 3);
+	REQUIRE_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	CHECK(replay->ui().lab().digest() == r.digest);
+	// (from the last checkpoint back, each to the next: every stretch of the play replayed from a seek)
+	const std::vector<int64_t> at = replay->seekable();
+	for (size_t k = at.size(); k-- > 0;) {
+		CAPTURE(at[k]);
+		REQUIRE_MESSAGE(replay->seek(at[k] + 7), "record " << replay->differs_at() << ": " << replay->difference());
+		CHECK(replay->frame() == at[k] + 7);
+		CHECK_MESSAGE(replay->to_frame(k + 1 < at.size() ? at[k + 1] + 7 : replay->frames()), "record " << replay->differs_at() << ": " << replay->difference());
+	}
+	REQUIRE(replay->seek(0));
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	CHECK(replay->ui().lab().digest() == r.digest);
+}
+
+TEST_CASE("screen replay: played through, it seeks back to every checkpoint of the cost play and on to a frame after it, and goes on to every record (Stage 200: D8)") {
+	seeks_everywhere("data/plays/cost.json", 4.0);
+}
+
+TEST_CASE("screen replay: an experiment chosen from the list is replayed and sought across like any other input (Stage 200: D8)") {
+	seeks_everywhere("data/plays/experiments.json", 1.0);
+}
+
+// (Open, docs/TDD_200_VISUAL_REPLAY.md: a save made while a rated reaction runs does not continue as its lab does, D2;
+// run with --no-skip) from the journal's own saves
+TEST_CASE("screen replay: from each checkpoint's save the replay goes on to every record (Stage 200: D8, D2)" * doctest::skip()) {
+	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 2.0);
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	for (const int64_t at : replay->seekable()) {
+		CAPTURE(at);
+		REQUIRE(replay->seek_by_saves(at));
+		CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	}
+}
+
+TEST_CASE("screen replay: D8's self-test: the hand's inputs moved, a frame longer, each found at the first lab record that differs (Stage 200)") {
+	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 300.0);
+	const std::vector<json> lines = lines_of(r.journal);
+	std::string why;
+	const auto found = [&](const std::vector<json> &bad, const char *what) {
+		CAPTURE(std::string(what));
+		std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(text_of(bad), why);
+		REQUIRE_MESSAGE(replay != nullptr, why);
+		CHECK_FALSE(replay->verify());
+		CHECK_FALSE(replay->difference().empty());
+		MESSAGE(what << ": at record " << replay->differs_at() << " (" << replay->last_agreed() << " agreed): " << replay->difference().substr(0, 160));
+	};
+	// the hand's inputs from the play's middle on, moved: what they land on differs
+	{
+		std::vector<json> bad = lines;
+		size_t moved = 0;
+		for (size_t i = bad.size() / 2; i < bad.size(); ++i) {
+			if (bad[i].value("r", "") == "in" && bad[i].contains("p")) {
+				bad[i]["p"][1] = bad[i].at("p")[1].get<double>() + 300.0;
+				++moved;
+			}
+		}
+		REQUIRE(moved > 0);
+		found(bad, "inputs moved");
+	}
+	// a frame longer: the lab's clock runs on further
+	{
+		std::vector<json> bad = lines;
+		for (size_t i = bad.size() / 2; i > 0; --i) {
+			if (bad[i].value("r", "") == "f") {
+				bad[i]["s"][0] = bad[i].at("s")[0].get<double>() + 0.5;
+				break;
+			}
+		}
+		found(bad, "a frame longer");
+	}
+}
+
+// ctest: threads 2
+TEST_CASE("screen replay: D8's self-test: a frame the budget cut short, replayed to other ticks, is found (Stage 200)") {
+	const Recorded r = record_play("data/plays/cost.json", true, 0.5, 300.0, true);
+	std::vector<json> bad = lines_of(r.journal);
+	bool changed = false;
+	for (size_t i = bad.size() / 3; i < bad.size() && !changed; ++i) {
+		if (bad[i].value("r", "") == "f") {
+			for (size_t k = 0; k + 2 < bad[i].at("s").size() && !changed; k += 3) {
+				if (bad[i].at("s")[k + 2].get<double>() > 0.0) {
+					bad[i]["s"][k + 2] = 0.0; // (it ran nothing)
+					changed = true;
+				}
+			}
+		}
+	}
+	REQUIRE(changed);
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(text_of(bad), why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_FALSE(replay->verify());
+	MESSAGE("a cut frame's ticks changed: at record " << replay->differs_at() << ": " << replay->difference().substr(0, 160));
+}
+
+TEST_CASE("screen replay: a journal no screen recorded, or not a journal, is refused with the reason (Stage 200)") {
+	std::string why;
+	CHECK(lab::ScreenReplay::open("", why) == nullptr);
+	CHECK(lab::ScreenReplay::open(R"({"format": "chem-save/2"})", why) == nullptr);
+	CHECK(why.find("not a journal") != std::string::npos);
+	// a lab's journal written without a screen
+	std::unique_ptr<lab::Lab> lab = lab::Lab::open(read("data/benches/demo.json"), why);
+	REQUIRE(lab != nullptr);
+	lab::Journal journal("test", *lab);
+	journal.opened(*lab, "open");
+	journal.mark(*lab);
+	CHECK(lab::ScreenReplay::open(journal.text(), why) == nullptr);
+	CHECK(why.find("headless") != std::string::npos);
+}
+
+// (Open: D2 while a rated reaction runs; run with --no-skip) a copy and a load of the same lab, from the first step on
+TEST_CASE("screen replay: a lab loaded from a save mid-play steps as a copy of it does (D2)" * doctest::skip()) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	lab::Play play;
+	REQUIRE(lab::Play::read(read("data/plays/cost.json"), play, why));
+	for (int i = 0; i <= 479 && play.next(*ui); ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	std::unique_ptr<lab::Lab> copied = ui->lab().copy();
+	std::unique_ptr<lab::Lab> loaded = lab::Lab::load(ui->lab().save(), why);
+	for (int k = 0; k < 12; ++k) {
+		int64_t t1 = 0, t2 = 0;
+		lab::Lab::RunOptions o;
+		o.whole = true;
+		o.longest = 1000000;
+		o.most_steps = 1;
+		copied->run(1, why, o, &t1);
+		loaded->run(1, why, o, &t2);
+		CHECK_MESSAGE(copied->digest() == loaded->digest(), "step " << k << ": copy " << t1 << " " << copied->guide_reason() << ", loaded " << t2 << " " << loaded->guide_reason());
+	}
+}

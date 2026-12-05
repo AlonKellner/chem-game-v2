@@ -349,6 +349,18 @@ struct Ui::Impl {
 	std::unique_ptr<Journal> journal;
 	double checkpointed = 0.0;
 	static constexpr double CHECKPOINT_SECONDS = 300.0;
+	double checkpoint_seconds = CHECKPOINT_SECONDS; // (Stage 200: a test's, shorter)
+	// (Stage 200, the journal's screen layer: ui_replay.cpp) an input and a frame told to the journal; whether no
+	// gesture is in progress (a checkpoint waits for one); the frame's clock and debt, as JSON; and a replay's frame cut
+	// short: the ticks it runs (-1: what it owes)
+	void recorded(const char *kind, const std::vector<double> &values);
+	void framed(double seconds, int64_t cut);
+	bool quiet() const;
+	json frame_debt() const;
+	void set_frame_debt(const json &f);
+	int64_t replay_cut = -1;
+	bool replaying = false;
+	std::unique_ptr<Lab> checkpoint_copy; // (a replaying screen's, at its last checkpoint)
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
 	// screen makes of them (an alarm's ring, its view, the tutorial's following) is done as they are collected, on

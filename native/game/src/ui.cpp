@@ -226,6 +226,7 @@ void Ui::Impl::finish_batch() {
 	if (held() || paused) {
 		owed = 0.0;
 	}
+	framed(b.seconds, b.ok && !b.stopped && b.done < b.owed ? b.done : -1); // (Stage 200)
 }
 
 void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked, double seconds) {
@@ -234,6 +235,7 @@ void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked,
 		owed = std::min(owed, std::max(asked, 1.0));
 		achieved = 0.9 * achieved;
 		owed = 0.0;
+		framed(seconds, -1); // (Stage 200)
 		return;
 	}
 	batch = Batch{};
@@ -304,6 +306,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 void Ui::pointer(float x, float y, bool down, int mods) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	m.recorded("p", { x, y, down ? 1.0 : 0.0, static_cast<double>(mods) }); // (Stage 200)
 	// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
 	// press, and its bar held follows the pointer until it is let go
 	if (m.menu_scrolling) {
@@ -631,6 +634,7 @@ void Ui::record(std::string_view host) {
 	m.journal = std::make_unique<Journal>(host, *m.lab.held);
 	m.journal->set_digest_every(Impl::DIGEST_EVERY_TICKS);
 	m.journal->opened(*m.lab.held, "open");
+	m.journal->screen(m.screen_work().dump(), m.frame_debt().dump()); // (Stage 200: where a screen replay begins)
 	m.lab.held->set_journal(m.journal.get());
 	m.checkpointed = m.clock;
 }
@@ -654,13 +658,18 @@ void Ui::mark_journal() {
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
-	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames
-	if (m.journal && m.lab && m.clock - m.checkpointed >= Impl::CHECKPOINT_SECONDS) {
-		m.journal->checkpoint(*m.lab.held, m.screen_work().dump()); // (Stage 196: with the screen's work)
+	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
+	// with what the frames owe: a screen replay seeks from it
+	if (m.journal && m.lab && m.clock - m.checkpointed >= m.checkpoint_seconds && m.quiet()) {
 		m.checkpointed = m.clock;
+		m.journal->checkpoint(*m.lab.held, m.screen_work().dump(), m.frame_debt().dump()); // (Stage 196: with the screen's work)
+		if (m.replaying) {
+			m.checkpoint_copy = m.lab->copy(); // (Stage 200: where a replay seeks to it from)
+		}
 	}
 	if (m.shown_scene) { // a scene of the optics alone: no clock, no lab
 		m.clock += seconds > 0.0 ? seconds : 0.0;
+		m.framed(seconds, -1);
 		return;
 	}
 	m.follow_pictures(); // (Stage 61)
@@ -685,6 +694,7 @@ void Ui::frame(double seconds) {
 			m.stop_pouring();
 		}
 	}
+	int64_t cut = -1; // (Stage 200) the ticks run, where the frame was cut short of what it owed
 	if (!m.paused && !m.lab->failed() && seconds > 0.0) {
 		// (Stage 117, GAME_SPEC §3, The step's length) the frame's span of the clock at its speed, in steps the lab
 		// chooses (Lab::run), each no longer than a frame's span at the speed (1/60 s at 1x; slowed, the speed's share of
@@ -698,7 +708,8 @@ void Ui::frame(double seconds) {
 			m.owed_speed = speed;
 		}
 		m.owed += asked;
-		const auto owed = static_cast<int64_t>(std::floor(m.owed + 1e-3)); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
+		// (Stage 200) a replay's frame that was cut short runs the ticks it ran
+		const auto owed = std::min(static_cast<int64_t>(std::floor(m.owed + 1e-3)), m.replay_cut >= 0 ? m.replay_cut : INT64_MAX); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
 		if (m.threaded) {
 			// (Stage 164) the steps asked of the stepping thread: collected, with what the screen makes of them, at the
 			// next thing asked of the screen. The picture made meanwhile is of the lab as these steps began: its view
@@ -778,12 +789,14 @@ void Ui::frame(double seconds) {
 		if (!ok) {
 			m.message = why;
 		}
+		cut = ok && !stopped && done < owed ? done : -1;
 	} else if (m.paused) {
 		m.achieved = 0.0;
 	}
 	m.clock += seconds > 0.0 ? seconds : 0.0;
 	m.refresh();
 	m.follow();
+	m.framed(seconds, cut); // (Stage 200)
 }
 
 std::string Ui::take_export() {
@@ -1039,12 +1052,14 @@ void Ui::key(Key key, uint32_t codepoint) {
 		reset_view();
 		return;
 	}
+	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
 	impl_->type(key, codepoint);
 	impl_->follow();
 }
 
 void Ui::zoom(float x, float y, float factor) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	impl_->recorded("z", { x, y, factor }); // (Stage 200)
 	if (impl_->menu) { // the experiments' list, while it is open (Stage 78): the wheel scrolls it, a row a notch
 		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 			impl_->menu_scroll(factor > 1.0f ? -1 : 1);
@@ -1073,6 +1088,7 @@ void Ui::zoom(float x, float y, float factor) {
 void Ui::pan(float dx, float dy) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	m.recorded("v", { dx, dy }); // (Stage 200)
 	if (m.menu) { // and a trackpad's two fingers scroll it (Stage 78)
 		if (std::isfinite(dy)) {
 			m.menu_panned(dy);
@@ -1086,6 +1102,7 @@ void Ui::pan(float dx, float dy) {
 
 void Ui::reset_view() {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	impl_->recorded("o", {}); // (Stage 200)
 	impl_->set_view(view_whole(Impl::VIEW_ROOM));
 }
 
