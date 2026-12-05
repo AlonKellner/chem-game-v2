@@ -376,22 +376,38 @@ auto Ui::Impl::compose() -> void {
 		}
 		return land;
 	};
-	// a stream's liquid, as its vessel's (a solution's colour is its concentration's, a suspension's haze its particles')
-	const auto of_stream = [&](const ItemView &v, const std::string &id, bool powder, double cm3) {
+	// a stream's liquid, as its vessel's (a solution's colour is its concentration's, a suspension's haze its particles').
+	// (Stage 208) Given what it is made of (`made`: what left, ItemView::Aloft::made; or the layer it leaves from), its
+	// liquid is that, and its haze the vessel's solids at their share of that liquid
+	const auto of_stream = [&](const ItemView &v, const std::string &id, bool powder, double cm3, const LayerView *made = nullptr) {
 		ItemView stream;
 		stream.id = id;
 		stream.kind = "vessel";
 		stream.place = "bench";
 		stream.celsius = v.celsius;
 		stream.volume_ml = stream.condensed_ml = cm3;
-		stream.liquid_ml = powder ? 0.0 : v.liquid_ml;
+		const bool own = !powder && made != nullptr && made->liquid_ml > 0.0 && !made->contents.empty();
+		stream.liquid_ml = powder ? 0.0 : own ? made->liquid_ml : v.liquid_ml;
+		const double share = own && v.liquid_ml > 0.0 ? made->liquid_ml / v.liquid_ml : 1.0; // (of the vessel's solids)
 		// (with the liquid goes the share of the solids it holds up, a haze in it; sediment running with it too)
 		const bool hazy = !powder && (v.pours_solid_ml_s > 0.0 || v.suspended > 0.0);
-		stream.solid_ml = powder ? stream.volume_ml * 1000.0 : hazy ? v.solid_ml : 0.0;
+		stream.solid_ml = powder ? stream.volume_ml * 1000.0 : hazy ? v.solid_ml * share : 0.0;
 		stream.suspended = hazy ? (v.pours_solid_ml_s > 0.0 ? 1.0 : v.suspended) : 0.0;
 		for (const SubstanceView &c : v.contents) {
-			if (!c.wall && (powder ? c.phase == 's' : c.phase == 'l' || c.phase == 'a' || (c.phase == 's' && hazy))) {
+			if (!c.wall && (powder ? c.phase == 's' : c.phase == 'l' || c.phase == 'a' ? !own : c.phase == 's' && hazy)) {
 				stream.contents.push_back(c);
+				if (c.phase == 's' && share != 1.0) {
+					SubstanceView &s = stream.contents.back();
+					s.mol *= share;
+					s.g *= share;
+					s.ml *= share;
+					s.particles = static_cast<int64_t>(static_cast<double>(c.particles) * share);
+				}
+			}
+		}
+		for (size_t k = 0; own && k < made->contents.size(); ++k) {
+			if (made->contents[k].phase == 'l' || made->contents[k].phase == 'a') {
+				stream.contents.push_back(made->contents[k]);
 			}
 		}
 		return stream;
@@ -423,11 +439,16 @@ auto Ui::Impl::compose() -> void {
 	// is by the lab's own account of its fall, so that it comes to the surface drawn under it in the step the lab lands
 	// it in.
 	const double ppc = 1.0 / (bench_cm_x(1.0f) - bench_cm_x(0.0f)); // the bench's pixels a centimetre
+	// (Stage 208) What is in the air is drawn at the frame's clock, not at the lab's last step's: the lab takes its steps
+	// whole (Stage 117), so its clock runs ahead of the frame's or behind it by what the frame owes it (a step's length
+	// at most), and what falls would move by half a frame's time and then by a frame and a half. Drawn where the frame's
+	// time has it, it falls as smoothly as the hand over it turns, whatever steps the lab takes.
+	const double ahead = paused || owed_speed != clock_speed() ? 0.0 : owed / TICKS_PER_SECOND;
 	const float bench_foot = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
 	// A blob: an ellipsoid of its liquid about a place (bench cm), `half` long each way along a unit way, `deep` into
 	// the depth and `thick` across; a path's shape (trace::Stream's ball), alone. No thinner than a pixel and a tenth
 	// (a thing thinner than a pixel that moves is not seen: Stage 172).
-	const auto blob = [&](const ItemView &v, const std::string &id, double at_x, double at_z, double way_x, double way_z, double half, double deep, double thick, int layer) {
+	const auto blob = [&](const ItemView &v, const std::string &id, double at_x, double at_z, double way_x, double way_z, double half, double deep, double thick, int layer, const LayerView *made = nullptr) {
 		if (stream_tubes.size() >= stream_tubes.capacity() || streams.size() >= streams.capacity()) {
 			return;
 		}
@@ -451,7 +472,7 @@ auto Ui::Impl::compose() -> void {
 		all.liquid = true;
 		tube.slugs.push_back(all);
 		stream_tubes.push_back(std::move(tube));
-		streams.push_back(of_stream(v, id, false, 4.0 / 3.0 * STREAM_PI * half * deep * thick));
+		streams.push_back(of_stream(v, id, false, 4.0 / 3.0 * STREAM_PI * half * deep * thick, made));
 		OpticsBody ball;
 		ball.item = &streams.back();
 		ball.tubing = &stream_tubes.back();
@@ -461,8 +482,59 @@ auto Ui::Impl::compose() -> void {
 		ball.apart = true;
 		bodies.push_back(ball);
 	};
-	// A stream's stretch: its path's shape from `begins` to `ends` along it (cm), in its form
-	const auto run_of = [&](const ItemView &v, const std::string &id, const chem::Path &path, trace::Stream form, double begins, double ends, int layer, bool apart) {
+	// A stream's stretch: its path's shape from `begins` to `ends` along it (cm), in its form. (Stage 208) Of `made`'s
+	// liquid; or, given `along` (what it is made of from where it leaves on, each to where along its path, cm), each of
+	// those a band of its own liquid along it, as a tube's slugs are
+	struct Along {
+		double to_cm = 0.0;
+		LayerView made;
+	};
+	// (Stage 208) how unlike two liquids are: of the species each holds at a ten-thousandth of its most concentrated or
+	// more, the most any differs in its concentration, over the greater (0: the same; 1: one has what the other has not)
+	const auto unlike = [](const LayerView &a, const LayerView &b) {
+		if (!(a.liquid_ml > 0.0) || !(b.liquid_ml > 0.0)) {
+			return a.liquid_ml > 0.0 || b.liquid_ml > 0.0 ? 1.0 : 0.0;
+		}
+		double most = 0.0, apart = 0.0;
+		for (const LayerView *l : { &a, &b }) {
+			for (const SubstanceView &s : l->contents) {
+				most = std::max(most, s.mol / l->liquid_ml);
+			}
+		}
+		const auto molar = [](const LayerView &l, const std::string &species) {
+			for (const SubstanceView &s : l.contents) {
+				if (s.species == species) {
+					return s.mol / l.liquid_ml;
+				}
+			}
+			return 0.0;
+		};
+		for (const LayerView *l : { &a, &b }) {
+			for (const SubstanceView &s : l->contents) {
+				const double ca = molar(a, s.species), cb = molar(b, s.species), more = std::max(ca, cb);
+				if (more >= 1.0e-4 * most && more > 0.0) {
+					apart = std::max(apart, std::fabs(ca - cb) / more);
+				}
+			}
+		}
+		return apart;
+	};
+	// (Stage 208) `b` poured into `a`: its liquid and each of its species added
+	const auto add_into = [](LayerView &a, const LayerView &b) {
+		a.liquid_ml += b.liquid_ml;
+		for (const SubstanceView &s : b.contents) {
+			auto row = std::find_if(a.contents.begin(), a.contents.end(), [&](const SubstanceView &r) { return r.species == s.species; });
+			if (row == a.contents.end()) {
+				a.contents.push_back(s);
+			} else {
+				row->mol += s.mol;
+				row->g += s.g;
+				row->ml += s.ml;
+			}
+		}
+	};
+	const auto run_of = [&](const ItemView &v, const std::string &id, const chem::Path &path, trace::Stream form, double begins, double ends, int layer, bool apart, const LayerView *made = nullptr,
+								const std::vector<Along> *along = nullptr) {
 		const double whole = path.good() ? 100.0 * path.length() : 0.0;
 		ends = std::min(ends, whole);
 		begins = std::max(begins, 0.0);
@@ -488,12 +560,25 @@ auto Ui::Impl::compose() -> void {
 		}
 		tube.stream = form;
 		tube.bore = 0.02 * tried.bore;
-		OpticsTube::Slug all;
-		all.to = tube.path.length();
-		all.liquid = true;
-		tube.slugs.push_back(all);
+		const bool banded = along != nullptr && along->size() > 1;
+		for (size_t j = 0; banded && j < along->size(); ++j) {
+			OpticsTube::Slug part;
+			part.to = j + 1 == along->size() ? tube.path.length() : std::min((*along)[j].to_cm / 100.0, tube.path.length());
+			part.liquid = true;
+			part.layer = static_cast<int>(j);
+			tube.slugs.push_back(part);
+		}
+		if (!banded) {
+			OpticsTube::Slug all;
+			all.to = tube.path.length();
+			all.liquid = true;
+			tube.slugs.push_back(all);
+		}
 		stream_tubes.push_back(std::move(tube));
-		streams.push_back(of_stream(v, id, false, STREAM_PI * form.a0 * form.b0 * (ends - begins)));
+		streams.push_back(of_stream(v, id, false, STREAM_PI * form.a0 * form.b0 * (ends - begins), along != nullptr && !along->empty() ? &along->front().made : made));
+		for (size_t j = 0; banded && j < along->size(); ++j) {
+			streams.back().layers.push_back((*along)[j].made);
+		}
 		OpticsBody body;
 		body.item = &streams.back();
 		body.tubing = &stream_tubes.back();
@@ -511,15 +596,17 @@ auto Ui::Impl::compose() -> void {
 	// one leaving every wavelength's time, as far on as its speed there and its fall since have brought it. The first
 	// of them left `clock mod that time` ago: a closed form of the lab's clock. A drop grows out of the thread's end:
 	// as thick as the thread as it leaves, whole a wavelength's time on. Those between the rows `row_lo` and `row_hi`
-	// (where its liquid is in the air); `count` the item's so far.
-	const auto broken_from = [&](const ItemView &v, float x, float row, float row_lo, float row_hi, double ml_s, double fast, int layer, int &count) {
+	// (where its liquid is in the air); `count` the item's so far. (Stage 208) Each of what its liquid is made of where
+	// it is (`made`: each down to its row, from the top), else its vessel's.
+	const auto broken_from = [&](const ItemView &v, float x, float row, float row_lo, float row_hi, double ml_s, double fast, int layer, int &count,
+									 const std::vector<std::pair<double, const LayerView *>> *made = nullptr) {
 		if (!(ml_s > 0.0) || !(fast > 0.0)) {
 			return;
 		}
 		const double thread = std::sqrt(ml_s / (STREAM_PI * fast));
 		const double each = 2.0 * STREAM_PI * thread / drops::fastest_ka() / fast; // s between two drops
 		const double ball_cm = drops::thread_drop_cm(thread);
-		double since = std::fmod(seconds_of_ticks(view.ticks), each);
+		double since = std::fmod(seconds_of_ticks(view.ticks) + ahead, each);
 		for (int k = 0; k < 4 * BROKEN_MOST && count < BROKEN_MOST; ++k, since += each) {
 			const double radius = thread + (ball_cm - thread) * std::min(since / each, 1.0);
 			const double middle = static_cast<double>(row) + (fast * since + 0.5 * contents::GRAVITY * since * since) * ppc;
@@ -529,7 +616,14 @@ auto Ui::Impl::compose() -> void {
 			if (middle < static_cast<double>(row_lo)) {
 				continue;
 			}
-			blob(v, v.id + "~broken" + std::to_string(count++), bench_cm_x(x), bench_cm_z(static_cast<float>(middle)), 0.0, -1.0, radius, radius, radius, layer);
+			const LayerView *its = nullptr;
+			for (size_t j = 0; made != nullptr && j < made->size(); ++j) {
+				its = (*made)[j].second;
+				if (middle <= (*made)[j].first) {
+					break;
+				}
+			}
+			blob(v, v.id + "~broken" + std::to_string(count++), bench_cm_x(x), bench_cm_z(static_cast<float>(middle)), 0.0, -1.0, radius, radius, radius, layer, its);
 		}
 	};
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -631,6 +725,9 @@ auto Ui::Impl::compose() -> void {
 			return form;
 		};
 		int beads = 0, tails = 0;
+		// (Stage 208) what each bit is made of: its own (what left); what has not left yet, the layer it leaves from
+		const LayerView *leaving = v.leaving.liquid_ml > 0.0 && !v.leaving.contents.empty() ? &v.leaving : nullptr;
+		const auto made_of = [](const ItemView::Aloft &a) -> const LayerView * { return a.made.liquid_ml > 0.0 && !a.made.contents.empty() ? &a.made : nullptr; };
 		// --- what stands out over a lip toward its next drop, and the drop that hangs at a tip
 		if (v.hangs_ml > 0.0 && v.drop_ml > 0.0 && v.liquid_ml > 0.0 && (at_lip || at_tip)) {
 			if (at_lip) {
@@ -639,10 +736,10 @@ auto Ui::Impl::compose() -> void {
 				const stream::Exit e = stream::lip(*made, side, v.turn, v.head_cm, 0.0);
 				const Way w = way_of(e, true, row_at(v.turn));
 				const double out = v.hangs_ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
-				run_of(v, v.id + "~stream", w.path, form_of(e, w), 0.0, w.back + out, layer, false);
+				run_of(v, v.id + "~stream", w.path, form_of(e, w), 0.0, w.back + out, layer, false, leaving);
 			} else {
 				const double radius = std::cbrt(0.75 * v.hangs_ml / STREAM_PI);
-				blob(v, v.id + "~drop", axis_x, bench_cm_z(tip_row) - std::max(radius, least), 0.0, -1.0, radius, radius, radius, layer);
+				blob(v, v.id + "~drop", axis_x, bench_cm_z(tip_row) - std::max(radius, least), 0.0, -1.0, radius, radius, radius, layer, leaving);
 			}
 		}
 		// --- what is aloft, the last to leave first
@@ -655,7 +752,7 @@ auto Ui::Impl::compose() -> void {
 			if (a.solid) {
 				// a powder's: a column of it from its top to its front
 				const stream::Exit e = stream::tip(1.0, 0.0);
-				const float top = exit_row + static_cast<float>(drawn_along(e, e, under_cm, a.ended_s, a.falls_s, 0.0) * ppc), front = exit_row + static_cast<float>(drawn_along(e, e, under_cm, a.began_s, a.falls_s, 0.0) * ppc);
+				const float top = exit_row + static_cast<float>(drawn_along(e, e, under_cm, (a.ended_s + ahead), a.falls_s, 0.0) * ppc), front = exit_row + static_cast<float>(drawn_along(e, e, under_cm, (a.began_s + ahead), a.falls_s, 0.0) * ppc);
 				const double seconds = a.began_s - a.ended_s;
 				column(v, v.id + (a.open ? "~stream" : "~tail" + std::to_string(tails++)), lip ? axis - static_cast<float>(side * stream::lip(*made, side, a.turn, a.head_cm, 0.0).reach * ppc) : axis, top, front,
 						seconds > 0.0 ? a.ml / seconds / contents::PACKING : 0.0, stream_speed(0.3), static_cast<double>(top - exit_row) / ppc, ppc, true, layer);
@@ -670,8 +767,8 @@ auto Ui::Impl::compose() -> void {
 				if (!lip) {
 					// a tip's: the ball that hung, falling from where it hung
 					const stream::Exit e = stream::tip(tip_bore, 0.0);
-					const double fallen = std::min(drawn_along(e, e, under_cm, a.began_s, a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
-					blob(v, id, axis_x, exit_z - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer);
+					const double fallen = std::min(drawn_along(e, e, under_cm, (a.began_s + ahead), a.falls_s, a.cm_s), std::max(under_cm - whole, 0.0));
+					blob(v, id, axis_x, exit_z - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer, made_of(a));
 					continue;
 				}
 				// a lip's: what stood out over the lip, let go: an ellipsoid of the lip's section as it leaves, a ball a
@@ -683,12 +780,12 @@ auto Ui::Impl::compose() -> void {
 				}
 				const double out = a.ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				const double round_s = v.capillary_cm > 0.0 ? 2.0 * std::sqrt(whole * whole * whole / (contents::GRAVITY * v.capillary_cm * v.capillary_cm)) : 0.02;
-				const double rounded = std::min(a.began_s / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
+				const double rounded = std::min((a.began_s + ahead) / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
 				const auto toward = [&](double from, double to) { return from * std::pow(to / from, u); };
 				const double half = toward(0.5 * out, whole), deep = toward(e.a0, whole), thick = toward(e.b0, whole);
-				const double s = std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, a.began_s, a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm));
+				const double s = std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, (a.began_s + ahead), a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm));
 				const chem::Point3 at = w.path.point(std::min(s / 100.0, w.path.length())), heads = w.path.tangent(std::min(s / 100.0, w.path.length()));
-				blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, half, deep, thick, layer);
+				blob(v, id, 100.0 * at.x, 100.0 * at.z, heads.x, heads.z, half, deep, thick, layer, made_of(a));
 				continue;
 			}
 			// a stream's stretch: this and those that left before it with no time between. Its path: leaving still, the
@@ -708,9 +805,9 @@ auto Ui::Impl::compose() -> void {
 			const double run_under = static_cast<double>(land - run_row) / ppc;
 			const Way w = way_of(run, lip, run_row);
 			// from where its last bit is (leaving still: from within its vessel) to where its first is
-			const double top = leaves_still ? -w.back : drawn_along(exit_of(a), run, run_under, a.ended_s, a.falls_s, -1.0);
+			const double top = leaves_still ? -w.back : drawn_along(exit_of(a), run, run_under, (a.ended_s + ahead), a.falls_s, -1.0);
 			const ItemView::Aloft &oldest = v.aloft[first];
-			const double front = drawn_along(exit_of(oldest), run, run_under, oldest.began_s, oldest.falls_s, -1.0);
+			const double front = drawn_along(exit_of(oldest), run, run_under, (oldest.began_s + ahead), oldest.falls_s, -1.0);
 			// its length before it breaks: a lip's from its shoulder's foot, by the thread it is there; a tip's from its tip
 			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip || v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
 			const double foot = stream::foot(run), foot_cm_s = std::sqrt(2.0 * contents::GRAVITY * (run.head + stream::foot_fallen(run)));
@@ -719,6 +816,39 @@ auto Ui::Impl::compose() -> void {
 			const double lands_along = stream::along_to(run, run_under);
 			const bool broken = breaks > foot && breaks < lands_along - 0.2; // (only clear of where it lands)
 			const double whole_to = broken ? std::min(front, breaks) : front;
+			// (Stage 208) what it is made of along it, from where it leaves on: each bit's own, alike ones one (none apart
+			// by a fiftieth in any concentration), no more than a tube's slugs (the most alike neighbours one); each to
+			// where its first bit is, along its path (cm)
+			std::vector<Along> along;
+			for (size_t j = k + 1; j-- > first;) {
+				const ItemView::Aloft &bit = v.aloft[j];
+				const LayerView *its = made_of(bit);
+				if (its == nullptr) {
+					along.clear(); // (what left before Stage 208 says not: its vessel's)
+					break;
+				}
+				const double to_cm = w.back + drawn_along(exit_of(bit), run, run_under, (bit.began_s + ahead), bit.falls_s, -1.0);
+				if (along.empty() || unlike(along.back().made, *its) > ALIKE) {
+					along.push_back(Along{ to_cm, *its });
+				} else {
+					add_into(along.back().made, *its);
+					along.back().to_cm = to_cm;
+				}
+			}
+			while (along.size() > static_cast<size_t>(trace::SLUGS_MOST)) {
+				size_t most = 0;
+				double least_apart = 2.0;
+				for (size_t j = 0; j + 1 < along.size(); ++j) {
+					const double apart = unlike(along[j].made, along[j + 1].made);
+					if (apart < least_apart) {
+						least_apart = apart;
+						most = j;
+					}
+				}
+				add_into(along[most].made, along[most + 1].made);
+				along[most].to_cm = along[most + 1].to_cm;
+				along.erase(along.begin() + static_cast<std::ptrdiff_t>(most) + 1);
+			}
 			if (whole_to > top + 1.0e-3 && w.path.good()) {
 				// as wide along it as what left when: at each of its profile's places, the rate of the bit that is there over
 				// its last bit's, and their speeds there the other way
@@ -731,7 +861,7 @@ auto Ui::Impl::compose() -> void {
 					const ItemView::Aloft &bit = v.aloft[j];
 					const stream::Exit e = exit_of(bit);
 					const double bit_s = bit.began_s - bit.ended_s;
-					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, bit.ended_s, bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, bit.began_s, bit.falls_s, -1.0);
+					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, (bit.began_s + ahead), bit.falls_s, -1.0);
 					bits.push_back({ 0.5 * (lo + hi), bit_s > 0.0 ? bit.ml / bit_s : 0.0, e.head });
 				}
 				if (leaves_still && !bits.empty()) {
@@ -752,13 +882,17 @@ auto Ui::Impl::compose() -> void {
 					const double fallen = stream::fallen(run, std::max(place, 0.0));
 					form.profile[n] = ml_s > 0.0 ? std::min(std::max(rate / ml_s * std::sqrt((run.head + fallen) / (head + fallen)), 0.02), 50.0) : 1.0;
 				}
-				run_of(v, v.id + (leaves_still ? "~stream" : "~tail" + std::to_string(tails++)), w.path, form, from_s, to_s, layer, !leaves_still || !lip);
+				run_of(v, v.id + (leaves_still ? "~stream" : "~tail" + std::to_string(tails++)), w.path, form, from_s, to_s, layer, !leaves_still || !lip, nullptr, &along);
 			}
 			if (broken && front > breaks) {
 				// (rows by the height fallen along it from where its centre-line leaves, its rise over the lip's edge)
 				const float leaves_row = run_row - static_cast<float>(run.rise * ppc), row = leaves_row + static_cast<float>(stream::fallen(run, breaks) * ppc);
 				const float from_row = leaves_row + static_cast<float>(stream::fallen(run, std::max(top, breaks)) * ppc), to_row = leaves_row + static_cast<float>(stream::fallen(run, front) * ppc);
-				broken_from(v, axis, row, from_row, to_row, ml_s, std::sqrt(2.0 * contents::GRAVITY * (run.head + stream::fallen(run, breaks))), layer, beads);
+				std::vector<std::pair<double, const LayerView *>> made_down; // (Stage 208) what it is made of, down to each row
+				for (const Along &part : along) {
+					made_down.emplace_back(static_cast<double>(leaves_row) + stream::fallen(run, std::max(part.to_cm - w.back, 0.0)) * ppc, &part.made);
+				}
+				broken_from(v, axis, row, from_row, to_row, ml_s, std::sqrt(2.0 * contents::GRAVITY * (run.head + stream::fallen(run, breaks))), layer, beads, &made_down);
 			}
 			k = first; // (those are drawn)
 		}

@@ -316,9 +316,9 @@ auto Ui::Impl::paint_readout() -> void {
 						(v.us_cm ? ", " + shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string()));
 			}
 			if (v.layers.size() > 1 && measured) {
-				row(text_of("layered: %d layers", static_cast<int>(v.layers.size())), DIM, 15);
+				row(text_of("layered: %.0f layers", static_cast<double>(v.layers.size())), DIM, 15);
 			} else if (v.layers.size() > 1) { // its column (Stage 47)
-				row(text_of("layered: %d layers, ", static_cast<int>(v.layers.size())) + text_of("%.1f C at the top, ", v.layers.front().celsius) + text_of("%.1f C at the bottom", v.layers.back().celsius), DIM, 15);
+				row(text_of("layered: %.0f layers, ", static_cast<double>(v.layers.size())) + text_of("%.1f C at the top, ", v.layers.front().celsius) + text_of("%.1f C at the bottom", v.layers.back().celsius), DIM, 15);
 			}
 			if (v.boiling) { // its bubbles (Stage 45)
 				row(v.bubbles_surface ? text_of("boiling: bubbles of %.1f mm reach the surface", v.bubble_mm) : text_of("bubbles from the floor, gone %.1f mm up", v.bubbles_end_cm * 10.0), DIM, 15);

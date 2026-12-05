@@ -52,6 +52,7 @@ public:
 	int64_t frame() const { return frame_; } // the frames played
 	int64_t frames() const { return frames_; } // the journal's frames
 	double seconds() const { return seconds_; } // the screen's clock played, from where the journal begins
+	int64_t inputs() const { return inputs_; } // (Stage 211) the inputs given so far (a pointer's, a key's, the view's)
 	double length() const { return length_; } // the journal's
 	// the frames at which a replay can begin: the start and each checkpoint
 	const std::vector<int64_t> &seekable() const { return seekable_frames_; }
@@ -90,6 +91,7 @@ private:
 	int64_t in_run_ = 0;
 	int64_t frame_ = 0, frames_ = 0;
 	double seconds_ = 0.0, length_ = 0.0;
+	int64_t inputs_ = 0;
 	std::deque<std::pair<size_t, std::string>> recorded_; // lab lines recorded and not yet held to what was written
 	std::deque<std::string> written_; // lab lines the replaying screen wrote and not yet held
 	std::unique_ptr<Lab> pending_copy_; // the replaying screen's lab at the checkpoint it last wrote, until held

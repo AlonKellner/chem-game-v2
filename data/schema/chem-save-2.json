@@ -1122,6 +1122,12 @@
         },
         "cm_s": {
           "type": "string"
+        },
+        "made": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/what_liquid_in_the_air_is_made_of"
+          }
         }
       },
       "required": [
@@ -1136,6 +1142,23 @@
         "head_cm",
         "turn",
         "cm_s"
+      ],
+      "additionalProperties": false
+    },
+    "what_liquid_in_the_air_is_made_of": {
+      "type": "object",
+      "description": "what liquid in the air is made of",
+      "properties": {
+        "species": {
+          "type": "string"
+        },
+        "mol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "species",
+        "mol"
       ],
       "additionalProperties": false
     },
