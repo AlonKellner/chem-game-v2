@@ -113,12 +113,12 @@
 		},
 		{
 			"title": "Then drop by drop",
-			"text": "Drag the burette's tap nearly shut, to about 4 %.",
+			"text": "Drag the burette's tap nearly shut, to about 4 %, and click 10x on the clock.",
 			"why": "Near the end point a drop is what matters: the last drop past it is the titration's error.",
 			"checks": [
 				{"text": "the tap nearly shut", "when": {"quantity": {"item": "burette", "what": "tap"}, "compare": "between", "values": [2, 6]}}
 			],
-			"play": [{"click": "cap:burette@0.04"}]
+			"play": [{"click": "cap:burette@0.04"}, {"click": "speed:10"}]
 		},
 		{
 			"title": "The first lasting pink",

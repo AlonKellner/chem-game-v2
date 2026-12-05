@@ -8,7 +8,7 @@
 			"label": "the first end point",
 			"unit": "mL of acid",
 			"truth": "(flask.sodium_ion.mol / 2) / (acid.hydrochloric_acid_aq.mol / acid.condensed_ml)",
-			"answer": "(endpoint(burette.scale_ml, flask.ph, first(burette.scale_ml), first(burette.scale_ml) + 0.75 * (endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml))) - first(burette.scale_ml))",
+			"answer": "(endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml)) / 2",
 			"tolerance": 0.4,
 			"why": "The truth is the acid that held the flask's carbonate's moles (half its sodium's, which never leaves). Read from the plot, the first, gentler step near pH 8.3, where phenolphthalein's pink goes: there the carbonate has all become hydrogen carbonate."
 		},

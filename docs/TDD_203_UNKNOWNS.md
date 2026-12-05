@@ -19,7 +19,7 @@ moves with it (the user's choice of the answer's form).
 | Question | Choice |
 |---|---|
 | The reference answer's form | **An `answer` over the notebook:** an optional expression per numeric report item, over what was recorded (`first(scale.reads_g) - last(scale.reads_g)`); verify requires the truth within tolerance of it |
-| Which experiments get one now | **Those with unknowns:** the 13 whose benches draw a range or a `one_of`; the rest later |
+| Which experiments get one now | **Those with unknowns:** the 14 whose benches draw a range or a `one_of`; the rest later |
 | The sweep's points | **One unknown at a time:** each range at its low end, middle and high end, each `one_of` entry, the others at their middle or first entry |
 | The hidden-quantity lint | **Deferred, with a definition:** "hidden" wants a model of what neither an instrument nor the optical view shows (TDD's Open) |
 
@@ -53,7 +53,8 @@ moves with it (the user's choice of the answer's form).
   `one_of`. For each point the bench is written with every unknown pinned (a range to one number, a `one_of` to its
   `contents`) and played strict, its end checked as above. A run is named by its point
   (`acid.sulfuric_acid_aq at its low end`).
-- **The answers written** for the 13 experiments with unknowns, where the tutorial records what the answer needs.
+- **The answers written** for 12 of the 14 experiments with unknowns: those whose tutorial records what the answer
+  needs (flames records nothing, its numbers the table's lines; qualitative asks only choices).
 
 ## 4. Tests
 
@@ -66,7 +67,30 @@ moves with it (the user's choice of the answer's form).
 
 ## 5. What the sweep found
 
-(filled in at 203.4)
+The sweep over the catalogue (`chem_tool verify --unknowns`, under `tools/qos.sh utility`) found 14 experiments with
+unknowns, 64 points. At first, besides the answers still being written:
+
+- **The titrations' answers** were 1.5 to 4.8 mL off: the burette is filled past its zero line, so its readings start
+  away from zero. The answers subtract its first reading, as the tests do.
+- **qualitative, "its anion", for 11 of its 12 salts:** two choices held. Its carbonate's truth was carbonate and
+  hydrogen carbonate above zero, and the room's carbon dioxide puts a trace of hydrogen carbonate in any water: a
+  player who picked chloride for sodium chloride alone was told "not quite". The tests played only the seed's salt,
+  sodium carbonate. Each choice now holds above a tenth of the salt's 3 mmol (`- 0.0003`). The screen's check changes
+  (rightly) for 11 salts; no digest moves.
+- **carbonate_curve's first end point**, read as the curve's steepest single interval within a window of the second
+  end point, was 0.4 to 1.0 mL early at the middle and the high end (its step is gentle; the test reads it with a
+  0.6 mL slope window within pH 6.5 to 10, at the seed's draw only). Its answer is half the second end point, the
+  report's own reasoning; whether a student can read the first step within 0.4 mL at every draw is Open.
+- **The tolerance warning:** carbonate_curve's first end point, 0.4 mL, against its readings' 0.47 to 1.39 mL, while
+  it was read from the curve; none since.
+
+- **standardise, free:** the answer was 2 % low (its tolerance 1 %). The clock was left at 60x from dissolving the KHP;
+  a strict screen holds the clock as a step passes, a free one does not, and a third of a second's frame at 60x ran
+  0.4 mL past the end point, as it would for a player. Step 12 ("Then drop by drop") now has the player click 10x.
+- **specific_heat** also draws an unknown (a metal, `one_of`): its two numbers have answers too (the cup's constant
+  from the first part, then the lump's heat).
+
+After the fixes, every point of every experiment passes, and the 12 answered experiments pass in their three modes.
 
 ## Phases
 
@@ -76,7 +100,7 @@ moves with it (the user's choice of the answer's form).
 | 203.1 | The notebook's functions in `evaluate`; `answer` in the tutorial and its schema | |
 | 203.2 | Verify: answers and choices checked at the end; the lints | |
 | 203.3 | The sweep: unknowns found, benches pinned, played strict; `--unknowns` | |
-| 203.4 | The 13 experiments' answers; the sweep run, what it found fixed or brought to the user | |
+| 203.4 | The 12 experiments' answers; the sweep run, what it found fixed or brought to the user | |
 | 203.5 | Docs, gate, pre-land, sign-off | |
 
 ## Open
@@ -84,5 +108,7 @@ moves with it (the user's choice of the answer's form).
 - **The hidden-quantity lint** (EDITOR §2.4): 81 checks in 22 experiments read by instruments wait on a species'
   amount, mostly what the screen shows (crystals in a dish). "Hidden" wants a model of what neither an instrument nor
   the optical view shows; a stage of its own.
-- **Answers for the other 42 reports** (the user's choice: those with unknowns first).
+- **Answers for the other reports** (the user's choice: those with unknowns first).
+- **carbonate_curve's first step read from the curve:** an `endpoint` over a pH window with a slope window (as its
+  test reads it) would show whether 0.4 mL is fair to a student at every draw.
 - **Stage 204:** the golden record.
