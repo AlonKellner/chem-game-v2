@@ -15,6 +15,15 @@
   names (`--tests-from-file`; `tools/impact.py`'s coverage runs alike), and a run fails when an entry it asked for did
   not run.
 
+## 0.189.1 (2026-12-05, Stage 188; a lab copied cheaply, supplies as patterns)
+
+- `docs/TDD_188_COPIES.md` (GAME_SPEC §13, Save and load, Supplies; the redesign's T-LAB-4). **No behaviour changes:**
+  every digest, record and refusal as it was.
+- **`Lab::copy()`**: a lab copied member by member, not saved and loaded: the same digest and save, and it goes on as
+  the original would. A controller's trial, a refused take's rollback, the screen's rollbacks, the menu's try and
+  `chem_tool pace` copy so. The demo after 600 steps: 6-12 ms a copy before, 0.07 ms after.
+- **Supplies as patterns**: a supply's template built once and shared by every lab of the process that holds it. The
+  free lab (`lab.json`) after 600 steps: 54-97 ms a copy or a load before, 0.10 ms a copy and 0.9 ms a load after.
 ## 0.189.0 (2026-12-04, Stage 189; the long runs yield to the people on the machine)
 
 - `docs/TDD_189_QUIET_MACHINE.md` (the redesign's T-DEV-5, the first of six stages that put every gate but the GPU's

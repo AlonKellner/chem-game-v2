@@ -547,8 +547,9 @@ struct Ui::Impl {
 	// 1 Supplies, 2 Storage)
 	int supply_base = 0;
 	// (Stage 61) a copy just taken out of Supplies by a press, in hand: the lab before it was taken, and whether it was
-	// put somewhere it stays (a square, equipment, Storage)
-	std::string fresh_copy, fresh_undo;
+	// put somewhere it stays (a square, equipment, Storage) (Stage 188: the lab before, a copy of it)
+	std::string fresh_copy;
+	std::unique_ptr<Lab> fresh_undo;
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
 	// key, and its picture as it comes); whether one was captured since the host last took them; one to capture,
 	// alone in the cabinet's first box (capture_one)
