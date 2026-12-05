@@ -217,6 +217,8 @@ add_library(chem_capi_shared SHARED ${CHEM_CAPI_SOURCES})
 target_include_directories(chem_capi_shared PUBLIC capi/include)
 target_link_libraries(chem_capi_shared PRIVATE chem_lab)
 set_target_properties(chem_capi_shared PROPERTIES OUTPUT_NAME chem_capi CXX_VISIBILITY_PRESET hidden)
+# (Stage 212) Windows: the DLL's import library its own name, not the static library's chem_capi.lib
+set_target_properties(chem_capi_shared PROPERTIES ARCHIVE_OUTPUT_NAME chem_capi_dll)
 chem_apply_flags(chem_capi_shared)
 
 # the headless host, on the C API alone

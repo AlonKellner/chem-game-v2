@@ -35,13 +35,13 @@ jobs:
           cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
             -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON 2>&1 | tail -20
-          cmake --build native/build-core -j 4 -- -k 0 2>&1 | tee .build.txt | grep -E 'error|FAILED' | head -200
+          cmake --build native/build-core -j 4 -- -k 0 2>&1 | tee build-log.txt | grep -E 'error|FAILED' | head -200
           exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: windows-build-log
-          path: .build.txt
+          path: build-log.txt
           retention-days: 7
 
   linux:
