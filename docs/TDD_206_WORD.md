@@ -53,8 +53,9 @@ as headers) and the fit's two ends; numbers written round-trip (`%.17g`).
 
 ### 2.4 Where it goes
 
-- **The export panel**: a box more, "lab report: Word" (`docx`), ticked at first as the others (a host's kept formats
-  without it gain it: a format unknown to the settings is on).
+- **The export panel**: a box more, "lab report: Word" (`docx`, first), ticked at first as the others. The host now
+  keeps what the player turned off (`export_formats_off`), so a format added later is on (`cg_ui_export_format_names`:
+  every format). A Stage 205 settings file's `export_formats` is not read: every format is on once.
 - **The submission**: `lab-report.docx` beside the other three; D10 holds it byte for byte as the others.
 - **The C API**: `cg_ui_take_exports` gives it with its size, as any file; `cg_ui_lab_report` stays the text formats'
   ("" for `docx`); `cg_ui_lab_report_file(ui, format, &bytes, &size)` gives any format's bytes.
@@ -76,10 +77,15 @@ LibreOffice, Pages, Google Docs where at hand) when testing (Open).
 
 | Phase | Topic | Status |
 |---|---|---|
-| 206.1 | The checks: `doc_check::xml` and `doc_check::docx` (A1 extended), their self-test | |
-| 206.2 | `doc::docx`: the package, the body, styles, numbering | |
-| 206.3 | The charts and their embedded workbooks | |
-| 206.4 | The export panel's "Word", the submission's `lab-report.docx`, `cg_ui_lab_report_file`; the host | |
+| 206.1 | The checks: `doc_check::xml` and `doc_check::package` (A1 extended), their self-test | done |
+| 206.2 | `doc::docx`: the package, the body, styles, numbering | done |
+| 206.3 | The charts and their embedded workbooks | done |
+| 206.4 | The export panel's "Word", the submission's `lab-report.docx`, `cg_ui_lab_report_file`; the host | done |
 | 206.5 | GAME_SPEC §13.9, §18 A1; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | |
 
 ## Open
+
+- Word, LibreOffice and Pages are not on the machine or the runners: the package is held to its structure (A1) and
+  opened by the user. A schema validation of the parts (ECMA-376's XSDs) would hold the elements' order too; none
+  runs here.
+- A name's monospaced font is Consolas (Word substitutes where it is missing; `w:cs` Courier New).

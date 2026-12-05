@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 206; the lab report as a Word document, its figures Word's own charts from the data)
+
+- `docs/TDD_206_WORD.md` (GAME_SPEC §13.9, §18 A1; the roadmap's T-EXP-5, R-EXP-4). **Every digest, record and session
+  as it was.**
+  - `lab::doc::docx`: Office Open XML (transitional), written by the core into Stage 205's zip: Word's own styles
+    (Title, Heading 1–3, Caption, a table style of booktabs' rules, the header row repeated), its own numbered lists,
+    a name in a monospaced style, a quantity on one line. Each figure is Word's own scatter chart from the plot's
+    points and fit, its data cached and in a workbook embedded beside it (`xlsx_of`), so "Edit Data" opens it. No
+    time in the package: the same document gives the same bytes, so D10 holds a submission's `lab-report.docx`.
+  - The export panel gains "lab report: Word" (first); a submission holds `lab-report.docx`; the Godot host keeps the
+    formats turned off (`export_formats_off`), so a format added later is on; the C API's
+    `cg_ui_export_format_names` and `cg_ui_lab_report_file` (any format's bytes).
+  - A1 extended: the package's parts well-formed, typed and related, an embedded workbook too; the body says what the
+    document says; a chart caches the plot's points (`tests/support/doc_check.hpp`: `xml`, `package`).
+
 ## 0.205.0 (2026-12-05, Stage 205; the lab report a student hands in, in the formats people read, and the submission an instructor verifies by replay)
 
 - `docs/TDD_205_LAB_REPORT.md` (GAME_SPEC §13.9 The lab report, and the submission; §18 D10, A1; the roadmap's
