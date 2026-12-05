@@ -750,6 +750,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		}
 		made->impl_->detect(true);
 	}
+	// (Stage 198, GAME_SPEC §13, A bench written back) the bench as it was opened, its setup run: what Lab::bench
+	// writes, with the commands taken from here while no time passes
+	made->impl_->opened = std::move(bench);
+	made->impl_->arranged.clear();
 	return made;
 }
 

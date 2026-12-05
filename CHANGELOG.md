@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 198; a lab written back as a bench)
+
+- `docs/TDD_198_BENCH_WRITTEN_BACK.md` (GAME_SPEC §13, A bench written back; §18 D8; the roadmap's T-ED-2, its first
+  part; R-ED-1). **No behaviour changes:** every digest, record and format as it was.
+- **`Lab::bench()`**: a lab before any time has passed in it, written as the bench it was opened from with every command
+  it took since in its `setup`; opened, the same lab (D8, over every bench of the game and arranged ones). After a
+  step, or loaded from a save, refused: its save holds it.
+- `cg_lab_bench` (C API); `chem_tool run SESSION --bench FILE` (ctest `chem_tool_bench_out`).
 ## 0.196.0 (2026-12-04, Stage 196; the screen's work kept, and the game resumed)
 
 - `docs/TDD_196_SCREEN_WORK.md` (GAME_SPEC §13.6, §13.9, §14, §18 D7; the roadmap's T-EXP-2; R-EXP-4, R-TEACH-2).

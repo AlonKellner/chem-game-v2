@@ -308,6 +308,26 @@ const char *cg_lab_save(cg_lab *lab) {
 	}
 }
 
+const char *cg_lab_bench(cg_lab *lab) {
+	if (lab == nullptr) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_bench: null lab");
+		return nullptr;
+	}
+	try {
+		std::string why;
+		std::string written = lab->lab->bench(why);
+		if (written.empty()) {
+			fail(CG_ERR_REFUSED, why.c_str());
+			return nullptr;
+		}
+		lab->text = std::move(written);
+		return lab->text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
 cg_lab *cg_lab_load(const char *save_json) {
 	if (save_json == nullptr) {
 		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_load: null save");
