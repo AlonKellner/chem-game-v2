@@ -419,6 +419,11 @@ CG_API const char *cg_ui_experiment(cg_ui *ui);
  * completed; borrowed until the next call on this ui. The host keeps it between runs and gives it back. */
 CG_API const char *cg_ui_progress(cg_ui *ui);
 CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
+/* (Stage 214, GAME_SPEC §13.10) The student's id: an experiment whose limits ask for a seed per student opens as
+ * theirs, and the list asks for it when none is set. "" when none; borrowed until the next call on this ui. The host
+ * keeps it between runs and gives it back. */
+CG_API const char *cg_ui_student(cg_ui *ui);
+CG_API void cg_ui_set_student(cg_ui *ui, const char *id);
 
 /* A key for the screen's focused field (GAME_SPEC §13.3): CG_KEY_TEXT with
  * the character's code point, or backspace, enter, escape. */
@@ -526,6 +531,38 @@ CG_API void cg_replay_pointer(cg_replay *replay, float x, float y, int32_t state
 CG_API void cg_replay_set_playing(cg_replay *replay, int32_t on);
 CG_API cg_status cg_replay_seek(cg_replay *replay, int64_t frame);
 CG_API cg_status cg_replay_state_of(cg_replay *replay, cg_replay_state *out);
+/* (Stage 218, GAME_SPEC §13.9) The instructor in the game: a class's
+ * submissions read by replay, a little each frame, shown over the bench.
+ * cg_ui_take_class_asked: 1 once the replays' "a class's submissions..." was
+ * pressed (the host asks for a folder), 0 else. cg_ui_class_open: a class
+ * begins (one shown before is closed), titled, each submission replayed with
+ * the catalogue given (as cg_replay_open's: its files read through `read` as a
+ * replay first needs them, and kept; `read` and `user` are used until the class
+ * closes). cg_ui_class_add: a submission's bytes, by its file's name.
+ * cg_ui_class_state: how many are added and read, and whether it is shown.
+ * cg_ui_take_class_watch: 1 once a student's start, step or event was chosen
+ * (which, the frame to seek to, whether verified, the replay's title: borrowed
+ * until the next call on this ui), 0 else; cg_ui_class_journal: that
+ * student's journal, for cg_replay_open (borrowed until the next call on this
+ * ui; "" where it has none); cg_ui_class_close. While the class is shown its
+ * panel takes every press and key, and the journal records none of them. */
+typedef struct cg_class_state {
+	uint32_t size; /* sizeof(cg_class_state), set by the caller */
+	int32_t shown, added, read;
+} cg_class_state;
+typedef struct cg_class_watch {
+	uint32_t size; /* sizeof(cg_class_watch), set by the caller */
+	int32_t student, verified;
+	int64_t frame;
+	const char *title;
+} cg_class_watch;
+CG_API int32_t cg_ui_take_class_asked(cg_ui *ui);
+CG_API cg_status cg_ui_class_open(cg_ui *ui, const char *title, const char *catalogue_json, cg_read_file read, void *user);
+CG_API cg_status cg_ui_class_add(cg_ui *ui, const char *name, const void *bytes, int64_t size);
+CG_API cg_status cg_ui_class_state(cg_ui *ui, cg_class_state *out);
+CG_API int32_t cg_ui_take_class_watch(cg_ui *ui, cg_class_watch *out);
+CG_API const char *cg_ui_class_journal(cg_ui *ui, int32_t student);
+CG_API void cg_ui_class_close(cg_ui *ui);
 /* (Stage 145, GAME_SPEC §13.9) A set of exported files, each a name
  * ("notebook.csv") and its UTF-8 text, for the host to write in a folder of its
  * own. Borrowed until the next call on this ui. */

@@ -291,7 +291,8 @@ auto Ui::Impl::paint_report() -> void {
 				const Rect r = report_chip(static_cast<int>(k), static_cast<int>(i));
 				const bool on = picked(k, i);
 				rect_fill(r, on ? rgba(70, 90, 120) : rgba(24, 24, 24));
-				const bool holds = checked && i < report_checks[k].held.size() && report_checks[k].held[i];
+				// (Stage 214) what holds outlined only where the open file shows the truth
+				const bool holds = checked && lab_view.limits.report_truth && i < report_checks[k].held.size() && report_checks[k].held[i];
 				outline(r, holds ? GOOD : on ? GUIDE : GRID, holds ? 2.0f : 1.0f);
 				text(r.x + 10, r.y + 17, items[k].choices[i].label, on ? INK : DIM, 14);
 				bottom = std::max(bottom, r.y + r.h);
@@ -305,6 +306,9 @@ auto Ui::Impl::paint_report() -> void {
 						right += c.held[i] ? (right.empty() ? "" : ", ") + items[k].choices[i].label : std::string();
 					}
 					says = c.within ? "yours is right: " + right : "not quite: " + (right.empty() ? std::string("none of them") : right);
+					if (!lab_view.limits.report_truth) { // (Stage 214) what is right kept by the file
+						says = c.within ? "yours is right" : "not quite";
+					}
 				}
 				text(READOUT.x + 16, bottom + 18, says, c.within ? GOOD : WARN, 14);
 			}
@@ -319,7 +323,10 @@ auto Ui::Impl::paint_report() -> void {
 		if (k < report_checks.size() && report_checks[k].done) {
 			const ReportCheck &c = report_checks[k];
 			std::string says = c.why.empty() ? text_of("the truth %.4g", c.truth) + (c.within ? ": yours is within it" : text_of(": yours is off by %.3g", c.yours - c.truth)) : c.why;
-			if (items[k].ideal) {
+			if (c.why.empty() && !lab_view.limits.report_truth) { // (Stage 214) the truth kept by the file
+				says = c.within ? "yours is within its tolerance" : "yours is not within its tolerance";
+			}
+			if (items[k].ideal && lab_view.limits.report_truth) {
 				says += text_of("; the textbook's %.4g", *items[k].ideal);
 			}
 			if (k < predictions.size() && predictions[k]) {
@@ -391,7 +398,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 		room_level = LIGHT_LEVELS[(k + 1) % std::size(LIGHT_LEVELS)];
 		return true;
 	}
-	if (debug_button().has(x, y)) {
+	if (lab_view.limits.debug && debug_button().has(x, y)) { // (Stage 214: not while the open file withholds it)
 		debug_open = !debug_open;
 		notices_open = notices_open && !debug_open;
 		debug_from = 0;
@@ -507,7 +514,9 @@ auto Ui::Impl::debug_lines() const -> std::vector<Line> {
 }
 
 auto Ui::Impl::paint_debug() -> void {
-	button(debug_button(), "debug", debug_open, 15);
+	if (lab_view.limits.debug) { // (Stage 214, GAME_SPEC §13.10) none while the open file withholds it
+		button(debug_button(), "debug", debug_open, 15);
+	}
 	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_level), room_level < 1.0, 15); // (Stage 90)
 	if (!debug_open) {
 		return;

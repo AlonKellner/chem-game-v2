@@ -278,9 +278,30 @@ int main(void) {
 		ok = ok && cg_ui_take_submit_asked(sub) == 1 && cg_ui_take_submit_asked(sub) == 0;
 		ok = ok && cg_ui_submission(sub, text, (int64_t)have, &bundle, &bytes) == CG_OK && bytes > 1000 && memcmp(bundle, "PK\x03\x04", 4) == 0;
 		free(text);
+		{ /* Stage 218: that submission a class of one, read a little each frame; nothing to watch until asked */
+			char *kept = ok ? malloc((size_t)bytes) : NULL;
+			ok = ok && kept != NULL;
+			if (kept != NULL) {
+				memcpy(kept, bundle, (size_t)bytes);
+			}
+			cg_class_state state;
+			state.size = sizeof state;
+			cg_class_watch watch;
+			watch.size = sizeof watch;
+			ok = ok && cg_ui_take_class_asked(sub) == 0 && cg_ui_class_add(sub, "a.zip", kept, bytes) == CG_ERR_INVALID_ARGUMENT; /* none open */
+			ok = ok && cg_ui_class_open(sub, "smoke", NULL, NULL, NULL) == CG_OK && cg_ui_class_add(sub, "a.zip", kept, bytes) == CG_OK;
+			for (int i = 0; ok && i < 5000 && cg_ui_class_state(sub, &state) == CG_OK && state.read < 1; ++i) {
+				cg_ui_frame(sub, 1.0 / 60.0);
+			}
+			ok = ok && cg_ui_class_state(sub, &state) == CG_OK && state.shown == 1 && state.added == 1 && state.read == 1;
+			ok = ok && cg_ui_take_class_watch(sub, &watch) == 0 && strstr(cg_ui_class_journal(sub, 0), "\"r\":\"mark\"") != NULL && cg_ui_class_journal(sub, 7)[0] == '\0';
+			cg_ui_class_close(sub);
+			ok = ok && cg_ui_class_state(sub, &state) == CG_OK && state.shown == 0;
+			free(kept);
+		}
 		cg_ui_close(sub);
 		if (!ok) {
-			fprintf(stderr, "the export formats, the lab report or a submission were not as asked: %s\n", cg_last_error());
+			fprintf(stderr, "the export formats, the lab report, a submission or a class were not as asked: %s\n", cg_last_error());
 			return 1;
 		}
 	}
