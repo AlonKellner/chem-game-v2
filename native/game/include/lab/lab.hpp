@@ -559,11 +559,13 @@ public:
 	// (Stage 174, GAME_SPEC §13, A hand's pace) The tilt (0 to 1, a share of its full tilt) at which a vessel held
 	// over another lets `ml_s` run over its lip as it is filled now (its law's own, with its lip let go): what a hand
 	// that means to pour at that rate turns it to. 1 where no tilt gives so much; under nought where it is held over
-	// nothing or is no glassware.
-	double pour_tilt(const std::string &id, double ml_s) const;
-	// (Stage 174) The least tilt at which what a vessel held over another holds first leaves over its lip, its liquid
-	// or its powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the
-	// pouring place ends. 1 where nothing leaves at any tilt; under nought as pour_tilt's.
+	// nothing or is no glassware. (Stage 207) `near`: where to look first (the tilt it gave a moment ago: a hand's
+	// rate changes little from one frame to the next), so that it asks the vessel's law at a few tilts, not forty.
+	double pour_tilt(const std::string &id, double ml_s, double near = -1.0) const;
+	// (Stage 174) The tilt at which what a vessel held over another first leaves over its lip, its liquid or its
+	// powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the pouring
+	// place ends. (Stage 207) To a 65,536th of the full tilt, on the side at which nothing leaves yet. 1 where nothing
+	// leaves at any tilt; under nought as pour_tilt's.
 	double pour_starts(const std::string &id) const;
 	// An item from the inside (GAME_SPEC §13.6): its composition, its flows in
 	// the last step, its reactions and what limits each.

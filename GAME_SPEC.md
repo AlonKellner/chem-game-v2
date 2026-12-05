@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.206.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.207.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4185,7 +4185,8 @@ input to them, and a session script is a list of them.
       held follows its stream's reach the same way (the user, 2026-12-05: "After the last drop, the vessel jerks
       suddenly ... I expect it to not move or move smoothly"): a step in what runs, a lip's film taking hold of its
       last drops, moves neither the vessel nor what falls from it by a jump. Past the five seconds it comes to rest
-      as it is.
+      as it is. (Stage 207) The tilt is asked of the law from where it was a frame ago, at a few tilts a frame (each
+      tilt asked is the vessel's volumes worked out at it), to a millionth of the full tilt.
     - **Let go** (the user: "I expect the liquid to simulate as if it's tilted back, slowing down with the
       appropriate flow at each angle"), by the lab's clock: it turns on no further, and what runs dies away as a
       smooth step down over `BACK_SECONDS` (0.6 s) from what ran as it was let go, the vessel following the tilt
