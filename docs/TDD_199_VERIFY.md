@@ -15,7 +15,7 @@ The roadmap's T-ED-2, its second part, first of three stages (`docs/roadmap/EDIT
 
 | Question | Choice |
 |---|---|
-| How T-ED-2's verify is staged | **Three stages:** 199, the pupil in the game, `chem_tool verify` and its three modes, a C API call; 202, the report's reference answer, the unknowns' sweep and the lints; 203, the golden record |
+| How T-ED-2's verify is staged | **Three stages:** 199, the pupil in the game, `chem_tool verify` and its three modes, a C API call; 203, the report's reference answer, the unknowns' sweep and the lints; 204, the golden record |
 | How verify itself is held | **The tests rewired:** the experiments' tests keep their own physics checks and play through verify's pupil; verify has a short ctest of its own and a self-test, no new long runs |
 
 ## 3. Design
@@ -64,9 +64,9 @@ The roadmap's T-ED-2, its second part, first of three stages (`docs/roadmap/EDIT
 - **`chem_tool pace` keeps its own loop.** It is woven with the pace's samples and costs, and the CPU floors are
   measured through it. Moving it onto `follow_through` wants hooks for each gesture and frame. That can be done
   once the floors can be compared before and after.
-- **Stage 202:** the report's reference answer (an expression over instruments' readings and notebook entries), the
+- **Stage 203:** the report's reference answer (an expression over instruments' readings and notebook entries), the
   unknowns' sweep (each `one_of` entry, each range at its ends and middle) and the lints of EDITOR §2.4, step 2.
   These cover a gesture target that resolves, a label on every vessel read by instruments, a tolerance against
   instrument resolution, and a check that reads a hidden quantity.
-- **Stage 203:** the golden record (each step's digest and readings), compared again after a game update.
+- **Stage 204:** the golden record (each step's digest and readings), compared again after a game update.
 - **The editor's button** (T-ED-4) runs `verify` on one experiment, on a thread beside the screen.

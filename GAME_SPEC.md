@@ -5259,8 +5259,8 @@ stand on.
   - a report whose truth (or a choice's) cannot be worked out at the end.
 
   An experiment with no tutorial, and a scene, is verified by its files alone. The experiments' tests play through
-  the same pupil. The reference student's answer, the unknowns' sweep and the lints come in Stage 202; a golden
-  record comes in Stage 203.
+  the same pupil. The reference student's answer, the unknowns' sweep and the lints come in Stage 203; a golden
+  record comes in Stage 204.
 
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
