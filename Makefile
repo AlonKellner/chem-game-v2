@@ -15,6 +15,8 @@ CTEST_JOBS ?= $(JOBS)
 # COMMAND (kinds: build, not refused on an estimate; test, refused when it would pass LOCAL_MOST_S; gate and quick,
 # bounded by their own budgets; LOCAL=gpu, the Godot host's and the GPU's, never refused)
 SLOT := python3 -I tools/slots.py run
+# (Stage 224) the GPU alone: a windowed run that times or pictures the optical pass holds this machine's one GPU lock
+GPU = python3 -I tools/slots.py gpu --name "$@ ($(notdir $(CURDIR)))" --
 # CTEST_LOAD=n: no ctest entry started while the machine's load is over n (Stage 68). Off unless asked: ctest then
 # starts none at all while another's run keeps the load up (a gate waited out another worktree's whole run)
 CTEST_LOAD ?=
@@ -306,7 +308,7 @@ prism: native
 prism-shots: native
 	mkdir -p build/screenshots
 	perl -e 'alarm 60; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots
-	LAB_COMPILE_WAIT=1 perl -e 'alarm 600; exec @ARGV' $(GODOT) --path $(GODOT_PROJECT) -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots
+	LAB_COMPILE_WAIT=1 $(GPU) perl -e 'alarm 600; exec @ARGV' $(GODOT) --path $(GODOT_PROJECT) -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots
 
 # The game.
 # the game as the sources stand: the extension rebuilt as far as it changed, data/ copied again (a stale copy once
@@ -328,7 +330,7 @@ play-ready: native
 PLAY ?= data/plays/cost.json
 pass-cost: native
 	perl -e 'alarm 60; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
-	LAB_COMPILE_WAIT=1 perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
+	LAB_COMPILE_WAIT=1 $(GPU) perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
 
 # Fourteen screenshots of the host through the demo -> build/screenshots; at each,
 # the GPU's optical pass against the reference renderer (O4), and the GPU's
@@ -338,4 +340,4 @@ pass-cost: native
 screenshots gpu-parity: native
 	mkdir -p build/screenshots
 	perl -e 'alarm 120; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots
-	LAB_COMPILE_WAIT=1 perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots
+	LAB_COMPILE_WAIT=1 $(GPU) perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots

@@ -33,6 +33,7 @@ instruments' resolution, and their digests with them). A check over both runs it
 rest on Linux.
 
 In the runner (remote.yml):  remote.py plan | build OS | shard OS INDEX | collect DIR   (the request: .remote/request.json)
+In the CI gate (gate.yml, Stage 224):  remote.py share linux|macos BUILD_DIR OUT   (the OS's share of every entry, a regex)
 """
 import json
 import os
@@ -519,6 +520,20 @@ def runner_build(os_):
     return 0
 
 
+def gate_share(os_, build, out):
+    """(Stage 224) The CI gate's share of a tree's every entry on OS_ (linux: all but the Mac's closure; macos: the
+    closure), as gate_cache.py's --regex @OUT; prints how many."""
+    if os_ not in ("linux", "macos"):
+        raise SystemExit(f"remote: share needs linux or macos, not {os_}")
+    listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], cwd=ROOT,
+                                        capture_output=True, text=True, check=True).stdout)
+    share = share_of({"kind": "check"}, os_, listing)
+    with open(out, "w") as f:
+        f.write(entries_regex(share) if share else "^$")
+    print(f"remote: the gate's {os_} share: {len(share)} of {len(listing.get('tests', []))} entries", flush=True)
+    return 0
+
+
 def runner_shard(os_, index):
     r = load_request()
     env = run_env(r, os_)
@@ -710,6 +725,8 @@ def main(argv):
         return runner_shard(args[0], int(args[1]))
     if cmd == "collect" and len(args) == 1:
         return runner_collect(args[0])
+    if cmd == "share" and len(args) == 3:
+        return gate_share(*args)
     try:
         if cmd == "check":
             o = parse(args, {"os": str, "asan": bool, "area": str, "regex": str, "tc": str, "ltc": str, "lsf": str,
