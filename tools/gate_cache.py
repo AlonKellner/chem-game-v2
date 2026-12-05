@@ -498,17 +498,29 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
         return 0
     if run:
         junit = os.path.join(build, "Testing", "gate_cache_junit.xml")
-        regex_run = "^(" + "|".join(re.escape(n) for n in run) + ")$"
+        # (Stage 190) the entries by a file of their names, not a regular expression of them: past about 1,500 names
+        # ctest's expression is "too big", it finds no tests and returns 0 (main's verification ran no release entry
+        # from 2026-12-03 11:28 on, its list grown past that)
+        listed = os.path.join(build, "Testing", "gate_cache_run.txt")
+        os.makedirs(os.path.dirname(listed), exist_ok=True)
+        with open(listed, "w") as f:
+            f.write("".join(n + "\n" for n in run))
+        try:
+            os.unlink(junit)  # (a run that writes none leaves no earlier run's)
+        except OSError:
+            pass
         # (Stage 68) GATE_TEST_LOAD=n: no entry started while the machine's load is over n. Off unless asked: ctest
         # then starts none at all, its own first among them, while another's run keeps the load up, and a gate
         # waited out another worktree's whole run
         most_load = os.environ.get("GATE_TEST_LOAD", "")
         status = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
-                                + ["--output-on-failure", "-R", regex_run, "--output-junit", junit]).returncode
+                                + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit]).returncode
         ok = set()
         times = {}
+        seen = set()
         try:
             text = open(junit).read()
+            seen = set(re.findall(r'<testcase name="([^"]+)"', text))
             ok = set(re.findall(r'<testcase name="([^"]+)"[^>]*status="run"', text))
             ok -= set(re.findall(r'<testcase name="([^"]+)"[^>]*status="fail"', text))
             for tag in re.findall(r"<testcase [^>]*>", text):
@@ -517,6 +529,12 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
                     times[n.group(1)] = float(t.group(1))
         except OSError:
             pass
+        # (Stage 190) every entry asked for ran, or the run fails: an entry not run is not a pass
+        missing = [n for n in run if n not in seen]
+        if missing:
+            print(f"!! gate_cache: {len(missing)} of {len(run)} entries did not run ({', '.join(missing[:5])}"
+                  + (", ..." if len(missing) > 5 else "") + ")", flush=True)
+            status = status or 1
         record_history(build, {ident.get(n, n): t for n, t in times.items()})
         def changes(cache):
             for name in run:

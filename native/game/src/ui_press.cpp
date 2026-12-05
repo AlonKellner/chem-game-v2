@@ -29,7 +29,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 			return;
 		}
 		// onto equipment: its copy taken out and dropped there; refused there, the lab as it was before, that copy too
-		const std::string before = lab->save();
+		std::unique_ptr<Lab> before = lab->copy(); // (Stage 188: a copy, not a save's text)
 		if (!act({ { "do", "take" }, { "supply", v.id } })) {
 			return;
 		}
@@ -42,11 +42,8 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		const int now = item_index(copy);
 		if (!message.empty() && (now < 0 || view.items[static_cast<size_t>(now)].place == "outbox")) {
 			const std::string refused = message;
-			std::string no;
-			if (std::unique_ptr<Lab> was = Lab::load(before, no, lab->tables())) { // (Stage 148)
-				lab.place(std::move(was), "rollback"); // (Stage 186: why, for a journal)
-				refresh();
-			}
+			lab.place(std::move(before), "rollback"); // (Stage 186: why, for a journal)
+			refresh();
 			message = refused;
 		}
 		return;
@@ -555,12 +552,12 @@ auto Ui::Impl::press(float x, float y) -> void {
 		// (Stage 61) a supply pressed: its copy taken out at once, a real item in hand at its full size, simulated and
 		// drawn by the pass; put nowhere, back over Supplies or refused where it is dropped, the lab is as it was
 		held_by = rect(hit);
-		const std::string before = lab->save();
+		std::unique_ptr<Lab> before = lab->copy(); // (Stage 188: a copy, not a save's text)
 		if (!act({ { "do", "take" }, { "supply", id(hit) } })) {
 			return;
 		}
 		fresh_copy = lab->last_taken();
-		fresh_undo = before;
+		fresh_undo = std::move(before);
 		hit = item_index(fresh_copy);
 		if (hit < 0) {
 			return;

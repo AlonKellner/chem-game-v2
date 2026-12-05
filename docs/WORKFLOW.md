@@ -39,7 +39,7 @@ waits behind and since when.
 - `GATE_QUEUE=0`: no queue, as before. A run started by a queued run (a gate's own ctest) asks no more
   (`GATE_QUEUE_HELD`).
 - Not queued: builds (`make core`, `make native`; the build cache is shared), one doctest filter
-  (`make check TC=`), a single binary run by hand, the game.
+  (`make check TC=`, `LTC=`, `LSF=`), a single binary run by hand, the game.
 - It helps only once every worktree's branch has it: a branch without it runs beside the queue.
 - ctest `gate_queue` (`tools/test_gate_queue.sh`) holds it to this: the order, no overlap for runs asked at once,
   a dead ticket, the command's status, the bound.

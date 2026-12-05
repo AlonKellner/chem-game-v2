@@ -397,6 +397,12 @@ public:
 	uint64_t closure_nested() const { return closure_nested_; } // (and how often Newton left it to the nested solve)
 	uint64_t closure_halved() const { return closure_halved_; } // (Stage 95: and how often a span was taken in two halves)
 	uint64_t closure_loaded() const { return closure_loaded_; } // (and how often the plungers' moves were taken on by degrees)
+	// (Stage 188) those counts and the solve's (solved, unsolved) back to a new simulation's: a lab's copy counts from
+	// nought, as a loaded lab does. Not state.
+	void clear_counts() {
+		closure_misses_ = closure_nested_ = closure_loaded_ = closure_halved_ = halved_at_step_ = 0;
+		solved_ = unsolved_ = 0;
+	}
 
 	// How far each reaction with a rate law ran in each cell since the tally was
 	// last cleared, in quanta of extent (forward positive): what has happened,
