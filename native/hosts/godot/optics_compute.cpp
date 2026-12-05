@@ -46,7 +46,7 @@ layout(set = 0, binding = 19, rgba32f) uniform restrict readonly image2D anchor_
 layout(set = 0, binding = 20, rgba8) uniform restrict readonly image2D anchor_seen;
 layout(set = 0, binding = 21, rgba8) uniform restrict readonly image2D whole_seen;
 layout(set = 0, binding = 22, std430) restrict buffer RelayBuffer { vec4 v[]; } relay_buffer;
-layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; } params;
+layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; int plain; int pad1; int pad2; int pad3; } params;
 // (Stage 90) the display's exposure: what it is, what the pixels are shown at, whether they are shown again this frame,
 // its target; and the meter's 16 x 9 blocks' summed light (a 256th of the room's white a unit)
 layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; float shown_e; uint reshow; float target; uint sums[144]; } exposure_buffer;
@@ -327,8 +327,8 @@ void main() {
 		return;
 	}
 #else
-	if (beamed(q)) {
-		return; // the beams' own pass reads it
+	if (beamed(q) && params.plain == 0) {
+		return; // the beams' own pass reads it (Stage 197: unless it is still compiling: then this pass, plainer)
 	}
 #endif
 #ifdef OPTICS_BEAM_PASS
@@ -401,6 +401,10 @@ void main() {
 #endif
 )";
 
+double clock_s() {
+	return static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) * 1e-6;
+}
+
 } // namespace
 
 OpticsCompute::~OpticsCompute() {
@@ -408,6 +412,18 @@ OpticsCompute::~OpticsCompute() {
 }
 
 void OpticsCompute::release() {
+	// (Stage 197) a pass still compiling is waited for (Metal's compile cannot be stopped; the device must outlive it)
+	if (!compilers_.empty() && built_count_.load() < PASSES && failed_.is_empty()) {
+		std::printf("the optical pass: waiting for the GPU's compile to finish (%d of %d passes compiled)\n", built_count_.load(), static_cast<int>(PASSES));
+		std::fflush(stdout);
+	}
+	next_pass_.store(PASSES); // (none started after this)
+	for (std::thread &t : compilers_) {
+		if (t.joinable()) {
+			t.join();
+		}
+	}
+	compilers_.clear();
 	if (rd_ == nullptr) {
 		return;
 	}
@@ -460,14 +476,11 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 	ray_ceiling_ = ray_points_;
 	// (Stage 136) LAB_COMPILE_TIMES: each pass's compile, its parts (to SPIR-V; the device's own; the pipeline) and its
 	// SPIR-V's size
-	const bool timed = std::getenv("LAB_COMPILE_TIMES") != nullptr;
-	const auto clock_s = [] { return static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) * 1e-6; };
+	timed_ = std::getenv("LAB_COMPILE_TIMES") != nullptr;
 	for (int pass = 0; pass < PASSES; ++pass) {
-		const double t0 = clock_s();
-		godot::Ref<godot::RDShaderSource> source;
-		source.instantiate();
-		source->set_language(RenderingDevice::SHADER_LANGUAGE_GLSL);
-		source->set_stage_source(RenderingDevice::SHADER_STAGE_COMPUTE,
+		sources_[pass].instantiate();
+		sources_[pass]->set_language(RenderingDevice::SHADER_LANGUAGE_GLSL);
+		sources_[pass]->set_stage_source(RenderingDevice::SHADER_STAGE_COMPUTE,
 				godot::String(WRAPPER_HEAD) + godot::String(TRACE_HEAD) +
 						// (Stage 136) LAB_COMPILE_COLD=n: a test no invocation passes, n in it, so the device's cache has not this source
 						(std::getenv("LAB_COMPILE_COLD") != nullptr ? godot::String("#define OPTICS_COLD_PROBE ") + godot::String(std::getenv("LAB_COMPILE_COLD")) + godot::String("\n") : godot::String()) +
@@ -484,26 +497,6 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 						"#define OPTICS_GROUP_X " + godot::String::num_int64(pass == METER ? 8 : pass == EXPOSE ? 1 : GROUP_X) + "\n#define OPTICS_GROUP_Y " +
 						godot::String::num_int64(pass == METER ? 8 : pass == EXPOSE ? 1 : GROUP_Y) + "\n" + pixel_source + godot::String(WRAPPER_TAIL) +
 						godot::String());
-		const godot::Ref<godot::RDShaderSPIRV> spirv = rd->shader_compile_spirv_from_source(source);
-		const double t1 = clock_s();
-		if (spirv.is_null() || !spirv->get_stage_compile_error(RenderingDevice::SHADER_STAGE_COMPUTE).is_empty()) {
-			why = "the optical pass does not compile: " + (spirv.is_null() ? godot::String("no SPIR-V") : spirv->get_stage_compile_error(RenderingDevice::SHADER_STAGE_COMPUTE));
-			release();
-			return false;
-		}
-		shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == BEAMS_LEAN ? "chem optical pass: the beams, lean" : pass == BEAMS_GROUPS_LEAN ? "chem optical pass: the beams, lean, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
-		if (!shader_[pass].is_valid()) {
-			why = "the optical pass's shader was not created";
-			release();
-			return false;
-		}
-		const double t2 = clock_s();
-		pipeline_[pass] = rd_->compute_pipeline_create(shader_[pass]);
-		if (timed) {
-			std::printf("compile pass %d: to SPIR-V %.1f s, the device's %.1f s, the pipeline %.1f s; SPIR-V %lld bytes\n", pass, t1 - t0, t2 - t1, clock_s() - t2,
-					static_cast<long long>(spirv->get_stage_bytecode(RenderingDevice::SHADER_STAGE_COMPUTE).size()));
-			std::fflush(stdout);
-		}
 	}
 	for (godot::RID &s : state_) {
 		s = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);
@@ -527,7 +520,78 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 	rd_->texture_clear(whole_, godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
 	shown_texture_.instantiate();
 	shown_texture_->set_texture_rd_rid(shown_);
+	// (Stage 197) the passes compiled off the main thread, two at a time (LAB_COMPILE_THREADS): the screen's first (a
+	// frame runs once they are), then the corners' and the beams' (Stage 201: the lean, then the full), then their
+	// groups' (a body standing in another; the longest); Godot compiles to SPIR-V and makes the pipeline outside its
+	// device's lock. (Measured cold under a load of 44: all at once, the screen's pass came at 20 s, not 5, and the
+	// whole took as long as one after another)
+	opened_at_ = clock_s();
+	const char *threads = std::getenv("LAB_COMPILE_THREADS");
+	const int n = std::clamp(threads != nullptr ? std::atoi(threads) : 2, 1, static_cast<int>(PASSES));
+	for (int i = 0; i < n; ++i) {
+		compilers_.emplace_back([this] {
+			static constexpr int ORDER[PASSES] = { SCREEN, RESAMPLE, METER, EXPOSE, CORNERS, BEAMS_LEAN, BEAMS, CORNERS_GROUPS, BEAMS_GROUPS_LEAN, BEAMS_GROUPS };
+			for (int k = next_pass_.fetch_add(1); k < PASSES; k = next_pass_.fetch_add(1)) {
+				compile(ORDER[k]);
+			}
+		});
+	}
+	// (Stage 197) LAB_COMPILE_WAIT: every pass compiled before this returns (a tool that times or pictures the pass:
+	// make screenshots, pass-cost, prism-shots), still side by side
+	if (std::getenv("LAB_COMPILE_WAIT") != nullptr) {
+		for (std::thread &t : compilers_) {
+			t.join();
+		}
+		compilers_.clear();
+		if (failed(why)) {
+			release();
+			return false;
+		}
+	}
 	return true;
+}
+
+// (Stage 197) One pass compiled, on a compiler thread: its shader and pipeline written, then its flag
+void OpticsCompute::compile(int pass) {
+	const double t0 = clock_s();
+	const godot::Ref<godot::RDShaderSPIRV> spirv = rd_->shader_compile_spirv_from_source(sources_[pass]);
+	const double t1 = clock_s();
+	if (spirv.is_null() || !spirv->get_stage_compile_error(RenderingDevice::SHADER_STAGE_COMPUTE).is_empty()) {
+		const std::lock_guard<std::mutex> hold(failed_mutex_);
+		failed_ = "the optical pass does not compile: " + (spirv.is_null() ? godot::String("no SPIR-V") : spirv->get_stage_compile_error(RenderingDevice::SHADER_STAGE_COMPUTE));
+		next_pass_.store(PASSES);
+		return;
+	}
+	shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == BEAMS_LEAN ? "chem optical pass: the beams, lean" : pass == BEAMS_GROUPS_LEAN ? "chem optical pass: the beams, lean, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
+	if (!shader_[pass].is_valid()) {
+		const std::lock_guard<std::mutex> hold(failed_mutex_);
+		failed_ = "the optical pass's shader was not created";
+		next_pass_.store(PASSES);
+		return;
+	}
+	const double t2 = clock_s();
+	pipeline_[pass] = rd_->compute_pipeline_create(shader_[pass]);
+	const int count = built_count_.fetch_add(1) + 1;
+	built_[pass].store(true, std::memory_order_release);
+	if (timed_) {
+		std::printf("compile pass %d: to SPIR-V %.1f s, the device's %.1f s, the pipeline %.1f s; SPIR-V %lld bytes; %d of %d at %.1f s\n", pass, t1 - t0, t2 - t1, clock_s() - t2,
+				static_cast<long long>(spirv->get_stage_bytecode(RenderingDevice::SHADER_STAGE_COMPUTE).size()), count, static_cast<int>(PASSES), clock_s() - opened_at_);
+		std::fflush(stdout);
+	}
+}
+
+bool OpticsCompute::ready() const {
+	return rd_ != nullptr && built(SCREEN) && built(RESAMPLE) && built(METER) && built(EXPOSE);
+}
+
+bool OpticsCompute::complete() const {
+	return rd_ != nullptr && compiled() == PASSES;
+}
+
+bool OpticsCompute::failed(godot::String &why) const {
+	const std::lock_guard<std::mutex> hold(failed_mutex_);
+	why = failed_;
+	return !failed_.is_empty();
 }
 
 void OpticsCompute::hold(Buffer &buffer, const float *data, int32_t floats) {
@@ -690,7 +754,12 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		rd_->buffer_clear(relay_, 0, static_cast<uint32_t>(relay_capacity_ * CG_OPTICS_RELAY_VECS * 16));
 		relay_pool_ = optics.relay_pool;
 	}
-	if (!uniforms_[0].is_valid() || !uniforms_[1].is_valid() || !uniforms_[2].is_valid() || !uniforms_[3].is_valid() || !uniforms_[METER].is_valid() || !uniforms_[EXPOSE].is_valid()) {
+	// (Stage 197) a set for each pass compiled, made again as each comes
+	bool missing = false;
+	for (int pass = 0; pass < PASSES; ++pass) {
+		missing = missing || (built(pass) && !uniforms_[pass].is_valid());
+	}
+	if (missing) {
 		godot::TypedArray<godot::RDUniform> uniforms;
 		const auto add = [&](RenderingDevice::UniformType type, int binding, const godot::RID &id) {
 			godot::Ref<godot::RDUniform> u;
@@ -725,8 +794,11 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		for (int pass = 0; pass < PASSES; ++pass) {
 			if (uniforms_[pass].is_valid()) {
 				rd_->free_rid(uniforms_[pass]);
+				uniforms_[pass] = godot::RID();
 			}
-			uniforms_[pass] = rd_->uniform_set_create(uniforms, shader_[pass], 0);
+			if (built(pass)) {
+				uniforms_[pass] = rd_->uniform_set_create(uniforms, shader_[pass], 0);
+			}
 		}
 	}
 	have_scene_ = true;
@@ -751,8 +823,13 @@ void OpticsCompute::restart() {
 }
 
 void OpticsCompute::run(double budget, bool again) {
-	if (rd_ == nullptr || !have_scene_) {
+	if (rd_ == nullptr || !have_scene_ || !ready()) {
 		return;
+	}
+	// (Stage 197) a pass newly compiled: every pixel's history starts again (what it showed was the screen pass's)
+	if (const int built_now = compiled(); built_now != seen_built_) {
+		seen_built_ = built_now;
+		restart();
 	}
 	if (again) {
 		--frame_;
@@ -777,16 +854,29 @@ void OpticsCompute::run(double budget, bool again) {
 		std::memcpy(bytes.ptrw(), empty, sizeof empty);
 		rd_->buffer_update(left_, 0, sizeof empty, bytes);
 	}
+	// (Stage 197) a rectangle whose passes are still compiling (its corners', its beams', and with Stage 201's lean pass
+	// its lean beams'): this frame's rectangles all left to the screen's pass, which takes their pixels too (plainer:
+	// without the reading by their own rays); every history starts again whenever that changes
+	bool plain = false;
+	for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
+		const bool grouped = groups_ && i / 4 < rectangle_groups_.size() && rectangle_groups_[i / 4] != 0;
+		plain = plain || !built(grouped ? CORNERS_GROUPS : CORNERS) || !built(grouped ? BEAMS_GROUPS : BEAMS) ||
+				(lean && !built(grouped ? BEAMS_GROUPS_LEAN : BEAMS_LEAN));
+	}
+	if (plain != plain_) {
+		plain_ = plain;
+		restart();
+	}
 	const int64_t list = rd_->compute_list_begin();
 	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, 0, { 0, 0, 0 } };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
 		return push;
 	};
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0 };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, { 0, 0, 0 } };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
@@ -816,7 +906,7 @@ void OpticsCompute::run(double budget, bool again) {
 	// whose step met the tracer it puts in a list; the full pass then runs over the lists alone, its pixels packed
 	// (LAB_LEAN=0: the full pass alone, over the rectangles)
 	bool any_grouped = false;
-	for (int phase = 0; phase < 3; ++phase) {
+	for (int phase = 0; phase < 3 && !plain; ++phase) { // (Stage 197: plain, the screen's pass took them)
 		if (phase == 1 && !lean) {
 			continue;
 		}
@@ -887,7 +977,7 @@ void OpticsCompute::resample(const float now[4], const float from[4], const floa
 	if (rd_ == nullptr || !have_scene_ || !uniforms_[RESAMPLE].is_valid()) {
 		return;
 	}
-	Params params{ frame_, parity_, 0.0f, static_cast<float>(WIDTH * HEIGHT), 0, 0, WIDTH, HEIGHT, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, rest ? 1 : 0, room_level_, 0, 0 };
+	Params params{ frame_, parity_, 0.0f, static_cast<float>(WIDTH * HEIGHT), 0, 0, WIDTH, HEIGHT, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, rest ? 1 : 0, room_level_, 0, 0, 0, { 0, 0, 0 } };
 	std::copy(now, now + 4, params.view_now);
 	std::copy(from, from + 4, params.view_from);
 	std::copy(room, room + 4, params.room);
