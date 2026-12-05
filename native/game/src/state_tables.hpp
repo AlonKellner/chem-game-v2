@@ -103,6 +103,7 @@ const Record<NoteLogger> &logger_record();
 const Record<Binned> &binned_record();
 const Record<GoalTerm> &term_record();
 const Record<Item::Aloft> &aloft_record(); // (Stage 174) what has left a tip and not landed
+const Record<Item::Aloft::Part> &aloft_part_record(); // (Stage 208) what it is made of
 const Record<Goal> &goal_record();
 
 

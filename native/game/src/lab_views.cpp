@@ -161,7 +161,31 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 		out.head_cm = a.head_cm;
 		out.turn = a.turn;
 		out.cm_s = a.cm_s;
+		// (Stage 208) what it is made of, at its vessel's temperature
+		out.made.liquid_ml = a.solid ? 0.0 : a.m3 * 1e6;
+		const double t = a.made.empty() ? 0.0 : kelvin(item);
+		out.made.celsius = t - 273.15;
+		for (const Item::Aloft::Part &p : a.made) {
+			const SpeciesId id = table.find(p.species);
+			if (id.index < 0) {
+				continue;
+			}
+			const SpeciesDef &def = table.species(id);
+			SubstanceView row;
+			row.species = p.species;
+			row.formula = chem::written(def.formula);
+			row.phase = PHASE[static_cast<int>(def.phase)];
+			row.mol = p.mol;
+			row.g = p.mol * static_cast<double>(table.molar_mass_ug(id)) * 1e-6;
+			row.ml = p.mol * molar_volume_at(table, def, t > 0.0 ? t : T0) * 1e6;
+			out.made.contents.push_back(row);
+		}
 		v.aloft.push_back(out);
+	}
+	// (Stage 208) a layered vessel pouring or draining: the layer it takes from (a lip's: its top, its own cell; an
+	// outlet's or an upturned mouth's: its lowest that holds anything)
+	if (item.kind == Kind::Vessel && (item.pours_into >= 0 || item.drains_to >= 0) && layered(item)) {
+		v.leaving = cell_layer(item.pours_into >= 0 && !item.inverted ? item.cell : lowest_cell(item));
 	}
 	v.lands_into = item.lands_into;
 	if (item.pours_into >= 0 && item.inverted) {
