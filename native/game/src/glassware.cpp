@@ -619,6 +619,44 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 		bead.a = bead.at(0.0);
 		bead.b = bead.at(1.0);
 		top.push_back(bead);
+	} else if (kind == "round_flask") {
+		// (Stage 215) ISO 1773, a round-bottomed boiling flask (DURAN's narrow neck with a beaded rim): its body a sphere
+		// the outside diameter across, standing on its lowest point; the sphere up to where it meets the neck, the neck
+		// straight to the top with a bead on it. Inside, the sphere a wall's thickness smaller about the same centre, its
+		// floor its lowest point
+		const double rn = mm("neck_mm") / 2.0, rn_in = rn - t, ri = R - t;
+		const auto sphere = [&](double radius, double r_to) {
+			// about (0, R), from its lowest point up to where it is r_to from the axis
+			Piece p;
+			p.arc = true;
+			p.centre = { 0.0, R };
+			p.radius = radius;
+			p.t0 = -0.5 * pi;
+			p.t1 = std::acos(std::clamp(r_to / radius, -1.0, 1.0));
+			p.a = { 0.0, R - radius }; // (on the axis exactly: cos(-pi/2) is not quite 0)
+			p.b = p.at(1.0);
+			return p;
+		};
+		const auto line = [](Point a, Point b) {
+			Piece p;
+			p.a = a;
+			p.b = b;
+			return p;
+		};
+		const Piece body_out = sphere(R, rn), body_in = sphere(ri, rn_in);
+		Piece bead;
+		bead.arc = true;
+		bead.centre = { rn, H - t };
+		bead.radius = t;
+		bead.t0 = -0.5 * pi;
+		bead.t1 = 0.5 * pi;
+		bead.a = bead.at(0.0);
+		bead.b = bead.at(1.0);
+		v.outside = { body_out, line(body_out.b, bead.a), bead };
+		v.inside = { body_in, line(body_in.b, { rn_in, H }) };
+		v.floor = body_in.a.y;
+		v.make_paths();
+		return v;
 	} else if (kind == "bottle" || kind == "bell_jar") {
 		// ISO 4796-1 §5.2: a radius at the base and at the shoulder, a cone to the neck, a strengthening lip; (Stage 101) a
 		// bell jar's the same lines: its wall to a dome, its tubulated neck (its foot its ground plate)

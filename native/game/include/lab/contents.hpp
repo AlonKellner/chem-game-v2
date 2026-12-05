@@ -57,11 +57,15 @@ struct Lying {
 	// between them around it (surface::over). `pooled`: the liquid ends at its footprint, a pool on the floor;
 	// otherwise the footprint is the level's cut and the liquid reaches the glass under its edge.
 	//
-	// A pool that has come to its floor's end goes over to the level surface as its volume doubles: `to_wall`
-	// from 0 (a pool, its edge `pool_edge` down to the floor at `pool_radius`) to 1 (the level's cut, the wall's
-	// arcs `wall_lo` and `wall_hi`); between, its footprint and its edge are between the two, and what it holds
-	// is that share of each (H1).
-	bool pooled = false;
+	// (Stage 215, GAME_SPEC §11, One shape from a drop to a level) Upright, `sliding`: one shape at every amount, its
+	// edge's foot on the glass where it has slid to, at `foot_across` from the axis and `liquid_level + edge_hi.height`
+	// high; the footprint the round the foot draws; `pooled` where the edge comes down to its foot (the liquid ends
+	// there). What it holds: the inside under its foot, the cylinder of the footprint from the foot to the level, and
+	// what the edge adds over the footprint (H1).
+	//
+	// `to_wall` (Stage 172's gathered pool) going over to the level surface: from 0 (a pool, its edge `pool_edge`) to 1
+	// (the level's cut, the wall's arcs `wall_lo` and `wall_hi`).
+	bool pooled = false, sliding = false;
 	double foot_x = 0.0, foot_y = 0.0, foot_across = 0.0, foot_deep = 0.0;
 	surface::Arc edge_lo, edge_hi;
 	double to_wall = 1.0, pool_radius = 0.0;

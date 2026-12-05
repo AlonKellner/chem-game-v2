@@ -1287,12 +1287,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					surface[0] = l.pooled ? 2.0 : 1.0;
 					surface[10] = drawn(l.foot_x);
 					surface[11] = drawn(l.foot_y);
-					surface[4] = std::max(drawn(l.foot_across), grain);
-					surface[5] = std::max(drawn(l.foot_deep), grain);
+					// (Stage 215: a foot slid to the glass is drawn within it, its grain down, not past it; and its edge no
+					// wider than it, so a narrow vessel's cap ends at its axis)
+					const auto within = [&](double cm) { return l.sliding ? std::floor(cm / grain) * grain : drawn(cm); };
+					surface[4] = std::max(within(l.foot_across), grain);
+					surface[5] = std::max(within(l.foot_deep), grain);
 					surface[6] = drawn(l.edge_lo.height);
 					surface[7] = std::max(drawn(l.edge_lo.width), std::fabs(surface[6]));
 					surface[8] = drawn(l.edge_hi.height);
 					surface[9] = std::max(drawn(l.edge_hi.width), std::fabs(surface[8]));
+					if (l.sliding) {
+						surface[7] = std::min(surface[7], std::max(surface[4], std::fabs(surface[6])));
+						surface[9] = std::min(surface[9], std::max(surface[4], std::fabs(surface[8])));
+					}
 					surface[1] = std::min(std::min(surface[6], surface[8]), 0.0);
 					surface[2] = std::max(std::max(surface[6], surface[8]), 0.0);
 					// (and whether it holds liquid says which: 2 a surface nowhere under its level, 3 one that may be)
