@@ -543,6 +543,34 @@ CG_API cg_status cg_ui_exports(cg_ui *ui, cg_exports *out);
  * pressed since the last call */
 CG_API cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out);
 CG_API const char *cg_ui_report(cg_ui *ui);
+/* (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves,
+ * comma-separated file extensions of "html", "md", "tex" (the lab report),
+ * "csv", "json" (the data), "svg" (the plot); "docx" (Word, Stage 206): for
+ * the host to keep between sessions and give back (unknown names ignored).
+ * Borrowed until the next call on this ui. cg_ui_take_exports gives the chosen
+ * set once "save to..." is pressed, for the host to write where the player
+ * says. cg_ui_export_format_names: every format the panel has, chosen or not
+ * (a host keeps what the player turned off, so a format added later is on). */
+CG_API const char *cg_ui_export_formats(cg_ui *ui);
+CG_API const char *cg_ui_export_format_names(cg_ui *ui);
+CG_API cg_status cg_ui_set_export_formats(cg_ui *ui, const char *formats);
+/* (Stage 205) The lab report as it stands, in one format ("html", "md",
+ * "tex"); "" for another. Borrowed until the next call on this ui. */
+CG_API const char *cg_ui_lab_report(cg_ui *ui, const char *format);
+/* (Stage 206) The lab report in any of its formats ("docx", "html", "md",
+ * "tex") as bytes: borrowed until the next call on this ui; another format
+ * CG_ERR_INVALID_ARGUMENT. */
+CG_API cg_status cg_ui_lab_report_file(cg_ui *ui, const char *format, const char **bytes, int64_t *size);
+/* (Stage 205, GAME_SPEC §13.9, §18 D10) The notebook's "submit": the journal
+ * marked and the lab report and exports made as it was pressed.
+ * cg_ui_take_submit_asked: 1 once after a press, else 0. cg_ui_submission: the
+ * bundle (a zip, its entries stored: manifest.json, journal.jsonl to the mark,
+ * the files) made from the host's whole journal file of this ui (what
+ * cg_ui_take_journal gave, the press's mark in it); its bytes borrowed until
+ * the next call on this ui, or CG_ERR_INVALID_ARGUMENT with the reason in
+ * cg_last_error. */
+CG_API int32_t cg_ui_take_submit_asked(cg_ui *ui);
+CG_API cg_status cg_ui_submission(cg_ui *ui, const char *journal, int64_t journal_size, const char **bytes, int64_t *size);
 
 /* The centre of a named thing on the screen, for tests and scripted hosts:
  * "item:flask", "square:11,12", "cabinet", "outbox", "valve:burner@0.5",

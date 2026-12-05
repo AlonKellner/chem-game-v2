@@ -1,5 +1,6 @@
 // The screen (GAME_SPEC §13): a pointer in, lab commands and a draw list out.
 // The demo is played here with nothing but the pointer.
+#include "lab/contents.hpp"
 #include "lab/conditions.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
@@ -1413,6 +1414,53 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 		CHECK(held.turning < 10.0); // (5.2: where the approach hands over to the plan, its follower starting from rest)
 		CHECK(held.moving < 10.0);
 	}
+}
+
+TEST_CASE("ui: a hand pouring asks its vessel's law at a few tilts a frame, not forty: what a frame of a held pour costs is its own pour's, not a search's (Stage 207)") {
+	Player p;
+	p.drag("item:flask", "square:25,23");
+	p.drag("item:acid", "square:18,23");
+	float ax = 0, ay = 0, fx = 0, fy = 0;
+	p.at("item:acid", ax, ay);
+	p.at("item:flask", fx, fy);
+	p.ui->pointer(ax, ay, true);
+	p.ui->pointer(ax, ay, false);
+	for (int k = 1; k <= 20; ++k) {
+		p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+		p.ui->frame(1.0 / 60.0);
+	}
+	// the tables of the vessel's volumes at a tilt built in each frame (lab::contents::plain_pour's: each 129 integrals
+	// of the turned vessel): the step's own, at its new tilt, and what the hand's search for its tilt asks
+	p.ui->pointer(fx, fy, true);
+	unsigned long long was = lab::contents::pour_tables_built();
+	const auto built = [&]() {
+		const unsigned long long now = lab::contents::pour_tables_built(), these = now - was;
+		was = now;
+		return static_cast<double>(these);
+	};
+	p.ui->frame(1.0 / 60.0);
+	const double pressed = built(); // (where its liquid comes to its lip: sixteen halvings, once)
+	double held = 0.0, most = 0.0;
+	int frames = 0;
+	for (int k = 1; k < 330; ++k) { // the approach, and its five seconds' pour
+		p.ui->frame(1.0 / 60.0);
+		const double n = built();
+		held += n;
+		most = std::max(most, n);
+		++frames;
+	}
+	p.ui->pointer(fx, fy, false);
+	double back = 0.0;
+	for (int k = 0; k < 60; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		back = std::max(back, built());
+	}
+	MESSAGE("tables built: " << pressed << " at the press, " << held / frames << " a frame held (" << most << " at the most), " << back << " a frame at the most let go");
+	CHECK(p.item("acid").liquid_ml < 1.0); // (it poured)
+	CHECK(pressed <= 20.0);
+	CHECK(held / frames <= 8.0); // (Stage 174's hand: some 42 a frame, 30 ms of it)
+	CHECK(most <= 16.0);
+	CHECK(back <= 16.0);
 }
 
 TEST_CASE("ui: a hand goes to its pouring place, and back to the hand, in the same half second of the screen's time at any speed of the clock; ] and [ (or + and -) set the clock's speed a stop of the slider up and down (Stage 174)") {

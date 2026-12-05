@@ -2,6 +2,7 @@
 
 #include "lab/export.hpp"
 #include "lab/lab.hpp"
+#include "lab/procedure.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/tutorial.hpp"
@@ -255,6 +256,20 @@ public:
 	// list's replays, and what the list shows of it
 	void set_journals(const std::vector<std::pair<std::string, std::string>> &journals);
 	bool set_journals(std::string_view journals_json, std::string &why); // [[name, label], ...]
+	// (Stage 205) what was done to the lab shown (its journal's procedure, and a resume's before it): what a lab report's
+	// procedure is written from (lab/procedure.hpp)
+	std::vector<ProcedureEntry> procedure() const;
+	// (Stage 205, GAME_SPEC §13.9) the lab report as the screen stands (lab/report_doc.hpp: its writers), from what it
+	// holds and its procedure
+	doc::Document lab_report() const;
+	// (Stage 205, GAME_SPEC §13.9) The notebook's "submit": the journal marked, and what the submission bundle holds made
+	// at once (the lab report as HTML, Markdown and LaTeX, the exports, where the game stands); the host is asked to save
+	// it (take_submit_asked: once). `submission`: the bundle (a zip, chem-submission/1) of those files, the host's whole
+	// journal cut at that mark, and a manifest; empty, with why, where none was made or the journal holds not its mark.
+	// `submission_files`: the files made at the press (none: none asked)
+	bool take_submit_asked();
+	std::string submission(std::string_view journal, std::string &why) const;
+	std::vector<exports::File> submission_files() const;
 	std::string take_replay_asked();
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {
@@ -276,6 +291,12 @@ public:
 	// The set the notebook's "export" button asked for, once, for the host to write; empty when it was not pressed
 	// since the last call
 	std::vector<exports::File> take_exports();
+	// (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves, each a file's extension: "docx" (Stage 206), "html", "md",
+	// "tex" (the lab report; md also the report's answers), "csv", "json" (the data), "svg" (the plot); every one at
+	// first. Set by the panel's boxes, or by the host from what the player chose before (unknown names ignored).
+	static const std::vector<std::string> &export_format_names();
+	std::vector<std::string> export_formats() const;
+	void set_export_formats(const std::vector<std::string> &formats);
 	double speed() const;
 	bool paused() const;
 

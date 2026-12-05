@@ -1,5 +1,6 @@
 // The lab journal and its replay (Stage 186, GAME_SPEC §13.9, §18: D5; docs/TDD_186_JOURNAL.md): everything done to a
 // lab, kept as it is played, replays to the same state bit for bit.
+#include "chem/sim.hpp"
 #include "lab/journal.hpp"
 #include "lab/lab.hpp"
 #include "lab/schema.hpp"
@@ -433,4 +434,51 @@ TEST_CASE("journal: a refused command that would take a supply out leaves the la
 	std::unique_ptr<lab::Replay> replay = lab::Replay::open(journal.text(), why);
 	REQUIRE_MESSAGE(replay != nullptr, why);
 	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+}
+
+TEST_CASE("journal: the guide's limits set with a gas's own share are recorded with it, and replay to every record (Stage 195: D5)") {
+	// malachite fizzing in open acid: its carbon dioxide's share a step is what the gas share sets, so a replay that
+	// dropped it would take other steps
+	const std::string bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "at": [8, 8],
+			"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}}},
+		{"id": "jar", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "at": [18, 9],
+			"contents": {"malachite": {"g": 2, "particles": 1000000}}}]})";
+	const auto play = [&](double gas, std::string *text) {
+		std::string why;
+		std::unique_ptr<lab::Lab> lab = lab::Lab::open(bench, why);
+		REQUIRE_MESSAGE(lab != nullptr, why);
+		lab::Journal journal("test", *lab);
+		journal.opened(*lab, "open");
+		lab->set_journal(&journal);
+		lab->set_guide_limits(chem::GUIDE_KELVIN, chem::GUIDE_HIDDEN_KELVIN, chem::GUIDE_SHARE, chem::GUIDE_HIDDEN_SHARE, -1.0, -1.0, -1, -1.0, -1.0, -1.0, gas);
+		REQUIRE(lab->command(R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})", why));
+		int64_t owed = 0;
+		for (int i = 0; i < 60; ++i) {
+			frame(*lab, owed, STEP * 100, STEP * 100);
+		}
+		journal.mark(*lab);
+		if (text != nullptr) {
+			*text = journal.text();
+		}
+		lab->set_journal(nullptr);
+		return lab->digest();
+	};
+	std::string text;
+	const std::string digest = play(0.2, &text);
+	CHECK(play(-1.0, nullptr) != digest); // (the share changes the steps)
+	size_t guides = 0;
+	std::string why;
+	for (const json &line : lines_of(text)) {
+		if (line.contains("r") && line.at("r") == "guide") {
+			++guides;
+			CHECK(line.at("gas").get<double>() == 0.2);
+			CHECK_MESSAGE(lab::schema::check(line.dump(), "chem-journal-record", why), why);
+		}
+	}
+	CHECK(guides == 1);
+	std::unique_ptr<lab::Replay> replay = lab::Replay::open(text, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	CHECK(replay->lab()->digest() == digest);
 }

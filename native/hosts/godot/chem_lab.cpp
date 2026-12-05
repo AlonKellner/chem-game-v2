@@ -104,6 +104,11 @@ void ChemLab::close_asked() {
 		}
 		return;
 	}
+	if (submitted_) {
+		asking_ = Asking::Closing; // (Stage 205) a submitted run's journal is kept, unasked: its submission names it
+		answered("keep");
+		return;
+	}
 	if (asking_ != Asking::Closing) {
 		asking_ = Asking::Closing; // (a leftover asked about meanwhile stays: asked about at the next launch)
 		cg_ui_ask_keep_journal(ui_, "Keep this session's journal, to replay it?");
@@ -305,6 +310,26 @@ void ChemLab::set_journals_folder(const godot::String &folder) {
 
 godot::String ChemLab::get_journals_folder() const {
 	return journals_folder_;
+}
+
+void ChemLab::set_settings_path(const godot::String &path) {
+	settings_path_ = path;
+}
+
+godot::String ChemLab::get_settings_path() const {
+	return settings_path_;
+}
+
+void ChemLab::set_dialogs(bool on) {
+	dialogs_ = on;
+}
+
+bool ChemLab::get_dialogs() const {
+	return dialogs_;
+}
+
+godot::String ChemLab::submission_path() const {
+	return submission_path_;
 }
 
 godot::String ChemLab::journal_path() const {
@@ -537,6 +562,7 @@ void ChemLab::_ready() {
 	progress_ = cg_ui_progress(ui_);
 	open_resume(); // (Stage 196: after the bench, the tutorial and the catalogue; before the journal, which opens on it)
 	resume_kept_usec_ = godot::Time::get_singleton()->get_ticks_usec();
+	read_settings(); // (Stage 205: the export panel's formats, the folder last saved to)
 	// (Stage 186) the lab journal, from the first frame: a file a run, named by the time; (Stage 200) written as
 	// .part, kept only with the player's approval: those earlier runs left unasked are asked about now
 	if (!journals_folder_.is_empty()) {
@@ -637,6 +663,7 @@ void ChemLab::_process(double delta) {
 		keep_export();
 		keep_exports();
 		keep_journal(); // (Stage 186)
+		keep_submission(); // (Stage 205)
 		// (Stage 200) the journal's question answered; a replay chosen in the menu's list
 		if (asking_ != Asking::None) {
 			const godot::String answer = godot::String::utf8(cg_ui_take_keep_answer(ui_));
@@ -820,33 +847,170 @@ godot::String ChemLab::exported() const {
 	return exported_;
 }
 
-// (Stage 145, GAME_SPEC §13.9) the notebook's export: each file of the set in a folder of its own, named by the time
+// a name of the date and time, to the millisecond (two in a second are two names)
+static godot::String time_stamp() {
+	const int64_t ms = static_cast<int64_t>(godot::Time::get_singleton()->get_unix_time_from_system() * 1000.0) % 1000;
+	return godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_") + "." + godot::String::num_int64(ms).pad_zeros(3);
+}
+
+// (Stage 205) the platform's own dialogs, where it has them (none headless) and they are wanted
+bool ChemLab::dialogs_here() const {
+	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
+	return dialogs_ && ds != nullptr && ds->has_feature(godot::DisplayServer::FEATURE_NATIVE_DIALOG_FILE);
+}
+
+// (Stage 205) the export panel's formats and the folder last saved to, as the player left them
+void ChemLab::read_settings() {
+	if (settings_path_.is_empty() || ui_ == nullptr || !godot::FileAccess::file_exists(settings_path_)) {
+		return;
+	}
+	const godot::Variant parsed = godot::JSON::parse_string(godot::FileAccess::get_file_as_string(settings_path_));
+	if (parsed.get_type() != godot::Variant::DICTIONARY) {
+		return;
+	}
+	const godot::Dictionary d = parsed;
+	if (d.has("export_formats_off")) { // (Stage 206: what the player turned off, so a format added since is on)
+		const godot::PackedStringArray off = godot::String(d["export_formats_off"]).split(",", false);
+		godot::String on;
+		for (const godot::String &name : godot::String::utf8(cg_ui_export_format_names(ui_)).split(",", false)) {
+			if (!off.has(name)) {
+				on += (on.is_empty() ? godot::String() : godot::String(",")) + name;
+			}
+		}
+		cg_ui_set_export_formats(ui_, on.utf8().get_data());
+	}
+	if (d.has("folder")) {
+		last_folder_ = d["folder"];
+	}
+}
+
+void ChemLab::keep_settings() {
+	cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_;
+	if (settings_path_.is_empty() || lab == nullptr) {
+		return;
+	}
+	godot::Dictionary d;
+	const godot::PackedStringArray on = godot::String::utf8(cg_ui_export_formats(lab)).split(",", false);
+	godot::String off;
+	for (const godot::String &name : godot::String::utf8(cg_ui_export_format_names(lab)).split(",", false)) {
+		if (!on.has(name)) {
+			off += (off.is_empty() ? godot::String() : godot::String(",")) + name;
+		}
+	}
+	d["export_formats_off"] = off;
+	d["folder"] = last_folder_;
+	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(settings_path_, godot::FileAccess::WRITE);
+	if (file.is_valid()) {
+		file->store_string(godot::JSON::stringify(d, "\t"));
+	}
+}
+
+// (Stage 145, GAME_SPEC §13.9) the notebook's export: the set the panel chose (Stage 205), written where the player says
+// (a folder asked of the platform's dialog), else in a folder of its own named by the time
 void ChemLab::keep_exports() {
 	cg_exports set{};
 	set.size = sizeof set;
 	if (cg_ui_take_exports(ui_, &set) != CG_OK || set.count == 0) {
 		return;
 	}
-	// its date and time, to the millisecond (two exports in a second are two folders)
-	const int64_t ms = static_cast<int64_t>(godot::Time::get_singleton()->get_unix_time_from_system() * 1000.0) % 1000;
-	const godot::String folder = "user://exports/" + godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_") + "." +
-			godot::String::num_int64(ms).pad_zeros(3);
-	godot::DirAccess::make_dir_recursive_absolute(folder);
+	to_write_.clear();
 	for (int32_t i = 0; i < set.count; ++i) {
-		const godot::String path = folder + godot::String("/") + godot::String::utf8(set.files[i].name);
-		const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(path, godot::FileAccess::WRITE);
-		if (file.is_null()) {
-			godot::UtilityFunctions::push_error("ChemLab: the export could not be written to ", path);
-			return;
-		}
 		godot::PackedByteArray bytes;
 		bytes.resize(set.files[i].text_size);
 		std::memcpy(bytes.ptrw(), set.files[i].text, static_cast<size_t>(set.files[i].text_size));
+		to_write_.emplace_back(godot::String::utf8(set.files[i].name), bytes);
+	}
+	keep_settings(); // (the formats as they were saved)
+	if (dialogs_here()) {
+		godot::DisplayServer::get_singleton()->file_dialog_show("Save the exports in a folder", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_DIR, godot::PackedStringArray(),
+				callable_mp(this, &ChemLab::export_folder_chosen));
+		return;
+	}
+	write_exports("user://exports/" + time_stamp());
+}
+
+void ChemLab::export_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t /*filter*/) {
+	if (!ok || paths.is_empty()) {
+		to_write_.clear(); // (cancelled: nothing written)
+		return;
+	}
+	last_folder_ = paths[0];
+	keep_settings();
+	write_exports(paths[0]);
+}
+
+void ChemLab::write_exports(const godot::String &folder) {
+	godot::DirAccess::make_dir_recursive_absolute(folder);
+	for (const auto &[name, bytes] : to_write_) {
+		const godot::String path = folder.path_join(name);
+		const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(path, godot::FileAccess::WRITE);
+		if (file.is_null()) {
+			godot::UtilityFunctions::push_error("ChemLab: the export could not be written to ", path);
+			to_write_.clear();
+			return;
+		}
 		file->store_buffer(bytes); // as it is, byte for byte (its byte-order mark kept)
 		file->close();
 	}
 	exports_folder_ = folder;
-	godot::UtilityFunctions::print("ChemLab: ", set.count, " files exported to ", godot::ProjectSettings::get_singleton()->globalize_path(folder));
+	godot::UtilityFunctions::print("ChemLab: ", static_cast<int64_t>(to_write_.size()), " files exported to ", godot::ProjectSettings::get_singleton()->globalize_path(folder));
+	to_write_.clear();
+}
+
+// (Stage 205, GAME_SPEC §13.9, §18 D10) the notebook's "submit": the journal as written to its mark (this run's whole
+// file), bundled with the files made at the press, saved where the player says (else user://submissions/<time>.zip)
+void ChemLab::keep_submission() {
+	cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_;
+	if (lab == nullptr || !cg_ui_take_submit_asked(lab)) {
+		return;
+	}
+	keep_journal(); // (the mark written, then flushed)
+	if (!journal_.is_null()) {
+		journal_->flush();
+	}
+	const godot::PackedByteArray journal = journal_path_.is_empty() ? godot::PackedByteArray() : godot::FileAccess::get_file_as_bytes(journal_path_);
+	const char *bundle = nullptr;
+	int64_t size = 0;
+	if (cg_ui_submission(lab, reinterpret_cast<const char *>(journal.ptr()), journal.size(), &bundle, &size) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: no submission: ", cg_last_error());
+		return;
+	}
+	to_submit_.resize(size);
+	std::memcpy(to_submit_.ptrw(), bundle, static_cast<size_t>(size));
+	submitted_ = true;
+	const godot::String name = "submission_" + time_stamp() + godot::String(".zip");
+	if (dialogs_here()) {
+		godot::PackedStringArray filters;
+		filters.push_back("*.zip ; A submission");
+		godot::DisplayServer::get_singleton()->file_dialog_show("Save the submission", last_folder_, name, false, godot::DisplayServer::FILE_DIALOG_MODE_SAVE_FILE, filters,
+				callable_mp(this, &ChemLab::submission_file_chosen));
+		return;
+	}
+	godot::DirAccess::make_dir_recursive_absolute("user://submissions");
+	write_submission("user://submissions/" + name);
+}
+
+void ChemLab::submission_file_chosen(bool ok, const godot::PackedStringArray &paths, int64_t /*filter*/) {
+	if (!ok || paths.is_empty()) {
+		to_submit_.clear();
+		return;
+	}
+	last_folder_ = paths[0].get_base_dir();
+	keep_settings();
+	write_submission(paths[0].ends_with(".zip") ? paths[0] : paths[0] + godot::String(".zip"));
+}
+
+void ChemLab::write_submission(const godot::String &path) {
+	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(path, godot::FileAccess::WRITE);
+	if (file.is_null()) {
+		godot::UtilityFunctions::push_error("ChemLab: the submission could not be written to ", path);
+	} else {
+		file->store_buffer(to_submit_);
+		file->close();
+		submission_path_ = path;
+		godot::UtilityFunctions::print("ChemLab: the submission written to ", godot::ProjectSettings::get_singleton()->globalize_path(path));
+	}
+	to_submit_.clear();
 }
 
 godot::String ChemLab::exports_folder() const {
@@ -867,6 +1031,7 @@ void ChemLab::frame(double seconds) {
 		keep_export();
 		keep_exports();
 		keep_journal(); // (Stage 186)
+		keep_submission(); // (Stage 205)
 		queue_redraw();
 		overlay_->queue_redraw();
 	}
@@ -1110,6 +1275,15 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_journals_folder", "folder"), &ChemLab::set_journals_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_journals_folder"), &ChemLab::get_journals_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "journals_folder"), "set_journals_folder", "get_journals_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_settings_path", "path"), &ChemLab::set_settings_path);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_settings_path"), &ChemLab::get_settings_path);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "settings_path"), "set_settings_path", "get_settings_path");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_dialogs", "on"), &ChemLab::set_dialogs);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_dialogs"), &ChemLab::get_dialogs);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::BOOL, "dialogs"), "set_dialogs", "get_dialogs");
+	godot::ClassDB::bind_method(godot::D_METHOD("submission_path"), &ChemLab::submission_path);
+	godot::ClassDB::bind_method(godot::D_METHOD("export_folder_chosen", "ok", "paths", "filter"), &ChemLab::export_folder_chosen);
+	godot::ClassDB::bind_method(godot::D_METHOD("submission_file_chosen", "ok", "paths", "filter"), &ChemLab::submission_file_chosen);
 	godot::ClassDB::bind_method(godot::D_METHOD("journal_path"), &ChemLab::journal_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("close_asked"), &ChemLab::close_asked);
 	godot::ClassDB::bind_method(godot::D_METHOD("asking"), &ChemLab::asking);
