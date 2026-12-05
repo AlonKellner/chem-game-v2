@@ -352,7 +352,7 @@ World::Builder &World::Builder::set_energy(CellId cell, Energy energy) {
 }
 
 std::optional<World> World::Builder::build(std::string *why) const {
-	const auto refuse = [why](const char *text) {
+	const auto refuse = [why](const std::string &text) {
 		if (why != nullptr) {
 			*why = text;
 		}
@@ -527,7 +527,9 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		// would). A new world's hold what fits.
 		const bool spills = saved_ && spill_.index >= 0 && !meta_[c].sealed && !meta_[c].frozen;
 		if (fill.condensed > meta_[c].volume && !spills) {
-			return refuse("a rigid cell's solids and liquids do not fit in it");
+			// (Stage 227) named, with both volumes in whole mL: the author's inspector says it as it is
+			const auto ml = [](double m3) { return std::to_string(static_cast<long long>(m3 * 1e6 + 0.5)); };
+			return refuse("the rigid cell \"" + names_[c] + "\" holds " + ml(fill.condensed) + " mL of solids and liquids: more than its " + ml(meta_[c].volume) + " mL");
 		}
 	}
 	if (spill_.index >= 0) {

@@ -147,7 +147,7 @@ TEST_CASE("lab: a malformed bench is refused with a reason (Stage 7)") {
 	CHECK(why.find("kind") != std::string::npos);
 	CHECK(lab::Lab::open(R"({"format": "chem-bench/1", "room": {"celsius": 20}, "items": [
 		{"id": "a", "kind": "vessel", "volume_ml": 10, "wall": "glass", "wall_g": 5, "contents": {"water": {"g": 50}}}]})", why) == nullptr); // 50 mL in 10
-	CHECK(why.find("fit") != std::string::npos);
+	CHECK(why.find("\"a\" holds 50 mL of solids and liquids: more than its 10 mL") != std::string::npos); // (Stage 227: named)
 	CHECK(lab::Lab::open(R"({"format": "chem-bench/1", "room": {"celsius": 20}, "items": [
 		{"id": "a", "kind": "vessel", "volume_ml": 10, "wall": "water", "wall_g": 5}]})", why) == nullptr); // not a wall
 	CHECK(lab::Lab::open(R"({"format": "chem-bench/1", "room": {"celsius": 20}, "items": [

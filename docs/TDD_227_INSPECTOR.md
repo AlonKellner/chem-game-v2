@@ -4,8 +4,7 @@ The roadmap's T-ED-4, its second part (`docs/roadmap/EDITOR.md` §2.2; R-ED-1); 
 vessel holds no more than its volume"; D14 extended. After Stage 220 (`docs/TDD_220_AUTHOR_MODE.md`).
 
 **Bit:** no lab behaviour moves for any bench of the game; every digest, session record and golden record as it was.
-What is added: the inspector on the screen, the jar's amount as a function, and one refusal at opening (no bench of the
-game is overfilled: the test opens every one).
+What is added: the inspector on the screen, the jar's amount as a function, and the overfill refusal's words.
 
 ## 1. What was there (the survey, 2026-12-05)
 
@@ -21,7 +20,9 @@ game is overfilled: the test opens every one).
   `supply_rects`, `ui_controls.cpp:256-282`): the nearest precedent for a field in the readout.
 - **The readout** (`paint_readout`, `ui_readout.cpp:110`) shows a chosen item's title, controls, label, temperature,
   pressure and its species' rows.
-- **Opening does not refuse an overfilled vessel**: a 50 mL beaker given 500 g of water opens.
+- **Opening refuses an overfilled vessel** (the kernel's builder, `world.cpp:530`), but without saying which, nor by
+  how much: "the bench cannot be built: a rigid cell's solids and liquids do not fit in it". (A first probe through
+  `chem_tool capture --keys` seemed to open one: that tool passes over a bench without supplies.)
 
 ## 2. The user's choices (2026-12-05)
 
@@ -34,12 +35,11 @@ game is overfilled: the test opens every one).
 
 ## 3. Design
 
-### 3.1 The lab: a vessel holds no more than its volume
+### 3.1 The overfill's words
 
-- `Lab::open` refuses a bench whose vessel, as built, holds solids and liquids of more than its volume: the reason
-  `overfilled` ("\"{id}\" holds {ml} mL of solids and liquids: more than its {volume} mL"), in `reasons.hpp`'s
-  catalogue. A balloon's and a stopper's matter is not checked (a balloon stretches; a stopper's is its wall).
-- General: every bench, not only the author's. The test opens every bench of `data/benches` and every experiment's.
+- The kernel's refusal names the cell (the vessel's id) and both volumes in whole mL: "the rigid cell \"b\" holds
+  501 mL of solids and liquids: more than its 75 mL" (a 50 mL beaker is 75 mL to its brim). A message only: no
+  digest, no behaviour moves (`refuse` in `World::Builder::build` takes a string).
 
 ### 3.2 The jar's amount (`palette.hpp`)
 
@@ -80,8 +80,8 @@ game is overfilled: the test opens every one).
 
 ## 4. Tests
 
-- **The lab** (`lab_tests.inspector`): an overfilled vessel refused by name; every bench of `data/benches` and every
-  experiment's bench opens as before.
+- **The lab** (`lab_tests.inspector`): an overfilled vessel refused with its name and volumes; a range whose high end
+  fits opens.
 - **The palette:** `jar_amount` gives the palette's own jars.
 - **The screen** (`lab_tests.inspector`, through `Ui::locate`): a beaker from the palette, its label typed, its
   temperature typed and nudged, water added by the search and its amount typed and nudged, the unit turned, a salt
@@ -95,7 +95,7 @@ game is overfilled: the test opens every one).
 | Phase | Topic | Status |
 |---|---|---|
 | 227.0 | The spec (GAME_SPEC §13.11, D14), this TDD | Done |
-| 227.1 | `Lab::open` refuses an overfilled vessel (`overfilled`); every bench opens | |
+| 227.1 | The overfill refusal names the vessel and its volumes | Done |
 | 227.2 | `jar_amount`; the inspector's state, rects, `locate` names and painting | |
 | 227.3 | The edits: label, temperature, amounts, units, removal; typing; refusals | |
 | 227.4 | Adding a species by its search | |

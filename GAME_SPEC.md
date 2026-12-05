@@ -5819,8 +5819,10 @@ the tutorial recorder and the text panels come after, each a stage of its own.
   An amount with a range, and an item whose matter is in `layers`, `sides` or `one_of`, is shown and not edited: the
   unknowns are the next part's. Each edit is the file's, opened again as any author gesture is; refused, the value
   before it stays and why is said. An amount is above 0 (a species is taken out by its "x").
-- **A vessel holds no more than its volume** (Stage 227): a bench whose vessel's solids and liquids, as opened, take
-  more than its volume is refused, by name (`overfilled`); so an inspector's amount that overfills is.
+- **A vessel holds no more than its volume** (to its brim): a bench whose vessel's solids and liquids, as built, take
+  more is refused (the kernel's builder, since Stage 3); since Stage 227 its refusal names the vessel and both volumes
+  ("the rigid cell \"b\" holds 501 mL of solids and liquids: more than its 75 mL"), so an inspector's amount that
+  overfills is refused with them.
 
 ## 14. C API and hosts
 
