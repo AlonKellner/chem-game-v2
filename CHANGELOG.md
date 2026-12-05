@@ -1,5 +1,25 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 200; the journal's screen layer, the visual replay, kept with the player's approval)
+
+- `docs/TDD_200_VISUAL_REPLAY.md` (GAME_SPEC §13.9, §14, §18 D9; the roadmap's T-EXP-4; R-EXP-3). **A behaviour
+  change** (the user's choice): the Godot host keeps a session's journal only when the player says so, asked as the
+  window closes. No digest, record or lab format moves: the journal gains records, the screen's work three fields.
+- **The screen's layer** (`chem-journal/1`): every input as given (`in`) and the frames (`f`: run-length, a cut
+  frame's ticks); the first `open` carries the screen's work; checkpoints wait for a quiet moment and carry the
+  frame's debt and the screen's clock. The screen's work keeps the selection and the cabinet's and Storage's scroll
+  and search.
+- **`lab::ScreenReplay`**: a journal played on a screen of its own, each lab record held to the recorded one (D9, with
+  its self-test); seeking back from the replay's own copies at each checkpoint, ahead by playing on. Seeking from a
+  checkpoint's save waits on D2 mid-reaction (found here; the kernel's session fixes it: TDD Open).
+- **On the screen**: the closing question (Keep, Discard); the experiments' menu's replays (the menu there with no
+  catalogue once one is kept); a replay's bar (play, speed 1x to 32x, a scrub bar with the checkpoints, the time,
+  back to the lab) and the hand drawn.
+- **C API**: `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals`, `cg_ui_take_replay_asked`,
+  `cg_replay_*`. **`chem_tool replay JOURNAL --screen`** (ctest `chem_tool_replay`).
+- **The Godot host**: `<time>.jsonl.part`, kept on "keep" as `.jsonl`, deleted on "discard"; a run with nothing done
+  discarded unasked; a `.part` left by a crash asked about at launch; the kept ones replayed from the menu.
+
 ## 0.198.1 (2026-12-05, Stage 187; the frame's ray budget held to what a frame costs)
 
 - `docs/TDD_187_GOVERNOR.md` (GAME_SPEC §12.3 The rays have a budget, §18 O34; the roadmap's T-GPU-4, GPU_QUALITY §4's

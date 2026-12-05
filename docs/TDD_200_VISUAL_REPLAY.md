@@ -42,8 +42,8 @@ budget off. The replaying screen records a journal of its own; **each of its lab
 line** (D9). A difference stops the replay, named (the record, the last that agreed).
 
 - **Seeking:** to a frame, from the last `open` or checkpoint at or before it (placed as a resume point), then forward.
-- **The clock it is played at:** paused, 1x, 2x, 4x, 8x of the frames' own lengths; a frame of the host's runs the
-  recorded frames its length holds.
+- **The clock it is played at:** paused, or 1x to 32x of the frames' own lengths (doubling); a frame of the host's runs
+  the recorded frames its length holds (at least a quarter second's worth owed, at most 4096 records a frame).
 - **The wall clock** the screen reads (the probe's rays, whether the view is moving) is the replay's own clock in a
   replay, so what is shown is the same each time.
 
@@ -54,16 +54,33 @@ line** (D9). A difference stops the replay, named (the record, the last that agr
   (Keep, Discard); the host renames it to `.jsonl` or deletes it, then closes. A journal is not asked about when
   nothing was done in it (no command).
 - **A `.part` left by a run that ended without the question** (a crash): the next launch asks about it the same way.
-- **Kept journals** are listed in the menu's "replays" (date, length of play, the bench or experiment); the host reads
-  the one chosen (as it reads an experiment's files).
+- **A run in which nothing was done** (no command in its journal) is not asked about: its `.part` is deleted.
+- **A name no journal has**: two runs in one second are two files (`.2`, `.3`, ...), so a leftover is never written over
+  before it is asked about.
+- **Kept journals** are listed in the menu's "replays" by their date and time; the host reads the one chosen (as it
+  reads an experiment's files) and opens it with the catalogue and pictures the lab's screen has.
 
 ### 2.4 On the screen
 
-- The experiments' menu gains "replays": the kept journals, newest first.
+- The experiments' menu gains "replays": the kept journals, newest first. With no catalogue, the menu is there once a
+  journal is kept, and is the replays' alone.
 - A replay shows the recorded screen, a cursor where the hand was (filled while pressed), and a bar along the bottom:
-  play/pause, the speed, a scrub bar (the checkpoints marked; a click seeks), the time, "back to the lab" (the lab as it
-  was before the replay opened, from a resume point taken then).
+  play/pause, the speed (1x, 2x, 4x, 8x, 16x, 32x), a scrub bar (the checkpoints marked; a press seeks), the time,
+  "back to the lab". The lab's own screen is not framed while a replay plays (its clock waits; its journal records
+  nothing meanwhile), so "back" returns to it as it was.
 - Live input in a replay is the bar's alone.
+
+### 2.5 Through the C API and the host
+
+- `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals` (`[[name, label]]`),
+  `cg_ui_take_replay_asked`.
+- `cg_replay_open` (the journal's text, the catalogue and its reader: every file read at the open and kept, so a seek
+  that opens a new screen reads nothing of the host's), `cg_replay_ui` (the replaying screen as a `cg_ui` the API does
+  not own, pointed again at the replay's screen after each call that may replace it: one pointer for the host
+  throughout), `cg_replay_watch`, `cg_replay_pointer`, `cg_replay_seek`, `cg_replay_set_playing`,
+  `cg_replay_state_of`, `cg_replay_add_pictures`, `cg_replay_set_title`, `cg_replay_close`.
+- The Godot host (`ChemLab`): `close_asked` (the window's close, and a test's), `asking`, `replaying`,
+  `replay_difference`; while a replay plays, `ui_` is its screen and `main_ui_` the lab's.
 
 ## 3. Invariant
 
@@ -77,10 +94,16 @@ longer, a budget-cut frame's ticks changed, each found at the first lab record t
 | Phase | Topic | Status |
 |---|---|---|
 | 200.1 | The screen layer recorded: `in`, `f` (run-length, cut frames' ticks), the starting screen, quiet checkpoints with the frame's debt; the selection and the cabinet's and Storage's scroll and search kept with the screen's work; schema | Done |
-| 200.2 | `lab::ScreenReplay`: open, step, seek (by copies made as it plays past each checkpoint; by the journal's saves once D2 holds); D9 and its self-test (`lab_tests.screen_replay`); `chem_tool replay --screen` | Done but the tool |
-| 200.3 | Kept with approval: the closing question, `.part`, the leftover asked at launch; the C API; the host | |
-| 200.4 | The replays' list, the replay bar, the cursor, back to the lab; the host's journal reading | |
-| 200.5 | GAME_SPEC §13.9, §14, §18; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | |
+| 200.2 | `lab::ScreenReplay`: open, step, seek (by copies made as it plays past each checkpoint; by the journal's saves once D2 holds); D9 and its self-test (`lab_tests.screen_replay`); `chem_tool replay --screen` (ctest `chem_tool_replay`) | Done |
+| 200.3 | Kept with approval: the closing question, `.part`, the leftover asked at launch, a run with nothing done discarded unasked; the C API (`capi_c_smoke`); the host (GUT: kept on "keep" and watched again to its end with no difference; a leftover asked about and discarded) | Done |
+| 200.4 | The replays' list (with no catalogue too), the replay bar, the cursor, back to the lab; the host's journal reading | Done |
+| 200.5 | GAME_SPEC §13.9, §14, §18 D9; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | Docs done; the sign-off pending |
+
+## Notes
+
+- **D9, not D8**: Stage 198 landed D8 (a lab written as a bench) while this stage was on its branch.
+- **The checkpoints of a short session**: the screen checkpoints every five minutes of its clock, so a session shorter
+  than that seeks back only to its start (exactly, by playing on from it).
 
 ## Open
 
