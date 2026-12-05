@@ -347,7 +347,7 @@ TEST_CASE("analytics: a class read a little at a time is the class read at once,
 
 namespace {
 
-// what the replaying screen shows of an event or a step (D12)
+// what the replaying screen shows of an event or a step (D13)
 bool shows(lab::Ui &ui, const std::string &kind, int index) {
 	if (kind == "step") {
 		return ui.tutorial() != nullptr && ui.tutorial()->view().step >= index;
@@ -388,7 +388,7 @@ bool watched_there(const std::string &journal, int64_t frame, const std::string 
 
 } // namespace
 
-TEST_CASE("analytics: watching is the analysis's moment: each step and event of Beer and Lambert's, the replay sought to its frame shows the moment before it and a frame on the moment itself; its self-test: a frame moved one on is found (Stage 218: D12)") {
+TEST_CASE("analytics: watching is the analysis's moment: each step and event of Beer and Lambert's, the replay sought to its frame shows the moment before it and a frame on the moment itself; its self-test: a frame moved one on is found (Stage 218: D13)") {
 	const std::string bundle = beer_submitted();
 	const lab::analytics::Student s = lab::analytics::analyse(bundle, "beer.zip", WITH_CATALOGUE);
 	REQUIRE(s.verified);
@@ -417,7 +417,7 @@ TEST_CASE("analytics: watching is the analysis's moment: each step and event of 
 	CHECK(why.find("already shown") != std::string::npos);
 }
 
-TEST_CASE("instructor: the replays' \"a class's submissions...\"; a class read a little each frame over the bench: its table, a student, a step and an event asked to be watched from their frames (D12), a submission not verified watched to where it differs; none of the panel's presses journalled (Stage 218)") {
+TEST_CASE("instructor: the replays' \"a class's submissions...\"; a class read a little each frame over the bench: its table, a student, a step and an event asked to be watched from their frames (D13), a submission not verified watched to where it differs; none of the panel's presses journalled (Stage 218)") {
 	const std::string beer = beer_submitted(), journal_edited = edited(cost_submitted(true), "journal.jsonl", "\"supply\":\"jar\"", "\"supply\":\"flask\"");
 	const lab::analytics::Student read_alone = lab::analytics::analyse(beer, "a.zip", WITH_CATALOGUE);
 	REQUIRE(read_alone.timeline.size() > 3);

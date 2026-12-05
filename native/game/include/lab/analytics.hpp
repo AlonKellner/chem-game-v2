@@ -37,7 +37,7 @@ struct Step {
 	double entered_s = 0.0, left_s = -1.0; // -1: not left
 	int64_t entered_ticks = 0, left_ticks = -1;
 	bool failed = false;
-	int64_t frame = 0; // (Stage 218) the frames before it was entered: a replay sought there shows the moment before (D12)
+	int64_t frame = 0; // (Stage 218) the frames before it was entered: a replay sought there shows the moment before (D13)
 };
 
 // something that happened, by when: "reading" (the first), "check", "warning", "danger", "rollback", "failed",
@@ -46,7 +46,7 @@ struct Event {
 	double s = 0.0;
 	int64_t ticks = 0;
 	std::string kind, text;
-	int64_t frame = 0; // (Stage 218) the frames before it was seen: a replay sought there shows the moment before (D12)
+	int64_t frame = 0; // (Stage 218) the frames before it was seen: a replay sought there shows the moment before (D13)
 };
 
 struct Student {

@@ -265,7 +265,7 @@ auto Ui::Impl::paint_slots() -> void {
 			std::string says = std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
 			text(r.x + 6, y, says, WALL_INK, 10);
 			y += 12;
-			if (!held.empty()) {
+			if (!held.empty() && view.limits.card_values) { // (Stage 214: none where the open file keeps card values)
 				const std::optional<double> now = measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
 				const bool ok = now && meets(t.comparison, *now, std::nullopt);
 				text(r.x + 6, y, "now " + (now ? shown(t.quantity, *now) : std::string("-")), ok ? GOOD : WARN, 10);
@@ -465,10 +465,16 @@ auto Ui::Impl::paint_speed() -> void {
 		const float at = speed_x(std::pow(10.0, k));
 		rect_fill(Rect{ at - 1, mid - (k == 0 ? 9.0f : 6.0f), 2, k == 0 ? 18.0f : 12.0f }, k == 0 ? INK : DIM);
 	}
-	const float at = speed_x(speed);
+	const double most = lab_view.limits.speed_most; // (Stage 214) the open file's most: the track past it shut
+	if (most < SPEED_MOST) {
+		const float shut = speed_x(most);
+		rect_fill(Rect{ shut, mid - 3, r.x + r.w - shut, 6 }, PANEL_FILL);
+	}
+	const float at = speed_x(speed_now());
 	rect_fill(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, paused ? DIM : BUTTON_ON);
 	outline(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, INK, 1);
-	const std::string shown = speed_text(speed) + (hand_working() && speed > 1.0 ? "  (hand: 1x)" : "");
+	const std::string shown = speed_text(speed_now()) + (hand_working() && speed_now() > 1.0 ? "  (hand: 1x)" : "") +
+			(most < SPEED_MOST ? "  (" + speed_text(most) + " at most: the file's)" : "");
 	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
 }
 

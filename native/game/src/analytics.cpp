@@ -135,7 +135,7 @@ struct Reading::Impl {
 };
 
 // `frame`: the frames played before the record just replayed (what made what is seen): a replay sought there shows the
-// moment before it, and its next frame the moment itself (D12)
+// moment before it, and its next frame the moment itself (D13)
 void Reading::Impl::each(ScreenReplay &r, int64_t frame) {
 	Ui &ui = r.ui();
 	const double now = r.seconds();

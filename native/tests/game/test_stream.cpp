@@ -4,11 +4,14 @@
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/optics_trace.hpp"
+#include "lab/signals.hpp"
 #include "lab/stream.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -67,9 +70,24 @@ Box last_length(const lab::OpticsScene &scene, const std::string &id) {
 	return out;
 }
 
+// (Stage 219) How far the frame's clock is ahead of the lab's, s: what is in the air is drawn at the frame's (Stage
+// 208), the lab's own clock plus what the frame owes it (behind it where its last step ran over), at the speed it was
+// owed at (a hand at work: at 1x at most, which these tests' speed is), nothing while paused
+double ahead_s(const lab::Ui &ui) {
+	const nlohmann::json debt = nlohmann::json::parse(ui.frame_debt());
+	return ui.paused() || debt.at("owed_speed").get<double>() != ui.speed() ? 0.0 : debt.at("owed").get<double>() / lab::TICKS_PER_SECOND;
+}
+
+int first_body(const lab::OpticsScene &scene, const std::string &id) {
+	const int body = lab::optics_body(scene, id);
+	REQUIRE(body >= 0);
+	return body;
+}
+
 // A stream over a lip, one body (a path's shape): where on the screen its axis comes down and where it ends (pixels),
 // its section where it leaves the lip and at its foot (cm), and whether it is one of a complex.
 struct Fall {
+	bool landed = false; // (Stage 219) its front has come to its path's end
 	bool any = false, grouped = false;
 	float axis = 0, land = 0, begins = 0;
 	lab::trace::Radii leaves, foot;
@@ -89,6 +107,7 @@ Fall fall(const lab::OpticsScene &scene, const std::string &id) {
 		// (the shape's frame: its origin under the middle of its box as seen, its foot on the box's)
 		const chem::Point3 first = s.path.point(0.0), last = s.path.point(s.to); // (Stage 174: where it ends, its path's end or short of it)
 		out.reaches = 100.0 * s.to - s.stream.leaves;
+		out.landed = s.to >= s.path.length() - 1e-9;
 		out.any = true;
 		out.axis = b.cx() + static_cast<float>((100.0 * last.x + shape.datum.x) / cm_per_px);
 		out.land = b.foot() - static_cast<float>((100.0 * last.z + shape.datum.y) / cm_per_px);
@@ -163,6 +182,10 @@ TEST_CASE("stream: a vessel held by a command stands where a hand would hold it,
 	must(*ui, R"({"do": "hold", "item": "acid", "over": "flask"})");
 	must(*ui, R"({"do": "pour", "from": "acid", "rate": 0.86})");
 	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+	}
+	// (Stage 219: and until its front has come down: drawn at the frame's clock, it may be a step behind the lab's)
+	for (int k = 0; k < 30 && !fall(ui->optics(), "acid").landed; ++k) {
 		ui->frame(1.0 / 60.0);
 	}
 	const lab::OpticsScene &scene = ui->optics();
@@ -322,7 +345,9 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 			++fell;
 			// under the tip by what it has fallen, g t^2 / 2, and not past the surface it lands on
 			const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + falls.body * L::BODY_VECS + L::FORM) * 4 + 1]);
-			const float fallen = static_cast<float>(0.5 * 980.665 * drops_of(burette)[0].began_s * drops_of(burette)[0].began_s / cm_per_px);
+			// (Stage 219: by the frame's clock, at which it is drawn)
+			const double since = std::max(drops_of(burette)[0].began_s + ahead_s(*ui), 0.0);
+			const float fallen = static_cast<float>(0.5 * 980.665 * since * since / cm_per_px);
 			const float surface = surface_row(scene, "flask");
 			// (its box: its radius more above and below the ball)
 			CHECK(falls.foot() - 0.5f * falls.w <= surface + 1.0f);
@@ -379,7 +404,11 @@ TEST_CASE("stream: a hand's weak stream breaks before it lands, its lower part d
 			CHECK(first.y + 0.5f * first.w >= stream.land - 1.0f);
 			CHECK(first.foot() - 0.5f * first.w <= surface + 1.0f);
 		} else {
-			CHECK(std::fabs(stream.land - surface) < 2.5f); // whole: down to the surface (which rises under it)
+			// whole: down to the surface (which rises under it); its front, while it comes down, short of it by what it
+			// falls in the time the frame's clock is behind the lab's (Stage 219: drawn at the frame's, Stage 208)
+			const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + first_body(scene, "beaker") * L::BODY_VECS + L::FORM) * 4 + 1]);
+			const double behind = stream.landed ? 0.0 : std::sqrt(2.0 * 980.665 * stream.reaches) * std::max(-ahead_s(*ui), 0.0) / cm_per_px;
+			CHECK(std::fabs(stream.land - surface) < 2.5f + static_cast<float>(behind));
 			strong_seen = strong_seen || acid.pours_ml_s > 20.0;
 		}
 	}

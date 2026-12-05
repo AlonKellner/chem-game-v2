@@ -2,7 +2,7 @@
 
 ## Unreleased (2026-12-05, Stage 218; the instructor in the game: a class read by replay over the bench, each student watched from any moment)
 
-- `docs/TDD_218_INSTRUCTOR.md` (GAME_SPEC §13.9 The instructor in the game; §18 D12, D11 extended; the roadmap's
+- `docs/TDD_218_INSTRUCTOR.md` (GAME_SPEC §13.9 The instructor in the game; §18 D13, D11 extended; the roadmap's
   T-EXP-6 part 2, R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: the lab moves nowhere; the
   screen gains a panel whose presses are not journalled.
   - The replays' "a class's submissions...": the host asks for a folder (the platform's dialog; headless, its
@@ -14,8 +14,30 @@
     differs.
   - The C API's class (`cg_ui_class_open`, `cg_ui_class_add`, `cg_ui_class_state`, `cg_ui_take_class_watch`,
     `cg_ui_class_journal`, `cg_ui_class_close`, `cg_ui_take_class_asked`); the Godot host's `class_folder`.
-  - D12: watching is the analysis's moment (each step and event kept with its frame; sought there, the moment before
+  - D13: watching is the analysis's moment (each step and event kept with its frame; sought there, the moment before
     it, and a frame on the moment itself).
+## 0.219.1 (2026-12-05, Stage 214; limits a file declares, and a seed per student)
+
+- `docs/TDD_214_FILE_LIMITS.md` (GAME_SPEC §13.10, §18 D12; the roadmap's T-ED-3; R-ED-7, R-ED-8, R-TEACH-1). No
+  behaviour changes: no file declared limits before, so every digest, session record and golden record is as it was;
+  the bench's, tutorial's, catalogue's and save's schemas gain `limits` (and the save `sensing`).
+- **A bench, a tutorial or a catalogue's entry may declare `"limits"`**, the strictest of them holding while it is
+  open and no longer: `debug: false`, `readings`, `instruments: {quantity: false}`, `card_values: false`,
+  `sensing: "instruments"`, `report_truth: "never"`, `speed_most`, `supplies`. The lab holds them (saved, written
+  back, carried by journals and resume points); the screen applies them; the C API and saves keep the truth.
+- **A seed per student**: `"seed": "per_student"` with a `course` draws the seed from the course, the assignment and
+  the student's id (asked once in the experiments' list, kept by the Godot host); `chem_tool seed`, `chem_tool verify
+  --student`, `cg_ui_student`, `cg_ui_set_student`.
+- An example: the catalogue's `beer_assignment`.
+## 0.219.0 (2026-12-05, Stage 219; the stream tests read the frame's clock)
+
+- `docs/TDD_219_STREAM_TESTS_AT_THE_FRAME.md` (a fix to main). **No code changes**: every digest, record and picture
+  as it was. Main after Stage 208 failed `lab_tests.stream.1`, `.4` and `.5` deterministically: Stage 208 draws what
+  is in the air at the frame's clock, 3.4 ms behind the lab's in these tests (its last step ran over), and the tests
+  read the lab's (a drop's time aloft) or took a stream as landed after a fixed count of frames. They read the
+  frame's now (`ahead_s`, from `Ui::frame_debt()`), a held vessel's stream is waited for until its front has come
+  down, and a whole stream's front still coming down is short of the surface by what it falls in that time.
+
 ## 0.217.3 (2026-12-05, Stage 208; a layered vessel pours as layers, seen so)
 
 - `docs/TDD_208_LAYERED_POURS.md` (T-LIQ-8, R-LIQ-9; GAME_SPEC §6 A column, §12.3 The air between). **No behaviour

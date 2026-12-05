@@ -67,7 +67,7 @@ the replay shows the moment before it; its next frame shows it. So a watch opens
 play shows it happen.
 
 **D11 extended (Stage 218)**: a class read a little each frame is the class read at once: `class.csv`, `items.csv` and
-`class.html` the same byte for byte whatever the budget. **D12 (Stage 218): watching is the analysis's moment.** A step
+`class.html` the same byte for byte whatever the budget. **D13 (Stage 218): watching is the analysis's moment.** A step
 or event watched seeks the replay to the frame where the analysis saw it: there, the replaying screen shows what the
 event says (a step's: the tutorial at that step; the first reading's: the notebook's first entry; a check's: the
 report's checks counted). Its self-test: an event's frame moved one back is found (the screen there does not yet show
@@ -80,7 +80,7 @@ it).
 | 218.1 | `SubmissionCheck`; `analytics::Reading`, `Class`; frames on steps and events; D11 extended | Done |
 | 218.2 | The menu's entry, the class panel, a student, watching asked; the C API | Done |
 | 218.3 | The Godot host: the folder, the submissions read, watching and back; GUT | Done |
-| 218.4 | GAME_SPEC §13.9, §18 D12; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | |
+| 218.4 | GAME_SPEC §13.9, §18 D13; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | |
 
 ## Open
 
