@@ -1,0 +1,31 @@
+# (Stage 191) The gates' bring-up: on the ci-bringup branch and by hand only (Stage 192 turns on the pushes'
+# triggers). Every run saves its compiler caches, so the next starts warm.
+name: ci
+on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: commit or full
+        default: commit
+      shards:
+        description: shards for the ctest entries
+        default: "4"
+      godot:
+        description: the Godot host's suite too
+        type: boolean
+        default: true
+  push:
+    branches: [ci-bringup]
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ inputs.level || 'commit' }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: ${{ inputs.level || 'commit' }}
+      shards: ${{ fromJSON(inputs.shards || '4') }}
+      godot: ${{ inputs.godot == null && true || inputs.godot }}
+      save-ccache: true

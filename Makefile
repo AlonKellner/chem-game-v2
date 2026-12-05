@@ -27,7 +27,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
+.PHONY: asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -147,8 +147,15 @@ ASAN_OWN_MOST_S ?= 20
 # (by the trees' kinds: this worktree's measured costs and every other worktree's, Stage 70)
 asan_limits = $(if $(filter-out 0,$(ASAN_MOST_S)),--limit build-core:$(ASAN_MOST_S),) \
 	$(if $(filter-out 0,$(ASAN_OWN_MOST_S)),--limit build-asan:$(ASAN_OWN_MOST_S),)
+# (Stage 191) the run alone, no build first: a CI shard runs a kit built elsewhere (GATE_ARGS: --plan-out, --plan and
+# --index, --results-out; tools/gate_cache.py); the sanitizers' environment said once, here
 asan-gate: asan-build
-	$(ASAN_ENV) python3 -I tools/gate_cache.py ctest $(BUILD_ASAN) --jobs $(CTEST_JOBS) $(asan_limits) $(if $(filter 1,$(GATE_ASAN_COVER)),--cover,)
+	@$(MAKE) --no-print-directory asan-run
+asan-run:
+	$(ASAN_ENV) python3 -I tools/gate_cache.py ctest $(BUILD_ASAN) --jobs $(CTEST_JOBS) $(asan_limits) $(if $(filter 1,$(GATE_ASAN_COVER)),--cover,) $(GATE_ARGS)
+# (Stage 191) the release tree's run alone, as the commit gate runs it (gates.sh): LAB_SPARSE at the gate's sampling
+core-run:
+	LAB_SPARSE=$(GATE_SPARSE) python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(GATE_ARGS)
 
 # the release ctest (build-core; `make core` first)
 ctest:

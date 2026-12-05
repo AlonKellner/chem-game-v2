@@ -1,0 +1,63 @@
+# (Stage 191, R-CORE-3) The game on another architecture: Linux x64 with clang, the sessions played against their
+# records (made on the Mac, arm64) digest for digest, and the digests' own entries, with one thread and with four.
+# It never blocks: what it says is evidence for moving the gates (or the surveys) to Linux's runners, not a gate.
+name: determinism
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci-bringup]
+
+concurrency:
+  group: determinism-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: true
+    env:
+      CC: clang
+      CXX: clang++
+      GATE_QUEUE: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build ccache > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-linux-${{ github.sha }}
+          restore-keys: ccache-linux-
+      - name: build
+        run: |
+          clang++ --version | head -1
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          make core JOBS=4
+      - name: sessions against the Mac's records
+        run: |
+          mkdir -p .ci/digests
+          rc=0
+          for threads in 1 4; do
+            for s in data/sessions/*.json; do
+              n=$(basename "$s" .json)
+              LAB_THREADS=$threads native/build-core/chem_tool run "$s" --quiet --check "bench/sessions/$n.jsonl" \
+                > ".ci/digests/$n.$threads.txt" 2>&1 || rc=1
+              echo "$threads thread(s) $n: $(tail -1 ".ci/digests/$n.$threads.txt")"
+            done
+          done
+          exit $rc
+      - name: the digests' entries
+        if: always()
+        run: |
+          for threads in 1 4; do
+            LAB_THREADS=$threads ctest --test-dir native/build-core -j 4 --output-on-failure \
+              -R 'demo_record|pressure_session|session_record|lab_tests\.state\.' || rc=1
+          done
+          exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: digests-linux
+          path: .ci/digests
+          retention-days: 14
