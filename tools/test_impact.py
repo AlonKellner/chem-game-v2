@@ -86,6 +86,13 @@ try:
     say(impact.stale(entry, args, {entry: fresh}, {}), "stale: no map of its lines")
     say(impact.stale(entry, args, {entry: dict(fresh, test_sha="before")}, {entry: lines}), "stale: its test file changed since")
     say(impact.stale(entry, args, {entry: fresh}, {entry: dict(lines, version="cover-0")}), "stale: its lines' map of another version")
+    # (Stage 210) the runners' map into this machine's: an entry where it is newer, or where ours has none
+    ours = {"a": {"at": 10}, "b": {"at": 30}}
+    theirs = {"a": {"at": 20}, "b": {"at": 20}, "c": {"at": 5}}
+    say(sorted(impact.newer(theirs, ours)) == ["a", "c"], "fetched: the newer entries and the new ones, not the older")
+    say(sorted(impact.newer({"a": {"test_sha": "x", "version": "cover-1"}, "b": {"test_sha": "y", "version": "cover-1"}},
+                            {"a": {"test_sha": "x", "version": "cover-1"}, "b": {"test_sha": "z", "version": "cover-1"}}))
+        == ["b"], "fetched: a cover where its test file or version differs")
 finally:
     shutil.rmtree(root, ignore_errors=True)
 sys.exit(failed)
