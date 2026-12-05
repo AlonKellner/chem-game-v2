@@ -128,6 +128,10 @@ std::string Pupil::open_checks() const {
 bool Pupil::watch(const std::function<bool()> &done, double seconds, double frame, std::string &why) {
 	const int64_t until = ui->lab().ticks() + static_cast<int64_t>(seconds * TICKS_PER_SECOND); // (Stage 117: by the clock)
 	while (!done()) {
+		if (stop != nullptr && stop->load()) {
+			why = "stopped";
+			return false;
+		}
 		if (!resume(why)) {
 			return false;
 		}

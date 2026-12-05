@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -212,6 +213,9 @@ public:
 	// what "keep" made, once, for the host to write under user://authored/ (each file's name its path there:
 	// "experiments.json", "<name>/bench.json"); empty when nothing was kept since the last call
 	std::vector<exports::File> take_authored();
+	// (Stage 222) the catalogue's experiment of this id, its bench and its tutorial as text (none: no such experiment,
+	// or one without a tutorial): what the class's reference is played from
+	std::optional<std::pair<std::string, std::string>> experiment_files(std::string_view id) const;
 	// opens the experiment of this id, as a click on it does; false, with the reason, for none such
 	bool choose(std::string_view id, std::string &why);
 	// (Stage 214, GAME_SPEC §13.10) the student's id: an experiment whose limits ask for a seed per student opens as
@@ -300,7 +304,7 @@ public:
 	// and key, and the journal records none of them (a replay of this screen has no class).
 	bool take_class_asked();
 	void class_open(std::string title, std::function<void(Ui &)> prepare);
-	void class_add(std::string name, std::string bundle);
+	void class_add(std::string name, std::string bundle); // (Stage 222) "reference.zip": the reference, not a student
 	void class_close();
 	bool class_shown() const;
 	size_t class_size() const;

@@ -1,0 +1,12 @@
+# (Stage 212) The smoke on a platform the tests do not run on by default (Windows; smoke.yml): a few entries of each
+# layer, ctest regexes, one a line (a comment after #). The demo against its record is the workflow's own step.
+^capi_c_smoke$              # the C API from C
+^chem_tests\.math           # the core's own math (no libm)
+^chem_tests\.species        # tables, balanced reactions
+^chem_tests\.equilibrium    # a cell's equilibrium as one solve
+^chem_tests\.sweeps         # the conservation sweep
+^lab_tests\.schema\.        # every format the game reads
+^lab_tests\.lab\.[1-5]$     # the bench driven by commands
+^lab_tests\.journal\.       # the journal and its replay
+^lab_tests\.threaded\.      # the lab's steps on a thread of their own (the stepper's stack)
+^lab_tests\.ui\.[1-5]$      # the screen

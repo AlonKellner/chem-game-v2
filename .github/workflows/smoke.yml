@@ -1,0 +1,186 @@
+# (Stage 212, docs/WORKFLOW.md "CI") The game on the platforms its tests do not run on by default (the user,
+# 2026-12-05: "Linux/macOS as the default for tests, and a smaller smoke test for each of the other possible OSs").
+# Windows x64: the engine-free build (clang, the Mac's flags), a few entries and the demo against its record; the
+# Godot extension built and the Godot suite headless. Linux x64: the extension and the Godot suite (its engine-free
+# checks are the remote runs' and the determinism probe's).
+name: smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "smoke/**"]
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: tools
+        run: |
+          # (Visual Studio's standard library asks for a clang as new as itself: the image's LLVM can be older)
+          choco install -y --no-progress ninja > /dev/null
+          choco upgrade -y --no-progress llvm > /dev/null || true
+          echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
+          v=$("C:/Program Files/LLVM/bin/clang++.exe" --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
+          echo "clang $v"
+          # an older clang than the library asks for, told to go on (STL1000): what the smoke tries is the game's code
+          if [ "$v" -lt 22 ]; then echo "CXXFLAGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> "$GITHUB_ENV"; fi
+          cmake --version | head -1
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-windows-${{ github.sha }}
+          restore-keys: ccache-windows-
+      - name: build
+        id: build
+        run: |
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M 2>&1 | tail -20
+          set +o pipefail
+          cmake --build native/build-core -j 4 -- -k 0 2>&1 | tee build-log.txt | grep -E ' error|FAILED' | head -200
+          exit ${PIPESTATUS[0]}
+      # saved even when the build fails: what compiled is kept for the next run
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-windows-${{ github.sha }}
+      - name: smoke
+        if: steps.build.outcome == 'success'
+        env:
+          LAB_SPARSE: "3"
+        run: |
+          set +e
+          re=$(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' tools/ci/smoke.txt | paste -sd'|' -)
+          ctest --test-dir native/build-core -R "$re" -j 4 --output-on-failure --timeout 900
+          rc=$?
+          # the demo against its record (0 digest for digest; 3 every reading within its instrument's resolution)
+          native/build-core/chem_tool.exe run data/sessions/demo.json --quiet --check bench/sessions/demo.jsonl > demo.txt 2>&1
+          c=$?
+          tail -3 demo.txt
+          case $c in 0|3) echo "demo: $c" ;; *) echo "::error::the demo against its record: exit $c"; rc=1 ;; esac
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-build-log
+          path: build-log.txt
+          retention-days: 7
+
+  # the Godot host on Windows: the extension built (godot-cpp too), the Godot suite headless. The Makefile's steps by
+  # hand: Git's bash on the runner has no make (nor rsync)
+  windows-godot:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: tools
+        run: |
+          choco install -y --no-progress ninja > /dev/null
+          choco upgrade -y --no-progress llvm > /dev/null || true
+          echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
+          v=$("C:/Program Files/LLVM/bin/clang++.exe" --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
+          echo "clang $v"
+          if [ "$v" -lt 22 ]; then echo "CXXFLAGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> "$GITHUB_ENV"; fi
+      - name: Godot
+        run: |
+          v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_win64.exe.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          # the console build: its output is the suite's log
+          ls "$RUNNER_TEMP/godot"
+          echo "GODOT_BIN=$(cygpath -m "$RUNNER_TEMP/godot/Godot_v${v}_win64_console.exe")" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-windows-ext-${{ github.sha }}
+          restore-keys: ccache-windows-ext-
+      - name: extension
+        id: build
+        run: |
+          cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF \
+            -DCHEM_CCACHE_SIZE=1500M -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" 2>&1 | tail -20
+          set +o pipefail
+          cmake --build native/build -j 4 -- -k 0 2>&1 | tee ext-log.txt | grep -E ' error|FAILED' | head -200
+          [ "${PIPESTATUS[0]}" = 0 ]
+          ls engines/godot/bin
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-windows-ext-${{ github.sha }}
+      - name: suite
+        if: steps.build.outcome == 'success'
+        run: |
+          # make godot-data, then the import (make native's own steps)
+          rm -rf engines/godot/data && cp -r data engines/godot/data && touch engines/godot/data/optics/.gdignore
+          mkdir -p engines/godot/shaders && cp native/game/shader/optics_pixel.glsl engines/godot/shaders/optics_pixel.glslinc
+          "$GODOT_BIN" --headless --import --path engines/godot > import.txt 2>&1 || { tail -30 import.txt; exit 1; }
+          SKIP_BUILD=1 ./run_tests_parallel.sh || { cat "${TMPDIR:-/tmp}"/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-godot-logs
+          path: |
+            ext-log.txt
+            import.txt
+          retention-days: 7
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GATE_QUEUE: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      # the extension on the system's own standard library (libstdc++, Godot's): libc++ beside it in Godot's process
+      # corrupted the heap at the import (2026-12-05)
+      - uses: ./.github/actions/setup-linux
+        with:
+          libcxx: "false"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-linux-ext-${{ github.sha }}
+          restore-keys: ccache-linux-ext-
+      - name: Godot
+        run: |
+          v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -s "$RUNNER_TEMP/godot/Godot_v${v}_linux.x86_64" "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: extension
+        run: |
+          # every error at once (-k 0), then the project's own steps (the data, the import)
+          cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=ON \
+            -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
+          set +o pipefail
+          cmake --build native/build -j 4 -- -k 0 2>&1 | grep -E ' error|FAILED' | head -200; [ "${PIPESTATUS[0]}" = 0 ]
+          make native PICTURES=0 JOBS_EXT=4
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-linux-ext-${{ github.sha }}
+      - name: suite
+        run: SKIP_BUILD=1 ./run_tests_parallel.sh || { cat /tmp/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }

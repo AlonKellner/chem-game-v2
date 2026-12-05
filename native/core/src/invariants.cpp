@@ -6,6 +6,7 @@
 #include "chem/thermo.hpp"
 
 #include <optional>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>

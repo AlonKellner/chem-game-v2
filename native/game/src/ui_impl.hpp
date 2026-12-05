@@ -393,6 +393,14 @@ struct Ui::Impl {
 	std::string class_title;
 	int class_student = -1, class_page = 0, class_events_from = 0; // the student shown (-1: the class), the page, the events' first
 	std::optional<Ui::ClassWatch> class_watch;
+	// (Stage 222) the class's mistakes shown (an experiment's page), made again as more is read
+	bool class_mistakes = false;
+	int class_mistakes_k = 0;
+	size_t class_mistakes_read = SIZE_MAX;
+	bool class_mistakes_pending = false;
+	std::vector<analytics::ExperimentMistakes> class_mistakes_of;
+	void class_mistakes_made();
+	void paint_mistakes();
 	static constexpr double CLASS_BUDGET_S = 0.006; // of each frame, the machine's time the reading takes at most
 	static constexpr int CLASS_ROWS = 18, CLASS_LIST = 18;
 	static constexpr float CLASS_ROW = 42, CLASS_LOWER = 340;
