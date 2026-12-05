@@ -48,7 +48,7 @@ as a record, and held to it after every change. **Bit:** every digest, record an
 - `lab_tests.verify`: the golden record's self-test: dilution recorded (a line a step, the report's last), held to
   itself (0), a digest changed with its readings (3), a reading moved two resolutions (1), a record a step longer (1);
   the person's and free runs record nothing.
-- ctest `verify_golden.*` (79, the long tier).
+- ctest `verify_golden.*` (72, one per experiment with a tutorial; the long tier).
 
 ## 5. The records made
 
@@ -67,7 +67,7 @@ as a record, and held to it after every change. **Bit:** every digest, record an
 | Phase | Topic | Status |
 |---|---|---|
 | 204.1 | The record in the strict run; `golden_compare`; `--record`, `--check`; the ctests, make targets, the merge driver | Done |
-| 204.2 | The catalogue's records made; their cost; docs; gate; pre-land; sign-off | Records made; gate and pre-land next |
+| 204.2 | The catalogue's records made; their cost; docs; gate; pre-land; sign-off | Done (main merged: Stages 205, 206); the user's sign-off next |
 
 ## Open
 
