@@ -8,3 +8,6 @@ session_record               # a session's record
 ^sessions                    # every session against its record
 lab_tests\.state\.           # test_state.cpp: the lab's pinned digests
 verify_golden\.              # (Stage 204) verify's golden records
+lab_tests\.record\.          # test_record.cpp: a record's readings held to the Mac's (2026-12-05, Linux: kept.moved)
+lab_tests\.tables\.          # test_tables.cpp: the tables' digests as recorded
+# (and every entry that needs a fixture one of these sets up, tools/remote.py mac_closure: the demo's, lab.14, optics.11)

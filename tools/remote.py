@@ -104,9 +104,38 @@ def writes_records(command):
     return bool(RECORDS.search(command or ""))
 
 
-def split(request, names=None, patterns=None):
-    """Each OS's share of the request: {os: regex or None (the whole request)}. NAMES: the entries the request could
-    reach (this machine's tree's listing), to leave out an OS none of them goes to; None: unknown, both."""
+def mac_closure(listing, patterns):
+    """The entries that run on macOS: those PATTERNS name, and every entry that needs a fixture one of them sets up
+    (ctest takes a fixture's setup into any run that needs it: on Linux the setup fails, and what needs it is not run).
+    LISTING: ctest's --show-only=json-v1."""
+    if not patterns:
+        return set()
+    rx = mac_regex(patterns)
+    def prop(t, name):
+        v = next((p["value"] for p in t.get("properties", []) if p["name"] == name), []) or []
+        return set(v if isinstance(v, list) else [v])
+    tests = listing.get("tests", [])
+    mac = {t["name"] for t in tests if re.search(rx, t["name"])}
+    setups = set().union(*(prop(t, "FIXTURES_SETUP") for t in tests if t["name"] in mac)) if mac else set()
+    grown = True
+    while grown:
+        grown = False
+        for t in tests:
+            if t["name"] not in mac and prop(t, "FIXTURES_REQUIRED") & setups:
+                mac.add(t["name"])
+                setups |= prop(t, "FIXTURES_SETUP")
+                grown = True
+    return mac
+
+
+def check_regex(request):
+    return request.get("regex") or AREAS.get(request.get("area") or "all", ".")
+
+
+def split(request, listing=None, patterns=None):
+    """The OSes a request goes to: {os: its share's regex, or None (the whole request; a check's exact share is made on
+    the runner from its own tree, mac_closure)}. LISTING: this machine's tree's (ctest's JSON), to leave out an OS
+    none of the request's entries goes to; None: unknown, both."""
     patterns = mac_patterns() if patterns is None else patterns
     want = request.get("os", "auto")
     if want in ("linux", "macos"):
@@ -117,14 +146,30 @@ def split(request, names=None, patterns=None):
         if request.get("lsf") and patterns and re.search(mac_regex(patterns), lsf_entry_prefix(request["lsf"]) + "1"):
             return {"macos": None}
         return {"linux": None}
-    rx = request.get("regex") or AREAS.get(request.get("area") or "all", ".")
     if not patterns:
-        return {"linux": rx}
-    mac = mac_regex(patterns)
-    shares = {"linux": f"^(?!.*(?:{mac})).*(?:{rx})", "macos": f"^(?=.*(?:{mac})).*(?:{rx})"}
-    if names is not None:
-        shares = {os_: r for os_, r in shares.items() if any(re.search(r, n) for n in names)}
-    return shares or {"linux": shares.get("linux", rx)}
+        return {"linux": None}
+    if listing is None:
+        return {"linux": None, "macos": None}
+    rx = check_regex(request)
+    mac = mac_closure(listing, patterns)
+    names = [t["name"] for t in listing.get("tests", []) if re.search(rx, t["name"])]
+    out = {}
+    if any(n not in mac for n in names):
+        out["linux"] = None
+    if any(n in mac for n in names):
+        out["macos"] = None
+    return out or {"linux": None}
+
+
+def share_of(request, os_, listing, patterns=None):
+    """A check's entries on OS_ (an exact list), from the runner's own tree."""
+    patterns = mac_patterns() if patterns is None else patterns
+    rx = check_regex(request)
+    names = [t["name"] for t in listing.get("tests", []) if re.search(rx, t["name"])]
+    if request.get("os", "auto") in ("linux", "macos"):
+        return names
+    mac = mac_closure(listing, patterns)
+    return [n for n in names if (n in mac) == (os_ == "macos")]
 
 
 def expand(items, root=ROOT):
@@ -243,25 +288,26 @@ def notes():
         return []
 
 
-def local_names():
-    """This worktree's release entries (its tree's listing), or None when it has no tree."""
+def local_listing():
+    """This worktree's release tree's ctest listing (JSON), or None when it has no tree."""
     build = os.path.join(ROOT, "native", "build-core")
     if not os.path.isfile(os.path.join(build, "CTestTestfile.cmake")):
         return None
-    done = subprocess.run(["ctest", "--test-dir", build, "-N"], capture_output=True, text=True)
-    names = re.findall(r"Test +#\d+: (\S+)", done.stdout)
-    return names or None
+    done = subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], capture_output=True, text=True)
+    try:
+        return json.loads(done.stdout) if done.returncode == 0 else None
+    except ValueError:
+        return None
 
 
 def submit(request, wait_after=True):
-    request["os_split"] = split(request, local_names() if request["kind"] == "check" else None)
+    request["os_split"] = split(request, local_listing() if request["kind"] == "check" else None)
     request["branch"] = git("rev-parse", "--abbrev-ref", "HEAD")
     request["made"] = int(time.time())
     request["worktree"] = os.path.basename(ROOT)
     sha, head, new, left = snapshot(request)
     ref = ref_name(request["branch"], sha)
-    where = ", ".join(f"{o}" + (f" ({r})" if r and request["kind"] == "check" and len(request["os_split"]) > 1 else "")
-                      for o, r in request["os_split"].items())
+    where = " and ".join(request["os_split"])
     print(f"remote: {request['what']}: on {where}")
     if new:
         print(f"remote: with {len(new)} new file(s) not yet committed")
@@ -448,7 +494,11 @@ def runner_build(os_):
         if rc == 0 and target:
             json.dump({"kind": "filter", "shards": [[target]]}, open(os.path.join(ROOT, ".ci", "plan.json"), "w"))
         elif rc == 0:
-            rx = (r.get("os_split") or split(r)).get(os_) or AREAS.get(r.get("area") or "all")
+            listing = json.loads(subprocess.run(["ctest", "--test-dir", f"native/build-{tree}", "--show-only=json-v1"],
+                                                cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+            share = share_of(r, os_, listing)
+            print(f"remote: {len(share)} entries on {os_}", flush=True)
+            rx = entries_regex(share) if share else "^$"
             run = "asan-run" if tree == "asan" else "core-run"
             rc = sh(f"make -s {run} {make_vars(r)} GATE_ARGS=\"--regex '{rx}' --plan-out .ci/plan.json "
                     f"--shards {min(r.get('shards') or SHARDS_MOST[os_], SHARDS_MOST[os_])} --cores {jobs}\"", env)
@@ -556,23 +606,32 @@ def runner_collect(d):
 
 def self_test():
     pats = ["demo_record", r"lab_tests\.state\."]
-    names = ["chem_tests.acidity.1", "lab_tests.state.3", "demo_record", "lab_tests.ui.2"]
-    # a check over both: the Mac's entries on macOS, the rest on Linux, each selecting exactly its own
-    s = split({"kind": "check", "area": "all"}, names, pats)
-    assert set(s) == {"linux", "macos"}, s
-    assert [n for n in names if re.search(s["linux"], n)] == ["chem_tests.acidity.1", "lab_tests.ui.2"]
-    assert [n for n in names if re.search(s["macos"], n)] == ["lab_tests.state.3", "demo_record"]
-    # an area none of whose entries is the Mac's: Linux alone
-    assert set(split({"kind": "check", "area": "core"}, names, pats)) == {"linux"}
-    # a regex of Mac entries alone: macOS alone
-    assert set(split({"kind": "check", "regex": "state"}, names, pats)) == {"macos"}
-    # the names unknown: both (the empty one plans nothing)
+    def t(name, setup=None, required=None):
+        props = ([{"name": "FIXTURES_SETUP", "value": [setup]}] if setup else []) + \
+            ([{"name": "FIXTURES_REQUIRED", "value": [required]}] if required else [])
+        return {"name": name, "properties": props}
+    listing = {"tests": [t("chem_tests.acidity.1"), t("lab_tests.state.3"), t("demo_record", setup="demo"),
+                         t("lab_tests.lab.14.0", required="demo"), t("lab_tests.ui.2")]}
+    names = [x["name"] for x in listing["tests"]]
+    # the Mac's: those named, and what needs a fixture one of them sets up
+    assert mac_closure(listing, pats) == {"lab_tests.state.3", "demo_record", "lab_tests.lab.14.0"}
+    # a check over both: each share exactly its own, together every entry once
+    req = {"kind": "check", "area": "all"}
+    assert set(split(req, listing, pats)) == {"linux", "macos"}
+    lin, mac = share_of(req, "linux", listing, pats), share_of(req, "macos", listing, pats)
+    assert lin == ["chem_tests.acidity.1", "lab_tests.ui.2"], lin
+    assert sorted(lin + mac) == sorted(names)
+    # an area none of whose entries is the Mac's: Linux alone; one of the Mac's dependents alone: macOS alone
+    assert set(split({"kind": "check", "area": "core"}, listing, pats)) == {"linux"}
+    assert set(split({"kind": "check", "regex": r"lab\.14"}, listing, pats)) == {"macos"}
+    # the tree unknown: both (the empty share plans nothing)
     assert set(split({"kind": "check", "area": "lab"}, None, pats)) == {"linux", "macos"}
-    # asked: as asked
-    assert split({"kind": "check", "os": "macos"}, names, pats) == {"macos": None}
+    # asked: as asked, every entry there
+    assert split({"kind": "check", "os": "macos"}, listing, pats) == {"macos": None}
+    assert share_of({"kind": "check", "os": "linux"}, "linux", listing, pats) == names
     # a filter: Linux, but a file of the Mac's entries on macOS
-    assert split({"kind": "check", "ltc": "journal*"}, names, pats) == {"linux": None}
-    assert split({"kind": "check", "lsf": "test_state.cpp"}, names, pats) == {"macos": None}
+    assert split({"kind": "check", "ltc": "journal*"}, listing, pats) == {"linux": None}
+    assert split({"kind": "check", "lsf": "test_state.cpp"}, listing, pats) == {"macos": None}
     assert lsf_entry_prefix("test_state.cpp") == "lab_tests.state."
     # a command: what writes a record on macOS, what checks on Linux
     for c in ("native/build-core/chem_tool verify {item} --record", "make verify-record", "make sessions",
