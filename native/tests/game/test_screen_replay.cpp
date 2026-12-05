@@ -1,4 +1,4 @@
-// The journal's screen layer and the visual replay (Stage 200, GAME_SPEC §13.9, §18: D8; docs/TDD_200_VISUAL_REPLAY.md):
+// The journal's screen layer and the visual replay (Stage 200, GAME_SPEC §13.9, §18: D9; docs/TDD_200_VISUAL_REPLAY.md):
 // a session recorded through the screen, played again on a screen from its inputs and frames, does to its lab what
 // was recorded, line for line.
 #include "lab/journal.hpp"
@@ -92,7 +92,7 @@ lab::ScreenReplay::Prepare prepare_for(const std::string &play) {
 
 } // namespace
 
-TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a bottle carried, poured by hand, stirred, run at 600x) replays on a screen from its inputs and frames to every lab record (Stage 200: D8)") {
+TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a bottle carried, poured by hand, stirred, run at 600x) replays on a screen from its inputs and frames to every lab record (Stage 200: D9)") {
 	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 300.0);
 	std::string why;
 	// every line of its formats, the screen's layer with them (GAME_SPEC §13.8)
@@ -120,7 +120,7 @@ TEST_CASE("screen replay: a play recorded through the screen (a bench set up, a 
 }
 
 // ctest: threads 2
-TEST_CASE("screen replay: recorded with the steps on their own thread under a budget, its frames of a host's lengths, each frame the budget cut short is replayed to the ticks it ran (Stage 200: D8)") {
+TEST_CASE("screen replay: recorded with the steps on their own thread under a budget, its frames of a host's lengths, each frame the budget cut short is replayed to the ticks it ran (Stage 200: D9)") {
 	const Recorded r = record_play("data/plays/cost.json", true, 0.5, 300.0, true);
 	size_t cut = 0;
 	for (const json &l : lines_of(r.journal)) {
@@ -164,17 +164,17 @@ void seeks_everywhere(const std::string &play, double every) {
 	CHECK(replay->ui().lab().digest() == r.digest);
 }
 
-TEST_CASE("screen replay: played through, it seeks back to every checkpoint of the cost play and on to a frame after it, and goes on to every record (Stage 200: D8)") {
+TEST_CASE("screen replay: played through, it seeks back to every checkpoint of the cost play and on to a frame after it, and goes on to every record (Stage 200: D9)") {
 	seeks_everywhere("data/plays/cost.json", 4.0);
 }
 
-TEST_CASE("screen replay: an experiment chosen from the list is replayed and sought across like any other input (Stage 200: D8)") {
+TEST_CASE("screen replay: an experiment chosen from the list is replayed and sought across like any other input (Stage 200: D9)") {
 	seeks_everywhere("data/plays/experiments.json", 1.0);
 }
 
 // (Open, docs/TDD_200_VISUAL_REPLAY.md: a save made while a rated reaction runs does not continue as its lab does, D2;
 // run with --no-skip) from the journal's own saves
-TEST_CASE("screen replay: from each checkpoint's save the replay goes on to every record (Stage 200: D8, D2)" * doctest::skip()) {
+TEST_CASE("screen replay: from each checkpoint's save the replay goes on to every record (Stage 200: D9, D2)" * doctest::skip()) {
 	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 2.0);
 	std::string why;
 	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
@@ -186,7 +186,7 @@ TEST_CASE("screen replay: from each checkpoint's save the replay goes on to ever
 	}
 }
 
-TEST_CASE("screen replay: D8's self-test: the hand's inputs moved, a frame longer, each found at the first lab record that differs (Stage 200)") {
+TEST_CASE("screen replay: D9's self-test: the hand's inputs moved, a frame longer, each found at the first lab record that differs (Stage 200)") {
 	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 300.0);
 	const std::vector<json> lines = lines_of(r.journal);
 	std::string why;
@@ -225,7 +225,7 @@ TEST_CASE("screen replay: D8's self-test: the hand's inputs moved, a frame longe
 }
 
 // ctest: threads 2
-TEST_CASE("screen replay: D8's self-test: a frame the budget cut short, replayed to other ticks, is found (Stage 200)") {
+TEST_CASE("screen replay: D9's self-test: a frame the budget cut short, replayed to other ticks, is found (Stage 200)") {
 	const Recorded r = record_play("data/plays/cost.json", true, 0.5, 300.0, true);
 	std::vector<json> bad = lines_of(r.journal);
 	bool changed = false;
@@ -345,7 +345,7 @@ TEST_CASE("screen replay: the experiments' list's replays name the journals kept
 	CHECK(bare->take_replay_asked() == "2026-12-05_10-00-00.jsonl");
 }
 
-TEST_CASE("screen replay: watched at 32x from the host's frames to its end, the bar's controls play, pause, seek and go back (Stage 200: D8)") {
+TEST_CASE("screen replay: watched at 32x from the host's frames to its end, the bar's controls play, pause, seek and go back (Stage 200: D9)") {
 	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 4.0);
 	std::string why;
 	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);

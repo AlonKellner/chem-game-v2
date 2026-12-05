@@ -13,7 +13,7 @@
 
 // The visual replay (Stage 200, GAME_SPEC §13.9, docs/TDD_200_VISUAL_REPLAY.md; R-EXP-3): a journal a screen recorded,
 // played again on a screen of its own from its inputs and frames. What that screen does to its lab is held to the
-// lab's records, line for line (D8).
+// lab's records, line for line (D9).
 namespace lab {
 
 class ScreenReplay {

@@ -39,7 +39,7 @@ go the frame's debt (`owed`, the speed it was owed at) and the screen's clock: w
 A screen opened on a journal: its first `open` placed as a resume point (save and screen's work), then each record in
 order, the inputs given to the screen and the frames run at their lengths (the cut ones to their ticks), every
 budget off. The replaying screen records a journal of its own; **each of its lab records is the recorded one, line for
-line** (D8). A difference stops the replay, named (the record, the last that agreed).
+line** (D9). A difference stops the replay, named (the record, the last that agreed).
 
 - **Seeking:** to a frame, from the last `open` or checkpoint at or before it (placed as a resume point), then forward.
 - **The clock it is played at:** paused, 1x, 2x, 4x, 8x of the frames' own lengths; a frame of the host's runs the
@@ -67,7 +67,7 @@ line** (D8). A difference stops the replay, named (the record, the last that agr
 
 ## 3. Invariant
 
-**D8 (Stage 200): a screen replay reproduces its lab layer.** A journal a screen recorded, replayed through a screen
+**D9 (Stage 200): a screen replay reproduces its lab layer.** A journal a screen recorded, replayed through a screen
 from its inputs and frames, gives the recorded lab records line for line (commands, runs, labs placed, checkpoints,
 the mark), and from any checkpoint as from the start. Its self-test: an input moved by a pixel, a frame a microsecond
 longer, a budget-cut frame's ticks changed, each found at the first lab record that differs.
@@ -77,7 +77,7 @@ longer, a budget-cut frame's ticks changed, each found at the first lab record t
 | Phase | Topic | Status |
 |---|---|---|
 | 200.1 | The screen layer recorded: `in`, `f` (run-length, cut frames' ticks), the starting screen, quiet checkpoints with the frame's debt; the selection and the cabinet's and Storage's scroll and search kept with the screen's work; schema | Done |
-| 200.2 | `lab::ScreenReplay`: open, step, seek (by copies made as it plays past each checkpoint; by the journal's saves once D2 holds); D8 and its self-test (`lab_tests.screen_replay`); `chem_tool replay --screen` | Done but the tool |
+| 200.2 | `lab::ScreenReplay`: open, step, seek (by copies made as it plays past each checkpoint; by the journal's saves once D2 holds); D9 and its self-test (`lab_tests.screen_replay`); `chem_tool replay --screen` | Done but the tool |
 | 200.3 | Kept with approval: the closing question, `.part`, the leftover asked at launch; the C API; the host | |
 | 200.4 | The replays' list, the replay bar, the cursor, back to the lab; the host's journal reading | |
 | 200.5 | GAME_SPEC §13.9, §14, §18; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | |

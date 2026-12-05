@@ -1,4 +1,4 @@
-// The journal's screen layer, and the visual replay (Stage 200, GAME_SPEC §13.9, docs/TDD_200_VISUAL_REPLAY.md; D8)
+// The journal's screen layer, and the visual replay (Stage 200, GAME_SPEC §13.9, docs/TDD_200_VISUAL_REPLAY.md; D9)
 #include "ui_impl.hpp"
 
 #include "lab/screen_replay.hpp"

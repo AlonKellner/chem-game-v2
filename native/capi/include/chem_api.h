@@ -472,7 +472,7 @@ CG_API cg_status cg_ui_set_journals(cg_ui *ui, const char *journals_json);
 CG_API const char *cg_ui_take_replay_asked(cg_ui *ui);
 
 /* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,
- * played on a screen of its own from its inputs and frames (D8). Opened on the
+ * played on a screen of its own from its inputs and frames (D9). Opened on the
  * journal's text and the catalogue the recording screen had (as for
  * cg_ui_experiments; each file read at once, kept for the replay's seeks);
  * NULL, with cg_last_error, for a journal that is not a screen's.

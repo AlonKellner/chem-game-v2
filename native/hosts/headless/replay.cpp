@@ -93,7 +93,7 @@ int record(int argc, char **argv) {
 }
 
 // (Stage 200) chem_tool replay JOURNAL --screen [--catalogue EXPERIMENTS]: a journal a screen recorded, replayed through
-// a screen from its inputs and frames, each lab record held to the recorded one (D8); then sought back to each
+// a screen from its inputs and frames, each lab record held to the recorded one (D9); then sought back to each
 // checkpoint and on from it
 static int replay_screen(const std::string &text, const char *catalogue_file) {
 	std::optional<std::string> catalogue;

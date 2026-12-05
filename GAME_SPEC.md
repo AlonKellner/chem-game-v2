@@ -5307,9 +5307,10 @@ student collected leaves the game as files another program reads, so the data is
     record, the last that agreed and the checkpoint before it; `seek` goes from the last lab placed or checkpoint at
     or before a clock. Checked (`--check`), every step is held to every invariant. A journal names its build: another
     build's replay is advisory (a change of the steps changes what it replays to).
-  - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl`, a file a run,
-    appending each frame's text and flushing at a lab placed and a checkpoint. It stays on the machine. Not
-    compressed: a save is 230 to 330 KB on the shipped benches, the cost play's journal 87 KB.
+  - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl.part`, a file a run,
+    appending each frame's text and flushing at a lab placed and a checkpoint; it is kept only with the player's
+    approval (Stage 200, below). It stays on the machine. Not compressed: a save is 230 to 330 KB on the shipped
+    benches, the cost play's journal 87 KB.
 - **The screen's work, and the game resumed** (Stage 196, `docs/TDD_196_SCREEN_WORK.md`; T-EXP-2, R-EXP-4,
   R-TEACH-2, `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3). What a student does on the screen and nowhere in the lab is
   kept as `chem-screen/1` (declared, §13.8):
@@ -5332,10 +5333,36 @@ student collected leaves the game as files another program reads, so the data is
     launch, after the bench, the tutorial and the catalogue. One that does not open (another build's tables, a broken
     file) is set aside as `resume.json.bad`, with a warning, and the bench opens as before. To begin afresh: the reset
     button, or an experiment chosen.
-  - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay (T-EXP-4); the replay
-    reads the lab's records only.
-- **Not yet** (T-EXP-4, T-EXP-5): the screen's layer of the journal (input, frames) and the visual replay with
-  seeking, the lab report written from the journal, and the submission bundle.
+  - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay; the lab's replay reads
+    the lab's records only.
+- **The screen's layer, and the visual replay** (Stage 200, `docs/TDD_200_VISUAL_REPLAY.md`; T-EXP-4, R-EXP-3,
+  `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3, §2.5). A session is watched again on the screen as it was played.
+  - **What the screen records** besides the lab's records: each input as given (`in`: the pointer `p` with where,
+    whether pressed and the keys held; a key `k`; the view's zoom `z`, pan `v` and reset `o`), and its frames (`f`: a
+    flat list of [seconds, count, cut], equal frames with nothing between run together; `cut` the ticks a frame ran
+    where the budget or the stepping thread cut it short, else -1). Frames are written when anything else is; a lab
+    record does not end them. The screen's first `open` carries its screen's work, as checkpoints do; a checkpoint
+    waits for a quiet moment (no button down, nothing in hand, no pour by hand, no field or menu open) and carries the
+    frame's debt (what the clock owes, at what speed) and the screen's clock. The screen's work keeps the selection,
+    and the cabinet's and Storage's scroll and search.
+  - **The replay** (`lab::ScreenReplay`, `chem_tool replay JOURNAL --screen [--catalogue F]`): a screen of its own,
+    opened where the journal begins (its first lab, its screen's work), given each input and frame in order, every
+    budget off and the wall clock its own; each lab record it writes is held to the recorded one, line for line
+    (D9). **Seeking**: ahead by playing on; back from the replay's own copy of the lab at the last checkpoint it
+    played past (exact), or from the start. Seeking straight to a checkpoint from its save waits on D2 holding
+    mid-reaction (the TDD's Open).
+  - **Kept with the player's approval** (the user's choice, 2026-12-05): as the window closes, the screen asks "Keep
+    this session's journal, to replay it?" (Keep, Discard; its input the question's alone, recorded nowhere); keep
+    renames the `.part` to `.jsonl`, discard deletes it, then the game closes. A run in which no command was given is
+    not asked about: discarded. A `.part` a run left without the question (a crash) is asked about at the next launch.
+  - **On the screen**: the experiments' menu lists the kept journals under "replays", newest first (with no
+    catalogue, the menu is the replays' alone). One chosen plays on the screen as recorded, with a drawn hand
+    (filled while pressed) and a bar: play or pause, the speed (1x to 32x), a scrub bar with the checkpoints marked (a
+    press seeks), the time, and "back to the lab", which returns to the lab as it was (its clock not run meanwhile).
+    Live input is the bar's alone.
+  - **Through the C API** (§14): `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals`,
+    `cg_ui_take_replay_asked`, and `cg_replay_*` (the replaying screen borrowed as a `cg_ui` for drawing and locating).
+- **Not yet** (T-EXP-5): the lab report written from the journal, and the submission bundle.
 
 ## 14. C API and hosts
 
@@ -5359,6 +5386,15 @@ student collected leaves the game as files another program reads, so the data is
 - **The game resumed through the C API** (Stage 196, §13.9): `cg_ui_resume_point` (the lab's save and the screen's
   work, `chem-resume/1`), `cg_ui_resume` (placed: the lab and the screen's work, or refused and left as it was);
   `cg_ui_open` takes a resume point as it takes a bench or a save.
+- **The journal kept, and watched again, through the C API** (Stage 200, §13.9): `cg_ui_ask_keep_journal` (the
+  closing question over everything), `cg_ui_take_keep_answer` ("keep", "discard", or "" before), `cg_ui_set_journals`
+  (the kept ones listed, `[[name, label]]`), `cg_ui_take_replay_asked` (the one chosen). `cg_replay_open` (a journal's
+  text and the catalogue the recording screen had; its files read at once and kept for seeks), `cg_replay_ui` (the
+  replaying screen, borrowed: the same `cg_ui` throughout, whatever a seek does), `cg_replay_watch` (a host's frame),
+  `cg_replay_pointer` (the bar's), `cg_replay_seek`, `cg_replay_set_playing`, `cg_replay_state_of` (frames, clock,
+  speed, whether over, "back" asked, the first difference), `cg_replay_add_pictures`, `cg_replay_set_title`,
+  `cg_replay_close`. **`chem_tool replay JOURNAL --screen`** replays a screen's journal through a screen and seeks to
+  each checkpoint (ctest `chem_tool_replay`).
 - **`chem_tool run SESSION`** plays a session through the C API with every invariant checked,
   prints what was measured, and records (`--record`) or checks (`--check`) its digests. (Stage 147) `--record`
   writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
