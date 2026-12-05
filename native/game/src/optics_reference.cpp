@@ -2122,6 +2122,8 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.budget = budget_;
 	f.keeping = keeping_;
 	f.sharing = sharing_;
+	f.splitting = splitting_;
+	f.lean_blind = lean_blind_;
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
 	f.beams_traced = beams_traced_;
@@ -2140,7 +2142,13 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	rays_ = f.rays;
 	most_rays_ = f.most_rays;
 	corrections_ = f.corrections;
+	walls_ = f.walls;
+	lean_ = f.lean;
 	++frame_;
+}
+
+void OpticsFrames::state(int x, int y, double hist[4], double prox[4], double aux[4]) const {
+	core_->state(x, y, hist, prox, aux);
 }
 
 void OpticsFrames::colour(const OpticsScene &scene, int x, int y, double rgb[3]) const {
@@ -2159,6 +2167,14 @@ void OpticsFrames::resample(const OpticsFrames &anchor, const OpticsScene &scene
 
 bool OpticsFrames::kept_fresh(const OpticsScene &scene, int x, int y, bool &holds) const {
 	return core_->kept_fresh(scene, x, y, holds);
+}
+
+bool OpticsFrames::walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const {
+	return core_->walls_fresh(scene, x, y, holds);
+}
+
+void OpticsFrames::corrupt_walls(const OpticsScene &scene, int x, int y, int how) {
+	core_->corrupt_walls(scene, x, y, how);
 }
 
 std::string check_O16(const OpticsFrames &exact, const OpticsFrames &single, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, double stats[4]) {
@@ -2224,6 +2240,56 @@ std::string check_O12(const OpticsFrames &frames, const OpticsScene &scene, int 
 			if (!frames.kept_fresh(scene, x, y, holds)) {
 				char buffer[200];
 				std::snprintf(buffer, sizeof buffer, "O12: pixel (%d, %d) keeps beams that are not those of what it looks through now", x, y);
+				return buffer;
+			}
+			count += holds ? 1 : 0;
+		}
+	}
+	if (held != nullptr) {
+		*held = count;
+	}
+	return "";
+}
+
+std::string check_O36(const OpticsFrames &whole, const OpticsFrames &split, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step) {
+	if (!shader::ready(scene)) {
+		return "O36: the scene is not ready";
+	}
+	for (int y = y0; y < y1; y += step) {
+		for (int x = x0; x < x1; x += step) {
+			double h0[4], p0[4], a0[4], h1[4], p1[4], a1[4], c0[3], c1[3];
+			whole.state(x, y, h0, p0, a0);
+			split.state(x, y, h1, p1, a1);
+			whole.colour(scene, x, y, c0);
+			split.colour(scene, x, y, c1);
+			bool same = true;
+			for (int k = 0; k < 4; ++k) {
+				same = same && h0[k] == h1[k] && p0[k] == p1[k] && a0[k] == a1[k];
+			}
+			for (int k = 0; k < 3; ++k) {
+				same = same && c0[k] == c1[k];
+			}
+			if (!same) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "O36: pixel (%d, %d) stepped by the lean pass is not as the full pass alone steps it", x, y);
+				return buffer;
+			}
+		}
+	}
+	return "";
+}
+
+std::string check_O35(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held) {
+	if (!shader::ready(scene)) {
+		return "O35: the scene is not ready";
+	}
+	int64_t count = 0;
+	for (int y = y0; y < y1; y += step) {
+		for (int x = x0; x < x1; x += step) {
+			bool holds = false;
+			if (!frames.walls_fresh(scene, x, y, holds)) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "O35: pixel (%d, %d) reads walls kept with its beams that are not those its steps find", x, y);
 				return buffer;
 			}
 			count += holds ? 1 : 0;

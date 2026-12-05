@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## 0.207.2 (2026-12-05, Stage 201; a re-colouring's cost on the GPU: the wall kept under a beam, and a lean pass)
+
+- `docs/TDD_201_LEAN_PASS.md` (GAME_SPEC §12.3, §18 O35 and O36; the roadmap's T-GPU-4 and T-REN-3; R-GPU-5).
+  **Behaviour changes on the GPU only, in cost**: what each pixel's step is, and every picture, as they were; no
+  digest, record or CPU picture moves.
+- **The study first** (`test_grid.cpp`, `LAB_GRID_STUDY`): a zoomed view traced on an adaptive grid could fill at most
+  41% of the bath's pixels unseen (53% with one visible); not built. **The floor measured, pass by pass** on the GPU:
+  the corners about 1 ms, the beams' pass ~52 ms at a lab step, the re-colouring of 120,000 kept beams, its cost its
+  shader's size.
+- **A kept beam keeps the wall under it**: its record a head and 16 vec4s more (`KEPT_VECS`, `CG_OPTICS_KEPT_VECS`
+  59), the walls its fixed estimate read at each step under a signature of the bands' edges and the wall's table,
+  read back at a re-colouring. O35 and its self-tests.
+- **A lean pass first**: the beams' pixels stepped by the source compiled without its tracer (a stub that says the step
+  missed); a step that missed stores nothing and is listed, and the full pass steps the listed pixels alone, packed
+  (dispatched indirectly). `LAB_LEAN=0`: the full pass alone. On the CPU, `OpticsFrames::split`; O36 and its
+  self-test; a test that the GPU source's heads test no pass's define.
+- On the M3 Pro (windowed, ms a frame, without against with): Le Chatelier's bath seen close at the floor's budget,
+  ungoverned, 52.5 → 13.3; settled 14.4 → 7.2; a restart 55 → 30; governed, settled 11.6 → 7.0, a restart 48 → 30, the
+  close mark 54 → 29 to 55 (the governor's cuts on alternating frames: Open).
 ## 0.207.1 (2026-12-05, Stage 204; an experiment's golden record)
 
 - `docs/TDD_204_GOLDEN_RECORD.md` (GAME_SPEC §13.7, A golden record; the roadmap's T-ED-2, its last part; R-ED-5). No
