@@ -331,3 +331,34 @@ TEST_CASE("glassware: every shape made at build time is the one glass::make make
 	}
 	CHECK(shapes >= 14);
 }
+
+TEST_CASE("glassware: a round-bottomed flask is DURAN's 250 mL to ISO 1773: a sphere 85 mm across on its lowest point, a neck 34 mm across, 144 mm high, 250 to 500 mL to its neck's base (Stage 215)") {
+	// DWK's DURAN round bottom flask, narrow neck, beaded rim (article 21721360): d 85, d1 34, h 144 mm; its wall ISO
+	// 1773's least at 250 mL, 0.9 mm (docs/DATA_SOURCES.md, Glassware)
+	const Vessel flask = vessel("round_flask", 250);
+	CHECK(flask.diameter == doctest::Approx(8.5).epsilon(1e-12));
+	CHECK(flask.height == doctest::Approx(14.4).epsilon(1e-12));
+	CHECK(flask.wall == doctest::Approx(0.09).epsilon(1e-12));
+	CHECK(flask.outside.back().b.y == doctest::Approx(14.4).epsilon(1e-12));
+	CHECK(flask.inside.back().b.y == doctest::Approx(14.4).epsilon(1e-12));
+	// its body a sphere: as wide as 85 mm at its middle, standing on its lowest point; inside, a wall's thickness less
+	const double R = 4.25, ri = R - 0.09;
+	CHECK(flask.radius_outside(R) == doctest::Approx(R).epsilon(1e-9));
+	CHECK(flask.outside.front().a.r == 0.0);
+	CHECK(flask.outside.front().a.y == 0.0);
+	for (const double y : { 0.5, 2.0, 4.25, 6.0 }) {
+		CAPTURE(y);
+		CHECK(flask.radius_inside(y) == doctest::Approx(std::sqrt(ri * ri - (y - R) * (y - R))).epsilon(1e-6));
+	}
+	CHECK(flask.inside.front().a.r == 0.0);
+	CHECK(flask.inside.front().a.y == doctest::Approx(flask.floor).epsilon(1e-12));
+	CHECK(flask.floor == doctest::Approx(0.09).epsilon(1e-12));
+	// its neck 34 mm across outside, its bead on top
+	CHECK(flask.radius_outside(12.0) == doctest::Approx(1.7).epsilon(1e-9));
+	CHECK(flask.radius_inside(12.0) == doctest::Approx(1.7 - 0.09).epsilon(1e-9));
+	// ISO 1773 §3.2: the nominal capacity the series value nearest to but not above the volume to the neck's base
+	const double to_neck = flask.volume_below(neck_base(flask, 1.7 - 0.09));
+	CHECK(to_neck >= 250.0);
+	CHECK(to_neck < 500.0);
+	MESSAGE("round-bottomed flask: " << to_neck << " mL to the neck's base, " << flask.capacity() << " mL to the top");
+}

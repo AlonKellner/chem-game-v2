@@ -51,6 +51,153 @@ const Section &section_of(const glass::Vessel &vessel) {
 	return *s;
 }
 
+// (Stage 215, GAME_SPEC §11, One shape from a drop to a level) An upright vessel's inside as the path its liquid's edge
+// slides along: from the floor's middle along the inside's outline to the brim, then over the brim's top. Each place:
+// how far along the glass it is (a corner adds nothing: its slope turns where it stands), its radius and height, and
+// the glass's slope through the liquid (0 a floor, pi / 2 an upright wall, more a wall leaning over the liquid). Made
+// once for a vessel: a place every 0.02 cm of glass (a long path fewer), and every half degree of a corner's turn.
+struct Rim {
+	double s = 0.0, x = 0.0, y = 0.0, slope = 0.0;
+};
+
+const std::vector<Rim> &rims_of(const glass::Vessel &vessel) {
+	static std::mutex lock;
+	static std::map<const glass::Vessel *, std::unique_ptr<std::vector<Rim>>> made;
+	const std::lock_guard<std::mutex> hold(lock);
+	std::unique_ptr<std::vector<Rim>> &out = made[&vessel];
+	if (out) {
+		return *out;
+	}
+	out = std::make_unique<std::vector<Rim>>();
+	std::vector<Rim> &rims = *out;
+	const auto length_of = [](const glass::Piece &p) { return p.arc ? p.radius * std::fabs(p.t1 - p.t0) : std::hypot(p.b.r - p.a.r, p.b.y - p.a.y); };
+	double whole = 0.0;
+	for (const glass::Piece &p : vessel.inside) {
+		whole += length_of(p);
+	}
+	const double step = std::max(0.02, whole / 3000.0);
+	constexpr double TURN_STEP = PI / 360.0;
+	const auto turn_to = [&](double slope) {
+		if (rims.empty()) {
+			return;
+		}
+		const Rim at = rims.back();
+		const int n = static_cast<int>(std::ceil(std::fabs(slope - at.slope) / TURN_STEP));
+		for (int k = 1; k <= n; ++k) {
+			Rim turned = at;
+			turned.slope = at.slope + (slope - at.slope) * k / n;
+			rims.push_back(turned);
+		}
+	};
+	double s = 0.0;
+	for (const glass::Piece &p : vessel.inside) {
+		const double length = length_of(p);
+		if (!(length > 0.0)) {
+			continue;
+		}
+		const auto slope_at = [&](double f) {
+			if (!p.arc) {
+				return std::atan2(p.b.y - p.a.y, p.b.r - p.a.r);
+			}
+			const double t = p.t0 + (p.t1 - p.t0) * f, way = p.t1 > p.t0 ? 1.0 : -1.0;
+			return std::atan2(std::cos(t) * way, -std::sin(t) * way);
+		};
+		turn_to(slope_at(0.0));
+		const int n = std::max(2, static_cast<int>(std::ceil(length / step)));
+		for (int k = rims.empty() ? 0 : 1; k <= n; ++k) {
+			const double f = static_cast<double>(k) / n;
+			const glass::Point at = p.at(f);
+			rims.push_back(Rim{ s + length * f, std::max(at.r, 0.0), at.y, slope_at(f) });
+		}
+		s += length;
+	}
+	// over the brim: its top a floor outward, the edge coming down over it as a puddle's does
+	turn_to(0.0);
+	return rims;
+}
+
+// What the liquid holds with its edge's foot at radius x and height y, its middle at `middle` and its edge `edge`:
+// the inside under the foot (`below_foot`), the footprint's cylinder from the foot to the middle (less than nothing
+// where the foot stands over it), and what the edge adds over the footprint. One sum for an edge that comes down to
+// its foot and one that climbs to it, exact for a wall that leans over the liquid.
+double slid_holds(double below_foot, double x, double y, double middle, const surface::Arc &edge) {
+	return below_foot + PI * x * x * (middle - y) + surface::band(edge, edge, x, x);
+}
+
+// The shape at each place of the path for one liquid (its length and its two angles): where the middle stands and the
+// edge, with its foot there. Laplace's edge (surface::arc) at the glass's slope, its angle the dry glass's on a floor and
+// the wetted glass's on an upright wall, between by the slope's sine squared; in a room narrower than the edge is wide,
+// a sphere's cap. Its middle under the foot by the edge's height.
+//
+// The middle never falls as the foot goes on: where Laplace's would (a pool come to the corner of a wide floor: water
+// in a beaker goes from a pool a millilitre big to a quarter of that, its edge wicking up the corner, a real liquid's
+// jump), it is held, and rises by half what the foot climbs (`MIDDLE_RISES`: none left what the liquid holds falling
+// over the held stretch for water's edge as it turns up a wall, 0.5 none in any vessel and liquid tried); held, the
+// edge is as high as that leaves it, and as wide as Laplace's from where it was held to where it is let go, by the
+// length of glass between. So what the liquid holds rises with the foot, and every amount has one place.
+constexpr double MIDDLE_RISES = 0.5;
+
+struct Slid {
+	std::vector<double> middle;
+	std::vector<surface::Arc> edge;
+};
+
+const Slid &slid_of(const glass::Vessel &vessel, const surface::Liquid &of) {
+	struct Kept {
+		const glass::Vessel *vessel = nullptr;
+		double length = 0.0, wall_cos = 0.0, dry_cos = 0.0;
+		Slid slid;
+	};
+	thread_local std::array<Kept, 8> kept;
+	thread_local size_t next = 0;
+	for (const Kept &k : kept) {
+		if (k.vessel == &vessel && k.length == of.length && k.wall_cos == of.wall_cos && k.dry_cos == of.dry_cos) {
+			return k.slid;
+		}
+	}
+	Kept &k = kept[next];
+	next = (next + 1) % kept.size();
+	k.vessel = &vessel;
+	k.length = of.length;
+	k.wall_cos = of.wall_cos;
+	k.dry_cos = of.dry_cos;
+	const std::vector<Rim> &rims = rims_of(vessel);
+	const size_t n = rims.size();
+	Slid &out = k.slid;
+	out.middle.assign(n, 0.0);
+	out.edge.assign(n, surface::Arc{});
+	std::vector<double> laplace(n, 0.0);
+	std::vector<char> held(n, 0);
+	for (size_t i = 0; i < n; ++i) {
+		const Rim &r = rims[i];
+		const double wet = std::pow(std::sin(std::clamp(r.slope, 0.0, 0.5 * PI)), 2.0);
+		out.edge[i] = surface::arc(of.length, r.slope, of.dry_cos * (1.0 - wet) + of.wall_cos * wet, r.x);
+		laplace[i] = r.y - out.edge[i].height;
+		const double kept_up = i > 0 ? out.middle[i - 1] + MIDDLE_RISES * std::max(r.y - rims[i - 1].y, 0.0) : -1e300;
+		out.middle[i] = std::max(laplace[i], kept_up);
+		held[i] = out.middle[i] > laplace[i] ? 1 : 0;
+	}
+	for (size_t i = 0; i < n;) {
+		if (!held[i]) {
+			++i;
+			continue;
+		}
+		size_t j = i;
+		while (j < n && held[j]) {
+			++j;
+		}
+		const size_t a = i > 0 ? i - 1 : 0, b = std::min(j, n - 1);
+		const double sa = rims[a].s, sb = rims[b].s, wa = out.edge[a].width, wb = out.edge[b].width;
+		for (size_t m = i; m < j; ++m) {
+			const double t = sb > sa ? (rims[m].s - sa) / (sb - sa) : 0.0;
+			const double z = rims[m].y - out.middle[m];
+			out.edge[m] = surface::Arc{ z, std::max(std::min(wa + (wb - wa) * t, rims[m].x), std::fabs(z)) };
+		}
+		i = j;
+	}
+	return out;
+}
+
 // the part of a disc of radius r on the side x >= xc
 double disc_from(double r, double xc) {
 	if (xc >= r) {
@@ -861,16 +1008,96 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 			}
 			return cone.volume();
 		};
+		// (Stage 215, GAME_SPEC §11, One shape from a drop to a level) Upright, a liquid with a length, nothing lying on
+		// the floor: one shape at every amount, its edge's foot slid along the glass to where the shape holds the liquid
+		// (slid_of: what it holds rises with the foot). A drop, a pool, the level surface with its meniscus and a tube's
+		// cap are places of the one path; nothing switches.
+		const std::vector<Rim> &rims = rims_of(vessel);
+		if (of.length > 0.0 && std::fabs(f.s) < 1e-12 && f.c > 0.0 && !l.solid && rims.size() >= 2) {
+			const Slid &slid = slid_of(vessel, of);
+			const size_t last = rims.size() - 1;
+			struct Here {
+				double x = 0.0, y = 0.0, middle = 0.0;
+				surface::Arc edge;
+			};
+			// between the places k and k + 1, t of the way
+			const auto here = [&](size_t k, double t) {
+				const size_t j = std::min(k + 1, last);
+				Here h;
+				h.x = rims[k].x + (rims[j].x - rims[k].x) * t;
+				h.y = rims[k].y + (rims[j].y - rims[k].y) * t;
+				h.middle = slid.middle[k] + (slid.middle[j] - slid.middle[k]) * t;
+				h.edge = surface::between(slid.edge[k], slid.edge[j], t);
+				return h;
+			};
+			// a vortex hangs from the middle as from a level surface's, no wider than the footprint
+			const auto whirl = [&](const Here &h, Cone &cone, double &area, double &depth) {
+				vortex_at(h.middle, cone, area, depth);
+				cone.across = std::min(cone.across, share * h.x);
+				cone.deep = std::min(cone.deep, share * h.x);
+				return cone.volume();
+			};
+			const auto holds_here = [&](const Here &h) {
+				Cone cone;
+				double area = 0.0, depth = 0.0;
+				const double whirled = share > 0.0 ? whirl(h, cone, area, depth) : 0.0;
+				return slid_holds(below(vessel, turn, h.y), h.x, h.y, h.middle, h.edge) - whirled;
+			};
+			size_t k = last;
+			double t = 0.0;
+			if (holds_here(here(last, 0.0)) > liquid_cm3) {
+				// the last place that holds no more than there is (what it holds rises along the path), then how far on
+				size_t lo = 0, hi = last;
+				while (hi - lo > 1) {
+					const size_t mid = (lo + hi) / 2;
+					(holds_here(here(mid, 0.0)) <= liquid_cm3 ? lo : hi) = mid;
+				}
+				k = lo;
+				double a = 0.0, b = 1.0, fa = holds_here(here(k, 0.0)) - liquid_cm3, fb = holds_here(here(k, 1.0)) - liquid_cm3;
+				int kept_side = 0;
+				for (int i = 0; i < 60 && b - a > 1e-13; ++i) {
+					double m = fb != fa ? b - fb * (b - a) / (fb - fa) : 0.5 * (a + b);
+					if (!(m > a && m < b) || i % 8 == 7) {
+						m = 0.5 * (a + b);
+					}
+					const double fm = holds_here(here(k, m)) - liquid_cm3;
+					if (fm < 0.0) {
+						a = m;
+						fa = fm;
+						fb = kept_side == -1 ? 0.5 * fb : fb;
+						kept_side = -1;
+					} else {
+						b = m;
+						fb = fm;
+						fa = kept_side == 1 ? 0.5 * fa : fa;
+						kept_side = 1;
+					}
+				}
+				t = 0.5 * (a + b);
+			}
+			const Here h = here(k, t);
+			l.sliding = true;
+			l.liquid_level = h.middle;
+			l.foot_x = 0.0;
+			l.foot_y = h.middle;
+			l.foot_across = l.foot_deep = h.x;
+			l.edge_lo = l.edge_hi = h.edge;
+			l.pooled = h.edge.height < 0.0;
+			l.pool_radius = h.x;
+			whirl(h, l.vortex, l.surface_area, l.depth);
+			if (l.pooled) {
+				// (what it shows to the room is its footprint; under its middle it is as deep as the middle stands)
+				l.surface_area = PI * h.x * h.x;
+				l.depth = std::max(h.middle - l.lowest, 0.0);
+			}
+			l.head = l.liquid_level - l.lip_level;
+			return l;
+		}
 		// (Stage 165) the surface's edge at a level: the wall's arcs at the two ends of its line, no higher than the
 		// glass and no lower than half the liquid's depth, holding half the liquid at most. What it adds under the
 		// surface.
 		bool edged = false;
-		surface::Arc wall_lo, wall_hi, pool_edge;
-		double to_wall = 1.0, pool_radius = 0.0;
-		// a pool's edge where the pool is `deep`: its own, in the proportions of a puddle's
-		const auto foot_at = [&](double deep_here) {
-			return pool_edge.height < 0.0 ? surface::Arc{ -deep_here, pool_edge.width * deep_here / -pool_edge.height } : surface::Arc{};
-		};
+		surface::Arc wall_lo, wall_hi;
 		// (Stage 172) At the end of the level's line that is the pouring lip's, a turned vessel's liquid stands over
 		// the lip as over a floor's edge: its edge goes down to the lip from what it stands over it, in the
 		// proportions of a puddle's (`lip_wide`: its width for a height of one), by no more than a puddle's
@@ -924,12 +1151,6 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 				surface::Arc e_lo, e_hi;
 				held += edge_at(level, depth, asked, e_lo, e_hi);
 			}
-			if (edged && to_wall < 1.0) {
-				// a pool going over to the level surface: that share of each
-				const double deep_here = std::max(level - l.lowest, 0.0);
-				const surface::Arc foot = foot_at(deep_here);
-				held = to_wall * held + (1.0 - to_wall) * (PI * pool_radius * pool_radius * deep_here + surface::band(foot, foot, pool_radius, pool_radius));
-			}
 			return held;
 		};
 		const auto settle = [&] {
@@ -966,27 +1187,6 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 		};
 		l.liquid_level = settle();
 		if (of.length > 0.0) {
-			// a level floor under an upright vessel, nothing lying on it and nothing turning: where a pool can lie
-			const bool level_floor = std::fabs(f.s) < 1e-12 && f.c > 0.0 && !l.solid && share <= 0.0 && !vessel.inside.empty() && !vessel.inside.front().arc &&
-					std::fabs(vessel.inside.front().a.y - vessel.inside.front().b.y) < 1e-12 && vessel.inside.front().b.r > vessel.inside.front().a.r;
-			const double floor_radius = level_floor ? vessel.inside.front().b.r : 0.0;
-			// what a pool holds as its foot comes to the wall
-			const double pool_most = level_floor && surface::puddle(of) > 0.0 ? surface::pool_volume(of, floor_radius) : 0.0;
-			if (pool_most > 0.0 && liquid_cm3 < pool_most) {
-				const surface::Pool p = surface::pool(of, liquid_cm3);
-				l.pooled = true;
-				l.liquid_level = l.lowest + p.thickness;
-				l.foot_x = 0.0;
-				l.foot_y = l.liquid_level;
-				l.foot_across = l.foot_deep = p.radius;
-				l.edge_lo = l.edge_hi = l.pool_edge = p.edge;
-				l.to_wall = 0.0;
-				l.pool_radius = p.radius;
-				l.surface_area = PI * p.radius * p.radius;
-				l.depth = p.thickness;
-				l.head = l.liquid_level - l.lip_level;
-				return l;
-			}
 			// the glass's slope at each end of the level's line, through the liquid: over the edge's reach up the
 			// glass (down it, for a liquid that does not wet it)
 			double slope_lo = 0.5 * PI, slope_hi = 0.5 * PI;
@@ -1013,12 +1213,6 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 					lip_most = std::max(surface::puddle(of), of.length);
 				}
 			}
-			if (pool_most > 0.0) {
-				const double t = std::min(std::max((liquid_cm3 - pool_most) / pool_most, 0.0), 1.0);
-				to_wall = t * t * (3.0 - 2.0 * t);
-				pool_edge = surface::arc(of.length, 0.0, of.dry_cos, floor_radius);
-				pool_radius = floor_radius;
-			}
 			edged = true;
 			l.liquid_level = settle();
 		}
@@ -1031,24 +1225,13 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 			l.foot_y = asked.mid_y;
 			l.foot_across = asked.any ? asked.half : 0.0;
 			l.foot_deep = asked.any ? asked.deep() : 0.0;
-			if (to_wall < 1.0) {
-				// between the pool it was and the level surface it comes to
-				l.pooled = true;
-				l.to_wall = to_wall;
-				l.pool_radius = pool_radius;
-				l.pool_edge = foot_at(std::max(l.liquid_level - l.lowest, 0.0));
-				l.edge_lo = surface::between(l.pool_edge, l.wall_lo, to_wall);
-				l.edge_hi = surface::between(l.pool_edge, l.wall_hi, to_wall);
-				l.foot_across = pool_radius + (l.foot_across - pool_radius) * to_wall;
-				l.foot_deep = pool_radius + (l.foot_deep - pool_radius) * to_wall;
-			}
 		}
 		// (Stage 172, GAME_SPEC §11, A liquid's surface at rest: a pool on any glass) Where the glass under it is no level
 		// floor: lying level it is thinner than a puddle of it is thick, so it does not lie so; it gathers over where
 		// the glass is lowest, as thick as a puddle, its footprint the level's cut there drawn in about the middle of the
 		// cut at half that thickness until it holds what there is. It goes over to the level surface as that comes to
 		// be a puddle's thickness deep.
-		const double thick = edged && to_wall >= 1.0 && !l.pooled && !l.solid && share <= 0.0 ? surface::puddle(of) : 0.0;
+		const double thick = edged && !l.pooled && !l.solid && share <= 0.0 ? surface::puddle(of) : 0.0;
 		const double lies = l.liquid_level - l.lowest;
 		if (thick > 0.0 && lies < thick) {
 			const double top = l.lowest + thick;
@@ -1137,16 +1320,15 @@ std::string check_H1(const glass::Vessel &vessel, const Lying &l, double liquid_
 			std::snprintf(buffer, sizeof buffer, "H1: a gathered pool that holds %.6f cm3, and is %.6f", pool, liquid_cm3);
 			return buffer;
 		}
-	} else if (l.liquid && l.pooled) {
-		const double pool = PI * l.pool_radius * l.pool_radius * -l.pool_edge.height + surface::band(l.pool_edge, l.pool_edge, l.pool_radius, l.pool_radius);
-		double level = 0.0;
-		if (l.to_wall > 0.0) {
-			const Cut c = cut(vessel, l.turn, l.liquid_level);
-			level = below(vessel, l.turn, l.liquid_level) + (c.any ? surface::band(l.wall_lo, l.wall_hi, c.half, c.deep()) : 0.0);
-		}
-		const double holds = (1.0 - l.to_wall) * pool + l.to_wall * level;
-		if (std::fabs(holds - liquid_cm3) > 1e-4 * whole) {
-			std::snprintf(buffer, sizeof buffer, "H1: a pool that holds %.6f cm3, and is %.6f", holds, liquid_cm3);
+	} else if (l.liquid && l.sliding) {
+		// (Stage 215) its edge's foot on the glass: the inside under the foot, the footprint's cylinder to the middle,
+		// what the edge adds over the footprint, less the vortex
+		const double foot = l.liquid_level + l.edge_hi.height;
+		const double holds = below(vessel, l.turn, foot) + PI * l.foot_across * l.foot_across * (l.liquid_level - foot) +
+				surface::band(l.edge_lo, l.edge_hi, l.foot_across, l.foot_deep) - l.vortex.volume();
+		// (more than the vessel holds, its edge over the brim at the path's end: what runs over is the spill's)
+		if (std::fabs(holds - liquid_cm3) > 1e-4 * whole && !(liquid_cm3 >= whole && holds < liquid_cm3)) {
+			std::snprintf(buffer, sizeof buffer, "H1: a surface slid to its foot holds %.6f cm3, and is %.6f", holds, liquid_cm3);
 			return buffer;
 		}
 	} else if (l.liquid) {
