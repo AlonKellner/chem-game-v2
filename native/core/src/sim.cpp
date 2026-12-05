@@ -649,15 +649,17 @@ void Simulation::react(bool again) {
 			continue;
 		}
 		react_idle_[c] = 0; // (Stage 168: its remainders are its reactions' again)
-		// (Stage 213, probe CHEM_RATES_AT_START) the cell as the step began, kept once a reaction of it moves it: the rates
-		// of the reactions after are read from it (the cell's reactions together, not each after the last)
-		static const bool at_start = std::getenv("CHEM_RATES_AT_START") != nullptr;
+		// (Stage 213, GAME_SPEC §7) The cell as the step began, kept once a reaction of it moves it: the rates of the
+		// reactions after are read from it, and what each may take (its reactants, its affinity's end) from the cell as it
+		// now stands. A cell's reactions go together over the step, not each after the last: read one after another, each
+		// took its rate from a cell the reactions before it had already moved a whole step (salt on ice: the melting read a
+		// brine a step saltier and led short steps' by half a step's dissolving, an error in proportion to the step)
 		CellState began_state;
 		Thermal began_thermal{};
 		CellMixtures began_mix{};
 		bool stepped = false;
 		const auto keep_start = [&] {
-			if (at_start && !again && !stepped) {
+			if (!again && !stepped) {
 				began_state = state;
 				began_thermal = thermal(cell);
 				began_mix = mixtures(cell);
@@ -3434,22 +3436,12 @@ void Simulation::foretell_hidden() {
 		// which the cell's settling takes within the step the heat comes in. A rated reaction's (ice melting at its
 		// affinity's end) is taken a step on, by react(): foretold, it read worse (docs/TDD_178_HEAT_FORETOLD.md)
 		double taken = 0.0;
-		static const bool rated_too = std::getenv("CHEM_FORETELL_RATED") != nullptr; // (probe)
-		for (size_t r = rated_too ? 0 : reactions_.size(); r < reactions; ++r) {
+		for (size_t r = reactions_.size(); r < reactions; ++r) {
 			const int64_t extent = flows_.extent[c * reactions + r];
 			if (extent == 0) {
 				continue;
 			}
 			const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
-			static const bool rated_all = rated_too && std::string_view(std::getenv("CHEM_FORETELL_RATED")) == "all"; // (probe)
-			if (r < reactions_.size() && !rated_all) {
-				// (probe) a rated reaction that stands at its balance as the step ends: a phase change following the heat
-				const AffinityProbe probe(table, world_.snapshot_cell(CellId{ cell }), reaction.terms(), t, &world_.meta(CellId{ cell }), mixtures(CellId{ cell }));
-				double a = 0.0;
-				if (!probe.at(0.0, a) || a != a || 1.0 - exp(-std::fabs(a) / (GAS_CONSTANT * probe.temperature())) >= 1e-6) {
-					continue;
-				}
-			}
 			double enthalpy = 0.0;
 			for (const Term &term : reaction.terms()) {
 				const SpeciesDef &def = table.species(term.species);
