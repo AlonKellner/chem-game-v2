@@ -43,7 +43,7 @@ line** (D9). A difference stops the replay, named (the record, the last that agr
 
 - **Seeking:** to a frame, from the last `open` or checkpoint at or before it (placed as a resume point), then forward.
 - **The clock it is played at:** paused, or 1x to 32x of the frames' own lengths (doubling); a frame of the host's runs
-  the recorded frames its length holds (at least a quarter second's worth owed, at most 4096 records a frame).
+  the recorded frames its length holds (what a slow frame owes held to its own length at the speed or a quarter second, whichever is more; at most 4096 records a frame).
 - **The wall clock** the screen reads (the probe's rays, whether the view is moving) is the replay's own clock in a
   replay, so what is shown is the same each time.
 
