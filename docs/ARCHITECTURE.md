@@ -449,3 +449,11 @@ paragraph: a line break inside one reads as a space.
   full run once main is quiet; weekly uncached), `workflows/dispatch.yml` (by hand; was `ci-bringup.yml`); gate.yml's
   `state-run`, `cache` and the Godot suite's marker (`godot-key`); `tools/land.py`'s `ci_push` and `note_shadow`
   (`LAND_CI=shadow`), `tools/ci.py compare` (`make ci-compare`).
+- (Stage 210) `workflows/remote.yml` (a session's remote run: `run/**`, its request in `.remote/request.json`; a build
+  an OS, shards on kits, `collect` into the artifact `remote`), `workflows/impact.yml` (the map of what each entry
+  reaches, nightly on main, in shards), `actions/setup-linux` (clang with libc++, ninja, main's Linux compiler cache);
+  `tools/remote.py` (the snapshot, the push, the wait and fetch; the runner's plan, build, shard, collect),
+  `tools/ci/mac_only.txt` (the entries whose digests are the Mac's), `tools/slots.py` (this machine's slots: every
+  build and test run's admission, the refusal past `LOCAL_MOST_S`, the report), `tools/gate_cache.py`'s `--local`,
+  `tools/impact.py`'s `--shard` and `fetch`, `tools/verify_main.py`'s CI verdicts (the local loop only with
+  `VERIFY_LOCAL=1`).

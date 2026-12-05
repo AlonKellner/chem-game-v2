@@ -118,6 +118,7 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
 | T-DEV-9 | **The switch**: a pre-land pushes its merge and waits for CI's full release suite; main's sanitizers on CI; the local verifier retired, the banner read from CI; `LAND_CI=0` the local path. Stage 193 | Bit | M |
 | T-DEV-10 | **The CPU studies on CI**: `converge_survey` as a matrix, the truth's pictures, the recolour frames; artifacts into `wip/`. Stage 194 | Bit | S |
 | T-DEV-11 | **`make run` opens the game at once** (the user, 2026-12-04): the launch measured (the play-ready stamp, the extension and the lab's open, the optical pass's pipelines); the pipelines warmed by `make play-ready`, built off the main thread, in parallel and only when a scene needs them (Metal's compile is cold whenever the per-pixel source changes: minutes; over 10 under a load of 100). Stage 197 | Bit | M |
+| T-DEV-12 | **No session waits over five minutes for this machine** (the user, 2026-12-05; the GPU and what reads this machine excepted): the machine's slots for every build and test run, a run refused past `LOCAL_MOST_S` with its remote run said; remote runs on GitHub's runners (Linux for what checks, macOS for what writes a record or holds the Mac's digests), the local verifier retired, the map made on CI. Stage 210 | Bit | M |
 
 ### T-CORE, lane A: equilibrium and rates
 

@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 210; no session waits more than five minutes for this machine: what is longer runs on GitHub's runners)
+
+- `docs/TDD_210_LOCAL_WAITS.md` (the redesign's T-DEV-12). **The game's behaviour does not move**: every digest,
+  record and session as it was; the tools and the workflows alone.
+  - **The survey** (every session's transcript since 2026-12-04, six sessions): 192 local runs over five minutes, 51
+    hours of 66; about 85 % of them needed no part of this machine but its CPU (builds and test runs, verify and the
+    surveys, the sanitizers), the GPU's 2.9 hours and a profiler's 0.5 the rest; main's verification still ran here
+    (an 81-minute map at every core).
+  - **The machine's slots** (`tools/slots.py`): every build and test run of the Makefile takes slots first, the cores
+    less two between every worktree, admitted in order; a test run refused (exit 75) when its history and its wait say
+    it would pass `LOCAL_MOST_S` (300 s), any run whose wait passes it, with its remote run said; `LOCAL=gpu` and
+    `LOCAL=only REASON=` excepted. `JOBS` and `CTEST_JOBS` half the cores. `make local-waits`: the report.
+  - **Remote runs** (`tools/remote.py`, `remote.yml`; `make remote-check`, `make remote`, `make remote-wait`): the
+    worktree pushed to `run/<branch>/<sha>`, built and run in shards on Linux (checks) or macOS (records, the Mac's
+    digests: `tools/ci/mac_only.txt`), its files fetched into `wip/remote/`. A command after an edit: 1.7 minutes
+    from the push to its files.
+  - **`make quick`** runs here what fits `LOCAL_MOST_S` and names the rest for a remote run (`gate_cache.py --local`).
+  - **Main's verification on CI alone**: `tools/verify_main.py`'s loop retired (`VERIFY_LOCAL=1`: as before), its
+    banner reads `main.yml`'s and `verify-main.yml`'s newest verdicts; the map of what each entry reaches made nightly
+    on CI (`impact.yml`, four macOS shards) and fetched by `make quick` (`tools/impact.py fetch`).
+
 ## 0.205.0 (2026-12-05, Stage 205; the lab report a student hands in, in the formats people read, and the submission an instructor verifies by replay)
 
 - `docs/TDD_205_LAB_REPORT.md` (GAME_SPEC §13.9 The lab report, and the submission; §18 D10, A1; the roadmap's
