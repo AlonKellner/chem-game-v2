@@ -6,9 +6,9 @@ T-ED-4 is split in four (the user, 2026-12-05):
 | Stage | Part |
 |---|---|
 | 220 | The author mode, its palette, and a bench kept |
-| 222 | The item inspector |
-| 223 | The tutorial recorder |
-| 224 | The text panels and the "test" button |
+| later | The item inspector |
+| later | The tutorial recorder |
+| later | The text panels and the "test" button |
 
 **Bit:** no lab behaviour moves; every digest, session record and golden record stays as it was. What is added:
 - `Lab::bench`'s items form;
@@ -32,7 +32,7 @@ T-ED-4 is split in four (the user, 2026-12-05):
 
 | Question | Choice |
 |---|---|
-| The split | Four stages, 220, 222-224 (221 a peer's) |
+| The split | Four stages: 220, then three more, each numbered as it starts |
 | The file an arrangement writes | Clean items with their squares; only what has no item key stays in `setup`; supplies nobody took are dropped (the palette is not the bench's) |
 | The palette | Everything, built on demand: every kind, every glassware size, every species' jar |
 | Where authored files go | `user://authored/<name>/`, listed in the experiments' menu under "Yours", played and authored again |
@@ -103,12 +103,12 @@ T-ED-4 is split in four (the user, 2026-12-05):
   - the cabinet: `cabinet`
   - every other name as in play
 
-### 3.3 What 220 does not do (222-224)
+### 3.3 What 220 does not do (the later parts)
 
-- No inspector: contents, ranges, `one_of`, labels and temperatures are edited in 222. 220's palette jars carry
+- No inspector: contents, ranges, `one_of`, labels and temperatures are edited by the inspector. 220's palette jars carry
   the design values.
-- No tutorial, goals' text or catalogue fields beyond the title (223, 224).
-- No "test" button (224).
+- No tutorial, goals' text or catalogue fields beyond the title (the recorder, the text panels).
+- No "test" button (the text panels' stage).
 
 ## 4. Tests (`native/tests/game/test_author.cpp`)
 

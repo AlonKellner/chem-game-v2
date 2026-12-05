@@ -131,6 +131,9 @@ CG_API cg_lab *cg_lab_load(const char *save_json);
  * its "setup"; opened, it is this lab. Borrowed until the next call on this lab. NULL, with cg_last_error, after any
  * time has passed or for a lab loaded from a save (its save holds it). */
 CG_API const char *cg_lab_bench(cg_lab *lab);
+/* (Stage 220, GAME_SPEC §13.11) The same, its commands folded into its items while each can be (a copy taken onto a
+ * square, a place or a move along the bench), the rest in its "setup". Borrowed, refused, as cg_lab_bench. */
+CG_API const char *cg_lab_bench_items(cg_lab *lab);
 
 /* (Stage 145, GAME_SPEC §13.9) The lab's notebook as text: "json"
  * (chem-notebook/1), "csv" (an entry a row, each reading with what its

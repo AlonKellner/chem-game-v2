@@ -325,14 +325,14 @@ const char *cg_lab_save(cg_lab *lab) {
 	}
 }
 
-const char *cg_lab_bench(cg_lab *lab) {
+static const char *written_bench(cg_lab *lab, lab::Lab::BenchForm form, const char *call) {
 	if (lab == nullptr) {
-		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_bench: null lab");
+		fail(CG_ERR_INVALID_ARGUMENT, (std::string(call) + ": null lab").c_str());
 		return nullptr;
 	}
 	try {
 		std::string why;
-		std::string written = lab->lab->bench(why);
+		std::string written = lab->lab->bench(why, form);
 		if (written.empty()) {
 			fail(CG_ERR_REFUSED, why.c_str());
 			return nullptr;
@@ -343,6 +343,15 @@ const char *cg_lab_bench(cg_lab *lab) {
 		fail(CG_ERR_INTERNAL, e.what());
 		return nullptr;
 	}
+}
+
+const char *cg_lab_bench(cg_lab *lab) {
+	return written_bench(lab, lab::Lab::BenchForm::commands, "cg_lab_bench");
+}
+
+// (Stage 220, GAME_SPEC §13.11) the items form
+const char *cg_lab_bench_items(cg_lab *lab) {
+	return written_bench(lab, lab::Lab::BenchForm::items, "cg_lab_bench_items");
 }
 
 cg_lab *cg_lab_load(const char *save_json) {

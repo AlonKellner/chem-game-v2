@@ -83,6 +83,12 @@ int main(void) {
 		fprintf(stderr, "the lab was not written as a bench: %s\n", cg_last_error());
 		return 1;
 	}
+	/* Stage 220: its items form, the heat (no item's square) left in its setup */
+	const char *items = cg_lab_bench_items(lab);
+	if (items == NULL || strstr(items, "\"heat\"") == NULL) {
+		fprintf(stderr, "the lab was not written as a bench's items: %s\n", cg_last_error());
+		return 1;
+	}
 	if (cg_lab_command(lab, "{\"do\": \"valve\", \"burner\": \"flame\", \"to\": 1}") != CG_OK || cg_lab_advance(lab, 600) != CG_OK || cg_lab_step(lab) != 600) {
 		fprintf(stderr, "the lab did not run: %s\n", cg_last_error());
 		return 1;

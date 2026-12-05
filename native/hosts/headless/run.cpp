@@ -112,9 +112,11 @@ std::string readings_path(const std::string &record) {
 //          --export DIR    (Stage 145) the notebook at the end, into DIR: notebook.json, notebook.csv, notebook-wide.csv
 //          --bench FILE    (Stage 198) the lab as a bench into FILE, as it stood after its last command before any time
 //                          passed (Lab::bench: the session's bench, those commands in its setup)
+//          --items         (Stage 220) with --bench: its items form (the commands folded into its items while each can be)
 // bench: plays it with the checks off and times it; with --record or --check, the same digests (D1), unchecked (Stage 64).
 int run_session(int argc, char **argv, bool bench) {
 	std::string session_path, record_path, check_path, export_dir, bench_out, arranged;
+	bool items_form = false;
 	bool quiet = false;
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--record") == 0 && i + 1 < argc) {
@@ -123,6 +125,8 @@ int run_session(int argc, char **argv, bool bench) {
 			check_path = argv[++i];
 		} else if (std::strcmp(argv[i], "--export") == 0 && i + 1 < argc) {
 			export_dir = argv[++i];
+		} else if (std::strcmp(argv[i], "--items") == 0) {
+			items_form = true;
 		} else if (std::strcmp(argv[i], "--bench") == 0 && i + 1 < argc) {
 			bench_out = argv[++i];
 		} else if (std::strcmp(argv[i], "--quiet") == 0) {
@@ -165,7 +169,7 @@ int run_session(int argc, char **argv, bool bench) {
 	}
 	cg_lab_set_checking(lab, bench ? 0 : 1);
 	if (!bench_out.empty()) {
-		arranged = cg_lab_bench(lab); // (Stage 198) as opened, until a command arranges it
+		arranged = items_form ? cg_lab_bench_items(lab) : cg_lab_bench(lab); // (Stage 198) as opened, until a command arranges it
 	}
 	const json start = json::parse(cg_lab_report(lab));
 
@@ -188,7 +192,7 @@ int run_session(int argc, char **argv, bool bench) {
 			break;
 		}
 		if (!bench_out.empty()) {
-			if (const char *written = cg_lab_bench(lab)) { // (Stage 198) none once time has passed
+			if (const char *written = items_form ? cg_lab_bench_items(lab) : cg_lab_bench(lab)) { // (Stage 198) none once time has passed
 				arranged = written;
 			}
 		}

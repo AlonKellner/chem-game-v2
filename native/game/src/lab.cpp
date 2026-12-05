@@ -770,6 +770,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	// writes, with the commands taken from here while no time passes
 	made->impl_->opened = std::move(bench);
 	made->impl_->arranged.clear();
+	made->impl_->arranged_made.clear();
 	return made;
 }
 
