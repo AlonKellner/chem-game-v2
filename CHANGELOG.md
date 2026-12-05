@@ -9,6 +9,11 @@
   changes: an optics edit no longer rebuilds 15 screen units. `make lab-tests`, `chem-tests`, `chem-tool` (one binary),
   and `make check LTC=`/`LSF=` (lab_tests' filters); a filter builds its binary alone. The roadmap's T-DEV-11 (Stage
   197: `make run` opens the game at once).
+- **The gates' ctest ran nothing past 1,500 entries**: `tools/gate_cache.py` named its entries in one regular
+  expression; past about 1,500 names ctest found it too big, ran no test and returned 0. Main's verification ran no
+  release entry from 2026-12-03 11:28 on (about twenty verifications, each "ok"). The entries now go by a file of their
+  names (`--tests-from-file`; `tools/impact.py`'s coverage runs alike), and a run fails when an entry it asked for did
+  not run.
 
 ## 0.189.0 (2026-12-04, Stage 189; the long runs yield to the people on the machine)
 

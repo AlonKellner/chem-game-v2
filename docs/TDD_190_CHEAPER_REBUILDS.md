@@ -55,6 +55,29 @@ a crash's and a sanitizer's lines.
 - **One binary at a time**: `make lab-tests`, `make chem-tests`, `make chem-tool`; `make check TC=` builds
   `chem_tests` alone, `make check LTC=`/`LSF=` (new: lab_tests' test-case and source-file filters) `lab_tests` alone.
 
+## Found on the way: the gates' ctest ran nothing past 1,500 entries
+
+The first whole run of this stage's test binaries (`gates.sh` at the merge level, every entry's key new) reported its
+release half ok in 28 s for 1,681 entries. Its log: `RegularExpression::compile(): Expression too big. No tests were
+found!!!`. `tools/gate_cache.py` gave ctest the entries to run as one regular expression of their names (`-R
+'^(a|b|...)$'`); past about 1,500 names (some 40,000 characters) ctest cannot compile it, runs no test, and returns 0;
+the junit file it then wrote held no case, so nothing was recorded passed, but the gate passed.
+
+- **Since when**: main's verification's release half took 1,000 to 4,000 s through 2026-12-03 10:35 (1,474 entries);
+  from 11:28 (1,568) every one took 11 to 45 s, "ran" 1,568 to 1,680 and summed nothing (`gate_history.jsonl`): about
+  twenty verifications of main, every one "ok", ran no release entry. The long tier (every entry over 10 s, about
+  13,000 s: `pace_*`, the experiments, alum's, the column's), which a land leaves to main's verification (Stage 118),
+  ran nowhere for about twenty lands. The sanitizers' half was not touched (its lists were shorter: the cover, the
+  limits). Commit gates and pre-lands were not (their fast tier: under 1,000 entries).
+- **`tools/impact.py`**: the coverage runs alike (`-R` of every name): the week's whole map and the stale entries'
+  remaps ran nothing past the same size; the cover map's holes (484 entries it did not hold, 2026-12-04) are likely
+  this.
+- **The fix**: both take their entries from a file of names (`--tests-from-file`, ctest 3.29 on; here 4.0.3), and
+  `gate_cache.py` fails a run in which an entry it asked for did not run (`!! gate_cache: N of M entries did not run`):
+  a name ctest does not know is skipped silently by a file too (measured).
+- **Then**: every release entry run at main (e7b27a54c) plus this stage: 1,677 entries, all passed, 8,109 s summed (the
+  quiet costs' 8,150: the tests at -O1 run as at -O3), 742 s wall. The twenty lands' long tier hid no failure.
+
 ## Tried in the plan and dropped
 
 - **`make core` configuring only when it must**: a configure of a configured tree takes 0.65 s and rebuilds nothing
@@ -68,7 +91,8 @@ a crash's and a sanitizer's lines.
 ## Tests
 
 - The whole release suite at the commit level with no tier or budget (`GATE_FAST_S=0 GATE_TEST_BUDGET_S=0`): every
-  entry runs on the new test binaries (their keys changed). Result: below.
+  entry runs on the new test binaries (their keys changed): 1,677 passed (the first try, at the merge level, ran none:
+  the bug above; the sanitizers' 1,043 passed).
 - `renderer_key_moves` (the key a function of the files alone) and `test_supplies.cpp`'s key checks, as they were.
 
 ## Phases
@@ -77,4 +101,4 @@ a crash's and a sanitizer's lines.
 |---|---|---|
 | 1 | The compile and the tests' cost measured, -O3, -O1, -O0 | done |
 | 2 | `chem_test_flags`; the renderer's key in one unit, written on change; single-target builds and filters | done |
-| 3 | The whole release suite on the new test binaries | see the result |
+| 3 | The whole release suite on the new test binaries: 1,677 of 1,677 passed | done |
