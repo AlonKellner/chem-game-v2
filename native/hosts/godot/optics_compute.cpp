@@ -271,6 +271,11 @@ void main() {
 		if (i >= left_buffer.args[LEFT_LIST].w) {
 			return;
 		}
+#ifdef OPTICS_FULL_GROUPS_ASKED
+		if (gl_WorkGroupID.x >= uint(OPTICS_FULL_GROUPS_ASKED)) {
+			return; // (Stage 221) LAB_FULL_GROUPS: the lists' first groups alone, for timing (the picture is not held)
+		}
+#endif
 		uvec4 e = left_buffer.e[LEFT_LIST == 0u ? i : LEFT_MOST - 1u - i];
 		at = ivec2(e.xy);
 		listed_slot = int(e.z) - 1;
@@ -486,6 +491,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 						(std::getenv("LAB_COMPILE_COLD") != nullptr ? godot::String("#define OPTICS_COLD_PROBE ") + godot::String(std::getenv("LAB_COMPILE_COLD")) + godot::String("\n") : godot::String()) +
 						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
 						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
+						(std::getenv("LAB_FULL_GROUPS") != nullptr ? godot::String("#define OPTICS_FULL_GROUPS_ASKED ") + godot::String(std::getenv("LAB_FULL_GROUPS")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_LEAST_BATCH") != nullptr ? godot::String("#define OPTICS_LEAST_BATCH_ASKED ") + godot::String(std::getenv("LAB_LEAST_BATCH")) + godot::String("\n") : godot::String()) +
 						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n"
 										: pass == BEAMS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_LEAN_PASS 1\n"
@@ -968,19 +974,6 @@ void OpticsCompute::run(double budget, bool again) {
 			}
 		}
 		cut(1 + phase);
-		// (Stage 221) LAB_FULL_GROUPS=k, with LAB_PASS_TIMES: the full pass over the lists' first k groups alone (timing; the
-		// picture is not held), for how its time grows with what it is given
-		static const int full_groups = std::getenv("LAB_FULL_GROUPS") != nullptr ? std::atoi(std::getenv("LAB_FULL_GROUPS")) : -1;
-		if (pass_times && lean && phase == 1 && full_groups >= 0) {
-			godot::PackedByteArray args = rd_->buffer_get_data(left_, 0, 32);
-			for (int k = 0; k < 2; ++k) {
-				uint32_t groups = 0;
-				std::memcpy(&groups, args.ptr() + 16 * k, 4);
-				groups = std::min(groups, static_cast<uint32_t>(full_groups));
-				std::memcpy(args.ptrw() + 16 * k, &groups, 4);
-			}
-			rd_->buffer_update(left_, 0, 32, args);
-		}
 	}
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels
 	rd_->compute_list_add_barrier(list);
