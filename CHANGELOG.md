@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Stage 209 (2026-12-05; GAME_SPEC stays 0.205.0: CI's workflows only, no behaviour of the game changes)
+
+- `docs/TDD_209_CI_CANCELLED.md`: Stage 192's CI, two faults found in its first hours. **A pre-land run that a newer
+  push to `land/<branch>` cancelled reported its verdict as a failure** (the verdict ran `if: always()`): it now
+  runs only for a run not cancelled (`!cancelled()`), and `tools/ci.py compare` reads the pre-land's workflow run,
+  which says cancelled (no verdict, not a disagreement; the two logged as failures are read again). **Main's run
+  did not wait for a pre-land still running** (`tools/ci.py landed` looked for its verdict's check, which is made
+  only once that job starts, and ran every entry again: 1,688 in 24 minutes): it finds the pre-land's workflow run by
+  its commit and waits for it.
 ## 0.217.1 (2026-12-05, Stage 216; the governor lowers a load that misses every other frame)
 
 - `docs/TDD_216_GOVERNOR_WINDOW.md` (GAME_SPEC §12.3 The budget is held, §18 O34; the roadmap's T-GPU-4; R-GPU-5).

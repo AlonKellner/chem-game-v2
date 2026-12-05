@@ -466,3 +466,5 @@ paragraph: a line break inside one reads as a space.
   full run once main is quiet; weekly uncached), `workflows/dispatch.yml` (by hand; was `ci-bringup.yml`); gate.yml's
   `state-run`, `cache` and the Godot suite's marker (`godot-key`); `tools/land.py`'s `ci_push` and `note_shadow`
   (`LAND_CI=shadow`), `tools/ci.py compare` (`make ci-compare`).
+- (Stage 209) gate.yml's verdict and main.yml's sanitizers' job not for a run cancelled; `tools/ci.py`'s
+  `preland_run` (a commit's pre-land run, which `landed` waits for and `compare` reads).
