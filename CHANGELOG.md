@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.217.3 (2026-12-05, Stage 208; a layered vessel pours as layers, seen so)
+
+- `docs/TDD_208_LAYERED_POURS.md` (T-LIQ-8, R-LIQ-9; GAME_SPEC §6 A column, §12.3 The air between). **No behaviour
+  changes in the lab**: every digest as it was. What is in the air carries what it is made of (`Item::Aloft::made`,
+  saved as `"made"`, not digested), and a stream is drawn of it: a layered vessel's stream is its top layer's colour,
+  the next layer's coming down it from the lip; its drops their own; what hangs or stands out over a lip, the layer
+  it leaves from (`ItemView::leaving`). What is in the air is drawn at the frame's clock, not by the lab's whole
+  steps (at 45 frames a second they moved by a step and then two). A layered vessel's bands at its surface's own
+  shape (a thin top layer was drawn under the ones beneath it as it ran out). The readout's, the report's, a
+  refusal's and the multimeter's counts printed as 0 (`%d` of a double).
 ## 0.217.2 (2026-12-05, Stage 210; no session waits more than five minutes for this machine: what is longer runs on GitHub's runners)
 
 - `docs/TDD_210_LOCAL_WAITS.md` (the redesign's T-DEV-12). **The game's behaviour does not move**: every digest,

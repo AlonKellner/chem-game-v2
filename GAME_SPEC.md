@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.217.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.217.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1098,7 +1098,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   (Stage 49): their drains follow it at each step's boundary, as a burner's edge does, their rates kept.
 - **Seen** (§12.2): a band of each layer's own liquid, read at the pixel's height. The layers lie level in the
   room at any turn, as the surface does: a band's top is the level that holds the liquid of the layers under it,
-  read in the vessel's frame as the surface's is.
+  read in the vessel's frame as the surface's is, and (Stage 208) of the surface's own shape (a lip it runs over
+  stands its head over a flat surface's level: a top layer thinner than that was drawn under the ones beneath it).
+  What it pours is seen as the layer at its lip (§12.3, The air between).
 - **The wall in rings** (Stage 53; `lab/walls.hpp`, `docs/TDD_53_WALLS.md`). A glassware vessel's glass is its
   floor and rings of about 1 cm up to its brim (4 to 24), each a cell of the glass by its share: each a vessel's
   wall in its own right, as each layer of the column is a cell in its own right. Each loses heat to the room by its
@@ -3103,6 +3105,21 @@ of every ray through its area, and its colour is their average (a box filter).
       thread's end**, as thick as the thread as it leaves and whole a wavelength's time on. Only where the stream's
       liquid is: between its last bit and its first.
     - **A powder's stream**: a column from its last bit to its first.
+    - **Of what it is made of** (Stage 208; R-LIQ-9; the user, 2026-12-05: "the color of the stream is of the bottom
+      liquid or some mixture ... the visual color of the stream and drops are wrong"): each length and each drop
+      carries what left with it (`Item::Aloft::made`: each liquid or dissolved species, mol, of the cell it left
+      from, by the share of that cell's liquid that left, as its drain takes it; saved, not digested: the air cell
+      holds the matter). A stretch is one body whose liquid is a band of each run of its lengths that are alike (no
+      concentration apart by a fiftieth, `Ui::Impl::ALIKE`; sixteen at the most, a tube's slugs, the most alike
+      neighbours one), each along the path from where its first bit is: so a layered vessel's stream is its top
+      layer's colour, and the next layer's comes down it from the lip as that layer reaches the lip. A drop is its
+      own; what hangs at a tip or stands out over a lip, the layer it leaves from (`ItemView::leaving`).
+    - **At the frame's clock** (Stage 208; the user: "a strange non smooth motion happening when the top liquid is
+      nearly fully poured"): the lab takes its steps whole (Stage 117), so its clock is ahead of the frame's or
+      behind it by what the frame owes it, up to a step: at 45 frames a second it moves a step one frame and two the
+      next. What is in the air is drawn where the frame's time has it (each bit's time since it left, and a breaking
+      stream's drops' clock, moved by what is owed), so it falls as smoothly as the hand over it turns, whatever
+      steps the lab takes.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.

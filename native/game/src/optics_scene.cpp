@@ -1115,6 +1115,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						layered_ml += v.layers_right[k].liquid_ml;
 					}
 					const double liquid_cm3 = std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, scale = layered_ml > 0.0 ? liquid_cm3 / layered_ml : 0.0;
+					// (Stage 208) each band's top the level of the surface's own shape holding what lies under it, as the surface
+					// is that holding all of it: a lip it runs over stands its head over a flat surface's level, and a top
+					// layer thinner than that was drawn under the ones beneath it, and came back as they merged
 					const auto bands_of = [&](const std::vector<LayerView> &side, double share, std::vector<float> &table, std::vector<std::pair<double, double>> &its_held) {
 						const size_t bands = std::min(side.size(), static_cast<size_t>(MAX_BANDS));
 						table.assign(1 + 3 * bands, 0.0f);
@@ -1124,11 +1127,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
 							const int band_set = band_set_of(layer);
 							below += layer.liquid_ml;
-							const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side).liquid_level);
+							const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side, of).liquid_level);
 							table[1 + 3 * k] = static_cast<float>(band_set);
 							table[2 + 3 * k] = static_cast<float>(under);
 							table[3 + 3 * k] = static_cast<float>(std::max(over, under));
-							its_held.emplace_back(0.5 * ((k == 0 ? made->floor : under) + (k + 1 == bands ? drawn(l.liquid_level) : std::max(over, under))), layer.celsius + 273.15);
+							// (its middle between its bottom and its top; the lowest's bottom the floor's, or its top where it is tipped
+							// so far that its level lies under the floor's height)
+							const double top = k + 1 == bands ? std::max(drawn(l.liquid_level), under) : std::max(over, under);
+							its_held.emplace_back(0.5 * ((k == 0 ? std::min(made->floor, top) : under) + top), layer.celsius + 273.15);
 							under = std::max(over, under);
 						}
 					};
