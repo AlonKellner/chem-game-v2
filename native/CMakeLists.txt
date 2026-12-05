@@ -589,6 +589,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
+    # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
+    add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)
     add_test(NAME impact_keys COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_impact.py)
     # the API file godot-cpp generates its bindings from describes the installed binary

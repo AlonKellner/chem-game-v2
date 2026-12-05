@@ -870,6 +870,7 @@ const Object &report_item() {
 		.keys = {
 			K("label", STRING).req().d("what is asked"),
 			K("truth", STRING).d("an expression of the lab, the answer (a number's)"),
+			K("answer", STRING).d("(Stage 203) an expression of the notebook: what a student works out, within the tolerance of the truth"),
 			K("tolerance", NUMBER).d("how far an answer may be off"),
 			K("unit", STRING).d("its unit"),
 			K("ideal", NUMBER).d("the textbook's value, beside the truth"),

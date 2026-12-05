@@ -5,7 +5,7 @@ name: determinism
 on:
   workflow_dispatch:
   push:
-    branches: [ci-bringup]
+    branches: [main]   # (Stage 192) after every land; never a gate
 
 concurrency:
   group: determinism-${{ github.ref }}

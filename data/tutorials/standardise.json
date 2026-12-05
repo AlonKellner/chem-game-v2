@@ -8,6 +8,7 @@
 			"label": "the base's concentration",
 			"unit": "mol/L",
 			"truth": "1000 * base.sodium_hydroxide_aq.mol / base.condensed_ml",
+			"answer": "1000 * first(scale.reads_g) / 204.22 / (last(burette.scale_ml) - first(burette.scale_ml))",
 			"tolerance": 0.01,
 			"relative": true,
 			"why": "c = m / (M V): the balance's reading of the KHP over 204.22 g/mol, in the base the burette ran in (its two readings' difference). The label said about 0.1 M: sodium hydroxide takes up water and carbon dioxide from the air, so its solution is made roughly and standardised. The balance reads within 0.2 mg, the burette within 0.05 mL, and the last drop past the end point is the titration's own error."
@@ -112,12 +113,12 @@
 		},
 		{
 			"title": "Then drop by drop",
-			"text": "Drag the burette's tap nearly shut, to about 4 %.",
+			"text": "Drag the burette's tap nearly shut, to about 4 %, and click 10x on the clock.",
 			"why": "Near the end point a drop is what matters: the last drop past it is the titration's error.",
 			"checks": [
 				{"text": "the tap nearly shut", "when": {"quantity": {"item": "burette", "what": "tap"}, "compare": "between", "values": [2, 6]}}
 			],
-			"play": [{"click": "cap:burette@0.04"}]
+			"play": [{"click": "cap:burette@0.04"}, {"click": "speed:10"}]
 		},
 		{
 			"title": "The first lasting pink",

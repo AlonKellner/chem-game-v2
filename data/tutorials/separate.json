@@ -277,6 +277,7 @@
 			"label": "the copper oxide in the mixture",
 			"unit": "g",
 			"truth": "mix.copper_oxide.g + funnel.copper_oxide.g + flask.copper_oxide.g + dish.copper_oxide.g",
+			"answer": "last(scale.reads_g)",
 			"tolerance": 0.01,
 			"relative": true,
 			"predict": true,

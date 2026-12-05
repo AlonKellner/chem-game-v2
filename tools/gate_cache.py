@@ -31,6 +31,7 @@ written under a lock, so gates in several worktrees share what passed.
       with `reads:PATH` labels is keyed by those paths' content and any binary
       of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
   gate_cache.py ctest BUILD_DIR [the selection's options] --plan-out PLAN --shards N [--cores C]
+      (Stage 192: N at most, as few as hold the work at about GATE_SHARD_S, 240, seconds a shard)
       (Stage 191) what the run would run, in N shards for CI (shard_plan: whole fixture groups, the longest first,
       each to the least loaded; an entry's cost its quietest measured, else tools/ci/costs_seed.json's, else its
       binary's median), with every key and the binaries' contents; nothing run
@@ -644,13 +645,29 @@ def plan_costs(chosen, kind):
     return cost
 
 
+def group_weight(g, cost, processors, cores):
+    """A group's seconds on a runner: its entries' seconds, each times the cores it holds (PROCESSORS, at most CORES)
+    over CORES."""
+    return sum(cost[n] * min(max(processors.get(n, 1), 1), cores) for n in g) / cores
+
+
+# (Stage 192) a shard's least work worth a runner of its own (a runner's start, its checkout and the kit, is about a
+# minute; a commit gate's four shards of 25 s each waited for runners in the five-job queue)
+SHARD_S = float(os.environ.get("GATE_SHARD_S", "240"))
+
+
+def shards_needed(groups, cost, processors, most, cores, shard_s=SHARD_S):
+    """(Stage 192) As few shards as hold the work at about SHARD_S seconds each, MOST at most, one at least."""
+    total = sum(group_weight(g, cost, processors, cores) for g in groups)
+    return max(1, min(most, int(-(-total // shard_s)) if shard_s > 0 else most))
+
+
 def shard_plan(groups, cost, processors, shards, cores):
-    """(Stage 191) GROUPS in SHARDS by the longest processing time first: each group's weight its entries' seconds,
-    each times the cores it holds (PROCESSORS, at most CORES) over CORES, a group to the shard least loaded so far
-    (ties: the lower index). Deterministic: the same groups and costs give the same plan. Returns (shards' entries,
-    shards' loads in seconds)."""
+    """(Stage 191) GROUPS in SHARDS by the longest processing time first: each group's weight its seconds on a runner
+    (group_weight), a group to the shard least loaded so far (ties: the lower index). Deterministic: the same groups
+    and costs give the same plan. Returns (shards' entries, shards' loads in seconds)."""
     def weight(g):
-        return sum(cost[n] * min(max(processors.get(n, 1), 1), cores) for n in g) / cores
+        return group_weight(g, cost, processors, cores)
     loads, out = [0.0] * shards, [[] for _ in range(shards)]
     for g in sorted(groups, key=lambda g: (-weight(g), g[0])):
         i = min(range(shards), key=lambda k: (loads[k], k))
@@ -680,7 +697,9 @@ def write_plan(path, chosen, shards, cores):
             processors[t["name"]] = int(props_of(t).get("PROCESSORS", 1))
         except (TypeError, ValueError):
             processors[t["name"]] = 1
-    parts, loads = shard_plan(fixture_groups(chosen.listing, chosen.run), cost, processors, shards, cores)
+    groups = fixture_groups(chosen.listing, chosen.run)
+    shards = shards_needed(groups, cost, processors, shards, cores)
+    parts, loads = shard_plan(groups, cost, processors, shards, cores)
     plan = {"version": 1, "kind": kind, "level": LEVEL, "env": rc_env(), "cores": cores,
             "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
             "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
