@@ -19,6 +19,16 @@
   `cg_replay_*`. **`chem_tool replay JOURNAL --screen`** (ctest `chem_tool_replay`).
 - **The Godot host**: `<time>.jsonl.part`, kept on "keep" as `.jsonl`, deleted on "discard"; a run with nothing done
   discarded unasked; a `.part` left by a crash asked about at launch; the kept ones replayed from the menu.
+## 0.202.0 (2026-12-05, Stage 202; a lab loaded from a save goes on as the lab it was saved from, its bubbles' stirring saved)
+
+- `docs/TDD_202_BUBBLES_SAVED.md` (GAME_SPEC §7, §13 Save and load, §18 D2). **No behaviour changes in a run played
+  straight through: every digest and record as it is.** What a cell's bubbles stir it by on the next step (Stage 92:
+  the gas its rated reactions made, rising through its liquid; read by the next step's transport to a surface) lived
+  in the simulation and was in no save: a loaded lab's first step stirred its surfaces at nothing, and while a metal
+  or a carbonate fizzed in acid it went on otherwise than the lab it was saved from (found by the stage-200
+  session's screen replay, seeking from a checkpoint). The save now holds it (`remainders.bubbling`, written where
+  any cell bubbles; `data/schema/chem-save-2.json`); an older save reads as none. `test_copy.cpp`: magnesium fizzing
+  in acid, copied and loaded mid-run, goes on as it does, digest for digest.
 
 ## 0.198.1 (2026-12-05, Stage 187; the frame's ray budget held to what a frame costs)
 

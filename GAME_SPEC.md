@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.198.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.202.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1346,7 +1346,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   - **Bubbles stir** (Stage 92): the gas a cell's rated reactions made last step rises through its liquid, and its
     buoyancy's power per kg of the liquid, g u (u the gas's volume flux at the room's pressure over the vessel's
     cross-section: a bubble column's), adds to a stirrer's dissipation in the Sherwood number. Magnesium in still acid
-    stirs itself (Roald's unrotated bar within a third).
+    stirs itself (Roald's unrotated bar within a third). (Stage 202, `docs/TDD_202_BUBBLES_SAVED.md`) What the bubbles stir a cell by on the
+    next step is state, as a remainder is: a save holds it (`remainders.bubbling`, where any cell bubbles), and a
+    loaded lab's first step stirs its surfaces as the lab it was saved from would have.
   - **A solid a surface reaction makes** (Stage 92: copper put out on zinc) comes as grains no larger than its own
     `grain_um`, as a precipitate does: a spongy deposit, not one lump.
 - **Solution law** (`"law": "solution"`, Stage 87): a reaction among dissolved species, in moles of the reaction per
@@ -5581,7 +5583,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
 | X2 | A cell that holds a dissolved species holds a liquid to hold it | exact | 6 |
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |
-| D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held | exact | 8 |
+| D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held; (Stage 202) and a lab whose metal fizzes in acid, its bubbles stirring its surface, copied and loaded mid-run goes on as it does, digest for digest (until then the save dropped the stirring and a loaded lab's first step went slower) | exact | 8, 202 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
 | D5 | (Stage 186) A journal replays to its marks (§13.9): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |

@@ -669,6 +669,10 @@ Record<SavedLab> make_saved_record() {
 	f.push_back(some<L>("remainders",
 		{ nums<L>("heat", &L::heat, "heat").always().req(), nums<L>("reaction", &L::reaction, "reaction").always().req(), nums<L>("nucleation", &L::nucleation, "nucleation").always().req(),
 			nums<L>("work", &L::work, "work"),
+			// (Stage 202) the bubbles' stirring the next step's surfaces read (Stage 92): written where any cell bubbles
+			nums<L>("bubbling", &L::bubbling, "bubbling")
+				.when([](const L &l) { return std::any_of(l.bubbling.begin(), l.bubbling.end(), [](double b) { return b != 0.0; }); })
+				.since(202),
 			custom<L>(
 				"carried", { "carried" }, schema::ARRAY, [](const L &l) { return !l.carried.empty(); },
 				[](const L &l, const Ctx &) {
