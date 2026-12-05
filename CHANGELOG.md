@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 214; limits a file declares, and a seed per student)
+
+- `docs/TDD_214_FILE_LIMITS.md` (GAME_SPEC §13.10, §18 D11; the roadmap's T-ED-3; R-ED-7, R-ED-8, R-TEACH-1). No
+  behaviour changes: no file declared limits before, so every digest, session record and golden record is as it was;
+  the bench's, tutorial's, catalogue's and save's schemas gain `limits` (and the save `sensing`).
+- **A bench, a tutorial or a catalogue's entry may declare `"limits"`**, the strictest of them holding while it is
+  open and no longer: `debug: false`, `readings`, `instruments: {quantity: false}`, `card_values: false`,
+  `sensing: "instruments"`, `report_truth: "never"`, `speed_most`, `supplies`. The lab holds them (saved, written
+  back, carried by journals and resume points); the screen applies them; the C API and saves keep the truth.
+- **A seed per student**: `"seed": "per_student"` with a `course` draws the seed from the course, the assignment and
+  the student's id (asked once in the experiments' list, kept by the Godot host); `chem_tool seed`, `chem_tool verify
+  --student`, `cg_ui_student`, `cg_ui_set_student`.
+- An example: the catalogue's `beer_assignment`.
+
 ## 0.207.1 (2026-12-05, Stage 204; an experiment's golden record)
 
 - `docs/TDD_204_GOLDEN_RECORD.md` (GAME_SPEC §13.7, A golden record; the roadmap's T-ED-2, its last part; R-ED-5). No

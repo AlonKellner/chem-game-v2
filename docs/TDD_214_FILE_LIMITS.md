@@ -113,7 +113,7 @@ One object, declared once (`schema_tables.cpp`'s `limits()`), a key of a bench, 
 | 214.2 | The screen's limits: debug, card values, report truth, speed, instruments withheld; the files' limits joined as the screen opens them | Done |
 | 214.3 | The lab's limits: readings from any file, sensing, supplies | Done |
 | 214.4 | A seed per student: the prompt, the C API, the Godot host's settings, `chem_tool seed`, `verify --student` | Done |
-| 214.5 | An example (an assignment in the catalogue); docs; gate; pre-land; sign-off | |
+| 214.5 | An example (an assignment in the catalogue); docs; gate; pre-land; sign-off | Example and docs done; pre-land and sign-off next |
 
 ## Open
 
