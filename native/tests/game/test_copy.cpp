@@ -79,6 +79,20 @@ TEST_CASE("copy: the demo's bench mid-run copied is the same lab, and goes on as
 	same_from_here(*l, { "advance 60", R"({"do": "valve", "burner": "burner", "to": 0.5})", "advance 120", R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 20})", "advance 60" });
 }
 
+TEST_CASE("copy: magnesium fizzing in acid, its bubbles stirring its surface, copied and loaded goes on as it does: a save holds the stirring the next step reads (Stage 202)") {
+	// Mg + 2 H+ -> Mg2+ + H2 by the surface law: the hydrogen a step makes rises through the acid and stirs it, which the
+	// next step's transport to the metal reads (Stage 92). A save that dropped that stirring left a loaded lab's first
+	// step slower than the copy's, and every later one other (D2)
+	std::string why;
+	auto l = lab::Lab::open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [8, 8],
+			"contents": {"water": {"g": 5}, "hydrochloric_acid_aq": {"mol": 0.005}, "magnesium": {"g": 0.05, "particles": 60}}}]})",
+		why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	steps(*l, 30);
+	same_from_here(*l, { "advance 1", "advance 1", "advance 30" });
+}
+
 TEST_CASE("copy: a copy is a lab of its own: what is done to it leaves the original as it was, and the other way (Stage 188)") {
 	auto l = bench("data/benches/demo.json");
 	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "flask"})");
