@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)
+## 0.222.1 (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)
 
 - `docs/TDD_212_SMOKE.md` (the redesign's T-DEV-13). The user, 2026-12-05: Linux and macOS the platforms the tests run
   on by default, a smaller smoke test for each other one. **The game's behaviour does not move on macOS**: every
