@@ -968,6 +968,19 @@ void OpticsCompute::run(double budget, bool again) {
 			}
 		}
 		cut(1 + phase);
+		// (Stage 221) LAB_FULL_GROUPS=k, with LAB_PASS_TIMES: the full pass over the lists' first k groups alone (timing; the
+		// picture is not held), for how its time grows with what it is given
+		static const int full_groups = std::getenv("LAB_FULL_GROUPS") != nullptr ? std::atoi(std::getenv("LAB_FULL_GROUPS")) : -1;
+		if (pass_times && lean && phase == 1 && full_groups >= 0) {
+			godot::PackedByteArray args = rd_->buffer_get_data(left_, 0, 32);
+			for (int k = 0; k < 2; ++k) {
+				uint32_t groups = 0;
+				std::memcpy(&groups, args.ptr() + 16 * k, 4);
+				groups = std::min(groups, static_cast<uint32_t>(full_groups));
+				std::memcpy(args.ptrw() + 16 * k, &groups, 4);
+			}
+			rd_->buffer_update(left_, 0, 32, args);
+		}
 	}
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels
 	rd_->compute_list_add_barrier(list);
