@@ -60,6 +60,11 @@ approximation. A good test for this would be a spherical vessel". Then: "Yes, ad
   the foot's radius both ways; one edge both ends; `pooled` where the edge comes down (the pass's mode 2: the liquid
   ends at its footprint), its surface the footprint's circle and its depth the middle's over the lowest point;
   climbing, the cut's area and depth as before. The pass and the shader read the fields they read (no shader change).
+- **The scene** (`optics_scene.cpp`): a slid foot is drawn within the glass (its grain down, not past it), and its edge
+  no wider than its footprint (a narrow vessel's cap ends at its axis).
+- **A bench for the look** (`data/benches/round_flask.json`): round-bottomed flasks with 3 g of water and 30 g of
+  mercury (pools on the round floor) and an empty one to fill, a test tube with 1 g of water (a cap up its wall), a
+  beaker of 200 g of water to pour from.
 - **The round-bottomed flask** (`data/glassware.json` `round_flask`, `glassware.cpp`): DURAN's 250 mL narrow neck with
   a beaded rim (DIN ISO 1773; DWK article 21721360): a sphere 85 mm across, standing on its lowest point; a neck
   34 mm across; 144 mm high; the wall ISO 1773's least at 250 mL, 0.9 mm. The inside a sphere a wall smaller about
@@ -79,6 +84,9 @@ approximation. A good test for this would be a spherical vessel". Then: "Yes, ad
   again what a level surface's middle and its cut's half width move, and 0.01 cm, and a hundredth of the reach. The
   most against the bound's first part: the round flask 0.73 to 0.78, the test tube 0.64, the beaker 0.62 to 0.84.
   (The flask's shoulder narrows by 0.35 cm in a step near the neck where the level rises 0.19: the cut's own.)
+- `surface optics: the round-bottomed flask's bench ...` (new): the water's and the mercury's flasks pools (the pass's
+  mode 2), O9 over each (every second pixel) as the truth; the tube's a cap no wider than its footprint, every ray
+  landing where the truth's does through as much liquid (to 1e-6), 11 of 675 by another route (Open).
 - The beaker's meniscus as Stage 165 measured it: 3.86 mm up its wall, its level under a level surface's by what the
   edge holds (unchanged). O9 (the pass's rays through the meniscus against the truth's): the foot now on the glass,
   one ray of 600 leaves the edge almost along it and lands 2223 px away, 1.7e-3 px apart: the bound is now 1e-5 of
@@ -88,7 +96,25 @@ approximation. A good test for this would be a spherical vessel". Then: "Yes, ad
 ## Open
 
 - **Upright and turned meet with a step.** A vessel turned keeps Stage 172's gathered pool; at no turn the shape is
-  this stage's. TURN_STEP_MEASURED
+  this stage's. Measured (a scratch case, not kept: upright against turned by 1 mrad either way, at 1e-4 to 0.6 of
+  the capacity), the most each moves:
+
+  | Vessel | Water: middle, reach | Mercury: middle, reach |
+  |---|---|---|
+  | round flask 250 | 0.018 cm, 0.15 cm (211 mL) | 0.083 cm, 0.48 cm (3.5 mL) |
+  | test tube 18 | 0.060 cm, 0.12 cm (0.18 mL) | 0.25 cm, 0.05 cm (2 µL) |
+  | beaker 250 | 0.053 cm, 0.26 cm (3.3 mL) | 0.044 cm, 0.33 cm (9.9 mL) |
+  | conical flask 250 | 0.013 cm, 0.12 cm (105 mL) | 0.057 cm, 0.43 cm (10.5 mL) |
+
+  Seen as a vessel is first picked up and tipped: a step of up to half a centimetre in a little liquid's footprint.
+  The way on: the foot's slide along the glass with two feet, one each side of a turned vessel's cut (a later stage).
+- **A test tube's meniscus: a few rays by another route.** Through a gram of water in the 18 mL tube (a cap up its wall
+  to its axis), 16 rays of 1350 (O9's sample) go through other surfaces by the pass than by the truth, all at the
+  edge's height: the same landing, the same chords and what passes to 1e-8, so the route's count of the surfaces met
+  differs (a crossing of no length where a ray touches the edge, counted by one tracer). Drawing the foot 10 µm
+  inside the glass cleared it there and made 35 of 3480 stray in the siphon's beakers (`tubing.8`); not done. The
+  route marks could not be told apart from their hash. Likely as old as Stage 165's caps (a straight tube's foot was
+  on its glass then too); not measured on main.
 - **A cork ring.** The flask stands on its lowest point on the bench (it would roll; a real one sits in a cork ring or
   a clamp).
 - **The held middle is an approximation of an instability**: a real liquid jumps up a corner it wets; here it rises

@@ -149,3 +149,49 @@ TEST_CASE("surface optics: the rows a meniscus stands in show it; the rows well 
 	CHECK(lightness(scene, x, row(level + high + 1.0)) == doctest::Approx(lightness(flat, x, row(level + high + 1.0))).epsilon(1e-9));
 	CHECK(lightness(scene, x, row(level - 1.0)) == doctest::Approx(lightness(flat, x, row(level - 1.0))).epsilon(1e-6));
 }
+
+TEST_CASE("surface optics: the round-bottomed flask's bench: a little water and a little mercury lie as pools on its round floor, a test tube's gram of water climbs its wall as a cap, and the pass's rays through them go as the truth's (Stage 215)") {
+	auto ui = open("data/benches/round_flask.json");
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene &scene = ui->optics();
+	for (const char *id : { "water_flask", "mercury_flask", "tube" }) {
+		CAPTURE(std::string(id));
+		const Seen flask = seen(scene, id);
+		const double *surface = flask.lie + L::SURFACE_LIE;
+		const bool pool = std::string(id) != "tube";
+		CHECK(surface[0] == (pool ? 2.0 : 1.0)); // a pool: the liquid ends at its footprint
+		CHECK(flask.lie[14] == (pool ? 3.0 : 2.0));
+		CHECK((pool ? surface[6] < 0.0 : surface[6] > 0.0)); // its edge down to its foot, or up the wall
+		CHECK(surface[4] > 0.0);
+		CHECK(surface[7] <= surface[4]); // (no wider than its footprint: a tube's a cap to its axis)
+		if (pool) {
+			CHECK(lab::check_O9(scene, static_cast<int>(flask.x), static_cast<int>(flask.y), static_cast<int>(flask.x + flask.w), static_cast<int>(flask.y + flask.h), 2) == "");
+			continue;
+		}
+		// the tube's: every ray lands where the truth's does, through as much liquid; a few that graze its edge are
+		// counted by the two tracers through other surfaces on the way (their routes: docs/TDD_215_ONE_SURFACE.md, Open)
+		int rays = 0, other_routes = 0;
+		for (int y = static_cast<int>(flask.y); y < static_cast<int>(flask.y + flask.h); y += 2) {
+			for (int x = static_cast<int>(flask.x); x < static_cast<int>(flask.x + flask.w); x += 2) {
+				for (const double nm : { 400.0, 550.0, 700.0 }) {
+					const lab::OpticsRay pass = lab::optics_ray(scene, x + 0.5, y + 0.5, nm), truth = lab::optics_exact_ray(scene, x + 0.5, y + 0.5, nm);
+					++rays;
+					REQUIRE(pass.lands == truth.lands);
+					REQUIRE(pass.bent == truth.bent);
+					other_routes += pass.route[0] != truth.route[0] ? 1 : 0;
+					if (pass.lands) {
+						const double far = std::hypot(truth.x - x, truth.y - y), within = std::max(1e-3, 1e-5 * far);
+						CHECK(std::fabs(pass.x - truth.x) < within);
+						CHECK(std::fabs(pass.y - truth.y) < within);
+					}
+					for (int k = 0; k < pass.bent; ++k) {
+						CHECK(std::fabs(pass.chord[k] - truth.chord[k]) < 1e-6);
+						CHECK(std::fabs(pass.pass[k] - truth.pass[k]) < 1e-6);
+					}
+				}
+			}
+		}
+		MESSAGE("the tube: ", other_routes, " of ", rays, " rays by other routes");
+		CHECK(other_routes * 50 < rays);
+	}
+}

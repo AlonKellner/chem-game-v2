@@ -1,0 +1,81 @@
+{
+	"format": "chem-bench/2",
+	"note": "A liquid's one surface from a drop to a level (GAME_SPEC §11, Stage 215): a 250 mL round-bottomed flask with 3 g of water (a pool on its round floor), another with 30 g of mercury (2.2 mL, a bead standing on its lowest point), an empty one to pour into, and an 18 mL test tube with 1 g of water; a 250 mL beaker of 200 g of water to pour from. A flask's glass 60 g (its sphere and neck, 26 cm3 of borosilicate at 2.23 g/cm3).",
+	"grid": [56, 30],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "water_flask",
+			"kind": "vessel",
+			"glassware": "round_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [16, 22],
+			"label": "3 g water",
+			"contents": {
+				"water": {
+					"g": 3
+				}
+			}
+		},
+		{
+			"id": "mercury_flask",
+			"kind": "vessel",
+			"glassware": "round_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [22, 22],
+			"label": "30 g mercury",
+			"contents": {
+				"mercury": {
+					"g": 30
+				}
+			}
+		},
+		{
+			"id": "empty_flask",
+			"kind": "vessel",
+			"glassware": "round_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [28, 22],
+			"label": "to fill"
+		},
+		{
+			"id": "tube",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [33, 22],
+			"label": "1 g water",
+			"contents": {
+				"water": {
+					"g": 1
+				}
+			}
+		},
+		{
+			"id": "beaker",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [38, 22],
+			"label": "water to pour",
+			"contents": {
+				"water": {
+					"g": 200
+				}
+			}
+		}
+	]
+}
