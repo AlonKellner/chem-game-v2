@@ -14,14 +14,14 @@
 		{"frames": 10, "mark": "reading"},
 		{"to": "screen:viewer@0.45,0.5", "frames": 20},
 		{"frames": 12, "zoom": 1.25, "mark": "zoom"},
-		{"frames": 60, "mark": "rest", "shot": "viewer-screen-14x"},
+		{"rest": true, "frames": 60, "mark": "rest", "shot": "viewer-screen-14x"},
 		{"frames": 10, "mark": "rest"},
 		{"zoom": 0.909, "mark": "tenth"},
-		{"frames": 30, "mark": "tenth", "shot": "viewer-screen-tenth"},
+		{"rest": true, "frames": 30, "mark": "tenth", "shot": "viewer-screen-tenth"},
 		{"frames": 10, "mark": "tenth"},
 		{"frames": 6, "zoom": 0.8, "mark": "zoom", "shot": "viewer-moving-out"},
 		{"frames": 6, "zoom": 0.8, "mark": "zoom"},
-		{"frames": 60, "mark": "whole", "shot": "viewer-whole"},
+		{"rest": true, "frames": 60, "mark": "whole", "shot": "viewer-whole"},
 		{"frames": 10, "mark": "whole"}
 	]
 }

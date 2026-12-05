@@ -31,6 +31,10 @@ public:
 	// RenderingDevice (the headless and Compatibility renderers) or it does not compile.
 	bool open(const godot::String &pixel_source, godot::String &why);
 	bool ready() const { return rd_ != nullptr; }
+	// (Stage 187) the rays' budget for the frames after (the governor's); its ceiling, what it was opened with
+	void set_ray_points(double points) { ray_points_ = static_cast<float>(points); }
+	double ray_ceiling() const { return ray_ceiling_; }
+	double ray_points() const { return ray_points_; }
 	// The scene's buffers, when its revision has moved; its wall's table and its shapes, when theirs have.
 	void upload(const cg_optics &optics);
 	// One frame over the screen, `budget` points a pixel at most (on the render thread). `again`: the
@@ -116,6 +120,7 @@ private:
 	int32_t frame_ = 0;
 	int32_t stamp_ = 0; // counts the runs of the passes (a pixel is stepped once in each)
 	float ray_points_ = static_cast<float>(CG_OPTICS_RAY_POINTS); // the rays' budget (LAB_RAY_POINTS: another, for measuring)
+	double ray_ceiling_ = CG_OPTICS_RAY_POINTS; // (Stage 187) what the governor raises it to
 	int32_t parity_ = 0;
 };
 
