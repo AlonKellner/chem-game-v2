@@ -9,6 +9,7 @@
 
 #include "pupil.hpp"
 
+#include <algorithm>
 #include <map>
 #include <optional>
 #include <set>
@@ -258,6 +259,58 @@ TEST_CASE("experiments' list: a word misspelt as a person might type it leaves t
 	REQUIRE(in_sight(p).count("vinegar") == 1);
 	key(p, lab::Ui::KeyEnter);
 	CHECK(p.ui->experiment() == "vinegar");
+}
+
+TEST_CASE("experiments' list: the rows a query leaves, the nearest first: a word spelt as an entry's before one within a word or a slip from it, the catalogue's order among equals (Stage 225)") {
+	Pupil p;
+	with_catalogue(p);
+	p.click("menu:experiments");
+	// the rows in sight, top to bottom
+	const auto rows = [&] {
+		std::vector<std::pair<float, std::string>> at;
+		float x = 0, y = 0;
+		for (const Entry &e : entries()) {
+			if (p.ui->locate("experiment:" + e.id, x, y)) {
+				at.emplace_back(y, e.id);
+			}
+		}
+		std::sort(at.begin(), at.end());
+		std::vector<std::string> out;
+		for (const auto &[row_y, id] : at) {
+			out.push_back(id);
+		}
+		return out;
+	};
+	// "cell" lies within "Torricelli", first in the catalogue: after the galvanic cell and the battery, whose words it is
+	p.type("cell");
+	const std::vector<std::string> cell = rows();
+	REQUIRE(cell.size() >= 3);
+	CHECK(cell[0] == "galvanic_cell");
+	const auto at = [&](const std::string &id) { return std::find(cell.begin(), cell.end(), id) - cell.begin(); };
+	CHECK(at("battery") < at("torricelli"));
+	CHECK(at("torricelli") < static_cast<long>(cell.size()));
+	// in the order of each one's rank, the catalogue's among equals
+	std::vector<std::string> ranked;
+	std::vector<std::pair<int, std::string>> by;
+	for (const Entry &e : entries()) {
+		std::vector<std::string> words;
+		for (const std::string &t : { e.id, e.title, e.summary }) {
+			for (const std::string &w : lab::search::words(t)) {
+				words.push_back(w);
+			}
+		}
+		if (const int r = lab::search::rank("cell", words); r >= 0) {
+			by.emplace_back(r, e.id);
+		}
+	}
+	std::stable_sort(by.begin(), by.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+	for (const auto &[r, id] : by) {
+		ranked.push_back(id);
+	}
+	CHECK(cell == ranked);
+	// Enter opens the nearest
+	key(p, lab::Ui::KeyEnter);
+	CHECK(p.ui->experiment() == "galvanic_cell");
 }
 
 TEST_CASE("experiments' list: a query nothing matches says so, and none of its rows is drawn or taken (Stage 78)") {

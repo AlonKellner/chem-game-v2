@@ -28,6 +28,14 @@ std::vector<std::string> words(std::string_view text);
 // true when every word of the query matches one of the keywords (`word_matches`); an empty query matches everything
 bool matches(std::string_view query, const std::vector<std::string> &keywords);
 
+// (Stage 225) how near a query is to the keywords, every word matching (0 the nearest, -1 a word matching none): the sum
+// of each word's nearest `word_rank`. The experiments' list is in this order, the catalogue's among equals.
+int rank(std::string_view query, const std::vector<std::string> &keywords);
+
+// (Stage 225) one typed word (lowercase) and one keyword, how near: the keyword itself 0, one it starts 1, one it lies
+// within 2, a slip or two from one of its starts 2 + its slips; no match -1 (`word_matches`)
+int word_rank(std::string_view word, std::string_view keyword);
+
 // (Stage 225) one typed word (lowercase) and one keyword: the word starts the keyword; or, three characters or more and
 // from a letter, lies within it; or, its first letter the keyword's, is within its slips (`slips_allowed`) of one of the
 // keyword's starts, a letter put in, taken out, changed or two neighbours swapped each one

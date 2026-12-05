@@ -492,4 +492,5 @@ paragraph: a line break inside one reads as a space.
   functions, `<windows.h>` in one file), `lab::thread_cpu_ns` (`lab/work.hpp`).
 - (Stage 225) `search.hpp`: a soft match, every search of the game's (Supplies, Storage, the experiments' list, the
   author's palette): a typed word starts a keyword, lies within it, or is a slip or two of spelling from one of its
-  starts (`word_matches`, `slips_allowed`, `edits_to_a_start`: the optimal string alignment distance to a prefix).
+  starts (`word_matches`, `slips_allowed`, `edits_to_a_start`: the optimal string alignment distance to a prefix); `rank` and `word_rank` (how
+  near), the experiments' list's order (`Ui::Impl::menu_filter`, a stable sort).

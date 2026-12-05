@@ -185,37 +185,74 @@ int slips_allowed(std::string_view word) {
 	return word.size() < 5 ? 0 : word.size() < 8 ? 1 : 2;
 }
 
-// (Stage 225) a typed word and one keyword: the word starts it; or, three characters or more and from a letter, lies
-// within it ("sulf" in "bisulfate", "so4" in "h2so4"); or, its first letter the keyword's, is a slip or two from one of
-// its starts ("sulphate": "sulfate", "aluminum": "aluminium", "beakr": "beaker")
-bool word_matches(std::string_view word, std::string_view keyword) {
+// (Stage 225) a typed word and one keyword, how near: the keyword itself (0); one it starts (1); or, three characters
+// or more and from a letter, one it lies within (2: "sulf" in "bisulfate", "so4" in "h2so4"); or, its first letter the
+// keyword's, a slip or two from one of its starts (2 + its slips: "sulphate": "sulfate", "aluminum": "aluminium",
+// "beakr": "beaker"); none, -1
+int word_rank(std::string_view word, std::string_view keyword) {
 	if (keyword.rfind(word, 0) == 0) {
-		return true;
+		return keyword.size() == word.size() ? 0 : 1;
 	}
 	if (word.size() >= 3 && std::isalpha(static_cast<unsigned char>(word[0])) && keyword.find(word) != std::string_view::npos) {
-		return true;
+		return 2;
 	}
 	const int most = slips_allowed(word);
-	return most > 0 && !keyword.empty() && keyword[0] == word[0] && edits_to_a_start(word, keyword, most) <= most;
+	if (most == 0 || keyword.empty() || keyword[0] != word[0]) {
+		return -1;
+	}
+	const int slips = edits_to_a_start(word, keyword, most);
+	return slips <= most ? 2 + slips : -1;
+}
+
+bool word_matches(std::string_view word, std::string_view keyword) {
+	return word_rank(word, keyword) >= 0;
+}
+
+namespace {
+
+// a query's words, lowercase
+std::vector<std::string> query_words(std::string_view query) {
+	std::vector<std::string> out;
+	std::string word;
+	for (const char c : lower(query) + " ") {
+		if (!std::isspace(static_cast<unsigned char>(c))) {
+			word += c;
+		} else if (!word.empty()) {
+			out.push_back(word);
+			word.clear();
+		}
+	}
+	return out;
+}
+
+} // namespace
+
+int rank(std::string_view query, const std::vector<std::string> &keywords) {
+	int sum = 0;
+	for (const std::string &word : query_words(query)) {
+		int best = -1;
+		for (const std::string &k : keywords) {
+			const int r = word_rank(word, k);
+			best = r >= 0 && (best < 0 || r < best) ? r : best;
+			if (best == 0) {
+				break;
+			}
+		}
+		if (best < 0) {
+			return -1;
+		}
+		sum += best;
+	}
+	return sum;
 }
 
 bool matches(std::string_view query, const std::vector<std::string> &keywords) {
-	const std::string q = lower(query);
-	std::string word;
-	for (const char c : q + " ") {
-		if (!std::isspace(static_cast<unsigned char>(c))) {
-			word += c;
-			continue;
-		}
-		if (word.empty()) {
-			continue;
-		}
+	for (const std::string &word : query_words(query)) {
 		const bool found = std::any_of(keywords.begin(), keywords.end(), [&](const std::string &k) { return k.rfind(word, 0) == 0; }) ||
 				std::any_of(keywords.begin(), keywords.end(), [&](const std::string &k) { return word_matches(word, k); });
 		if (!found) {
 			return false;
 		}
-		word.clear();
 	}
 	return true;
 }

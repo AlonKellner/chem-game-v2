@@ -12,7 +12,10 @@
     two neighbours swapped: one slip from five characters, two from eight).
   - A word under five characters or with a digit in it has no slips: "titr" met "litres" and "nitrate" with one; a
     capacity or a formula is meant as typed ("250ml" no 200 mL flask, "h2so3" no sulfuric acid).
-  - What a search finds stays in its order (nothing ranked); its cost a frame 36-76 µs over the demo's 50 supplies,
+  - The experiments' list ranks its rows, the nearest first (the user: "rank exact matches first in the experiments
+    list"): each word's nearest keyword summed (itself, one it starts, within one, a slip, two), the catalogue's
+    order among equals; "cell" the galvanic cell before Torricelli's barometer. Supplies and Storage keep their order.
+  - Its cost a frame 36-76 µs over the demo's 50 supplies,
     against 1.9 ms for their keywords (unchanged).
 
 ## 0.222.1 (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)

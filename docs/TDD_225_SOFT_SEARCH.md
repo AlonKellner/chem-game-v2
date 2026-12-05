@@ -42,8 +42,18 @@ typed word matches a keyword when:
 - **No slips with a digit; no part from a digit.** "250ml" is not "200ml", "h2so3" not "h2so4"; "50ml" lies within
   "250ml" but means another beaker.
 
-What a search leaves stays in its order: nothing is ranked, so the cabinet's boxes keep their places and the list
-its catalogue's order (Enter the first row left, as before).
+## The list's order
+
+The user, 2026-12-05: "yes, rank exact matches first in the experiments list". Supplies and Storage keep their order
+(the cabinet's boxes keep their places as a word is typed); the experiments' list (`Ui::Impl::menu_filter`) sorts the
+rows left by `search::rank`, stably (the catalogue's order among equals), so Enter opens the nearest.
+
+`word_rank(word, keyword)`: the keyword itself 0, one the word starts 1, one it lies within 2, one a slip from its
+start 3, two slips 4, none -1. `rank(query, keywords)`: each word's nearest over the keywords, summed; -1 when a word
+matches none. The probe over the catalogue: of thirteen everyday words ("vinegar", "titration", "copper", "acid",
+"mercury", "iron", "salt", "flame", "cell", "magnesium", "hydrogen", "carbonate", "vinegr"), only "cell" changes its
+first row (Torricelli's barometer, first in the catalogue, has it within its name: now after the galvanic cell and
+the battery); the rest already led with a row the word names.
 
 ## Cost
 
@@ -63,6 +73,9 @@ and slips only if none starts.
 - `test_experiments_ui.cpp`: "experiments' list: a word misspelt as a person might type it leaves the rows it would
   spelt right, and Enter opens the first (Stage 225)": typed a character at a time, "titraton curv", "mercury miror",
   "vinegr" and Enter.
+- `test_experiments_ui.cpp`: "experiments' list: the rows a query leaves, the nearest first ... (Stage 225)": "cell"
+  typed, the rows in sight top to bottom those of `rank`'s order, the galvanic cell first, the battery before
+  Torricelli; Enter opens the galvanic cell. `word_rank` and `rank` in the first case above.
 - Stage 61's and Stage 78's search tests unchanged and passing.
 
 ## Phases
@@ -71,4 +84,5 @@ and slips only if none starts.
 |---|---|---|
 | 1 | `word_matches`, `slips_allowed`, `edits_to_a_start`; `matches` through them; tests | done |
 | 2 | GAME_SPEC §13.1, §13.7; ARCHITECTURE; CHANGELOG | done |
-| 3 | The commit gate; the user's sign-off | in progress |
+| 3 | The experiments' list ranked, the nearest first (the user's ask) | done |
+| 4 | The commit gate; the user's sign-off | in progress |

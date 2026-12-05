@@ -281,6 +281,20 @@ TEST_CASE("search: a typed word matches a keyword it starts, a part within it, o
 	CHECK_FALSE(word_matches("250ml", "200ml"));
 	CHECK_FALSE(word_matches("h2so3", "h2so4"));
 	CHECK_FALSE(word_matches("beaker", "flask"));
+	// how near: the keyword itself, one it starts, one it lies within, a slip, two slips
+	using lab::search::word_rank;
+	CHECK(word_rank("cell", "cell") == 0);
+	CHECK(word_rank("cell", "cells") == 1);
+	CHECK(word_rank("cell", "torricelli") == 2);
+	CHECK(word_rank("beakr", "beaker") == 3);
+	CHECK(word_rank("sulphate", "sulfate") == 4);
+	CHECK(word_rank("beaker", "flask") == -1);
+	// a query's: each word's nearest, summed; a word matching none, -1
+	using lab::search::rank;
+	CHECK(rank("", { "beaker" }) == 0);
+	CHECK(rank("cell", { "torricelli", "cell" }) == 0);
+	CHECK(rank("cell beakr", { "torricelli", "beaker" }) == 5);
+	CHECK(rank("cell flask", { "torricelli", "beaker" }) == -1);
 }
 
 TEST_CASE("search: Supplies found with a word misspelt or in part, what it finds as the word spelt right (Stage 225)") {

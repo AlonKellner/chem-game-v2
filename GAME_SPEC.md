@@ -4418,8 +4418,9 @@ top the clock.
     string alignment distance), one slip for a word of five to seven characters, two from eight ("beakr", "aluminum",
     "sulphate", "phenolpthalein"). A word under five characters, or with a digit in it, has no slips: four letters and
     a slip met too many words ("titr": "litres", "nitrate"), and a capacity, a slot or a formula is meant as typed
-    ("250ml" finds no 200 mL flask, "h2so3" no sulfuric acid; "50ml" lies within no "250ml"). What it finds is
-    filtered as before, in its order: nothing is ranked or moved. Every search of the game is this one: Supplies',
+    ("250ml" finds no 200 mL flask, "h2so3" no sulfuric acid; "50ml" lies within no "250ml"). In Supplies and
+    Storage what it finds is filtered as before, in its order (no box moves as a word is typed); the experiments'
+    list ranks it (§13.7: the user, 2026-12-05, "rank exact matches first in the experiments list"). Every search of the game is this one: Supplies',
     Storage's, the experiments' list's (§13.7) and the author's palette (§13.11, by the cabinet's).
 - Instruments in it are off (their screens dark).
 
@@ -5172,7 +5173,10 @@ stand on.
   nothing spills past the panel. It opens with the entry shown in sight. A search field heads it and takes the
   keys while the list is open: each word typed must match one of an entry's words (its id's, title's and
   summary's, and its `keywords` if the catalogue gives any: `lab/search.hpp`, Supplies' and Storage's
-  matching; Stage 225: its start, a part of it, or a slip or two of spelling from it, §13.1), the rows filtered at each key and the list back at its top; with none left it says *no
+  matching; Stage 225: its start, a part of it, or a slip or two of spelling from it, §13.1). (Stage 225) The
+  rows left are the nearest first (`search::rank`: each word's nearest keyword, summed: the keyword itself 0, one it
+  starts 1, one it lies within 2, a slip 3, two slips 4), the catalogue's order among equals: "cell" lists the
+  galvanic cell and the battery before Torricelli's barometer, the rows filtered at each key and the list back at its top; with none left it says *no
   experiments match*. Enter opens the first row left; Escape clears the query, or with none closes the list;
   closed, the query is let go. On the screen (`Ui::locate`): `experiments:search`, `experiments:scroll` (where
   the wheel turns it), `experiments:bar` and `experiments:bar@<0..1>`; `experiment:<id>` only for a row left
