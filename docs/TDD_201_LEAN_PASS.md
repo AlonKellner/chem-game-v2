@@ -142,4 +142,4 @@ at a correction, 3,400 at a beam traced again. Walls kept for another signature:
 | 2 | The floor measured on the GPU, pass by pass | done (§2) |
 | 3 | The wall kept under a beam (O35) | done |
 | 4 | The lean pass, its lists (O36), the heads' test | done |
-| 5 | The user's sign-off | |
+| 5 | The user's sign-off ("Approved, land 201", 2026-12-05) | done |
