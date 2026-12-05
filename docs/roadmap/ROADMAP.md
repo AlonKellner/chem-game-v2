@@ -110,7 +110,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | T-TEACH-4 | Accessibility: colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests | L | — | R-TEACH-5 |
 | T-TEACH-5 | Localisation: native string tables, decimal commas, generated names; Spanish | L | — | R-TEACH-6 |
 | T-TEACH-6 | Deployment: installers and signing; the no-compute paths tested; a web build at OFF | M | T-GPU-1 | R-TEACH-7 |
-| T-TEACH-7 | Groups: a shared seed and a shared or merged notebook; each experiment's expected time | S–M | T-EXP-1 | R-TEACH-9, R-TEACH-10 |
+| T-TEACH-7 | Groups: a shared seed and a shared or merged notebook; each experiment's expected time. Stage 229 (`docs/TDD_229_GROUPS.md`): `seed: per_group`, a member's notebook merged in (journalled), the class by group, D17; each experiment's time at a person's pace (`data/times.json`). Done | S–M | T-EXP-1 | R-TEACH-9, R-TEACH-10 |
 
 ### T-DEV, T-CORE, T-LAB, T-REN: the redesign (`REDESIGN.md`)
 

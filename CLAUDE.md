@@ -33,7 +33,7 @@ work in before changing it.
   the strict check and its JSON Schema, `chem_tool schema`), `declared.hpp` (the lab's state as declared: every field
   saved or derived, whether the digest reads it; `chem_tool state`, D6), `reasons.hpp` (a refusal as a reason: an
   id, its values, its English), `record.hpp` (what a session's record holds of what was measured), `tables.hpp` (the species table and reactions a lab is opened on), `palette.hpp` (the author mode's palette: every kind, glassware size and species' jar as a bench's supplies; `src/ui_author.cpp` the author mode), `export.hpp` (the notebook, plot, report and spectra as
-  files), `report_doc.hpp` and `procedure.hpp` (the lab report as one document, its writers a format (Word's: `src/report_docx.cpp`), its procedure from the journal), `zip.hpp` and `submission.hpp` (the submission bundle, verified by replay), `analytics.hpp` (what the instructor sees of a class, read from each submission's replay, a little each frame: its mistakes, each procedure's deviation from a reference; `src/ui_class.cpp` its panel in the game), `trust.hpp` (each experiment's "how far to trust it" page, from `data/simplifications.json`), `ui.hpp` (`Ui`: the screen, every gesture), the
+  files), `report_doc.hpp` and `procedure.hpp` (the lab report as one document, its writers a format (Word's: `src/report_docx.cpp`), its procedure from the journal), `zip.hpp` and `submission.hpp` (the submission bundle, verified by replay), `analytics.hpp` (what the instructor sees of a class, read from each submission's replay, a little each frame: its mistakes, each procedure's deviation from a reference; `src/ui_class.cpp` its panel in the game), `trust.hpp` (each experiment's "how far to trust it" page, from `data/simplifications.json`), `times.hpp` (each experiment's time at a person's pace, `data/times.json`), `ui.hpp` (`Ui`: the screen, every gesture), the
   optics (`optics_scene.hpp`, `optics_trace.hpp`, `native/game/shader/optics_pixel.glsl`: one per-pixel source for
   the GPU and the CPU), `tutorial.hpp`, `limits.hpp` (what a file keeps from view while it is open; a seed per student), `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`),
@@ -82,6 +82,7 @@ LAB_SHOTS=$PWD/build/screenshots make pass-cost PLAY=data/plays/viewer.json   # 
 make demo                       # the 3-stage demo, headless: the commands and what was measured
 make demo-bench                 # its step cost
 make verify-check               # each experiment's strict run against its golden record, by its readings (make verify-record re-records: APPROVED=1 where a reading moved beyond its resolution; ctest verify_golden.*, the long tier)
+make times-check                # each experiment's person run's time against data/times.json (make times-record writes it again; verify_golden.* holds it too)
 make sessions-check             # the sessions against their records, digest for digest (make sessions re-records: as it is where every reading is within its instrument's resolution of the record's; a reading beyond is a behaviour change, APPROVED=1 after the user's approval)
 ```
 

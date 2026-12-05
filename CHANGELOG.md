@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 229; groups: one unknown for a group, its members' notebooks merged; each experiment's time)
+
+- `docs/TDD_229_GROUPS.md` (GAME_SPEC §13 the notebook's `merge`, §13.7 How long it takes, §13.10 a seed per group;
+  §18 D17; the roadmap's T-TEACH-7, R-TEACH-9, R-TEACH-10). **Every digest, record and session as it was**: a bench
+  without `per_group` opens as before, the notebook is not digested, and a time is read beside the golden records.
+  - **A seed per group**: `"seed": "per_group"` and `limits.group`; the seed from (course, assignment, group)
+    (`group_seed`, `chem-group-seed/1`); the list asks the group's id, then the student's; `chem_tool seed ...
+    --group`, `verify --group`. Every member opens the same bench (D17).
+  - **A member's notebook merged**: the lab command `merge {member, entries}` (journalled, replayed; not twice; the
+    lab's own entries and world untouched); `NoteEntry::member`; the notebook's "merge" (the host's open dialog), a
+    merged row's member on the page; the plot's moments a member's, the fit every row's; `notebook.json`'s `student`,
+    `group`, `member`, the CSVs' `member` column.
+  - **The class by group**: `class.csv` and `items.csv` gain `group`, `student` and `merged`; `class.html` a table of
+    the groups; the class panel lists a group's members together.
+  - **Each experiment's time**: verify's person run counts the screen's seconds, its cards read at 120 words a minute
+    (`lab/times.hpp`); kept in `data/times.json` (`chem-times/1`, `make times-record`), held beside each golden
+    record (`verify --times-check`, `verify_golden.ID`); "about N min at a person's pace" in the list and on the trust
+    page.
+
 ## 0.225.2 (2026-12-05, Stage 223; how far to trust each experiment: its page, written from data)
 
 - `docs/TDD_223_TRUST_PAGE.md` (GAME_SPEC §13.7 How far to trust it; §18 D16; §20 now written from data; the roadmap's
