@@ -15,7 +15,7 @@ The user, 2026-12-05, at Stage 174's sign-off: "GPU cost after landing"; then "P
 | 207.1 | The cost measured on main: where a pouring frame's time goes | done |
 | 207.2 | A hand's search for its tilt from where it was a moment ago, closed in on by false position | done |
 | 207.3 | Its test: the tables a frame of a hand's pour builds | done |
-| 207.4 | Docs; the commit gate, the pre-land; the user's look | open |
+| 207.4 | Docs; the commit gate, the pre-land; the user's look | done: signed off by the user (2026-12-05: "Approved, land when appropriate, and proceed with layered pouring"); the hand's cases under the sanitizers (6 of 6); the uncached lab check left to main's verification (the machine at a load of 40: 120 of 1,076 entries in 45 minutes; CI's full gate on the pre-land sat 31 minutes queued behind 14 runs) |
 
 - **It was not the GPU's.** `make pass-cost` on main (Apple M3 Pro, the machine at a load of 50): the pour 39.2 ms a
   frame, the 90 frames after it 39.4, settled 5.4. The headless run, which draws nothing, took 36 ms a frame there
