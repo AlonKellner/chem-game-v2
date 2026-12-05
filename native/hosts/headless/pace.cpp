@@ -298,10 +298,17 @@ nlohmann::json converged(const lab::Lab &from, const std::string &at, const std:
 			done += ran;
 			++steps;
 			if (const char *series = std::getenv("CHEM_PACE_SERIES")) { // (debug) a reading after each step
-				const lab::ConvergeReadings now = lab::converge_readings(copy->view());
+				const lab::LabView seen = copy->view();
+				const lab::ConvergeReadings now = lab::converge_readings(seen);
 				const auto it = now.find(series);
-				std::fprintf(stderr, "series %s %s %.5f %.3f %.6f %s\n", at.c_str(), token.c_str(), lab::seconds_of_ticks(done), lab::seconds_of_ticks(ran), it != now.end() ? it->second.value : 0.0,
-						copy->guide_reason().c_str());
+				double item_c = 0.0; // (debug, Stage 213 probe) CHEM_PACE_SERIES_ITEM: an item's own celsius beside it
+				if (const char *item = std::getenv("CHEM_PACE_SERIES_ITEM")) {
+					for (const lab::ItemView &v : seen.items) {
+						item_c = v.id == item ? v.celsius : item_c;
+					}
+				}
+				std::fprintf(stderr, "series %s %s %.5f %.3f %.6f %.3f %s\n", at.c_str(), token.c_str(), lab::seconds_of_ticks(done), lab::seconds_of_ticks(ran), it != now.end() ? it->second.value : 0.0,
+						item_c, copy->guide_reason().c_str());
 			}
 			if (ran < cap) {
 				const std::string reason = copy->guide_reason();

@@ -4078,6 +4078,11 @@ void Simulation::run_processes() {
 		cost_lap(Cost::React);
 		conduct(); // (Stage 110) each circuit's current
 		cost_lap(Cost::Circuit);
+		static const bool exchange_first = std::getenv("CHEM_DEBUG_EXCHANGE_FIRST") != nullptr; // (debug, Stage 213 probe)
+		if (exchange_first) {
+			process_ = Process::Exchange;
+			exchange_gases();
+		}
 		process_ = Process::Heat;
 		conduct_heat();
 		cost_lap(Cost::Heat);
@@ -4095,7 +4100,9 @@ void Simulation::run_processes() {
 		drain_liquids();
 		cost_lap(Cost::Drain);
 		process_ = Process::Exchange;
-		exchange_gases();
+		if (!exchange_first) {
+			exchange_gases();
+		}
 		cost_lap(Cost::Exchange);
 		process_ = Process::Column;
 		stratify();

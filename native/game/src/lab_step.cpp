@@ -4,6 +4,8 @@
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
+#include <array>
+
 namespace lab {
 
 auto Lab::Impl::detect(bool quiet) -> void {
@@ -267,8 +269,9 @@ auto Lab::Impl::signals_out() const -> std::vector<char> {
 // start, read against its losses at their peak, holds the flame some 9 % cooler at a tenth of a second
 // (docs/TDD_124_SPIRIT_BURNER.md)
 auto Lab::Impl::hand_longest() const -> int64_t {
+	static const bool spirit_free = std::getenv("CHEM_DEBUG_SPIRIT_FREE") != nullptr; // (debug, Stage 213 probe)
 	for (const Item &x : items) {
-		if (x.pours_into >= 0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
+		if (x.pours_into >= 0 || (!spirit_free && x.spirit.on && !x.retired && spirit_lit(x))) {
 			return STEP_TICKS;
 		}
 	}
@@ -327,6 +330,35 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 			std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n", seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
 					c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : c.species == -1 ? "T" : "hidden", seconds_of_ticks(guide));
 		}
+	}
+	// (debug, Stage 213 probe) CHEM_DEBUG_CELL=name: that cell's energy in by process over the step (W), its temperature
+	if (static const char *probe = std::getenv("CHEM_DEBUG_CELL"); probe != nullptr && ok) {
+		const StepFlows &f = sim->flows();
+		const std::span<const Edge> edges = world().edges();
+		std::array<double, chem::PROCESSES> in{};
+		for (size_t e = 0; e < edges.size(); ++e) {
+			const bool a = world().cell_name(edges[e].a) == probe, b = world().cell_name(edges[e].b) == probe;
+			for (size_t p = 0; p < chem::PROCESSES && (a || b) && (e + 1) * chem::PROCESSES <= f.energy.size(); ++p) {
+				const double j = static_cast<double>(f.energy[e * chem::PROCESSES + p]) * 1e-9;
+				in[p] += b ? j : -j;
+			}
+		}
+		double kelvin_now = 0.0;
+		for (int32_t c = 0; c < world().cell_count(); ++c) {
+			kelvin_now = world().cell_name(CellId{ c }) == probe ? kelvin(CellId{ c }) : kelvin_now;
+		}
+		const double s = seconds_of_ticks(h);
+		std::fprintf(stderr, "cell t %.4f h %.5f T %.2f in W: reaction %.3f heat %.3f drain %.3f settle %.3f overflow %.3f work %.3f column %.3f exchange %.3f |", seconds_of_ticks(world().ticks()), s,
+				kelvin_now, in[0] / s, in[1] / s, in[2] / s, in[3] / s, in[4] / s, in[5] / s, in[6] / s, in[7] / s);
+		for (size_t e = 0; e < edges.size(); ++e) { // the heat and exchange by edge: its other cell, its conductance
+			const bool a = world().cell_name(edges[e].a) == probe, b = world().cell_name(edges[e].b) == probe;
+			if ((a || b) && (e + 1) * chem::PROCESSES <= f.energy.size()) {
+				const double heat = static_cast<double>(f.energy[e * chem::PROCESSES + 1]) * 1e-9 * (b ? 1.0 : -1.0) / s;
+				const double ex = static_cast<double>(f.energy[e * chem::PROCESSES + 7]) * 1e-9 * (b ? 1.0 : -1.0) / s;
+				std::fprintf(stderr, " %s:%zu heat %.3f ex %.3f G %.5f;", world().cell_name(b ? edges[e].a : edges[e].b).c_str(), e, heat, ex, edges[e].conductance);
+			}
+		}
+		std::fprintf(stderr, "\n");
 	}
 	return ok;
 }
