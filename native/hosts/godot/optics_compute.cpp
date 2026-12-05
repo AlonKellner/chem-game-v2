@@ -867,7 +867,25 @@ void OpticsCompute::run(double budget, bool again) {
 		plain_ = plain;
 		restart();
 	}
-	const int64_t list = rd_->compute_list_begin();
+	// (Stage 221) LAB_PASS_TIMES: each pass's time on the GPU, a line a frame: the list ended at each pass and the device
+	// waited for (Metal's timestamps read nothing through Godot's device), and how many pixels the lean pass listed
+	static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr;
+	const auto stall_ms = [&]() {
+		rd_->buffer_get_data(asked_, 0, 4);
+		return static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) / 1000.0;
+	};
+	double pt[5] = { 0.0, 0.0, 0.0, 0.0, 0.0 }; // the screen, the corners, the lean pass, the full pass, the meter
+	double pt_last = pass_times ? stall_ms() : 0.0;
+	int64_t list = rd_->compute_list_begin();
+	const auto cut = [&](int slot) {
+		if (pass_times) {
+			rd_->compute_list_end();
+			const double t = stall_ms();
+			pt[slot] += t - pt_last;
+			pt_last = t;
+			list = rd_->compute_list_begin();
+		}
+	};
 	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed) {
 		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, 0, { 0, 0, 0 } };
 		godot::PackedByteArray push;
@@ -893,6 +911,7 @@ void OpticsCompute::run(double budget, bool again) {
 	// could do (measured, Stage 21: with the other readings in it, a settled pass 0.58 ms and a restarting one 2.15;
 	// without, nothing and 1.56)
 	pass_over(SCREEN, 0, 0, WIDTH, HEIGHT);
+	cut(0);
 	// then, over the rectangles where pixels can be read by their own rays: the corners of their pixels first (Stage
 	// 33), then the pixels (Stage 29).
 	// (Stage 96) Every rectangle's corners, then every rectangle's pixels, with a barrier between the two alone. A
@@ -945,6 +964,7 @@ void OpticsCompute::run(double budget, bool again) {
 				pass_over(beams, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1, static_cast<int32_t>(i / 4));
 			}
 		}
+		cut(1 + phase);
 	}
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels
 	rd_->compute_list_add_barrier(list);
@@ -952,6 +972,31 @@ void OpticsCompute::run(double budget, bool again) {
 	rd_->compute_list_add_barrier(list);
 	pass_over(EXPOSE, 0, 0, 1, 1);
 	rd_->compute_list_end();
+	if (pass_times) {
+		const double t = stall_ms();
+		pt[4] = t - pt_last;
+		uint32_t listed[2] = { 0, 0 };
+		if (lean) {
+			const godot::PackedByteArray args = rd_->buffer_get_data(left_, 0, 32);
+			std::memcpy(&listed[0], args.ptr() + 12, 4);
+			std::memcpy(&listed[1], args.ptr() + 28, 4);
+		}
+		// the rectangles, those past the lists' (their whole area the full pass's), and the pixels in each kind
+		int rects = 0, past = 0;
+		long area = 0, past_area = 0;
+		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
+			const long a = static_cast<long>(std::max(0.0f, std::min(static_cast<float>(WIDTH), rectangles_[i + 2]) - std::max(0.0f, rectangles_[i]))) *
+					static_cast<long>(std::max(0.0f, std::min(static_cast<float>(HEIGHT), rectangles_[i + 3]) - std::max(0.0f, rectangles_[i + 1])));
+			++rects;
+			area += a;
+			if (i / 4 >= static_cast<size_t>(RECTS_MOST)) {
+				++past;
+				past_area += a;
+			}
+		}
+		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f meter %.2f listed %u+%u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[4],
+				listed[0], listed[1], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
+	}
 	parity_ = 1 - parity_;
 	++frame_;
 }
