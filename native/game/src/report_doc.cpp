@@ -31,13 +31,6 @@ std::string inline_svg(const exports::Plot &plot) {
 	return svg;
 }
 
-std::string fit_equation(const exports::Plot &p) {
-	if (!p.fit || !p.line.ok) {
-		return {};
-	}
-	return "y = " + printed("%.6g", p.line.slope) + " x " + (p.line.intercept < 0.0 ? "− " : "+ ") + printed("%.6g", std::fabs(p.line.intercept)) + ", R² = " + printed("%.5f", p.line.r2) +
-			", n = " + std::to_string(p.line.n);
-}
 
 // ---- Markdown (GitHub's)
 std::string md_escape(std::string_view s, bool in_table) {
@@ -376,6 +369,20 @@ std::string latex(const Document &d) {
 		}
 	}
 	return s + "\n\\end{document}\n";
+}
+
+// (Stage 206: the Word writer's too) the fitted line as a caption gives it
+std::string fit_equation(const exports::Plot &p) {
+	const auto printed_ = [](const char *format, double value) {
+		char buffer[64];
+		std::snprintf(buffer, sizeof buffer, format, value);
+		return std::string(buffer);
+	};
+	if (!p.fit || !p.line.ok) {
+		return {};
+	}
+	return "y = " + printed_("%.6g", p.line.slope) + " x " + (p.line.intercept < 0.0 ? "− " : "+ ") + printed_("%.6g", std::fabs(p.line.intercept)) + ", R² = " + printed_("%.5f", p.line.r2) +
+			", n = " + std::to_string(p.line.n);
 }
 
 } // namespace lab::doc

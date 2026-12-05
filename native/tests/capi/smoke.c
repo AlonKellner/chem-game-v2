@@ -242,9 +242,15 @@ int main(void) {
 	{
 		cg_ui *sub = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [4, 1], \"items\": ["
 				"{\"id\": \"cup\", \"at\": [1, 0], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
-		int ok = sub != NULL && strcmp(cg_ui_export_formats(sub), "html,md,tex,csv,json,svg") == 0 && cg_ui_set_export_formats(sub, "csv,pdf,tex") == CG_OK &&
-				strcmp(cg_ui_export_formats(sub), "tex,csv") == 0;
-		ok = ok && strncmp(cg_ui_lab_report(sub, "md"), "# A lab report", 14) == 0 && cg_ui_lab_report(sub, "pdf")[0] == '\0';
+		int ok = sub != NULL && strcmp(cg_ui_export_formats(sub), "docx,html,md,tex,csv,json,svg") == 0 && cg_ui_set_export_formats(sub, "csv,pdf,tex") == CG_OK &&
+				strcmp(cg_ui_export_formats(sub), "tex,csv") == 0 && strcmp(cg_ui_export_format_names(sub), "docx,html,md,tex,csv,json,svg") == 0;
+		ok = ok && strncmp(cg_ui_lab_report(sub, "md"), "# A lab report", 14) == 0 && cg_ui_lab_report(sub, "pdf")[0] == '\0' && cg_ui_lab_report(sub, "docx")[0] == '\0';
+		{ /* Stage 206: Word's bytes, a zip */
+			const char *word = NULL;
+			int64_t word_size = 0;
+			ok = ok && cg_ui_lab_report_file(sub, "docx", &word, &word_size) == CG_OK && word_size > 1000 && memcmp(word, "PK\x03\x04", 4) == 0 &&
+					cg_ui_lab_report_file(sub, "pdf", &word, &word_size) == CG_ERR_INVALID_ARGUMENT;
+		}
 		ok = ok && cg_ui_record(sub, "smoke") == CG_OK;
 		const char *bundle = NULL;
 		int64_t bytes = 0;
