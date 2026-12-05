@@ -257,6 +257,14 @@ still "the whole stream, at the rate there is now". **What was done** is in GAME
   crop crystallises in the filtrate on its way down); the kept beams' colour case takes its scene once the pour is
   over (`test_kept.cpp`); the cost play pours for 480 frames, four seconds of the host's (`data/plays/cost.json`:
   its marks are not the earlier stages' like for like).
+- **Two tutorials' wash marks were inside a hand's error, and passed by their seed.** A typed amount is poured to
+  within a tenth (`instruments::hand()`), drawn from the world's step count, which this stage moves (what a pipette
+  runs out is a fall in the air). The gravimetric experiment's two washes of 10 mL drew 9.51 and 9.30 mL where they
+  had drawn more, the bottle stood at 381.2 g for a mark of 381, and the strict clock stood (`lab_tests.
+  experiments_e.21`, found by the uncached run, not by the commit gate's fast tier). The marks now hold for the
+  worst hand, as the same tutorial's three pours of 20 mL already did (a gram's margin): `gravimetric.json` 391 to
+  392 g (the worst leaves 391.02) and 381 to 383 g (382.05; one wash fewer leaves 389 at the least), and
+  `ammine.json`'s third pour of ethanol 171 to 172 g (the worst leaves 171.6; one fewer, 174). No lab state moves.
 
 ## Open
 

@@ -390,7 +390,7 @@
 					"when": {
 						"item": "water",
 						"species": "water",
-						"below_g": 391
+						"below_g": 392
 					}
 				}
 			],
@@ -434,7 +434,7 @@
 					"when": {
 						"item": "water",
 						"species": "water",
-						"below_g": 381
+						"below_g": 383
 					}
 				}
 			],
