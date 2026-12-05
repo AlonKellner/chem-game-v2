@@ -888,6 +888,33 @@ cg_status cg_ui_mark_journal(cg_ui *ui) {
 	return CG_OK;
 }
 
+// (Stage 196, GAME_SPEC §13.9) where the game stands, and the game resumed from it
+const char *cg_ui_resume_point(cg_ui *ui) {
+	if (ui == nullptr) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_resume_point: null ui");
+		return nullptr;
+	}
+	try {
+		ui->text = ui->ui->resume_point();
+		return ui->text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
+cg_status cg_ui_resume(cg_ui *ui, const char *resume_point) {
+	if (ui == nullptr || resume_point == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_resume: null ui or resume point");
+	}
+	try {
+		std::string why;
+		return ui->ui->resume(resume_point, why) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 const char *cg_ui_report(cg_ui *ui) {
 	if (ui == nullptr) {
 		fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_report: null ui");

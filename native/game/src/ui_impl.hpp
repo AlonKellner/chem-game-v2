@@ -813,6 +813,10 @@ struct Ui::Impl {
 
 	// a lab opened in place of the one open (reset, another experiment): the screen as it opens
 	void begin(std::unique_ptr<Lab> again, const char *why);
+	// (Stage 196, GAME_SPEC §13.9: ui_resume.cpp) the screen's work as chem-screen/1, and set from it (on the lab
+	// placed, where one is given): refused, nothing set
+	json screen_work() const;
+	bool set_screen_work(const json &work, std::unique_ptr<Lab> placed, std::string &why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
 	static Rect menu_button() { return Rect{ 10, 14, 240, 36 }; }
 	// (Stage 78) one column of rows under a search field, as many on the screen as fit, scrolled a whole row at a
