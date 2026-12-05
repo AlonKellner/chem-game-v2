@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "A liquid's one surface from a drop to a level (GAME_SPEC §11, Stage 215): a 250 mL round-bottomed flask with 3 g of water (a pool on its round floor), another with 30 g of mercury (2.2 mL, a bead standing on its lowest point), an empty one to pour into, and an 18 mL test tube with 1 g of water; a 250 mL beaker of 200 g of water to pour from. A flask's glass 60 g (its sphere and neck, 26 cm3 of borosilicate at 2.23 g/cm3).",
+	"note": "A liquid's one surface from a drop to a level (GAME_SPEC §11, Stage 215): a 250 mL round-bottomed flask with 3 g of water (a pool on its round floor), another with 30 g of mercury (2.2 mL, a bead standing on its lowest point), an empty one to pour into, and an 18 mL test tube with 1 g of water; a 250 mL beaker of 200 g of water to pour from; and to pour, four 50 mL beakers of 40 g of water each with a colour: pink cobalt chloride (0.1 mol/kg), blue copper sulfate (0.4), green nickel sulfate (0.8), orange potassium dichromate (0.05).A flask's glass 60 g (its sphere and neck, 26 cm3 of borosilicate at 2.23 g/cm3).",
 	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
@@ -74,6 +74,78 @@
 			"contents": {
 				"water": {
 					"g": 200
+				}
+			}
+		},
+		{
+			"id": "pink",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [11, 22],
+			"label": "cobalt chloride, 0.1 M",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"cobalt_chloride_aq": {
+					"mol": 0.004
+				}
+			}
+		},
+		{
+			"id": "blue",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [43, 22],
+			"label": "copper sulfate, 0.4 M",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"copper_sulfate_aq": {
+					"mol": 0.016
+				}
+			}
+		},
+		{
+			"id": "green",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [47, 22],
+			"label": "nickel sulfate, 0.8 M",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"nickel_sulfate_aq": {
+					"mol": 0.032
+				}
+			}
+		},
+		{
+			"id": "orange",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [51, 22],
+			"label": "potassium dichromate, 0.05 M",
+			"contents": {
+				"water": {
+					"g": 40
+				},
+				"potassium_dichromate_aq": {
+					"mol": 0.002
 				}
 			}
 		}

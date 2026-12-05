@@ -460,7 +460,7 @@
 		{
 			"id": "round_flask",
 			"title": "A liquid's surface, from a drop to a level",
-			"summary": "Round-bottomed flasks: a little water pooled on the round floor, a bead of mercury, and an empty one to fill from the beaker beside them; a test tube with a gram of water. Pour slowly into the empty flask and watch its pool spread up the curve and become a meniscus with no step.",
+			"summary": "Round-bottomed flasks: a little water pooled on the round floor, a bead of mercury, and an empty one to fill from the beaker beside them; a test tube with a gram of water; and beakers of pink, blue, green and orange solutions to pour. Pour slowly into the empty flask and watch its pool spread up the curve and become a meniscus with no step.",
 			"bench": "benches/round_flask.json",
 			"tutorial": null
 		},
