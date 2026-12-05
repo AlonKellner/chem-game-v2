@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 211; what the instructor sees of a class, read from each submission's replay)
+## 0.211.0 (2026-12-05, Stage 211; what the instructor sees of a class, read from each submission's replay)
 
 - `docs/TDD_211_ANALYTICS.md` (GAME_SPEC §13.9 What the instructor sees; §18 D11; the roadmap's T-EXP-6 part 1,
   R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: nothing in the lab or on the screen moves.
