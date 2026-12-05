@@ -16,7 +16,10 @@
   - **`smoke.yml`** (never a gate; after every land, and on a push to `smoke/**`): on Windows, the engine-free tree,
     `tools/ci/smoke.txt`'s 65 entries and the demo against its record (every reading within its instrument's
     resolution, as on Linux); the Godot extension and the Godot suite headless on Windows and on Linux (there on
-    libstdc++, Godot's own: libc++ beside it corrupted the heap at the import).
+    libstdc++, Godot's own); on Windows, godot-cpp's method binds typed and its MinGW link options left out.
+  - **The optics' tables unimported by Godot** (`data/optics/.gdignore`, `make godot-data`): Godot took each CSV for a
+    translation, and its import of them aborted Godot now and then (a heap corrupted; on Linux one import in three
+    to five, and once CI's Godot job on macOS); they are the build's, embedded by datagen.
 ## 0.219.2 (2026-12-05, Stage 218; the instructor in the game: a class read by replay over the bench, each student watched from any moment)
 
 - `docs/TDD_218_INSTRUCTOR.md` (GAME_SPEC §13.9 The instructor in the game; §18 D13, D11 extended; the roadmap's

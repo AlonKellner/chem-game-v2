@@ -27,7 +27,10 @@ once).
 | Windows | `clock_gettime`, `CLOCK_THREAD_CPUTIME_ID` | POSIX | `lab::thread_cpu_ns()` (`lab/work.hpp`): `GetThreadTimes` on Windows (`game/src/os_windows.cpp`), the POSIX clock elsewhere; `pace.cpp` and the signals' test read it |
 | Windows | (not an error: read in the code) the stepper's `std::thread` | its stack would be the executable's first thread's reserve, 1 MB; the lab's steps are written for 8 MB (Stage 164) | the stepper started by `_beginthreadex` with an 8 MB reserve (`os::thread_start`) |
 | Windows | `renderer_key: a;b;...;z does not exist` | an escaped `;` in a custom command's argument does not survive Windows's batch files | the lists joined by `|`, the command `VERBATIM` (quoted for each platform's shell) |
-| Linux | Godot aborted at the import: `corrupted size vs. prev_size` | the extension on libc++ (the determinism probe's) beside Godot's libstdc++ in one process | the extension built on the system's libstdc++ (`setup-linux` `libcxx: false`) |
+| Linux | Godot aborted at the import: `corrupted size vs. prev_size`, `double free or corruption` (one import in three to five) | Godot took each of `data/optics`' 38 CSVs for a translation and imported them on its worker threads (their headers made locales of " L/mol/cm (Stage 81)", files it could not write); the abort came after it, in Godot's own frames (gdb: none of the extension's). The same abort failed Stage 197's pre-land's Godot job on macOS (CI, exit 134) | `data/optics/.gdignore` (`make godot-data`): the tables are the build's (datagen embeds them), nothing reads them at run time. Six imports in a row under gdb then, none aborted |
+| Linux | (a choice) the extension's standard library | Godot's own is libstdc++; the probe builds on libc++ | the extension on libstdc++ (`setup-linux` `libcxx: false`) |
+| Windows | godot-cpp: `cannot reinterpret_cast ... of different size` | the MSVC ABI sizes a pointer to a member by its class; godot-cpp casts through an incomplete class unless `TYPED_METHOD_BIND`, which it defines for MSVC's front ends only | `TYPED_METHOD_BIND` on Windows for clang's GNU driver |
+| Windows | `lld-link: could not open 'stdc++.lib'` | godot-cpp's Windows link options for a compiler not MSVC are MinGW's | none of them there; the C++ runtime a DLL as every other target's (`GODOTCPP_USE_STATIC_CPP` off) |
 
 ## The smoke
 
@@ -45,10 +48,32 @@ once).
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Bring-up: what fails to build on Windows and Linux's libstdc++, fixed | in progress |
-| 2 | Windows: the smoke's entries and the demo pass | |
-| 3 | Linux: the extension loads, the Godot suite passes | |
-| 4 | Windows: the extension built, the Godot suite headless | |
-| 5 | On main: `smoke.yml` after every land; docs | |
+| 1 | Bring-up: what fails to build on Windows and Linux's libstdc++, fixed | done |
+| 2 | Windows: the smoke's entries and the demo pass | done: 65 of 65; the demo exit 3 (every reading within its instrument's resolution of the Mac's record, as on Linux: the C library's libm) |
+| 3 | Linux: the extension loads, the Godot suite passes | done: 20 of 20 |
+| 4 | Windows: the extension built, the Godot suite headless | done: 20 of 20 |
+| 5 | On main: `smoke.yml` after every land; docs | after the land |
+
+## Measured
+
+| Job | Cold (no compiler cache) | Warm |
+|---|---|---|
+| Windows: the engine-free tree, 65 entries, the demo | about 20 min | (after the land) |
+| Windows: the extension (godot-cpp too), the import, the suite | about 30 min | (after the land) |
+| Linux: the extension, the import, the suite | about 10 min | (after the land) |
+
+## The CI comparison's five disagreements (asked by a peer)
+
+`tools/ci.py compare` listed five pre-lands the local fast tier passed and CI's full gate failed. Four (Stages 204,
+201, 197, 211) were the golden records of Stage 204 left behind by Stage 195 (`verify_golden.*`, the long tier the
+fast tier does not run): CI was right; Stage 217 re-recorded them. The fifth (Stage 197's) was the Godot job's
+abort at the import above, on macOS: the `.gdignore` of this stage.
 
 ## Open
+
+- **One Godot test failed once on Linux** (19 of 20, before the `.gdignore`; the log was not kept): it has not failed
+  since, in five runs. The suite's log is printed now when it fails.
+- **A release build for Windows and Linux**: the smoke builds the extension as the Mac's (`template_debug`); the C++
+  runtime a DLL on Windows (Visual C++'s redistributable needed where it is not installed); no export template
+  tried. Packaging is a later stage's (docs/roadmap/TEACHING.md: MSI).
+- **MSVC itself** is not built: Windows builds with LLVM's clang and the Mac's flags (`-ffp-contract=off`).
