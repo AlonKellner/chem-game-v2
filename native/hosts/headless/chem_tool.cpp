@@ -21,6 +21,7 @@ int student_seed(int argc, char **argv); // verify.cpp (Stage 214)
 int submit(int argc, char **argv); // submission.cpp (Stage 205)
 int submission(int argc, char **argv); // submission.cpp (Stage 205)
 int class_report(int argc, char **argv); // submission.cpp (Stage 211)
+int trust(int argc, char **argv); // trust.cpp (Stage 223)
 
 namespace {
 
@@ -70,7 +71,8 @@ int usage() {
 						 "  seed COURSE ASSIGNMENT STUDENT   a student's seed, as a per-student bench draws it (Stage 214)\n"
 						 "  submit BENCH PLAY OUT [--catalogue EXPERIMENTS] [--frames N]  a play through the screen, then the notebook's \"submit\": its bundle (Stage 205)\n"
 						 "  submission BUNDLE [--catalogue EXPERIMENTS]   a submission verified: its manifest, its journal replayed, its files made again (D10)\n"
-						 "  class FOLDER [--catalogue EXPERIMENTS] [--out DIR]  every submission in FOLDER verified and read by replay: class.html, class.csv, items.csv (D11)\n");
+						 "  class FOLDER [--catalogue EXPERIMENTS] [--out DIR]  every submission in FOLDER verified and read by replay: class.html, class.csv, items.csv, mistakes.csv (D11, D15)\n"
+						 "  trust [ID...] [--data DIR] [--format html|md|tex|docx] [--out DIR]  each experiment's trust page (all where none is named; Stage 223, D16)\n");
 	return 2;
 }
 
@@ -113,6 +115,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "submit") == 0) {
 		return submit(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "trust") == 0) {
+		return trust(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "class") == 0) {
 		return class_report(argc - 2, argv + 2);

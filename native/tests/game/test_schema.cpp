@@ -135,6 +135,7 @@ TEST_CASE("every authored file under data/ is of its format (Stage 143)") {
 	}
 	std::string why;
 	CHECK_MESSAGE(check(text_of(data / "experiments.json"), "chem-experiments/1", why), why);
+	CHECK_MESSAGE(check(text_of(data / "simplifications.json"), "chem-simplifications/1", why), why); // (Stage 223)
 	CHECK(files > 150);
 }
 

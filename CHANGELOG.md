@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## 0.225.2 (2026-12-05, Stage 223; how far to trust each experiment: its page, written from data)
+
+- `docs/TDD_223_TRUST_PAGE.md` (GAME_SPEC §13.7 How far to trust it; §18 D16; §20 now written from data; the roadmap's
+  T-TEACH-3, R-TEACH-8). **Every digest, record and session as it was**: the lab moves nowhere; a page is read of the
+  data.
+  - **§20 as data**: `data/simplifications.json` (`chem-simplifications/1`, its schema in `data/schema/`), each of the
+    120 rows' text and error, what it is about (`model`, `picture`, `instrument`) and the facts of an experiment it
+    touches; GAME_SPEC §20 written from it (`tools/simplifications.py --write`, ctest `simplifications_drift`), a row
+    untagged refused by the schema.
+  - **The page** (`lab::trust`): an experiment's facts from its bench and tutorial (kinds, glassware, species with a
+    salt's ions and the air, every reaction the lab can make of them, phases, tubing, a divided vessel), then six
+    sections: what it models, where it differs from the textbook as reality does (its tutorial's `why`), where it
+    differs from reality (§20's rows that touch it), the data behind it (`data/sources.json`), what the pictures are
+    not, its instruments' errors (`data/instruments.json`).
+  - **Where it is**: `chem_tool trust [ID...] [--format html|md|tex|docx] [--out DIR]` (every experiment's page where
+    none is named; ctest `chem_tool_trust`); in the game, the experiments' list's "how far to trust it" on each row,
+    saved through the host's save in the export panel's document formats (HTML where none is chosen).
 ## 0.225.1 (2026-12-05, Stage 220; the author mode: a bench arranged in the game and kept under a name)
 
 - `docs/TDD_220_AUTHOR_MODE.md` (GAME_SPEC §13.11 The author mode; §18 D14; the roadmap's T-ED-4 part 1, R-ED-1).
