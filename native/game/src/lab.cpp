@@ -192,15 +192,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		for (const json &j : bench.at("items")) {
 			Item item;
 			item.id = j.at("id").get<std::string>();
-			if (item.id.empty() || impl->find(item.id) >= 0) {
+			// unique among the items, and among the supplies; (Stage 220, GAME_SPEC §13.11) an item may bear a supply's
+			// name, as the first copy taken out of it does (a lab written back as items)
+			if (item.id.empty() || (j.contains("at") ? impl->find(item.id) >= 0 : impl->find_supply(item.id) >= 0)) {
 				why = "an item's id is empty or used twice: \"" + item.id + "\"";
 				return nullptr;
 			}
 			const std::string kind = j.at("kind").get<std::string>();
-			if (impl->find_supply(item.id) >= 0) {
-				why = "an item's id is empty or used twice: \"" + item.id + "\"";
-				return nullptr;
-			}
 			if (!j.contains("at")) {
 				// a supply (GAME_SPEC §13, Stage 61): a template, made below in a world of its own, no part of this one
 				const auto &only = impl->limits.supplies; // (Stage 214) a file's limits: the cabinet only these
@@ -770,6 +768,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	// writes, with the commands taken from here while no time passes
 	made->impl_->opened = std::move(bench);
 	made->impl_->arranged.clear();
+	made->impl_->arranged_made.clear();
 	return made;
 }
 

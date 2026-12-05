@@ -223,6 +223,10 @@ private:
 	void close_replay();
 	bool read_catalogue(godot::String &catalogue) const;
 	static const char *read_beside_catalogue(void *user, const char *path);
+	// (Stage 220, GAME_SPEC §13.11) the author's own benches: read at start, each "keep" written there
+	godot::String authored_folder_ = "user://authored";
+	static const char *read_authored(void *user, const char *path);
+	void keep_authored();
 
 	cg_ui *ui_ = nullptr;
 	bool down_ = false;

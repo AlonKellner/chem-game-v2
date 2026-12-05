@@ -2929,6 +2929,15 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 		}
 	}
 	std::unique_ptr<Lab> before = takes ? copy() : nullptr; // (Stage 188: a copy, not a save's text)
+	// (Stage 220) while the lab is a bench (no time passed), what was there before it: what the command made is the rest
+	const bool arranging = !impl_->opened.is_null() && impl_->world().step() == 0 && impl_->world().ticks() == 0;
+	std::vector<std::string> had;
+	const size_t parts_had = impl_->parts.size(), tubings_had = impl_->tubings.size();
+	if (arranging) {
+		for (const Item &x : impl_->items) {
+			had.push_back(x.id);
+		}
+	}
 	// (Stage 117) a command that changes the lab (anything but a wait) takes the guide back to 1/60 s: what it changed
 	// is taken from there
 	const std::string what = c.is_object() ? c.value("do", "") : "";
@@ -2949,6 +2958,16 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 		// (Stage 198) a command taken while no time has passed is part of the bench as arranged (Lab::bench)
 		if (ran && !impl_->opened.is_null() && impl_->world().step() == 0 && impl_->world().ticks() == 0) {
 			impl_->arranged.push_back(c);
+			std::vector<std::string> made;
+			for (const Item &x : impl_->items) {
+				if (std::find(had.begin(), had.end(), x.id) == had.end()) {
+					made.push_back(x.id);
+				}
+			}
+			if (!arranging || impl_->parts.size() != parts_had || impl_->tubings.size() != tubings_had) {
+				made.push_back(std::string()); // something else made: no copy alone
+			}
+			impl_->arranged_made.push_back(std::move(made));
 		}
 	} catch (const std::exception &e) {
 		why = refuse("command_malformed", "the command is malformed: {what}", { { "what", e.what() } });

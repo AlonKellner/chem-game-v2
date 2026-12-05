@@ -4,6 +4,9 @@
 namespace lab {
 
 auto Ui::Impl::drop(int index, float x, float y) -> void {
+	if (author_drop(index, x, y)) {
+		return; // (Stage 220) authoring: an item of the file to the cabinet (a supply), the outbox or the trash (out of it)
+	}
 	const ItemView v = view.items[static_cast<size_t>(index)];
 	const int target = item_at(x, y, index, true);
 	// first it comes off what it is joined to
@@ -195,6 +198,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (menu_press(x, y)) {
 		return; // the experiments are the player's, like the clock (Stage 41)
+	}
+	if (author_press(x, y)) {
+		return; // (Stage 220) the author's bar, in the clock's place
 	}
 	if (draft.edit == Draft::None && !panel && tubing_press(x, y)) {
 		return; // glass tubing (Stage 97): being laid, its button, a chosen one's
