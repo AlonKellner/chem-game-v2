@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 207; a hand's pour asks its vessel's law at a few tilts, not forty)
+## 0.207.0 (2026-12-05, Stage 207; a hand's pour asks its vessel's law at a few tilts, not forty)
 
 - `docs/TDD_207_POUR_SEARCH.md` (the T-LIQ track; GAME_SPEC §13 A hand's pace). **No behaviour changes**: the lab's
   law and every digest as they were. Stage 174 left a strong pour at 37 ms a frame on the GPU; it was not the GPU's:
