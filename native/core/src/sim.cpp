@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
 #include <array>
 #include <cmath>
 #include <bit>
@@ -536,9 +537,10 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 }
 
 // (Stage 175, GAME_SPEC §3) What react() holds of a rated reaction as the step begins, by its law, as react() reads it
-bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &driver, double &nuclei) {
+bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &driver, double &nuclei, const CellState *at, const Thermal *thermal_at, const CellMixtures *mixtures_at) {
 	const SpeciesTable &table = world_.species();
-	const CellState &state = world_.snapshot_cell(cell);
+	const CellState &state = at != nullptr ? *at : world_.snapshot_cell(cell);
+	const Thermal &th = thermal_at != nullptr ? *thermal_at : thermal(cell);
 	const Reaction &reaction = reactions_[r];
 	const Kinetics &kinetics = reaction.kinetics();
 	const auto c = static_cast<size_t>(cell.index);
@@ -546,7 +548,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	driver = 0.0;
 	nuclei = 0.0;
 	forward = true;
-	const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell));
+	const AffinityProbe probe(table, state, reaction.terms(), th, &world_.meta(cell), mixtures_at != nullptr ? *mixtures_at : mixtures(cell));
 	double a = 0.0;
 	if (!probe.at(0.0, a) || a != a) {
 		return false;
@@ -568,7 +570,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 			}
 		}
 	} else if (kinetics.law == Kinetics::Law::Gas) {
-		const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : world_.room_pressure();
+		const double pressure = th.pressure > 0.0 ? th.pressure : world_.room_pressure();
 		const double cm3 = gas_cm3(table, state, probe.temperature(), pressure);
 		if (cm3 > 0.0) {
 			driver = gas_rate_without(state, kinetics, probe.temperature(), cm3, kinetics.in) * factor;
@@ -583,7 +585,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 		const double per = static_cast<double>(nu < 0 ? -nu : nu);
 		const bool consumed = forward == (nu < 0);
 		const double dissipation = dissipation_per_kg(table, state, world_.meta(cell).stirring) + (c < bubbling_.size() ? bubbling_[c] : 0.0);
-		const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : world_.room_pressure();
+		const double pressure = th.pressure > 0.0 ? th.pressure : world_.room_pressure();
 		driver = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure).both * per;
 		if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
 			double liquid = 0.0;
@@ -647,6 +649,21 @@ void Simulation::react(bool again) {
 			continue;
 		}
 		react_idle_[c] = 0; // (Stage 168: its remainders are its reactions' again)
+		// (Stage 213, probe CHEM_RATES_AT_START) the cell as the step began, kept once a reaction of it moves it: the rates
+		// of the reactions after are read from it (the cell's reactions together, not each after the last)
+		static const bool at_start = std::getenv("CHEM_RATES_AT_START") != nullptr;
+		CellState began_state;
+		Thermal began_thermal{};
+		CellMixtures began_mix{};
+		bool stepped = false;
+		const auto keep_start = [&] {
+			if (at_start && !again && !stepped) {
+				began_state = state;
+				began_thermal = thermal(cell);
+				began_mix = mixtures(cell);
+				stepped = true;
+			}
+		};
 		for (size_t r = 0; r < reactions_.size(); ++r) {
 			if (again && asked_again_[c * reactions_.size() + r] == 0) {
 				continue;
@@ -689,18 +706,34 @@ void Simulation::react(bool again) {
 				nucleation_remainder = 0.0;
 				continue;
 			}
-			const double rt = GAS_CONSTANT * probe.temperature();
-			const double factor = 1.0 - exp(forward ? -a / rt : a / rt); // |f|
+			std::optional<AffinityProbe> began_probe;
+			double ra = a;
+			if (stepped) {
+				began_probe.emplace(table, began_state, reaction.terms(), began_thermal, &world_.meta(cell), began_mix);
+				double b = 0.0;
+				if (began_probe->at(0.0, b) && b == b && b != 0.0 && (b > 0.0) == forward) {
+					ra = b;
+				} else {
+					began_probe.reset(); // (it turned since: as the cell now stands)
+				}
+			}
+			const bool start_read = began_probe.has_value();
+			const AffinityProbe &rp = start_read ? *began_probe : probe;
+			const CellState &rs = start_read ? began_state : state;
+			const Thermal &rth = start_read ? began_thermal : thermal(cell);
+			const int64_t rhave = rs.amount[in];
+			const double rt = GAS_CONSTANT * rp.temperature();
+			const double factor = 1.0 - exp(forward ? -ra / rt : ra / rt); // |f|
 			double wanted = 0.0; // quanta of extent, in the direction of the affinity
 			int64_t born = 0; // new particles: (Stage 125) a count, their own mass nought to a quantum
 			if (kinetics.law == Kinetics::Law::Solution) {
-				wanted = solution_extent(table, state, kinetics, -reaction.nu(kinetics.in), rt, factor, forward, step_seconds_);
+				wanted = solution_extent(table, rs, kinetics, -reaction.nu(kinetics.in), rt, factor, forward, step_seconds_);
 			} else if (kinetics.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases, at its pressure
-				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : world_.room_pressure();
-				wanted = gas_extent(table, state, kinetics, -reaction.nu(kinetics.in), probe.temperature(), pressure, factor, forward, step_seconds_);
+				const double pressure = rth.pressure > 0.0 ? rth.pressure : world_.room_pressure();
+				wanted = gas_extent(table, rs, kinetics, -reaction.nu(kinetics.in), rp.temperature(), pressure, factor, forward, step_seconds_);
 			} else if (!surface) {
 				const double rate = kinetics.prefactor * exp(-kinetics.activation / rt);
-				wanted = static_cast<double>(have) / static_cast<double>(-reaction.nu(kinetics.in)) * (1.0 - exp(-rate * factor * step_seconds_));
+				wanted = static_cast<double>(rhave) / static_cast<double>(-reaction.nu(kinetics.in)) * (1.0 - exp(-rate * factor * step_seconds_));
 			} else {
 				const int32_t nu = reaction.nu(kinetics.in);
 				const double per = static_cast<double>(nu < 0 ? -nu : nu);
@@ -708,13 +741,13 @@ void Simulation::react(bool again) {
 				const SpeciesDef &solid = table.species(kinetics.in);
 				// mol/m^2/s of the solid: at its surface and by transport, in series (GAME_SPEC §7), as they are at the step's start
 				// W/kg of its liquid: a stirrer's, and (Stage 92) the bubbles' the cell's reactions gave off last step
-				const double dissipation = dissipation_per_kg(table, state, world_.meta(cell).stirring) + bubbling_[c];
-				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : world_.room_pressure(); // (Stage 111: a gas driver's)
-				const double flux = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure).both * per;
+				const double dissipation = dissipation_per_kg(table, rs, world_.meta(cell).stirring) + bubbling_[c];
+				const double pressure = rth.pressure > 0.0 ? rth.pressure : world_.room_pressure(); // (Stage 111: a gas driver's)
+				const double flux = surface_steps(table, rs, reaction, rp.temperature(), ra, dissipation, &world_.meta(cell), pressure).both * per;
 				// N equal spheres of n mol: area = (36 pi)^(1/3) N^(1/3) (n v)^(2/3), so
 				// dn/dt = -+ g n^(2/3) and n^(1/3) moves linearly: exact over the step
-				const double g = 4.835975862049409 * cbrt(static_cast<double>(state.particles[in])) * cbrt(solid.molar_volume * solid.molar_volume) * flux;
-				const double mol = static_cast<double>(have) * MOL_PER_QUANTUM;
+				const double g = 4.835975862049409 * cbrt(static_cast<double>(rs.particles[in])) * cbrt(solid.molar_volume * solid.molar_volume) * flux;
+				const double mol = static_cast<double>(rhave) * MOL_PER_QUANTUM;
 				const double root = cbrt(mol);
 				const double moved = g * step_seconds_ / 3.0;
 				const double after = consumed ? (root > moved ? root - moved : 0.0) : root + moved;
@@ -723,16 +756,16 @@ void Simulation::react(bool again) {
 				// nucleation: where this direction makes the solid from a supersaturated solution
 				if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
 					double liquid = 0.0; // quanta of solvent
-					for (size_t s = 0; s < state.amount.size(); ++s) {
-						if (state.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid) {
-							liquid += static_cast<double>(state.amount[s]);
+					for (size_t s = 0; s < rs.amount.size(); ++s) {
+						if (rs.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid) {
+							liquid += static_cast<double>(rs.amount[s]);
 						}
 					}
-					const double excess = a / rt < 700.0 ? exp(a / rt) - 1.0 : 1e300; // S - 1
+					const double excess = ra / rt < 700.0 ? exp(ra / rt) - 1.0 : 1e300; // S - 1
 					// from the solution (primary), and (Stage 66) bred from the crystals there by the stirring (secondary:
 					// fragments its turning chips off them, each grown from one quantum)
-					const double primary = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * 0.018015 * primary_nucleation(kinetics, a / rt) : 0.0;
-					const double bred = kinetics.secondary > 0.0 && dissipation > 0.0 && have > 0
+					const double primary = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * 0.018015 * primary_nucleation(kinetics, ra / rt) : 0.0;
+					const double bred = kinetics.secondary > 0.0 && dissipation > 0.0 && rhave > 0
 							? kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order)
 							: 0.0;
 					const double nuclei = (primary + bred) * step_seconds_ + nucleation_remainder;
@@ -831,7 +864,8 @@ void Simulation::react(bool again) {
 				began.cell = static_cast<int32_t>(c);
 				began.reaction = static_cast<int32_t>(r);
 				began.wanted = forward ? wanted : -wanted;
-				if (rate_driver(cell, r, began.forward, began.driver, began.nuclei) && began.forward == forward) {
+				if (rate_driver(cell, r, began.forward, began.driver, began.nuclei, start_read ? &began_state : nullptr, start_read ? &began_thermal : nullptr, start_read ? &began_mix : nullptr) &&
+						began.forward == forward) {
 					guide_rates_.push_back(began);
 				} else {
 					guide_short_[c] = 1;
@@ -844,6 +878,7 @@ void Simulation::react(bool again) {
 			}
 			if (size == 0) {
 				if (surface && born > 0 && have > 0) { // (Stage 125) nuclei alone: more particles of what is there
+					keep_start();
 					world_.set_particles(cell, kinetics.in, state.particles[in] + born);
 				}
 				// (Stage 178) It took nothing, and stands at its balance (its affinity's factor under a millionth: ice in a
@@ -870,6 +905,7 @@ void Simulation::react(bool again) {
 				const Term &term = reaction.terms()[t];
 				appears[t] = (forward ? term.nu > 0 : term.nu < 0) && state.amount[static_cast<size_t>(term.species.index)] == 0;
 			}
+			keep_start();
 			const Refusal refused = transform(cell, reaction, forward ? size : -size);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 			for (const Term &term : reaction.terms()) {
@@ -3405,7 +3441,8 @@ void Simulation::foretell_hidden() {
 				continue;
 			}
 			const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
-			if (r < reactions_.size()) {
+			static const bool rated_all = rated_too && std::string_view(std::getenv("CHEM_FORETELL_RATED")) == "all"; // (probe)
+			if (r < reactions_.size() && !rated_all) {
 				// (probe) a rated reaction that stands at its balance as the step ends: a phase change following the heat
 				const AffinityProbe probe(table, world_.snapshot_cell(CellId{ cell }), reaction.terms(), t, &world_.meta(CellId{ cell }), mixtures(CellId{ cell }));
 				double a = 0.0;
