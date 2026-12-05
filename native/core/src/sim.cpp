@@ -3388,12 +3388,21 @@ void Simulation::foretell_hidden() {
 		// which the cell's settling takes within the step the heat comes in. A rated reaction's (ice melting at its
 		// affinity's end) is taken a step on, by react(): foretold, it read worse (docs/TDD_178_HEAT_FORETOLD.md)
 		double taken = 0.0;
-		for (size_t r = reactions_.size(); r < reactions; ++r) {
+		static const bool rated_too = std::getenv("CHEM_FORETELL_RATED") != nullptr; // (probe)
+		for (size_t r = rated_too ? 0 : reactions_.size(); r < reactions; ++r) {
 			const int64_t extent = flows_.extent[c * reactions + r];
 			if (extent == 0) {
 				continue;
 			}
 			const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
+			if (r < reactions_.size()) {
+				// (probe) a rated reaction that stands at its balance as the step ends: a phase change following the heat
+				const AffinityProbe probe(table, world_.snapshot_cell(CellId{ cell }), reaction.terms(), t, &world_.meta(CellId{ cell }), mixtures(CellId{ cell }));
+				double a = 0.0;
+				if (!probe.at(0.0, a) || a != a || 1.0 - exp(-std::fabs(a) / (GAS_CONSTANT * probe.temperature())) >= 1e-6) {
+					continue;
+				}
+			}
 			double enthalpy = 0.0;
 			for (const Term &term : reaction.terms()) {
 				const SpeciesDef &def = table.species(term.species);
@@ -3882,7 +3891,7 @@ void Simulation::guide_after() {
 			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
 			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
 			if (foretold > 0.0 && guide_limits_.pinned > 0.0) {
-				note(foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity }), -2);
+				note(foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity }), -3);
 			}
 		}
 		const size_t n = std::min(now.size(), g.amount.size());
