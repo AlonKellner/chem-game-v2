@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 196; the screen's work kept, and the game resumed)
+## 0.196.0 (2026-12-04, Stage 196; the screen's work kept, and the game resumed)
 
 - `docs/TDD_196_SCREEN_WORK.md` (GAME_SPEC §13.6, §13.9, §14, §18 D7; the roadmap's T-EXP-2; R-EXP-4, R-TEACH-2).
   **A behaviour change** (the user's choice): the game opens where it was closed. Nothing of the lab's own behaviour
