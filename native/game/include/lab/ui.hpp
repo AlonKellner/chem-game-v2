@@ -245,6 +245,29 @@ public:
 	std::unique_ptr<Lab> take_checkpoint_copy();
 	// a lab placed with the screen's work set on it, as `resume` places a resume point's
 	bool resume(std::unique_ptr<Lab> lab, std::string_view screen_json, std::string &why);
+	// (Stage 200) The closing question (the user's choice: a session's journal is kept only with the player's
+	// approval, asked as the game closes): asked over the screen, which takes no other press while it stands; answered
+	// "keep" or "discard" ("" until then). Nothing of it is recorded.
+	void ask_keep_journal(std::string_view question);
+	bool asking_keep() const;
+	std::string take_keep_answer();
+	// The journals kept (the host's, newest first): each a name, given back when one is chosen in the experiments'
+	// list's replays, and what the list shows of it
+	void set_journals(const std::vector<std::pair<std::string, std::string>> &journals);
+	std::string take_replay_asked();
+	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
+	struct ReplayBar {
+		int64_t frame = 0, frames = 0;
+		double seconds = 0.0, length = 0.0, speed = 1.0;
+		bool playing = false;
+		std::vector<int64_t> marks; // where a seek begins (the start, each checkpoint)
+		float hand_x = 0.0f, hand_y = 0.0f;
+		bool hand_down = false;
+		std::string title, difference; // what is replayed; where it stopped differing from its record ("": it does not)
+	};
+	void set_replay_bar(const ReplayBar &bar);
+	// the bar's control at a point of the screen: "play", "speed", "back", "track" (`share`: how far along it), "" none
+	static std::string replay_control_at(float x, float y, double &share);
 	// (Stage 145, GAME_SPEC §13.9) What the bench has to export now, as named files: the notebook (notebook.json,
 	// notebook.csv, notebook-wide.csv), its plot when it has points (plot.svg), a tutorial's report (report.json,
 	// report.csv, report.md: a truth only once checked), each spectral viewer's spectrum (spectrum-<id>.csv)

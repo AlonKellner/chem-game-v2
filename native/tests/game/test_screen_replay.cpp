@@ -284,3 +284,92 @@ TEST_CASE("screen replay: a lab loaded from a save mid-play steps as a copy of i
 		CHECK_MESSAGE(copied->digest() == loaded->digest(), "step " << k << ": copy " << t1 << " " << copied->guide_reason() << ", loaded " << t2 << " " << loaded->guide_reason());
 	}
 }
+
+TEST_CASE("screen replay: the closing question takes every press while it stands and records none; answered, it says how (Stage 200)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE(ui != nullptr);
+	ui->record("test");
+	ui->take_journal();
+	float x = 0, y = 0;
+	CHECK_FALSE(ui->locate("journal:keep", x, y));
+	ui->ask_keep_journal("");
+	CHECK(ui->asking_keep());
+	CHECK(ui->take_keep_answer().empty());
+	// a press elsewhere: nothing, not recorded
+	REQUIRE(ui->locate("menu:experiments", x, y) == false); // (no catalogue)
+	ui->pointer(100.0f, 900.0f, true);
+	ui->pointer(100.0f, 900.0f, false);
+	ui->key(lab::Ui::KeyText, 'a');
+	CHECK(ui->asking_keep());
+	REQUIRE(ui->locate("journal:discard", x, y));
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	CHECK_FALSE(ui->asking_keep());
+	CHECK(ui->take_keep_answer() == "discard");
+	CHECK(ui->take_keep_answer().empty());
+	ui->mark_journal();
+	const std::string after = ui->take_journal();
+	CHECK_MESSAGE(after.find(R"("r":"in")") == std::string::npos, after.substr(0, 300));
+	// drawn over all while it stands
+	ui->ask_keep_journal("Keep the last session's journal?");
+	CHECK(ui->draw().text.find("Keep the last session") != std::string::npos);
+	REQUIRE(ui->locate("journal:keep", x, y));
+	ui->pointer(x, y, true);
+	CHECK(ui->take_keep_answer() == "keep");
+}
+
+TEST_CASE("screen replay: the experiments' list's replays name the journals kept; one chosen is asked of the host, and the list closes (Stage 200)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE(ui != nullptr);
+	catalogue(*ui);
+	ui->set_journals({ { "2026-12-05_10-00-00.jsonl", "5 December 2026, 10:00" }, { "2026-12-04_09-00-00.jsonl", "4 December 2026, 09:00" } });
+	std::string missed;
+	REQUIRE(lab::tap(*ui, "menu:experiments", missed));
+	float x = 0, y = 0;
+	CHECK_FALSE(ui->locate("replay:2026-12-04_09-00-00.jsonl", x, y)); // (the experiments shown first)
+	REQUIRE(lab::tap(*ui, "menu:replays", missed));
+	REQUIRE(lab::tap(*ui, "replay:2026-12-04_09-00-00.jsonl", missed));
+	CHECK(ui->take_replay_asked() == "2026-12-04_09-00-00.jsonl");
+	CHECK(ui->take_replay_asked().empty());
+	CHECK_FALSE(ui->locate("menu:replays", x, y)); // (closed)
+}
+
+TEST_CASE("screen replay: watched at 32x from the host's frames to its end, the bar's controls play, pause, seek and go back (Stage 200: D8)") {
+	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 4.0);
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK(replay->ui().replaying());
+	float x = 0, y = 0;
+	REQUIRE(replay->ui().locate("replay:play", x, y));
+	replay->pointer(x, y, true);
+	replay->pointer(x, y, false);
+	CHECK(replay->playing());
+	REQUIRE(replay->ui().locate("replay:speed", x, y));
+	for (int i = 0; i < 5; ++i) { // 1x to 32x
+		replay->pointer(x, y, true);
+		replay->pointer(x, y, false);
+	}
+	CHECK(replay->speed() == 32.0);
+	for (int i = 0; i < 20000 && replay->playing(); ++i) {
+		replay->watch(1.0 / 60.0);
+	}
+	CHECK(replay->over());
+	CHECK_FALSE(replay->playing());
+	CHECK_MESSAGE(replay->difference().empty(), replay->difference());
+	CHECK(replay->ui().lab().digest() == r.digest);
+	// the hand and the bar drawn over the screen
+	CHECK(replay->ui().draw().text.find("back to the lab") != std::string::npos);
+	// the track: halfway along it, halfway through
+	REQUIRE(replay->ui().locate("replay:track", x, y));
+	replay->pointer(x, y, true);
+	replay->pointer(x, y, false);
+	CHECK(std::abs(static_cast<double>(replay->frame()) - static_cast<double>(replay->frames()) / 2.0) < replay->frames() / 50.0 + 2.0);
+	CHECK_MESSAGE(replay->difference().empty(), replay->difference());
+	CHECK_FALSE(replay->back_asked());
+	REQUIRE(replay->ui().locate("replay:back", x, y));
+	replay->pointer(x, y, true);
+	CHECK(replay->back_asked());
+}

@@ -15,6 +15,7 @@ auto Ui::Impl::menu_filter() -> void {
 
 auto Ui::Impl::set_menu(bool open) -> void {
 	menu = open;
+	menu_replays = false; // (Stage 200: it opens on the experiments)
 	menu_query.clear();
 	menu_scrolling = false;
 	menu_pan = 0.0f;
@@ -52,6 +53,12 @@ auto Ui::Impl::menu_panned(float dy) -> void {
 auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 	if (!menu) {
 		return false;
+	}
+	if (menu_replays) {
+		if (key == Ui::KeyEscape) {
+			set_menu(false);
+		}
+		return true; // (Stage 200: the replays' list has no field)
 	}
 	if (key == Ui::KeyText && codepoint >= 32 && codepoint < 127) {
 		if (menu_query.size() < 40) {
@@ -155,6 +162,9 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (!menu) {
 		return false;
 	}
+	if (replays_press(x, y)) {
+		return true; // (Stage 200)
+	}
 	const Rect t = menu_track();
 	if (menu_most_from() > 0 && Rect{ t.x - 6, t.y, t.w + 12, t.h }.has(x, y)) {
 		menu_scrolling = true; // its bar, held (Stage 78)
@@ -188,6 +198,11 @@ auto Ui::Impl::paint_menu() -> void {
 	const Rect r = menu_rect();
 	rect_fill(r, PANEL_FILL);
 	outline(r, GRID, 1);
+	button(replays_button(), menu_replays ? "experiments" : text_of("replays (%.0f)", static_cast<double>(journals_listed.size())), false, 16); // (Stage 200)
+	if (menu_replays) {
+		paint_replays();
+		return;
+	}
 	text(r.x + 20, r.y + 34, "Experiments: one chosen opens its bench and its steps (or its scene)", INK, 20);
 	// (Stage 55) progress: each done, and the next; (Stage 78) the next named over the list, wherever it is scrolled
 	int lessons = 0, finished = 0;

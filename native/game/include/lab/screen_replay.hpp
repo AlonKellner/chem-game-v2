@@ -37,6 +37,17 @@ public:
 	// every record, to the end: true where each lab record is reproduced
 	bool verify();
 
+	// The viewer (the replays' list, Stage 200): a frame of the host's plays the recorded frames its length holds at the
+	// speed while playing, and gives the screen its bar; the bar's controls take the host's pointer (the replaying
+	// screen takes none of it: what it is given is what was recorded); "back to the lab" asked
+	void watch(double seconds);
+	void pointer(float x, float y, bool down);
+	bool playing() const { return playing_; }
+	void set_playing(bool on);
+	double speed() const { return speed_; }
+	bool back_asked() const { return back_; }
+	void set_title(std::string title) { title_ = std::move(title); }
+
 	Ui &ui() { return *ui_; }
 	int64_t frame() const { return frame_; } // the frames played
 	int64_t frames() const { return frames_; } // the journal's frames
@@ -86,6 +97,11 @@ private:
 	int64_t furthest_ = 0; // the frames played, at most
 	float hand_x_ = 0.0f, hand_y_ = 0.0f;
 	bool hand_down_ = false;
+	bool load_runs(); // the record at `at_`, an `f`: its runs, not yet played (false: it is not one)
+	void show_bar();
+	bool playing_ = false, back_ = false, pressed_ = false;
+	double speed_ = 1.0, owed_ = 0.0;
+	std::string title_;
 	std::string difference_;
 	size_t differs_at_ = 0, last_agreed_ = 0;
 };

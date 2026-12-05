@@ -306,6 +306,9 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 void Ui::pointer(float x, float y, bool down, int mods) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	if (m.keep_press(x, y, down)) {
+		return; // (Stage 200: the closing question takes every press while it stands, and records none)
+	}
 	m.recorded("p", { x, y, down ? 1.0 : 0.0, static_cast<double>(mods) }); // (Stage 200)
 	// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
 	// press, and its bar held follows the pointer until it is let go
@@ -825,6 +828,8 @@ const DrawList &Ui::draw() {
 		// the scene's own picture, and over it the experiments' button and list
 		m.list = m.shown_scene->draw();
 		m.paint_menu();
+		m.paint_replay(); // (Stage 200)
+		m.paint_keep();
 		return m.list;
 	}
 	m.paint();
@@ -1051,6 +1056,9 @@ void Ui::key(Key key, uint32_t codepoint) {
 	if (key == KeyView) {
 		reset_view();
 		return;
+	}
+	if (!impl_->keep_question.empty()) {
+		return; // (Stage 200: no key while the closing question stands)
 	}
 	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
 	impl_->type(key, codepoint);
@@ -1287,6 +1295,24 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	}
 	if (what == "menu:experiments") {
 		return !m.catalogue.empty() && centre(Impl::menu_button());
+	}
+	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
+	if (what == "journal:keep" || what == "journal:discard") {
+		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
+	}
+	if (what == "menu:replays") {
+		return m.menu && centre(Impl::replays_button());
+	}
+	if (after("replay:", rest)) {
+		if (rest == "play" || rest == "speed" || rest == "back" || rest == "track") {
+			return m.replaying && centre(Impl::replay_control(std::string(rest).c_str()));
+		}
+		for (int j = 0; m.menu && m.menu_replays && j < std::min(static_cast<int>(m.journals_listed.size()), Impl::REPLAY_ROWS); ++j) {
+			if (m.journals_listed[static_cast<size_t>(j)].first == rest) {
+				return centre(Impl::replay_row(j));
+			}
+		}
+		return false;
 	}
 	if (after("experiment:", rest)) { // (Stage 78: a row the search leaves and in sight)
 		for (int j = 0; m.menu && j < static_cast<int>(m.menu_shown.size()); ++j) {

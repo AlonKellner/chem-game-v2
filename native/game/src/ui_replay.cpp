@@ -95,6 +95,183 @@ void Ui::set_checkpoint_every(double seconds) {
 	impl_->checkpoint_seconds = seconds > 0.0 ? seconds : Impl::CHECKPOINT_SECONDS;
 }
 
+// ---------------------------------------------------------------- the closing question, the replays' list, the bar
+
+void Ui::ask_keep_journal(std::string_view question) {
+	impl_->collect();
+	impl_->keep_question = question.empty() ? std::string("Keep this session's journal, to replay it later?") : std::string(question);
+	impl_->keep_answer.clear();
+}
+
+bool Ui::asking_keep() const {
+	return !impl_->keep_question.empty();
+}
+
+std::string Ui::take_keep_answer() {
+	impl_->collect();
+	std::string out;
+	out.swap(impl_->keep_answer);
+	return out;
+}
+
+void Ui::set_journals(const std::vector<std::pair<std::string, std::string>> &journals) {
+	impl_->collect();
+	impl_->journals_listed = journals;
+}
+
+std::string Ui::take_replay_asked() {
+	impl_->collect();
+	std::string out;
+	out.swap(impl_->replay_asked);
+	return out;
+}
+
+void Ui::set_replay_bar(const ReplayBar &bar) {
+	impl_->collect();
+	impl_->replay_bar = bar;
+}
+
+auto Ui::Impl::replay_control(const char *what) -> Rect {
+	const Rect s = replay_strip();
+	const std::string_view w(what);
+	if (w == "play") {
+		return Rect{ s.x + 16, s.y + 10, 110, 40 };
+	}
+	if (w == "speed") {
+		return Rect{ s.x + 136, s.y + 10, 90, 40 };
+	}
+	if (w == "back") {
+		return Rect{ s.x + s.w - 226, s.y + 10, 210, 40 };
+	}
+	return Rect{ s.x + 250, s.y + 20, s.w - 250 - 470, 20 }; // the track
+}
+
+std::string Ui::replay_control_at(float x, float y, double &share) {
+	for (const char *w : { "play", "speed", "back" }) {
+		if (Impl::replay_control(w).has(x, y)) {
+			return w;
+		}
+	}
+	const Rect t = Impl::replay_control("track");
+	if (Rect{ t.x, t.y - 12, t.w, t.h + 24 }.has(x, y)) {
+		share = std::clamp(static_cast<double>((x - t.x) / t.w), 0.0, 1.0);
+		return "track";
+	}
+	return "";
+}
+
+auto Ui::Impl::keep_press(float x, float y, bool pressed) -> bool {
+	if (keep_question.empty() && !(keep_release && !pressed)) {
+		return false;
+	}
+	keep_release = false; // (the press that answered it: its release is the question's too)
+	if (pressed && !down && !keep_question.empty()) {
+		for (const bool keep : { true, false }) {
+			if (keep_button(keep).has(x, y)) {
+				keep_answer = keep ? "keep" : "discard";
+				keep_question.clear();
+				keep_release = true;
+			}
+		}
+	}
+	down = pressed;
+	px = x;
+	py = y;
+	return true;
+}
+
+auto Ui::Impl::replays_press(float x, float y) -> bool {
+	if (replays_button().has(x, y)) {
+		menu_replays = !menu_replays;
+		return true;
+	}
+	if (!menu_replays) {
+		return false;
+	}
+	for (int j = 0; j < std::min(static_cast<int>(journals_listed.size()), REPLAY_ROWS); ++j) {
+		if (replay_row(j).has(x, y)) {
+			replay_asked = journals_listed[static_cast<size_t>(j)].first;
+			set_menu(false);
+			return true;
+		}
+	}
+	if (!menu_rect().has(x, y)) {
+		set_menu(false);
+	}
+	return true;
+}
+
+auto Ui::Impl::paint_replays() -> void {
+	const Rect r = menu_rect();
+	text(r.x + 20, r.y + 34, "Replays: a session kept, played again as it was played", INK, 20);
+	text(r.x + 20, r.y + 60, "kept only where you said so as the game closed; on this machine alone", DIM, 15);
+	if (journals_listed.empty()) {
+		text(r.x + 24, r.y + MENU_TOP + 34, "no session kept yet", DIM, 18);
+		return;
+	}
+	for (int j = 0; j < std::min(static_cast<int>(journals_listed.size()), REPLAY_ROWS); ++j) {
+		const Rect row = replay_row(j);
+		rect_fill(row, BUTTON);
+		text(row.x + 12, row.y + 30, journals_listed[static_cast<size_t>(j)].second, INK, 18);
+	}
+	if (static_cast<int>(journals_listed.size()) > REPLAY_ROWS) {
+		text(r.x + 24, r.y + MENU_TOP + REPLAY_ROW * REPLAY_ROWS + 4,
+			text_of("and %.0f older", static_cast<double>(journals_listed.size()) - REPLAY_ROWS), DIM, 15);
+	}
+}
+
+auto Ui::Impl::paint_keep() -> void {
+	if (keep_question.empty()) {
+		return;
+	}
+	rect_fill(Rect{ 0, 0, 1920, 1080 }, rgba(0, 0, 0, 120));
+	const Rect c = keep_card();
+	rect_fill(c, PANEL_FILL);
+	outline(c, GUIDE, 2);
+	float y = c.y + 50;
+	for (const std::string &l : wrapped(keep_question, 70)) {
+		text(c.x + 40, y, l, INK, 22);
+		y += 30;
+	}
+	text(c.x + 40, y + 6, "kept on this machine alone; the replays are in the experiments' list", DIM, 15);
+	button(keep_button(true), "Keep", false, 20);
+	button(keep_button(false), "Discard", false, 20);
+}
+
+auto Ui::Impl::paint_replay() -> void {
+	if (!replaying) {
+		return;
+	}
+	const Ui::ReplayBar &b = replay_bar;
+	// the hand: a ring where the pointer was, filled while pressed
+	if (b.hand_down) {
+		circle(b.hand_x, b.hand_y, 11, GUIDE);
+	} else {
+		circle(b.hand_x, b.hand_y, 9, INK);
+		circle(b.hand_x, b.hand_y, 6, BACKGROUND);
+	}
+	const Rect s = replay_strip();
+	rect_fill(s, PANEL_FILL);
+	outline(s, GRID, 1);
+	button(replay_control("play"), b.playing ? "pause" : "play", b.playing, 18);
+	button(replay_control("speed"), text_of("%.0fx", b.speed), false, 18);
+	button(replay_control("back"), "back to the lab", false, 18);
+	const Rect t = replay_control("track");
+	rect_fill(t, GRID);
+	const float share = b.frames > 0 ? static_cast<float>(b.frame) / static_cast<float>(b.frames) : 0.0f;
+	rect_fill(Rect{ t.x, t.y, t.w * share, t.h }, GUIDE);
+	for (const int64_t m : b.marks) {
+		const float at = b.frames > 0 ? t.x + t.w * static_cast<float>(m) / static_cast<float>(b.frames) : t.x;
+		rect_fill(Rect{ at - 1, t.y - 6, 2, t.h + 12 }, INK);
+	}
+	const auto minutes = [](double seconds) {
+		const int whole = static_cast<int>(seconds);
+		return text_of("%.0f:", static_cast<double>(whole / 60)) + (whole % 60 < 10 ? "0" : "") + text_of("%.0f", static_cast<double>(whole % 60));
+	};
+	text(t.x + t.w + 16, s.y + 36, minutes(b.seconds) + " / " + minutes(b.length), INK, 17);
+	text(t.x, s.y - 10, b.difference.empty() ? "replay: " + b.title : "the replay stopped: it differs from its record (" + b.difference.substr(0, 90) + ")", b.difference.empty() ? DIM : rgba(240, 90, 90), 14);
+}
+
 // ---------------------------------------------------------------- the visual replay (lab/screen_replay.hpp)
 
 namespace {
@@ -213,10 +390,12 @@ bool ScreenReplay::begin_at(size_t n, std::string &why, bool by_save) {
 	hand_down_ = false;
 	if (start) {
 		at_ = n; // (its `open` held to the replaying screen's own)
+		show_bar();
 		return compare();
 	}
 	ui_->take_journal(); // (from a checkpoint: what follows it is held, not the screen's own beginning)
 	at_ = n + 1;
+	show_bar();
 	return true;
 }
 
@@ -269,13 +448,7 @@ bool ScreenReplay::step() {
 		const json r = json::parse(records_[at_]);
 		const std::string kind = r.at("r").get<std::string>();
 		if (kind == "f") {
-			for (const std::vector<double> s = r.at("s").get<std::vector<double>>(); runs_.size() * 3 + 2 < s.size();) {
-				const size_t k = runs_.size() * 3;
-				runs_.push_back(Run{ s[k], static_cast<int64_t>(s[k + 1]), static_cast<int64_t>(s[k + 2]) });
-			}
-			run_ = 0;
-			in_run_ = 0;
-			if (runs_.empty()) {
+			if (!load_runs()) {
 				++at_;
 				return true;
 			}
@@ -326,6 +499,89 @@ bool ScreenReplay::step() {
 		}
 	}
 	return compare();
+}
+
+bool ScreenReplay::load_runs() {
+	if (!runs_.empty()) {
+		return true;
+	}
+	if (at_ >= records_.size() || lab_line_[at_] != 0 || records_[at_].find("\"r\":\"f\"") == std::string::npos) {
+		return false;
+	}
+	const json r = json::parse(records_[at_]);
+	for (const std::vector<double> s = r.at("s").get<std::vector<double>>(); runs_.size() * 3 + 2 < s.size();) {
+		const size_t k = runs_.size() * 3;
+		runs_.push_back(Run{ s[k], static_cast<int64_t>(s[k + 1]), static_cast<int64_t>(s[k + 2]) });
+	}
+	run_ = 0;
+	in_run_ = 0;
+	return !runs_.empty();
+}
+
+void ScreenReplay::show_bar() {
+	Ui::ReplayBar b;
+	b.frame = frame_;
+	b.frames = frames_;
+	b.seconds = seconds_;
+	b.length = length_;
+	b.speed = speed_;
+	b.playing = playing_;
+	b.marks = seekable_frames_;
+	b.hand_x = hand_x_;
+	b.hand_y = hand_y_;
+	b.hand_down = hand_down_;
+	b.title = title_;
+	b.difference = difference_;
+	ui_->set_replay_bar(b);
+}
+
+void ScreenReplay::set_playing(bool on) {
+	playing_ = on && !over() && difference_.empty();
+	owed_ = 0.0;
+	show_bar();
+}
+
+void ScreenReplay::watch(double seconds) {
+	if (playing_) {
+		// the recorded frames this frame's length holds at the speed (a frame's worth owed at most: a slow machine plays
+		// slower, never skips), each record between them played as it comes
+		owed_ = std::min(owed_ + seconds * speed_, std::max(seconds * speed_, 0.25));
+		for (int n = 0; n < 4096 && !over() && difference_.empty(); ++n) {
+			if (!load_runs()) {
+				step(); // (not a frame: an input, a lab's record)
+				continue;
+			}
+			if (owed_ < runs_[run_].seconds) {
+				break;
+			}
+			owed_ -= runs_[run_].seconds;
+			step();
+		}
+		if (over() || !difference_.empty()) {
+			playing_ = false;
+		}
+	}
+	show_bar();
+}
+
+void ScreenReplay::pointer(float x, float y, bool down) {
+	const bool press = down && !pressed_;
+	const bool release = !down && pressed_;
+	pressed_ = down;
+	double share = 0.0;
+	const std::string what = Ui::replay_control_at(x, y, share);
+	if (press && what == "play") {
+		set_playing(!playing_);
+	} else if (press && what == "speed") {
+		speed_ = speed_ >= 32.0 ? 1.0 : speed_ * 2.0; // 1x, 2x, 4x ... 32x
+		show_bar();
+	} else if (press && what == "back") {
+		back_ = true;
+	} else if ((press || release) && what == "track") {
+		const bool was = playing_;
+		seek(static_cast<int64_t>(share * static_cast<double>(frames_)));
+		set_playing(was);
+	}
 }
 
 bool ScreenReplay::to_frame(int64_t target) {
