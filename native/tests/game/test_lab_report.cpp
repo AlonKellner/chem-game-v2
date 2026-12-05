@@ -1,4 +1,5 @@
 // The lab report (Stage 205, GAME_SPEC §13.9, §18 A1; docs/TDD_205_LAB_REPORT.md §2.2)
+#include "lab/play.hpp"
 #include "lab/report_doc.hpp"
 
 #include "../support/doc_check.hpp"
@@ -35,9 +36,16 @@ TEST_CASE("lab report: Beer and Lambert's experiment followed through: its title
 	p.ui->record("test");
 	catalogue(*p.ui);
 	pupil::follow_through(p, 600);
+	// (Stage 206) the notebook's plot: y the first label it holds, against time, as a student would choose it
+	std::string missed;
+	for (const char *what : { "notebook", "notebook:y" }) {
+		REQUIRE_MESSAGE(lab::tap(*p.ui, what, missed), missed);
+		p.ui->frame(1.0 / 120.0);
+	}
 	const lab::doc::Document d = p.ui->lab_report();
 	well_formed(d);
 	const std::string md = lab::doc::markdown(d);
+	CHECK(md.find("](plot.svg)") != std::string::npos);
 	MESSAGE(md);
 	CHECK(d.title == "Beer and Lambert's line");
 	CHECK(md.find("## Aim") != std::string::npos);
