@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 223; how far to trust each experiment: its page, written from data)
+## 0.225.2 (2026-12-05, Stage 223; how far to trust each experiment: its page, written from data)
 
 - `docs/TDD_223_TRUST_PAGE.md` (GAME_SPEC §13.7 How far to trust it; §18 D16; §20 now written from data; the roadmap's
   T-TEACH-3, R-TEACH-8). **Every digest, record and session as it was**: the lab moves nowhere; a page is read of the
