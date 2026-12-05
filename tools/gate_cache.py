@@ -386,7 +386,11 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
     def costs_for(spec):
         if os.path.sep in spec or spec.endswith(".txt"):
             return costs_of(spec)
-        merged = costs_of(shared_costs(spec))
+        # (Stage 191) the seed's first (this machine's quiet costs by case, tools/ci/costs_seed.json): a CI runner's
+        # first run has measured nothing, and its limits would leave out nothing
+        seed = seed_of(spec)
+        merged = {name: seed[i] for name, i in ident.items() if i in seed}
+        merged.update(costs_of(shared_costs(spec)))
         merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
         quiet = quiet_costs(spec)  # (Stage 118: an entry's quietest recent run, by its case, where it has one)
         merged.update({name: quiet[i] for name, i in ident.items() if i in quiet})

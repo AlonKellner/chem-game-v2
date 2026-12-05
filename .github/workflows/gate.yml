@@ -98,6 +98,8 @@ jobs:
         index: ${{ fromJSON(needs.build.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true  # (godot_api_matches_binary reads godot-cpp's extension_api-*.json)
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable

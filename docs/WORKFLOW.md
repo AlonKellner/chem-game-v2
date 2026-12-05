@@ -192,6 +192,26 @@ always run. `make gate-clear-cache` empties it.
   maps everything again after its full run; `GATE_IMPACT=0`: by binary only. ctest `impact_keys`
   (`tools/test_impact.py`) holds the key to moving exactly when something reached moved.
 
+## CI (GitHub Actions)
+
+(Stage 191, the redesign's T-DEV-7; `docs/TDD_191_CI_BRINGUP.md`.) Every gate but the GPU's is moving to GitHub's
+runners: until Stage 192 they run only on the `ci-bringup` branch and by hand (`tools/ci.py dispatch ci`), and the
+local gates stay the rule.
+
+- **`gate (<level>)`** (`.github/workflows/gate.yml`): one macOS arm64 build of the release tree, its entries planned
+  in shards (`tools/gate_cache.py ctest BUILD --plan-out PLAN --shards N`: the result cache's skips, whole fixture
+  groups, the longest first), each shard a runner on a kit of the build (`--plan PLAN --index I`: the kit checked
+  against the plan first), the Godot host's suite beside them, and a verdict (Linux) that merges the shards' results
+  (`merge-state`) into the gate state the next run starts from. `commit`: the fast tier; `full`: every release entry.
+- **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
+  (`gate-state-*`), apart from this machine's; an entry's cost where a runner has measured none is
+  `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case).
+- **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner);
+  `CHEM_CI_IMAGE` (the runner's image) in every key.
+- **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session
+  against its record with one thread and four; never a gate.
+- Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
+
 ## The shared build cache
 
 Every tree compiles through the project's own ccache, `~/Library/Caches/chem-game-v2/ccache`
