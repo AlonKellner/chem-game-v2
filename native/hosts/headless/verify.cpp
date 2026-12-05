@@ -29,7 +29,8 @@ std::optional<std::string> read_file(const std::filesystem::path &path) {
 // verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--record DIR | --check DIR] [--wait S]
 // [--json]: each experiment named (all of the catalogue's without one) verified; (Stage 203) --unknowns: its unknowns swept, each point
 // played strict (alone, unless --modes is given too); (Stage 204) --record DIR: the strict run's golden record written
-// (DIR/ID.jsonl, DIR/ID.readings.jsonl); --check DIR: held to it. A line each, or the result as JSON. 0: every one
+// (DIR/ID.jsonl, DIR/ID.readings.jsonl), one kept held to first and replaced where a reading moved beyond its
+// resolution only with --approved; --check DIR: held to it. A line each, or the result as JSON. 0: every one
 // passed (and its record the same, digest for digest); 3: a record's digest moved, every reading within its resolution;
 // 1: one failed, or a reading moved beyond its resolution; 2: the catalogue or the arguments refused.
 int verify(int argc, char **argv) {
@@ -38,6 +39,7 @@ int verify(int argc, char **argv) {
 	lab::VerifyOptions options;
 	bool as_json = false, modes_given = false;
 	std::string record_dir, check_dir;
+	bool approved = false;
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--catalogue") == 0 && i + 1 < argc) {
 			catalogue_path = argv[++i];
@@ -65,6 +67,8 @@ int verify(int argc, char **argv) {
 			(argv[i][2] == 'r' ? record_dir : check_dir) = argv[i + 1];
 			++i;
 			options.record = true;
+		} else if (std::strcmp(argv[i], "--approved") == 0) {
+			approved = true;
 		} else if (std::strcmp(argv[i], "--unknowns") == 0) {
 			options.unknowns = true;
 		} else if (std::strcmp(argv[i], "--json") == 0) {
@@ -108,13 +112,22 @@ int verify(int argc, char **argv) {
 			const std::filesystem::path digests = std::filesystem::path(record_dir.empty() ? check_dir : record_dir) / (v.id + ".jsonl");
 			std::filesystem::path readings = digests;
 			readings.replace_extension(".readings.jsonl");
+			const std::optional<std::string> d = read_file(digests), g = read_file(readings);
 			if (!record_dir.empty()) {
+				// (one pass: a record kept is held to first; one beyond its resolution is replaced only once approved)
+				std::string report;
+				const int status = d && g ? lab::golden_compare(r, *d, *g, report) : 0;
+				if (status == 1 && !approved) {
+					std::printf("MOVED      %s: %s\n           (kept: --approved, only after the user approved the change)\n", v.id.c_str(), report.c_str());
+					ok = false;
+					continue;
+				}
 				std::ofstream(digests) << lab::golden_text(r.digests);
 				std::ofstream(readings) << lab::golden_text(r.readings);
-				std::printf("recorded   %s: %zu lines to %s\n", v.id.c_str(), r.digests.size(), digests.string().c_str());
+				std::printf("recorded   %s: %zu lines to %s%s\n", v.id.c_str(), r.digests.size(), digests.string().c_str(),
+						!d ? " (new)" : status == 0 ? " (the same)" : status == 3 ? " (its readings within resolution)" : " (approved)");
 				continue;
 			}
-			const std::optional<std::string> d = read_file(digests), g = read_file(readings);
 			if (!d || !g) {
 				std::printf("NO RECORD  %s: %s\n", v.id.c_str(), digests.string().c_str());
 				ok = false;

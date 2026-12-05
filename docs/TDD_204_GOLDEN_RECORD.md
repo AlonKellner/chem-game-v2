@@ -35,8 +35,9 @@ as a record, and held to it after every change. **Bit:** every digest, record an
 - **ctest `verify_golden.ID`**, one per experiment with a tutorial (read from `data/experiments.json` at configure):
   passes on 0 or 3. Each takes as long as its strict run, so the gate cache leaves them to the long tier (main's
   verification, `make gates`).
-- **`make verify-check`** (all of them); **`make verify-record`** makes the records again, refusing where a reading
-  moved beyond its resolution until the user approved (`APPROVED=1`); an experiment with no record yet is recorded.
+- **`make verify-check`** (all of them); **`make verify-record`** makes the records again in one pass (`chem_tool
+  verify --record`, each held to the one kept first): one that moved beyond its resolution is kept until the user
+  approved (`APPROVED=1`, `--approved`); an experiment with no record yet is recorded.
 - **Merging:** `bench/verify/*.jsonl merge=keep` (ours kept; `tools/setup_git.sh` registers it). Held by readings, a
   record needs making again only where what a player reads moved, so the land does not replay the catalogue (the
   sessions' re-record does, at about a minute; the catalogue's strict runs are some twenty); the merged build's
@@ -51,14 +52,22 @@ as a record, and held to it after every change. **Bit:** every digest, record an
 
 ## 5. The records made
 
-(filled in at 204.2)
+- 72 experiments with a tutorial (the catalogue's 79 less its scenes), 144 files, 3.3 MB; the largest ammine's
+  readings (437 KB: 111 gestures' steps, each with every vessel's substances).
+- Taken after each step, they cost nothing a run notices (a digest and the readings a step; dilution's run is the same
+  second with them); the user's fallback (fewer records) was not needed.
+- **The checks** (`ctest -R verify_golden`, under `tools/qos.sh utility`, four at a time): all 72 pass, 840 s of wall
+  clock, 2,860 s summed; 35 under 10 s each (the fast tier may take them, within its budget), the longest solubility
+  461 s, ksp 280 s, alum 278 s, dumas and hardness 153 s.
+- **Recording** is one pass (`--record` holds a kept record to the run first, keeping one that moved beyond its
+  resolution until `--approved`): the first, with no records, played the catalogue twice before this.
 
 ## Phases
 
 | Phase | Topic | Status |
 |---|---|---|
 | 204.1 | The record in the strict run; `golden_compare`; `--record`, `--check`; the ctests, make targets, the merge driver | Done |
-| 204.2 | The catalogue's records made; their cost; docs; gate; pre-land; sign-off | |
+| 204.2 | The catalogue's records made; their cost; docs; gate; pre-land; sign-off | Records made; gate and pre-land next |
 
 ## Open
 

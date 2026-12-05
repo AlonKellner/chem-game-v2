@@ -233,15 +233,13 @@ sessions: core
 verify-check: core
 	@$(BUILD_CORE)/chem_tool verify --check bench/verify > $(BUILD_CORE)/verify_check.txt 2>&1; c=$$?; \
 		grep -v '^ok ' $(BUILD_CORE)/verify_check.txt; [ $$c = 0 ] || [ $$c = 3 ]
-# the records made again: where one moved beyond its readings' resolutions, only once the user approved (APPROVED=1);
+# the records made again in one pass, each held to the one kept first: one moved beyond its readings' resolutions is
+# kept until the user approved (APPROVED=1);
 # an experiment with no record yet is recorded
 verify-record: core
-	@mkdir -p bench/verify; $(BUILD_CORE)/chem_tool verify --check bench/verify > $(BUILD_CORE)/verify_check.txt 2>&1; \
-		grep -v '^ok \|^golden ' $(BUILD_CORE)/verify_check.txt; \
-		if grep -q '^MOVED' $(BUILD_CORE)/verify_check.txt && [ "$(APPROVED)" != 1 ]; then \
-			echo "!! an experiment's reading moved beyond its resolution: make verify-record APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi; \
-		$(BUILD_CORE)/chem_tool verify --record bench/verify > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
-		grep -v '^ok \|^recorded ' $(BUILD_CORE)/verify_record.txt; [ $$c = 0 ]
+	@mkdir -p bench/verify; $(BUILD_CORE)/chem_tool verify --record bench/verify $(if $(filter 1,$(APPROVED)),--approved) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
+		if [ $$c != 0 ]; then echo "!! a run failed, or a reading moved beyond its resolution (kept): make verify-record APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi
 
 # ------------------------------------------------------------------ the Godot host
 test: native
