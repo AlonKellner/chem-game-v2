@@ -159,7 +159,8 @@ the two schemes differ by design.
 | 213.2 | The stirred cup: a step's stirring its mean | Done |
 | 213.3 | The salted bath: a cell's reactions together; their two tests | Done |
 | 213.4 | Every experiment surveyed, main against the stage; the golden records against short steps | Done |
-| 213.5 | The user's approval; the records made again; the sanitizer build; the gate; the pre-land | |
+| 213.5 | The sanitizer build (the kernel's 541 entries, run 6bf324122); the gate (all but the demo's record, and main's own `author.7`) | Done |
+| 213.6 | The user's approval; the records, the demo's and pace_ammine's floor made again on macOS; the pre-land | |
 
 ## Open
 
