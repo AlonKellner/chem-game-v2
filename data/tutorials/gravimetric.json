@@ -8,6 +8,7 @@
 			"label": "the chloride's concentration",
 			"unit": "mol/L",
 			"truth": "1000 * sample.chloride_ion.mol / sample.condensed_ml",
+			"answer": "(last(scale.reads_g) - first(scale.reads_g)) / 143.32 / 0.025",
 			"tolerance": 0.01,
 			"relative": true,
 			"why": "[Cl-] = (the crucible with the precipitate, less the crucible) / 143.32 g/mol / 25.00 mL. The last two weighings agree: the precipitate was dry. Weighed wet it would read high by the water of its cake; unwashed, by the salts dried onto it."

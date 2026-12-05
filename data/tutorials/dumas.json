@@ -8,6 +8,7 @@
 			"label": "the unknown's molar mass",
 			"unit": "g/mol",
 			"truth": "(58.08 * unknown.acetone.mol + 84.16 * unknown.cyclohexane.mol) / (unknown.acetone.mol + unknown.cyclohexane.mol)",
+			"answer": "(last(scale.reads_g) - first(scale.reads_g)) * 8.314 * (last(flask.celsius) + 273.15) / (101.325 * 0.351)",
 			"tolerance": 0.25,
 			"relative": true,
 			"why": "M = m R T / (P V): m what the flask gained, T the vapour's (in K), P the room's 101 325 Pa, V the flask's 351 mL under its stopper. Acetone 58.08, cyclohexane 84.16. What you find is low: cooled to the room's temperature some of the unknown stays vapour in the flask (acetone's vapour pressure is a quarter of an atmosphere at 20 C, cyclohexane's an eighth), keeping out the air that was there when the flask was weighed empty. Add the mass of that air, p_vap V M_air / (R T), and M comes out right: Dumas's correction."

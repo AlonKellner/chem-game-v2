@@ -10,7 +10,10 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <map>
+#include <cctype>
 #include <cmath>
+#include <cstdio>
 
 namespace lab {
 
@@ -363,8 +366,16 @@ std::string named(const nlohmann::json &e, const char *key) {
 	return e.is_object() && e.contains(key) && e.at(key).is_string() ? e.at(key).get<std::string>() : std::string("(inlined)");
 }
 
-// what a run's end must hold: the tutorial complete, the totals conserved, each of the report's truths worked out
-std::string ended_well(const Pupil &p) {
+std::string number(double v) {
+	char text[32];
+	std::snprintf(text, sizeof text, "%.4g", v);
+	return text;
+}
+
+// what a run's end must hold: the tutorial complete, the totals conserved, each of the report's truths worked out;
+// (Stage 203) each answer worked out from the notebook and the truth within its tolerance of it, a single choice's one
+// holding. `warnings`: a tolerance tighter than the readings support.
+std::string ended_well(const Pupil &p, std::vector<std::string> &warnings) {
 	if (p.tutorial().state != TutorialView::Complete) {
 		return "the tutorial did not end";
 	}
@@ -380,12 +391,55 @@ std::string ended_well(const Pupil &p) {
 		for (const TutorialChoice &c : r.choices) {
 			truths.push_back(c.truth);
 		}
-		for (const std::string &truth : truths) {
+		int holding = 0;
+		double truth = 0.0;
+		for (const std::string &t : truths) {
 			double value = 0.0;
 			std::string why;
-			if (!evaluate(truth, view, value, why) || !std::isfinite(value)) {
-				return "the report's \"" + r.label + "\": its truth " + truth + " is not worked out at the end" + (why.empty() ? std::string() : ": " + why);
+			if (!evaluate(t, view, value, why) || !std::isfinite(value)) {
+				return "the report's \"" + r.label + "\": its truth " + t + " is not worked out at the end" + (why.empty() ? std::string() : ": " + why);
 			}
+			holding += value > 0.0 ? 1 : 0;
+			truth = value;
+		}
+		if (r.single && !r.choices.empty() && holding != 1) {
+			return "the report's \"" + r.label + "\": " + std::to_string(holding) + " of its choices hold at the end (one only should)";
+		}
+		if (!r.choices.empty() || r.answer.empty()) {
+			continue;
+		}
+		double answer = 0.0;
+		std::string why;
+		std::vector<size_t> read;
+		if (!evaluate(r.answer, view, answer, why, &read)) {
+			return "the report's \"" + r.label + "\": its answer " + r.answer + " is not worked out from the notebook: " + why;
+		}
+		const double allowed = r.relative ? r.tolerance * std::fabs(truth) : r.tolerance;
+		if (!(std::fabs(answer - truth) <= allowed)) {
+			return "the report's \"" + r.label + "\": the notebook's answer " + number(answer) + " is off its truth " + number(truth) + " by " + number(answer - truth) +
+					" (its tolerance " + number(allowed) + ")";
+		}
+		// the tolerance against the readings: each entry read nudged by half its instrument's resolution
+		std::sort(read.begin(), read.end());
+		read.erase(std::unique(read.begin(), read.end()), read.end());
+		LabView nudged = view;
+		double spread = 0.0;
+		for (const size_t i : read) {
+			const NoteEntry &e = view.notebook[i];
+			const std::optional<Stated> st = e.instrument ? stated(view, e.quantity, e.value) : std::nullopt; // (the truth's: exact)
+			if (!st || !(st->resolution > 0.0)) {
+				continue;
+			}
+			nudged.notebook[i].value = e.value + 0.5 * st->resolution;
+			double moved = answer;
+			std::string no;
+			if (evaluate(r.answer, nudged, moved, no)) {
+				spread += std::fabs(moved - answer);
+			}
+			nudged.notebook[i].value = e.value;
+		}
+		if (spread > allowed) {
+			warnings.push_back("the report's \"" + r.label + "\": its tolerance " + number(allowed) + " is tighter than its readings support (" + number(spread) + ")");
 		}
 	}
 	return {};
@@ -401,10 +455,178 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 	const bool played = mode == VerifyMode::Person ? play_as_person(*p, options.wait_s, run.why, &run.gestures) : follow_through(*p, options.wait_s, run.why, &run.gestures);
 	run.seconds = seconds_of_ticks(p->ui->lab().ticks());
 	if (played) {
-		run.why = ended_well(*p);
+		run.why = ended_well(*p, run.warnings);
 	}
 	run.ok = played && run.why.empty();
 	return run;
+}
+
+// (Stage 203) the lints a bench and its tutorial are held to before playing: a vessel that holds something on a bench
+// read by instruments has a label; every item a gesture names is on the bench, or made by a gesture before it (a part
+// from the drawer: its kind and a count)
+void lint(const nlohmann::json &bench, const nlohmann::json &tutorial, std::vector<std::string> &problems) {
+	using json = nlohmann::json;
+	std::vector<std::string> ids;
+	for (const json &i : bench.value("items", json::array())) {
+		const std::string id = i.value("id", "");
+		ids.push_back(id);
+		const bool holds = i.contains("contents") || i.contains("one_of") || i.contains("layers") || i.contains("sides");
+		if (bench.value("readings", "truth") == "instruments" && i.value("kind", "vessel") == "vessel" && holds && i.value("label", "").empty()) {
+			problems.push_back("item \"" + id + "\" holds something on a bench read by instruments, and has no label (its readout shows the label, not what it holds)");
+		}
+	}
+	static const char *const naming[] = { "item", "blank", "cap", "cell", "clip", "divider", "flame", "light", "lock", "nm", "outlet", "plunger", "probe", "pump", "record",
+		"screw", "snuff", "stir", "tare", "valve", "volts", "port", "sense", "jack" };
+	std::map<std::string, int> drawn; // parts made from the drawer, by kind
+	const auto named = [&](const std::string &target, size_t step) {
+		const size_t colon = target.find(':');
+		if (colon == std::string::npos) {
+			return;
+		}
+		const std::string prefix = target.substr(0, colon);
+		if (prefix == "drawer") {
+			++drawn[target.substr(colon + 1)];
+			return;
+		}
+		if (std::none_of(std::begin(naming), std::end(naming), [&](const char *n) { return prefix == n; })) {
+			return;
+		}
+		const std::string rest = target.substr(colon + 1);
+		const std::string id = rest.substr(0, rest.find_first_of(prefix == "jack" ? ":@." : ":@"));
+		if (std::find(ids.begin(), ids.end(), id) != ids.end()) {
+			return;
+		}
+		for (const auto &[kind, count] : drawn) {
+			const std::string tail = id.size() > kind.size() && id.compare(0, kind.size(), kind) == 0 ? id.substr(kind.size()) : std::string();
+			if (!tail.empty() && tail.size() < 6 && std::all_of(tail.begin(), tail.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); }) && std::stoi(tail) <= count) {
+				return;
+			}
+		}
+		problems.push_back("step " + std::to_string(step + 1) + ": the gesture \"" + target + "\" names \"" + id + "\", not on the bench");
+	};
+	const json steps = tutorial.value("steps", json::array());
+	for (size_t k = 0; k < steps.size(); ++k) {
+		const json play = steps[k].value("play", json::array());
+		for (const json &g : play.is_array() ? play : json::array()) {
+			if (g.contains("click") && g.at("click").is_string()) {
+				named(g.at("click").get<std::string>(), k);
+			}
+			if (g.contains("drag") && g.at("drag").is_array()) {
+				for (const json &t : g.at("drag")) {
+					if (t.is_string()) {
+						named(t.get<std::string>(), k);
+					}
+				}
+			}
+		}
+	}
+}
+
+// (Stage 203) a bench's unknowns: each content's amount given as a range [lo, hi] (an item's contents, layers, sides),
+// each item's one_of
+struct Unknown {
+	nlohmann::json::json_pointer at; // the range's array, or the item
+	bool list = false;
+	size_t entries = 0;
+	double lo = 0.0, hi = 0.0;
+	std::string name;
+};
+
+std::vector<Unknown> unknowns_of(const nlohmann::json &bench) {
+	using json = nlohmann::json;
+	std::vector<Unknown> out;
+	const auto contents = [&](const json &c, const json::json_pointer &at, const std::string &id) {
+		if (!c.is_object()) {
+			return;
+		}
+		for (const auto &[species, amount] : c.items()) {
+			for (const char *unit : { "mol", "g" }) {
+				if (amount.is_object() && amount.contains(unit) && amount.at(unit).is_array() && amount.at(unit).size() == 2) {
+					Unknown u;
+					u.at = at / species / unit;
+					u.lo = amount.at(unit).at(0).get<double>();
+					u.hi = amount.at(unit).at(1).get<double>();
+					u.name = id + "." + species + "." + unit;
+					out.push_back(u);
+				}
+			}
+		}
+	};
+	const json items = bench.value("items", json::array());
+	for (size_t k = 0; k < items.size(); ++k) {
+		const json &i = items[k];
+		const json::json_pointer at = json::json_pointer("/items") / k;
+		const std::string id = i.value("id", "");
+		if (i.contains("contents")) {
+			contents(i.at("contents"), at / "contents", id);
+		}
+		if (i.contains("layers") && i.at("layers").is_array()) {
+			for (size_t l = 0; l < i.at("layers").size(); ++l) {
+				contents(i.at("layers")[l], at / "layers" / l, id);
+			}
+		}
+		if (i.contains("sides") && i.at("sides").is_object()) {
+			for (const char *side : { "left", "right" }) {
+				if (i.at("sides").contains(side) && i.at("sides").at(side).is_array()) {
+					for (size_t l = 0; l < i.at("sides").at(side).size(); ++l) {
+						contents(i.at("sides").at(side)[l], at / "sides" / side / l, id);
+					}
+				}
+			}
+		}
+		if (i.contains("one_of") && i.at("one_of").is_array() && !i.at("one_of").empty()) {
+			Unknown u;
+			u.at = at;
+			u.list = true;
+			u.entries = i.at("one_of").size();
+			u.name = id;
+			out.push_back(u);
+		}
+	}
+	return out;
+}
+
+// an unknown pinned: a range to `value`, a list to its entry `entry`
+void pin(nlohmann::json &bench, const Unknown &u, double value, size_t entry) {
+	if (u.list) {
+		nlohmann::json &item = bench.at(u.at);
+		nlohmann::json chosen = item.at("one_of").at(entry);
+		item.erase("one_of");
+		item["contents"] = std::move(chosen);
+	} else {
+		bench.at(u.at) = value;
+	}
+}
+
+// (Stage 203) the sweep: each unknown at each of its points, the others at their middle or first entry, played strict
+std::vector<VerifyRun> swept(const std::string &bench_text, const std::string &tutorial, const VerifyOptions &options) {
+	std::vector<VerifyRun> runs;
+	nlohmann::json bench;
+	try {
+		bench = nlohmann::json::parse(bench_text, nullptr, true, true);
+	} catch (const std::exception &) {
+		return runs;
+	}
+	const std::vector<Unknown> unknowns = unknowns_of(bench);
+	for (size_t k = 0; k < unknowns.size(); ++k) {
+		const Unknown &u = unknowns[k];
+		const size_t points = u.list ? u.entries : 3;
+		for (size_t point = 0; point < points; ++point) {
+			nlohmann::json b = bench;
+			for (size_t other = 0; other < unknowns.size(); ++other) {
+				if (other != k) {
+					pin(b, unknowns[other], 0.5 * (unknowns[other].lo + unknowns[other].hi), 0);
+				}
+			}
+			const double value = point == 0 ? u.lo : point == 1 ? 0.5 * (u.lo + u.hi) : u.hi;
+			pin(b, u, value, point);
+			VerifyRun r = run_in(VerifyMode::Strict, b.dump(), tutorial, options);
+			r.point = u.list ? u.name + " as its entry " + std::to_string(point + 1) + " of " + std::to_string(points)
+							 : u.name + (point == 0 ? " at its low end " : point == 1 ? " at its middle " : " at its high end ") + number(value);
+			runs.push_back(std::move(r));
+		}
+	}
+	return runs;
 }
 
 } // namespace
@@ -477,13 +699,30 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 			}
 		}
 		if (v.problems.empty() && bench && tutorial) {
+			try {
+				lint(json::parse(*bench, nullptr, true, true), json::parse(*tutorial, nullptr, true, true), v.problems);
+			} catch (const std::exception &e) {
+				v.problems.push_back(std::string("not JSON: ") + e.what());
+			}
+		}
+		if (v.problems.empty() && bench && tutorial) {
 			for (const VerifyMode mode : options.modes) {
 				v.runs.push_back(run_in(mode, *bench, *tutorial, options));
+			}
+			if (options.unknowns) {
+				for (VerifyRun &r : swept(*bench, *tutorial, options)) {
+					v.runs.push_back(std::move(r));
+				}
 			}
 		}
 		v.ok = v.problems.empty();
 		for (const VerifyRun &r : v.runs) {
 			v.ok = v.ok && r.ok;
+			for (const std::string &w : r.warnings) {
+				if (std::find(v.warnings.begin(), v.warnings.end(), w) == v.warnings.end()) {
+					v.warnings.push_back(w);
+				}
+			}
 		}
 		out.push_back(std::move(v));
 	}
@@ -498,9 +737,13 @@ std::string verified_json(const std::vector<Verified> &verified) {
 	for (const Verified &v : verified) {
 		json runs = json::array();
 		for (const VerifyRun &r : v.runs) {
-			runs.push_back({ { "mode", verify_mode_name(r.mode) }, { "ok", r.ok }, { "why", r.why }, { "gestures", r.gestures }, { "seconds", r.seconds } });
+			json run = { { "mode", verify_mode_name(r.mode) }, { "ok", r.ok }, { "why", r.why }, { "gestures", r.gestures }, { "seconds", r.seconds } };
+			if (!r.point.empty()) {
+				run["point"] = r.point;
+			}
+			runs.push_back(std::move(run));
 		}
-		list.push_back({ { "id", v.id }, { "ok", v.ok }, { "problems", v.problems }, { "runs", runs } });
+		list.push_back({ { "id", v.id }, { "ok", v.ok }, { "problems", v.problems }, { "warnings", v.warnings }, { "runs", runs } });
 		ok = ok && v.ok;
 	}
 	out["ok"] = ok;

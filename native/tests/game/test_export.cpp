@@ -313,6 +313,8 @@ TEST_CASE("exports: played as a person, the notebook's export gives the notebook
 	const std::string digest = p.ui->lab().digest();
 	CHECK(p.ui->take_exports().empty()); // nothing asked for yet
 	gesture("notebook:export");
+	CHECK(p.ui->take_exports().empty()); // (Stage 205) the panel opened: the formats chosen first
+	gesture("notebook:save");
 	const std::vector<File> files = p.ui->take_exports();
 	CHECK(p.ui->lab().digest() == digest);
 	for (const char *name : { "notebook.json", "notebook.csv", "notebook-wide.csv", "plot.svg", "report.json", "report.csv", "report.md" }) {

@@ -45,8 +45,13 @@ const char *transform_name(AxisTransform t, bool celsius); // "", "ln ", "1/"
 
 // A report's expression (Stage 54): numbers, + - * /, parentheses, unary minus, (Stage 65) log10, ln and sqrt of a
 // parenthesised expression, and quantities named `item.what` or
-// `item.what.measure` (a species' g, mol, ml...; a vessel's celsius, ph, liquid_ml...), each its truth now. False, with
-// the reason, when it does not parse or a quantity is not there.
-bool evaluate(std::string_view expression, const LabView &view, double &value, std::string &why);
+// `item.what.measure` (a species' g, mol, ml...; a vessel's celsius, ph, liquid_ml...), each its truth now. (Stage 203,
+// a report's answer) A function of the notebook's entries of a quantity, oldest first: first(q), last(q), entry(q, k)
+// (from 1), least(q), most(q), count(q); a curve's, as the notebook's plot pairs it (each y entry with the x recorded at
+// its moment, or else the last before it), in x's order: endpoint(x, y[, lo, hi]) (the middle of the neighbouring points with the steepest
+// change of y over x, those with x in [lo, hi] only), x_at_least(x, y), x_at_most(x, y), at(y, x, x0) (y straight
+// between its neighbours at x0). False, with the reason, when it does not parse, a quantity is not there, or nothing of
+// a quantity is in the notebook ("none_recorded"). `entries_read`: the notebook's entries it read, by index.
+bool evaluate(std::string_view expression, const LabView &view, double &value, std::string &why, std::vector<size_t> *entries_read = nullptr);
 
 } // namespace lab

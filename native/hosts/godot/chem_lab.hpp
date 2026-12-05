@@ -19,9 +19,11 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
+#include <utility>
 #include <vector>
 
 namespace chem_godot {
@@ -48,6 +50,13 @@ public:
 	// and the file this run writes
 	void set_journals_folder(const godot::String &folder);
 	godot::String get_journals_folder() const;
+	// (Stage 205) the player's choices kept between runs (the export panel's formats, the folder last saved to); "" none
+	void set_settings_path(const godot::String &path);
+	godot::String get_settings_path() const;
+	// (Stage 205) the native dialogs asked where to save (on where the platform has them); off: the folders of user://
+	void set_dialogs(bool on);
+	bool get_dialogs() const;
+	godot::String submission_path() const; // the last submission written, "" none
 	godot::String journal_path() const;
 	// (Stage 196, GAME_SPEC §13.9) where the game stands is kept (chem-resume/1: the lab's save and the screen's work),
 	// every five minutes and as the node goes, and opened from at launch; none: not kept
@@ -155,7 +164,23 @@ private:
 	void optics_frame(); // on the render thread
 	void keep_export(); // the debug panel's export, written to user://saves/
 	godot::String exported_;
-	void keep_exports(); // (Stage 145) the notebook's export set, written to user://exports/<time>/
+	void keep_exports(); // (Stage 145) the notebook's export set, written where the player says (Stage 205), else user://exports/<time>/
+	// (Stage 205, GAME_SPEC §13.9) the files waiting on the dialog's answer; the submission's bundle; the settings
+	godot::String settings_path_;
+	bool dialogs_ = true;
+	godot::String last_folder_;
+	std::vector<std::pair<godot::String, godot::PackedByteArray>> to_write_;
+	godot::PackedByteArray to_submit_;
+	godot::String submission_path_;
+	bool submitted_ = false; // a submission was made of this run's journal: it is kept without the closing question
+	bool dialogs_here() const;
+	void read_settings();
+	void keep_settings();
+	void write_exports(const godot::String &folder);
+	void keep_submission();
+	void write_submission(const godot::String &path);
+	void export_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
+	void submission_file_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
 	godot::String exports_folder_;
 	// (Stage 186) the lab journal: what the screen wrote since the last frame, appended to the run's file
 	godot::String journals_folder_;

@@ -8,6 +8,7 @@
 			"label": "the metal's mass",
 			"unit": "g",
 			"truth": "cup.aluminium.g + cup.iron.g + cup.copper.g + cup.lead.g",
+			"answer": "(entry(scale.reads_g, 1) - entry(scale.reads_g, 2))",
 			"tolerance": 0.03,
 			"why": "The dish with the lump less the empty dish: weighing by difference, the dish's own mass cancelling."
 		},
@@ -15,6 +16,7 @@
 			"label": "the metal's specific heat",
 			"unit": "J/g K",
 			"truth": "(24.2 * cup.aluminium.mol + 25.1 * cup.iron.mol + 24.435 * cup.copper.mol + 26.65 * cup.lead.mol) / (cup.aluminium.g + cup.iron.g + cup.copper.g + cup.lead.g)",
+			"answer": "(100 * 4.18 + 50 * 4.18 * ((first(cylinder.celsius) - entry(cup.celsius, 2)) - (entry(cup.celsius, 2) - entry(cup.celsius, 1))) / (entry(cup.celsius, 2) - entry(cup.celsius, 1))) * (entry(cup.celsius, 4) - entry(cup.celsius, 3)) / ((entry(scale.reads_g, 1) - entry(scale.reads_g, 2)) * (first(bath.celsius) - entry(cup.celsius, 4)))",
 			"tolerance": 0.2,
 			"relative": true,
 			"why": "The heat the lump gave, m c (T_bath - T_final), is what the water and the cup took, (m_w 4.18 + C)(T_final - T_start). The cup's constant C from the first part: the warm water's heat lost is the cold water's and the cup's gained. The thermometer lags the water a few seconds, and the lump carries a little hot water with it in a real lab: the small rise makes every tenth of a degree count."

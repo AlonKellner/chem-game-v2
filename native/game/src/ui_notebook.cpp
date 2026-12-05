@@ -167,6 +167,22 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	if (what == "export") { // (Stage 145) beside erase
 		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 190, NOTEBOOK.y + 52, 80, 30 };
 	}
+	if (what == "submit") { // (Stage 205) beside export
+		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 280, NOTEBOOK.y + 52, 80, 30 };
+	}
+	// (Stage 205) the export panel under "export": a box a format, then "save to..."
+	constexpr float PANEL_X = NOTEBOOK.x + NOTEBOOK.w - 400, PANEL_Y = NOTEBOOK.y + 88;
+	if (what == "export:panel") {
+		return Rect{ PANEL_X, PANEL_Y, 380, 36 + EXPORT_FORMAT_COUNT * 34.0f + 50 };
+	}
+	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+		if (what == std::string("format:") + EXPORT_FORMATS[k]) {
+			return Rect{ PANEL_X + 12, PANEL_Y + 34 + static_cast<float>(k) * 34, 356, 30 };
+		}
+	}
+	if (what == "save") {
+		return Rect{ PANEL_X + 12, PANEL_Y + 34 + EXPORT_FORMAT_COUNT * 34.0f + 10, 160, 30 };
+	}
 	// (Stage 60) the planner: its target's fields, each step's arrows and yield, adding and taking off a step, the goal
 	if (what == "plan:target" || what == "plan:grams" || what == "plan:purity") {
 		const float x = what == "plan:target" ? 90.0f : what == "plan:grams" ? 300.0f : 430.0f;
@@ -376,6 +392,79 @@ auto Ui::Impl::make_exports() const -> std::vector<exports::File> {
 	return out;
 }
 
+// (Stage 205, GAME_SPEC §13.9) the export panel's press: a format's box turned, or "save to..." (the chosen set, for the
+// host to write where the player says); false outside it
+auto Ui::Impl::export_press(float x, float y) -> bool {
+	if (!notebook_rect("export:panel").has(x, y)) {
+		return false;
+	}
+	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+		if (notebook_rect(std::string("format:") + EXPORT_FORMATS[k]).has(x, y)) {
+			export_on[static_cast<size_t>(k)] = !export_on[static_cast<size_t>(k)];
+		}
+	}
+	if (notebook_rect("save").has(x, y)) {
+		asked_exports = chosen_exports(); // (Stage 145, GAME_SPEC §13.9) for the host to write: the lab is not touched
+		if (asked_exports.empty()) {
+			message = "no format chosen: nothing to save";
+		} else {
+			export_open = false;
+			message = "exported " + std::to_string(asked_exports.size()) + " files";
+		}
+	}
+	return true;
+}
+
+auto Ui::Impl::chosen_exports() const -> std::vector<exports::File> {
+	const auto on = [&](const std::string &name) {
+		const std::string ext = name.substr(name.rfind('.') + 1);
+		for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+			if (ext == EXPORT_FORMATS[k]) {
+				return export_on[static_cast<size_t>(k)];
+			}
+		}
+		return false;
+	};
+	std::vector<exports::File> out;
+	if (on(".html") || on(".md") || on(".tex")) {
+		const doc::Document report = lab_report();
+		for (exports::File f : std::vector<exports::File>{ { "lab-report.html", {} }, { "lab-report.md", {} }, { "lab-report.tex", {} } }) {
+			if (on(f.name)) {
+				f.text = f.name.ends_with(".html") ? doc::html(report) : f.name.ends_with(".md") ? doc::markdown(report) : doc::latex(report);
+				out.push_back(std::move(f));
+			}
+		}
+	}
+	for (exports::File &f : make_exports()) {
+		if (on(f.name)) {
+			out.push_back(std::move(f));
+		}
+	}
+	return out;
+}
+
+const std::vector<std::string> &Ui::export_format_names() {
+	static const std::vector<std::string> names(std::begin(Impl::EXPORT_FORMATS), std::end(Impl::EXPORT_FORMATS));
+	return names;
+}
+
+std::vector<std::string> Ui::export_formats() const {
+	std::vector<std::string> out;
+	for (int k = 0; k < Impl::EXPORT_FORMAT_COUNT; ++k) {
+		if (impl_->export_on[static_cast<size_t>(k)]) {
+			out.emplace_back(Impl::EXPORT_FORMATS[k]);
+		}
+	}
+	return out;
+}
+
+void Ui::set_export_formats(const std::vector<std::string> &formats) {
+	impl_->collect();
+	for (int k = 0; k < Impl::EXPORT_FORMAT_COUNT; ++k) {
+		impl_->export_on[static_cast<size_t>(k)] = std::find(formats.begin(), formats.end(), Impl::EXPORT_FORMATS[k]) != formats.end();
+	}
+}
+
 auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (notebook_button().has(x, y)) {
 		notebook_open = !notebook_open;
@@ -414,6 +503,9 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		}
 		return NOTEBOOK.has(x, y);
 	}
+	if (export_open && export_press(x, y)) {
+		return true;
+	}
 	const std::vector<std::string> labels = note_labels();
 	const auto next = [&](const std::string &now, bool time) {
 		// the next column after `now`: the time first when it may be one
@@ -438,8 +530,9 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	} else if (notebook_rect("erase").has(x, y)) {
 		act({ { "do", "erase" } });
 	} else if (notebook_rect("export").has(x, y)) {
-		asked_exports = make_exports(); // (Stage 145, GAME_SPEC §13.9) for the host to write: the lab is not touched
-		message = "exported " + std::to_string(asked_exports.size()) + " files";
+		export_open = !export_open; // (Stage 205: the formats chosen first, then "save to...")
+	} else if (notebook_rect("submit").has(x, y)) {
+		submit(); // (Stage 205)
 	} else if (notebook_rect("x").has(x, y)) {
 		plot_x = next(plot_x, true);
 	} else if (notebook_rect("tx").has(x, y)) {

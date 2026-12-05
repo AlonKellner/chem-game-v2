@@ -164,6 +164,10 @@ std::string notebook_json(const LabView &view) {
 	return j.dump(1, '\t') + "\n";
 }
 
+EntryRead entry_read(const LabView &view, const NoteEntry &e) {
+	return { source_of(e), stated_of(view, e), e.quantity.item.empty() ? number(e.value) : shown(e.quantity, e.value) };
+}
+
 std::string notebook_csv(const LabView &view) {
 	std::string out(BOM);
 	out += line({ "index", "step", "seconds", "label", "item", "quantity", "measure", "value", "shown", "unit", "source", "instrument", "a", "r", "u" });

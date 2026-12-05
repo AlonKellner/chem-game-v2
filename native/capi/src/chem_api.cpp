@@ -942,6 +942,73 @@ cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out) {
 	return hand_out(ui, ui->ui->take_exports(), out);
 }
 
+// (Stage 205, GAME_SPEC §13.9) the export panel's formats, the lab report, the submission
+const char *cg_ui_export_formats(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text.clear();
+	for (const std::string &f : ui->ui->export_formats()) {
+		ui->text += (ui->text.empty() ? "" : ",") + f;
+	}
+	return ui->text.c_str();
+}
+
+cg_status cg_ui_set_export_formats(cg_ui *ui, const char *formats) {
+	if (ui == nullptr || formats == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_set_export_formats: null argument");
+	}
+	std::vector<std::string> list;
+	std::string_view rest(formats);
+	while (!rest.empty()) {
+		const size_t comma = rest.find(',');
+		list.emplace_back(rest.substr(0, comma));
+		rest = comma == std::string_view::npos ? std::string_view() : rest.substr(comma + 1);
+	}
+	ui->ui->set_export_formats(list);
+	return CG_OK;
+}
+
+const char *cg_ui_lab_report(cg_ui *ui, const char *format) {
+	if (ui == nullptr || format == nullptr) {
+		return "";
+	}
+	try {
+		const std::string_view f(format);
+		if (f != "html" && f != "md" && f != "tex") {
+			return "";
+		}
+		const lab::doc::Document d = ui->ui->lab_report();
+		ui->text = f == "html" ? lab::doc::html(d) : f == "md" ? lab::doc::markdown(d) : lab::doc::latex(d);
+		return ui->text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return "";
+	}
+}
+
+int32_t cg_ui_take_submit_asked(cg_ui *ui) {
+	return ui != nullptr && ui->ui->take_submit_asked() ? 1 : 0;
+}
+
+cg_status cg_ui_submission(cg_ui *ui, const char *journal, int64_t journal_size, const char **bytes, int64_t *size) {
+	if (ui == nullptr || journal == nullptr || journal_size < 0 || bytes == nullptr || size == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_submission: null argument, or a negative size");
+	}
+	try {
+		std::string why;
+		ui->text = ui->ui->submission(std::string_view(journal, static_cast<size_t>(journal_size)), why);
+		if (ui->text.empty()) {
+			return fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+		}
+		*bytes = ui->text.data();
+		*size = static_cast<int64_t>(ui->text.size());
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 const char *cg_ui_take_export(cg_ui *ui) {
 	if (ui == nullptr) {
 		return "";

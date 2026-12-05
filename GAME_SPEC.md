@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.202.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.205.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5387,15 +5387,33 @@ stand on.
 
   A run fails on any of these:
   - a gesture whose thing is not on the screen, or a gesture refused;
-  - a step that does not pass within its wait (two hours of the lab's time unless asked otherwise);
+  - a step that does not pass within its wait (six hours of the lab's time unless asked otherwise);
   - a clock that stands while no gesture is due;
   - a failed invariant, or a failed tutorial;
   - totals not what they were at the start;
   - a report whose truth (or a choice's) cannot be worked out at the end.
 
+  - (Stage 203) a report item whose truth is not within its tolerance of its `answer`, worked out from the notebook;
+  - (Stage 203) a `single` choice where not exactly one choice holds.
+
   An experiment with no tutorial, and a scene, is verified by its files alone. The experiments' tests play through
-  the same pupil. The reference student's answer, the unknowns' sweep and the lints come in Stage 203; a golden
-  record comes in Stage 204.
+  the same pupil.
+- **A report's answer** (Stage 203, `docs/TDD_203_UNKNOWNS.md`). A numeric report item may give, beside its `truth`,
+  an `answer`: what a student works out from the notebook. Its expression reads the notebook's entries of a quantity
+  `item.what[.measure]` (by instruments, what was read), oldest first: `first`, `last`, `entry(q, k)`, `least`,
+  `most`, `count`; and of a curve as the notebook's plot pairs it (each `y` entry with the `x` recorded at its moment,
+  or else the last `x` before it), in `x`'s order: `endpoint(x, y[, lo, hi])`, its end point (the middle of the two
+  neighbouring points with the steepest change of `y` over `x`, those with `x` in `[lo, hi]` only where given);
+  `x_at_least(x, y)` and `x_at_most(x, y)`; and `at(y, x, x0)`, the curve read at `x0`, straight between its
+  neighbours. A truth may read the notebook as an answer does; either may name a supply, which the notebook holds
+  once it is taken out.
+- **The lints** (Stage 203). Errors: a vessel holding something on a bench read by instruments has a `label`; every
+  item a gesture names is on the bench. A warning: a tolerance tighter than the readings support (each entry the
+  answer reads nudged by half its instrument's resolution, the answer's changes summed).
+- **The unknowns' sweep** (Stage 203, `chem_tool verify --unknowns`). Each unknown of a bench (a content's amount as a
+  range `[lo, hi]`, an item's `one_of`) is played at its points, one at a time, the others at their middle or first
+  entry: a range at its low end, middle and high end; a `one_of` at each entry. The bench is written with each unknown
+  pinned and played strict, its end checked as above. A golden record comes in Stage 204.
 
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
@@ -5535,7 +5553,48 @@ student collected leaves the game as files another program reads, so the data is
     Live input is the bar's alone.
   - **Through the C API** (§14): `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals`,
     `cg_ui_take_replay_asked`, and `cg_replay_*` (the replaying screen borrowed as a `cg_ui` for drawing and locating).
-- **Not yet** (T-EXP-5): the lab report written from the journal, and the submission bundle.
+- **The lab report, and the submission** (Stage 205, `docs/TDD_205_LAB_REPORT.md`; T-EXP-5, R-EXP-4, R-EXP-6,
+  `docs/roadmap/EXPORTS_AND_REPLAY.md` §3, §5). What a student hands in, written by the game from what was done, and a
+  session an instructor verifies by replaying it.
+  - **The document** (`lab/report_doc.hpp`, `lab::doc`): a title and blocks (headings, paragraphs of runs: text,
+    emphasis, a name, a quantity; lists; tables with each column's alignment; figures: a plot as data). One writer a
+    format, each pure: **HTML** (one file, its CSS and its figures' SVG inline), **Markdown** (GitHub's, figures as
+    the SVG files beside it), **LaTeX** (`siunitx`'s `\num{v \pm u}`, `booktabs` and `longtable`, figures as
+    `pgfplots` from the points and the fit); Word is Stage 206's. A quantity is written by its uncertainty's digits
+    (GUM: the uncertainty to two significant figures, the value to the same place). Each escapes what its format
+    holds special (A1).
+  - **The procedure** (`lab/procedure.hpp`): a journal is told of each command as it runs and keeps, beside its
+    records, the command with the lab's time and, where matter moves, each vessel's contents before and after. Like
+    commands in a row are one entry (a hand's pour, a command a frame). The report writes it as merged steps, each
+    with the lab's time (`m:ss`, `h:mm:ss` past an hour): "0:02–0:07 poured 237.6 mL of solution from *acid* into
+    *flask*", a stir or a heating from its start to its end, a take and its place one line; refusals are left out of
+    it and listed in the appendix. It is kept with the screen's work (`chem-screen/1`'s `procedure`), so a resumed
+    game continues it; a lab opened, chosen or reset begins it again.
+  - **The lab report** (`Ui::lab_report`): the title (the experiment's, else "A lab report") with a name and a date
+    left for the student (a journal holds neither); a line saying the game wrote it from the journal; the aim (the
+    catalogue's summary, else a blank); the equipment and materials (each item the procedure named: what it is and
+    its size, what it held as taken) and each instrument as it states its readings (`a`, `r`, `u`); the procedure;
+    the notebook's entries (the newest 200: value ± u, what read it) and its plot; the report's items (answer,
+    prediction, whether within; the truth once checked); a discussion left for the student; the appendix (refusals
+    and warnings).
+  - **On the screen**: the notebook's "export" opens a panel: a box a format (the lab report as HTML, Markdown,
+    LaTeX; the data as CSV, JSON; the plot as SVG; every one at first) and "save to…", which gives the host the files
+    of the formats chosen. The host asks where (its platform's folder dialog, the folder last chosen first) and keeps
+    the formats and the folder between runs (the main scene's `user://settings.json`); with no dialog (headless),
+    `user://exports/<time>/`.
+  - **"submit"** (the notebook's, beside "export"): the journal marked (`mark`, `"by": "submit"`), and the lab report
+    in its three formats, the exports and where the game stands (`chem-resume/1`) made at once. The host gives its
+    whole journal file; the bundle (`chem-submission/1`) is a zip, its entries stored (`lab/zip.hpp`): `manifest.json`
+    (the build, the tables' hash, the experiment and its title, the lab's time, the mark's digest and save hash, each
+    entry's size and SHA-256), the journal cut at the mark, then the files. The host asks where to save it
+    (`submission_<date>_<time>.zip`; headless, `user://submissions/`), and keeps the run's journal at its close
+    without the question.
+  - **Verified by replay** (`lab::verify_submission`, `chem_tool submission BUNDLE [--catalogue F]`; D10): every entry
+    as the manifest says and none it does not list; the journal replayed through a screen (D9) to the mark's digest;
+    and the files the replaying screen makes at its own press of "submit" the bundle's, byte for byte. So a report
+    edited by hand, or a journal edited, is found. `chem_tool submit BENCH PLAY OUT` makes one headless.
+  - **Through the C API** (§14): `cg_ui_export_formats`, `cg_ui_set_export_formats`, `cg_ui_lab_report`,
+    `cg_ui_take_submit_asked`, `cg_ui_submission`.
 
 ## 14. C API and hosts
 
@@ -5748,6 +5807,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D7 | (Stage 196) A resumed screen continues as the one it was taken of (§13.9): a screen's resume point opened in another screen, or placed on one that runs, gives the same lab (digest and save), the same tutorial's view and the same screen's work, and frame for frame under the same gestures the same again (`lab_tests.resume`: the demo's tutorial two steps in, the notebook on its calculator, the room zoomed, played on two steps; a report's answers and their export). Its self-test: a resume point with when its tutorial's step began or the notebook's row changed is found by the comparison; one of another tutorial, of a report of another length or with a key its format does not hold, is refused and the screen left as it was | exact | 196 |
 | D8 | (Stage 198) A lab written as a bench opens to it (§13, A bench written back): the same digest, the same save but for the notices' detector (what is news), the same bench written again, and both go on alike (`lab_tests.bench_of`: every bench of `data/benches`; the demo's arranged by four commands and stepped on; the free lab with supplies taken out and refused commands among them, stepped on; ctest `chem_tool_bench_out`). Its self-test: the arranged bench with its last command taken away opens to another digest | exact | 198 |
 | D9 | (Stage 200) A screen replay reproduces its lab layer (§13.9): a journal a screen recorded, replayed through a screen of its own from its inputs and frames (the cut ones to the ticks they ran, every budget off, the wall clock its own), writes the recorded lab records line for line (commands, runs, labs placed, checkpoints, the mark); and so again after a seek back to any checkpoint (from the replay's copy of its lab there) and on (`lab_tests.screen_replay`: the cost play, threaded under a budget with frames of varied lengths, the experiments' list; ctest `chem_tool_replay`). Its self-test: the hand's inputs moved, a frame longer and a budget-cut frame's ticks changed are each found at the first lab record that differs | exact | 200 |
+| D10 | (Stage 205) A submission verifies by replay (§13.9): a bundle the screen wrote holds every entry as its manifest says, its journal replays through a screen to the mark's digest (D9), and every file the replaying screen makes at its own press of "submit" (the lab report in three formats, the exports, where the game stood) is the bundle's, byte for byte (`lab_tests.submission`: the cost play set up; ctest `chem_tool_submission`: its pour by hand too, and `unzip -t`). Its self-test: a report's heading edited with its hash made to agree, a CSV changed, a journal's command edited with its hash made to agree, an entry added: each found, named | exact | 205 |
+| A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused. (The LaTeX is checked by its structure: no TeX compiles it in a gate) | exact | 205 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
 | M3 | Halving the step halves the error (first order), within 25% | convergence | 3 |
