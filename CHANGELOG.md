@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 216; the governor lowers a load that misses every other frame)
+## 0.217.1 (2026-12-05, Stage 216; the governor lowers a load that misses every other frame)
 
 - `docs/TDD_216_GOVERNOR_WINDOW.md` (GAME_SPEC §12.3 The budget is held, §18 O34; the roadmap's T-GPU-4; R-GPU-5).
   **Behaviour changes on the GPU only**: what each frame traces, not what the rays find; no digest, record or CPU
