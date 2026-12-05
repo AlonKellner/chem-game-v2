@@ -174,7 +174,7 @@ TEST_CASE("screen replay: an experiment chosen from the list is replayed and sou
 
 // (Open, docs/TDD_200_VISUAL_REPLAY.md: a save made while a rated reaction runs does not continue as its lab does, D2;
 // run with --no-skip) from the journal's own saves
-TEST_CASE("screen replay: from each checkpoint's save the replay goes on to every record (Stage 200: D9, D2)" * doctest::skip()) {
+TEST_CASE("screen replay: from each checkpoint's save the replay goes on to every record (Stage 200: D9, D2)") {
 	const Recorded r = record_play("data/plays/cost.json", false, 0.0, 2.0);
 	std::string why;
 	std::unique_ptr<lab::ScreenReplay> replay = lab::ScreenReplay::open(r.journal, why);
@@ -263,7 +263,7 @@ TEST_CASE("screen replay: a journal no screen recorded, or not a journal, is ref
 }
 
 // (Open: D2 while a rated reaction runs; run with --no-skip) a copy and a load of the same lab, from the first step on
-TEST_CASE("screen replay: a lab loaded from a save mid-play steps as a copy of it does (D2)" * doctest::skip()) {
+TEST_CASE("screen replay: a lab loaded from a save mid-play steps as a copy of it does (D2)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	lab::Play play;

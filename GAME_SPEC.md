@@ -5365,8 +5365,8 @@ student collected leaves the game as files another program reads, so the data is
     opened where the journal begins (its first lab, its screen's work), given each input and frame in order, every
     budget off and the wall clock its own; each lab record it writes is held to the recorded one, line for line
     (D9). **Seeking**: ahead by playing on; back from the replay's own copy of the lab at the last checkpoint it
-    played past (exact), or from the start. Seeking straight to a checkpoint from its save waits on D2 holding
-    mid-reaction (the TDD's Open).
+    played past (exact), or from the start. Or straight to a checkpoint from the journal's own save there
+    (`seek_by_saves`: exact since D2 holds mid-reaction, Stage 202).
   - **Kept with the player's approval** (the user's choice, 2026-12-05): as the window closes, the screen asks "Keep
     this session's journal, to replay it?" (Keep, Discard; its input the question's alone, recorded nowhere); keep
     renames the `.part` to `.jsonl`, discard deletes it, then the game closes. A run in which no command was given is

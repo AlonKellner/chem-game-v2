@@ -11,7 +11,7 @@
   and search.
 - **`lab::ScreenReplay`**: a journal played on a screen of its own, each lab record held to the recorded one (D9, with
   its self-test); seeking back from the replay's own copies at each checkpoint, ahead by playing on. Seeking from a
-  checkpoint's save waits on D2 mid-reaction (found here; the kernel's session fixes it: TDD Open).
+  checkpoint's own save is exact too: the D2 gap found here (a save mid-reaction) was closed by Stage 202.
 - **On the screen**: the closing question (Keep, Discard); the experiments' menu's replays (the menu there with no
   catalogue once one is kept); a replay's bar (play, speed 1x to 32x, a scrub bar with the checkpoints, the time,
   back to the lab) and the hand drawn.

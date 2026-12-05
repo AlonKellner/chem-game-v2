@@ -95,7 +95,7 @@ longer, a budget-cut frame's ticks changed, each found at the first lab record t
 | Phase | Topic | Status |
 |---|---|---|
 | 200.1 | The screen layer recorded: `in`, `f` (run-length, cut frames' ticks), the starting screen, quiet checkpoints with the frame's debt; the selection and the cabinet's and Storage's scroll and search kept with the screen's work; schema | Done |
-| 200.2 | `lab::ScreenReplay`: open, step, seek (by copies made as it plays past each checkpoint; by the journal's saves once D2 holds); D9 and its self-test (`lab_tests.screen_replay`); `chem_tool replay --screen` (ctest `chem_tool_replay`) | Done |
+| 200.2 | `lab::ScreenReplay`: open, step, seek (by copies made as it plays past each checkpoint; by the journal's saves, D2 holding since Stage 202); D9 and its self-test (`lab_tests.screen_replay`); `chem_tool replay --screen` (ctest `chem_tool_replay`) | Done |
 | 200.3 | Kept with approval: the closing question, `.part`, the leftover asked at launch, a run with nothing done discarded unasked; the C API (`capi_c_smoke`); the host (GUT: kept on "keep" and watched again to its end with no difference; a leftover asked about and discarded) | Done |
 | 200.4 | The replays' list (with no catalogue too), the replay bar, the cursor, back to the lab; the host's journal reading | Done |
 | 200.5 | GAME_SPEC §13.9, §14, §18 D9; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | Docs done; the sign-off pending |
@@ -108,9 +108,7 @@ longer, a budget-cut frame's ticks changed, each found at the first lab record t
 
 ## Open
 
-- **D2 while a rated reaction runs** (found here, 2026-12-05; taken by the kernel's session, 8d): a lab loaded from a
-  save made mid-play (the cost play's malachite decomposing) steps otherwise than the lab it was saved from, from its
-  first step (the same length, another digest); a copy steps as the lab does. So a replay seeks back by the copies it
-  made as it played past each checkpoint, and forward by playing on: exact. Seeking straight to a checkpoint by the
-  journal's own save (`seek_by_saves`) waits on the fix: its test, and the repro, are skipped until then
-  (`lab_tests.screen_replay`, `--no-skip`). A resume (Stage 196) mid-reaction continues as near, not exactly.
+- None. **D2 while a rated reaction runs** (found here, 2026-12-05): a lab loaded from a save made mid-play (the cost
+  play's malachite decomposing) stepped otherwise than the lab it was saved from; the kernel's session closed it in
+  Stage 202 (a save holds what each cell's bubbles stir it by on the next step). Its repro and `seek_by_saves`'s case
+  (`lab_tests.screen_replay`) run since; a resume (Stage 196) mid-reaction continues exactly.
