@@ -427,6 +427,21 @@
 			"tests": ["glassware: every kind's rows are its standard's", "capacity: the standards' own volumes"]
 		},
 		{
+			"data": ["glassware.json/kinds/round_flask/sizes/#/{ml,diameter_mm,neck_mm,height_mm,wall_mm}"],
+			"measured": "(Stage 215) a round-bottomed boiling flask: DURAN's narrow neck with a beaded rim to DIN ISO 1773, 250 mL (DWK 21721360), 85 mm across, its neck 34 mm, 144 mm high; its wall ISO 1773's least at 250 mL",
+			"doc": ["Round-bottomed flask", "21721360"],
+			"tests": ["glassware: a round-bottomed flask is DURAN's 250 mL"]
+		},
+		{
+			"data": ["glassware.json/kinds/round_flask/{floor_per_wall,pour_ml_s,cap_bore_mm}"],
+			"design": "(Stage 215) a round-bottomed flask: its floor its sphere's wall, its pour and its cap a conical flask's (a neck of the same bore)"
+		},
+		{
+			"data": ["glassware.json/kinds/round_flask/burst_kpa"],
+			"calibrated": "(Stage 215) a round-bottomed flask taken to fail at twice what its maker guarantees it holds (DWK: -1/+0.5 barg), the rule a bottle's is (twice its +1.5 bar)",
+			"doc": ["Glass and stoppers under pressure"]
+		},
+		{
 			"data": [
 				"glassware.json/kinds/beaker/sizes/#/corner",
 				"glassware.json/kinds/beaker/{brim,flare_rise,floor_per_wall}",

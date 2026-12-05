@@ -115,8 +115,11 @@ TEST_CASE("surface optics: O9, through a meniscus the pass's rays and the truth'
 			CHECK(pass.lands == truth.lands);
 			CHECK(pass.bent == truth.bent);
 			if (pass.lands && truth.lands) {
-				CHECK(std::fabs(pass.x - truth.x) < 1e-3);
-				CHECK(std::fabs(pass.y - truth.y) < 1e-3);
+				// (Stage 215) to 1e-5 of the way the ray goes: one leaving the edge almost along it lands thousands of
+				// pixels off, where that is more than 1e-3 (the foot on the glass: 1.7e-3 at 2223 px)
+				const double far = std::hypot(truth.x - x, truth.y - y), within = std::max(1e-3, 1e-5 * far);
+				CHECK(std::fabs(pass.x - truth.x) < within);
+				CHECK(std::fabs(pass.y - truth.y) < within);
 				CHECK(std::fabs(pass.chord[0] - truth.chord[0]) < 1e-4);
 			}
 			++through;
