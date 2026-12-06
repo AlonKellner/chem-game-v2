@@ -46,6 +46,7 @@ struct cg_ui {
 	std::vector<lab::exports::File> files; // (Stage 145) the last exports handed out, and their views
 	std::vector<cg_export_file> file_views;
 	lab::Governor governor{ lab::optics_layout::RAY_POINTS, 0.0 }; // (Stage 187) off as opened
+	std::unique_ptr<cg_ui> sides[2] = {}; // (Stage 250) side by side: each screen, borrowed (pointed at it as it is now)
 };
 
 // the draw list crosses the boundary as it is
@@ -1267,6 +1268,42 @@ static lab::ScreenReplay::Prepare replay_prepare(const std::shared_ptr<ReplayPre
 			prepared->failed = why;
 		}
 	};
+}
+
+// (Stage 250, GAME_SPEC §13.17) side by side: each screen, as a cg_ui that does not own it
+cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run) {
+	if (ui == nullptr || (run != 0 && run != 1)) {
+		return nullptr;
+	}
+	lab::Ui *screen = ui->ui->side_screen(run);
+	std::unique_ptr<cg_ui> &view = ui->sides[run];
+	if (screen == nullptr) {
+		view.reset();
+		return nullptr;
+	}
+	if (!view) {
+		view.reset(new cg_ui{ std::unique_ptr<lab::Ui, UiDeleter>(nullptr, UiDeleter{}), {}, false, {}, {}, {}, {}, {} });
+		view->ui.get_deleter().owned = false;
+	}
+	if (view->ui.get() != screen) {
+		view->ui.release();
+		view->ui.reset(screen);
+	}
+	return view.get();
+}
+
+void cg_ui_side_place(int32_t run, float *x, float *y, float *scale) {
+	float px = 0, py = 0, ps = 1;
+	lab::Ui::side_place(run, px, py, ps);
+	if (x != nullptr) {
+		*x = px;
+	}
+	if (y != nullptr) {
+		*y = py;
+	}
+	if (scale != nullptr) {
+		*scale = ps;
+	}
 }
 
 // (Stage 249, GAME_SPEC §13.16) comparisons: the two rows chosen, and their journals read

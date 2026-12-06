@@ -14,6 +14,7 @@
 #include "lab/journal.hpp"
 #include "lab/library.hpp"
 #include "lab/compare.hpp"
+#include "lab/side_by_side.hpp"
 #include "lab/recorder.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
@@ -495,6 +496,18 @@ struct Ui::Impl {
 	bool compare_press(float x, float y);
 	void compare_slide(float x);
 	void paint_compare();
+	std::string compare_texts[2]; // (Stage 250) the journals compared, and what prepares a replay of them
+	std::function<void(Ui &)> compare_prepare;
+	// ---- (Stage 250, GAME_SPEC §13.17; ui_side.cpp) two replays side by side, over the comparison: their transport,
+	// the frame around their screens
+	std::unique_ptr<SideBySide> side_by;
+	std::string side_failed;
+	bool side_sliding = false;
+	static constexpr float SIDE_TOP = 150, SIDE_SCALE = 0.5f;
+	Rect side_rect(const std::string &name) const;
+	bool side_pointer(float x, float y, bool down);
+	void open_side();
+	void paint_side();
 	// ---- (Stage 238, GAME_SPEC §13.13; ui_settings.cpp) the settings: the player's preferences (chem-settings/1) and
 	// this lab's rules, a panel of the experiments' list
 	bool menu_settings = false, settings_naming = false, settings_changed = false;

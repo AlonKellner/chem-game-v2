@@ -276,6 +276,9 @@ auto Ui::Impl::paint_replay() -> void {
 		circle(b.hand_x, b.hand_y, 9, INK);
 		circle(b.hand_x, b.hand_y, 6, BACKGROUND);
 	}
+	if (!b.controls) {
+		return; // (Stage 250: one of two side by side, on their shared transport)
+	}
 	const Rect s = replay_strip();
 	rect_fill(s, PANEL_FILL);
 	outline(s, GRID, 1);
@@ -581,7 +584,13 @@ void ScreenReplay::show_bar() {
 	b.hand_down = hand_down_;
 	b.title = title_;
 	b.difference = difference_;
+	b.controls = controls_;
 	ui_->set_replay_bar(b);
+}
+
+void ScreenReplay::set_controls(bool on) {
+	controls_ = on;
+	show_bar();
 }
 
 void ScreenReplay::set_playing(bool on) {

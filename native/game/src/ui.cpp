@@ -327,6 +327,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		if (m.keep_press(x, y, down)) {
 			return; // (Stage 200: the closing question takes every press while it stands, and records none)
 		}
+		if (m.side_by && m.side_pointer(x, y, down)) { // (Stage 250) side by side: its own presses, none recorded
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
 		m.recorded("p", { x, y, down ? 1.0 : 0.0, static_cast<double>(mods) }); // (Stage 200)
 		// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
 		// press, and its bar held follows the pointer until it is let go
@@ -700,6 +706,9 @@ void Ui::frame(double seconds) {
 	++m.frames_made; // (Stage 244)
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
 	m.compare_work(0.012); // (Stage 249) two runs compared: read a little each frame, about 12 ms of this machine's time
+	if (m.side_by) {
+		m.side_by->watch(seconds); // (Stage 250) side by side: their transport
+	}
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {
@@ -862,6 +871,10 @@ std::vector<exports::File> Ui::take_exports() {
 const DrawList &Ui::draw() {
 	Impl &m = *impl_;
 	const Impl::Painting painting(m); // (Stage 164: the view stands while it is painted)
+	if (m.side_by) {
+		m.paint_side(); // (Stage 250) the frame around two replays' screens, which the host paints
+		return m.list;
+	}
 	if (m.shown_scene) {
 		// the scene's own picture, and over it the experiments' button and list
 		m.list = m.shown_scene->draw();
@@ -886,6 +899,10 @@ const DrawList &Ui::draw() {
 
 const OpticsScene &Ui::optics() {
 	const Impl::Painting painting(*impl_); // (Stage 164: the view stands while the scene is made of it)
+	if (impl_->side_by) {
+		static const OpticsScene none; // (Stage 250: the two screens' passes are theirs)
+		return none;
+	}
 	if (impl_->shown_scene) {
 		return impl_->shown_scene->optics();
 	}
@@ -1288,6 +1305,12 @@ std::vector<std::string> Ui::selection() const {
 
 void Ui::key(Key key, uint32_t codepoint) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	if (impl_->side_by) { // (Stage 250) side by side takes every key, recording none: Escape back to the comparison
+		if (key == KeyEscape) {
+			impl_->side_by.reset();
+		}
+		return;
+	}
 	if (key == KeyView) {
 		reset_view();
 		return;
@@ -1624,6 +1647,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (after("settings:", rest)) {
 		const Rect r = m.settings_rect(std::string(what));
 		return m.menu && m.menu_settings && r.w > 0.0f && centre(r);
+	}
+	if (after("side:", rest)) { // (Stage 250) side by side's transport
+		const Rect r = m.side_rect("side:" + std::string(rest));
+		return r.w > 0.0f && centre(r);
 	}
 	if (after("compare:", rest)) { // (Stage 249) the comparison's controls
 		const Rect r = m.compare_rect("compare:" + std::string(rest));
