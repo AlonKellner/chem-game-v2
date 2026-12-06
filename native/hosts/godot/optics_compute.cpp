@@ -59,14 +59,15 @@ const int RECTS_MOST = 1024;
 // an entry a pixel, its rectangle's record slot (plus one) and which rectangle it is
 layout(set = 0, binding = 25, std430) restrict buffer LeftBuffer { uvec4 args[2]; uvec4 e[]; } left_buffer;
 const uint LEFT_MOST = 1920u * 1080u; // (which list a pass's is: LEFT_LIST, in the tail, after the pass's defines)
-// (Stage 221) the corrections traced apart (OPTICS_CORRECTIONS_APART): each list's correction pass's arguments (groups,
-// 1, 1, how many jobs), then the finishing pass's (over the pixels pending); then JOBS_MOST jobs a list, JOB_VECS each
-// (where in the pixel and the band; the band's point, the beam's stretch, the grating's way; the weight and the kept
-// beam; the pixel's centre and size, its pending record; what the ray brought, the pixel's job before it), then
+// (Stage 221) the bands' parts read apart (OPTICS_CORRECTIONS_APART): each list's parts pass's arguments (groups, 1, 1,
+// how many jobs), then the finishing pass's (over the pixels pending); then JOBS_MOST jobs a list, JOB_VECS each (its
+// correction's place in the pixel, the band; the band's point, the beam's stretch, the grating's way; the weight and the
+// kept beam; the pixel's centre and size, its pending record; what it brought, the pixel's job before it; the band's
+// point of the way, its share's place, its correction's stride or 0), then
 // PENDING_MOST pixels pending, two each (the estimate without the jobs, its points; where it is, its last job)
 layout(set = 0, binding = 26, std430) restrict buffer JobBuffer { uvec4 args[4]; vec4 v[]; } job_buffer;
 const uint JOBS_MOST = 131072u;
-const uint JOB_VECS = 5u;
+const uint JOB_VECS = 6u;
 const uint PENDING_MOST = 65536u;
 float display_exposure() { return exposure_buffer.shown_e; }
 vec4 scene_vec(int i) { return scene_buffer.v[i]; }
@@ -124,13 +125,13 @@ const uint LEFT_LIST = 1u;
 const uint LEFT_LIST = 0u;
 #endif
 #ifdef OPTICS_CORRECTIONS_APART
-// (Stage 221) a correction to a kept beam put in this list's jobs, for the correction pass to trace (a pixel's pending
-// record taken with its first; its jobs chained back from its last), unless the host traces none apart this frame, the
-// pixel is a sensor's display, or there is no room (then it is traced here, as ever)
+// (Stage 221) a part of a kept beam's band put in this list's jobs, for the parts pass to read (a pixel's pending record
+// taken with its first; its jobs chained back from its last), unless the host reads none apart this frame, the pixel is
+// a sensor's display, or there is no room (then it is read here, as ever)
 int pending_now = -1; // (-1: none yet; -2: none to be had)
 int pending_last = -1;
 ivec2 pixel_at = ivec2(0, 0);
-bool correction_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, vec3 weight) {
+bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, float t, float nm_share, float stride, vec3 weight) {
 	if (params.apart == 0 || q.relay >= 0 || pending_now == -2) {
 		return false;
 	}
@@ -159,6 +160,7 @@ bool correction_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm
 	job_buffer.v[at + 2u] = vec4(weight.x, weight.y, weight.z, float(beam));
 	job_buffer.v[at + 3u] = vec4(q.x, q.y, q.size, float(pending_now));
 	job_buffer.v[at + 4u] = vec4(0.0, 0.0, 0.0, float(pending_last));
+	job_buffer.v[at + 5u] = vec4(t, nm_share, stride, 0.0);
 	pending_last = int(job);
 	return true;
 }
@@ -299,8 +301,8 @@ void main() {
 	corner_step(vec2(float(at.x), float(at.y)));
 }
 #elif defined(OPTICS_CORRECTION_PASS)
-// (Stage 221) a correction's ray, put apart by the full pass: traced as it would have been there (its pixel's path, its
-// grating's way, the kept beam it corrects), what it brings by its weight written beside it
+// (Stage 221) a part of a band, put apart by the full pass: read as it would have been there (its pixel's path, its
+// grating's way, the kept beam; its correction's ray, if it has one), its light by its weight written beside it
 void main() {
 #ifdef OPTICS_COLD_PROBE
 	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
@@ -316,13 +318,17 @@ void main() {
 	vec4 v1 = job_buffer.v[at + 1u];
 	vec4 v2 = job_buffer.v[at + 2u];
 	vec4 v3 = job_buffer.v[at + 3u];
+	vec4 v5 = job_buffer.v[at + 5u];
 	Path q = path_of(vec2(v3.x, v3.y), v3.z);
 	lattice_on = true; // (as in the full pass: its corners were traced before it)
 	ray_way = int(v1.w);
 	Beam b = kept_beam(int(v2.w));
-	float c = beam_correction(b, q, vec2(v0.x, v0.y), v0.z, v0.w, v1.x, v1.y, v1.z);
+	float light = beam_band(b, beam_flat(b), v1.y, v1.z, v0.z, v0.w, v5.x, v1.x, v5.y);
+	if (v5.z > 0.0) {
+		light = light + v5.z * beam_correction(b, q, vec2(v0.x, v0.y), v0.z, v0.w, v1.x, v1.y, v1.z);
+	}
 	float before = job_buffer.v[at + 4u].w;
-	job_buffer.v[at + 4u] = vec4(c * v2.x, c * v2.y, c * v2.z, before);
+	job_buffer.v[at + 4u] = vec4(light * v2.x, light * v2.y, light * v2.z, before);
 }
 #elif defined(OPTICS_FINISH_PASS)
 // (Stage 221) a pixel whose corrections were traced apart: its estimate with what they brought taken into its history,
@@ -542,6 +548,13 @@ void main() {
 	pixel_at = at;
 #endif
 	s = step_pixel(q, s, p, params.frame, scale);
+#if defined(OPTICS_COUNT_ASKED) && defined(OPTICS_CORRECTIONS_APART)
+	// (Stage 221) LAB_COUNT: the full pass's band parts and steps, summed and the most of a pixel's (in the jobs' fourth args)
+	atomicAdd(job_buffer.args[3].x, uint(count_parts));
+	atomicMax(job_buffer.args[3].y, uint(count_parts));
+	atomicAdd(job_buffer.args[3].z, uint(count_steps));
+	atomicMax(job_buffer.args[3].w, uint(count_steps));
+#endif
 #ifdef OPTICS_LEAN_PASS
 	if (lean_missed) {
 		lean_leave(at);
@@ -659,7 +672,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
 						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
-						(std::getenv("LAB_INLINE_NONE") != nullptr ? godot::String("#define OPTICS_INLINE_NONE_ASKED 1\n") : godot::String()) +
+						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +
 						(std::getenv("LAB_BATCH_MOST") != nullptr ? godot::String("#define OPTICS_BATCH_MOST_ASKED ") + godot::String(std::getenv("LAB_BATCH_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_FULL_DEAL") != nullptr ? godot::String("#define OPTICS_FULL_DEAL_ASKED 1\n") : godot::String()) +
 						(std::getenv("LAB_FULL_SAME") != nullptr ? godot::String("#define OPTICS_FULL_SAME_ASKED ") + godot::String(std::getenv("LAB_FULL_SAME")) + godot::String("\n") : godot::String()) +
@@ -1230,11 +1243,16 @@ void OpticsCompute::run(double budget, bool again) {
 			}
 		}
 		uint32_t jobs[3] = { 0, 0, 0 }; // (Stage 221: each list's corrections put apart, the pixels pending)
+		uint32_t counted[4] = { 0, 0, 0, 0 }; // (LAB_COUNT: band parts, the most of a pixel; steps, the most)
 		if (jobs_.is_valid()) {
-			const godot::PackedByteArray args = rd_->buffer_get_data(jobs_, 0, 48);
+			const godot::PackedByteArray args = rd_->buffer_get_data(jobs_, 0, 64);
 			std::memcpy(&jobs[0], args.ptr() + 12, 4);
 			std::memcpy(&jobs[1], args.ptr() + 28, 4);
 			std::memcpy(&jobs[2], args.ptr() + 44, 4);
+			std::memcpy(counted, args.ptr() + 48, 16);
+		}
+		if (counted[0] + counted[2] > 0) {
+			std::printf("PC f%d parts %u (most %u) steps %u (most %u)\n", frame_, counted[0], counted[1], counted[2], counted[3]);
 		}
 		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
 				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");

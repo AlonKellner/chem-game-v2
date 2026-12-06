@@ -5207,15 +5207,19 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 // sliver, six pixels more of 41,000 visibly off the truth.)
 OPTICS_THREAD int corrections_taken = 0;
 // (Stage 221) The kept beam a batch is reading (where its record is in the pool; -1: a beam traced now), and the share
-// of the pixel its reading is weighed by. Where the host traces corrections apart (OPTICS_CORRECTIONS_APART: the GPU's
-// correction pass, a thread a ray, docs/TDD_221_CLOSE_UP_COST.md), a correction to a kept beam is put in the host's
-// list, its light added to the pixel's estimate there, and the step's history takes the estimate in the host's
-// finishing pass: a pixel's corrections were its lane's rays one after another, and the pass waited for its slowest
-// pixel. The reference traces each where it is taken.
+// of the pixel its reading is weighed by. Where the host reads parts apart (OPTICS_CORRECTIONS_APART: the GPU's parts
+// pass, a thread a part, docs/TDD_221_CLOSE_UP_COST.md), each part of a kept beam's bands (its light, and its correction's
+// ray if it has one) is put in the host's list, its light added to the pixel's estimate there, and the step's history
+// takes the estimate in the host's finishing pass: a pixel's parts were its lane's, one after another, and the pass
+// waited for its slowest pixel. The reference reads each where it is.
 OPTICS_THREAD int correction_beam = -1;
+#ifdef OPTICS_COUNT_ASKED
+OPTICS_THREAD int count_parts = 0; // (Stage 221, LAB_COUNT: a step's band parts read, and their wall and colour steps)
+OPTICS_THREAD int count_steps = 0;
+#endif
 OPTICS_THREAD float correction_share = 1.0;
 #ifdef OPTICS_CORRECTIONS_APART
-bool correction_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, vec3 weight);
+bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, float t, float nm_share, float stride, vec3 weight);
 bool corrections_pending(vec3 est, float took);
 #endif
 
@@ -6088,6 +6092,9 @@ float beam_band(Beam b, float even, float g_lo, float g_hi, float nm0, float nm1
 		}
 		float end = mix(nm0, nm1, float(s) / float(steps));
 		float nm = steps > 1 ? mix(begin, end, t) : nm_point;
+#ifdef OPTICS_COUNT_ASKED
+		count_steps = count_steps + 1;
+#endif
 		float u_end = steps > 1 ? share_of(end) : 1.0;
 		float weight = max(u_end - u_begin, 0.0);
 		vec4 wp = beam_weights(b, (map_place(nm) - g_lo) / span);
@@ -6287,9 +6294,31 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 			float from = max(lo, s_lo);
 			float to = min(hi, s_hi);
 			if (to > from) {
+#ifdef OPTICS_COUNT_ASKED
+				count_parts = count_parts + 1;
+#endif
 				vec4 a = share(from);
 				vec4 c = share(to);
 				float nm_point = share(mix(from, to, offset)).x + 380.0;
+#ifdef OPTICS_CORRECTIONS_APART
+				// (Stage 221) a part of a kept beam's band read apart: its light (and its correction's, if it has one: the
+				// same place and turn as below) added to the pixel's estimate there, by the weight it has here (its
+				// band's colour, its reading's share). A pixel's parts were its lane's, one after another.
+				bool correcting = rays > 0 && (k + turned) % stride == 0;
+				float turn = float(k + 1) + 7.0 * float(r);
+				vec2 place = vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset)));
+				if (correcting) {
+					corrections_taken = corrections_taken + 1;
+				}
+				vec3 weight = single ? vec3((to - from) / max(u_last - u_first, 1.0e-12), 0.0, 0.0) : vec3(c.y - a.y, c.z - a.z, c.w - a.w);
+				if (!(correction_beam >= 0 && part_put(correction_beam, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi, offset, share(0.5 * (lo + hi)).x + 380.0, correcting ? float(stride) : 0.0, weight * correction_share))) {
+					float light = beam_band(b, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
+					if (correcting) {
+						light = light + float(stride) * beam_correction(b, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+					}
+					sum = sum + weight * light;
+				}
+#else
 				float light = beam_band(b, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
 				if (rays > 0 && (k + turned) % stride == 0) {
 					// and a traced ray's correction (a pixel as an average over time, below), for one band in
@@ -6304,26 +6333,15 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 					// pixel whose rays go three ways settled on a tint where the truth is grey. Stage 33.)
 					float turn = float(k + 1) + 7.0 * float(r);
 					corrections_taken = corrections_taken + 1;
-					vec2 place = vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset)));
-#ifdef OPTICS_CORRECTIONS_APART
-					// (Stage 221) its ray traced apart: what it brings is added to the pixel's estimate there, by the
-					// weight it has here (its band's colour, its stride, its reading's share)
-					vec3 weight = single ? vec3((to - from) / max(u_last - u_first, 1.0e-12), 0.0, 0.0) : vec3(c.y - a.y, c.z - a.z, c.w - a.w);
-					if (!(correction_beam >= 0 && correction_put(correction_beam, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi, weight * (float(stride) * correction_share)))) {
-#ifndef OPTICS_INLINE_NONE_ASKED
-						light = light + float(stride) * beam_correction(b, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
-#endif
-					}
-#else
-					float correction = beam_correction(b, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+					float correction = beam_correction(b, q, vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset))), a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
 					light = light + float(stride) * correction;
-#endif
 				}
 				if (single) {
 					sum = sum + vec3((to - from) / max(u_last - u_first, 1.0e-12) * light, 0.0, 0.0);
 				} else {
 					sum = sum + vec3(c.y - a.y, c.z - a.z, c.w - a.w) * light;
 				}
+#endif
 			}
 			lo = hi;
 			if (hi >= band_hi) {
