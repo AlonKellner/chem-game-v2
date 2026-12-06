@@ -1,0 +1,242 @@
+// (Stage 244, T-GPU-1, docs/roadmap/GPU_QUALITY.md §3.1) The room flat: what takes space drawn on the host's 2D
+// canvas, without the optical pass, for a machine that has none (a browser, Godot's Compatibility renderer, a
+// machine without Vulkan or D3D12) and while the pass compiles. The same bodies compose() gives the pass, each in
+// one flat colour: a slab its surface's in the room's light (or its light's, lit), a bar a line, a flame its light,
+// a screen its picture, a vessel its glass's outline and its contents, each part the colour of the room's light
+// through a chord of it. Everything else the screen draws is as it is over the pass.
+#include "ui_kinds.hpp"
+
+#include "lab/colour.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace lab {
+
+namespace {
+
+// 0xRRGGBBAA of a colour (on the scale where the room's light is white), gamut-mapped as the pass's screen does
+uint32_t flat_code(const chem::optics::Xyz &xyz, uint32_t alpha = 0xff) {
+	int c[3] = { 0, 0, 0 };
+	shown(xyz, c);
+	return static_cast<uint32_t>(c[0]) << 24 | static_cast<uint32_t>(c[1]) << 16 | static_cast<uint32_t>(c[2]) << 8 | alpha;
+}
+
+// a light's colour, at its brightest channel's full (a flame, a lit lamp: what it is, not how bright)
+uint32_t light_code(const char *name) {
+	const chem::optics::Spectrum *e = name != nullptr ? chem::optics::emitter(name) : nullptr;
+	if (e == nullptr) {
+		return 0xfff0c0ff;
+	}
+	chem::optics::Xyz xyz = chem::optics::colour_emitted(*e);
+	double rgb[3];
+	to_linear_srgb(xyz, rgb);
+	const double most = std::max({ rgb[0], rgb[1], rgb[2], 1e-9 });
+	xyz.x /= most;
+	xyz.y /= most;
+	xyz.z /= most;
+	return flat_code(xyz);
+}
+
+// the room's light through `chord_cm` of a set's row (1/cm, natural, 1 nm from 380): the colour of what is behind it
+uint32_t through_code(const float *row, double chord_cm, uint32_t alpha) {
+	chem::optics::Spectrum t{};
+	for (int i = 0; i < chem::optics::COUNT; ++i) {
+		t[static_cast<size_t>(i)] = std::exp(-static_cast<double>(row[i]) * chord_cm);
+	}
+	return flat_code(chem::optics::colour(t), alpha);
+}
+
+// a reflectance row's colour in the room's light (a sediment)
+uint32_t reflected_code(const float *row) {
+	chem::optics::Spectrum r{};
+	double sum = 0.0;
+	for (int i = 0; i < chem::optics::COUNT; ++i) {
+		r[static_cast<size_t>(i)] = std::clamp(static_cast<double>(row[i]), 0.0, 1.0);
+		sum += r[static_cast<size_t>(i)];
+	}
+	return sum > 0.0 ? flat_code(chem::optics::colour(r)) : 0xb8b0a0ff;
+}
+
+// glass's line: a blue-grey that reads on the room's light wall and on the dark cabinet
+constexpr uint32_t FLAT_GLASS = 0x6f8aa3ffu;
+// a liquid's surface's line
+constexpr uint32_t FLAT_SURFACE = 0x6f8aa3b0u;
+
+} // namespace
+
+auto Ui::Impl::paint_flat() -> void {
+	using namespace optics_layout;
+	// what is drawn flat goes where the pass's picture would be: after what is under it, before what is over it
+	DrawList drawn;
+	const auto poly = [&](const std::vector<float> &xy, uint32_t color) {
+		if (xy.size() < 6) {
+			return;
+		}
+		const auto first = static_cast<int32_t>((list.points.size() + drawn.points.size()) / 2);
+		drawn.points.insert(drawn.points.end(), xy.begin(), xy.end());
+		drawn.commands.push_back(DrawCommand{ DrawCommand::Polygon, color, 1, first, static_cast<int32_t>(xy.size() / 2), 0, 0, 0, 0 });
+	};
+	const auto fill = [&](float x, float y, float w, float h, uint32_t color) {
+		drawn.commands.push_back(DrawCommand{ DrawCommand::Rect, color, 1, 0, 0, x, y, w, h });
+	};
+	const auto line = [&](float x1, float y1, float x2, float y2, uint32_t color, float width) {
+		drawn.commands.push_back(DrawCommand{ DrawCommand::Line, color, width, 0, 0, x1, y1, x2, y2 });
+	};
+	const std::vector<float> &rows = scene.rows;
+	const auto row_of = [&](int set, int which) -> const float * {
+		const size_t at = static_cast<size_t>((set * ROWS_PER_SET + which) * ROW);
+		return set >= 0 && at + ROW <= rows.size() ? &rows[at] : nullptr;
+	};
+	const auto set_of = [&](size_t b) {
+		if (b >= scene.body_slot.size() || scene.body_slot[b] < 0) {
+			return -1;
+		}
+		const size_t at = static_cast<size_t>(HEADER_VECS + scene.body_slot[b] * BODY_VECS + SET) * 4;
+		return at < scene.table.size() ? static_cast<int>(scene.table[at]) : -1;
+	};
+	std::vector<size_t> order(flat_bodies.size());
+	for (size_t i = 0; i < order.size(); ++i) {
+		order[i] = i;
+	}
+	std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return flat_bodies[a].layer < flat_bodies[b].layer; });
+	for (const size_t b : order) {
+		const OpticsBody &body = flat_bodies[b];
+		switch (body.shape) {
+		case OpticsBody::Slab:
+		case OpticsBody::Grating:
+			fill(body.x, body.y, body.w, body.h, body.light != nullptr ? light_code(body.light) : surface_colour(body.surface));
+			break;
+		case OpticsBody::Bar:
+			line(body.x0, body.y0, body.x1, body.y1, surface_colour(body.surface), std::max(body.size, 1.0f));
+			break;
+		case OpticsBody::Cone: // a flame: its apex at the top's middle, its base the bottom
+			poly({ body.x, body.y + body.h, body.x + body.w, body.y + body.h, body.x + body.w / 2, body.y }, light_code(body.light));
+			break;
+		case OpticsBody::Screen:
+			if (body.image != nullptr && body.image_w > 0 && body.image_h > 0) {
+				drawn.commands.push_back(DrawCommand{ DrawCommand::Image, 0xffffffff, 1, static_cast<int32_t>(list.images.size() + drawn.images.size()), 0, body.x, body.y, body.w, body.h });
+				drawn.images.push_back(DrawImage{ body.image_w, body.image_h, body.image, body.image_hash });
+			} else {
+				fill(body.x, body.y, body.w, body.h, 0x101418ff);
+			}
+			break;
+		case OpticsBody::Sensor:
+			fill(body.x, body.y, body.w, body.h, 0x101418ff);
+			break;
+		case OpticsBody::Item: {
+			const ItemView *v = body.item;
+			const glass::Vessel *g = v != nullptr ? glass_of(*v) : nullptr;
+			if (v != nullptr && v->kind == "balloon") { // a balloon: its rubber, an ellipse filling its rectangle
+				constexpr int STEPS = 32;
+				std::vector<float> xy;
+				for (int k = 0; k < STEPS; ++k) {
+					const double a = 2.0 * 3.14159265358979 * k / STEPS;
+					xy.push_back(static_cast<float>(body.x + body.w * (0.5 + 0.5 * std::cos(a))));
+					xy.push_back(static_cast<float>(body.y + body.h * (0.5 + 0.5 * std::sin(a))));
+				}
+				poly(xy, (surface_colour("rubber") & 0xffffff00u) | 0xd0u);
+				break;
+			}
+			if (g == nullptr || !(g->height > 0.0) || body.tubing != nullptr) {
+				// a tube's stretch, anything else of glass with no shape here: its rectangle's outline (TDD 244, Open)
+				line(body.x, body.y, body.x + body.w, body.y, FLAT_GLASS, 2);
+				line(body.x + body.w, body.y, body.x + body.w, body.y + body.h, FLAT_GLASS, 2);
+				line(body.x + body.w, body.y + body.h, body.x, body.y + body.h, FLAT_GLASS, 2);
+				line(body.x, body.y + body.h, body.x, body.y, FLAT_GLASS, 2);
+				break;
+			}
+			// its frame: cm up from its base on its axis, to the screen; upside down, from its rectangle's top; turned
+			// about its pivot by its angle
+			const double s = body.h / g->height, cx = body.x + body.w / 2.0;
+			const double ca = std::cos(body.angle), sa = std::sin(body.angle);
+			const auto at = [&](double r_cm, double y_cm, std::vector<float> &out) {
+				double px = cx + r_cm * s, py = body.flipped ? body.y + y_cm * s : body.y + body.h - y_cm * s;
+				if (body.angle != 0.0f) {
+					const double dx = px - body.pivot_x, dy = py - body.pivot_y;
+					px = body.pivot_x + dx * ca - dy * sa;
+					py = body.pivot_y + dx * sa + dy * ca;
+				}
+				out.push_back(static_cast<float>(px));
+				out.push_back(static_cast<float>(py));
+			};
+			// a part of its inside between two heights (cm over its base), as a polygon
+			const auto inside = [&](double lo, double hi, uint32_t color) {
+				if (!(hi > lo)) {
+					return;
+				}
+				constexpr int STEPS = 16;
+				std::vector<float> xy;
+				for (int k = 0; k <= STEPS; ++k) {
+					const double y = lo + (hi - lo) * k / STEPS;
+					at(-g->radius_inside(std::clamp(y, g->floor, g->height)), y, xy);
+				}
+				for (int k = STEPS; k >= 0; --k) {
+					const double y = lo + (hi - lo) * k / STEPS;
+					at(g->radius_inside(std::clamp(y, g->floor, g->height)), y, xy);
+				}
+				poly(xy, color);
+			};
+			const int set = set_of(b);
+			const double solid_top = v->solid_ml > 0.0 ? g->level(v->solid_ml) : g->floor;
+			const double liquid_top = v->liquid_ml > 0.0 ? g->level(v->solid_ml + v->liquid_ml) : solid_top;
+			const double chord = 2.0 * g->radius_inside(std::clamp(0.5 * (solid_top + liquid_top), g->floor, g->height));
+			const float *bands = row_of(set, BANDS_ROW);
+			const int band_count = bands != nullptr ? static_cast<int>(bands[0]) : 0;
+			if (band_count > 0) { // its layers, each its own set, from the bottom
+				for (int j = 0; j < band_count && j < MAX_BANDS; ++j) {
+					const int band_set = static_cast<int>(bands[1 + 3 * j]);
+					const double lo = g->floor + bands[2 + 3 * j], hi = g->floor + bands[3 + 3 * j];
+					const float *row = row_of(band_set, LIQUID_ROW);
+					inside(lo, hi, row != nullptr ? through_code(row, 2.0 * g->radius_inside(std::clamp(0.5 * (lo + hi), g->floor, g->height)), 0xe0) : 0xc8dcf0a0);
+				}
+			} else if (liquid_top > solid_top) {
+				const float *row = row_of(set, LIQUID_ROW);
+				inside(solid_top, liquid_top, row != nullptr ? through_code(row, chord, 0xe0) : 0xc8dcf0a0);
+			}
+			// its surface: a line, so a clear liquid reads as one
+			const double surface = band_count > 0 ? g->floor + bands[3 + 3 * (std::min(band_count, MAX_BANDS) - 1)] : liquid_top;
+			if (surface > solid_top || band_count > 0) {
+				const double r = g->radius_inside(std::clamp(surface, g->floor, g->height));
+				std::vector<float> xy;
+				at(-r, surface, xy);
+				at(r, surface, xy);
+				line(xy[0], xy[1], xy[2], xy[3], FLAT_SURFACE, 2);
+			}
+			if (solid_top > g->floor) {
+				const float *row = row_of(set, SOLID_ROW);
+				inside(g->floor, solid_top, row != nullptr ? reflected_code(row) : 0xb8b0a0ff);
+			}
+			// its glass: the outside's line on each side, and its base
+			constexpr int STEPS = 24;
+			for (const int side : { -1, 1 }) {
+				std::vector<float> xy;
+				for (int k = 0; k <= STEPS; ++k) {
+					const double y = g->height * k / STEPS;
+					at(side * g->radius_outside(y), y, xy);
+				}
+				for (size_t k = 2; k < xy.size(); k += 2) {
+					line(xy[k - 2], xy[k - 1], xy[k], xy[k + 1], FLAT_GLASS, 2);
+				}
+			}
+			std::vector<float> base;
+			at(-g->radius_outside(0.0), 0.0, base);
+			at(g->radius_outside(0.0), 0.0, base);
+			line(base[0], base[1], base[2], base[3], FLAT_GLASS, 2);
+			break;
+		}
+		default:
+			break;
+		}
+	}
+	// spliced in at `above`: the flat picture is under what is painted over the pass
+	const auto at = static_cast<std::ptrdiff_t>(std::clamp<int32_t>(list.above, 0, static_cast<int32_t>(list.commands.size())));
+	list.points.insert(list.points.end(), drawn.points.begin(), drawn.points.end());
+	list.images.insert(list.images.end(), drawn.images.begin(), drawn.images.end());
+	list.commands.insert(list.commands.begin() + at, drawn.commands.begin(), drawn.commands.end());
+	list.above += static_cast<int32_t>(drawn.commands.size());
+	flat_from = static_cast<int32_t>(at);
+	flat_count = static_cast<int32_t>(drawn.commands.size());
+}
+
+} // namespace lab

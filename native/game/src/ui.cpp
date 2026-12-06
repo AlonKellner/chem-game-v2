@@ -677,15 +677,24 @@ void Ui::mark_journal() {
 	Impl &m = *impl_;
 	if (m.journal) {
 		m.collect();
+		if (m.lab && !m.shown_scene) {
+			m.journal->screen(m.screen_work().dump(), std::string_view()); // (Stage 243: how it stands at the end; the mark flushes here)
+		}
 		m.journal->mark(*m.lab.held);
 	}
 }
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	++m.frames_made; // (Stage 244)
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
+	if (m.journal && m.lab && m.screen_due) {
+		m.screen_due = false; // (Stage 243) a level placed: its screen's work, where the placing flushed the journal
+		m.journal->screen(m.screen_work().dump(), std::string_view());
+		m.left_step = m.left_state = -1;
+	}
 	if (m.journal && m.lab && m.clock - m.checkpointed >= m.checkpoint_seconds && m.quiet()) {
 		m.checkpointed = m.clock;
 		m.journal->checkpoint(*m.lab.held, m.screen_work().dump(), m.frame_debt().dump()); // (Stage 196: with the screen's work)
@@ -850,7 +859,15 @@ const DrawList &Ui::draw() {
 		m.paint_preparing(); // (Stage 197)
 		return m.list;
 	}
+	if (m.flat && m.flat_composed != m.frames_made) { // (Stage 244) no pass: the room composed here (the probes read), once a frame
+		m.compose();
+		m.flat_composed = m.frames_made;
+	}
 	m.paint();
+	m.flat_count = 0;
+	if (m.flat) {
+		m.paint_flat();
+	}
 	m.paint_preparing(); // (Stage 197)
 	return m.list;
 }
@@ -909,6 +926,18 @@ bool Ui::tutor(std::string_view tutorial_json, std::string &why) {
 	m.shown_k = m.shown_now();
 	m.follow();
 	return true;
+}
+
+void Ui::set_flat(bool flat) {
+	impl_->flat = flat;
+	impl_->flat_composed = ~0ull;
+	if (!flat) {
+		impl_->flat_bodies.clear();
+	}
+}
+
+bool Ui::flat() const {
+	return impl_->flat;
 }
 
 void Ui::set_preparing(int32_t ready, int32_t total) {
@@ -1584,13 +1613,22 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const Rect r = m.settings_rect(std::string(what));
 		return m.menu && m.menu_settings && r.w > 0.0f && centre(r);
 	}
+	if (after("library:", rest)) { // (Stage 243) the replay library's controls
+		const Rect r = m.library_rect(std::string(what));
+		return m.menu && m.menu_replays && r.w > 0.0f && centre(r);
+	}
 	if (after("replay:", rest)) {
-		if (rest == "play" || rest == "speed" || rest == "back" || rest == "track") {
+		if (rest == "play" || rest == "speed" || rest == "back" || rest == "track" || rest == "next") {
 			return m.replaying && centre(Impl::replay_control(std::string(rest).c_str()));
 		}
-		for (int j = 0; m.menu && m.menu_replays && j < std::min(static_cast<int>(m.journals_listed.size()), Impl::REPLAY_ROWS); ++j) {
-			if (m.journals_listed[static_cast<size_t>(j)].first == rest) {
-				return centre(Impl::replay_row(j));
+		// a journal's first row on the library's page (Stage 243: the library's rows)
+		if (m.menu && m.menu_replays && m.library_chapters_of.empty()) {
+			const std::vector<Impl::LibraryRow> rows = m.library_rows();
+			for (int j = 0; j < Impl::LIBRARY_ROWS; ++j) {
+				const size_t at = static_cast<size_t>(m.library_page * Impl::LIBRARY_ROWS + j);
+				if (at < rows.size() && rows[at].name == rest) {
+					return centre(Impl::library_row(j));
+				}
 			}
 		}
 		return false;

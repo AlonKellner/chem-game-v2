@@ -45,6 +45,13 @@
         "folder": {
           "description": "the host's: the folder last saved to",
           "type": "string"
+        },
+        "replay_folders": {
+          "description": "(Stage 243) the folders of others' replays the library lists",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

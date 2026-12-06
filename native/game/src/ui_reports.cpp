@@ -522,6 +522,11 @@ auto Ui::Impl::follow() -> void {
 	settle_fresh();
 	if (tutorial) {
 		tutorial->follow(view, screen_now());
+		if (journal && (tutorial->view().step != left_step || static_cast<int>(tutorial->view().state) != left_state)) {
+			left_step = tutorial->view().step; // (Stage 243: kept for when the level is left)
+			left_state = static_cast<int>(tutorial->view().state);
+			left_screen = screen_work().dump();
+		}
 		if (tutorial->view().state == TutorialView::Complete && shown_k >= 0) {
 			done.insert(catalogue[static_cast<size_t>(shown_k)].id); // (Stage 55) progress
 		}

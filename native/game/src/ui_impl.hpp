@@ -12,6 +12,7 @@
 #include "lab/glassware.hpp"
 #include "lab/instruments.hpp"
 #include "lab/journal.hpp"
+#include "lab/library.hpp"
 #include "lab/recorder.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
@@ -366,8 +367,18 @@ struct Ui::Impl {
 				of->procedure_kept.clear(); // (Stage 205: another lab's procedure begins; a resume's is its screen's work's)
 			}
 			if (of != nullptr && of->journal && held) {
+				const bool another = std::string_view(why) != "rollback";
+				if (another && !of->left_screen.empty()) {
+					// (Stage 243) the level left, as it ended: the replay library reads how it went (written where the
+					// journal is flushed already: no run split)
+					of->journal->screen(of->left_screen, std::string_view());
+				}
 				held->set_journal(of->journal.get());
 				of->journal->opened(*held, why);
+				if (another) {
+					of->left_screen.clear();
+					of->screen_due = true; // (the next frame: the level placed, once the screen has it)
+				}
 			}
 			return *this;
 		}
@@ -376,6 +387,11 @@ struct Ui::Impl {
 	// screen's clock at its last checkpoint
 	std::unique_ptr<Journal> journal;
 	double checkpointed = 0.0;
+	// (Stage 243, the replay library) the screen's work where its tutorial last moved (written as a level is left), and
+	// a level placed whose screen's work the next frame writes
+	std::string left_screen;
+	int left_step = -1, left_state = -1;
+	bool screen_due = false;
 	// (Stage 205) the procedure before this journal began (a resume's, from its screen's work): the whole is it and the
 	// journal's own
 	std::vector<ProcedureEntry> procedure_kept;
@@ -404,9 +420,44 @@ struct Ui::Impl {
 	// replay's bar (ui_replay.cpp)
 	std::string keep_question, keep_answer;
 	int32_t preparing_ready = 0, preparing_total = 0; // (Stage 197) the host's optical pass, compiling
+	// (Stage 244, GPU_QUALITY.md §3.1) no optical pass on the host: each draw composes (the probes read) and paints the
+	// bodies flat (ui_flat.cpp), as they were composed (at the view)
+	bool flat = false;
+	std::vector<OpticsBody> flat_bodies;
+	uint64_t frames_made = 0, flat_composed = ~0ull; // (a host paints twice a frame, under and over: composed once)
+	int32_t flat_from = 0, flat_count = 0; // the list's flat commands (none of the wall: compose reads it as painted)
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
+	// ---- (Stage 243, GAME_SPEC §13.14; ui_library.cpp) the replay library: each journal's summary and folder, the
+	// rows (a level played in a journal a row) as sorted and filtered, the chapters of one, the page; the folders of
+	// others' replays (kept in the settings)
+	std::map<std::string, ReplaySummary> summaries;
+	std::map<std::string, std::string> sources; // a journal's folder ("" the player's own)
+	std::string library_sort = "when", library_filter;
+	bool library_down = true, library_typing = false, replay_folder_asked = false;
+	int library_page = 0;
+	std::string library_chapters_of; // a row's chapters shown: its journal's name ("" none)
+	int library_chapters_level = -1;
+	int64_t replay_asked_frame = -1;
+	std::vector<std::string> replay_folders;
+	struct LibraryRow {
+		std::string name; // its journal
+		int level = -1; // its level in the summary (-1: none, the free lab)
+		std::string when, player, title, standing, length, outcome, rules, source;
+		double seconds = 0.0;
+		int rank = 0; // its outcome's, to sort by
+		int64_t frame = -1, end_frame = -1;
+	};
+	std::vector<LibraryRow> library_rows() const;
+	std::vector<ReplayChapter> library_chapters() const;
+	static constexpr int LIBRARY_ROWS = 14;
+	static constexpr float LIBRARY_ROW = 52;
+	static Rect library_row(int j) { return Rect{ menu_rect().x + 16, menu_rect().y + MENU_TOP + LIBRARY_ROW * static_cast<float>(j), menu_rect().w - 32, LIBRARY_ROW - 6 }; }
+	Rect library_rect(const std::string &name) const;
+	bool library_press(float x, float y);
+	bool type_library(Ui::Key key, uint32_t codepoint);
+	void paint_library();
 	// ---- (Stage 238, GAME_SPEC §13.13; ui_settings.cpp) the settings: the player's preferences (chem-settings/1) and
 	// this lab's rules, a panel of the experiments' list
 	bool menu_settings = false, settings_naming = false, settings_changed = false;
@@ -426,9 +477,6 @@ struct Ui::Impl {
 	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
 	static Rect keep_button(bool keep) { return Rect{ keep_card().x + (keep ? 140.0f : 420.0f), keep_card().y + 150, 240, 50 }; }
 	static Rect replays_button() { return Rect{ menu_rect().x + menu_rect().w - 230, menu_rect().y + 14, 210, 34 }; }
-	static constexpr float REPLAY_ROW = 52;
-	static constexpr int REPLAY_ROWS = 16;
-	static Rect replay_row(int j) { return Rect{ menu_rect().x + 16, menu_rect().y + MENU_TOP + REPLAY_ROW * static_cast<float>(j), menu_rect().w - 48, REPLAY_ROW - 6 }; }
 	static Rect replay_strip() { return Rect{ 0, 1080 - 60, 1920, 60 }; }
 	static Rect replay_control(const char *what);
 	bool keep_press(float x, float y, bool down);
@@ -436,6 +484,7 @@ struct Ui::Impl {
 	void paint_replays();
 	void paint_keep();
 	void paint_preparing(); // (Stage 197)
+	void paint_flat(); // (Stage 244)
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
@@ -743,6 +792,7 @@ struct Ui::Impl {
 	mutable std::string level_bench_seen, level_tutorial_seen, level_files_seen;
 	std::string level_files() const; // the identity of the bench and tutorial shown
 	LevelView level_view() const;
+	LevelView judge_level(LevelView v) const; // (Stage 243) by this catalogue: v's id, title, sha256 and from given
 	bool strict = true; // the card's switch (Stage 41): strict refuses what the step does not ask for; free only points
 	// the experiments (§13.7, Stage 41): the catalogue, the one shown (-1: none of it), the list open
 	struct Experiment {
