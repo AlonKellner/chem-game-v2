@@ -470,6 +470,15 @@ void main() {
 		return;
 	}
 	Path q = path_of(p, 1.0);
+#ifdef OPTICS_TWICE_ASKED
+	if ((OPTICS_TWICE_ASKED & 8) != 0) {
+		// (Stage 253) LAB_TWICE's bit 8: the pixel's path found twice (the second kept only where it cannot be), for timing
+		Path t = path_of(p + vec2(float(shape_vec(0).x > 3.0e38)), 1.0);
+		if (t.cover == -7.0e30) {
+			q = t;
+		}
+	}
+#endif
 	if (q.cover <= 0.0) {
 		return;
 	}
@@ -590,7 +599,19 @@ void main() {
 		atomicAdd(ask_buffer.total[1 - params.parity], uint(s.aux.z + 0.5));
 #endif
 	}
-	imageStore(shown_image, at, shown(q, s));
+	vec4 seen = shown(q, s);
+#if defined(OPTICS_TWICE_ASKED) && defined(OPTICS_BEAM_PASS)
+	if ((OPTICS_TWICE_ASKED & 4) != 0) {
+		// (Stage 253) LAB_TWICE's bit 4: what is shown found twice (the second kept only where it cannot be), for timing
+		Path qt = q;
+		qt.x = qt.x + float(shape_vec(0).x > 3.0e38);
+		vec4 t = shown(qt, s);
+		if (t.w == -7.0e30) {
+			seen = t;
+		}
+	}
+#endif
+	imageStore(shown_image, at, seen);
 }
 #endif
 )";
@@ -683,6 +704,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
 						(std::getenv("LAB_COUNT") != nullptr ? godot::String("#define OPTICS_COUNT_ASKED 1\n") : godot::String()) +
 						(std::getenv("LAB_BATCH_MOST") != nullptr ? godot::String("#define OPTICS_BATCH_MOST_ASKED ") + godot::String(std::getenv("LAB_BATCH_MOST")) + godot::String("\n") : godot::String()) +
+						(std::getenv("LAB_TWICE") != nullptr ? godot::String("#define OPTICS_TWICE_ASKED ") + godot::String(std::getenv("LAB_TWICE")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_FULL_DEAL") != nullptr ? godot::String("#define OPTICS_FULL_DEAL_ASKED 1\n") : godot::String()) +
 						(std::getenv("LAB_FULL_SAME") != nullptr ? godot::String("#define OPTICS_FULL_SAME_ASKED ") + godot::String(std::getenv("LAB_FULL_SAME")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_FULL_GROUPS") != nullptr ? godot::String("#define OPTICS_FULL_GROUPS_ASKED ") + godot::String(std::getenv("LAB_FULL_GROUPS")) + godot::String("\n") : godot::String()) +

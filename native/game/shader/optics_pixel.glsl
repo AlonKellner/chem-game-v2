@@ -6359,7 +6359,23 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 // Where, between two rays, the way changes: halving from the ray at pa and the place ga of the spectrum
 // toward the one at pb and gb. The last share of the way found to go the first one's way (x), and the first
 // found not to (y); both 1 where the two go one way.
+#ifdef OPTICS_TWICE_ASKED
+vec2 beam_cut_once(vec2 pa, float ga, vec2 pb, float gb);
+// (Stage 253) LAB_TWICE's bit 2: each cut searched twice, the second's answer kept only where it cannot be (so it is
+// the first's): what the cuts cost, for timing alone (the picture is held)
 vec2 beam_cut(vec2 pa, float ga, vec2 pb, float gb) {
+	vec2 c = beam_cut_once(pa, ga, pb, gb);
+	if ((OPTICS_TWICE_ASKED & 2) != 0) {
+		float none = float(shape_vec(0).x > 3.0e38); // (0, but not to the compiler: the call is not merged into the first)
+		vec2 t = beam_cut_once(pa + vec2(none), ga, pb, gb);
+		c = t.x == -7.0e30 ? t : c;
+	}
+	return c;
+}
+vec2 beam_cut_once(vec2 pa, float ga, vec2 pb, float gb) {
+#else
+vec2 beam_cut(vec2 pa, float ga, vec2 pb, float gb) {
+#endif
 	if (lean_pass) {
 		lean_missed = true;
 		return vec2(1.0, 1.0);
@@ -6538,6 +6554,17 @@ vec4 beam_sum(Path q, int n, float offset, Cuts cuts, float u_first, float u_las
 			}
 		} else if (weight > 0.0) {
 			Beam b = beam_trace(kind, side, p0, p1, p2, p3, pc, fa, fb, g_lo, g_hi, in_, level == 0);
+#ifdef OPTICS_TWICE_ASKED
+			if ((OPTICS_TWICE_ASKED & 1) != 0) {
+				// (Stage 253) LAB_TWICE's bit 1: each beam traced twice, the second kept only where it cannot be: what
+				// the beams cost, for timing alone (the picture is held)
+				vec2 none = vec2(float(shape_vec(0).x > 3.0e38)); // (0, but not to the compiler: the call is not merged into the first)
+				Beam t = beam_trace(kind, side, p0 + none, p1 + none, p2 + none, p3 + none, pc + none, fa, fb, g_lo, g_hi, in_, level == 0);
+				if (t.span.x == -7.0e30) {
+					b = t;
+				}
+			}
+#endif
 			b.share = part;
 			spent = spent + (kind == 2 ? 1 : 20);
 			// (a stretch is not made shorter than a 16th of the spectrum: then it is read as it is. A ray that a
@@ -6989,12 +7016,31 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			walls = at + KEPT_GEOMETRY;
 			vec4 stretch = kept_vec(at);
 			b = kept_beam(at);
+#ifdef OPTICS_TWICE_ASKED
+			if ((OPTICS_TWICE_ASKED & 64) != 0) {
+				// (Stage 253) LAB_TWICE's bit 64: the kept beam read twice from the pool, for timing
+				Beam t = kept_beam(at + int(shape_vec(0).x > 3.0e38));
+				if (t.span.x == -7.0e30) {
+					b = t;
+				}
+			}
+#endif
 			read_lo = stretch.x;
 			read_hi = stretch.y;
 			read_share = stretch.z;
 		} else {
 			ray_way = way;
 			b = beam_trace(0, 0, p0, p1, p2, p3, vec2(q.x, q.y), vec4(0.0), vec4(1.0), g_lo, g_hi, 0, true);
+#ifdef OPTICS_TWICE_ASKED
+			if ((OPTICS_TWICE_ASKED & 1) != 0) {
+				// (Stage 253) LAB_TWICE's bit 1: each beam traced twice (the second kept only where it cannot be)
+				vec2 none = vec2(float(shape_vec(0).x > 3.0e38)); // (0, but not to the compiler: the call is not merged into the first)
+				Beam t = beam_trace(0, 0, p0 + none, p1 + none, p2 + none, p3 + none, vec2(q.x, q.y) + none, vec4(0.0), vec4(1.0), g_lo, g_hi, 0, true);
+				if (t.span.x == -7.0e30) {
+					b = t;
+				}
+			}
+#endif
 			if (way == 0 && g_lo <= 0.0) {
 				ways = b.ways;
 			}
@@ -7035,6 +7081,11 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 						beam_record = kept_slot + 1 + kept * KEPT_BEAM;
 						vec4 rows_were = kept_vec(beam_record + 22);
 						keep_beam(beam_record, b, g_lo, g_hi, share_of_way, q.content.x);
+#ifdef OPTICS_TWICE_ASKED
+						if ((OPTICS_TWICE_ASKED & 32) != 0) {
+							keep_beam(beam_record, b, g_lo, g_hi, share_of_way, q.content.x + float(shape_vec(0).x > 3.0e38)); // (Stage 253) bit 32: written twice, for timing
+						}
+#endif
 						if (record_held) {
 							// (Stage 248) traced again over a record that held (it is not read: the same beam), the rows its
 							// corrections' rays passed are kept with it
@@ -7069,6 +7120,20 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 				walls_begin(walls, signature);
 				pair.fixed_estimate = pair.fixed_estimate + beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, q, 0) * read_share;
 				walls_end(signature);
+#ifdef OPTICS_TWICE_ASKED
+				if ((OPTICS_TWICE_ASKED & 16) != 0 && !lean_pass) {
+					// (Stage 253) LAB_TWICE's bit 16: the fixed estimate read again, its walls found afresh (none kept),
+					// the second kept only where it cannot be, for timing
+					walls_begin(-1, signature);
+					Path qt = q;
+					qt.x = qt.x + float(shape_vec(0).x > 3.0e38);
+					vec3 t = beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, qt, 0);
+					walls_end(signature);
+					if (t.x == -7.0e30) {
+						pair.fixed_estimate = t;
+					}
+				}
+#endif
 				fan_quad = false;
 			}
 		}
