@@ -647,6 +647,7 @@ auto Ui::Impl::paint_notebook() -> void {
 	button(notebook_rect("erase"), "erase");
 	button(notebook_rect("export"), "export"); // (Stage 145)
 	button(notebook_rect("submit"), "submit"); // (Stage 205)
+	button(notebook_rect("merge"), "merge"); // (Stage 229) a member's notebook
 	if (view.instruments) {
 		text(NOTEBOOK.x + 20, NOTEBOOK.y + 64, "by instruments: what they read", DIM, 13);
 	}
@@ -656,7 +657,7 @@ auto Ui::Impl::paint_notebook() -> void {
 	for (size_t i = first; i < view.notebook.size(); ++i) {
 		const NoteEntry &e = view.notebook[i];
 		text(NOTEBOOK.x + 20, y, when(e.ticks), DIM, 14);
-		text(NOTEBOOK.x + 110, y, e.label, INK, 14);
+		text(NOTEBOOK.x + 110, y, e.member.empty() ? e.label : e.label + " (" + e.member + ")", e.member.empty() ? INK : GUIDE, 14); // (Stage 229: a member's)
 		text(NOTEBOOK.x + 360, y, e.quantity.item.empty() ? text_of("%.6g", e.value) + (e.unit.empty() ? "" : " " + e.unit) + " (written)" : shown(e.quantity, e.value), INK, 14);
 		y += 21;
 	}

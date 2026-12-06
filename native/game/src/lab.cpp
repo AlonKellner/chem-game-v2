@@ -179,6 +179,9 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			if (impl->limits.per_student && !impl->limits.student.empty()) {
 				// a student's own seed (the screen writes who, and the assignment, into the bench it opens)
 				impl->seed = student_seed(impl->limits.course, impl->limits.assignment, impl->limits.student);
+			} else if (impl->limits.per_group && !impl->limits.group.empty()) {
+				// (Stage 229) a group's seed: every member the same bench, whoever they are (D17)
+				impl->seed = group_seed(impl->limits.course, impl->limits.assignment, impl->limits.group);
 			}
 		}
 		if (bench.contains("grid")) {

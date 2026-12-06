@@ -211,9 +211,11 @@ auto Ui::Impl::class_press(float x, float y, bool pressed) -> bool {
 		} else if ((class_page + 1) * CLASS_ROWS < n && class_button("next").has(x, y)) {
 			++class_page;
 		}
+		const std::vector<size_t> order = class_order(); // (Stage 229: as the panel lists them)
 		for (int j = 0; j < CLASS_ROWS; ++j) {
-			const int i = class_page * CLASS_ROWS + j;
-			if (i < n && klass->is_read(static_cast<size_t>(i)) && class_row(j).has(x, y)) {
+			const int at = class_page * CLASS_ROWS + j;
+			const int i = at < n ? static_cast<int>(order[static_cast<size_t>(at)]) : -1;
+			if (i >= 0 && klass->is_read(static_cast<size_t>(i)) && class_row(j).has(x, y)) {
 				class_student = i;
 				class_events_from = 0;
 			}
@@ -260,7 +262,7 @@ auto Ui::Impl::class_press(float x, float y, bool pressed) -> bool {
 	return true;
 }
 
-// what `Ui::locate` finds of the panel: "class:close", "class:row:<i>", "class:previous", "class:next", "class:back",
+// what `Ui::locate` finds of the panel: "class:close", "class:row:<i>" (student i as added; Stage 229), "class:previous", "class:next", "class:back",
 // "class:watch", "class:step:<k>", "class:event:<k>" (k counted from the first shown), "class:earlier", "class:later";
 // (Stage 222) "class:mistakes", and on its page "class:back", "class:previous", "class:next"; "class:reference"
 auto Ui::Impl::class_locate(std::string_view what, Rect &out) const -> bool {
@@ -285,10 +287,15 @@ auto Ui::Impl::class_locate(std::string_view what, Rect &out) const -> bool {
 			out = class_button(rest);
 			return shown;
 		}
-		if (rest.substr(0, 4) == "row:") {
-			const int i = number(rest.substr(4)), j = i - class_page * CLASS_ROWS;
+		if (rest.substr(0, 4) == "row:") { // (student i as added, where the panel lists it: Stage 229, a group's together)
+			const int i = number(rest.substr(4));
+			if (i < 0 || i >= n) {
+				return false;
+			}
+			const std::vector<size_t> order = class_order();
+			const int j = static_cast<int>(std::find(order.begin(), order.end(), static_cast<size_t>(i)) - order.begin()) - class_page * CLASS_ROWS;
 			out = class_row(j);
-			return i >= 0 && i < n && j >= 0 && j < CLASS_ROWS && klass->is_read(static_cast<size_t>(i));
+			return j >= 0 && j < CLASS_ROWS && klass->is_read(static_cast<size_t>(i));
 		}
 		return false;
 	}
@@ -323,6 +330,32 @@ auto Ui::Impl::class_locate(std::string_view what, Rect &out) const -> bool {
 
 // ---------------------------------------------------------------- painting
 
+// (Stage 229) the panel's order: the students of a group together, the groups by their ids, those of no group (or not
+// read yet) after, each in the order added
+auto Ui::Impl::class_order() const -> std::vector<size_t> {
+	std::vector<size_t> order(klass ? klass->size() : 0);
+	for (size_t i = 0; i < order.size(); ++i) {
+		order[i] = i;
+	}
+	const auto group_of = [&](size_t i) -> const std::string & {
+		static const std::string none;
+		return klass->is_read(i) ? klass->student(i).group : none;
+	};
+	std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+		const std::string &ga = group_of(a), &gb = group_of(b);
+		return ga.empty() != gb.empty() ? !ga.empty() : ga < gb;
+	});
+	return order;
+}
+
+// (Stage 229) whose a row is: the group's and the student's ids where the bench named them, else the file
+static std::string whose(const analytics::Student &s) {
+	if (s.student.empty() && s.group.empty()) {
+		return s.file;
+	}
+	return (s.group.empty() ? std::string() : s.group + ": ") + (s.student.empty() ? s.file : s.student);
+}
+
 auto Ui::Impl::paint_class() -> void {
 	if (!klass) {
 		return;
@@ -351,7 +384,7 @@ auto Ui::Impl::paint_class() -> void {
 			DIM, 16);
 	button(class_button("close"), "close", false, 18);
 	button(class_button("mistakes"), "the class's mistakes", false, 18);
-	static const char *const HEADS[] = { "file", "experiment", "verified", "within", "tutorial", "screen", "active", "first reading", "refused", "warnings" };
+	static const char *const HEADS[] = { "group: student", "experiment", "verified", "within", "tutorial", "screen", "active", "first reading", "refused", "warnings" };
 	static const float AT[] = { 0, 270, 610, 870, 970, 1150, 1240, 1330, 1450, 1510 };
 	for (int h = 0; h < 10; ++h) {
 		text(c.x + 24 + AT[h], c.y + 116, HEADS[h], DIM, 15);
@@ -359,16 +392,18 @@ auto Ui::Impl::paint_class() -> void {
 	if (n == 0) {
 		text(c.x + 24, c.y + 170, "no submission in the folder (a .zip the notebook's \"submit\" made)", DIM, 18);
 	}
+	const std::vector<size_t> order = class_order(); // (Stage 229: a group's together)
 	for (int j = 0; j < CLASS_ROWS; ++j) {
-		const size_t i = static_cast<size_t>(class_page * CLASS_ROWS + j);
-		if (i >= n) {
+		const size_t at = static_cast<size_t>(class_page * CLASS_ROWS + j);
+		if (at >= n) {
 			break;
 		}
+		const size_t i = order[at];
 		const Rect row = class_row(j);
 		rect_fill(row, BUTTON);
 		const analytics::Student &s = klass->student(i);
 		const float y = row.y + 26;
-		text(row.x + 8 + AT[0], y, cut(s.file, 26), INK, 16);
+		text(row.x + 8 + AT[0], y, cut(klass->is_read(i) ? whose(s) : s.file, 26), INK, 16);
 		if (!klass->is_read(i)) {
 			text(row.x + 8 + AT[1], y, "reading...", DIM, 16);
 			continue;
@@ -395,7 +430,7 @@ auto Ui::Impl::paint_class() -> void {
 auto Ui::Impl::paint_student() -> void {
 	const Rect c = class_card();
 	const analytics::Student &s = klass->student(static_cast<size_t>(class_student));
-	text(c.x + 20, c.y + 40, cut(s.file + (s.title.empty() ? std::string() : ": " + s.title), 58), INK, 24);
+	text(c.x + 20, c.y + 40, cut(whose(s) + (s.title.empty() ? std::string() : ": " + s.title), 58), INK, 24);
 	button(class_button("back"), "back to the class", false, 18);
 	if (s.watchable) {
 		button(class_button("watch"), s.verified ? "watch from the start" : "watch up to where it differs", false, 18);

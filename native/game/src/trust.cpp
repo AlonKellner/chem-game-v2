@@ -1,5 +1,6 @@
 // The trust page (Stage 223, GAME_SPEC §13.7, §18 D16; docs/TDD_223_TRUST_PAGE.md)
 #include "lab/trust.hpp"
+#include "lab/times.hpp"
 
 #include "lab/calculator.hpp"
 #include "lab/glassware.hpp"
@@ -8,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <map>
 
@@ -489,6 +491,17 @@ bool page(const Experiment &e, const Data &data, const Tables &tables, Document 
 										   "as they do.") } });
 	if (!e.summary.empty()) {
 		out.blocks.push_back(para(e.summary));
+	}
+	{ // (Stage 229, GAME_SPEC §13.7) its time at a person's pace, where it is known
+		std::map<std::string, ExperimentTime> times;
+		std::string no;
+		if (!data.times.empty() && read_times(data.times, times, no) && times.count(e.id) != 0) {
+			const ExperimentTime &t = times.at(e.id);
+			out.blocks.push_back(para("About " + std::to_string(t.minutes()) + " minutes at a person's pace: its tutorial played at a person's pace takes " +
+					std::to_string(static_cast<int>(std::lround(t.screen_s / 60.0))) + " of them on the screen, and its cards about " +
+					std::to_string(static_cast<int>(std::lround(t.reading_s / 60.0))) + " to read at 120 words a minute (data/times.json). A student who does not yet "
+					"know what to do takes longer."));
+		}
 	}
 	const auto listed = [&](const std::string &about) {
 		std::vector<const Simplification *> on;

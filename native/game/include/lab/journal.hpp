@@ -48,6 +48,8 @@ public:
 	// (Stage 200, the screen's layer: a screen that records tells of these; the lab's replay passes them by)
 	// one input: its kind ("p" pointer, "k" key, "z" zoom, "v" pan, "o" the view reset) and its numbers
 	void input(std::string_view kind, const std::vector<double> &values);
+	// (Stage 229) one input of text: its kind ("n": a member's notebook merged, the file's text)
+	void input_text(std::string_view kind, std::string_view text);
 	// a frame of the screen: its length, and the ticks it ran where something cut it short of what it owed (-1: not)
 	void framed(double seconds, int64_t cut);
 	// the screen's work as it stands (chem-screen/1, JSON): where a screen replay begins

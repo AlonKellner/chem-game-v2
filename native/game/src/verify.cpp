@@ -4,6 +4,7 @@
 
 #include "lab/conditions.hpp"
 #include "lab/lab.hpp"
+#include "lab/times.hpp"
 #include "lab/notebook.hpp"
 #include "lab/record.hpp"
 #include "lab/signals.hpp"
@@ -125,7 +126,7 @@ std::string Pupil::open_checks() const {
 	return out;
 }
 
-bool Pupil::watch(const std::function<bool()> &done, double seconds, double frame, std::string &why) {
+bool Pupil::watch(const std::function<bool()> &done, double seconds, double each, std::string &why) {
 	const int64_t until = ui->lab().ticks() + static_cast<int64_t>(seconds * TICKS_PER_SECOND); // (Stage 117: by the clock)
 	while (!done()) {
 		if (stop != nullptr && stop->load()) {
@@ -143,7 +144,7 @@ bool Pupil::watch(const std::function<bool()> &done, double seconds, double fram
 			why = step_of(tutorial()) + ": the clock waits for a gesture its gestures did not make; " + ui->message() + open_checks();
 			return false;
 		}
-		ui->frame(frame);
+		frame(each);
 		if (ui->lab().failed()) {
 			why = ui->message();
 			return false;
@@ -155,9 +156,14 @@ bool Pupil::watch(const std::function<bool()> &done, double seconds, double fram
 // ---- as a person plays: a second and a half to read and reach before each gesture, the pointer moved across the
 // screen frame by frame, the clock running
 
+void Pupil::frame(double seconds) {
+	ui->frame(seconds);
+	screen_s += seconds; // (Stage 229)
+}
+
 void Pupil::frames(int n) {
 	for (int i = 0; i < n; ++i) {
-		ui->frame(1.0 / 60.0);
+		frame(1.0 / 60.0);
 	}
 }
 
@@ -176,7 +182,7 @@ void Pupil::move(float x0, float y0, float x1, float y1, bool down) {
 	for (int i = 1; i <= 20; ++i) {
 		const float f = static_cast<float>(i) / 20.0f;
 		ui->pointer(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, down);
-		ui->frame(1.0 / 60.0);
+		frame(1.0 / 60.0);
 	}
 }
 
@@ -217,19 +223,19 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		// an item is carried (Stage 27): a click picks it up, it follows the pointer, a click puts it down (onto a vessel
 		// it pours into, with the right button: the menu); a click on it alone, put back where it was
 		ui->pointer(x0, y0, true);
-		ui->frame(1.0 / 60.0);
+		frame(1.0 / 60.0);
 		ui->pointer(x0, y0, false);
-		ui->frame(1.0 / 60.0);
+		frame(1.0 / 60.0);
 		move(x0, y0, x1, y1, false);
 		const int mods = g.drag && carried_onto_vessel(g.what.substr(5), g.to) ? Ui::ModRight : 0;
 		ui->pointer(x1, y1, true, mods);
-		ui->frame(1.0 / 60.0);
+		frame(1.0 / 60.0);
 		ui->pointer(x1, y1, false, mods);
-		ui->frame(1.0 / 60.0);
+		frame(1.0 / 60.0);
 		return true;
 	}
 	ui->pointer(x0, y0, true);
-	ui->frame(1.0 / 60.0);
+	frame(1.0 / 60.0);
 	move(x0, y0, x1, y1, true);
 	if (g.what.rfind("plunger:", 0) == 0) {
 		// (Stage 89) a hand on a plunger holds it until it gets there or stands: what crosses a nozzle takes its time (a
@@ -248,7 +254,7 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 		}
 	}
 	ui->pointer(x1, y1, false);
-	ui->frame(1.0 / 60.0);
+	frame(1.0 / 60.0);
 	return true;
 }
 
@@ -323,12 +329,12 @@ bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played) {
 				why = "waited too long on " + at;
 				return false;
 			}
-			p.ui->frame(0.75);
+			p.frame(0.75);
 			if (!p.resume(why)) {
 				return false;
 			}
 			const int64_t before = p.ui->lab().step();
-			p.ui->frame(0.5);
+			p.frame(0.5);
 			if (p.ui->lab().failed()) {
 				why = at + ": " + p.ui->message();
 				return false;
@@ -475,6 +481,8 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 	};
 	const bool played = mode == VerifyMode::Person ? play_as_person(*p, options.wait_s, run.why, &run.gestures) : follow_through(*p, options.wait_s, run.why, &run.gestures, passed);
 	run.seconds = seconds_of_ticks(p->ui->lab().ticks());
+	run.screen_s = p->screen_s; // (Stage 229)
+	run.reading_s = reading_seconds(tutorial);
 	if (played) {
 		run.why = ended_well(*p, run.warnings);
 	}
@@ -751,7 +759,7 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 			if (joined.empty()) {
 				v.problems.push_back("its limits: " + no);
 			} else {
-				bench = bench_as(joined, options.student);
+				bench = bench_as(joined, options.student, options.group);
 			}
 		}
 		if (v.problems.empty() && bench && tutorial) {
@@ -818,7 +826,7 @@ std::string verified_json(const std::vector<Verified> &verified) {
 	for (const Verified &v : verified) {
 		json runs = json::array();
 		for (const VerifyRun &r : v.runs) {
-			json run = { { "mode", verify_mode_name(r.mode) }, { "ok", r.ok }, { "why", r.why }, { "gestures", r.gestures }, { "seconds", r.seconds } };
+			json run = { { "mode", verify_mode_name(r.mode) }, { "ok", r.ok }, { "why", r.why }, { "gestures", r.gestures }, { "seconds", r.seconds }, { "screen_s", r.screen_s }, { "reading_s", r.reading_s } };
 			if (!r.point.empty()) {
 				run["point"] = r.point;
 			}

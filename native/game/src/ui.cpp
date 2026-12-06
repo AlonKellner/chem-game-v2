@@ -1083,10 +1083,18 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 	m.trust_data = trust::Data{};
 	if (read) {
 		for (auto [name, into] : { std::pair{ "simplifications.json", &m.trust_data.simplifications }, std::pair{ "sources.json", &m.trust_data.sources },
-				 std::pair{ "instruments.json", &m.trust_data.instruments } }) {
+				 std::pair{ "instruments.json", &m.trust_data.instruments }, std::pair{ "times.json", &m.trust_data.times } }) {
 			if (const std::optional<std::string> text = read(name)) {
 				*into = *text;
 			}
+		}
+	}
+	m.experiment_minutes.clear(); // (Stage 229)
+	std::map<std::string, ExperimentTime> times;
+	std::string no_times;
+	if (!m.trust_data.times.empty() && read_times(m.trust_data.times, times, no_times)) {
+		for (const auto &[id, t] : times) {
+			m.experiment_minutes[id] = t.minutes();
 		}
 	}
 	m.join_catalogue();
@@ -1132,6 +1140,16 @@ void Ui::set_student(std::string_view id) {
 std::string Ui::student() const {
 	impl_->collect();
 	return impl_->student;
+}
+
+void Ui::set_group(std::string_view id) {
+	impl_->collect(); // (Stage 229)
+	impl_->group_id = std::string(id);
+}
+
+std::string Ui::group() const {
+	impl_->collect();
+	return impl_->group_id;
 }
 
 // (Stage 220, GAME_SPEC §13.11) the author mode
@@ -1501,6 +1519,10 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 			}
 		}
 		return false;
+	}
+	if (what.rfind("inspect:", 0) == 0) { // (Stage 227) the author's inspector
+		Rect r;
+		return m.inspect_rect(what, r) && centre(r);
 	}
 	if (what == "author:name" || what == "author:keep" || what == "author:leave") {
 		return m.author.on && centre(what == "author:name" ? Impl::author_name_rect() : what == "author:keep" ? Impl::author_keep_rect() : Impl::author_leave_rect());

@@ -20,7 +20,7 @@ using nlohmann::json;
 using pupil::read;
 
 lab::trust::Data data() {
-	return { read("data/simplifications.json"), read("data/sources.json"), read("data/instruments.json") };
+	return { read("data/simplifications.json"), read("data/sources.json"), read("data/instruments.json"), {} };
 }
 
 std::vector<lab::trust::Experiment> catalogue() {

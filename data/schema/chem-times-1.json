@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-times/1",
+  "$ref": "#/$defs/each_experiment_s_time",
+  "$defs": {
+    "each_experiment_s_time": {
+      "type": "object",
+      "description": "chem-times/1 (GAME_SPEC §13.7; Stage 229)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-times/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "experiments": {
+          "description": "each experiment's, by its id (chem_tool verify --times)",
+          "$ref": "#/$defs/times_by_experiment"
+        }
+      },
+      "required": [
+        "format",
+        "experiments"
+      ],
+      "additionalProperties": false
+    },
+    "times_by_experiment": {
+      "type": "object",
+      "description": "an experiment's id: its time",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/experiment_s_time"
+      }
+    },
+    "experiment_s_time": {
+      "type": "object",
+      "description": "an experiment's time",
+      "properties": {
+        "screen_s": {
+          "description": "the screen's seconds a person-paced run passed (its gestures, its waits at its tutorial's speeds) [s]",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 10000000.0
+        },
+        "reading_s": {
+          "description": "its cards read at a slow reader's pace (lab::READING_WORDS_PER_MINUTE) [s]",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 10000000.0
+        },
+        "minutes": {
+          "description": "the whole, in minutes: what the list and the trust page say [min]",
+          "type": "integer",
+          "minimum": 1.0,
+          "maximum": 1000000.0
+        }
+      },
+      "required": [
+        "screen_s",
+        "reading_s",
+        "minutes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

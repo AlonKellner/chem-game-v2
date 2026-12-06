@@ -626,6 +626,13 @@ CG_API cg_status cg_ui_lab_report_file(cg_ui *ui, const char *format, const char
  * the next call on this ui, or CG_ERR_INVALID_ARGUMENT with the reason in
  * cg_last_error. */
 CG_API int32_t cg_ui_take_submit_asked(cg_ui *ui);
+/* (Stage 229, GAME_SPEC §13, the notebook) The notebook's "merge": 1 once
+ * after a press (the host asks for a member's notebook.json), else 0.
+ * cg_ui_merge_notebook: that file's text merged in (its entries added, marked
+ * with the member; journalled), or CG_ERR_INVALID_ARGUMENT with the reason in
+ * cg_last_error. */
+CG_API int32_t cg_ui_take_merge_asked(cg_ui *ui);
+CG_API cg_status cg_ui_merge_notebook(cg_ui *ui, const char *notebook_json);
 CG_API cg_status cg_ui_submission(cg_ui *ui, const char *journal, int64_t journal_size, const char **bytes, int64_t *size);
 
 /* The centre of a named thing on the screen, for tests and scripted hosts:

@@ -159,6 +159,15 @@
 			"limits": {"seed": "per_student", "course": "example", "debug": false, "card_values": false, "report_truth": "never", "sensing": "instruments"}
 		},
 		{
+			"id": "beer_group",
+			"title": "Beer and Lambert's line, in groups",
+			"summary": "The assignment for a group (Stage 229): one unknown for the group whose id is asked, then each member's own id; each member's notebook merged into the others' with the notebook's \"merge\", so the line is drawn through every member's standards. The limits are the assignment's.",
+			"keywords": ["group", "groups", "assignment", "merge", "team"],
+			"bench": "benches/beer.json",
+			"tutorial": "tutorials/beer.json",
+			"limits": {"seed": "per_group", "course": "example", "debug": false, "card_values": false, "report_truth": "never", "sensing": "instruments"}
+		},
+		{
 			"id": "rates",
 			"title": "Rates: the order and the activation energy",
 			"summary": "Measured and written down: copper oxide dissolving in acid in a stirred cuvette held at 25, 35 and 45 C, timed by its copper's absorbance; ln t against 1/T gives the activation energy, and half the acid the order in it. A guess first.",

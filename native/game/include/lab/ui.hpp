@@ -228,6 +228,10 @@ public:
 	// theirs (chosen with none, it is refused, and the list asks for it). The host keeps it between runs.
 	void set_student(std::string_view id);
 	std::string student() const;
+	// (Stage 229) the group's id: a per-group experiment opens as the group's (every member the same bench), and as the
+	// student's (whose submission it is); chosen with none, the list asks for the group's, then the student's
+	void set_group(std::string_view id);
+	std::string group() const;
 	// the id of the experiment shown, "" for none of the catalogue's
 	std::string experiment() const;
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a
@@ -299,6 +303,12 @@ public:
 	// journal cut at that mark, and a manifest; empty, with why, where none was made or the journal holds not its mark.
 	// `submission_files`: the files made at the press (none: none asked)
 	bool take_submit_asked();
+	// (Stage 229, GAME_SPEC §13, the notebook) The notebook's "merge" pressed (once: the host asks for a file, a member's
+	// notebook.json). `merge_notebook`: that file's text merged in, its entries added to the notebook by a lab command,
+	// each marked with the member (the file's "student", else "member" and a number); the input journalled with the
+	// file's text, so a replay merges what was merged. false, with why, for a file not a notebook or a refused command.
+	bool take_merge_asked();
+	bool merge_notebook(std::string_view notebook_json, std::string &why);
 	std::string submission(std::string_view journal, std::string &why) const;
 	std::vector<exports::File> submission_files() const;
 	std::string take_replay_asked();
