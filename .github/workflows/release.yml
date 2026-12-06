@@ -1,4 +1,5 @@
-# (Stage 239, T-COM-DEPLOY, docs/WORKFLOW.md "Packages") The game as a player installs it, for each desktop: the
+# (Stage 239, T-COM-DEPLOY, docs/WORKFLOW.md "Packages") The game as a player installs it, for each desktop (and,
+# Stage 251, the web's page at OFF): the
 # extension built as Godot's release template takes it, Godot's export of engines/godot, packaged, and the packaged
 # game started once headless to show it opens its lab (tools/package.py). The packages are this run's artifacts:
 # nothing is published (the user, 2026-12-06: artifacts only until a release is chosen).
@@ -11,6 +12,10 @@
 name: release
 on:
   workflow_dispatch:
+    inputs:
+      os:
+        description: (Stage 251) one platform's package alone (macos, windows, linux, web), or all
+        default: all
   push:
     branches: ["package/**"]
 
@@ -42,6 +47,7 @@ jobs:
 
   macos:
     needs: pictures
+    if: inputs.os == '' || inputs.os == 'all' || inputs.os == 'macos'
     runs-on: macos-26
     timeout-minutes: 120
     env:
@@ -112,6 +118,7 @@ jobs:
 
   windows:
     needs: pictures
+    if: inputs.os == '' || inputs.os == 'all' || inputs.os == 'windows'
     runs-on: windows-latest
     timeout-minutes: 120
     defaults:
@@ -189,6 +196,7 @@ jobs:
 
   linux:
     needs: pictures
+    if: inputs.os == '' || inputs.os == 'all' || inputs.os == 'linux'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -238,5 +246,76 @@ jobs:
           name: chem-game-linux
           path: |
             build/package/*.tar.gz
+            build/package/smoke.log
+          retention-days: 30
+
+  # (Stage 251) the web's page at OFF: the extension a side module of Godot's threaded web template (Emscripten 4.0.20,
+  # the template's own), its generators run from a native tree; the export opened once in a headless Chromium
+  web:
+    needs: pictures
+    if: inputs.os == '' || inputs.os == 'all' || inputs.os == 'web'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-linux
+        with:
+          libcxx: "false"
+          ccache: "false"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-release-web-${{ github.sha }}
+          restore-keys: ccache-release-web-
+      - uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 4.0.20
+          actions-cache-folder: emsdk-cache
+      - name: Godot
+        run: |
+          v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${v}_linux.x86_64" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chem-game-v2/godot-templates
+          key: godot-templates-web-4.7-stable
+      - name: extension
+        run: |
+          # the generators, natively
+          cmake -S native -B native/build-host -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen
+          # the extension, for the web
+          emcmake cmake -S native -B native/build-web -G Ninja -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release \
+            -DCHEM_BUILD_EXTENSION=ON -DCHEM_HOST_TOOLS="$PWD/native/build-host" -DCHEM_CCACHE_SIZE=1500M \
+            -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
+          cmake --build native/build-web -j 4 --target chem_gd
+          ls -l engines/godot/bin
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-release-web-${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: pictures
+          path: engines/godot/pictures
+      - name: playwright
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet playwright
+          "$RUNNER_TEMP/venv/bin/python" -m playwright install --with-deps chromium > /dev/null
+      - name: package
+        run: '"$RUNNER_TEMP/venv/bin/python" -I tools/package.py --os web --godot "$GODOT" --out build/package'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chem-game-web
+          path: |
+            build/package/*.zip
             build/package/smoke.log
           retention-days: 30

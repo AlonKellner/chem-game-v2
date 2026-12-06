@@ -96,6 +96,21 @@ endif()
 
 include(cmake/fp.cmake)
 
+# (Stage 251) The web: the extension a side module of Godot's threaded web template (Emscripten 4.0.20, wasm32, shared
+# memory; godot-cpp's web platform). Every object takes threads (shared memory is all or none) and catches exceptions
+# the runtime's own way (JavaScript's: the template's main module is built without wasm's), as the lab does wherever
+# a JSON's shape is refused. The generators run on the machine that builds: CHEM_HOST_TOOLS is a native tree's
+# (`chem_datagen`, `chem_glassgen` built there first: tools/package.py web).
+if(EMSCRIPTEN)
+    add_compile_options(-pthread -fexceptions -sDISABLE_EXCEPTION_CATCHING=0)
+    add_link_options(-pthread -sDISABLE_EXCEPTION_CATCHING=0)
+    set(CHEM_HOST_TOOLS "" CACHE PATH "a native build tree holding chem_datagen and chem_glassgen (the web's generators)")
+    if(NOT CHEM_HOST_TOOLS)
+        message(FATAL_ERROR "the web build runs its generators from a native tree: -DCHEM_HOST_TOOLS=<native/build-...>")
+    endif()
+    set(CHEM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+endif()
+
 # -------------------------------------------------------------------- chem_core
 file(GLOB CHEM_CORE_SOURCES CONFIGURE_DEPENDS core/src/*.cpp)
 
@@ -106,10 +121,15 @@ file(GLOB CHEM_CORE_SOURCES CONFIGURE_DEPENDS core/src/*.cpp)
 # repeat the proof as a static_assert.
 get_filename_component(CHEM_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../data" ABSOLUTE)
 set(CHEM_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp)
-target_include_directories(chem_datagen PRIVATE core/include datagen)
-target_include_directories(chem_datagen SYSTEM PRIVATE extern)
-chem_apply_flags(chem_datagen)
+if(EMSCRIPTEN)
+    add_executable(chem_datagen IMPORTED)
+    set_target_properties(chem_datagen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_datagen")
+else()
+    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp)
+    target_include_directories(chem_datagen PRIVATE core/include datagen)
+    target_include_directories(chem_datagen SYSTEM PRIVATE extern)
+    chem_apply_flags(chem_datagen)
+endif()
 add_custom_command(
     OUTPUT "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp" "${CHEM_GEN_DIR}/include/chem/builtin_ids.hpp"
     COMMAND chem_datagen "${CHEM_DATA_DIR}" "${CHEM_GEN_DIR}"
@@ -169,12 +189,17 @@ configure_file(game/instruments_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/ins
 # Every shape of the glassware table made at build time (Stage 68): chem_glassgen compiles glassware.cpp as the lab
 # does, makes each shape, and writes it out to the last bit; glass::find takes them (making them was more than half a
 # short test's time, and the game's opening). test_glassware.cpp holds each to glass::make.
-add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp)
-target_include_directories(chem_glassgen PRIVATE game/include "${CHEM_GEN_DIR}/lab_include")
-target_include_directories(chem_glassgen SYSTEM PRIVATE extern)
-target_compile_definitions(chem_glassgen PRIVATE CHEM_GLASSGEN=1)
-set_target_properties(chem_glassgen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
-chem_apply_flags(chem_glassgen)
+if(EMSCRIPTEN)
+    add_executable(chem_glassgen IMPORTED)
+    set_target_properties(chem_glassgen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_glassgen")
+else()
+    add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp)
+    target_include_directories(chem_glassgen PRIVATE game/include "${CHEM_GEN_DIR}/lab_include")
+    target_include_directories(chem_glassgen SYSTEM PRIVATE extern)
+    target_compile_definitions(chem_glassgen PRIVATE CHEM_GLASSGEN=1)
+    set_target_properties(chem_glassgen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
+    chem_apply_flags(chem_glassgen)
+endif()
 set(CHEM_GLASSWARE_BUILT "${CHEM_GEN_DIR}/lab_include/lab/glassware_built.inc")
 add_custom_command(
     OUTPUT "${CHEM_GLASSWARE_BUILT}"
@@ -276,6 +301,10 @@ if(CHEM_BUILD_EXTENSION)
     if(WIN32)
         set(GODOTCPP_USE_STATIC_CPP OFF CACHE BOOL "Link MinGW/MSVC C++ runtime libraries statically")
     endif()
+    if(EMSCRIPTEN) # (Stage 251) the bindings with exceptions as the rest, threads on (the threaded template's)
+        set(GODOTCPP_DISABLE_EXCEPTIONS OFF CACHE BOOL "" FORCE)
+        set(GODOTCPP_THREADS ON CACHE BOOL "" FORCE)
+    endif()
     add_subdirectory(extern/godot-cpp SYSTEM)
     # (Stage 212) and its method binds typed, as godot-cpp does for MSVC's own front ends: the MSVC ABI sizes a pointer
     # to a member by its class, so one cast through an incomplete class does not compile
@@ -305,6 +334,10 @@ if(CHEM_BUILD_EXTENSION)
     # -Wconversion stays off here: godot-cpp's binding templates narrow freely
     # inside macros that expand in our translation units.
     chem_apply_flags(chem_gd NO_CONVERSION)
+    if(EMSCRIPTEN) # (Stage 251) a side module the template loads (chem.gdextension's web.release.threads.wasm32)
+        set_target_properties(chem_gd PROPERTIES SUFFIX ".wasm")
+        target_link_options(chem_gd PRIVATE -sSIDE_MODULE=1 -sWASM_BIGINT -sSUPPORT_LONGJMP=wasm)
+    endif()
 endif()
 
 # ------------------------------------------------------------------------ tests
