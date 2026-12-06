@@ -5,6 +5,7 @@
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
 #include "lab/pack.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "lab/zip.hpp"
 #include "pupil.hpp"
@@ -296,4 +297,38 @@ TEST_CASE("packs: made on the screen from the player's own levels, ticked and na
 		REQUIRE(q.ui->choose(named, why));
 		CHECK(q.ui->level().sha256 == own.at(id));
 	}
+}
+
+TEST_CASE("packs: played at a person's pace (data/plays/packs.json): the panel opened, one of the player's own levels ticked, the pack named and made; the list searched for it and its level chosen, the same challenge as the player's own (Stage 245)") {
+	pupil::Pupil p;
+	listed(p);
+	own_levels(p);
+	const std::map<std::string, std::string> own = identities(p, { "my_demo" });
+	std::string why;
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/packs.json"), play, why), why);
+	std::map<std::string, std::string> said;
+	std::map<std::string, bool> listing; // at each mark: the pack's level a row of the list in sight
+	std::vector<lab::exports::File> made;
+	for (int i = 0; i < 4000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		if (!play.mark().empty()) {
+			said[play.mark()] = p.ui->message();
+			listing[play.mark()] = authoring::on_screen(*p.ui, "experiment:mine/my_demo");
+		}
+		for (lab::exports::File &f : p.ui->take_packs()) {
+			made.push_back(std::move(f));
+		}
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not on the screen when its step came: " << play.missed());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	CHECK_MESSAGE(said["made"].find("pack mine: 1 level") == 0, said["made"]);
+	REQUIRE(made.size() == 1);
+	CHECK(made[0].name == "mine.zip");
+	CHECK_FALSE(listing["named"]);
+	CHECK(listing["searched"]);
+	const lab::LevelView v = p.ui->level();
+	CHECK(v.id == "mine/my_demo");
+	CHECK(v.sha256 == own.at("my_demo"));
 }
