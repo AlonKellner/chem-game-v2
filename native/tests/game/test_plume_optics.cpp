@@ -42,7 +42,9 @@ TEST_CASE("plume optics: a cathode's hydrogen rises in a plume about its rod: th
 	}
 	REQUIRE_MESSAGE(ui->lab().run(20 * lab::TICKS_PER_SECOND, why), why);
 	ui->frame(1.0 / 60.0);
-	const lab::OpticsScene &scene = ui->optics();
+	// (the mean scene: Stage 233 draws the plume's bubbles at the frame's phase, its mean this)
+	lab::OpticsScene scene = ui->optics();
+	scene.phase = -1.0f;
 	const int body = lab::optics_body(scene, "beaker");
 	REQUIRE(body >= 0);
 	const auto vec = [&](int which, int k) { return static_cast<double>(scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + body * lab::optics_layout::BODY_VECS + which) * 4 + k]); };

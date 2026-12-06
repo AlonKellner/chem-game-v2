@@ -1396,6 +1396,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					put(at + 8, 2, std::round(v.plume_radius_cm / cm_per_px * 100.0) / 100.0);
 					put(at + 8, 3, std::round(v.plume_foot_cm * 1000.0) / 1000.0);
 				}
+				// (Stage 233, GAME_SPEC §11 Bubbles as a texture) each bubble as the picture draws it: the steam's number a
+				// cubic cm at the floor, radius (cm) and rise (cm/s); the gas's, and the plume's number. Finer than the
+				// extinctions (a thousandth in number, a micrometre, a hundredth of a mm/s): the texture's mean is one
+				// whatever they are, so they keep no history, and a step in them moves no bubble by more than a hair
+				const auto fine = [](double x) { return x > 0.0 ? std::exp(std::round(std::log(x) / 0.001) * 0.001) : 0.0; };
+				put(at + BUBBLES_DRAWN, 0, fine(v.bubble_number));
+				put(at + BUBBLES_DRAWN, 1, std::round(v.bubble_radius_cm * 1e4) / 1e4);
+				put(at + BUBBLES_DRAWN, 2, std::round(v.bubble_rise_cm_s * 1e3) / 1e3);
+				put(at + GAS_DRAWN, 0, fine(v.gas_number));
+				put(at + GAS_DRAWN, 1, std::round(v.gas_radius_cm * 1e4) / 1e4);
+				put(at + GAS_DRAWN, 2, std::round(v.gas_rise_cm_s * 1e3) / 1e3);
+				put(at + GAS_DRAWN, 3, v.plume_extinction > 0.0 && body.plume_x > 0.0f ? fine(v.plume_number) : 0.0);
 			}
 			if (at_rest > 0.0) {
 				// at rest: a heap at its angle of repose, a cone until it reaches the wall

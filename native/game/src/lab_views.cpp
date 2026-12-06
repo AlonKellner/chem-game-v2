@@ -513,7 +513,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		const size_t slot = static_cast<size_t>(c.edge.index) * PROCESSES + static_cast<size_t>(Process::Heat);
 		if (c.ring == 0 && c.edge.index >= 0 && slot < flows.energy.size()) {
 			const Edge &e = edges[static_cast<size_t>(c.edge.index)];
-			f.heat_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->step_seconds();
+			f.heat_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
 		}
 	}
 	for (const Item &b : items) {
@@ -525,7 +525,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		const std::vector<CellId> column = layers_of(item);
 		const bool ours = e.a == item.cell || e.b == item.cell || std::find(column.begin(), column.end(), e.a) != column.end();
 		if (ours && slot < flows.energy.size()) {
-			f.heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->step_seconds();
+			f.heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->flows_seconds();
 		}
 	}
 	// the gas its rated reactions made this step in the liquid, at its temperature and pressure
@@ -573,9 +573,12 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		p.perimeter_m = 2.0 * 3.14159265358979323846 * radius;
 		p.depth_m = f.depth_m; // (its gate, and its foot's pressure)
 		p.heat_w = 0.0;
-		p.gas_m3_s = *most * GAS_CONSTANT * kelvin / f.pressure_pa / sim->step_seconds();
+		p.gas_m3_s = *most * GAS_CONSTANT * kelvin / f.pressure_pa / sim->flows_seconds();
 		const bubbles::Bubbles column = bubbles::boil(p);
 		v.plume_extinction = column.gas_extinction * 0.01; // a cm
+		v.plume_number = column.gas_number * 1e-6; // a cubic cm
+		v.gas_radius_cm = column.gas_diameter_m * 50.0;
+		v.gas_rise_cm_s = column.gas_rise * 100.0;
 		v.plume_radius_cm = radius * 100.0;
 		v.plume_foot_cm = rod.foot * 100.0;
 		v.plume_rod = names[static_cast<size_t>(most - rod_mol.begin())];
@@ -583,7 +586,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 			gas_mol += k == static_cast<size_t>(most - rod_mol.begin()) ? 0.0 : rod_mol[k]; // (any other rod's: through the liquid)
 		}
 	}
-	f.gas_m3_s = gas_mol * GAS_CONSTANT * kelvin / f.pressure_pa / sim->step_seconds();
+	f.gas_m3_s = gas_mol * GAS_CONSTANT * kelvin / f.pressure_pa / sim->flows_seconds();
 	const bubbles::Bubbles b = bubbles::boil(f);
 	v.depth_cm = f.depth_m * 100.0;
 	v.floor_c = b.floor_c;
@@ -596,6 +599,15 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.bubble_exponent = b.exponent;
 	v.gas_extinction = b.gas_extinction * 0.01;
 	v.bubbles_end_cm = b.end_m * 100.0;
+	// (Stage 233) each bubble's size, rise and number, for the picture
+	v.bubble_number = b.number_floor * 1e-6;
+	v.bubble_radius_cm = b.diameter_m * 50.0;
+	v.bubble_rise_cm_s = b.rise_floor * 100.0;
+	v.gas_number = b.gas_number * 1e-6;
+	if (b.gas_number > 0.0) { // (the plume's, where there is no other gas)
+		v.gas_radius_cm = b.gas_diameter_m * 50.0;
+		v.gas_rise_cm_s = b.gas_rise * 100.0;
+	}
 }
 
 auto Lab::Impl::pressure_pa(const Item &x) const -> double {

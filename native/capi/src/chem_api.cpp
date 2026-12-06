@@ -529,6 +529,8 @@ void fill_optics(const lab::OpticsScene &scene, cg_optics *out) {
 	out->relay_pool = scene.relay_pool;
 	out->room_level = static_cast<float>(scene.lights_level); // (Stage 90) the room's lights the scene was made at
 	out->groups = scene.groups ? 1 : 0; // (Stage 114)
+	out->phase = scene.phase; // (Stage 233)
+	out->phase_moved = scene.phase_moved ? 1 : 0;
 	out->rectangle_groups = scene.rectangle_groups.size() * 4 == scene.rectangles.size() && !scene.rectangle_groups.empty() ? scene.rectangle_groups.data() : nullptr;
 	out->vec_count = static_cast<int32_t>(scene.table.size() / 4);
 	out->table = scene.table.data();
@@ -990,6 +992,38 @@ cg_status cg_ui_take_authored(cg_ui *ui, cg_exports *out) {
 		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_take_authored: null ui or out, or an out of another size");
 	}
 	return hand_out(ui, ui->ui->take_authored(), out);
+}
+
+// (Stage 245, GAME_SPEC §13.15) level packs
+cg_status cg_ui_pack(cg_ui *ui, const char *name, const char *bytes, int64_t size) {
+	if (ui == nullptr || name == nullptr || (bytes == nullptr && size != 0) || size < 0) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_pack: null ui, name or bytes, or a size below 0");
+	}
+	try {
+		std::string why;
+		return ui->ui->pack(name, std::string_view(bytes == nullptr ? "" : bytes, static_cast<size_t>(size)), why) ? CG_OK : fail(CG_ERR_REFUSED, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+int cg_ui_take_import_asked(cg_ui *ui) {
+	return ui != nullptr && ui->ui->take_import_asked() ? 1 : 0;
+}
+
+const char *cg_ui_pack_journal(cg_ui *ui, const char *name) {
+	if (ui == nullptr || name == nullptr) {
+		return "";
+	}
+	const std::string_view text = ui->ui->pack_journal(name);
+	return text.empty() ? "" : text.data(); // (a pack's file: a whole string, so ended by its NUL)
+}
+
+cg_status cg_ui_take_packs(cg_ui *ui, cg_exports *out) {
+	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_take_packs: null ui or out, or an out of another size");
+	}
+	return hand_out(ui, ui->ui->take_packs(), out);
 }
 
 

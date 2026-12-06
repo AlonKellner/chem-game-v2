@@ -1,0 +1,28 @@
+{
+	"format": "chem-play/1",
+	"note": "Level packs at a person's pace (Stage 245, GAME_SPEC §13.15): the experiments' list's packs panel opened; one of the player's own levels ticked, the pack named \"mine\" and made; the panel closed, the list searched for the pack and its level chosen from it. Pictures of each (LAB_SHOTS).",
+	"steps": [
+		{ "frames": 20, "mark": "open" },
+		{ "to": "menu:experiments", "frames": 45, "button": "click" },
+		{ "to": "menu:packs", "frames": 40, "button": "click" },
+		{ "frames": 20, "mark": "panel", "shot": "packs-0-panel" },
+		{ "to": "packs:level:my_demo", "frames": 40, "button": "click" },
+		{ "to": "packs:name", "frames": 40, "button": "click" },
+		{ "frames": 10, "type": "m" },
+		{ "frames": 8, "type": "i" },
+		{ "frames": 8, "type": "n" },
+		{ "frames": 8, "type": "e" },
+		{ "frames": 20, "mark": "named", "shot": "packs-1-named" },
+		{ "to": "packs:make", "frames": 40, "button": "click" },
+		{ "frames": 20, "mark": "made", "shot": "packs-2-made" },
+		{ "to": "menu:packs", "frames": 40, "button": "click" },
+		{ "to": "experiments:search", "frames": 30, "button": "click" },
+		{ "frames": 10, "type": "m" },
+		{ "frames": 8, "type": "i" },
+		{ "frames": 8, "type": "n" },
+		{ "frames": 8, "type": "e" },
+		{ "frames": 20, "mark": "searched", "shot": "packs-3-searched" },
+		{ "to": "experiment:mine/my_demo", "frames": 50, "button": "click" },
+		{ "frames": 30, "mark": "chosen", "shot": "packs-4-chosen" }
+	]
+}

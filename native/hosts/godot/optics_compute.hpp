@@ -31,7 +31,7 @@ public:
 	OpticsCompute(const OpticsCompute &) = delete;
 	OpticsCompute &operator=(const OpticsCompute &) = delete;
 
-	static constexpr int PASS_COUNT = 10;
+	static constexpr int PASS_COUNT = 13; // (held to the passes' own count below: Stage 221 made thirteen, this said ten)
 	// Builds the passes from the per-pixel source; false (and why) where there is no RenderingDevice (the headless and
 	// Compatibility renderers) or no source. (Stage 197) The passes compile on threads of their own (Metal's compile
 	// of a pass is minutes when its cache has not the source, and Godot's Metal driver keeps no pipeline cache), so the
@@ -82,6 +82,7 @@ private:
 	// (Stage 90: the meter and the exposure; Stage 114: the beams' and the corners' passes compiled with OPTICS_GROUPS, run
 	// only while a body stands in another)
 	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, BEAMS_GROUPS = 6, CORNERS_GROUPS = 7, BEAMS_LEAN = 8, BEAMS_GROUPS_LEAN = 9, CORRECT = 10, CORRECT_GROUPS = 11, FINISH = 12, PASSES = 13 }; // (Stage 201: the lean two; Stage 221: the corrections apart, and the pixels they finish)
+	static_assert(PASS_COUNT == PASSES, "PASS_COUNT (what the closing and the preparing say) is the passes' count");
 	struct Params {
 		int32_t frame, parity;
 		float budget, pixels;
@@ -96,7 +97,8 @@ private:
 		int32_t listed; // (Stage 201) the beams' full pass over the pixels the lean pass left (1), not a rectangle (0)
 		int32_t plain; // (Stage 197) the screen's pass takes the beams' pixels too (their passes still compiling)
 		int32_t apart; // (Stage 221) the full pass puts its corrections to kept beams apart, for the correction pass (1)
-		int32_t pad[2]; // (a push constant's size a multiple of 16 bytes)
+		float phase; // (Stage 233) the animation's phase (cg_optics.phase), and whether it moved since the frame before
+		int32_t phase_moved; // (eight scalars after the vectors: the push constant's size a multiple of 16 bytes)
 	};
 	godot::RID anchor_[4];
 	godot::RID whole_; // what the room showed at 1x, when last seen whole (Stage 42)
@@ -137,6 +139,8 @@ private:
 	godot::RID exposure_; // (Stage 90) the display's exposure: e, as shown, a reshow flag, the target; the meter's 16 x 9 block sums
 	double last_frame_s_ = -1.0; // (Stage 90) when the last frame ran, for its seconds
 	float room_level_ = 1.0f;
+	float phase_ = -1.0f; // (Stage 233)
+	int32_t phase_moved_ = 0;
 	bool groups_ = false; // (Stage 114) whether a body stands in another: the passes compiled with OPTICS_GROUPS
 	std::vector<int32_t> rectangle_groups_; // (Stage 114) each rectangle's: whether its passes run with OPTICS_GROUPS
 	// (Stage 96) the frame's rectangles as the beams' pass reads them (left, top, right, bottom, on the screen), the
@@ -151,6 +155,7 @@ private:
 	godot::RID left_;
 	godot::RID jobs_; // (Stage 221)
 	godot::RID state_[4];
+	godot::RID bubbles_[2]; // (Stage 233) a pixel's bubbles as two colours: anim and tap (PixelState)
 	godot::RID shown_;
 	godot::Ref<godot::Texture2DRD> shown_texture_;
 	uint64_t uploaded_ = 0, uploaded_wall_ = 0, uploaded_shapes_ = 0, uploaded_images_ = 0;
