@@ -10,7 +10,6 @@
     clocks**: each where its clock is.
   - Under each screen, the step it is in and its lab's clock. Each screen is drawn flat for now.
 
-## Unreleased (2026-12-06, Stage 249; two runs compared: steps aligned, plots overlaid, readings at one moment)
 ## 0.249.0 (2026-12-06, Stage 249; two runs compared: steps aligned, plots overlaid, readings at one moment)
 
 - `docs/TDD_249_COMPARISONS.md` (GAME_SPEC §13.16; §18 D25; the roadmap's T-COM-5, R-COM-5). **Every digest, record
