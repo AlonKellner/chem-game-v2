@@ -5,22 +5,24 @@ The Godot host gives its device one source a pass: a head, the pass's defines, t
 (native/game/shader/optics_pixel.glsl) and a tail with the pass's main (native/hosts/godot/optics_compute.cpp). Until
 this stage a fault only the shading language's compiler sees showed in a window alone. This assembles each pass's
 source as the host does (it reads the host's file: the three texts, the passes, each pass's defines), compiles it with
-glslang, and reads the SPIR-V: the functions the pass holds (the compiler leaves out what its main cannot reach), their
-instructions, and the instructions with every call written out where it is made, which is what the device's compiler
-is given. tools/pass_budget.json holds each pass's two counts: a stage that adds to a pass raises them there (--write).
+glslang, and reads the SPIR-V: the functions the pass holds (the compiler leaves out those no call names), their
+instructions, and its main's instructions with every call written out where it is made. That last is counted as the
+device's compiler meets it: after constants are carried through the locals (SPIRV-Tools' spirv-opt, no inlining) and
+over what can then be reached; a pass's cold compile on the device follows it (docs/TDD_259). tools/pass_budget.json holds each pass's two counts: a stage that adds to a pass raises them there (--write).
 
   pass_compile.py                    # compile every pass; check the counts against the budget (ctest shader_compiles)
   pass_compile.py --print            # each pass: its SPIR-V's bytes, functions, instructions, written out
   pass_compile.py --table [PASS]     # under a pass's main, each function's copies and what they come to (BEAMS_GROUPS;
                                      # --with: ordered by a function with all it calls; --top N)
   pass_compile.py --write            # the budget set to what is counted now
-  pass_compile.py --dump DIR         # each pass's source and SPIR-V left in DIR (pass<N>.comp, pass<N>.spv)
+  pass_compile.py --dump DIR         # each pass's source and SPIR-V left in DIR (pass<N>.comp, .spv, .folded.spv)
   pass_compile.py --against DIR      # each pass's source the same text as the host wrote (LAB_DUMP_SOURCE=DIR, on a GPU)
   pass_compile.py --define NAME[=V]  # a define more in every pass (what a piece of the source costs: not checked)
+  pass_compile.py --stub F[,G...]    # the named functions returning at once: each pass without them (not checked)
   pass_compile.py --glslang PATH     # the compiler (default: glslang or glslangValidator on the PATH)
   pass_compile.py --self-test        # the readers on made-up texts and SPIR-V, and on the repository's host file
 
-With no glslang: 77 (ctest: skipped) on a person's machine, a failure on a runner (GITHUB_ACTIONS).
+With no glslang or no spirv-opt: 77 (ctest: skipped) on a person's machine, a failure on a runner (GITHUB_ACTIONS).
 """
 import json
 import os
@@ -37,7 +39,7 @@ HOST_HEADER = os.path.join(ROOT, "native", "hosts", "godot", "optics_compute.hpp
 SOURCE = os.path.join(ROOT, "native", "game", "shader", "optics_pixel.glsl")
 BUDGET = os.path.join(ROOT, "tools", "pass_budget.json")
 TEXTS = ["WRAPPER_HEAD", "TRACE_HEAD", "WRAPPER_TAIL"]
-# another glslang than the budget's writes a little more or less for the same source: its counts are held this far
+# other versions of the tools than the budget's write a little more or less for the same source: held this far
 OTHER_VERSION = 0.02
 SKIPPED = 77
 
@@ -120,6 +122,26 @@ def host_of(cpp, hpp):
 	return {"texts": texts, "passes": passes, "defines": defines, "other": other, "always": always, "groups": groups}
 
 
+DEFINITION = re.compile(r"^([A-Za-z_][A-Za-z_0-9]*(?:\[[0-9]*\])?) +([A-Za-z_][A-Za-z_0-9]*)\(([^;]*)\) *\{ *$")
+
+
+def stubbed(pixel, names):
+	"""The per-pixel source with each named function returning at once (what it returns is not set): what a pass holds,
+	and what its device takes to compile, without the function and all only it calls. For measuring alone: the picture
+	is not the game's. glslang takes the constant's branch and leaves the body in a block nothing leads to."""
+	out, found = [], set()
+	for line in pixel.split("\n"):
+		out.append(line)
+		m = DEFINITION.match(line)
+		if m and m.group(2) in names:
+			found.add(m.group(2))
+			out.append("\tif (true) { return; }" if m.group(1) == "void" else "\tif (true) { %s stub_; return stub_; }" % m.group(1))
+	missing = sorted(set(names) - found)
+	if missing:
+		raise Misread("the per-pixel source defines no function %s" % ", ".join(missing))
+	return "\n".join(out)
+
+
 def source_of(host, name, pixel, more=()):
 	"""A pass's source as the host gives it to its device, and where each part's lines begin: (first line, file, its line)."""
 	parts = [(host["texts"]["WRAPPER_HEAD"][0], "optics_compute.cpp", host["texts"]["WRAPPER_HEAD"][1]),
@@ -145,41 +167,72 @@ def placed(message, places):
 
 
 def spirv_of(data):
-	"""A SPIR-V module's functions: each one's name, its instructions, the functions it calls; and the entry's id."""
+	"""A SPIR-V module's functions: each one's name, all its instructions, and over the blocks it can reach from its
+	first (a branch on a constant taken the one way; what follows a return left out) its instructions and the
+	functions it calls; and the entry's id. glslang folds a constant condition and leaves what follows a return in a
+	block nothing leads to: a pass compiled with a constant that returns early holds much its device never compiles."""
 	if len(data) < 20 or len(data) % 4 != 0:
 		raise ValueError("not SPIR-V: %d bytes" % len(data))
 	words = struct.unpack("<%dI" % (len(data) // 4), data)
 	if words[0] != 0x07230203:
 		raise ValueError("not SPIR-V: its first word is %#x" % words[0])
-	names, functions, entry = {}, {}, None
-	i, now = 5, None
+	names, constants, bodies, entry = {}, {}, {}, None
+	i, now, block = 5, None, None
 	while i < len(words):
 		op, n = words[i] & 0xFFFF, words[i] >> 16
 		if n == 0:
 			raise ValueError("SPIR-V with an instruction of no words at %d" % i)
 		if op == 5: # OpName
 			names[words[i + 1]] = b"".join(struct.pack("<I", w) for w in words[i + 2:i + n]).split(b"\0")[0].decode()
+		elif op in (41, 42): # OpConstantTrue, OpConstantFalse
+			constants[words[i + 2]] = op == 41
 		elif op == 15 and entry is None: # OpEntryPoint
 			entry = words[i + 2]
 		elif op == 54: # OpFunction
-			now = words[i + 2]
-			functions[now] = {"own": 0, "calls": []}
+			now, block = words[i + 2], None
+			bodies[now] = {"all": 0, "first": None, "blocks": {}}
 		elif op == 56: # OpFunctionEnd
 			now = None
 		elif now is not None:
-			functions[now]["own"] += 1
-			if op == 57: # OpFunctionCall
-				functions[now]["calls"].append(words[i + 3])
+			bodies[now]["all"] += 1
+			if op == 248: # OpLabel
+				block = words[i + 1]
+				bodies[now]["blocks"][block] = {"own": 1, "calls": [], "next": []}
+				if bodies[now]["first"] is None:
+					bodies[now]["first"] = block
+			elif block is not None:
+				b = bodies[now]["blocks"][block]
+				b["own"] += 1
+				if op == 57: # OpFunctionCall
+					b["calls"].append(words[i + 3])
+				elif op == 249: # OpBranch
+					b["next"] = [words[i + 1]]
+				elif op == 250: # OpBranchConditional
+					known = constants.get(words[i + 1])
+					b["next"] = [words[i + 2], words[i + 3]] if known is None else [words[i + 2 if known else i + 3]]
+				elif op == 251: # OpSwitch
+					b["next"] = [words[i + 2]] + [words[k] for k in range(i + 4, i + n, 2)]
 		i += n
-	if entry not in functions:
+	if entry not in bodies:
 		raise ValueError("SPIR-V with no entry point's function")
-	for f, body in functions.items():
-		body["name"] = names.get(f, "%d" % f).split("(")[0]
+	functions = {}
+	for f, body in bodies.items():
+		seen, ahead = set(), [body["first"]] if body["first"] is not None else []
+		while ahead:
+			b = ahead.pop()
+			if b not in seen and b in body["blocks"]:
+				seen.add(b)
+				ahead += body["blocks"][b]["next"]
+		# (the parameters before the first block are the function's too)
+		before = body["all"] - sum(b["own"] for b in body["blocks"].values())
+		functions[f] = {"name": names.get(f, "%d" % f).split("(")[0], "all": body["all"], "own": before + sum(body["blocks"][b]["own"] for b in seen),
+				"calls": [c for b in body["blocks"] if b in seen for c in body["blocks"][b]["calls"]]}
 	return functions, entry
 
 
 def counted(functions, entry):
-	"""A pass's counts, and each function's row under its main with every call written out where it is made: its own
+	"""A pass's counts (its functions, those its main reaches, the instructions of them all, and its main's with every
+	call written out where it is made, over what can be reached), and each function's row under its main: its own
 	instructions in all its copies, its copies, its own instructions, its name, and its copies with all they call."""
 	order, seen = [], set()
 
@@ -201,18 +254,30 @@ def counted(functions, entry):
 	for f in order:
 		whole[f] = functions[f]["own"] + sum(whole[c] for c in functions[f]["calls"])
 	rows = sorted(((copies[f] * functions[f]["own"], copies[f], functions[f]["own"], functions[f]["name"], copies[f] * whole[f]) for f in order), reverse=True)
-	return {"functions": len(functions), "instructions": sum(f["own"] for f in functions.values()),
+	return {"functions": len(functions), "reached": len(order), "instructions": sum(f["all"] for f in functions.values()),
 			"written_out": sum(r[0] for r in rows)}, rows
 
 
-def glslang_of(asked):
-	for name in ([asked] if asked else ["glslang", "glslangValidator"]):
-		path = shutil.which(name)
-		if path:
-			version = subprocess.run([path, "--version"], capture_output=True, text=True).stdout
-			m = re.search(r"Glslang Version: *(\S+)", version)
-			return path, m.group(1) if m else "?"
-	return None, None
+# What the device's compiler does first, by SPIRV-Tools' optimizer without its inlining: locals to values, constants
+# carried through them, the branches they decide dropped. A pass that sets a local to a constant and tests it (the
+# screen's pass reads no pixel by its beam) holds much its device never compiles, and is counted without it.
+FOLD = ["--eliminate-local-single-block", "--eliminate-local-single-store", "--ssa-rewrite", "--ccp", "--eliminate-dead-branches"]
+
+
+def tools_of(asked):
+	"""The compiler and the optimizer on the PATH, and their versions as one text; what is missing."""
+	found, missing = {}, []
+	for tool, names, version in (("glslang", [asked] if asked else ["glslang", "glslangValidator"], r"Glslang Version: *(\S+)"), ("spirv-opt", ["spirv-opt"], r"SPIRV-Tools (v\S+)")):
+		path = next((shutil.which(name) for name in names if shutil.which(name)), None)
+		if path is None:
+			missing.append(tool)
+			continue
+		said = subprocess.run([path, "--version"], capture_output=True, text=True)
+		m = re.search(version, said.stdout + said.stderr)
+		found[tool] = (path, m.group(1) if m else "?")
+	if missing:
+		return None, None, None, missing
+	return found["glslang"][0], found["spirv-opt"][0], "glslang %s, spirv-opt %s" % (found["glslang"][1], found["spirv-opt"][1]), []
 
 
 def compiled(glslang, text, places, path):
@@ -226,10 +291,34 @@ def compiled(glslang, text, places, path):
 	return None
 
 
+def measured(host, pixel, glslang, opt, work, more=()):
+	"""Every pass compiled in work (pass<N>.comp, .spv, .folded.spv): each one's counts, its table, its SPIR-V's bytes;
+	and what did not compile. A pass's functions and instructions are its SPIR-V's as compiled; those its main reaches
+	and its main written out are counted after FOLD."""
+	now, tables, sizes, failed = {}, {}, {}, []
+	for name in sorted(host["passes"], key=lambda name: host["passes"][name]):
+		text, places = source_of(host, name, pixel, more)
+		path = os.path.join(work, "pass%d" % host["passes"][name])
+		said = compiled(glslang, text, places, path)
+		if said is not None:
+			failed.append("the pass %s does not compile:\n%s" % (name, said))
+			continue
+		data = open(path + ".spv", "rb").read()
+		fold = subprocess.run([opt] + FOLD + [path + ".spv", "-o", path + ".folded.spv"], capture_output=True, text=True)
+		if fold.returncode != 0:
+			failed.append("spirv-opt does not take the pass %s:\n%s" % (name, "\n".join((fold.stdout + fold.stderr).split("\n")[:6])))
+			continue
+		sizes[name] = len(data)
+		whole, _ = counted(*spirv_of(data))
+		now[name], tables[name] = counted(*spirv_of(open(path + ".folded.spv", "rb").read()))
+		now[name]["functions"], now[name]["instructions"] = whole["functions"], whole["instructions"]
+	return now, tables, sizes, failed
+
+
 def failures(now, budget, version):
-	"""What is over its number: to the instruction with the budget's own glslang, within OTHER_VERSION with another."""
+	"""What is over its number: to the instruction with the budget's own tools, within OTHER_VERSION with others."""
 	found = []
-	slack = 0.0 if version == budget.get("glslang") else OTHER_VERSION
+	slack = 0.0 if version == budget.get("tools") else OTHER_VERSION
 	held = budget.get("passes", {})
 	for name in sorted(set(now) | set(held)):
 		if name not in held:
@@ -240,7 +329,7 @@ def failures(now, budget, version):
 			for key in ("instructions", "written_out"):
 				if now[name][key] > held[name][key] * (1.0 + slack):
 					found.append("%s's %s: %d, over its %d%s (a stage that adds to a pass says so: tools/pass_compile.py --write)"
-							% (name, key.replace("_", " "), now[name][key], held[name][key], " by more than another glslang's %d %%" % round(100 * slack) if slack else ""))
+							% (name, key.replace("_", " "), now[name][key], held[name][key], " by more than other tools' %d %%" % round(100 * slack) if slack else ""))
 	return found
 
 
@@ -256,17 +345,20 @@ def self_test():
 
 	words = [0x07230203, 0x00010500, 0, 100, 0]
 	words += instruction(15, 5, 1, 0x6E69616D, 0) # OpEntryPoint GLCompute %1 "main"
-	words += named(1, "main(") + named(2, "a(f1;") + named(3, "b(")
-	words += instruction(54, 9, 1, 0, 8) + instruction(248, 20) + instruction(57, 9, 30, 2) + instruction(57, 9, 31, 2) + instruction(253) + instruction(56)
+	words += named(1, "main(") + named(2, "a(f1;") + named(3, "b(") + instruction(42, 7, 40) # (%40: a constant false)
+	# main: its first block branches on the constant false to a block that calls the fourth function, else to one that
+	# calls a twice and returns; a block after the return calls the fourth too: neither call is main's
+	words += (instruction(54, 9, 1, 0, 8) + instruction(248, 20) + instruction(250, 40, 24, 25) + instruction(248, 24) + instruction(57, 9, 35, 4) + instruction(249, 25)
+			+ instruction(248, 25) + instruction(57, 9, 30, 2) + instruction(57, 9, 31, 2) + instruction(253) + instruction(248, 26) + instruction(57, 9, 36, 4) + instruction(253) + instruction(56))
 	words += instruction(54, 9, 2, 0, 8) + instruction(248, 21) + instruction(57, 9, 32, 3) + instruction(57, 9, 33, 3) + instruction(57, 9, 34, 3) + instruction(253) + instruction(56)
 	words += instruction(54, 9, 3, 0, 8) + instruction(248, 22) + instruction(253) + instruction(56)
 	words += instruction(54, 9, 4, 0, 8) + instruction(248, 23) + instruction(253) + instruction(56) # (one main does not reach)
 	functions, entry = spirv_of(struct.pack("<%dI" % len(words), *words))
 	assert entry == 1 and sorted(f["name"] for f in functions.values()) == ["4", "a", "b", "main"], functions
 	now, rows = counted(functions, entry)
-	# main 4 of its own, a 5, b 2: written out 4 + 2 x 5 + 6 x 2
-	assert now == {"functions": 4, "instructions": 13, "written_out": 26}, now
-	assert rows == [(12, 6, 2, "b", 12), (10, 2, 5, "a", 22), (4, 1, 4, "main", 26)], rows
+	# main 6 of its own it can reach (of 12), a 5, b 2: written out 6 + 2 x 5 + 6 x 2; the fourth function is not reached
+	assert now == {"functions": 4, "reached": 3, "instructions": 21, "written_out": 28}, now
+	assert rows == [(12, 6, 2, "b", 12), (10, 2, 5, "a", 22), (6, 1, 6, "main", 28)], rows
 	for bad in (b"", b"abcd" * 5, struct.pack("<6I", 0x07230203, 0, 0, 0, 0, 0)):
 		try:
 			spirv_of(bad)
@@ -274,7 +366,7 @@ def self_test():
 		except ValueError:
 			pass
 	# the budget: over, under, a pass more, a pass less, another glslang's slack
-	budget = {"glslang": "1", "passes": {"A": {"instructions": 100, "written_out": 1000}}}
+	budget = {"tools": "1", "passes": {"A": {"instructions": 100, "written_out": 1000}}}
 	assert failures({"A": {"instructions": 100, "written_out": 1000}}, budget, "1") == []
 	assert len(failures({"A": {"instructions": 101, "written_out": 1001}}, budget, "1")) == 2
 	assert failures({"A": {"instructions": 101, "written_out": 1019}}, budget, "2") == []
@@ -316,6 +408,15 @@ void main() {}
 	# a message's line said where a person edits: the per-pixel source's second line; the tail's main, in the host's file
 	assert placed("ERROR: x.comp:12: 'y' : undeclared", places) == "ERROR: x.comp:12 (optics_pixel.glsl:2): 'y' : undeclared", placed("ERROR: x.comp:12: 'y' : undeclared", places)
 	assert "(optics_compute.cpp:8)" in placed("ERROR: x.comp:15: no", places), placed("ERROR: x.comp:15: no", places)
+	source = "float pixel(float x) {\n\treturn x;\n}\nvoid put(int i) {\n}\nvec4[2] both() {\n}\n"
+	assert stubbed(source, ["pixel", "put", "both"]) == ("float pixel(float x) {\n\tif (true) { float stub_; return stub_; }\n\treturn x;\n}\nvoid put(int i) {\n\tif (true) { return; }\n}\n"
+			"vec4[2] both() {\n\tif (true) { vec4[2] stub_; return stub_; }\n}\n"), stubbed(source, ["pixel", "put", "both"])
+	assert stubbed(source, []) == source
+	try:
+		stubbed(source, ["other"])
+		raise AssertionError("a function the source has not, stubbed")
+	except Misread:
+		pass
 	# what the tool does not read stops it: a piece more in the statement, a pass the enum has not, a text gone
 	for change, said in ((('godot::String(pass == BEAMS', 'godot::String("#define NEW 1\\n") + godot::String(pass == BEAMS'), "does not read"),
 			(("pass == METER	   ?", "pass == OTHER ?"), "enum has not"), (("WRAPPER_TAIL = R", "WRAPPER_END = R"), "no text WRAPPER_TAIL")):
@@ -359,6 +460,13 @@ def main():
 		return 1
 	pixel = open(SOURCE).read()
 	more = [args[i + 1] for i, a in enumerate(args) if a == "--define" and i + 1 < len(args)]
+	without = value("--stub").split(",") if value("--stub") else []
+	if without:
+		try:
+			pixel = stubbed(pixel, without)
+		except Misread as why:
+			print("pass_compile: %s" % why)
+			return 1
 	order = sorted(host["passes"], key=lambda name: host["passes"][name])
 	if "--against" in args:
 		# (on a GPU: LAB_DUMP_SOURCE=DIR, the host's own text a pass)
@@ -374,26 +482,16 @@ def main():
 		if not differ:
 			print("pass_compile: every pass's source is the host's own text (%d passes)" % len(order))
 		return 1 if differ else 0
-	glslang, version = glslang_of(value("--glslang"))
-	if glslang is None:
+	glslang, opt, version, missing = tools_of(value("--glslang"))
+	if missing:
 		on_runner = os.environ.get("GITHUB_ACTIONS") is not None
-		print("pass_compile: no glslang on the PATH (brew install glslang; apt: glslang-tools): %s" % ("a runner has it" if on_runner else "the passes are not compiled here"))
+		print("pass_compile: no %s on the PATH (brew install glslang; apt: glslang-tools spirv-tools): %s" % (" and no ".join(missing), "a runner has them" if on_runner else "the passes are not compiled here"))
 		return 1 if on_runner else SKIPPED
 	keep = value("--dump")
 	work = keep if keep else tempfile.mkdtemp(prefix="pass_compile.")
 	os.makedirs(work, exist_ok=True)
-	now, tables, sizes, failed = {}, {}, {}, []
 	try:
-		for name in order:
-			text, places = source_of(host, name, pixel, more)
-			path = os.path.join(work, "pass%d" % host["passes"][name])
-			said = compiled(glslang, text, places, path)
-			if said is not None:
-				failed.append("the pass %s does not compile:\n%s" % (name, said))
-				continue
-			data = open(path + ".spv", "rb").read()
-			sizes[name] = len(data)
-			now[name], tables[name] = counted(*spirv_of(data))
+		now, tables, sizes, failed = measured(host, pixel, glslang, opt, work, more)
 	finally:
 		if not keep:
 			shutil.rmtree(work, ignore_errors=True)
@@ -402,20 +500,22 @@ def main():
 	if failed:
 		return 1
 	if "--write" in args:
-		if more:
-			print("pass_compile: a budget is not written with --define")
+		if more or without:
+			print("pass_compile: a budget is not written with --define or --stub")
 			return 1
 		with open(BUDGET, "w") as out:
-			json.dump({"glslang": version, "passes": now}, out, indent="\t", sort_keys=True)
+			json.dump({"tools": version, "passes": now}, out, indent="\t", sort_keys=True)
 			out.write("\n")
-		print("pass_compile: written (%d passes, glslang %s)" % (len(now), version))
+		print("pass_compile: written (%d passes; %s)" % (len(now), version))
 		return 0
 	budget = json.load(open(BUDGET)) if os.path.exists(BUDGET) else {}
-	if "--print" in args or more:
-		print("glslang %s%s; a pass, its SPIR-V's bytes, functions, instructions, and written out (the budget's)" % (version, ", with " + ", ".join(more) if more else ""))
+	if "--print" in args or more or without:
+		more = more + ["%s stubbed" % f for f in without]
+		print("%s%s; a pass, its SPIR-V's bytes, functions, instructions, the functions its main reaches and its main written out once constants are carried through (the budget's)"
+				% (version, ", with " + ", ".join(more) if more else ""))
 		for name in order:
 			held = budget.get("passes", {}).get(name, {})
-			print("  %2d %-18s %8d %4d %7d %9d  (%s, %s)" % (host["passes"][name], name, sizes[name], now[name]["functions"], now[name]["instructions"],
+			print("  %2d %-18s %8d %4d %7d %4d %9d  (%s, %s)" % (host["passes"][name], name, sizes[name], now[name]["functions"], now[name]["instructions"], now[name]["reached"],
 					now[name]["written_out"], held.get("instructions", "-"), held.get("written_out", "-")))
 		if more and "--table" not in args:
 			return 0
@@ -436,8 +536,8 @@ def main():
 	if not found:
 		held = budget.get("passes", {})
 		under = [n for n in now if now[n]["written_out"] < held[n]["written_out"] or now[n]["instructions"] < held[n]["instructions"]]
-		same = version == budget.get("glslang")
-		print("pass_compile: %d passes compile (glslang %s%s)%s" % (len(now), version, "" if same else ", the budget's %s: held within %d %%" % (budget.get("glslang"), round(100 * OTHER_VERSION)),
+		same = version == budget.get("tools")
+		print("pass_compile: %d passes compile (%s%s)%s" % (len(now), version, "" if same else "; the budget's: %s: held within %d %%" % (budget.get("tools"), round(100 * OTHER_VERSION)),
 				"; under the budget in %d (pass_compile.py --write lowers it)" % len(under) if under and same else ""))
 	return 1 if found else 0
 

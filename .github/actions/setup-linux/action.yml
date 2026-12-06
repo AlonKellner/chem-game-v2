@@ -20,8 +20,8 @@ runs:
     - shell: bash
       run: |
         v=$(clang++ --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
-        # (Stage 259: glslang-tools, the shading language's compiler: ctest shader_compiles)
-        sudo apt-get update -q > /dev/null && sudo apt-get install -y -q ninja-build ccache glslang-tools "libc++-$v-dev" "libc++abi-$v-dev" > /dev/null
+        # (Stage 259: glslang-tools and spirv-tools, the shading language's compiler and SPIR-V's optimizer: ctest shader_compiles)
+        sudo apt-get update -q > /dev/null && sudo apt-get install -y -q ninja-build ccache glslang-tools spirv-tools "libc++-$v-dev" "libc++abi-$v-dev" > /dev/null
         {
           echo "CC=clang"
           echo "CXX=clang++"
