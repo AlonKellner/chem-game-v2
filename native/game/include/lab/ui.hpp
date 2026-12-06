@@ -188,6 +188,11 @@ public:
 	// screen while READY < TOTAL (what is drawn by a pass not yet compiled shows the plainer pass's picture); none once
 	// every one is, or with TOTAL 0.
 	void set_preparing(int32_t ready, int32_t total);
+	// (Stage 244, GPU_QUALITY.md §3.1: OFF) The host has no optical pass (no compute: a browser, Godot's Compatibility
+	// renderer, a machine without Vulkan or D3D12; or its pass not yet compiled): draw() then composes the room
+	// itself, so the instruments read, and paints what takes space flat, under what is drawn over the pass.
+	void set_flat(bool flat);
+	bool flat() const;
 	bool strict() const;
 	// The experiments (GAME_SPEC §13.7, Stage 41; `chem-experiments/1`): each an id, a title, a summary, its
 	// bench and its tutorial (null for none) inlined, all of them opened here and refused if one cannot be
