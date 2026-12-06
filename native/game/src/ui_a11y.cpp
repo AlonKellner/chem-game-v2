@@ -5,6 +5,7 @@
 #include "ui_impl.hpp"
 
 #include <algorithm>
+#include <cstdio>
 #include <cmath>
 #include <set>
 
@@ -254,11 +255,19 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			const ItemView &v = view.items[static_cast<size_t>(i)];
 			e.label = a11y::words_of(v.id) + (v.kind == v.id ? std::string() : ", " + a11y::words_of(v.kind));
 			e.state |= (carrying && drag == i) ? a11y::Held : 0u;
+			if ((e.state & a11y::Held) != 0) {
+				e.group = "hand"; // (what the hand carries goes where the focus goes: in no group, no stop of Tab's or the arrows')
+			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
 		}
 		if (e.label.empty()) {
 			e.label = a11y::words_of(name);
+		}
+		if (starts(name, "speed:")) {
+			char at[32];
+			std::snprintf(at, sizeof at, "%gx", speed_now()); // (the clock's speed: the slider's value)
+			e.value = at;
 		}
 		e.state |= painted_on(r) ? a11y::On : 0u;
 		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
@@ -410,6 +419,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	std::set<std::string> grids;
 	for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
 		const a11y::Element &e = tree[static_cast<size_t>(i)];
+		if ((e.state & a11y::Held) != 0) {
+			continue;
+		}
 		if (!a11y_grid(e.group) || grids.insert(e.group).second) {
 			stops.push_back(i);
 		}
@@ -429,7 +441,8 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		std::string target = e.name;
 		if (a11y_grid(e.group)) {
 			const auto kept = kb_in_group.find(e.group);
-			if (kept != kb_in_group.end() && index_of(kept->second) >= 0) {
+			const int kept_at = kept == kb_in_group.end() ? -1 : index_of(kept->second);
+			if (kept_at >= 0 && tree[static_cast<size_t>(kept_at)].group == e.group) { // (still there: not taken up, nor moved)
 				target = kept->second;
 			} else if (e.group == "bench") {
 				target = "square:0,0";
@@ -476,6 +489,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		const uint32_t speed_key = dx < 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
 		recorded("k", { static_cast<double>(Ui::KeyText), static_cast<double>(speed_key) });
 		type(Ui::KeyText, speed_key);
+		char said[48];
+		std::snprintf(said, sizeof said, "speed, %gx", speed_now()); // (what the clock is now: said as the slider moves)
+		spoken = said;
 		return true;
 	}
 	if (a11y_grid(e.group)) {
@@ -484,7 +500,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		float best_d = 0.0f;
 		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
 			const a11y::Element &o = tree[static_cast<size_t>(i)];
-			if (i == at || o.group != e.group) {
+			if (i == at || o.group != e.group || (o.state & a11y::Held) != 0) {
 				continue;
 			}
 			const float ox = o.x + o.w / 2 - (e.x + e.w / 2), oy = o.y + o.h / 2 - (e.y + e.h / 2);

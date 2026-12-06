@@ -1036,6 +1036,9 @@ const Object &play() {
 			K("rest", BOOL).d("(Stage 187) its frames begin once the view is at rest, the frames before unmarked"),
 			K("shot", STRING).d("a picture's name, at its end"),
 			K("type", STRING).d("(Stage 58) text typed at its end"),
+			K("key", STRING).words({ "tab", "backtab", "up", "down", "left", "right", "enter", "space", "menu", "escape", "backspace" }).d("(Stage 262) a key pressed at its end"),
+			K("until", STRING).d("(Stage 262) the key pressed until the focus is on this name, in this group, or on a square it stands on"),
+			K("arrows_to", STRING).d("(Stage 262) the arrows towards this name pressed until the focus is on it"),
 		} };
 	static const Object o{ .name = "a play",
 		.keys = {

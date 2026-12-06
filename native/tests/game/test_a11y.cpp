@@ -3,6 +3,7 @@
 // screen shows (Ui::name_at over the screen) is in it.
 #include "authoring.hpp"
 #include "lab/a11y.hpp"
+#include "lab/play.hpp"
 #include "lab/schema.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
@@ -11,6 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -415,4 +417,36 @@ TEST_CASE("a11y: \"read aloud\" in the settings, kept (chem-settings/1 speak); w
 	CHECK(screen_text(*q.ui) != before);
 	CHECK(q.ui->focused() == "notebook");
 	CHECK_FALSE(q.ui->press("menu:packs")); // (the list closed: not on the screen)
+}
+
+TEST_CASE("a11y: the fizz experiment played to its end by the keyboard alone at a person's pace, strict (data/plays/keyboard.json): Tab, the arrows, Enter and Shift+Enter; a held thing no stop of Tab's; a play's keys refused where they mix with a pointer's (D28) (Stage 262)") {
+	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json");
+	lab::Play play;
+	std::string why;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/keyboard.json"), play, why), why);
+	std::map<std::string, std::string> focus_at; // the focus at each mark's end
+	std::string spoken_faster;
+	for (int i = 0; i < 4000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		focus_at[play.mark()] = p.ui->focused();
+		const std::string said = p.ui->take_spoken();
+		if (play.mark() == "ten times as fast" && !said.empty()) {
+			spoken_faster = said;
+		}
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not reached: " << play.missed());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	CHECK(p.ui->tutorial()->view().state == lab::TutorialView::Complete);
+	CHECK(p.grams("balloon", "carbon_dioxide") > 0.05);
+	CHECK(focus_at["to tip it in"] == "panel:tip:malachite");
+	CHECK(focus_at["the balloon to the bench"].rfind("square:", 0) == 0); // (the bench reached with the balloon in hand)
+	CHECK(spoken_faster == "speed, 10x");
+	CHECK(p.ui->speed() == doctest::Approx(10.0));
+	// the format's own refusals: a key not pressed, keys with a pointer's place, "until" without a key
+	for (const char *bad : { R"({"format":"chem-play/1","steps":[{"key":"f13"}]})", R"({"format":"chem-play/1","steps":[{"key":"tab","to":"pause"}]})",
+		     R"({"format":"chem-play/1","steps":[{"until":"bench"}]})", R"({"format":"chem-play/1","steps":[{"arrows_to":"item:jar","button":"click"}]})" }) {
+		lab::Play refused;
+		CHECK_MESSAGE(!lab::Play::read(bad, refused, why), bad);
+	}
 }
