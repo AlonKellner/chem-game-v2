@@ -82,6 +82,8 @@ make pass-cost                  # the optical pass's cost on the GPU (Stage 33):
 LAB_SHOTS=$PWD/build/screenshots make pass-cost PLAY=data/plays/viewer.json   # the spectral viewer and the room's view on the GPU, timed, with pictures (Stage 42)
 make pass-cpu-profile           # (Stage 247) where the pass's time goes on the CPU, by the per-pixel source's functions (a sampler on the study, a tree of its own; ONLY=viewer one play)
 make pass-coverage              # (Stage 252) what of the per-pixel source the study's plays run (the coverage tree's chem_tool, one thread); TRY=data/plays/a.json: what a further play would add
+make shader-profile             # (Stage 259) every pass of the optical shader compiled off the GPU (glslang, spirv-opt) as the Godot host assembles it: what each holds, its main written out as its device meets it; PASS=, WITH=1, STUB=f,g (ctest shader_compiles holds the counts: tools/pass_budget.json, `tools/pass_compile.py --write` where a stage adds to a pass)
+make compile-cost               # (Stage 259) each pass's cold compile on the device (a window, time-limited, some five minutes a run; no build in the same tree meanwhile); BASE=<commit>, STUB=f,g: without those functions
 make pass-ab BASE=main          # (Stage 242) the per-pixel source against BASE's, on the CPU: the same bits (PICTURE=1: or the same picture, no pixel over 1 on the eye metric); make pass-study prints each play's marks; the source's size is held by ctest shader_budget (tools/shader_budget.json)
 make demo                       # the 3-stage demo, headless: the commands and what was measured
 make demo-bench                 # its step cost

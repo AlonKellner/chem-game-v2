@@ -564,6 +564,25 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   `tube_normal` run by no play. A stage that rewrites a function looks at its unrun lines first.
 - `pass_ab.py WHOLE=1` with a base whose study has other plays holds the two on the plays both have and says the
   rest.
+- **Every pass compiled off the GPU** (Stage 259): ctest `shader_compiles` (`tools/pass_compile.py`) assembles each
+  of the host's passes' sources as `native/hosts/godot/optics_compute.cpp` does (it reads that file as text, and
+  stops on a piece it does not recognise), compiles it with `glslang`, and holds two counts a pass to
+  `tools/pass_budget.json`: its SPIR-V's instructions, and its `main` with every call written out where it is made,
+  counted after `spirv-opt` has carried constants through the locals (what the device's compiler is left with). A
+  stage that adds to a pass re-records them, in the open: `python3 -I tools/pass_compile.py --write`. Both tools
+  come with `brew install glslang` (apt: `glslang-tools spirv-tools`; the runners' setup installs them); with
+  neither the entry is skipped on a person's machine and fails on a runner. Other versions of the tools than the
+  budget's are held within 2 %.
+- `make shader-profile [PASS=BEAMS_GROUPS] [WITH=1] [TOP=30] [STUB=f,g]`: each pass's counts, and under one pass's
+  `main` the functions that come to most (`WITH=1`: by a function with all it calls); `tools/pass_compile.py
+  --callers F`: who holds each copy of F, in each pass. `LAB_DUMP_SOURCE=dir` on a GPU run leaves each pass's source
+  as the device is given it, and `pass_compile.py --against dir` holds the tool's text to it.
+- `make compile-cost [BASE=<commit>] [STUB=f,g]` (`LOCAL=gpu`; `tools/compile_cost.py`): the game opened once in a
+  window with a source the device's cache has not, each pass's seconds read from the host's lines; a run more for a
+  base's per-pixel source, and for the tree's with the named functions returning at once. Some five minutes a run;
+  **no build in the same tree while it runs** (a build copies the tree's source into the project; the run says so
+  and is to be run again). A pass's seconds do not follow its size (TDD 259 §4): a change's gain is measured with
+  `STUB=` before it is built.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
   (`make screenshots`), after any change of the source or of the Godot host.

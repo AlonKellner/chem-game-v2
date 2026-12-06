@@ -25,7 +25,7 @@ Two things hold the reading to the host, both on a GPU, both run for this stage:
   in all thirteen** as Homebrew's glslang 16.7.0 gives (the files differ by 196 bytes, the generator's words).
 
 Each pass is then compiled by `glslang -V --target-env vulkan1.2` (0.1 s a pass). A message's line is said in the
-file a person edits (`ERROR: pass1.comp:5012 (optics_pixel.glsl:4871): ...`). ctest `shader_compiles` runs it at
+file a person edits (as `ERROR: pass1.comp:LINE (optics_pixel.glsl:LINE): ...`, or the host's file for the wrapper). ctest `shader_compiles` runs it at
 every gate, on the Linux and Mac runners too (their setup actions install `glslang-tools` and `spirv-tools`; brew's
 `glslang` brings both). With neither tool: skipped on a person's machine, a failure on a runner.
 
@@ -108,8 +108,7 @@ builds), three runs of the unchanged source:
 | **All thirteen, on the clock** | **294 s** | **249 s** | **243 s** | |
 
 - **A first opening has its full beams passes after four to five minutes.** The screen's pass is there at 19 s, the
-  lean beams' at 7 s; until BEAMS is built the pixels read by their own rays are drawn by the screen's pass
-  (Stage 197). TDD 136 measured 2.5 minutes for the whole; the source has grown since (Stages 201, 221, 233, 248),
+  lean beams' at 7 s; until BEAMS is built its pixels are drawn without it (Stages 197, 201). TDD 136 measured 2.5 minutes for the whole; the source has grown since (Stages 201, 221, 233, 248),
   and these runs shared the machine.
 - **Two passes are 85 % of the compiling** (BEAMS and BEAMS_GROUPS: 427 of 496 s summed in run 1).
 - The folded count orders the passes as their seconds do (the raw one did not). Run to run the seconds move by up
@@ -157,7 +156,7 @@ measurement, and that the choice is theirs.
 - **L2's rule changes**: a merge is chosen by a stub's measured seconds (`make compile-cost STUB=`), not by the
   copies' count. The most-copied bodies (`inside_medium` 328, `wall_at` 686, `face_span` 531) are not what the
   device's seconds follow; Stage 247 found the same of the CPU's time.
-- Stage 233's bubbles: 11 to 18 % of the passes' counts, no compile seconds seen.
+- Stage 233's bubbles: a seventh of the beams' pass's count and a third of the screen's, no compile seconds seen.
 
 ## 6. Phases
 
