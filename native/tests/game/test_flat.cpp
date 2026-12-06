@@ -134,3 +134,36 @@ TEST_CASE("flat: a vessel's liquid is the colour of the room's light through it 
 	CHECK(near > 0);
 	CHECK(blue > 0);
 }
+
+TEST_CASE("flat: the probe reads at OFF as it reads with the pass, nanometre for nanometre (Stage 244, R-GPU-3)") {
+	// the same bench, the same frames: one screen drawn flat, the other as a host with a pass draws it (its scene
+	// asked for each frame, then its list)
+	std::unique_ptr<lab::Ui> flat = open("data/benches/lab.json"), passed = open("data/benches/lab.json");
+	std::string why;
+	for (lab::Ui *ui : { flat.get(), passed.get() }) {
+		REQUIRE(ui->lab().command(R"({"do":"place","item":"viewer","at":[31, 16]})", why));
+		REQUIRE(ui->lab().command(R"({"do":"place","item":"acid","at":[25, 21]})", why));
+	}
+	flat->set_flat(true);
+	// a clock that stands: each frame's probe reads its rays' limit, not what a time allows (the same work on both)
+	for (lab::Ui *ui : { flat.get(), passed.get() }) {
+		ui->set_clock([] { return 0.0; });
+	}
+	for (int f = 0; f < 40; ++f) {
+		for (lab::Ui *ui : { flat.get(), passed.get() }) {
+			ui->pointer(960, 20, false);
+			ui->frame(1.0 / 60.0);
+			if (ui == passed.get()) {
+				ui->optics();
+			}
+			ui->draw();
+		}
+	}
+	const lab::Spectrometer *a = flat->probe("viewer"), *b = passed->probe("viewer");
+	REQUIRE(a != nullptr);
+	REQUIRE(b != nullptr);
+	CHECK(a->read_count() > 0);
+	CHECK(a->read_count() == b->read_count());
+	CHECK(a->counts() == b->counts());
+	CHECK(a->mean() == b->mean());
+}
