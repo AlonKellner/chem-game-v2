@@ -152,6 +152,23 @@ auto Ui::Impl::library_chapters() const -> std::vector<ReplayChapter> {
 }
 
 // where each of the library's controls is ("library:*"; an empty rect: none such)
+// (Stage 262) every name library_rect knows (the element tree's: those it finds a rectangle for are on the screen)
+auto Ui::Impl::library_names() const -> std::vector<std::string> {
+	std::vector<std::string> out{ "library:filter", "library:folder", "library:back", "library:page:previous", "library:page:next" };
+	for (const Column &c : columns()) {
+		out.push_back(std::string("library:sort:") + c.key);
+	}
+	for (int n = 0; n < LIBRARY_ROWS; ++n) {
+		for (const char *p : { "library:row:", "library:chapter:", "library:chapters:", "library:compare:" }) {
+			out.push_back(p + std::to_string(n));
+		}
+	}
+	for (int n = 0; n < static_cast<int>(replay_folders.size()); ++n) {
+		out.push_back("library:folder:" + std::to_string(n));
+	}
+	return out;
+}
+
 auto Ui::Impl::library_rect(const std::string &name) const -> Rect {
 	if (comparing) {
 		return Rect{}; // (Stage 249: the comparison in its place)

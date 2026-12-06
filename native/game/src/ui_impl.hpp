@@ -15,6 +15,7 @@
 #include "lab/library.hpp"
 #include "lab/compare.hpp"
 #include "lab/recorder.hpp"
+#include "lab/a11y.hpp"
 #include "lab/pack.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
@@ -1013,6 +1014,15 @@ struct Ui::Impl {
 		float size = 16.0f;
 	};
 	std::vector<InspectWidget> packs_layout() const; // (Stage 245, ui_packs.cpp)
+	// ---- (Stage 262, GAME_SPEC §13.18; ui_a11y.cpp) the element tree and the keyboard
+	int a11y_layer() const;
+	std::vector<std::string> screen_names() const; // names_now, and the list's, its panels' and the library's
+	std::vector<std::string> settings_names() const; // (ui_settings.cpp)
+	std::vector<std::string> library_names() const; // (ui_library.cpp)
+	std::vector<std::pair<std::string, Rect>> a11y_regions() const; // the open panels', each covering what is under it
+	std::string a11y_group(std::string_view name, const Rect &r) const;
+	static bool a11y_grid(std::string_view group);
+	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
 	int inspected() const;
 	bool bench_inspected() const;
 	const nlohmann::json *inspected_spec() const;

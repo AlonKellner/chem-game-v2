@@ -239,6 +239,18 @@ auto Ui::Impl::type_settings(Ui::Key key, uint32_t codepoint) -> bool {
 }
 
 // where each of the panel's controls is ("menu:settings", "settings:*"; an empty rect: none such)
+// (Stage 262) every name settings_rect knows (the element tree's: those it finds a rectangle for are on the screen)
+auto Ui::Impl::settings_names() const -> std::vector<std::string> {
+	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:edit_copy" };
+	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+		out.push_back(std::string("settings:format:") + EXPORT_FORMATS[k]);
+	}
+	for (const RuleRow &r : rule_rows()) {
+		out.push_back(std::string("settings:rule:") + r.key);
+	}
+	return out;
+}
+
 auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	const Rect r = menu_rect();
 	const float x = r.x + 470, w = 300, h = 34;

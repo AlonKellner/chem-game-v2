@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lab/a11y.hpp"
 #include "lab/export.hpp"
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
@@ -231,6 +232,10 @@ public:
 	// take_replay_asked() says when it is chosen): its journal's text ("": no such), the screen's while the pack is
 	// listed
 	std::string_view pack_journal(std::string_view name) const;
+	// (Stage 262, GAME_SPEC §13.18; lab/a11y.hpp) The element tree: every element on the screen now, as a screen reader
+	// and the keyboard see it (its name, Ui::locate's; its role, label, value, state, actions, rectangle and group), in
+	// reading order. The screen is painted for it (its labels are what is drawn).
+	std::vector<a11y::Element> elements();
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
 	bool author(std::string_view id, std::string &why);
