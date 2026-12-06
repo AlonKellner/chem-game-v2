@@ -67,7 +67,7 @@ a journal whose `rules` commands were taken out by hand replays to another diges
 | 3 | The panel (`ui_settings.cpp`), the screen's settings, the C API | done |
 | 4 | The Godot host: read, keep and apply; the journals' question | done |
 | 5 | Tests: `lab_tests.settings` (5 cases, at a person's pace), GUT `test_the_settings_panel_is_kept_and_answers_the_journals_question`, the formats test on chem-settings/1 | done |
-| 6 | The user plays it | |
+| 6 | The user plays it | signed off 2026-12-06 ("Approved, land 238 and proceed") |
 
 ## Open
 
