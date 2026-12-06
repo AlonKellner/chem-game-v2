@@ -42,6 +42,9 @@ import crash struck one run in three to five): what the switch is for.
 - **GitHub unanswered** once is waited through (this stage's second pre-land took one failed question for an outage
   and stopped); offline only after `LAND_CI_MISSES` (10) questions running. The merges pushed to CI are carried from
   pre-land to pre-land (the first state a pre-land wrote dropped them: a sign-off found no twin).
+- **A busy machine**: when the local tier cannot have its slots within `LOCAL_MOST_S` (Stage 210's refusal, exit 75:
+  2026-12-06, another session's full check after an Xcode update held them), it is left to CI's full gate, which
+  runs every entry it would; the pre-land waits for CI alone (`local: left to CI` in its state).
 - **A failed run** stops the pre-land (`result: ci-failed`), with the commands: its log (`gh run view RUN
   --log-failed`), and for a runner's failure, not the code's, `gh run rerun RUN --failed` then `make pre-land` again
   (the local tier is not run again: its verdict is kept, CI asked again).

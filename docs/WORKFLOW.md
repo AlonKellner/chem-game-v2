@@ -121,7 +121,8 @@ repository.
 - (Stage 193) **A land waits for CI** (`LAND_CI=1`, the default): after its fast tier, `make pre-land` pushes its merge to
   `land/<branch>` and waits for CI's full gate there (`gate (full)`: every release entry on Linux, the Mac's records'
   entries on macOS, the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes); the
-  machine's slots are held for the local tier alone, never for the wait. `make land` lands only a merge CI passed, or
+  machine's slots are held for the local tier alone, never for the wait; a local tier that cannot have them within
+  `LOCAL_MOST_S` is left to CI's full gate. `make land` lands only a merge CI passed, or
   one whose tree differs from such a merge by the stage's CHANGELOG entry and TDD doc alone (the sign-off commit: no
   second run). It waits for CI before the landing lock, so another stage lands meanwhile, and then this pre-land is
   made again on main's new tip (and CI asked again). A refresh pushes its merges (while CI's queue is short) and does

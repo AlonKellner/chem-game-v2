@@ -387,9 +387,15 @@ def pre_once(args):
             os.environ.get("JOBS", str(max(1, (os.cpu_count() or 2) // 2))), "--kind", "gate", "--name",
             "land" if os.environ.get("LAND_LANDING") == "1" else "pre-land", "--"]
         rc = subprocess.run(slots + ["./gates.sh"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
+    left = rc == 75 and LAND_CI == "1"
+    if left:
+        # (Stage 193) the machine's slots not had within LOCAL_MOST_S (tools/slots.py, exit 75): CI's full gate runs
+        # every entry the local tier would, so the land waits for it alone rather than for this machine
+        print("land pre: the machine is busy (no slots within LOCAL_MOST_S): the local tier left to CI's full gate")
+        rc = 0
     result = "ok" if rc == 0 else "fail"
     save_state(b, {**load_state(b), "merge_commit": merge_commit, "result": result, "gate_s": int(time.time() - t0),
-                   "log": log, "ended": int(time.time())})
+                   "log": log, "ended": int(time.time()), "local": "left to CI" if left else result})
     note_shadow(b, merge_commit, result, int(time.time() - t0))
     print(f"land pre: {result} in {int(time.time() - t0)} s on {merge_commit[:9]} (log {log})")
     if rc != 0:
