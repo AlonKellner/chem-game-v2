@@ -68,6 +68,9 @@ struct StepFlows {
 	// equilibria): the extent applied, in quanta, forward positive
 	std::vector<int64_t> extent;
 	size_t reactions = 0; // rated + equilibria
+	// (Stage 233) the length of the step that made them, s (0: not known, a save from before): a rate read from them is
+	// over this, not over the step set since (the lab sets its speed's length back after each step)
+	double seconds = 0.0;
 };
 
 // A surface reaction's two steps in a cell (GAME_SPEC §7), each in moles of
@@ -435,6 +438,10 @@ public:
 
 	// The last step's flows (GAME_SPEC §13.6), empty before the first step.
 	const StepFlows &flows() const { return flows_; }
+	// (Stage 233) the seconds they were made over, what a rate read from them divides by: the step's that made them (not
+	// the length set since: the lab sets its speed's back after each step, so a rate over that grew with the speed);
+	// a save from before that held none, the length set
+	double flows_seconds() const { return flows_.seconds > 0.0 ? flows_.seconds : step_seconds_; }
 	// Puts back the last step's flows of a saved simulation (Stage 69): what was derived from them (a vessel's
 	// boiling's bubbles, a reaction's rate) reads as it did before the save. Not state: the next step makes them
 	// anew. Taken only where they fit the world's edges and cells (as many, or fewer: a command since may have added

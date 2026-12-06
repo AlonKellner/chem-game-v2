@@ -175,6 +175,11 @@ struct ItemView {
 	// radius and the height over the floor it rises from (cm)
 	double plume_extinction = 0.0, plume_radius_cm = 0.0, plume_foot_cm = 0.0;
 	std::string plume_rod;
+	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) what the picture draws each bubble by: the steam bubbles' number a
+	// cubic centimetre at the floor, their radius there (cm) and their rise (cm/s); a reaction's gas's, and the plume's
+	// number (its bubbles the gas's size and rise: the same departure in the same liquid)
+	double bubble_number = 0.0, bubble_radius_cm = 0.0, bubble_rise_cm_s = 0.0;
+	double gas_number = 0.0, gas_radius_cm = 0.0, gas_rise_cm_s = 0.0, plume_number = 0.0;
 	// (Stage 79) a gas syringe: what its scale reads (mL over its plunger fully in, the truth) and its last mark; its
 	// plunger held by a hand toward `plunger_target_ml`, or free; the hand's force, N (outward); the syringe its nozzle
 	// is joined to by a tube (index)

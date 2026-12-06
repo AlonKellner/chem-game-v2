@@ -1,5 +1,55 @@
 # GAME_SPEC version history
 
+## 0.254.0 (2026-12-06, Stage 254; the web build's determinism, checked)
+
+- `docs/TDD_254_WASM_DETERMINISM.md` (R-CORE-3). **Every digest, record and session as it was.**
+  - **`determinism.yml`'s `wasm` job**: `chem_tool` built for wasm32 as the page's extension is (Emscripten 4.0.20,
+    threads, wasm's exceptions, musl's libm) and run by Node, every session against the Mac's record with one thread
+    and four, beside the Linux probe (one script, `tools/ci/sessions_vs_records.sh`). Never a gate.
+  - **`chem_tool run SESSION --save-at N FILE`** (the lab's save after command N, -1 as opened) and
+    **`tools/save_diff.py`** (two saves field by field, in units in the last place): what two builds differ by.
+  - **Found**: wasm's readings all within their instruments' resolution of the Mac's, threads changing nothing; its
+    bits the Mac's nowhere. The cause is libm, from the lab as opened: a wall's convection (`pow`, 38 ulp) and the
+    glassware table, which `chem_glassgen` makes with the builder's libm. The lab off libm is the next stage.
+
+## 0.252.0 (2026-12-06, Stage 252; what of the per-pixel source the study's plays run, and five plays more)
+
+- `docs/TDD_252_PASS_COVERAGE.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, third part).
+  **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
+  - **`make pass-coverage`**: the study's plays through the coverage tree's `chem_tool`, each line of the source
+    held or not by the CPU's builds and run or not by a play (`tools/pass_coverage.py`); `TRY=` says what a further
+    play would add (`chem_tool study pass --play FILE`). On one thread: with more, the coverage's counters race and
+    lines show as run that were not.
+  - **What it found**: the eight plays of Stage 242 ran 91.2 % of the lines the frames' entries reach and never ran
+    ten of the functions they reach (a tube's path and a liquid's face in it, a beam cut by an edge, the profile
+    across a split vessel among them): `make pass-ab` held no change there.
+  - **Five plays added to the study** (`tubing`, `lamps`, `free`, `iodide`, and `barometer`, new): 95.3 % of those
+    lines, three functions still run by no play (`chord_of_part`, `inside_between`, `tube_normal`). The study is
+    thirteen plays.
+  - `pass_ab.py` holds two commits whose studies have other plays on the plays both have, and says the rest.
+  - Corrected: Stage 247 read "no play has tubing" from its sampler; the plays ran most of the tubing functions.
+## 0.251.2 (2026-12-06, Stage 233; bubbles as a moving texture)
+
+- `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles
+  cached as two colours, §20 `bubbles_drawn`). **No behaviour changes in the lab**: every digest, record and session as
+  it was; the picture draws the bubbles.
+  - **Bubbles drawn as bubbles**: each source's haze (a floor's steam, a reaction's gas, an electrode's plume) times a
+    weight of mean one, a closed form of the phase and of the state's number, size and rise: soft discs at their true
+    size on a lattice fixed in the vessel, rising at the model's speed, steam's shrinking as it says, growing from
+    nothing as a rate rises past them and shrinking to nothing as it falls. They fill the vessel's volume: each there by
+    the round section's chord at its own place, so more are seen through the middle than at the sides.
+  - **The animation's phase**: the lab's clock at the frame's, wrapped at 64 s; never state (`OpticsScene::phase`,
+    `cg_optics.phase`, the GPU's push constants).
+  - **Bubbles cached as two colours** (the user's design): a pixel steps and settles in the mean scene; its estimate is
+    read once more with none of its bubbly body's bubbles, and it is shown at the phase by a straight line between the
+    two (the light is affine in the haze through whatever lies in front: a coloured liquid, a lens, the long-wave
+    signal). A boiling frame costs its showing alone (the first design, drawing such pixels again each frame: 22 ms on
+    the GPU against 6.7 still). An instrument and the meter read the mean scene.
+  - **A boil's bubbles no longer follow the clock's speed** (the user's look): the bubbles read the last step's heat and
+    gas over the step's length set since, not the step's own (slowed, a tenth of the boil; sped up, ten times it). The
+    flows now carry their step's seconds (`StepFlows::seconds`, a save's `flows_seconds`, not digested); the bubbles
+    and a cell's report read over those. Two simulation rates read the same way are Open (behaviour).
+
 ## 0.251.1 (2026-12-06, Stage 248; what re-keys the close-up, and the rows a parted beam passes)
 
 - `docs/TDD_248_PARTED_ROWS.md` (GAME_SPEC §12.3; §18 O12; the roadmap's T-GPU-4). **Every digest, record and session

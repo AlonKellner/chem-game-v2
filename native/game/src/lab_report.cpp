@@ -276,7 +276,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 				}
 			}
 			out.flows.push_back(FlowDebug{ with, poured && p == static_cast<size_t>(Process::Drain) ? "pour" : PROCESS[p],
-					sign * static_cast<double>(q) * JOULE_PER_QUANTUM / m.sim->step_seconds(), sign * g / m.sim->step_seconds() });
+					sign * static_cast<double>(q) * JOULE_PER_QUANTUM / m.sim->flows_seconds(), sign * g / m.sim->flows_seconds() });
 		}
 	}
 	// each reaction that names a species it holds
