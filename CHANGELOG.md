@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 261; a vessel's layers painted flat)
+
+- `docs/TDD_261_FLAT_LAYERS.md`. **Every digest, record and session as it was**: the room drawn flat alone (before the
+  GPU's passes compile, or at OFF). A vessel's layers are painted between their own levels, inside its glass: the band
+  table's ends that are none (−1e9, 1e9, the tracer's) were painted as heights, a billion centimetres up and down, and
+  Godot could not cut those polygons into triangles ("Invalid polygon data, triangulation failed"). The surface line at
+  the liquid's top; a part under a quarter pixel not painted. Every bench painted flat is held to what a host can draw.
+
 ## 0.258.1 (2026-12-06, Stage 245; level packs)
 
 - `docs/TDD_245_PACKS.md` (GAME_SPEC §13.15 Level packs; §18 D24; the roadmap's T-ED-5, R-ED-6). **Every digest,
