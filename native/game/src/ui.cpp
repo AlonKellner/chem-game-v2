@@ -1524,6 +1524,9 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		Rect r;
 		return m.inspect_rect(what, r) && centre(r);
 	}
+	if (what == "author:student") {
+		return m.author.on && centre(Impl::author_student_rect()); // (Stage 230)
+	}
 	if (what == "author:name" || what == "author:keep" || what == "author:leave") {
 		return m.author.on && centre(what == "author:name" ? Impl::author_name_rect() : what == "author:keep" ? Impl::author_keep_rect() : Impl::author_leave_rect());
 	}

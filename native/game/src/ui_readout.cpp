@@ -116,9 +116,9 @@ auto Ui::Impl::paint_readout() -> void {
 		paint_predict(); // (Stage 55) in place of the readout, until the predictions are made
 		return;
 	}
-	if (inspected() >= 0) {
+	if (inspected() >= 0 || bench_inspected()) {
 		outline(READOUT, GRID, 1);
-		paint_inspector(); // (Stage 227) the author's inspector, in place of what play shows of the item
+		paint_inspector(); // (Stage 227) the author's inspector, in place of what play shows of the item (230: or of the bench)
 		return;
 	}
 	float y = tutorial ? TUTOR.y + TUTOR.h + 30 : READOUT.y + 30;

@@ -757,16 +757,16 @@ struct Ui::Impl {
 		std::string typed;
 		bool leaving = false; // "leave" pressed with what was not kept: pressed again, left
 		uint64_t folded = 0; // the lab's stamp when it was last opened from the file
-		// (Stage 227, GAME_SPEC §13.11) the inspector's field being typed: the item's (its id), which field (an
-		// amount's: its species), what is typed so far (the add's: its search)
+		// (Stage 227, GAME_SPEC §13.11) the inspector's field being typed: the item's (its id; "": the bench's own), its
+		// locate name, what is typed so far (the add's: its search); (Stage 230) the alternative its rows edit
 		struct Inspect {
-			enum Field { None, Label, Celsius, Amount, Add };
 			std::string item;
-			Field focus = None;
-			std::string species;
+			std::string field;
 			std::string typed;
 			bool fresh = true; // the value shown, replaced by the first key typed (as the part editor's fields)
+			int alt = 0;
 		} inspect;
+		bool as_student = false; // (Stage 230) the file opened with its limits applied, the inspector set aside
 	};
 	Author author;
 	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
@@ -775,6 +775,7 @@ struct Ui::Impl {
 	static Rect author_name_rect() { return Rect{ 270, 14, 424, 36 }; }
 	static Rect author_keep_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect author_leave_rect() { return Rect{ 916, 14, 80, 36 }; }
+	static Rect author_student_rect() { return Rect{ 1120, 14, 170, 36 }; } // (Stage 230) after the notebook's
 	bool author_open(const nlohmann::json &file, const std::string &name, std::string &why);
 	bool author_reopen(const nlohmann::json &file, std::string &why);
 	void author_settle();
@@ -786,13 +787,29 @@ struct Ui::Impl {
 	void paint_author();
 	const std::vector<nlohmann::json> &palette_entries() const;
 	// (Stage 227, GAME_SPEC §13.11; ui_inspector.cpp) the inspector: the chosen bench item of the file, if one that holds
-	// matter is chosen while authoring (-1: none), its spec in the file, its rows and its rects (by locate's names)
+	// matter is chosen while authoring (-1: none), its spec in the file; (Stage 230) the bench's own values, with nothing
+	// chosen. Each is laid out as widgets, by locate's names: painted, pressed, typed and located from the one list.
+	struct InspectWidget {
+		enum Kind { Text, Field, Button };
+		std::string name; // its locate name ("": a text)
+		Rect r;
+		Kind kind = Text;
+		std::string label; // as shown
+		std::string value; // a field's own text, to type over
+		bool on = false;
+		uint32_t color = 0;
+		float size = 16.0f;
+	};
 	int inspected() const;
+	bool bench_inspected() const;
 	const nlohmann::json *inspected_spec() const;
-	std::vector<std::string> inspect_species() const;
 	std::vector<std::string> inspect_matches() const;
+	std::vector<InspectWidget> inspector_layout() const;
 	bool inspect_rect(std::string_view what, Rect &r) const;
+	bool file_edit(const std::function<bool(nlohmann::json &file, std::string &why)> &change);
 	bool inspect_edit(const std::function<bool(nlohmann::json &item, std::string &why)> &change);
+	bool inspect_button(const std::string &name);
+	void inspect_commit(const Author::Inspect &was);
 	bool inspect_press(float x, float y);
 	bool type_inspector(Ui::Key key, uint32_t codepoint);
 	void paint_inspector();

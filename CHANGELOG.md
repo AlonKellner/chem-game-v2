@@ -14,6 +14,33 @@
     import crash, two fixes on main). `LAND_CI=shadow` keeps it; `LAND_CI=0` the local tier alone.
   - CLAUDE.md and `docs/WORKFLOW.md` ("Landing", "CI") say so.
 
+## 0.232.0 (2026-12-06, Stage 232; the author tests keep the report they read)
+
+- `docs/TDD_232_AUTHOR_HOLDINGS.md`. **No behaviour changes**: a test alone. Main's ASan failed `lab_tests.author.1`
+  to `.4` and `.6` (a heap-use-after-free): `holdings` read the items of `json::parse`'s temporary, freed before the
+  loop's body in C++20, so D14's check of each item's holdings had never run. It runs now, over every species either
+  side holds, within two of the amounts' units: a limewater made again at the opening holds a unit of ammonia the one
+  taken lacks (the fast equilibrium's rounding).
+
+## 0.230.0 (2026-12-06, Stage 230; the inspector's unknowns: ranges, alternatives, the seed rolled, the bench's own values, as a student)
+
+- `docs/TDD_230_UNKNOWNS.md` (GAME_SPEC §13.11 The unknowns; §18 D14 extended; the roadmap's T-ED-4 part 3, R-ED-3).
+  **Every digest, record and session as it was**: the lab's rolls are named (`lab/unknowns.hpp`: `rolled`,
+  `rolled_pick`, `next_seed`), not moved.
+  - **Ranges**: a species row's "range" makes its amount a low and a high (the amount and half again), each typed or
+    nudged; what the bench's seed rolls of it is shown beside it; a low above its high is refused and said; the
+    toggle turned back leaves the middle.
+  - **Alternatives**: "alternatives" makes an item's contents its first; tabs A, B, C (in rows of five) choose the one
+    the rows edit, the seed's marked "*"; "+ alternative" copies the shown one; each tab's "x" takes it out, and the
+    last one left is its contents again.
+  - **The seed rolled**: "roll another seed" (on an item and on the bench) takes the next of a fixed sequence.
+  - **The bench's own values**, with nothing chosen: its seed typed or rolled, its readings, and its limits (the seed
+    shared, per student or per group, readings, sensing, the report's truth, the debug panel, a course, an
+    assignment, the speed at most); a limit at its default is left out of the file.
+  - **As a student**: the author's bar's "as a student" opens the file as the screen's student would (its limits
+    applied, their seed), nothing done in it the file's; pressed again, the author's file.
+  - The inspector is laid out once as widgets, from which it is painted, pressed, typed and located.
+  - `data/plays/unknowns.json`: all of it at a person's pace.
 ## 0.229.3 (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
 
 - `docs/TDD_194_STUDIES_ON_CI.md` (the redesign's T-DEV-10). **The game's behaviour does not move**: a tool alone.
