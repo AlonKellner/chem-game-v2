@@ -271,9 +271,9 @@ int main(void) {
 		fprintf(stderr, "the draw list is not in two parts around the optical pass\n");
 		return 1;
 	}
-	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 9 + 256 * 9 + 48 * 27 * 4 || optics.table[0] != 1.0f || optics.revision == 0 || optics.row_count != 1 * 10 * (401 + 301) ||
-			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f) {
-		fprintf(stderr, "the optical pass's scene is not one vessel in its vectors, with its spectra, its lines and the room light's table\n");
+	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 9 + 256 * 11 + 48 * 27 * 4 || optics.table[0] != 1.0f || optics.revision == 0 || optics.row_count != 1 * 10 * (401 + 301) ||
+			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f || optics.phase < 0.0f || optics.phase >= 64.0f) { /* (Stage 233: the phase) */
+		fprintf(stderr, "the optical pass's scene is not one vessel in its vectors, with its spectra, its lines and the room light's table (%d vectors, %d rows, phase %g): %s\n", optics.vec_count, optics.row_count, (double)optics.phase, cg_last_error());
 		return 1;
 	}
 	/* Stage 20: the wall's table */

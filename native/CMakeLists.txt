@@ -651,6 +651,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
     add_test(NAME pass_profile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_profile.py --self-test)
     set_property(TEST pass_profile_self_test APPEND PROPERTY LABELS "reads:tools/pass_profile.py" "reads:tools/check_shader_budget.py")
+    # (Stage 252) what of the source the study's plays run: the reading of the coverage's lines, on a made-up source
+    add_test(NAME pass_coverage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_coverage.py --self-test)
+    set_property(TEST pass_coverage_self_test APPEND PROPERTY LABELS "reads:tools/pass_coverage.py" "reads:tools/check_shader_budget.py" "reads:native/game/shader")
     # (Stage 242) the pass at two commits held to each other: the verdict's rules, on made-up runs
     # (Stage 254) two builds' saves compared field by field
     add_test(NAME save_diff_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/save_diff.py --self-test)

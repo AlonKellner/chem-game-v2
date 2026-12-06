@@ -35,7 +35,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -76,6 +76,17 @@ pass-cpu-profile: chem-tool
 		$(CMAKE) --build $(BUILD_PROF) -j $(JOBS) --target chem_tool
 	@$(SLOT) --slots 2 --kind test --name "pass cpu profile" -- python3 -I tools/pass_profile.py --tool $(BUILD_PROF)/chem_tool --plain $(BUILD_CORE)/chem_tool \
 		$(if $(ONLY),--only $(ONLY),) $(if $(TOP),--top $(TOP),)
+# (Stage 252) what of the per-pixel source the study's plays run, line by line (the coverage tree's chem_tool,
+# tools/pass_coverage.py): the functions reached from the frames' entries that no play runs are what make pass-ab is
+# blind to; TRY=data/plays/a.json,data/plays/b.json says what each further play would add
+#   make pass-coverage [TRY=data/plays/tubing.json] [TOP=30]
+pass-coverage:
+	@$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON > /dev/null
+	$(SLOT) --slots $(JOBS) --kind build --name pass-coverage --build $(BUILD_COV) --targets chem_tool -- \
+		$(CMAKE) --build $(BUILD_COV) -j $(JOBS) --target chem_tool
+	@python3 -I tools/pass_coverage.py --tool $(BUILD_COV)/chem_tool $(if $(TRY),--try $(TRY),) $(if $(TOP),--top $(TOP),)
+
 
 
 # The inner loop: core, then the ctest entries of an area, or one doctest filter.
