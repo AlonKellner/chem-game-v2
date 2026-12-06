@@ -64,7 +64,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 			}
 		}
 	}
-	for (const char *n : { "author:record", "author:tutorial", "recorder:end", "recorder:stop", "recorder:discard", "recorder:next" }) {
+	for (const char *n : { "author:record", "author:tutorial", "author:test", "test:close", "recorder:end", "recorder:stop", "recorder:discard", "recorder:next" }) {
 		add(n); // (the recorder's own: named, so that a press on them is not taken for what lies under them)
 	}
 	for (int k = 0; k < static_cast<int>(rec.proposed.size()); ++k) {

@@ -131,7 +131,7 @@ std::string limit_value(const json &limits, const Choice &c) {
 } // namespace
 
 auto Ui::Impl::inspected() const -> int {
-	if (!author.on || author.as_student || author.tutoring || selected < 0 || selected >= supply_base || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
+	if (!author.on || author.as_student || author.tutoring || testing.shown || selected < 0 || selected >= supply_base || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
 		return -1;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(selected)];
@@ -143,7 +143,7 @@ auto Ui::Impl::inspected() const -> int {
 
 // (Stage 230) the bench's own values: authoring, nothing chosen
 auto Ui::Impl::bench_inspected() const -> bool {
-	return author.on && !author.as_student && !author.tutoring && selected < 0 && draft.edit == Draft::None; // (Stage 237: nor while the tutorial is shown)
+	return author.on && !author.as_student && !author.tutoring && !testing.shown && selected < 0 && draft.edit == Draft::None; // (Stage 237: nor while the tutorial is shown)
 }
 
 auto Ui::Impl::inspected_spec() const -> const json * {

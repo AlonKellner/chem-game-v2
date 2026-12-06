@@ -60,7 +60,7 @@ mode's tutorial panel in the readout, its "test", and `VerifyOptions`' stop and 
   unknowns' sweep. Without a tutorial it runs the static checks and says there is nothing to play.
 - **`VerifyOptions`** gains `stop` (an atomic each run's `Pupil::stop` is set to: a run stops at its next frame) and
   `progress` (told each run's start and each step it passes: "person: step 4 of 9"), held under a mutex for the bar.
-- **The verdict** in the readout, a run a line (its mode and point, passed or its why), the static problems and the
+- **The verdict** in a readout panel of its own (`test:close` closes it; "tutorial" shows the texts instead), a run a line (its mode and point, passed or its why), the static problems and the
   warnings after; `author:test` again runs it again. An edit of the file or the tutorial, "record", or leaving stops a
   run going and drops its verdict ("stopped: the file changed").
 
@@ -86,9 +86,19 @@ mode's tutorial panel in the readout, its "test", and `VerifyOptions`' stop and 
 | Phase | Topic | Status |
 |---|---|---|
 | 237.0 | The spec (GAME_SPEC §13.11, D19), this TDD | Done |
-| 237.1 | The panel: `tutor_layout`, its fields typed and committed, steps moved and taken out; D19 | |
-| 237.2 | `VerifyOptions::stop` and `progress`; "test" on a thread, its verdict in the readout | |
-| 237.3 | The screen's tests, the person-paced play | |
+| 237.1 | The panel: `tutor_layout`, its fields typed and committed, steps moved and taken out; D19 | Done (`ui_tutor_panel.cpp`): D19 over every tutorial of the game (72), 2,199 checks |
+| 237.2 | `VerifyOptions::stop` and `progress`; "test" on a thread, its verdict in the readout | Done: `play_as_person` stops and tells each step passed too; the verdict a panel of its own ("close") |
+| 237.3 | The screen's tests, the person-paced play | Done: a text written over shown on the card when played from the list; "test" passed, failed (the burner sent away), stopped by an edit; `data/plays/text_panels.json` |
 | 237.4 | Docs; the gate, the pre-land, the user's sign-off | |
 
 ## Open
+
+- **The person run's time**: "test" plays the person run as `chem_tool verify` does, the clock's waits included at
+  a person's pace; a long experiment's (alum's hours of cooling) takes minutes of the thread's time. The author goes
+  on meanwhile; an edit stops it.
+- **The verdict is not kept**: a test's verdict is the screen's until the next test or the author mode left; a kept
+  level is tested again by `chem_tool verify` (T-ED-5's packs).
+- **A bench edit that breaks its tutorial** (an item its gestures name sent away) is not refused as it is made: "test"
+  says it. Holding every bench edit to the tutorial would refuse an author moving things about mid-way.
+- **No self-test of D19**: the property compares the tutorial's gestures and conditions before and after each edit;
+  the panel has no path that writes either (every edit goes through `tutor_commit` and `tutor_button`).

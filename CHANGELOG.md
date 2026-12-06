@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 237; the tutorial's texts written in the author mode, and "test")
+
+- `docs/TDD_237_TEXT_PANELS.md` (GAME_SPEC §13.11 The tutorial's texts and "test"; §18 D19; the roadmap's T-ED-4,
+  R-ED-2). **Every digest, record and session as it was**: the author's screen alone.
+  - **"tutorial"** on the author's bar shows the bench's tutorial in the readout: its title; its steps listed, each
+    moved up or down or taken out; the chosen step's part, title, text and why typed in place (a long text added to
+    at its end, shown wrapped as the card shows it), and each check's text (a check taken out). Nothing but text
+    and order moves (D19, over every tutorial of the game).
+  - **"test"** plays the bench and its tutorial as `chem_tool verify` does, on a thread of its own: strict, at a
+    person's pace and free, then each range's ends and middle and each alternative, strict. Its progress and verdict
+    in the readout, a run a line; an edit while it runs stops it.
+  - `lab::VerifyOptions` gains `stop` and `progress`; `play_as_person` tells each step passed.
+  - `data/plays/text_panels.json`: all of it at a person's pace.
+
 ## 0.234.0 (2026-12-06, Stage 234; the tutorial recorder: a tutorial authored by playing it)
 
 - `docs/TDD_234_RECORDER.md` (GAME_SPEC §13.11 The tutorial recorder; §18 D18; the roadmap's T-ED-4 part 4, R-ED-2).

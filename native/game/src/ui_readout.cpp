@@ -124,6 +124,10 @@ auto Ui::Impl::paint_readout() -> void {
 		paint_tutor(); // (Stage 237) the tutorial's texts, in the inspector's place
 		return;
 	}
+	if (author.on && testing.shown) {
+		paint_test(); // (Stage 237) the author's test: its progress, then its verdict
+		return;
+	}
 	if (inspected() >= 0 || bench_inspected()) {
 		outline(READOUT, GRID, 1);
 		paint_inspector(); // (Stage 227) the author's inspector, in place of what play shows of the item (230: or of the bench)

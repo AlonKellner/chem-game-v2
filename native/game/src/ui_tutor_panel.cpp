@@ -2,10 +2,12 @@
 // "tutorial" on the author's bar shows the bench's tutorial in the readout, in the inspector's place. Its title, each
 // step's part, title, text and why, and each check's text are typed in place; a step is moved or taken out (a check
 // taken out). Nothing but text and order is edited: a step's gestures and conditions are the recording's. Laid out
-// once (tutor_layout), from which it is painted, pressed, typed and located, as the inspector is.
+// once (tutor_layout), from which it is painted, pressed, typed and located, as the inspector is. "test" verifies the
+// bench and its tutorial as chem_tool verify does, on a thread of its own (§3.2).
 #include "ui_impl.hpp"
 
 #include "lab/tutorial.hpp"
+#include "lab/verify.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -357,6 +359,150 @@ auto Ui::Impl::paint_tutor() -> void {
 			break;
 		}
 		}
+	}
+}
+
+// ------------------------------------------------------------- test (§3.2)
+
+auto Ui::Impl::test_start() -> void {
+	test_stop("");
+	testing.shared = std::make_shared<Testing::Shared>();
+	testing.file = author.file;
+	testing.tutorial = author.tutorial;
+	testing.shown = true;
+	testing.done = false;
+	testing.verdict.clear();
+	testing.why.clear();
+	author.tutoring = false;
+	author.inspect = Author::Inspect{};
+	json entry = { { "id", "authored" }, { "title", author.name.empty() ? std::string("your bench") : author.name }, { "bench", "bench.json" } };
+	json played = author.tutorial;
+	if (played.is_object()) {
+		played["bench"] = "bench.json";
+		entry["tutorial"] = "tutorial.json";
+	}
+	const std::string listed = json{ { "format", "chem-experiments/1" }, { "experiments", json::array({ entry }) } }.dump(), bench_text = author.file.dump(),
+			  tutorial_text = played.is_object() ? played.dump() : std::string();
+	const std::shared_ptr<Testing::Shared> shared = testing.shared;
+	testing.run = std::async(std::launch::async, [listed, bench_text, tutorial_text, shared]() -> std::pair<std::vector<Verified>, std::string> {
+		VerifyOptions options;
+		options.unknowns = true;
+		options.stop = &shared->stop;
+		options.progress = [shared](const std::string &at) {
+			const std::lock_guard<std::mutex> lock(shared->m);
+			shared->progress = at;
+		};
+		std::vector<Verified> out;
+		std::string why;
+		const auto read = [&](const std::string &path) -> std::optional<std::string> {
+			if (path == "bench.json") {
+				return bench_text;
+			}
+			if (path == "tutorial.json" && !tutorial_text.empty()) {
+				return tutorial_text;
+			}
+			return std::nullopt;
+		};
+		if (!verify(listed, read, { "authored" }, options, out, why)) {
+			return { {}, why };
+		}
+		return { out, std::string() };
+	});
+	message = played.is_object() ? "testing: strict, at a person's pace and free, then the unknowns ..." : "testing the bench: no tutorial to play";
+}
+
+auto Ui::Impl::test_stop(const std::string &why) -> void {
+	if (testing.shared && testing.run.valid() && !testing.done) {
+		testing.shared->stop = true;
+		testing.run.wait(); // (it ends at its next frame)
+		testing.run = {};
+		testing.verdict.clear();
+		testing.why = why;
+		testing.done = !why.empty();
+	}
+}
+
+auto Ui::Impl::test_follow() -> void {
+	if (!testing.run.valid() || testing.done) {
+		return;
+	}
+	if (!author.on || author.file != testing.file || author.tutorial != testing.tutorial || rec.on) {
+		test_stop(author.on ? "stopped: the file changed" : "stopped: left");
+		message = "test: " + testing.why;
+		return;
+	}
+	if (testing.run.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+		return;
+	}
+	auto [verdict, why] = testing.run.get();
+	testing.verdict = std::move(verdict);
+	testing.why = std::move(why);
+	testing.done = true;
+	const bool ok = testing.why.empty() && !testing.verdict.empty() && testing.verdict.front().ok;
+	message = ok ? "test: passed" : "test: failed (the readout says where)";
+}
+
+auto Ui::Impl::test_rect(std::string_view what, Rect &r) const -> bool {
+	if (what == "author:test") {
+		r = test_button_rect();
+		return author.on;
+	}
+	if (what == "test:close") {
+		r = test_close_rect();
+		return author.on && testing.shown && !author.tutoring;
+	}
+	return false;
+}
+
+auto Ui::Impl::paint_test() -> void {
+	outline(READOUT, GRID, 1);
+	button(test_close_rect(), "close", false, 15);
+	const float x = READOUT.x + 16;
+	float y = READOUT.y + 34;
+	const auto lines = [&](const std::string &s, uint32_t color, float size = 15) {
+		for (const std::string &l : wrapped(s, 56)) {
+			text(x, y, l, color, size);
+			y += size + 6;
+		}
+	};
+	if (!testing.done) {
+		text(x, y, "testing ...", INK, 20);
+		y += 34;
+		std::string at;
+		if (testing.shared) {
+			const std::lock_guard<std::mutex> lock(testing.shared->m);
+			at = testing.shared->progress;
+		}
+		lines(at.empty() ? "opening the bench and its tutorial" : at, DIM);
+		y += 8;
+		lines("Strict, at a person's pace and free, then each range at its ends and middle and each alternative, strict: as chem_tool verify plays it. Changing the file stops it.", DIM, 14);
+		return;
+	}
+	if (!testing.why.empty()) {
+		text(x, y, "test: not run", BAD, 20);
+		y += 34;
+		lines(testing.why, INK);
+		return;
+	}
+	const Verified &v = testing.verdict.front();
+	text(x, y, v.ok ? "test: passed" : "test: failed", v.ok ? GOOD : BAD, 22);
+	y += 36;
+	for (const std::string &problem : v.problems) {
+		lines(problem, BAD);
+	}
+	if (v.runs.empty() && v.problems.empty()) {
+		lines("The bench opens; there is no tutorial to play.", DIM);
+	}
+	for (const VerifyRun &r : v.runs) {
+		if (y > READOUT.y + READOUT.h - 40) {
+			break;
+		}
+		const std::string what = std::string(verify_mode_name(r.mode)) + (r.point.empty() ? std::string() : ", " + r.point);
+		lines(what + (r.ok ? ": passed, " + std::to_string(r.gestures) + " gestures" : ": " + r.why), r.ok ? INK : BAD);
+		y += 4;
+	}
+	for (const std::string &w : v.warnings) {
+		lines("warning: " + w, DIM, 14);
 	}
 }
 

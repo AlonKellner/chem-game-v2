@@ -699,6 +699,7 @@ void Ui::frame(double seconds) {
 	m.follow_pictures(); // (Stage 61)
 	m.author_settle(); // (Stage 220) a gesture done while authoring: the file written from it, the lab opened from that
 	m.record_follow(); // (Stage 234) a recording's playback, once its verdict is in
+	m.test_follow(); // (Stage 237) the author's test: its verdict once in; stopped where its files changed
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
 		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
@@ -1523,6 +1524,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 		return false;
+	}
+	if (what == "author:test" || what == "test:close") { // (Stage 237) the author's test
+		Rect r;
+		return m.test_rect(what, r) && centre(r);
 	}
 	if (what == "author:tutorial") { // (Stage 237) the tutorial's texts
 		return m.author.on && centre(Impl::tutor_button_rect());

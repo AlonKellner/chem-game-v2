@@ -13,6 +13,7 @@
 #include "lab/instruments.hpp"
 #include "lab/journal.hpp"
 #include "lab/recorder.hpp"
+#include "lab/verify.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
@@ -776,6 +777,32 @@ struct Ui::Impl {
 		nlohmann::json tutorial; // what is played back
 		std::future<std::pair<bool, std::string>> playback;
 	} rec;
+	// (Stage 237) the author's "test": the bench and its tutorial verified on a thread of its own (lab::verify)
+	struct Testing {
+		struct Shared {
+			std::atomic<bool> stop{ false };
+			std::mutex m;
+			std::string progress; // what the run says it is at
+		};
+		std::shared_ptr<Shared> shared;
+		std::future<std::pair<std::vector<Verified>, std::string>> run; // its verdict, and why where verify refused
+		nlohmann::json file, tutorial; // what it plays: an edit of either stops it
+		bool shown = false; // its verdict in the readout
+		bool done = false;
+		std::vector<Verified> verdict;
+		std::string why;
+		~Testing() {
+			if (shared) {
+				shared->stop = true; // (a run going ends at its next frame, before the future waits on it)
+			}
+		}
+	} testing;
+	void test_start();
+	void test_stop(const std::string &why);
+	void test_follow(); // (each frame) a run's progress and verdict; stopped where what it plays changed
+	bool test_rect(std::string_view what, Rect &r) const;
+	void paint_test();
+	static Rect test_close_rect() { return Rect{ READOUT.x + READOUT.w - 116, READOUT.y + 12, 100, 30 }; }
 	static Rect record_button() { return Rect{ 1296, 14, 140, 36 }; } // the author's bar's "record a tutorial"
 	static Rect tutor_button_rect() { return Rect{ 1446, 14, 120, 36 }; } // (Stage 237) "tutorial": its texts in the readout
 	static Rect test_button_rect() { return Rect{ 1576, 14, 90, 36 }; } // (Stage 237) "test": verified as chem_tool verify does
