@@ -21,10 +21,13 @@ const ItemView *item_of(const LabView &v, const std::string &id) {
 } // namespace
 
 bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to) {
+	return to.rfind("item:", 0) == 0 && carried_onto_vessel(ui.lab().view(), id, to);
+}
+
+bool carried_onto_vessel(const LabView &v, const std::string &id, const std::string &to) {
 	if (to.rfind("item:", 0) != 0) {
 		return false;
 	}
-	const LabView v = ui.lab().view();
 	const ItemView *a = item_of(v, id), *b = item_of(v, to.substr(5));
 	const glass::Vessel *g = a != nullptr && !a->glassware.empty() ? glass::find(a->glassware, a->nominal_ml) : nullptr;
 	const bool residue = g != nullptr && g->paper_herzberg_s > 0.0 && a->solid_ml > 0.0 && !(a->liquid_ml > 0.1); // (Stage 59: a funnel's residue, scraped)
@@ -101,8 +104,17 @@ bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &m
 
 bool perform(Ui &ui, const TutorialGesture &g, std::string &missed) {
 	if (!g.type.empty()) {
+		// (Stage 234: a recorded typing's keys, as a play's: "\n" Enter, "\b" Backspace, "\x1b" Escape)
 		for (const char c : g.type) {
-			ui.key(Ui::KeyText, static_cast<uint32_t>(c));
+			if (c == '\n') {
+				ui.key(Ui::KeyEnter);
+			} else if (c == '\b') {
+				ui.key(Ui::KeyBackspace);
+			} else if (c == '\x1b') {
+				ui.key(Ui::KeyEscape);
+			} else {
+				ui.key(Ui::KeyText, static_cast<uint32_t>(static_cast<unsigned char>(c)));
+			}
 		}
 		return true;
 	}

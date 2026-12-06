@@ -208,11 +208,6 @@ auto Ui::Impl::replays_press(float x, float y) -> bool {
 	if (!menu_replays) {
 		return false;
 	}
-	if (class_menu_button().has(x, y)) {
-		class_asked = true; // (Stage 218: the host asks for a folder)
-		set_menu(false);
-		return true;
-	}
 	for (int j = 0; j < std::min(static_cast<int>(journals_listed.size()), REPLAY_ROWS); ++j) {
 		if (replay_row(j).has(x, y)) {
 			replay_asked = journals_listed[static_cast<size_t>(j)].first;
@@ -230,7 +225,6 @@ auto Ui::Impl::paint_replays() -> void {
 	const Rect r = menu_rect();
 	text(r.x + 20, r.y + 34, "Replays: a session kept, played again as it was played", INK, 20);
 	text(r.x + 20, r.y + 60, "kept only where you said so as the game closed; on this machine alone", DIM, 15);
-	button(class_menu_button(), "a class's submissions...", false, 16); // (Stage 218)
 	if (journals_listed.empty()) {
 		text(r.x + 24, r.y + MENU_TOP + 34, "no session kept yet", DIM, 18);
 		return;
@@ -496,7 +490,7 @@ bool ScreenReplay::step() {
 			if (lab_line_[at_] != 0) {
 				recorded_.emplace_back(at_, records_[at_]);
 				if (kind == "mark" && !r.contains("by")) {
-					ui_->mark_journal(); // (a host's; Stage 205: a submission's the replaying screen's own press makes)
+					ui_->mark_journal(); // (a host's)
 				}
 			} else if (kind == "in") {
 				++inputs_; // (Stage 211)
@@ -517,9 +511,6 @@ bool ScreenReplay::step() {
 					ui_->pan(static_cast<float>(v[0]), static_cast<float>(v[1]));
 				} else if (r.contains("o")) {
 					ui_->reset_view();
-				} else if (r.contains("n") && r.at("n").is_string()) {
-					std::string why; // (Stage 229: refused as it was, if it was)
-					ui_->merge_notebook(r.at("n").get<std::string>(), why);
 				}
 			}
 			++at_;

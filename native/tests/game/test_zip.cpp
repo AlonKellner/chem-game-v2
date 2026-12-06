@@ -1,4 +1,4 @@
-// A zip of stored entries (Stage 205, GAME_SPEC §13.9: the submission bundle; lab/zip.hpp)
+// A zip of stored entries (Stage 205, GAME_SPEC §13.9: Word's file; lab/zip.hpp)
 #include "lab/zip.hpp"
 
 #include <doctest/doctest.h>

@@ -1,5 +1,5 @@
 """Stage 180 (GAME_SPEC §13; docs/TDD_180_COMMANDS.md): a refusal is a reason, `refuse("id", "words", {values})`, in
-native/game/src. Each id names one reason: the same words wherever it is given (what the analytics group refusals by,
+native/game/src. Each id names one reason: the same words wherever it is given (what a replay's reader groups refusals by,
 and what a table of another language is keyed on); each {name} in its words is given a value, and each value given
 is in its words ({{ and }} are braces of the words themselves).
 
