@@ -303,7 +303,10 @@ auto Ui::Impl::paint_replay() -> void {
 		return text_of("%.0f:", static_cast<double>(whole / 60)) + (whole % 60 < 10 ? "0" : "") + text_of("%.0f", static_cast<double>(whole % 60));
 	};
 	text(t.x + t.w + 16, s.y + 36, minutes(b.seconds) + " / " + minutes(b.length), INK, 17);
-	text(t.x, s.y - 10, b.difference.empty() ? "replay: " + b.title : "the replay stopped: it differs from its record (" + b.difference.substr(0, 90) + ")", b.difference.empty() ? DIM : rgba(240, 90, 90), 14);
+	// (Stage 236, §13.12) the level replayed, and what it is to this game's catalogue
+	const LevelView level = level_view();
+	const std::string of = level.standing == LevelStanding::Free ? std::string() : " - " + level.title + ": " + level.said();
+	text(t.x, s.y - 10, b.difference.empty() ? "replay: " + b.title + of : "the replay stopped: it differs from its record (" + b.difference.substr(0, 90) + ")", b.difference.empty() ? DIM : rgba(240, 90, 90), 14);
 }
 
 // ---------------------------------------------------------------- the visual replay (lab/screen_replay.hpp)

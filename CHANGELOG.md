@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.237.1 (2026-12-06, Stage 236; a level as a challenge: its identity, recorded with its files, said by its replay)
+
+- `docs/TDD_236_LEVEL_IDENTITY.md` (GAME_SPEC §13.12; §18 D20; the roadmap's T-COM-1, R-COM-1). **Every digest,
+  record and session as it was**: the lab is untouched.
+  - **A level's identity**: SHA-256 over its files as played (the bench, the entry's rules and seed joined, and its
+    tutorial), canonical; two ids with the same files are one challenge. `chem_tool levels` prints each.
+  - **Recorded with its files**: the screen's work (and so every journal and resume point) names the level shown,
+    `level: {id, title, sha256, from?}`, beside its bench and tutorial.
+  - **A replay says what its level is** on its bar: the published challenge, your level, an edited copy of X, another
+    version of X, a level you do not have (it still plays, from its own files); one whose files were changed after
+    it was recorded is said.
+  - **"edit a copy"**: the list's button on a published level (on yours, "edit"); the author's bar says it is a copy
+    and another challenge; kept under the player's name, its entry records `from: {id, sha256}`.
 ## 0.237.0 (2026-12-06, Stage 237; the tutorial's texts written in the author mode, and "test")
 
 - `docs/TDD_237_TEXT_PANELS.md` (GAME_SPEC §13.11 The tutorial's texts and "test"; §18 D19; the roadmap's T-ED-4,

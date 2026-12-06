@@ -709,6 +709,13 @@ struct Ui::Impl {
 	// a tutorial (§13.2), and real time for its pointer's pulse
 	std::unique_ptr<Tutorial> tutorial;
 	std::string tutorial_json; // to open it again with another experiment's bench, and to know the experiment shown
+	// (Stage 236, GAME_SPEC §13.12) the level a screen's work named (a replay's, a resume's), and the identity of the
+	// files it was set with: it names the level shown while those files are; the files' identity, made once a text
+	nlohmann::json level_record;
+	std::string level_record_files;
+	mutable std::string level_bench_seen, level_tutorial_seen, level_files_seen;
+	std::string level_files() const; // the identity of the bench and tutorial shown
+	LevelView level_view() const;
 	bool strict = true; // the card's switch (Stage 41): strict refuses what the step does not ask for; free only points
 	// the experiments (§13.7, Stage 41): the catalogue, the one shown (-1: none of it), the list open
 	struct Experiment {
@@ -717,6 +724,8 @@ struct Ui::Impl {
 		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
 		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)
 		bool yours = false; // (Stage 220) one the player authored (user://authored/experiments.json)
+		std::string sha256; // (Stage 236, §13.12) its identity: its bench as played and its tutorial (lab/level.hpp)
+		std::string from_id, from_sha256; // (Stage 236) a copy's: the level it was made from
 	};
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
@@ -724,6 +733,9 @@ struct Ui::Impl {
 	nlohmann::json authored = nlohmann::json{ { "format", "chem-experiments/1" }, { "experiments", nlohmann::json::array() } };
 	bool parse_catalogue(const nlohmann::json &doc, bool own, const std::function<std::optional<std::string>(const std::string &)> &read, std::vector<Experiment> &out, std::string &why);
 	void join_catalogue();
+	// (Stage 236) where a level the author mode opens came from: a published one itself, a copy its own source (none: null)
+	nlohmann::json author_from(const Experiment &e) const;
+	std::string author_source_title() const; // the title of the level the author's copy came from
 
 	// ---- the author mode (Stage 220, GAME_SPEC §13.11; ui_author.cpp): the bench being authored is its file, the lab
 	// on the screen that file opened with the palette's entries as its supplies; after each gesture (nothing in hand)
@@ -731,6 +743,7 @@ struct Ui::Impl {
 	struct Author {
 		bool on = false;
 		nlohmann::json file; // the bench as authored (its limits kept, not applied)
+		nlohmann::json from; // (Stage 236) a published level's copy: {id, sha256} of the level it was made from
 		std::vector<std::string> added; // the palette's entries, as the bench on the screen names them
 		std::string name; // as kept ("": never)
 		bool changed = false; // since it was kept (or opened)
