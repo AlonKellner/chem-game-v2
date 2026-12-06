@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace lab {
@@ -14,6 +15,12 @@ namespace lab {
 // by its phase's rule (the table's order): a solid's grains in a beaker, a liquid in a beaker, a dissolved one in water
 // in a bottle (its label its molarity), a gas in a conical flask
 std::vector<nlohmann::json> palette(const chem::SpeciesTable &table);
+
+// (Stage 227) whether a jar can hold the species (neither a wall nor retired nor charged, with its thermo), and the
+// amount its jar holds (GAME_SPEC §13.11: a solid 5 g and its grains, a liquid 100 g, a dissolved one 0.025 mol, a gas
+// 0.01 mol; an aqueous jar's water is the jar's): an amount spec of a bench's contents; null for one no jar holds
+bool jar_holds(const chem::SpeciesDef &s);
+nlohmann::json jar_amount(const chem::SpeciesTable &table, std::string_view species);
 
 // (Stage 220) a new bench to author: data/palette.json's "bench", the game's grid and room, nothing on it
 nlohmann::json empty_bench();

@@ -757,6 +757,7 @@ void ChemLab::_process(double delta) {
 			}
 		}
 		keep_class(); // (Stage 218)
+		keep_merge(); // (Stage 229)
 		if (replay_ != nullptr) {
 			return;
 		}
@@ -1146,6 +1147,7 @@ void ChemLab::frame(double seconds) {
 		keep_journal(); // (Stage 186)
 		keep_submission(); // (Stage 205)
 		keep_class(); // (Stage 218)
+		keep_merge(); // (Stage 229)
 		queue_redraw();
 		overlay_->queue_redraw();
 	}
@@ -1173,6 +1175,48 @@ void ChemLab::keep_class() {
 		const godot::CharString journal = godot::String::utf8(cg_ui_class_journal(ui_, watch.student)).utf8();
 		open_replay_text(journal, title, watch.frame);
 	}
+}
+
+// (Stage 229, GAME_SPEC §13, the notebook) the notebook's "merge": a member's notebook.json asked for (the platform's
+// dialog, else merge_file), its text merged into the lab's notebook
+void ChemLab::keep_merge() {
+	if (ui_ == nullptr || replay_ != nullptr || cg_ui_take_merge_asked(ui_) == 0) {
+		return;
+	}
+	if (dialogs_here()) {
+		godot::PackedStringArray filters;
+		filters.push_back("*.json ; A member's notebook (notebook.json)");
+		godot::DisplayServer::get_singleton()->file_dialog_show("A member's notebook", last_folder_, "notebook.json", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_FILE, filters,
+				callable_mp(this, &ChemLab::merge_file_chosen));
+	} else if (!merge_file_.is_empty()) {
+		merge_from(merge_file_);
+	}
+}
+
+void ChemLab::merge_file_chosen(bool ok, const godot::PackedStringArray &paths, int64_t /*filter*/) {
+	if (ok && !paths.is_empty()) {
+		last_folder_ = paths[0].get_base_dir();
+		keep_settings();
+		merge_from(paths[0]);
+	}
+}
+
+void ChemLab::merge_from(const godot::String &path) {
+	if (ui_ == nullptr) {
+		return;
+	}
+	const godot::String text = godot::FileAccess::get_file_as_string(path);
+	if (cg_ui_merge_notebook(ui_, text.utf8().get_data()) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the notebook not merged: ", godot::String::utf8(cg_last_error()));
+	}
+}
+
+void ChemLab::set_merge_file(const godot::String &path) {
+	merge_file_ = path;
+}
+
+godot::String ChemLab::get_merge_file() const {
+	return merge_file_;
 }
 
 void ChemLab::class_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t /*filter*/) {
@@ -1471,6 +1515,10 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_class_folder", "folder"), &ChemLab::set_class_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_class_folder"), &ChemLab::get_class_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "class_folder"), "set_class_folder", "get_class_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("merge_file_chosen", "ok", "paths", "filter"), &ChemLab::merge_file_chosen); // (Stage 229)
+	godot::ClassDB::bind_method(godot::D_METHOD("set_merge_file", "path"), &ChemLab::set_merge_file);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_merge_file"), &ChemLab::get_merge_file);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "merge_file"), "set_merge_file", "get_merge_file");
 	godot::ClassDB::bind_method(godot::D_METHOD("journal_path"), &ChemLab::journal_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("close_asked"), &ChemLab::close_asked);
 	godot::ClassDB::bind_method(godot::D_METHOD("asking"), &ChemLab::asking);

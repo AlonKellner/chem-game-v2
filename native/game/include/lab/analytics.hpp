@@ -55,6 +55,8 @@ struct Student {
 	// the submission
 	std::string file, experiment, title, build;
 	bool same_build = false, verified = false;
+	// (Stage 229) whose: the student's id and their group's, as the bench they played names them ("" for none)
+	std::string student, group;
 	std::string why; // not verified: what differs
 	// (Stage 218) whether its journal can be watched (verified or not), and where its replay stopped agreeing with its
 	// record (-1: it did not; a file in it differs, or it was not replayed)
@@ -71,6 +73,7 @@ struct Student {
 	double screen_s = 0.0, active_s = 0.0, lab_s = 0.0;
 	std::optional<double> first_reading_s;
 	int notebook = 0, by_instruments = 0, written = 0;
+	int merged = 0; // (Stage 229) entries merged in from members' notebooks (not in the three above)
 	int commands = 0, refused = 0, rollbacks = 0, warnings = 0, dangers = 0, checks = 0;
 	std::map<std::string, int> commands_by_item;
 	std::vector<Step> timeline;
