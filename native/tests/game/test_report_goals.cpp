@@ -14,9 +14,11 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <regex>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -137,4 +139,180 @@ TEST_CASE("report and goals: every quantity the picker offers on every bench of 
 	}
 	MESSAGE(names << " quantities offered on " << seen.size() << " benches");
 	CHECK_MESSAGE(fails == 0, fails << " do not evaluate:\n" << failed.str());
+}
+
+namespace {
+
+json tutorial_of(pupil::Pupil &p) {
+	const std::string t = p.ui->authored_tutorial();
+	return t.empty() ? json() : json::parse(t);
+}
+
+void clicked(pupil::Pupil &p, const std::string &what) {
+	REQUIRE_MESSAGE(authoring::on_screen(*p.ui, what), what << " is not on the screen");
+	p.click(what);
+	p.frames(2);
+}
+
+void typed_in(pupil::Pupil &p, const std::string &field, const std::string &text) {
+	clicked(p, field);
+	authoring::typed(p, text);
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+}
+
+// the demo's bench authored, a tutorial of two steps recorded on it and played back (Stage 237's): the burner under
+// the flask; the burner lit
+void recorded(pupil::Pupil &p) {
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(authoring::inspector_catalogue(), why), why);
+	REQUIRE_MESSAGE(p.ui->author("demo", why), why);
+	p.frames(2);
+	p.click("author:record");
+	p.frames(3);
+	p.drag("item:burner", "item:flask");
+	p.frames(3);
+	p.click("recorder:end");
+	p.frames(2);
+	p.click("recorder:next");
+	p.frames(2);
+	p.click("item:burner");
+	p.frames(2);
+	p.click("valve:burner@1");
+	p.frames(2);
+	p.click("recorder:stop");
+	for (int i = 0; i < 1200 && p.ui->message().find("plays to its end") == std::string::npos && p.ui->message().find("not kept") == std::string::npos; ++i) {
+		p.frames(1);
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+	}
+	REQUIRE_MESSAGE(p.ui->message().find("plays to its end") != std::string::npos, p.ui->message());
+}
+
+// frames, the test's thread given time between them, until its verdict (at most three minutes)
+std::string tested(pupil::Pupil &p) {
+	for (int i = 0; i < 3600; ++i) {
+		p.frames(1);
+		const std::string said = p.ui->message();
+		if (said.rfind("test:", 0) == 0) {
+			return said;
+		}
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+	}
+	return "(no verdict in three minutes)";
+}
+
+} // namespace
+
+TEST_CASE("report and goals: a number question made in the readout, its truth picked and typed around, its tolerance relative; a choice question of two, picked and typed; a results line picked with three figures, another a crystal's count found by the search; the values at the last test's end; all kept with the bench (Stage 240)") {
+	pupil::Pupil p;
+	recorded(p);
+	clicked(p, "author:tutorial");
+	clicked(p, "tutor:tab:report");
+	CHECK(p.drawn("no questions"));
+
+	// a number: its label and unit typed, its truth picked (flask > vessel > celsius) and typed onto, its tolerance
+	clicked(p, "tutor:q_new:number");
+	REQUIRE(tutorial_of(p).at("report").size() == 1);
+	typed_in(p, "tutor:q_label", "How much warmer the flask is");
+	typed_in(p, "tutor:q_unit", "C");
+	CHECK(p.drawn("test to see its value"));
+	clicked(p, "tutor:q_pick");
+	clicked(p, "tutor:pick:item:flask");
+	CHECK(authoring::on_screen(*p.ui, "tutor:pick:kind:material"));
+	clicked(p, "tutor:pick:kind:vessel");
+	clicked(p, "tutor:pick:what:celsius");
+	CHECK_FALSE(authoring::on_screen(*p.ui, "tutor:pick:close")); // (the picker closed: its name is in)
+	CHECK(tutorial_of(p).at("report").at(0).at("truth") == "flask.celsius");
+	typed_in(p, "tutor:q_truth", " - 20");
+	CHECK(tutorial_of(p).at("report").at(0).at("truth") == "flask.celsius - 20");
+	typed_in(p, "tutor:q_tolerance", "0.5");
+	CHECK(tutorial_of(p).at("report").at(0).at("tolerance") == 0.5);
+	clicked(p, "tutor:q_relative");
+	CHECK(tutorial_of(p).at("report").at(0).at("relative") == true);
+	typed_in(p, "tutor:q_tolerance", "none");
+	CHECK(tutorial_of(p).at("report").at(0).at("tolerance") == 0.5); // (refused: as it was)
+	CHECK(p.ui->message().find("a tolerance is a number above 0") != std::string::npos);
+	typed_in(p, "tutor:q_truth", " * (");
+	CHECK(tutorial_of(p).at("report").at(0).at("truth") == "flask.celsius - 20"); // (refused by the tutorial's own check)
+
+	// a choice: "yes" picked, "no" typed over
+	clicked(p, "tutor:q_new:choice");
+	REQUIRE(tutorial_of(p).at("report").size() == 2);
+	typed_in(p, "tutor:q_label", "Did the flask warm?");
+	clicked(p, "tutor:c_pick:0");
+	clicked(p, "tutor:pick:item:flask");
+	clicked(p, "tutor:pick:kind:vessel");
+	clicked(p, "tutor:pick:what:celsius");
+	typed_in(p, "tutor:c_truth:0", " - 20.5");
+	CHECK(tutorial_of(p).at("report").at(1).at("choices").at(0).at("truth") == "flask.celsius - 20.5");
+	clicked(p, "tutor:c_truth:1");
+	p.ui->key(lab::Ui::KeyBackspace);
+	authoring::typed(p, "20.5 - flask.celsius");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+	CHECK(tutorial_of(p).at("report").at(1).at("choices").at(1).at("truth") == "20.5 - flask.celsius");
+	clicked(p, "tutor:c_new");
+	CHECK(tutorial_of(p).at("report").at(1).at("choices").size() == 3);
+	clicked(p, "tutor:c_out:2");
+	clicked(p, "tutor:c_out:1");
+	CHECK(tutorial_of(p).at("report").at(1).at("choices").size() == 2); // (one choice alone: refused)
+	clicked(p, "tutor:q_up:1");
+	CHECK(tutorial_of(p).at("report").at(0).at("label") == "Did the flask warm?");
+	clicked(p, "tutor:q_down:0");
+
+	// the results: a line picked, its figures; another a species the bench does not hold, found by the search
+	clicked(p, "tutor:tab:results");
+	clicked(p, "tutor:l_new");
+	clicked(p, "tutor:pick:item:flask");
+	clicked(p, "tutor:pick:kind:vessel");
+	clicked(p, "tutor:pick:what:celsius");
+	REQUIRE(tutorial_of(p).at("results").size() == 1);
+	typed_in(p, "tutor:l_label", "the flask's temperature");
+	clicked(p, "tutor:l_show:start");
+	clicked(p, "tutor:l_show:most");
+	json line = tutorial_of(p).at("results").at(0);
+	CHECK(line.at("label") == "the flask's temperature");
+	CHECK(line.at("quantity") == json{ { "item", "flask" }, { "what", "celsius" } });
+	CHECK(line.at("show") == json::array({ "now", "start", "most" }));
+	clicked(p, "tutor:l_new");
+	clicked(p, "tutor:pick:item:flask");
+	clicked(p, "tutor:pick:kind:material");
+	clicked(p, "tutor:pick_search");
+	authoring::typed(p, "copper sulfate penta");
+	p.frames(2);
+	clicked(p, "tutor:pick:what:copper_sulfate_pentahydrate");
+	clicked(p, "tutor:pick:measure:count");
+	REQUIRE(tutorial_of(p).at("results").size() == 2);
+	CHECK(tutorial_of(p).at("results").at(1).at("quantity") == json{ { "item", "flask" }, { "what", "copper_sulfate_pentahydrate" }, { "measure", "count" } });
+	clicked(p, "tutor:l_out:1");
+	CHECK(tutorial_of(p).at("results").size() == 1);
+
+	// tested: the values where its strict run ended
+	clicked(p, "author:test");
+	const std::string said = tested(p);
+	CHECK_MESSAGE(said == "test: passed", said);
+	clicked(p, "author:tutorial");
+	clicked(p, "tutor:tab:report");
+	clicked(p, "tutor:q:0");
+	std::string shown = p.ui->draw().text;
+	std::replace(shown.begin(), shown.end(), '\0', '|');
+	CHECK_MESSAGE(p.drawn("at the last test's end: "), shown);
+	CHECK_FALSE(p.drawn("test to see its value"));
+	clicked(p, "tutor:q:1");
+	CHECK(p.drawn("hold at the last test's end"));
+
+	// kept: the tutorial's report and results with the bench
+	const json made = tutorial_of(p);
+	p.click("author:keep");
+	p.frames(3);
+	authoring::typed(p, "reported");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(3);
+	json kept;
+	for (const lab::exports::File &f : p.ui->take_authored()) {
+		kept = f.name.size() > 14 && f.name.substr(f.name.size() - 14) == "/tutorial.json" ? json::parse(f.text) : kept;
+	}
+	REQUIRE(kept.is_object());
+	CHECK(kept.at("report") == made.at("report"));
+	CHECK(kept.at("results") == made.at("results"));
 }
