@@ -321,6 +321,16 @@ function(chem_repo_root_at_run_time target)
     target_compile_options(${target} PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/tests/support/repo_root.hpp")
 endfunction()
 chem_repo_root_at_run_time(chem_tool)
+if(EMSCRIPTEN)
+    # (Stage 254, R-CORE-3) chem_tool for wasm32, run by Node: the page's compiler, flags and libc (the same Emscripten,
+    # musl's libm), so its sessions' digests are the page's. The repository's files through Node's own (NODERAWFS),
+    # the environment passed in (node_env.js), main on a thread of its own so that it may wait on others, a step's
+    # stack as a native thread's.
+    target_link_options(chem_tool PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sPROXY_TO_PTHREAD=1 -sEXIT_RUNTIME=1
+        -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sDEFAULT_PTHREAD_STACK_SIZE=8MB
+        "--pre-js=${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
+    set_property(TARGET chem_tool APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
+endif()
 
 # ---------------------------------------------------------------------- chem_gd
 if(CHEM_BUILD_EXTENSION)
