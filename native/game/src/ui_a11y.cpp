@@ -261,6 +261,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.label = a11y::words_of(name);
 		}
 		e.state |= painted_on(r) ? a11y::On : 0u;
+		e.state |= kb_shown && kb_focus == name ? a11y::Focused : 0u;
 		e.actions = { "press" };
 		if (starts(name, "item:")) {
 			e.actions.push_back("menu");
@@ -281,6 +282,8 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		g.w = sx(BENCH.x + square() * static_cast<float>(view.cols)) - g.x;
 		g.h = sy(BENCH.y + square() * static_cast<float>(view.rows)) - g.y;
 		g.actions = { "press" };
+		g.state = kb_shown && starts(kb_focus, "square:") ? a11y::Focused : a11y::None;
+		g.value = starts(kb_focus, "square:") ? kb_focus.substr(7) : std::string(); // (the cursor's square)
 		out.push_back(std::move(g));
 	}
 	// in reading order: by group, as each first appears from the top left, then within it from the top left
@@ -512,6 +515,23 @@ void Ui::focus(std::string_view name) {
 	if (role_of(name) == a11y::Role::TextField) {
 		impl_->kb_press(*this, false); // (a field focused so is focused as a click focuses it, as Tab does)
 	}
+}
+
+bool Ui::speak() const {
+	return impl_->pref_speak;
+}
+
+bool Ui::press(std::string_view name, bool menu) {
+	impl_->collect();
+	Rect r;
+	if (!impl_->kb_rect(std::string(name), r)) {
+		return false;
+	}
+	focus(name);
+	if (role_of(name) != a11y::Role::TextField || menu) {
+		impl_->kb_press(*this, menu); // (a field: focusing it pressed it)
+	}
+	return true;
 }
 
 std::string Ui::focused() const {

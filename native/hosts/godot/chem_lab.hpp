@@ -232,6 +232,24 @@ private:
 	void read_packs();
 	void keep_packs();
 	bool import_pack(const godot::String &path);
+	// (Stage 262, GAME_SPEC §13.18) accessibility: what the screen says, read aloud (its "read aloud" on); the element tree
+	// published as the platform's accessibility nodes while a screen reader is there (`publish_always`: always, for tests)
+	void say_and_publish(double delta);
+	void publish_tree();
+	void tree_pressed(const godot::Variant &data, const godot::String &name, bool menu);
+	void tree_focused(const godot::Variant &data, const godot::String &name);
+	godot::String voice_, tree_;
+	double tree_wait_ = 0.0;
+	bool publish_always_ = false;
+	std::vector<godot::RID> tree_nodes_;
+
+public:
+	godot::Array elements();
+	void set_publish_always(bool on) { publish_always_ = on; }
+	bool get_publish_always() const { return publish_always_; }
+	int64_t published() const { return static_cast<int64_t>(tree_nodes_.size()); }
+
+private:
 	void pack_chosen(bool status, const godot::PackedStringArray &paths, int64_t filter);
 
 	cg_ui *ui_ = nullptr;

@@ -644,3 +644,22 @@ func test_a_level_pack_in_its_folder_is_listed_named_by_it() -> void: # (Stage 2
 	assert_eq(_lab.experiment(), "sample/dilution")
 	assert_false(_lab.choose("sample/kettle"))
 	DirAccess.remove_absolute(folder.path_join("sample.zip"))
+
+func test_tab_moves_the_keyboards_focus_and_the_tree_is_published() -> void: # (Stage 262, GAME_SPEC §13.18)
+	var tree: Array = _lab.elements()
+	assert_gt(tree.size(), 10, "the screen's elements")
+	var tab := InputEventKey.new()
+	tab.pressed = true
+	tab.keycode = KEY_TAB
+	get_viewport().push_input(tab, true)
+	await wait_process_frames(2)
+	var focused := 0
+	for e in _lab.elements():
+		if (e["state"] as Array).has("focused"):
+			focused += 1
+	assert_eq(focused, 1, "Tab: one element focused")
+	_lab.publish_always = true
+	await wait_process_frames(30)
+	if _lab.get_accessibility_element().is_valid():
+		assert_gt(_lab.published(), 10, "the tree as the platform's accessibility nodes")
+	_lab.publish_always = false

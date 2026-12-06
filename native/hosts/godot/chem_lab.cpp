@@ -78,7 +78,9 @@ ChemLab::~ChemLab() {
 
 // (Stage 200, GAME_SPEC §13.9) the window's close waits for the journal's question, once a journal is written
 void ChemLab::_notification(int what) {
-	if (what == NOTIFICATION_WM_CLOSE_REQUEST) {
+	if (what == NOTIFICATION_ACCESSIBILITY_UPDATE) {
+		publish_tree(); // (Stage 262)
+	} else if (what == NOTIFICATION_WM_CLOSE_REQUEST) {
 		quit_after_ = true;
 		close_asked();
 	} else if (what == NOTIFICATION_EXIT_TREE && holds_quit_ && get_tree() != nullptr) {
@@ -846,6 +848,7 @@ void ChemLab::_process(double delta) {
 		keep_exports();
 		keep_authored(); // (Stage 220)
 		keep_packs(); // (Stage 245)
+		say_and_publish(delta); // (Stage 262)
 		keep_journal(); // (Stage 186)
 		if (cg_ui_take_settings_changed(ui_) != 0) {
 			keep_settings(); // (Stage 238: the settings panel, the export's boxes)
@@ -992,6 +995,12 @@ void ChemLab::_input(const godot::Ref<godot::InputEvent> &event) {
 			cg_ui_key(ui_, CG_KEY_VIEW, 0); // the whole room again (Stage 42)
 		} else if ((key->is_ctrl_pressed() || key->is_meta_pressed()) && code == godot::KEY_Z) {
 			cg_ui_key(ui_, CG_KEY_UNDO, 0); // (Stage 34: what was last put in the trash comes back)
+		} else if (code == godot::KEY_TAB) {
+			cg_ui_key(ui_, key->is_shift_pressed() ? CG_KEY_BACKTAB : CG_KEY_TAB, 0); // (Stage 262: the keyboard's focus)
+		} else if (code == godot::KEY_UP || code == godot::KEY_DOWN || code == godot::KEY_LEFT || code == godot::KEY_RIGHT) {
+			cg_ui_key(ui_, code == godot::KEY_UP ? CG_KEY_UP : code == godot::KEY_DOWN ? CG_KEY_DOWN : code == godot::KEY_LEFT ? CG_KEY_LEFT : CG_KEY_RIGHT, 0);
+		} else if (code == godot::KEY_MENU || ((code == godot::KEY_ENTER || code == godot::KEY_KP_ENTER) && key->is_shift_pressed())) {
+			cg_ui_key(ui_, CG_KEY_MENU, 0); // (an item's menu: a right-click at the focus)
 		} else if (code == godot::KEY_BACKSPACE || code == godot::KEY_DELETE) {
 			cg_ui_key(ui_, CG_KEY_BACKSPACE, 0);
 		} else if (code == godot::KEY_ENTER || code == godot::KEY_KP_ENTER) {
@@ -1598,6 +1607,11 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_strict", "strict"), &ChemLab::set_strict);
 	godot::ClassDB::bind_method(godot::D_METHOD("experiment"), &ChemLab::experiment);
 	godot::ClassDB::bind_method(godot::D_METHOD("choose", "id"), &ChemLab::choose);
+	godot::ClassDB::bind_method(godot::D_METHOD("elements"), &ChemLab::elements); // (Stage 262)
+	godot::ClassDB::bind_method(godot::D_METHOD("published"), &ChemLab::published);
+	godot::ClassDB::bind_method(godot::D_METHOD("set_publish_always", "on"), &ChemLab::set_publish_always);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_publish_always"), &ChemLab::get_publish_always);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::BOOL, "publish_always"), "set_publish_always", "get_publish_always");
 	godot::ClassDB::bind_method(godot::D_METHOD("key", "code", "codepoint"), &ChemLab::key);
 	godot::ClassDB::bind_method(godot::D_METHOD("signals"), &ChemLab::signals);
 	godot::ClassDB::bind_method(godot::D_METHOD("paused"), &ChemLab::paused);
@@ -1639,6 +1653,132 @@ void register_host() {
 
 void unregister_host() {
 	cg_set_log(nullptr, nullptr); // no log sink pointing into an unloaded library
+}
+
+// (Stage 262, GAME_SPEC §13.18) accessibility: what the screen says of where the keyboard's focus moved, read aloud where
+// the settings' "read aloud" is on; and the element tree published as the platform's accessibility nodes (AccessKit),
+// made again when it changes, while a screen reader is there
+void ChemLab::say_and_publish(double delta) {
+	if (ui_ == nullptr) {
+		return;
+	}
+	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
+	const godot::String said = godot::String::utf8(cg_ui_take_spoken(ui_));
+	if (!said.is_empty() && cg_ui_speak(ui_) != 0 && ds != nullptr) {
+		if (voice_.is_empty()) {
+			const godot::PackedStringArray voices = ds->tts_get_voices_for_language(godot::OS::get_singleton()->get_locale_language());
+			voice_ = voices.is_empty() ? godot::String() : voices[0];
+		}
+		if (!voice_.is_empty()) {
+			ds->tts_speak(said, voice_, 50, 1.0f, 1.0f, 0, true); // (what was being said, cut off: the focus moved on)
+		}
+	}
+	tree_wait_ -= delta;
+	if (ds == nullptr || tree_wait_ > 0.0 || (ds->accessibility_screen_reader_active() != 1 && !publish_always_)) {
+		return;
+	}
+	tree_wait_ = 0.25; // (four times a second at most)
+	const godot::String tree = godot::String::utf8(cg_ui_elements(ui_));
+	if (tree != tree_) {
+		tree_ = tree;
+		queue_accessibility_update();
+	}
+}
+
+namespace {
+
+godot::DisplayServer::AccessibilityRole role_of(const godot::String &role) {
+	using DS = godot::DisplayServer;
+	if (role == "button") {
+		return DS::ROLE_BUTTON;
+	}
+	if (role == "tab") {
+		return DS::ROLE_TAB;
+	}
+	if (role == "text field") {
+		return DS::ROLE_TEXT_FIELD;
+	}
+	if (role == "slider") {
+		return DS::ROLE_SLIDER;
+	}
+	if (role == "row") {
+		return DS::ROLE_LIST_ITEM;
+	}
+	if (role == "item") {
+		return DS::ROLE_IMAGE;
+	}
+	if (role == "grid") {
+		return DS::ROLE_TABLE;
+	}
+	if (role == "cell") {
+		return DS::ROLE_CELL;
+	}
+	return DS::ROLE_REGION;
+}
+
+} // namespace
+
+void ChemLab::publish_tree() {
+	godot::DisplayServer *ds = godot::DisplayServer::get_singleton();
+	const godot::RID root = get_accessibility_element();
+	if (ds == nullptr || !root.is_valid()) {
+		return;
+	}
+	ds->accessibility_update_set_role(root, godot::DisplayServer::ROLE_CONTAINER);
+	ds->accessibility_update_set_name(root, "the chemistry lab");
+	ds->accessibility_update_set_transform(root, get_global_transform_with_canvas());
+	for (const godot::RID &old : tree_nodes_) {
+		ds->accessibility_free_element(old);
+	}
+	tree_nodes_.clear();
+	const godot::Variant parsed = godot::JSON::parse_string(tree_);
+	if (parsed.get_type() != godot::Variant::ARRAY) {
+		return;
+	}
+	const godot::Array elements = parsed;
+	for (int64_t i = 0; i < elements.size(); ++i) {
+		const godot::Dictionary e = elements[i];
+		const godot::RID node = ds->accessibility_create_sub_element(root, role_of(e.get("role", "")));
+		tree_nodes_.push_back(node);
+		const godot::String name = e.get("name", "");
+		ds->accessibility_update_set_name(node, e.get("label", ""));
+		const godot::String value = e.get("value", "");
+		if (!value.is_empty()) {
+			ds->accessibility_update_set_value(node, value);
+		}
+		const godot::Array r = e.get("rect", godot::Array());
+		if (r.size() == 4) {
+			ds->accessibility_update_set_bounds(node, godot::Rect2(r[0], r[1], r[2], r[3]));
+		}
+		ds->accessibility_update_add_action(node, godot::DisplayServer::ACTION_CLICK, callable_mp(this, &ChemLab::tree_pressed).bind(name, false));
+		ds->accessibility_update_add_action(node, godot::DisplayServer::ACTION_SHOW_CONTEXT_MENU, callable_mp(this, &ChemLab::tree_pressed).bind(name, true));
+		ds->accessibility_update_add_action(node, godot::DisplayServer::ACTION_FOCUS, callable_mp(this, &ChemLab::tree_focused).bind(name));
+		const godot::Array state = e.get("state", godot::Array());
+		if (state.has("focused")) {
+			ds->accessibility_update_set_focus(node);
+		}
+	}
+}
+
+void ChemLab::tree_pressed(const godot::Variant &, const godot::String &name, bool menu) {
+	if (ui_ != nullptr) {
+		cg_ui_press_element(ui_, name.utf8().get_data(), menu ? 1 : 0);
+	}
+}
+
+void ChemLab::tree_focused(const godot::Variant &, const godot::String &name) {
+	if (ui_ != nullptr) {
+		cg_ui_focus(ui_, name.utf8().get_data());
+	}
+}
+
+// the element tree as the screen gives it (for tests and the debug view)
+godot::Array ChemLab::elements() {
+	if (ui_ == nullptr) {
+		return godot::Array();
+	}
+	const godot::Variant parsed = godot::JSON::parse_string(godot::String::utf8(cg_ui_elements(ui_)));
+	return parsed.get_type() == godot::Variant::ARRAY ? godot::Array(parsed) : godot::Array();
 }
 
 } // namespace chem_godot

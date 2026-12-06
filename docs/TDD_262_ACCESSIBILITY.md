@@ -83,7 +83,7 @@ tree, keyboard focus and its keys, speech, the host's accessibility nodes.
 | 262.0 | The spec (GAME_SPEC §13.18, D28), this TDD | Done |
 | 262.1 | The tree: `Ui::elements`, names extended, labels and states from the paint; D28's tree half | Done |
 | 262.2 | The keyboard: keys, focus, groups, the arrows, Enter and Shift+Enter, sliders, the ring; D28's keys half | Done |
-| 262.3 | Speech and "speak"; the C API; the host's keys, speech and AccessKit nodes | |
+| 262.3 | Speech and "speak"; the C API; the host's keys, speech and AccessKit nodes | Done |
 | 262.4 | A tutorial by keys alone at a person's pace; the play format's `key` | |
 | 262.5 | Docs, the gate, the pre-land, the user's sign-off | |
 

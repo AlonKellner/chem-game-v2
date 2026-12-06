@@ -3,6 +3,7 @@
 // screen shows (Ui::name_at over the screen) is in it.
 #include "authoring.hpp"
 #include "lab/a11y.hpp"
+#include "lab/schema.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
@@ -379,4 +380,39 @@ TEST_CASE("a11y: every element of the demo's screen pressed by the keyboard does
 	}
 	CHECK(pressed > 30);
 	CHECK_FALSE(pressed_alike("pause", "notices", demo).empty());
+}
+
+TEST_CASE("a11y: \"read aloud\" in the settings, kept (chem-settings/1 speak); what is said as the focus moves; an element pressed by its name as a screen reader presses it (Stage 262)") {
+	pupil::Pupil p;
+	listed(p);
+	std::string why;
+	CHECK_FALSE(p.ui->speak());
+	p.click("menu:experiments");
+	p.click("menu:settings");
+	p.frames(2);
+	CHECK(p.drawn("read aloud: off"));
+	p.ui->take_settings_changed();
+	p.click("settings:speak");
+	p.frames(2);
+	CHECK(p.ui->speak());
+	CHECK(p.drawn("read aloud: on"));
+	CHECK(p.ui->take_settings_changed());
+	const nlohmann::json kept = nlohmann::json::parse(p.ui->settings());
+	CHECK_MESSAGE(lab::schema::check(kept.dump(), "chem-settings/1", why), why);
+	CHECK(kept.at("speak") == true);
+	pupil::Pupil q;
+	REQUIRE_MESSAGE(q.ui->set_settings(kept.dump(), why), why);
+	CHECK(q.ui->speak());
+	// said as the focus comes: its label and role, and its state
+	q.ui->focus("pause");
+	CHECK(q.ui->take_spoken() == "pause, button");
+	q.ui->focus("tab:all");
+	CHECK(q.ui->take_spoken() == "all, tab, selected");
+	// pressed by name: as a click
+	const std::string before = screen_text(*q.ui);
+	CHECK(q.ui->press("notebook"));
+	q.frames(2);
+	CHECK(screen_text(*q.ui) != before);
+	CHECK(q.ui->focused() == "notebook");
+	CHECK_FALSE(q.ui->press("menu:packs")); // (the list closed: not on the screen)
 }

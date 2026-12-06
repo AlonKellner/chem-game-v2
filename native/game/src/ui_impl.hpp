@@ -506,6 +506,7 @@ struct Ui::Impl {
 	std::string settings_typed, player;
 	bool pref_threaded = true, pref_governor = true;
 	std::string pref_journals = "ask"; // ask, always, never
+	bool pref_speak = false; // (Stage 262, §13.18) the game reads aloud where the keyboard's focus comes
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;

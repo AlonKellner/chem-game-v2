@@ -246,6 +246,11 @@ public:
 	void focus(std::string_view name);
 	std::string focused() const;
 	std::string take_spoken();
+	// the settings' "read aloud" (chem-settings/1 `speak`): the host says what take_spoken gives through the platform's
+	// text-to-speech; and an element pressed by its name, as Enter on it does (a screen reader's click; `menu`: as
+	// Shift+Enter): false where it is not on the screen
+	bool speak() const;
+	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
 	bool author(std::string_view id, std::string &why);
