@@ -70,6 +70,9 @@ auto Ui::Impl::settings_json() const -> json {
 		}
 	}
 	out["export_formats_off"] = off;
+	if (!replay_folders.empty()) {
+		out["replay_folders"] = replay_folders; // (Stage 243)
+	}
 	return out;
 }
 
@@ -335,6 +338,7 @@ bool Ui::set_settings(std::string_view settings_json, std::string &why) {
 	m.pref_threaded = s.value("threaded", true);
 	m.pref_governor = s.value("governor", true);
 	m.pref_journals = s.value("journals", "ask");
+	m.replay_folders = s.value("replay_folders", std::vector<std::string>{}); // (Stage 243)
 	const std::vector<std::string> off = s.value("export_formats_off", std::vector<std::string>{});
 	for (int k = 0; k < Impl::EXPORT_FORMAT_COUNT; ++k) {
 		m.export_on[static_cast<size_t>(k)] = std::find(off.begin(), off.end(), Impl::EXPORT_FORMATS[k]) == off.end();
