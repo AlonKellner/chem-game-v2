@@ -181,6 +181,7 @@ bool summarize_journal(std::string_view journal, ReplaySummary &out, std::string
 			if (!out.levels.empty() && out.levels.back().end_frame < 0) {
 				out.levels.back().end_frame = out.frames; // (left here, unless it is the same level still)
 				out.levels.back().end_seconds = out.seconds;
+				out.levels.back().chapters_to = out.chapters.size();
 			}
 			if (!level.is_object() || !level.contains("id")) {
 				continue; // the free lab
@@ -199,6 +200,7 @@ bool summarize_journal(std::string_view journal, ReplaySummary &out, std::string
 				l.frame = out.frames;
 				l.seconds = out.seconds;
 				l.end_frame = -1;
+				l.chapters_from = out.chapters.size();
 				out.levels.push_back(l);
 				out.chapters.push_back(ReplayChapter{ out.frames, out.seconds, l.level.title, true });
 				last_step.clear();
@@ -229,6 +231,7 @@ bool summarize_journal(std::string_view journal, ReplaySummary &out, std::string
 	if (!out.levels.empty() && out.levels.back().end_frame < 0) {
 		out.levels.back().end_frame = out.frames;
 		out.levels.back().end_seconds = out.seconds;
+		out.levels.back().chapters_to = out.chapters.size();
 	}
 	if (!screened) {
 		why = "no screen recorded it: its lab replays headless alone (chem_tool replay)";
