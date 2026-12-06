@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-about/1",
+  "$ref": "#/$defs/cabinet_s_descriptions",
+  "$defs": {
+    "cabinet_s_descriptions": {
+      "type": "object",
+      "description": "chem-about/1 (GAME_SPEC §13.1 Supplies; Stage 246)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-about/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "about": {
+          "description": "each thing's description",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/thing_s_description"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "about"
+      ],
+      "additionalProperties": false
+    },
+    "thing_s_description": {
+      "type": "object",
+      "description": "a thing's description",
+      "properties": {
+        "of": {
+          "description": "what it describes: kind:<kind> (an item's kind, a signal part's, tubing, condenser, lamp) or glassware:<id>",
+          "type": "string"
+        },
+        "text": {
+          "description": "what it is and how it is used, for a reader",
+          "type": "string"
+        }
+      },
+      "required": [
+        "of",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

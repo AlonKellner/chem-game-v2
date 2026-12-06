@@ -19,6 +19,7 @@
 
 #include "chem/builtin_ids.hpp"
 #include "chem/circuit.hpp"
+#include "chem/equilibrium.hpp"
 #include "chem/error.hpp"
 #include "chem/invariants.hpp"
 #include "chem/sim.hpp"
@@ -764,6 +765,12 @@ struct Lab::Impl {
 	// its cells stand as they are (each one's revision): what its pH and its conductivity are read of
 	mutable std::map<int32_t, std::pair<std::vector<uint64_t>, std::vector<double>>> speciated;
 	const std::vector<double> &speciation(const Item &item, const CellState &cell) const;
+	// (Stage 246, GAME_SPEC §13.1 Supplies' tabs) a dry supply's pH in water: 1 g of what it holds in 100 g of water at
+	// 25 C, as a supplier's sheet states a solid's (10 g/L), the solve of the fast reactions and of each crystal's
+	// dissolving (rated, Stage 57, but at its balance in a sheet's flask); none where it holds a liquid, or nothing
+	// dissolves to a pH. Kept while its cell stands as it is: worked out as the bench is first viewed, never again
+	mutable std::map<int32_t, std::pair<uint64_t, std::optional<double>>> in_water;
+	std::optional<double> ph_in_water(const Item &item, const CellState &cell) const;
 
 	// ---- the notebook (GAME_SPEC §13, Stage 54)
 	// what is read of a quantity now, as the notebook writes it: by instruments an instrument's reading, or none

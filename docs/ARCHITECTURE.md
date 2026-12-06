@@ -565,6 +565,9 @@ paragraph: a line break inside one reads as a space.
   as opened, records); `tools/save_diff.py` (two saves field by field; ctest `save_diff_self_test`).
 - (Stage 258) `tools/remote.py`'s `write_share` (the gate's share written with its directory made: `.ci` is there only
   when the gate's state came back from the cache).
+- (Stage 263) No macOS job in `workflows/gate.yml` or `remote.yml`; `smoke.yml`'s `os` input (its macOS job only when
+  asked: `verify-main.yml`'s `macos smoke`); `impact.yml` by hand; `tools/remote.py`'s `left_to_the_mac` (a check's
+  Mac entries left to this machine) and its refusals (`--os macos`, a record's command).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
@@ -595,3 +598,13 @@ paragraph: a line break inside one reads as a space.
   `hosts/headless/pack.cpp`: `chem_tool pack make|check`. A pack's replays: `Impl::pack_summaries` (`pack:<pack>/<path>`),
   listed by `library_rows` from the pack; `Ui::pack_journal` (`cg_ui_pack_journal`) their text; "with my replays":
   `journal_texts` (`kept_for_packs`: the player's own journals of levels not the game's), `replays_of`.
+- (Stage 246) a dry supply's acid or base: `ItemView::ph_in_water` (1 g of its solids in 100 g of water at 25 C,
+  `chem::equilibrium_open` over the fast reactions and the crystals' dissolving), `Lab::Impl::ph_in_water` kept by its
+  cell's revision (`in_water`), taken where `Lab::view` makes a supply's view of its template (`lab.cpp`), counted by
+  `lab::dry_ph_solves`; `themes::of(item, ph)`: no acid or base where the open file withholds pH.
+- (Stage 246) what a thing is: `about.hpp` (`about::key_of`, `of`, `of_key`: an item's text from `data/about.json`,
+  `chem-about/1`, embedded at build as `lab/about_data.hpp`); the readout's "what it is" rows by `Ui::Impl::about_of`,
+  set by the right button on a supply, a part's box or the tubing's (`ui_press.cpp`, `ui_readout.cpp`). A cabinet's
+  part drawn by the pass (`ui_compose.cpp`: the bench's `part_bodies`, at `part_side()`; the stock tubing a
+  `TubingView`), a picture like a supply's (`part_picture_key`, `part:<kind>` in `picture_keys`, `capture_picture`,
+  `follow_pictures`; `ui_notebook.cpp`, `ui.cpp`), `paint_parts` its name alone.
