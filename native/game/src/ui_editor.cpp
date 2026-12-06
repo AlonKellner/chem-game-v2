@@ -182,7 +182,7 @@ auto Ui::Impl::free_slot() const -> int {
 auto Ui::Impl::goal_press(float x, float y) -> bool {
 	for (const int k : shown_slots()) {
 		const Goal *g = goal_of(k);
-		if (goal_button(k).has(x, y) && (g == nullptr || !g->game)) {
+		if (goal_button(k).has(x, y) && (g == nullptr || !g->game || author_goals())) { // (Stage 240: the author's own)
 			if (allowed_click("goal:" + std::to_string(k))) {
 				edit_goal(k);
 			}
@@ -231,7 +231,7 @@ auto Ui::Impl::goal_edit_press(float x, float y) -> void {
 		return;
 	}
 	if (draft.existing && goal_remove().has(x, y)) {
-		if (allowed_click("edit:remove") && act({ { "do", "ungoal" }, { "slot", draft.slot } })) {
+		if (allowed_click("edit:remove") && (author_goals() ? author_goal(json{ { "do", "ungoal" }, { "slot", draft.slot } }) : act({ { "do", "ungoal" }, { "slot", draft.slot } }))) {
 			close_edit();
 		}
 		return;
@@ -313,6 +313,55 @@ auto Ui::Impl::goal_command(json &c) -> bool {
 	}
 	c = { { "do", "goal" }, { "slot", draft.slot }, { "name", draft.says }, { "terms", terms } };
 	return true;
+}
+
+// (Stage 240, GAME_SPEC §13.11) the author mode's goals are the file's: a goal set or taken out by the outbox's editor
+// is written into the bench's "goals" (its id kept, or "goal<slot>" made unique among its items and goals) and the
+// file opened again; no command reaches the lab
+auto Ui::Impl::author_goals() const -> bool {
+	return author.on && !author.as_student;
+}
+
+auto Ui::Impl::author_goal(const json &c) -> bool {
+	const int slot = c.at("slot").get<int>();
+	return file_edit([&](json &file, std::string &why) {
+		json goals = file.value("goals", json::array());
+		auto there = std::find_if(goals.begin(), goals.end(), [&](const json &g) { return g.value("slot", 0) == slot; });
+		if (c.at("do") == "ungoal") {
+			if (there == goals.end()) {
+				why = "slot " + std::to_string(slot) + " has no goal";
+				return false;
+			}
+			goals.erase(there);
+		} else {
+			json g{ { "name", c.at("name") }, { "slot", slot }, { "terms", c.at("terms") } };
+			if (there != goals.end()) {
+				g["id"] = there->value("id", "");
+				*there = g;
+			} else {
+				const auto taken = [&](const std::string &id) {
+					for (const json &j : file.value("items", json::array())) {
+						if (j.value("id", "") == id) {
+							return true;
+						}
+					}
+					return std::any_of(goals.begin(), goals.end(), [&](const json &o) { return o.value("id", "") == id; });
+				};
+				std::string id = "goal" + std::to_string(slot);
+				for (int n = 2; taken(id); ++n) {
+					id = "goal" + std::to_string(slot) + "_" + std::to_string(n);
+				}
+				g["id"] = id;
+				goals.push_back(g);
+			}
+		}
+		if (goals.empty()) {
+			file.erase("goals");
+		} else {
+			file["goals"] = goals;
+		}
+		return true;
+	});
 }
 
 auto Ui::Impl::watchable() const -> std::vector<int> {
@@ -537,7 +586,7 @@ auto Ui::Impl::commit() -> void {
 		if (!allowed_click("edit:set") || !goal_command(c)) {
 			return;
 		}
-		if (guided_commit(c) && act(c)) {
+		if (guided_commit(c) && (author_goals() ? author_goal(c) : act(c))) {
 			close_edit();
 		}
 	} else if (draft.edit == Draft::Writer) {
