@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 255; each side-by-side screen its own optical pass)
+
+- `docs/TDD_255_SIDE_PASSES.md` (GAME_SPEC §13.17; §18 O18 below 1; the roadmap's T-COM-4, R-COM-4). **Every digest,
+  record and session as it was**: what a screen's pass is made at is not the lab's.
+  - **Side by side, each screen is lit by its own optical pass** at half the pixels each way, beside the lab's (its
+    passes compiled once): glass, liquids and flames as on the lab's own screen. Flat until the lab's passes are
+    compiled, and with no pass at all.
+  - The scene of a screen at its pass's scale (`Ui::set_pass_scale`, `cg_ui_set_pass_scale`): the same room smaller
+    (O18 at 0.5). `LAB_PASS_SCALE=0.5`: the lab's own pass so, a probe held to the truth on its pixels.
+
 ## Unreleased (2026-12-06, Stage 250; two replays side by side on one transport)
 
 - `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record

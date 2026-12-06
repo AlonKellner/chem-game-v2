@@ -1303,6 +1303,12 @@ cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run) {
 	return view.get();
 }
 
+void cg_ui_set_pass_scale(cg_ui *ui, float scale) {
+	if (ui != nullptr) {
+		ui->ui->set_pass_scale(scale);
+	}
+}
+
 void cg_ui_side_place(int32_t run, float *x, float *y, float *scale) {
 	float px = 0, py = 0, ps = 1;
 	lab::Ui::side_place(run, px, py, ps);

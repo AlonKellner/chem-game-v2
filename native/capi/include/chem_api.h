@@ -545,6 +545,10 @@ CG_API const char *cg_ui_take_compare_asked(cg_ui *ui);
  * empty. */
 CG_API cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run);
 CG_API void cg_ui_side_place(int32_t run, float *x, float *y, float *scale);
+/* (Stage 255) The pass's pixels a pixel of the screen (1; a side screen's 0.5):
+ * cg_ui_optics made at it, its views and room with it; what is drawn and the
+ * pointer the screen's own. */
+CG_API void cg_ui_set_pass_scale(cg_ui *ui, float scale);
 CG_API cg_status cg_ui_open_comparison(cg_ui *ui, const char *journal_a, int32_t level_a, const char *journal_b, int32_t level_b, const char *catalogue_json, cg_read_file read, void *user);
 
 /* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,
