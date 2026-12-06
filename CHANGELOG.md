@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 252; what of the per-pixel source the study's plays run, and five plays more)
+## 0.252.0 (2026-12-06, Stage 252; what of the per-pixel source the study's plays run, and five plays more)
 
 - `docs/TDD_252_PASS_COVERAGE.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, third part).
   **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
