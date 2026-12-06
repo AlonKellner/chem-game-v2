@@ -64,6 +64,9 @@ auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 	if (type_settings(key, codepoint)) {
 		return true; // (Stage 238)
 	}
+	if (type_library(key, codepoint)) {
+		return true; // (Stage 243: the library's filter)
+	}
 	if (menu_replays) {
 		if (key == Ui::KeyEscape) {
 			set_menu(false);

@@ -294,7 +294,7 @@ public:
 	// The journals kept (the host's, newest first): each a name, given back when one is chosen in the experiments'
 	// list's replays, and what the list shows of it
 	void set_journals(const std::vector<std::pair<std::string, std::string>> &journals);
-	bool set_journals(std::string_view journals_json, std::string &why); // [[name, label], ...]
+	bool set_journals(std::string_view journals_json, std::string &why); // [[name, label], ...] ((Stage 243) or [name, label, source]: the folder it is from)
 	// (Stage 205) what was done to the lab shown (its journal's procedure, and a resume's before it): what a lab report's
 	// procedure is written from (lab/procedure.hpp)
 	std::vector<ProcedureEntry> procedure() const;
@@ -302,18 +302,30 @@ public:
 	// holds and its procedure
 	doc::Document lab_report() const;
 	std::string take_replay_asked();
+	// (Stage 243, GAME_SPEC §13.14) the replay library: a journal's text read (what the list shows of it: its player,
+	// levels, length, outcome, rules and chapters; lab/library.hpp), refused with why where it is not one; where the
+	// replay asked begins (-1: its start; else a frame, played on from there); a folder of others' replays asked for
+	// (the host's dialog), one added or taken away (kept in the settings: `replay_folders`)
+	bool read_journal(std::string_view name, std::string_view text, std::string &why);
+	int64_t replay_asked_frame() const;
+	bool take_replay_folder_asked();
+	void add_replay_folder(std::string_view path);
+	std::vector<std::string> replay_folders() const;
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {
 		int64_t frame = 0, frames = 0;
 		double seconds = 0.0, length = 0.0, speed = 1.0;
 		bool playing = false;
 		std::vector<int64_t> marks; // where a seek begins (the start, each checkpoint)
+		std::vector<int64_t> chapters; // (Stage 243) where each chapter begins: "next step" goes to the next
+		std::string next; // the next chapter's words ("" none)
 		float hand_x = 0.0f, hand_y = 0.0f;
 		bool hand_down = false;
 		std::string title, difference; // what is replayed; where it stopped differing from its record ("": it does not)
 	};
 	void set_replay_bar(const ReplayBar &bar);
-	// the bar's control at a point of the screen: "play", "speed", "back", "track" (`share`: how far along it), "" none
+	// the bar's control at a point of the screen: "play", "speed", "next" (Stage 243), "back", "track" (`share`: how far
+	// along it), "" none
 	static std::string replay_control_at(float x, float y, double &share);
 	// (Stage 145, GAME_SPEC §13.9) What the bench has to export now, as named files: the notebook (notebook.json,
 	// notebook.csv, notebook-wide.csv), its plot when it has points (plot.svg), a tutorial's report (report.json,

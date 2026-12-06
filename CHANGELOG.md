@@ -16,6 +16,60 @@
     the long-wave range's (one dark colour), kept by the host and shown by every renderer after. Flat, it is
     captured against the wall without the flat bodies.
 
+## 0.243.0 (2026-12-06, Stage 243; the replay library: a level played a row, sorted, filtered, opened at a chapter)
+
+- `docs/TDD_243_REPLAY_LIBRARY.md` (GAME_SPEC §13.14; §18 D23; the roadmap's T-COM-3, R-COM-3). **Every digest,
+  record and session as it was**: journals gain the screen's work beside records they already flushed.
+  - **The replays** in the experiments list are a library: the player's own and the folders of others' added ("add
+    a folder of replays", kept in the settings), a level played a row with the player, the level and what it is to
+    this game, its length, how it ended and its rules. Sorted by a column, filtered by typed words, opened where the
+    level begins; its chapters (each step, each level begun), each opened where it begins.
+  - **"next step"** on the replay's bar: on to the next chapter, said on the bar.
+  - Journals now carry the screen's work as a level is left, as one is placed, and at the end, so the library
+    reads how each level ended; a journal kept before still replays.
+
+## 0.242.1 (2026-12-06, Stage 221; what the close-up costs, and a kept beam's parts read apart)
+
+- `docs/TDD_221_CLOSE_UP_COST.md` (GAME_SPEC §12.3 A kept beam's parts are read apart; §18 O37; the roadmap's T-GPU-4,
+  T-GPU-5). **Every digest, record and session as it was**: the optical pass alone, its pictures to rounding.
+  - **The cause**: Le Chatelier's bath seen close spent 57 ms a frame in the full pass over some 2,000 pixels the lean
+    pass left; each pixel's batch (up to 16 bands, each its walls, colours and a correction's ray) ran serially on one
+    lane. Not the code's size, the groups' placement, contention or neighbours (each tried; the knobs kept for
+    diagnosis); confirmed with Instruments attached to the game.
+  - **The parts pass**: the full pass puts each part of a kept beam's bands in a list; a thread a part reads its light
+    and its correction (`CORRECT`, `CORRECT_GROUPS`); a finishing pass (`FINISH`) sums each pixel's parts and takes
+    its history. A sensor's display, a beam traced in the frame and the lean pass read in place; `LAB_APART=0`: all.
+    The close mark settled 57 + 0 ms to 7.4 + 10.9 (the frame 69 to 37); the cost play's stir after a restart 26 to 7.
+  - **On the CPU** (`OpticsFrames::apart`) the same, and O37 holds it to the parts read in place.
+  - Diagnostics: `LAB_PASS_TIMES`, `LAB_COUNT`, `LAB_FULL_SPREAD`, `LAB_FULL_SAME`, `LAB_FULL_DEAL`,
+    `LAB_FULL_GROUPS`, `LAB_BATCH_MOST`, `LAB_TRACE_MOST`, `LAB_LEAST_BATCH`, `LAB_DUMP_SPIRV`; the CPU's study of
+    the listed pixels (`test_listed.cpp`, `LAB_LISTED_STUDY`).
+## 0.242.0 (2026-12-06, Stage 242; the optical pass measured: its digest, two commits held to each other)
+
+- `docs/TDD_242_PASS_MEASURED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0). **Every digest,
+  record, session and picture as it was**: the per-pixel source is untouched. (The renderer's key moves with the
+  CPU host's new mode, so each supply's picture is captured again once, the same picture.)
+  - **The pass's digest**: `chem_tool study pass` steps the pass's own frames through eight plays of `data/plays`
+    (80 marks, 1,339 frames, in double and in single precision, the lean pass's step first, on a clock that counts
+    the play's frames so a run is the run before it) and prints at each mark a
+    digest of every sampled pixel's bits and the work its frames took (pixels read, rays, corrections, walls found,
+    pixels the lean pass stepped, and the instructions those frames retired on the CPU: 175 million a frame of
+    32,400 pixels over the plays, 45 to 57 million where almost nothing is traced, 2,054 million in the room's view
+    at rest). About 70 s of one machine's CPU.
+  - **Two commits held to each other**: `make pass-ab BASE=<commit>` builds the base's per-pixel source in this
+    tree (or the base whole), runs both and says "same bits", "same picture" (no pixel over 1 on the eye metric) or
+    "another", with the first mark whose bits moved, what the work came to on each side, and the new side's
+    instructions as a part of the base's (two runs of one source are within 0.2 % a mark).
+  - **The source's size held** (ctest `shader_budget`): its lines of code (6,540), functions (264), per-thread
+    globals (31), the large functions' call sites, and each entry with every call written out as the device's
+    compiler writes them (a pixel's step: 1,071,844 lines, which the device's own output confirms). A stage that adds
+    raises its number in `tools/shader_budget.json`; `check_shader_budget.py --table` says what the size is made of.
+  - **A pixel begun as a GPU's invocation begins** (`OpticsFrames::fresh`, `chem_tool study pass --fresh`): the
+    source's 31 per-thread globals set to what they are declared as before each corner and pixel, where the CPU's
+    builds keep what the last pixel left. Every mark of every play comes to the same bits with it: the source reads
+    nothing another pixel left. A global declared with no initialiser (garbage on the GPU) stops the build.
+  - What it is for: the refactor of the per-pixel source (the roadmap's T-REN-LEAN), each change of which says
+    whether it moves bits and is held to it.
 ## 0.241.0 (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
 
 - `docs/TDD_241_CABINET_TABS.md` (GAME_SPEC §13.1 Supplies: its parts, its tabs; §13.3). **Every digest and session as

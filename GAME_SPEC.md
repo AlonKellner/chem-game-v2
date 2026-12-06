@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.241.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.243.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2965,8 +2965,14 @@ of every ray through its area, and its colour is their average (a box filter).
     with whatever traces a ray or reads a wall afresh a stub that says the step missed. A step that
     missed stores nothing (its record's writes held back from the miss on), and is put in a list;
     the full pass then steps the listed pixels alone, packed, as it would have stepped them. What a
-    pass costs follows its shader's size, and the lean one is a re-colouring's (Le Chatelier's bath
-    seen close, at the floor's budget: 52 ms a frame to 13). `O36`.
+    pass costs follows its shader's size, and the lean one is a re-colouring's. `O36`.
+  - **A kept beam's parts are read apart** (Stage 221, `docs/TDD_221_CLOSE_UP_COST.md`): the few
+    pixels the lean pass leaves cost what their slowest batch costs, run serially on one lane (the
+    bath seen close: 2,000 pixels, 57 ms). So the full pass reads no part of a kept beam's bands: it
+    puts each (its light and its correction's ray) in a list, a thread a part reads them (the parts
+    pass), and a finishing pass sums each pixel's parts and takes its history. A sensor's display, a
+    beam traced in the frame and the lean pass read theirs in place. The same arithmetic in another
+    order (the close-up 57 + 0 ms to 7 + 11). `O37`.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
@@ -3411,6 +3417,23 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   pixels, a barrier only between the two (a barrier or a change of pipeline between two dispatches costs 1.2 ms on
   the machine measured, and a tube is a rectangle a footprint). No pass reads what another of its kind wrote: a
   corner is traced for what stands at its place, and a pixel in two rectangles is the first's by where it is.
+- **The pass's digest** (Stage 242): the pass's own frames, stepped on the CPU through the plays a host times
+  (`data/plays`: the bench settled, carried, poured and stirred; tubes standing in a bath; a body in another; mercury;
+  the long-wave camera; the spectral viewer; layers; a prism), in double and in single precision as the GPU steps
+  them (the lean pass's step first), come at every mark of a play to a digest of every sampled pixel as it stands:
+  its history, estimate and aux, and its colour, bit for bit (`lab::optics_frames_digest`; `chem_tool study pass`,
+  which prints with it the work the frames took: pixels read, rays, corrections, walls found, pixels the lean pass
+  stepped). Two builds of the per-pixel source that print the same digests came to the same bits through every
+  frame. A change of the source says which of two things it does and is held to it (`make pass-ab BASE=...`): **the
+  same bits**, every digest the base's; or **the same picture**, where bits moved, no pixel of any mark further
+  from the base's than 1 on the eye metric (an eighth of what is visible). Anything else is a change of the picture
+  and is the user's to approve. The digest is no record in the repository: it is made at both commits on one
+  machine, so another machine's sine or a scene composed otherwise is on both sides alike. The plays run on a clock
+  that counts their frames, so a run is the run before it. **A pixel begins as a GPU's invocation begins**
+  (`OpticsFrames::fresh`): the source's per-thread globals are what they are declared as at every invocation on
+  the GPU, and what the last pixel left on the CPU's builds; frames whose corners and pixels each begin with them as
+  declared are, bit for bit, the frames that keep them, and a global with no initialiser (garbage on the GPU) does
+  not build.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to
@@ -5982,6 +6005,33 @@ of a lab that is the player's, in one panel: the experiments list's "settings" (
     what is locked is the screen's.
 - Nothing here changes a level's file, and the C API's report, saves and journals keep the truth (§13.10).
 
+### 13.14 The replay library
+
+(Stage 243, `docs/TDD_243_REPLAY_LIBRARY.md`; the roadmap's T-COM-3, R-COM-3.) The experiments list's "replays": the
+player's own journals and those in the folders of others' the player adds, a level played a row.
+
+- **A journal read from its lines alone** (`lab/library.hpp`: `summarize_journal`; no lab is opened): its player (the
+  header's, §13.13), its frames and their time, the lab's commands, whether a rule was set from the settings, each
+  level played in it (the screen's work that names it: §13.12) with where it began and was left, its identity as it
+  was left, its tutorial's state and step then, and its rules in words; and its chapters, each level begun and each
+  step of the procedure (`procedure_steps`: a run of the same step one), at the frame it began.
+- **What a journal tells of its levels.** The screen writes its work beside the journal's records it flushes
+  already, so no record of the lab's moves: as a level is left (its work where its tutorial last moved), as one is
+  placed (the next frame), and at the mark. A journal written before has its work at its start and checkpoints alone,
+  and is read as far as they say.
+- **A row**: when, the player ("anonymous" for none), the level and what it is to this game (§13.12: the published
+  challenge, an edited copy of X, a level you do not have...), its length, how it ended ("complete", "to step 3 of 7",
+  "failed at step 2 of 7", "no tutorial"), its rules and the folder it is from. A journal with no level is one row,
+  "the free lab".
+  - *Sorted* by a column's heading (again: the other way); *filtered* by typed words, each a word of the row's
+    (§13.3's search: a prefix, a part, a slip or two).
+  - *Opened* where its level begins (the journal's first from its start), played on; its "chapters" list the level's
+    chapters, each opened where it begins.
+- **The folders of others'** ("add a folder of replays": the platform's dialog) are kept in the settings
+  (`replay_folders`), each listed under the player's own by its name, taken away by a press.
+- **"next step"** on the replay's bar seeks to where the next chapter begins (§13.9's seeking), and the bar says
+  what it is; each chapter is a tick under the track.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6206,6 +6256,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D20 | (Stage 236) A level's identity is its files' (§13.12): the same bench and tutorial give the same identity, made again from a journal's screen work on any machine, and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay of a published level played says "the published challenge", of a kept copy "an edited copy of" its source, and of a level not in the viewer's catalogue "a level you do not have" (`lab_tests.level`). Its self-test: a journal whose bench had a rule taken out by hand, its recorded identity left, is not the published challenge and its recorded identity is said not to be its files' | exact | 236 |
 | D21 | (Stage 240) What the report's, the results' and the goals' panels author is the file's (§13.11): every question, choice and results line made in them opens with its tutorial; every quantity the picker offers on a bench reads there (its expression evaluates); every truth and results quantity of the game's tutorials that names a single quantity is one the picker offers on its bench; a goal written by the outbox's editor in the author mode is the bench's own, and the screen's lab is its file opened (D14) (`lab_tests.report_goals`; `data/plays/report_goals.json`) | exact | 240 |
 | D22 | (Stage 238) A rule set in the settings is the lab's and its journal's (§13.13): set in the free lab, the lab holds it (its view and save, `sensing` in its digest), the screen's bench takes it, and the journal replayed sets it again, digest for digest; in a published level the panel changes no rule and the level stays the published challenge (`lab_tests.settings`). Its self-test: a journal whose `rules` command was taken out by hand replays to another digest where `sensing` was set | exact | 238 |
+| D23 | (Stage 243) A journal's summary is its journal's (§13.14): as a replay of it plays, its frames are the replay's, and where each level it names was left the replaying screen shows that level, of that identity, its tutorial at that state and step (`lab_tests.library`: a level played to its end, another begun, the free lab). The screen's work the library reads is written only beside a record the journal flushes already (a lab placed, the mark), so a journal kept before still replays. Its self-test: a summary with a level's outcome, its frames or a level's identity changed, and a journal whose last screen's work was edited by hand to say "complete", each found | exact | 243 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -6250,6 +6301,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame whose CPU's part is over the target lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, and on one that counts misses only in a row under a load that misses every other frame | exact (the budget's bounds), a tenth of the frames (the target) | 187, 216 |
 | O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
 | O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
+| O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays | 1e-12 relative | 221 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

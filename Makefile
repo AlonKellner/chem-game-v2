@@ -35,7 +35,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: pass-study pass-ab local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -52,6 +52,18 @@ core-config:
 lab-tests chem-tests chem-tool: core-config
 	$(SLOT) --slots $(JOBS) --kind build --name $@ --build $(BUILD_CORE) --targets $(subst -,_,$@) -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target $(subst -,_,$@)
+
+# (Stage 242, docs/WORKFLOW.md "The pass's digest") the optical pass's own frames through the plays, on the CPU: each
+# mark's digest (every sampled pixel's bits, in double and in single precision) and the work its frames took
+#   make pass-study [ONLY=bench]            # print them
+#   make pass-ab BASE=main [ONLY=bench]     # the per-pixel source against BASE's: the same bits, or it fails
+#   make pass-ab BASE=main PICTURE=1        # ... or the same picture (no pixel over WITHIN=1 on the eye metric)
+#   make pass-ab BASE=main WHOLE=1          # BASE built whole (Stage 242 on), not its shader in this tree
+pass-study: chem-tool
+	@$(SLOT) --slots 6 --kind test --name "study pass" -- $(BUILD_CORE)/chem_tool study pass $(if $(ONLY),--only $(ONLY),)
+pass-ab:
+	@test -n "$(BASE)" || { echo "make pass-ab BASE=<commit>"; exit 2; }
+	@python3 -I tools/pass_ab.py $(BASE) $(if $(ONLY),--only $(ONLY),) $(if $(filter 1,$(PICTURE)),--picture,) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(WITHIN),--within $(WITHIN),)
 
 # The inner loop: core, then the ctest entries of an area, or one doctest filter.
 #   make check                      # every entry
