@@ -70,7 +70,7 @@ make gates-full                 # before a release: every sample, every entry un
 make pre-land                   # (in the background, while the user tests) main merged into a scratch copy, its fast tier, then CI's full gate on it (Stage 193: 15-30 min, waited for)
 make land                       # at the user's sign-off: main, in seconds once CI passed the pre-land's merge (a sign-off's commit needs no second run; LAND_CI=0, GitHub down: the local fast tier alone); each land makes the other branches' pre-lands again on the new main
 make land-check                 # what merging main would leave (every gate prints it as a line)
-make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1, OS=): what would take this machine past 5 min
+make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/
 make local-waits                # every local run's wait and length (tools/slots.py report)
 make native                     # the Godot extension, data copy, import
@@ -95,7 +95,9 @@ make sessions-check             # the sessions against their records, digest for
   runs"): every build and test run takes the machine's slots (`tools/slots.py`); one that would pass `LOCAL_MOST_S`
   (300 s) is refused with its remote run said: run it with `make remote-check` / `make remote` and wait in the
   background. Only the GPU's runs (`LOCAL=gpu`) and what must read this machine (`LOCAL=only REASON='...'`) run here
-  longer. Records are written on macOS runners; Linux runners only check.
+  longer. Records are the Mac's and are written here; runners (Linux alone) only check. **macOS on CI is the smoke in
+  main's verification and nothing more** (Stage 263, the user): the Mac's digests (`tools/ci/mac_only.txt`) are
+  checked here, anything more on macOS by hand.
 - **One full gate at a time on the machine** (`tools/gate_queue.sh`, `docs/WORKFLOW.md`): `make gates` and `gates-full` take a ticket in a queue every worktree shares (`~/Library/Caches/chem-game-v2/gate_queue`) and run in the order they asked; `make gate`, `quick` and `check` run at once, niced (Stage 118). `GATE_QUEUE=0`: beside the others. ctest `gate_queue`.
 - Godot host tests: `engines/godot/tests/test_*.gd`, extending `GutTest`. The screen itself is tested natively (`native/tests/game/test_ui.cpp`), through `Ui::locate`.
 - **A script that runs on Godot's own thread never waits unbounded**: every loop in `engines/godot/tools/` has a limit, and a windowed Godot started from a shell is given a time limit (`perl -e 'alarm 90; exec @ARGV' godot …`). An unbounded wait froze the window once.

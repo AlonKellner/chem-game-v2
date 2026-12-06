@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 263; macOS on CI only as main's smoke)
+
+- `docs/TDD_263_MACOS_CI_MINIMAL.md`. **Tooling only**: every digest, record and session as it was. The user: macOS
+  runs at a bare minimum, the smoke in main's verification and nothing else; anything more by hand.
+  - **The gates** (`gate.yml`) run on Linux alone: no `macos` job in a pre-land, a land's `main` or `verify-main`.
+    The Mac's share (`tools/ci/mac_only.txt`: the records' digests) is this machine's: `make gate` before each commit.
+  - **Remote runs** (`remote.yml`, `tools/remote.py`): Linux alone; `OS=macos` and a command that writes a record are
+    refused; a check says how many Mac entries it left here.
+  - **The smoke** (`smoke.yml`): Windows and Linux after a land; macOS only from `verify-main.yml` (`macos smoke`) or
+    by hand (`-f os=macos`). `impact.yml` no longer nightly: by hand.
+
 ## 0.258.2 (2026-12-06, Stage 250; two replays side by side on one transport)
 
 - `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record

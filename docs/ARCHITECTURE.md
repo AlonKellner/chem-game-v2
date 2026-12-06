@@ -562,6 +562,9 @@ paragraph: a line break inside one reads as a space.
   as opened, records); `tools/save_diff.py` (two saves field by field; ctest `save_diff_self_test`).
 - (Stage 258) `tools/remote.py`'s `write_share` (the gate's share written with its directory made: `.ci` is there only
   when the gate's state came back from the cache).
+- (Stage 263) No macOS job in `workflows/gate.yml` or `remote.yml`; `smoke.yml`'s `os` input (its macOS job only when
+  asked: `verify-main.yml`'s `macos smoke`); `impact.yml` by hand; `tools/remote.py`'s `left_to_the_mac` (a check's
+  Mac entries left to this machine) and its refusals (`--os macos`, a record's command).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the

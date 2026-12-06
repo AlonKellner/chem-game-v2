@@ -7,12 +7,12 @@ the workflow remote.yml builds what the request needs on a runner, runs it in sh
 made into one artifact, which `wait` fetches to ~/Library/Caches/chem-game-v2/wip/remote/<run>/. Waiting costs this
 machine nothing: a person (or a session) goes on working, or waits in the background.
 
-  remote.py check [--os auto|linux|macos] [--asan] [--area all|core|lab] [--regex RE | --entries FILE]
+  remote.py check [--os auto|linux] [--asan] [--area all|core|lab] [--regex RE | --entries FILE]
                   [--tc F | --ltc F] [--lsf FILE] [--sparse N] [--shards N] [--no-wait]
       ctest's entries (the area's, or RE's), every one run (no result cache), at every sample (LAB_SPARSE=1, as
       `make check`) unless --sparse (--entries: the entries a file names, a line each: `make quick`'s rest,
       tools/gate_cache.py --local); or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf)
-  remote.py cmd [--os auto|linux|macos] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
+  remote.py cmd [--os auto|linux] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
                 [--shards N] [--no-wait] -- COMMAND...
       COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
       {item} in it is the item, $ITEM too; $OUT a directory whose files come back (one per item: $OUT is
@@ -26,11 +26,11 @@ machine nothing: a person (or a session) goes on working, or waits in the backgr
       the run refs left behind by runs that ended (the run deletes its own; this is for one that died)
   remote.py --self-test
 
-Where it runs (--os auto, the default): Linux x64 (20 runners at once) for what checks; macOS arm64 (5 at once, the
-gates' too) for what writes a record (sessions, verify's golden records, pace's floors: they are the Mac's) and for
-the entries whose digests are the Mac's (tools/ci/mac_only.txt: on Linux their readings drift within their
-instruments' resolution, and their digests with them). A check over both runs its Mac-only entries on macOS and the
-rest on Linux.
+Where it runs: Linux x64 (20 runners at once), and nowhere else. (Stage 263, the user's rule, 2026-12-06: macOS on CI
+only as a smoke in main's full verification; anything more on macOS by hand, with no automation: GitHub's 5 macOS
+runners held every session's pre-land.) `--os macos` is refused, and so is a command that writes a record (sessions,
+verify's golden records, pace's floors: the Mac's, written on this Mac by hand). A check leaves out the entries whose
+digests are the Mac's (tools/ci/mac_only.txt, and what needs their fixtures): it names how many, for a local check.
 
 In the runner (remote.yml):  remote.py plan | build OS | shard OS INDEX | collect DIR   (the request: .remote/request.json)
 In the CI gate (gate.yml, Stage 224):  remote.py share linux|macos BUILD_DIR OUT   (the OS's share of every entry, a regex)
@@ -133,33 +133,32 @@ def check_regex(request):
     return request.get("regex") or AREAS.get(request.get("area") or "all", ".")
 
 
+MAC_RULE = ("remote: no macOS runs on CI (the user's rule, 2026-12-06, Stage 263: macOS only as a smoke in main's full "
+            "verification; anything more on macOS by hand)")
+
+
 def split(request, listing=None, patterns=None):
-    """The OSes a request goes to: {os: its share's regex, or None (the whole request; a check's exact share is made on
-    the runner from its own tree, mac_closure)}. LISTING: this machine's tree's (ctest's JSON), to leave out an OS
-    none of the request's entries goes to; None: unknown, both."""
-    patterns = mac_patterns() if patterns is None else patterns
+    """The OSes a request goes to: {os: None} (the whole request; a check's exact share is made on the runner from its
+    own tree, share_of). Since Stage 263, Linux alone: --os macos and a command that writes a record are refused."""
     want = request.get("os", "auto")
-    if want in ("linux", "macos"):
-        return {want: None}
-    if request["kind"] == "cmd":
-        return {"macos" if writes_records(request.get("command")) else "linux": None}
-    if request.get("tc") or request.get("ltc") or request.get("lsf"):
-        if request.get("lsf") and patterns and re.search(mac_regex(patterns), lsf_entry_prefix(request["lsf"]) + "1"):
-            return {"macos": None}
-        return {"linux": None}
-    if not patterns:
-        return {"linux": None}
-    if listing is None:
-        return {"linux": None, "macos": None}
+    if want == "macos":
+        raise SystemExit(f"{MAC_RULE}: run it on this Mac (LOCAL=only REASON='...' make ...)")
+    if want not in ("auto", "linux"):
+        raise SystemExit(f"remote: --os auto or linux, not {want}")
+    if request["kind"] == "cmd" and writes_records(request.get("command")):
+        raise SystemExit(f"{MAC_RULE}: a record is the Mac's, written on this Mac (make sessions, make verify-record, ...)")
+    return {"linux": None}
+
+
+def left_to_the_mac(request, listing, patterns=None):
+    """(Stage 263) A check's entries whose digests are the Mac's (mac_closure): left out of a remote run, named for a
+    local check. LISTING None: unknown (an empty list)."""
+    if request["kind"] != "check" or listing is None or request.get("os", "auto") == "linux":
+        return []
+    patterns = mac_patterns() if patterns is None else patterns
     rx = check_regex(request)
     mac = mac_closure(listing, patterns)
-    names = [t["name"] for t in listing.get("tests", []) if re.search(rx, t["name"])]
-    out = {}
-    if any(n not in mac for n in names):
-        out["linux"] = None
-    if any(n in mac for n in names):
-        out["macos"] = None
-    return out or {"linux": None}
+    return [t["name"] for t in listing.get("tests", []) if re.search(rx, t["name"]) and t["name"] in mac]
 
 
 def share_of(request, os_, listing, patterns=None):
@@ -313,7 +312,9 @@ def local_listing():
 
 
 def submit(request, wait_after=True):
-    request["os_split"] = split(request, local_listing() if request["kind"] == "check" else None)
+    listing = local_listing() if request["kind"] == "check" else None
+    request["os_split"] = split(request, listing)
+    mac_left = left_to_the_mac(request, listing)
     request["branch"] = git("rev-parse", "--abbrev-ref", "HEAD")
     request["made"] = int(time.time())
     request["worktree"] = os.path.basename(ROOT)
@@ -325,6 +326,9 @@ def submit(request, wait_after=True):
         print(f"remote: with {len(new)} new file(s) not yet committed")
     for f in left:
         print(f"remote: left out {f}")
+    if mac_left:
+        print(f"remote: {len(mac_left)} entries left to this Mac (their digests are the Mac's, tools/ci/mac_only.txt): "
+              f"check them here by hand, e.g. ctest -R '{'|'.join(sorted(mac_left)[:3])}{'|...' if len(mac_left) > 3 else ''}'")
     done = subprocess.run(["git", "-C", ROOT, "push", "-q", "origin", f"{sha}:refs/heads/{ref}"],
                           capture_output=True, text=True)
     if done.returncode != 0:
@@ -650,32 +654,38 @@ def self_test():
     names = [x["name"] for x in listing["tests"]]
     # the Mac's: those named, and what needs a fixture one of them sets up
     assert mac_closure(listing, pats) == {"lab_tests.state.3", "demo_record", "lab_tests.lab.14.0"}
-    # a check over both: each share exactly its own, together every entry once
+    # (Stage 263) Linux alone: a check's share there is every entry but the Mac's; the Mac's named, left to this Mac
     req = {"kind": "check", "area": "all"}
-    assert set(split(req, listing, pats)) == {"linux", "macos"}
-    lin, mac = share_of(req, "linux", listing, pats), share_of(req, "macos", listing, pats)
+    assert split(req, listing, pats) == {"linux": None}
+    lin = share_of(req, "linux", listing, pats)
     assert lin == ["chem_tests.acidity.1", "lab_tests.ui.2"], lin
-    assert sorted(lin + mac) == sorted(names)
-    # an area none of whose entries is the Mac's: Linux alone; one of the Mac's dependents alone: macOS alone
-    assert set(split({"kind": "check", "area": "core"}, listing, pats)) == {"linux"}
-    assert set(split({"kind": "check", "regex": r"lab\.14"}, listing, pats)) == {"macos"}
-    # the tree unknown: both (the empty share plans nothing)
-    assert set(split({"kind": "check", "area": "lab"}, None, pats)) == {"linux", "macos"}
-    # asked: as asked, every entry there
-    assert split({"kind": "check", "os": "macos"}, listing, pats) == {"macos": None}
+    assert sorted(left_to_the_mac(req, listing, pats)) == ["demo_record", "lab_tests.lab.14.0", "lab_tests.state.3"]
+    assert left_to_the_mac({"kind": "check", "area": "core"}, listing, pats) == []
+    # asked for Linux: every entry there, none left
     assert share_of({"kind": "check", "os": "linux"}, "linux", listing, pats) == names
-    # a filter: Linux, but a file of the Mac's entries on macOS
+    assert left_to_the_mac({"kind": "check", "os": "linux", "area": "all"}, listing, pats) == []
+    # macOS refused; a filter: Linux
+    for refused in ({"kind": "check", "os": "macos"}, {"kind": "check", "os": "windows"}):
+        try:
+            split(refused, listing, pats)
+            raise AssertionError(refused)
+        except SystemExit:
+            pass
     assert split({"kind": "check", "ltc": "journal*"}, listing, pats) == {"linux": None}
-    assert split({"kind": "check", "lsf": "test_state.cpp"}, listing, pats) == {"macos": None}
     assert lsf_entry_prefix("test_state.cpp") == "lab_tests.state."
-    # a command: what writes a record on macOS, what checks on Linux
+    # a command: what writes a record refused (the Mac's, by hand), what checks on Linux
     for c in ("native/build-core/chem_tool verify {item} --record", "make verify-record", "make sessions",
               "python3 tools/pace_survey.py --runs 3", "make sessions APPROVED=1"):
         assert writes_records(c), c
-        assert split({"kind": "cmd", "command": c}) == {"macos": None}, c
+        try:
+            split({"kind": "cmd", "command": c})
+            raise AssertionError(c)
+        except SystemExit:
+            pass
     for c in ("native/build-core/chem_tool verify {item}", "make sessions-check", "python3 -I tools/converge_survey.py {item}",
               "native/build-core/chem_tool study cooling"):
         assert not writes_records(c), c
+        assert split({"kind": "cmd", "command": c}) == {"linux": None}, c
     # items: dealt in turn, no shard empty
     assert deal(list("abcde"), 2) == [["a", "c", "e"], ["b", "d"]]
     assert deal(["a"], 8) == [["a"]]
