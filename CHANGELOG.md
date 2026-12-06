@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 248; what re-keys the close-up, and the rows a parted beam passes)
+
+- `docs/TDD_248_PARTED_ROWS.md` (GAME_SPEC §12.3; §18 O12; the roadmap's T-GPU-4). **Every digest, record and session
+  as it was; the picture value for value**: fewer beams traced.
+  - **The cause**: Le Chatelier's bath seen close re-keys when a level falls by a hair; a beam whose rays part said it
+    passed every row, so a sixth of the bath's pixels were traced again at each such step.
+  - **A parted beam keeps the rows its rays and its corrections' rays pass** (`correction_span`; the parts pass's job
+    and the finishing pass carry them), and is traced again only where what lies there changed on those; held, it is
+    taken as traced (its history starts again). At the close mark 25,600 pixels traced at a re-key to 8,000; the
+    re-keyed frames 62.5 to 55.9 ms, the mark's frame 41.2 to 38.0.
+  - **O12**: the rows kept contain the rows traced; it fires on a record's rows said narrower (`corrupt_walls` 2).
+  - `test_rekey.cpp`: the study (`LAB_REKEY_STUDY`, `LAB_REKEY_PIXELS`; `OPTICS_KEEP_HOOK`) and its regression test.
+
 ## 0.247.0 (2026-12-06, Stage 247; where the pass's time goes on the CPU, and the fresh globals under their conditions)
 
 - `docs/TDD_247_PASS_CPU_PROFILE.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, second part).
