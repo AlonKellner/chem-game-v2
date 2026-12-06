@@ -88,6 +88,6 @@ pre-land again after its fixes: main moved while CI ran, the pre-land merged it 
 - **The 90th percentile under 45 minutes** holds for five of six runs; the macOS job's queue is its risk (the other
   sessions' `--remote macos` runs and record re-records take the same five runners). If it does not hold: the Mac's
   share run here by the pre-land (109 entries, a few minutes) and CI's macOS job only after the land.
-- **A ruleset on main** (no force push, no deletion; the plan's): a change to the repository's settings, left for the
-  user.
+- **A ruleset on main** (no force push, no deletion; the plan's): declined by the user at the sign-off (2026-12-06:
+  "I don't want the repository settings change").
 - **Branches before this stage** land as in shadow until they merge main (their own `tools/land.py`).
