@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.249.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.251.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3665,6 +3665,9 @@ colour, where the pass's picture would be:
 The instruments read the room as they do with a pass: the screen composes the room in its own frame, and each probe
 reads it with its own rays and budget. A flat probe's reading equals a passed one's. A supply's picture is captured
 in the visible range whatever the view, against the wall as painted, without the flat bodies.
+
+The web build (Stage 251) is this tier: a browser's page has no compute, so its room is always drawn flat, and its
+instruments read on the CPU as everywhere else.
 
 ## 13. Lab layer and interaction
 

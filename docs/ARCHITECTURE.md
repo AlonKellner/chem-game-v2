@@ -545,6 +545,10 @@ paragraph: a line break inside one reads as a space.
   `shard` gone); `actions/setup-linux`'s `cache` (`ccache-asan-linux`); `remote.yml`'s tree from `tools/remote.py plan`.
 - (Stage 239) `workflows/release.yml` (the packages, artifacts only), `tools/package.py` (an export packaged and its game
   started once: `--smoke`), `engines/godot/export_presets.cfg`; the host's `-- --smoke` (`chem_lab.cpp`).
+- (Stage 251) `workflows/release.yml`'s `web` job and its `os` input; `tools/package.py --os web` (`web_unresolved`: the
+  extension's imports held to the template's exports; `smoke_web`: the page in a headless Chromium; `serve`, `fetch_web`;
+  `make web-serve`); `native/CMakeLists.txt`'s `EMSCRIPTEN` branch (threads, wasm's exceptions and their runtime linked
+  in, `CHEM_HOST_TOOLS`); `chem.gdextension`'s `web.release.threads.wasm32`; the Web preset.
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
