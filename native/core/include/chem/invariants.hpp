@@ -207,6 +207,11 @@ Violations check_J3(const SpeciesTable &table, const StepTrace &trace);
 // J4, energy: each cell's energy its enthalpy's change and its heat (eta Q, the reversible heat, its I^2 R share); the
 // room the loads' V Q.
 Violations check_J4(const SpeciesTable &table, const StepTrace &trace);
+// (GAME_SPEC §4.7, Stage 266) K0, a part held off moves nothing: no ledger entry a step's part made (LedgerEntry::process)
+// crosses an edge it is held off along (the edge's own bits or either end's: CellMeta::off, Edge::off), nor changes a cell
+// it is held off in (a transform, a resize, a circuit's leg). The settling's mask holds a cell's fast equilibria alone: its
+// transforms; what it moves to close a vessel (crossings, a plunger's work, a tube's slugs) is the vessel's mechanics
+Violations check_K0(const SpeciesTable &table, const StepTrace &trace);
 Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria = {});
 
 } // namespace chem

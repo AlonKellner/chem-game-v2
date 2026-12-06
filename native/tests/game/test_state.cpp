@@ -124,3 +124,39 @@ TEST_CASE("state: a lab loaded keeps its ledger of what crossed the world's boun
 	CHECK_FALSE(json::parse(plain->save()).at("bench").contains("ledger"));
 	CHECK(json::parse(lab->save()).at("bench").contains("ledger"));
 }
+
+// (Stage 266, GAME_SPEC §4.7) the step's parts held off in a cell or along an edge are the world's state: saved and
+// digested where some are, and a save with none saves and digests as before
+TEST_CASE("state: a cell's and an edge's parts held off are saved and loaded, and a lab with none saves as before (Stage 266)") {
+	std::string why;
+	auto lab = lab::Lab::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "take", "supply": "beaker", "at": [24, 19]})", why), why);
+	json save = json::parse(lab->save());
+	for (const json &c : save.at("cells")) {
+		REQUIRE_FALSE(c.contains("off"));
+	}
+	for (const json &e : save.at("edges")) {
+		REQUIRE_FALSE(e.contains("off"));
+	}
+	REQUIRE(save.at("cells").size() > 1);
+	REQUIRE(save.at("edges").size() > 0);
+	save.at("cells").at(1)["off"] = 3; // the reactions and the heat held off in it
+	save.at("edges").at(0)["off"] = 128; // the exchange along it
+	auto held = lab::Lab::load(save.dump(), why);
+	REQUIRE_MESSAGE(held != nullptr, why);
+	const json again = json::parse(held->save());
+	CHECK(again.at("cells").at(1).at("off") == 3);
+	CHECK(again.at("edges").at(0).at("off") == 128);
+	CHECK(held->digest() != lab->digest());
+	// held off as none is as before
+	save.at("cells").at(1)["off"] = 0;
+	save.at("edges").at(0)["off"] = 0;
+	auto none = lab::Lab::load(save.dump(), why);
+	REQUIRE_MESSAGE(none != nullptr, why);
+	CHECK(none->digest() == lab->digest());
+	CHECK_FALSE(json::parse(none->save()).at("cells").at(1).contains("off"));
+	// a part that is none is refused
+	save.at("cells").at(1)["off"] = 1 << 12;
+	CHECK(lab::Lab::load(save.dump(), why) == nullptr);
+}

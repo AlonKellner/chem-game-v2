@@ -28,8 +28,7 @@ namespace chem {
 
 // The last step's flows (GAME_SPEC §13.6): what the step's primitives moved,
 // summed by process. Kept whether the step was traced or not; not state.
-enum class Process : uint8_t { Reaction = 0, Heat = 1, Drain = 2, Settle = 3, Overflow = 4, Work = 5, Column = 6, Exchange = 7 };
-inline constexpr size_t PROCESSES = 8;
+// (Process and PROCESSES, its rows: world.hpp, Stage 266)
 // a column grows by this many layers at a time (Stage 47; a design value)
 inline constexpr int COLUMN_BLOCK = 4;
 // (Stage 117, GAME_SPEC §3) what a step may change, the guide's limits (calibrated: every converge scenario within an
@@ -490,6 +489,8 @@ private:
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
 	// (Stage 178) `again`: once more after the step's heat, for the reactions that found nothing to do before it
 	void react(bool again = false);
+	void react_first(); // (Stage 266: the step's parts' table, STEP_PARTS)
+	void react_again();
 	// (Stage 110, GAME_SPEC §9 "Cells and circuits"; src/circuit.cpp) each circuit's current over the step: solved at the
 	// state as it is, applied as one World::conduct a circuit
 	void conduct();
@@ -564,6 +565,11 @@ private:
 		std::vector<int32_t> edge;
 	};
 	std::vector<Sides> sides_;
+	// (GAME_SPEC §4.7, Stage 266) a part held off in any cell or along any edge of a column, a split vessel or a tube:
+	// that part passes the whole of it by
+	bool held_off(Process p, const Column &col) const;
+	bool held_off(Process p, const Sides &sd) const;
+	bool held_off(Process p, const Tube &tube) const;
 	// (Stage 110) a column's layers' liquid, each from its bottom to its top, m over the floor (strata's levels)
 	void column_spans(const Column &column, std::vector<double> &bottom, std::vector<double> &top);
 	// (Stage 110) each cell of a column that holds liquid and the heights it spans over the floor: its layers, or its top

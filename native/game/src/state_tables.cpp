@@ -493,6 +493,8 @@ Record<SavedCell> make_cell_record() {
 		f.push_back(std::move(over));
 	}
 	f.push_back(truth<C>("frozen", META(frozen)).when(bounded).since(61));
+	// (Stage 266, GAME_SPEC §4.7) the step's parts held off in it: a save with none set saves and digests as before
+	f.push_back(whole<C>("off", META(off)).when([](const C &c) { return c.meta.off != 0; }).since(266));
 	f.push_back(truth<C>("retired", META(retired)).when(bounded).since(61));
 	f.push_back(tuple<C>("column", { num<C>("volume", META(column_volume)), num<C>("area", META(column_area)) }).when(column).since(47));
 	f.push_back(custom<C>(
@@ -604,6 +606,7 @@ Record<chem::Edge> make_edge_record() {
 			.refused_as("the save holds a gradient's age that is none")
 			.checked([](const E &e, std::string &why) { return e.age >= 0.0 || (why = "the save holds a gradient's age that is none", false); }));
 	f.push_back(truth<E>("frozen", EDGE(frozen)).since(61));
+	f.push_back(whole<E>("off", EDGE(off)).when([](const E &e) { return e.off != 0; }).since(266)); // (Stage 266, as a cell's)
 	// (Stage 79's bits, read only: a save from before Stage 94) its ends at a foot; with none, at the top
 	f.push_back(custom<E>(
 		"foot", {}, schema::INTEGER, [](const E &) { return false; }, [](const E &, const Ctx &) { return json(0); },
