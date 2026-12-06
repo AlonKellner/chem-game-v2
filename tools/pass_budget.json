@@ -1,0 +1,70 @@
+{
+	"glslang": "11:16.7.0",
+	"passes": {
+		"BEAMS": {
+			"functions": 246,
+			"instructions": 43762,
+			"written_out": 1696590
+		},
+		"BEAMS_GROUPS": {
+			"functions": 264,
+			"instructions": 49224,
+			"written_out": 2198770
+		},
+		"BEAMS_GROUPS_LEAN": {
+			"functions": 263,
+			"instructions": 48994,
+			"written_out": 2198251
+		},
+		"BEAMS_LEAN": {
+			"functions": 245,
+			"instructions": 43532,
+			"written_out": 1696071
+		},
+		"CORNERS": {
+			"functions": 155,
+			"instructions": 28191,
+			"written_out": 185714
+		},
+		"CORNERS_GROUPS": {
+			"functions": 173,
+			"instructions": 33653,
+			"written_out": 311259
+		},
+		"CORRECT": {
+			"functions": 178,
+			"instructions": 32631,
+			"written_out": 430999
+		},
+		"CORRECT_GROUPS": {
+			"functions": 196,
+			"instructions": 38093,
+			"written_out": 556544
+		},
+		"EXPOSE": {
+			"functions": 3,
+			"instructions": 212,
+			"written_out": 212
+		},
+		"FINISH": {
+			"functions": 56,
+			"instructions": 5187,
+			"written_out": 12058
+		},
+		"METER": {
+			"functions": 17,
+			"instructions": 1144,
+			"written_out": 1816
+		},
+		"RESAMPLE": {
+			"functions": 47,
+			"instructions": 5385,
+			"written_out": 10598
+		},
+		"SCREEN": {
+			"functions": 247,
+			"instructions": 43602,
+			"written_out": 1878752
+		}
+	}
+}

@@ -791,6 +791,15 @@ void OpticsCompute::compile(int pass) {
 	const double t0 = clock_s();
 	const godot::Ref<godot::RDShaderSPIRV> spirv = rd_->shader_compile_spirv_from_source(sources_[pass]);
 	const double t1 = clock_s();
+	// (Stage 259) LAB_DUMP_SOURCE=dir: each pass's source as the device is given it, as pass<N>.comp (what
+	// tools/pass_compile.py assembles off the GPU is held to it: --against)
+	if (const char *dump = std::getenv("LAB_DUMP_SOURCE"); dump != nullptr) {
+		const godot::CharString text = sources_[pass]->get_stage_source(RenderingDevice::SHADER_STAGE_COMPUTE).utf8();
+		if (FILE *out = std::fopen((std::string(dump) + "/pass" + std::to_string(pass) + ".comp").c_str(), "wb")) {
+			std::fwrite(text.get_data(), 1, static_cast<size_t>(text.length()), out);
+			std::fclose(out);
+		}
+	}
 	// (Stage 221) LAB_DUMP_SPIRV=dir: each pass's SPIR-V written there as pass<N>.spv, for reading what the device makes of it
 	if (const char *dump = std::getenv("LAB_DUMP_SPIRV"); dump != nullptr && spirv.is_valid()) {
 		const godot::PackedByteArray code = spirv->get_stage_bytecode(RenderingDevice::SHADER_STAGE_COMPUTE);

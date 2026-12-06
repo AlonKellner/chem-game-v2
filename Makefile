@@ -35,7 +35,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -86,6 +86,14 @@ pass-coverage:
 	$(SLOT) --slots $(JOBS) --kind build --name pass-coverage --build $(BUILD_COV) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_COV) -j $(JOBS) --target chem_tool
 	@python3 -I tools/pass_coverage.py --tool $(BUILD_COV)/chem_tool $(if $(TRY),--try $(TRY),) $(if $(TOP),--top $(TOP),)
+
+# (Stage 259) every pass of the optical shader compiled off the GPU (glslang), as the Godot host assembles it: each
+# pass's SPIR-V, its functions and instructions, the instructions with every call written out where it is made (what
+# the device's compiler is given), and under one pass's main the functions that come to most (tools/pass_compile.py;
+# ctest shader_compiles holds the counts to tools/pass_budget.json)
+#   make shader-profile [PASS=BEAMS_GROUPS] [WITH=1] [TOP=30] [DEFINE=NAME[=V]]
+shader-profile:
+	@python3 -I tools/pass_compile.py --print --table $(or $(PASS),BEAMS_GROUPS) $(if $(filter 1,$(WITH)),--with,) $(if $(TOP),--top $(TOP),) $(if $(DEFINE),--define $(DEFINE),)
 
 
 
