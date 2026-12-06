@@ -47,6 +47,8 @@ public:
 	double speed() const { return speed_; }
 	bool back_asked() const { return back_; }
 	void set_title(std::string title) { title_ = std::move(title); }
+	// (Stage 250) the bar's controls drawn (as opened), or the hand alone: one of two side by side
+	void set_controls(bool on);
 
 	Ui &ui() { return *ui_; }
 	int64_t frame() const { return frame_; } // the frames played
@@ -105,7 +107,7 @@ private:
 	bool hand_down_ = false;
 	bool load_runs(); // the record at `at_`, an `f`: its runs, not yet played (false: it is not one)
 	void show_bar();
-	bool playing_ = false, back_ = false, pressed_ = false;
+	bool playing_ = false, back_ = false, pressed_ = false, controls_ = true;
 	double speed_ = 1.0, owed_ = 0.0;
 	std::string title_;
 	std::string difference_;

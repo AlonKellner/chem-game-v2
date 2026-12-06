@@ -163,7 +163,7 @@ auto Ui::Impl::paint_flat() -> void {
 			};
 			// a part of its inside between two heights (cm over its base), as a polygon
 			const auto inside = [&](double lo, double hi, uint32_t color) {
-				if (!(hi > lo)) {
+				if (!((hi - lo) * s > 0.25)) { // (Stage 261: a part thinner than a quarter pixel has no area to cut)
 					return;
 				}
 				constexpr int STEPS = 16;
@@ -187,7 +187,10 @@ auto Ui::Impl::paint_flat() -> void {
 			if (band_count > 0) { // its layers, each its own set, from the bottom
 				for (int j = 0; j < band_count && j < MAX_BANDS; ++j) {
 					const int band_set = static_cast<int>(bands[1 + 3 * j]);
-					const double lo = g->floor + bands[2 + 3 * j], hi = g->floor + bands[3 + 3 * j];
+					// (Stage 261) its levels over the base, as the tracer reads them; the lowest's bottom and the top one's
+					// top are no end there (-1e9, 1e9): here the sediment's top and the liquid's
+					const double lo = std::clamp(static_cast<double>(bands[2 + 3 * j]), solid_top, liquid_top);
+					const double hi = std::clamp(static_cast<double>(bands[3 + 3 * j]), solid_top, liquid_top);
 					const float *row = row_of(band_set, LIQUID_ROW);
 					inside(lo, hi, row != nullptr ? through_code(row, 2.0 * g->radius_inside(std::clamp(0.5 * (lo + hi), g->floor, g->height)), 0xe0) : 0xc8dcf0a0);
 				}
@@ -196,8 +199,8 @@ auto Ui::Impl::paint_flat() -> void {
 				inside(solid_top, liquid_top, row != nullptr ? through_code(row, chord, 0xe0) : 0xc8dcf0a0);
 			}
 			// its surface: a line, so a clear liquid reads as one
-			const double surface = band_count > 0 ? g->floor + bands[3 + 3 * (std::min(band_count, MAX_BANDS) - 1)] : liquid_top;
-			if (surface > solid_top || band_count > 0) {
+			const double surface = liquid_top; // (Stage 261: layered too; the top band's top is no end)
+			if (surface > solid_top) {
 				const double r = g->radius_inside(std::clamp(surface, g->floor, g->height));
 				std::vector<float> xy;
 				at(-r, surface, xy);
