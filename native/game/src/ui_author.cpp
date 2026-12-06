@@ -166,7 +166,10 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 		why = "\"" + name + "\" is one of the game's experiments: another name";
 		return false;
 	}
-	const json entry = { { "id", name }, { "title", name }, { "summary", "yours: a bench you authored, played freely" }, { "bench", name + "/bench.json" } };
+	json entry = { { "id", name }, { "title", name }, { "summary", "yours: a bench you authored, played freely" }, { "bench", name + "/bench.json" } };
+	if (author.from.is_object()) {
+		entry["from"] = author.from; // (Stage 236, §13.12) the level it was made from
+	}
 	// in the list now, as the catalogue read again would give it
 	json one = { { "format", "chem-experiments/1" }, { "experiments", json::array({ entry }) } };
 	one["experiments"][0]["bench"] = author.file;

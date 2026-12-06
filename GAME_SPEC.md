@@ -5840,6 +5840,37 @@ the tutorial recorder and the text panels come after, each a stage of its own.
   ("the rigid cell \"b\" holds 501 mL of solids and liquids: more than its 75 mL"), so an inspector's amount that
   overfills is refused with them.
 
+### 13.12 A level as a challenge
+
+(Stage 236, `docs/TDD_236_LEVEL_IDENTITY.md`; the roadmap's T-COM-1, R-COM-1, `docs/roadmap/COMMUNITY.md`.) A level is
+an entry of the catalogue: a bench and its tutorial, the entry's rules (§13.10) and seed joined into the bench. Played
+as published, its rules hold; to allow more, the player edits a copy (§13.11), which is another challenge. Whoever
+watches a replay can tell which challenge it was.
+
+- **A level's identity** (`lab/level.hpp`, `level_sha256`): SHA-256 over `chem-level/1`, a newline, and the canonical
+  JSON (keys in order, no space) of `{"bench": ..., "tutorial": ...}`: the bench as played (the entry's rules and seed
+  joined) and its tutorial (`null` for none). The same files give the same identity on every machine; any change to
+  the bench, the tutorial, the rules or the seed gives another. A level's id is its name; the identity is the
+  challenge: two ids with the same files are one challenge.
+- **Recorded with its files.** The screen's work (chem-screen/1) of a level open names it: `level: {id, title, sha256,
+  from?}` beside the `bench` and `tutorial` it is made from. A journal holds the screen's work after every lab placed
+  and at its checkpoints, so every replay carries its level's files and plays on any machine.
+- **A copy names where it came from.** The author mode opens a published level as a copy; kept under the player's
+  own name (under "yours"), its entry records `from: {id, sha256}`: the level it was made from. A copy of a copy keeps
+  the first's `from`.
+- **What a replay says of its level** (`Ui::level`, `LevelStanding`), from the files it carries, the identity made
+  again from them and held against the viewer's catalogue:
+  - *the published challenge*: a published level of the viewer's has that identity (whatever its id);
+  - *your level*: one of the viewer's own ("yours") has it;
+  - *an edited copy of X*: none has it, and its `from` is X as the viewer has X;
+  - *another version of X*: none has it, nor its `from`, but X has its id (the game's data changed, or a copy kept
+    under a published id);
+  - *a level you do not have*: none of these; it still plays, from its own files;
+  - *the free lab*: no level was open (a bench of its own, the author mode).
+  A recorded identity that is not its files' (a journal edited by hand) is said too, and the files' is the one held.
+  The replay's bar shows the level's title and what it is.
+- `chem_tool levels [--data DIR]`: each level of the catalogue, its id, identity and title.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6059,6 +6090,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D15 | (Stage 222) The class's figures were its students'. Retired in Stage 231 with the class's mistakes (§13.9); a procedure's edit distance is kept (`lab_tests.procedure`: a step dropped, added or changed, named) | retired | 222, 231 |
 | D16 | (Stage 223) The trust page is the data's (§13.7): every experiment of the catalogue has a page, its six sections in order and each filled; every simplification on it touches one of the experiment's facts, and every one touching one is on it; every fact a simplification names is one the data knows, its ids unique; §20 is the data's table word for word (`lab_tests.trust`; ctests `simplifications_drift`, `chem_tool_trust`). Its self-test: a row's touch changed to a scene drops it from the pages it was on; a fact unknown to the data is named; §20 edited by hand fails the drift | exact | 223 |
 | D17 | (Stage 229) A group was one bench. Retired in Stage 231 with the seeds per group and the merged notebook (§13.10) | retired | 229, 231 |
+| D18 | (Stage 236) A level's identity is its files' (§13.12): the same bench and tutorial give the same identity, made again from a journal's screen work on any machine, and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay of a published level played says "the published challenge", of a kept copy "an edited copy of" its source, and of a level not in the viewer's catalogue "a level you do not have" (`lab_tests.level`). Its self-test: a journal whose bench had a rule taken out by hand, its recorded identity left, is not the published challenge and its recorded identity is said not to be its files' | exact | 236 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

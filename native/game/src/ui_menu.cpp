@@ -197,6 +197,8 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 			const json file = json::parse(e.bench, nullptr, false);
 			if (file.is_discarded() || !author_open(file, e.yours ? e.id : std::string(), why)) {
 				message = file.is_discarded() ? "its bench is not JSON" : why;
+			} else {
+				author.from = author_from(e); // (Stage 236)
 			}
 			return true;
 		}

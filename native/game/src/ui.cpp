@@ -1027,6 +1027,11 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 			why = "experiment " + x.id + ": " + why;
 			return false;
 		}
+		x.sha256 = level_sha256(x.bench, x.tutorial); // (Stage 236, §13.12)
+		if (e.contains("from")) {
+			x.from_id = e["from"].value("id", "");
+			x.from_sha256 = e["from"].value("sha256", "");
+		}
 		out.push_back(std::move(x));
 	}
 	return true;
@@ -1130,7 +1135,11 @@ bool Ui::author(std::string_view id, std::string &why) {
 				return false;
 			}
 			const json file = json::parse(e.bench, nullptr, false);
-			return !file.is_discarded() && m.author_open(file, e.yours ? e.id : std::string(), why);
+			if (file.is_discarded() || !m.author_open(file, e.yours ? e.id : std::string(), why)) {
+				return false;
+			}
+			m.author.from = m.author_from(e); // (Stage 236)
+			return true;
 		}
 	}
 	why = "no experiment is named " + std::string(id);
