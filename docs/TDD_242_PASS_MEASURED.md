@@ -7,6 +7,9 @@ of test you think might be necessary." The plan they approved the same day has s
 `docs/roadmap/ROADMAP.md`); this is the first: what the later ones are measured by and held to. It changes nothing
 of the per-pixel source.
 
+Signed off by the user on 2026-12-06 ("Sign off and land 242") as it stands: the phases that wait for Stages 221 and
+233 to land (§4: 242.2, 242.6b, 242.7, 242.8) go to a stage after this one, its number claimed at its start.
+
 ## 1. What was there
 
 - **The source**: `native/game/shader/optics_pixel.glsl`, 8,001 lines, 264 functions, compiled whole into each of
@@ -160,14 +163,14 @@ sides of every `#ifdef`, so they are above the device's: `inside_medium` 574 the
 | Phase | What | State |
 |---|---|---|
 | 242.1 | The digest, `chem_tool study pass`, `tools/pass_ab.py`, their tests and docs | built |
-| 242.2 | Every pass compiled off the GPU (`glslang`), on the runners too: ctest `shader_compiles` | open |
-| 242.3 | A ratchet on the source's code lines, functions, per-thread globals, the large functions' call sites and each entry written out: ctest `shader_budget` (`tools/check_shader_budget.py`, `tools/shader_budget.json`) | built; each pass's SPIR-V size waits for 242.2 |
+| 242.2 | Every pass compiled off the GPU (`glslang`), on the runners too: ctest `shader_compiles` | a later stage (the wrapper's text is a C++ string Stage 221 edits) |
+| 242.3 | A ratchet on the source's code lines, functions, per-thread globals, the large functions' call sites and each entry written out: ctest `shader_budget` (`tools/check_shader_budget.py`, `tools/shader_budget.json`) | built; each pass's SPIR-V size with 242.2, a later stage |
 | 242.4 | The sizes: each function's copies under an entry, from the source (`check_shader_budget.py --table`) | built from the source; per pass from the device's SPIR-V and MSL, and the large structs' scalars, open (Stage 221's `LAB_DUMP_SPIRV`) |
 | 242.5 | Frames whose corners and pixels each begin with the source's per-thread globals as declared, as a GPU's invocation does (`OpticsFrames::fresh`, `chem_tool study pass --fresh`; the statements written from the source at build time, `native/cmake/optics_globals.cmake`); a global with no initialiser stops the build and fails `shader_budget` | built |
 | 242.6 | The pass's CPU instructions a mark in the study's lines, and as a part of the base's in the A/B's verdict | built |
-| 242.6b | The work per function on the CPU (bands, `liquid_at`, `wall_at`, `inside_medium`, bodies scanned) in the study's lines: counters inside the source | open (after Stages 221 and 233 land: it edits the source they edit) |
-| 242.7 | On the GPU, after Stage 221 lands its per-pass times: `make pass-profile` (A/B a base, turn about), `make pass-ablate` (a feature compiled out at a time), `make compile-cost`; O4 with a record a shot | open |
-| 242.8 | The profile written here; the later stages ranked by it; the user's look | open |
+| 242.6b | The work per function on the CPU (bands, `liquid_at`, `wall_at`, `inside_medium`, bodies scanned) in the study's lines: counters inside the source | a later stage (after Stages 221 and 233 land: it edits the source they edit) |
+| 242.7 | On the GPU, after Stage 221 lands its per-pass times: `make pass-profile` (A/B a base, turn about), `make pass-ablate` (a feature compiled out at a time), `make compile-cost`; O4 with a record a shot | a later stage |
+| 242.8 | The GPU's profile written; the later stages ranked by it | a later stage; what was measured without a GPU is §3, and the user looked and signed off on it |
 
 ## 5. Tests
 
