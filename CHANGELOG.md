@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 261; a vessel's layers painted flat)
+## 0.261.0 (2026-12-06, Stage 261; a vessel's layers painted flat)
 
 - `docs/TDD_261_FLAT_LAYERS.md`. **Every digest, record and session as it was**: the room drawn flat alone (before the
   GPU's passes compile, or at OFF). A vessel's layers are painted between their own levels, inside its glass: the band
