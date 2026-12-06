@@ -39,6 +39,28 @@ auto Ui::Impl::compose() -> void {
 		bodies[k].x1 = x1;
 		bodies[k].y1 = y1;
 	};
+	// a signal part's bodies (Stage 22): its face (its kind's colour), a timer's strip of the time left (`left`, a share; under
+	// nought: none), its lamp, its signal port and its sensing port where it has them; (Stage 246) the bench's and the
+	// cabinet's boxes alike
+	const auto part_bodies = [&](const std::string &who, const std::string &kind, const Rect &r, float ks, bool ringing, bool lit, double left, const Rect *port, const Rect *sense,
+									 bool in_hand) {
+		thing(who, "face", OpticsBody::Slab, r, 4.0f * ks, face_of(kind), nullptr, in_hand);
+		if (left >= 0.0) {
+			// its time left: a strip of light along its foot, as long as the share of its time that is left
+			const Rect strip{ r.x + 5 * ks, r.y + r.h - 9 * ks, r.w - 10 * ks, 4 * ks };
+			thing(who, "strip", OpticsBody::Slab, strip, 2.0f * ks, "lamp_glass", nullptr, in_hand);
+			if (left > 0.0) {
+				thing(who, "time", OpticsBody::Slab, Rect{ strip.x, strip.y, strip.w * static_cast<float>(std::min(left, 1.0)), strip.h }, 2.0f * ks, "lamp_glass", "lamp_green", in_hand);
+			}
+		}
+		thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 12 * ks, r.y + 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "lamp_glass", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
+		if (port != nullptr) {
+			thing(who, "port", OpticsBody::Slab, Rect{ port->cx() - 5 * ks, port->cy() - 5 * ks, 10 * ks, 10 * ks }, 5.0f * ks, "wire", nullptr, in_hand);
+		}
+		if (sense != nullptr) {
+			thing(who, "sense port", OpticsBody::Slab, Rect{ sense->cx() - 4 * ks, sense->cy() - 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "sense", nullptr, in_hand);
+		}
+	};
 	const KindBody::Thing thing_of = thing; // (Stage 183) what a kind's entry makes its body with
 	const KindBody::Bar bar_of = bar;
 	const auto add = [&](int i, const Rect &r, bool in_hand) {
@@ -181,24 +203,10 @@ auto Ui::Impl::compose() -> void {
 					ringing = ringing || (o.kind == "alarm" && o.part.ringing && holds(v.id, o.id));
 				}
 			}
-			thing(who, "face", OpticsBody::Slab, r, 4.0f * ks, face_of(v.kind), nullptr, in_hand);
-			if (v.kind == "timer") {
-				// its time left: a strip of light along its foot, as long as the share of its time that is left
-				const Rect strip{ r.x + 5 * ks, r.y + r.h - 9 * ks, r.w - 10 * ks, 4 * ks };
-				thing(who, "strip", OpticsBody::Slab, strip, 2.0f * ks, "lamp_glass", nullptr, in_hand);
-				const double left = v.part.preset > 0 ? static_cast<double>(v.part.left) / static_cast<double>(v.part.preset) : 0.0;
-				if (left > 0.0) {
-					thing(who, "time", OpticsBody::Slab, Rect{ strip.x, strip.y, strip.w * static_cast<float>(std::min(left, 1.0)), strip.h }, 2.0f * ks, "lamp_glass", "lamp_green", in_hand);
-				}
-			}
-			thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 12 * ks, r.y + 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "lamp_glass", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
-			Rect port;
-			if (port_rect(i, port)) {
-				thing(who, "port", OpticsBody::Slab, Rect{ port.cx() - 5 * ks, port.cy() - 5 * ks, 10 * ks, 10 * ks }, 5.0f * ks, "wire", nullptr, in_hand);
-			}
-			if (sense_rect(i, port)) {
-				thing(who, "sense port", OpticsBody::Slab, Rect{ port.cx() - 4 * ks, port.cy() - 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "sense", nullptr, in_hand);
-			}
+			Rect port, sense;
+			const bool sends_out = port_rect(i, port), senses_in = sense_rect(i, sense);
+			const double left = v.kind == "timer" ? (v.part.preset > 0 ? static_cast<double>(v.part.left) / static_cast<double>(v.part.preset) : 0.0) : -1.0;
+			part_bodies(who, v.kind, r, ks, ringing, lit, left, sends_out ? &port : nullptr, senses_in ? &sense : nullptr, in_hand);
 		}
 	};
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -217,6 +225,43 @@ auto Ui::Impl::compose() -> void {
 			for (size_t k = first; (place == "cabinet" || place == "outbox" || place == "trash" || i >= supply_base) && k < bodies.size(); ++k) {
 				bodies[k].hidden |= PANEL_BIT; // (Stage 61: the panels' own: what is in hand over them does not see them)
 			}
+		}
+	}
+	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts as the bench shows them: each a fresh part (its lamp out, a
+	// timer's whole time left) at the bench's size (as small as fits its box), standing on its box's floor, a panel's
+	// own; as a supply's box, drawn by the pass only until its picture is captured (alone in the first box), then that
+	std::vector<std::pair<int, Rect>> boxed; // (each a DRAWN kind's index, DRAWN_KINDS the tubing's; its box)
+	if (const int capturing_part = part_of_entry(capture_only); capturing_part >= 0) {
+		if (const std::optional<Rect> first = cabinet_box(0)) {
+			boxed.emplace_back(capturing_part, *first);
+		}
+	} else if (capture_only.empty()) {
+		for (size_t j = 0; j < cabinet_parts.size(); ++j) {
+			const std::optional<Rect> box = part_box(static_cast<int>(j));
+			if (box && pictures.find(part_picture_key(cabinet_parts[j])) == pictures.end()) {
+				boxed.emplace_back(cabinet_parts[j], *box);
+			}
+		}
+	}
+	std::optional<Rect> tubing_boxed; // (the tubing's: a stretch of it, with the laid ones below)
+	for (const auto &[k, box] : boxed) {
+		PartKind pk = PartKind::Timer;
+		if (k == DRAWN_KINDS) {
+			tubing_boxed = box;
+			continue;
+		}
+		if (!part_kind_of(DRAWN[k], pk)) {
+			continue;
+		}
+		const float side = part_side(), ks = px_scale() * side / (square() - 6.0f);
+		const float over = 7 * ks; // (a port's overhang right of the face, the sense port's below it: kept in the box, every part placed alike)
+		const Rect r{ box.cx() - (side + over) / 2, box.y + box.h - 4 - over - side, side, side };
+		const Rect port{ r.x + r.w - 5 * ks, r.cy() - 6 * ks, 12 * ks, 12 * ks }, sense{ r.cx() - 6 * ks, r.y + r.h - 5 * ks, 12 * ks, 12 * ks }; // (port_rect, sense_rect)
+		const size_t first = bodies.size();
+		part_bodies(std::string("cabinet/") + DRAWN[k], DRAWN[k], r, ks, false, false, pk == PartKind::Timer ? 1.0 : -1.0, sends(pk) ? &port : nullptr, senses(pk) ? &sense : nullptr,
+				false);
+		for (size_t b = first; b < bodies.size(); ++b) {
+			bodies[b].hidden |= PANEL_BIT;
 		}
 	}
 	if (drag >= 0) {
@@ -931,9 +976,28 @@ auto Ui::Impl::compose() -> void {
 	// eye and the rest in that layer, in front of what stands on the bench; else all of it in the placed layer
 	tubing_glass.clear();
 	tubing_tubes.clear();
-	tubing_glass.reserve(view.tubings.size());
-	tubing_tubes.reserve(view.tubings.size());
+	// (Stage 246) and the cabinet's glass tubing, while its box has no picture: a straight stretch of the stock across
+	// it, a panel's own
+	std::vector<const TubingView *> laid;
 	for (const TubingView &t : view.tubings) {
+		laid.push_back(&t);
+	}
+	TubingView stock;
+	if (const std::optional<Rect> box = tubing_boxed) {
+		const double bore = glass::glass_tubing().bore; // (the stock's: being laid, its box says the bore chosen)
+		const float at = box->y + box->h * 0.55f;
+		stock.id = "cabinet/tubing";
+		stock.path = { { bench_cm_x(box->x + 14), bench_cm_z(at) }, { bench_cm_x(box->x + box->w - 14), bench_cm_z(at) } };
+		stock.bore_mm = 10.0 * bore;
+		stock.wall_mm = 10.0 * glass::tubing_of(bore).wall;
+		laid.push_back(&stock);
+	}
+	tubing_glass.reserve(laid.size());
+	tubing_tubes.reserve(laid.size());
+	for (const TubingView *of : laid) {
+		const TubingView &t = *of;
+		const size_t first = bodies.size();
+		const bool cabinet = of == &stock;
 		const double gap_px = OpticsRoom().gap_px, gap_cm = gap_px / glass_px_per_cm(); // (Stage 102: at the bench's scale)
 		tubing::End a{ t.a.item, t.a.port_cm, t.a.rim_cm }, b{ t.b.item, t.b.port_cm, t.b.rim_cm };
 		std::vector<tubing::Point> points;
@@ -1038,6 +1102,9 @@ auto Ui::Impl::compose() -> void {
 			bridge->layer_to = layer;
 		}
 		stretch(p.cuts[3], p.path.length(), b.item);
+		for (size_t k = first; cabinet && k < bodies.size(); ++k) {
+			bodies[k].hidden |= PANEL_BIT; // (Stage 246: the cabinet's, as a supply's box)
+		}
 	}
 	// the wires and the rigs between things on the bench
 	for (const Wire &w : view.wires) {

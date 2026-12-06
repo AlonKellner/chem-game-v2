@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.263.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.263.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4572,8 +4572,8 @@ cabinet's since); on the right the readout; on top the clock.
 - Instruments in it are off (their screens dark).
 - **Its parts** *(Stage 241; asked for by the user, 2026-12-06: "I don't like the fact that parts are not a section of
   the supplies. Please merge the parts menu into the supplies.")* After its supplies, a box for each signal part
-  (timer, monitor, alarm, notice, writer, controller: its name, the colour it is on the bench, what it does) and one
-  for glass tubing (§12, Glass tubing). A part's box is pressed as the drawer's tile was (§13.3): in hand, then put
+  (timer, monitor, alarm, notice, writer, controller: its name under it) and one
+  for glass tubing (§12, Glass tubing); (Stage 246) each drawn as the bench draws it, below. A part's box is pressed as the drawer's tile was (§13.3): in hand, then put
   down on a square; the tubing's starts laying one (pressed again before a point, the next bore). Its search finds
   them by their names and what they do. Their names stay `drawer:<kind>` and `tubing:new`.
 - **Its tabs** *(Stage 241; the user: "add tabs to the supplies cabinet, where each tab is a filter for a theme ...
@@ -4582,13 +4582,39 @@ cabinet's since); on the right the readout; on top the clock.
   holding nothing but air, a stopper, the glass tubing); **materials** (one holding something); **acids** and **bases**
   (a material whose liquid's pH is at most 5, at least 9: water's 5.6 with the room's carbon dioxide neither, a
   metal's salt whose ion takes water's hydroxide an acid as its solution is; one past the pH's range by its free
-  hydrogen and hydroxide ions; a dry powder neither); **heat** (a burner, an oven, a spirit burner); **instruments**
+  hydrogen and hydroxide ions; a dry supply by 1 g of it in 100 g of water, Stage 246 below); **heat** (a burner, an oven, a spirit burner); **instruments**
   (a kind's entry names its theme: the balance, cameras, viewer, spectrophotometer, electrodes, meters, power supply,
   LED, resistor; a discharge lamp, which heats nothing); **parts**. A tab with nothing in it on the bench is not
   shown (its place left empty). The search narrows within the tab. Under the parts' tab, how a part is wired. A tab
   is the player's under a tutorial too, as the search is, and no tutorial's step (the recorder leaves it out): a
   play, a pupil and the host's `reveal` press the tab that holds what they take (`tab:<key>`; `lab::scroll_to`).
   The screen's work keeps it (`cabinet_tab`, left out at "all").
+- **A dry supply's acid or base** *(Stage 246; the user's choice of the next stage, 2026-12-06)*: a supply that holds
+  no liquid is an acid or a base by the pH of 1 g of its solids in 100 g of water at 25 C, as a supplier's sheet
+  states a solid's (10 g/L): the cell's fast reactions solved together with each crystal's dissolving (rated, §7, but
+  at its balance in a sheet's flask; `ItemView::ph_in_water`). Potassium hydrogen phthalate is an acid (3.99), alum
+  and the copper sulfates are (3.9, 4.9); sodium carbonate (11.3), chalk (9.9), slaked lime (12.5), magnesium
+  hydroxide (10.4) are bases; ammonium chloride (5.1) and sodium acetate (8.8), a weak base's and a weak acid's salts,
+  sodium bicarbonate (8.1), salt and the metals are neither. A reaction with water that is rated and no dissolving (an
+  oxide's or a nitride's slaking: magnesium oxide, its nitride) is not taken: they are neither. Worked out once, for
+  each supply's template as the bench is first viewed (a template is shared by every lab of the process, Stage 188),
+  never at a frame. Where the open file withholds pH (§13.10) no supply is an acid or a base: those tabs are not
+  shown, which would tell it.
+- **A box as the bench shows it** *(Stage 246; asked for by the user, 2026-12-06: "Each element should look exactly
+  like it would when placed on the lab grid, including parts")*: a supply's box was already its picture by the
+  optical pass (Stage 61). A part's box is now too: its face, its lamp, its port and sense port, a timer's strip,
+  bodies of the pass as a freshly placed one's in the bench's proportions, at the box's size (64 px: a bench's own
+  square, 20 px on a 56 by 30 bench, would leave its face too small to read). The glass tubing's box is a stretch of
+  the stock tubing across it, glass of the pass. Each is a picture like a supply's (its key: the renderer's, the
+  part, its size; `part:<kind>` in the build's list, `make pictures`), traced once and then shown; until it is, its
+  bodies are traced live.
+- **What it is** *(Stage 246; the user: "Right clicking a supply cabinet element should show the details of it, but
+  also a description, for example right clicking a monitor in the supply cabinet should show an explanation about
+  what monitors are and how to use them")*: the right button on a supply chooses it (its details in the readout, as
+  before) and adds what it is and how it is used; on a part's box or the tubing's, nothing is taken in hand and the
+  readout says the same of the part. The texts are `data/about.json` (`chem-about/1`), one by an item's kind, a
+  vessel's by its glassware, a burner's lamp, a condenser (`lab/about.hpp`); every kind the palette, a bench or the
+  cabinet's parts hold has one (a test), and every text names a thing that can be in the cabinet.
 - **Storage takes the drawer's corner** (Stage 241): as wide as the bench, ten slots in sight.
 
 **A thermal camera's frame** (Stage 48) is taken up by its handle, a tab over its top-right corner, as the
