@@ -1,6 +1,6 @@
 // The inspector's unknowns (Stage 230, GAME_SPEC §13.11; §18 D14; the redesign's T-ED-4): a range and alternatives
-// authored, what a seed rolls of them shown as the lab holds it, the bench's own values, and the bench as a student
-// opens it.
+// authored, what a seed rolls of them shown as the lab holds it, the bench's own values, and the bench as a player
+// opens it (its rules applied, Stage 231).
 #include "authoring.hpp"
 #include "lab/lab.hpp"
 #include "lab/limits.hpp"
@@ -192,7 +192,7 @@ TEST_CASE("unknowns: an item's alternatives as tabs: the seed's marked, one chos
 	CHECK(p.ui->lab().view().ticks == 0);
 }
 
-TEST_CASE("unknowns: with nothing chosen the bench's own values: its seed typed and rolled, its readings and limits toggled, a course and a speed typed; defaults left out of the file (Stage 230)") {
+TEST_CASE("unknowns: with nothing chosen the bench's own values: its seed typed and rolled, its readings and rules toggled, a speed typed; defaults left out of the file (Stage 230)") {
 	pupil::Pupil p;
 	author(p, "vinegar");
 	p.ui->key(lab::Ui::KeyEscape);
@@ -217,40 +217,36 @@ TEST_CASE("unknowns: with nothing chosen the bench's own values: its seed typed 
 	p.frames(3);
 	CHECK(json::parse(p.ui->authored_bench()).at("readings") == "instruments");
 	// a limit's choices in turn, back to its default: no limits at all
-	p.click("inspect:bench:limit:seed");
+	p.click("inspect:bench:limit:report_truth");
 	p.frames(3);
-	CHECK(json::parse(p.ui->authored_bench()).at("limits") == json{ { "seed", "per_student" } });
-	p.click("inspect:bench:limit:seed");
-	p.frames(3);
-	CHECK(json::parse(p.ui->authored_bench()).at("limits") == json{ { "seed", "per_group" } });
-	p.click("inspect:bench:limit:seed");
+	CHECK(json::parse(p.ui->authored_bench()).at("limits") == json{ { "report_truth", "never" } });
+	p.click("inspect:bench:limit:report_truth");
 	p.frames(3);
 	CHECK(!json::parse(p.ui->authored_bench()).contains("limits"));
 	p.click("inspect:bench:limit:debug");
 	p.frames(3);
 	CHECK(json::parse(p.ui->authored_bench()).at("limits") == json{ { "debug", false } });
-	entered(p, "inspect:bench:limit:course", "chem 101");
 	entered(p, "inspect:bench:limit:speed_most", "100");
-	CHECK(json::parse(p.ui->authored_bench()).at("limits") == json{ { "debug", false }, { "course", "chem 101" }, { "speed_most", 100 } });
+	CHECK(json::parse(p.ui->authored_bench()).at("limits") == json{ { "debug", false }, { "speed_most", 100 } });
 	screen_is_file(*p.ui, "the bench's values");
 }
 
-TEST_CASE("unknowns: as a student, the file opened as the student would open it (its limits applied, the seed theirs), nothing done in it the file's, and back (Stage 230)") {
+TEST_CASE("unknowns: as played, the file opened as a player would open it (its rules applied), nothing done in it the file's, and back (Stage 230; as played since Stage 231)") {
 	pupil::Pupil p;
-	p.ui->set_student("ada");
 	author(p, "vinegar");
 	p.ui->key(lab::Ui::KeyEscape);
 	p.frames(2);
-	p.click("inspect:bench:limit:seed"); // (a seed per student)
+	p.click("inspect:bench:limit:debug"); // (a rule: the debug panel hidden)
 	p.frames(3);
 	const std::string file = p.ui->authored_bench();
 	std::string why;
-	const auto theirs = lab::Lab::open(lab::bench_as(file, "ada"), why); // (the student's seed: their lab's, opened)
+	const auto theirs = lab::Lab::open(file, why); // (the level as played: its rules, no palette)
 	REQUIRE_MESSAGE(theirs != nullptr, why);
-	CHECK(theirs->view().seed != 15);
+	CHECK(on_screen(*p.ui, "debug"));
 	p.click("author:student");
 	p.frames(3);
-	CHECK(p.drawn("as a student: on"));
+	CHECK(p.drawn("as played: on"));
+	CHECK(!on_screen(*p.ui, "debug"));
 	CHECK(p.ui->lab().view().seed == theirs->view().seed);
 	CHECK(p.ui->lab().digest() == theirs->digest());
 	CHECK(!on_screen(*p.ui, "inspect:bench:seed"));
@@ -266,9 +262,8 @@ TEST_CASE("unknowns: as a student, the file opened as the student would open it 
 	CHECK(on_screen(*p.ui, "inspect:label")); // (the vinegar still chosen)
 }
 
-TEST_CASE("unknowns: played at a person's pace (data/plays/unknowns.json): a range typed and nudged, another made, a seed rolled, alternatives made and one copied and set back, the bench's seed per student, the bench as a student and back (Stage 230)") {
+TEST_CASE("unknowns: played at a person's pace (data/plays/unknowns.json): a range typed and nudged, another made, a seed rolled, alternatives made and one copied and set back, a rule set, the bench as played and back (Stage 230; Stage 231)") {
 	pupil::Pupil p;
-	p.ui->set_student("ada");
 	std::string why;
 	REQUIRE_MESSAGE(p.ui->experiments(inspector_catalogue(), why), why);
 	lab::Play play;
@@ -309,13 +304,12 @@ TEST_CASE("unknowns: played at a person's pace (data/plays/unknowns.json): a ran
 	CHECK(vinegar("middle").at("one_of").at(0).at("acetic_acid_aq").at("mol") == json::array({ 0.2, 0.26 }));
 	CHECK(at["a"] == at["middle"]);
 	CHECK(at["bench"] == at["middle"]);
-	CHECK(at["per_student"].at("limits") == json{ { "seed", "per_student" } });
-	CHECK(at["student"] == at["per_student"]);
-	const auto theirs = lab::Lab::open(lab::bench_as(at["per_student"].dump(), "ada"), why);
+	CHECK(at["ruled"].at("limits") == json{ { "debug", false } });
+	CHECK(at["as_played"] == at["ruled"]);
+	const auto theirs = lab::Lab::open(at["ruled"].dump(), why);
 	REQUIRE_MESSAGE(theirs != nullptr, why);
-	CHECK(seed["student"] == theirs->view().seed);
-	CHECK(seed["student"] != seed["per_student"]);
-	CHECK(at["back"] == at["per_student"]);
+	CHECK(seed["as_played"] == theirs->view().seed);
+	CHECK(at["back"] == at["ruled"]);
 	CHECK(seed["back"] == lab::next_seed(15));
 	screen_is_file(*p.ui, "played");
 }

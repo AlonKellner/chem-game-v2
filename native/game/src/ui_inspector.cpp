@@ -127,7 +127,6 @@ struct Choice {
 
 const std::vector<Choice> &limit_choices() {
 	static const std::vector<Choice> alts = {
-		{ "seed", "seed", { "shared", "per_student", "per_group" }, { "shared", "per student", "per group" } },
 		{ "readings", "readings", { "truth", "instruments" }, { "the truth", "by instruments" } },
 		{ "sensing", "sensing", { "truth", "instruments" }, { "the truth", "by instruments" } },
 		{ "report_truth", "report's truth", { "after_check", "never" }, { "after its check", "never" } },
@@ -256,13 +255,10 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 		text_at(x + 16, TOP + 96, "seed", INK, 16);
 		field("inspect:bench:seed", Rect{ x + 150, TOP + 74, 130, 32 }, std::to_string(own), std::to_string(own));
 		pressable("inspect:bench:roll", Rect{ x + 290, TOP + 74, 214, 32 }, "roll another seed");
-		if (seed != own) {
-			text_at(x + 150, TOP + 126, "this student's or group's: " + std::to_string(seed), DIM, 14);
-		}
 		const std::string bench_readings = file.value("readings", "truth");
 		text_at(x + 16, TOP + 164, "readings", INK, 16);
 		pressable("inspect:bench:readings", Rect{ x + 150, TOP + 142, 200, 32 }, bench_readings == "instruments" ? "by instruments" : "the truth", bench_readings == "instruments");
-		text_at(x + 16, TOP + 214, "limits: what the file keeps from view while it is open", INK, 16);
+		text_at(x + 16, TOP + 214, "rules (limits): what the level holds while it is played", INK, 16);
 		const json limits = file.contains("limits") ? file.at("limits") : json::object();
 		float y = TOP + 228;
 		for (const Choice &c : limit_choices()) {
@@ -275,12 +271,10 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 			pressable(std::string("inspect:bench:limit:") + c.key, Rect{ x + 200, y, 200, 32 }, i < c.shown.size() ? c.shown[i] : v, i > 0);
 			y += 42;
 		}
-		for (const char *key : { "course", "assignment", "speed_most" }) {
-			const bool number = std::string_view(key) == "speed_most";
-			const std::string v = limits.contains(key) ? (number ? shown_number(limits.at(key).get<double>()) : limits.at(key).get<std::string>()) : std::string();
-			text_at(x + 16, y + 22, number ? "speed at most" : key, INK, 16);
-			field(std::string("inspect:bench:limit:") + key, Rect{ x + 200, y, 304, 32 }, v.empty() ? (number ? "no limit" : "none") : v, v);
-			y += 42;
+		{ // (Stage 231: a course and an assignment no longer)
+			const std::string v = limits.contains("speed_most") ? shown_number(limits.at("speed_most").get<double>()) : std::string();
+			text_at(x + 16, y + 22, "speed at most", INK, 16);
+			field("inspect:bench:limit:speed_most", Rect{ x + 200, y, 304, 32 }, v.empty() ? "no limit" : v, v);
 		}
 		return out;
 	}

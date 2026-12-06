@@ -77,18 +77,6 @@
 				"worst": 1223.2
 			}
 		},
-		"beer_assignment": {
-			"all_steps": 630,
-			"most_steps": 63,
-			"samples": 10,
-			"worst": 231.2,
-			"x100": {
-				"all_steps": 120,
-				"most_steps": 12,
-				"samples": 10,
-				"worst": 1131.9
-			}
-		},
 		"bell_jar": {
 			"all_steps": 1198,
 			"most_steps": 732,

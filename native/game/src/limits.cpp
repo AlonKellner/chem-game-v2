@@ -2,8 +2,6 @@
 
 #include <algorithm>
 
-#include "lab/sha256.hpp"
-
 // Limits a file declares (GAME_SPEC §13.10, Stage 214)
 namespace lab {
 
@@ -36,18 +34,6 @@ bool flag(const json &j, const char *key, bool &out, std::string &why) {
 	return true;
 }
 
-bool name(const json &j, const char *key, std::string &out, std::string &why) {
-	if (!j.contains(key)) {
-		return true;
-	}
-	if (!j.at(key).is_string()) {
-		why = std::string("a file's limits: \"") + key + "\" is a string";
-		return false;
-	}
-	out = j.at(key).get<std::string>();
-	return true;
-}
-
 } // namespace
 
 bool limits_from(const json &j, Limits &out, std::string &why) {
@@ -59,20 +45,10 @@ bool limits_from(const json &j, Limits &out, std::string &why) {
 	bool report_never = false;
 	if (!flag(j, "debug", l.debug, why) || !word(j, "readings", "truth", "instruments", l.instruments, why) ||
 			!flag(j, "card_values", l.card_values, why) || !word(j, "sensing", "truth", "instruments", l.sensing, why) ||
-			!word(j, "report_truth", "after_check", "never", report_never, why) || !name(j, "course", l.course, why) ||
-			!name(j, "assignment", l.assignment, why) || !name(j, "student", l.student, why) || !name(j, "group", l.group, why)) {
+			!word(j, "report_truth", "after_check", "never", report_never, why)) {
 		return false;
 	}
-	if (j.contains("seed")) { // (Stage 214; Stage 229: per_group)
-		const json &v = j.at("seed");
-		const std::string seed = v.is_string() ? v.get<std::string>() : std::string();
-		if (seed != "shared" && seed != "per_student" && seed != "per_group") {
-			why = "a file's limits: \"seed\" is \"shared\", \"per_student\" or \"per_group\"";
-			return false;
-		}
-		l.per_student = seed == "per_student";
-		l.per_group = seed == "per_group";
-	}
+	// (Stage 231) "seed", "course", "assignment", "student" and "group", a save's from before, are passed over
 	l.report_truth = !report_never;
 	if (j.contains("instruments")) {
 		const json &w = j.at("instruments");
@@ -148,23 +124,6 @@ json limits_json(const Limits &l) {
 	if (l.supplies) {
 		j["supplies"] = *l.supplies;
 	}
-	if (l.per_student) {
-		j["seed"] = "per_student";
-	} else if (l.per_group) {
-		j["seed"] = "per_group";
-	}
-	if (!l.course.empty()) {
-		j["course"] = l.course;
-	}
-	if (!l.assignment.empty()) {
-		j["assignment"] = l.assignment;
-	}
-	if (!l.student.empty()) {
-		j["student"] = l.student;
-	}
-	if (!l.group.empty()) {
-		j["group"] = l.group;
-	}
 	return j;
 }
 
@@ -189,12 +148,6 @@ Limits strictest(const Limits &a, const Limits &b) {
 	} else {
 		l.supplies = a.supplies ? a.supplies : b.supplies;
 	}
-	l.per_student = a.per_student || b.per_student;
-	l.per_group = !l.per_student && (a.per_group || b.per_group); // (Stage 229: a seed of one's own the stricter)
-	l.course = a.course.empty() ? b.course : a.course;
-	l.assignment = a.assignment.empty() ? b.assignment : a.assignment;
-	l.student = a.student.empty() ? b.student : a.student;
-	l.group = a.group.empty() ? b.group : a.group;
 	return l;
 }
 
@@ -227,65 +180,7 @@ std::string entry_bench(const json &entry, const std::string &bench_json, const 
 			!limits_of(json::parse(bench_json, nullptr, false), own, why)) {
 		return {};
 	}
-	more = strictest(more, of_tutorial);
-	const Limits joined = strictest(more, own);
-	if ((joined.per_student || joined.per_group) && joined.assignment.empty() && entry.is_object() && entry.contains("id") && entry.at("id").is_string()) {
-		more.assignment = entry.at("id").get<std::string>();
-	}
-	return bench_limited(bench_json, more, why);
-}
-
-bool asks_student(const Limits &l) {
-	return (l.per_student || l.per_group) && l.student.empty();
-}
-
-bool asks_group(const Limits &l) {
-	return l.per_group && l.group.empty();
-}
-
-std::string bench_as(const std::string &bench_json, const std::string &student, const std::string &group) {
-	if (student.empty() && group.empty()) {
-		return bench_json;
-	}
-	std::string why;
-	Limits own;
-	const json doc = json::parse(bench_json, nullptr, false);
-	if (doc.is_discarded() || !limits_of(doc, own, why) || (!asks_student(own) && !asks_group(own))) {
-		return bench_json;
-	}
-	Limits only;
-	only.student = asks_student(own) ? student : std::string();
-	only.group = asks_group(own) ? group : std::string();
-	const std::string text = bench_limited(bench_json, only, why);
-	return text.empty() ? bench_json : text;
-}
-
-namespace {
-
-uint64_t seed_of(const std::string &tag, const std::string &course, const std::string &assignment, const std::string &who) {
-	Sha256 h;
-	const char zero = 0;
-	for (const std::string *s : { &tag, &course, &assignment, &who }) {
-		h.update(s->data(), s->size());
-		h.update(&zero, 1);
-	}
-	const std::string hex = h.hex();
-	uint64_t seed = 0;
-	for (int b = 0; b < 8; ++b) {
-		const uint64_t byte = std::stoull(hex.substr(static_cast<size_t>(2 * b), 2), nullptr, 16);
-		seed |= byte << (8 * b);
-	}
-	return seed;
-}
-
-} // namespace
-
-uint64_t student_seed(const std::string &course, const std::string &assignment, const std::string &student) {
-	return seed_of("chem-student-seed/1", course, assignment, student);
-}
-
-uint64_t group_seed(const std::string &course, const std::string &assignment, const std::string &group) {
-	return seed_of("chem-group-seed/1", course, assignment, group);
+	return bench_limited(bench_json, strictest(more, of_tutorial), why);
 }
 
 } // namespace lab

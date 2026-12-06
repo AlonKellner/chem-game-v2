@@ -31,12 +31,13 @@ auto Ui::Impl::palette_entries() const -> const std::vector<json> & {
 
 // the file opened on the screen, its limits not applied and the palette's entries its supplies; what was chosen, chosen
 // again by its name
-// (Stage 230) as a student: the file as a student opens it, its limits applied, its seed theirs, and no palette
+// (Stage 230) as played: the file as a player opens it, its rules (limits) applied, and no palette (Stage 231: no seed of
+// a student's)
 auto Ui::Impl::author_reopen(const json &file, std::string &why) -> bool {
 	json playing = file;
 	playing.erase("limits");
 	std::vector<std::string> added;
-	const std::string bench_json = author.as_student ? bench_as(file.dump(), student, group_id) : with_palette(playing, palette_entries(), added).dump();
+	const std::string bench_json = author.as_student ? file.dump() : with_palette(playing, palette_entries(), added).dump();
 	std::unique_ptr<Lab> made = Lab::open(bench_json, why, lab->tables());
 	if (!made) {
 		return false;
@@ -207,7 +208,7 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 auto Ui::Impl::author_leave() -> void {
 	std::string why;
 	const std::string file = author.file.dump();
-	std::unique_ptr<Lab> played = Lab::open(bench_as(file, student, group_id), why, lab->tables());
+	std::unique_ptr<Lab> played = Lab::open(file, why, lab->tables());
 	author = Author{};
 	if (played) {
 		begin(std::move(played), "choose");
@@ -297,9 +298,9 @@ auto Ui::Impl::paint_author() -> void {
 	text(n.x + 10, n.y + 24, shown, author.naming || author.changed ? INK : DIM, 16);
 	button(author_keep_rect(), author.naming ? "keep as this name" : "keep", author.naming);
 	button(author_leave_rect(), author.leaving ? "leave?" : "leave", author.leaving);
-	button(author_student_rect(), author.as_student ? "as a student: on" : "as a student", author.as_student);
+	button(author_student_rect(), author.as_student ? "as played: on" : "as played", author.as_student);
 	text(n.x, n.y + n.h + 14,
-		author.as_student ? "as a student opens it: its limits applied, its seed the student's; nothing done here is the file's"
+		author.as_student ? "as a player opens it: its rules applied; nothing done here is the file's"
 				  : "no time passes while authoring: the cabinet holds every thing, dropped on the bench it is the bench's",
 		DIM, 14);
 }
