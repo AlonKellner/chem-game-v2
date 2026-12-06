@@ -3,7 +3,7 @@
 // history takes them in a finishing pass; the CPU's frames read them so too, pixel by pixel (OpticsFrames::apart).
 // Held here: frames so read are, pixel for pixel, the frames read with the parts in place, to rounding (the order of
 // a sum's terms alone differs), settled, through a re-colouring and a stretch of a play in motion, with the lean pass
-// first as on the GPU; parts are read apart at all; and O37 fires on parts read apart without their corrections' rays.
+// first and every invocation's globals fresh, as on the GPU; parts are read apart at all; and O37 fires on parts read apart without their corrections' rays.
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
@@ -52,6 +52,8 @@ struct Pair {
 		whole.split(true);
 		apart.split(true);
 		apart.apart(true, blind);
+		apart.fresh(true); // (Stage 242) each pixel, and each part, begun as a GPU's invocation begins
+		whole.fresh(true);
 	}
 	void frame(const lab::OpticsScene &scene) {
 		whole.frame(scene);

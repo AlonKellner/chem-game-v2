@@ -204,6 +204,12 @@ inline vec4 anchor_vec(int which, int x, int y) {
 // (Stage 221) a kept beam's band parts read apart, as the GPU's parts pass reads them (OpticsFrames::apart, O37)
 #define OPTICS_CORRECTIONS_APART 1
 #include "../shader/optics_pixel.glsl"
+// (Stage 242) Every per-thread global of the source as it is declared: what a GPU's invocation begins with, where
+// these builds keep what the last pixel left (the statements are written from the source's own declarations:
+// native/cmake/optics_globals.cmake)
+inline void globals_fresh() {
+#include "lab/optics_globals_fresh.inc"
+}
 #undef float
 
 // (Stage 221) Whether this pixel's step puts its parts apart (the full step of a pixel read by its own rays, not a
@@ -240,10 +246,12 @@ bool corrections_pending(vec3 est, real took) {
 }
 // The parts the step put apart read, as the GPU's parts pass reads them (its pixel's record and lattice where they
 // were), and its history taking them, as its finishing pass does (the GPU's chain: the last put first)
-PixelState parts_finished(PixelState s) {
+// (`begin`: what each part's invocation begins with, where the frames keep the GPU's fresh globals)
+template <typename Begin> PixelState parts_finished(PixelState s, Begin begin) {
 	vec3 brought = vec3(0.0);
 	for (size_t k = parts_now.size(); k-- > 0;) {
 		const PartApart &p = parts_now[k];
+		begin();
 		ray_way = p.way;
 		const Beam b = kept_beam(p.beam);
 		real light = beam_band(b, beam_flat(b), p.g_lo, p.g_hi, p.nm0, p.nm1, p.t, p.nm, p.nm_share);
@@ -392,6 +400,9 @@ struct Frames final : OpticsFramesCore {
 				for (int right = 0; right < 2; ++right) {
 					const int x = x_ + col * step_ + right;
 					if (x > last) {
+						if (f.fresh) {
+							globals_fresh(); // (a corner is an invocation of the corners' pass)
+						}
 						corner_step(vec2(x, y));
 						last = x;
 					}
@@ -407,6 +418,24 @@ struct Frames final : OpticsFramesCore {
 			for (int col = 0; col < w_; ++col) {
 				const size_t i = static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col);
 				const int x = x_ + col * step_, y = y_ + row * step_;
+				if (f.stale) {
+					// (the self-test of `fresh`) what a pixel before might have left: the range fixed on the long waves
+					range_fixed = true;
+					band_range = 1;
+				}
+				// (and put back as the pixel ends: this thread reads other pixels after the frame)
+				struct Unstale {
+					bool on;
+					~Unstale() {
+						if (on) {
+							range_fixed = false;
+							band_range = 0;
+						}
+					}
+				} unstale{ f.stale };
+				if (f.fresh) {
+					globals_fresh(); // (Stage 242) a pixel is an invocation: its globals as declared, not as the last pixel left them
+				}
 				const Path q = at(x, y);
 				restarted[i] = 0;
 				if (q.cover <= 0.0) {
@@ -442,6 +471,15 @@ struct Frames final : OpticsFramesCore {
 					}
 				}
 				if (!stepped) {
+					if (f.fresh && f.splitting && by_rays && q.relay < 0) {
+						// the full pass's is another invocation than the lean pass's: its globals as declared, its
+						// own look at the pixel (what that leaves in them), and what its main sets
+						globals_fresh();
+						at(x, y);
+						kept_slot = 0;
+						kept_read = f.keeping;
+						lattice_on = f.sharing;
+					}
 					// (Stage 221) a study's record of the step: its time and what it did
 					const bool studying = f.study != nullptr && by_rays && q.relay < 0;
 					int64_t work_before[8] = {};
@@ -454,7 +492,15 @@ struct Frames final : OpticsFramesCore {
 					parts_pending = false;
 					st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
 					if (parts_pending) {
-						st = parts_finished(st);
+						st = parts_finished(st, [&] {
+							if (f.fresh) { // (Stage 242) a part is an invocation of the parts pass: its globals as declared
+								globals_fresh();
+								at(x, y);
+								kept_slot = 0;
+								kept_read = f.keeping;
+								lattice_on = f.sharing; // (as the GPU's parts pass, whose corners were traced before it)
+							}
+						});
 					}
 					parts_now.clear();
 					parts_apart = false;

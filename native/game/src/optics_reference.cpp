@@ -2142,6 +2142,8 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	if (study_ != nullptr) {
 		study_->clear();
 	}
+	f.fresh = fresh_;
+	f.stale = stale_;
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
 	f.beams_traced = beams_traced_;

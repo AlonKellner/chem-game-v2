@@ -124,6 +124,12 @@ GPU's lock); attaching to the game once it is at its mark, with a time limit, sa
 - O35, O36, O12 and the rest of the optics' checks unchanged: the CPU's source now compiles the parts' branch
   (`OPTICS_CORRECTIONS_APART`) everywhere, reading in place where it is not asked.
 - O4 as §3.
+- **The shader's budget** (Stage 242's `tools/shader_budget.json`, written again at the merge): code lines 6,540 →
+  6,628 (the parts' branch in `beam_read`, `History` and `history_take`), functions 264 → 265 (`history_take`), its
+  per-thread globals 31 → 35 (`correction_beam`, `correction_share`; `count_parts`, `count_steps` for `LAB_COUNT`);
+  `step_pixel` written out 1,071,844 → 292,656 (its beam read at one call site). On the CPU each part begins with
+  its globals as declared where the frames keep them fresh (`OpticsFrames::fresh`), as the parts pass's invocation
+  does; O37 is held so.
 
 ## 6. Open
 
