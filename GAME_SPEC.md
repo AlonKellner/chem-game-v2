@@ -5900,6 +5900,24 @@ the tutorial recorder and the text panels come after, each a stage of its own.
     (no time passes still), until it is pressed again.
   - A rolled value is the lab's own (`lab::rolled`, `lab::rolled_pick`: what `Lab::open` rolls with); a seed per
     student or group is that student's (§13.10), the file's own seed the shared one.
+- **The tutorial recorder** (Stage 234, `docs/TDD_234_RECORDER.md`; T-ED-4's next part, R-ED-2). A tutorial is
+  authored by playing it once:
+  - **Record**: the author's bar's "record a tutorial" opens the file as it is played (its limits applied), the
+    clock running. Every gesture is recorded by its name on the screen (`Ui::name_at`, the inverse of `locate`): a
+    click on a name; a press carried to another place a drag; an item picked up and put down (a click on it, then one
+    where it goes) a drag from the item to where it went; text typed, and Enter, Backspace and Escape, a typing. The
+    recorder's own buttons are not recorded, nor a wheel's zoom or pan.
+  - **End step**: the clock held, the step's checks proposed from what changed since it began, each a condition
+    false as it began and true as it ends: an item's place, what it stands under, in or on; a species' grams in a
+    vessel past nine tenths of its change; a temperature likewise; a valve's opening; stirring, a lid, a lamp; a
+    reading recorded; a note written; the clock's speed. The author ticks those to keep (the first ticked); "next
+    step" goes on.
+  - **Drafted text**: each step's title and text drafted from its gestures ("Pick up the flask and put it on the
+    bench."), to be written over in the text panels (T-ED-4's last part).
+  - **Stop**: the recording is played back strictly from the bench, as `chem_tool verify` plays a tutorial (each
+    step's gestures, then its checks waited on). Kept only where every gesture finds its name and every step's
+    checks hold; else nothing is kept and the step is said. Kept, the tutorial is the file's: kept with the bench, it
+    plays from the list.
 - **A vessel holds no more than its volume** (to its brim): a bench whose vessel's solids and liquids, as built, take
   more is refused (the kernel's builder, since Stage 3); since Stage 227 its refusal names the vessel and both volumes
   ("the rigid cell \"b\" holds 501 mL of solids and liquids: more than its 75 mL"), so an inspector's amount that
@@ -6124,6 +6142,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D15 | (Stage 222) The class's figures are its students' (§13.9): every count in the class's mistakes is the same count summed over its students verified (refusals by reason, dangers and warnings, a tutorial step's entries and failures, wrong answers), one not verified counting in none; a tutorial followed by its own gestures and submitted is 0 steps from its tutorial played, and a submission marked as the reference 0 from itself, as is one against its `reference.zip` copy (`lab_tests.analytics`: Beer and Lambert's twice, one absorptivity a power of ten off, the cost play's; the panel; ctest `chem_tool_class`). Its self-test: a step dropped from a procedure (its first, middle or last) is distance 1, named as missed; one added, named as added | exact | 222 |
 | D16 | (Stage 223) The trust page is the data's (§13.7): every experiment of the catalogue has a page, its six sections in order and each filled; every simplification on it touches one of the experiment's facts, and every one touching one is on it; every fact a simplification names is one the data knows, its ids unique; §20 is the data's table word for word (`lab_tests.trust`; ctests `simplifications_drift`, `chem_tool_trust`). Its self-test: a row's touch changed to a scene drops it from the pages it was on; a fact unknown to the data is named; §20 edited by hand fails the drift | exact | 223 |
 | D17 | (Stage 229) A group is one bench (§13.10): every member of a group opening a per-group experiment opens the same bench (the same digest at turn 0) whatever their own id, two groups two benches; a member's notebook merged in leaves the merging lab's own entries and its world as they were (its saved lab but the notebook the same, the digest unmoved), its rows marked with the member, merged again adding nothing, and the replay of its journal merges them again (`lab_tests.groups`). Its self-test: a member's id fed into the seed (per-student) gives two members two benches; a merge that rewrote an own entry is caught | exact | 229 |
+| D18 | (Stage 234) A recording is its play (§13.11): every name a tutorial's gesture uses, where it is on the screen, is the name found there (`name_at(locate(n))` locates where `n` does); every tutorial of the game, played while recorded, records its own gestures; every check proposed at a step's end is false as the step began and true as it ends; a recording kept plays back strictly to its end (`lab_tests.recorder`; `data/plays/recorder.json`) | exact | 234 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
