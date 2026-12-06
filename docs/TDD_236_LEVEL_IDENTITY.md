@@ -61,7 +61,7 @@ its files'.
 | 236.1 | `level.hpp`: the identity, pinned (Python's hashlib over the same canonical text); `chem_tool levels` | done |
 | 236.2 | The catalogue's identities and `from`; `Ui::level`; the screen's work's `level`; the replay's bar | done |
 | 236.3 | The copy: `Author::from`, `from` kept, "edit a copy", the author's bar | done |
-| 236.4 | Docs (GAME_SPEC §13.12, D18, roadmap, ARCHITECTURE, CHANGELOG); the gate; the user's sign-off | |
+| 236.4 | Docs (GAME_SPEC §13.12, D18, roadmap, ARCHITECTURE, CHANGELOG); the gate; the user's sign-off | done (signed off 2026-12-06) |
 
 ## Open
 
