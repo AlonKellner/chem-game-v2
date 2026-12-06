@@ -168,18 +168,32 @@ TEST_CASE("flat: the probe reads at OFF as it reads with the pass, nanometre for
 	CHECK(a->mean() == b->mean());
 }
 
-TEST_CASE("flat: the supplies' pictures captured ahead are those of a screen with a pass (Stage 244)") {
-	// The pictures are captured on the CPU against the wall as painted (compose's room): the flat bodies the list
-	// holds from the frame before are no part of it. They were: a supply's picture captured flat was one colour, kept
-	// by the host and shown by every renderer after
-	std::unique_ptr<lab::Ui> flat = open("data/benches/lab.json"), plain = open("data/benches/lab.json");
-	flat->set_flat(true);
-	for (lab::Ui *ui : { flat.get(), plain.get() }) {
-		ui->set_capture_ahead(true);
-		frames(*ui, 120);
-		ui->capture_pictures(); // (the rest, waiting)
+TEST_CASE("flat: a supply's picture is the visible's, flat or not, whatever the debug view (Stage 244)") {
+	// A picture is captured on the CPU and kept by the host under its supply's key. Captured with the debug infrared
+	// view on, it was the long-wave range's (a room at 20 C: one dark colour), kept and shown by every renderer after.
+	// Flat, it is captured against the wall as painted without the flat bodies
+	const auto click = [](lab::Ui &ui, const std::string &what) {
+		float x = 0, y = 0;
+		REQUIRE_MESSAGE(ui.locate(what, x, y), what);
+		ui.pointer(x, y, false);
+		ui.pointer(x, y, true);
+		ui.pointer(x, y, false);
+		ui.frame(1.0 / 60.0);
+		ui.draw();
+	};
+	std::unique_ptr<lab::Ui> plain = open("data/benches/lab.json");
+	REQUIRE(plain->capture_picture("acid"));
+	const std::string visible = plain->pictures();
+	CHECK(visible.find("\"rgb\"") != std::string::npos);
+	for (const bool flat : { false, true }) {
+		CAPTURE(flat);
+		std::unique_ptr<lab::Ui> ui = open("data/benches/lab.json");
+		ui->set_flat(flat);
+		frames(*ui, 2);
+		click(*ui, "debug");
+		click(*ui, "debug:infrared");
+		frames(*ui, 2);
+		REQUIRE(ui->capture_picture("acid"));
+		CHECK(ui->pictures() == visible);
 	}
-	const std::string a = flat->pictures(), b = plain->pictures();
-	CHECK(a.find("\"rgb\"") != std::string::npos);
-	CHECK(a == b);
 }

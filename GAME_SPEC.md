@@ -3640,7 +3640,7 @@ colour, where the pass's picture would be:
 
 The instruments read the room as they do with a pass: the screen composes the room in its own frame, and each probe
 reads it with its own rays and budget. A flat probe's reading equals a passed one's. A supply's picture is captured
-against the wall as painted, without the flat bodies.
+in the visible range whatever the view, against the wall as painted, without the flat bodies.
 
 ## 13. Lab layer and interaction
 

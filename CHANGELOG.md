@@ -12,8 +12,9 @@
   - **The host** draws flat whenever its pass is not ready: no RenderingDevice (Godot's Compatibility renderer, a
     headless run), or its shaders still compiling. The project falls back to OpenGL where there is no Vulkan,
     D3D12 or Metal: that machine showed a blank bench before.
-  - A supply's picture is captured against the wall without the flat bodies (a flat screen's pictures are a
-    passed one's).
+  - **A supply's picture is the visible's** whatever the debug view: captured with the infrared view on, it was
+    the long-wave range's (one dark colour), kept by the host and shown by every renderer after. Flat, it is
+    captured against the wall without the flat bodies.
 
 ## 0.241.0 (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
 

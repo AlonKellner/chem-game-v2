@@ -36,12 +36,16 @@ same was true for the minutes while the pass's shaders first compile.
 - **The host** (`chem_lab.cpp`) sets the screen flat whenever its pass is not ready: no RenderingDevice, or its
   shaders still compiling. The project falls back to OpenGL (`rendering_device/fallback_to_opengl3=true`) on a
   machine without Vulkan, D3D12 or Metal, where it showed nothing before.
-- **The supplies' pictures and the flat bodies.** `compose()` reads the wall as painted from the draw list's
-  commands under the pass (`room_drawn`, which a supply's picture is captured against). The flat commands are no
-  part of the wall: `compose()` passes over them (`flat_from`, `flat_count`). They were part of it in the first
-  version, and a picture captured ahead while flat came out as one colour. The host kept it in its user folder,
-  which every worktree and renderer shares, so the GPU's runs showed it too. Two such pictures, made by this stage's
-  own runs on 2026-12-06, were taken out of `user://pictures.json` (a backup kept in the session's scratch).
+- **A supply's picture is the visible's** (a fix of Stage 61's, found here). A picture is captured on the CPU ahead
+  of need and kept by the host under its supply's key, in its user folder, which every worktree shares. Captured
+  while the debug infrared view was on, it was the long-wave range's: a room at 20 C, one dark purple. The play of
+  the screenshots captured one at its `4_infrared` step, in a tree with no pictures built, and every run after
+  showed it, the GPU's too. `capture_one` now composes in the visible range, whatever the view. Two such pictures
+  (`554e762913c56f35`, `3289a76859c78321`) were taken out of `user://pictures.json`; a backup is in the session's
+  scratch.
+- **The flat bodies are no part of the wall.** `compose()` reads the wall as painted from the draw list's commands
+  under the pass (`room_drawn`, which a supply's picture is captured against where no body is). A flat screen's list
+  holds the frame before's flat bodies there: `compose()` passes over them (`flat_from`, `flat_count`).
 
 ## Measured
 
@@ -57,7 +61,8 @@ same was true for the minutes while the pass's shaders first compile.
   added; points and images are only appended; `set_flat(false)` gives the list back as it was;
 - a copper sulfate solution's liquid is blue;
 - a flat probe reads exactly what a passed probe reads, frame for frame, with a clock that stands (R-GPU-3);
-- the supplies' pictures captured ahead while flat equal a plain screen's (the wall without the flat bodies).
+- a supply's picture captured with the infrared view on, flat or with a pass, is the visible's, the plain screen's
+  (without the fix: one dark purple, on both).
 
 `make run FLAT=1` opens the game under Godot's Compatibility renderer: the room flat, as a machine without compute
 sees it.
@@ -71,7 +76,7 @@ the pass).
 |---|---|---|
 | 1 | `body_slot`; `set_flat`, the flat painter; the host flat until its pass is ready; the OpenGL fallback | done |
 | 2 | The probes read when flat (R-GPU-3); its test | done |
-| 3 | The wall without the flat bodies (the supplies' pictures); a liquid's surface's line | done |
+| 3 | A supply's picture in the visible range; the wall without the flat bodies; a liquid's surface's line | done |
 | 4 | Docs | done |
 
 ## Open
