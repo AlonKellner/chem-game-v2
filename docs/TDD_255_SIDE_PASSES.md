@@ -23,6 +23,7 @@ Stage 250 drew both screens flat (Stage 244's OFF tier) until Stage 233 (cd) had
 | The C API | `cg_ui_set_pass_scale`; `cg_ui_optics`' `view`, `view_now` and `room` at the pass's scale |
 | A pass at a size of its own, its passes another's | `OpticsCompute::open(source, why, width, height)`, `open_beside(programs, width, height, why)`; `width_`, `height_`, `make_images`; `programs_`, `shader(pass)`, `pipeline(pass)`, `built` delegated; the wrapper's bounds by `imageSize` |
 | The Godot host | `side_compute_` (two, 960 x 540, made as the screens show; freed on the render thread, `close_side_passes`), `side_optics_` (each picture, one to one), `side_over_` (`_paint_side_over`: what is drawn over it), `side_optics_frame` |
+| A pack's replays compared (Stage 245's rows, `pack:<pack>/replays/<file>`) | `ChemLab::open_comparison_asked`: their text the pack's (`cg_ui_pack_journal`), as a replay of one opens |
 | A probe of a pass at fewer pixels | `LAB_PASS_SCALE=s`: the lab's own pass at `s` each way, shown at the top left, its pictures held to the truth on its own pixels (`optics_parity`) |
 
 ## 3. Decisions
@@ -55,6 +56,9 @@ Stage 250 drew both screens flat (Stage 244's OFF tier) until Stage 233 (cd) had
   `bench/verify/` hold digests, not screens), and the Godot project's GDScript is at its budget (300 lines). The GPU's
   half-size pass is held to the truth through `LAB_PASS_SCALE=0.5` on any play with shots; the side screens' own
   passes are the same code (`open_beside` borrows; the size is the probe's).
+- **A pack's replays compare as a folder's.** Stage 245 landed while this stage was built: the library lists a pack's
+  replays by name, their text the pack's. The comparison (Stage 249) read a row's journal as a file; it now reads a
+  pack's as a replay of one opens (0a asked that 249, 250 and 255 do so).
 - **Its claim**, 255, was confirmed by 1f, 0a, 69, 55 and cd.
 
 ## 4. Invariants
@@ -91,7 +95,7 @@ when the pass shows its pixels carried and traces nothing, at either size. The p
 | 2 | The scene at the pass's scale (`Ui::set_pass_scale`), O18 below 1 | done |
 | 3 | Each side screen at half; the C API | done |
 | 4 | The Godot host: `OpticsCompute` at a size, its passes borrowed; the side passes, their pictures | done |
-| 5 | Tests: `lab_tests.view` (O18 at 0.5 and its self-test), `lab_tests.side_by_side` (each screen at half after a seek, D26); GPU: the probe's O4 | done |
+| 5 | Tests: `lab_tests.view` (O18 at 0.5 and its self-test), `lab_tests.side_by_side` (each screen at half after a seek, D26); GUT `test_two_replays_of_a_level_pack_are_compared_and_watched_side_by_side` (a pack written stored, its two replays compared and watched side by side; it fails without the pack's reading); GPU: the probe's O4 | done |
 | 6 | The user plays it | |
 
 ## Open

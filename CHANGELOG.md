@@ -9,6 +9,7 @@
     compiled, and with no pass at all.
   - The scene of a screen at its pass's scale (`Ui::set_pass_scale`, `cg_ui_set_pass_scale`): the same room smaller
     (O18 at 0.5). `LAB_PASS_SCALE=0.5`: the lab's own pass so, a probe held to the truth on its pixels.
+  - **A level pack's replays** (Stage 245) can be compared and watched side by side, as a folder's.
 
 ## Unreleased (2026-12-06, Stage 250; two replays side by side on one transport)
 

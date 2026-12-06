@@ -326,7 +326,9 @@ void ChemLab::open_comparison_asked() {
 		const godot::Array one = pair[k];
 		const godot::String name = one[0];
 		levels[k] = static_cast<int32_t>(static_cast<int64_t>(one[1]));
-		texts[k] = godot::FileAccess::get_file_as_string(name.is_absolute_path() ? name : journals_folder_.path_join(name)).utf8();
+		// (Stage 255) a pack's (Stage 245) by its name, as a replay of it opens; else its file
+		texts[k] = name.begins_with("pack:") ? godot::String::utf8(cg_ui_pack_journal(ui_, name.utf8().get_data())).utf8()
+											 : godot::FileAccess::get_file_as_string(name.is_absolute_path() ? name : journals_folder_.path_join(name)).utf8();
 	}
 	godot::String catalogue;
 	const godot::CharString catalogue_text = read_catalogue(catalogue) ? catalogue.utf8() : godot::CharString();
