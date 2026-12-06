@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 232; the author tests keep the report they read)
+## 0.232.0 (2026-12-06, Stage 232; the author tests keep the report they read)
 
 - `docs/TDD_232_AUTHOR_HOLDINGS.md`. **No behaviour changes**: a test alone. Main's ASan failed `lab_tests.author.1`
   to `.4` and `.6` (a heap-use-after-free): `holdings` read the items of `json::parse`'s temporary, freed before the
