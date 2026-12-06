@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 263; macOS on CI only as main's smoke)
+## 0.263.0 (2026-12-06, Stage 263; macOS on CI only as main's smoke)
 
 - `docs/TDD_263_MACOS_CI_MINIMAL.md`. **Tooling only**: every digest, record and session as it was. The user: macOS
   runs at a bare minimum, the smoke in main's verification and nothing else; anything more by hand.
