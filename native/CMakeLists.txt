@@ -100,7 +100,8 @@ include(cmake/fp.cmake)
 # memory; godot-cpp's web platform). Every object takes threads (shared memory is all or none) and wasm's own
 # exceptions (godot-cpp's setjmp is wasm's, which JavaScript's exceptions cannot sit beside), as the lab catches them
 # wherever a JSON's shape is refused. The template's main module has no exceptions' runtime (no __cxa_throw, no
-# personality): the side module carries its own, Emscripten's libc++abi and libunwind for wasm's exceptions, linked
+# personality): the side module carries its own, Emscripten's libc++abi and libunwind for wasm's exceptions (4.0.20
+# names them "legacyexcept": the legacy instructions, the template's own), linked
 # in (CHEM_WEB_EH_LIBS, found once Emscripten's cache has them). The generators run on the machine that builds:
 # CHEM_HOST_TOOLS is a native tree's (`chem_datagen`, `chem_glassgen` built there first).
 if(EMSCRIPTEN)
@@ -119,8 +120,8 @@ if(EMSCRIPTEN)
         execute_process(COMMAND "${CMAKE_CXX_COMPILER}" --cflags OUTPUT_VARIABLE em_cflags)
         string(REGEX MATCH "--sysroot=([^ ]+)" _ "${em_cflags}")
         set(em_sysroot "${CMAKE_MATCH_1}")
-        file(GLOB abi "${em_sysroot}/lib/wasm32-emscripten/pic/libc++abi*-mt*wasmexcept*.a")
-        file(GLOB unwind "${em_sysroot}/lib/wasm32-emscripten/pic/libunwind*-mt*wasmexcept*.a")
+        file(GLOB abi "${em_sysroot}/lib/wasm32-emscripten/pic/libc++abi*-mt*wasmexcept*.a" "${em_sysroot}/lib/wasm32-emscripten/pic/libc++abi*-mt*legacyexcept*.a")
+        file(GLOB unwind "${em_sysroot}/lib/wasm32-emscripten/pic/libunwind*-mt*wasmexcept*.a" "${em_sysroot}/lib/wasm32-emscripten/pic/libunwind*-mt*legacyexcept*.a")
         if(NOT abi OR NOT unwind)
             file(GLOB all "${em_sysroot}/lib/wasm32-emscripten/pic/*.a")
             message(FATAL_ERROR "no PIC libc++abi/libunwind for wasm's exceptions with threads under ${em_sysroot}: ${all}")
