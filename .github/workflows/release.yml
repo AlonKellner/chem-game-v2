@@ -318,4 +318,5 @@ jobs:
           path: |
             build/package/*.zip
             build/package/smoke.log
+            build/package/smoke.png
           retention-days: 30

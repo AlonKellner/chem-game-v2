@@ -376,7 +376,7 @@ def smoke_web(folder, out_dir):
 	try:
 		with sync_playwright() as p:
 			browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
-			tab = browser.new_page()
+			tab = browser.new_page(viewport={"width": 1920, "height": 1080})
 			tab.on("console", lambda m: lines.append(f"{m.type}: {m.text}"))
 			tab.on("pageerror", lambda e: lines.append(f"pageerror: {e}\n{getattr(e, 'stack', '') or ''}"))
 			tab.goto(url + "smoke.html")
@@ -384,6 +384,8 @@ def smoke_web(folder, out_dir):
 			while time.time() < deadline and not any("ChemLab: smoke:" in l for l in lines):
 				tab.wait_for_timeout(1000)
 			isolated = tab.evaluate("self.crossOriginIsolated")
+			if any("ChemLab: smoke:" in l for l in lines):  # (what the page shows, as the artifact's picture)
+				tab.screenshot(path=os.path.join(out_dir, "smoke.png"))
 			browser.close()
 	finally:
 		server.shutdown()
