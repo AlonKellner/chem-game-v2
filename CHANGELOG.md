@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.232.0 (2026-12-06, Stage 232; the author tests keep the report they read)
+
+- `docs/TDD_232_AUTHOR_HOLDINGS.md`. **No behaviour changes**: a test alone. Main's ASan failed `lab_tests.author.1`
+  to `.4` and `.6` (a heap-use-after-free): `holdings` read the items of `json::parse`'s temporary, freed before the
+  loop's body in C++20, so D14's check of each item's holdings had never run. It runs now, over every species either
+  side holds, within two of the amounts' units: a limewater made again at the opening holds a unit of ammonia the one
+  taken lacks (the fast equilibrium's rounding).
+
 ## 0.230.0 (2026-12-06, Stage 230; the inspector's unknowns: ranges, alternatives, the seed rolled, the bench's own values, as a student)
 
 - `docs/TDD_230_UNKNOWNS.md` (GAME_SPEC §13.11 The unknowns; §18 D14 extended; the roadmap's T-ED-4 part 3, R-ED-3).
