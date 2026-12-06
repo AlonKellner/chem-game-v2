@@ -432,7 +432,12 @@ func test_frames_advance_the_clock_and_keep_every_total() -> void:
 	# 60 steps, and the step the engine's own earlier frames may have left owing (a fraction carried just under one)
 	assert_between(int(report["step"]) - before, 60, 61)
 	assert_true(report["conserved"]["unchanged"])
-	await wait_process_frames(3) # the engine's own frames advance it too, and paint it
+	# the engine's own frames advance it too, and paint it (Stage 246: until a step is made, at most 2 s of frames: a
+	# headless runner's frames can come faster than a step, three of them under 1/60 s, and a threaded step lands later)
+	var waited := 0
+	while int(JSON.parse_string(_lab.report())["step"]) <= int(report["step"]) and waited < 120:
+		await wait_seconds(1.0 / 60.0)
+		waited += 1
 	assert_gt(int(JSON.parse_string(_lab.report())["step"]), int(report["step"]))
 
 func test_the_engines_mouse_reaches_the_screen() -> void:
