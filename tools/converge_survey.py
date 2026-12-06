@@ -177,6 +177,38 @@ def compare(a_path, b_path):
 	return 0
 
 
+def self_test():
+	"""(Stage 194, ctest converge_survey_self_test) what --remote and --compare rest on"""
+	import tempfile
+	costs = {'a': 100.0, 'b': 60.0, 'c': 50.0, 'd': 10.0}
+	g = groups(['a', 'b', 'c', 'd', 'e'], costs, 2)
+	assert sorted(sum(g, [])) == ['a', 'b', 'c', 'd', 'e'], g
+	assert g == [['a', 'c'], ['b', 'e', 'd']], g  # the longest first, each to the lightest group (e unmeasured: the median, 60)
+	assert groups(['a', 'b'], {}, 8) == [['a'], ['b']]  # never an empty group, an unmeasured one the median
+	assert groups([], costs, 3) == []
+	point = {'at': 't0', 'spread': {'worst': 0.5}, 'scales': {'1': {'steps': 10, 'worst': 2.0, 'where': ''}}}
+	with tempfile.TemporaryDirectory() as d:
+		for sub, rid in (('x+y', 'x'), ('z', 'z')):
+			os.makedirs(os.path.join(d, sub))
+			json.dump([{'id': rid, 'converge': [point]}], open(os.path.join(d, sub, 'rows.json'), 'w'))
+		assert sorted(r['id'] for r in rows_of([d])) == ['x', 'z']  # a remote run's shards, merged
+		a = os.path.join(d, 'a.json')
+		b = os.path.join(d, 'b.json')
+		json.dump([{'id': 'x', 'converge': [point]}], open(a, 'w'))
+		moved = json.loads(json.dumps(point))
+		moved['scales']['1']['steps'] = 11
+		json.dump([{'id': 'x', 'converge': [moved]}], open(b, 'w'))
+		import contextlib
+		import io
+		for other, alike in ((a, 1), (b, 0)):
+			text = io.StringIO()
+			with contextlib.redirect_stdout(text):
+				compare(a, other)
+			assert ('%d experiments alike' % alike) in text.getvalue(), text.getvalue()
+	print('converge_survey self-test: ok')
+	return 0
+
+
 def main():
 	parser = argparse.ArgumentParser()
 	parser.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2))
@@ -188,8 +220,11 @@ def main():
 	parser.add_argument('--shards', type=int, help='--remote: how many groups (8 on Linux, 3 on macOS)')
 	parser.add_argument('--costs', help='--remote: a survey kept whose walls group the experiments (--out by default)')
 	parser.add_argument('--compare', nargs=2, metavar='FILE', help='two surveys, experiment by experiment')
+	parser.add_argument('--self-test', action='store_true', help='(Stage 194) the groups, the merge and the comparison')
 	parser.add_argument('ids', nargs='*')
 	args = parser.parse_args()
+	if args.self_test:
+		return self_test()
 	if args.compare:
 		return compare(*args.compare)
 	if args.show:

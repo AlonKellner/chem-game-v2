@@ -198,6 +198,17 @@ def entries_regex(names):
     return "^(?:" + "|".join(re.escape(n) for n in names) + ")$"
 
 
+def out_name(item):
+    """(Stage 194) an item's directory of files: its name, or past 100 characters its start and a hash (a group of
+    experiments as one item went past the file system's 255: the shard died before it ran)"""
+    if not item:
+        return "out"
+    if len(item) <= 100:
+        return item
+    import hashlib
+    return item[:80] + "-" + hashlib.sha1(item.encode()).hexdigest()[:12]
+
+
 def ref_name(branch, sha):
     b = re.sub(r"[^A-Za-z0-9._/-]", "-", branch or "detached").strip("/") or "detached"
     return f"run/{b}/{sha[:9]}"
@@ -559,7 +570,7 @@ def runner_shard(os_, index):
         items = plan["shards"][index]
         status["unit"], status["count"] = "items", len(items)
         for item in items:
-            d = os.path.join(out, item or "out")
+            d = os.path.join(out, out_name(item))
             os.makedirs(d, exist_ok=True)
             cmd = r["command"].replace("{item}", item)
             e = dict(env, ITEM=item, OUT=d)
@@ -662,6 +673,9 @@ def self_test():
     assert deal(["a"], 8) == [["a"]]
     assert expand("a, b c") == ["a", "b", "c"]
     assert len(expand("@experiments")) >= len(expand("@surveyed")) > 0
+    assert out_name("") == "out" and out_name("a+b") == "a+b"
+    long_item = "+".join(expand("@surveyed"))
+    assert len(out_name(long_item)) <= 93 and out_name(long_item) != out_name(long_item + "+x")
     assert "demo" in expand("@sessions")
     # entries named: exactly those
     rx = entries_regex(["lab_tests.ui.2", "demo_record"])
