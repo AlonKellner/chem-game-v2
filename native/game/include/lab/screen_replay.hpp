@@ -56,6 +56,8 @@ public:
 	double length() const { return length_; } // the journal's
 	// the frames at which a replay can begin: the start and each checkpoint
 	const std::vector<int64_t> &seekable() const { return seekable_frames_; }
+	// (Stage 243) on to where the next chapter begins (a step of the procedure, a level begun): false where none is left
+	bool next_chapter();
 	bool over() const { return at_ >= records_.size(); }
 	// the pointer as the hand last gave it: where, and whether pressed
 	float hand_x() const { return hand_x_; }
@@ -83,6 +85,8 @@ private:
 	std::vector<double> seconds_before_;
 	std::vector<size_t> seekable_; // the start's record and each checkpoint's
 	std::vector<int64_t> seekable_frames_;
+	std::vector<int64_t> chapter_frames_; // (Stage 243) where each chapter begins (lab/library.hpp)
+	std::vector<std::string> chapter_words_;
 	Prepare prepare_;
 	std::unique_ptr<Ui> ui_;
 	size_t at_ = 0; // the next record

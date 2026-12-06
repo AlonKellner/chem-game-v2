@@ -516,6 +516,18 @@ CG_API void cg_ui_ask_keep_journal(cg_ui *ui, const char *question);
 CG_API const char *cg_ui_take_keep_answer(cg_ui *ui);
 CG_API cg_status cg_ui_set_journals(cg_ui *ui, const char *journals_json);
 CG_API const char *cg_ui_take_replay_asked(cg_ui *ui);
+/* (Stage 243, GAME_SPEC §13.14) The replay library. cg_ui_set_journals takes
+ * [name, label, source] too (source: the folder of others' it is from);
+ * cg_ui_read_journal: a listed journal's text, read for what the library
+ * shows of it (refused, with cg_last_error, where it is not one);
+ * cg_ui_replay_asked_frame: where the replay last asked begins (-1: its start;
+ * else a frame, played on from there); cg_ui_take_replay_folder_asked: 1 once
+ * where "add a folder of replays" was pressed; cg_ui_add_replay_folder: the
+ * folder chosen, kept in the settings (`replay_folders`). */
+CG_API cg_status cg_ui_read_journal(cg_ui *ui, const char *name, const char *text);
+CG_API int64_t cg_ui_replay_asked_frame(cg_ui *ui);
+CG_API int32_t cg_ui_take_replay_folder_asked(cg_ui *ui);
+CG_API void cg_ui_add_replay_folder(cg_ui *ui, const char *path);
 
 /* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,
  * played on a screen of its own from its inputs and frames (D9). Opened on the
