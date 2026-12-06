@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 262; accessibility: the element tree and the keyboard)
+
+- `docs/TDD_262_ACCESSIBILITY.md` (GAME_SPEC §13.18; §18 D28; the roadmap's T-COM-A11Y, its first part; R-TEACH-5).
+  **Every digest, record and session as it was**: a press by key is the press a click makes.
+  - **The element tree** (`lab/a11y.hpp`, `Ui::elements`, `cg_ui_elements`): every element of the screen now, in
+    reading order by group, each with its name (the screen's own), role, label (what is drawn within it), value,
+    state, actions and rectangle; the bench one grid of squares. Only the top layer's (the closing question, side by
+    side, the replay bar, the list, the lab); what an open panel covers left out.
+  - **The keyboard**: Tab and Shift+Tab between the groups and controls (a grid group one stop); the arrows square by
+    square on the bench, box to box in the cabinet and Storage, row to row in the lists, the clock's speed a stop at a
+    time; Enter or Space presses, Shift+Enter (or the menu key) the right button; a ring at the focus, gone at a
+    pointer's press.
+  - **Speech**: what the focus comes to is said (`Ui::take_spoken`); the settings' "read aloud" says it through the
+    platform's text-to-speech; the host publishes the tree as AccessKit nodes, so a screen reader reads it and
+    presses through it.
+  - **Plays by keys**: chem-play/1's `key`, `until`, `arrows_to`; `data/plays/keyboard.json` plays the fizz
+    experiment to its end by keys alone.
+
 ## 0.258.2 (2026-12-06, Stage 250; two replays side by side on one transport)
 
 - `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record

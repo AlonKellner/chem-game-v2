@@ -46,14 +46,21 @@ tree, keyboard focus and its keys, speech, the host's accessibility nodes.
 - `kb_focus` (an element's name) and `kb_group`; Tab moves among the stops (a control, or a grid group as one stop),
   the arrows within a grid group by the elements' places (on the bench, `square:c,r` one square on).
 - Enter presses at the focused element's centre through the same path a pointer's press and release take; Shift+Enter
-  (`KeyMenu`) as the right button. A slider's Left and Right press at its value one step on (a valued name,
-  `name@value`, as the recorder's).
+  (`KeyMenu`) as the right button. The clock's speed slider: Left and Right its own keys, `-` and `=` (a stop slower,
+  a stop faster, recorded as typed), its value the speed ("10x"). Every other slider is pressed at its centre by Enter
+  in this part; its steps by the arrows are Open.
 - A field focused by Tab is the field focused by a click; Tab and Escape leave it.
-- The ring painted after everything (an overlay). An element gone: the focus to its group's first.
+- The ring painted after everything (an overlay). An element gone: Tab begins again at the first stop.
+- What the hand carries (an item taken up) is in the tree, held (`Held`), in its own group "hand", and no stop of
+  Tab's or the arrows': it goes where the focus goes. A grid group's kept place is taken only while its element is
+  still in that group (not taken up, nor moved).
+- Layers: the closing question over side by side (Stage 250: its transport alone, group "side by side") over the
+  replay bar over the list over the lab.
 
 ### 3.3 Speech and the settings
 
-- `Ui::take_spoken()`: a line when the focus moves (label, role, value, state) or the focused element's value changes.
+- `Ui::take_spoken()`: a line when the focus moves (label, role, value, state; a square: its place and what stands on
+  it), and when the speed slider is moved by the arrows ("speed, 10x").
 - chem-settings/1's `speak` (bool, default off), its toggle in the settings panel; `Ui::speak()` the host reads.
 
 ### 3.4 The C API and the host
@@ -72,8 +79,11 @@ tree, keyboard focus and its keys, speech, the host's accessibility nodes.
 - **D28, the keys**: Tab and the arrows reach every element; Enter on an element and a click at its centre, each from
   a copy of the same screen, give the same digest and the same next screen. Self-test: a press sent elsewhere found.
 - **Speech**: the focus moved says its label; a reading changing says it again; "speak" kept in the settings.
-- **At a person's pace, by keys alone** (`data/plays/keyboard.json`): a tutorial played to its end with Tab, the
-  arrows, Enter and typed amounts only; the play format's steps gain `key`.
+- **At a person's pace, by keys alone** (`data/plays/keyboard.json`): the fizz experiment, strict, played to its end
+  with Tab, the arrows, Enter and Shift+Enter only. chem-play/1's steps gain `key` (a key pressed), `until` (the key
+  pressed, a press every `frames` frames, until the focus is on a name, in a group, or on a square the name stands
+  on) and `arrows_to` (the arrow towards a name, the farther direction first), each bounded (`Play::KEYS_MOST`), a
+  step of keys refused with a pointer's `to`, `button` or `type`.
 - **The host** (GUT): Tab moves the focus; the tree published (its count of nodes) where the platform has one.
 
 ## Phases
@@ -84,7 +94,25 @@ tree, keyboard focus and its keys, speech, the host's accessibility nodes.
 | 262.1 | The tree: `Ui::elements`, names extended, labels and states from the paint; D28's tree half | Done |
 | 262.2 | The keyboard: keys, focus, groups, the arrows, Enter and Shift+Enter, sliders, the ring; D28's keys half | Done |
 | 262.3 | Speech and "speak"; the C API; the host's keys, speech and AccessKit nodes | Done |
-| 262.4 | A tutorial by keys alone at a person's pace; the play format's `key` | |
-| 262.5 | Docs, the gate, the pre-land, the user's sign-off | |
+| 262.4 | A tutorial by keys alone at a person's pace; the play format's `key`, `until`, `arrows_to` | Done |
+| 262.5 | Docs, the gate, the pre-land, the user's sign-off | In progress |
+
+## What playing by keys found (262.4)
+
+- **The carried item was a stop of Tab's.** Taken up, it follows the pointer, and the pointer follows the focus: Tab
+  from the clock's last button came to the balloon (now among them), from which Tab began again at the first stop,
+  and the bench was never reached. Fixed: a held item is in group "hand", no stop.
+- **A grid's kept place was stale.** The cabinet kept `item:balloon` as where its focus was; once the balloon was
+  taken up, Tab into the cabinet went to the balloon in hand. Fixed: the kept place is taken only while it is still
+  in the group.
+- Main's Stage 250 (side by side) merged in: its transport is its own layer of the tree, with `compare:side` listed.
 
 ## Open
+
+- **Sliders but the speed** (valves, a burner's flame, a lamp's wavelength, the replay's speed): Enter presses at
+  their centre; Left and Right stepping their value, said as it moves, are the next part's.
+- **The AccessKit nodes are unverified on a screen reader.** Headless Godot has no accessibility element (the GUT
+  check is skipped there); a windowed run with VoiceOver is the user's look at sign-off.
+- **A reading that changes is not said** (a thermometer's while focused): only the focus's move and the speed.
+- **The later parts** of T-COM-A11Y (the user's order): colour named by a fixed list and its lightness; the drags'
+  remaining twins (a plunger's, a tube's end) and larger targets.

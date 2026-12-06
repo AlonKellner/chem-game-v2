@@ -6183,20 +6183,28 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
   - *Tab* and *Shift+Tab* move the focus through the groups and the controls in reading order; a grid group (the
     bench, the cabinet's boxes, Storage, the list's rows, the library's rows) is one stop.
   - *The arrows* within a grid group: on the bench a cursor moves square by square (an item under it is said); in
-    the others from row to row and box to box by their places. On a slider, Left and Right step it.
+    the others from row to row and box to box by their places. On the clock's speed, Left and Right step it a stop
+    (the speed's own `-` and `=`; the other sliders' steps are a later part's, Enter pressing their centre).
   - *Enter* (or *Space*) presses the focused element, as a click at its centre does: on the bench it picks up what is
     under the cursor and, with something in hand, puts it down there. *Shift+Enter* (or the menu key) is a
     right-click: the item's menu, the pour panel over a vessel.
   - A text field focused by Tab takes typed keys as one clicked does; Tab or Escape leaves it.
-  - The focus is drawn as a ring over the screen (an overlay, not the room's), and follows the screen: an element that
-    goes away gives the focus to its group.
-- **Speech**: what to say as the focus moves (its label, role, value and state) and when a focused reading changes
-  (`Ui::take_spoken`). The settings' "speak" (§13.13: off, on) has the game say it through the platform's
+  - The focus is drawn as a ring over the screen (an overlay, not the room's); an element that goes away leaves Tab to
+    begin again at the first stop. What the hand carries is in the tree, held, but no stop: it goes where the focus
+    goes.
+  - Layers as presses take them: the closing question, side by side's transport (§13.17), the replay bar, the list,
+    the lab; the tree is the top one's.
+- **Speech**: what to say as the focus moves (its label, role, value and state; on the bench, the square and what
+  stands on it) and as the speed is stepped (`Ui::take_spoken`; a focused reading said as it changes is a later part's). The settings' "speak" (§13.13: off, on) has the game say it through the platform's
   text-to-speech; with it off, nothing is said.
 - **Screen readers**: the host publishes the tree as the platform's accessibility nodes (Godot's AccessKit: a node an
   element, its role, label, value, state and bounds; its actions call back as presses), so a screen reader reads
   and works the screen. Logic stays native: the host maps roles and forwards actions.
 - The lab, its digest and its journal see nothing of this: a press by key is the press a click makes (D28).
+- **Plays by keys** (chem-play/1, §13.8): a step's `key` presses one; with `until` it presses it until the focus is on
+  a name, in a group, or on a square the name stands on; `arrows_to` presses the arrow towards a name until the
+  focus is there; each bounded, and never with a pointer's place, button or text. `data/plays/keyboard.json` plays
+  the fizz experiment to its end by keys alone.
 
 ## 14. C API and hosts
 
