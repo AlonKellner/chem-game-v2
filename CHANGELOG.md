@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 235; main's sanitizer runs on Linux, their Mac share on macOS)
+
+- `docs/TDD_235_SANITIZERS_ON_LINUX.md` (the redesign's T-DEV-15). **The game's behaviour does not move**: the
+  workflows alone.
+  - **`gate.yml`** builds, plans and shards either tree on Linux (the sanitizers' with ASan's leak check off, as the
+    Mac's find none); the Mac share of the sanitizers' tree in the one macOS job at every level; the macOS `build` and
+    `shard` jobs gone, `linux-shards` for every caller (`main.yml` 4, `verify-main.yml` 10).
+  - **A Linux compiler cache for the sanitizers' tree**, `ccache-asan-linux-` (`setup-linux`'s `cache`), restored by
+    a remote sanitizer check too (`remote.yml`, `tools/remote.py plan`'s `tree`).
+
 ## 0.232.1 (2026-12-06, Stage 193; a land waits for CI's full gate on its pre-land's merge)
 
 - `docs/TDD_193_LANDS_WAIT_FOR_CI.md` (the redesign's T-DEV-9, the switch). **The game's behaviour does not move**:
