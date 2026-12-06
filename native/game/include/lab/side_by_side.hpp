@@ -11,7 +11,7 @@
 
 // Side-by-side replays (Stage 250, GAME_SPEC §13.17, §18 D26; docs/TDD_250_SIDE_BY_SIDE.md; the roadmap's T-COM-4): two
 // runs a comparison read (§13.16), each its replay's screen, on one transport. In step with their steps (the same step
-// of each begun together, the stretch between two such the longer one's: the other's frames spread over it), or with
+// of each begun together, the stretch between two such the longer one's: the shorter waits at its end), or with
 // their labs' clocks (each where its clock reaches the transport's).
 namespace lab {
 
