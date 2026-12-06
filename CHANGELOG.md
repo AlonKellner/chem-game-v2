@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 232; the author tests keep the report they read)
+
+- `docs/TDD_232_AUTHOR_HOLDINGS.md`. **No behaviour changes**: a test alone. Main's ASan failed `lab_tests.author.1`
+  to `.4` and `.6` (a heap-use-after-free): `holdings` read the items of `json::parse`'s temporary, freed before the
+  loop's body in C++20, so D14's check of each item's holdings had never run. It runs now, over every species either
+  side holds, within two of the amounts' units: a limewater made again at the opening holds a unit of ammonia the one
+  taken lacks (the fast equilibrium's rounding).
+
 ## 0.229.3 (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
 
 - `docs/TDD_194_STUDIES_ON_CI.md` (the redesign's T-DEV-10). **The game's behaviour does not move**: a tool alone.
