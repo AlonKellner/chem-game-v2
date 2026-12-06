@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 233; bubbles as a moving texture)
+## 0.251.2 (2026-12-06, Stage 233; bubbles as a moving texture)
 
 - `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles
   cached as two colours, §20 `bubbles_drawn`). **No behaviour changes in the lab**: every digest, record and session as
