@@ -5945,6 +5945,31 @@ of a lab that is the player's, in one panel: the experiments list's "settings" (
     what is locked is the screen's.
 - Nothing here changes a level's file, and the C API's report, saves and journals keep the truth (§13.10).
 
+### 13.14 Level packs
+
+(Stage 245, `docs/TDD_245_PACKS.md`; the roadmap's T-ED-5, R-ED-6, `docs/roadmap/COMMUNITY.md` §5.) A pack is levels
+handed on as one file: a zip of its catalogue with its files.
+
+- **The file**: a zip of stored entries (`lab/zip.hpp`; a compressed one is refused, saying so: "zip it stored, `zip
+  -0`"), named `<name>.zip` (its name: letters, digits, `_` and `-`). It holds `experiments.json` (chem-experiments/1,
+  checked as the game's is), each bench and tutorial its entries name by a path inside it, and optionally replays
+  under `replays/` (chem-journal/1, each a level's). A path outside the pack (`..`, absolute), an entry a level needs
+  and the pack lacks, or a level that does not open refuses the pack, with why; nothing of it is listed.
+- **Read from `user://packs/`**: each zip there at start, listed after the game's and "yours", a group a pack under
+  its name. Its levels are named by it in the game (`<pack>/<id>`), so no pack's id meets the game's or another's;
+  each level's identity (§13.12) is its files', unchanged by the name. A pack's level is a published challenge to its
+  viewer (§13.12): played as published, its rules held; "edit a copy" makes one of the player's own.
+- **"import a pack"** (the list's): the host asks for a zip, copies it into `user://packs/` (one of the same name
+  replaced) and the list shows it at once; refused, it is not copied and why is said.
+- **"make a pack"** (the list's, under "yours"): the player's own levels listed, each ticked to go in, "with my
+  replays" (each ticked level's journals), and the pack's name; made, the zip is written to `user://packs/` and
+  listed. Each level goes in under its own id with its bench and tutorial as kept (`<id>/bench.json`,
+  `<id>/tutorial.json`), its `from` kept; the same levels make the same bytes.
+- **Replays in a pack** are listed by the replay library (Stage 243) with the pack as their source, and say what
+  their level is to the viewer as every replay does.
+- `chem_tool pack make DIR NAME [ID ...]` writes `NAME.zip` from a catalogue folder (every level, or those named);
+  `chem_tool pack check FILE.zip` reads it as the game does: each level, its id in the game and its identity.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6169,6 +6194,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D20 | (Stage 236) A level's identity is its files' (§13.12): the same bench and tutorial give the same identity, made again from a journal's screen work on any machine, and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay of a published level played says "the published challenge", of a kept copy "an edited copy of" its source, and of a level not in the viewer's catalogue "a level you do not have" (`lab_tests.level`). Its self-test: a journal whose bench had a rule taken out by hand, its recorded identity left, is not the published challenge and its recorded identity is said not to be its files' | exact | 236 |
 | D21 | (Stage 240) What the report's, the results' and the goals' panels author is the file's (§13.11): every question, choice and results line made in them opens with its tutorial; every quantity the picker offers on a bench reads there (its expression evaluates); every truth and results quantity of the game's tutorials that names a single quantity is one the picker offers on its bench; a goal written by the outbox's editor in the author mode is the bench's own, and the screen's lab is its file opened (D14) (`lab_tests.report_goals`; `data/plays/report_goals.json`) | exact | 240 |
 | D22 | (Stage 238) A rule set in the settings is the lab's and its journal's (§13.13): set in the free lab, the lab holds it (its view and save, `sensing` in its digest), the screen's bench takes it, and the journal replayed sets it again, digest for digest; in a published level the panel changes no rule and the level stays the published challenge (`lab_tests.settings`). Its self-test: a journal whose `rules` command was taken out by hand replays to another digest where `sensing` was set | exact | 238 |
+| D24 | (Stage 245) A pack is its levels (§13.14): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
