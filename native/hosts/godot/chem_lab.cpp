@@ -740,7 +740,8 @@ void ChemLab::_ready() {
 		// (Stage 238) the player's settings may turn it off
 		apply_settings();
 	} else if (godot::DisplayServer::get_singleton() == nullptr || godot::DisplayServer::get_singleton()->get_name() != "headless") {
-		godot::UtilityFunctions::push_error("ChemLab: ", optics_why_);
+		// (Stage 251) no error: since Stage 244 a machine without one draws the room flat (OFF), as a browser does
+		godot::UtilityFunctions::print("ChemLab: ", optics_why_, "; the room is drawn flat");
 	}
 	// (Stage 250) two replays side by side: each screen scaled into its place, over the pass, under the overlay
 	for (int k = 0; k < 2; ++k) {
@@ -880,8 +881,15 @@ void ChemLab::_process(double delta) {
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
 		if (smoke_frames_ > 0 && --smoke_frames_ == 0) {
+			// (Stage 251) and a refusal the lab catches (a bench that is not JSON): where exceptions are not caught (a
+			// web build's), the game ends here, with no line
+			cg_lab *refused = cg_lab_open("{");
+			const godot::String caught = refused == nullptr ? godot::String::utf8(cg_last_error()) : godot::String("opened");
+			if (refused != nullptr) {
+				cg_lab_close(refused);
+			}
 			godot::UtilityFunctions::print("ChemLab: smoke: ", godot::String::utf8(cg_build_name()), " opened ", bench_path_, ", 30 frames made; the optical pass ",
-					optics_opened_ ? godot::String("opened") : "off (" + optics_why_ + ")");
+					optics_opened_ ? godot::String("opened") : "off (" + optics_why_ + ")", "; a bad bench refused: ", caught.left(80));
 			get_tree()->quit();
 			return;
 		}
