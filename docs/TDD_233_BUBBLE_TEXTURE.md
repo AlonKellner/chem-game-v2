@@ -159,7 +159,11 @@ picture changes where bubbles are: they are drawn as bubbles.
   light (`released_w`, the last step's burning over the step being taken) and the air a vessel's mouth exchanges
   (`lab_vessels.cpp`, `walls::exchange_left`: the last step's outflow over the length set, 1/60 s, whatever the guide
   took). `flows_seconds()` is the fix for each; the mouth's moves the demo's digests from its command 8 (a behaviour
-  change: the records judge it, the user approves). Not in this stage.
+  change: the records judge it, the user approves). The user, 2026-12-06: both fixed in a later stage.
+- **"timeout waiting for fence" during play (the user's run, 2026-12-06)**: Metal's driver waited seconds for a frame's
+  GPU work, four times, during play (not at compiling or closing). Seen before only on passes far heavier than a frame
+  (TDD 33) or a window not drawn on a loaded machine (TDD 96); 233's measured costs are frames of 7–32 ms. Not
+  reproduced here; what was on the screen and the speed at the time would tell which frame it was.
 - Two bubbly bodies on one pixel's light (a boiling beaker seen through another): drawn in the mean.
 - Glints: a bubble is a disc of haze (TDD_159's Open stands).
 - Two vessels boiling alike show the same bubbles at the same places (the lattice is the vessel's own, by its axis; a
@@ -174,4 +178,4 @@ picture changes where bubbles are: they are drawn as bubbles.
 | 233.2 | The shading sites; the scene's bubbles drawn (`BODY_VECS` 11); `Bubbles`' rise and number | done |
 | 233.3 | The phase: `OpticsScene`, the Ui, `cg_optics`, the GPU's push constants; the animated pixel; instruments the mean | done |
 | 233.4 | The animated pixel's cost (22 ms boiling): the two colours in its place; bubbles through the volume; one place a body; the tests (a round section, bending, a coloured vessel in front, a lens, the long-wave) | done |
-| 233.5 | Docs; the commit gate; the GPU against the truth (`make screenshots`), the pass's cost; the two reads one call site; main merged; the pre-land; the user's look | the user's look |
+| 233.5 | Docs; the commit gate; the GPU against the truth (`make screenshots`), the pass's cost; the two reads one call site; main merged; the pre-land; the user's look (the bubbles' speed fixed on the way) | done: signed off by the user, 2026-12-06 |
