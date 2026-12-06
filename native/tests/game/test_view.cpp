@@ -215,6 +215,55 @@ TEST_CASE("view: zoomed, the room is the same room larger, laid out anew (O18), 
 	CHECK(lab::check_O1(zoomed) == "");
 }
 
+TEST_CASE("view: a pass at half the pixels each way is the same room smaller (O18 at 0.5), what is drawn the screen's own (Stage 255)") {
+	Hand h;
+	set_up(h);
+	const lab::OpticsScene whole = h.ui->optics();
+	const std::vector<lab::DrawCommand> drawn = h.ui->draw().commands;
+	float lx = 0, ly = 0;
+	h.point("item:acid", lx, ly);
+	h.ui->set_pass_scale(0.5f);
+	CHECK(h.ui->pass_scale() == 0.5f);
+	const lab::OpticsScene half = h.ui->optics();
+	// through the acid and its glass, its rim, beside it on the wall: the same light at half the size (the screen's
+	// point x at the pass's x / 2)
+	const std::string o18 = lab::check_O18(whole, half, 0.5, 0.0, 0.0, 0.0, 0.0, lx - 70, ly - 90, lx + 70, ly + 90, 3.0);
+	CHECK(o18 == "");
+	if (std::getenv("LAB_O18_PRINT") != nullptr) {
+		int shown = 0;
+		for (double y = std::floor(ly - 90) + 0.47; y < ly + 90 && shown < 40; y += 3.0) {
+			for (double x = std::floor(lx - 70) + 0.47; x < lx + 70 && shown < 40; x += 3.0) {
+				const double a = lab::optics_point(whole, x, y, 553.0), b = lab::optics_point(half, x / 2, y / 2, 553.0);
+				if (std::fabs(a - b) > 2e-3 * std::max(1.0, a)) {
+					const lab::OpticsRay ra = lab::optics_ray(whole, x, y, 553.0), rb = lab::optics_ray(half, x / 2, y / 2, 553.0);
+					MESSAGE("(" << x << ", " << y << "): " << a << " against " << b << "; lands " << ra.x << "," << ra.y << " bent " << ra.bent << " | half " << rb.x * 2 << "," << rb.y * 2 << " bent " << rb.bent);
+					++shown;
+				}
+			}
+		}
+	}
+	// and it fires on a pass whose room is not at half: the wall as far behind as at the screen's own pixels
+	lab::OpticsScene shallow = half;
+	shallow.table[2 * 4] *= 2.0f;
+	CHECK(lab::check_O18(whole, shallow, 0.5, 0.0, 0.0, 0.0, 0.0, lx - 70, ly - 90, lx + 70, ly + 90, 3.0) != "");
+	// what is drawn and pointed at is the screen's own
+	const std::vector<lab::DrawCommand> drawn_half = h.ui->draw().commands;
+	REQUIRE(drawn_half.size() == drawn.size());
+	for (size_t i = 0; i < drawn.size(); ++i) {
+		CHECK(drawn_half[i].x == drawn[i].x);
+		CHECK(drawn_half[i].y == drawn[i].y);
+	}
+	float hx = 0, hy = 0;
+	h.point("item:acid", hx, hy);
+	CHECK(hx == lx);
+	CHECK(hy == ly);
+	CHECK(lab::check_O1(half) == "");
+	// back at the screen's own pixels, the scene is the screen's again
+	h.ui->set_pass_scale(1.0f);
+	const lab::OpticsScene again = h.ui->optics();
+	CHECK(again.table == whole.table);
+}
+
 TEST_CASE("view: zoomed, a person's gestures are the same commands: the flask carried to a square, the probe let go on the acid (Stage 42)") {
 	// the same gestures, by the same names, at 1x and at a view: the lab the same after both
 	std::vector<std::string> saves;

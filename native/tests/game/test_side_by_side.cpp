@@ -1,6 +1,7 @@
 // Side-by-side replays (Stage 250, GAME_SPEC §13.17, §18 D26; docs/TDD_250_SIDE_BY_SIDE.md; the roadmap's T-COM-4): two
 // runs on one transport, in step by their steps or by their labs' clocks, each where the transport says (D26); the
 // screen around them at a person's pace.
+#include "lab/optics_scene.hpp"
 #include "lab/side_by_side.hpp"
 #include "lab/ui.hpp"
 #include "fixtures.hpp"
@@ -163,6 +164,23 @@ TEST_CASE("side by side: D26's self-test: a run a frame off where the transport 
 	s.replay(0).to_frame(s.replay(0).frame() + 3);
 	CHECK_FALSE(lab::side_holds(t.a, t.b, s, with_catalogue, why));
 	CHECK_MESSAGE(why.find("A stands at frame") != std::string::npos, why);
+}
+
+// ctest: fixture compare
+TEST_CASE("side by side: each screen's scene is made at its pass's half the pixels each way, a seek's new screen too; the digest the screen's own (Stage 255)") {
+	Two t;
+	lab::SideBySide &s = *t.side;
+	REQUIRE(s.seek(s.length() / 2.0));
+	for (int k = 0; k < 2; ++k) {
+		lab::Ui &ui = s.replay(k).ui();
+		CHECK(ui.pass_scale() == lab::SIDE_PASS_SCALE);
+		CHECK(lab::check_O1(ui.optics()) == "");
+	}
+	REQUIRE(s.seek(0.0)); // (back: each replay's screen made again from a save)
+	for (int k = 0; k < 2; ++k) {
+		CHECK(s.replay(k).ui().pass_scale() == lab::SIDE_PASS_SCALE);
+	}
+	REQUIRE(t.holds()); // (D26: a fresh replay at the screen's own pixels stands where each does, digest for digest)
 }
 
 // ctest: fixture compare

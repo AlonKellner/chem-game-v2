@@ -1300,6 +1300,64 @@ std::string check_O18(const OpticsScene &whole, const OpticsScene &zoomed, doubl
 	}
 	int compared = 0, apart = 0;
 	double worst = 0.0, worst_x = 0.0, worst_y = 0.0;
+	if (scale < 1.0) {
+		// (Stage 255) a pass at fewer pixels (a side screen's, at half each way): a pixel of it is n x n of the
+		// layout's. Where those all bring one light (each 0.47 of the way into its own pixel), the pass's pixel (0.47
+		// into it) brings it; an edge finer than the pass's pixels, which its pixel takes whole, is left out
+		const int n = static_cast<int>(std::lround(1.0 / scale));
+		const int stride = std::max(1, static_cast<int>(std::lround(step * scale)));
+		int uniform = 0, blocks = 0;
+		for (double v = std::floor(ry + (y0 - oy) * scale); v < ry + (y1 - oy) * scale; v += stride) {
+			for (double u = std::floor(rx + (x0 - ox) * scale); u < rx + (x1 - ox) * scale; u += stride) {
+				if (u < 0.0 || v < 0.0 || u >= 1920.0 * scale || v >= 1080.0 * scale) {
+					continue;
+				}
+				const double bx = std::floor(ox + (u - rx) / scale + 0.5 * scale), by = std::floor(oy + (v - ry) / scale + 0.5 * scale);
+				++blocks;
+				bool counted = false;
+				for (const double nm : { 447.0, 553.0, 641.0 }) {
+					shader::mirror_span = shader::vec4(1.0e30, 1.0e30, -1.0e30, -1.0e30);
+					const OpticsRay ray = optics_ray(zoomed, u + 0.47, v + 0.47, nm);
+					if (ray.bent > 0 && (!ray.lands || ray.x < 0.0 || ray.y < 0.0 || ray.x >= 1920.0 * scale || ray.y >= 1080.0 * scale)) {
+						continue;
+					}
+					double least = 1.0e30, most = -1.0e30, sum = 0.0;
+					for (int j = 0; j < n; ++j) {
+						for (int i = 0; i < n; ++i) {
+							const double a = optics_point_drawn(whole, bx + i + 0.47, by + j + 0.47, nm, -1.0);
+							least = std::min(least, a);
+							most = std::max(most, a);
+							sum += a;
+						}
+					}
+					const double mean = sum / (n * n);
+					if (most - least > 2e-3 * std::max(1.0, std::fabs(mean))) {
+						continue; // (an edge within the pass's pixel)
+					}
+					counted = true;
+					const double b = optics_point_drawn(zoomed, u + 0.47, v + 0.47, nm, -1.0);
+					const double off = std::fabs(mean - b) / std::max(1.0, std::fabs(mean));
+					++compared;
+					if (off > 2e-3) {
+						++apart;
+						if (off > worst) {
+							worst = off;
+							worst_x = bx + 0.47;
+							worst_y = by + 0.47;
+						}
+					}
+				}
+				uniform += counted ? 1 : 0;
+			}
+		}
+		// (and not vacuous: most of the pass's pixels are whole)
+		if (compared == 0 || apart > compared / 100 || uniform * 2 < blocks) {
+			char text[260];
+			std::snprintf(text, sizeof text, "O18: %d of %d rays bring another light at %gx than its pixels laid out bring (the worst %.3g apart, at (%.2f, %.2f) of the layout); %d of %d pixels whole", apart, compared, scale, worst, worst_x, worst_y, uniform, blocks);
+			return text;
+		}
+		return "";
+	}
 	// (each point 0.47 of a pixel into its pixel of the layout: what is drawn on the wall is painted on whole pixels,
 	// of the layout at 1x and of the screen at the view, which may stand a quarter of a layout's pixel apart)
 	for (double y = std::floor(y0) + 0.47; y < y1; y += std::max(1.0, std::round(step))) {

@@ -1068,22 +1068,25 @@ auto Ui::Impl::compose() -> void {
 	}
 	// what is drawn on the wall behind them (GAME_SPEC §12.3): the draw list's first part, as flat greys
 	// (at the view: the room laid out anew, its depths with it, so the view is the same room larger: Stage 42)
-	const auto room_now = [&]() {
+	// (Stage 255: at the pass's scale `s`, every length of the screen s of its own: a side screen's pass, 0.5)
+	const auto room_now = [&](float s) {
 	OpticsRoom room;
 	room.table = view.table; // (Stage 148: the lab's, which its view names; the probes' room is this one: ui_readout.cpp)
-	const float scale = vw.scale;
-	room.x = sx(ROOM.x);
-	room.y = sy(ROOM.y);
+	const float scale = vw.scale * s;
+	const auto qx = [&](float x) { return s * sx(x); };
+	const auto qy = [&](float y) { return s * sy(y); };
+	room.x = qx(ROOM.x);
+	room.y = qy(ROOM.y);
 	room.w = ROOM.w * scale;
 	room.h = ROOM.h * scale;
 	room.wall_px *= scale;
 	room.gap_px *= scale;
 	room.px_per_cm = glass_px_per_cm() * scale; // (Stage 97: a tubing at the glassware's scale; Stage 102: the bench's)
-	room.cube_x = sx(960.0f);
-	room.cube_y = sy(540.0f);
+	room.cube_x = qx(960.0f);
+	room.cube_y = qy(540.0f);
 	room.pixel = scale;
-	room.pixel_x0 = sx(0.0f);
-	room.pixel_y0 = sy(0.0f);
+	room.pixel_x0 = qx(0.0f);
+	room.pixel_y0 = qy(0.0f);
 	room.bench = WALL_RADIANCE;
 	room.level = room_level; // (Stage 90) the room's lights
 	room.elsewhere = DARK_RADIANCE;
@@ -1122,6 +1125,10 @@ auto Ui::Impl::compose() -> void {
 	// antialiasing), an outline's stroke centred on its edges; so the wall seen through a vessel is the wall
 	// drawn beside it, pixel for pixel (a line one pixel wide on a whole coordinate is one row, not two halves)
 	const auto shape = [&](double x0, double y0, double x1, double y1, double r) {
+		x0 *= s;
+		y0 *= s;
+		x1 *= s;
+		y1 *= s;
 		const double left = std::ceil(x0 - 0.5), right = std::ceil(x1 - 0.5), top = std::ceil(y0 - 0.5), bottom = std::ceil(y1 - 0.5);
 		if (right > left && bottom > top) {
 			room.shapes.push_back(OpticsShape{ static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left), static_cast<float>(bottom - top), r });
@@ -1152,11 +1159,11 @@ auto Ui::Impl::compose() -> void {
 	{
 		int k = 0;
 		for (const Rect &box : { CABINET, OUTBOX }) { // (where the pass leaves the wall to the screen's drawing)
-			const Rect s = on_screen(box);
-			room.panels[k][0] = s.x;
-			room.panels[k][1] = s.y;
-			room.panels[k][2] = s.w;
-			room.panels[k][3] = s.h;
+			const Rect on = on_screen(box);
+			room.panels[k][0] = s * on.x;
+			room.panels[k][1] = s * on.y;
+			room.panels[k][2] = s * on.w;
+			room.panels[k][3] = s * on.h;
 			++k;
 		}
 	}
@@ -1165,6 +1172,10 @@ auto Ui::Impl::compose() -> void {
 		const double ruled_r = radiance(WALL_GRID);
 		// (drawn behind glass only: bare, the panels are as the screen paints them)
 		const auto glass = [&](double x0, double y0, double x1, double y1, double r) {
+			x0 *= s;
+			y0 *= s;
+			x1 *= s;
+			y1 *= s;
 			const double left = std::ceil(x0 - 0.5), right = std::ceil(x1 - 0.5), top = std::ceil(y0 - 0.5), bottom = std::ceil(y1 - 0.5);
 			if (right > left && bottom > top) {
 				room.glass_shapes.push_back(OpticsShape{ static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left), static_cast<float>(bottom - top), r });
@@ -1195,25 +1206,31 @@ auto Ui::Impl::compose() -> void {
 	if (zoomed()) {
 		const View seen = vw;
 		vw = view_whole(VIEW_ROOM);
-		whole = room_now();
+		whole = room_now(1.0f);
 		vw = seen;
 	}
-	OpticsRoom room = room_now(); // (and the draw list, at the view)
+	OpticsRoom room = room_now(pass_scale); // (and the draw list, at the view; Stage 255: the room at the pass's scale)
 	if (!zoomed()) {
-		whole = room;
+		whole = pass_scale == 1.0f ? room : room_now(1.0f); // (the probes read the screen's own pixels)
 	}
 	room_was = room; // (Stage 61: the wall a supply's picture is captured against)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
 	if (flat || !view_moving() || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
-		if (!zoomed()) {
+		if (!scene_scaled()) {
 			optics_compose(scene, room, bodies);
 			if (flat) {
 				flat_bodies = bodies;
 			}
-		} else {
+		} else if (pass_scale == 1.0f) {
 			flat_bodies = at_view(bodies);
 			optics_compose(scene, room, flat_bodies);
 			clip_rectangles();
+		} else { // (Stage 255) the pass's at its scale; what is drawn flat, the screen's own
+			optics_compose(scene, room, at_view(bodies, pass_scale));
+			clip_rectangles();
+			if (flat) {
+				flat_bodies = zoomed() ? at_view(bodies) : bodies;
+			}
 		}
 		composed_at = vw;
 	}

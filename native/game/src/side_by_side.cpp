@@ -33,7 +33,13 @@ std::unique_ptr<SideBySide> SideBySide::open(std::string_view journal_a, const R
 			why = std::string(k == 0 ? "A" : "B") + " is not read yet";
 			return nullptr;
 		}
-		r.replay = ScreenReplay::open(journals[k], why, prepare);
+		// (Stage 255) each screen's scene at the pass's half the pixels each way, a seek's new screen too
+		r.replay = ScreenReplay::open(journals[k], why, [prepare](Ui &ui) {
+			if (prepare) {
+				prepare(ui);
+			}
+			ui.set_pass_scale(SIDE_PASS_SCALE);
+		});
 		if (!r.replay) {
 			why = std::string(k == 0 ? "A: " : "B: ") + why;
 			return nullptr;
