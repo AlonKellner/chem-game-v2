@@ -932,7 +932,7 @@ CODATA 2018: R = 8.314462618 J/mol·K (used: `chem/thermo.hpp`). T0 = 298.15 K. 
 | What | Value | Source | Held by |
 |---|---|---|---|
 | A load's conventional mass | `m_c = (m − ρ_air V) / (1 − ρ_air / ρ_ref)`, `ρ_ref` = 8000 kg/m³ | OIML D 28 (2004), *Conventional value of the result of weighing in air*: the mass of reference weights of 8000 kg/m³ that balance the load in air of 1.2 kg/m³ at 20 °C. A balance is adjusted with such weights, so what it shows is a conventional mass. Its own case: a kilogram of water at 20 °C (998.21 kg/m³, 1001.8 cm³) in air of 1.2 kg/m³ reads 998.95 g | `measured: a balance reads OIML's conventional mass` |
-| The room's air | `ρ_air = P M / (R T)` of the room's own gas | the ideal gas: the room's composition (79 % N₂, 21 % O₂, dry: 28.85 g/mol, where real air's argon makes 28.96), 1 atm and its temperature; 1.199 kg/m³ at 20 °C, 0.4 % under real dry air's 1.204 (a buoyancy 5 µg lighter a mL) | `lab: a balance reads its load's conventional mass` |
+| The room's air | `ρ_air = P M / (R T)` of the room's own gas | the ideal gas: the room's composition (79 % N₂, 21 % O₂, dry: 28.85 g/mol, where real air's argon makes 28.96), 1 atm and its temperature; 1.199 kg/m³ at 20 °C, 0.4 % under real dry air's 1.204 (a buoyancy 5 µg lighter a mL). (Stage 256) With the room's water, 45 % at 20 °C (1.04 % steam, 28.75 g/mol): 1.1950 kg/m³, 0.4 % under real moist air's 1.199 at those conditions, argon again the difference | `lab: a balance reads its load's conventional mass` |
 
 Chosen for the game (`data/instruments.json`, design): a top-loading balance reads 0.01 g to 620 g within
 0.02 g, an analytical one 0.1 mg to 220 g within 0.2 mg; a thermometer 0.1 °C within 0.2 °C; a pH meter 0.01
@@ -2836,3 +2836,42 @@ derived, of the disturbances on a thread ...`: the relation's greatest, searched
 sqrt(σ / ρ a³)); one wavelength of the thread a drop gives its radius, `(3π / 2ka)^(1/3) a = 1.89 a`. Confidence: high
 for a thin liquid; a viscous thread's fastest wavelength is longer (not modelled).
 
+
+## The room's water (Stage 256)
+
+A room's air holds water vapour at a relative humidity: `x_steam = RH p_sat(T) / P`, where p_sat is the table's own
+saturation pressure of water at the room's temperature (`bubbles::saturation_pressure`, from steam's and water's ΔfH°,
+S° and Cp). The dry gases are scaled down by `1 − x_steam` in their own proportions. Every vessel opened into the room
+takes the same air.
+- **A teaching laboratory's humidity** (`ROOM_HUMIDITY_PCT`, `lab_impl.hpp`; a bench's `room.humidity_pct`): 45 %, a
+  **design** value. It sits in the middle of the band that ordinary laboratories are kept in, and well above
+  copper sulfate pentahydrate's threshold (below).
+  - **Consulting-Specifying Engineer** (2014-01-22, "Designing laboratory ventilation systems", section "Lab
+    considerations", read in full): "While a specific relative humidity is not identified in the various codes, it is
+    usually maintained in the 30% to 60% range."
+  - **University of Houston, Laboratory Design Guide** (Campus Design Guidelines and Standards, Section 12.0 A.01,
+    revised 2016-07-27; its text read from the PDF): "ASHRAE also recommends that indoor relative humidity be
+    maintained at or below 65% [ANSI/ASHRAE 2013b]. The EPA recommends maintaining indoor relative humidity between 30
+    and 60% to reduce mold growth [EPA 2012]."
+  - Not used: room data sheets that hold a laboratory to a tight band (ASHRAE's Laboratory Design Guide, NIH's Design
+    Requirements Manual). Their figures could not be read here (compressed PDFs, or over the fetch's size limit), and
+    an average university laboratory has no humidity control of its own.
+- **Copper sulfate's hydrates against the room's water** (measured): Cotti et al. 2024, "Mechanism and Kinetics of
+  Hydration of CuSO₄·H₂O in the Presence of an Intermediate Step", *Cryst. Growth Des.* 24 (24), 10082–10093
+  (doi:10.1021/acs.cgd.4c00589; open access as PMC11660158, read in its text). Equilibrium water vapour pressures read:
+  - at 25 °C, 10 mbar for 3–5 and 6 mbar for 1–3 ("the equilibrium water vapor pressures at 25 °C for the 1–3 (6 mbar)
+    and 3–5 (10 mbar) transitions");
+  - at 30 °C, 14 mbar and 9 mbar ("C1H is the stable phase when p_w < 9 mbar, C3H when 9 < p_w < 14 mbar and C5H when
+    p_w > 14 mbar").
+
+  The table's species give 10.23 and 6.89 mbar at 25 °C, and 14.83 and 10.10 mbar at 30 °C. The 3–5 equilibrium, the
+  one that decides whether a crystal keeps its water, is within 6 %. The 1–3 equilibrium is within 15 %. At 20 °C the
+  3–5 pressure is 7.0 mbar, 30 % of water's 23.4 mbar: the pentahydrate keeps its water in any air over about 30 %
+  RH, and loses it in drier air. At 45 % RH, two grams in an open dish keep their 2.000 g a day; at 20 % RH they turn
+  mostly to the trihydrate; in dry air (the rooms before this stage) to the trihydrate within hours.
+- **Not modelled**: a lower hydrate taking its water back from humid air. The dehydration's rate is proportional to
+  the higher hydrate held, so it stops at equilibrium but runs no further backwards. Also, a room's humidity does not
+  change as the room is used: what a session's vessels give it is diluted into the room, as its carbon dioxide is.
+- Held by `measured: copper sulfate's hydrates hold their water above the measured equilibrium vapour pressures, 10 and
+  6 mbar at 25 C, 14 and 9 at 30 C (Stage 256)` (`native/tests/test_measured.cpp`), and by `room: blue crystals in an
+  open dish keep their water a day ...` (`native/tests/game/test_room_humidity.cpp`).

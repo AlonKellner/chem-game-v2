@@ -696,3 +696,31 @@ TEST_CASE("measured: a long bubble's rise up a tube is Viana's correlation, Whit
 	// would rise three times too fast
 	CHECK(bubble_froude(5.086, 1693) > 3.0 * 0.01565);
 }
+
+// (Stage 256, docs/DATA_SOURCES.md "Copper sulfate's hydrates in air") the table's own equilibrium water vapour pressure
+// over each pair of copper sulfate's hydrates, from its formation enthalpies, entropies and heat capacities, against
+// Cotti, Stahlbuhk, Fischer, Steiger, Adan and Huinink (Crystal Growth & Design 24, 10082, 2024): 3-5 at 10 mbar and
+// 1-3 at 6 mbar at 25 C; at 30 C, 1-3 at 9 and 3-5 at 14 mbar (whole millibars as the paper gives them). What makes the
+// blue crystals keep their water in a laboratory's air and lose it in a drier one (the room's water, GAME_SPEC §6)
+TEST_CASE("measured: copper sulfate's hydrates hold their water above the measured equilibrium vapour pressures, 10 and 6 mbar at 25 C, 14 and 9 at 30 C (Stage 256)") {
+	const SpeciesTable &t = builtin_species();
+	// the pressure of water vapour (Pa) over the pair, the hydrate losing `waters` of them: K = (p / p_standard)^waters
+	const auto equilibrium = [&](SpeciesId hydrate, SpeciesId lower, double waters, double kelvin) {
+		const SpeciesDef &h = t.species(hydrate), &l = t.species(lower), &w = t.species(builtin::steam);
+		const double dh = l.hf + waters * w.hf - h.hf, ds = l.s0 + waters * w.s0 - h.s0, dcp = l.cp + waters * w.cp - h.cp;
+		const double g = dh + dcp * (kelvin - T0) - kelvin * (ds + dcp * std::log(kelvin / T0));
+		return P_STANDARD * std::exp(-g / (GAS_CONSTANT * kelvin) / waters);
+	};
+	struct Point {
+		double celsius, five_three_mbar, three_one_mbar;
+	};
+	for (const Point &p : { Point{ 25.0, 10.0, 6.0 }, Point{ 30.0, 14.0, 9.0 } }) {
+		const double k = p.celsius + 273.15;
+		const double five_three = equilibrium(builtin::copper_sulfate_pentahydrate, builtin::copper_sulfate_trihydrate, 2.0, k) / 100.0;
+		const double three_one = equilibrium(builtin::copper_sulfate_trihydrate, builtin::copper_sulfate_monohydrate, 2.0, k) / 100.0;
+		MESSAGE(p.celsius << " C: 5-3 " << five_three << " mbar (measured " << p.five_three_mbar << "), 3-1 " << three_one << " mbar (" << p.three_one_mbar << ")");
+		// (the 5-3 pair within 6 %; the 3-1 within 15 %: the model's monohydrate a little drier than the paper's figure)
+		CHECK(std::fabs(five_three / p.five_three_mbar - 1.0) < 0.06);
+		CHECK(std::fabs(three_one / p.three_one_mbar - 1.0) < 0.15);
+	}
+}

@@ -2118,6 +2118,15 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
   may explicitly turn it off"): 420 ppm of its air, today's atmosphere's, which every vessel's air takes at the
   bench's opening; a bench's room may name another `co2_ppm`, 0 for none. Water open to it reads 0.8 µS/cm, as
   distilled water does; a base open to it takes it up.
+- **A room's water** (Stage 256; asked for by the user, 2026-12-06, after the demo's blue crystals lost their water in
+  the dry room, "realistic ... university level, average lab requirements"): its air holds water vapour at a relative
+  humidity, 45 % of water's saturation at the room's temperature unless its bench's room names another
+  `humidity_pct` (0 to 100; 0 the dry room of earlier stages). Laboratories without a humidity control of their own
+  are kept at 30 to 60 % (`docs/DATA_SOURCES.md`, "The room's water"). Steam takes `RH p_sat(T) / P` of every cell's
+  air at the bench's opening, its dry gases scaled down in their own proportions. What follows: copper sulfate
+  pentahydrate keeps its water in an open dish (its equilibrium with the trihydrate is 30 % RH at 20 °C, Cotti et al.
+  2024), and does lose it in a room drier than that; water evaporates more slowly (its vapour's gradient smaller); the
+  room's air is lighter (steam's 18 g/mol).
 
 **Demo subset:**
 - Electrolytes by the equations above, with the parameters of 25 °C at every temperature:

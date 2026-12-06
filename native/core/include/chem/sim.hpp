@@ -597,7 +597,7 @@ private:
 	// equilibria would make gas of what it holds)
 	void tend_tubes();
 	void tend_tube(int tube);
-	double boil_pressure(CellId cell, double kelvin) const;
+	double boil_pressure(CellId cell, double kelvin, double space = 0.0) const; // (Stage 256: `space`, m^3, what it can fill)
 	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
 	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);

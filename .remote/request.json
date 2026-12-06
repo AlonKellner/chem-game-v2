@@ -1,0 +1,17 @@
+{
+ "branch": "stage-256",
+ "build": [
+  "chem_tool"
+ ],
+ "command": "native/build-core/chem_tool verify --check bench/verify --times-check data/times.json {item}",
+ "items": "@experiments",
+ "kind": "cmd",
+ "made": 1796594088,
+ "os": "macos",
+ "os_split": {
+  "macos": null
+ },
+ "version": 1,
+ "what": "native/build-core/chem_tool verify --check bench/verify --times-check data/times.json {item}",
+ "worktree": "stage-256"
+}

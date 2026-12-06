@@ -55,6 +55,10 @@ using namespace chem;
 // (Stage 65) a room's carbon dioxide unless its bench says: of the order of today's atmosphere (NOAA's global mean for
 // 2023, 419.3 ppm), docs/DATA_SOURCES.md
 constexpr double ROOM_CO2_PPM = 420.0;
+// (Stage 256) a room's relative humidity unless its bench says, % of the table's own saturation at the room's
+// temperature: an ordinary teaching laboratory's air (no humidity control of its own: 30 to 60 % as laboratories are
+// kept, Consulting-Specifying Engineer 2014 and the EPA's band), docs/DATA_SOURCES.md
+constexpr double ROOM_HUMIDITY_PCT = 45.0;
 
 inline namespace lab_impl {
 

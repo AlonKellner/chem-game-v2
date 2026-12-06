@@ -326,8 +326,8 @@ bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played, cons
 				why = at + ", " + gesture + ": " + p.ui->message();
 				return false;
 			}
-			if (p.tutorial().state != TutorialView::Running) {
-				break;
+			if (p.tutorial().state != TutorialView::Running || p.tutorial().step != step) {
+				break; // (Stage 256) its check ticked: a person goes on to the next step, its gestures not needed
 			}
 		}
 		const int64_t limit = p.ui->lab().ticks() + static_cast<int64_t>(wait_s * TICKS_PER_SECOND); // (Stage 117: by the clock)

@@ -526,7 +526,10 @@ auto Lab::Impl::set_walls() -> void {
 					}
 				}
 				const std::vector<double> read{ wall_k, cell_k, from, to, surface, wet ? 1.0 : 0.0, on_floor(c.cell) ? 1.0 : 0.0, c.cell == x.cell ? 1.0 : 0.0, bed_read,
-					grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell), liquid_read };
+					grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell), liquid_read,
+					// (Stage 256) and what the liquid is, where it touches one (into_water reads it): a film's or a solute's
+					// change at a temperature held to the bit worked out again, as a loaded lab works it out
+					wet ? static_cast<double>(world().matter_revision(c.cell)) : 0.0 };
 				if (read == m.read) {
 					conductance = m.conductance;
 					if (m.decides) {

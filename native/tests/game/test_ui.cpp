@@ -1919,7 +1919,10 @@ TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its l
 			const int d = body_of(scene, "beaker~drop" + std::to_string(k));
 			if (d >= 0) {
 				++drops;
-				other_drops += LayeredPour::unlike(LayeredPour::row(scene, LayeredPour::set_of(scene, d)), blue) < 0.03 ? 0 : 1;
+				// (Stage 256) the bottom layer's, not the top one's: nearer its blue than the green (the very last, its film
+				// in the room's water, a deeper blue than the layer was)
+				const std::vector<float> r = LayeredPour::row(scene, LayeredPour::set_of(scene, d));
+				other_drops += LayeredPour::unlike(r, blue) < 0.03 || LayeredPour::unlike(r, blue) < LayeredPour::unlike(r, green) ? 0 : 1;
 			}
 		}
 	}
