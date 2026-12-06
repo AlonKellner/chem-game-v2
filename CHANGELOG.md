@@ -7,6 +7,22 @@
   (`Simulation::flows_seconds()`), not over the length set since: a short step after a long one no longer radiates
   the long one's burning at the short one's rate, and a cooling flask's long step no longer floods its mouth's
   exchange in the step after. A cell's report reads its reactions' rates so too.
+## 0.261.0 (2026-12-06, Stage 261; a vessel's layers painted flat)
+
+- `docs/TDD_261_FLAT_LAYERS.md`. **Every digest, record and session as it was**: the room drawn flat alone (before the
+  GPU's passes compile, or at OFF). A vessel's layers are painted between their own levels, inside its glass: the band
+  table's ends that are none (−1e9, 1e9, the tracer's) were painted as heights, a billion centimetres up and down, and
+  Godot could not cut those polygons into triangles ("Invalid polygon data, triangulation failed"). The surface line at
+  the liquid's top; a part under a quarter pixel not painted. Every bench painted flat is held to what a host can draw.
+## 0.258.2 (2026-12-06, Stage 250; two replays side by side on one transport)
+
+- `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record
+  and session as it was**: it plays journals and writes none.
+  - **"watch side by side"** in a comparison shows the two runs' replays across the screen, A left and B right, on
+    one transport: play, speed, the track, back.
+  - **In step by their steps**: each step both took begun together, the faster run waiting at it; or **by their labs'
+    clocks**: each where its clock is.
+  - Under each screen, the step it is in and its lab's clock. Each screen is drawn flat for now.
 
 ## 0.258.1 (2026-12-06, Stage 245; level packs)
 

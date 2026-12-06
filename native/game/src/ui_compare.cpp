@@ -109,6 +109,9 @@ auto Ui::Impl::compare_rect(const std::string &name) const -> Rect {
 		const int k = name == "compare:watch:a" ? 0 : 1;
 		return compare_runs[k] && compare_runs[k]->done() ? Rect{ r.x + r.w - 440, r.y + 56 + 30 * static_cast<float>(k), 150, 26 } : Rect{};
 	}
+	if (name == "compare:side") { // (Stage 250)
+		return compare_ready() && compare_runs[0]->failed().empty() && compare_runs[1]->failed().empty() ? Rect{ r.x + r.w - 280, r.y + 88, 260, 28 } : Rect{};
+	}
 	if (name == "compare:x" || name == "compare:y") {
 		return compare_ready() ? Rect{ right + (name == "compare:x" ? 0.0f : 258.0f), r.y + 488, 250, 28 } : Rect{};
 	}
@@ -145,8 +148,13 @@ auto Ui::Impl::compare_slide(float x) -> void {
 
 auto Ui::Impl::compare_press(float x, float y) -> bool {
 	const auto pressed = [&](const std::string &name) { return compare_rect(name).has(x, y); };
+	if (pressed("compare:side")) {
+		open_side(); // (Stage 250)
+		return true;
+	}
 	if (pressed("compare:back")) {
 		comparing = false;
+		side_by.reset();
 		compare_runs[0].reset();
 		compare_runs[1].reset();
 		compare_failed.clear();
@@ -217,6 +225,9 @@ auto Ui::Impl::paint_compare() -> void {
 			}
 		}
 		text(r.x + 42, y, line, compare_runs[k] && !compare_runs[k]->failed().empty() ? BAD : INK, 15);
+		if (k == 0 && compare_rect("compare:side").w > 0) {
+			button(compare_rect("compare:side"), "watch side by side", false, 14); // (Stage 250)
+		}
 		const std::string watch = k == 0 ? "compare:watch:a" : "compare:watch:b";
 		if (compare_rect(watch).w > 0) {
 			button(compare_rect(watch), "watch from here", false, 13);
@@ -341,6 +352,7 @@ std::string Ui::take_compare_asked() {
 bool Ui::open_comparison(std::string_view a, int level_a, std::string_view b, int level_b, std::function<void(Ui &)> prepare, std::string &why) {
 	impl_->collect();
 	Impl &m = *impl_;
+	m.side_by.reset(); // (Stage 250: its runs are these)
 	m.compare_runs[0].reset();
 	m.compare_runs[1].reset();
 	m.compare_rows.clear();
@@ -362,6 +374,9 @@ bool Ui::open_comparison(std::string_view a, int level_a, std::string_view b, in
 		}
 	}
 	m.compare_failed.clear();
+	m.compare_texts[0] = std::string(a);
+	m.compare_texts[1] = std::string(b);
+	m.compare_prepare = prepare;
 	m.compare_rows = procedure_alignment(runs[0]->words(), runs[1]->words());
 	m.compare_runs[0] = std::move(runs[0]);
 	m.compare_runs[1] = std::move(runs[1]);
