@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 254; the web build's determinism, checked)
+
+- `docs/TDD_254_WASM_DETERMINISM.md` (R-CORE-3). **Every digest, record and session as it was.**
+  - **`determinism.yml`'s `wasm` job**: `chem_tool` built for wasm32 as the page's extension is (Emscripten 4.0.20,
+    threads, wasm's exceptions, musl's libm) and run by Node, every session against the Mac's record with one thread
+    and four, beside the Linux probe (one script, `tools/ci/sessions_vs_records.sh`). Never a gate.
+  - **`chem_tool run SESSION --save-at N FILE`** (the lab's save after command N, -1 as opened) and
+    **`tools/save_diff.py`** (two saves field by field, in units in the last place): what two builds differ by.
+  - **Found**: wasm's readings all within their instruments' resolution of the Mac's, threads changing nothing; its
+    bits the Mac's nowhere. The cause is libm, from the lab as opened: a wall's convection (`pow`, 38 ulp) and the
+    glassware table, which `chem_glassgen` makes with the builder's libm. The lab off libm is the next stage.
+
 ## 0.251.0 (2026-12-06, Stage 251; the web build, at OFF)
 
 - `docs/TDD_251_WEB.md` (the community area's T-COM-DEPLOY, third part; R-TEACH-7). **Every digest, record and

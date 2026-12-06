@@ -266,7 +266,7 @@ CI's twenty).
 | a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards, the Mac share on macOS) |
 | main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict` | every entry under the sanitizers (Stage 235: on Linux, 10 shards, the Mac share on macOS) |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
-| after every land | `determinism.yml` | (never a gate) | Linux x64: the sessions against their records |
+| after every land | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer |
@@ -300,7 +300,10 @@ CI's twenty).
 - **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
 - **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session
-  against its record with one thread and four; never a gate.
+  against its record with one thread and four; never a gate. (Stage 254) Its `wasm` job does the same with `chem_tool`
+  built for wasm32 as the page's extension is, run by Node. Each keeps every session's save as opened and its digests
+  command by command (the artifact): `tools/save_diff.py MAC_SAVE CI_SAVE` names the fields that differ (a Mac save:
+  `chem_tool run SESSION --save-at -1 FILE`).
 - **The smoke** (`.github/workflows/smoke.yml`, Stage 212): the platforms the tests do not run on by default (the user,
   2026-12-05: Linux and macOS for the tests, a smaller smoke for each other). Windows x64 (LLVM's clang, the Mac's
   flags): the engine-free tree, `tools/ci/smoke.txt`'s entries (a few of each layer) and the demo against its record
