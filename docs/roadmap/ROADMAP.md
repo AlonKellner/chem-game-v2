@@ -147,7 +147,7 @@ In this order. Each stage takes its number as it starts.
 | T-COM-2 | **Settings:** a panel of the player's preferences (graphics quality, the frame governor, export formats, the clock's thread), kept in the host's settings; the rule switches, locked in a published level | M | T-COM-1 | R-COM-2, R-GPU-1 (its switch) |
 | T-COM-3 | **The replay library:** a folder or several journals from any players, listed by player, level (challenge or copy), length, outcome and rules; sort and filter; open at a chapter; "jump to the next event" | M | T-COM-1, T-EXP-4 | R-COM-3, R-EXP-5 |
 | T-COM-4 | **Side-by-side replays:** two across the screen, one transport, synced by the clock or by step; each its own optical pass at half the pixels | M–L | T-COM-3 | R-COM-4, R-EXP-5 |
-| T-COM-5 | **Side-by-side comparisons:** two runs' plots overlaid, readings at one moment, the step where they part | M | T-COM-4 | R-COM-5, R-EXP-5 |
+| T-COM-5 | **Side-by-side comparisons:** two runs' plots overlaid, readings at one moment, the step where they part. Stage 249 (`docs/TDD_249_COMPARISONS.md`), before T-COM-4 | M | T-COM-3 | R-COM-5, R-EXP-5 |
 | — | Then T-ED-4's goals and instructions (the recorder, Stage 234; the text panels; "test") and T-ED-5's level packs | | | R-ED-2, R-ED-3, R-ED-6 |
 | T-COM-A11Y | Accessibility (formerly T-TEACH-4): colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests | L | — | R-TEACH-5 |
 | T-COM-L10N | Localisation (formerly T-TEACH-5): native string tables, decimal commas, generated names; Spanish | L | — | R-TEACH-6 |
