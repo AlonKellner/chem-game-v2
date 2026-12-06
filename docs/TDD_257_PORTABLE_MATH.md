@@ -53,6 +53,23 @@ wasm32, demo and pressure, one thread and four: **the same, digest for digest**.
 **The step's cost** (`chem_tool bench`, instructions a step, before and after): demo 2,520,973 to 2,628,455 (+4.3 %),
 pressure 1,657,678 to 1,687,805 (+1.8 %). The gate warns past 10 %.
 
+## Bits the lab amplifies
+
+Two golden records moved beyond their resolution in the first full run (macOS runners, run 47695638853), and
+`pace_ammine` took 35 % more steps. Bisected by putting files, then functions, then lines back on libm:
+
+- **Ammine's ethanol pour** (step 7, "type 20 and click pour"): 1.2 g less (the bottle 184.468 g against 183.241 g)
+  from one call, `contents.cpp`'s `reach_of = hypot(vessel.diameter, vessel.height) + 1.0`: the length a tilted
+  liquid's surface line is sampled over (384 points; the longest run inside kept, then bisected). One ulp moves every
+  sample point, and which run is the longest tipped. With `hypot` correctly rounded, the pour is the Mac's again
+  (Apple's `hypot` gives the correctly rounded value for that bottle), and `pace_ammine` passes.
+- **What is left is chaos, not a mistake**: alum's "alum heated" (the report) is 1.013 g with every file on libm,
+  0.962 g with every file portable, 1.033 g and 1.090 g with either half of the physics files portable. Any last
+  bit anywhere moves it by several percent: the crystals' growth and the heating "until its water is gone" amplify
+  it. Ammine's pour "to the mark" (step 26, 1.8 g of water) and its crystals' drying on the suction (step 20, the
+  crucible's residue) the same. Before this stage it went unseen: these records were checked on the Mac alone
+  (`tools/ci/mac_only.txt`), whose libm never changed.
+
 ## Phases
 
 | Phase | What | State |
@@ -70,6 +87,13 @@ pressure 1,657,678 to 1,687,805 (+1.8 %). The gate warns past 10 %.
   pinned, bit for bit" (CI's Linux runners hold the pins).
 - ctest `lab_no_libm`.
 - The probe (above).
+
+## Open
+
+- **The lab's sensitivity to its last bits** (above): a sampled surface line (`contents.cpp`, its 384 points), the
+  alum's crystals and its heating until dry, ammine's pour to the mark and its drying. The same bits everywhere
+  (this stage) make each run reproducible, not robust: a later change anywhere can move these outcomes by percents.
+  A stage of its own: what each amplifies, and making the outcome a smooth function of its inputs.
 
 ## Notes
 
