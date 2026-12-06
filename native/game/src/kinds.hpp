@@ -61,6 +61,8 @@ struct KindDef {
 	void (*step)(Lab::Impl &m, Item &x) = nullptr;
 	// (Stage 184) what it lets go of after each command (Lab::Impl::release_probes: a probe on what is gone)
 	void (*release)(Lab::Impl &m, Item &x) = nullptr;
+	// (Stage 241) the cabinet's tab it is shown in besides "all" (lab/themes.hpp's key); none: its matter's
+	const char *theme = nullptr;
 };
 
 // a kind's entry, by the kind or by its name; none for a kind not yet written as components

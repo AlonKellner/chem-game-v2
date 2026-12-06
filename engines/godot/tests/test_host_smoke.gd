@@ -32,7 +32,7 @@ func _supplied(id: String) -> bool: # (Stage 61) a supply of the bench's, whethe
 	return false
 
 func _drag(what: String, to: String) -> void:
-	var a := _lab.locate(what)
+	var a := _lab.reveal(what) # (Stage 241: a part's box in the cabinet's parts tab, pressed first, as a hand does)
 	var b := _lab.locate(to)
 	assert_ne(a, Vector2(-1, -1), what + " is on the screen")
 	assert_ne(b, Vector2(-1, -1), to + " is on the screen")

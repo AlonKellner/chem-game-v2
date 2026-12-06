@@ -336,7 +336,7 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	const lab::OpticsScene &live_scene = ui->optics();
 	CHECK(lab::optics_body(live_scene, "supply:beaker") >= 0);
 	std::vector<std::array<double, 4>> live;
-	for (int y = 100; y < 196; y += 7) {
+	for (int y = 164; y < 260; y += 7) { // (its box: Stage 241, under the cabinet's tabs)
 		for (int x = 12; x < 108; x += 7) {
 			std::array<double, 4> rgba{};
 			lab::optics_pixel(live_scene, x, y, rgba.data());
@@ -361,7 +361,7 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	REQUIRE(picture.rgb != nullptr);
 	double worst = 0.0;
 	size_t k = 0;
-	for (int y = 100; y < 196; y += 7) {
+	for (int y = 164; y < 260; y += 7) {
 		for (int x = 12; x < 108; x += 7, ++k) {
 			if (live[k][3] < 0.999) {
 				continue; // (where the pass drew nothing the picture holds the wall as painted)
@@ -553,7 +553,7 @@ TEST_CASE("supplies: what is held over Supplies sees the room's wall through it,
 		REQUIRE(ui->locate("item:flask", fx, fy));
 		ui->pointer(fx, fy, true);
 		ui->pointer(fx, fy, false);
-		ui->pointer(60.0f, 150.0f, false); // over Supplies' first box
+		ui->pointer(60.0f, 214.0f, false); // over Supplies' first box (Stage 241: under its tabs)
 		std::vector<double> seen = held_colours(*ui);
 		ui->key(lab::Ui::KeyEscape, 0); // back where it stood
 		float sx = 0, sy = 0;
@@ -613,7 +613,7 @@ TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly w
 	// the free lab, its boxes under the flask; and a lab whose only supply is the flask (nothing in Supplies there)
 	const char *const ALONE = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100}]})";
-	for (const float y : { 500.0f, 620.0f }) {
+	for (const float y : { 564.0f, 684.0f }) { // (Stage 241: as far into the boxes as before the tabs moved them down)
 		const std::vector<double> over_boxes = held_at(read("data/benches/lab.json"), 60.0f, y), over_nothing = held_at(ALONE, 60.0f, y);
 		REQUIRE(over_boxes.size() > 1000);
 		REQUIRE(over_boxes.size() == over_nothing.size());

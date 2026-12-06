@@ -52,7 +52,7 @@ void TutorialRecorder::pointer(float x, float y, bool down, bool right) {
 		moved_ = true;
 	} else if (!down && down_) {
 		moved_ = moved_ || std::hypot(x - px_, y - py_) > MOVED_PX;
-		if (!consumed_ && !pressed_.empty() && !own(pressed_)) {
+		if (!consumed_ && !pressed_.empty() && !own(pressed_) && !starts(pressed_, "tab:")) { // (Stage 241: a tab is the cabinet's view, as its scroll is)
 			if (moved_) {
 				const std::string to = namer_(x, y, pressed_);
 				if (!to.empty() && !own(to) && to != pressed_) {
@@ -396,7 +396,7 @@ Drafted draft(const std::vector<TutorialGesture> &gestures, const LabView &view)
 			}
 		} else if (g.drag) {
 			if (family == "drawer:") {
-				s = "Take a " + after_colon(g.what) + " from the drawer and put it on the bench";
+				s = "Take a " + after_colon(g.what) + " from the supplies' parts and put it on the bench";
 			} else if (family == "port:") {
 				s = "Wire " + item_name(g.what) + " to " + item_name(g.to);
 			} else if (family == "plunger:") {

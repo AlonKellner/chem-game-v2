@@ -7,7 +7,7 @@
 		{
 			"part": "Lay the tubing",
 			"title": "Glass tubing",
-			"text": "Click \"glass tubing\" in the parts' drawer. Then click inside the higher beaker, near its floor; inside the lower beaker, near its floor; and that same place once more.",
+			"text": "Click \"glass tubing\" in the supplies' \"parts\" tab. Then click inside the higher beaker, near its floor; inside the lower beaker, near its floor; and that same place once more.",
 			"why": "Glass tubing is laid point by point. From one beaker into another it goes straight up out of the first, across over both rims, and down into the second. Each end is where you put it: the tubing takes what stands at that height.",
 			"checks": [{"text": "tubing from the higher beaker to the lower", "when": {"all": [{"quantity": {"item": "high", "what": "tubes"}, "compare": "above", "value": 0.5}, {"quantity": {"item": "low", "what": "tubes"}, "compare": "above", "value": 0.5}]}}],
 			"play": [{"click": "tubing:new"}, {"click": "tubing-point:80,8.2"}, {"click": "tubing-point:100.426,1.4"}, {"click": "tubing-point:100.426,1.4"}]
