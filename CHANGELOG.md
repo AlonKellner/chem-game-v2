@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## 0.258.0 (2026-12-06, Stage 258; the sanitizers' CI share)
+
+- `docs/TDD_258_CI_SHARE.md`. **Tooling only**: every digest, record and session as it was. Main's verification failed
+  at 16d48c9b0: `main (asan)`'s jobs died writing `.ci/share.txt`, `.ci` made only by a cache restore that found no entry.
+  `tools/remote.py`'s `write_share` makes the directory first; `remote_self_test` holds it.
+
 ## 0.254.0 (2026-12-06, Stage 254; the web build's determinism, checked)
 
 - `docs/TDD_254_WASM_DETERMINISM.md` (R-CORE-3). **Every digest, record and session as it was.**

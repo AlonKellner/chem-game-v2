@@ -557,6 +557,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 254) `workflows/determinism.yml`'s `wasm` job (`chem_tool` for wasm32 under Node: `node_env.js`, the
   `EMSCRIPTEN` link options after `chem_tool`); `tools/ci/sessions_vs_records.sh` (both probes' loop: verdicts, saves
   as opened, records); `tools/save_diff.py` (two saves field by field; ctest `save_diff_self_test`).
+- (Stage 258) `tools/remote.py`'s `write_share` (the gate's share written with its directory made: `.ci` is there only
+  when the gate's state came back from the cache).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
