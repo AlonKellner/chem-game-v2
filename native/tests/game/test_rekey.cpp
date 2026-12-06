@@ -190,6 +190,18 @@ TEST_CASE("rekey: what changes the tags of Le Chatelier's bath seen close, print
 						std::printf("rekey:   (%d, %d) why %d, its rays' rows %.1f..%.1f, changed %.1f..%.1f\n", w.x, w.y, w.keep, w.keep_span[0], w.keep_span[1], w.keep_span[2], w.keep_span[3]);
 					}
 				}
+				// the traced pixels' time: what a GPU lane each would run alone
+				std::vector<double> us;
+				double all_us = 0.0;
+				for (const lab::OpticsPixelWork &w : work) {
+					if (w.traced) {
+						us.push_back(w.us);
+						all_us += w.us;
+					}
+				}
+				std::sort(us.begin(), us.end(), [](double a, double b) { return a > b; });
+				std::printf("rekey:   traced: %.0f us in all; the slowest %.0f, %.0f, %.0f us; the 10th %.0f, the 100th %.0f\n", all_us, us[0], us.size() > 1 ? us[1] : 0.0,
+						us.size() > 2 ? us[2] : 0.0, us.size() > 9 ? us[9] : 0.0, us.size() > 99 ? us[99] : 0.0);
 				std::printf("rekey:   why (held, shape, not as it was, rows passed, branch colour, none, none fit, held at a change):");
 				for (const int n : whys) {
 					std::printf(" %d", n);
