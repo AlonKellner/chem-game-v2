@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 248; what re-keys the close-up, and the rows a parted beam passes)
+## 0.251.1 (2026-12-06, Stage 248; what re-keys the close-up, and the rows a parted beam passes)
 
 - `docs/TDD_248_PARTED_ROWS.md` (GAME_SPEC §12.3; §18 O12; the roadmap's T-GPU-4). **Every digest, record and session
   as it was; the picture value for value**: fewer beams traced.
