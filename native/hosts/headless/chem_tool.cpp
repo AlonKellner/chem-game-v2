@@ -52,7 +52,7 @@ int usage() {
 						 "  study vortex          a turning liquid's vortex against its energy, E = (M g / A) V\n"
 						 "  study frames          the renderer's false positives and negatives, with and without band cuts\n"
 						 "  study speed           what a frame of the screen costs the CPU at 1x, 60x and 600x, scene by scene\n"
-						 "  study pass            the optical pass's digest and work, play by play and mark by mark (--dump, --against, --fresh, --build)\n"
+						 "  study pass            the optical pass's digest and work, play by play and mark by mark (--dump, --against, --fresh, --build, --play)\n"
 						 "  pace EXPERIMENT [-v] [--to N]  the lab's seconds a second of the CPU through its tutorial, at the 10x step (Stage 132)\n"
 						 "  schema [FORMAT]       the formats an author writes; one as JSON Schema 2020-12 (Stage 143)\n"
 						 "  schema --write DIR    every format's JSON Schema, into DIR (data/schema)\n"
