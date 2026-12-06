@@ -529,7 +529,7 @@ std::vector<std::pair<int, int>> bodies_near(lab::Ui &ui, float x, float y, floa
 
 } // namespace
 
-TEST_CASE("cabinet: each part's box holds the part as the bench shows a fresh one, drawn by the pass at the bench's size; the glass tubing's a stretch of tubing (Stage 246)") {
+TEST_CASE("cabinet: each part's box holds the part as the bench shows a fresh one, drawn by the pass in the bench's proportions at the box's size; the glass tubing's a stretch of tubing (Stage 246)") {
 	auto ui = screen();
 	click(*ui, "pause"); // (a timer's strip as it was placed)
 	click(*ui, "tab:parts");
@@ -538,7 +538,7 @@ TEST_CASE("cabinet: each part's box holds the part as the bench shows a fresh on
 		INFO(std::string(part));
 		float bx = 0, by = 0;
 		REQUIRE(ui->locate(std::string("drawer:") + part, bx, by));
-		const std::vector<std::pair<int, int>> boxed = bodies_near(*ui, bx, by, 48.0f);
+		const std::vector<std::pair<int, int>> boxed = bodies_near(*ui, bx, by, 60.0f); // (the part stands on the box's floor)
 		click(*ui, std::string("drawer:") + part);
 		click(*ui, "square:" + std::to_string(column) + ",17");
 		column += 4;
@@ -553,7 +553,14 @@ TEST_CASE("cabinet: each part's box holds the part as the bench shows a fresh on
 		REQUIRE(ui->locate("item:" + made, px, py));
 		const std::vector<std::pair<int, int>> placed = bodies_near(*ui, px, py, 16.0f);
 		CHECK(placed.size() >= 2); // its face and its lamp; its port(s) where it has them; a timer's strip and its time
-		CHECK(boxed == placed);
+		// the same bodies, each the placed one's times one scale (the box's part is larger than a square of the bench)
+		REQUIRE(boxed.size() == placed.size());
+		const double k = static_cast<double>(boxed.back().first) / placed.back().first;
+		CHECK(k > 2.0);
+		for (size_t i = 0; i < boxed.size(); ++i) {
+			CHECK(std::fabs(boxed[i].first - k * placed[i].first) <= 0.6 * k + 1.0);
+			CHECK(std::fabs(boxed[i].second - k * placed[i].second) <= 0.6 * k + 1.0);
+		}
 		click(*ui, "tab:parts");
 	}
 	// the tubing's box: a body of the pass across it, no flat line

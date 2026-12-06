@@ -252,7 +252,8 @@ auto Ui::Impl::compose() -> void {
 			continue;
 		}
 		const float side = part_side(), ks = px_scale() * side / (square() - 6.0f);
-		const Rect r{ box.cx() - side / 2, box.y + box.h - 4 - side, side, side };
+		const float over = 7 * ks; // (a port's overhang right of the face, the sense port's below it: kept in the box, every part placed alike)
+		const Rect r{ box.cx() - (side + over) / 2, box.y + box.h - 4 - over - side, side, side };
 		const Rect port{ r.x + r.w - 5 * ks, r.cy() - 6 * ks, 12 * ks, 12 * ks }, sense{ r.cx() - 6 * ks, r.y + r.h - 5 * ks, 12 * ks, 12 * ks }; // (port_rect, sense_rect)
 		const size_t first = bodies.size();
 		part_bodies(std::string("cabinet/") + DRAWN[k], DRAWN[k], r, ks, false, false, pk == PartKind::Timer ? 1.0 : -1.0, sends(pk) ? &port : nullptr, senses(pk) ? &sense : nullptr,

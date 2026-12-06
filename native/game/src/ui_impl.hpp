@@ -1084,7 +1084,9 @@ struct Ui::Impl {
 		return -1;
 	}
 	std::string part_picture_key(int k) const;
-	float part_side() const { return std::fmin(square() - 6.0f, CAB_BOX - 36.0f); }
+	// (Stage 246) a cabinet's part drawn as the bench draws one, at the box's size: a bench's own square (20 px on a 56 by 30
+	// bench) would leave its face too small to read
+	static constexpr float part_side() { return CAB_BOX - 36.0f; }
 	// at a frame: a picture captured apart taken in; the next supply with none, begun
 	void follow_pictures();
 	// ---- the searches (Stage 61): a field over Supplies and one over Storage
