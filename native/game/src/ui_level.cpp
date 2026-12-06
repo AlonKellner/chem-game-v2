@@ -41,6 +41,12 @@ auto Ui::Impl::level_view() const -> LevelView {
 		v.recorded = level_record.value("sha256", "");
 	}
 	v.sha256 = files;
+	return judge_level(v);
+}
+
+// (Stage 243) what a level is to this catalogue: its id, title, identity and source given
+auto Ui::Impl::judge_level(LevelView v) const -> LevelView {
+	const std::string files = v.sha256;
 	// what it is to this catalogue: by identity first (two ids with the same files are one challenge), then its source,
 	// then its id
 	const auto had = [&](const std::string &sha) -> const Experiment * {
