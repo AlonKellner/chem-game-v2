@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 246; a dry supply an acid or a base in the cabinet's tabs; its parts as the bench shows them; what each thing is)
+## 0.263.1 (2026-12-06, Stage 246; a dry supply an acid or a base in the cabinet's tabs; its parts as the bench shows them; what each thing is)
 
 - `docs/TDD_246_DRY_ACIDS.md` (GAME_SPEC §13.1 Supplies: its tabs). **Every digest and session as it was**: the
   screen's tabs alone.
