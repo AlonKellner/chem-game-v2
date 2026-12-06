@@ -201,6 +201,9 @@ struct OpticsScene {
 	float exposure = 1.0f;
 	std::vector<float> table; // SIZE_VECS * 4
 	std::vector<float> rows; // ROWS_PER_SET * ROW a set, as many sets as there are; then their long-wave rows (Stage 46)
+	// (Stage 244) each body given, its slot in the table (-1: not placed): the flat painter finds a vessel's set by it.
+	// Not the pass's: nothing uploads it
+	std::vector<int> body_slot;
 	std::vector<float> lines; // MAX_LINES * 4
 	std::vector<float> lights; // LIGHTS * LIGHT_SIZE * 4
 	double lights_kelvin = 0.0; // the room's temperature the long-wave light was made at

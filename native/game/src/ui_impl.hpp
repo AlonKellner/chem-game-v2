@@ -421,6 +421,12 @@ struct Ui::Impl {
 	// replay's bar (ui_replay.cpp)
 	std::string keep_question, keep_answer;
 	int32_t preparing_ready = 0, preparing_total = 0; // (Stage 197) the host's optical pass, compiling
+	// (Stage 244, GPU_QUALITY.md §3.1) no optical pass on the host: each draw composes (the probes read) and paints the
+	// bodies flat (ui_flat.cpp), as they were composed (at the view)
+	bool flat = false;
+	std::vector<OpticsBody> flat_bodies;
+	uint64_t frames_made = 0, flat_composed = ~0ull; // (a host paints twice a frame, under and over: composed once)
+	int32_t flat_from = 0, flat_count = 0; // the list's flat commands (none of the wall: compose reads it as painted)
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
@@ -515,6 +521,7 @@ struct Ui::Impl {
 	void paint_replays();
 	void paint_keep();
 	void paint_preparing(); // (Stage 197)
+	void paint_flat(); // (Stage 244)
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the

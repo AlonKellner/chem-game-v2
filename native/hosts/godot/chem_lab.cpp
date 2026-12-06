@@ -772,6 +772,11 @@ void ChemLab::poll_optics() {
 
 void ChemLab::_process(double delta) {
 	poll_optics();
+	// (Stage 244, GPU_QUALITY.md §3.1: OFF) no pass ready (no RenderingDevice, or not yet compiled): the screen draws
+	// the room flat and its instruments read without it
+	if (ui_ != nullptr) {
+		cg_ui_set_flat(ui_, compute_.ready() ? 0 : 1);
+	}
 	if (quitting_) { // (Stage 197: closed while the pass compiled)
 		if (!optics_opened_ || compute_.complete()) {
 			get_tree()->quit();

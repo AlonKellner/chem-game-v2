@@ -1438,6 +1438,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		put(at + IDS, 3, line_count - first_line);
 	}
 	put(0, 0, count);
+	scene.body_slot.assign(placed.begin(), placed.begin() + static_cast<std::ptrdiff_t>(std::min(placed.size(), as_given.size()))); // (Stage 244) for the flat painter
 	// (Stage 83, 114) each body's depth, and on a body of a complex not its first, that complex's first (its index in the
 	// scene) and how deep it stands: 1 + first + 1024 level (on a complex's first, what is said of it below; 0, alone)
 	for (size_t i = 0; i < resolved.size(); ++i) {

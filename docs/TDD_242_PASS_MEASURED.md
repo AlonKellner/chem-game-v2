@@ -110,6 +110,11 @@ change of one part in a hundred or so. In single precision, as the GPU's arithme
 | prism | 87 | 182 | 1.360 | 13,331 | 2,912 | prism (280; the three frames after it 287) |
 | all | 1,339 | 175 | 1.124 | | | |
 
+(**Corrected by Stage 247**, `docs/TDD_247_PASS_CPU_PROFILE.md` §4: these frames hold four corners of the lattice a
+sampled pixel where a whole screen holds one, and 43 % of the frames' time as taken is the corners'. A whole
+screen's cost a pixel is about a third lower than the numbers here, and the "1,400 instructions a pixel" below is
+for a good part the corners'. The work the counters did not account for is shading without a beam and `path_of`.)
+
 What it says, and does not:
 
 - **A frame that traces almost nothing still costs 45 to 57 million** (mercury settled and zoomed, the nested
