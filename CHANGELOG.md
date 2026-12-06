@@ -7,6 +7,10 @@
   (`Simulation::flows_seconds()`), not over the length set since: a short step after a long one no longer radiates
   the long one's burning at the short one's rate, and a cooling flask's long step no longer floods its mouth's
   exchange in the step after. A cell's report reads its reactions' rates so too.
+- Records: the demo's session re-made (every reading within resolution); 22 golden records made again on macOS, 20
+  within resolution, and hydrate and alum (an open dish over a flame 0.4 and 1.1 °C cooler at 500 °C, its air
+  exchanged at its true rate) with the user's approval.
+
 ## 0.261.0 (2026-12-06, Stage 261; a vessel's layers painted flat)
 
 - `docs/TDD_261_FLAT_LAYERS.md`. **Every digest, record and session as it was**: the room drawn flat alone (before the

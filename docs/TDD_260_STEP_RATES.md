@@ -41,7 +41,20 @@ what stands over its brim, a swirl's decay, a lagging thermometer): right as it 
 |---|---|
 | `test_spirit.cpp` (steps of 1/60 and 1/120 s in turn) | 1.007 to 1.035 of its share; before 0.506 to 2.07 |
 | `test_step_rates.cpp` (the demo's flask, a second's step then two of 1/60 s) | −1.3137e-3 and −1.3117e-3 g/s; before +1.16e-5 and −1.31e-3 |
-| Digests, sessions and golden records | (below, from the gates) |
+| The demo's session (`bench/sessions/demo.jsonl`) | re-recorded: 645 readings moved, the most by 0.0006 of its resolution; the pressure session as it was |
+| Golden records, on macOS (`chem_tool verify --check`) | 50 the same digest for digest; 20 within resolution (the most: thermometer 0.118 of one); **hydrate** and **alum** beyond (below) |
+| hydrate: the dish over the flame, steps 7-8 | 511.780 °C recorded, 511.357 °C now (4.2 resolutions) |
+| alum: the dish over the flame, steps 26-27 | 501.413 °C recorded, 500.271 °C now (11.4 resolutions) |
+| The same two with the mouth's exchange as main's | the same, digest for digest: the move is the exchange's alone |
+| On Linux's runners (before Stage 257) | quota and ammine beyond as well; within on macOS, where records are written: the platform's, not this stage's |
+
+**Why the dishes are cooler.** An open dish over a flame trades its hot air with the room at its mouth. The strict
+run's guided steps are long while nothing is done, and the exchange read a step's flows over the next step's
+length: wrong by the ratio of the two wherever they differ (the demo's flask: +1.16e-5 g/s for −1.31e-3, above). Read
+over the step that made them, a hot dish's air is exchanged at its true rate throughout, and it ends 0.4 to 1.1 °C
+cooler at 500 °C. The user
+approved the two re-recorded (2026-12-06); every record was made again on this Mac (`make verify-record APPROVED=1`,
+the user's rule of the day: no records on CI).
 
 ## Open
 
@@ -53,5 +66,5 @@ what stands over its brim, a swirl's decay, a lagging thermometer): right as it 
 | Phase | Work | State |
 |-------|------|-------|
 | 260.1 | The two reads and the report's rate over `flows_seconds()`; the tests, each failing on the old reads | done |
-| 260.2 | Digests, sessions and golden records judged by their readings; re-recorded with the user's approval | |
+| 260.2 | Digests, sessions and golden records judged by their readings; re-recorded with the user's approval | done (hydrate, alum approved 2026-12-06) |
 | 260.3 | Docs; the commit gate; the pre-land; the user's sign-off; the land | |
