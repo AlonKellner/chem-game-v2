@@ -60,6 +60,8 @@ uint32_t reflected_code(const float *row) {
 
 // glass's line: a blue-grey that reads on the room's light wall and on the dark cabinet
 constexpr uint32_t FLAT_GLASS = 0x6f8aa3ffu;
+// a liquid's surface's line
+constexpr uint32_t FLAT_SURFACE = 0x6f8aa3b0u;
 
 } // namespace
 
@@ -192,6 +194,15 @@ auto Ui::Impl::paint_flat() -> void {
 				const float *row = row_of(set, LIQUID_ROW);
 				inside(solid_top, liquid_top, row != nullptr ? through_code(row, chord, 0xe0) : 0xc8dcf0a0);
 			}
+			// its surface: a line, so a clear liquid reads as one
+			const double surface = band_count > 0 ? g->floor + bands[3 + 3 * (std::min(band_count, MAX_BANDS) - 1)] : liquid_top;
+			if (surface > solid_top || band_count > 0) {
+				const double r = g->radius_inside(std::clamp(surface, g->floor, g->height));
+				std::vector<float> xy;
+				at(-r, surface, xy);
+				at(r, surface, xy);
+				line(xy[0], xy[1], xy[2], xy[3], FLAT_SURFACE, 2);
+			}
 			if (solid_top > g->floor) {
 				const float *row = row_of(set, SOLID_ROW);
 				inside(g->floor, solid_top, row != nullptr ? reflected_code(row) : 0xb8b0a0ff);
@@ -224,6 +235,8 @@ auto Ui::Impl::paint_flat() -> void {
 	list.images.insert(list.images.end(), drawn.images.begin(), drawn.images.end());
 	list.commands.insert(list.commands.begin() + at, drawn.commands.begin(), drawn.commands.end());
 	list.above += static_cast<int32_t>(drawn.commands.size());
+	flat_from = static_cast<int32_t>(at);
+	flat_count = static_cast<int32_t>(drawn.commands.size());
 }
 
 } // namespace lab

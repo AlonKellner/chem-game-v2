@@ -167,3 +167,19 @@ TEST_CASE("flat: the probe reads at OFF as it reads with the pass, nanometre for
 	CHECK(a->counts() == b->counts());
 	CHECK(a->mean() == b->mean());
 }
+
+TEST_CASE("flat: the supplies' pictures captured ahead are those of a screen with a pass (Stage 244)") {
+	// The pictures are captured on the CPU against the wall as painted (compose's room): the flat bodies the list
+	// holds from the frame before are no part of it. They were: a supply's picture captured flat was one colour, kept
+	// by the host and shown by every renderer after
+	std::unique_ptr<lab::Ui> flat = open("data/benches/lab.json"), plain = open("data/benches/lab.json");
+	flat->set_flat(true);
+	for (lab::Ui *ui : { flat.get(), plain.get() }) {
+		ui->set_capture_ahead(true);
+		frames(*ui, 120);
+		ui->capture_pictures(); // (the rest, waiting)
+	}
+	const std::string a = flat->pictures(), b = plain->pictures();
+	CHECK(a.find("\"rgb\"") != std::string::npos);
+	CHECK(a == b);
+}

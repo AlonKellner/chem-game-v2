@@ -1127,6 +1127,9 @@ auto Ui::Impl::compose() -> void {
 		}
 	};
 	for (int i = 0; i < list.above; ++i) {
+		if (i >= flat_from && i < flat_from + flat_count) { // (Stage 244) the room drawn flat is no part of its wall
+			continue;
+		}
 		const DrawCommand &c = list.commands[static_cast<size_t>(i)];
 		const double r = radiance(c.color);
 		const double x = c.x, y = c.y, half = c.width / 2.0;

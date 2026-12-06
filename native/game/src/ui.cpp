@@ -854,6 +854,7 @@ const DrawList &Ui::draw() {
 		m.flat_composed = m.frames_made;
 	}
 	m.paint();
+	m.flat_count = 0;
 	if (m.flat) {
 		m.paint_flat();
 	}

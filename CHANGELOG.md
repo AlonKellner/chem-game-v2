@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 244; the room flat, with no optical pass)
+
+- `docs/TDD_244_OFF.md` (the roadmap's T-GPU-1, the OFF tier, `docs/roadmap/GPU_QUALITY.md` §3.1; R-GPU-2, R-GPU-3;
+  T-COM-DEPLOY's second part). **Every digest, record and session as it was**: a screen with a pass draws as before.
+  - **`Ui::set_flat`** (`cg_ui_set_flat`): with no pass, the screen composes the room in its own draw, once a frame,
+    so every instrument reads (a flat probe's counts equal a passed one's), and paints each body flat
+    (`ui_flat.cpp`): a slab or a lamp a rectangle, a flame a triangle, a screen its picture, a vessel its glass's
+    outline, its layers and liquid in the colour of the room's light through a chord of each, its surface's line,
+    its sediment, a balloon its rubber's ellipse.
+  - **The host** draws flat whenever its pass is not ready: no RenderingDevice (Godot's Compatibility renderer, a
+    headless run), or its shaders still compiling. The project falls back to OpenGL where there is no Vulkan,
+    D3D12 or Metal: that machine showed a blank bench before.
+  - A supply's picture is captured against the wall without the flat bodies (a flat screen's pictures are a
+    passed one's).
+
 ## 0.239.0 (2026-12-06, Stage 239; packages for macOS, Windows and Linux)
 
 - `docs/TDD_239_PACKAGES.md` (the community area's T-COM-DEPLOY, first part; R-TEACH-7 partial). **The game's
