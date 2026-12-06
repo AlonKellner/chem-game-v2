@@ -215,6 +215,9 @@ auto Ui::Impl::drop_wiring(int source, float x, float y) -> void {
 }
 
 auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
+	if (type_tutor(key, codepoint)) {
+		return; // (Stage 237) the tutorial's texts
+	}
 	if (type_inspector(key, codepoint)) {
 		return; // (Stage 227) the inspector's field
 	}

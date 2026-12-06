@@ -1156,6 +1156,11 @@ std::string Ui::authored_bench() const {
 	return impl_->author.on ? impl_->author.file.dump(1, '\t') : std::string();
 }
 
+std::string Ui::authored_tutorial() const {
+	impl_->collect();
+	return impl_->author.on && impl_->author.tutorial.is_object() ? impl_->author.tutorial.dump(1, '\t') : std::string();
+}
+
 std::vector<exports::File> Ui::take_authored() {
 	impl_->collect();
 	std::vector<exports::File> out = std::move(impl_->authored_files);
@@ -1518,6 +1523,13 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 		return false;
+	}
+	if (what == "author:tutorial") { // (Stage 237) the tutorial's texts
+		return m.author.on && centre(Impl::tutor_button_rect());
+	}
+	if (what.rfind("tutor:", 0) == 0) {
+		Rect r;
+		return m.tutor_rect(what, r) && centre(r);
 	}
 	if (what.rfind("inspect:", 0) == 0) { // (Stage 227) the author's inspector
 		Rect r;
