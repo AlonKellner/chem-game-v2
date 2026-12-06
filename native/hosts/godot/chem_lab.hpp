@@ -175,6 +175,11 @@ private:
 	bool dialogs_here() const;
 	void read_settings();
 	void keep_settings();
+	// (Stage 238, GAME_SPEC §13.13) the player's own settings the host applies: the clock's thread, the governor, the
+	// journals kept (ask, always, never)
+	bool pref_threaded_ = true, pref_governor_ = true;
+	godot::String pref_journals_ = "ask";
+	void apply_settings();
 	void write_exports(const godot::String &folder);
 	void export_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
 	godot::String exports_folder_;
@@ -229,6 +234,7 @@ private:
 	godot::String optics_why_;
 	bool optics_opened_ = false; // (Stage 197) its passes compiling or compiled
 	bool quitting_ = false; // (Stage 197) closed while they compiled: quits once they have
+	int smoke_frames_ = 0; // (Stage 239) `-- --smoke`: an exported game's check, a line said and a quit after these frames
 	void poll_optics();
 	void quit_game();
 	double optics_budget_ = 16.0;

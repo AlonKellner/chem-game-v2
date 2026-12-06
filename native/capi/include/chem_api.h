@@ -573,6 +573,19 @@ CG_API const char *cg_ui_report(cg_ui *ui);
 CG_API const char *cg_ui_export_formats(cg_ui *ui);
 CG_API const char *cg_ui_export_format_names(cg_ui *ui);
 CG_API cg_status cg_ui_set_export_formats(cg_ui *ui, const char *formats);
+/* (Stage 238, GAME_SPEC §13.13) The player's preferences, a chem-settings/1
+ * document (JSON): "player" (in each journal's header from then on),
+ * "threaded", "governor", "journals" ("ask", "always", "never"),
+ * "export_formats_off". The host keeps it between runs (adding its own
+ * "folder"), gives it back with cg_ui_set_settings (refused, with
+ * cg_last_error, where it is not one), and applies what is its own (the
+ * thread, the governor, the journals). cg_ui_take_settings_changed: 1 where
+ * the screen changed them since the last call (the settings panel, the
+ * export's boxes), then 0. cg_ui_settings is borrowed until the next call on
+ * this ui. */
+CG_API const char *cg_ui_settings(cg_ui *ui);
+CG_API cg_status cg_ui_set_settings(cg_ui *ui, const char *settings_json);
+CG_API int32_t cg_ui_take_settings_changed(cg_ui *ui);
 /* (Stage 205) The lab report as it stands, in one format ("html", "md",
  * "tex"); "" for another. Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_lab_report(cg_ui *ui, const char *format);

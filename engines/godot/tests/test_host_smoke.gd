@@ -92,12 +92,12 @@ func test_the_lab_journal_is_written_as_it_is_played() -> void:
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute("user://journals-test")
 
-func _journalling(folder: String, settings := "") -> ChemLab:
+func _journalling(folder: String, settings := "", experiments := "") -> ChemLab:
 	var lab := ChemLab.new()
 	lab.settings_path = settings # (Stage 205: read as it is readied)
 	lab.dialogs = false
 	lab.tutorial_path = ""
-	lab.experiments_path = ""
+	lab.experiments_path = experiments # (Stage 238: the list, and its settings, with one)
 	lab.progress_path = ""
 	lab.capture_pictures = false
 	lab.resume_path = ""
@@ -140,7 +140,7 @@ func test_the_export_panels_formats_are_remembered() -> void:
 		_click_on(lab, what)
 		lab.frame(1.0 / 60.0)
 	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(settings))
-	assert_eq(kept["export_formats_off"], "tex", "LaTeX unticked, and remembered (Stage 206: what was turned off)")
+	assert_eq(kept["export_formats_off"], ["tex"], "LaTeX unticked, and remembered (Stage 206: what was turned off; Stage 238: chem-settings/1)")
 	var saved := lab.exports_folder()
 	for name in ["lab-report.docx", "lab-report.html", "lab-report.md", "notebook.csv"]:
 		assert_true(FileAccess.file_exists(saved.path_join(name)), name + " saved")
@@ -162,6 +162,54 @@ func test_the_export_panels_formats_are_remembered() -> void:
 	_clear(folder)
 	_clear(saved)
 	_clear(later)
+	DirAccess.remove_absolute(settings)
+
+func test_the_settings_panel_is_kept_and_answers_the_journals_question() -> void:
+	# (Stage 238, GAME_SPEC §13.13) the player's name and "always kept" set in the panel, kept as chem-settings/1;
+	# a file of Stage 206's read as before; the close keeps the journal unasked
+	var folder := "user://journals-settings-test"
+	var settings := "user://settings-panel-test.json"
+	_clear(folder)
+	var old := FileAccess.open(settings, FileAccess.WRITE)
+	old.store_string(JSON.stringify({"export_formats_off": "tex", "folder": "user://somewhere"}))
+	old = null
+	var lab := _journalling(folder, settings, "res://data/experiments.json")
+	await wait_process_frames(2)
+	_done_something(lab)
+	for what in ["menu:experiments", "menu:settings", "settings:name"]:
+		_click_on(lab, what)
+		lab.frame(1.0 / 60.0)
+	for c in "Ada":
+		lab.key(0, c.unicode_at(0)) # (CG_KEY_TEXT)
+	lab.key(2, 0) # (CG_KEY_ENTER)
+	_click_on(lab, "settings:journals")
+	lab.frame(1.0 / 60.0)
+	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(settings))
+	assert_eq(kept["format"], "chem-settings/1")
+	assert_eq(kept["player"], "Ada")
+	assert_eq(kept["journals"], "always")
+	assert_eq(kept["export_formats_off"], ["tex"], "the old file's formats carried over")
+	assert_eq(kept["folder"], "user://somewhere")
+	lab.key(3, 0) # (CG_KEY_ESCAPE: the list closed)
+	lab.close_asked()
+	assert_false(lab.asking(), "not asked: always kept")
+	assert_string_ends_with(lab.journal_path(), ".jsonl")
+	assert_true(FileAccess.file_exists(lab.journal_path()))
+	remove_child(lab)
+	lab.free()
+	# the next launch reads them back: its journal opens with the player's name, and is kept unasked
+	var again := _journalling(folder, settings)
+	await wait_process_frames(2)
+	_done_something(again)
+	again.close_asked()
+	assert_false(again.asking(), "not asked: always kept, read back")
+	var journal := again.journal_path()
+	assert_true(FileAccess.file_exists(journal))
+	var header: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(journal).split("\n")[0])
+	assert_eq(header.get("player", ""), "Ada", "the player's name in the journal's header")
+	remove_child(again)
+	again.free()
+	_clear(folder)
 	DirAccess.remove_absolute(settings)
 
 func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -> void:

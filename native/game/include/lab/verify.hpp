@@ -92,6 +92,8 @@ struct VerifyOptions {
 	// (Stage 237) told each run as it starts ("strict", "person", "free", the sweep's point) and each step a run passes
 	// ("strict: step 3 of 9"), on the thread verify runs on
 	std::function<void(const std::string &)> progress;
+	// (Stage 240) the strict run's lab as it ended kept (VerifyRun::end): the author's report reads its truths there
+	bool keep_end = false;
 };
 
 struct VerifyRun {
@@ -108,6 +110,8 @@ struct VerifyRun {
 	// (Stage 204) its golden record (the strict run's, asked for): a line a step ({"i", "do", "step", "digest"}) and its
 	// readings (lab/record.hpp's lines), the last line the report's
 	std::vector<std::string> digests, readings;
+	// (Stage 240) the strict run's lab as it ended, asked for (VerifyOptions::keep_end) and played through
+	std::shared_ptr<const Lab> end;
 };
 
 struct Verified {

@@ -404,6 +404,20 @@ struct Ui::Impl {
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
+	// ---- (Stage 238, GAME_SPEC §13.13; ui_settings.cpp) the settings: the player's preferences (chem-settings/1) and
+	// this lab's rules, a panel of the experiments' list
+	bool menu_settings = false, settings_naming = false, settings_changed = false;
+	std::string settings_typed, player;
+	bool pref_threaded = true, pref_governor = true;
+	std::string pref_journals = "ask"; // ask, always, never
+	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
+	nlohmann::json settings_json() const;
+	bool rules_open() const; bool open_bench() const;
+	void set_rule(const std::string &key);
+	bool settings_press(float x, float y);
+	bool type_settings(Ui::Key key, uint32_t codepoint);
+	Rect settings_rect(const std::string &name) const;
+	void paint_settings();
 	std::string replay_asked;
 	Ui::ReplayBar replay_bar;
 	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
@@ -764,6 +778,14 @@ struct Ui::Impl {
 		nlohmann::json tutorial; // (Stage 234) its tutorial, recorded and played back (null: none), kept with it
 		bool tutoring = false; // (Stage 237) its tutorial shown in the readout, in the inspector's place
 		int step = 0, first = 0; // (Stage 237) the step chosen, and the first of the list's window
+		// (Stage 240, GAME_SPEC §13.11) the panel's tab ("steps", "report", "results"), the question and the results line
+		// chosen, and the quantity picker: what it puts its name into ("truth", "choice:J", "line", "line:new"; "":
+		// closed) and the steps made so far
+		std::string tab = "steps";
+		int question = 0, line = 0;
+		struct Picking {
+			std::string target, item, kind, what, search;
+		} picking;
 	};
 	Author author;
 	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
@@ -804,6 +826,9 @@ struct Ui::Impl {
 		bool done = false;
 		std::vector<Verified> verdict;
 		std::string why;
+		// (Stage 240) the last test's strict run, as it ended (kept until another ends): the report's truths read there
+		std::shared_ptr<const Lab> end;
+		std::shared_ptr<const LabView> end_view;
 		~Testing() {
 			if (shared) {
 				shared->stop = true; // (a run going ends at its next frame, before the future waits on it)
@@ -879,6 +904,12 @@ struct Ui::Impl {
 	bool tutor_press(float x, float y);
 	bool type_tutor(Ui::Key key, uint32_t codepoint);
 	void paint_tutor();
+	// (Stage 240) the report's and the results' tabs and the quantity picker (ui_tutor_panel.cpp)
+	void tutor_pick(const std::string &item, const std::string &what, const std::string &measure);
+	std::string tutor_value(const std::string &expression, const std::string &unit) const;
+	// (Stage 240) the outbox's goal editor in the author mode: the file's goals (ui_editor.cpp)
+	bool author_goals() const;
+	bool author_goal(const nlohmann::json &goal_or_ungoal);
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	trust::Data trust_data;

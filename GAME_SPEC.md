@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.237.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.240.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5886,6 +5886,22 @@ the tutorial recorder and the text panels come after, each a stage of its own.
     and high end and each alternative, strict. Its progress is said on the bar; its verdict is listed in the readout,
     a run a line: passed, or the step it failed at and why. Changing the file while it runs stops it.
   - A step's text is the player's: the card shows it as typed. A tutorial with no steps left is no tutorial.
+- **The report, the results and the goals** (Stage 240, `docs/TDD_240_REPORT_GOALS.md`; T-ED-4, R-ED-2, R-ED-3). The
+  tutorial's panel has three tabs, "steps", "report" and "results":
+  - **The report**: its questions listed (moved, taken out), "+ number" and "+ choice". A number's label, unit,
+    truth, tolerance (absolute or a share of the truth), why, and whether it is asked before the run; a choice's
+    choices, each a label and a truth, and whether one answer only. A truth is an expression of the lab (§13.6):
+    "pick" builds a quantity's name from the bench's items (its supplies by the name their first copy takes, a named
+    tubing), each item's kinds and quantities (a material: the species it holds, or any species found by a search; a
+    vessel's pH, conductivity and bubbles, and a solid's count and size, before there are any) and a species' measure;
+    it takes the place of a truth of 0, follows an operator typed last, or is added (+) to the rest; the rest is typed.
+    Beside each truth, its value where the last "test" (its strict run) ended, a choice's whether it holds there, and
+    where its tolerance is tighter than the readings support.
+  - **The results** (the lines the card shows when the tutorial is complete): each a label, a quantity picked as a
+    truth is, and the figures shown (at the start, least, most, now; a species' grams, purity, share of the gas,
+    crystals); moved, taken out, "+ line".
+  - **The goals**: in the author mode the outbox's own editor ("+ goal", "edit" on a slot) writes the bench's goals,
+    the game's: a name, the slot, up to three terms. Once kept they are locked in play, as every game goal is.
 - **A vessel holds no more than its volume** (to its brim): a bench whose vessel's solids and liquids, as built, take
   more is refused (the kernel's builder, since Stage 3); since Stage 227 its refusal names the vessel and both volumes
   ("the rigid cell \"b\" holds 501 mL of solids and liquids: more than its 75 mL"), so an inspector's amount that
@@ -5921,6 +5937,30 @@ watches a replay can tell which challenge it was.
   A recorded identity that is not its files' (a journal edited by hand) is said too, and the files' is the one held.
   The replay's bar shows the level's title and what it is.
 - `chem_tool levels [--data DIR]`: each level of the catalogue, its id, identity and title.
+
+### 13.13 Settings
+
+(Stage 238, `docs/TDD_238_SETTINGS.md`; the roadmap's T-COM-2, R-COM-2.) The player's own preferences, and the rules
+of a lab that is the player's, in one panel: the experiments list's "settings" (beside its "replays").
+
+- **The player's preferences** (`chem-settings/1`; `Ui::settings`, `Ui::set_settings`, the host keeps them in its
+  `settings.json`): a name (`player`: written into each journal's header from then on, `chem-journal/1`'s `player`;
+  none: anonymous), the lab's steps on a thread of their own (`threaded`), the frame's ray budget held to its time
+  (`governor`: the frame governor, §12.3), what is done with a session's journal as the game closes (`journals`: ask,
+  always kept, never kept) and the formats the notebook's export writes (`export_formats_off`, §13.9). The screen
+  holds them and tells the host when they change; the host applies what is its own (the thread, the governor, the
+  journals) and keeps them between runs.
+- **The rules** (§13.10), shown with what this lab holds: the debug panel, readings, sensing, the cards' values, the
+  report's truth and the clock's most speed.
+  - *In the free lab, in a level of the player's own, and in an open bench* (a published level with no tutorial: no
+    challenge to hold, as "The lab, free") each is set from the panel: the lab command `rules {limits}` (journalled,
+    so a replay sets it again; `sensing` is digested from then on; `readings` sets the lab's readings), and the
+    screen's bench takes the rules, so a reset keeps them. A level whose rules were set is an edited copy of it
+    (§13.12: `from` its id and identity; a copy's, its own source), and its replays say so.
+  - *In a published challenge* (a level with a tutorial) they are shown locked: "held while this level is played as
+    published", and "edit a copy" opens the author mode on a copy (§13.11). The `rules` command itself is the lab's:
+    what is locked is the screen's.
+- Nothing here changes a level's file, and the C API's report, saves and journals keep the truth (§13.10).
 
 ## 14. C API and hosts
 
@@ -6144,6 +6184,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D18 | (Stage 234) A recording is its play (§13.11): every name a tutorial's gesture uses, where it is on the screen, is the name found there (`name_at(locate(n))` locates where `n` does); every tutorial of the game, played while recorded, records its own gestures; every check proposed at a step's end is false as the step began and true as it ends; a recording kept plays back strictly to its end (`lab_tests.recorder`; `data/plays/recorder.json`) | exact | 234 |
 | D19 | (Stage 237) A text panel edits text and order only (§13.11): every edit of a tutorial's title, a step's part, title, text or why, or a check's text leaves every step's gestures and conditions as they were, and a step moved or taken out moves or takes out its gestures and checks with it; the tutorial kept is the one edited, and "test" says what `verify` says of the same bench and tutorial (`lab_tests.text_panels`; `data/plays/text_panels.json`) | exact | 237 |
 | D20 | (Stage 236) A level's identity is its files' (§13.12): the same bench and tutorial give the same identity, made again from a journal's screen work on any machine, and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay of a published level played says "the published challenge", of a kept copy "an edited copy of" its source, and of a level not in the viewer's catalogue "a level you do not have" (`lab_tests.level`). Its self-test: a journal whose bench had a rule taken out by hand, its recorded identity left, is not the published challenge and its recorded identity is said not to be its files' | exact | 236 |
+| D21 | (Stage 240) What the report's, the results' and the goals' panels author is the file's (§13.11): every question, choice and results line made in them opens with its tutorial; every quantity the picker offers on a bench reads there (its expression evaluates); every truth and results quantity of the game's tutorials that names a single quantity is one the picker offers on its bench; a goal written by the outbox's editor in the author mode is the bench's own, and the screen's lab is its file opened (D14) (`lab_tests.report_goals`; `data/plays/report_goals.json`) | exact | 240 |
+| D22 | (Stage 238) A rule set in the settings is the lab's and its journal's (§13.13): set in the free lab, the lab holds it (its view and save, `sensing` in its digest), the screen's bench takes it, and the journal replayed sets it again, digest for digest; in a published level the panel changes no rule and the level stays the published challenge (`lab_tests.settings`). Its self-test: a journal whose `rules` command was taken out by hand replays to another digest where `sensing` was set | exact | 238 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

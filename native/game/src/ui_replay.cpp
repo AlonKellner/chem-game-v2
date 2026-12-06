@@ -203,6 +203,7 @@ auto Ui::Impl::keep_press(float x, float y, bool pressed) -> bool {
 auto Ui::Impl::replays_press(float x, float y) -> bool {
 	if (!catalogue.empty() && replays_button().has(x, y)) {
 		menu_replays = !menu_replays;
+		menu_settings = false; // (Stage 238)
 		return true;
 	}
 	if (!menu_replays) {
@@ -223,8 +224,8 @@ auto Ui::Impl::replays_press(float x, float y) -> bool {
 
 auto Ui::Impl::paint_replays() -> void {
 	const Rect r = menu_rect();
-	text(r.x + 20, r.y + 34, "Replays: a session kept, played again as it was played", INK, 20);
-	text(r.x + 20, r.y + 60, "kept only where you said so as the game closed; on this machine alone", DIM, 15);
+	text(r.x + 20, r.y + 34, "Replays", INK, 20); // (Stage 238: shorter, for the settings' button)
+	text(r.x + 20, r.y + 60, "a session kept, played again as it was played; kept only where you said so as the game closed, on this machine alone", DIM, 15);
 	if (journals_listed.empty()) {
 		text(r.x + 24, r.y + MENU_TOP + 34, "no session kept yet", DIM, 18);
 		return;
