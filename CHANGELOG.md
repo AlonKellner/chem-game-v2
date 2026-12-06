@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
+## 0.229.3 (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
 
 - `docs/TDD_194_STUDIES_ON_CI.md` (the redesign's T-DEV-10). **The game's behaviour does not move**: a tool alone.
   - **`tools/converge_survey.py --remote linux|macos [ID ...]`**: the survey's experiments in groups of about the
