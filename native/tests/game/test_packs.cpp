@@ -4,6 +4,7 @@
 #include "authoring.hpp"
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
+#include "lab/library.hpp"
 #include "lab/pack.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
@@ -331,4 +332,106 @@ TEST_CASE("packs: played at a person's pace (data/plays/packs.json): the panel o
 	const lab::LevelView v = p.ui->level();
 	CHECK(v.id == "mine/my_demo");
 	CHECK(v.sha256 == own.at("my_demo"));
+}
+
+namespace {
+
+// a level of the player's own whose files are not the game's: the dilution with its tutorial's title changed
+const std::function<std::optional<std::string>(const std::string &)> own_files = [](const std::string &path) -> std::optional<std::string> {
+	if (path == "mine/dilution.json") {
+		json t = json::parse(pupil::read("data/tutorials/dilution.json"));
+		t["title"] = "My dilution";
+		return t.dump();
+	}
+	return pupil::read("data/" + path);
+};
+
+void own_dilution(pupil::Pupil &p) {
+	const json mine{ { "format", "chem-experiments/1" },
+		{ "experiments", json::array({ json{ { "id", "my_dilution" }, { "title", "My dilution" }, { "summary", "the dilution, mine" }, { "bench", "benches/dilution.json" }, { "tutorial", "mine/dilution.json" } } }) } };
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->authored(mine.dump(), why, own_files), why);
+}
+
+// a journal of a level played a little (chosen, a few seconds on the screen)
+std::string journal_of(const std::string &id, bool own) {
+	pupil::Pupil p;
+	listed(p);
+	if (own) {
+		own_dilution(p);
+	}
+	std::string why;
+	p.ui->record("test");
+	REQUIRE_MESSAGE(p.ui->choose(id, why), why);
+	p.frames(60);
+	p.ui->mark_journal();
+	return p.ui->take_journal();
+}
+
+// a pack's levels made into a pack again, without its replays
+std::string make_pack_without_replays(const lab::Pack &p) {
+	std::vector<lab::PackLevel> levels;
+	for (const json &e : p.catalogue.at("experiments")) {
+		lab::PackLevel l;
+		l.entry = e;
+		l.bench = p.files.at(e.at("bench").get<std::string>());
+		l.tutorial = p.files.at(e.at("tutorial").get<std::string>());
+		levels.push_back(std::move(l));
+	}
+	std::string bytes, why;
+	REQUIRE_MESSAGE(lab::make_pack(levels, bytes, why), why);
+	return bytes;
+}
+
+} // namespace
+
+TEST_CASE("packs: made \"with my replays\": each ticked level's journals by its identity go in, each once, a journal of the game's level not; the pack's replays listed by the replay library with the pack as their source, the published challenge to its viewer, opened by their text (D24) (Stage 245)") {
+	const std::string mine = journal_of("my_dilution", true), games = journal_of("dilution", false);
+	pupil::Pupil p;
+	listed(p);
+	own_dilution(p);
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->set_journals(R"([["2026-12-06_11-00-00.jsonl","2026-12-06 11:00:00"],["2026-12-06_10-00-00.jsonl","2026-12-06 10:00:00"],["/friends/x.jsonl","x","friends"]])", why), why);
+	REQUIRE_MESSAGE(p.ui->read_journal("2026-12-06_11-00-00.jsonl", mine, why), why);
+	REQUIRE_MESSAGE(p.ui->read_journal("2026-12-06_10-00-00.jsonl", games, why), why);
+	REQUIRE_MESSAGE(p.ui->read_journal("/friends/x.jsonl", mine, why), why); // (another's, though of the same level: not the player's)
+	clicked(p, "menu:experiments");
+	clicked(p, "menu:packs");
+	clicked(p, "packs:level:my_dilution");
+	clicked(p, "packs:replays");
+	clicked(p, "packs:name");
+	authoring::typed(p, "withreplays");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+	CHECK_MESSAGE(p.ui->message().find("pack withreplays: 1 level, 1 replay,") == 0, p.ui->message());
+	CHECK(p.drawn("withreplays: 1 level, 1 replay"));
+	const std::vector<lab::exports::File> made = p.ui->take_packs();
+	REQUIRE(made.size() == 1);
+	lab::Pack read;
+	REQUIRE_MESSAGE(lab::read_pack("withreplays", made[0].text, read, why), why);
+	REQUIRE(read.replays.size() == 1);
+	CHECK(read.files.at(read.replays[0]) == mine);
+
+	// on another screen: the pack's replay a row of the library, from the pack, its level the published challenge there
+	pupil::Pupil q;
+	listed(q);
+	REQUIRE_MESSAGE(q.ui->pack("withreplays", made[0].text, why), why);
+	REQUIRE_MESSAGE(q.ui->set_journals("[]", why), why);
+	clicked(q, "menu:experiments");
+	float x = 0, y = 0;
+	if (!q.ui->locate("library:filter", x, y)) {
+		clicked(q, "menu:replays");
+	}
+	CHECK(q.drawn("My dilution"));
+	CHECK(q.drawn("the published challenge - from pack: withreplays"));
+	clicked(q, "library:row:0");
+	const std::string asked = q.ui->take_replay_asked();
+	CHECK(asked == "pack:withreplays/" + read.replays[0]);
+	CHECK(q.ui->pack_journal(asked) == mine);
+	CHECK(q.ui->pack_journal("pack:withreplays/experiments.json").empty()); // (a replay's only)
+	CHECK(q.ui->pack_journal("pack:other/" + read.replays[0]).empty());
+	// a pack of the same name again, without replays: its replay is no longer listed
+	REQUIRE_MESSAGE(q.ui->pack("withreplays", make_pack_without_replays(read), why), why);
+	q.frames(2);
+	CHECK_FALSE(q.drawn("from pack: withreplays"));
 }

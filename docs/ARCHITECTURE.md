@@ -565,4 +565,6 @@ paragraph: a line break inside one reads as a space.
   "yours" in name order; `src/ui_packs.cpp` the list's packs panel (`menu:packs`, `packs:*`: import asked, the player's
   levels ticked, named, made: `take_packs`). C API `cg_ui_pack`, `cg_ui_take_import_asked`, `cg_ui_take_packs`; the
   Godot host reads `packs_folder` (`user://packs`) at start, imports through the file dialog, writes packs made.
-  `hosts/headless/pack.cpp`: `chem_tool pack make|check`.
+  `hosts/headless/pack.cpp`: `chem_tool pack make|check`. A pack's replays: `Impl::pack_summaries` (`pack:<pack>/<path>`),
+  listed by `library_rows` from the pack; `Ui::pack_journal` (`cg_ui_pack_journal`) their text; "with my replays":
+  `journal_texts` (`kept_for_packs`: the player's own journals of levels not the game's), `replays_of`.

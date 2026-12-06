@@ -1003,6 +1003,14 @@ int cg_ui_take_import_asked(cg_ui *ui) {
 	return ui != nullptr && ui->ui->take_import_asked() ? 1 : 0;
 }
 
+const char *cg_ui_pack_journal(cg_ui *ui, const char *name) {
+	if (ui == nullptr || name == nullptr) {
+		return "";
+	}
+	const std::string_view text = ui->ui->pack_journal(name);
+	return text.empty() ? "" : text.data(); // (a pack's file: a whole string, so ended by its NUL)
+}
+
 cg_status cg_ui_take_packs(cg_ui *ui, cg_exports *out) {
 	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {
 		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_take_packs: null ui or out, or an out of another size");

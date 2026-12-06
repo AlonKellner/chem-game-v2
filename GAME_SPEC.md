@@ -6038,8 +6038,10 @@ handed on as one file: a zip of its catalogue with its files.
   replays" (each ticked level's journals), and the pack's name; made, the zip is written to `user://packs/` and
   listed. Each level goes in under its own id with its bench and tutorial as kept (`<id>/bench.json`,
   `<id>/tutorial.json`), its `from` kept; the same levels make the same bytes.
-- **Replays in a pack** are listed by the replay library (Stage 243) with the pack as their source, and say what
-  their level is to the viewer as every replay does.
+- **Replays in a pack** are listed by the replay library (§13.14) with the pack as their source ("from pack:
+  <name>"), and say what their level is to the viewer as every replay does: a pack's level is the published challenge
+  there. "With my replays" puts in each of the player's own journals (not a folder of others') that played a ticked
+  level, by its identity, each journal once, as `replays/<id>-<n>.jsonl`.
 - `chem_tool pack make DIR NAME [ID ...]` writes `NAME.zip` from a catalogue folder (every level, or those named);
   `chem_tool pack check FILE.zip` reads it as the game does: each level, its id in the game and its identity.
 

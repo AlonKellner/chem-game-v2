@@ -300,6 +300,11 @@ void ChemLab::open_replay(const godot::String &name) {
 	// (Stage 243) one of others' by its whole path; where the library asked it to begin (-1: its start), played on
 	const godot::String path = name.is_absolute_path() ? name : journals_folder_.path_join(name);
 	const int64_t frame = cg_ui_replay_asked_frame(ui_);
+	if (name.begins_with("pack:")) { // (Stage 245) a pack's: its text the screen's
+		const godot::String text = godot::String::utf8(cg_ui_pack_journal(ui_, name.utf8().get_data()));
+		open_replay_text(text.utf8(), journal_label(name.get_file()), frame, true);
+		return;
+	}
 	open_replay_text(godot::FileAccess::get_file_as_string(path).utf8(), journal_label(name.get_file()), frame, true);
 }
 

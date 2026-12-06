@@ -818,8 +818,15 @@ struct Ui::Impl {
 	bool packs_press(float x, float y);
 	bool type_packs(Ui::Key key, uint32_t codepoint);
 	void pack_make();
-	std::vector<std::string> replays_of(const Experiment &e) const;
+	std::vector<std::string> replays_of(const Experiment &e, std::set<std::string> &taken) const;
 	void paint_packs();
+	// (245.4) what the library reads of a pack's replays, each named "pack:<pack>/<path>" (its text the pack's file);
+	// and the player's own journals of levels not the game's, their texts kept as read (what "with my replays" puts in a
+	// pack)
+	std::map<std::string, std::string> journal_texts;
+	std::map<std::string, ReplaySummary> pack_summaries;
+	static std::string pack_journal_name(std::string_view pack, std::string_view path) { return "pack:" + std::string(pack) + "/" + std::string(path); }
+	bool kept_for_packs(std::string_view name, const ReplaySummary &s) const;
 	nlohmann::json authored = nlohmann::json{ { "format", "chem-experiments/1" }, { "experiments", nlohmann::json::array() } };
 	bool parse_catalogue(const nlohmann::json &doc, bool own, const std::function<std::optional<std::string>(const std::string &)> &read, std::vector<Experiment> &out, std::string &why);
 	void join_catalogue();

@@ -64,13 +64,20 @@ from `user://packs/`, "import a pack", "make a pack", `chem_tool pack`.
   accepted, copies it to `user://packs/<name>.zip`; refused, the host warns why.
 - Made: `Ui::pack` of it first (refused: said, nothing written; a name missing or no level ticked said), then
   `take_packs()` gives `<name>.zip` for the host to write under `user://packs/`.
-- With replays: each ticked level's journals the screen lists (Stage 243's `set_journals`, read by `read_journal`)
-  whose level is that level by its identity. Until 243 lands, without replays (phase 245.4 waits for it).
+- With replays (245.4, on Stage 243's library): `Ui::read_journal` keeps the text of a journal of the player's own (no
+  source: not a folder of others', not a pack's) that played a level not the game's by identity (`journal_texts`,
+  `kept_for_packs`; the game's levels' journals are most and are never packed, so their texts are not held);
+  `replays_of` gives a ticked level's, newest first, each journal once (the first ticked level it played has it).
+- A pack's replays in the library: `pack_list` summarizes each (`pack_summaries`, named `pack:<pack>/<path>`; one that
+  does not read listed by its name alone); `library_rows` lists them after the host's journals, their source
+  "pack: <name>", their label the file's name. Chosen, `take_replay_asked()` says the name and the host takes its text
+  from `Ui::pack_journal` (`cg_ui_pack_journal`); a pack of the same name forgets the old one's.
 
 ### 3.3 The host and the C API
 
 - `cg_ui_pack(ui, name, bytes, size)`, `cg_ui_take_import_asked`, `cg_ui_take_packs` (a `cg_exports` set, as
-  `cg_ui_take_authored`'s). (The packs listed are the screen's to draw: no call for them.)
+  `cg_ui_take_authored`'s), `cg_ui_pack_journal(ui, name)` (a pack's replay's text, borrowed). (The packs listed are
+  the screen's to draw: no call for them.) `ChemLab::open_replay` opens a `pack:` name from that text.
 - `ChemLab`: at start each `user://packs/*.zip` given to `cg_ui_pack` (a refused one warned); "import a pack" through
   `DisplayServer::file_dialog_show` (native, `*.zip`), its file read and given, then copied; packs made written to
   `user://packs/`. The folder is the `packs_folder` property (the GUT test's its own); a folder not there yet is no
@@ -96,6 +103,9 @@ from `user://packs/`, "import a pack", "make a pack", `chem_tool pack`.
   it is those levels; a name refused; "import a pack" asks the host once.
 - **`chem_tool pack`** (ctest `chem_tool_pack`): the demo and dilution made into a pack, then checked: the same
   identities as `chem_tool levels`, each named by the pack; a file that is not a zip refused.
+- **With replays**: the player's own journal of their own level goes in, the game's level's and a friend's do not;
+  "1 level, 1 replay"; on another screen it is a library row "from pack: <name>", the published challenge, opened by
+  its text; a pack of the same name without replays takes it away.
 - **At a person's pace** (`data/plays/packs.json`): the panel opened, one of the player's levels ticked, the pack
   named "mine" and made; the list searched for it and its level chosen: the same identity as the player's own.
 - **The host** (`test_host_smoke.gd`): `engines/godot/tests/fixtures/sample.zip` (the demo and dilution, made by
@@ -109,7 +119,7 @@ from `user://packs/`, "import a pack", "make a pack", `chem_tool pack`.
 | 245.1 | `lab/pack.hpp`: read and make; D24's round trip and refusals | Done |
 | 245.2 | The list: `Ui::pack`, a pack's levels named and marked, played and copied; every level's identity the game's | Done |
 | 245.3 | "make a pack" and "import a pack" on the screen; the C API; the host; `chem_tool pack` | Done |
-| 245.4 | Replays in a pack (after Stage 243 lands) | |
+| 245.4 | Replays in a pack (on Stage 243's library) | Done |
 | 245.5 | The screen's tests, the person-paced play; docs; the gate, the pre-land, the user's sign-off | |
 
 ## Open

@@ -148,6 +148,7 @@ auto Ui::Impl::pack_make() -> void {
 		return;
 	}
 	std::vector<PackLevel> levels;
+	std::set<std::string> taken; // (the journals put in already)
 	for (const Experiment &e : yours) {
 		if (pack_ticked.count(e.id) == 0) {
 			continue;
@@ -157,7 +158,7 @@ auto Ui::Impl::pack_make() -> void {
 		l.bench = e.bench_file;
 		l.tutorial = e.tutorial;
 		if (pack_replays) {
-			l.replays = replays_of(e); // (each of the player's journals of this level, by its identity)
+			l.replays = replays_of(e, taken); // (each of the player's journals of this level, by its identity)
 		}
 		levels.push_back(std::move(l));
 	}
@@ -176,14 +177,43 @@ auto Ui::Impl::pack_make() -> void {
 		return;
 	}
 	packs_made.push_back(exports::File{ pack_typed + ".zip", bytes });
-	message = "pack " + pack_typed + ": " + std::to_string(levels.size()) + (levels.size() == 1 ? " level" : " levels") + (replacing ? ", in place of the one of its name" : "") +
+	size_t replays = 0;
+	for (const PackLevel &l : levels) {
+		replays += l.replays.size();
+	}
+	message = "pack " + pack_typed + ": " + std::to_string(levels.size()) + (levels.size() == 1 ? " level" : " levels") +
+			(replays == 0 ? std::string() : ", " + std::to_string(replays) + (replays == 1 ? " replay" : " replays")) + (replacing ? ", in place of the one of its name" : "") +
 			", written to user://packs/";
 	pack_ticked.clear();
 }
 
-// (Stage 245.4: with Stage 243's library) the player's journals of a level, by its identity
-auto Ui::Impl::replays_of(const Experiment &) const -> std::vector<std::string> {
-	return {};
+// (245.4) a journal whose text "with my replays" may want: the player's own (no folder of others', no pack's) with a
+// level in it that is not one of the game's, by identity
+auto Ui::Impl::kept_for_packs(std::string_view name, const ReplaySummary &s) const -> bool {
+	if (sources.count(std::string(name)) != 0 || name.rfind("pack:", 0) == 0) {
+		return false;
+	}
+	return std::any_of(s.levels.begin(), s.levels.end(), [&](const ReplayLevel &l) {
+		return !l.level.sha256.empty() && std::none_of(builtin.begin(), builtin.end(), [&](const Experiment &x) { return x.sha256 == l.level.sha256; });
+	});
+}
+
+// (245.4) the player's journals of a level, by its identity, newest first; each journal once in a pack (`taken`: the
+// first ticked level it played has it)
+auto Ui::Impl::replays_of(const Experiment &e, std::set<std::string> &taken) const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	for (const auto &[name, label] : journals_listed) {
+		const auto text = journal_texts.find(name);
+		const auto s = summaries.find(name);
+		if (text == journal_texts.end() || s == summaries.end() || taken.count(name) != 0) {
+			continue;
+		}
+		if (std::any_of(s->second.levels.begin(), s->second.levels.end(), [&](const ReplayLevel &l) { return l.level.sha256 == e.sha256; })) {
+			out.push_back(text->second);
+			taken.insert(name);
+		}
+	}
+	return out;
 }
 
 auto Ui::Impl::paint_packs() -> void {

@@ -12,7 +12,20 @@
     and named `<name>/<id>`, each with its files' identity: a published challenge, its replays judged as the game's.
   - **"Make a pack"** from the player's own levels, ticked and named, written to `user://packs/`;
     `chem_tool pack make DIR NAME [ID ...]` and `chem_tool pack check FILE.zip` the same headless.
+  - **"With my replays"**: the player's own journals of each ticked level, by its identity, go in; a pack's replays
+    are rows of the replay library (Stage 243) "from pack: <name>", played as any replay.
   - `data/plays/packs.json` at a person's pace; the host's suite reads a pack from its folder.
+## Unreleased (2026-12-06, Stage 243; the replay library: a level played a row, sorted, filtered, opened at a chapter)
+
+- `docs/TDD_243_REPLAY_LIBRARY.md` (GAME_SPEC §13.14; §18 D23; the roadmap's T-COM-3, R-COM-3). **Every digest,
+  record and session as it was**: journals gain the screen's work beside records they already flushed.
+  - **The replays** in the experiments list are a library: the player's own and the folders of others' added ("add
+    a folder of replays", kept in the settings), a level played a row with the player, the level and what it is to
+    this game, its length, how it ended and its rules. Sorted by a column, filtered by typed words, opened where the
+    level begins; its chapters (each step, each level begun), each opened where it begins.
+  - **"next step"** on the replay's bar: on to the next chapter, said on the bar.
+  - Journals now carry the screen's work as a level is left, as one is placed, and at the end, so the library
+    reads how each level ended; a journal kept before still replays.
 
 ## 0.243.0 (2026-12-06, Stage 243; the replay library: a level played a row, sorted, filtered, opened at a chapter)
 

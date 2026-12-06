@@ -222,6 +222,10 @@ public:
 	// write under user://packs/ (already listed)
 	bool take_import_asked();
 	std::vector<exports::File> take_packs();
+	// (245.4) a pack's replay, by the name the replay library gives it ("pack:<pack>/replays/<file>.jsonl", what
+	// take_replay_asked() says when it is chosen): its journal's text ("": no such), the screen's while the pack is
+	// listed
+	std::string_view pack_journal(std::string_view name) const;
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
 	bool author(std::string_view id, std::string &why);
