@@ -947,6 +947,16 @@ const Object &tutorial() {
 
 // ---- the catalogue, a play, a session ----------------------------------------------------------------------------
 
+// (Stage 236, GAME_SPEC §13.12) a level by its id and identity
+const Object &level_ref() {
+	static const Object o{ .name = "a level",
+		.keys = {
+			K("id", STRING).req().d("its id"),
+			K("sha256", STRING).req().d("its identity: SHA-256 over its bench as played and its tutorial (lab/level.hpp)"),
+		} };
+	return o;
+}
+
 const Object &experiments() {
 	static const Object entry{ .name = "an experiment",
 		.keys = {
@@ -958,6 +968,7 @@ const Object &experiments() {
 			K("tutorial", STRING | OBJECT | NUL).of_(tutorial()).d("its tutorial, its file's path, or none"),
 			K("scene", STRING).words({ "prism", "tubes" }).d("(Stage 47) an optics scene, with no bench"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
+			K("from", OBJECT).of_(level_ref()).d("(Stage 236) a copy's: the level it was made from"),
 		} };
 	static const Object o{ .name = "the experiments' catalogue",
 		.keys = {
@@ -1230,6 +1241,13 @@ const Object &screen_work() {
 			K("reason", STRING).d("why it was refused, in English"),
 			K("held", ARRAY).el(OBJECT).of_(held).d("the vessels it named where matter moves, before and after"),
 		} };
+	static const Object level{ .name = "the level shown",
+		.keys = {
+			K("id", STRING).req().d("its id"),
+			K("title", STRING).req().d("its title"),
+			K("sha256", STRING).req().d("its identity, made from the bench and tutorial beside it (lab/level.hpp)"),
+			K("from", OBJECT).of_(level_ref()).d("a copy's: the level it was made from"),
+		} };
 	static const Object o{ .name = "the screen's work",
 		.keys = {
 			K("format", STRING).req().words({ "chem-screen/1" }).d("the format"),
@@ -1248,6 +1266,7 @@ const Object &screen_work() {
 			K("panels", OBJECT).req().of_(panels).d("the panels open"),
 			K("selection", ARRAY).el(STRING).d("(Stage 200) the items chosen, by id, in order: the last is the one selected"),
 			K("procedure", ARRAY).el(OBJECT).of_(step).d("(Stage 205) what was done to the lab, as the lab report's procedure is written from it"),
+			K("level", OBJECT).of_(level).d("(Stage 236) the level these files are, where one is open"),
 		},
 		.doc = "chem-screen/1 (Stage 196): what a student did on the screen and nowhere in the lab" };
 	return o;

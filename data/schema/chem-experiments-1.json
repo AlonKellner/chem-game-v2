@@ -91,6 +91,10 @@
         "limits": {
           "description": "(Stage 214) what it keeps from view while it is open",
           "$ref": "#/$defs/file_s_limits"
+        },
+        "from": {
+          "description": "(Stage 236) a copy's: the level it was made from",
+          "$ref": "#/$defs/level"
         }
       },
       "required": [
@@ -3990,6 +3994,25 @@
       "required": [
         "item",
         "what"
+      ],
+      "additionalProperties": false
+    },
+    "level": {
+      "type": "object",
+      "description": "a level",
+      "properties": {
+        "id": {
+          "description": "its id",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "its identity: SHA-256 over its bench as played and its tutorial (lab/level.hpp)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "sha256"
       ],
       "additionalProperties": false
     }

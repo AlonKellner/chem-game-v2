@@ -2,6 +2,7 @@
 
 #include "lab/export.hpp"
 #include "lab/lab.hpp"
+#include "lab/level.hpp"
 #include "lab/procedure.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/spectrometer.hpp"
@@ -225,6 +226,9 @@ public:
 	bool choose(std::string_view id, std::string &why);
 	// the id of the experiment shown, "" for none of the catalogue's
 	std::string experiment() const;
+	// (Stage 236, GAME_SPEC §13.12) the level shown, its identity made from its files, and what it is to this screen's
+	// catalogue: the published challenge, yours, an edited copy, another version, one not had; the free lab for none
+	LevelView level() const;
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a
 	// `chem-progress/1` document {"format", "done": [ids]}; the host keeps it between runs and gives it back. The
 	// list marks each done, and the next in the catalogue's order. set_progress refuses a document that is not one.
