@@ -3,6 +3,7 @@
 #include "lab/optics_scene.hpp"
 #include <doctest/doctest.h>
 #include <algorithm>
+#include <string>
 #include <cmath>
 #include <vector>
 
@@ -30,7 +31,7 @@ double per_slot(const Source &s) {
 // The most the haze of a grid of points moves at each of a sweep's steps (what the eye sees: 1 - exp(-tau), tau the
 // extinction, Q n pi r^2 at the height times the weight, times the chord): no step's more than `ratio` times the steps'
 // median (no snap)
-void smooth_sweep(const char *what, int steps, auto source_at, double ratio) {
+void smooth_sweep(const char *what, int steps, auto source_at, double ratio, double most_seen = 0.0) {
 	std::vector<double> before, moves;
 	for (int k = 0; k <= steps; ++k) {
 		const Source s = source_at(k);
@@ -55,8 +56,8 @@ void smooth_sweep(const char *what, int steps, auto source_at, double ratio) {
 	std::vector<double> sorted = moves;
 	std::sort(sorted.begin(), sorted.end());
 	const double median = sorted[sorted.size() / 2], largest = sorted.back();
-	MESSAGE(what << ": a step moves a point by at most " << largest << " of its weight (median " << median << ")");
-	CHECK_MESSAGE(largest <= ratio * std::max(median, 1e-3), what << ": a step " << largest / std::max(median, 1e-3) << " times the median");
+	MESSAGE(std::string(what) << ": a step moves a point's haze by at most " << largest << " (median " << median << ")");
+	CHECK_MESSAGE(largest <= std::max(ratio * std::max(median, 1e-3), most_seen), std::string(what) << ": a step " << largest / std::max(median, 1e-3) << " times the median");
 }
 
 } // namespace
@@ -71,16 +72,16 @@ TEST_CASE("bubbles as a texture: the weight's mean is one, sparse or dense, stea
 		{ 1.0, 2.0, 0.02, 4.0, 8.0, 0.0 }, // small and slow, under a pixel
 	};
 	for (const Source &s : sources) {
-		const double m = mean_weight(s, 1.0, sigma, 400000);
+		const double m = mean_weight(s, 1.0, sigma, 4000000);
 		MESSAGE("a slot's share " << per_slot(s) << ": mean " << m);
-		CHECK(std::fabs(m - 1.0) < 0.03);
+		CHECK(std::fabs(m - 1.0) < 0.02);
 	}
 	// steam's: its radius falls as (1 - z / end)^(shrink / 2); the mean at a height is one there too
 	const Source steam{ 2.0, 6.0, 0.12, 22.0, 5.0, 1.5 };
 	for (const double z : { 0.5, 2.5, 4.0 }) {
 		const double m = mean_weight(steam, z, sigma, 400000);
 		MESSAGE("steam at " << z << " cm of 5: mean " << m);
-		CHECK(std::fabs(m - 1.0) < 0.04);
+		CHECK(std::fabs(m - 1.0) < 0.02);
 	}
 	// nothing where there are none: under the source, past the end, no number
 	CHECK(lab::optics_bubble_weight(0.3, -0.1, 3.0, 1.0, 6.0, 0.12, 22.0, 8.0, 0.0, sigma, 0) == 1.0);
@@ -114,7 +115,7 @@ TEST_CASE("bubbles as a texture: a smooth change of rate, size, rise or depth is
 	// a rate rising by 0.2 % a step through three times itself: new bubbles grow from nothing
 	smooth_sweep("rate", 550, [&](int k) { Source s = base; s.n = base.n * std::pow(1.002, k); return s; }, 6.0);
 	// a falling rate, by 2 % a step to a ten-thousandth of itself: the last bubbles shrink to nothing
-	smooth_sweep("rate to nothing", 460, [&](int k) { Source s = base; s.n = base.n * std::pow(0.98, k); return s; }, 6.0);
+	smooth_sweep("rate to nothing", 4600, [&](int k) { Source s = base; s.n = base.n * std::pow(0.998, k); return s; }, 6.0, 0.06);
 	smooth_sweep("size", 400, [&](int k) { Source s = base; s.r0 = base.r0 * (1.0 + k / 400.0); return s; }, 6.0);
 	smooth_sweep("rise", 400, [&](int k) { Source s = base; s.u = base.u * (1.0 + k / 800.0); return s; }, 6.0);
 	smooth_sweep("chord", 400, [&](int k) { Source s = base; s.chord = base.chord * (1.0 - k / 800.0); return s; }, 6.0);

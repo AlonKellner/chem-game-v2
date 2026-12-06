@@ -306,12 +306,21 @@ const int BUBBLE_WINDOW = 24; // slots a pixel reads, at most (a bubble that ris
 const float BUBBLE_EASE = 0.1; // a bubble grows from nothing as its slot's share rises this much of itself past its hash
 
 // a number in [0, 1) for a lane, a slot, a bubble and what is asked of it, the same on any machine
+// (Wellons' lowbias32, each input folded in after the last is mixed: a sum mixed once left the lowest hashes, which
+// say which bubbles a sparse source has, 2 to 3 % too few)
+uint bubble_mix(uint x) {
+	x = x ^ (x >> 16u);
+	x = x * 2146121005u;
+	x = x ^ (x >> 15u);
+	x = x * 2221713035u;
+	x = x ^ (x >> 16u);
+	return x;
+}
 float bubble_hash(int lane, int slot, int each, int what) {
-	uint h = uint(lane + 1048576) * 1973u + uint(slot) * 9277u + uint(each) * 26699u + uint(what) * 30593u + 4111u;
-	h = (h ^ (h >> 15u)) * 739982445u;
-	h = (h ^ (h >> 12u)) * 695872825u;
-	h = (h ^ (h >> 15u)) * 2246822519u;
-	h = h ^ (h >> 13u);
+	uint h = bubble_mix(uint(what) + 4111u);
+	h = bubble_mix(h + uint(each));
+	h = bubble_mix(h + uint(slot));
+	h = bubble_mix(h + uint(lane + 1048576));
 	return float(h >> 8u) / 16777216.0;
 }
 
