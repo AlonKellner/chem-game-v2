@@ -99,6 +99,14 @@ picture changes where bubbles are: they are drawn as bubbles.
     unforced (`force_body` -1 about `beam_trace`), the forcing a reading's alone;
   - a trace noted where its light met bubbles, a kept beam's reading did not: the tap is off about a trace.
   And `haze_seen` returns the layer's haze itself where the bubbles add nothing (`1 - (1 - h)` is not `h` to the bit).
+- **The shader's budget (Stage 242's `shader_budget`, met at main's merge)**: the drawn bubbles took `step_pixel` written
+  out from 1,071,844 lines to 1,369,869 (+28 %): `bubbles_seen` is written out at its 640 shading sites, each with three
+  calls of `bubble_weight` (its three sources). One call in a loop over the sources (the same arithmetic, the tests' numbers
+  to the last digit): 1,245,709 (+16 %). Raised in `tools/shader_budget.json` (`--write`): code lines 6540 → 6910,
+  functions 264 → 279, per-thread globals 31 → 50, `bubbles_at`'s calls 4 → 5, `corner_step` 34,426 → 39,316,
+  `relay_step` 39,964 → 50,232. What is left is the drawn branch at each shading site: the CPU's truth draws there; the
+  GPU's step never does (its phase is the mean's; `bubbles_shown` alone draws), but the count takes every branch. The
+  frame's cost did not move (6.9 ms boiling).
 
 ## 3. What was measured
 

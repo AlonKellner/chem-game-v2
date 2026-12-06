@@ -524,21 +524,51 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 		float x_cm = (x - (rect.x + rect.z * 0.5)) * form.y;
 		float sigma = bubble_sigma >= 0.0 ? bubble_sigma : form.y;
 		float section = rect.z * 0.5 * form.y; // (a cylinder's: its section the same at every height)
-		if (z >= 0.0) {
-			if (b.y > 0.0 && z < b.y && b.x > 0.0) {
-				value = value + b.x * pow(1.0 - z / b.y, b.z) * bubble_weight(x_cm, z, bubble_phase, steam_drawn.x, chord_cm, steam_drawn.y, steam_drawn.z, b.y, b.z, sigma, section, 0);
+		// its three sources (steam's, a gas's through the liquid, an electrode's plume), each its own lattice, by one
+		// call of the weight (the GPU writes a call out where it is made: one copy where there were three)
+		for (int source = 0; source < 3; source++) {
+			if (z < 0.0) {
+				break;
 			}
-			if (b.w > 0.0) {
-				value = value + b.w * bubble_weight(x_cm, z, bubble_phase, gas_drawn.x, chord_cm, gas_drawn.y, gas_drawn.z, 1.0e6, 0.0, sigma, section, 1);
-			}
-			if (plume.x > 0.0 && z >= plume.w) {
+			float amount = 0.0;
+			float across = x_cm;
+			float up = z;
+			float number = gas_drawn.x;
+			float chord = chord_cm;
+			float end_cm = 1.0e6;
+			float shrink = 0.0;
+			float own_section = section;
+			if (source == 0) {
+				if (!(b.y > 0.0 && z < b.y && b.x > 0.0)) {
+					continue;
+				}
+				amount = b.x * pow(1.0 - z / b.y, b.z);
+				number = steam_drawn.x;
+				end_cm = b.y;
+				shrink = b.z;
+			} else if (source == 1) {
+				if (!(b.w > 0.0)) {
+					continue;
+				}
+				amount = b.w;
+			} else {
+				if (!(plume.x > 0.0 && z >= plume.w)) {
+					continue;
+				}
 				float dx = x - plume.y;
 				float half_cm = sqrt(max(plume.z * plume.z - dx * dx, 0.0)) * form.y;
-				if (half_cm > 0.0) {
-					float column = plume.x * min(2.0 * half_cm / max(chord_cm, 2.0 * half_cm), 1.0);
-					value = value + column * bubble_weight(dx * form.y, z - plume.w, bubble_phase, gas_drawn.w, 2.0 * half_cm, gas_drawn.y, gas_drawn.z, 1.0e6, 0.0, sigma, plume.z * form.y, 2);
+				if (!(half_cm > 0.0)) {
+					continue;
 				}
+				amount = plume.x * min(2.0 * half_cm / max(chord_cm, 2.0 * half_cm), 1.0);
+				across = dx * form.y;
+				up = z - plume.w;
+				number = gas_drawn.w;
+				chord = 2.0 * half_cm;
+				own_section = plume.z * form.y;
 			}
+			vec2 size_rise = source == 0 ? vec2(steam_drawn.y, steam_drawn.z) : vec2(gas_drawn.y, gas_drawn.z);
+			value = value + amount * bubble_weight(across, up, bubble_phase, number, chord, size_rise.x, size_rise.y, end_cm, shrink, sigma, own_section, source);
 		}
 	}
 	if (seen_next == 0) {
