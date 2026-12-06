@@ -58,6 +58,19 @@ CPU (84 s on the clock at 6 threads). Twice over the bench play: every digest th
 | layers | 6 | 187 |
 | prism | 5 | 87 |
 
+`make pass-ab BASE=HEAD ONLY=bench PICTURE=1`, the gate tried on three sources (the bench play: 20 marks, 32,400
+sampled pixels each):
+
+| The source | Verdict | What it printed |
+|---|---|---|
+| As committed | same bits | every digest the base's |
+| `row_at`'s interpolation written `a + (b - a) f` for `a (1 - f) + b f` (equal, other rounding) | same picture | bits moved from the first mark on; 300 to 368 pixels of a mark not the same bits, none over 1, the worst 0.52; six rays more of 584,349 in single precision |
+| `row_at`'s value times 1.2 | another (it fails) | 7,901 pixels over 1, the worst 90.7, up to 27 of a mark visible |
+
+So an equal rewrite of one line moves a moving frame's pixel by up to half a unit of the eye metric: the threshold of
+1 has room for it, not much more. A stage that rewrites much arithmetic at once will want its changes held one at a
+time.
+
 ## 4. Phases
 
 | Phase | What | State |
@@ -84,5 +97,3 @@ CPU (84 s on the clock at 6 threads). Twice over the bench play: every digest th
 - The plain build (no `OPTICS_GROUPS`) has no frames of its own, so it has no digest; its walk is held ray by ray
   to the reference's by `test_walks.cpp`.
 - The GPU's own bits are not in this: a change is held on the CPU's two arithmetics, and O4 holds the GPU after it.
-- `tools/pass_ab.py` has not yet been run end to end against a commit that has the tool (the first is this
-  stage's own): its parts are tested, the whole is owed at the next commit.
