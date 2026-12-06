@@ -710,6 +710,17 @@ std::string check_O11(const OpticsScene &scene, int x0, int y0, int x1, int y1, 
 std::vector<uint8_t> optics_picture(const OpticsScene &scene, int x, int y, int w, int h);
 
 struct OpticsFramesCore; // (src/optics_frames.hpp)
+// (Stage 221) What one pixel's step did in full (not the lean pass's), for a study of what a frame's pass costs: where,
+// its time on this machine's CPU, the rays it followed, the walls under a beam it found, its corrections, whether its
+// beam was traced now, and the tracer's work (optics_work's [1] to [8])
+struct OpticsPixelWork {
+	int x = 0, y = 0;
+	bool lean_tried = false; // the lean pass's step came first, and missed
+	double us = 0.0;
+	int64_t rays = 0, walls = 0, corrections = 0;
+	bool traced = false;
+	int64_t work[8] = {};
+};
 // The renderer's own frames over a rectangle of the screen, exactly as the GPU
 // runs them (GAME_SPEC §12.2): each pixel's history, its content key and fixed
 // estimate, its points by need under a budget per pixel.
@@ -764,6 +775,19 @@ public:
 		splitting_ = on;
 		lean_blind_ = blind;
 	}
+	// (Stage 221) Whether the parts of a kept beam's bands are read apart, as the GPU's parts pass reads them (the step
+	// puts each part, its light and its correction's ray, in a list; they are read after it, and the pixel's history
+	// takes them in a finishing step), or where they are: the same picture, to rounding (O37). `blind`: O37's
+	// self-test, parts read apart without their corrections' rays.
+	void apart(bool on, bool blind = false) {
+		aparting_ = on;
+		apart_blind_ = blind;
+	}
+	// (Stage 221) each frame's pixels stepped in full, recorded into `into` (cleared at each frame; null: none)
+	void study(std::vector<OpticsPixelWork> *into) { study_ = into; }
+	// (Stage 221) the rays' budget, a frame's points over the whole screen (the GPU's governor's; optics_layout::RAY_POINTS
+	// its ceiling, and these frames' own unless given)
+	void ray_points(double points) { ray_points_ = points; }
 	// (Stage 242) Whether each corner and pixel begins with the per-pixel source's per-thread globals as they are
 	// declared, as a GPU's invocation begins (these builds keep what the last pixel left in them): the same picture,
 	// bit for bit, or the source reads what another pixel left. `stale`: its self-test, each pixel begun with the
@@ -789,6 +813,9 @@ private:
 	bool keeping_ = true;
 	bool sharing_ = true;
 	bool splitting_ = false, lean_blind_ = false;
+	bool aparting_ = false, apart_blind_ = false;
+	std::vector<OpticsPixelWork> *study_ = nullptr;
+	double ray_points_ = optics_layout::RAY_POINTS;
 	bool fresh_ = false, stale_ = false;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
@@ -812,6 +839,10 @@ std::string check_O12(const OpticsFrames &frames, const OpticsScene &scene, int 
 // first by the lean pass's step (`split`), stepped through the same scenes as frames stepped in full alone (`whole`),
 // hold every pixel of the sample, value for value: its history, estimate and asks, and its colour. "" when it holds.
 std::string check_O36(const OpticsFrames &whole, const OpticsFrames &split, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
+// O37 (Stage 221): frames whose kept beams' band parts were read apart (`apart`, as the GPU's parts pass) are, pixel for
+// pixel, the frames read where they are, to rounding: each state's value and each colour within a millionth of a
+// millionth of its size (the order of a sum's terms alone differs). "" if so, else which pixel is not.
+std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
 std::string check_O35(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held = nullptr);
 // O16, the pass in single precision is the pass (GAME_SPEC §18, Stage 35): the whole per-pixel source compiled
 // with a float's arithmetic and the GPU's tolerances (`single`: OpticsFrames made so) comes, over the pixels of

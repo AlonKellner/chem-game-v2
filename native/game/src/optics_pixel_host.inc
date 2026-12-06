@@ -204,6 +204,8 @@ inline vec4 anchor_vec(int which, int x, int y) {
 	}
 	return vec4(real(v[0]), real(v[1]), real(v[2]), real(v[3]));
 }
+// (Stage 221) a kept beam's band parts read apart, as the GPU's parts pass reads them (OpticsFrames::apart, O37)
+#define OPTICS_CORRECTIONS_APART 1
 #include "../shader/optics_pixel.glsl"
 // (Stage 242) Every per-thread global of the source as it is declared: what a GPU's invocation begins with, where
 // these builds keep what the last pixel left (the statements are written from the source's own declarations:
@@ -212,6 +214,68 @@ inline void globals_fresh() {
 #include "lab/optics_globals_fresh.inc"
 }
 #undef float
+
+// (Stage 221) Whether this pixel's step puts its parts apart (the full step of a pixel read by its own rays, not a
+// sensor's display, as the GPU's); the parts it put, in order; whether its history waits for them, with the estimate
+// without them and its points. O37's self-test (`parts_blind`): parts read without their corrections' rays.
+thread_local bool parts_apart = false, parts_blind = false;
+struct PartApart {
+	int beam;
+	Path q;
+	vec2 place;
+	real nm0, nm1, nm, g_lo, g_hi, t, nm_share, stride;
+	vec3 weight;
+	int way;
+};
+thread_local std::vector<PartApart> parts_now;
+thread_local bool parts_pending = false;
+thread_local vec3 pending_est = vec3(0.0);
+thread_local real pending_took = 0.0;
+bool part_put(int beam, Path q, vec2 place, real nm0, real nm1, real nm, real g_lo, real g_hi, real t, real nm_share, real stride, vec3 weight) {
+	if (!parts_apart || q.relay >= 0) {
+		return false;
+	}
+	parts_now.push_back(PartApart{ beam, q, place, nm0, nm1, nm, g_lo, g_hi, t, nm_share, stride, weight, ray_way });
+	return true;
+}
+bool corrections_pending(vec3 est, real took) {
+	if (!parts_apart || parts_now.empty()) {
+		return false;
+	}
+	parts_pending = true;
+	pending_est = est;
+	pending_took = took;
+	return true;
+}
+// The parts the step put apart read, as the GPU's parts pass reads them (its pixel's record and lattice where they
+// were), and its history taking them, as its finishing pass does (the GPU's chain: the last put first)
+// (`begin`: what each part's invocation begins with, where the frames keep the GPU's fresh globals)
+template <typename Begin> PixelState parts_finished(PixelState s, Begin begin) {
+	vec3 brought = vec3(0.0);
+	for (size_t k = parts_now.size(); k-- > 0;) {
+		const PartApart &p = parts_now[k];
+		begin();
+		ray_way = p.way;
+		const Beam b = kept_beam(p.beam);
+		real light = beam_band(b, beam_flat(b), p.g_lo, p.g_hi, p.nm0, p.nm1, p.t, p.nm, p.nm_share);
+		if (p.stride > 0.0 && !parts_blind) {
+			light = light + p.stride * beam_correction(b, p.q, p.place, p.nm0, p.nm1, p.nm, p.g_lo, p.g_hi);
+		}
+		brought = brought + p.weight * light;
+	}
+	ray_way = 0;
+	History h;
+	h.d = vec3(s.hist.x, s.hist.y, s.hist.z);
+	h.points = s.hist.w;
+	h.noise = s.aux.x;
+	h.frames = s.aux.y;
+	h = history_take(h, vec3(s.prox.x, s.prox.y, s.prox.z), pending_est + to_linear_srgb(brought), pending_took);
+	s.hist = vec4(h.d.x, h.d.y, h.d.z, h.points);
+	s.aux = vec4(h.noise, h.frames, s.aux.z, s.aux.w);
+	parts_now.clear();
+	parts_pending = false;
+	return s;
+}
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #endif
@@ -327,7 +391,7 @@ struct Frames final : OpticsFramesCore {
 		// the screen's budget for the pixels no body bends, the rays' for those read by their own rays (of the
 		// whole screen's, the sample's share)
 		const real scale = budget_scale(real(f.asked - f.ray_asked), real(f.budget), real(static_cast<double>(w_) * h_));
-		const real ray_scale = budget_scale(real(f.ray_asked), real(std::max(optics_layout::RAY_POINTS / (static_cast<double>(step_) * step_) - to_double(RAY_POINTS_A_BEAM) * f.beams_traced, 0.0)), real(1.0));
+		const real ray_scale = budget_scale(real(f.ray_asked), real(std::max(f.ray_points / (static_cast<double>(step_) * step_) - to_double(RAY_POINTS_A_BEAM) * f.beams_traced, 0.0)), real(1.0));
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
 		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0), lean_of(static_cast<size_t>(h_), 0);
@@ -367,6 +431,7 @@ struct Frames final : OpticsFramesCore {
 			corner_rays[static_cast<size_t>(piece)] = rays_followed - before;
 			lattice_now = nullptr;
 		});
+		std::vector<std::vector<OpticsPixelWork>> studied(f.study != nullptr ? static_cast<size_t>(h_) : 0);
 		in_pieces(h_, [&](int row) {
 			const Use use(scene);
 			bubble_phase = -1.0; // (Stage 233: as the corners')
@@ -436,7 +501,51 @@ struct Frames final : OpticsFramesCore {
 						kept_read = f.keeping;
 						lattice_on = f.sharing;
 					}
+					// (Stage 221) a study's record of the step: its time and what it did
+					const bool studying = f.study != nullptr && by_rays && q.relay < 0;
+					int64_t work_before[8] = {};
+					std::copy(work_done, work_done + 8, work_before);
+					const int64_t study_rays = rays_followed, study_walls = walls_found;
+					const auto began = std::chrono::steady_clock::now();
+					parts_apart = f.apart && by_rays && q.relay < 0;
+					parts_blind = f.apart_blind;
+					parts_now.clear();
+					parts_pending = false;
 					st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
+					if (parts_pending) {
+						// (the step's tallies, read after it, are the step's: the parts' fresh globals leave them)
+						const int took_corrections = corrections_taken;
+						const bool took_traced = beam_deferred;
+						st = parts_finished(st, [&] {
+							if (f.fresh) { // (Stage 242) a part is an invocation of the parts pass: its globals as declared
+								globals_fresh();
+								at(x, y);
+								kept_slot = 0;
+								kept_read = f.keeping;
+								lattice_on = f.sharing; // (as the GPU's parts pass, whose corners were traced before it)
+							}
+						});
+						corrections_taken = took_corrections;
+						beam_deferred = took_traced;
+					}
+					parts_now.clear();
+					parts_apart = false;
+					parts_blind = false;
+					if (studying) {
+						OpticsPixelWork w;
+						w.x = x;
+						w.y = y;
+						w.lean_tried = f.splitting;
+						w.us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - began).count();
+						w.rays = rays_followed - study_rays;
+						w.walls = walls_found - study_walls;
+						w.corrections = corrections_taken;
+						w.traced = beam_deferred;
+						for (int k = 0; k < 8; ++k) {
+							w.work[k] = work_done[k] - work_before[k];
+						}
+						studied[static_cast<size_t>(row)].push_back(w);
+					}
 				}
 				lattice_on = false;
 				kept_slot = -1;
@@ -461,6 +570,9 @@ struct Frames final : OpticsFramesCore {
 				points += to_double(st.aux.w);
 			}
 		});
+		for (const std::vector<OpticsPixelWork> &r : studied) {
+			f.study->insert(f.study->end(), r.begin(), r.end());
+		}
 		f.asked = f.points = f.ray_asked = f.beams_traced = 0.0;
 		for (const double a : ray_asked_of) {
 			f.ray_asked += a;

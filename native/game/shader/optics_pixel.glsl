@@ -60,7 +60,11 @@ const float WALL_MOST = 4.0; // a wall seen edge on is no thicker than this, in 
 
 // the method (GAME_SPEC §12.2, item 4 and item 5)
 const int PROXY_POINTS = 8; // the fixed estimate: 8 bands, each read at its middle
+#ifdef OPTICS_LEAST_BATCH_ASKED
+const int LEAST_BATCH = OPTICS_LEAST_BATCH_ASKED; // (Stage 221) a study's batch, for timing alone (the host's LAB_LEAST_BATCH)
+#else
 const int LEAST_BATCH = 16; // a frame's batch is never smaller: fewer bands settle on a wrong colour
+#endif
 const float FRESH_POINTS = 64.0; // a pixel whose history has just started
 const float MOST_POINTS = 64.0; // in one frame
 const float SETTLED_POINTS = 128.0; // a pixel may stop only after these, and after SETTLED_FRAMES
@@ -1835,7 +1839,11 @@ vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_dept
 const int SHAPE_PATCH = 6;
 // The meetings a ray is allowed in one shape, and how often it may be turned back in it (Stage 33;
 // lab/optics_trace.hpp: MEETINGS_MOST, TURNS_MOST, and why). After either it goes straight on.
+#ifdef OPTICS_TRACE_MOST_ASKED
+const int TRACE_MOST = OPTICS_TRACE_MOST_ASKED; // (Stage 221) a study's limit, for timing alone (the host's LAB_TRACE_MOST)
+#else
 const int TRACE_MOST = 16;
+#endif
 const int TRACE_TURNS = 4;
 // (Stage 96) a patch of a path's shape is bounded about its piece's y as well: from its x toward its z by this angle
 // (0: all the way round; set while a piece's patches are tried, pieces_meet)
@@ -5527,6 +5535,20 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 // counted by its bands, a pixel whose rays part over a sliver of it was called done before a ray had found the
 // sliver, six pixels more of 41,000 visibly off the truth.)
 OPTICS_THREAD int corrections_taken = 0;
+// (Stage 221) The kept beam a batch is reading (where its record is in the pool; -1: a beam traced now), and the share
+// of the pixel its reading is weighed by. Where the host reads parts apart (OPTICS_CORRECTIONS_APART: the GPU's parts
+// pass, a thread a part, docs/TDD_221_CLOSE_UP_COST.md), each part of a kept beam's bands (its light, and its correction's
+// ray if it has one) is put in the host's list, its light added to the pixel's estimate there, and the step's history
+// takes the estimate in the host's finishing pass: a pixel's parts were its lane's, one after another, and the pass
+// waited for its slowest pixel. The reference reads each where it is.
+OPTICS_THREAD int correction_beam = -1;
+OPTICS_THREAD int count_parts = 0; // (Stage 221, LAB_COUNT: a step's band parts read, and their wall and colour steps; counted only where asked)
+OPTICS_THREAD int count_steps = 0;
+OPTICS_THREAD float correction_share = 1.0;
+#ifdef OPTICS_CORRECTIONS_APART
+bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, float t, float nm_share, float stride, vec3 weight);
+bool corrections_pending(vec3 est, float took);
+#endif
 
 float place_nm(float g) {
 	if (band_range == 1) {
@@ -6400,6 +6422,9 @@ float beam_band(Beam b, float even, float g_lo, float g_hi, float nm0, float nm1
 		}
 		float end = mix(nm0, nm1, float(s) / float(steps));
 		float nm = steps > 1 ? mix(begin, end, t) : nm_point;
+#ifdef OPTICS_COUNT_ASKED
+		count_steps = count_steps + 1;
+#endif
 		float u_end = steps > 1 ? share_of(end) : 1.0;
 		float weight = max(u_end - u_begin, 0.0);
 		vec4 wp = beam_weights(b, (map_place(nm) - g_lo) / span);
@@ -6602,9 +6627,31 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 			float from = max(lo, s_lo);
 			float to = min(hi, s_hi);
 			if (to > from) {
+#ifdef OPTICS_COUNT_ASKED
+				count_parts = count_parts + 1;
+#endif
 				vec4 a = share(from);
 				vec4 c = share(to);
 				float nm_point = share(mix(from, to, offset)).x + 380.0;
+#ifdef OPTICS_CORRECTIONS_APART
+				// (Stage 221) a part of a kept beam's band read apart: its light (and its correction's, if it has one: the
+				// same place and turn as below) added to the pixel's estimate there, by the weight it has here (its
+				// band's colour, its reading's share). A pixel's parts were its lane's, one after another.
+				bool correcting = rays > 0 && (k + turned) % stride == 0;
+				float turn = float(k + 1) + 7.0 * float(r);
+				vec2 place = vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset)));
+				if (correcting) {
+					corrections_taken = corrections_taken + 1;
+				}
+				vec3 weight = single ? vec3((to - from) / max(u_last - u_first, 1.0e-12), 0.0, 0.0) : vec3(c.y - a.y, c.z - a.z, c.w - a.w);
+				if (!(correction_beam >= 0 && part_put(correction_beam, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi, offset, share(0.5 * (lo + hi)).x + 380.0, correcting ? float(stride) : 0.0, weight * correction_share))) {
+					float light = beam_band(b, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
+					if (correcting) {
+						light = light + float(stride) * beam_correction(b, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+					}
+					sum = sum + weight * light;
+				}
+#else
 				float light = beam_band(b, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
 				if (rays > 0 && (k + turned) % stride == 0) {
 					// and a traced ray's correction (a pixel as an average over time, below), for one band in
@@ -6627,6 +6674,7 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 				} else {
 					sum = sum + vec3(c.y - a.y, c.z - a.z, c.w - a.w) * light;
 				}
+#endif
 			}
 			lo = hi;
 			if (hi >= band_hi) {
@@ -7243,8 +7291,10 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		float read_share = 1.0;
 		bool read_it = true;
 		int walls = -1; // (Stage 201: where its walls' head is in the record, if it is kept)
+		int beam_kept = -1; // (Stage 221: where the beam read is in the pool, if it was kept)
 		if (reading >= 0) {
 			int at = kept_slot + 1 + trial * KEPT_BEAM;
+			beam_kept = at;
 			walls = at + KEPT_GEOMETRY;
 			vec4 stretch = kept_vec(at);
 			b = kept_beam(at);
@@ -7312,7 +7362,10 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		}
 		if (read_it) {
 			if (n > 0) {
+				correction_beam = beam_kept;
+				correction_share = read_share;
 				sum = sum + beam_read(b, read_lo, read_hi, read_lo, read_hi, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * read_share;
+				correction_beam = -1;
 			}
 			if (fixed_too) {
 				fan_quad = true;
@@ -7501,18 +7554,9 @@ Cuts cuts_of(Path q) {
 // A band a cut falls in is split there, each part with its own colour and its own point.
 vec3 batch(Path q, int n, float offset, Cuts cuts) {
 #ifdef OPTICS_BEAM_PASS
-	// the pass over the pixels read by their own rays reads nothing else
-	// (the fixed estimate is the eight bands read at their middles: the beam's own reading, no ray more)
-	vec4 beams = beam_mean(q, n, offset, cuts, 0.0, 1.0, false, n == PROXY_POINTS && offset == 0.5 ? 0 : 1);
-	return to_linear_srgb(vec3(beams.x, beams.y, beams.z));
+	// (the pass over the pixels read by their own rays reads each by its beam, in step_pixel: never here)
+	return vec3(0.0);
 #else
-#ifndef OPTICS_SCREEN_PASS
-	if (beamed(q)) {
-		// (the fixed estimate is the eight bands read at their middles: the beam's own reading, no ray more)
-		vec4 light = beam_mean(q, n, offset, cuts, 0.0, 1.0, false, n == PROXY_POINTS && offset == 0.5 ? 0 : 1);
-		return to_linear_srgb(vec3(light.x, light.y, light.z));
-	}
-#endif
 	vec3 sum = vec3(0.0);
 	vec4 before = share(0.0);
 	float lo = 0.0;
@@ -7784,6 +7828,29 @@ bool done(Path q, vec4 key, vec4 aux) {
 	return key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w && aux.z == 0.0;
 }
 
+// A pixel's history: its mean difference from the fixed estimate (d, over its points), the noise of its batches
+// against it, how many frames it has had
+struct History {
+	vec3 d;
+	float points;
+	float noise;
+	float frames;
+};
+
+// a batch's estimate est (linear sRGB, took points) taken into the history h, the fixed estimate being prox
+History history_take(History h, vec3 prox, vec3 est, float took) {
+	History next = h;
+	if (h.points >= 1.0) {
+		float dev = apart(prox + h.d, est);
+		float trial = dev * dev / (1.0 / took + 1.0 / h.points);
+		next.noise = h.frames >= 1.0 ? h.noise + (trial - h.noise) / min(h.frames + 1.0, 16.0) : trial;
+	}
+	next.d = (h.d * h.points + (est - prox) * took) / (h.points + took);
+	next.points = min(h.points + took, 4096.0);
+	next.frames = min(h.frames + 1.0, 256.0);
+	return next;
+}
+
 // p is the pixel's centre; scale from budget_scale
 PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	vec3 d = vec3(s.hist.x, s.hist.y, s.hist.z);
@@ -7808,172 +7875,188 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	beam_held = false;
 	beam_one_way = false;
 	bubbles_for(q); // (Stage 233: where its bubbles are read)
-	bool same = s.key.x == q.key.x && s.key.y == q.key.y && s.key.z == q.key.z && s.key.w == q.key.w;
+	bool changed = s.key.x != q.key.x || s.key.y != q.key.y || s.key.z != q.key.z || s.key.w != q.key.w;
+	// whether it is read by its beam: in the pass over what bends, every pixel; in the screen's pass, none; in the
+	// reference, one read by its own rays (Stage 29)
+#if defined(OPTICS_BEAM_PASS)
+	bool by_beam = true;
+#elif defined(OPTICS_SCREEN_PASS)
+	bool by_beam = false;
+#else
+	bool by_beam = beamed(q);
+#endif
+	int n = 0;
 	vec4 anim = s.anim;
 	vec4 tap = s.tap;
-	if (!same) {
-		vec3 now = vec3(0.0);
-		vec3 none = vec3(0.0);
-		bool held_now = false;
-		bool one_way_now = false;
-		bool deferred_now = false;
-		int taken_now = 0;
-		// (Stage 233) Two reads at the one call site (each site is a whole copy of the beam's tracing on the GPU,
-		// Stage 136): the estimate, noting the bubbly body its light passes; then, where there is one, the estimate
-		// with none of its bubbles, the second of the two colours (GAME_SPEC §12.2), its kept beams recoloured,
-		// nothing traced again, and what the first read set about its beams left as it set it.
-		for (int part = 0; part < 2; part++) {
-			if (part == 0) {
-				tap_on = true;
+	vec3 now = vec3(0.0);
+	bool held_now = false;
+	bool one_way_now = false;
+	bool deferred_now = false;
+	int taken_now = 0;
+	float want = 0.0;
+	// (Stage 221) Its beam is read at one place, in one of two parts: the first, where its content changed, reads
+	// the fixed estimate and a batch with it; the second the frame's batch alone, where it has one the first did not
+	// bring. A pass's cost on the GPU follows the size of its code, and each place a function is called is a copy of
+	// it: the beam's reading at two places was two copies of its tracing and its corrections
+	// (docs/TDD_221_CLOSE_UP_COST.md). (Stage 233) Between the two, where its content changed and its light passes a
+	// bubbly body, the fixed estimate once more with none of that body's bubbles: the second of its two colours (GAME_SPEC
+	// §12.2), its kept beams recoloured, nothing traced again, and what the first read set about its beams left as it set it.
+	for (int part = 0; part < 3; part++) {
+		bool read = false;
+		int read_n = LEAST_BATCH;
+		int read_rays = 1;
+		if (part == 0) {
+			read = changed && by_beam;
+			if (changed) {
+				tap_on = true; // (Stage 233: the bubbly body its light passes, noted as its estimate is read)
 				tap_reset();
-			} else {
-				if (!(tap_body >= 0 && !tap_many && tap_count > 0.0)) {
-					break;
-				}
-				held_now = beam_held;
-				one_way_now = beam_one_way;
-				deferred_now = beam_deferred;
-				taken_now = corrections_taken;
-				force_body = tap_body;
-				force_w = 0.0;
 			}
-			vec3 v = vec3(0.0);
-			bool read = false;
-#if defined(OPTICS_BEAM_PASS)
-			BeamPair pair = beam_means(q, part == 0 ? LEAST_BATCH : 0, moving_point, cuts, 0.0, 1.0, false, 1, true);
-			v = to_linear_srgb(pair.fixed_estimate);
-			if (part == 0) {
-				early = to_linear_srgb(pair.moving);
-				both = true;
+		} else if (part == 1) {
+			if (!(changed && tap_body >= 0 && !tap_many && tap_count > 0.0)) {
+				continue;
 			}
-			read = true;
-#else
-#ifndef OPTICS_SCREEN_PASS
-			if (beamed(q)) {
-				BeamPair pair = beam_means(q, part == 0 ? LEAST_BATCH : 0, moving_point, cuts, 0.0, 1.0, false, 1, true);
-				v = to_linear_srgb(pair.fixed_estimate);
-				if (part == 0) {
-					early = to_linear_srgb(pair.moving);
-					both = true;
-				}
-				read = true;
-			}
-#endif
-			if (!read) {
-				v = batch(q, PROXY_POINTS, 0.5, cuts);
-			}
-#endif
-			if (part == 0) {
-				now = v;
-				tap_on = false;
-			} else {
-				none = v;
-				beam_held = held_now;
-				beam_one_way = one_way_now;
-				beam_deferred = deferred_now;
-				corrections_taken = taken_now;
-				force_body = -1;
-				force_w = 1.0;
-			}
+			held_now = beam_held;
+			one_way_now = beam_one_way;
+			deferred_now = beam_deferred;
+			taken_now = corrections_taken;
+			force_body = tap_body;
+			force_w = 0.0;
+			read = by_beam;
+			read_n = 0;
+		} else if (n > 0 && !both) {
+			corrections_taken = 0;
+			read = by_beam;
+			read_n = n;
+			read_rays = n == PROXY_POINTS && moving_point == 0.5 ? 0 : 1;
 		}
-		spent = spent + float(PROXY_POINTS + cuts.count);
-		anim = vec4(0.0);
-		tap = vec4(0.0);
-		if (tap_body >= 0 && !tap_many && tap_count > 0.0) {
+		BeamPair pair;
+		pair.fixed_estimate = vec3(0.0);
+		pair.moving = vec3(0.0);
+		if (read) {
+			pair = beam_means(q, read_n, moving_point, cuts, 0.0, 1.0, false, read_rays, part < 2);
+		}
+		if (part == 1) {
+			vec3 none = read ? to_linear_srgb(pair.fixed_estimate) : batch(q, PROXY_POINTS, 0.5, cuts);
+			beam_held = held_now;
+			beam_one_way = one_way_now;
+			beam_deferred = deferred_now;
+			corrections_taken = taken_now;
+			force_body = -1;
+			force_w = 1.0;
 			vec4 m = tap_sum * (1.0 / tap_count);
 			float spread = max(m.z - m.x * m.x - m.y * m.y, 0.0); // (where its rays meet the body, px^2)
 			float cm_a_px = scene_vec(HEADER_VECS + tap_body * BODY_VECS + 1).y;
 			anim = vec4(none.x - now.x, none.y - now.y, none.z - now.z, float(tap_body + 1));
 			tap = vec4(m.x, m.y, cm_a_px * sqrt(1.0 + spread), m.w);
+			continue;
 		}
-		bool keep = false;
-		bool plain = false;
-		// Its rays go as they went, all of them one way, and what its batches found beyond the estimate is less
-		// than an eye sees (Stage 33): a pixel that is its estimate. A change of colour leaves it so: what it
-		// found is carried on in proportion to the light there is now, and it keeps its points. So a liquid that
-		// changes colour at every step (a reaction) starts again only the histories of pixels whose rays part (a
-		// rim shows more of the wall as its liquid darkens: that is found again), not every pixel of its vessel.
-		plain = beam_held && beam_one_way && points >= SETTLED_POINTS && apart(prox, prox + d) < 1.0;
-		// (Stage 77) A pixel read by its own rays whose beam was traced again, its rays having moved (what lies in its
-		// vessel changed on rows they pass: a pile's surface sweeping slowly across it), starts again: what its
-		// corrections found was found along the rays it had, and kept by the drift rule (a small change of its
-		// estimate, a frame at a time) they stood over its new estimate, its history settled, and nothing asked
-		// for more: a slowly lowered pile left its old shape behind (the user's ghost, docs/TDD_77_GHOST.md).
-		bool rays_moved = both && !beam_held;
-		if (s.key.z == q.key.z && points > 0.0) {
-			float moved = apart(prox, now);
-			drift = drift + moved;
-			keep = (drift <= DRIFT_MOST && !rays_moved) || plain;
-			if (keep && plain) {
-				float was = 0.2126 * prox.x + 0.7152 * prox.y + 0.0722 * prox.z;
-				float is = 0.2126 * now.x + 0.7152 * now.y + 0.0722 * now.z;
-				d = d * (was > 1.0e-6 ? clamp(is / was, 0.0, 4.0) : 1.0);
-				drift = min(drift, DRIFT_MOST);
-			} else if (keep) {
-				points = points * pow(0.5, moved);
-				frames = min(frames, SETTLED_FRAMES);
+		if (part == 0) {
+			if (changed) {
+				if (read) {
+					now = to_linear_srgb(pair.fixed_estimate);
+					early = to_linear_srgb(pair.moving);
+					both = true;
+				} else {
+					now = batch(q, PROXY_POINTS, 0.5, cuts);
+				}
+				tap_on = false;
+				anim = vec4(0.0);
+				tap = vec4(0.0);
+				spent = spent + float(PROXY_POINTS + cuts.count);
+				bool keep = false;
+				bool plain = false;
+				// Its rays go as they went, all of them one way, and what its batches found beyond the estimate is less
+				// than an eye sees (Stage 33): a pixel that is its estimate. A change of colour leaves it so: what it
+				// found is carried on in proportion to the light there is now, and it keeps its points. So a liquid that
+				// changes colour at every step (a reaction) starts again only the histories of pixels whose rays part (a
+				// rim shows more of the wall as its liquid darkens: that is found again), not every pixel of its vessel.
+				plain = beam_held && beam_one_way && points >= SETTLED_POINTS && apart(prox, prox + d) < 1.0;
+				// (Stage 77) A pixel read by its own rays whose beam was traced again, its rays having moved (what lies in its
+				// vessel changed on rows they pass: a pile's surface sweeping slowly across it), starts again: what its
+				// corrections found was found along the rays it had, and kept by the drift rule (a small change of its
+				// estimate, a frame at a time) they stood over its new estimate, its history settled, and nothing asked
+				// for more: a slowly lowered pile left its old shape behind (the user's ghost, docs/TDD_77_GHOST.md).
+				bool rays_moved = both && !beam_held;
+				if (s.key.z == q.key.z && points > 0.0) {
+					float moved = apart(prox, now);
+					drift = drift + moved;
+					keep = (drift <= DRIFT_MOST && !rays_moved) || plain;
+					if (keep && plain) {
+						float was = 0.2126 * prox.x + 0.7152 * prox.y + 0.0722 * prox.z;
+						float is = 0.2126 * now.x + 0.7152 * now.y + 0.0722 * now.z;
+						d = d * (was > 1.0e-6 ? clamp(is / was, 0.0, 4.0) : 1.0);
+						drift = min(drift, DRIFT_MOST);
+					} else if (keep) {
+						points = points * pow(0.5, moved);
+						frames = min(frames, SETTLED_FRAMES);
+					}
+				}
+				if (!keep) {
+					d = vec3(0.0);
+					points = 0.0;
+					drift = 0.0;
+					noise = 0.0;
+					frames = 0.0;
+				}
+				prox = now;
 			}
+			// points by need
+			want = 0.0;
+			if (points < 1.0 || frames < SETTLED_FRAMES) {
+				want = max(FRESH_POINTS - points, 2.0);
+			} else {
+				want = max(max(noise / (TARGET * TARGET) - points, SETTLED_POINTS - points), 0.0);
+			}
+			want = min(want, MOST_POINTS);
+			// a batch is never under LEAST_BATCH points, so what is asked is what it costs: a whole batch, or (for
+			// less than a point) the chance of one; under a budget, a batch is drawn with the chance that keeps the
+			// points spent to the points the budget allows
+			float ask = want < 1.0 ? want * float(LEAST_BATCH) : max(want, float(LEAST_BATCH));
+			// A pixel whose rays all go one way is nearly its estimate already; one whose rays part (a rim, a surface) is
+			// not what it should be until its corrections come. Under a budget those have theirs first (Stage 33): the
+			// first asks an eighth of what it wants, until its batches show a need. With asks to spare each has what it asks.
+			if (kept_slot >= 0) {
+				vec4 record = kept_vec(kept_slot);
+				float kind = kept_vec(kept_slot + 1).w;
+				// (not one whose batches have shown that it is not: a thin bright line across it, which its beam's
+				// footprint misplaces a little, is found by its corrections alone, and it asks as a rim does)
+				bool in_need = points >= 2.0 * float(LEAST_BATCH) && noise / (TARGET * TARGET) > points;
+				if (record.w > 0.5 && record.z == floor(q.x) + 1920.0 * floor(q.y) && kind - (kind > 7.5 ? 8.0 : 0.0) > 3.5 && !in_need) {
+					ask = ask * 0.125;
+				}
+			}
+			float scaled = ask * scale;
+			float chance = hash01(int(p.x), int(p.y), frame);
+			// Whether it has a batch this frame, where the budget gives fewer than one to each: by its tile of the screen
+			// (BATCH_TILE), not by itself. On the GPU pixels run in groups, each waiting for the one with most to do: batches
+			// scattered pixel by pixel leave every group waiting, and a budget that halves the batches halves nothing.
+			// Tile by tile, a group has batches or has none, and a frame costs what its budget allows (Stage 33). Each
+			// pixel still has its batch as often.
+			float turn = hash01(int(p.x) / BATCH_TILE_X + 7919, int(p.y) / BATCH_TILE_Y + 104729, frame);
+			n = scaled >= float(LEAST_BATCH) ? int(floor(scaled + chance)) : (turn < scaled / float(LEAST_BATCH) ? LEAST_BATCH : 0);
+			want = ask;
+			kept_whole = beam_held;
+			if (both && kept_whole) {
+				both = false; // its beam was kept: the batch, if it needs one, is read from the record
+			}
+			if (both) {
+				// (a pixel whose rays have just moved is its beam's reading alone this frame: beam_means, Stage 33)
+				n = LEAST_BATCH;
+				if (beam_deferred) {
+					n = 0;
+				}
+			}
+#ifdef OPTICS_BATCH_MOST_ASKED
+			n = min(n, OPTICS_BATCH_MOST_ASKED); // (Stage 221) LAB_BATCH_MOST: a frame's batch at most so many bands, for timing alone
+#endif
+			continue;
 		}
-		if (!keep) {
-			d = vec3(0.0);
-			points = 0.0;
-			drift = 0.0;
-			noise = 0.0;
-			frames = 0.0;
+		if (n <= 0) {
+			break;
 		}
-		prox = now;
-	}
-	// points by need
-	float want = 0.0;
-	if (points < 1.0 || frames < SETTLED_FRAMES) {
-		want = max(FRESH_POINTS - points, 2.0);
-	} else {
-		want = max(max(noise / (TARGET * TARGET) - points, SETTLED_POINTS - points), 0.0);
-	}
-	want = min(want, MOST_POINTS);
-	// a batch is never under LEAST_BATCH points, so what is asked is what it costs: a whole batch, or (for
-	// less than a point) the chance of one; under a budget, a batch is drawn with the chance that keeps the
-	// points spent to the points the budget allows
-	float ask = want < 1.0 ? want * float(LEAST_BATCH) : max(want, float(LEAST_BATCH));
-	// A pixel whose rays all go one way is nearly its estimate already; one whose rays part (a rim, a surface) is
-	// not what it should be until its corrections come. Under a budget those have theirs first (Stage 33): the
-	// first asks an eighth of what it wants, until its batches show a need. With asks to spare each has what it asks.
-	if (kept_slot >= 0) {
-		vec4 record = kept_vec(kept_slot);
-		float kind = kept_vec(kept_slot + 1).w;
-		// (not one whose batches have shown that it is not: a thin bright line across it, which its beam's
-		// footprint misplaces a little, is found by its corrections alone, and it asks as a rim does)
-		bool in_need = points >= 2.0 * float(LEAST_BATCH) && noise / (TARGET * TARGET) > points;
-		if (record.w > 0.5 && record.z == floor(q.x) + 1920.0 * floor(q.y) && kind - (kind > 7.5 ? 8.0 : 0.0) > 3.5 && !in_need) {
-			ask = ask * 0.125;
-		}
-	}
-	float scaled = ask * scale;
-	float chance = hash01(int(p.x), int(p.y), frame);
-	// Whether it has a batch this frame, where the budget gives fewer than one to each: by its tile of the screen
-	// (BATCH_TILE), not by itself. On the GPU pixels run in groups, each waiting for the one with most to do: batches
-	// scattered pixel by pixel leave every group waiting, and a budget that halves the batches halves nothing.
-	// Tile by tile, a group has batches or has none, and a frame costs what its budget allows (Stage 33). Each
-	// pixel still has its batch as often.
-	float turn = hash01(int(p.x) / BATCH_TILE_X + 7919, int(p.y) / BATCH_TILE_Y + 104729, frame);
-	int n = scaled >= float(LEAST_BATCH) ? int(floor(scaled + chance)) : (turn < scaled / float(LEAST_BATCH) ? LEAST_BATCH : 0);
-	want = ask;
-	kept_whole = beam_held;
-	if (both && kept_whole) {
-		both = false; // its beam was kept: the batch, if it needs one, is read from the record
-	}
-	if (both) {
-		// (a pixel whose rays have just moved is its beam's reading alone this frame: beam_means, Stage 33)
-		n = LEAST_BATCH;
-		if (beam_deferred) {
-			n = 0;
-		}
-	}
-	if (n > 0) {
 		vec3 est = early;
 		if (!both) {
-			corrections_taken = 0;
-			est = batch(q, n, moving_point, cuts);
+			est = read ? to_linear_srgb(pair.moving) : batch(q, n, moving_point, cuts);
 		}
 		spent = spent + float(n + cuts.count);
 		// what the batch adds to the history: its bands, or, read by its own rays, the corrections it took
@@ -7981,14 +8064,21 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 		if (corrections_taken > 0) {
 			took = float(corrections_taken);
 		}
-		if (points >= 1.0) {
-			float dev = apart(prox + d, est);
-			float trial = dev * dev / (1.0 / took + 1.0 / points);
-			noise = frames >= 1.0 ? noise + (trial - noise) / min(frames + 1.0, 16.0) : trial;
+#ifdef OPTICS_CORRECTIONS_APART
+		if (corrections_pending(est, took)) {
+			break; // (Stage 221: its history takes the estimate once the rays put apart are traced: the host's finishing pass)
 		}
-		d = (d * points + (est - prox) * took) / (points + took);
-		points = min(points + took, 4096.0);
-		frames = min(frames + 1.0, 256.0);
+#endif
+		History h;
+		h.d = d;
+		h.points = points;
+		h.noise = noise;
+		h.frames = frames;
+		h = history_take(h, prox, est, took);
+		d = h.d;
+		points = h.points;
+		noise = h.noise;
+		frames = h.frames;
 	}
 	PixelState next;
 	next.hist = vec4(d.x, d.y, d.z, points);

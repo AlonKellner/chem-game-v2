@@ -81,7 +81,7 @@ private:
 	// (and, Stage 42, a view's change: what the pixels show and hold carried from one view to another)
 	// (Stage 90: the meter and the exposure; Stage 114: the beams' and the corners' passes compiled with OPTICS_GROUPS, run
 	// only while a body stands in another)
-	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, BEAMS_GROUPS = 6, CORNERS_GROUPS = 7, BEAMS_LEAN = 8, BEAMS_GROUPS_LEAN = 9, PASSES = 10 }; // (Stage 201: the lean two)
+	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, BEAMS_GROUPS = 6, CORNERS_GROUPS = 7, BEAMS_LEAN = 8, BEAMS_GROUPS_LEAN = 9, CORRECT = 10, CORRECT_GROUPS = 11, FINISH = 12, PASSES = 13 }; // (Stage 201: the lean two; Stage 221: the corrections apart, and the pixels they finish)
 	struct Params {
 		int32_t frame, parity;
 		float budget, pixels;
@@ -95,9 +95,9 @@ private:
 		int32_t rect; // (Stage 96) which of the frame's rectangles the pass is over (the beams' pass)
 		int32_t listed; // (Stage 201) the beams' full pass over the pixels the lean pass left (1), not a rectangle (0)
 		int32_t plain; // (Stage 197) the screen's pass takes the beams' pixels too (their passes still compiling)
+		int32_t apart; // (Stage 221) the full pass puts its corrections to kept beams apart, for the correction pass (1)
 		float phase; // (Stage 233) the animation's phase (cg_optics.phase), and whether it moved since the frame before
-		int32_t phase_moved;
-		int32_t pad[1]; // (a push constant's size a multiple of 16 bytes)
+		int32_t phase_moved; // (eight scalars after the vectors: the push constant's size a multiple of 16 bytes)
 	};
 	godot::RID anchor_[4];
 	godot::RID whole_; // what the room showed at 1x, when last seen whole (Stage 42)
@@ -149,7 +149,10 @@ private:
 	// (Stage 201) the pixels the lean pass left to the full pass, packed: two lists (the passes without groups, from the
 	// front; with them, from the back), each with its dispatch's arguments (groups, 1, 1, how many)
 	static constexpr int LEFT_MOST = WIDTH * HEIGHT;
+	// (Stage 221) the corrections traced apart: a list's jobs, a job's vec4s, the pixels pending (the shader's head says the same)
+	static constexpr int JOBS_MOST = 131072, JOB_VECS = 6, PENDING_MOST = 65536;
 	godot::RID left_;
+	godot::RID jobs_; // (Stage 221)
 	godot::RID state_[4];
 	godot::RID bubbles_[2]; // (Stage 233) a pixel's bubbles as two colours: anim and tap (PixelState)
 	godot::RID shown_;
