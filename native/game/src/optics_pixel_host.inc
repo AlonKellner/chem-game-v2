@@ -714,6 +714,13 @@ struct Frames final : OpticsFramesCore {
 			return;
 		}
 		const size_t head = static_cast<size_t>(1 + KEPT_GEOMETRY) * 4;
+		if (how == 2) {
+			// (Stage 248) the rows its rays passed said to be none of theirs: a row past the last
+			const size_t rows = static_cast<size_t>(1 + 22) * 4;
+			st->kept[rows] = st->kept[rows + 1] + real(3.0);
+			st->kept[rows + 1] = st->kept[rows];
+			return;
+		}
 		if (how == 0) {
 			st->kept[head + 4] = st->kept[head + 4] * real(1.1) + real(0.01);
 			return;

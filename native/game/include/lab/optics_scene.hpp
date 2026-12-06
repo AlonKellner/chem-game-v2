@@ -793,7 +793,7 @@ public:
 	// with its beams), is value for value the one with every wall found afresh. `holds`: walls kept were read.
 	bool walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const;
 	// (O35's self-tests) the walls kept with pixel (x, y)'s beam corrupted: 0, a wall changed; 1, stale walls headed as
-	// the steps it reads now
+	// the steps it reads now; (O12's, Stage 248) 2, the rows its first beam's rays passed narrowed to a point beside them
 	void corrupt_walls(const OpticsScene &scene, int x, int y, int how);
 
 private:
