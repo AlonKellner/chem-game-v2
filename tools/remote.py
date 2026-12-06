@@ -450,7 +450,8 @@ def load_request():
 def runner_plan():
     r = load_request()
     shares = r.get("os_split") or split(r)
-    output(linux="true" if "linux" in shares else "false", macos="true" if "macos" in shares else "false")
+    output(linux="true" if "linux" in shares else "false", macos="true" if "macos" in shares else "false",
+           tree=tree_of(r))  # (Stage 235: the Linux build restores that tree's compiler cache)
     print(f"remote: {r['what']} ({r['kind']}), on {', '.join(shares)}")
     return 0
 

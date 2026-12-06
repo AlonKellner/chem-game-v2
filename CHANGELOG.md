@@ -13,6 +13,15 @@
     in the readout, a run a line; an edit while it runs stops it.
   - `lab::VerifyOptions` gains `stop` and `progress`; `play_as_person` tells each step passed.
   - `data/plays/text_panels.json`: all of it at a person's pace.
+## 0.235.0 (2026-12-06, Stage 235; main's sanitizer runs on Linux, their Mac share on macOS)
+
+- `docs/TDD_235_SANITIZERS_ON_LINUX.md` (the redesign's T-DEV-15). **The game's behaviour does not move**: the
+  workflows alone.
+  - **`gate.yml`** builds, plans and shards either tree on Linux (the sanitizers' with ASan's leak check off, as the
+    Mac's find none); the Mac share of the sanitizers' tree in the one macOS job at every level; the macOS `build` and
+    `shard` jobs gone, `linux-shards` for every caller (`main.yml` 4, `verify-main.yml` 10).
+  - **A Linux compiler cache for the sanitizers' tree**, `ccache-asan-linux-` (`setup-linux`'s `cache`), restored by
+    a remote sanitizer check too (`remote.yml`, `tools/remote.py plan`'s `tree`).
 
 ## 0.234.0 (2026-12-06, Stage 234; the tutorial recorder: a tutorial authored by playing it)
 

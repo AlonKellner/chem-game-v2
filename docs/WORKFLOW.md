@@ -263,9 +263,9 @@ CI's twenty).
 |---|---|---|---|
 | a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate, after 3 minutes without a newer push (a newer one cancels it) |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
-| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier |
-| main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict` | every entry under the sanitizers |
-| by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=5` |
+| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards, the Mac share on macOS) |
+| main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict` | every entry under the sanitizers (Stage 235: on Linux, 10 shards, the Mac share on macOS) |
+| by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
 | after every land | `determinism.yml` | (never a gate) | Linux x64: the sessions against their records |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below |
@@ -291,7 +291,9 @@ CI's twenty).
   (the records' digests, 109 entries) built and run in one macOS job at the `full` level (a land's; a push's
   `commit` gate is Linux's alone, its Mac entries the local `make gate`'s); the Godot host's suite on Linux; a verdict
   that merges both OSes' results (`merge-state --plan` each) into the gate state the next run starts from. `commit`:
-  the fast tier; `full`: every release entry. The sanitizers' tree (main's) builds and runs on macOS as before.
+  the fast tier; `full`: every release entry. (Stage 235) The sanitizers' tree (main's) the same way: built and
+  sharded on Linux (`ASAN_OPTIONS=detect_leaks=0`, as the Mac's find none; its own compiler cache, `ccache-asan-linux-`),
+  its Mac share in the one macOS job at every level (no local gate runs the sanitizers before a land).
 - **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
   (`gate-state-*`), apart from this machine's; an entry's cost where a runner has measured none is
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case).
