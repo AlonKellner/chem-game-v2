@@ -5213,8 +5213,10 @@ OPTICS_THREAD int corrections_taken = 0;
 // takes the estimate in the host's finishing pass: a pixel's parts were its lane's, one after another, and the pass
 // waited for its slowest pixel. The reference reads each where it is.
 OPTICS_THREAD int correction_beam = -1;
-OPTICS_THREAD int count_parts = 0; // (Stage 221, LAB_COUNT: a step's band parts read, and their wall and colour steps; counted only where asked)
+#ifdef OPTICS_COUNT_ASKED
+OPTICS_THREAD int count_parts = 0; // (Stage 221, LAB_COUNT: a step's band parts read, and their wall and colour steps)
 OPTICS_THREAD int count_steps = 0;
+#endif
 OPTICS_THREAD float correction_share = 1.0;
 // (Stage 248) the rows the corrections' rays passed in bodies something lies in, since it was emptied: a kept beam's
 // record takes them into the rows its rays passed (docs/TDD_248_PARTED_SPANS.md)
