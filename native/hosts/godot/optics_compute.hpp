@@ -31,7 +31,7 @@ public:
 	OpticsCompute(const OpticsCompute &) = delete;
 	OpticsCompute &operator=(const OpticsCompute &) = delete;
 
-	static constexpr int PASS_COUNT = 10;
+	static constexpr int PASS_COUNT = 13; // (held to the passes' own count below: Stage 221 made thirteen, this said ten)
 	// Builds the passes from the per-pixel source; false (and why) where there is no RenderingDevice (the headless and
 	// Compatibility renderers) or no source. (Stage 197) The passes compile on threads of their own (Metal's compile
 	// of a pass is minutes when its cache has not the source, and Godot's Metal driver keeps no pipeline cache), so the
@@ -82,6 +82,7 @@ private:
 	// (Stage 90: the meter and the exposure; Stage 114: the beams' and the corners' passes compiled with OPTICS_GROUPS, run
 	// only while a body stands in another)
 	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, BEAMS_GROUPS = 6, CORNERS_GROUPS = 7, BEAMS_LEAN = 8, BEAMS_GROUPS_LEAN = 9, CORRECT = 10, CORRECT_GROUPS = 11, FINISH = 12, PASSES = 13 }; // (Stage 201: the lean two; Stage 221: the corrections apart, and the pixels they finish)
+	static_assert(PASS_COUNT == PASSES, "PASS_COUNT (what the closing and the preparing say) is the passes' count");
 	struct Params {
 		int32_t frame, parity;
 		float budget, pixels;
