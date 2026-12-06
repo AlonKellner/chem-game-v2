@@ -96,7 +96,7 @@ when the pass shows its pixels carried and traces nothing, at either size. The p
 | 3 | Each side screen at half; the C API | done |
 | 4 | The Godot host: `OpticsCompute` at a size, its passes borrowed; the side passes, their pictures | done |
 | 5 | Tests: `lab_tests.view` (O18 at 0.5 and its self-test), `lab_tests.side_by_side` (each screen at half after a seek, D26); GUT `test_two_replays_of_a_level_pack_are_compared_and_watched_side_by_side` (a pack written stored, its two replays compared and watched side by side; it fails without the pack's reading); GPU: the probe's O4 | done |
-| 6 | The user plays it | |
+| 6 | The user plays it | signed off 2026-12-06 ("Approved, land 255 and proceed") |
 
 ## Open
 
