@@ -188,24 +188,81 @@ void ChemLab::list_journals() {
 	if (lab == nullptr || journals_folder_.is_empty()) {
 		return;
 	}
-	std::vector<godot::String> kept;
-	for (const godot::String &name : godot::DirAccess::get_files_at(journals_folder_)) {
-		// (one a screen recorded: its frames; a lab journal of Stage 186's replays headless alone, chem_tool replay)
-		if (name.ends_with(".jsonl") && godot::FileAccess::get_file_as_string(journals_folder_.path_join(name)).find("\"r\":\"f\"") >= 0) {
-			kept.push_back(name);
+	// (Stage 243) the player's own, then each folder of others' the settings name: [name, label, source], each read for
+	// what the library shows of it (the others' by their whole path)
+	struct Listed {
+		godot::String name, label, source, text;
+	};
+	std::vector<Listed> kept;
+	const auto from = [&](const godot::String &folder, bool own) {
+		for (const godot::String &file : godot::DirAccess::get_files_at(folder)) {
+			// (one a screen recorded: its frames; a lab journal of Stage 186's replays headless alone, chem_tool replay)
+			if (!file.ends_with(".jsonl")) {
+				continue;
+			}
+			const godot::String text = godot::FileAccess::get_file_as_string(folder.path_join(file));
+			if (text.find("\"r\":\"f\"") >= 0) {
+				kept.push_back(Listed{ own ? file : folder.path_join(file), journal_label(file), own ? godot::String() : folder.trim_suffix("/").get_file(), text });
+			}
+		}
+	};
+	from(journals_folder_, true);
+	replay_folders_ = replay_folders_now();
+	for (const godot::String &folder : replay_folders_) {
+		if (godot::DirAccess::dir_exists_absolute(folder)) {
+			from(folder, false);
 		}
 	}
-	std::sort(kept.begin(), kept.end(), [](const godot::String &a, const godot::String &b) { return b < a; });
+	std::sort(kept.begin(), kept.end(), [](const Listed &a, const Listed &b) { return b.label < a.label; });
 	godot::Array list;
-	for (const godot::String &name : kept) {
+	for (const Listed &l : kept) {
 		godot::Array entry;
-		entry.append(name);
-		entry.append(journal_label(name));
+		entry.append(l.name);
+		entry.append(l.label);
+		entry.append(l.source);
 		list.append(entry);
 	}
 	if (cg_ui_set_journals(lab, godot::JSON::stringify(list).utf8().get_data()) != CG_OK) {
 		godot::UtilityFunctions::push_warning("ChemLab: the journals' list: ", godot::String::utf8(cg_last_error()));
 	}
+	for (const Listed &l : kept) {
+		cg_ui_read_journal(lab, l.name.utf8().get_data(), l.text.utf8().get_data()); // (one that is not: its label alone)
+	}
+}
+
+// (Stage 243) the folders of others' replays, as the settings hold them
+godot::PackedStringArray ChemLab::replay_folders_now() const {
+	cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_;
+	godot::PackedStringArray out;
+	if (lab == nullptr) {
+		return out;
+	}
+	const godot::Variant parsed = godot::JSON::parse_string(godot::String::utf8(cg_ui_settings(lab)));
+	if (parsed.get_type() == godot::Variant::DICTIONARY) {
+		const godot::Dictionary d = parsed;
+		const godot::Array folders = d.get("replay_folders", godot::Array());
+		for (int64_t k = 0; k < folders.size(); ++k) {
+			out.append(godot::String(folders[k]));
+		}
+	}
+	return out;
+}
+
+void ChemLab::replay_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t /*filter*/) {
+	if (ok && !paths.is_empty()) {
+		add_replay_folder(paths[0]);
+	}
+}
+
+void ChemLab::add_replay_folder(const godot::String &path) {
+	cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_;
+	if (lab == nullptr) {
+		return;
+	}
+	cg_ui_add_replay_folder(lab, path.utf8().get_data());
+	cg_ui_take_settings_changed(lab);
+	keep_settings();
+	list_journals();
 }
 
 bool ChemLab::read_catalogue(godot::String &catalogue) const {
@@ -240,11 +297,14 @@ void ChemLab::open_replay(const godot::String &name) {
 	if (replay_ != nullptr || journals_folder_.is_empty()) {
 		return;
 	}
-	open_replay_text(godot::FileAccess::get_file_as_string(journals_folder_.path_join(name)).utf8(), journal_label(name), -1);
+	// (Stage 243) one of others' by its whole path; where the library asked it to begin (-1: its start), played on
+	const godot::String path = name.is_absolute_path() ? name : journals_folder_.path_join(name);
+	const int64_t frame = cg_ui_replay_asked_frame(ui_);
+	open_replay_text(godot::FileAccess::get_file_as_string(path).utf8(), journal_label(name.get_file()), frame, true);
 }
 
 // (Stage 218) a journal's text watched: played from its start, or sought to `frame` and paused there
-void ChemLab::open_replay_text(const godot::CharString &text, const godot::String &title, int64_t frame) {
+void ChemLab::open_replay_text(const godot::CharString &text, const godot::String &title, int64_t frame, bool play) {
 	if (replay_ != nullptr) {
 		return;
 	}
@@ -265,7 +325,7 @@ void ChemLab::open_replay_text(const godot::CharString &text, const godot::Strin
 	if (frame > 0 && cg_replay_seek(opened, frame) != CG_OK) {
 		godot::UtilityFunctions::push_warning("ChemLab: ", title, ": the replay stopped before frame ", frame, ": ", godot::String::utf8(cg_last_error()));
 	}
-	cg_replay_set_playing(opened, frame < 0 ? 1 : 0);
+	cg_replay_set_playing(opened, frame < 0 || play ? 1 : 0);
 	replay_ = opened;
 	main_ui_ = ui_;
 	ui_ = cg_replay_ui(opened);
@@ -737,6 +797,13 @@ void ChemLab::_process(double delta) {
 		if (cg_ui_take_settings_changed(ui_) != 0) {
 			keep_settings(); // (Stage 238: the settings panel, the export's boxes)
 			apply_settings();
+			if (replay_folders_now() != replay_folders_) {
+				list_journals(); // (Stage 243: a folder of others' taken away)
+			}
+		}
+		if (cg_ui_take_replay_folder_asked(ui_) != 0 && dialogs_here()) {
+			godot::DisplayServer::get_singleton()->file_dialog_show("A folder of replays (others' journals, .jsonl)", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_DIR, godot::PackedStringArray(),
+					callable_mp(this, &ChemLab::replay_folder_chosen));
 		}
 		// (Stage 200) the journal's question answered; a replay chosen in the menu's list
 		if (asking_ != Asking::None) {
@@ -1109,6 +1176,13 @@ void ChemLab::frame(double seconds) {
 		if (cg_ui_take_settings_changed(ui_) != 0) {
 			keep_settings(); // (Stage 238)
 			apply_settings();
+			if (replay_folders_now() != replay_folders_) {
+				list_journals(); // (Stage 243: a folder of others' taken away)
+			}
+		}
+		if (cg_ui_take_replay_folder_asked(ui_) != 0 && dialogs_here()) {
+			godot::DisplayServer::get_singleton()->file_dialog_show("A folder of replays (others' journals, .jsonl)", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_DIR, godot::PackedStringArray(),
+					callable_mp(this, &ChemLab::replay_folder_chosen));
 		}
 		queue_redraw();
 		overlay_->queue_redraw();
@@ -1364,6 +1438,8 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("get_dialogs"), &ChemLab::get_dialogs);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::BOOL, "dialogs"), "set_dialogs", "get_dialogs");
 	godot::ClassDB::bind_method(godot::D_METHOD("export_folder_chosen", "ok", "paths", "filter"), &ChemLab::export_folder_chosen);
+	godot::ClassDB::bind_method(godot::D_METHOD("replay_folder_chosen", "ok", "paths", "filter"), &ChemLab::replay_folder_chosen);
+	godot::ClassDB::bind_method(godot::D_METHOD("add_replay_folder", "path"), &ChemLab::add_replay_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("journal_path"), &ChemLab::journal_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("close_asked"), &ChemLab::close_asked);
 	godot::ClassDB::bind_method(godot::D_METHOD("asking"), &ChemLab::asking);
