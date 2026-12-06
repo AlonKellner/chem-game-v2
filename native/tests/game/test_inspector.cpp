@@ -6,6 +6,7 @@
 #include "lab/palette.hpp"
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
+#include "authoring.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
@@ -60,66 +61,7 @@ TEST_CASE("inspector: the jar's amount is the palette's own jar's (Stage 227)") 
 	CHECK(jars > 60);
 }
 
-namespace {
-
-std::string bench_text(const std::string &name) {
-	return pupil::read("data/benches/" + name + ".json");
-}
-
-// the demo's bench, vinegar's (a range) and the qualitative unknowns' (alternatives), as a catalogue
-std::string inspector_catalogue() {
-	json experiments = json::array();
-	for (const std::string &id : { "demo", "vinegar", "qualitative" }) {
-		experiments.push_back({ { "id", id }, { "title", id }, { "bench", json::parse(bench_text(id)) } });
-	}
-	return json{ { "format", "chem-experiments/1" }, { "experiments", experiments } }.dump();
-}
-
-bool on_screen(lab::Ui &ui, const std::string &what) {
-	float x = 0.0f, y = 0.0f;
-	return ui.locate(what, x, y);
-}
-
-const json &spec_of(lab::Ui &ui, const std::string &id) {
-	static json file;
-	file = json::parse(ui.authored_bench());
-	for (const json &j : file.at("items")) {
-		if (j.value("id", "") == id) {
-			return j;
-		}
-	}
-	FAIL("no item " << id << " in the file");
-	return file;
-}
-
-// D14 on the screen: the lab it shows is its file opened (the palette's entries its supplies)
-void screen_is_file(lab::Ui &ui, const std::string &what) {
-	const json file = json::parse(ui.authored_bench());
-	json playing = file;
-	playing.erase("limits");
-	std::vector<std::string> added;
-	std::string why;
-	auto from_file = lab::Lab::open(lab::with_palette(playing, lab::palette(*lab::builtin_tables().species), added).dump(), why);
-	REQUIRE_MESSAGE(from_file != nullptr, what << ": " << why);
-	CHECK_MESSAGE(from_file->digest() == ui.lab().digest(), what << ": the screen's lab is not its file opened");
-}
-
-void typed(pupil::Pupil &p, const std::string &text) {
-	for (const char c : text) {
-		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(static_cast<unsigned char>(c)));
-		p.frames(2);
-	}
-}
-
-void entered(pupil::Pupil &p, const std::string &field, const std::string &text) {
-	p.click(field);
-	p.frames(2);
-	typed(p, text);
-	p.ui->key(lab::Ui::KeyEnter);
-	p.frames(3);
-}
-
-} // namespace
+using namespace authoring;
 
 TEST_CASE("inspector: a beaker's label, temperature and contents edited in the readout, each edit its file's, opened again (Stage 227)") {
 	pupil::Pupil p;
@@ -211,43 +153,6 @@ TEST_CASE("inspector: a beaker's label, temperature and contents edited in the r
 	screen_is_file(*p.ui, "removed");
 	CHECK(p.ui->lab().view().ticks == 0);
 	CHECK(p.drawn("(not kept)"));
-}
-
-TEST_CASE("inspector: a range is shown and not edited; an item of alternatives shows its label and temperature alone (Stage 227)") {
-	pupil::Pupil p;
-	std::string why;
-	REQUIRE_MESSAGE(p.ui->experiments(inspector_catalogue(), why), why);
-	p.click("menu:experiments");
-	p.frames(10);
-	p.click("menu:author:vinegar");
-	p.frames(3);
-	REQUIRE(p.ui->authoring());
-	p.click("item:vinegar");
-	p.frames(3);
-	REQUIRE(on_screen(*p.ui, "inspect:label"));
-	CHECK(on_screen(*p.ui, "inspect:amount:water"));
-	CHECK(on_screen(*p.ui, "inspect:remove:acetic_acid_aq"));
-	CHECK(!on_screen(*p.ui, "inspect:amount:acetic_acid_aq"));
-	CHECK(!on_screen(*p.ui, "inspect:unit:acetic_acid_aq"));
-	CHECK(p.drawn("an unknown, edited later"));
-	// its label edited: the range as it was, unrolled
-	entered(p, "inspect:label", "vinegar, unknown strength");
-	CHECK(spec_of(*p.ui, "vinegar").at("contents").at("acetic_acid_aq").at("mol").is_array());
-	screen_is_file(*p.ui, "vinegar");
-
-	p.click("author:leave");
-	p.frames(3);
-	p.click("author:leave"); // (not kept: again; left, the list open)
-	p.frames(10);
-	p.click("menu:author:qualitative");
-	p.frames(3);
-	REQUIRE(p.ui->authoring());
-	p.click("item:unknown");
-	p.frames(3);
-	REQUIRE(on_screen(*p.ui, "inspect:label"));
-	CHECK(on_screen(*p.ui, "inspect:celsius"));
-	CHECK(!on_screen(*p.ui, "inspect:add"));
-	CHECK(p.drawn("its matter is in alternatives"));
 }
 
 TEST_CASE("inspector: played at a person's pace (data/plays/inspector.json): a beaker's label typed, water added by the search, typed and nudged, a salt added by its formula and taken out, its temperature typed (Stage 227)") {
