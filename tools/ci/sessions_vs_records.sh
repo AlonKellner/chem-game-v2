@@ -41,6 +41,8 @@ for threads in 1 4; do
 done
 for s in data/sessions/*.json; do
 	n=$(basename "$s" .json)
+	# each command's digest, as a record (one thread): two builds' compared command by command
+	"$@" run "$s" --quiet --record "$out/$n.jsonl" > /dev/null 2>&1
 	if ! cmp -s "$out/$n.1.txt" "$out/$n.4.txt"; then
 		echo "::error::$label $n: one thread and four differ"
 		rc=1
