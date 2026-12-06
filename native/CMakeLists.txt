@@ -216,6 +216,10 @@ configure_file(game/lamps_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/lamps_dat
 file(READ "${CHEM_DATA_DIR}/palette.json" CHEM_PALETTE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/palette.json")
 configure_file(game/palette_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/palette_data.hpp" @ONLY)
+# What each thing in the supplies cabinet is (data/about.json, GAME_SPEC §13.1 Supplies, Stage 246), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/about.json" CHEM_ABOUT_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/about.json")
+configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")
@@ -558,6 +562,9 @@ if(CHEM_BUILD_TESTS)
     # (Stage 236, GAME_SPEC §18: D20) each level's identity: a line a level, its id, 64 hex digits and its title; the same twice
     add_test(NAME chem_tool_levels COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_a.txt && \"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_b.txt && cmp levels_a.txt levels_b.txt && test $(wc -l < levels_a.txt) -ge 70 && grep -Eq '^dilution [0-9a-f]{64} Diluting an acid$' levels_a.txt && ! \"$<TARGET_FILE:chem_tool>\" levels --data no_such_folder")
     set_property(TEST chem_tool_levels APPEND PROPERTY LABELS "reads:data")
+    # (Stage 245, GAME_SPEC §13.15, D24) a pack made of two levels and read back: each with the identity chem_tool levels gives it
+    add_test(NAME chem_tool_pack COMMAND sh -c "rm -rf pack_test && mkdir pack_test && cd pack_test && \"$<TARGET_FILE:chem_tool>\" pack make ../../../data sample demo dilution && \"$<TARGET_FILE:chem_tool>\" pack check sample.zip > check.txt && \"$<TARGET_FILE:chem_tool>\" levels --data ../../../data | grep -E '^(demo|dilution) ' | sed 's|^|sample/|' > levels.txt && cmp check.txt levels.txt && ! \"$<TARGET_FILE:chem_tool>\" pack check levels.txt")
+    set_property(TEST chem_tool_pack APPEND PROPERTY LABELS "reads:data")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
     # (Stage 254, R-CORE-3) a session's lab saved after a command (run --save-at): it loads, and its digest is the one

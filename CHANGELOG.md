@@ -13,6 +13,67 @@
     scene of the screen, told from the picture's, had every body new (on the GPU every kept beam traced again).
   - **`lab_tests.rekey.2` on its frames' clock**: the play's `rest` waited on the machine's clock, so the lab met the
     bath's changes in 1 to 7 of its 40 frames (it failed under load); now 4, at every run.
+## 0.263.1 (2026-12-06, Stage 246; a dry supply an acid or a base in the cabinet's tabs; its parts as the bench shows them; what each thing is)
+
+- `docs/TDD_246_DRY_ACIDS.md` (GAME_SPEC §13.1 Supplies: its tabs). **Every digest and session as it was**: the
+  screen's tabs alone.
+  - **A dry supply is an acid or a base** by the pH of 1 g of it in 100 g of water at 25 C (a supplier's sheet's
+    10 g/L), its fast reactions and its crystals' dissolving solved together: KHP under acids, sodium carbonate,
+    chalk and slaked lime under bases; ammonium chloride, sodium acetate, bicarbonate and salt neither.
+  - Worked out once for each supply's template, as the bench is first viewed, never at a frame.
+  - Where the open file withholds pH, no supply is an acid or a base (Stage 241's liquids too): the tabs would tell it.
+  - **A part's box as the bench shows it** (the user's addition): its face, lamp, ports and a timer's strip drawn by the
+    optical pass at the box's size, the glass tubing's a stretch of tubing; pictures like the supplies', built ahead.
+  - **What it is**: the right button on a cabinet's supply, part or tubing shows what it is and how it is used
+    (`data/about.json`, `chem-about/1`: one text for every kind and glassware the cabinet can hold).
+## 0.263.0 (2026-12-06, Stage 263; macOS on CI only as main's smoke)
+
+- `docs/TDD_263_MACOS_CI_MINIMAL.md`. **Tooling only**: every digest, record and session as it was. The user: macOS
+  runs at a bare minimum, the smoke in main's verification and nothing else; anything more by hand.
+  - **The gates** (`gate.yml`) run on Linux alone: no `macos` job in a pre-land, a land's `main` or `verify-main`.
+    The Mac's share (`tools/ci/mac_only.txt`: the records' digests) is this machine's: `make gate` before each commit.
+  - **Remote runs** (`remote.yml`, `tools/remote.py`): Linux alone; `OS=macos` and a command that writes a record are
+    refused; a check says how many Mac entries it left here.
+  - **The smoke** (`smoke.yml`): Windows and Linux after a land; macOS only from `verify-main.yml` (`macos smoke`) or
+    by hand (`-f os=macos`). `impact.yml` no longer nightly: by hand.
+
+## 0.261.0 (2026-12-06, Stage 261; a vessel's layers painted flat)
+
+- `docs/TDD_261_FLAT_LAYERS.md`. **Every digest, record and session as it was**: the room drawn flat alone (before the
+  GPU's passes compile, or at OFF). A vessel's layers are painted between their own levels, inside its glass: the band
+  table's ends that are none (−1e9, 1e9, the tracer's) were painted as heights, a billion centimetres up and down, and
+  Godot could not cut those polygons into triangles ("Invalid polygon data, triangulation failed"). The surface line at
+  the liquid's top; a part under a quarter pixel not painted. Every bench painted flat is held to what a host can draw.
+## 0.258.2 (2026-12-06, Stage 250; two replays side by side on one transport)
+
+- `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record
+  and session as it was**: it plays journals and writes none.
+  - **"watch side by side"** in a comparison shows the two runs' replays across the screen, A left and B right, on
+    one transport: play, speed, the track, back.
+  - **In step by their steps**: each step both took begun together, the faster run waiting at it; or **by their labs'
+    clocks**: each where its clock is.
+  - Under each screen, the step it is in and its lab's clock. Each screen is drawn flat for now.
+
+## 0.258.1 (2026-12-06, Stage 245; level packs)
+
+- `docs/TDD_245_PACKS.md` (GAME_SPEC §13.15 Level packs; §18 D24; the roadmap's T-ED-5, R-ED-6). **Every digest,
+  record and session as it was**: the list and the host alone.
+  - **A pack** is a zip of stored entries (`zip -0`; a compressed one refused, saying why): `experiments.json` and the
+    benches and tutorials it names, and optionally replays (`lab/pack.hpp`). Refused whole where a path leaves it, an
+    entry is missing or a level does not open.
+  - **Read at start** from `user://packs/`; "import a pack" in the list's packs panel chooses a zip with the system's
+    dialog and copies it there. A pack's levels follow the game's and the player's own, each marked "pack: <name>"
+    and named `<name>/<id>`, each with its files' identity: a published challenge, its replays judged as the game's.
+  - **"Make a pack"** from the player's own levels, ticked and named, written to `user://packs/`;
+    `chem_tool pack make DIR NAME [ID ...]` and `chem_tool pack check FILE.zip` the same headless.
+  - **"With my replays"**: the player's own journals of each ticked level, by its identity, go in; a pack's replays
+    are rows of the replay library (Stage 243) "from pack: <name>", played as any replay.
+  - `data/plays/packs.json` at a person's pace; the host's suite reads a pack from its folder.
+## 0.258.0 (2026-12-06, Stage 258; the sanitizers' CI share)
+
+- `docs/TDD_258_CI_SHARE.md`. **Tooling only**: every digest, record and session as it was. Main's verification failed
+  at 16d48c9b0: `main (asan)`'s jobs died writing `.ci/share.txt`, `.ci` made only by a cache restore that found no entry.
+  `tools/remote.py`'s `write_share` makes the directory first; `remote_self_test` holds it.
 
 ## 0.254.0 (2026-12-06, Stage 254; the web build's determinism, checked)
 

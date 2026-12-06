@@ -46,6 +46,7 @@ struct cg_ui {
 	std::vector<lab::exports::File> files; // (Stage 145) the last exports handed out, and their views
 	std::vector<cg_export_file> file_views;
 	lab::Governor governor{ lab::optics_layout::RAY_POINTS, 0.0 }; // (Stage 187) off as opened
+	std::unique_ptr<cg_ui> sides[2] = {}; // (Stage 250) side by side: each screen, borrowed (pointed at it as it is now)
 };
 
 // the draw list crosses the boundary as it is
@@ -994,6 +995,38 @@ cg_status cg_ui_take_authored(cg_ui *ui, cg_exports *out) {
 	return hand_out(ui, ui->ui->take_authored(), out);
 }
 
+// (Stage 245, GAME_SPEC §13.15) level packs
+cg_status cg_ui_pack(cg_ui *ui, const char *name, const char *bytes, int64_t size) {
+	if (ui == nullptr || name == nullptr || (bytes == nullptr && size != 0) || size < 0) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_pack: null ui, name or bytes, or a size below 0");
+	}
+	try {
+		std::string why;
+		return ui->ui->pack(name, std::string_view(bytes == nullptr ? "" : bytes, static_cast<size_t>(size)), why) ? CG_OK : fail(CG_ERR_REFUSED, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+int cg_ui_take_import_asked(cg_ui *ui) {
+	return ui != nullptr && ui->ui->take_import_asked() ? 1 : 0;
+}
+
+const char *cg_ui_pack_journal(cg_ui *ui, const char *name) {
+	if (ui == nullptr || name == nullptr) {
+		return "";
+	}
+	const std::string_view text = ui->ui->pack_journal(name);
+	return text.empty() ? "" : text.data(); // (a pack's file: a whole string, so ended by its NUL)
+}
+
+cg_status cg_ui_take_packs(cg_ui *ui, cg_exports *out) {
+	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_take_packs: null ui or out, or an out of another size");
+	}
+	return hand_out(ui, ui->ui->take_packs(), out);
+}
+
 
 cg_status cg_ui_exports(cg_ui *ui, cg_exports *out) {
 	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {
@@ -1269,6 +1302,42 @@ static lab::ScreenReplay::Prepare replay_prepare(const std::shared_ptr<ReplayPre
 			prepared->failed = why;
 		}
 	};
+}
+
+// (Stage 250, GAME_SPEC §13.17) side by side: each screen, as a cg_ui that does not own it
+cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run) {
+	if (ui == nullptr || (run != 0 && run != 1)) {
+		return nullptr;
+	}
+	lab::Ui *screen = ui->ui->side_screen(run);
+	std::unique_ptr<cg_ui> &view = ui->sides[run];
+	if (screen == nullptr) {
+		view.reset();
+		return nullptr;
+	}
+	if (!view) {
+		view.reset(new cg_ui{ std::unique_ptr<lab::Ui, UiDeleter>(nullptr, UiDeleter{}), {}, false, {}, {}, {}, {}, {} });
+		view->ui.get_deleter().owned = false;
+	}
+	if (view->ui.get() != screen) {
+		view->ui.release();
+		view->ui.reset(screen);
+	}
+	return view.get();
+}
+
+void cg_ui_side_place(int32_t run, float *x, float *y, float *scale) {
+	float px = 0, py = 0, ps = 1;
+	lab::Ui::side_place(run, px, py, ps);
+	if (x != nullptr) {
+		*x = px;
+	}
+	if (y != nullptr) {
+		*y = py;
+	}
+	if (scale != nullptr) {
+		*scale = ps;
+	}
 }
 
 // (Stage 249, GAME_SPEC §13.16) comparisons: the two rows chosen, and their journals read

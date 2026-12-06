@@ -50,5 +50,5 @@ jobs:
     with:
       level: commit
       tree: asan
-      linux-shards: 4  # (Stage 235) on Linux; the Mac share in one macOS job
+      linux-shards: 4  # (Stage 235) on Linux; (Stage 263) the Mac share on this Mac by hand
       save-ccache: true

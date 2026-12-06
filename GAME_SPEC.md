@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.254.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.263.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4572,8 +4572,8 @@ cabinet's since); on the right the readout; on top the clock.
 - Instruments in it are off (their screens dark).
 - **Its parts** *(Stage 241; asked for by the user, 2026-12-06: "I don't like the fact that parts are not a section of
   the supplies. Please merge the parts menu into the supplies.")* After its supplies, a box for each signal part
-  (timer, monitor, alarm, notice, writer, controller: its name, the colour it is on the bench, what it does) and one
-  for glass tubing (§12, Glass tubing). A part's box is pressed as the drawer's tile was (§13.3): in hand, then put
+  (timer, monitor, alarm, notice, writer, controller: its name under it) and one
+  for glass tubing (§12, Glass tubing); (Stage 246) each drawn as the bench draws it, below. A part's box is pressed as the drawer's tile was (§13.3): in hand, then put
   down on a square; the tubing's starts laying one (pressed again before a point, the next bore). Its search finds
   them by their names and what they do. Their names stay `drawer:<kind>` and `tubing:new`.
 - **Its tabs** *(Stage 241; the user: "add tabs to the supplies cabinet, where each tab is a filter for a theme ...
@@ -4582,13 +4582,39 @@ cabinet's since); on the right the readout; on top the clock.
   holding nothing but air, a stopper, the glass tubing); **materials** (one holding something); **acids** and **bases**
   (a material whose liquid's pH is at most 5, at least 9: water's 5.6 with the room's carbon dioxide neither, a
   metal's salt whose ion takes water's hydroxide an acid as its solution is; one past the pH's range by its free
-  hydrogen and hydroxide ions; a dry powder neither); **heat** (a burner, an oven, a spirit burner); **instruments**
+  hydrogen and hydroxide ions; a dry supply by 1 g of it in 100 g of water, Stage 246 below); **heat** (a burner, an oven, a spirit burner); **instruments**
   (a kind's entry names its theme: the balance, cameras, viewer, spectrophotometer, electrodes, meters, power supply,
   LED, resistor; a discharge lamp, which heats nothing); **parts**. A tab with nothing in it on the bench is not
   shown (its place left empty). The search narrows within the tab. Under the parts' tab, how a part is wired. A tab
   is the player's under a tutorial too, as the search is, and no tutorial's step (the recorder leaves it out): a
   play, a pupil and the host's `reveal` press the tab that holds what they take (`tab:<key>`; `lab::scroll_to`).
   The screen's work keeps it (`cabinet_tab`, left out at "all").
+- **A dry supply's acid or base** *(Stage 246; the user's choice of the next stage, 2026-12-06)*: a supply that holds
+  no liquid is an acid or a base by the pH of 1 g of its solids in 100 g of water at 25 C, as a supplier's sheet
+  states a solid's (10 g/L): the cell's fast reactions solved together with each crystal's dissolving (rated, §7, but
+  at its balance in a sheet's flask; `ItemView::ph_in_water`). Potassium hydrogen phthalate is an acid (3.99), alum
+  and the copper sulfates are (3.9, 4.9); sodium carbonate (11.3), chalk (9.9), slaked lime (12.5), magnesium
+  hydroxide (10.4) are bases; ammonium chloride (5.1) and sodium acetate (8.8), a weak base's and a weak acid's salts,
+  sodium bicarbonate (8.1), salt and the metals are neither. A reaction with water that is rated and no dissolving (an
+  oxide's or a nitride's slaking: magnesium oxide, its nitride) is not taken: they are neither. Worked out once, for
+  each supply's template as the bench is first viewed (a template is shared by every lab of the process, Stage 188),
+  never at a frame. Where the open file withholds pH (§13.10) no supply is an acid or a base: those tabs are not
+  shown, which would tell it.
+- **A box as the bench shows it** *(Stage 246; asked for by the user, 2026-12-06: "Each element should look exactly
+  like it would when placed on the lab grid, including parts")*: a supply's box was already its picture by the
+  optical pass (Stage 61). A part's box is now too: its face, its lamp, its port and sense port, a timer's strip,
+  bodies of the pass as a freshly placed one's in the bench's proportions, at the box's size (64 px: a bench's own
+  square, 20 px on a 56 by 30 bench, would leave its face too small to read). The glass tubing's box is a stretch of
+  the stock tubing across it, glass of the pass. Each is a picture like a supply's (its key: the renderer's, the
+  part, its size; `part:<kind>` in the build's list, `make pictures`), traced once and then shown; until it is, its
+  bodies are traced live.
+- **What it is** *(Stage 246; the user: "Right clicking a supply cabinet element should show the details of it, but
+  also a description, for example right clicking a monitor in the supply cabinet should show an explanation about
+  what monitors are and how to use them")*: the right button on a supply chooses it (its details in the readout, as
+  before) and adds what it is and how it is used; on a part's box or the tubing's, nothing is taken in hand and the
+  readout says the same of the part. The texts are `data/about.json` (`chem-about/1`), one by an item's kind, a
+  vessel's by its glassware, a burner's lamp, a condenser (`lab/about.hpp`); every kind the palette, a bench or the
+  cabinet's parts hold has one (a test), and every text names a thing that can be in the cabinet.
 - **Storage takes the drawer's corner** (Stage 241): as wide as the bench, ten slots in sight.
 
 **A thermal camera's frame** (Stage 48) is taken up by its handle, a tab over its top-right corner, as the
@@ -6079,6 +6105,35 @@ player's own journals and those in the folders of others' the player adds, a lev
 - **"next step"** on the replay's bar seeks to where the next chapter begins (§13.9's seeking), and the bar says
   what it is; each chapter is a tick under the track.
 
+### 13.15 Level packs
+
+(Stage 245, `docs/TDD_245_PACKS.md`; the roadmap's T-ED-5, R-ED-6, `docs/roadmap/COMMUNITY.md` §5.) A pack is levels
+handed on as one file: a zip of its catalogue with its files.
+
+- **The file**: a zip of stored entries (`lab/zip.hpp`; a compressed one is refused, saying so: "zip it stored, `zip
+  -0`"), named `<name>.zip` (its name: letters, digits, `_` and `-`). It holds `experiments.json` (chem-experiments/1,
+  checked as the game's is), each bench and tutorial its entries name by a path inside it, and optionally replays
+  under `replays/` (chem-journal/1, each a level's). A path outside the pack (`..`, absolute), an entry a level needs
+  and the pack lacks, or a level that does not open refuses the pack, with why; nothing of it is listed.
+- **Read from `user://packs/`**: each zip there at start, its levels listed after the game's and "yours", the packs
+  in their names' order, each row marked "pack: <name>" (its name is searched too). Its levels are named by it in the game (`<pack>/<id>`), so no pack's id meets the game's or another's;
+  each level's identity (§13.12) is its files', unchanged by the name. A pack's level is a published challenge to its
+  viewer (§13.12): played as published, its rules held; "edit a copy" makes one of the player's own.
+- **The packs panel** ("packs" beside the list's "settings"): the packs read, each with its levels' and replays'
+  counts; "import a pack" and "make a pack" in it.
+- **"import a pack"**: the host asks for a zip, copies it into `user://packs/` (one of the same name
+  replaced) and the list shows it at once; refused, it is not copied and why is said.
+- **"make a pack"**: the player's own levels listed, each ticked to go in, "with my
+  replays" (each ticked level's journals), and the pack's name; made, the zip is written to `user://packs/` and
+  listed. Each level goes in under its own id with its bench and tutorial as kept (`<id>/bench.json`,
+  `<id>/tutorial.json`), its `from` kept; the same levels make the same bytes.
+- **Replays in a pack** are listed by the replay library (§13.14) with the pack as their source ("from pack:
+  <name>"), and say what their level is to the viewer as every replay does: a pack's level is the published challenge
+  there. "With my replays" puts in each of the player's own journals (not a folder of others') that played a ticked
+  level, by its identity, each journal once, as `replays/<id>-<n>.jsonl`.
+- `chem_tool pack make DIR NAME [ID ...]` writes `NAME.zip` from a catalogue folder (every level, or those named);
+  `chem_tool pack check FILE.zip` reads it as the game does: each level, its id in the game and its identity.
+
 ### 13.16 Comparisons
 
 (Stage 249, `docs/TDD_249_COMPARISONS.md`; the roadmap's T-COM-5, R-COM-5.) Two runs side by side: any two rows of the
@@ -6108,6 +6163,30 @@ replay library (§13.14), the player's own or others', the same level or not.
     moment or before (the last moment kept so: a rollback undoes what it went back over), each run's clock said; or
   - *as a row of the steps begins*: a row pressed (again: the clock); each run with its steps before that row done.
 - **"watch from here"** opens either run's replay (§13.9) at the moment's frame, played on.
+- **"watch side by side"** (§13.17) shows the two runs' replays across the screen, on one transport.
+
+### 13.17 Side by side
+
+(Stage 250, `docs/TDD_250_SIDE_BY_SIDE.md`; the roadmap's T-COM-4, R-COM-4.) A comparison's two runs (§13.16), each its
+replay's screen (§13.9) at half its size, across the screen, A on the left and B on the right, each with its hand. One
+transport under them, theirs alone: play, the speed (1x to 32x), how they keep in step, the track, "back to the
+comparison" (or Escape).
+
+- **In step by their steps** (as opened): each step both took (a row of their alignment that is the same step,
+  §13.16) is begun by the two together. Between two such, the transport runs as long as the longer run's stretch did
+  (its screen's time); the shorter run plays its stretch at its own pace and waits at the next step. The
+  track marks where they begin a step together. Its length: each stretch the longer's.
+- **By their labs' clocks**: the transport is a lab's clock from where each level began; each run stands at the first
+  frame from its level's start where its clock reaches the transport's, or where its level was left. It plays as long
+  as the longer run's recording took (its clock's span over its screen time, at 1x). Its length: the longer run's clock.
+- Changing the way keeps the first run where it stands (its place read the other way) and brings the second to it.
+- Under each screen: the step it is in ("step 3 of 12: pour jar flask"), and its lab's clock from its level's start.
+- Seeking goes back from the checkpoint before (§13.9's seek by saves: exact, D2); playing goes forward, at most a
+  frame's worth of frames a run each frame (a slow machine plays slower, never skips).
+- The screen around them takes every press and key, and records none in the player's journal: a replay of the
+  player's own session shows the comparison open under it, as it stayed.
+- Each screen is painted flat (§12, the OFF tier: the screen composes its own room) until its optical pass runs beside
+  the lab's.
 
 ## 14. C API and hosts
 
@@ -6334,7 +6413,9 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D21 | (Stage 240) What the report's, the results' and the goals' panels author is the file's (§13.11): every question, choice and results line made in them opens with its tutorial; every quantity the picker offers on a bench reads there (its expression evaluates); every truth and results quantity of the game's tutorials that names a single quantity is one the picker offers on its bench; a goal written by the outbox's editor in the author mode is the bench's own, and the screen's lab is its file opened (D14) (`lab_tests.report_goals`; `data/plays/report_goals.json`) | exact | 240 |
 | D22 | (Stage 238) A rule set in the settings is the lab's and its journal's (§13.13): set in the free lab, the lab holds it (its view and save, `sensing` in its digest), the screen's bench takes it, and the journal replayed sets it again, digest for digest; in a published level the panel changes no rule and the level stays the published challenge (`lab_tests.settings`). Its self-test: a journal whose `rules` command was taken out by hand replays to another digest where `sensing` was set | exact | 238 |
 | D23 | (Stage 243) A journal's summary is its journal's (§13.14): as a replay of it plays, its frames are the replay's, and where each level it names was left the replaying screen shows that level, of that identity, its tutorial at that state and step (`lab_tests.library`: a level played to its end, another begun, the free lab). The screen's work the library reads is written only beside a record the journal flushes already (a lab placed, the mark), so a journal kept before still replays. Its self-test: a summary with a level's outcome, its frames or a level's identity changed, and a journal whose last screen's work was edited by hand to say "complete", each found | exact | 243 |
+| D24 | (Stage 245) A pack is its levels (§13.15): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
+| D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

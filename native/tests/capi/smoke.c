@@ -271,9 +271,11 @@ int main(void) {
 		fprintf(stderr, "the draw list is not in two parts around the optical pass\n");
 		return 1;
 	}
-	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 9 + 256 * 11 + 48 * 27 * 4 || optics.table[0] != 1.0f || optics.revision == 0 || optics.row_count != 1 * 10 * (401 + 301) ||
+	if (cg_ui_optics(ui, &optics) != CG_OK || optics.vec_count != 9 + 256 * 11 + 48 * 27 * 4 || optics.table[0] < 1.0f || optics.revision == 0 || optics.row_count < 1 * 10 * (401 + 301) || optics.row_count % (10 * (401 + 301)) != 0 ||
 			optics.line_count != 256 || optics.light_count != 2 * (4097 + 401) || optics.rows == NULL || optics.lights == NULL || optics.lights[4 * 4096 + 2] < 0.99f || optics.phase < 0.0f || optics.phase >= 64.0f) { /* (Stage 233: the phase) */
-		fprintf(stderr, "the optical pass's scene is not one vessel in its vectors, with its spectra, its lines and the room light's table (%d vectors, %d rows, phase %g): %s\n", optics.vec_count, optics.row_count, (double)optics.phase, cg_last_error());
+		/* (Stage 246) the cup first; after it, the cabinet's parts' boxes as bodies (each with its spectra's rows) until
+		 * their pictures are captured (capturing them all here would cost some 13 s of the CPU) */
+		fprintf(stderr, "the optical pass's scene is not one vessel in its vectors, with its spectra, its lines and the room light's table (%d vectors, %g bodies, %d rows, phase %g): %s\n", optics.vec_count, (double)optics.table[0], optics.row_count, (double)optics.phase, cg_last_error());
 		return 1;
 	}
 	/* Stage 20: the wall's table */
@@ -282,9 +284,10 @@ int main(void) {
 		return 1;
 	}
 	/* Stage 35: a pixel's own rays are traced in the pass, over the rectangle of each body that bends: the cup's, a
-	 * little more than its rectangle (the scene's body 0: x, y, w, h) */
+	 * little more than its rectangle (the scene's body 0: x, y, w, h); (Stage 246) the first, the cabinet's glass
+	 * tubing's after it */
 	const float *cup = optics.table + 4 * 9; /* (after the header's nine vec4s, Stage 78) */
-	if (optics.rectangle_count != 1 || optics.rectangles == NULL || optics.rectangles[0] > cup[0] || optics.rectangles[1] > cup[1] || optics.rectangles[2] < cup[0] + cup[2] || optics.rectangles[3] < cup[1] + cup[3]) {
+	if (optics.rectangle_count < 1 || optics.rectangles == NULL || optics.rectangles[0] > cup[0] || optics.rectangles[1] > cup[1] || optics.rectangles[2] < cup[0] + cup[2] || optics.rectangles[3] < cup[1] + cup[3]) {
 		fprintf(stderr, "the optical pass's scene does not name the cup's rectangle for the pass over what bends\n");
 		return 1;
 	}

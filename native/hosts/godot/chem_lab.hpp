@@ -50,6 +50,8 @@ public:
 	// and the file this run writes
 	void set_journals_folder(const godot::String &folder);
 	godot::String get_journals_folder() const;
+	void set_packs_folder(const godot::String &folder); // (Stage 245) where level packs are read and written (user://packs)
+	godot::String get_packs_folder() const;
 	// (Stage 205) the player's choices kept between runs (the export panel's formats, the folder last saved to); "" none
 	void set_settings_path(const godot::String &path);
 	godot::String get_settings_path() const;
@@ -163,6 +165,8 @@ private:
 	godot::CharString read_; // the last file the catalogue's reader gave (cg_read_file's text is borrowed)
 	void paint(godot::CanvasItem *on, bool above);
 	void paint_over(); // the overlay's draw signal
+	void paint_side(int64_t run); // (Stage 250) a side-by-side screen's draw signal
+	void show_sides(); // (Stage 250) the side-by-side screens, while shown
 	void optics_frame(); // on the render thread
 	void keep_export(); // the debug panel's export, written to user://saves/
 	godot::String exported_;
@@ -224,6 +228,13 @@ private:
 	godot::String authored_folder_ = "user://authored";
 	static const char *read_authored(void *user, const char *path);
 	void keep_authored();
+	// (Stage 245, GAME_SPEC §13.15) level packs: each zip of user://packs/ given at start; "import a pack" through the
+	// platform's file dialog (copied there once listed); each pack made written there
+	godot::String packs_folder_ = "user://packs";
+	void read_packs();
+	void keep_packs();
+	bool import_pack(const godot::String &path);
+	void pack_chosen(bool status, const godot::PackedStringArray &paths, int64_t filter);
 
 	cg_ui *ui_ = nullptr;
 	bool down_ = false;
@@ -237,6 +248,8 @@ private:
 	int32_t state_of(const godot::InputEventWithModifiers *event) const;
 	godot::TextureRect *optics_ = nullptr; // what the optical pass shows
 	godot::Node2D *overlay_ = nullptr; // what is painted over it
+	godot::Node2D *sides_[2] = { nullptr, nullptr }; // (Stage 250) two replays side by side, each its screen scaled into its place
+	bool side_shown_ = false;
 	OpticsCompute compute_;
 	godot::String optics_why_;
 	bool optics_opened_ = false; // (Stage 197) its passes compiling or compiled
