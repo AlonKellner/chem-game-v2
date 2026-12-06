@@ -31,7 +31,10 @@ and `.6`, each a heap-use-after-free. **No code changes**: the test alone; every
 
 - `make check LSF=test_author.cpp`: 12 of 12 (before the second change: 11, `lab.json: limewater` 12 holdings
   against 11).
-- The author entries under ASan on a macOS runner (`make remote-check ASAN=1 OS=macos AREA=lab RE='lab_tests\.author\.'`).
+- The author entries under ASan on a macOS runner (`make remote-check ASAN=1 OS=macos AREA=lab RE='lab_tests\.author\.'`):
+  13 of 13 (run 47624755236); with the report kept alone, no ASan report and `author.1` failing on the limewater
+  (run 47624430335).
+- The commit gate (55 s); the pre-land (43 s).
 
 ## What was done
 
