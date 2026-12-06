@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.258.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.258.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6137,6 +6137,30 @@ replay library (§13.14), the player's own or others', the same level or not.
     moment or before (the last moment kept so: a rollback undoes what it went back over), each run's clock said; or
   - *as a row of the steps begins*: a row pressed (again: the clock); each run with its steps before that row done.
 - **"watch from here"** opens either run's replay (§13.9) at the moment's frame, played on.
+- **"watch side by side"** (§13.17) shows the two runs' replays across the screen, on one transport.
+
+### 13.17 Side by side
+
+(Stage 250, `docs/TDD_250_SIDE_BY_SIDE.md`; the roadmap's T-COM-4, R-COM-4.) A comparison's two runs (§13.16), each its
+replay's screen (§13.9) at half its size, across the screen, A on the left and B on the right, each with its hand. One
+transport under them, theirs alone: play, the speed (1x to 32x), how they keep in step, the track, "back to the
+comparison" (or Escape).
+
+- **In step by their steps** (as opened): each step both took (a row of their alignment that is the same step,
+  §13.16) is begun by the two together. Between two such, the transport runs as long as the longer run's stretch did
+  (its screen's time); the shorter run plays its stretch at its own pace and waits at the next step. The
+  track marks where they begin a step together. Its length: each stretch the longer's.
+- **By their labs' clocks**: the transport is a lab's clock from where each level began; each run stands at the first
+  frame from its level's start where its clock reaches the transport's, or where its level was left. It plays as long
+  as the longer run's recording took (its clock's span over its screen time, at 1x). Its length: the longer run's clock.
+- Changing the way keeps the first run where it stands (its place read the other way) and brings the second to it.
+- Under each screen: the step it is in ("step 3 of 12: pour jar flask"), and its lab's clock from its level's start.
+- Seeking goes back from the checkpoint before (§13.9's seek by saves: exact, D2); playing goes forward, at most a
+  frame's worth of frames a run each frame (a slow machine plays slower, never skips).
+- The screen around them takes every press and key, and records none in the player's journal: a replay of the
+  player's own session shows the comparison open under it, as it stayed.
+- Each screen is painted flat (§12, the OFF tier: the screen composes its own room) until its optical pass runs beside
+  the lab's.
 
 ## 14. C API and hosts
 
@@ -6365,6 +6389,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D23 | (Stage 243) A journal's summary is its journal's (§13.14): as a replay of it plays, its frames are the replay's, and where each level it names was left the replaying screen shows that level, of that identity, its tutorial at that state and step (`lab_tests.library`: a level played to its end, another begun, the free lab). The screen's work the library reads is written only beside a record the journal flushes already (a lab placed, the mark), so a journal kept before still replays. Its self-test: a summary with a level's outcome, its frames or a level's identity changed, and a journal whose last screen's work was edited by hand to say "complete", each found | exact | 243 |
 | D24 | (Stage 245) A pack is its levels (§13.15): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
+| D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
