@@ -9,10 +9,13 @@
     (80 marks, 1,339 frames, in double and in single precision, the lean pass's step first, on a clock that counts
     the play's frames so a run is the run before it) and prints at each mark a
     digest of every sampled pixel's bits and the work its frames took (pixels read, rays, corrections, walls found,
-    pixels the lean pass stepped). About 70 s of one machine's CPU.
+    pixels the lean pass stepped, and the instructions those frames retired on the CPU: 175 million a frame of
+    32,400 pixels over the plays, 45 to 57 million where almost nothing is traced, 2,054 million in the room's view
+    at rest). About 70 s of one machine's CPU.
   - **Two commits held to each other**: `make pass-ab BASE=<commit>` builds the base's per-pixel source in this
     tree (or the base whole), runs both and says "same bits", "same picture" (no pixel over 1 on the eye metric) or
-    "another", with the first mark whose bits moved and what the work came to on each side.
+    "another", with the first mark whose bits moved, what the work came to on each side, and the new side's
+    instructions as a part of the base's (two runs of one source are within 0.2 % a mark).
   - **The source's size held** (ctest `shader_budget`): its lines of code (6,540), functions (264), per-thread
     globals (31), the large functions' call sites, and each entry with every call written out as the device's
     compiler writes them (a pixel's step: 1,071,844 lines, which the device's own output confirms). A stage that adds

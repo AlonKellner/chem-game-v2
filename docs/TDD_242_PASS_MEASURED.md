@@ -29,6 +29,7 @@ of the per-pixel source.
 | A run's colours kept, and held to another run's on the eye metric | `--dump DIR`, `--against DIR`, `--within X` |
 | Two commits held to each other: same bits, same picture, or another | `tools/pass_ab.py`, `make pass-ab BASE=...` |
 | The source's size held, and what it is made of | `tools/check_shader_budget.py`, `tools/shader_budget.json`; ctest `shader_budget` |
+| The instructions a mark's frames retired on the CPU, in the study's lines; the new side's as a part of the base's, with the verdict | `lab/work.hpp` in `pass.cpp`; `pass_ab.py`'s work line |
 | A pixel begun as a GPU's invocation begins: the source's per-thread globals as declared | `OpticsFrames::fresh`; `globals_fresh` in `optics_pixel_host.inc`, its statements from `native/cmake/optics_globals.cmake`; `--fresh` |
 
 Choices:
@@ -52,7 +53,8 @@ Choices:
 ## 3. What was measured
 
 `chem_tool study pass` on main's source (M3 Pro, 2026-12-06): 8 plays, 80 marks, 1,339 frames of the pass, about
-70 s of CPU (some 85 s on the clock at 6 threads). Run twice: all 160 lines the same, line for line.
+70 s of CPU (some 85 s on the clock at 6 threads). Run twice: all 160 lines the same, line for line (but for the
+instructions' count, added after: below).
 
 | Play | Marks | Frames |
 |---|---|---|
@@ -87,6 +89,40 @@ sampled pixels each):
 So an equal rewrite of one line moves a moving frame's pixel by up to half a unit of the eye metric: the threshold of
 1 has room for it, not much more. A stage that rewrites much arithmetic at once will want its changes held one at a
 time.
+
+**The work on the CPU** (phase 242.6's first half): the instructions each mark's frames retired, counted around the
+frames alone (`lab/work.hpp`; a frame here is 32,400 sampled pixels, every eighth across and down). Two runs of the
+bench play differ by 0.2 % of a mark's count at most (0.19 % the worst of 20 lines), so a play's total says a
+change of one part in a hundred or so. In single precision, as the GPU's arithmetic:
+
+| Play | Frames | Instructions a frame (millions) | Double's over single's | Rays a frame | Corrections a frame | Its costliest mark (millions a frame) |
+|---|---|---|---|---|---|---|
+| bench | 344 | 132 | 1.084 | 1,699 | 373 | pour (214) |
+| tubes | 225 | 186 | 1.093 | 1,592 | 802 | close (426) |
+| nested | 164 | 170 | 1.078 | 3,473 | 89 | close (488) |
+| mercury | 88 | 135 | 1.071 | 1,852 | 781 | its first frame (348) |
+| thermal | 123 | 232 | 1.112 | 1,906 | 428 | rest (985) |
+| viewer | 121 | 428 | 1.166 | 2,956 | 435 | rest (2,054) |
+| layers | 187 | 61 | 1.076 | 373 | 252 | its first four frames (176) |
+| prism | 87 | 182 | 1.360 | 13,331 | 2,912 | prism (280; the three frames after it 287) |
+| all | 1,339 | 175 | 1.124 | | | |
+
+What it says, and does not:
+
+- **A frame that traces almost nothing still costs 45 to 57 million** (mercury settled and zoomed, the nested
+  bodies settled, layers stirred: under 600 rays a frame): some 1,400 instructions a pixel a frame for a pixel that
+  only reads what it has. The plays' mean is 175 million, 5,400 a pixel a frame.
+- **The counters the frames keep do not account for it.** A straight line through rays, corrections and frames
+  leaves half of the marks' variance unexplained, and the viewer's marks after its zoom retire 425 to 474 million a
+  frame with no ray and no correction counted. Which functions that work is in is what the per-function counters
+  (the rest of phase 242.6) are for.
+- **The costliest frames are the room's view and the long-wave camera at rest** (2,054 and 985 million a frame, with
+  some 20,000 pixels read a frame), four to ten times a bench frame.
+- These are the CPU's instructions for the CPU's build of the source. They rank what a pixel does; a GPU's
+  milliseconds are also latency and lanes (Stage 221's finding), and are measured there (phase 242.7).
+
+`make pass-ab` prints the new side's work as a part of the base's with its verdict, and a play's where it is more
+than 0.5 % from the base's: what a change of the source costs or saves a pixel, at every A/B, without a GPU.
 
 The source's size, counted from its text (`tools/check_shader_budget.py --print`, `--table`): 6,540 lines of code,
 264 functions, 31 per-thread globals. With every call written out where it is made, as the device's compiler writes
@@ -128,7 +164,8 @@ sides of every `#ifdef`, so they are above the device's: `inside_medium` 574 the
 | 242.3 | A ratchet on the source's code lines, functions, per-thread globals, the large functions' call sites and each entry written out: ctest `shader_budget` (`tools/check_shader_budget.py`, `tools/shader_budget.json`) | built; each pass's SPIR-V size waits for 242.2 |
 | 242.4 | The sizes: each function's copies under an entry, from the source (`check_shader_budget.py --table`) | built from the source; per pass from the device's SPIR-V and MSL, and the large structs' scalars, open (Stage 221's `LAB_DUMP_SPIRV`) |
 | 242.5 | Frames whose corners and pixels each begin with the source's per-thread globals as declared, as a GPU's invocation does (`OpticsFrames::fresh`, `chem_tool study pass --fresh`; the statements written from the source at build time, `native/cmake/optics_globals.cmake`); a global with no initialiser stops the build and fails `shader_budget` | built |
-| 242.6 | The work per function on the CPU (bands, `liquid_at`, `wall_at`, `inside_medium`, bodies scanned) in the study's lines; the pass's CPU instructions a mark | open |
+| 242.6 | The pass's CPU instructions a mark in the study's lines, and as a part of the base's in the A/B's verdict | built |
+| 242.6b | The work per function on the CPU (bands, `liquid_at`, `wall_at`, `inside_medium`, bodies scanned) in the study's lines: counters inside the source | open (after Stages 221 and 233 land: it edits the source they edit) |
 | 242.7 | On the GPU, after Stage 221 lands its per-pass times: `make pass-profile` (A/B a base, turn about), `make pass-ablate` (a feature compiled out at a time), `make compile-cost`; O4 with a record a shot | open |
 | 242.8 | The profile written here; the later stages ranked by it; the user's look | open |
 
@@ -145,7 +182,8 @@ sides of every `#ifdef`, so they are above the device's: `inside_medium` 574 the
   fires** on a copy with a function and a call of `ray_met` more (lines, functions, the call's count), a comment or a
   blank line is no code, a count with no number is said.
 - ctest `pass_ab_self_test`: the verdict's rules on made-up runs (same bits; bits moved within and beyond the
-  threshold; runs with other marks, or no colours compared, are not comparable).
+  threshold; runs with other marks, or no colours compared, are not comparable; the work said as a part of the
+  base's, a play's only where it is over 0.5 % apart, and not at all where a side counted none).
 
 ## 6. Open
 

@@ -2,7 +2,9 @@
 // the plays a host times (data/plays), in double and in single precision as the GPU steps them (the lean pass's step
 // first), and at every mark of a play each build's digest (lab::optics_frames_digest: every sampled pixel's state and
 // colour, bit for bit) with the work the frames since the last mark took (pixels read, rays, corrections, walls
-// found, pixels the lean pass stepped).
+// found, pixels the lean pass stepped) and, where the machine counts them, the instructions those frames retired
+// (lab/work.hpp: the same on a fast core and a slow one, under any load; what a change costs or saves a pixel on the
+// CPU, to a part in some thousands).
 //
 // Two builds of the per-pixel source that print the same lines came to the same bits through every frame: what a
 // change of the source that says it moves no picture is held to (tools/pass_ab.py runs this at two commits and
@@ -17,6 +19,7 @@
 #include "lab/pass_digest.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
+#include "lab/work.hpp"
 
 #include <chem/optics.hpp>
 
@@ -70,6 +73,7 @@ struct Build {
 	std::unique_ptr<lab::OpticsFrames> frames;
 	Build(const char *called, std::unique_ptr<lab::OpticsFrames> made) : name(called), frames(std::move(made)) {}
 	int64_t read = 0, rays = 0, corrections = 0, walls = 0, lean = 0; // since the last mark
+	double work = 0.0; // the instructions its frames retired since the last mark
 	std::vector<std::vector<double>> colours; // a mark's, each
 };
 
@@ -109,6 +113,7 @@ bool played(const Sample &sample, const Asked &asked) {
 		b.frames->split(true); // as the GPU steps a pixel read by its own rays: the lean pass first (O36)
 		b.frames->fresh(asked.fresh);
 	}
+	const bool counted = lab::work_is_instructions(); // (a thread's time is a core's speed too: no work is printed from it)
 	bool held = true;
 	int fed = 0, marks = 0;
 	std::string mark;
@@ -121,9 +126,14 @@ bool played(const Sample &sample, const Asked &asked) {
 		for (Build &b : builds) {
 			std::vector<double> colours;
 			const std::string digest = lab::optics_frames_digest(*b.frames, last, step / 2, step / 2, 1920, 1080, step, &colours);
-			std::printf("pass %-8s %-6s %2d %-12s frames %4d digest %s read %9lld rays %10lld corrections %10lld walls %9lld lean %9lld\n", sample.name, b.name, marks, name.empty() ? "-" : name.c_str(), fed, digest.c_str(),
+			std::printf("pass %-8s %-6s %2d %-12s frames %4d digest %s read %9lld rays %10lld corrections %10lld walls %9lld lean %9lld", sample.name, b.name, marks, name.empty() ? "-" : name.c_str(), fed, digest.c_str(),
 					static_cast<long long>(b.read), static_cast<long long>(b.rays), static_cast<long long>(b.corrections), static_cast<long long>(b.walls), static_cast<long long>(b.lean));
+			if (counted) {
+				std::printf(" work %13.0f", b.work);
+			}
+			std::printf("\n");
 			b.read = b.rays = b.corrections = b.walls = b.lean = 0;
+			b.work = 0.0;
 			b.colours.push_back(std::move(colours));
 		}
 		std::fflush(stdout);
@@ -142,7 +152,9 @@ bool played(const Sample &sample, const Asked &asked) {
 		}
 		last = ui->optics();
 		for (Build &b : builds) {
+			const double before = counted ? lab::work_done() : 0.0;
 			b.frames->frame(last);
+			b.work += counted ? lab::work_done() - before : 0.0;
 			b.read += b.frames->read();
 			b.rays += b.frames->rays();
 			b.corrections += b.frames->corrections();

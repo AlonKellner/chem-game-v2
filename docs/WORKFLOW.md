@@ -512,7 +512,12 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   declared, as a GPU's invocation begins: its lines are the lines without it, or the source reads what another pixel
   left (`lab_tests.pass_digest.2` holds the bench play to it at every commit).
 - The plays run on a clock that counts their frames (`Ui::set_clock`), not the machine's: a run is the run before
-  it, line for line.
+  it, line for line, but for the last field.
+- The last field of a line, `work`, is the instructions the mark's frames retired (`lab/work.hpp`; macOS: where a
+  machine counts none, the field is not printed). Two runs of one source are within 0.2 % of each other a mark.
+  `pass_ab.py` prints the new side's as a part of the base's (each build's whole; a play's where it is over 0.5 %
+  apart): what a change costs or saves a pixel on the CPU. It decides no verdict, and a GPU's time is measured on
+  the GPU (`make pass-cost`).
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
   (`make screenshots`), after any change of the source or of the Godot host.

@@ -20,6 +20,10 @@ Without --whole the base is this tree's HEAD with BASE's native/game/shader alon
 one host, one scene composer and one set of data, so a difference is the source's. What is not committed outside
 native/game/shader is in the new side only: commit first, or the difference may be that.
 
+With the verdict, the work: the instructions the new side's frames retired as a part of the base's (where the machine
+counts them: lab/work.hpp), each build's whole, and each play's where it is more than WORK_APART from the base's. It
+is what the change costs or saves a pixel on the CPU; a GPU's time is its own (make pass-cost). It decides no verdict.
+
 The base is built in a worktree of its own (.claude/worktrees/pass-base, made once, its build cached). Both runs take
 the machine's slots (tools/slots.py).
 """
@@ -30,18 +34,39 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LINE = re.compile(r"^pass (\S+)\s+(\S+)\s+(\d+) (\S+)\s+frames\s+(\d+) digest (\S+) read\s+(\d+) rays\s+(\d+) corrections\s+(\d+) walls\s+(\d+) lean\s+(\d+)")
+LINE = re.compile(r"^pass (\S+)\s+(\S+)\s+(\d+) (\S+)\s+frames\s+(\d+) digest (\S+) read\s+(\d+) rays\s+(\d+) corrections\s+(\d+) walls\s+(\d+) lean\s+(\d+)(?: work\s+(\d+))?")
+WORK_APART = 0.005  # two runs of one source are 0.002 apart at most in a mark's instructions; a play's said beyond this
 AGAINST = re.compile(r"^pass (\S+)\s+(\S+)\s+(\d+) against: (\d+) pixels, (\d+) not the same bits, (\d+) over ([\d.]+), (\d+) visible, the worst ([\d.]+)")
 
 
 def marks(text):
-	"""{(play, build, mark number): (mark, digest, [read, rays, corrections, walls, lean])}"""
+	"""{(play, build, mark number): (mark, digest, [read, rays, corrections, walls, lean], instructions or None)}"""
 	out = {}
 	for line in text.split("\n"):
 		m = LINE.match(line)
 		if m:
-			out[(m.group(1), m.group(2), int(m.group(3)))] = (m.group(4), m.group(6), [int(v) for v in m.groups()[6:]])
+			out[(m.group(1), m.group(2), int(m.group(3)))] = (m.group(4), m.group(6), [int(v) for v in m.groups()[6:11]], int(m.group(12)) if m.group(12) else None)
 	return out
+
+
+def work_lines(base, new):
+	"""the instructions the new side's frames retired, as a part of the base's: each build's whole, and each play's
+	where it is further from the base's than two runs of one source are"""
+	if any(base[k][3] is None or new[k][3] is None for k in base):
+		return []  # (a machine that counts no instructions, or a base from before the count)
+	sums = {}
+	for k in base:
+		for key in ((None, k[1]), k[:2]):
+			t = sums.setdefault(key, [0, 0])
+			t[0] += base[k][3]
+			t[1] += new[k][3]
+	if any(b == 0 for b, n in sums.values()):
+		return []
+	lines = ["the work (instructions retired): " + ", ".join("%.4f of the base's in %s" % (n / b, build) for (play, build), (b, n) in sorted(sums.items(), key=lambda i: i[0][1]) if play is None)]
+	for (play, build), (b, n) in sorted((k, v) for k, v in sums.items() if k[0] is not None):
+		if abs(n / b - 1.0) > WORK_APART:
+			lines.append("%s %s: the work %.4f of the base's (%d -> %d)" % (play, build, n / b, b, n))
+	return lines
 
 
 def verdict(base, new, against, within):
@@ -60,6 +85,7 @@ def verdict(base, new, against, within):
 	for (play, build), (b, n) in sorted(work.items()):
 		if b != n:
 			lines.append("%s %s: rays %d -> %d, corrections %d -> %d, walls %d -> %d, lean %d -> %d" % (play, build, b[1], n[1], b[2], n[2], b[3], n[3], b[4], n[4]))
+	lines += work_lines(base, new)
 	if not moved:
 		return "same bits", lines
 	first = {}
@@ -98,6 +124,13 @@ def self_test():
 	assert verdict(same, marks(b), "", 1.0)[0] == "not comparable"
 	assert verdict(same, marks(row % ("double", 0, "settled", "aa", 5492)), near, 1.0)[0] == "not comparable"
 	assert verdict({}, {}, "", 1.0)[0] == "not comparable"
+	# the work: said as a part of the base's where both sides counted it, a play's where it is apart
+	counted = lambda text, work: marks("".join(l + " work %d\n" % w for l, w in zip(text.strip().split("\n"), work)))
+	v, lines = verdict(counted(a, [1000, 3000]), counted(a, [1001, 2400]), "", 1.0)
+	assert v == "same bits" and any("0.8502 of the base's in double" in l for l in lines) and any("bench double: the work 0.8502" in l for l in lines), (v, lines)
+	v, lines = verdict(counted(a, [1000, 3000]), counted(a, [1001, 3001]), "", 1.0)
+	assert v == "same bits" and any("1.0005 of the base's in double" in l for l in lines) and not any("bench double: the work" in l for l in lines), (v, lines)
+	assert not any("work" in l for l in verdict(same, counted(a, [1, 2]), "", 1.0)[1])
 	print("pass_ab: self-test ok")
 	return 0
 
