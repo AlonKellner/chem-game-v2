@@ -93,7 +93,10 @@ const lab::ItemView *item_of(const lab::LabView &v, const std::string &id) {
 // each item's holdings as the report gives them: its temperature and every species' moles, by its id
 std::map<std::string, std::map<std::string, double>> holdings(const lab::Lab &l) {
 	std::map<std::string, std::map<std::string, double>> out;
-	for (const json &item : json::parse(l.report()).at("items")) {
+	// (the report kept while its items are read: a range-for over a member of json::parse's temporary reads freed
+	// memory in C++20, Stage 232)
+	const json report = json::parse(l.report());
+	for (const json &item : report.at("items")) {
 		auto &h = out[item.at("id").get<std::string>()];
 		h["celsius"] = item.value("celsius", 0.0);
 		for (const json &c : item.value("contents", json::array())) {
