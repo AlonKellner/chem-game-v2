@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 239; packages for macOS, Windows and Linux)
+## 0.239.0 (2026-12-06, Stage 239; packages for macOS, Windows and Linux)
 
 - `docs/TDD_239_PACKAGES.md` (the community area's T-COM-DEPLOY, first part; R-TEACH-7 partial). **The game's
   behaviour does not move**; the host takes `-- --smoke`, which no play passes.
