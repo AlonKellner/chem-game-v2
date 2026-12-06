@@ -1242,6 +1242,63 @@ struct ReplayPrepared {
 	std::string failed; // the catalogue a screen refused, at the open (the replay is not opened)
 };
 
+// (Stage 249: a comparison's screens too) the catalogue given each screen a replay opens
+static lab::ScreenReplay::Prepare replay_prepare(const std::shared_ptr<ReplayPrepared> &prepared, cg_read_file read, void *user) {
+	return [prepared, read, user](lab::Ui &ui) {
+		for (const std::string &p : prepared->pictures) {
+			std::string why;
+			ui.add_pictures(p, why);
+		}
+		if (prepared->catalogue.empty()) {
+			return;
+		}
+		std::string why;
+		const bool live = prepared->opening;
+		const bool ok = ui.experiments(prepared->catalogue, why, [&](const std::string &path) -> std::optional<std::string> {
+			const auto kept = prepared->files.find(path);
+			if (kept != prepared->files.end()) {
+				return kept->second;
+			}
+			const char *text = live && read != nullptr ? read(user, path.c_str()) : nullptr;
+			if (text == nullptr) {
+				return std::nullopt;
+			}
+			return prepared->files[path] = text;
+		});
+		if (!ok && live) {
+			prepared->failed = why;
+		}
+	};
+}
+
+// (Stage 249, GAME_SPEC §13.16) comparisons: the two rows chosen, and their journals read
+const char *cg_ui_take_compare_asked(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->take_compare_asked();
+	return ui->text.c_str();
+}
+
+cg_status cg_ui_open_comparison(cg_ui *ui, const char *journal_a, int32_t level_a, const char *journal_b, int32_t level_b, const char *catalogue_json, cg_read_file read, void *user) {
+	if (ui == nullptr || journal_a == nullptr || journal_b == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_open_comparison: null argument");
+	}
+	try {
+		auto prepared = std::make_shared<ReplayPrepared>();
+		prepared->catalogue = catalogue_json != nullptr ? catalogue_json : "";
+		std::string why;
+		const bool ok = ui->ui->open_comparison(journal_a, level_a, journal_b, level_b, replay_prepare(prepared, read, user), why);
+		prepared->opening = false; // (from here on the prepare reads only what it kept)
+		if (!ok) {
+			return fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+		}
+		return prepared->failed.empty() ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, ("cg_ui_open_comparison: the catalogue: " + prepared->failed).c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 struct cg_replay {
 	std::unique_ptr<lab::ScreenReplay> replay;
 	std::shared_ptr<ReplayPrepared> prepared;
@@ -1264,31 +1321,7 @@ cg_replay *cg_replay_open(const char *journal, const char *catalogue_json, cg_re
 	try {
 		auto prepared = std::make_shared<ReplayPrepared>();
 		prepared->catalogue = catalogue_json != nullptr ? catalogue_json : "";
-		auto prepare = [prepared, read, user](lab::Ui &ui) {
-			for (const std::string &p : prepared->pictures) {
-				std::string why;
-				ui.add_pictures(p, why);
-			}
-			if (prepared->catalogue.empty()) {
-				return;
-			}
-			std::string why;
-			const bool live = prepared->opening;
-			const bool ok = ui.experiments(prepared->catalogue, why, [&](const std::string &path) -> std::optional<std::string> {
-				const auto kept = prepared->files.find(path);
-				if (kept != prepared->files.end()) {
-					return kept->second;
-				}
-				const char *text = live && read != nullptr ? read(user, path.c_str()) : nullptr;
-				if (text == nullptr) {
-					return std::nullopt;
-				}
-				return prepared->files[path] = text;
-			});
-			if (!ok && live) {
-				prepared->failed = why;
-			}
-		};
+		auto prepare = replay_prepare(prepared, read, user);
 		std::string why;
 		std::unique_ptr<lab::ScreenReplay> made = lab::ScreenReplay::open(journal, why, prepare);
 		prepared->opening = false; // (from here on the prepare reads only what it kept)

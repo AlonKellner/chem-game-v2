@@ -5,6 +5,7 @@
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
 #include "lab/instruments.hpp"
+#include "lab/signals.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
 
@@ -200,6 +201,51 @@ std::optional<double> transformed(double value, AxisTransform t, bool celsius) {
 
 const char *transform_name(AxisTransform t, bool celsius) {
 	return t == AxisTransform::Log ? "ln " : t == AxisTransform::Inverse ? (celsius ? "1/K of " : "1/") : "";
+}
+
+bool note_celsius(const std::vector<NoteEntry> &notebook, const std::string &label) {
+	for (const NoteEntry &e : notebook) {
+		if (e.label == label) {
+			return e.quantity.what == "celsius";
+		}
+	}
+	return false;
+}
+
+std::vector<std::pair<double, double>> plot_pairs(const std::vector<NoteEntry> &notebook, const std::string &x, const std::string &y, AxisTransform tx, AxisTransform ty) {
+	// (Stage 55) a y pairs with the x written at the same moment, or else the last x written before it: a logged pair,
+	// or a number written and then a reading recorded (a standard's concentration, then its absorbance). Entries are
+	// written in the order of their moments: one pass, a moment at a time.
+	std::vector<std::pair<double, double>> out;
+	const bool x_celsius = !x.empty() && note_celsius(notebook, x), y_celsius = note_celsius(notebook, y);
+	std::optional<double> last; // the last x of the moments before
+	for (size_t g = 0; g < notebook.size();) {
+		size_t end = g;
+		std::optional<double> here; // the x written at this moment
+		while (end < notebook.size() && notebook[end].step == notebook[g].step) {
+			if (!x.empty() && notebook[end].label == x) {
+				here = notebook[end].value;
+			}
+			++end;
+		}
+		for (size_t i = g; i < end; ++i) {
+			const NoteEntry &e = notebook[i];
+			if (e.label != y) {
+				continue;
+			}
+			const std::optional<double> at = x.empty() ? std::optional<double>(seconds_of_ticks(e.ticks)) : here ? here : last;
+			if (!at) {
+				continue;
+			}
+			const std::optional<double> px = transformed(*at, tx, x_celsius), py = transformed(e.value, ty, y_celsius);
+			if (px && py) {
+				out.emplace_back(*px, *py);
+			}
+		}
+		last = here ? here : last;
+		g = end;
+	}
+	return out;
 }
 
 namespace {

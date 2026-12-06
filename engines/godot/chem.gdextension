@@ -18,3 +18,5 @@ linux.debug.x86_64 = "res://bin/libchem_gd.linux.template_debug.x86_64.so"
 linux.release.x86_64 = "res://bin/libchem_gd.linux.template_release.x86_64.so"
 windows.debug.x86_64 = "res://bin/libchem_gd.windows.template_debug.x86_64.dll"
 windows.release.x86_64 = "res://bin/libchem_gd.windows.template_release.x86_64.dll"
+; (Stage 251) the web: a side module of the threaded web template (Emscripten, wasm32)
+web.release.threads.wasm32 = "res://bin/libchem_gd.web.template_release.wasm32.wasm"
