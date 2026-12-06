@@ -46,7 +46,7 @@ layout(set = 0, binding = 19, rgba32f) uniform restrict readonly image2D anchor_
 layout(set = 0, binding = 20, rgba8) uniform restrict readonly image2D anchor_seen;
 layout(set = 0, binding = 21, rgba8) uniform restrict readonly image2D whole_seen;
 layout(set = 0, binding = 22, std430) restrict buffer RelayBuffer { vec4 v[]; } relay_buffer;
-layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; int plain; int pad1; int pad2; int pad3; } params;
+layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; int plain; int apart; int pad2; int pad3; } params;
 // (Stage 90) the display's exposure: what it is, what the pixels are shown at, whether they are shown again this frame,
 // its target; and the meter's 16 x 9 blocks' summed light (a 256th of the room's white a unit)
 layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; float shown_e; uint reshow; float target; uint sums[144]; } exposure_buffer;
@@ -59,6 +59,15 @@ const int RECTS_MOST = 1024;
 // an entry a pixel, its rectangle's record slot (plus one) and which rectangle it is
 layout(set = 0, binding = 25, std430) restrict buffer LeftBuffer { uvec4 args[2]; uvec4 e[]; } left_buffer;
 const uint LEFT_MOST = 1920u * 1080u; // (which list a pass's is: LEFT_LIST, in the tail, after the pass's defines)
+// (Stage 221) the corrections traced apart (OPTICS_CORRECTIONS_APART): each list's correction pass's arguments (groups,
+// 1, 1, how many jobs), then the finishing pass's (over the pixels pending); then JOBS_MOST jobs a list, JOB_VECS each
+// (where in the pixel and the band; the band's point, the beam's stretch, the grating's way; the weight and the kept
+// beam; the pixel's centre and size, its pending record; what the ray brought, the pixel's job before it), then
+// PENDING_MOST pixels pending, two each (the estimate without the jobs, its points; where it is, its last job)
+layout(set = 0, binding = 26, std430) restrict buffer JobBuffer { uvec4 args[4]; vec4 v[]; } job_buffer;
+const uint JOBS_MOST = 131072u;
+const uint JOB_VECS = 5u;
+const uint PENDING_MOST = 65536u;
 float display_exposure() { return exposure_buffer.shown_e; }
 vec4 scene_vec(int i) { return scene_buffer.v[i]; }
 float row_value(int i) { return row_buffer.v[i]; }
@@ -113,6 +122,56 @@ const char *const WRAPPER_TAIL = R"(
 const uint LEFT_LIST = 1u;
 #else
 const uint LEFT_LIST = 0u;
+#endif
+#ifdef OPTICS_CORRECTIONS_APART
+// (Stage 221) a correction to a kept beam put in this list's jobs, for the correction pass to trace (a pixel's pending
+// record taken with its first; its jobs chained back from its last), unless the host traces none apart this frame, the
+// pixel is a sensor's display, or there is no room (then it is traced here, as ever)
+int pending_now = -1; // (-1: none yet; -2: none to be had)
+int pending_last = -1;
+ivec2 pixel_at = ivec2(0, 0);
+bool correction_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, vec3 weight) {
+	if (params.apart == 0 || q.relay >= 0 || pending_now == -2) {
+		return false;
+	}
+	if (pending_now == -1) {
+		uint k = atomicAdd(job_buffer.args[2].w, 1u);
+		if (k >= PENDING_MOST) {
+			pending_now = -2;
+			return false;
+		}
+		if (k % uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) == 0u) {
+			atomicAdd(job_buffer.args[2].x, 1u);
+		}
+		pending_now = int(k);
+	}
+	uint j = atomicAdd(job_buffer.args[LEFT_LIST].w, 1u);
+	if (j >= JOBS_MOST) {
+		return false;
+	}
+	if (j % uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) == 0u) {
+		atomicAdd(job_buffer.args[LEFT_LIST].x, 1u);
+	}
+	uint job = LEFT_LIST * JOBS_MOST + j;
+	uint at = job * JOB_VECS;
+	job_buffer.v[at] = vec4(place.x, place.y, nm0, nm1);
+	job_buffer.v[at + 1u] = vec4(nm, g_lo, g_hi, float(ray_way));
+	job_buffer.v[at + 2u] = vec4(weight.x, weight.y, weight.z, float(beam));
+	job_buffer.v[at + 3u] = vec4(q.x, q.y, q.size, float(pending_now));
+	job_buffer.v[at + 4u] = vec4(0.0, 0.0, 0.0, float(pending_last));
+	pending_last = int(job);
+	return true;
+}
+// the step's estimate without its jobs, and its points, held for the finishing pass (true: the pixel is pending)
+bool corrections_pending(vec3 est, float took) {
+	if (pending_now < 0) {
+		return false;
+	}
+	uint at = 2u * JOBS_MOST * JOB_VECS + uint(pending_now) * 2u;
+	job_buffer.v[at] = vec4(est.x, est.y, est.z, took);
+	job_buffer.v[at + 1u] = vec4(float(pixel_at.x), float(pixel_at.y), float(pending_last), 0.0);
+	return true;
+}
 #endif
 layout(local_size_x = OPTICS_GROUP_X, local_size_y = OPTICS_GROUP_Y, local_size_z = 1) in;
 // ---- one invocation a pixel
@@ -238,6 +297,84 @@ void main() {
 		return;
 	}
 	corner_step(vec2(float(at.x), float(at.y)));
+}
+#elif defined(OPTICS_CORRECTION_PASS)
+// (Stage 221) a correction's ray, put apart by the full pass: traced as it would have been there (its pixel's path, its
+// grating's way, the kept beam it corrects), what it brings by its weight written beside it
+void main() {
+#ifdef OPTICS_COLD_PROBE
+	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
+		return;
+	}
+#endif
+	uint j = gl_WorkGroupID.x * uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) + gl_LocalInvocationIndex;
+	if (j >= min(job_buffer.args[LEFT_LIST].w, JOBS_MOST)) {
+		return;
+	}
+	uint at = (LEFT_LIST * JOBS_MOST + j) * JOB_VECS;
+	vec4 v0 = job_buffer.v[at];
+	vec4 v1 = job_buffer.v[at + 1u];
+	vec4 v2 = job_buffer.v[at + 2u];
+	vec4 v3 = job_buffer.v[at + 3u];
+	Path q = path_of(vec2(v3.x, v3.y), v3.z);
+	lattice_on = true; // (as in the full pass: its corners were traced before it)
+	ray_way = int(v1.w);
+	Beam b = kept_beam(int(v2.w));
+	float c = beam_correction(b, q, vec2(v0.x, v0.y), v0.z, v0.w, v1.x, v1.y, v1.z);
+	float before = job_buffer.v[at + 4u].w;
+	job_buffer.v[at + 4u] = vec4(c * v2.x, c * v2.y, c * v2.z, before);
+}
+#elif defined(OPTICS_FINISH_PASS)
+// (Stage 221) a pixel whose corrections were traced apart: its estimate with what they brought taken into its history,
+// as the full pass takes a pixel's, and shown
+void main() {
+#ifdef OPTICS_COLD_PROBE
+	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
+		return;
+	}
+#endif
+	uint k = gl_WorkGroupID.x * uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) + gl_LocalInvocationIndex;
+	if (k >= min(job_buffer.args[2].w, PENDING_MOST)) {
+		return;
+	}
+	uint at = 2u * JOBS_MOST * JOB_VECS + k * 2u;
+	vec4 held = job_buffer.v[at];
+	vec4 where = job_buffer.v[at + 1u];
+	vec3 brought = vec3(0.0);
+	int job = int(where.z);
+	for (int i = 0; i < 4096; i++) {
+		if (job < 0) {
+			break;
+		}
+		vec4 r = job_buffer.v[uint(job) * JOB_VECS + 4u];
+		brought = brought + vec3(r.x, r.y, r.z);
+		job = int(r.w);
+	}
+	ivec2 px = ivec2(int(where.x), int(where.y));
+	PixelState s;
+	s.key = imageLoad(key_image, px);
+	s.hist = imageLoad(hist_image, px);
+	s.prox = imageLoad(prox_image, px);
+	s.aux = imageLoad(aux_image, px);
+	History h;
+	h.d = vec3(s.hist.x, s.hist.y, s.hist.z);
+	h.points = s.hist.w;
+	h.noise = s.aux.x;
+	h.frames = s.aux.y;
+	h = history_take(h, vec3(s.prox.x, s.prox.y, s.prox.z), vec3(held.x, held.y, held.z) + to_linear_srgb(brought), held.w);
+	s.hist = vec4(h.d.x, h.d.y, h.d.z, h.points);
+	s.aux = vec4(h.noise, h.frames, s.aux.z, s.aux.w);
+	imageStore(hist_image, px, s.hist);
+	imageStore(aux_image, px, s.aux);
+	// (what shown() reads of its path: where it is, that something covers it, no sensor's display: those are not put apart)
+	Path q;
+	q.x = float(px.x) + 0.5;
+	q.y = float(px.y) + 0.5;
+	q.size = 1.0;
+	q.cover = 1.0;
+	q.relay = -1;
+	relay_slot = -1;
+	imageStore(shown_image, px, shown(q, s));
 }
 #else
 #ifdef OPTICS_LEAN_PASS
@@ -401,6 +538,9 @@ void main() {
 	}
 	lean_missed = false;
 #endif
+#ifdef OPTICS_CORRECTIONS_APART
+	pixel_at = at;
+#endif
 	s = step_pixel(q, s, p, params.frame, scale);
 #ifdef OPTICS_LEAN_PASS
 	if (lean_missed) {
@@ -467,7 +607,7 @@ void OpticsCompute::release() {
 			}
 		}
 	}
-	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, state_[0],
+	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, jobs_, state_[0],
 				 state_[1], state_[2], state_[3], shown_ }) {
 		if (rid.is_valid()) {
 			rd_->free_rid(rid);
@@ -519,15 +659,19 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
 						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
+						(std::getenv("LAB_INLINE_NONE") != nullptr ? godot::String("#define OPTICS_INLINE_NONE_ASKED 1\n") : godot::String()) +
 						(std::getenv("LAB_BATCH_MOST") != nullptr ? godot::String("#define OPTICS_BATCH_MOST_ASKED ") + godot::String(std::getenv("LAB_BATCH_MOST")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_FULL_DEAL") != nullptr ? godot::String("#define OPTICS_FULL_DEAL_ASKED 1\n") : godot::String()) +
 						(std::getenv("LAB_FULL_SAME") != nullptr ? godot::String("#define OPTICS_FULL_SAME_ASKED ") + godot::String(std::getenv("LAB_FULL_SAME")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_FULL_GROUPS") != nullptr ? godot::String("#define OPTICS_FULL_GROUPS_ASKED ") + godot::String(std::getenv("LAB_FULL_GROUPS")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_LEAST_BATCH") != nullptr ? godot::String("#define OPTICS_LEAST_BATCH_ASKED ") + godot::String(std::getenv("LAB_LEAST_BATCH")) + godot::String("\n") : godot::String()) +
-						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n"
+						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_CORRECTIONS_APART 1\n"
+										: pass == CORRECT ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_CORRECTION_PASS 1\n"
+										: pass == CORRECT_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_CORRECTION_PASS 1\n"
+										: pass == FINISH ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_FINISH_PASS 1\n"
 										: pass == BEAMS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_LEAN_PASS 1\n"
 										: pass == BEAMS_GROUPS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_LEAN_PASS 1\n"
-										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n"
+										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_CORRECTIONS_APART 1\n"
 										: pass == CORNERS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n"
 										: pass == CORNERS_GROUPS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n#define OPTICS_GROUPS 1\n"
 										: pass == RESAMPLE ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_RESAMPLE_PASS 1\n"
@@ -570,7 +714,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 	const int n = std::clamp(threads != nullptr ? std::atoi(threads) : 2, 1, static_cast<int>(PASSES));
 	for (int i = 0; i < n; ++i) {
 		compilers_.emplace_back([this] {
-			static constexpr int ORDER[PASSES] = { SCREEN, RESAMPLE, METER, EXPOSE, CORNERS, BEAMS_LEAN, BEAMS, CORNERS_GROUPS, BEAMS_GROUPS_LEAN, BEAMS_GROUPS };
+			static constexpr int ORDER[PASSES] = { SCREEN, RESAMPLE, METER, EXPOSE, CORNERS, BEAMS_LEAN, BEAMS, FINISH, CORRECT, CORNERS_GROUPS, BEAMS_GROUPS_LEAN, BEAMS_GROUPS, CORRECT_GROUPS };
 			for (int k = next_pass_.fetch_add(1); k < PASSES; k = next_pass_.fetch_add(1)) {
 				compile(ORDER[k]);
 			}
@@ -611,7 +755,7 @@ void OpticsCompute::compile(int pass) {
 		next_pass_.store(PASSES);
 		return;
 	}
-	shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == BEAMS_LEAN ? "chem optical pass: the beams, lean" : pass == BEAMS_GROUPS_LEAN ? "chem optical pass: the beams, lean, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
+	shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == BEAMS_LEAN ? "chem optical pass: the beams, lean" : pass == BEAMS_GROUPS_LEAN ? "chem optical pass: the beams, lean, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == CORRECT ? "chem optical pass: the corrections" : pass == CORRECT_GROUPS ? "chem optical pass: the corrections, with groups" : pass == FINISH ? "chem optical pass: the corrected pixels finished" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
 	if (!shader_[pass].is_valid()) {
 		const std::lock_guard<std::mutex> hold(failed_mutex_);
 		failed_ = "the optical pass's shader was not created";
@@ -741,6 +885,10 @@ void OpticsCompute::upload(const cg_optics &optics) {
 			// (Stage 201) the lean pass's lists: their arguments, then a pixel's entry for every pixel of the screen
 			left_ = rd_->storage_buffer_create(static_cast<uint32_t>(32 + 16 * int64_t(LEFT_MOST)), godot::PackedByteArray(), RenderingDevice::STORAGE_BUFFER_USAGE_DISPATCH_INDIRECT);
 		}
+		if (!jobs_.is_valid()) {
+			// (Stage 221) the corrections traced apart: the passes' arguments, each list's jobs, the pixels pending
+			jobs_ = rd_->storage_buffer_create(static_cast<uint32_t>(64 + 16 * (int64_t(2) * JOBS_MOST * JOB_VECS + int64_t(PENDING_MOST) * 2)), godot::PackedByteArray(), RenderingDevice::STORAGE_BUFFER_USAGE_DISPATCH_INDIRECT);
+		}
 		if (!rects_.is_valid()) {
 			rects_ = rd_->storage_buffer_create(static_cast<uint32_t>(clipped.size()), clipped);
 		} else {
@@ -840,6 +988,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 23, exposure_); // (Stage 90)
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 24, rects_); // (Stage 96)
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 25, left_); // (Stage 201)
+		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 26, jobs_); // (Stage 221)
 		for (int pass = 0; pass < PASSES; ++pass) {
 			if (uniforms_[pass].is_valid()) {
 				rd_->free_rid(uniforms_[pass]);
@@ -903,6 +1052,19 @@ void OpticsCompute::run(double budget, bool again) {
 		std::memcpy(bytes.ptrw(), empty, sizeof empty);
 		rd_->buffer_update(left_, 0, sizeof empty, bytes);
 	}
+	// (Stage 221) no corrections put apart yet: each list's, the pixels pending. LAB_APART=0: none put apart (every
+	// correction traced in the full pass, as before)
+	static const bool apart = std::getenv("LAB_APART") == nullptr || std::string(std::getenv("LAB_APART")) != "0";
+	if (jobs_.is_valid()) {
+		static const uint32_t none[16] = { 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0 };
+		godot::PackedByteArray cleared;
+		cleared.resize(sizeof none);
+		std::memcpy(cleared.ptrw(), none, sizeof none);
+		rd_->buffer_update(jobs_, 0, sizeof none, cleared);
+	}
+	// (a list's corrections are put apart once its correction pass and the finishing pass are built)
+	const bool finishing = apart && jobs_.is_valid() && built(FINISH) && uniforms_[FINISH].is_valid();
+	const bool apart_list[2] = { finishing && built(CORRECT) && uniforms_[CORRECT].is_valid(), finishing && built(CORRECT_GROUPS) && uniforms_[CORRECT_GROUPS].is_valid() };
 	// (Stage 197) a rectangle whose passes are still compiling (its corners', its beams', and with Stage 201's lean pass
 	// its lean beams'): this frame's rectangles all left to the screen's pass, which takes their pixels too (plainer:
 	// without the reading by their own rays); every history starts again whenever that changes
@@ -923,7 +1085,7 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_get_data(asked_, 0, 4);
 		return static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) / 1000.0;
 	};
-	double pt[5] = { 0.0, 0.0, 0.0, 0.0, 0.0 }; // the screen, the corners, the lean pass, the full pass, the meter
+	double pt[6] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 }; // the screen, the corners, the lean pass, the full pass, the meter, the corrections apart (Stage 221)
 	double pt_last = pass_times ? stall_ms() : 0.0;
 	int64_t list = rd_->compute_list_begin();
 	const auto cut = [&](int slot) {
@@ -935,15 +1097,15 @@ void OpticsCompute::run(double budget, bool again) {
 			list = rd_->compute_list_begin();
 		}
 	};
-	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, 0, { 0, 0, 0 } };
+	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed, int32_t apart_now) {
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, 0, apart_now, { 0, 0 } };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
 		return push;
 	};
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, { 0, 0, 0 } };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, pass == BEAMS ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS ? int32_t(apart_list[1]) : 0, { 0, 0 } };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
@@ -987,7 +1149,7 @@ void OpticsCompute::run(double budget, bool again) {
 				const int pass = k == 0 ? BEAMS : BEAMS_GROUPS;
 				rd_->compute_list_bind_compute_pipeline(list, pipeline_[pass]);
 				rd_->compute_list_bind_uniform_set(list, uniforms_[pass], 0);
-				const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1);
+				const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1, int32_t(apart_list[k]));
 				rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
 				rd_->compute_list_dispatch_indirect(list, left_, static_cast<uint32_t>(16 * k));
 			}
@@ -1012,6 +1174,30 @@ void OpticsCompute::run(double budget, bool again) {
 				const int beams = phase == 1 ? (grouped ? BEAMS_GROUPS_LEAN : BEAMS_LEAN) : (grouped ? BEAMS_GROUPS : BEAMS);
 				pass_over(beams, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1, static_cast<int32_t>(i / 4));
 			}
+		}
+		if (phase == 2 && (apart_list[0] || apart_list[1])) {
+			// (Stage 221) the corrections the full pass put apart, a thread a ray, each list's by its own tracer; then the
+			// pixels pending, their histories taking what the rays brought
+			cut(3);
+			rd_->compute_list_add_barrier(list);
+			for (int k = 0; k < 2; ++k) {
+				if (!apart_list[k]) {
+					continue;
+				}
+				const int pass = k == 0 ? CORRECT : CORRECT_GROUPS;
+				rd_->compute_list_bind_compute_pipeline(list, pipeline_[pass]);
+				rd_->compute_list_bind_uniform_set(list, uniforms_[pass], 0);
+				const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1, 0);
+				rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
+				rd_->compute_list_dispatch_indirect(list, jobs_, static_cast<uint32_t>(16 * k));
+			}
+			rd_->compute_list_add_barrier(list);
+			rd_->compute_list_bind_compute_pipeline(list, pipeline_[FINISH]);
+			rd_->compute_list_bind_uniform_set(list, uniforms_[FINISH], 0);
+			const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1, 0);
+			rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
+			rd_->compute_list_dispatch_indirect(list, jobs_, 32);
+			cut(5);
 		}
 		cut(1 + phase);
 	}
@@ -1043,8 +1229,15 @@ void OpticsCompute::run(double budget, bool again) {
 				past_area += a;
 			}
 		}
-		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f meter %.2f listed %u+%u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[4],
-				listed[0], listed[1], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
+		uint32_t jobs[3] = { 0, 0, 0 }; // (Stage 221: each list's corrections put apart, the pixels pending)
+		if (jobs_.is_valid()) {
+			const godot::PackedByteArray args = rd_->buffer_get_data(jobs_, 0, 48);
+			std::memcpy(&jobs[0], args.ptr() + 12, 4);
+			std::memcpy(&jobs[1], args.ptr() + 28, 4);
+			std::memcpy(&jobs[2], args.ptr() + 44, 4);
+		}
+		std::printf("PT f%d screen %.2f corners %.2f lean %.2f full %.2f apart %.2f meter %.2f listed %u+%u jobs %u+%u pending %u budget %.0f rays %.0f rects %d (%ld px) past %d (%ld px)%s\n", frame_, pt[0], pt[1], pt[2], pt[3], pt[5], pt[4],
+				listed[0], listed[1], jobs[0], jobs[1], jobs[2], budget, static_cast<double>(ray_points_), rects, area, past, past_area, again ? " again" : "");
 	}
 	parity_ = 1 - parity_;
 	++frame_;
@@ -1071,7 +1264,7 @@ void OpticsCompute::resample(const float now[4], const float from[4], const floa
 	if (rd_ == nullptr || !have_scene_ || !uniforms_[RESAMPLE].is_valid()) {
 		return;
 	}
-	Params params{ frame_, parity_, 0.0f, static_cast<float>(WIDTH * HEIGHT), 0, 0, WIDTH, HEIGHT, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, rest ? 1 : 0, room_level_, 0, 0, 0, { 0, 0, 0 } };
+	Params params{ frame_, parity_, 0.0f, static_cast<float>(WIDTH * HEIGHT), 0, 0, WIDTH, HEIGHT, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, rest ? 1 : 0, room_level_, 0, 0, 0, 0, { 0, 0 } };
 	std::copy(now, now + 4, params.view_now);
 	std::copy(from, from + 4, params.view_from);
 	std::copy(room, room + 4, params.room);

@@ -5206,6 +5206,18 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 // counted by its bands, a pixel whose rays part over a sliver of it was called done before a ray had found the
 // sliver, six pixels more of 41,000 visibly off the truth.)
 OPTICS_THREAD int corrections_taken = 0;
+// (Stage 221) The kept beam a batch is reading (where its record is in the pool; -1: a beam traced now), and the share
+// of the pixel its reading is weighed by. Where the host traces corrections apart (OPTICS_CORRECTIONS_APART: the GPU's
+// correction pass, a thread a ray, docs/TDD_221_CLOSE_UP_COST.md), a correction to a kept beam is put in the host's
+// list, its light added to the pixel's estimate there, and the step's history takes the estimate in the host's
+// finishing pass: a pixel's corrections were its lane's rays one after another, and the pass waited for its slowest
+// pixel. The reference traces each where it is taken.
+OPTICS_THREAD int correction_beam = -1;
+OPTICS_THREAD float correction_share = 1.0;
+#ifdef OPTICS_CORRECTIONS_APART
+bool correction_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, vec3 weight);
+bool corrections_pending(vec3 est, float took);
+#endif
 
 float place_nm(float g) {
 	if (band_range == 1) {
@@ -6292,8 +6304,20 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 					// pixel whose rays go three ways settled on a tint where the truth is grey. Stage 33.)
 					float turn = float(k + 1) + 7.0 * float(r);
 					corrections_taken = corrections_taken + 1;
-					float correction = beam_correction(b, q, vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset))), a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+					vec2 place = vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset)));
+#ifdef OPTICS_CORRECTIONS_APART
+					// (Stage 221) its ray traced apart: what it brings is added to the pixel's estimate there, by the
+					// weight it has here (its band's colour, its stride, its reading's share)
+					vec3 weight = single ? vec3((to - from) / max(u_last - u_first, 1.0e-12), 0.0, 0.0) : vec3(c.y - a.y, c.z - a.z, c.w - a.w);
+					if (!(correction_beam >= 0 && correction_put(correction_beam, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi, weight * (float(stride) * correction_share)))) {
+#ifndef OPTICS_INLINE_NONE_ASKED
+						light = light + float(stride) * beam_correction(b, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+#endif
+					}
+#else
+					float correction = beam_correction(b, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
 					light = light + float(stride) * correction;
+#endif
 				}
 				if (single) {
 					sum = sum + vec3((to - from) / max(u_last - u_first, 1.0e-12) * light, 0.0, 0.0);
@@ -6915,8 +6939,10 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		float read_share = 1.0;
 		bool read_it = true;
 		int walls = -1; // (Stage 201: where its walls' head is in the record, if it is kept)
+		int beam_kept = -1; // (Stage 221: where the beam read is in the pool, if it was kept)
 		if (reading >= 0) {
 			int at = kept_slot + 1 + trial * KEPT_BEAM;
+			beam_kept = at;
 			walls = at + KEPT_GEOMETRY;
 			vec4 stretch = kept_vec(at);
 			b = kept_beam(at);
@@ -6975,7 +7001,10 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		}
 		if (read_it) {
 			if (n > 0) {
+				correction_beam = beam_kept;
+				correction_share = read_share;
 				sum = sum + beam_read(b, read_lo, read_hi, read_lo, read_hi, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * read_share;
+				correction_beam = -1;
 			}
 			if (fixed_too) {
 				fan_quad = true;
@@ -7399,6 +7428,29 @@ bool done(Path q, vec4 key, vec4 aux) {
 	return key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w && aux.z == 0.0;
 }
 
+// A pixel's history: its mean difference from the fixed estimate (d, over its points), the noise of its batches
+// against it, how many frames it has had
+struct History {
+	vec3 d;
+	float points;
+	float noise;
+	float frames;
+};
+
+// a batch's estimate est (linear sRGB, took points) taken into the history h, the fixed estimate being prox
+History history_take(History h, vec3 prox, vec3 est, float took) {
+	History next = h;
+	if (h.points >= 1.0) {
+		float dev = apart(prox + h.d, est);
+		float trial = dev * dev / (1.0 / took + 1.0 / h.points);
+		next.noise = h.frames >= 1.0 ? h.noise + (trial - h.noise) / min(h.frames + 1.0, 16.0) : trial;
+	}
+	next.d = (h.d * h.points + (est - prox) * took) / (h.points + took);
+	next.points = min(h.points + took, 4096.0);
+	next.frames = min(h.frames + 1.0, 256.0);
+	return next;
+}
+
 // p is the pixel's centre; scale from budget_scale
 PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	vec3 d = vec3(s.hist.x, s.hist.y, s.hist.z);
@@ -7569,14 +7621,21 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 		if (corrections_taken > 0) {
 			took = float(corrections_taken);
 		}
-		if (points >= 1.0) {
-			float dev = apart(prox + d, est);
-			float trial = dev * dev / (1.0 / took + 1.0 / points);
-			noise = frames >= 1.0 ? noise + (trial - noise) / min(frames + 1.0, 16.0) : trial;
+#ifdef OPTICS_CORRECTIONS_APART
+		if (corrections_pending(est, took)) {
+			break; // (Stage 221: its history takes the estimate once the rays put apart are traced: the host's finishing pass)
 		}
-		d = (d * points + (est - prox) * took) / (points + took);
-		points = min(points + took, 4096.0);
-		frames = min(frames + 1.0, 256.0);
+#endif
+		History h;
+		h.d = d;
+		h.points = points;
+		h.noise = noise;
+		h.frames = frames;
+		h = history_take(h, prox, est, took);
+		d = h.d;
+		points = h.points;
+		noise = h.noise;
+		frames = h.frames;
 	}
 	PixelState next;
 	next.hist = vec4(d.x, d.y, d.z, points);
