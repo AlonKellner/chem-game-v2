@@ -105,8 +105,8 @@ picture changes where bubbles are: they are drawn as bubbles.
 | The blue vessel in front, bending (a strong lens: a pixel's rays meet the beaker 47 px away) | 4.2 at worst (half `EYE_VISIBLE`); the pass at a frozen phase without its two colours 1.4 (Open) |
 | The thermal view of the boiling beaker (the long-wave signal) | within 0.47 % of the truth's at the phase; the palette after |
 | An instrument's sample | the same at any phase as in the mean scene |
-| The pass's cost on the GPU (`make pass-cost PLAY=data/plays/boiling.json`, windowed, ms a frame: near the boil / boiling / the 10 frames after a restart) | bubbles still (`LAB_BUBBLES_STILL=1`): 6.6 / 6.7 / 13.9. Drawn, the first texture: 17.2 / 22.4 / 43.0. Four lookups kept and two mixes a bubble (where twelve): 16.4 / 18.0 / 43.8. Drawn again each frame but the weight one everywhere: 6.9 / 6.9 / 43.4. So the settled frame's cost was the weight's evaluations (a pixel's every band, ray part and kept beam's landing point asks it), and the restart's the redraw (a fresh pixel's beams are traced again while its phase moves, so it never settles) |
-| The GPU's settled picture against the truth at its phase (`make screenshots`, O4) | as main's (5563de4b1) but two pixels: 4_boiling 2 visible (main 1, the same largest, 12 at (764, 527)), 6_monitor_editor 1 (main 0, largest 11 against 8); pour_panel 8, held 5, infrared 1, chosen 1 as on main. A phase drawn apart on the GPU and the CPU would put the bubbles' pixels apart by the hundred |
+| The pass's cost on the GPU (`make pass-cost PLAY=data/plays/boiling.json`, windowed, ms a frame: near the boil / boiling / the 10 frames after a restart) | bubbles still (`LAB_BUBBLES_STILL=1`): 6.6 / 6.7 / 13.9. Drawn, the first texture: 17.2 / 22.4 / 43.0. Four lookups kept and two mixes a bubble (where twelve): 16.4 / 18.0 / 43.8. Drawn again each frame but the weight one everywhere: 6.9 / 6.9 / 43.4. So the settled frame's cost was the weight's evaluations (a pixel's every band, ray part and kept beam's landing point asks it), and the restart's the redraw (a fresh pixel's beams are traced again while its phase moves, so it never settles). **The two colours** (one call site, as landed): 6.70 / 6.86 / 30.3 (a first run with a second call site: 6.23 / 6.48 / 38.4). The settled boiling frame is the still one's; a frame whose pixels change content reads each pixel through bubbles twice (the second recolours its kept beams), so the 10 frames after a restart cost 30 against 13.9 (Open) |
+| The GPU's settled picture against the truth at its phase (`make screenshots`, O4) | as main's (5563de4b1) but two pixels: 4_boiling 2 visible (main 1, the same largest, 12 at (764, 527)), 6_monitor_editor 1 (main 0, largest 11 against 8); pour_panel 8, held 5, infrared 1, chosen 1 as on main. A phase drawn apart on the GPU and the CPU would put the bubbles' pixels apart by the hundred. **The two colours** (one call site, main 238 merged), two runs: 4_boiling 3 and 3 visible (its largest the same pixel, 11.4 apart, where the CPU's own frames in double are as far from the reference: settling), 6_monitor_editor 2 and 2, 5_crystals / 10_notices / 13_debug 1 (9 apart) then 0, the rest as on main; other stages' runs of main's pass range 1–5 for 4_boiling and 0–4 for 6_monitor_editor |
 
 ## Open
 
@@ -115,6 +115,10 @@ picture changes where bubbles are: they are drawn as bubbles.
   footprint. Up to 4.2 apart where a strong lens is held in front (the test's 46 px vessel of 30 mL). Exact would be the
   corrections' own line: each batch noting its taps and its estimate with none, the history keeping a second
   difference. Not built: under what an eye sees, and only through a lens in front.
+- **A changed pixel through bubbles reads twice**: its estimate, then the same with none of its bubbles. The frames
+  after a restart cost 30 ms against 13.9 in the boiling play (settled frames unchanged). Cheaper would be the second
+  read a frame later (the pixel shown in the mean for that frame), or both colours from one walk of the kept beams
+  (each landing point's haze factor kept beside its colour). Not built: a change frame, not the settled one.
 - Two bubbly bodies on one pixel's light (a boiling beaker seen through another): drawn in the mean.
 - Glints: a bubble is a disc of haze (TDD_159's Open stands).
 - Two vessels boiling alike show the same bubbles at the same places (the lattice is the vessel's own, by its axis; a
@@ -129,4 +133,4 @@ picture changes where bubbles are: they are drawn as bubbles.
 | 233.2 | The shading sites; the scene's bubbles drawn (`BODY_VECS` 11); `Bubbles`' rise and number | done |
 | 233.3 | The phase: `OpticsScene`, the Ui, `cg_optics`, the GPU's push constants; the animated pixel; instruments the mean | done |
 | 233.4 | The animated pixel's cost (22 ms boiling): the two colours in its place; bubbles through the volume; one place a body; the tests (a round section, bending, a coloured vessel in front, a lens, the long-wave) | done |
-| 233.5 | Docs; the commit gate; the GPU against the truth (`make screenshots`), the pass's cost; the pre-land; the user's look | |
+| 233.5 | Docs; the commit gate; the GPU against the truth (`make screenshots`), the pass's cost; the two reads one call site; main merged; the pre-land; the user's look | the user's look |
