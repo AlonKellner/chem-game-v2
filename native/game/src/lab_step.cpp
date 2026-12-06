@@ -409,6 +409,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_outlets();
 	set_exchanges();
 	set_spirits(); // (Stage 124)
+	set_brims(); // (Stage 264: after the pours and outlets, whose rates come into it)
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
@@ -434,6 +435,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			return false;
 		}
 	}
+	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
 		return false;
 	}

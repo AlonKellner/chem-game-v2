@@ -1,0 +1,207 @@
+// Over the brim (GAME_SPEC §11, Stage 264): a vessel's brim's hold, its coat, and its rivulet's run down its outside
+// to where it ends.
+#include "lab_impl.hpp"
+
+#include "lab/drops.hpp"
+#include "lab/rivulet.hpp"
+#include "lab/surface.hpp"
+#include "lab/tubing.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace lab {
+
+using namespace chem;
+
+namespace {
+
+// what of a length has come to its end by `t`: each bit of it its run after it went over
+double arrived(const Air::Aloft &a, int64_t t) {
+	const int64_t first = a.began + a.falls, last = a.ended + a.falls;
+	if (last > first) {
+		return std::clamp(static_cast<double>(t - first) / static_cast<double>(last - first), 0.0, 1.0);
+	}
+	return t >= first ? 1.0 : 0.0;
+}
+
+} // namespace
+
+auto Lab::Impl::coat_end(size_t index) const -> CoatEnd {
+	const Item &x = items[index];
+	CoatEnd out;
+	out.into = world().spill(); // (on the bench, or nowhere it could run to: the tray's)
+	if (x.place == Place::In && x.stands_in >= 0) {
+		// stood in a bath: into its liquid, where its surface meets the wall (the bath's level, the inner's displacing
+		// it, over the inner's base on the bath's floor)
+		const Item &o = items[static_cast<size_t>(x.stands_in)];
+		const glass::Vessel *go = glass::find(o.glassware, o.nominal_ml);
+		out.into = o.cell;
+		if (go != nullptr) {
+			const Fill f = fill(o);
+			const double level = shape_with(x.stands_in, go).level(f.defined ? f.condensed * 1e6 : 0.0);
+			out.stop_cm = std::max(level - go->floor, 0.0);
+		}
+		return out;
+	}
+	if (x.place == Place::On && x.on >= 0) {
+		out.into = items[static_cast<size_t>(x.on)].cell; // stood on another's mouth: into it
+		return out;
+	}
+	if (x.place == Place::Bench) {
+		double lift = 0.0; // held up as the screen draws it (tubing.hpp: over a burner, on a balance's pan, in a well)
+		for (const Item &o : items) {
+			if (!o.retired && o.under == static_cast<int>(index)) {
+				lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : lift_on(o.kind, lift);
+			}
+		}
+		out.lift_cm = lift > 0.0 ? lift : -1.0;
+	}
+	return out;
+}
+
+auto Lab::Impl::set_brims() -> void {
+	const double dt = sim->step_seconds();
+	const int64_t now = world().ticks(), step = sim->step_ticks();
+	for (size_t k = 0; k < items.size(); ++k) {
+		Item &x = items[k];
+		if (x.retired || x.kind != Kind::Vessel || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr || thermometer_of(x) != nullptr) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		const CellMeta &meta = world().meta(x.cell);
+		if (g == nullptr || !meta.rigid || meta.frozen) {
+			continue;
+		}
+		// its brim's hold, of the liquid it holds as it is; turned, it falls toward the lip's (cos^2 of its turn)
+		const bool open = !meta.sealed && !x.inverted && !x.burst && g->outside.size() > 0;
+		double hold = 0.0;
+		if (open) {
+			const surface::Liquid liquid = surface::of(table(), layered(x) ? whole(x) : world().snapshot_cell(x.cell), kelvin(x));
+			const double c = std::cos(std::min(turn_of(x), 0.5 * PI));
+			hold = surface::brim(liquid, g->outside.back().b.r).volume * 1e-6 * c * c;
+		}
+		if (meta.brim != hold) {
+			world().set_brim(x.cell, hold);
+		}
+		// its coat: made when its liquid comes to its brim within the step (what runs into it counted)
+		if (open && x.coat.index < 0) {
+			const double capacity = meta.column_volume > 0.0 ? meta.column_volume : meta.volume;
+			double in = 0.0;
+			for (const Edge &e : world().edges()) {
+				in += e.open && e.drain && e.b == x.cell && e.rate > 0.0 ? e.rate : 0.0;
+			}
+			const Fill f = fill(x);
+			if (f.defined && f.condensed + in * dt >= capacity * (1.0 - 1e-6)) {
+				Refusal why = Refusal::None;
+				CellMeta coat = world().open_meta();
+				coat.passing = true;
+				x.coat = world().add_cell(x.id + "~coat", coat, &why);
+				CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+				why = world().set_spill_to(x.cell, x.coat);
+				CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+			}
+		}
+		if (x.coat.index < 0) {
+			continue;
+		}
+		// what reaches the end of its wall within the step: of each length the share whose run ends in it
+		double due = 0.0;
+		const bool had = !x.coat_runs.empty();
+		for (size_t i = 0; i < x.coat_runs.size();) {
+			const Air::Aloft &a = x.coat_runs[i];
+			due += a.m3 * (arrived(a, now + step) - arrived(a, now));
+			if (arrived(a, now + step) >= 1.0) {
+				x.coat_runs.erase(x.coat_runs.begin() + static_cast<std::ptrdiff_t>(i));
+			} else {
+				++i;
+			}
+		}
+		const CoatEnd end = coat_end(k);
+		const auto off = [&](EdgeId &e) {
+			if (e.index >= 0 && world().edges()[static_cast<size_t>(e.index)].open) {
+				world().disconnect(e);
+			}
+			e = EdgeId{};
+		};
+		if (end.lift_cm >= 0.0 && end.into.index >= 0) {
+			// held up: it gathers at its foot and leaves it as drops, or a stream, as a lip's liquid does (its neck its
+			// own capillary length), and falls to the bench
+			off(x.coat_lands);
+			const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat));
+			const double neck = of.tension > 0.0 && of.density > 0.0 ? 100.0 * std::sqrt(of.tension / (of.density * 9.80665)) : 0.27;
+			Outflow o;
+			o.law = due / dt;
+			o.carried = 1.0;
+			o.rim_cm = neck;
+			o.bore_cm = 2.0 * neck;
+			aired(x.foot, x.id + "~foot", x.coat, o, x.coat, end.into, -1, end.lift_cm);
+			continue;
+		}
+		if (end.into.index < 0) {
+			continue;
+		}
+		const std::span<const Edge> edges = world().edges();
+		const bool as_is = x.coat_lands.index >= 0 && edges[static_cast<size_t>(x.coat_lands.index)].open && edges[static_cast<size_t>(x.coat_lands.index)].b == end.into;
+		if (!as_is) {
+			off(x.coat_lands);
+			const Refusal joined = world().connect_drain(x.coat, end.into, &x.coat_lands);
+			CHEM_ASSERT(joined == Refusal::None, refusal_text(joined));
+		}
+		// its last arrived: all its coat holds, to the last of it (nothing left there by rounding)
+		world().set_drain(x.coat_lands, had && x.coat_runs.empty() ? -1.0 : due / dt, 1.0, had && x.coat_runs.empty() ? 1.0e9 : 0.0);
+	}
+}
+
+auto Lab::Impl::follow_coats() -> void {
+	const int64_t now = world().ticks(), step = sim->step_ticks();
+	const double dt = sim->flows_seconds();
+	for (size_t k = 0; k < items.size(); ++k) {
+		Item &x = items[k];
+		if (x.coat.index < 0 || x.retired) {
+			continue;
+		}
+		// what went over its brim in the step: its coat's liquid, less what is on its wall still and what hangs at its foot
+		double on_wall = 0.0;
+		for (const Air::Aloft &a : x.coat_runs) {
+			on_wall += a.m3 * (1.0 - arrived(a, now));
+		}
+		const double over = liquid_m3(x.coat) - on_wall - x.foot.owed_m3;
+		if (!(over > 1e-15) || !(dt > 0.0)) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		if (g == nullptr) {
+			continue;
+		}
+		const double q = over / dt;
+		Air::Aloft *last = x.coat_runs.empty() ? nullptr : &x.coat_runs.back();
+		if (last != nullptr && last->ended == now - step && std::fabs(q - last->cm_s) <= 0.1 * last->cm_s) {
+			last->m3 += over;
+			last->all_m3 += over;
+			last->ended = now;
+			continue;
+		}
+		if (x.coat_runs.size() >= static_cast<size_t>(ALOFT_MOST)) {
+			// (more lengths than are kept: its first two are one from here on)
+			Air::Aloft &a = x.coat_runs[0], &b = x.coat_runs[1];
+			a.m3 += b.m3;
+			a.all_m3 += b.all_m3;
+			a.ended = b.ended;
+			x.coat_runs.erase(x.coat_runs.begin() + 1);
+		}
+		const CoatEnd end = coat_end(k);
+		const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat));
+		const rivulet::Liquid riv = rivulet::of(of.density, of.viscosity, surface::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat)).dry_cos);
+		Air::Aloft a;
+		a.m3 = a.all_m3 = over;
+		a.began = now - step;
+		a.ended = now;
+		a.cm_s = q;
+		a.open = true;
+		a.falls = std::max<int64_t>(std::llround(rivulet::seconds(riv, rivulet::down(*g, end.stop_cm), q) * TICKS_PER_SECOND), 0);
+		x.coat_runs.push_back(a);
+	}
+}
+
+} // namespace lab

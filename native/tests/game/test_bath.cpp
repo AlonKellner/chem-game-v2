@@ -5,6 +5,7 @@
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
+#include "lab/surface.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -109,7 +110,14 @@ TEST_CASE("bath: a tube stood in a beaker raises its level by what it displaces;
 	CHECK(out.volume_ml == doctest::Approx(before.volume_ml).epsilon(1e-9));
 }
 
-TEST_CASE("bath: a brim-full beaker spills what a tube stood in it pushes over the brim (Stage 71)") {
+// (Stage 264) what water at 20 C holds over a beaker's brim by its tension, mL
+double brim_hold(const lab::glass::Vessel &b) {
+	lab::surface::Liquid water;
+	water.length = 100.0 * std::sqrt(0.0728 / (998.2 * 9.80665));
+	return lab::surface::brim(water, b.outside.back().b.r).volume;
+}
+
+TEST_CASE("bath: a brim-full beaker spills what a tube stood in it pushes over the brim, less what its brim holds over it (Stage 71; Stage 264)") {
 	const lab::glass::Vessel *b = lab::glass::find("beaker", 250.0);
 	REQUIRE(b != nullptr);
 	auto l = open(bench(b->capacity() * 0.997 - 1.0)); // its brim: water at 20 C is 0.9982 g/mL
@@ -118,9 +126,11 @@ TEST_CASE("bath: a brim-full beaker spills what a tube stood in it pushes over t
 	ok(*l, R"({"do": "wait", "seconds": 2})");
 	const lab::ItemView after = item(*l, "beaker");
 	const double spilled = before - grams(after, "water");
-	MESSAGE("spilled " << spilled << " g; the tube displaced " << after.displaced_ml << " mL");
-	CHECK(spilled > 0.8 * after.displaced_ml);
-	CHECK(spilled < 1.1 * after.displaced_ml);
+	// (Stage 264) the water the tube lifts past the brim stands over it as far as its tension holds, and the rest spills
+	const double room = b->capacity() - before / 0.9982, hold = brim_hold(*b);
+	MESSAGE("spilled " << spilled << " g; the tube displaced " << after.displaced_ml << " mL, the brim had " << room << " mL under it and holds " << hold << " mL over it");
+	CHECK(std::fabs(spilled - std::max(after.displaced_ml - room - hold, 0.0)) < 0.1 + 0.05 * after.displaced_ml);
+	CHECK(spilled >= 0.0);
 }
 
 TEST_CASE("bath: heat crosses ring by layer: a warm tube in cold water cools, its rings under the bath's surface faster than those over it (Stage 71)") {
@@ -168,7 +178,7 @@ TEST_CASE("bath: a brim-full beaker saved the moment a tube is stood in it, befo
 	ok(*l, R"({"do": "wait", "seconds": 2})");
 	ok(*copy, R"({"do": "wait", "seconds": 2})");
 	CHECK(copy->digest() == l->digest());
-	CHECK(before - grams(item(*copy, "beaker"), "water") > 0.8 * item(*copy, "beaker").displaced_ml); // (spilled, as the original did)
+	CHECK(before - grams(item(*copy, "beaker"), "water") == doctest::Approx(before - grams(item(*l, "beaker"), "water"))); // (spilled, as the original did)
 	CHECK_FALSE(copy->failed());
 }
 

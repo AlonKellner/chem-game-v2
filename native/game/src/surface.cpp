@@ -223,4 +223,17 @@ Pool pool(const Liquid &liquid, double cm3) {
 	return out;
 }
 
+Brim brim(const Liquid &liquid, double radius) {
+	Brim out;
+	if (!(liquid.length > 0.0) || !(radius > 0.0)) {
+		return out;
+	}
+	// a puddle on the mouth's disc whose edge leaves it at theta + 90 degrees (no more than overhanging it wholly)
+	Liquid edge = liquid;
+	edge.dry_cos = std::cos(std::min(std::acos(std::min(std::max(liquid.wall_cos, -1.0), 1.0)) + 0.5 * PI, PI));
+	out.volume = std::max(pool_volume(edge, radius), 0.0);
+	out.height = std::max(-arc(edge.length, 0.0, edge.dry_cos, radius).height, 0.0);
+	return out;
+}
+
 } // namespace lab::surface

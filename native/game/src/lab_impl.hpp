@@ -329,6 +329,14 @@ struct Item : Air {
 	// over it. A dry lip holds its liquid back until it stands a puddle's thickness over it (lab/surface.hpp).
 	bool runs = false;
 	// (Stage 174) what leaves its tip or its lip through the air: its `Air` (above)
+	// (Stage 264, GAME_SPEC §11 Over the brim) What ran over its brim: its `coat` (a cell its liquid passes through, its
+	// own cell's spill: made when first its liquid comes to its brim), what of it is on its wall (`coat_runs`: each
+	// step's arrivals a length, `falls` its run down the wall, `cm_s` its rate, m^3/s), the drain from its coat to where
+	// its rivulet ends (`coat_lands`) and, held up, its foot's account of the air (`foot`). Saved and digested.
+	CellId coat{};
+	std::vector<Air::Aloft> coat_runs;
+	EdgeId coat_lands{};
+	Air foot;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
@@ -1000,6 +1008,17 @@ struct Lab::Impl {
 	// liquid its drops are of, `into` where it lands (none: nowhere yet), `under` the vessel there (its level the fall's
 	// end) or, with `drop_cm` at least nought, that fall itself, cm
 	bool aired(Air &x, const std::string &name, CellId liquid, const Outflow &out, CellId from, CellId into, int under, double drop_cm);
+	// (Stage 264, GAME_SPEC §11 Over the brim) Before a step: each open vessel's brim (what its liquid may stand over
+	// it), its coat made where its liquid comes to its brim in it, and what of its coat reaches where its rivulet ends
+	// in it. After it: what ran over its brim in it, a length on its wall.
+	struct CoatEnd {
+		CellId into; // where it ends (none: nowhere)
+		double stop_cm = -1.0; // over its base, where it meets a liquid (a bath's); below 0: its foot
+		double lift_cm = -1.0; // held up: its foot's fall to the bench, cm; below 0: it runs onto what is there
+	};
+	CoatEnd coat_end(size_t index) const;
+	void set_brims();
+	void follow_coats();
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
