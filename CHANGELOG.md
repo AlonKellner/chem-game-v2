@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 244; the room flat, with no optical pass)
+## 0.247.1 (2026-12-06, Stage 244; the room flat, with no optical pass)
 
 - `docs/TDD_244_OFF.md` (the roadmap's T-GPU-1, the OFF tier, `docs/roadmap/GPU_QUALITY.md` §3.1; R-GPU-2, R-GPU-3;
   T-COM-DEPLOY's second part). **Every digest, record and session as it was**: a screen with a pass draws as before.
