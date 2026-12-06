@@ -43,10 +43,12 @@ TEMPLATE_FILES = {
 	"windows": ["windows_release_x86_64.exe", "windows_release_x86_64_console.exe"],
 	"linux": ["linux_release.x86_64"],
 }
-# the system's own DLLs a Windows build may name (anything else must be in the package)
-WINDOWS_SYSTEM = re.compile(r"^(kernel32|user32|gdi32|advapi32|shell32|ole32|oleaut32|ws2_32|winmm|dwmapi|dxgi|d3d1[12]|"
-		r"opengl32|version|bcrypt|ntdll|shlwapi|imm32|setupapi|hid|dinput8|xinput1_4|avrt|crypt32|secur32|iphlpapi|"
-		r"comdlg32|wsock32|dbghelp|uxtheme|winhttp|propsys|api-ms-win-.*|ext-ms-.*)\.dll$", re.I)
+def windows_system(name):
+	"""A DLL Windows itself has (in System32), the C++ runtime's apart: a player's machine may not have that."""
+	return not CRT.match(name) and (name.lower().startswith(("api-ms-win-", "ext-ms-"))
+			or os.path.exists(os.path.join(os.environ.get("SystemRoot", "C:/Windows"), "System32", name)))
+
+
 CRT = re.compile(r"^(msvcp140.*|vcruntime140.*|concrt140)\.dll$", re.I)
 
 
@@ -268,7 +270,7 @@ def package(args):
 			shutil.copy2(f, folder)
 		have = {f.lower() for f in os.listdir(folder)}
 		missing = sorted({n for dll in glob.glob(os.path.join(folder, "*.dll")) + [exe] for n in windows_dependencies(dll)
-				if not WINDOWS_SYSTEM.match(n) and n.lower() not in have})
+				if not windows_system(n) and n.lower() not in have})
 		if missing:
 			raise SystemExit("package: the game names DLLs it does not carry: " + ", ".join(missing))
 		if not args.no_smoke:
