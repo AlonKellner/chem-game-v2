@@ -231,6 +231,60 @@ TEST_CASE("bubbles: a beaker of water on a burner first makes bubbles that die n
 	CHECK(lab->debug("beaker").facts.size() > 1);
 }
 
+TEST_CASE("bubbles: a boil's bubbles are its rates over the step that made them, whatever length is set since: a clock's speed changes none (Stage 233)") {
+	// the user, 2026-12-06: paused, a slower speed thinned the bubbles and a faster one thickened them. The lab sets its
+	// speed's length back after each step it guides, and the bubbles read the step's heat over that, not over the step's own
+	std::string why;
+	const char *bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
+			"contents": {"water": {"g": 150}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
+	auto lab = lab::Lab::open(bench, why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "heat", "burner": "burner", "vessel": "beaker"})", why), why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "valve", "burner": "burner", "to": 1})", why), why);
+	const auto beaker = [](const lab::Lab &l) {
+		for (const lab::ItemView &v : l.view().items) {
+			if (v.id == "beaker") {
+				return v;
+			}
+		}
+		FAIL("no beaker");
+		return lab::ItemView{};
+	};
+	for (int s = 0; s < 1200 && !beaker(*lab).bubbles_surface; ++s) {
+		REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 1})", why), why);
+	}
+	REQUIRE(beaker(*lab).bubbles_surface);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 5})", why), why); // (steps the guide stretches, far past 1/60 s)
+	const lab::ItemView at_1x = beaker(*lab);
+	REQUIRE(at_1x.bubble_number > 0.0);
+	const int64_t was = lab->step_ticks();
+	for (const int64_t slowed : { lab::STEP_TICKS / 100, lab::STEP_TICKS / 8, lab::STEP_TICKS }) { // paused, the speed moved
+		lab->set_step_ticks(slowed);
+		const lab::ItemView v = beaker(*lab);
+		CAPTURE(slowed);
+		CHECK(v.bubble_number == at_1x.bubble_number);
+		CHECK(v.bubble_extinction == at_1x.bubble_extinction);
+		CHECK(v.bubbles_end_cm == at_1x.bubbles_end_cm);
+		CHECK(v.boiling == at_1x.boiling);
+	}
+	lab->set_step_ticks(was);
+	// a save holds the step's seconds with its flows: loaded, the same bubbles
+	auto loaded = lab::Lab::load(lab->save(), why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	loaded->set_step_ticks(lab::STEP_TICKS / 8);
+	CHECK(beaker(*loaded).bubble_number == at_1x.bubble_number);
+	// and stepped at a slowed clock's short steps, the boil makes about as many a second as at the guide's long ones
+	lab->set_step_ticks(lab::STEP_TICKS / 8);
+	for (int s = 0; s < 40; ++s) {
+		REQUIRE_MESSAGE(lab->advance(1, why), why);
+	}
+	const lab::ItemView slow = beaker(*lab);
+	MESSAGE("bubbles a cubic cm at the floor: " << at_1x.bubble_number << " at the guide's steps, " << slow.bubble_number << " at 1/480 s ones");
+	CHECK(near(slow.bubble_number, at_1x.bubble_number, 0.3));
+}
+
 namespace {
 
 lab::CieLab colour_at(const lab::OpticsScene &scene, int x, int y) {

@@ -35,6 +35,8 @@ layout(set = 0, binding = 6, rgba32f) uniform restrict image2D prox_image;
 layout(set = 0, binding = 7, rgba32f) uniform restrict image2D aux_image;
 layout(set = 0, binding = 8, rgba8) uniform restrict image2D shown_image;
 layout(set = 0, binding = 9, std430) restrict buffer AskBuffer { uint total[6]; } ask_buffer;
+layout(set = 0, binding = 10, rgba32f) uniform restrict image2D anim_image; // (Stage 233: PixelState's anim)
+layout(set = 0, binding = 12, rgba32f) uniform restrict image2D tap_image; // (and its tap)
 layout(set = 0, binding = 11, std430) restrict readonly buffer WallBuffer { vec4 v[]; } wall_buffer;
 layout(set = 0, binding = 13, std430) restrict readonly buffer ShapeBuffer { vec4 v[]; } shape_buffer;
 layout(set = 0, binding = 14, std430) restrict buffer CornerBuffer { vec4 v[]; } corner_buffer;
@@ -46,7 +48,7 @@ layout(set = 0, binding = 19, rgba32f) uniform restrict readonly image2D anchor_
 layout(set = 0, binding = 20, rgba8) uniform restrict readonly image2D anchor_seen;
 layout(set = 0, binding = 21, rgba8) uniform restrict readonly image2D whole_seen;
 layout(set = 0, binding = 22, std430) restrict buffer RelayBuffer { vec4 v[]; } relay_buffer;
-layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; int plain; int apart; int pad2; int pad3; } params;
+layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; int plain; int apart; float phase; int phase_moved; } params;
 // (Stage 90) the display's exposure: what it is, what the pixels are shown at, whether they are shown again this frame,
 // its target; and the meter's 16 x 9 blocks' summed light (a 256th of the room's white a unit)
 layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; float shown_e; uint reshow; float target; uint sums[144]; } exposure_buffer;
@@ -284,6 +286,8 @@ void main() {
 	imageStore(key_image, at, s.key);
 	imageStore(prox_image, at, s.prox);
 	imageStore(aux_image, at, s.aux);
+	imageStore(anim_image, at, s.anim);
+	imageStore(tap_image, at, s.tap);
 }
 #elif defined(OPTICS_CORNER_PASS)
 // The corners' pass (Stage 33): one invocation a corner of the lattice, over a rectangle's corners (its pixels'
@@ -298,6 +302,7 @@ void main() {
 	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x > 1920 || at.y > 1080) {
 		return;
 	}
+	bubble_phase = -1.0; // (Stage 233: the corners are the mean scene's, as the pixels' steps)
 	corner_step(vec2(float(at.x), float(at.y)));
 }
 #elif defined(OPTICS_CORRECTION_PASS)
@@ -371,6 +376,10 @@ void main() {
 	s.hist = imageLoad(hist_image, px);
 	s.prox = imageLoad(prox_image, px);
 	s.aux = imageLoad(aux_image, px);
+	s.anim = imageLoad(anim_image, px); // (Stage 233: its two colours, as the full pass stored them; shown at the frame's phase)
+	s.tap = imageLoad(tap_image, px);
+	bubble_phase = -1.0;
+	display_phase = params.phase;
 	History h;
 	h.d = vec3(s.hist.x, s.hist.y, s.hist.z);
 	h.points = s.hist.w;
@@ -414,6 +423,10 @@ void main() {
 	}
 #endif
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top);
+	// (Stage 233) a pixel is stepped in the mean scene; its bubbles are drawn as it is shown, at the frame's phase
+	bubble_phase = -1.0;
+	display_phase = params.phase;
+	bubble_moved = params.phase >= 0.0 && params.phase_moved != 0;
 	int rect_now = params.rect;
 	int listed_slot = -1;
 #ifdef OPTICS_BEAM_PASS
@@ -496,10 +509,18 @@ void main() {
 	s.aux = imageLoad(aux_image, at);
 	if (done(q, s.key, s.aux)) {
 		// settled: what it shows stands, unless it was cleared while nothing covered it (a flame gone and lit
-		// again as it was, a vessel moved away and back): then it is shown again from its history
-		if (imageLoad(shown_image, at).w < 0.5 || exposure_buffer.reshow != 0u) { // (Stage 90: or at a new exposure)
+		// again as it was, a vessel moved away and back): then it is shown again from its history. (Stage 233) One
+		// that looks through bubbles is shown again by the screen's pass while the phase moves: its two colours.
+		s.anim = imageLoad(anim_image, at);
+#ifdef OPTICS_BEAM_PASS
+		bool bubbles_moved = false;
+#else
+		bool bubbles_moved = bubble_moved && s.anim.w > 0.5;
+#endif
+		if (imageLoad(shown_image, at).w < 0.5 || exposure_buffer.reshow != 0u || bubbles_moved) { // (Stage 90: or at a new exposure)
 			s.hist = imageLoad(hist_image, at);
 			s.prox = imageLoad(prox_image, at);
+			s.tap = imageLoad(tap_image, at);
 			relay_slot = q.relay >= 0 ? relay_slot_at(q.relay, p) : -1;
 			imageStore(shown_image, at, shown(q, s));
 		}
@@ -532,6 +553,8 @@ void main() {
 #endif
 	s.hist = imageLoad(hist_image, at);
 	s.prox = imageLoad(prox_image, at);
+	s.anim = imageLoad(anim_image, at);
+	s.tap = imageLoad(tap_image, at);
 #ifdef OPTICS_BEAM_PASS
 	// (the rays' own budget, Stage 33: their asks are summed apart, in the totals' second pair; and the beams
 	// traced last frame are counted against it, in the third: while a thing moves, what is settling waits)
@@ -583,6 +606,8 @@ void main() {
 	imageStore(key_image, at, s.key);
 	imageStore(prox_image, at, s.prox);
 	imageStore(aux_image, at, s.aux);
+	imageStore(anim_image, at, s.anim);
+	imageStore(tap_image, at, s.tap);
 	if (s.aux.z > 0.0) {
 #ifdef OPTICS_BEAM_PASS
 		atomicAdd(ask_buffer.total[3 - params.parity], uint(s.aux.z + 0.5));
@@ -630,7 +655,7 @@ void OpticsCompute::release() {
 		}
 	}
 	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, jobs_, state_[0],
-				 state_[1], state_[2], state_[3], shown_ }) {
+				 state_[1], state_[2], state_[3], bubbles_[0], bubbles_[1], shown_ }) {
 		if (rid.is_valid()) {
 			rd_->free_rid(rid);
 		}
@@ -711,6 +736,10 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 	rd_->texture_clear(state_[1], godot::Color(-1, -1, -1, -1), 0, 1, 0, 1);
 	for (const int i : { 0, 2, 3 }) {
 		rd_->texture_clear(state_[i], godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
+	}
+	for (godot::RID &b : bubbles_) { // (Stage 233: none at first)
+		b = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);
+		rd_->texture_clear(b, godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
 	}
 	shown_ = image(RenderingDevice::DATA_FORMAT_R8G8B8A8_UNORM);
 	rd_->texture_clear(shown_, godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
@@ -885,6 +914,8 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	room_level_ = optics.room_level > 0.0f ? optics.room_level : 1.0f; // (Stage 90) the room's lights, for the exposure's bounds
 	groups_ = optics.groups != 0; // (Stage 114)
+	phase_ = optics.phase; // (Stage 233) the bubbles' phase, and whether it moved
+	phase_moved_ = optics.phase_moved;
 	// where the passes over the pixels read by their own rays run
 	rectangles_.assign(optics.rectangles, optics.rectangles + (optics.rectangles != nullptr && optics.rectangle_count > 0 ? 4 * optics.rectangle_count : 0));
 	rectangle_groups_.assign(static_cast<size_t>(optics.rectangle_count > 0 ? optics.rectangle_count : 0), 0);
@@ -997,6 +1028,8 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		}
 		add(RenderingDevice::UNIFORM_TYPE_IMAGE, 8, shown_);
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 9, asked_);
+		add(RenderingDevice::UNIFORM_TYPE_IMAGE, 10, bubbles_[0]); // (Stage 233)
+		add(RenderingDevice::UNIFORM_TYPE_IMAGE, 12, bubbles_[1]);
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 11, wall_.rid);
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 13, shapes_.rid);
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 16, images_.rid);
@@ -1120,14 +1153,14 @@ void OpticsCompute::run(double budget, bool again) {
 		}
 	};
 	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed, int32_t apart_now) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, 0, apart_now, { 0, 0 } };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, 0, apart_now, phase_, phase_moved_ };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
 		return push;
 	};
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, pass == BEAMS ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS ? int32_t(apart_list[1]) : 0, { 0, 0 } };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, pass == BEAMS ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
@@ -1169,6 +1202,9 @@ void OpticsCompute::run(double budget, bool again) {
 					continue;
 				}
 				const int pass = k == 0 ? BEAMS : BEAMS_GROUPS;
+				if (!built(pass)) {
+					continue; // (Stage 233: still compiling, and no rectangle asked for it: its lists are empty, its pipeline not yet made)
+				}
 				rd_->compute_list_bind_compute_pipeline(list, pipeline_[pass]);
 				rd_->compute_list_bind_uniform_set(list, uniforms_[pass], 0);
 				const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1, int32_t(apart_list[k]));
@@ -1291,7 +1327,7 @@ void OpticsCompute::resample(const float now[4], const float from[4], const floa
 	if (rd_ == nullptr || !have_scene_ || !uniforms_[RESAMPLE].is_valid()) {
 		return;
 	}
-	Params params{ frame_, parity_, 0.0f, static_cast<float>(WIDTH * HEIGHT), 0, 0, WIDTH, HEIGHT, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, rest ? 1 : 0, room_level_, 0, 0, 0, 0, { 0, 0 } };
+	Params params{ frame_, parity_, 0.0f, static_cast<float>(WIDTH * HEIGHT), 0, 0, WIDTH, HEIGHT, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, rest ? 1 : 0, room_level_, 0, 0, 0, 0, phase_, 0 };
 	std::copy(now, now + 4, params.view_now);
 	std::copy(from, from + 4, params.view_from);
 	std::copy(room, room + 4, params.room);

@@ -117,6 +117,10 @@ struct Bubbles {
 	double extinction_floor = 0.0, exponent = 0.0, gas_extinction = 0.0;
 	double holdup_floor = 0.0; // the steam's share of the liquid's volume at the floor
 	double gas_diameter_m = 0.0, gas_holdup = 0.0;
+	// (Stage 233: what the picture draws them by, GAME_SPEC §11 Bubbles as a texture) a steam bubble's rise as it leaves
+	// the floor (m/s) and the steam bubbles there a cubic metre; a reaction's gas's bubbles' rise and their number a
+	// cubic metre (the extinctions are these numbers times a bubble's cross-section times its efficiency)
+	double rise_floor = 0.0, number_floor = 0.0, gas_rise = 0.0, gas_number = 0.0;
 	// the steam bubbles' extinction at a height over the floor, and the gas's; a metre
 	double extinction_at(double z_m) const;
 };

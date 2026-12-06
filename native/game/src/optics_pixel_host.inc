@@ -46,6 +46,9 @@ inline vec3 operator*(const vec3 &a, real s) {
 inline vec3 operator/(const vec3 &a, real s) {
 	return vec3(a.x / s, a.y / s, a.z / s);
 }
+inline bool operator==(const vec4 &a, const vec4 &b) { // (GLSL's: every component equal)
+	return a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w;
+}
 inline vec4 operator+(const vec4 &a, const vec4 &b) {
 	return vec4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
 }
@@ -298,11 +301,27 @@ static_assert(RELAY_HEAD_VECS == optics_layout::RELAY_HEAD_VECS && RELAY_PALETTE
 static_assert(TRACE_MOST == trace::MEETINGS_MOST && TRACE_TURNS == trace::TURNS_MOST, "the pass's tracer and the truth's allow a ray the same meetings and turns");
 
 struct Use {
-	explicit Use(const OpticsScene &s) {
+	// (Stage 233) the bubbles drawn at the scene's phase (a frame's step, a truth it is held to); `mean`: an instrument's
+	// probe, which reads the mean scene (R-SEED-1)
+	explicit Use(const OpticsScene &s, bool mean = false) {
 		current = &s;
 		image_sampled = vec4(-1.0); // (what a sample of a screen took is the scene's: read anew in another)
+		bubble_phase = mean ? -1.0 : s.phase;
+		display_phase = mean ? -1.0 : s.phase;
+		bubble_moved = !mean && s.phase >= 0.0f && s.phase_moved;
+		bubbles_forget();
+		tap_on = false;
+		force_body = -1;
+		force_w = 1.0;
+		bubble_sigma = -1.0;
+		bubble_pixel = vec3(-1.0, -1.0, -1.0);
 	}
-	~Use() { current = nullptr; }
+	~Use() {
+		current = nullptr;
+		bubble_phase = -1.0;
+		display_phase = -1.0;
+		bubble_moved = false;
+	}
 	Use(const Use &) = delete;
 	Use &operator=(const Use &) = delete;
 };
@@ -404,6 +423,7 @@ struct Frames final : OpticsFramesCore {
 		std::vector<int64_t> corner_rays(corner_rows.size(), 0);
 		in_pieces(static_cast<int>(corner_rows.size()), [&](int piece) {
 			const Use use(scene);
+			bubble_phase = -1.0; // (Stage 233: a pixel is stepped in the mean scene; its bubbles are drawn when shown)
 			lattice_now = &corners_;
 			const int64_t before = rays_followed;
 			const int y = corner_rows[static_cast<size_t>(piece)];
@@ -426,6 +446,7 @@ struct Frames final : OpticsFramesCore {
 		std::vector<std::vector<OpticsPixelWork>> studied(f.study != nullptr ? static_cast<size_t>(h_) : 0);
 		in_pieces(h_, [&](int row) {
 			const Use use(scene);
+			bubble_phase = -1.0; // (Stage 233: as the corners')
 			double &asked = asked_of[static_cast<size_t>(row)], &points = points_of[static_cast<size_t>(row)];
 			for (int col = 0; col < w_; ++col) {
 				const size_t i = static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col);
@@ -599,9 +620,12 @@ struct Frames final : OpticsFramesCore {
 		if (!ready(scene) || st == nullptr) {
 			return;
 		}
-		rgb[0] = to_double(st->s.prox.x + st->s.hist.x);
-		rgb[1] = to_double(st->s.prox.y + st->s.hist.y);
-		rgb[2] = to_double(st->s.prox.z + st->s.hist.z);
+		const Use use(scene);
+		bubble_phase = -1.0;
+		const vec3 bubbles = bubbles_shown(st->s); // (Stage 233: at the display's phase)
+		rgb[0] = to_double(st->s.prox.x + st->s.hist.x + bubbles.x);
+		rgb[1] = to_double(st->s.prox.y + st->s.hist.y + bubbles.y);
+		rgb[2] = to_double(st->s.prox.z + st->s.hist.z + bubbles.z);
 	}
 
 	void shown(const OpticsScene &scene, int x, int y, double rgba[4]) const override {
@@ -611,6 +635,7 @@ struct Frames final : OpticsFramesCore {
 			return;
 		}
 		const Use use(scene);
+		bubble_phase = -1.0; // (Stage 233: its bubbles at the display's phase, from its two colours)
 		relay_now = const_cast<real *>(st->relay.data());
 		relay_slot = 0;
 		const vec4 c = lab::OPTICS_HOST_NAMESPACE::shown(at(x, y), st->s);
@@ -629,6 +654,8 @@ struct Frames final : OpticsFramesCore {
 		}
 		const Use use(scene);
 		const Path q = at(x, y);
+		bubble_phase = -1.0; // (Stage 233: traced as step_pixel traces, in the mean scene, its bubbles read where it reads them)
+		bubbles_for(q);
 		const auto &kept = st->kept;
 		const real pixel = floor(q.x) + 1920.0 * floor(q.y);
 		if (!(kept[0] == q.shape.x && kept[1] == q.shape.y && kept[2] == pixel && kept[3] > 0.5)) {
@@ -681,6 +708,8 @@ struct Frames final : OpticsFramesCore {
 		if (q.cover <= 0.0 || !beamed(q)) {
 			return true;
 		}
+		bubble_phase = -1.0; // (Stage 233: read as step_pixel reads, in the mean scene, its bubbles where it reads them)
+		bubbles_for(q);
 		const Cuts cuts = cuts_of(q);
 		const auto read = [&](bool kept_walls, int64_t &read_back) {
 			auto copy = st->kept;

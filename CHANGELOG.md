@@ -1,5 +1,27 @@
 # GAME_SPEC version history
 
+## 0.251.2 (2026-12-06, Stage 233; bubbles as a moving texture)
+
+- `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles
+  cached as two colours, §20 `bubbles_drawn`). **No behaviour changes in the lab**: every digest, record and session as
+  it was; the picture draws the bubbles.
+  - **Bubbles drawn as bubbles**: each source's haze (a floor's steam, a reaction's gas, an electrode's plume) times a
+    weight of mean one, a closed form of the phase and of the state's number, size and rise: soft discs at their true
+    size on a lattice fixed in the vessel, rising at the model's speed, steam's shrinking as it says, growing from
+    nothing as a rate rises past them and shrinking to nothing as it falls. They fill the vessel's volume: each there by
+    the round section's chord at its own place, so more are seen through the middle than at the sides.
+  - **The animation's phase**: the lab's clock at the frame's, wrapped at 64 s; never state (`OpticsScene::phase`,
+    `cg_optics.phase`, the GPU's push constants).
+  - **Bubbles cached as two colours** (the user's design): a pixel steps and settles in the mean scene; its estimate is
+    read once more with none of its bubbly body's bubbles, and it is shown at the phase by a straight line between the
+    two (the light is affine in the haze through whatever lies in front: a coloured liquid, a lens, the long-wave
+    signal). A boiling frame costs its showing alone (the first design, drawing such pixels again each frame: 22 ms on
+    the GPU against 6.7 still). An instrument and the meter read the mean scene.
+  - **A boil's bubbles no longer follow the clock's speed** (the user's look): the bubbles read the last step's heat and
+    gas over the step's length set since, not the step's own (slowed, a tenth of the boil; sped up, ten times it). The
+    flows now carry their step's seconds (`StepFlows::seconds`, a save's `flows_seconds`, not digested); the bubbles
+    and a cell's report read over those. Two simulation rates read the same way are Open (behaviour).
+
 ## 0.251.1 (2026-12-06, Stage 248; what re-keys the close-up, and the rows a parted beam passes)
 
 - `docs/TDD_248_PARTED_ROWS.md` (GAME_SPEC §12.3; §18 O12; the roadmap's T-GPU-4). **Every digest, record and session
