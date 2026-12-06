@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 246; a dry supply an acid or a base in the cabinet's tabs)
+
+- `docs/TDD_246_DRY_ACIDS.md` (GAME_SPEC §13.1 Supplies: its tabs). **Every digest and session as it was**: the
+  screen's tabs alone.
+  - **A dry supply is an acid or a base** by the pH of 1 g of it in 100 g of water at 25 C (a supplier's sheet's
+    10 g/L), its fast reactions and its crystals' dissolving solved together: KHP under acids, sodium carbonate,
+    chalk and slaked lime under bases; ammonium chloride, sodium acetate, bicarbonate and salt neither.
+  - Worked out once for each supply's template, as the bench is first viewed, never at a frame.
+  - Where the open file withholds pH, no supply is an acid or a base (Stage 241's liquids too): the tabs would tell it.
+
 ## 0.241.0 (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
 
 - `docs/TDD_241_CABINET_TABS.md` (GAME_SPEC §13.1 Supplies: its parts, its tabs; §13.3). **Every digest and session as

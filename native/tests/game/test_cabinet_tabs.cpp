@@ -114,8 +114,10 @@ TEST_CASE("themes: every supply the palette offers is of a theme besides all; ac
 		if (lab::themes::in(t, lab::themes::Acids) || lab::themes::in(t, lab::themes::Bases)) {
 			CHECK(lab::themes::in(t, lab::themes::Materials));
 			CHECK_FALSE((lab::themes::in(t, lab::themes::Acids) && lab::themes::in(t, lab::themes::Bases)));
-			REQUIRE(s.ph.has_value());
-			CHECK((*s.ph <= lab::themes::ACID_PH || *s.ph >= lab::themes::BASE_PH));
+			// (Stage 246: a dry one's, of 1 g in 100 g of water; or past the pH's range, by its free ions)
+			if (const std::optional<double> ph = s.ph ? s.ph : s.ph_in_water; ph) {
+				CHECK((*ph <= lab::themes::ACID_PH || *ph >= lab::themes::BASE_PH));
+			}
 		}
 		// glass and materials split the vessels: holding something or not
 		if (s.kind == "vessel") {
@@ -128,7 +130,7 @@ TEST_CASE("themes: every supply the palette offers is of a theme besides all; ac
 		}
 	}
 	for (const lab::ItemView &s : supplies) {
-		MESSAGE(s.id << " pH " << (s.ph ? *s.ph : -1.0));
+		MESSAGE(s.id << " pH " << (s.ph ? *s.ph : -1.0) << " in water " << (s.ph_in_water ? *s.ph_in_water : -1.0));
 	}
 }
 
@@ -339,4 +341,75 @@ TEST_CASE("cabinet: played at a person's pace (data/plays/cabinet.json): the par
 	CHECK_FALSE(seen["salt"]["item:burner"]);
 	// all again (the search kept): the salt still
 	CHECK(seen["all"]["item:salt"]);
+}
+
+TEST_CASE("themes: a dry supply is an acid or a base by 1 g of it in 100 g of water: KHP an acid, washing soda and chalk bases; salt, bicarbonate, acetate, ammonium chloride and malachite neither (Stage 246)") {
+	auto ui = screen();
+	std::map<std::string, double> ph;
+	for (const lab::ItemView &s : ui->lab().view().supplies) {
+		CHECK_FALSE((s.ph && s.ph_in_water)); // (a liquid's own pH, or a dry one's in water: never both)
+		if (s.ph_in_water) {
+			ph[s.id] = *s.ph_in_water;
+		}
+	}
+	// each near a supplier's sheet at 10 g/L as commonly quoted (docs/TDD_246_DRY_ACIDS.md §3: typical, not verified): KHP 4.0, sodium carbonate 11.3-11.6,
+	// calcium carbonate 9.5-10.2, sodium bicarbonate 8.3, sodium acetate 7.5-9.0, ammonium chloride 4.5-5.5, salt 7
+	const std::map<std::string, std::pair<double, double>> sheet = { { "khp", { 3.8, 4.2 } }, { "soda", { 11.0, 11.6 } }, { "chalk", { 9.5, 10.2 } },
+		{ "bicarbonate", { 7.9, 8.5 } }, { "acetate", { 7.5, 9.0 } }, { "ammonium", { 4.5, 5.5 } }, { "salt", { 6.8, 7.2 } }, { "jar", { 6.8, 7.2 } } };
+	for (const auto &[id, range] : sheet) {
+		INFO(id);
+		REQUIRE(ph.count(id) == 1);
+		CHECK(ph[id] >= range.first);
+		CHECK(ph[id] <= range.second);
+	}
+	CHECK(lab::themes::in(themes_of(*ui, "khp"), lab::themes::Acids));
+	for (const char *base : { "soda", "chalk" }) {
+		CHECK_MESSAGE(lab::themes::in(themes_of(*ui, base), lab::themes::Bases), std::string(base));
+	}
+	for (const char *neither : { "salt", "bicarbonate", "acetate", "ammonium", "jar" }) {
+		INFO(std::string(neither));
+		CHECK(lab::themes::in(themes_of(*ui, neither), lab::themes::Materials));
+		CHECK_FALSE(lab::themes::in(themes_of(*ui, neither), lab::themes::Acids));
+		CHECK_FALSE(lab::themes::in(themes_of(*ui, neither), lab::themes::Bases));
+	}
+	// an empty jar, a liquid's: none (its own pH, or nothing to dissolve)
+	CHECK_FALSE(ph.count("beaker"));
+	CHECK_FALSE(ph.count("hydrochloric"));
+}
+
+TEST_CASE("themes: a dry supply's pH in water is worked out once, as its bench is first viewed: views again read it kept (Stage 246)") {
+	auto ui = screen();
+	const lab::LabView first = ui->lab().view();
+	const uint64_t solves = lab::dry_ph_solves();
+	for (int k = 0; k < 20; ++k) {
+		ui->frame(1.0 / 60.0);
+		const lab::LabView again = ui->lab().view();
+		REQUIRE(again.supplies.size() == first.supplies.size());
+		for (size_t s = 0; s < again.supplies.size(); ++s) {
+			CHECK(again.supplies[s].ph_in_water == first.supplies[s].ph_in_water);
+		}
+	}
+	CHECK(lab::dry_ph_solves() == solves);
+	// a second lab of the same bench shares the supplies' templates (Stage 188), and with them what was worked out
+	auto other = screen();
+	(void)other->lab().view();
+	CHECK(lab::dry_ph_solves() == solves);
+}
+
+TEST_CASE("cabinet: where the open file withholds pH, no supply is an acid or a base: those tabs are not shown, which would tell it (Stage 246)") {
+	nlohmann::json bench = nlohmann::json::parse(read("data/benches/lab.json"));
+	{
+		auto ui = screen(bench.dump());
+		CHECK(shown(*ui, "tab:acids"));
+		CHECK(shown(*ui, "tab:bases"));
+	}
+	bench["limits"] = { { "instruments", { { "ph", false } } } };
+	auto ui = screen(bench.dump());
+	CHECK_FALSE(shown(*ui, "tab:acids"));
+	CHECK_FALSE(shown(*ui, "tab:bases"));
+	CHECK(shown(*ui, "tab:materials"));
+	for (const lab::ItemView &s : ui->lab().view().supplies) {
+		CHECK_FALSE(lab::themes::in(lab::themes::of(s, false), lab::themes::Acids));
+		CHECK_FALSE(lab::themes::in(lab::themes::of(s, false), lab::themes::Bases));
+	}
 }

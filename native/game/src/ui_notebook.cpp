@@ -48,7 +48,7 @@ auto Ui::Impl::composed(LabView made, const std::string &query, const std::strin
 	const bool all = only.empty() && lab::search::matches(query, {});
 	for (size_t k = 0; k < made.supplies.size(); ++k) { // (Stage 61) those the search leaves, in the cabinet's boxes
 		const ItemView &s = made.supplies[k];
-		if (only.empty() && tab != themes::All && !themes::in(themes::of(s), tab)) {
+		if (only.empty() && tab != themes::All && !themes::in(themes::of(s, !made.limits.withholds("ph")), tab)) {
 			continue; // (Stage 241) of another tab's theme
 		}
 		if (all || (only.empty() ? lab::search::matches(query, lab::search::keywords(s)) : s.id == only)) {
@@ -70,7 +70,7 @@ auto Ui::Impl::refresh() -> void {
 	// (Stage 241) the tabs with something in them on this bench (the parts', and the glass tubing's, always)
 	cabinet_tabs = (1u << themes::All) | (1u << themes::Glass) | (1u << themes::Parts);
 	for (const ItemView &s : lab_view.supplies) {
-		cabinet_tabs |= themes::of(s);
+		cabinet_tabs |= themes::of(s, !lab_view.limits.withholds("ph")); // (Stage 246: none by pH where it is withheld)
 	}
 	if (!tab_shown(cabinet_tab)) {
 		cabinet_tab = themes::All; // (a bench with none of its theme)

@@ -5,6 +5,8 @@
 
 #include "lab/surface.hpp"
 
+#include <atomic>
+
 namespace lab {
 
 auto Lab::Impl::spectro_sample(const Item &x) const -> spectro::Sample {
@@ -99,6 +101,71 @@ auto Lab::Impl::speciation(const Item &item, const CellState &cell) const -> con
 		kept.first = std::move(now);
 	}
 	return kept.second;
+}
+
+namespace {
+std::atomic<uint64_t> dry_solves{ 0 };
+} // namespace
+
+uint64_t dry_ph_solves() {
+	return dry_solves.load();
+}
+
+std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &cell) const {
+	const uint64_t now = world().revision(item.cell);
+	if (auto at = in_water.find(item.cell.index); at != in_water.end() && at->second.first == now) {
+		return at->second.second;
+	}
+	std::optional<double> out = [&]() -> std::optional<double> {
+		const SpeciesTable &t = table();
+		const SpeciesId water = t.find("water");
+		if (!t.has(water) || t.species(water).phase != chem::Phase::Liquid) {
+			return std::nullopt;
+		}
+		// its solids, 1 g of them as they stand together, in 100 g of water (no liquid: one holding a liquid has its own pH)
+		double grams = 0.0;
+		for (int s = 0; s < t.species_count(); ++s) {
+			const chem::Phase phase = t.species(SpeciesId{ s }).phase;
+			if (cell.amount[static_cast<size_t>(s)] > 0 && (phase == chem::Phase::Liquid || phase == chem::Phase::Aqueous)) {
+				return std::nullopt;
+			}
+			if (phase == chem::Phase::Solid) {
+				grams += static_cast<double>(cell.amount[static_cast<size_t>(s)]) * chem::MOL_PER_QUANTUM * static_cast<double>(t.molar_mass_ug(SpeciesId{ s })) * 1e-6;
+			}
+		}
+		if (!(grams > 0.0)) {
+			return std::nullopt;
+		}
+		CellState flask;
+		flask.amount.assign(static_cast<size_t>(t.species_count()), 0);
+		for (int s = 0; s < t.species_count(); ++s) {
+			if (t.species(SpeciesId{ s }).phase == chem::Phase::Solid) {
+				flask.amount[static_cast<size_t>(s)] = std::llround(static_cast<double>(cell.amount[static_cast<size_t>(s)]) / grams);
+			}
+		}
+		flask.amount[static_cast<size_t>(water.index)] = std::llround(100.0 / (static_cast<double>(t.molar_mass_ug(water)) * 1e-6) / chem::MOL_PER_QUANTUM);
+		double joule = 0.0;
+		if (!chem::energy_at(t, flask, nullptr, 298.15, joule)) {
+			return std::nullopt;
+		}
+		flask.energy = std::llround(joule / chem::JOULE_PER_QUANTUM);
+		std::vector<Reaction> both;
+		for (const Reaction &r : reactions()) {
+			const chem::Kinetics &k = r.kinetics();
+			if (k.law == chem::Kinetics::Law::Equilibrium || (k.law == chem::Kinetics::Law::Surface && k.dissolves_by_transport)) {
+				both.push_back(r);
+			}
+		}
+		const chem::Equilibrium solved = chem::equilibrium_open(t, both, flask);
+		dry_solves.fetch_add(1);
+		double p = 0.0;
+		if (!solved.converged || !chem::ph(t, solved.quanta, solved.temperature, p)) {
+			return std::nullopt;
+		}
+		return p;
+	}();
+	in_water[item.cell.index] = { now, out };
+	return out;
 }
 
 auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const -> ItemView {

@@ -549,3 +549,7 @@ paragraph: a line break inside one reads as a space.
   `tubing_button`), `tab_press`, `paint_parts` (`ui_paint.cpp`); the drawer's rectangle gone, `OUTBOX` the bench's
   width; `lab::scroll_to` presses the tab that holds a supply or a part (`play.cpp`), as `Pupil::at` and the host's
   `reveal` do.
+- (Stage 246) a dry supply's acid or base: `ItemView::ph_in_water` (1 g of its solids in 100 g of water at 25 C,
+  `chem::equilibrium_open` over the fast reactions and the crystals' dissolving), `Lab::Impl::ph_in_water` kept by its
+  cell's revision (`in_water`), taken where `Lab::view` makes a supply's view of its template (`lab.cpp`), counted by
+  `lab::dry_ph_solves`; `themes::of(item, ph)`: no acid or base where the open file withholds pH.
