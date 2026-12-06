@@ -269,6 +269,7 @@ auto Ui::Impl::library_press(float x, float y) -> bool {
 					compare_picks[1] = pick;
 					compare_first.reset();
 					compare_asked = nlohmann::json::array({ nlohmann::json::array({ compare_picks[0].name, compare_picks[0].level }), nlohmann::json::array({ pick.name, pick.level }) }).dump();
+					side_by.reset();
 					compare_runs[0].reset();
 					compare_runs[1].reset();
 					compare_failed.clear();

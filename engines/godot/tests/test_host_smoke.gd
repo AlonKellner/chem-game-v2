@@ -255,7 +255,7 @@ func test_the_replay_library_lists_a_folder_of_others_and_opens_one() -> void:
 		_clear(f)
 	DirAccess.remove_absolute(settings)
 
-func test_two_replays_of_a_friends_folder_are_compared() -> void:
+func test_two_replays_of_a_friends_folder_are_compared_and_watched_side_by_side() -> void:
 	# (Stage 249, GAME_SPEC §13.16) a journal kept, copied twice into a friend's folder: the two rows compared, the host
 	# reading both journals for the screen, which reads each by playing it
 	var mine := "user://journals-compare-test"
@@ -294,6 +294,14 @@ func test_two_replays_of_a_friends_folder_are_compared() -> void:
 			break
 		other.frame(1.0 / 60.0)
 	assert_ne(other.locate("compare:clock"), Vector2(-1, -1), "both read: the moment's slider shown")
+	# (Stage 250) watched side by side: the two screens over the frame, their transport the screen's; back
+	_click_on(other, "compare:side")
+	for i in 10:
+		other.frame(1.0 / 60.0)
+	assert_ne(other.locate("side:play"), Vector2(-1, -1), "side by side, its transport shown")
+	_click_on(other, "side:back")
+	other.frame(1.0 / 60.0)
+	assert_eq(other.locate("side:play"), Vector2(-1, -1), "back to the comparison")
 	remove_child(other)
 	other.free()
 	for f in [mine, friends, theirs]:
@@ -565,7 +573,10 @@ func test_the_wheel_a_pinch_and_a_key_reach_the_rooms_view() -> void:
 func test_the_optical_pass_lies_between_the_two_flat_layers() -> void:
 	# (GAME_SPEC §12.2: a compute shader over the whole screen, which needs a GPU: headless it is
 	# off and says why; its settled picture against the truth: make screenshots)
-	assert_eq(_lab.get_child_count(), 2)
+	# (Stage 250) the pass, the two screens side by side (hidden until two replays are), the overlay
+	assert_eq(_lab.get_child_count(), 4)
+	for k in [1, 2]:
+		assert_false((_lab.get_child(k) as Node2D).visible, "no replays side by side")
 	var optics := _lab.get_child(0) as TextureRect
 	assert_not_null(optics, "the optical pass is the first child")
 	assert_eq(optics.size, Vector2(1920, 1080))
