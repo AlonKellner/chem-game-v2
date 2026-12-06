@@ -18,6 +18,77 @@
     signal). A boiling frame costs its showing alone (the first design, drawing such pixels again each frame: 22 ms on
     the GPU against 6.7 still). An instrument and the meter read the mean scene.
 
+## 0.242.0 (2026-12-06, Stage 242; the optical pass measured: its digest, two commits held to each other)
+
+- `docs/TDD_242_PASS_MEASURED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0). **Every digest,
+  record, session and picture as it was**: the per-pixel source is untouched. (The renderer's key moves with the
+  CPU host's new mode, so each supply's picture is captured again once, the same picture.)
+  - **The pass's digest**: `chem_tool study pass` steps the pass's own frames through eight plays of `data/plays`
+    (80 marks, 1,339 frames, in double and in single precision, the lean pass's step first, on a clock that counts
+    the play's frames so a run is the run before it) and prints at each mark a
+    digest of every sampled pixel's bits and the work its frames took (pixels read, rays, corrections, walls found,
+    pixels the lean pass stepped, and the instructions those frames retired on the CPU: 175 million a frame of
+    32,400 pixels over the plays, 45 to 57 million where almost nothing is traced, 2,054 million in the room's view
+    at rest). About 70 s of one machine's CPU.
+  - **Two commits held to each other**: `make pass-ab BASE=<commit>` builds the base's per-pixel source in this
+    tree (or the base whole), runs both and says "same bits", "same picture" (no pixel over 1 on the eye metric) or
+    "another", with the first mark whose bits moved, what the work came to on each side, and the new side's
+    instructions as a part of the base's (two runs of one source are within 0.2 % a mark).
+  - **The source's size held** (ctest `shader_budget`): its lines of code (6,540), functions (264), per-thread
+    globals (31), the large functions' call sites, and each entry with every call written out as the device's
+    compiler writes them (a pixel's step: 1,071,844 lines, which the device's own output confirms). A stage that adds
+    raises its number in `tools/shader_budget.json`; `check_shader_budget.py --table` says what the size is made of.
+  - **A pixel begun as a GPU's invocation begins** (`OpticsFrames::fresh`, `chem_tool study pass --fresh`): the
+    source's 31 per-thread globals set to what they are declared as before each corner and pixel, where the CPU's
+    builds keep what the last pixel left. Every mark of every play comes to the same bits with it: the source reads
+    nothing another pixel left. A global declared with no initialiser (garbage on the GPU) stops the build.
+  - What it is for: the refactor of the per-pixel source (the roadmap's T-REN-LEAN), each change of which says
+    whether it moves bits and is held to it.
+## 0.241.0 (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
+
+- `docs/TDD_241_CABINET_TABS.md` (GAME_SPEC §13.1 Supplies: its parts, its tabs; §13.3). **Every digest and session as
+  it was**: the screen alone.
+  - **The parts are the cabinet's** (the user: "merge the parts menu into the supplies"): a box for each signal part
+    and one for glass tubing, after the supplies; the drawer beside the outbox is gone, and Storage spans the bench
+    (ten slots in sight), "create circuit" on its top.
+  - **Tabs** over the cabinet's boxes, two rows of four: all, glass, materials, acids, bases, heat, instruments, parts
+    (`lab/themes.hpp`; acids and bases by the solution's pH); a tab with nothing in it hidden; the search within the
+    tab; kept in the screen's work.
+  - Plays, the pupil and the host's `reveal` press the tab that holds what they take; the tutorials' texts name the
+    parts' tab. `data/plays/cabinet.json` at a person's pace.
+
+## 0.240.0 (2026-12-06, Stage 240; the report, the results and the goals authored in the author mode)
+
+- `docs/TDD_240_REPORT_GOALS.md` (GAME_SPEC §13.11 The report, the results and the goals; §18 D21; the roadmap's
+  T-ED-4, R-ED-2, R-ED-3). **Every digest, record and session as it was**: the author's screen alone.
+  - **The tutorial panel's tabs**: "steps" (Stage 237's), "report" and "results".
+  - **The report**: questions made ("+ a number", "+ a choice"), moved and taken out; a number's label, unit,
+    truth, tolerance (absolute or a share of it), why and whether it is predicted; a choice's choices, each a label
+    and a truth, and whether one answer only. Every edit opened again with the tutorial, refused as it was.
+  - **The quantity picker**: a truth's or a results line's quantity built in steps (item, kind, quantity, measure)
+    from the bench's items, its supplies and its named tubings; a species not there yet found by the search; a
+    vessel's pH and a solid's count offered before there are any. Every quantity the game's tutorials name is
+    offered on its bench, and every one offered reads there (D21).
+  - **The values at the last test**: "test" keeps its strict run's lab as it ended; each truth is read there as it
+    stands ("at the last test's end: 2.97 C"; a choice holds or not), with its tolerance's warning.
+  - **The results**: lines made by the picker, labelled, their figures toggled, moved and taken out.
+  - **The goals**: in the author mode the outbox's editor writes the bench's goals (the game's own edited too), the
+    file opened again; locked in play once kept.
+  - `lab/quantity_pick.hpp`; `VerifyOptions::keep_end`, `VerifyRun::end`; a tubing's quantity with no value yet "has
+    none now". `data/plays/report_goals.json`: all of it at a person's pace.
+## 0.239.0 (2026-12-06, Stage 239; packages for macOS, Windows and Linux)
+
+- `docs/TDD_239_PACKAGES.md` (the community area's T-COM-DEPLOY, first part; R-TEACH-7 partial). **The game's
+  behaviour does not move**; the host takes `-- --smoke`, which no play passes.
+  - **`release.yml`** (on dispatch, or a push to `package/**`): each desktop's package from the extension's release
+    template and Godot's export (`engines/godot/export_presets.cfg`), its game started once headless; a `.dmg`
+    (arm64, ad hoc signed), a `.zip` and an `.msi`, a `.tar.gz`, kept as the run's artifacts. Nothing is published,
+    and signing turns on with its secrets (the user's choices, 2026-12-06).
+  - **`tools/package.py`**: the data copied in, the platform's export template fetched once, the version stamped,
+    the export packaged, the C++ runtime's DLLs carried on Windows, the packaged game's `--smoke`; ctest
+    `package_self_test` (every `res://` file the host reads in each preset's export).
+  - The project imports ETC2/ASTC textures (the Mac's arm64 export asks for them).
+  - TDD 235's short sanitizer tier measured at its land: 25 min, its Linux build's cache cold.
 ## 0.238.0 (2026-12-06, Stage 238; the settings: the player's preferences and a lab's rules in one panel)
 
 - `docs/TDD_238_SETTINGS.md` (GAME_SPEC §13.13; §18 D22; the roadmap's T-COM-2, R-COM-2). **Every digest, record

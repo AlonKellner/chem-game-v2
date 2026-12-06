@@ -207,8 +207,17 @@ add_custom_command(
     DEPENDS ${CHEM_RENDERER_FILES} "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
     COMMENT "The renderer's key (the files a supply's picture is rendered by)"
     VERBATIM)
+# (Stage 242) the per-pixel source's per-thread globals set to their initialisers, as the GPU begins an invocation:
+# written from the source's own declarations, for the CPU's builds of it (optics_pixel_host.inc)
+set(CHEM_OPTICS_GLOBALS "${CHEM_GEN_DIR}/lab_include/lab/optics_globals_fresh.inc")
+add_custom_command(
+    OUTPUT "${CHEM_OPTICS_GLOBALS}"
+    COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_OPTICS_GLOBALS}" "-DSOURCE=${CMAKE_SOURCE_DIR}/game/shader/optics_pixel.glsl" -P "${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake"
+    DEPENDS "${CMAKE_SOURCE_DIR}/game/shader/optics_pixel.glsl" "${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake"
+    COMMENT "The per-pixel source's per-thread globals, as an invocation begins with them"
+    VERBATIM)
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}")
+add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 target_include_directories(chem_lab SYSTEM PUBLIC extern)
 target_link_libraries(chem_lab PUBLIC chem_core)
@@ -541,6 +550,15 @@ if(CHEM_BUILD_TESTS)
     foreach(t shader_words shader_words_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_words.py" "reads:native/game/shader")
     endforeach()
+    # (Stage 242) the per-pixel source's size held: its lines, functions, large functions' call sites, each entry written out
+    add_test(NAME shader_budget COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_budget.py)
+    add_test(NAME shader_budget_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_budget.py --self-test)
+    foreach(t shader_budget shader_budget_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_budget.py" "reads:tools/shader_budget.json" "reads:native/game/shader")
+    endforeach()
+    # (Stage 242) the pass at two commits held to each other: the verdict's rules, on made-up runs
+    add_test(NAME pass_ab_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_ab.py --self-test)
+    set_property(TEST pass_ab_self_test APPEND PROPERTY LABELS "reads:tools/pass_ab.py")
     # every number in data/ has a known origin, measured ones held to their source by a test (CLAUDE.md)
     # the supplies' pictures from a store every tree shares, by key: none captured twice (Stage 93)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)
@@ -646,6 +664,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
     # (Stage 194) tools/converge_survey.py: a remote survey's groups, its shards' rows merged, two surveys compared
     add_test(NAME converge_survey_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/converge_survey.py --self-test)
+    # (Stage 239) tools/package.py: every res:// file the host reads in each export preset, the tests out; the MSI's version
+    add_test(NAME package_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/package.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)

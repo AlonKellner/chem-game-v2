@@ -76,6 +76,9 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	for (int k = 0; k < DRAWN_KINDS; ++k) {
 		add(std::string("drawer:") + DRAWN[k]);
 	}
+	for (const char *key : themes::KEYS) {
+		add(std::string("tab:") + key); // (Stage 241) the cabinet's tabs
+	}
 	for (int k = 1; k <= storage_count(); ++k) {
 		add("slot:" + std::to_string(k));
 		add("goal:" + std::to_string(k));

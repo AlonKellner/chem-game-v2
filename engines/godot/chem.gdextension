@@ -11,9 +11,9 @@ reloadable = false
 ; File names are exactly what native/CMakeLists.txt produces:
 ; libchem_gd${GODOTCPP_SUFFIX}.<ext>, written to engines/godot/bin (make native).
 macos.debug.arm64 = "res://bin/libchem_gd.macos.template_debug.arm64.dylib"
-macos.release.arm64 = "res://bin/libchem_gd.macos.template_release.arm64.dylib"
+; (Stage 239) the exported game's: one universal library (Godot's macOS template is universal only)
+macos.release = "res://bin/libchem_gd.macos.template_release.universal.dylib"
 macos.debug.x86_64 = "res://bin/libchem_gd.macos.template_debug.x86_64.dylib"
-macos.release.x86_64 = "res://bin/libchem_gd.macos.template_release.x86_64.dylib"
 linux.debug.x86_64 = "res://bin/libchem_gd.linux.template_debug.x86_64.so"
 linux.release.x86_64 = "res://bin/libchem_gd.linux.template_release.x86_64.so"
 windows.debug.x86_64 = "res://bin/libchem_gd.windows.template_debug.x86_64.dll"

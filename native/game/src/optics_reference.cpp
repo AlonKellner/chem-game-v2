@@ -2139,6 +2139,8 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.sharing = sharing_;
 	f.splitting = splitting_;
 	f.lean_blind = lean_blind_;
+	f.fresh = fresh_;
+	f.stale = stale_;
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
 	f.beams_traced = beams_traced_;

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.238.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.242.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3098,8 +3098,8 @@ of every ray through its area, and its colour is their average (a box filter).
     signature.
   - **No lab thing is drawn over the pass.** What the screen draws flat is what is not in the
     lab: highlights (a selection, a tutorial's pointer, a wire while it carries a signal, the drip
-    from a condenser's outlet to what stands under it), readouts, panels and the drawer of parts
-    (its tiles show each kind's colour, computed from the same spectrum). On the bench a label is
+    from a condenser's outlet to what stands under it), readouts, panels and the parts' boxes in the cabinet
+    (Stage 241; they show each kind's colour, computed from the same spectrum). On the bench a label is
     written only for what is chosen: an item's name and temperature, a part's name and what it is
     set to. The cabinet and the outbox are the screen's panels, and name what they hold.
     (The user, on seeing Stage 22's pictures: labels always on the grid were confusing, and text
@@ -3445,6 +3445,23 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   pixels, a barrier only between the two (a barrier or a change of pipeline between two dispatches costs 1.2 ms on
   the machine measured, and a tube is a rectangle a footprint). No pass reads what another of its kind wrote: a
   corner is traced for what stands at its place, and a pixel in two rectangles is the first's by where it is.
+- **The pass's digest** (Stage 242): the pass's own frames, stepped on the CPU through the plays a host times
+  (`data/plays`: the bench settled, carried, poured and stirred; tubes standing in a bath; a body in another; mercury;
+  the long-wave camera; the spectral viewer; layers; a prism), in double and in single precision as the GPU steps
+  them (the lean pass's step first), come at every mark of a play to a digest of every sampled pixel as it stands:
+  its history, estimate and aux, and its colour, bit for bit (`lab::optics_frames_digest`; `chem_tool study pass`,
+  which prints with it the work the frames took: pixels read, rays, corrections, walls found, pixels the lean pass
+  stepped). Two builds of the per-pixel source that print the same digests came to the same bits through every
+  frame. A change of the source says which of two things it does and is held to it (`make pass-ab BASE=...`): **the
+  same bits**, every digest the base's; or **the same picture**, where bits moved, no pixel of any mark further
+  from the base's than 1 on the eye metric (an eighth of what is visible). Anything else is a change of the picture
+  and is the user's to approve. The digest is no record in the repository: it is made at both commits on one
+  machine, so another machine's sine or a scene composed otherwise is on both sides alike. The plays run on a clock
+  that counts their frames, so a run is the run before it. **A pixel begins as a GPU's invocation begins**
+  (`OpticsFrames::fresh`): the source's per-thread globals are what they are declared as at every invocation on
+  the GPU, and what the last pixel left on the CPU's builds; frames whose corners and pixels each begin with them as
+  declared are, bit for bit, the frames that keep them, and a global with no initialiser (garbage on the GPU) does
+  not build.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to
@@ -3667,8 +3684,8 @@ world, driven by commands.
 
 **The bench** is data (`data/benches/*.json`, `chem-bench/2`): the room, and the items with what
 they hold. Every item of equipment exists from the start, as cells of the one world; no equipment
-is created or destroyed in play (the signal parts of §13.3 hold no matter, and come from a
-drawer). Items:
+is created or destroyed in play (the signal parts of §13.3 hold no matter, and come from the
+cabinet, unlimited). Items:
 
 - **vessel:** a rigid cell with a wall and a heat loss to the room, made as a piece of glassware
   (`glassware`: a kind of `data/glassware.json` and its nominal capacity, `volume_ml`): its volume
@@ -3863,7 +3880,7 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   `tubes` is a quantity: how many ends of tubing are in it (a tutorial's check). (Stage 99) So is `liquids`: how many
   liquids that do not mix stand in a vessel, one over another (its layers from the top, one more for each that meets
   the liquid over it at a boundary, §6).
-- **On the screen**: a button in the parts' drawer, "glass tubing" (a bench's `setup` may lay one by command).
+- **On the screen**: a box in the cabinet, "glass tubing", after the signal parts in the "parts" and "glass" tabs (Stage 241: a button in the parts' drawer until then; a bench's `setup` may lay one by command).
   Clicked, the next clicks on the bench are its points, on the lattice of half squares (in a vessel's hollow, at
   the height clicked); a point not level with or over the last is reached by two runs at a right angle, upward
   first out of a vessel, across first otherwise, and from one vessel straight into another up over both brims by a
@@ -4219,7 +4236,7 @@ input to them, and a session script is a list of them.
 | `take` | `supply`, `at` [column, row] or none | (Stage 61) a new copy of a supply, onto a free square of the bench, or with none into Storage; refused where it has no room |
 | `place` | `item`, `at` [column, row] | from Storage or the trash onto the bench, or along it (a signal part too); a supply none of whose copies is out, taken out; refused where something stands, off the grid, or while the item is joined to another |
 | `move` | `items`, `by` [columns, rows] | several items and parts along the bench together, by one offset: all of them or none, with the reason (one would be off the grid, or land on something left behind) |
-| `stow` | `item` | into Storage (Stage 61: its first free slot without a goal; nothing goes back to Supplies); a signal part back to the drawer |
+| `stow` | `item` | into Storage (Stage 61: its first free slot without a goal; nothing goes back to Supplies); a signal part back to the cabinet's parts |
 | `trash` | `item` | (Stage 34) puts an item or a signal part in the trash: an item frozen there (Stage 61: as it went in, taking part in nothing; refused as `stow` is), a part with its settings kept and its wires and rigs, those to anything outside it too, off the lab and kept with it (a circuit with all it holds; Stage 38: until then those to outside were taken off for good), signalling nothing while it is there. The trash holds 64 (`TRASH_MOST`), oldest first out: an item out of the world (Stage 61), a part for good. Any other command on what is in the trash is refused, but `place` (out onto a free square), `stow` (an item, to Storage), `restore` and `empty_trash` |
 | `restore` | `item`, or none | (Stage 34) brings back what was last put in the trash, or the one named, thawed as it went in (Stage 61), to where it stood: its square, or Storage. Where its square is taken an item goes to Storage, and a part stays in the trash and says so. A wire or a rig kept in the trash comes back once both its ends are on the lab again (Stage 38), and a controller rigged again tunes itself |
 | `empty_trash` | — | (Stage 38) everything in the trash leaves it for good, as the oldest does past its capacity: an item out of the world with all it holds (Stage 61: its cells retired, the ledger counting it), a part scrapped with what joined it. Refused when it is empty |
@@ -4247,8 +4264,8 @@ input to them, and a session script is a list of them.
 | `ungoal` | `slot` | takes the player's goal off a slot; refused for a game goal |
 | `wait` | `seconds` | advances time |
 | `wait_until` | `item`, a condition, `timeout` | advances until `species` is `below_g` or `above_g`, or the item is `below_c` or `above_c`; or until the alarm `rings`; fails at the timeout |
-| `part` | `kind`, `at` | a timer, monitor or alarm out of the drawer onto a free square (§13.3) |
-| `scrap` | `part` | back to the drawer, with its wires and rigs |
+| `part` | `kind`, `at` | a timer, monitor or alarm out of the cabinet's parts onto a free square (§13.3) |
+| `scrap` | `part` | back to the cabinet's parts, with its wires and rigs |
 | `set` | `part`, a monitor's `item`, `what`, `measure`, `compare`, `value` or `values`; a timer's `seconds` | its settings |
 | `wire`, `unwire` | `from`, `to` | a part's signal into another's input |
 | `rig`, `unrig` | `from`, `item`, `control`, `on` and `off`, or `change` | a part's signal onto a control: a vessel's `stir`, a burner's `valve`, a timer's `reset` |
@@ -4478,8 +4495,8 @@ its pointer, calls a frame, and paints the list. Everything a player does on the
 lab command here, so it is the same on every host and is tested without one.
 
 **Layout** (1920 × 1080): the cabinet on the left; the bench's grid of squares in the middle; the
-outbox under it, and the drawer of signal parts beside the outbox; on the right the readout; on
-top the clock.
+outbox under it, as wide as the bench (Stage 241: the drawer of signal parts beside it until then, its parts the
+cabinet's since); on the right the readout; on top the clock.
 
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
@@ -4518,6 +4535,26 @@ top the clock.
     list ranks it (§13.7: the user, 2026-12-05, "rank exact matches first in the experiments list"). Every search of the game is this one: Supplies',
     Storage's, the experiments' list's (§13.7) and the author's palette (§13.11, by the cabinet's).
 - Instruments in it are off (their screens dark).
+- **Its parts** *(Stage 241; asked for by the user, 2026-12-06: "I don't like the fact that parts are not a section of
+  the supplies. Please merge the parts menu into the supplies.")* After its supplies, a box for each signal part
+  (timer, monitor, alarm, notice, writer, controller: its name, the colour it is on the bench, what it does) and one
+  for glass tubing (§12, Glass tubing). A part's box is pressed as the drawer's tile was (§13.3): in hand, then put
+  down on a square; the tubing's starts laying one (pressed again before a point, the next bore). Its search finds
+  them by their names and what they do. Their names stay `drawer:<kind>` and `tubing:new`.
+- **Its tabs** *(Stage 241; the user: "add tabs to the supplies cabinet, where each tab is a filter for a theme ...
+  This should clear a large portion of the screen")* Two rows of four under its title, each a theme's filter
+  (`lab/themes.hpp`), the chosen one lit, its boxes from their first row: **all**; **glass** (a vessel or balloon
+  holding nothing but air, a stopper, the glass tubing); **materials** (one holding something); **acids** and **bases**
+  (a material whose liquid's pH is at most 5, at least 9: water's 5.6 with the room's carbon dioxide neither, a
+  metal's salt whose ion takes water's hydroxide an acid as its solution is; one past the pH's range by its free
+  hydrogen and hydroxide ions; a dry powder neither); **heat** (a burner, an oven, a spirit burner); **instruments**
+  (a kind's entry names its theme: the balance, cameras, viewer, spectrophotometer, electrodes, meters, power supply,
+  LED, resistor; a discharge lamp, which heats nothing); **parts**. A tab with nothing in it on the bench is not
+  shown (its place left empty). The search narrows within the tab. Under the parts' tab, how a part is wired. A tab
+  is the player's under a tutorial too, as the search is, and no tutorial's step (the recorder leaves it out): a
+  play, a pupil and the host's `reveal` press the tab that holds what they take (`tab:<key>`; `lab::scroll_to`).
+  The screen's work keeps it (`cabinet_tab`, left out at "all").
+- **Storage takes the drawer's corner** (Stage 241): as wide as the bench, ten slots in sight.
 
 **A thermal camera's frame** (Stage 48) is taken up by its handle, a tab over its top-right corner, as the
 viewer's probe is:
@@ -4658,7 +4695,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | click a vessel's stir button | `stir` |
 | click a bottle's cap button, upright (Stage 28) | `cap` 0 (screwed on: sealed) or 1 (off) |
 | drag a selection along the bench | `move` |
-| press a part in the drawer, then press a free square (Stage 34: in hand between the two, as an item from the cabinet; Escape, or a press off the bench, puts it back); or drag it out | `part`, and its settings open (§13.3) |
+| press a part's box in the cabinet (Stage 241: in the drawer until then), then press a free square (Stage 34: in hand between the two, as an item from the cabinet; Escape, or a press off the bench, puts it back); or drag it out | `part`, and its settings open (§13.3) |
 | drag from a part's port onto a part, a vessel, a burner | `wire`, or the rig's settings: `rig` |
 
 **The selection.**
@@ -4669,7 +4706,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 - A click on an empty square, or Escape, lets go of the selection.
 - The readout shows the last item chosen.
 - A dragged item of a selection of several carries all of them, one `move` (all of them or none).
-  Dropped on the cabinet, the equipment is stowed and the parts go back to the drawer.
+  Dropped on the cabinet, the equipment is stowed and the parts go back to it (Stage 241: the drawer until then).
 - The selection is the screen's, not the lab's. A tutorial takes one item at a time.
 
 A refusal's reason is shown in the readout, and nothing has changed. A click outside the pour
@@ -4722,7 +4759,7 @@ each, or less).
 viewer's screen and its plot). A camera on the lit room (the cabinet, the bench, the outbox), from 1×
 (all of it) to 16×, zoomed about the pointer by the wheel or a pinch, moved by two fingers or the
 middle button, and all of it again by Home, Ctrl/Cmd+0 or the top bar's "whole" (shown while
-zoomed). The top bar, the readout's column, the drawer and the panels stay as they are, over the
+zoomed). The top bar, the readout's column and the panels stay as they are, over the
 room. The room is laid out anew at the view (§12.3), names and highlights over it are placed by the
 view at their own size, and the pointer's points over the room are the view's: a gesture is the same
 command at any view. Nothing of it is the lab's: it is not saved.
@@ -4852,9 +4889,9 @@ Parts are **wired** to each other and **rigged** to the lab's controls. Parts be
 they are saved, loaded and digested with it. A bench with no part digests as it did before them,
 so the sessions' records are unchanged.
 
-- **Parts** come from an unlimited drawer, and go back to it.
+- **Parts** come from the cabinet, unlimited (Stage 241: a drawer of their own until then), and go back to it.
   - Commands: `part {kind, at}` (ids `timer1`, `monitor1`, … never used again); `scrap`, or
-    `stow` (the drawer).
+    `stow` (the cabinet's parts).
   - Each stands on one square of the bench. Parts hold no matter and are not cells of the world.
   - They are placed, and moved with a selection, like equipment.
 - **Synchronous evaluation**, at the end of every step:
@@ -4976,8 +5013,8 @@ so the sessions' records are unchanged.
 - **Invariants:** G1 to G4 (§18).
 - **On the screen:**
   - **Making and placing.**
-    - The drawer stands beside the outbox. A part dragged out of it is made on the square where it
-      is let go, and its settings open.
+    - The parts are boxes in the cabinet, after its supplies (Stage 241: a drawer beside the outbox until then). A
+      part dragged out of its box is made on the square where it is let go, and its settings open.
     - A part shows its name, its state (a timer's time left, a monitor's comparison), a lamp lit
       while it signals, and its port on its right. A monitor and a controller have a second port,
       at their foot: their **sensing port**.
@@ -5018,7 +5055,7 @@ so the sessions' records are unchanged.
     It selects the watched item, and names the chain in the message: "alarm1 rang: monitor1,
     flask: H2O(l) (g) below 10.000 g (now 9.996 g)". Playing on answers it.
 - **A strict tutorial** (§13.2) restricts every gesture of the signals to its step's own:
-  - the drags out of the drawer and from ports;
+  - the drags out of the parts' boxes and from ports;
   - every button of the editor, its cancel and Escape included, so a part is never left half set;
   - the keys: text is taken only while it is still the start of what the step asks to type.
 
@@ -5052,13 +5089,14 @@ so the sessions' records are unchanged.
     - what was in it at depth stays in the circuits it was in.
   - **Nesting.** Circuits hold circuits, to any depth.
   - **On the screen:**
-    - While the selection holds signal parts on the bench, the drawer offers "create circuit".
+    - While the selection holds signal parts on the bench, Storage's top offers "create circuit" (Stage 241: the
+      drawer until then).
     - On the bench a circuit is a square that names it and how many parts it holds. Its lamp is lit
       while something in it signals out of it, and it is outlined when an alarm in it rings.
     - Wires and rigs to what is inside a closed circuit are drawn from its square.
     - The readout offers "open" and "give back". Open, the circuit's inside is a panel, over the
       outbox where it fits so the bench stays in sight. In it, its parts are moved, made out of the
-      drawer, set, wired and rigged, also out to the bench; "up" opens the circuit around it, and
+      cabinet's parts, set, wired and rigged, also out to the bench; "up" opens the circuit around it, and
       "close" closes it. A part dragged out of the panel stays in it, with the reason.
 
 **Demo subset:** all of the above; signed off by the user on 2026-11-17 (circuits: Stage 14, signed off the same day; the notice part and the writer: Stage 16, §13.4). Sensing drawn and guided, and controllers: Stage 26 (asked for by the user, 2026-11-21: "placing monitors should be a good, guided and non overwhelming experience"; a controller's tuning is its target and a speed alone).
@@ -5110,14 +5148,14 @@ says. The player may silence any level.
 - **History, not state.** The notices, and what the detectors last saw, are saved and loaded:
   a loaded lab writes the same notices as one that was not saved. They are not in the digest. What
   is there when the bench opens is not news. The lab keeps the last 2000.
-- **The notice part** (§13.3, out of the drawer) signals when the lab writes a notice at or above
+- **The notice part** (§13.3, out of the cabinet's parts) signals when the lab writes a notice at or above
   its level, about its item if it names one, its words **containing** its text if it has one
   (Stage 28; whatever their case; at most 40 bytes): `set {part, level, item, contains, seconds}`.
   It signals for its **seconds** after a notice it hears (one step unless set; at most an hour), from
   the step it hears it; another restarts them. Wired to an alarm, it stops the clock on, say,
   every warning; with "burst" and 30 s, a controller's rig can shut a valve for half a minute after
   anything bursts.
-- **The writer** (§13.3, out of the drawer) writes a notice of its own when its input turns on, or
+- **The writer** (§13.3, out of the cabinet's parts) writes a notice of its own when its input turns on, or
   off, or on either change, as it is set (Stage 28; on by default): `set {part, level, says, item,
   writes}`, `writes` one of `on`, `off`, `change`.
   - Its words are the player's, at most 80 bytes; with none, "writer1 was signalled".
@@ -5903,6 +5941,22 @@ the tutorial recorder and the text panels come after, each a stage of its own.
     and high end and each alternative, strict. Its progress is said on the bar; its verdict is listed in the readout,
     a run a line: passed, or the step it failed at and why. Changing the file while it runs stops it.
   - A step's text is the player's: the card shows it as typed. A tutorial with no steps left is no tutorial.
+- **The report, the results and the goals** (Stage 240, `docs/TDD_240_REPORT_GOALS.md`; T-ED-4, R-ED-2, R-ED-3). The
+  tutorial's panel has three tabs, "steps", "report" and "results":
+  - **The report**: its questions listed (moved, taken out), "+ number" and "+ choice". A number's label, unit,
+    truth, tolerance (absolute or a share of the truth), why, and whether it is asked before the run; a choice's
+    choices, each a label and a truth, and whether one answer only. A truth is an expression of the lab (§13.6):
+    "pick" builds a quantity's name from the bench's items (its supplies by the name their first copy takes, a named
+    tubing), each item's kinds and quantities (a material: the species it holds, or any species found by a search; a
+    vessel's pH, conductivity and bubbles, and a solid's count and size, before there are any) and a species' measure;
+    it takes the place of a truth of 0, follows an operator typed last, or is added (+) to the rest; the rest is typed.
+    Beside each truth, its value where the last "test" (its strict run) ended, a choice's whether it holds there, and
+    where its tolerance is tighter than the readings support.
+  - **The results** (the lines the card shows when the tutorial is complete): each a label, a quantity picked as a
+    truth is, and the figures shown (at the start, least, most, now; a species' grams, purity, share of the gas,
+    crystals); moved, taken out, "+ line".
+  - **The goals**: in the author mode the outbox's own editor ("+ goal", "edit" on a slot) writes the bench's goals,
+    the game's: a name, the slot, up to three terms. Once kept they are locked in play, as every game goal is.
 - **A vessel holds no more than its volume** (to its brim): a bench whose vessel's solids and liquids, as built, take
   more is refused (the kernel's builder, since Stage 3); since Stage 227 its refusal names the vessel and both volumes
   ("the rigid cell \"b\" holds 501 mL of solids and liquids: more than its 75 mL"), so an inspector's amount that
@@ -6185,6 +6239,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D18 | (Stage 234) A recording is its play (§13.11): every name a tutorial's gesture uses, where it is on the screen, is the name found there (`name_at(locate(n))` locates where `n` does); every tutorial of the game, played while recorded, records its own gestures; every check proposed at a step's end is false as the step began and true as it ends; a recording kept plays back strictly to its end (`lab_tests.recorder`; `data/plays/recorder.json`) | exact | 234 |
 | D19 | (Stage 237) A text panel edits text and order only (§13.11): every edit of a tutorial's title, a step's part, title, text or why, or a check's text leaves every step's gestures and conditions as they were, and a step moved or taken out moves or takes out its gestures and checks with it; the tutorial kept is the one edited, and "test" says what `verify` says of the same bench and tutorial (`lab_tests.text_panels`; `data/plays/text_panels.json`) | exact | 237 |
 | D20 | (Stage 236) A level's identity is its files' (§13.12): the same bench and tutorial give the same identity, made again from a journal's screen work on any machine, and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay of a published level played says "the published challenge", of a kept copy "an edited copy of" its source, and of a level not in the viewer's catalogue "a level you do not have" (`lab_tests.level`). Its self-test: a journal whose bench had a rule taken out by hand, its recorded identity left, is not the published challenge and its recorded identity is said not to be its files' | exact | 236 |
+| D21 | (Stage 240) What the report's, the results' and the goals' panels author is the file's (§13.11): every question, choice and results line made in them opens with its tutorial; every quantity the picker offers on a bench reads there (its expression evaluates); every truth and results quantity of the game's tutorials that names a single quantity is one the picker offers on its bench; a goal written by the outbox's editor in the author mode is the bench's own, and the screen's lab is its file opened (D14) (`lab_tests.report_goals`; `data/plays/report_goals.json`) | exact | 240 |
 | D22 | (Stage 238) A rule set in the settings is the lab's and its journal's (§13.13): set in the free lab, the lab holds it (its view and save, `sensing` in its digest), the screen's bench takes it, and the journal replayed sets it again, digest for digest; in a published level the panel changes no rule and the level stays the published challenge (`lab_tests.settings`). Its self-test: a journal whose `rules` command was taken out by hand replays to another digest where `sensing` was set | exact | 238 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |

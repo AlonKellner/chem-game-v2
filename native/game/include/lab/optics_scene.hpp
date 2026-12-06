@@ -764,6 +764,14 @@ public:
 		splitting_ = on;
 		lean_blind_ = blind;
 	}
+	// (Stage 242) Whether each corner and pixel begins with the per-pixel source's per-thread globals as they are
+	// declared, as a GPU's invocation begins (these builds keep what the last pixel left in them): the same picture,
+	// bit for bit, or the source reads what another pixel left. `stale`: its self-test, each pixel begun with the
+	// range fixed on the long waves as a sensor's display leaves it for a while: another picture unless `on`.
+	void fresh(bool on, bool stale = false) {
+		fresh_ = on;
+		stale_ = stale;
+	}
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
 	// its shape key), and if so whether they are, value for value, the beams traced afresh. A pixel with none
 	// kept, or kept for another key, has nothing to hold: fresh is true.
@@ -781,6 +789,7 @@ private:
 	bool keeping_ = true;
 	bool sharing_ = true;
 	bool splitting_ = false, lean_blind_ = false;
+	bool fresh_ = false, stale_ = false;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
 	double budget_;

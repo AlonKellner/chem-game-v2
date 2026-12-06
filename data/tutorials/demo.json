@@ -148,7 +148,7 @@
 		},
 		{
 			"title": "A monitor",
-			"text": "Drag a monitor out of the parts drawer, beside the outbox, onto a free square of the bench.",
+			"text": "Drag a monitor from the supplies' \"parts\" tab onto a free square of the bench.",
 			"why": "Boiling down is the step to watch: too far, and the crystals have nothing to grow from. A monitor watches a value for you while the clock runs fast.",
 			"checks": [{"text": "a monitor on the bench", "when": {"part": {"kind": "monitor"}}}],
 			"play": [{"drag": ["drawer:monitor", "square:15,16"]}]
@@ -190,7 +190,7 @@
 		},
 		{
 			"title": "An alarm",
-			"text": "Drag an alarm out of the parts drawer onto a free square.",
+			"text": "Drag an alarm from the supplies' \"parts\" tab onto a free square.",
 			"why": "An alarm stops the clock when its input turns on, and shows you what set it off.",
 			"checks": [{"text": "an alarm on the bench", "when": {"part": {"kind": "alarm"}}}],
 			"play": [{"drag": ["drawer:alarm", "square:17,16"]}]
