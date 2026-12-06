@@ -74,7 +74,7 @@ its clock moved by a tick, a step's moment a frame late, and two moments out of 
 | 3 | The comparison (`ui_compare.cpp`), the library's "compare", the C API | done |
 | 4 | The Godot host: the two journals read and given | done |
 | 5 | Tests: `lab_tests.compare` (4 cases: the alignment and the plot's pairing; each run read and D25; D25's self-test; the comparison at a person's pace), GUT `test_two_replays_of_a_friends_folder_are_compared` | done |
-| 6 | The user plays it | |
+| 6 | The user plays it | signed off 2026-12-06 ("Approved, land 249 and proceed") |
 
 ## Open
 
