@@ -324,7 +324,7 @@ the Actions tab or by a push to `package/<anything>`. It builds the extension as
 
 | OS | Package |
 |---|---|
-| macOS (arm64, 13.3 and after) | `chem-game-<version>-macos-arm64.dmg`, the app signed ad hoc |
+| macOS (Apple silicon and Intel, 13.3 and after) | `chem-game-<version>-macos.dmg`, the app signed ad hoc |
 | Windows x64 | `chem-game-<version>-windows-x86_64.zip` and `.msi` (WiX 5; the C++ runtime's DLLs beside the game) |
 | Linux x64 | `chem-game-<version>-linux-x86_64.tar.gz` |
 

@@ -10,7 +10,7 @@ are made before; this copies the data and the shader in (make godot-data's steps
 fetches the platform's export template once (the whole archive is about a gigabyte: only the platform's files are
 kept, in TEMPLATES or the cache), stamps GAME_SPEC's version into the presets for the export and puts them back.
 
-    macos    chem-game-<v>-macos-arm64.dmg           (ad-hoc signed: unsigned for Gatekeeper, docs/WORKFLOW.md)
+    macos    chem-game-<v>-macos.dmg                 (ad-hoc signed: unsigned for Gatekeeper, docs/WORKFLOW.md)
     windows  chem-game-<v>-windows-x86_64.zip, .msi  (the C++ runtime's DLLs beside the game; the .msi by WiX 5)
     linux    chem-game-<v>-linux-x86_64.tar.gz
 """
@@ -222,15 +222,20 @@ def smoke(binary, out_dir):
 	log = os.path.join(out_dir, "smoke.log")
 	if os.path.exists(log):
 		os.remove(log)
-	r = run([binary, "--headless", "--log-file", log, "--", "--smoke"], capture_output=True, text=True, timeout=600)
-	text = (open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else "") + r.stdout + r.stderr
+	# (a game whose lab did not open never quits: three minutes, then what it said)
+	try:
+		r = run([binary, "--headless", "--log-file", log, "--", "--smoke"], capture_output=True, text=True, timeout=180)
+		code, said_out = r.returncode, r.stdout + r.stderr
+	except subprocess.TimeoutExpired as e:
+		code, said_out = "timed out", (e.stdout or b"").decode(errors="replace") + (e.stderr or b"").decode(errors="replace")
+	text = (open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else "") + said_out
 	said = [l for l in text.splitlines() if "ChemLab: smoke:" in l]
 	errors = [l for l in text.splitlines() if re.search(r"\bERROR\b|Can't open dynamic library|GDExtension.*(fail|error)", l, re.I)]
 	for l in said[:1] + errors[:20]:
 		print("smoke: " + l)
-	if r.returncode != 0 or not said or errors:
+	if code != 0 or not said or errors:
 		print(text[-4000:])
-		raise SystemExit(f"package: the packaged game did not open its lab (exit {r.returncode})")
+		raise SystemExit(f"package: the packaged game did not open its lab (exit {code})")
 
 
 def package(args):
@@ -247,7 +252,7 @@ def package(args):
 	stage = tempfile.mkdtemp(prefix="chem-package-")
 	made = []
 	if args.os == "macos":
-		dmg = os.path.join(out, f"{NAME}-{v}-macos-arm64.dmg")
+		dmg = os.path.join(out, f"{NAME}-{v}-macos.dmg")
 		export("macos", args.godot, dmg, v)
 		made.append(dmg)
 		if not args.no_smoke:
@@ -355,9 +360,10 @@ def self_test():
 			assert matches(u, s["include_filter"]), f"{name}: res://{u} is not in its include_filter"
 		for kept_out in ("tests/test_x.gd", "addons/gut/gut.gd", "tools/play.gd"):
 			assert matches(kept_out, s["exclude_filter"]), f"{name}: {kept_out} is exported"
-		# (the Mac's template is universal only: its extension arm64 until a universal one is built, TDD 239 Open)
-		a = {"universal": "arm64"}.get(s.get("binary_format/architecture"), s.get("binary_format/architecture"))
-		assert f"{arch[name]}.release.{a} = " in ext, f"{name}: chem.gdextension has no {arch[name]}.release.{a}"
+		# (the Mac's template is universal only: one universal library, `macos.release`, for both architectures)
+		a = s.get("binary_format/architecture")
+		entry = f"{arch[name]}.release = " if a == "universal" else f"{arch[name]}.release.{a} = "
+		assert entry in ext and (a != "universal" or ".universal.dylib" in ext), f"{name}: chem.gdextension has no {entry.strip(' =')}"
 	assert p["macOS"]["application/bundle_identifier"], "the Mac needs a bundle identifier"
 	print(f"package self-test: ok ({len(used)} res:// files in every preset's export)")
 

@@ -67,9 +67,10 @@ jobs:
           key: godot-templates-macos-4.7-stable
       - name: extension
         run: |
-          # the release template's (Godot's exported game loads macos.release.arm64), for macOS 13.3 and after
+          # the release template's, universal (chem.gdextension's macos.release: Godot's template is universal), for
+          # macOS 13.3 and after
           cmake -S native -B native/build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 -DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M \
+            "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 -DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M \
             -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
           cmake --build native/build-release -j 3
           ls -l engines/godot/bin
