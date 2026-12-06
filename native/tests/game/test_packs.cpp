@@ -145,7 +145,7 @@ std::map<std::string, std::string> identities(pupil::Pupil &p, const std::vector
 		const lab::LevelView v = p.ui->level();
 		CHECK(v.id == id);
 		out[id] = v.sha256;
-		CHECK_MESSAGE(v.standing == lab::LevelStanding::Published, id << ": " << v.said());
+		CHECK_MESSAGE((v.standing == lab::LevelStanding::Published || v.standing == lab::LevelStanding::Yours), id << ": " << v.said());
 	}
 	return out;
 }
@@ -171,6 +171,7 @@ TEST_CASE("packs: every level of the game as a pack on the screen: listed after 
 		CHECK_MESSAGE(ours.at(packed[k]) == theirs.at(game[k]), game[k]);
 	}
 	CHECK(identities(p, { "again/demo" }).at("again/demo") == theirs.at("demo"));
+	CHECK(p.ui->level().standing == lab::LevelStanding::Published); // (a pack's level: the published challenge)
 	// listed, each marked with its pack (the list opens with the level shown in sight)
 	REQUIRE(p.ui->choose("all/demo", why));
 	p.click("menu:experiments");
@@ -224,4 +225,75 @@ TEST_CASE("packs: a pack's level plays as the game's and is copied as a publishe
 	const std::string published = q.ui->level().sha256;
 	REQUIRE(q.ui->choose("changed/demo", why));
 	CHECK(q.ui->level().sha256 != published);
+}
+
+namespace {
+
+// the player's own levels: two of the game's benches kept under their own names (with the demo's tutorial on one)
+void own_levels(pupil::Pupil &p) {
+	const json catalogue = json::parse(pupil::read("data/experiments.json"));
+	json mine{ { "format", "chem-experiments/1" }, { "experiments", json::array() } };
+	for (const json &e : catalogue.at("experiments")) {
+		if (e.value("id", "") == "demo" || e.value("id", "") == "solution_heat") {
+			json entry = e;
+			entry["id"] = "my_" + e.at("id").get<std::string>();
+			entry["title"] = "My " + e.at("title").get<std::string>();
+			mine["experiments"].push_back(entry);
+		}
+	}
+	REQUIRE(mine.at("experiments").size() == 2);
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->authored(mine.dump(), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+}
+
+void clicked(pupil::Pupil &p, const std::string &what) {
+	REQUIRE_MESSAGE(authoring::on_screen(*p.ui, what), what << " is not on the screen");
+	p.click(what);
+	p.frames(2);
+}
+
+} // namespace
+
+TEST_CASE("packs: made on the screen from the player's own levels, ticked and named: listed at once and given to the host, reading back as those levels with their identities; a bad name and none ticked refused; \"import a pack\" asks the host once (Stage 245)") {
+	pupil::Pupil p;
+	listed(p);
+	own_levels(p);
+	const std::map<std::string, std::string> own = identities(p, { "my_demo", "my_solution_heat" });
+	// (their identities: "yours", so not judged published)
+	clicked(p, "menu:experiments");
+	clicked(p, "menu:packs");
+	CHECK(p.drawn("No packs yet"));
+	clicked(p, "packs:import");
+	CHECK(p.ui->take_import_asked());
+	CHECK_FALSE(p.ui->take_import_asked());
+	clicked(p, "packs:make");
+	CHECK(p.ui->message().find("a pack's name") != std::string::npos);
+	clicked(p, "packs:name");
+	authoring::typed(p, "two levels"); // (the space is not a name's: left out)
+	CHECK(p.drawn("twolevels_"));
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+	CHECK(p.ui->message() == "tick a level or more to make a pack");
+	clicked(p, "packs:level:my_demo");
+	clicked(p, "packs:level:my_solution_heat");
+	clicked(p, "packs:make");
+	CHECK_MESSAGE(p.ui->message().find("pack twolevels: 2 levels") == 0, p.ui->message());
+	CHECK(p.drawn("twolevels: 2 levels"));
+	const std::vector<lab::exports::File> made = p.ui->take_packs();
+	REQUIRE(made.size() == 1);
+	CHECK(made[0].name == "twolevels.zip");
+	CHECK(p.ui->take_packs().empty());
+	lab::Pack read;
+	std::string why;
+	REQUIRE_MESSAGE(lab::read_pack("twolevels", made[0].text, read, why), why);
+	CHECK(read.catalogue.at("experiments").size() == 2);
+	// on another screen, the pack's levels are the same challenges as the player's own
+	pupil::Pupil q;
+	listed(q);
+	REQUIRE_MESSAGE(q.ui->pack("twolevels", made[0].text, why), why);
+	for (const char *id : { "my_demo", "my_solution_heat" }) {
+		const std::string named = lab::pack_id("twolevels", id);
+		REQUIRE(q.ui->choose(named, why));
+		CHECK(q.ui->level().sha256 == own.at(id));
+	}
 }

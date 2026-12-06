@@ -1140,7 +1140,13 @@ bool Ui::authored(std::string_view catalogue_json, std::string &why, const std::
 // the same name replaced; refused whole
 bool Ui::pack(std::string_view name, std::string_view bytes, std::string &why) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	Impl &m = *impl_;
+	const bool listed = impl_->pack_list(name, bytes, why);
+	impl_->message = listed ? "pack " + std::string(name) + ": its levels listed" : why;
+	return listed;
+}
+
+auto Ui::Impl::pack_list(std::string_view name, std::string_view bytes, std::string &why) -> bool {
+	Impl &m = *this;
 	Pack p;
 	if (!read_pack(name, bytes, p, why)) {
 		return false;
@@ -1163,8 +1169,25 @@ bool Ui::pack(std::string_view name, std::string_view bytes, std::string &why) {
 	}
 	m.packed[p.name] = std::move(out);
 	m.packs_read[p.name] = std::move(p);
+	const bool was = m.menu, packs = m.menu_packs;
 	m.join_catalogue();
+	m.menu = was; // (the list as it was: a pack made from its panel is shown there)
+	m.menu_packs = packs;
 	return true;
+}
+
+bool Ui::take_import_asked() {
+	impl_->collect();
+	const bool asked = impl_->import_asked;
+	impl_->import_asked = false;
+	return asked;
+}
+
+std::vector<exports::File> Ui::take_packs() {
+	impl_->collect();
+	std::vector<exports::File> out = std::move(impl_->packs_made);
+	impl_->packs_made.clear();
+	return out;
 }
 
 std::vector<std::string> Ui::packs() const {
@@ -1613,6 +1636,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
+	}
+	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.14) the list's packs panel
+		Rect r;
+		return m.packs_rect(what, r) && centre(r);
 	}
 	// (Stage 238, GAME_SPEC §13.13) the settings: their button in the list, and each of the panel's controls
 	if (what == "menu:settings") {

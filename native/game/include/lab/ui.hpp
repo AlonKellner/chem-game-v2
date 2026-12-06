@@ -217,6 +217,11 @@ public:
 	// pack that is not one, or with a level that does not open, is refused whole, with why, and nothing of it listed.
 	bool pack(std::string_view name, std::string_view bytes, std::string &why);
 	std::vector<std::string> packs() const; // the packs listed, by name
+	// the list's "packs" panel: "import a pack" pressed, once (the host asks for a zip, reads it, gives it to pack()
+	// and, listed, copies it into user://packs/); "make a pack": what it made, once, each "<name>.zip" for the host to
+	// write under user://packs/ (already listed)
+	bool take_import_asked();
+	std::vector<exports::File> take_packs();
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
 	bool author(std::string_view id, std::string &why);

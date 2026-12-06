@@ -752,6 +752,19 @@ struct Ui::Impl {
 	std::vector<Experiment> builtin, yours;
 	std::map<std::string, std::vector<Experiment>> packed; // (Stage 245) each pack's levels, by its name (listed after "yours")
 	std::map<std::string, Pack> packs_read; // (Stage 245) each pack as read: its replays
+	// ---- (Stage 245, GAME_SPEC §13.14; ui_packs.cpp) the list's "packs" panel
+	bool menu_packs = false, pack_replays = false, pack_naming = false, import_asked = false;
+	std::set<std::string> pack_ticked; // the player's levels ticked to go in, by id
+	std::string pack_typed;
+	std::vector<exports::File> packs_made;
+	static Rect packs_button() { return Rect{ menu_rect().x + 160, menu_rect().y + 14, 130, 34 }; }
+	bool pack_list(std::string_view name, std::string_view bytes, std::string &why);
+	bool packs_rect(std::string_view what, Rect &r) const;
+	bool packs_press(float x, float y);
+	bool type_packs(Ui::Key key, uint32_t codepoint);
+	void pack_make();
+	std::vector<std::string> replays_of(const Experiment &e) const;
+	void paint_packs();
 	nlohmann::json authored = nlohmann::json{ { "format", "chem-experiments/1" }, { "experiments", nlohmann::json::array() } };
 	bool parse_catalogue(const nlohmann::json &doc, bool own, const std::function<std::optional<std::string>(const std::string &)> &read, std::vector<Experiment> &out, std::string &why);
 	void join_catalogue();
@@ -889,6 +902,7 @@ struct Ui::Impl {
 		uint32_t color = 0;
 		float size = 16.0f;
 	};
+	std::vector<InspectWidget> packs_layout() const; // (Stage 245, ui_packs.cpp)
 	int inspected() const;
 	bool bench_inspected() const;
 	const nlohmann::json *inspected_spec() const;

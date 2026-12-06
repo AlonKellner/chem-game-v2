@@ -204,6 +204,7 @@ auto Ui::Impl::replays_press(float x, float y) -> bool {
 	if (!catalogue.empty() && replays_button().has(x, y)) {
 		menu_replays = !menu_replays;
 		menu_settings = false; // (Stage 238)
+		menu_packs = false; // (Stage 245)
 		return true;
 	}
 	if (!menu_replays) {

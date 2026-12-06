@@ -23,6 +23,8 @@ auto Ui::Impl::set_menu(bool open) -> void {
 	menu_replays = catalogue.empty(); // (Stage 200: it opens on the experiments; with none, on the replays)
 	menu_settings = false; // (Stage 238)
 	settings_naming = false;
+	menu_packs = false; // (Stage 245)
+	pack_naming = false;
 	menu_query.clear();
 	menu_scrolling = false;
 	menu_pan = 0.0f;
@@ -60,6 +62,9 @@ auto Ui::Impl::menu_panned(float dy) -> void {
 auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 	if (!menu) {
 		return false;
+	}
+	if (type_packs(key, codepoint)) {
+		return true; // (Stage 245)
 	}
 	if (type_settings(key, codepoint)) {
 		return true; // (Stage 238)
@@ -173,7 +178,11 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (!menu) {
 		return false;
 	}
+	if (packs_press(x, y)) {
+		return true; // (Stage 245)
+	}
 	if (settings_press(x, y)) {
+		menu_packs = false;
 		return true; // (Stage 238)
 	}
 	if (replays_press(x, y)) {
@@ -268,6 +277,11 @@ auto Ui::Impl::paint_menu() -> void {
 		button(replays_button(), menu_replays ? "experiments" : text_of("replays (%.0f)", static_cast<double>(journals_listed.size())), false, 16); // (Stage 200)
 	}
 	button(settings_button(), menu_settings ? "back to the list" : "settings", menu_settings, 16); // (Stage 238)
+	button(packs_button(), menu_packs ? "the list" : text_of("packs (%.0f)", static_cast<double>(packed.size())), menu_packs, 16); // (Stage 245)
+	if (menu_packs) {
+		paint_packs();
+		return;
+	}
 	if (menu_settings) {
 		paint_settings();
 		return;

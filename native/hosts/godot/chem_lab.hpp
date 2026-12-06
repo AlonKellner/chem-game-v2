@@ -50,6 +50,8 @@ public:
 	// and the file this run writes
 	void set_journals_folder(const godot::String &folder);
 	godot::String get_journals_folder() const;
+	void set_packs_folder(const godot::String &folder); // (Stage 245) where level packs are read and written (user://packs)
+	godot::String get_packs_folder() const;
 	// (Stage 205) the player's choices kept between runs (the export panel's formats, the folder last saved to); "" none
 	void set_settings_path(const godot::String &path);
 	godot::String get_settings_path() const;
@@ -217,6 +219,13 @@ private:
 	godot::String authored_folder_ = "user://authored";
 	static const char *read_authored(void *user, const char *path);
 	void keep_authored();
+	// (Stage 245, GAME_SPEC §13.14) level packs: each zip of user://packs/ given at start; "import a pack" through the
+	// platform's file dialog (copied there once listed); each pack made written there
+	godot::String packs_folder_ = "user://packs";
+	void read_packs();
+	void keep_packs();
+	bool import_pack(const godot::String &path);
+	void pack_chosen(bool status, const godot::PackedStringArray &paths, int64_t filter);
 
 	cg_ui *ui_ = nullptr;
 	bool down_ = false;

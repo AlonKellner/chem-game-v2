@@ -986,6 +986,30 @@ cg_status cg_ui_take_authored(cg_ui *ui, cg_exports *out) {
 	return hand_out(ui, ui->ui->take_authored(), out);
 }
 
+// (Stage 245, GAME_SPEC §13.14) level packs
+cg_status cg_ui_pack(cg_ui *ui, const char *name, const char *bytes, int64_t size) {
+	if (ui == nullptr || name == nullptr || (bytes == nullptr && size != 0) || size < 0) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_pack: null ui, name or bytes, or a size below 0");
+	}
+	try {
+		std::string why;
+		return ui->ui->pack(name, std::string_view(bytes == nullptr ? "" : bytes, static_cast<size_t>(size)), why) ? CG_OK : fail(CG_ERR_REFUSED, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+int cg_ui_take_import_asked(cg_ui *ui) {
+	return ui != nullptr && ui->ui->take_import_asked() ? 1 : 0;
+}
+
+cg_status cg_ui_take_packs(cg_ui *ui, cg_exports *out) {
+	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_take_packs: null ui or out, or an out of another size");
+	}
+	return hand_out(ui, ui->ui->take_packs(), out);
+}
+
 
 cg_status cg_ui_exports(cg_ui *ui, cg_exports *out) {
 	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {
