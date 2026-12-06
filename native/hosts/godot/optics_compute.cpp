@@ -330,7 +330,9 @@ void main() {
 	Beam b = kept_beam(int(v2.w));
 	float light = beam_band(b, beam_flat(b), v1.y, v1.z, v0.z, v0.w, v5.x, v1.x, v5.y);
 	if (v5.z > 0.0) {
+		correction_span = vec2(1.0e30, -1.0e30);
 		light = light + v5.z * beam_correction(b, q, vec2(v0.x, v0.y), v0.z, v0.w, v1.x, v1.y, v1.z);
+		job_buffer.v[at + 5u] = vec4(correction_span.x, correction_span.y, v5.z, v5.w); // (Stage 248: its ray's rows, for the finishing pass)
 	}
 	float before = job_buffer.v[at + 4u].w;
 	job_buffer.v[at + 4u] = vec4(light * v2.x, light * v2.y, light * v2.z, before);
@@ -359,6 +361,13 @@ void main() {
 		}
 		vec4 r = job_buffer.v[uint(job) * JOB_VECS + 4u];
 		brought = brought + vec3(r.x, r.y, r.z);
+		// (Stage 248) a correction's ray's rows taken into its beam's record (here: parts of one beam run side by side)
+		vec4 v5 = job_buffer.v[uint(job) * JOB_VECS + 5u];
+		if (v5.z > 0.0 && v5.y >= v5.x) {
+			int kept_at = int(job_buffer.v[uint(job) * JOB_VECS + 2u].w) + 22;
+			vec4 passed = kept_vec(kept_at);
+			kept_put(kept_at, vec4(min(passed.x, v5.x), max(passed.y, v5.y), passed.z, passed.w));
+		}
 		job = int(r.w);
 	}
 	ivec2 px = ivec2(int(where.x), int(where.y));

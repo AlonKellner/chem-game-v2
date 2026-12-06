@@ -5542,9 +5542,14 @@ OPTICS_THREAD int corrections_taken = 0;
 // takes the estimate in the host's finishing pass: a pixel's parts were its lane's, one after another, and the pass
 // waited for its slowest pixel. The reference reads each where it is.
 OPTICS_THREAD int correction_beam = -1;
-OPTICS_THREAD int count_parts = 0; // (Stage 221, LAB_COUNT: a step's band parts read, and their wall and colour steps; counted only where asked)
+#ifdef OPTICS_COUNT_ASKED
+OPTICS_THREAD int count_parts = 0; // (Stage 221, LAB_COUNT: a step's band parts read, and their wall and colour steps)
 OPTICS_THREAD int count_steps = 0;
+#endif
 OPTICS_THREAD float correction_share = 1.0;
+// (Stage 248) the rows the corrections' rays passed in bodies something lies in, since it was emptied: a kept beam's
+// record takes them into the rows its rays passed (docs/TDD_248_PARTED_SPANS.md)
+OPTICS_THREAD vec2 correction_span = vec2(1.0e30, -1.0e30);
 #ifdef OPTICS_CORRECTIONS_APART
 bool part_put(int beam, Path q, vec2 place, float nm0, float nm1, float nm, float g_lo, float g_hi, float t, float nm_share, float stride, vec3 weight);
 bool corrections_pending(vec3 est, float took);
@@ -6569,6 +6574,7 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 	RayMet m = ray_met(p, nm, true);
 	ray_draw = -1.0;
 	ray_way = way;
+	correction_span = vec2(min(correction_span.x, m.span.x), max(correction_span.y, m.span.y));
 	vec2 traced = ray_shade(m, nm);
 	float span = max(g_hi - g_lo, 1.0e-9);
 	bool one_way = beam_nodes_one_way(b);
@@ -7081,9 +7087,10 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	kept_put(at + 20, vec4(float(b.layers), float(b.ways), b.bend, b.reach));
 	// (a route is 32 bits: in two halves, each a whole number a float holds)
 	kept_put(at + 21, vec4(float(b.c0 & 65535u), float(b.c0 >> 16), (b.c0 == b.c1 ? 1.0 : 0.0) + (b.c1 == b.c2 ? 2.0 : 0.0) + (b.c2 == b.c3 ? 4.0 : 0.0), b.gtag));
-	// the rows its rays passed in bodies that something lies in (all, where its rays part: what the corrections
-	// found for it came by other ways), and what lay in them
-	kept_put(at + 22, vec4(b.one ? b.span.x : -1.0e30, b.one ? b.span.y : 1.0e30, content, float(b.gbody + 1)));
+	// the rows its rays passed in bodies that something lies in, and what lay in them. (Stage 248) Where its rays
+	// part, what its corrections found came by other ways: their rays' rows are taken in as they are traced (all
+	// rows were said here, and a level that moved by a hair anywhere in what it looks through traced it again)
+	kept_put(at + 22, vec4(b.span.x, b.span.y, content, float(b.gbody + 1)));
 	kept_put(at + 23, b.absorb0);
 	kept_put(at + 24, b.absorb1);
 	kept_put(at + 25, b.mshare0); // (Stage 109)
@@ -7209,9 +7216,14 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 	int kept = 0;
 	bool fits = true;
 	int reading = -1; // (Stage 136: how many kept beams are read, where they are; -1: traced)
+	bool record_held = false; // (Stage 248: its record holds for what it looks through, read or not)
 	if (keeping) {
 		vec4 head = kept_vec(kept_slot);
 		bool held = head.x == q.shape.x && head.y == q.shape.y && head.z == pixel && head.w > 0.5;
+		bool parted_moved = false; // (Stage 248: held through a change of what lies there, its rays parting)
+#ifdef OPTICS_KEEP_HOOK
+		OPTICS_KEEP_HOOK(held ? 0 : head.z != pixel ? 5 : head.w <= 0.5 ? 6 : 1, 0.0, 0.0, q.zone.x, q.zone.y); // (Stage 248: a study's, why a record was not held)
+#endif
 		if (held && kept_vec(kept_slot + 1 + 22).z != q.content.x) {
 			// What lies in the bodies it looks through has changed (Stage 33). Its rays go as they went if it
 			// changed only on rows they do not pass (a level that rises under them, or over them): then the
@@ -7229,6 +7241,9 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			}
 			float beside = 1.0 + 0.25 * max(hi - lo, 0.0);
 			held = kept_vec(kept_slot + 1 + 22).z == q.content.y && (hi < lo || hi + beside < q.zone.x || lo - beside > q.zone.y);
+#ifdef OPTICS_KEEP_HOOK
+			OPTICS_KEEP_HOOK(held ? 7 : kept_vec(kept_slot + 1 + 22).z != q.content.y ? 2 : 3, lo, hi, q.zone.x, q.zone.y);
+#endif
 			if (held) {
 				for (int i = 0; i < KEPT_MOST; i++) {
 					if (i >= int(head.w)) {
@@ -7236,6 +7251,11 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 					}
 					vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
 					kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
+					// (Stage 248) a beam whose rays part was traced again here, at any change of what lies where it looks:
+					// now it is held, and taken as traced (its history starts again and its first corrections wait, as
+					// they did: the same picture, value for value); only its tracing is spared
+					float kind = kept_vec(kept_slot + 1 + i * KEPT_BEAM).w;
+					parted_moved = parted_moved || kind - (kind > 7.5 ? 8.0 : 0.0) < 3.5;
 				}
 			}
 		}
@@ -7248,12 +7268,17 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			float guard = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22).w;
 			if (guard > 0.5 && scene_vec(HEADER_VECS + (int(guard) - 1) * BODY_VECS + 4).y != kept_vec(kept_slot + 1 + i * KEPT_BEAM + 21).w) {
 				held = false;
+#ifdef OPTICS_KEEP_HOOK
+				OPTICS_KEEP_HOOK(4, guard, 0.0, q.zone.x, q.zone.y);
+#endif
 			}
 		}
+		record_held = held;
 		if (held && fixed_too) {
 			// its rays go as they went, and only its colour can have changed: its fixed estimate is read again,
 			// and its points are by need, as any pixel's (the history says whether it still holds)
-			beam_held = true;
+			beam_held = !parted_moved;
+			beam_deferred = parted_moved;
 			beam_one_way = true;
 			for (int i = 0; i < KEPT_MOST; i++) {
 				if (i >= int(head.w)) {
@@ -7292,9 +7317,11 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 		bool read_it = true;
 		int walls = -1; // (Stage 201: where its walls' head is in the record, if it is kept)
 		int beam_kept = -1; // (Stage 221: where the beam read is in the pool, if it was kept)
+		int beam_record = -1; // (Stage 248: where its record is, read or kept now: its corrections' rows go there)
 		if (reading >= 0) {
 			int at = kept_slot + 1 + trial * KEPT_BEAM;
 			beam_kept = at;
+			beam_record = at;
 			walls = at + KEPT_GEOMETRY;
 			vec4 stretch = kept_vec(at);
 			b = kept_beam(at);
@@ -7350,7 +7377,15 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 				float share_of_way = ways > 1 ? way_share(way) : 1.0;
 				if (keeping) {
 					if (kept < KEPT_MOST) {
-						keep_beam(kept_slot + 1 + kept * KEPT_BEAM, b, g_lo, g_hi, share_of_way, q.content.x);
+						beam_record = kept_slot + 1 + kept * KEPT_BEAM;
+						vec4 rows_were = kept_vec(beam_record + 22);
+						keep_beam(beam_record, b, g_lo, g_hi, share_of_way, q.content.x);
+						if (record_held) {
+							// (Stage 248) traced again over a record that held (it is not read: the same beam), the rows its
+							// corrections' rays passed are kept with it
+							vec4 rows = kept_vec(beam_record + 22);
+							kept_put(beam_record + 22, vec4(min(rows.x, rows_were.x), max(rows.y, rows_were.y), rows.z, rows.w));
+						}
 						walls = kept_slot + 1 + kept * KEPT_BEAM + KEPT_GEOMETRY;
 						kept = kept + 1;
 					} else {
@@ -7364,8 +7399,15 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			if (n > 0) {
 				correction_beam = beam_kept;
 				correction_share = read_share;
+				correction_span = vec2(1.0e30, -1.0e30);
 				sum = sum + beam_read(b, read_lo, read_hi, read_lo, read_hi, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * read_share;
 				correction_beam = -1;
+				if (beam_record >= 0 && correction_span.y >= correction_span.x) {
+					// (Stage 248) the rows its corrections' rays passed, taken into its record's (those put apart: the host's
+					// finishing pass takes theirs)
+					vec4 passed = kept_vec(beam_record + 22);
+					kept_put(beam_record + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
+				}
 			}
 			if (fixed_too) {
 				fan_quad = true;

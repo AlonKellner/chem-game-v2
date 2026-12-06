@@ -190,6 +190,12 @@ thread_local real beam_between = OPTICS_HOST_BETWEEN;
 // the stretches of the spectrum the last pixel read was read in (for O10)
 thread_local std::vector<real> beam_stretches;
 #define OPTICS_STRETCH_HOOK(lo, hi) (beam_stretches.push_back(lo), beam_stretches.push_back(hi))
+// (Stage 248) a study's: why a pixel's kept record was not held (0 held, 1 its shape key, 2 what lies there not as it
+// was, 3 changed on rows its rays pass, 4 a branch's body's colour, 5 none for the pixel, 6 none fit; 7 held at a
+// change of what lies there), its rays' rows and the rows changed
+thread_local int keep_why = -1;
+thread_local double keep_span[4] = { 0.0, 0.0, 0.0, 0.0 };
+#define OPTICS_KEEP_HOOK(why, lo, hi, zlo, zhi) (keep_why = (why), keep_span[0] = to_double(lo), keep_span[1] = to_double(hi), keep_span[2] = to_double(zlo), keep_span[3] = to_double(zhi))
 // the anchor a sample is carried from (Stage 42: a view's change; Frames::resample), its states read through it
 thread_local const OpticsFramesCore *anchor_core = nullptr;
 inline vec4 anchor_vec(int which, int x, int y) {
@@ -259,7 +265,13 @@ template <typename Begin> PixelState parts_finished(PixelState s, Begin begin) {
 		const Beam b = kept_beam(p.beam);
 		real light = beam_band(b, beam_flat(b), p.g_lo, p.g_hi, p.nm0, p.nm1, p.t, p.nm, p.nm_share);
 		if (p.stride > 0.0 && !parts_blind) {
+			correction_span = vec2(1.0e30, -1.0e30);
 			light = light + p.stride * beam_correction(b, p.q, p.place, p.nm0, p.nm1, p.nm, p.g_lo, p.g_hi);
+			// (Stage 248) its ray's rows taken into its beam's record, as the GPU's finishing pass takes them
+			if (correction_span.y >= correction_span.x) {
+				const vec4 passed = kept_vec(p.beam + 22);
+				kept_put(p.beam + 22, vec4(min(passed.x, correction_span.x), max(passed.y, correction_span.y), passed.z, passed.w));
+			}
 		}
 		brought = brought + p.weight * light;
 	}
@@ -507,6 +519,7 @@ struct Frames final : OpticsFramesCore {
 					std::copy(work_done, work_done + 8, work_before);
 					const int64_t study_rays = rays_followed, study_walls = walls_found;
 					const auto began = std::chrono::steady_clock::now();
+					keep_why = -1;
 					parts_apart = f.apart && by_rays && q.relay < 0;
 					parts_blind = f.apart_blind;
 					parts_now.clear();
@@ -541,6 +554,8 @@ struct Frames final : OpticsFramesCore {
 						w.walls = walls_found - study_walls;
 						w.corrections = corrections_taken;
 						w.traced = beam_deferred;
+						w.keep = keep_why;
+						std::copy(keep_span, keep_span + 4, w.keep_span);
 						for (int k = 0; k < 8; ++k) {
 							w.work[k] = work_done[k] - work_before[k];
 						}
@@ -662,9 +677,18 @@ struct Frames final : OpticsFramesCore {
 		for (int b = 0; b < KEPT_MOST; ++b) {
 			const size_t at = static_cast<size_t>(1 + b * KEPT_BEAM) * 4;
 			for (size_t i = 0; i < static_cast<size_t>(KEPT_GEOMETRY) * 4; ++i) {
+				if (i == 22 * 4 || i == 22 * 4 + 1) {
+					continue; // (Stage 248) the rows its rays passed: below
+				}
 				if (fresh[at + i] != kept[at + i]) {
 					return false;
 				}
+			}
+			// (Stage 248) the rows kept are at least the rows its rays pass now: its corrections' rays' rows are taken in
+			// as they are traced (an empty span, lo over hi, holds anything)
+			const real lo = fresh[at + 22 * 4], hi = fresh[at + 22 * 4 + 1];
+			if (lo <= hi && (kept[at + 22 * 4] > lo || kept[at + 22 * 4 + 1] < hi)) {
+				return false;
 			}
 		}
 		return true;
@@ -719,6 +743,13 @@ struct Frames final : OpticsFramesCore {
 			return;
 		}
 		const size_t head = static_cast<size_t>(1 + KEPT_GEOMETRY) * 4;
+		if (how == 2) {
+			// (Stage 248) the rows its rays passed said to be none of theirs: a row past the last
+			const size_t rows = static_cast<size_t>(1 + 22) * 4;
+			st->kept[rows] = st->kept[rows + 1] + real(3.0);
+			st->kept[rows + 1] = st->kept[rows];
+			return;
+		}
 		if (how == 0) {
 			st->kept[head + 4] = st->kept[head + 4] * real(1.1) + real(0.01);
 			return;

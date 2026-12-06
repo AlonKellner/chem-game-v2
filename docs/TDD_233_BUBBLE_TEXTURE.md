@@ -106,7 +106,8 @@ picture changes where bubbles are: they are drawn as bubbles.
   functions 264 → 279, per-thread globals 31 → 50, `bubbles_at`'s calls 4 → 5, `corner_step` 34,426 → 39,316,
   `relay_step` 39,964 → 50,232. What is left is the drawn branch at each shading site: the CPU's truth draws there; the
   GPU's step never does (its phase is the mean's; `bubbles_shown` alone draws), but the count takes every branch. The
-  frame's cost did not move (6.9 ms boiling).
+  frame's cost did not move (6.9 ms boiling). Main's Stage 248 merged after the sign-off: its own +32 lines, one
+  per-thread global and +32 of `step_pixel` written out, written at the merge (7015, 55, 354,223).
 - **"pipeline is null" while the beams compile (the user's run)**: with no rectangle on the screen, the lean phase bound
   the full beams' pipeline before it was made (Stage 201's, main's too): Godot's error each frame for the minutes the
   beams take to compile. Bound now only once built. The compile itself, cold, main (Stage 221 landed) against 233 merged

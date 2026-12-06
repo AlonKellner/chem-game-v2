@@ -723,6 +723,11 @@ struct OpticsPixelWork {
 	int64_t rays = 0, walls = 0, corrections = 0;
 	bool traced = false;
 	int64_t work[8] = {};
+	// (Stage 248) why its kept record was or was not held (the per-pixel source's OPTICS_KEEP_HOOK: -1 none asked, 0
+	// held, 1 its shape key, 2 what lies there not as it was, 3 changed on rows its rays pass, 4 a branch's body's
+	// colour, 5 none for the pixel, 6 none fit, 7 held at a change of what lies there); its rays' rows, the rows changed
+	int keep = -1;
+	double keep_span[4] = {};
 };
 // The renderer's own frames over a rectangle of the screen, exactly as the GPU
 // runs them (GAME_SPEC §12.2): each pixel's history, its content key and fixed
@@ -807,7 +812,7 @@ public:
 	// with its beams), is value for value the one with every wall found afresh. `holds`: walls kept were read.
 	bool walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const;
 	// (O35's self-tests) the walls kept with pixel (x, y)'s beam corrupted: 0, a wall changed; 1, stale walls headed as
-	// the steps it reads now
+	// the steps it reads now; (O12's, Stage 248) 2, the rows its first beam's rays passed narrowed to a point beside them
 	void corrupt_walls(const OpticsScene &scene, int x, int y, int how);
 
 private:
