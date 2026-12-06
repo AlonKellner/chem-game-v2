@@ -192,6 +192,7 @@ def gated(tip):
 LAND_CI = os.environ.get("LAND_CI", "1")
 CI_WAIT_S = float(os.environ.get("LAND_CI_WAIT_S", "5400"))
 CI_POLL_S = 30
+CI_MISSES = int(os.environ.get("LAND_CI_MISSES", "10"))  # (five minutes of questions unanswered)
 CI_QUEUE_MOST = int(os.environ.get("LAND_CI_QUEUE_MOST", "3"))
 
 
@@ -241,11 +242,16 @@ def ci_verdict(b, sha, wait_s):
     on = twin[0] if twin else sha
     if not twin and load_state(b).get("ci_sha") != sha:
         ci_push(b, sha)
-    end, said = time.time() + wait_s, ""
+    end, said, misses = time.time() + wait_s, "", 0
     while True:
         state, url = ci_state(on)
-        if state in ("ok", "failed", "cancelled", "offline") or time.time() >= end:
+        # (Stage 193) one question GitHub did not answer is not an outage: offline after CI_MISSES running
+        misses = misses + 1 if state == "offline" else 0
+        if state in ("ok", "failed", "cancelled") or misses >= CI_MISSES or time.time() >= end:
             return state, url, on
+        if state == "offline":
+            time.sleep(CI_POLL_S)
+            continue
         line = f"land: CI's full gate on {on[:9]}" + (f" (the same tree as {sha[:9]} but the sign-off)" if on != sha else "") \
             + f": {state} {url}"
         if line != said:
@@ -311,8 +317,9 @@ def pre_once(args):
     trees, primary = worktrees()
     here = trees.get(b, ROOT)
     scratch = here.rstrip("/") + ".land"
+    # (Stage 193) the merges pushed to CI carried over: a sign-off's pre-land finds its twin among them
     save_state(b, {"branch_tip": tip, "main_tip": main_tip, "result": "running", "started": int(time.time()),
-                   "scratch": scratch, "pid": os.getpid()})
+                   "scratch": scratch, "pid": os.getpid(), **{k: s[k] for k in ("ci_sha", "ci_shas") if k in s}})
     if not os.path.isdir(scratch):
         git("worktree", "add", "--detach", scratch, tip)
     else:
@@ -699,6 +706,20 @@ def self_test(args):
     assert alike([]) and alike(["CHANGELOG.md", "docs/TDD_193_LANDS_WAIT_FOR_CI.md"])
     assert not alike(["CHANGELOG.md", "data/palette.json"]) and not alike(["GAME_SPEC.md"])
     assert "rerun 42 --failed" in ci_hint("failed", "https://github.com/o/r/actions/runs/42") and "LAND_CI=0" in ci_hint("offline", "")
+    # (Stage 193) the wait: GitHub unanswered a few times is waited through; unanswered CI_MISSES times running, offline
+    global ci_state, ci_twin, CI_POLL_S
+    saved = (ci_state, ci_twin, CI_POLL_S, load_state)
+    answers = iter(["offline", "offline", "offline", "running", "ok"])
+    ci_state, ci_twin, CI_POLL_S = (lambda sha: (next(answers), "u")), (lambda b, sha: None), 0
+    globals()["load_state"] = lambda b: {"ci_sha": "s"}
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert ci_verdict("b", "s", 60)[0] == "ok"
+        ci_state = lambda sha: ("offline", "")
+        assert ci_verdict("b", "s", 60)[0] == "offline"
+    ci_state, ci_twin, CI_POLL_S, load = saved
+    globals()["load_state"] = load
     # (Stage 147) a merged build's readings held to its two sides': within a resolution of either, reading by reading
     def rec(celsius, grams, us=None):
         r = {"flask celsius": [celsius, 0.1], "flask water l g": [grams, 0.01]}

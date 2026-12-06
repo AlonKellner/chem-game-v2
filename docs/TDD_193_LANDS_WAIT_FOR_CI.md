@@ -39,6 +39,9 @@ import crash struck one run in three to five): what the switch is for.
   and does not wait: no one waits on it; the land waits on its run.
 - **The machine's slots** (Stage 210): `make pre-land` and `make land` no longer run under `tools/slots.py`;
   `land.py` takes the slots around its local tier alone (`gates.sh`), so a half hour's wait for CI holds none.
+- **GitHub unanswered** once is waited through (this stage's second pre-land took one failed question for an outage
+  and stopped); offline only after `LAND_CI_MISSES` (10) questions running. The merges pushed to CI are carried from
+  pre-land to pre-land (the first state a pre-land wrote dropped them: a sign-off found no twin).
 - **A failed run** stops the pre-land (`result: ci-failed`), with the commands: its log (`gh run view RUN
   --log-failed`), and for a runner's failure, not the code's, `gh run rerun RUN --failed` then `make pre-land` again
   (the local tier is not run again: its verdict is kept, CI asked again).
@@ -63,6 +66,8 @@ taken from the branch's gate, then 14.9 minutes waiting for CI, the machine's sl
 
 - `land_self_test`: `alike` (nothing, or the CHANGELOG and a TDD doc: alike; anything else, GAME_SPEC.md included:
   not), `ci_hint` (a failed run's commands, the offline case's `LAND_CI=0`).
+- `land_self_test`, the wait (`ci_verdict` with GitHub's answers stubbed): unanswered three times, then running, then
+  ok: ok; unanswered every time: offline after `LAND_CI_MISSES` (10, five minutes) running.
 - `ci_self_test` as before.
 - The land of this stage itself: its pre-land waited for CI's full gate, and its sign-off's land took that run.
 
