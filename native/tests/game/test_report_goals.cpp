@@ -4,6 +4,7 @@
 #include "authoring.hpp"
 #include "lab/lab.hpp"
 #include "lab/notebook.hpp"
+#include "lab/play.hpp"
 #include "lab/quantity_pick.hpp"
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
@@ -15,6 +16,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <map>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -398,4 +400,60 @@ TEST_CASE("report and goals: in the author mode the outbox's editor writes the b
 	next.frames(2);
 	CHECK(next.drawn("renamed"));
 	CHECK_FALSE(authoring::on_screen(*next.ui, "goal:1")); // (the bench's goal: locked in play)
+}
+
+TEST_CASE("report and goals: played at a person's pace (data/plays/report_goals.json): a tutorial recorded; a number question made, its truth picked and typed onto; a results line picked; tested, its value shown; a goal made on the outbox's first slot; kept (Stage 240)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(authoring::inspector_catalogue(), why), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/report_goals.json"), play, why), why);
+	std::map<std::string, json> at; // the tutorial at each mark's last frame
+	std::map<std::string, std::string> said;
+	std::map<std::string, bool> valued;
+	json bench;
+	std::vector<lab::exports::File> files;
+	for (int i = 0; i < 9000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		if (play.mark() == "recorded" || play.mark() == "testing") {
+			std::this_thread::sleep_for(std::chrono::milliseconds(20)); // (a thread's run given its time, as a person waits)
+		}
+		for (int k = 0; k < 600 && play.mark() == "tested" && p.ui->message().rfind("test:", 0) != 0; ++k) {
+			p.ui->frame(1.0 / 60.0); // (a slow machine: the verdict waited for, a minute at most)
+			std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		}
+		if (!play.mark().empty()) {
+			at[play.mark()] = tutorial_of(p);
+			said[play.mark()] = p.ui->message();
+			valued[play.mark()] = p.drawn("at the last test's end: ");
+			if (play.mark() == "goal") {
+				bench = json::parse(p.ui->authored_bench());
+			}
+		}
+		for (lab::exports::File &f : p.ui->take_authored()) {
+			files.push_back(std::move(f));
+		}
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not on the screen when its step came: " << play.missed());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	REQUIRE(at["question"].is_object());
+	REQUIRE(at["question"].contains("report"));
+	CHECK(at["question"].at("report").at(0).at("label") == "Warmer by");
+	CHECK(at["question"].at("report").at(0).at("truth") == "flask.celsius - 20");
+	REQUIRE(at["line"].contains("results"));
+	CHECK(at["line"].at("results").at(0).at("quantity") == json{ { "item", "flask" }, { "what", "celsius" } });
+	CHECK(at["line"].at("results").at(0).at("show") == json::array({ "now", "most" }));
+	CHECK_MESSAGE(said["tested"] == "test: passed", said["tested"]);
+	CHECK(valued["valued"]);
+	REQUIRE(bench.contains("goals"));
+	CHECK(bench.at("goals").at(0).at("name") == "warm");
+	CHECK(bench.at("goals").at(0).at("slot") == 1);
+	json kept;
+	for (const lab::exports::File &f : files) {
+		kept = f.name.size() > 14 && f.name.substr(f.name.size() - 14) == "/tutorial.json" ? json::parse(f.text) : kept;
+	}
+	REQUIRE(kept.is_object());
+	CHECK(kept.at("report") == at["line"].at("report"));
+	CHECK(kept.at("results") == at["line"].at("results"));
 }

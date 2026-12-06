@@ -44,32 +44,51 @@ mode, and the report's values at the last test.
 
 ### 3.2 The report
 
-- **Its questions**: rows `report:q:K` ("K. label"), `report:up:K`, `report:down:K`, `report:out:K`; `report:new:number`
-  and `report:new:choice` add one at the end ("a new question", its truth `0`), chosen.
-- **A number**: `report:label`, `report:unit`, `report:truth` (and `report:pick`), `report:tolerance` and
-  `report:relative` (a toggle: "absolute" / "a share of the truth"), `report:why`, `report:predict` (a toggle).
-- **A choice**: `report:label`, `report:single` (a toggle), and each choice's `report:choice:J` (its label),
-  `report:choice_truth:J` (and `report:pick:J`), `report:choice_out:J`; `report:choice_new`.
-- **Its value**: beside a truth, "at the last test's end: 2.97 g" from the strict run's record (`VerifyOptions::record`
-  on for the strict run: its last readings line is the report's, `report: <label> truth`); a choice's each truth.
-  The verdict's warning for the question ("tighter than its readings support") under it. Before a test: "test to
-  see its value".
+- **Its questions**: rows `tutor:q:K` ("K. label"), `tutor:q_up:K`, `tutor:q_down:K`, `tutor:q_out:K` (five listed
+  about the chosen one); `tutor:q_new:number` and `tutor:q_new:choice` add one at the end, chosen ("a new question":
+  a number's truth `0` and tolerance 1; a choice's two, "yes" and "no", each `0`, one answer only).
+- **A number**: `tutor:q_label`, `tutor:q_unit`, `tutor:q_tolerance` (a number above 0, else refused as it was) and
+  `tutor:q_relative` (a toggle: "absolute" / "a share of it"), `tutor:q_truth` (typed onto its end, as a step's
+  text; `tutor:q_pick` opens the picker), `tutor:q_predict` (a toggle), `tutor:q_why`.
+- **A choice**: `tutor:q_label`, `tutor:q_single` ("one choice only" / "any that hold"), and each choice's
+  `tutor:c_label:J`, `tutor:c_truth:J` (typed onto its end; `tutor:c_pick:J`), `tutor:c_out:J` (refused below two, by
+  the tutorial's own check); `tutor:c_new`.
+- **Every edit** goes through `tutorial_edit` (237): the tutorial opened again by `Tutorial::open` against the bench;
+  refused (an expression that does not parse, a name the bench lacks), it stays as it was and why is said.
+- **Its value**: "test" keeps the strict run's lab as it ended (`VerifyOptions::keep_end`, `VerifyRun::end`: a copy,
+  Stage 188's), its view kept (`Testing::end_view`) until another test ends. Each truth is evaluated there as it
+  stands now (an edit after the test is read at once, on the last test's end): "at the last test's end: 2.97 C"; a
+  choice "holds" / "does not hold"; before any test "test to see its value at the run's end". The verdict's warning
+  for the question ("the report's \"label\": its tolerance ... is tighter than its readings support") under it.
+  (Chosen over the record's last line: that is keyed by the label and holds only what was there at the test.)
 
-### 3.3 The picker
+### 3.3 The picker (`lab/quantity_pick.hpp`)
 
-- `report:pick` (or `:J`, `results:pick`) opens the picker in the readout, in the fields' place, a column a step:
-  1. **the item**: the bench's items (the lab's view, its own: not the cabinet's supplies), `pick:item:ID`;
-  2. **its kind**: material, vessel, other (`kinds_of`), `pick:kind:K`;
-  3. **the quantity**: the kind's (`quantities_of_kind`); a material's its species now and a search field over the
-     table's species (`pick:search`: a product not there yet, as crystals forming), `pick:what:W`;
-  4. **its measure** (a material's: `measures_of`, or g and mol for a species not held now), `pick:measure:M`.
-  The name made (`item.what` or `item.what.measure`) is put at the truth's end (a results line's quantity is set to
-  it); `pick:back` steps back, Escape closes it.
+- `tutor:q_pick`, `tutor:c_pick:J`, `tutor:l_pick` and `tutor:l_new` open it in the fields' place, a step at a
+  time, each a set of buttons:
+  1. **the item** (`pick_items`): the bench's items (not the trash's), then its supplies by the id their first copy
+     takes (the demo's bench holds nothing but its tray: everything is a supply), then its tubings laid with a name
+     (`rise_mm`, `column_mm`, `head_mm` are read by a tubing's name); `tutor:pick:item:ID`;
+  2. **its kind** (`pick_kinds`): material (a vessel, a balloon, or anything holding a species: a spirit burner's
+     fuel), vessel, other; `tutor:pick:kind:K`;
+  3. **the quantity** (`pick_whats`): the kind's; a vessel's always with `ph`, `us_cm` and `bubbles_cm` (they read
+     "none now" until it holds a liquid); a material's the species it holds, then up to 12 of the table the search
+     finds (`tutor:pick_search`, Stage 225's soft search over each species' id, its words and its formula; the nearest
+     first, the shorter id among equals); `tutor:pick:what:W`;
+  4. **its measure** (`pick_measures`, a material's): `measures_of`, with `count` and `size` for any solid of the
+     table (crystals not formed yet); `tutor:pick:measure:M`.
+- The name made (`pick_name`: `item.what` or `item.what.measure`) goes into its target: a truth of "" or "0" is
+  replaced; after an operator or a bracket typed last it follows; otherwise it is added (` + `), for the author to
+  edit. A results line's quantity is set to it (an item-and-species line made a quantity's, shown "now"); `l_new`
+  adds a line labelled by the name. `tutor:pick:back` steps back; `tutor:pick:close` or Escape closes it.
+- `notebook.cpp`: a tubing's `rise_mm`, `column_mm` or `head_mm` with no value yet "has none now" (it said "is not
+  there"), as a vessel's pH does.
 
 ### 3.4 The results
 
-- Rows `results:line:K`, `results:up:K`, `results:down:K`, `results:out:K`, `results:new`; the chosen line's
-  `results:label`, its quantity (shown as its name, `results:pick`), and a toggle per figure (`results:show:F`).
+- Rows `tutor:l:K`, `tutor:l_up:K`, `tutor:l_down:K`, `tutor:l_out:K`, `tutor:l_new`; the chosen line's
+  `tutor:l_label`, its quantity (its name on `tutor:l_pick`), a toggle per figure (`tutor:l_show:F`: start, least,
+  most, now for a quantity; g, purity, gas_share, crystals for an item's species).
 
 ### 3.5 The goals
 
@@ -88,9 +107,12 @@ mode, and the report's values at the last test.
   truth and each results quantity is offered by the picker's steps on that bench (its item, kind, what, measure; a
   species by the search where the bench does not hold it at the start).
 - **D21's reading**: on every bench of the game, every quantity the picker offers evaluates there.
-- **The screen**: a number question made, its truth picked and typed around, its tolerance relative; a choice
-  question of two choices; a results line picked with two figures; each in the tutorial, kept; "test" shows the
-  values at its end. A goal made on a slot in the author mode is in the file and locked when played.
+- **The screen**: a number question made, its truth picked and typed onto, its tolerance relative (a word refused, an
+  unparsed truth refused); a choice question, one choice picked and one typed over, a third added and taken out, one
+  alone refused; moved up and back; a results line picked with three figures, another a crystal's count found by the
+  search, taken out; "test" passes and each value is shown at its end; kept with the bench. In the author mode a goal
+  made on a free slot, the game's own renamed (its id and terms kept), the new one taken out: the file's goals, no
+  setup command, the lab's goal the game's; kept and played, the bench's goal locked.
 - **At a person's pace**: `data/plays/report_goals.json`.
 
 ## Phases
@@ -98,10 +120,17 @@ mode, and the report's values at the last test.
 | Phase | Topic | Status |
 |---|---|---|
 | 240.0 | The spec (GAME_SPEC §13.11, D21), this TDD | Done |
-| 240.1 | The tabs; the report's questions and fields | |
-| 240.2 | The picker; D21's reach and reading | |
-| 240.3 | The results; the values at the last test | |
-| 240.4 | The goals through the outbox's editor | |
-| 240.5 | The screen's tests, the person-paced play; docs; the gate, the pre-land, the user's sign-off | |
+| 240.1 | The tabs; the report's questions and fields | Done |
+| 240.2 | The picker; D21's reach (337 names of 72 tutorials) and reading (18,267 offered on 77 benches, each supply taken out once) | Done |
+| 240.3 | The results; the values at the last test | Done |
+| 240.4 | The goals through the outbox's editor | Done |
+| 240.5 | The screen's tests, the person-paced play; docs; the gate, the pre-land, the user's sign-off | Done but the sign-off |
 
 ## Open
+
+- **A truth's expression is not parsed into the picker**: picking appends a name; editing an expression's middle is
+  typing. A structured expression editor (operators as buttons) was not asked for.
+- **A name the bench lacks a species of evaluates to 0**, not refused (`flask.nothing_here`: Stage 54's lenient
+  read); the picker offers only the table's species, but a typed truth may still name one that is no species.
+- **The notebook's `answer` and the `ideal`** are not in the panel (the user's choice: later).
+- **The values are the strict run's only**: the unknowns' sweep is not shown per point.

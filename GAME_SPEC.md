@@ -5874,10 +5874,12 @@ the tutorial recorder and the text panels come after, each a stage of its own.
   - **The report**: its questions listed (moved, taken out), "+ number" and "+ choice". A number's label, unit,
     truth, tolerance (absolute or a share of the truth), why, and whether it is asked before the run; a choice's
     choices, each a label and a truth, and whether one answer only. A truth is an expression of the lab (§13.6):
-    "pick" builds a quantity's name from the bench's items, each item's kinds and quantities (a material: the species
-    it holds, or any species found by a search) and a species' measure, put at the truth's end; the rest is typed.
-    Beside each truth, its value at the end of the last "test" (the strict run's), and where its tolerance is tighter
-    than the readings support.
+    "pick" builds a quantity's name from the bench's items (its supplies by the name their first copy takes, a named
+    tubing), each item's kinds and quantities (a material: the species it holds, or any species found by a search; a
+    vessel's pH, conductivity and bubbles, and a solid's count and size, before there are any) and a species' measure;
+    it takes the place of a truth of 0, follows an operator typed last, or is added (+) to the rest; the rest is typed.
+    Beside each truth, its value where the last "test" (its strict run) ended, a choice's whether it holds there, and
+    where its tolerance is tighter than the readings support.
   - **The results** (the lines the card shows when the tutorial is complete): each a label, a quantity picked as a
     truth is, and the figures shown (at the start, least, most, now; a species' grams, purity, share of the gas,
     crystals); moved, taken out, "+ line".
