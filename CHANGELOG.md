@@ -11,6 +11,10 @@
   - **Two commits held to each other**: `make pass-ab BASE=<commit>` builds the base's per-pixel source in this
     tree (or the base whole), runs both and says "same bits", "same picture" (no pixel over 1 on the eye metric) or
     "another", with the first mark whose bits moved and what the work came to on each side.
+  - **The source's size held** (ctest `shader_budget`): its lines of code (6,540), functions (264), per-thread
+    globals (31), the large functions' call sites, and each entry with every call written out as the device's
+    compiler writes them (a pixel's step: 1,071,844 lines, which the device's own output confirms). A stage that adds
+    raises its number in `tools/shader_budget.json`; `check_shader_budget.py --table` says what the size is made of.
   - What it is for: the refactor of the per-pixel source (the roadmap's T-REN-LEAN), each change of which says
     whether it moves bits and is held to it.
 

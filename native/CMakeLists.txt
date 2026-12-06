@@ -541,6 +541,12 @@ if(CHEM_BUILD_TESTS)
     foreach(t shader_words shader_words_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_words.py" "reads:native/game/shader")
     endforeach()
+    # (Stage 242) the per-pixel source's size held: its lines, functions, large functions' call sites, each entry written out
+    add_test(NAME shader_budget COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_budget.py)
+    add_test(NAME shader_budget_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_budget.py --self-test)
+    foreach(t shader_budget shader_budget_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_budget.py" "reads:tools/shader_budget.json" "reads:native/game/shader")
+    endforeach()
     # (Stage 242) the pass at two commits held to each other: the verdict's rules, on made-up runs
     add_test(NAME pass_ab_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_ab.py --self-test)
     set_property(TEST pass_ab_self_test APPEND PROPERTY LABELS "reads:tools/pass_ab.py")

@@ -437,7 +437,7 @@ paragraph: a line break inside one reads as a space.
   Stage 147: `run` and `bench SESSION --record FILE` write FILE's `.readings.jsonl` beside it; `--check FILE` ends 0 digest for digest, 3 where every reading is within its resolution of the record's, 1 beyond (the readings that moved printed).
   Stage 231: retired `submit`, `submission`, `class`, `seed`, `verify --student` and `--group` (ctests `chem_tool_submission`, `chem_tool_class`).
   Stage 236: `levels [--data DIR]` (`levels.cpp`): each level's id, identity and title; ctest `chem_tool_levels`.
-  Stage 242: `study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X]` (`pass.cpp`): the optical pass's frames through the plays, each mark's digest and work; `tools/pass_ab.py` (`make pass-ab`) holds two commits' to each other; ctest `pass_ab_self_test`, `lab_tests.pass_digest.*`.
+  Stage 242: `study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X]` (`pass.cpp`): the optical pass's frames through the plays, each mark's digest and work; `tools/pass_ab.py` (`make pass-ab`) holds two commits' to each other; ctest `pass_ab_self_test`, `lab_tests.pass_digest.*`. `tools/check_shader_budget.py` and `tools/shader_budget.json`: the per-pixel source's size held (ctest `shader_budget`), `--table` each function's copies under an entry.
 
 ## `native/hosts/godot/`
 

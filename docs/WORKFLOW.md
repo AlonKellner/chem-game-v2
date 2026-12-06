@@ -515,6 +515,14 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   same bits, how many are over the threshold and the worst, and passes when none is over. A change beyond that is a
   change of the picture: the evidence goes to the user.
 
+### The source's size
+
+(Stage 242.) ctest `shader_budget` counts the per-pixel source's lines of code, functions, per-thread globals, the
+places each large function is called from, and each entry's lines with every call written out, and fails where one is
+over its number in `tools/shader_budget.json`. A stage that adds to the source raises the number there and says so
+in its TDD; one that takes away runs `python3 -I tools/check_shader_budget.py --write`. `--table [ENTRY]` prints what
+an entry's size is made of: each function's copies and their lines.
+
 ## Goldens
 
 Files under `bench/` are committed evidence of behaviour. `bench/sessions/<name>.jsonl` is a

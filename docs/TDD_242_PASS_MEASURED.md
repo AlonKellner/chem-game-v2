@@ -71,14 +71,45 @@ So an equal rewrite of one line moves a moving frame's pixel by up to half a uni
 1 has room for it, not much more. A stage that rewrites much arithmetic at once will want its changes held one at a
 time.
 
+The source's size, counted from its text (`tools/check_shader_budget.py --print`, `--table`): 6,540 lines of code,
+264 functions, 31 per-thread globals. With every call written out where it is made, as the device's compiler writes
+them (every branch of the preprocessor counted, so the most a pass could hold):
+
+| Entry | Lines written out |
+|---|---|
+| `step_pixel` (a pixel's step) | 1,071,844 |
+| `relay_step` (a sensor's display) | 39,964 |
+| `corner_step` (a corner of the lattice) | 34,426 |
+
+Stage 221 counted 1,095,480 in the device's own MSL for the beams pass with groups: the text's count is the same
+size by another road, and needs no GPU. What the million is made of (copies, own lines, their product):
+
+| Function | Copies | Lines | Comes to |
+|---|---|---|---|
+| `wall_at` | 4,072 | 26 | 105,872 |
+| `inside_medium` | 2,196 | 29 | 63,684 |
+| `face_span` | 3,164 | 20 | 63,280 |
+| `path_along` | 2,412 | 26 | 62,712 |
+| `wall_of` | 51,808 | 1 | 51,808 |
+| `tube_medium` | 2,412 | 15 | 36,180 |
+| `row_at` | 3,208 | 10 | 32,080 |
+| `trace_one` | 72 | 330 | 23,760 |
+| `torus_meet` | 216 | 103 | 22,248 |
+| `trace_group` | 36 | 484 | 17,424 |
+
+The large functions are called from few places each (`ray_met` 5, `trace_group` 3, `inside_medium` 9, `wall_at` 5):
+the copies are those few multiplied down the calls above them. So the lever is the calls near the top (`ray_met`'s
+five, `beam_means`' three, `beam_read`'s three), not the leaves. (The copies here count CPU-only callers and both
+sides of every `#ifdef`, so they are above the device's: `inside_medium` 574 there.)
+
 ## 4. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 242.1 | The digest, `chem_tool study pass`, `tools/pass_ab.py`, their tests and docs | built |
 | 242.2 | Every pass compiled off the GPU (`glslang`), on the runners too: ctest `shader_compiles` | open |
-| 242.3 | A ratchet on the source's code lines, the passes, the large functions' call sites and each pass's SPIR-V size: ctest `shader_budget` | open |
-| 242.4 | The sizes per pass (SPIR-V, MSL, inlined copies of each function, the large structs' scalars): `make shader-profile` | open |
+| 242.3 | A ratchet on the source's code lines, functions, per-thread globals, the large functions' call sites and each entry written out: ctest `shader_budget` (`tools/check_shader_budget.py`, `tools/shader_budget.json`) | built; each pass's SPIR-V size waits for 242.2 |
+| 242.4 | The sizes: each function's copies under an entry, from the source (`check_shader_budget.py --table`) | built from the source; per pass from the device's SPIR-V and MSL, and the large structs' scalars, open (Stage 221's `LAB_DUMP_SPIRV`) |
 | 242.5 | A build whose per-thread globals are garbage before each pixel; the digest stands | open |
 | 242.6 | The work per function on the CPU (bands, `liquid_at`, `wall_at`, `inside_medium`, bodies scanned) in the study's lines; the pass's CPU instructions a mark | open |
 | 242.7 | On the GPU, after Stage 221 lands its per-pass times: `make pass-profile` (A/B a base, turn about), `make pass-ablate` (a feature compiled out at a time), `make compile-cost`; O4 with a record a shot | open |
@@ -89,6 +120,9 @@ time.
 - `lab_tests.pass_digest.1`: the same frames made twice and read twice are one digest; single precision is another;
   **it fires** on a scene whose bodies' light is changed in its last place (one float up); two sets of frames agree
   through a vessel carried.
+- ctest `shader_budget`: no count over its number in `tools/shader_budget.json`; `shader_budget_self_test`: **it
+  fires** on a copy with a function and a call of `ray_met` more (lines, functions, the call's count), a comment or a
+  blank line is no code, a count with no number is said.
 - ctest `pass_ab_self_test`: the verdict's rules on made-up runs (same bits; bits moved within and beyond the
   threshold; runs with other marks, or no colours compared, are not comparable).
 
