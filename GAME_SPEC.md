@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.247.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.247.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3656,6 +3656,22 @@ are, each read every frame by its band cuts. It is a burner that heats nothing (
 conductance), its valve its power (the readout's "power"). The spectral viewer's readout lists the lines it sees: each
 nanometre that stands over its neighbours and three times over the light three nanometres to either side, the
 brightest six (hydrogen's: 389, 397, 410, 434, 486, 656).
+
+### 12.7 The room flat, with no pass (Stage 244)
+
+A machine with no compute (a browser, Godot's Compatibility renderer, a machine without Vulkan, D3D12 or Metal, a
+headless run), and any machine while the pass's shaders compile, draws the room flat (`docs/roadmap/GPU_QUALITY.md`
+§3.1, the OFF tier). The same bodies the pass would trace are painted on the host's 2D canvas, each in one flat
+colour, where the pass's picture would be:
+- a slab its surface's colour in the room's light, or its light's when lit; a bar a line; a flame a triangle in its
+  emitter's colour; a screen its picture;
+- a vessel its glass's outline, and inside it each layer (or the whole liquid) in the colour of the room's light
+  through one chord of it, the liquid's surface a line, the sediment in its reflectance's colour;
+- no refraction, reflection, haze or shading.
+
+The instruments read the room as they do with a pass: the screen composes the room in its own frame, and each probe
+reads it with its own rays and budget. A flat probe's reading equals a passed one's. A supply's picture is captured
+in the visible range whatever the view, against the wall as painted, without the flat bodies.
 
 ## 13. Lab layer and interaction
 
