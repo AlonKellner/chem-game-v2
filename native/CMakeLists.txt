@@ -97,13 +97,39 @@ endif()
 include(cmake/fp.cmake)
 
 # (Stage 251) The web: the extension a side module of Godot's threaded web template (Emscripten 4.0.20, wasm32, shared
-# memory; godot-cpp's web platform). Every object takes threads (shared memory is all or none) and catches exceptions
-# the runtime's own way (JavaScript's: the template's main module is built without wasm's), as the lab does wherever
-# a JSON's shape is refused. The generators run on the machine that builds: CHEM_HOST_TOOLS is a native tree's
-# (`chem_datagen`, `chem_glassgen` built there first: tools/package.py web).
+# memory; godot-cpp's web platform). Every object takes threads (shared memory is all or none) and wasm's own
+# exceptions (godot-cpp's setjmp is wasm's, which JavaScript's exceptions cannot sit beside), as the lab catches them
+# wherever a JSON's shape is refused. The template's main module has no exceptions' runtime (no __cxa_throw, no
+# personality): the side module carries its own, Emscripten's libc++abi and libunwind for wasm's exceptions, linked
+# in (CHEM_WEB_EH_LIBS, found once Emscripten's cache has them). The generators run on the machine that builds:
+# CHEM_HOST_TOOLS is a native tree's (`chem_datagen`, `chem_glassgen` built there first).
 if(EMSCRIPTEN)
-    add_compile_options(-pthread -fexceptions -sDISABLE_EXCEPTION_CATCHING=0)
-    add_link_options(-pthread -sDISABLE_EXCEPTION_CATCHING=0)
+    add_compile_options(-pthread -fwasm-exceptions -sSUPPORT_LONGJMP=wasm)
+    add_link_options(-pthread -fwasm-exceptions -sSUPPORT_LONGJMP=wasm)
+    if(NOT CHEM_WEB_EH_LIBS)
+        # a main module that throws, built once with these flags: Emscripten's cache then holds the PIC libraries
+        set(probe "${CMAKE_BINARY_DIR}/eh_probe")
+        file(MAKE_DIRECTORY "${probe}")
+        file(WRITE "${probe}/probe.cpp" "#include <stdexcept>\nint main(int n, char **) { try { if (n > 5) throw std::runtime_error(\"x\"); } catch (const std::exception &) { return 1; } return 0; }\n")
+        execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -pthread -fwasm-exceptions -sSUPPORT_LONGJMP=wasm -sMAIN_MODULE=2 -fPIC
+                "${probe}/probe.cpp" -o "${probe}/probe.js" RESULT_VARIABLE probe_failed)
+        if(probe_failed)
+            message(FATAL_ERROR "the web's exceptions probe did not build")
+        endif()
+        execute_process(COMMAND "${CMAKE_CXX_COMPILER}" --cflags OUTPUT_VARIABLE em_cflags)
+        string(REGEX MATCH "--sysroot=([^ ]+)" _ "${em_cflags}")
+        set(em_sysroot "${CMAKE_MATCH_1}")
+        file(GLOB abi "${em_sysroot}/lib/wasm32-emscripten/pic/libc++abi*-mt*wasmexcept*.a")
+        file(GLOB unwind "${em_sysroot}/lib/wasm32-emscripten/pic/libunwind*-mt*wasmexcept*.a")
+        if(NOT abi OR NOT unwind)
+            file(GLOB all "${em_sysroot}/lib/wasm32-emscripten/pic/*.a")
+            message(FATAL_ERROR "no PIC libc++abi/libunwind for wasm's exceptions with threads under ${em_sysroot}: ${all}")
+        endif()
+        list(GET abi 0 abi)
+        list(GET unwind 0 unwind)
+        set(CHEM_WEB_EH_LIBS "${abi};${unwind}" CACHE STRING "the side module's own exceptions' runtime (Stage 251)")
+        message(STATUS "the web's exceptions' runtime: ${CHEM_WEB_EH_LIBS}")
+    endif()
     set(CHEM_HOST_TOOLS "" CACHE PATH "a native build tree holding chem_datagen and chem_glassgen (the web's generators)")
     if(NOT CHEM_HOST_TOOLS)
         message(FATAL_ERROR "the web build runs its generators from a native tree: -DCHEM_HOST_TOOLS=<native/build-...>")
@@ -336,7 +362,8 @@ if(CHEM_BUILD_EXTENSION)
     chem_apply_flags(chem_gd NO_CONVERSION)
     if(EMSCRIPTEN) # (Stage 251) a side module the template loads (chem.gdextension's web.release.threads.wasm32)
         set_target_properties(chem_gd PROPERTIES SUFFIX ".wasm")
-        target_link_options(chem_gd PRIVATE -sSIDE_MODULE=1 -sWASM_BIGINT -sSUPPORT_LONGJMP=wasm)
+        target_link_options(chem_gd PRIVATE -sSIDE_MODULE=1 -sWASM_BIGINT)
+        target_link_libraries(chem_gd PRIVATE ${CHEM_WEB_EH_LIBS})
     endif()
 endif()
 
