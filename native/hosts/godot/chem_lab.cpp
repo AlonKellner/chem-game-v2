@@ -300,6 +300,11 @@ void ChemLab::open_replay(const godot::String &name) {
 	// (Stage 243) one of others' by its whole path; where the library asked it to begin (-1: its start), played on
 	const godot::String path = name.is_absolute_path() ? name : journals_folder_.path_join(name);
 	const int64_t frame = cg_ui_replay_asked_frame(ui_);
+	if (name.begins_with("pack:")) { // (Stage 245) a pack's: its text the screen's
+		const godot::String text = godot::String::utf8(cg_ui_pack_journal(ui_, name.utf8().get_data()));
+		open_replay_text(text.utf8(), journal_label(name.get_file()), frame, true);
+		return;
+	}
 	open_replay_text(godot::FileAccess::get_file_as_string(path).utf8(), journal_label(name.get_file()), frame, true);
 }
 
@@ -430,6 +435,14 @@ godot::String ChemLab::get_progress_path() const {
 
 void ChemLab::set_journals_folder(const godot::String &folder) {
 	journals_folder_ = folder;
+}
+
+void ChemLab::set_packs_folder(const godot::String &folder) {
+	packs_folder_ = folder;
+}
+
+godot::String ChemLab::get_packs_folder() const {
+	return packs_folder_;
 }
 
 godot::String ChemLab::get_journals_folder() const {
@@ -685,6 +698,7 @@ void ChemLab::_ready() {
 			godot::UtilityFunctions::push_warning("ChemLab: the authored benches ", authored, ": ", godot::String::utf8(cg_last_error()));
 		}
 	}
+	read_packs(); // (Stage 245)
 	// progress kept from an earlier run (Stage 55)
 	if (!progress_path_.is_empty() && godot::FileAccess::file_exists(progress_path_)) {
 		const godot::String kept = godot::FileAccess::get_file_as_string(progress_path_);
@@ -862,6 +876,7 @@ void ChemLab::_process(double delta) {
 		keep_export();
 		keep_exports();
 		keep_authored(); // (Stage 220)
+		keep_packs(); // (Stage 245)
 		keep_journal(); // (Stage 186)
 		if (cg_ui_take_settings_changed(ui_) != 0) {
 			keep_settings(); // (Stage 238: the settings panel, the export's boxes)
@@ -1239,6 +1254,80 @@ void ChemLab::keep_authored() {
 		file->close();
 	}
 	godot::UtilityFunctions::print("ChemLab: kept in ", godot::ProjectSettings::get_singleton()->globalize_path(authored_folder_));
+}
+
+// (Stage 245, GAME_SPEC §13.15) each pack in user://packs/, given to the screen by its file's name (a refused one warned)
+void ChemLab::read_packs() {
+	if (packs_folder_.is_empty() || !godot::DirAccess::dir_exists_absolute(packs_folder_)) {
+		return; // (no folder yet: no packs, and no engine error)
+	}
+	const godot::PackedStringArray files = godot::DirAccess::get_files_at(packs_folder_);
+	for (int64_t i = 0; i < files.size(); ++i) {
+		if (files[i].get_extension().to_lower() == "zip") {
+			import_pack(packs_folder_.path_join(files[i]));
+		}
+	}
+}
+
+// a pack's file given to the screen under its name; listed, true
+bool ChemLab::import_pack(const godot::String &path) {
+	const godot::PackedByteArray bytes = godot::FileAccess::get_file_as_bytes(path);
+	const godot::CharString name = path.get_file().get_basename().utf8();
+	if (cg_ui_pack(ui_, name.get_data(), reinterpret_cast<const char *>(bytes.ptr()), bytes.size()) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the pack ", path, ": ", godot::String::utf8(cg_last_error()));
+		return false;
+	}
+	return true;
+}
+
+// what "make a pack" made, written under user://packs/; "import a pack" asked: the platform's file dialog
+void ChemLab::keep_packs() {
+	cg_exports set{};
+	set.size = sizeof set;
+	if (ui_ != nullptr && cg_ui_take_packs(ui_, &set) == CG_OK && set.count > 0) {
+		godot::DirAccess::make_dir_recursive_absolute(packs_folder_);
+		for (int32_t i = 0; i < set.count; ++i) {
+			const godot::String path = packs_folder_.path_join(godot::String::utf8(set.files[i].name));
+			const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(path, godot::FileAccess::WRITE);
+			if (file.is_null()) {
+				godot::UtilityFunctions::push_error("ChemLab: the pack could not be written to ", path);
+				continue;
+			}
+			godot::PackedByteArray bytes;
+			bytes.resize(set.files[i].text_size);
+			std::memcpy(bytes.ptrw(), set.files[i].text, static_cast<size_t>(set.files[i].text_size));
+			file->store_buffer(bytes);
+			file->close();
+			godot::UtilityFunctions::print("ChemLab: a pack made: ", godot::ProjectSettings::get_singleton()->globalize_path(path));
+		}
+	}
+	if (ui_ == nullptr || cg_ui_take_import_asked(ui_) == 0) {
+		return;
+	}
+	if (!dialogs_here()) {
+		godot::UtilityFunctions::push_warning("ChemLab: no file dialog here: put the pack's zip in ", godot::ProjectSettings::get_singleton()->globalize_path(packs_folder_));
+		return;
+	}
+	godot::PackedStringArray filters;
+	filters.push_back("*.zip ; level packs");
+	godot::DisplayServer::get_singleton()->file_dialog_show("Import a level pack", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_FILE, filters,
+			callable_mp(this, &ChemLab::pack_chosen));
+}
+
+// the file dialog's answer: the zip given to the screen, and once listed copied into user://packs/
+void ChemLab::pack_chosen(bool status, const godot::PackedStringArray &paths, int64_t) {
+	if (!status || paths.is_empty() || ui_ == nullptr) {
+		return;
+	}
+	const godot::String path = paths[0];
+	if (!import_pack(path)) {
+		return; // (the screen says why)
+	}
+	godot::DirAccess::make_dir_recursive_absolute(packs_folder_);
+	const godot::String into = packs_folder_.path_join(path.get_file());
+	if (godot::DirAccess::copy_absolute(path, into) != godot::OK) {
+		godot::UtilityFunctions::push_error("ChemLab: the pack could not be copied to ", into);
+	}
 }
 
 godot::String ChemLab::exports_folder() const {
@@ -1653,6 +1742,10 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_journals_folder", "folder"), &ChemLab::set_journals_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_journals_folder"), &ChemLab::get_journals_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "journals_folder"), "set_journals_folder", "get_journals_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_packs_folder", "folder"), &ChemLab::set_packs_folder);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_packs_folder"), &ChemLab::get_packs_folder);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "packs_folder"), "set_packs_folder", "get_packs_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("pack_chosen", "ok", "paths", "filter"), &ChemLab::pack_chosen);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_settings_path", "path"), &ChemLab::set_settings_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_settings_path"), &ChemLab::get_settings_path);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "settings_path"), "set_settings_path", "get_settings_path");

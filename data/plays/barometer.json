@@ -1,0 +1,12 @@
+{"format": "chem-play/1", "note": "Stage 252: Torricelli's tube (mercury in a tube standing in a dish of mercury: a metal among bodies in each other), for the optical pass's study (chem_tool study pass): the experiments' list opened, the experiment searched for and chosen, the tube seen whole and close.", "steps": [
+	{"frames": 30, "mark": "settled"},
+	{"to": "menu:experiments", "frames": 45, "button": "click", "mark": "open"},
+	{"to": "experiments:search", "frames": 30, "button": "click"},
+	{"frames": 8, "type": "t", "mark": "typing"},
+	{"frames": 8, "type": "o", "mark": "typing"},
+	{"frames": 8, "type": "r", "mark": "typing"},
+	{"frames": 8, "type": "r", "mark": "typing"},
+	{"frames": 8, "type": "i", "mark": "typing"},
+	{"to": "experiment:torricelli", "frames": 40, "button": "click", "mark": "chosen"},
+	{"frames": 240, "mark": "barometer"}
+]}

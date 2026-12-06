@@ -53,14 +53,25 @@ std::string folder_name(const std::string &path) {
 
 auto Ui::Impl::library_rows() const -> std::vector<LibraryRow> {
 	std::vector<LibraryRow> rows;
-	for (const auto &[name, label] : journals_listed) {
+	// the host's journals, then (Stage 245) each pack's replays, its source the pack ("pack: <name>"), its label the file's
+	std::vector<std::pair<std::string, std::string>> listed = journals_listed;
+	for (const auto &[pack, p] : packs_read) {
+		for (const std::string &path : p.replays) {
+			const size_t slash = path.rfind('/');
+			std::string file = path.substr(slash == std::string::npos ? 0 : slash + 1);
+			listed.emplace_back(pack_journal_name(pack, path), file.substr(0, file.rfind(".jsonl")));
+		}
+	}
+	for (const auto &[name, label] : listed) {
 		LibraryRow base;
 		base.name = name;
 		base.when = label;
 		const auto folder = sources.find(name);
-		base.source = folder == sources.end() ? std::string() : folder->second;
-		const auto s = summaries.find(name);
-		if (s == summaries.end()) {
+		const bool of_pack = name.rfind("pack:", 0) == 0 && name.find('/') != std::string::npos;
+		base.source = folder != sources.end() ? folder->second : of_pack ? "pack: " + name.substr(5, name.find('/') - 5) : std::string();
+		const std::map<std::string, ReplaySummary> &read = of_pack ? pack_summaries : summaries;
+		const auto s = read.find(name);
+		if (s == read.end()) {
 			rows.push_back(base); // (not read: its label alone)
 			continue;
 		}
@@ -409,6 +420,12 @@ bool Ui::read_journal(std::string_view name, std::string_view text, std::string 
 	if (!summarize_journal(text, s, why)) {
 		impl_->summaries.erase(std::string(name));
 		return false;
+	}
+	// (Stage 245) one of the player's own of a level not the game's: its text kept, for "make a pack"'s "with my replays"
+	if (impl_->kept_for_packs(name, s)) {
+		impl_->journal_texts[std::string(name)] = std::string(text);
+	} else {
+		impl_->journal_texts.erase(std::string(name));
 	}
 	impl_->summaries[std::string(name)] = std::move(s);
 	return true;

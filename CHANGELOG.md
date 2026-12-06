@@ -20,6 +20,55 @@
     clocks**: each where its clock is.
   - Under each screen, the step it is in and its lab's clock. Each screen is drawn flat for now.
 
+## 0.258.1 (2026-12-06, Stage 245; level packs)
+
+- `docs/TDD_245_PACKS.md` (GAME_SPEC §13.15 Level packs; §18 D24; the roadmap's T-ED-5, R-ED-6). **Every digest,
+  record and session as it was**: the list and the host alone.
+  - **A pack** is a zip of stored entries (`zip -0`; a compressed one refused, saying why): `experiments.json` and the
+    benches and tutorials it names, and optionally replays (`lab/pack.hpp`). Refused whole where a path leaves it, an
+    entry is missing or a level does not open.
+  - **Read at start** from `user://packs/`; "import a pack" in the list's packs panel chooses a zip with the system's
+    dialog and copies it there. A pack's levels follow the game's and the player's own, each marked "pack: <name>"
+    and named `<name>/<id>`, each with its files' identity: a published challenge, its replays judged as the game's.
+  - **"Make a pack"** from the player's own levels, ticked and named, written to `user://packs/`;
+    `chem_tool pack make DIR NAME [ID ...]` and `chem_tool pack check FILE.zip` the same headless.
+  - **"With my replays"**: the player's own journals of each ticked level, by its identity, go in; a pack's replays
+    are rows of the replay library (Stage 243) "from pack: <name>", played as any replay.
+  - `data/plays/packs.json` at a person's pace; the host's suite reads a pack from its folder.
+## 0.258.0 (2026-12-06, Stage 258; the sanitizers' CI share)
+
+- `docs/TDD_258_CI_SHARE.md`. **Tooling only**: every digest, record and session as it was. Main's verification failed
+  at 16d48c9b0: `main (asan)`'s jobs died writing `.ci/share.txt`, `.ci` made only by a cache restore that found no entry.
+  `tools/remote.py`'s `write_share` makes the directory first; `remote_self_test` holds it.
+
+## 0.254.0 (2026-12-06, Stage 254; the web build's determinism, checked)
+
+- `docs/TDD_254_WASM_DETERMINISM.md` (R-CORE-3). **Every digest, record and session as it was.**
+  - **`determinism.yml`'s `wasm` job**: `chem_tool` built for wasm32 as the page's extension is (Emscripten 4.0.20,
+    threads, wasm's exceptions, musl's libm) and run by Node, every session against the Mac's record with one thread
+    and four, beside the Linux probe (one script, `tools/ci/sessions_vs_records.sh`). Never a gate.
+  - **`chem_tool run SESSION --save-at N FILE`** (the lab's save after command N, -1 as opened) and
+    **`tools/save_diff.py`** (two saves field by field, in units in the last place): what two builds differ by.
+  - **Found**: wasm's readings all within their instruments' resolution of the Mac's, threads changing nothing; its
+    bits the Mac's nowhere. The cause is libm, from the lab as opened: a wall's convection (`pow`, 38 ulp) and the
+    glassware table, which `chem_glassgen` makes with the builder's libm. The lab off libm is the next stage.
+
+## 0.252.0 (2026-12-06, Stage 252; what of the per-pixel source the study's plays run, and five plays more)
+
+- `docs/TDD_252_PASS_COVERAGE.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, third part).
+  **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
+  - **`make pass-coverage`**: the study's plays through the coverage tree's `chem_tool`, each line of the source
+    held or not by the CPU's builds and run or not by a play (`tools/pass_coverage.py`); `TRY=` says what a further
+    play would add (`chem_tool study pass --play FILE`). On one thread: with more, the coverage's counters race and
+    lines show as run that were not.
+  - **What it found**: the eight plays of Stage 242 ran 91.2 % of the lines the frames' entries reach and never ran
+    ten of the functions they reach (a tube's path and a liquid's face in it, a beam cut by an edge, the profile
+    across a split vessel among them): `make pass-ab` held no change there.
+  - **Five plays added to the study** (`tubing`, `lamps`, `free`, `iodide`, and `barometer`, new): 95.3 % of those
+    lines, three functions still run by no play (`chord_of_part`, `inside_between`, `tube_normal`). The study is
+    thirteen plays.
+  - `pass_ab.py` holds two commits whose studies have other plays on the plays both have, and says the rest.
+  - Corrected: Stage 247 read "no play has tubing" from its sampler; the plays ran most of the tubing functions.
 ## 0.251.2 (2026-12-06, Stage 233; bubbles as a moving texture)
 
 - `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles

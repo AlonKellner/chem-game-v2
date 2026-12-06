@@ -40,7 +40,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))  # (-I leaves the script's folder out)
 import check_shader_budget as budget  # noqa: E402
 
-PLAYS = ["bench", "tubes", "nested", "mercury", "thermal", "viewer", "layers", "prism"]
 NODE = re.compile(r"^([ +!:|]*?)(\d+) (.*)$")
 PLACE = re.compile(r"^(.*?) +\(in ([^)]+)\) +\+ [0-9,.]+ +\[")  # `symbol  (in binary) + offset  [address]  file:line`
 CHUNK_S = 2  # the sampler is asked for this long at a time (one asked until the play ends leaves no report)
@@ -221,7 +220,13 @@ def main():
 	out = os.path.join(ROOT, "build", "profile")
 	os.makedirs(out, exist_ok=True)
 	env = dict(os.environ, LAB_THREADS="1")
-	plays = [asked.only] if asked.only else PLAYS
+	# the study's own plays, as the tool names them
+	said = subprocess.run([asked.tool, "study", "pass", "--help"], capture_output=True, text=True).stderr
+	named = re.search(r"the plays:(.*)", said)
+	plays = [asked.only] if asked.only else (named.group(1).split() if named else [])
+	if not plays:
+		print("pass_profile: the tool names no plays:\n%s" % said[-500:], file=sys.stderr)
+		return 2
 	whole, whole_inside, whole_corners = {}, 0, 0
 	failed = False
 	for play in plays:
