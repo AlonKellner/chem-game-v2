@@ -3458,6 +3458,7 @@ void Simulation::begin_step() {
 	in_step_ = true;
 	foretell_hidden(); // (Stage 178: from the last step's flows, before they are cleared)
 	flows_.reactions = reactions_.size() + equilibria_.size();
+	flows_.seconds = step_seconds_; // (Stage 233)
 	flows_.energy.assign(world_.edges().size() * PROCESSES, 0);
 	flows_.grams.assign(world_.edges().size() * PROCESSES, 0.0);
 	// (Stage 168) the extents' rows cleared where a step wrote them, not the whole of every cell's every reaction

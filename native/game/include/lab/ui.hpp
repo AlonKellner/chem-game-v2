@@ -218,6 +218,21 @@ public:
 	// it, read by `read`): listed after the game's under "Yours", played and authored again; one whose id the game's
 	// catalogue holds is left out. An empty list is no entries.
 	bool authored(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 245, GAME_SPEC §13.15) A level pack (lab/pack.hpp) from its file's bytes, under its name (the file's, without
+	// ".zip"): its levels listed after the game's and the author's own, in the packs' names' order, each named
+	// "<pack>/<id>" and marked with its pack; one of the same name replaced. Each level is opened as a catalogue's is: a
+	// pack that is not one, or with a level that does not open, is refused whole, with why, and nothing of it listed.
+	bool pack(std::string_view name, std::string_view bytes, std::string &why);
+	std::vector<std::string> packs() const; // the packs listed, by name
+	// the list's "packs" panel: "import a pack" pressed, once (the host asks for a zip, reads it, gives it to pack()
+	// and, listed, copies it into user://packs/); "make a pack": what it made, once, each "<name>.zip" for the host to
+	// write under user://packs/ (already listed)
+	bool take_import_asked();
+	std::vector<exports::File> take_packs();
+	// (245.4) a pack's replay, by the name the replay library gives it ("pack:<pack>/replays/<file>.jsonl", what
+	// take_replay_asked() says when it is chosen): its journal's text ("": no such), the screen's while the pack is
+	// listed
+	std::string_view pack_journal(std::string_view name) const;
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
 	bool author(std::string_view id, std::string &why);

@@ -301,6 +301,8 @@ Bubbles boil(const Floor &f) {
 		const double sigma = surface_tension(bulk_k), d = departure(surf.contact_deg, sigma, bulk.rho);
 		const double u = rise(d, bulk, sigma), n = f.gas_m3_s / (PI * d * d * d / 6.0) / (u * f.floor_m2);
 		b.gas_diameter_m = d;
+		b.gas_rise = u;
+		b.gas_number = n;
 		b.gas_extinction = efficiency() * n * PI * d * d / 4.0;
 		b.gas_holdup = std::min(n * PI * d * d * d / 6.0, 0.99);
 	}
@@ -336,6 +338,8 @@ Bubbles boil(const Floor &f) {
 	double z = 0.0, d = d0, area = 0.0; // area: the extinction's integral up the column
 	const auto extinction = [&](double dd, double u) { return efficiency() * (b.per_second / (u * f.floor_m2)) * PI * dd * dd / 4.0; };
 	const double u0 = rise(d0, bulk, sigma);
+	b.rise_floor = u0;
+	b.number_floor = b.per_second / (u0 * f.floor_m2);
 	b.extinction_floor = extinction(d0, u0);
 	b.holdup_floor = std::min(b.per_second / (u0 * f.floor_m2) * PI * d0 * d0 * d0 / 6.0, 0.99);
 	double previous = b.extinction_floor;

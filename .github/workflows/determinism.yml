@@ -1,6 +1,7 @@
 # (Stage 191, R-CORE-3) The game on another architecture: Linux x64 with clang, the sessions played against their
 # records (made on the Mac, arm64) digest for digest, and the digests' own entries, with one thread and with four.
-# It never blocks: what it says is evidence for moving the gates (or the surveys) to Linux's runners, not a gate.
+# (Stage 254) And wasm32: chem_tool built as the page's extension is (Emscripten, threads, wasm's exceptions, musl's
+# libm) and run by Node, against the same records. It never blocks: what it says is evidence for moving the gates (or the surveys) to Linux's runners, not a gate.
 name: determinism
 on:
   workflow_dispatch:
@@ -46,33 +47,7 @@ jobs:
       # lab's libm calls, glibc's against Apple's); else beyond. The probe fails only beyond.
       - name: sessions against the Mac's records
         if: steps.build.outcome == 'success'
-        run: |
-          set +e
-          mkdir -p .ci/digests
-          rc=0
-          echo "| session | threads | verdict |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
-          for threads in 1 4; do
-            for s in data/sessions/*.json; do
-              n=$(basename "$s" .json)
-              LAB_THREADS=$threads native/build-core/chem_tool run "$s" --quiet --check "bench/sessions/$n.jsonl" \
-                > ".ci/digests/$n.$threads.txt" 2>&1
-              c=$?
-              case $c in
-              0) v="the same, digest for digest" ;;
-              3) v="drift: $(grep -m1 'every reading within' ".ci/digests/$n.$threads.txt")"; echo "::warning::$n ($threads): $v" ;;
-              *) v="BEYOND a resolution (exit $c)"; rc=1 ;;
-              esac
-              echo "$n, $threads thread(s): $v"
-              echo "| $n | $threads | $v |" >> "$GITHUB_STEP_SUMMARY"
-            done
-          done
-          if cmp -s .ci/digests/demo.1.txt .ci/digests/demo.4.txt && cmp -s .ci/digests/pressure.1.txt .ci/digests/pressure.4.txt; then
-            echo "one thread and four: the same" | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::error::one thread and four differ"; rc=1
-          fi
-          exit $rc
+        run: tools/ci/sessions_vs_records.sh linux .ci/digests native/build-core/chem_tool
       # the digests' own entries hold the Mac's digests exactly: reported, not held, while the drift above stands
       - name: the digests' entries
         if: always() && steps.build.outcome == 'success'
@@ -88,4 +63,58 @@ jobs:
         with:
           name: digests-linux
           path: .ci/digests
+          retention-days: 14
+
+  # (Stage 254, R-CORE-3) the web's: chem_tool built as release.yml's web job builds the page's extension (Emscripten
+  # 4.0.20, wasm32 with threads and wasm's exceptions, Release, the generators native on this runner's libstdc++) and
+  # run by Node, the sessions against the Mac's records; the glassware table the generator made, kept (glibc's libm
+  # makes it here, Apple's on the Mac)
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    continue-on-error: true
+    env:
+      GATE_QUEUE: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-linux
+        with:
+          libcxx: "false"
+          ccache: "false"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-wasm-${{ github.sha }}
+          restore-keys: |
+            ccache-wasm-
+            ccache-release-web-
+      - uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 4.0.20
+          actions-cache-folder: emsdk-cache
+      - name: build
+        id: build
+        run: |
+          cmake -S native -B native/build-host -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen
+          emcmake cmake -S native -B native/build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_HOST_TOOLS="$PWD/native/build-host" -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          cmake --build native/build-wasm -j 4 --target chem_tool
+          echo "node $(node --version) at $(command -v node)"
+          node native/build-wasm/chem_tool.js version
+          mkdir -p .ci/digests-wasm
+          cp native/build-wasm/generated/lab_include/lab/glassware_built.inc .ci/digests-wasm/
+          echo "glassware table (generated on Linux): $(sha256sum .ci/digests-wasm/glassware_built.inc | cut -c1-16)" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: sessions against the Mac's records
+        if: steps.build.outcome == 'success'
+        env:
+          CHEM_REPO_ROOT: ${{ github.workspace }}
+        run: tools/ci/sessions_vs_records.sh wasm .ci/digests-wasm node native/build-wasm/chem_tool.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: digests-wasm
+          path: .ci/digests-wasm
           retention-days: 14

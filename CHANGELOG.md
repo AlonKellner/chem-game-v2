@@ -10,6 +10,89 @@
     clocks**: each where its clock is.
   - Under each screen, the step it is in and its lab's clock. Each screen is drawn flat for now.
 
+## 0.258.1 (2026-12-06, Stage 245; level packs)
+
+- `docs/TDD_245_PACKS.md` (GAME_SPEC §13.15 Level packs; §18 D24; the roadmap's T-ED-5, R-ED-6). **Every digest,
+  record and session as it was**: the list and the host alone.
+  - **A pack** is a zip of stored entries (`zip -0`; a compressed one refused, saying why): `experiments.json` and the
+    benches and tutorials it names, and optionally replays (`lab/pack.hpp`). Refused whole where a path leaves it, an
+    entry is missing or a level does not open.
+  - **Read at start** from `user://packs/`; "import a pack" in the list's packs panel chooses a zip with the system's
+    dialog and copies it there. A pack's levels follow the game's and the player's own, each marked "pack: <name>"
+    and named `<name>/<id>`, each with its files' identity: a published challenge, its replays judged as the game's.
+  - **"Make a pack"** from the player's own levels, ticked and named, written to `user://packs/`;
+    `chem_tool pack make DIR NAME [ID ...]` and `chem_tool pack check FILE.zip` the same headless.
+  - **"With my replays"**: the player's own journals of each ticked level, by its identity, go in; a pack's replays
+    are rows of the replay library (Stage 243) "from pack: <name>", played as any replay.
+  - `data/plays/packs.json` at a person's pace; the host's suite reads a pack from its folder.
+## 0.258.0 (2026-12-06, Stage 258; the sanitizers' CI share)
+
+- `docs/TDD_258_CI_SHARE.md`. **Tooling only**: every digest, record and session as it was. Main's verification failed
+  at 16d48c9b0: `main (asan)`'s jobs died writing `.ci/share.txt`, `.ci` made only by a cache restore that found no entry.
+  `tools/remote.py`'s `write_share` makes the directory first; `remote_self_test` holds it.
+
+## 0.254.0 (2026-12-06, Stage 254; the web build's determinism, checked)
+
+- `docs/TDD_254_WASM_DETERMINISM.md` (R-CORE-3). **Every digest, record and session as it was.**
+  - **`determinism.yml`'s `wasm` job**: `chem_tool` built for wasm32 as the page's extension is (Emscripten 4.0.20,
+    threads, wasm's exceptions, musl's libm) and run by Node, every session against the Mac's record with one thread
+    and four, beside the Linux probe (one script, `tools/ci/sessions_vs_records.sh`). Never a gate.
+  - **`chem_tool run SESSION --save-at N FILE`** (the lab's save after command N, -1 as opened) and
+    **`tools/save_diff.py`** (two saves field by field, in units in the last place): what two builds differ by.
+  - **Found**: wasm's readings all within their instruments' resolution of the Mac's, threads changing nothing; its
+    bits the Mac's nowhere. The cause is libm, from the lab as opened: a wall's convection (`pow`, 38 ulp) and the
+    glassware table, which `chem_glassgen` makes with the builder's libm. The lab off libm is the next stage.
+
+## 0.252.0 (2026-12-06, Stage 252; what of the per-pixel source the study's plays run, and five plays more)
+
+- `docs/TDD_252_PASS_COVERAGE.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, third part).
+  **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
+  - **`make pass-coverage`**: the study's plays through the coverage tree's `chem_tool`, each line of the source
+    held or not by the CPU's builds and run or not by a play (`tools/pass_coverage.py`); `TRY=` says what a further
+    play would add (`chem_tool study pass --play FILE`). On one thread: with more, the coverage's counters race and
+    lines show as run that were not.
+  - **What it found**: the eight plays of Stage 242 ran 91.2 % of the lines the frames' entries reach and never ran
+    ten of the functions they reach (a tube's path and a liquid's face in it, a beam cut by an edge, the profile
+    across a split vessel among them): `make pass-ab` held no change there.
+  - **Five plays added to the study** (`tubing`, `lamps`, `free`, `iodide`, and `barometer`, new): 95.3 % of those
+    lines, three functions still run by no play (`chord_of_part`, `inside_between`, `tube_normal`). The study is
+    thirteen plays.
+  - `pass_ab.py` holds two commits whose studies have other plays on the plays both have, and says the rest.
+  - Corrected: Stage 247 read "no play has tubing" from its sampler; the plays ran most of the tubing functions.
+## 0.251.2 (2026-12-06, Stage 233; bubbles as a moving texture)
+
+- `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles
+  cached as two colours, §20 `bubbles_drawn`). **No behaviour changes in the lab**: every digest, record and session as
+  it was; the picture draws the bubbles.
+  - **Bubbles drawn as bubbles**: each source's haze (a floor's steam, a reaction's gas, an electrode's plume) times a
+    weight of mean one, a closed form of the phase and of the state's number, size and rise: soft discs at their true
+    size on a lattice fixed in the vessel, rising at the model's speed, steam's shrinking as it says, growing from
+    nothing as a rate rises past them and shrinking to nothing as it falls. They fill the vessel's volume: each there by
+    the round section's chord at its own place, so more are seen through the middle than at the sides.
+  - **The animation's phase**: the lab's clock at the frame's, wrapped at 64 s; never state (`OpticsScene::phase`,
+    `cg_optics.phase`, the GPU's push constants).
+  - **Bubbles cached as two colours** (the user's design): a pixel steps and settles in the mean scene; its estimate is
+    read once more with none of its bubbly body's bubbles, and it is shown at the phase by a straight line between the
+    two (the light is affine in the haze through whatever lies in front: a coloured liquid, a lens, the long-wave
+    signal). A boiling frame costs its showing alone (the first design, drawing such pixels again each frame: 22 ms on
+    the GPU against 6.7 still). An instrument and the meter read the mean scene.
+  - **A boil's bubbles no longer follow the clock's speed** (the user's look): the bubbles read the last step's heat and
+    gas over the step's length set since, not the step's own (slowed, a tenth of the boil; sped up, ten times it). The
+    flows now carry their step's seconds (`StepFlows::seconds`, a save's `flows_seconds`, not digested); the bubbles
+    and a cell's report read over those. Two simulation rates read the same way are Open (behaviour).
+
+## 0.251.1 (2026-12-06, Stage 248; what re-keys the close-up, and the rows a parted beam passes)
+
+- `docs/TDD_248_PARTED_ROWS.md` (GAME_SPEC §12.3; §18 O12; the roadmap's T-GPU-4). **Every digest, record and session
+  as it was; the picture value for value**: fewer beams traced.
+  - **The cause**: Le Chatelier's bath seen close re-keys when a level falls by a hair; a beam whose rays part said it
+    passed every row, so a sixth of the bath's pixels were traced again at each such step.
+  - **A parted beam keeps the rows its rays and its corrections' rays pass** (`correction_span`; the parts pass's job
+    and the finishing pass carry them), and is traced again only where what lies there changed on those; held, it is
+    taken as traced (its history starts again). At the close mark 25,600 pixels traced at a re-key to 8,000; the
+    re-keyed frames 62.5 to 55.9 ms, the mark's frame 41.2 to 38.0.
+  - **O12**: the rows kept contain the rows traced; it fires on a record's rows said narrower (`corrupt_walls` 2).
+  - `test_rekey.cpp`: the study (`LAB_REKEY_STUDY`, `LAB_REKEY_PIXELS`; `OPTICS_KEEP_HOOK`) and its regression test.
 ## 0.251.0 (2026-12-06, Stage 251; the web build, at OFF)
 
 - `docs/TDD_251_WEB.md` (the community area's T-COM-DEPLOY, third part; R-TEACH-7). **Every digest, record and

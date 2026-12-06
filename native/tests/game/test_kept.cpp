@@ -178,7 +178,7 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 	CHECK(again <= again_everywhere);
 }
 
-TEST_CASE("kept: O12 fires where a beam is kept for what has since moved; a change of colour alone traces no beam (Stage 33)") {
+TEST_CASE("kept: O12 fires where a beam is kept for what has since moved, or its rows said narrower than its rays' (Stage 248); a change of colour alone traces no beam (Stage 33)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -212,6 +212,26 @@ TEST_CASE("kept: O12 fires where a beam is kept for what has since moved; a chan
 		}
 		REQUIRE(any);
 		CHECK(lab::check_O12(kept, moved, STEP / 2, STEP / 2, 1920, 1080, STEP) != "");
+	}
+
+	SUBCASE("a record whose rows are said to be none its rays pass: O12 fires (Stage 248)") {
+		// (the rows a beam's rays passed decide whether a change of what lies there traces it again: kept narrower than
+		// its rays', a level moving where they pass would leave it as it was)
+		int corrupted = 0;
+		for (int y = STEP / 2; y < 1080 && corrupted == 0; y += STEP) {
+			for (int x = STEP / 2; x < 1920 && corrupted == 0; x += STEP) {
+				bool holds = false;
+				if (kept.kept_fresh(scene, x, y, holds) && holds) {
+					kept.corrupt_walls(scene, x, y, 2);
+					bool still = false;
+					if (!kept.kept_fresh(scene, x, y, still)) {
+						corrupted = 1; // (a beam whose rays crossed rows in what lies in a body: its rows said)
+					}
+				}
+			}
+		}
+		CHECK(corrupted == 1);
+		CHECK(lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP) != "");
 	}
 
 	SUBCASE("every body's colour changed: each pixel reads its fixed estimate again from the beams it kept") {

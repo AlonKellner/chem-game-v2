@@ -47,6 +47,9 @@
         "flows": {
           "$ref": "#/$defs/save_s_flows"
         },
+        "flows_seconds": {
+          "type": "string"
+        },
         "bench": {
           "$ref": "#/$defs/bench"
         }
