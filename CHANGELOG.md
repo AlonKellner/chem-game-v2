@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 247; where the pass's time goes on the CPU, and the fresh globals under their conditions)
+## 0.247.0 (2026-12-06, Stage 247; where the pass's time goes on the CPU, and the fresh globals under their conditions)
 
 - `docs/TDD_247_PASS_CPU_PROFILE.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, second part).
   **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
