@@ -13,6 +13,7 @@
     an edited copy of it. Held in a published challenge, with "edit a copy".
 
 ## Unreleased (2026-12-06, Stage 236; a level as a challenge: its identity, recorded with its files, said by its replay)
+## 0.237.1 (2026-12-06, Stage 236; a level as a challenge: its identity, recorded with its files, said by its replay)
 
 - `docs/TDD_236_LEVEL_IDENTITY.md` (GAME_SPEC §13.12; §18 D20; the roadmap's T-COM-1, R-COM-1). **Every digest,
   record and session as it was**: the lab is untouched.
