@@ -752,8 +752,22 @@
           "minItems": 4,
           "maxItems": 4
         },
+        "cabinet_tab": {
+          "description": "(Stage 241) the cabinet's tab (none: all)",
+          "type": "string",
+          "enum": [
+            "all",
+            "glass",
+            "materials",
+            "acids",
+            "bases",
+            "heat",
+            "instruments",
+            "parts"
+          ]
+        },
         "cabinet_from": {
-          "description": "(Stage 200) the cabinet's first row shown",
+          "description": "(Stage 200) the cabinet's first row shown, in its tab",
           "type": "integer",
           "minimum": 0.0
         },

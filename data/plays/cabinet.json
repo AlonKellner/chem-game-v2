@@ -1,0 +1,28 @@
+{
+	"format": "chem-play/1",
+	"note": "The cabinet's tabs at a person's pace (Stage 241, GAME_SPEC §13.1 Supplies): on the free lab, the parts' tab opened and a timer taken from its box onto the bench; the acids' tab and a jar of hydrochloric acid set down from it; the materials' tab searched for salt; back to all. Pictures of each (LAB_SHOTS).",
+	"steps": [
+		{ "frames": 20, "mark": "open", "shot": "cabinet-0-all" },
+		{ "to": "tab:parts", "frames": 40, "button": "click" },
+		{ "frames": 20, "mark": "parts", "shot": "cabinet-1-parts" },
+		{ "to": "drawer:timer", "frames": 40, "button": "click" },
+		{ "to": "square:20,18", "frames": 50, "button": "click" },
+		{ "frames": 20, "type": "\u001b" },
+		{ "frames": 20, "mark": "timer", "shot": "cabinet-2-timer" },
+		{ "to": "tab:acids", "frames": 50, "button": "click" },
+		{ "frames": 20, "mark": "acids", "shot": "cabinet-3-acids" },
+		{ "to": "item:hydrochloric", "frames": 40, "button": "click" },
+		{ "to": "square:30,18", "frames": 50, "button": "click" },
+		{ "frames": 30, "mark": "acid", "shot": "cabinet-4-acid" },
+		{ "to": "tab:materials", "frames": 40, "button": "click" },
+		{ "to": "search:supplies", "frames": 30, "button": "click" },
+		{ "type": "s" },
+		{ "frames": 8, "type": "a" },
+		{ "frames": 8, "type": "l" },
+		{ "frames": 8, "type": "t" },
+		{ "frames": 8, "type": "\n" },
+		{ "frames": 20, "mark": "salt", "shot": "cabinet-5-salt" },
+		{ "to": "tab:all", "frames": 40, "button": "click" },
+		{ "frames": 20, "mark": "all", "shot": "cabinet-6-all" }
+	]
+}

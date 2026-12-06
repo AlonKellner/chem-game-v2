@@ -50,6 +50,9 @@ auto Ui::Impl::screen_work() const -> json {
 	out["view"] = json{ { "scale", vw.scale }, { "x", vw.x }, { "y", vw.y } };
 	out["panels"] = json{ { "notebook", notebook_open }, { "tab", notebook_tab }, { "notices", notices_open }, { "hear", hear }, { "cabinet_from", cabinet_from },
 		{ "storage_from", storage_from }, { "supplies_query", supplies_query }, { "storage_query", storage_query } };
+	if (cabinet_tab != themes::All) {
+		out["panels"]["cabinet_tab"] = themes::KEYS[cabinet_tab]; // (Stage 241; "all" left out, as every work before it)
+	}
 	// (Stage 200) the items chosen, by id, the selected last
 	json chosen = json::array();
 	for (const int i : group) {
@@ -141,6 +144,7 @@ auto Ui::Impl::set_screen_work(const json &w, std::unique_ptr<Lab> placed, std::
 	notebook_tab = panels.at("tab").get<int>();
 	notices_open = panels.at("notices").get<bool>();
 	hear = panels.at("hear").get<std::array<bool, 4>>();
+	cabinet_tab = std::max(themes::find(panels.value("cabinet_tab", std::string("all"))), 0); // (Stage 241; refresh() keeps it to one shown)
 	cabinet_from = panels.value("cabinet_from", 0);
 	storage_from = panels.value("storage_from", 0);
 	supplies_query = panels.value("supplies_query", "");

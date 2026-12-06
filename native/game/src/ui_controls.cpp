@@ -4,11 +4,18 @@
 namespace lab {
 
 auto Ui::Impl::cabinet_rows() const -> int {
-	int n = 0;
-	for (const ItemView &v : view.items) {
-		n += v.place == "cabinet" && v.kind != "tray" ? 1 : 0;
+	// (Stage 241) its supplies' boxes, then its parts' (refresh counts them)
+	return (cabinet_count + static_cast<int>(cabinet_parts.size()) + 1) / 2;
+}
+
+auto Ui::Impl::tab_press(float x, float y) -> bool {
+	for (int k = 0; k < themes::COUNT; ++k) {
+		if (tab_shown(k) && tab_rect(k).has(x, y)) {
+			choose_tab(k); // the player's under a tutorial too, as the search and the scroll bar are
+			return true;
+		}
 	}
-	return (n + 1) / 2;
+	return false;
 }
 
 auto Ui::Impl::cabinet_box(int k) const -> std::optional<Rect> {

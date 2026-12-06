@@ -194,7 +194,7 @@ void Ui::Impl::step_batch() {
 		b.steps += l.step() - before;
 		b.stopped = b.ok && l.rang();
 		if (b.guided && b.ok && !b.stopped) {
-			const LabView now = composed(l.view(), b.query, b.only);
+			const LabView now = composed(l.view(), b.query, b.only, b.tab);
 			TutorialScreen screen = b.screen;
 			screen.broken = l.failed();
 			if (!tutorial->settled(now, screen)) {
@@ -262,6 +262,7 @@ void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked,
 	batch.seconds = seconds;
 	batch.query = supplies_query;
 	batch.only = capture_only;
+	batch.tab = cabinet_tab;
 	if (tutorial) {
 		batch.screen = screen_now();
 	}
@@ -423,9 +424,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				} else {
 					m.probe_in_hand = true;
 				}
-			} else if (m.making >= 0 && !m.making_carried && DRAWER.has(x, y)) {
-				// pressed and let go on the drawer (Stage 34): the part is in hand, as an item taken from the cabinet
-				// is, and the next press puts it down. (Pressed and dragged out, it goes where the button is let go.)
+			} else if (m.making >= 0 && !m.making_carried && CABINET.has(x, y)) {
+				// pressed and let go in the cabinet (Stage 34; Stage 241: its box there, the drawer's until then): the part
+				// is in hand, as a supply taken is, and the next press puts it down. (Pressed and dragged out, it goes where
+				// the button is let go.)
 				m.making_carried = true;
 			} else if (m.making >= 0) {
 				const int kind = m.making;
@@ -1479,6 +1481,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "search:supplies" || what == "search:storage") { // (Stage 61)
 		return centre(Impl::search_rect(what == "search:supplies" ? 1 : 2));
+	}
+	if (after("tab:", rest)) { // (Stage 241) the cabinet's tab, while shown
+		const int theme = themes::find(rest);
+		return theme >= 0 && m.tab_shown(theme) && centre(Impl::tab_rect(theme));
 	}
 	if (what == "trash") {
 		x = TRASH.cx();

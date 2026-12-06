@@ -179,7 +179,7 @@ auto Ui::Impl::paint_signals() -> void {
 			line(x0, y0, x1, y1, rgba(90, 140, 230), 1); // a highlight: it is working its control
 		}
 	}
-	// a wire in hand, and a part out of the drawer
+	// a wire in hand, and a part out of the cabinet
 	Rect port;
 	if (wiring >= 0 && port_rect(wiring, port)) {
 		line(port.cx(), port.cy(), px, py, GUIDE, 2);
@@ -275,34 +275,51 @@ auto Ui::Impl::paint_slots() -> void {
 	}
 }
 
-auto Ui::Impl::paint_drawer() -> void {
-	rect_fill(DRAWER, PANEL_FILL);
-	outline(DRAWER, GRID, 1);
-	text(DRAWER.x + 14, DRAWER.y + 26, "parts: press one, then where it goes", INK, 17);
-	static const char *const SAYS[][2] = { { "counts", "down" }, { "watches", "a value" }, { "stops", "the clock" }, { "hears", "notices" }, { "writes", "a notice" },
-		{ "holds", "a value" } };
-	for (int k = 0; k < DRAWN_KINDS; ++k) {
-		const Rect r = drawer_rect(k);
+auto Ui::Impl::paint_parts() -> void {
+	// (Stage 241, GAME_SPEC §13.1) the cabinet's tabs: two rows under its title, the chosen one lit; one with nothing in
+	// it on this bench leaves its place empty
+	for (int k = 0; k < themes::COUNT; ++k) {
+		if (tab_shown(k)) {
+			button(tab_rect(k), themes::KEYS[k], k == cabinet_tab, 12);
+		}
+	}
+	// the parts' boxes, after the supplies' (the drawer's until Stage 241): each its name, the colour it is on the bench,
+	// what it does; the glass tubing's, its bore while one is laid
+	for (size_t j = 0; j < cabinet_parts.size(); ++j) {
+		const std::optional<Rect> box = part_box(static_cast<int>(j));
+		if (!box) {
+			continue;
+		}
+		const int k = cabinet_parts[j];
+		const Rect r = *box;
+		if (k == DRAWN_KINDS) {
+			button(r, "", laying, 13);
+			if (laying) { // (Stage 98) its bore, pressed again: the next
+				text(r.x + 6, r.y + 22, text_of("tubing %g mm", 10.0 * (laying_bore > 0.0 ? laying_bore : glass::glass_tubing().bore)), INK, 13);
+			} else {
+				text(r.x + 6, r.y + 22, "glass tubing", INK, 13);
+			}
+			line(r.x + 8, r.y + r.h - 30, r.x + r.w - 8, r.y + r.h - 30, GLASS, 3);
+			text(r.x + 6, r.y + r.h - 8, DRAWN_SAYS[k][0] + std::string(" ") + DRAWN_SAYS[k][1], DIM, 12);
+			continue;
+		}
 		rect_fill(r, BUTTON);
 		outline(r, GRID, 1);
-		rect_fill(Rect{ r.x + r.w - 20, r.y + 32, 14, 14 }, surface_colour(face_of(DRAWN[k]))); // how one looks on the bench
+		rect_fill(Rect{ r.x + r.w - 22, r.y + 8, 14, 14 }, surface_colour(face_of(DRAWN[k]))); // how one looks on the bench
 		text(r.x + 6, r.y + 22, DRAWN[k], INK, 13);
-		text(r.x + 6, r.y + 54, std::string(1, static_cast<char>(DRAWN[k][0] - 'a' + 'A')), DIM, 22);
-		text(r.x + 6, r.y + 80, SAYS[k][0], DIM, 12);
-		text(r.x + 6, r.y + 96, SAYS[k][1], DIM, 12);
+		text(r.x + 6, r.y + 56, std::string(1, static_cast<char>(DRAWN[k][0] - 'a' + 'A')), DIM, 22);
+		text(r.x + 6, r.y + 78, DRAWN_SAYS[k][0], DIM, 12);
+		text(r.x + 6, r.y + 94, DRAWN_SAYS[k][1], DIM, 12);
 	}
-	if (!circuit_parts().empty()) {
-		const Rect c = create_circuit_rect();
-		rect_fill(c, rgba(40, 60, 80));
-		outline(c, GRID, 1);
-		const size_t n = circuit_parts().size();
-		text(c.x + 8, c.y + 21, text_of(n == 1 ? "create circuit of %.0f part" : "create circuit of %.0f parts", static_cast<double>(n)), INK, 16);
+	// under the parts in their own tab, where room is left over the trash: how one is wired
+	if (cabinet_tab == themes::Parts && cabinet_from == 0) {
+		const float y = CAB_TOP + static_cast<float>(cabinet_rows()) * CAB_ROW + 4;
+		static const char *const HINTS[] = { "press one, then where it goes;", "wire a part from its port, on", "its right: into another part,",
+			"or onto a vessel, a burner or", "a timer to rig its stirring,", "its valve or its reset" };
+		for (int k = 0; k < static_cast<int>(std::size(HINTS)) && y + 18.0f * static_cast<float>(k + 1) < CAB_BOTTOM; ++k) {
+			text(CABINET.x + 12, y + 18.0f * static_cast<float>(k), HINTS[k], WALL_INK, 13);
+		}
 	}
-	// (Stage 97) laid by clicks on the bench; (Stage 98) while one is laid, its bore: pressed again, the wide one
-	button(tubing_button(), !laying ? std::string("glass tubing") : text_of("tubing %g mm", 10.0 * (laying_bore > 0.0 ? laying_bore : glass::glass_tubing().bore)), laying, 15);
-	text(DRAWER.x + 14, DRAWER.y + 234, "wire a part from its port, on its right: into another", DIM, 13);
-	text(DRAWER.x + 14, DRAWER.y + 254, "part, or onto a vessel, a burner or a timer to rig its", DIM, 13);
-	text(DRAWER.x + 14, DRAWER.y + 274, "stirring, its valve or its reset", DIM, 13);
 }
 
 auto Ui::Impl::paint_item(int index, Rect r) -> void {
@@ -393,6 +410,7 @@ auto Ui::Impl::paint() -> void {
 	}
 	text(CABINET.x + 16, CABINET.y + 24, "supplies", WALL_INK); // (Stage 61: never runs out)
 	paint_search(1);
+	paint_parts(); // (Stage 241) its tabs, and the parts after its supplies
 	if (cabinet_most_from() > 0) {
 		// its scroll bar (Stage 48): where its rows on the screen are among all of them
 		rect_fill(cabinet_track(), WALL_GRID);
@@ -409,6 +427,14 @@ auto Ui::Impl::paint() -> void {
 		text(TRASH.x + 8, TRASH.y + 60, "Ctrl+Z brings the last back", WALL_INK, 12);
 	}
 	text(OUTBOX.x + 16, OUTBOX.y + 26, "storage: set aside, or handed in to a goal", WALL_INK); // (Stage 61: the outbox)
+	if (!circuit_parts().empty()) {
+		// (Stage 241: on Storage's top, the drawer's until then) what the parts chosen on the bench are made into
+		const Rect c = create_circuit_rect();
+		rect_fill(c, rgba(40, 60, 80));
+		outline(c, GRID, 1);
+		const size_t n = circuit_parts().size();
+		text(c.x + 8, c.y + 20, text_of(n == 1 ? "create circuit of %.0f part" : "create circuit of %.0f parts", static_cast<double>(n)), INK, 16);
+	}
 	paint_search(2);
 	paint_slots();
 	if (storage_most_from() > 0) {
@@ -421,7 +447,6 @@ auto Ui::Impl::paint() -> void {
 		// the room seen closer: what of it lies past its own part of the screen is not shown (Stage 42)
 		rect_fill(Rect{ 0, 0, 1920, ROOM.y }, BACKGROUND);
 		rect_fill(Rect{ ROOM.x + ROOM.w, ROOM.y, 1920 - ROOM.x - ROOM.w, 1080 - ROOM.y }, BACKGROUND);
-		rect_fill(DRAWER, BACKGROUND);
 	}
 	paint_screen_own();
 }
@@ -505,7 +530,6 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_tutorial();
 	}
 	paint_readout();
-	paint_drawer();
 	paint_notices();
 	paint_notebook();
 	paint_debug();
@@ -537,10 +561,11 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 		return true;
 	};
 	std::string_view rest;
-	if (after("drawer:", rest)) {
+	if (after("drawer:", rest)) { // (Stage 241) a part's box in the cabinet (named for the drawer it was in)
 		for (int k = 0; k < DRAWN_KINDS; ++k) {
 			if (rest == DRAWN[k]) {
-				return found(drawer_rect(k));
+				const std::optional<Rect> box = drawn_box(k);
+				return box && found(*box);
 			}
 		}
 		return false;
@@ -582,7 +607,8 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 	}
 	if (after("tubing:", rest)) { // its button; a laid one, at the middle of its stretch between vessels; a chosen one's "take off"
 		if (rest == "new") {
-			return found(tubing_button());
+			const std::optional<Rect> box = tubing_button();
+			return box && found(*box);
 		}
 		const size_t colon = rest.find(':');
 		const std::string_view name = rest.substr(0, colon);
