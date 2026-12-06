@@ -491,6 +491,8 @@ struct Frames final : OpticsFramesCore {
 		}
 		const Use use(scene);
 		const Path q = at(x, y);
+		bubble_phase = -1.0; // (Stage 233: traced as step_pixel traces, in the mean scene, its bubbles read where it reads them)
+		bubbles_for(q);
 		const auto &kept = st->kept;
 		const real pixel = floor(q.x) + 1920.0 * floor(q.y);
 		if (!(kept[0] == q.shape.x && kept[1] == q.shape.y && kept[2] == pixel && kept[3] > 0.5)) {
@@ -534,6 +536,8 @@ struct Frames final : OpticsFramesCore {
 		if (q.cover <= 0.0 || !beamed(q)) {
 			return true;
 		}
+		bubble_phase = -1.0; // (Stage 233: read as step_pixel reads, in the mean scene, its bubbles where it reads them)
+		bubbles_for(q);
 		const Cuts cuts = cuts_of(q);
 		const auto read = [&](bool kept_walls, int64_t &read_back) {
 			auto copy = st->kept;

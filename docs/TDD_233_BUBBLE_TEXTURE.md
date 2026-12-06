@@ -90,6 +90,15 @@ picture changes where bubbles are: they are drawn as bubbles.
 - **A count by the asker's chord**: the bubbles a slot holds followed the chord passed, and a refracting body asks by
   its layer's depth, its rays' longest chord and each part's: three textures at one place. By the section's chord at
   each bubble's own place, one.
+- **Kept beams held to the bit (O12, the long tier's `kept.*`; CI's pre-land found it)**. Three things made a pixel's
+  beams kept not those traced afresh, or its picture not the one with none kept:
+  - the checks' own trace (`kept_fresh`, `walls_fresh`) ran at the frame's phase, the step in the mean: they now trace as
+    the step does (`bubble_phase` -1, `bubbles_for`);
+  - a beam keeps light as well as geometry (a mirror's, a branch's from beyond), and the second read, traced afresh
+    where nothing was kept, kept it with none of the body's bubbles, where a kept beam had the mean's: a trace is now
+    unforced (`force_body` -1 about `beam_trace`), the forcing a reading's alone;
+  - a trace noted where its light met bubbles, a kept beam's reading did not: the tap is off about a trace.
+  And `haze_seen` returns the layer's haze itself where the bubbles add nothing (`1 - (1 - h)` is not `h` to the bit).
 
 ## 3. What was measured
 

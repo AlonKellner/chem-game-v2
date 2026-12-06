@@ -569,6 +569,9 @@ float haze_seen(Layer l, float x, float y) {
 		return l.haze;
 	}
 	float extra = bubbles_seen(body, x, y, l.depth_cm) - bubbles_at(body, x, y, l.depth_cm);
+	if (extra == 0.0) {
+		return l.haze; // (the mean's, to the bit: 1 - (1 - h) is not h in floating point, and a kept beam is held to the bit, O12)
+	}
 	return clamp(1.0 - (1.0 - l.haze) * exp(-extra * l.depth_cm), 0.0, 1.0);
 }
 
@@ -7220,7 +7223,16 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			read_share = stretch.z;
 		} else {
 			ray_way = way;
+			// (Stage 233) traced in the mean, whatever a read forces: the light a beam keeps (a mirror's, a branch's from
+			// beyond) is then the beam's as kept, and a read with none of a body's bubbles is the same traced or kept; and
+			// nothing noted of where its light meets bubbles but by the reading, as a kept beam's is
+			int forced = force_body;
+			bool tapping = tap_on;
+			force_body = -1;
+			tap_on = false;
 			b = beam_trace(0, 0, p0, p1, p2, p3, vec2(q.x, q.y), vec4(0.0), vec4(1.0), g_lo, g_hi, 0, true);
+			force_body = forced;
+			tap_on = tapping;
 			if (way == 0 && g_lo <= 0.0) {
 				ways = b.ways;
 			}
