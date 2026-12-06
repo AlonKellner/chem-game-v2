@@ -28,8 +28,12 @@ since Stage 193. The user, 2026-12-06, chose this next.
 
 | Run | macOS (before) | Linux (after) |
 |---|---|---|
-| Main's short sanitizer tier after a land (`main.yml`, from its jobs' start) | 18 to 25 min, 9 macOS jobs | |
-| The full sanitizer run (`verify-main.yml`) | 58 to 174 min, 5 shards and a build on macOS | |
+| Main's short sanitizer tier after a land (`main.yml`, from its jobs' start) | 18 to 25 min, 9 macOS jobs | measured at the first land after this stage (4 Linux shards and the Mac share) |
+| The full sanitizer run (`verify-main.yml`) | 58 to 174 min, 5 shards and a build on macOS | 63 min, on a cold compiler cache (run 47631195559): build 14 min, 10 Linux shards 16 to 49 min, the Mac share 50 min beside them |
+
+Two entries set the full run's floor on Linux, each alone in its shard: `chem_tests.column.2` (37 min) and
+`lab_tests.bent.15` (42 min); more shards would not shorten it. Every other shard ended within 29 min. The
+plan's costs came from the Mac's records; the verdict saved the Linux run's, so the next plan packs by them.
 
 ## Tests
 
@@ -43,7 +47,7 @@ since Stage 193. The user, 2026-12-06, chose this next.
 |---|---|---|
 | 1 | `gate.yml` for both trees on Linux; the Mac share at every level for the sanitizers'; callers' shards | done |
 | 2 | The sanitizers' Linux compiler cache; `remote.yml`'s | done |
-| 3 | The full sanitizer gate dispatched on this branch, measured | |
-| 4 | Docs | |
+| 3 | The full sanitizer gate dispatched on this branch, measured | done: green, 63 min |
+| 4 | Docs | done |
 
 ## Open
