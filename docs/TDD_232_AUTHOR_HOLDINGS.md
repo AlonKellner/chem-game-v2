@@ -41,4 +41,4 @@ and `.6`, each a heap-use-after-free. **No code changes**: the test alone; every
 | Phase | Work | State |
 |-------|------|-------|
 | 232.1 | The report kept while read; the holdings compared over every species, within two units | done |
-| 232.2 | ASan on the runners; the commit gate; the pre-land; the land | |
+| 232.2 | ASan on the runners; the commit gate; the pre-land; the user's sign-off (2026-12-06); the land | done |
