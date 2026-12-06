@@ -93,7 +93,7 @@ signal parts (460 × 300 px beside the outbox) is gone into the cabinet, the cab
 
 - `make sessions-check`: every session reproduces its record, digest for digest.
 - `make verify-check` (on this Mac, `LOCAL=only`: the macOS runner failed before compiling, its ccache wrapper not
-  found): all 72 golden records the same, digest for digest. (On a Linux runner, where records are only checked, 69 moved
+  found): all 72 golden records the same, digest for digest. (On a Linux runner, where records are only checked, 63 moved
   within their resolution and quota, alum and ammine beyond it, the same three alike on this branch's Mac run: the
   platforms' drift, not this stage.)
 - `make times-check` (Linux runner): every experiment's person run within its time; `data/times.json` unchanged.
