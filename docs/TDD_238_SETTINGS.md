@@ -45,6 +45,10 @@ The roadmap's T-COM-2 (R-COM-2; `docs/roadmap/COMMUNITY.md`), GAME_SPEC §13.13,
   The schema test that every declared key is read now also scans the Godot host (`test_schema.cpp`).
 - **The name is read at the next launch.** A journal's header is written when it opens, so a name typed during a run
   goes into the next run's journals.
+- **A land's twin that fails is not its verdict** (`tools/land.py`, `ci_verdict`). The first pre-land pushed a merge
+  whose CHANGELOG held a second header (`changelog_form`). The fixed merge differs by its CHANGELOG alone, so it was
+  taken as that merge's twin (Stage 193) and inherited its failure. Now a twin whose run fails while it is waited for
+  sends CI to the merge itself (the self-test's case).
 - **D22**, claimed with the stage number (with 0a: D21 is Stage 240's).
 
 ## 4. Invariant D22

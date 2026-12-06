@@ -247,6 +247,13 @@ def ci_verdict(b, sha, wait_s):
         state, url = ci_state(on)
         # (Stage 193) one question GitHub did not answer is not an outage: offline after CI_MISSES running
         misses = misses + 1 if state == "offline" else 0
+        if on != sha and state in ("failed", "cancelled"):
+            # (Stage 238) a twin's run failed while it was waited for: the sign-off's lines may be the fix (the
+            # CHANGELOG is checked: changelog_form), so CI runs on SHA itself; ci_twin no longer takes the failed twin
+            print(f"land pre: CI's run on the twin {on[:9]} {state}: CI's full gate on {sha[:9]} itself", flush=True)
+            ci_push(b, sha)
+            on = sha
+            continue
         if state in ("ok", "failed", "cancelled") or misses >= CI_MISSES or time.time() >= end:
             return state, url, on
         if state == "offline":
@@ -724,6 +731,14 @@ def self_test(args):
         assert ci_verdict("b", "s", 60)[0] == "ok"
         ci_state = lambda sha: ("offline", "")
         assert ci_verdict("b", "s", 60)[0] == "offline"
+        # (Stage 238) a twin's run that fails while waited for: CI runs on the merge itself, and its verdict stands
+        pushed = []
+        saved_push = ci_push
+        globals()["ci_push"] = lambda b, sha: pushed.append(sha)
+        ci_twin = lambda b, sha: ("t", "running", "u")
+        ci_state = lambda sha: ("failed", "u") if sha == "t" else ("ok", "u")
+        assert ci_verdict("b", "s", 60) == ("ok", "u", "s") and pushed == ["s"], pushed
+        globals()["ci_push"] = saved_push
     ci_state, ci_twin, CI_POLL_S, load = saved
     globals()["load_state"] = load
     # (Stage 147) a merged build's readings held to its two sides': within a resolution of either, reading by reading
