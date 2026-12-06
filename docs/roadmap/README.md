@@ -8,6 +8,22 @@
 It also records the requirements the user set on 2026-12-02, and proposed stages to meet them. It describes main at
 e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds a part updates its rows.
 
+**Since 2026-12-06 the game is a community sandbox, not a classroom tool** (below, "The pivot"; `COMMUNITY.md`). The
+professor's lines above are history: the class layer is retired, the requirements it raised are dropped or rewritten.
+
+## The pivot (2026-12-06)
+
+The user judged the class features out of hand, and asked for what a community game has: replays; levels to edit and
+load, with goals and tutorial-like instructions; side-by-side replays and comparisons; local feature toggles; many
+players' replays loaded at once and navigated; nothing tied to a class, such as grading.
+- **Retired in Stage 231** (T-COM-0, `docs/TDD_231_COMMUNITY_PIVOT.md`): submissions, the analytics and the class
+  panel, seeds per student and per group, merged notebooks.
+- **Kept:** the journal and replays, the author mode, tutorials and goals, the limits (now a level's rules), verify
+  and the golden records, the exports and the lab report with every writer, the trust page and each level's time.
+- **Dropped** (never built): grading, attempts, post-lab sets (T-TEACH-1), LTI (T-EXP-7), the lecture mode
+  (T-TEACH-2).
+- **Next:** the T-COM tracks, a level as a challenge first (`COMMUNITY.md` §3, §4).
+
 ## How to read it
 
 | Document | Read it for |
@@ -19,9 +35,10 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` | Analytical, physical and inorganic labs: statistics, the membrane, spectral instruments, chromatography |
 | `GPU_QUALITY.md` | The GPU knob from OFF to MAX, with the M3 Pro's measured costs |
 | `FEATURE_KNOBS.md` | Every phenomenon on, off or alone; theory against reality; the shadow lab |
-| `EDITOR.md` | The in-game editor, validated formats, verification of authored work, packs, limits a file declares |
-| `EXPORTS_AND_REPLAY.md` | Data exports, the exact activity journal and its replay, the instructor's view, the LMS, privacy |
-| `TEACHING.md` | Tools without lessons, assessment, lecture mode, accessibility, localisation, deployment, the trust page |
+| `COMMUNITY.md` | **The community area (2026-12-06):** why the pivot, what is kept from the class era, a level as a challenge, the T-COM tracks, packs simplified, accessibility, localisation and deployment |
+| `EDITOR.md` | The in-game editor, validated formats, verification of authored work, packs, a level's rules (limits a file declares); a player edits a copy |
+| `EXPORTS_AND_REPLAY.md` | Data exports, the lab report, the exact activity journal and its replay (the instructor's view and the LMS: retired or dropped in Stage 231), privacy |
+| `TEACHING.md` | Tools without lessons (kept) and the trust page (kept); the classroom direction, **retired 2026-12-06**: assessment, analytics and lecture mode dropped or retired; accessibility, localisation and deployment moved to `COMMUNITY.md` |
 | `REDESIGN.md` | The redesign under all of it (Stage 146): one equation of state for a cell, three solves on shared links, a lab of declared parts; what every stage keeps; which roadmap stages stand on which of its stages |
 | `research/R1`–`R8` | The research notes behind each document, with sources, kept as gathered (not reviewed line by line) |
 
@@ -38,7 +55,8 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 | The second and third years' blind spots: organic, biochemistry, polymers | R-Y2-ORG, R-Y3-BIO, R-Y3-POLY | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` |
 | Advanced analytical and physical chemistry experiments | R-Y2-AN, R-Y2-INORG, R-Y3-PHYS, R-Y3-INSTR | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` |
 | Extensive exports of the bench's data and of the activity's replay | R-EXP-1 to R-EXP-6 | `EXPORTS_AND_REPLAY.md` |
-| "The rest of your ideas were good, so include them" | R-TEACH-1 to R-TEACH-11 | `TEACHING.md` |
+| "The rest of your ideas were good, so include them" | R-TEACH-1 to R-TEACH-11 (the class's: dropped or rewritten 2026-12-06) | `TEACHING.md` |
+| The community pivot (2026-12-06): replays, levels to edit and load, side by side, settings, many players' replays; nothing tied to a class | R-COM-1 to R-COM-5; R-EXP-5, R-TEACH-3 rewritten; R-EXP-6, R-TEACH-1, R-TEACH-2, R-TEACH-10, R-TEACH-11 dropped | `COMMUNITY.md` |
 | "Refactor and optimize this repo in a way which will make it more sustainable and scalable for its long term ambitious goals" (2026-12-02; approved 2026-12-03) | R-CORE-1 to R-CORE-3, R-LAB-1, R-DEV-1 | `REDESIGN.md` |
 
 ## Where things stand
@@ -48,11 +66,12 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 | GPU knob (6) | — | — | all six. **Measured: stirring 20.8 ms against 8.3 ms on the M3 Pro** |
 | Feature knobs (6) | — | — | all six |
 | Editor (8) | — | R-ED-3, R-ED-4 (strict formats, Stage 143), R-ED-5 | five |
-| Exports and replay (6) | — | R-EXP-1, R-EXP-4 (Stages 145, 205, 206) | four (R-EXP-6 partly: Stage 205's bundle) |
+| Exports and replay (6) | R-EXP-2, R-EXP-3, R-EXP-4 (Stages 186, 200, 206) | R-EXP-1 (Stage 145) | R-EXP-5 (rewritten 2026-12-06); R-EXP-6 dropped |
 | Tools (4) | — | R-TOOL-1 | R-TOOL-2, R-TOOL-3; R-TOOL-4 deferred by the user |
 | First year (2) | — | R-Y1-1: 43 of 54 shipped, 3 partial, 3 in progress (Stages 110/139/140, 138), 5 missing | R-Y1-2 |
 | Upper years (7) | — | R-Y2-AN, R-Y2-INORG, R-Y3-PHYS | R-Y2-ORG, R-Y3-INSTR, R-Y3-BIO, R-Y3-POLY |
-| Teaching (11) | R-TEACH-3 (Stages 211, 218, 222), R-TEACH-8 (Stage 223), R-TEACH-9 and R-TEACH-10 (Stage 229) | R-TEACH-1, R-TEACH-2, R-TEACH-4, R-TEACH-11 | three (R-TEACH-5, R-TEACH-6, R-TEACH-7) |
+| Teaching (11) | R-TEACH-8 (Stage 223), R-TEACH-9 (Stage 229) | — | R-TEACH-3 (rewritten); R-TEACH-5 to R-TEACH-7 (moved to the community area). Dropped 2026-12-06: R-TEACH-1, R-TEACH-2, R-TEACH-10, R-TEACH-11; R-TEACH-4's mode (its parts to T-COM-3) |
+| Community (5) | — | — | all five (R-COM-1 to R-COM-5) |
 | The redesign (5) | R-DEV-1 (Stage 147) | R-CORE-3 (no fused multiply-add, no libm; one architecture checked) | R-CORE-1 (100x in every experiment: 10 of 71 there, 6 under 10x), R-CORE-2, R-LAB-1 |
 | Housekeeping and cross-cutting (3) | — | R-DOC-1 (pointers landed with Stage 141; the status rewrite is not done), R-SEED-1 (the bench seed exists) | R-LIC-1 |
 
@@ -103,7 +122,8 @@ Gathered from the documents. Each is repeated, with its context, in the document
 **Editor (`EDITOR.md` §4)**
 8. ~~Should the editor ship in the student build?~~ **Answered:** one sandbox build, unlimited by default; limits come
    only from the files that declare them, authored in the editor by anyone; a teacher mode in the settings only if teacher
-   features would clutter the student's screen (`EDITOR.md` §2.7).
+   features would clutter the student's screen (`EDITOR.md` §2.7). **Amended 2026-12-06:** no teacher mode; a
+   published level's rules are held, a player edits a copy (another challenge).
 9. Is "authored, not verified" acceptable for a pack's physics, or should packs keep to built-in species?
 
 **Exports (`EXPORTS_AND_REPLAY.md` §8)**
@@ -114,7 +134,7 @@ Gathered from the documents. Each is repeated, with its context, in the document
 12. Should the spectrophotometer export only what was measured, or gain a scan?
 13. Should the notebook's 2000 cap rise, or should a count of drops be kept?
 14. Should the report's truth be visible in a student's export?
-15. LMS: the offline bundle first, then an LTI service? Who hosts it?
+15. ~~LMS: the offline bundle first, then an LTI service? Who hosts it?~~ **Dropped** with the LMS (2026-12-06).
 16. Is the clock rewind on a supply copy's rollback intended?
 
 **Teaching (`TEACHING.md` §11)**

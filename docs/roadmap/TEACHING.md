@@ -1,7 +1,27 @@
 # Teaching: what a professor needs from the game
 
+> **Retired as a direction on 2026-12-06 (Stage 231, the community pivot).** The user turned the game from a
+> classroom tool into a community sandbox: replays, levels as challenges, side-by-side replays and comparisons,
+> settings, nothing tied to a class such as grading. What survives went to `COMMUNITY.md`. This document is kept as
+> it was written; each section below is marked **kept**, **moved**, **retired** (built, then removed in Stage 231) or
+> **dropped** (never built).
+>
+> | Section | Now |
+> |---|---|
+> | §1 The evidence | Kept as background |
+> | §2 Tools without a bench (R-TOOL-*) | **Kept** (T-TOOL) |
+> | §3 Assessment | **Dropped** (T-TEACH-1); the seed per student **retired** in Stage 231 |
+> | §4 Analytics | **Retired** in Stage 231; many players' replays are T-COM-3 |
+> | §5 Lecture and demo mode | **Dropped** (T-TEACH-2); "jump to the next event" and a recorded demo moved to T-COM-3 |
+> | §6 Accessibility | **Moved:** T-COM-A11Y (`COMMUNITY.md` §6) |
+> | §7 Localisation | **Moved:** T-COM-L10N |
+> | §8 Deployment | **Moved:** T-COM-DEPLOY |
+> | §9 The trust page | **Kept** (Stage 223), for whoever plays or makes a level |
+> | §10 Timetable fit, and groups | Each experiment's time **kept** (Stage 229); groups **retired** in Stage 231 |
+
 **Requirements:** R-TOOL-1 to R-TOOL-4 and R-TEACH-1 to R-TEACH-11 (`REQUIREMENTS.md`).
-**Status:** design. Nothing here is built.
+**Status:** retired as a direction (Stage 231); see the note above. Built before then: §9 (Stage 223), §10 (Stage 229;
+its groups retired), the seed per student of §3 (Stage 214; retired).
 **Stage:** 141 (2026-12-02).
 **Research** (the evidence on virtual labs, comparable products, accessibility, deployment, localisation, every
 source): `research/R8_teaching.md`.
@@ -112,6 +132,9 @@ a per-reading noise drawn deterministically from the seed and the reading's inde
 
 ## 3. Assessment (R-TEACH-1, R-TEACH-2)
 
+**Dropped 2026-12-06 (T-TEACH-1).** The seed per student (Stage 214) was retired in Stage 231: a level's seed is its
+bench's. A file's limits stay, as a level's rules (`EDITOR.md` §2.7).
+
 - **A seed per student.**
   - It is derived from the course key, the assignment and the student's id, so the instructor can regenerate any
     student's bench. The seed is in the save and the digest already.
@@ -144,10 +167,16 @@ a per-reading noise drawn deterministically from the seed and the reading's inde
 
 ## 4. Analytics (R-TEACH-3)
 
+**Retired in Stage 231** (built in Stages 211, 218, 222). R-TEACH-3 now asks for many players' replays loaded and
+navigated (T-COM-3 to T-COM-5).
+
 Analytics come from replays (`EXPORTS_AND_REPLAY.md` §4): a timeline per student, mistakes across a class, time on
 task, instrument use, and integrity flags.
 
 ## 5. Lecture and demo mode (R-TEACH-4)
+
+**Dropped 2026-12-06 (T-TEACH-2).** Items 2 ("jump to the next event") and 8 (a recorded demonstration) moved to the
+replay library (T-COM-3); item 3 (side by side) to T-COM-4 and T-KNOB-3.
 
 1. **A prediction gate.** The lecture mode pauses before the outcome and shows a prompt for clicker or peer voting,
    driven by `predict` items.
@@ -164,6 +193,8 @@ task, instrument use, and integrity flags.
 8. **A recorded demonstration**, replayed on any machine from its journal, for runs too slow or risky to do live.
 
 ## 6. Accessibility (R-TEACH-5)
+
+**Moved to the community area: T-COM-A11Y** (`COMMUNITY.md` §6). The design below stands.
 
 **Standards:** the Game Accessibility Guidelines' basic tier, and WCAG 2.2 applied through WCAG2ICT.
 
@@ -204,6 +235,8 @@ task, instrument use, and integrity flags.
 
 ## 7. Localisation (R-TEACH-6)
 
+**Moved to the community area: T-COM-L10N.** The design below stands; "a course setting" reads "a setting".
+
 - **The text is native,** so translation lives in the native layer: a string table by message id, plurals, number
   formatting, and bidirectional text (or text runs handed to the host). Most text is drawn by `Ui`, not by Godot
   Controls.
@@ -217,6 +250,9 @@ task, instrument use, and integrity flags.
   Chinese, and Arabic as the right-to-left case. Beyond Spanish the order is judgement.
 
 ## 8. Deployment (R-TEACH-7)
+
+**Moved to the community area: T-COM-DEPLOY.** The design below stands; "grades sent later or a submission bundle"
+no longer applies.
 
 **Where students are:**
 - Chromebooks are about half of US K-12. The exact 2025 share is unverified.
@@ -245,6 +281,8 @@ task, instrument use, and integrity flags.
 
 ## 9. The trust page (R-TEACH-8)
 
+**Kept** (Stage 223): for whoever plays a level or makes one.
+
 One page per experiment, **generated** from data so it stays true as the code changes. A ctest checks that every
 experiment has one. It is for the instructor, as PhET's teacher guides are, and an instructor may turn it into a
 student activity ("find the simplification"). Its sections:
@@ -260,6 +298,9 @@ student activity ("find the simplification"). Its sections:
 6. **The instruments' errors:** resolution and class.
 
 ## 10. Timetable fit, and groups (R-TEACH-9, R-TEACH-10)
+
+**Each experiment's time kept** (Stage 229, `data/times.json`). **Groups retired in Stage 231** (`seed: per_group`,
+the merged notebook, D17); R-TEACH-10 dropped.
 
 **Fitting a timetable.**
 - Each experiment states its expected time at a person's pace. The person-paced tests can measure it.
@@ -277,8 +318,11 @@ student activity ("find the simplification"). Its sections:
 
 ## 11. Open: questions for the user
 
+(Questions 3 to 5 travel with §6 to §8 to the community area.)
+
 1. ~~Student or instructor build?~~ **Answered 2026-12-02:** one sandbox build; limits only from files; a teacher mode
-   in the settings only if teacher features would clutter the student's screen (`EDITOR.md` §2.7).
+   in the settings only if teacher features would clutter the student's screen (`EDITOR.md` §2.7). **Amended
+   2026-12-06:** no teacher mode; a published level's rules are held, and a player edits a copy (`EDITOR.md` §2.7).
 2. ~~Statistics and repeatability noise?~~ **Answered 2026-12-02:** noise, with a determinism seed (§2.1).
 3. Should the web route be OFF only, or should the fragment-shader port of the pass be planned?
 4. Is it acceptable that a colour-blind filter is offered only as a labelled host post-filter?

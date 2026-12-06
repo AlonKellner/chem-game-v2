@@ -83,8 +83,9 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
   of truth; every process reversible in form; every number with its source and its licence (T-LIC-1); layers and
   rings as full cells; the engine a host.
 - **The same bits on arm64, x86-64 and wasm, on one thread and on several.** The build has forbidden fused
-  multiply-adds since Stage 0 (`native/cmake/fp.cmake`). A journal replayed on a server (T-EXP-7) and a shadow lab
-  "on one thread and on two" (`FEATURE_KNOBS.md` §6) rest on it. A new solver has a fixed order of elimination, a
+  multiply-adds since Stage 0 (`native/cmake/fp.cmake`). Another player's journal replayed on any machine (T-COM-3;
+  the server of T-EXP-7 dropped in Stage 231) and a shadow lab "on one thread and on
+  two" (`FEATURE_KNOBS.md` §6) rest on it. A new solver has a fixed order of elimination, a
   fixed most of rounds, and the core's own `exp` and `log`. Threads are a choice: the web build has one. The
   target of 100x is with the steps on a thread of their own where there is one (T-CORE-14); on one thread they have
   their share of a frame.
