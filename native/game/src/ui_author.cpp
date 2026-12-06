@@ -176,6 +176,9 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 	if (tutored) {
 		entry["tutorial"] = name + "/tutorial.json";
 	}
+	if (author.from.is_object()) {
+		entry["from"] = author.from; // (Stage 236, §13.12) the level it was made from
+	}
 	// in the list now, as the catalogue read again would give it
 	json one = { { "format", "chem-experiments/1" }, { "experiments", json::array({ entry }) } };
 	one["experiments"][0]["bench"] = author.file;
@@ -243,8 +246,25 @@ auto Ui::Impl::author_press(float x, float y) -> bool {
 	if (!author.on) {
 		return false;
 	}
+	if (tutor_press(x, y)) {
+		return true; // (Stage 237) the tutorial's texts
+	}
 	if (inspect_press(x, y)) {
 		return true; // (Stage 227) the inspector's
+	}
+	if (tutor_button_rect().has(x, y)) {
+		author.tutoring = !author.tutoring; // (Stage 237) the tutorial's texts in the readout, and back
+		author.inspect = Author::Inspect{};
+		testing.shown = false;
+		return true;
+	}
+	if (test_button_rect().has(x, y)) {
+		test_start(); // (Stage 237) verified as chem_tool verify does, on a thread of its own
+		return true;
+	}
+	if (testing.shown && !author.tutoring && test_close_rect().has(x, y)) {
+		testing.shown = false;
+		return true;
 	}
 	if (author_name_rect().has(x, y)) {
 		author.naming = true;
@@ -315,15 +335,18 @@ auto Ui::Impl::paint_author() -> void {
 	rect_fill(n, BACKGROUND);
 	outline(n, author.naming ? GUIDE : GRID, author.naming ? 3 : 1);
 	const std::string shown = author.naming ? "name: " + author.typed + "_  (Enter keeps it, Escape: not now)"
-						: "authoring " + (author.name.empty() ? std::string("a new bench") : author.name) + (author.changed ? "  (not kept)" : "");
+						: "authoring " + (author.name.empty() ? (author.from.is_object() ? "a copy of " + author_source_title() : std::string("a new bench")) : author.name) + (author.changed ? "  (not kept)" : "");
 	text(n.x + 10, n.y + 24, shown, author.naming || author.changed ? INK : DIM, 16);
 	button(author_keep_rect(), author.naming ? "keep as this name" : "keep", author.naming);
 	button(author_leave_rect(), author.leaving ? "leave?" : "leave", author.leaving);
 	button(author_student_rect(), author.as_student ? "as played: on" : "as played", author.as_student);
 	button(record_button(), rec.playback.valid() ? "checking ..." : author.tutorial.is_object() ? "record again" : "record a tutorial", author.tutorial.is_object()); // (Stage 234)
+	button(tutor_button_rect(), author.tutoring ? "tutorial: on" : "tutorial", author.tutoring); // (Stage 237)
+	button(test_button_rect(), testing.run.valid() && !testing.done ? "testing" : "test", testing.shown && !author.tutoring);
 	text(n.x, n.y + n.h + 14,
-		author.as_student ? "as a player opens it: its rules applied; nothing done here is the file's"
-				  : "no time passes while authoring: the cabinet holds every thing, dropped on the bench it is the bench's",
+		author.as_student		      ? "as a player opens it: its rules applied; nothing done here is the file's"
+		: author.from.is_object() && author.name.empty() ? "a published level is not changed: kept under your own name, this copy is another challenge"
+								  : "no time passes while authoring: the cabinet holds every thing, dropped on the bench it is the bench's",
 		DIM, 14);
 }
 

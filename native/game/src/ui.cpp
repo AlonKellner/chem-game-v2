@@ -699,6 +699,7 @@ void Ui::frame(double seconds) {
 	m.follow_pictures(); // (Stage 61)
 	m.author_settle(); // (Stage 220) a gesture done while authoring: the file written from it, the lab opened from that
 	m.record_follow(); // (Stage 234) a recording's playback, once its verdict is in
+	m.test_follow(); // (Stage 237) the author's test: its verdict once in; stopped where its files changed
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
 		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
@@ -1036,6 +1037,11 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 			why = "experiment " + x.id + ": " + why;
 			return false;
 		}
+		x.sha256 = level_sha256(x.bench, x.tutorial); // (Stage 236, §13.12)
+		if (e.contains("from")) {
+			x.from_id = e["from"].value("id", "");
+			x.from_sha256 = e["from"].value("sha256", "");
+		}
 		out.push_back(std::move(x));
 	}
 	return true;
@@ -1139,7 +1145,12 @@ bool Ui::author(std::string_view id, std::string &why) {
 				return false;
 			}
 			const json file = json::parse(e.bench, nullptr, false);
-			return !file.is_discarded() && m.author_open(file, e.yours ? e.id : std::string(), why, e.yours ? e.tutorial : std::string()); // (Stage 234: its tutorial too)
+			// (Stage 234) its tutorial too; (Stage 236) a published level's: a copy carries it
+			if (file.is_discarded() || !m.author_open(file, e.yours ? e.id : std::string(), why, e.tutorial)) {
+				return false;
+			}
+			m.author.from = m.author_from(e); // (Stage 236)
+			return true;
 		}
 	}
 	why = "no experiment is named " + std::string(id);
@@ -1154,6 +1165,11 @@ bool Ui::authoring() const {
 std::string Ui::authored_bench() const {
 	impl_->collect();
 	return impl_->author.on ? impl_->author.file.dump(1, '\t') : std::string();
+}
+
+std::string Ui::authored_tutorial() const {
+	impl_->collect();
+	return impl_->author.on && impl_->author.tutorial.is_object() ? impl_->author.tutorial.dump(1, '\t') : std::string();
 }
 
 std::vector<exports::File> Ui::take_authored() {
@@ -1518,6 +1534,17 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 			}
 		}
 		return false;
+	}
+	if (what == "author:test" || what == "test:close") { // (Stage 237) the author's test
+		Rect r;
+		return m.test_rect(what, r) && centre(r);
+	}
+	if (what == "author:tutorial") { // (Stage 237) the tutorial's texts
+		return m.author.on && centre(Impl::tutor_button_rect());
+	}
+	if (what.rfind("tutor:", 0) == 0) {
+		Rect r;
+		return m.tutor_rect(what, r) && centre(r);
 	}
 	if (what.rfind("inspect:", 0) == 0) { // (Stage 227) the author's inspector
 		Rect r;
