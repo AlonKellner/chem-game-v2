@@ -3,7 +3,8 @@
 # arm64), with one thread and with four: each verdict a line, a row of the step's summary and a digests file.
 #   tools/ci/sessions_vs_records.sh LABEL OUT_DIR CHEM_TOOL...   (CHEM_TOOL: the command, `node chem_tool.js` too)
 # chem_tool run --check ends 0 digest for digest, 3 every reading within its instrument's resolution of the record's,
-# else beyond. This ends 1 only beyond, or when one thread and four differ; drift is a warning.
+# else beyond. This ends 1 only beyond, or when one thread and four differ; drift is a warning. Each session's lab as
+# opened is kept too (its save: tools/save_diff.py against the Mac's names what differs).
 set -u
 label=$1
 out=$2
@@ -19,7 +20,8 @@ rc=0
 for threads in 1 4; do
 	for s in data/sessions/*.json; do
 		n=$(basename "$s" .json)
-		LAB_THREADS=$threads "$@" run "$s" --quiet --check "bench/sessions/$n.jsonl" > "$out/$n.$threads.txt" 2>&1
+		LAB_THREADS=$threads "$@" run "$s" --quiet --check "bench/sessions/$n.jsonl" \
+			--save-at -1 "$out/$n.open.$threads.json" > "$out/$n.$threads.txt" 2>&1
 		c=$?
 		case $c in
 		0) v="the same, digest for digest" ;;

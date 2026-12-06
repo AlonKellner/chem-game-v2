@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -113,11 +114,15 @@ std::string readings_path(const std::string &record) {
 //          --bench FILE    (Stage 198) the lab as a bench into FILE, as it stood after its last command before any time
 //                          passed (Lab::bench: the session's bench, those commands in its setup)
 //          --items         (Stage 220) with --bench: its items form (the commands folded into its items while each can be)
+//          --save-at N FILE (Stage 254) the lab's save into FILE after command N (-1: as opened, before any command):
+//                          two builds' saves compared field by field (tools/save_diff.py) name what their digests differ by
 // bench: plays it with the checks off and times it; with --record or --check, the same digests (D1), unchecked (Stage 64).
 int run_session(int argc, char **argv, bool bench) {
 	std::string session_path, record_path, check_path, export_dir, bench_out, arranged;
 	bool items_form = false;
 	bool quiet = false;
+	int save_at = -2; // (Stage 254) none
+	std::string save_path;
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--record") == 0 && i + 1 < argc) {
 			record_path = argv[++i];
@@ -131,6 +136,9 @@ int run_session(int argc, char **argv, bool bench) {
 			bench_out = argv[++i];
 		} else if (std::strcmp(argv[i], "--quiet") == 0) {
 			quiet = true;
+		} else if (std::strcmp(argv[i], "--save-at") == 0 && i + 2 < argc) {
+			save_at = std::atoi(argv[++i]);
+			save_path = argv[++i];
 		} else {
 			session_path = argv[i];
 		}
@@ -172,6 +180,20 @@ int run_session(int argc, char **argv, bool bench) {
 		arranged = items_form ? cg_lab_bench_items(lab) : cg_lab_bench(lab); // (Stage 198) as opened, until a command arranges it
 	}
 	const json start = json::parse(cg_lab_report(lab));
+	// (Stage 254) the lab's save, written where --save-at asks
+	const auto save_here = [&](int at) {
+		if (at != save_at) {
+			return;
+		}
+		const char *saved = cg_lab_save(lab);
+		if (std::FILE *f = std::fopen(save_path.c_str(), "wb"); f != nullptr && saved != nullptr) {
+			std::fputs(saved, f);
+			std::fclose(f);
+		} else {
+			std::fprintf(stderr, "chem_tool: cannot write the save \"%s\"\n", save_path.c_str());
+		}
+	};
+	save_here(-1);
 
 	std::vector<std::string> lines, read_lines;
 	int status = 0;
@@ -202,6 +224,7 @@ int run_session(int argc, char **argv, bool bench) {
 		line["step"] = cg_lab_step(lab);
 		line["digest"] = cg_lab_digest(lab);
 		lines.push_back(line.dump());
+		save_here(index);
 		if (!record_path.empty() || !check_path.empty()) {
 			const char *readings = cg_lab_readings(lab); // (Stage 147)
 			read_lines.push_back(lab::record_line(index, command.at("do").get<std::string>(), readings != nullptr ? readings : "{}"));
