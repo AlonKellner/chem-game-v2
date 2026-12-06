@@ -14,6 +14,46 @@
   - The truth's pictures and the recolour frames need nothing new: `make remote CMD='...chem_tool study frames...'`.
   - ctest `converge_survey_self_test`.
 
+## 0.229.2 (2026-12-05, Stage 226; one shape at any turn: no jump as a vessel tips)
+
+- `docs/TDD_226_ONE_SHAPE_TURNED.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape at any turn). **No behaviour changes
+  in the lab**: it reads a level surface, so every digest as it was; the picture alone. Stage 215's sliding shape at
+  every turn: the glass's outline one loop, brim to brim and back across the mouth, the liquid's two feet sliding
+  apart along it from where it is lowest (a mean weighted by `exp(−rise / l)`, so it moves smoothly as a floor tips)
+  to where they meet; the mouth holds a foot at a lip that leans over the liquid, and is a floor facing down (a
+  bottle upside down holds its acid in its mouth). The sole is level where the feet meet and turns to the line
+  through them as they part; at the brim the lip's bound eases in by the foot's distance from it. Stage 172's
+  gathered pool and the turned level edges are gone, and with them the step at no turn (up to 0.48 cm in a little
+  liquid's reach, Stage 215's Open): at a milliradian the most anything moves is 0.07 cm (a pool on a level floor
+  creeping to its low side), at a tenth of that a tenth; from upright to 1.5 rad by 0.002 rad no step moves anything
+  more than 0.14 cm, none of it a jump. `surface::arc` at no inclination is 2 l wide (its limit). O9 holds a chord of a
+  ray thrown off a rim to a thousandth of itself where it is longer than a centimetre (`LAB_O9_PRINT=1`: each ray that
+  goes another way). Open: past its side, a liquid moves from one hollow of the glass to another at once (as the level
+  surface's does).
+
+## 0.229.1 (2026-12-05, Stage 213; a cell's rated reactions go together over a step, and a stirrer stirs a step by its mean)
+
+- `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md` (GAME_SPEC §7 A cell's reactions together, §6 The turning's energy; the
+  redesign's T-CORE-3 and T-CORE-9, after Stage 178; R-CORE-1). **Behaviour changes**, with every guide limit as it was:
+  - **What the hidden heat held**: foretelling a rated phase change's heat (the user's choice to begin with) moved
+    no reading. What the guide's `hidden` limit was holding short were two first-order splittings, and the stage
+    fixes them.
+  - **A cell's reactions together** (`Simulation::react`, `rate_driver`): once a reaction of a cell moves it, the
+    later reactions' rates, nuclei and the trapezoid's began driver are read from the cell as the step began; what
+    each may take is read from the cell as it stands. Salt on an ice bath after 10 s: its water 0.0095 g from short
+    steps' at the lab's steps, 0.031 g at three times the limits; now 0.0002 g and 0.0007 g.
+  - **A step's stirring its mean** (`set_stirring`): the swirl's mean over the step along its exponential, not its
+    end's. Ice in a stirred cup: 0.0023 g and 0.0069 g; now 0.00013 g and 0.0002 g.
+  - The convergence survey, all 72 at the 100x cap: 115,282 steps to 114,682; points beyond a resolution 191 to 176;
+    freezing_point 14 to 0.
+  - The golden records against short steps:
+    - separate's and copper_cycle's large misses are mended;
+    - hydrate's "until it is white" ends 20 K late, a chain of rated reactions (Open);
+    - two stirred beakers a moment after the stirrer starts read 6 % and 19 % less conductivity at every step
+      length;
+    - the rest is a pour's timing.
+  - `pace --converge`'s scales multiply in a row (`h10s0.5`); `CHEM_DEBUG_CELL`, `CHEM_PACE_SERIES_ITEM` (debug); the
+    guide's note `pinned` named so.
 ## 0.229.0 (2026-12-05, Stage 229; groups: one unknown for a group, its members' notebooks merged; each experiment's time)
 
 - `docs/TDD_229_GROUPS.md` (GAME_SPEC §13 the notebook's `merge`, §13.7 How long it takes, §13.10 a seed per group;

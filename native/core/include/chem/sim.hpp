@@ -387,7 +387,9 @@ private:
 	// which each law integrates over the step (a solution's and a gas's k' with the other orders, the activities and
 	// the affinity's factor; a surface's flux through its two steps in series), and its nuclei a second. `forward`:
 	// the affinity's direction. false where the cell's affinity cannot be read.
-	bool rate_driver(CellId cell, size_t reaction, bool &forward, double &driver, double &nuclei);
+	// (Stage 213: the cell as given, where the rates are read as the step began)
+	bool rate_driver(CellId cell, size_t reaction, bool &forward, double &driver, double &nuclei, const CellState *at = nullptr, const Thermal *thermal_at = nullptr,
+			const CellMixtures *mixtures_at = nullptr);
 	struct RateBegan {
 		int32_t cell = -1, reaction = -1;
 		bool forward = true;

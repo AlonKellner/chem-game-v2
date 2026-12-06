@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.229.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.229.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1410,6 +1410,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   the heat (and made no nucleus), or was cut at its affinity's end having taken something, is asked once more after
   it, by its own law over the step, less what it took: one rate's worth a step, at whichever state. From its second
   step a bath stands at its balance as each step begins, and its melting is the step's own heat's.
+- **A cell's reactions together** (Stage 213, `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md`). The rated reactions of a
+  cell go over the step at once, not each after the last: once one of them has moved the cell, the rates of those
+  after it (their drivers, their nuclei, the drivers the step's end is read against) are read from the cell as the
+  step began, and what each may take (its reactants, its affinity's end, the activity model's range) from the cell
+  as it now stands. Read one after another, each took its rate from a cell the reactions before it had already moved
+  a whole step: salt on an ice bath, the melting read a brine a step saltier and led short steps' by half a step's
+  dissolving, an error in proportion to the step (0.0095 g of its water after ten seconds at 100x, a balance's 0.01 g;
+  three times the limits, 0.031 g). Together: 0.0002 g, and 0.0007 g.
 - **Burning in a flame** (Stage 124: the spirit burner, `native/game/src/lab_spirit.cpp`): a flame burns in a zone of
   its own, a rigid cell of its gases open to the room's air (100 mL: the flame and the hot gas about it). Its bottle
   drains into its wick's top at Spalding's burning rate, `ṁ = 4π r (k/c_p) ln(1 + B)` (B the fuel's mass transfer
@@ -2182,6 +2190,9 @@ any angle about the eye's axis:
   (0.01 W) is the mains' and enters the ledger (§6), heat in the liquid as a burner's is; a liquid
   left alone keeps turning for `τ` (1.5 s). Both are the game's choices. A stirrer rigged by PWM
   (§13.3) gives its duty's share.
+  (Stage 213) A step stirs its liquid by the dissipation's mean over the step, `E / τ` averaged along its exponential
+  toward its end, not by its end's: a stirrer spinning up gave a long step its end's for the whole of it, and ice in a
+  stirred cup (a sphere's heat by the dissipation to a quarter) melted a quarter faster over a first long step.
 - **What the turning holds up.** A grain falls through the liquid at Stokes' speed,
   `v = (ρ_s − ρ) g d² / 18 μ`; holding the solids up takes the power they would give up falling,
   their weight in the liquid times that speed; the turning has its dissipation, `E / τ`, to give,
@@ -2216,7 +2227,7 @@ user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find 
   and holds half the liquid at most (the last of a wetting liquid lies in the corner).
 - **One shape from a drop to a level** (Stage 215, `docs/TDD_215_ONE_SURFACE.md`; R-LIQ-10; the user, 2026-12-05:
   "as if the pooling actually reach the vessel edges and just continues as a real liquid would ... I want both
-  effects to compromise together without a real transition"). In an upright vessel, whatever its floor (level, a
+  effects to compromise together without a real transition"; turned, the same: Stage 226, below). In an upright vessel, whatever its floor (level, a
   round bottom, a cone's point), a liquid is one surface at every amount: a level middle and its edge, the edge's
   foot on the glass. As the liquid grows the foot **slides** along the glass's inside from the floor's middle, over
   the floor, round its corner and up the wall, to the brim and over it; no pool turns into a level surface, and
@@ -2236,18 +2247,48 @@ user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find 
   - A pool is the same surface with its edge down to the foot: its footprint the foot's circle, its depth the
     middle's over the lowest point. A wetting liquid with no angle on dry glass has no pool: its foot runs to the
     corner at once and the little there is lies there.
-- **A pool on turned glass** (Stage 172; the user, 2026-12-04: "the liquid disappears while pouring ... The liquid
-  must appear to animate smoothly at all points in time"). In a vessel turned (upright, the one shape above; the
-  two meet at no turn with a step: `docs/TDD_215_ONE_SURFACE.md`, Open), where the liquid, lying level, would be
-  thinner than a puddle of it is thick, it
-  does not lie so: it **gathers** over where the glass is lowest, a pool as thick as a puddle, its edge a puddle's
-  down toward the glass. Its footprint is the level's cut at the pool's top, drawn in about the middle of the cut
-  at half that thickness (on a floor barely turned that is still the floor's middle; turned further, the low
-  side) until the pool holds what there is: what lies between the glass and its cap, summed over the footprint
-  (`gathered_holds`). It goes over to the level surface as that comes to be a puddle's thickness deep, and where
-  the cap over the whole cut would hold no more than there is (in a corner of the glass, where the liquid lying
-  level is deep already). So a beaker's last fifth of a millilitre at its full tilt is a puddle on its wall, not a
-  film along it half a millimetre deep; and a pool on a floor slides to the low side as its vessel turns.
+- **One shape at any turn** (Stage 226, `docs/TDD_226_ONE_SHAPE_TURNED.md`; R-LIQ-10; the user, 2026-12-05: "Fix
+  the tipping jump next"; Stage 172's gathered pool before it: "The liquid must appear to animate smoothly at all
+  points in time"). The shape above at every turn, not only upright: no second model for a turned vessel, so
+  nothing steps as a vessel leaves upright or comes back.
+  - **Two feet on one loop.** The glass's inside, seen from the eye, is one loop: from the brim on one side, down
+    and across the floor, to the brim on the other, and back across the mouth (open: no glass). The feet start
+    together where the loop is lowest (upright, the floor's middle; turned, its low side; past its side, its lip or
+    its mouth: a mean over the loop within a dozen capillary lengths of the lowest level, weighted by `exp(−rise / l)`
+    and fading to nothing as the ridge between a place and the lowest rises to that reach or to the loop's top, so
+    the start moves smoothly as a flat floor tips and no stretch joins at once) and slide apart along it, one each
+    way, to where they meet (each foot's way on rises its own way round, so they meet at one place: upright, the
+    mouth's middle).
+  - **The mouth.** A foot in the mouth stands where the surface meets it, level to it. Where the mouth leans over
+    the liquid (short of lying on its side), its middle rises a thousand times as fast as the foot crosses it, by how
+    far it leans: a foot at the brim stays there and the liquid stands over it. Facing down, the mouth is a floor: a
+    vessel upside down holds its liquid in its mouth, its feet up the glass from the brims.
+  - At each place along the path, as upright: the glass's slope `β` **in the room**, the angle between dry and
+    wetted glass by `sin² β`, Laplace's edge for them no wider than the room the foot has, the middle `L − h`
+    held where it would fall (rising by half what the foot does), a held edge's width eased from Laplace's toward
+    its neighbours' over a tenth of a capillary length of hold (so an edge on a floor barely tipped is not
+    widened at once). How far a foot has gone: its middle, plus 0.03 of the path it has slid and 0.02 cm a radian
+    of the glass's slope it has turned through (so a foot climbs a steep wall later than it slides over a flat
+    floor, and turns a corner as a corner). Both feet are found at one such `ask`; the middle is their mean.
+  - The **footprint** lies on the level between the feet: half as long as they are apart along the level's line,
+    as deep into the depth as the vessel is round about their middle and no deeper than they are apart. Its sole is
+    the plane through the feet's middle: level where they meet, turning to the line through them as they part by a
+    capillary length (where the liquid starts at a corner or a flared lip, the glass's own line there cuts through
+    the vessel). Its under side is the room's, but where it stands nearly upright, its feet one over the other: there
+    the side the wetted glass lies on. What it holds: the inside under the sole, the footprint's prism from the sole
+    to the middle, the edge's band, less the vortex and less what the start's sole held (glass past the start that
+    stands lower); found by false position over `ask`. A pool (the liquid ends at its footprint) is a surface whose
+    edges both come down; one that comes down at a brim alone meets the glass there.
+  - **At the brim** (the path's end), the edge stands no deeper under the middle than a puddle's thickness or a
+    capillary length (Stage 172: deeper, it runs as deep as it stands; at a lip a stream runs over, it stands no
+    lower than the middle), the bound easing in by the foot's distance from the brim along the glass, so a foot
+    reaching the brim meets it without a step. Past the brim the middle rises over it.
+  - So a little water in a turned beaker is a pool where its glass is lowest, mercury's thicker, a spirit's a film
+    along the glass; a pool on a floor creeps toward the low side as the floor tips (a millimetre for every two
+    milliradians: about where a real one lets go, Furmidge's balance of its weight and its edge's hysteresis).
+  - Past its side, where the lowest place moves from one hollow of the glass to another (a flask's body to its lip
+    at 105°), the liquid goes with it at once, as the level surface's did: a real one stays in its hollow until it
+    flows over (no history here; §20).
 - **Kept.** The shape moves no matter and changes no volume: the liquid's region with its edge holds exactly the
   liquid (H1), the level under a climbing edge lower by what the edge holds. Nothing of it jumps as a vessel fills
   or turns (H3; R-LIQ-8). Only the picture has the shape (§12.3): what the simulation reads of a surface (a pour's
@@ -6245,7 +6286,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |
 | No gravitational energy in the ledger | About 0.2 J per pour |
-| A liquid's surface's shape (Stage 165, §11): its edge an arc of a circle of the law's height and inclination; around a turned vessel's surface, between its two ends' by a cosine; the glass taken upright over the edge's height; its footprint an ellipse of the cut's area; upright (Stage 215), one surface whose edge's foot slides along the glass, its angle between dry glass's and wetted glass's by the glass's slope, a corner turned through by half a degree at a time, its middle held where Laplace's would fall (rising by half what its foot does); turned, Stage 172's gathered pool, a wedge's tip sharp; one advancing angle and one at wetted glass, no hysteresis; a layered vessel's top takes the whole column's liquid; within 0.005 mm of the glass an edge stands as at that distance (the wedge it makes there is never thinner than single precision tells apart); the simulation reads the level surface (a pour's head, the wetted floor, the evaporating surface); the tray's liquid is not drawn | The true profile is longer than the arc (a tenth of its height is left two capillary lengths from a wall; the arc ends at 1.4) and overhangs for mercury on a floor; what stands beyond the cut over a leaning wall is some h² cot β; a real pool lies where it was put and runs to the low side when its floor tips, and water reaching a beaker's corner wicks up it at once (the middle falls, here it is held: Stage 215), a drop hangs on a washed wall at 12° receding; a pool wets less of its floor and shows less surface than the level film the simulation reads, so a few millilitres warm and dry faster here than they would (`docs/TDD_165_SURFACE.md`, Open) |
+| A liquid's surface's shape (Stage 165, §11): its edge an arc of a circle of the law's height and inclination; around a turned vessel's surface, between its two ends' by a cosine; the glass taken upright over the edge's height; its footprint an ellipse of the cut's area; at every turn (Stage 215 upright, Stage 226 turned), one surface whose two feet slide apart along the inside's outline (a loop round the glass and across the mouth) from a mean of its lowest place weighted by the rise, its angle between dry glass's and wetted glass's by the glass's slope, a corner turned through by half a degree at a time, its middle held where Laplace's would fall (rising by half what its foot does), a mouth leaning over the liquid holding a foot at its lip and a mouth facing down a floor; one advancing angle and one at wetted glass, no hysteresis; a layered vessel's top takes the whole column's liquid; within 0.005 mm of the glass an edge stands as at that distance (the wedge it makes there is never thinner than single precision tells apart); the simulation reads the level surface (a pour's head, the wetted floor, the evaporating surface); the tray's liquid is not drawn | The true profile is longer than the arc (a tenth of its height is left two capillary lengths from a wall; the arc ends at 1.4) and overhangs for mercury on a floor; what stands beyond the cut over a leaning wall is some h² cot β; a real pool lies where it was put and runs to the low side when its floor tips past a degree or so (here it creeps from the first milliradian, Stage 226), past its side a real liquid stays in its hollow of the glass until it flows over the ridge (here it moves to the lowest hollow at once, as the level the simulation reads does), and water reaching a beaker's corner wicks up it at once (the middle falls, here it is held: Stage 215), a drop hangs on a washed wall at 12° receding; a pool wets less of its floor and shows less surface than the level film the simulation reads, so a few millilitres warm and dry faster here than they would (`docs/TDD_165_SURFACE.md`, `docs/TDD_226_ONE_SHAPE_TURNED.md`, Open) |
 | A pile and a vortex are cones, each centred on its own level surface; no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
 | Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature | Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this |

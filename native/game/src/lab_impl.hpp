@@ -118,11 +118,16 @@ inline void scale_guide(chem::Simulation &sim) {
 		const char *v = std::getenv("LAB_GUIDE_PINNED");
 		return v != nullptr ? std::atof(v) : -1.0;
 	}();
-	if (rate >= 0.0 || measured >= 0.0 || pinned >= 0.0) {
+	static const double gas = [] { // (Stage 195: LAB_GUIDE_GAS=g; 0.02: a gas held as until then)
+		const char *v = std::getenv("LAB_GUIDE_GAS");
+		return v != nullptr ? std::atof(v) : -1.0;
+	}();
+	if (rate >= 0.0 || measured >= 0.0 || pinned >= 0.0 || gas >= 0.0) {
 		chem::Simulation::GuideLimits l = sim.guide_limits();
 		l.rate = rate >= 0.0 ? rate : l.rate;
 		l.measured = measured >= 0.0 ? measured : l.measured;
 		l.pinned = pinned >= 0.0 ? pinned : l.pinned;
+		l.gas = gas >= 0.0 ? gas : l.gas;
 		sim.set_guide_limits(l);
 	}
 	if (x != 1.0) {
