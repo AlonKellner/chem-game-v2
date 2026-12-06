@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.229.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.229.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1410,6 +1410,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   the heat (and made no nucleus), or was cut at its affinity's end having taken something, is asked once more after
   it, by its own law over the step, less what it took: one rate's worth a step, at whichever state. From its second
   step a bath stands at its balance as each step begins, and its melting is the step's own heat's.
+- **A cell's reactions together** (Stage 213, `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md`). The rated reactions of a
+  cell go over the step at once, not each after the last: once one of them has moved the cell, the rates of those
+  after it (their drivers, their nuclei, the drivers the step's end is read against) are read from the cell as the
+  step began, and what each may take (its reactants, its affinity's end, the activity model's range) from the cell
+  as it now stands. Read one after another, each took its rate from a cell the reactions before it had already moved
+  a whole step: salt on an ice bath, the melting read a brine a step saltier and led short steps' by half a step's
+  dissolving, an error in proportion to the step (0.0095 g of its water after ten seconds at 100x, a balance's 0.01 g;
+  three times the limits, 0.031 g). Together: 0.0002 g, and 0.0007 g.
 - **Burning in a flame** (Stage 124: the spirit burner, `native/game/src/lab_spirit.cpp`): a flame burns in a zone of
   its own, a rigid cell of its gases open to the room's air (100 mL: the flame and the hot gas about it). Its bottle
   drains into its wick's top at Spalding's burning rate, `ṁ = 4π r (k/c_p) ln(1 + B)` (B the fuel's mass transfer
@@ -2182,6 +2190,9 @@ any angle about the eye's axis:
   (0.01 W) is the mains' and enters the ledger (§6), heat in the liquid as a burner's is; a liquid
   left alone keeps turning for `τ` (1.5 s). Both are the game's choices. A stirrer rigged by PWM
   (§13.3) gives its duty's share.
+  (Stage 213) A step stirs its liquid by the dissipation's mean over the step, `E / τ` averaged along its exponential
+  toward its end, not by its end's: a stirrer spinning up gave a long step its end's for the whole of it, and ice in a
+  stirred cup (a sphere's heat by the dissipation to a quarter) melted a quarter faster over a first long step.
 - **What the turning holds up.** A grain falls through the liquid at Stokes' speed,
   `v = (ρ_s − ρ) g d² / 18 μ`; holding the solids up takes the power they would give up falling,
   their weight in the liquid times that speed; the turning has its dissipation, `E / τ`, to give,

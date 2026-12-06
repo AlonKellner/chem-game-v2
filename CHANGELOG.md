@@ -17,6 +17,29 @@
   goes another way). Open: past its side, a liquid moves from one hollow of the glass to another at once (as the level
   surface's does).
 
+## 0.229.1 (2026-12-05, Stage 213; a cell's rated reactions go together over a step, and a stirrer stirs a step by its mean)
+
+- `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md` (GAME_SPEC §7 A cell's reactions together, §6 The turning's energy; the
+  redesign's T-CORE-3 and T-CORE-9, after Stage 178; R-CORE-1). **Behaviour changes**, with every guide limit as it was:
+  - **What the hidden heat held**: foretelling a rated phase change's heat (the user's choice to begin with) moved
+    no reading. What the guide's `hidden` limit was holding short were two first-order splittings, and the stage
+    fixes them.
+  - **A cell's reactions together** (`Simulation::react`, `rate_driver`): once a reaction of a cell moves it, the
+    later reactions' rates, nuclei and the trapezoid's began driver are read from the cell as the step began; what
+    each may take is read from the cell as it stands. Salt on an ice bath after 10 s: its water 0.0095 g from short
+    steps' at the lab's steps, 0.031 g at three times the limits; now 0.0002 g and 0.0007 g.
+  - **A step's stirring its mean** (`set_stirring`): the swirl's mean over the step along its exponential, not its
+    end's. Ice in a stirred cup: 0.0023 g and 0.0069 g; now 0.00013 g and 0.0002 g.
+  - The convergence survey, all 72 at the 100x cap: 115,282 steps to 114,682; points beyond a resolution 191 to 176;
+    freezing_point 14 to 0.
+  - The golden records against short steps:
+    - separate's and copper_cycle's large misses are mended;
+    - hydrate's "until it is white" ends 20 K late, a chain of rated reactions (Open);
+    - two stirred beakers a moment after the stirrer starts read 6 % and 19 % less conductivity at every step
+      length;
+    - the rest is a pour's timing.
+  - `pace --converge`'s scales multiply in a row (`h10s0.5`); `CHEM_DEBUG_CELL`, `CHEM_PACE_SERIES_ITEM` (debug); the
+    guide's note `pinned` named so.
 ## 0.229.0 (2026-12-05, Stage 229; groups: one unknown for a group, its members' notebooks merged; each experiment's time)
 
 - `docs/TDD_229_GROUPS.md` (GAME_SPEC §13 the notebook's `merge`, §13.7 How long it takes, §13.10 a seed per group;
