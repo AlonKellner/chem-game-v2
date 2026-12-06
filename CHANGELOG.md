@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.258.2 (2026-12-06, Stage 250; two replays side by side on one transport)
+
+- `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record
+  and session as it was**: it plays journals and writes none.
+  - **"watch side by side"** in a comparison shows the two runs' replays across the screen, A left and B right, on
+    one transport: play, speed, the track, back.
+  - **In step by their steps**: each step both took begun together, the faster run waiting at it; or **by their labs'
+    clocks**: each where its clock is.
+  - Under each screen, the step it is in and its lab's clock. Each screen is drawn flat for now.
+
 ## 0.258.1 (2026-12-06, Stage 245; level packs)
 
 - `docs/TDD_245_PACKS.md` (GAME_SPEC §13.15 Level packs; §18 D24; the roadmap's T-ED-5, R-ED-6). **Every digest,

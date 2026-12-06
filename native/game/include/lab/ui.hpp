@@ -57,6 +57,8 @@ struct DrawList {
 	std::vector<DrawImage> images; // (Stage 61) the pictures painted, borrowed until the next frame
 };
 
+class SideBySide; // (Stage 250: lab/side_by_side.hpp)
+
 class Ui {
 public:
 	// a bench, or (Stage 71) a lab's save (chem-save/2 or an older /1, the debug panel's export) as it was saved
@@ -353,6 +355,13 @@ public:
 	std::string take_compare_asked();
 	bool open_comparison(std::string_view a, int level_a, std::string_view b, int level_b, std::function<void(Ui &)> prepare, std::string &why);
 	bool comparison_ready() const;
+	// (Stage 250, GAME_SPEC §13.17) two replays side by side (the comparison's "watch side by side"): while shown, each
+	// one's screen (borrowed until the next frame: painted with its optical pass where `side_place` says, its size
+	// times `scale`) and the transport (lab/side_by_side.hpp); null else. This screen's own draw() is then the frame
+	// around them (its optics() empty), and takes every press, recording none.
+	Ui *side_screen(int run);
+	static void side_place(int run, float &x, float &y, float &scale);
+	SideBySide *side_by_side();
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {
 		int64_t frame = 0, frames = 0;
@@ -364,6 +373,7 @@ public:
 		float hand_x = 0.0f, hand_y = 0.0f;
 		bool hand_down = false;
 		std::string title, difference; // what is replayed; where it stopped differing from its record ("": it does not)
+		bool controls = true; // (Stage 250) false: the hand alone (a side-by-side's screens share one transport)
 	};
 	void set_replay_bar(const ReplayBar &bar);
 	// the bar's control at a point of the screen: "play", "speed", "next" (Stage 243), "back", "track" (`share`: how far

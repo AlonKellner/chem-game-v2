@@ -561,6 +561,15 @@ CG_API void cg_ui_add_replay_folder(cg_ui *ui, const char *path);
  * catalogue and its files given each replaying screen, as cg_replay_open's;
  * read only during the call), shown in the library's place. */
 CG_API const char *cg_ui_take_compare_asked(cg_ui *ui);
+/* (Stage 250, GAME_SPEC §13.17) Side by side: while two replays are shown side
+ * by side (the comparison's "watch side by side"), each one's screen (0, 1;
+ * borrowed until the next cg_ui_frame of this screen: painted as any, with its
+ * optical pass) and where it goes: its top-left on this screen and its scale;
+ * null while none is shown. This screen's draw list is then the frame around
+ * them (the screens painted after its commands before `above`), its optics
+ * empty. */
+CG_API cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run);
+CG_API void cg_ui_side_place(int32_t run, float *x, float *y, float *scale);
 CG_API cg_status cg_ui_open_comparison(cg_ui *ui, const char *journal_a, int32_t level_a, const char *journal_b, int32_t level_b, const char *catalogue_json, cg_read_file read, void *user);
 
 /* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,

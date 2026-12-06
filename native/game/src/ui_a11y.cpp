@@ -18,16 +18,19 @@ bool starts(std::string_view s, std::string_view prefix) {
 }
 
 // the screen's layers, the top one taking every press
-enum Layer : int { LabLayer = 0, ListLayer = 1, ReplayLayer = 2, QuestionLayer = 3 };
+enum Layer : int { LabLayer = 0, ListLayer = 1, ReplayLayer = 2, QuestionLayer = 3, SideLayer = 4 };
 
 Layer layer_of(std::string_view name) {
 	if (name == "journal:keep" || name == "journal:discard") {
 		return QuestionLayer;
 	}
+	if (starts(name, "side:")) {
+		return SideLayer; // (Stage 250's two runs side by side: its transport takes every press while it is open)
+	}
 	if (name == "replay:play" || name == "replay:speed" || name == "replay:back" || name == "replay:track" || name == "replay:next") {
 		return ReplayLayer;
 	}
-	for (const char *p : { "menu:", "experiment:", "experiments:", "trust:", "packs:", "settings:", "library:", "compare:", "side:", "replay:" }) {
+	for (const char *p : { "menu:", "experiment:", "experiments:", "trust:", "packs:", "settings:", "library:", "compare:", "replay:" }) {
 		if (starts(name, p)) {
 			return ListLayer;
 		}
@@ -41,7 +44,7 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
-	if (name.find('@') != std::string_view::npos || starts(name, "speed:")) {
+	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || name == "replay:track" || name == "side:track") {
 		return Role::Slider;
 	}
 	for (const char *f : { "search:", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
@@ -75,6 +78,9 @@ auto Ui::Impl::a11y_layer() const -> int {
 	if (!keep_question.empty()) {
 		return QuestionLayer;
 	}
+	if (side_by) {
+		return SideLayer;
+	}
 	if (replaying) {
 		return ReplayLayer;
 	}
@@ -86,7 +92,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	std::vector<std::string> out = names_now();
 	const auto add = [&](std::string n) { out.push_back(std::move(n)); };
 	for (const char *n : { "menu:experiments", "menu:replays", "menu:packs", "menu:settings", "menu:author:new", "experiments:search", "journal:keep", "journal:discard",
-		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next" }) {
+		     "replay:play", "replay:speed", "replay:back", "replay:track", "replay:next", "side:play", "side:speed", "side:sync", "side:back", "side:track" }) {
 		add(n);
 	}
 	for (const int k : menu_shown) {
@@ -108,7 +114,7 @@ auto Ui::Impl::screen_names() const -> std::vector<std::string> {
 	for (std::string &n : library_names()) {
 		add(std::move(n));
 	}
-	for (const char *n : { "compare:back", "compare:watch:a", "compare:watch:b", "compare:x", "compare:y", "compare:clock", "compare:page:previous", "compare:page:next" }) {
+	for (const char *n : { "compare:back", "compare:watch:a", "compare:watch:b", "compare:side", "compare:x", "compare:y", "compare:clock", "compare:page:previous", "compare:page:next" }) {
 		add(n);
 	}
 	for (int n = 0; n < COMPARE_ROWS; ++n) {
@@ -152,7 +158,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 		return starts(name, "packs:") ? "packs" : starts(name, "settings:") ? "settings" : "list";
 	}
 	if (layer_of(name) != LabLayer) {
-		return layer_of(name) == ReplayLayer ? "replay" : "question";
+		return layer_of(name) == ReplayLayer ? "replay" : layer_of(name) == SideLayer ? "side by side" : "question";
 	}
 	const float x = r.cx(), y = r.cy();
 	for (const auto &[region, at] : a11y_regions()) {
