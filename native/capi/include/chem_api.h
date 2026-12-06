@@ -199,6 +199,9 @@ CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
 /* (Stage 197) The host's optical pass still compiling for its GPU: `ready` of `total` passes so far. The screen
  * notes it while ready < total; total 0: no note (lab::Ui::set_preparing). */
 CG_API void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total);
+/* (Stage 244) The host has no optical pass (no compute, or its pass not yet compiled): nonzero, cg_ui_draw composes
+ * the room itself (the instruments read) and paints what takes space flat, under `above` (lab::Ui::set_flat). */
+CG_API void cg_ui_set_flat(cg_ui *ui, int32_t flat);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */
@@ -508,6 +511,18 @@ CG_API void cg_ui_ask_keep_journal(cg_ui *ui, const char *question);
 CG_API const char *cg_ui_take_keep_answer(cg_ui *ui);
 CG_API cg_status cg_ui_set_journals(cg_ui *ui, const char *journals_json);
 CG_API const char *cg_ui_take_replay_asked(cg_ui *ui);
+/* (Stage 243, GAME_SPEC §13.14) The replay library. cg_ui_set_journals takes
+ * [name, label, source] too (source: the folder of others' it is from);
+ * cg_ui_read_journal: a listed journal's text, read for what the library
+ * shows of it (refused, with cg_last_error, where it is not one);
+ * cg_ui_replay_asked_frame: where the replay last asked begins (-1: its start;
+ * else a frame, played on from there); cg_ui_take_replay_folder_asked: 1 once
+ * where "add a folder of replays" was pressed; cg_ui_add_replay_folder: the
+ * folder chosen, kept in the settings (`replay_folders`). */
+CG_API cg_status cg_ui_read_journal(cg_ui *ui, const char *name, const char *text);
+CG_API int64_t cg_ui_replay_asked_frame(cg_ui *ui);
+CG_API int32_t cg_ui_take_replay_folder_asked(cg_ui *ui);
+CG_API void cg_ui_add_replay_folder(cg_ui *ui, const char *path);
 
 /* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,
  * played on a screen of its own from its inputs and frames (D9). Opened on the

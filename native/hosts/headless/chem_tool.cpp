@@ -8,6 +8,7 @@
 #include <cstring>
 
 int run_study(const char *name); // study.cpp
+int pass_study(int argc, char **argv); // pass.cpp
 int run_session(int argc, char **argv, bool bench); // run.cpp
 int converge(int argc, char **argv); // converge.cpp (Stage 116)
 int run_capture(int argc, char **argv); // capture.cpp (Stage 61)
@@ -51,6 +52,7 @@ int usage() {
 						 "  study vortex          a turning liquid's vortex against its energy, E = (M g / A) V\n"
 						 "  study frames          the renderer's false positives and negatives, with and without band cuts\n"
 						 "  study speed           what a frame of the screen costs the CPU at 1x, 60x and 600x, scene by scene\n"
+						 "  study pass            the optical pass's digest and work, play by play and mark by mark (--dump, --against, --fresh, --build)\n"
 						 "  pace EXPERIMENT [-v] [--to N]  the lab's seconds a second of the CPU through its tutorial, at the 10x step (Stage 132)\n"
 						 "  schema [FORMAT]       the formats an author writes; one as JSON Schema 2020-12 (Stage 143)\n"
 						 "  schema --write DIR    every format's JSON Schema, into DIR (data/schema)\n"
@@ -112,6 +114,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "replay") == 0) {
 		return replay(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "study") == 0 && argc >= 3 && std::strcmp(argv[2], "pass") == 0) {
+		return pass_study(argc - 3, argv + 3);
 	}
 	if (std::strcmp(argv[1], "study") == 0 && argc >= 3) {
 		return run_study(argv[2]);

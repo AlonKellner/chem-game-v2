@@ -439,6 +439,12 @@ int32_t cg_ui_governor_lowered(cg_ui *ui) {
 	return ui != nullptr && ui->governor.lowered() ? 1 : 0;
 }
 
+void cg_ui_set_flat(cg_ui *ui, int32_t flat) {
+	if (ui != nullptr) {
+		ui->ui->set_flat(flat != 0);
+	}
+}
+
 void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total) {
 	if (ui != nullptr) {
 		ui->ui->set_preparing(ready, total);
@@ -1196,6 +1202,32 @@ const char *cg_ui_take_replay_asked(cg_ui *ui) {
 	}
 	ui->text = ui->ui->take_replay_asked();
 	return ui->text.c_str();
+}
+
+cg_status cg_ui_read_journal(cg_ui *ui, const char *name, const char *text) {
+	if (ui == nullptr || name == nullptr || text == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_read_journal: null argument");
+	}
+	try {
+		std::string why;
+		return ui->ui->read_journal(name, text, why) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+int64_t cg_ui_replay_asked_frame(cg_ui *ui) {
+	return ui == nullptr ? -1 : ui->ui->replay_asked_frame();
+}
+
+int32_t cg_ui_take_replay_folder_asked(cg_ui *ui) {
+	return ui != nullptr && ui->ui->take_replay_folder_asked() ? 1 : 0;
+}
+
+void cg_ui_add_replay_folder(cg_ui *ui, const char *path) {
+	if (ui != nullptr && path != nullptr) {
+		ui->ui->add_replay_folder(path);
+	}
 }
 
 // what each screen the replay opens is given, as the recording screen was: the catalogue (its files read once, at

@@ -1320,6 +1320,7 @@ const Object &settings() {
 			K("journals", STRING).words({ "ask", "always", "never" }).d("a session's journal as the game closes: asked, always kept, never kept"),
 			K("export_formats_off", ARRAY).el(STRING).d("the export's formats turned off (a format added later is on)"),
 			K("folder", STRING).d("the host's: the folder last saved to"),
+			K("replay_folders", ARRAY).el(STRING).d("(Stage 243) the folders of others' replays the library lists"),
 		},
 		.doc = "chem-settings/1 (Stage 238): the player's preferences, kept between runs" };
 	return o;

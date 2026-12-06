@@ -14,6 +14,95 @@
   - **What it is**: the right button on a cabinet's supply, part or tubing shows what it is and how it is used
     (`data/about.json`, `chem-about/1`: one text for every kind and glassware the cabinet can hold).
 
+## 0.247.1 (2026-12-06, Stage 244; the room flat, with no optical pass)
+
+- `docs/TDD_244_OFF.md` (the roadmap's T-GPU-1, the OFF tier, `docs/roadmap/GPU_QUALITY.md` §3.1; R-GPU-2, R-GPU-3;
+  T-COM-DEPLOY's second part). **Every digest, record and session as it was**: a screen with a pass draws as before.
+  - **`Ui::set_flat`** (`cg_ui_set_flat`): with no pass, the screen composes the room in its own draw, once a frame,
+    so every instrument reads (a flat probe's counts equal a passed one's), and paints each body flat
+    (`ui_flat.cpp`): a slab or a lamp a rectangle, a flame a triangle, a screen its picture, a vessel its glass's
+    outline, its layers and liquid in the colour of the room's light through a chord of each, its surface's line,
+    its sediment, a balloon its rubber's ellipse.
+  - **The host** draws flat whenever its pass is not ready: no RenderingDevice (Godot's Compatibility renderer, a
+    headless run), or its shaders still compiling. The project falls back to OpenGL where there is no Vulkan,
+    D3D12 or Metal: that machine showed a blank bench before.
+  - **A supply's picture is the visible's** whatever the debug view: captured with the infrared view on, it was
+    the long-wave range's (one dark colour), kept by the host and shown by every renderer after. Flat, it is
+    captured against the wall without the flat bodies.
+
+## 0.247.0 (2026-12-06, Stage 247; where the pass's time goes on the CPU, and the fresh globals under their conditions)
+
+- `docs/TDD_247_PASS_CPU_PROFILE.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, second part).
+  **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
+  - **A per-thread global under a condition is set under it**: the generator of the fresh globals' statements
+    (`native/cmake/optics_globals.cmake`, Stage 242) carries the source's `#if`, `#elif`, `#else` and `#endif` lines
+    around each statement, so a global declared in some builds only (a counter under `#ifdef`) no longer breaks the
+    others. ctest `optics_globals_self_test`.
+  - **`make pass-cpu-profile`**: the study's plays through a build that keeps the source's functions as functions
+    (`native/build-prof`), under the system's sampler, each sample given to the function of the source it is in
+    (`tools/pass_profile.py`; `chem_tool study pass --build single`). A corner's samples are weighed a quarter: the
+    study's sampled pixels have four corners each, a whole screen one.
+  - **What it found** (single precision, eight plays): the time is spread thin (no function over 5.4 % as its own,
+    the thirty largest 68 %); following rays is about 37 % of the pass and half where bodies stand in each other; the
+    room's view and the long-wave camera spend it shading layers and asking what lies at a pixel (`shade_of` 35 %,
+    `path_of` 18 to 27 %), not on rays; the corners' pass is 6 to 24 %; the functions the device writes out most
+    (`wall_at`, `inside_medium`, `face_span`) are under 6 % of the time together.
+  - **Stage 242's instruction counts corrected**: its frames hold four corners a pixel, so a whole screen's cost a
+    pixel is about a third lower than they say (TDD 247 §4).
+## 0.243.0 (2026-12-06, Stage 243; the replay library: a level played a row, sorted, filtered, opened at a chapter)
+
+- `docs/TDD_243_REPLAY_LIBRARY.md` (GAME_SPEC §13.14; §18 D23; the roadmap's T-COM-3, R-COM-3). **Every digest,
+  record and session as it was**: journals gain the screen's work beside records they already flushed.
+  - **The replays** in the experiments list are a library: the player's own and the folders of others' added ("add
+    a folder of replays", kept in the settings), a level played a row with the player, the level and what it is to
+    this game, its length, how it ended and its rules. Sorted by a column, filtered by typed words, opened where the
+    level begins; its chapters (each step, each level begun), each opened where it begins.
+  - **"next step"** on the replay's bar: on to the next chapter, said on the bar.
+  - Journals now carry the screen's work as a level is left, as one is placed, and at the end, so the library
+    reads how each level ended; a journal kept before still replays.
+
+## 0.242.1 (2026-12-06, Stage 221; what the close-up costs, and a kept beam's parts read apart)
+
+- `docs/TDD_221_CLOSE_UP_COST.md` (GAME_SPEC §12.3 A kept beam's parts are read apart; §18 O37; the roadmap's T-GPU-4,
+  T-GPU-5). **Every digest, record and session as it was**: the optical pass alone, its pictures to rounding.
+  - **The cause**: Le Chatelier's bath seen close spent 57 ms a frame in the full pass over some 2,000 pixels the lean
+    pass left; each pixel's batch (up to 16 bands, each its walls, colours and a correction's ray) ran serially on one
+    lane. Not the code's size, the groups' placement, contention or neighbours (each tried; the knobs kept for
+    diagnosis); confirmed with Instruments attached to the game.
+  - **The parts pass**: the full pass puts each part of a kept beam's bands in a list; a thread a part reads its light
+    and its correction (`CORRECT`, `CORRECT_GROUPS`); a finishing pass (`FINISH`) sums each pixel's parts and takes
+    its history. A sensor's display, a beam traced in the frame and the lean pass read in place; `LAB_APART=0`: all.
+    The close mark settled 57 + 0 ms to 7.4 + 10.9 (the frame 69 to 37); the cost play's stir after a restart 26 to 7.
+  - **On the CPU** (`OpticsFrames::apart`) the same, and O37 holds it to the parts read in place.
+  - Diagnostics: `LAB_PASS_TIMES`, `LAB_COUNT`, `LAB_FULL_SPREAD`, `LAB_FULL_SAME`, `LAB_FULL_DEAL`,
+    `LAB_FULL_GROUPS`, `LAB_BATCH_MOST`, `LAB_TRACE_MOST`, `LAB_LEAST_BATCH`, `LAB_DUMP_SPIRV`; the CPU's study of
+    the listed pixels (`test_listed.cpp`, `LAB_LISTED_STUDY`).
+## 0.242.0 (2026-12-06, Stage 242; the optical pass measured: its digest, two commits held to each other)
+
+- `docs/TDD_242_PASS_MEASURED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0). **Every digest,
+  record, session and picture as it was**: the per-pixel source is untouched. (The renderer's key moves with the
+  CPU host's new mode, so each supply's picture is captured again once, the same picture.)
+  - **The pass's digest**: `chem_tool study pass` steps the pass's own frames through eight plays of `data/plays`
+    (80 marks, 1,339 frames, in double and in single precision, the lean pass's step first, on a clock that counts
+    the play's frames so a run is the run before it) and prints at each mark a
+    digest of every sampled pixel's bits and the work its frames took (pixels read, rays, corrections, walls found,
+    pixels the lean pass stepped, and the instructions those frames retired on the CPU: 175 million a frame of
+    32,400 pixels over the plays, 45 to 57 million where almost nothing is traced, 2,054 million in the room's view
+    at rest). About 70 s of one machine's CPU.
+  - **Two commits held to each other**: `make pass-ab BASE=<commit>` builds the base's per-pixel source in this
+    tree (or the base whole), runs both and says "same bits", "same picture" (no pixel over 1 on the eye metric) or
+    "another", with the first mark whose bits moved, what the work came to on each side, and the new side's
+    instructions as a part of the base's (two runs of one source are within 0.2 % a mark).
+  - **The source's size held** (ctest `shader_budget`): its lines of code (6,540), functions (264), per-thread
+    globals (31), the large functions' call sites, and each entry with every call written out as the device's
+    compiler writes them (a pixel's step: 1,071,844 lines, which the device's own output confirms). A stage that adds
+    raises its number in `tools/shader_budget.json`; `check_shader_budget.py --table` says what the size is made of.
+  - **A pixel begun as a GPU's invocation begins** (`OpticsFrames::fresh`, `chem_tool study pass --fresh`): the
+    source's 31 per-thread globals set to what they are declared as before each corner and pixel, where the CPU's
+    builds keep what the last pixel left. Every mark of every play comes to the same bits with it: the source reads
+    nothing another pixel left. A global declared with no initialiser (garbage on the GPU) stops the build.
+  - What it is for: the refactor of the per-pixel source (the roadmap's T-REN-LEAN), each change of which says
+    whether it moves bits and is held to it.
 ## 0.241.0 (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
 
 - `docs/TDD_241_CABINET_TABS.md` (GAME_SPEC §13.1 Supplies: its parts, its tabs; §13.3). **Every digest and session as

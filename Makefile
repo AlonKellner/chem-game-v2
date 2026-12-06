@@ -35,7 +35,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: pass-study pass-ab pass-cpu-profile local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -52,6 +52,31 @@ core-config:
 lab-tests chem-tests chem-tool: core-config
 	$(SLOT) --slots $(JOBS) --kind build --name $@ --build $(BUILD_CORE) --targets $(subst -,_,$@) -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target $(subst -,_,$@)
+
+# (Stage 242, docs/WORKFLOW.md "The pass's digest") the optical pass's own frames through the plays, on the CPU: each
+# mark's digest (every sampled pixel's bits, in double and in single precision) and the work its frames took
+#   make pass-study [ONLY=bench]            # print them
+#   make pass-ab BASE=main [ONLY=bench]     # the per-pixel source against BASE's: the same bits, or it fails
+#   make pass-ab BASE=main PICTURE=1        # ... or the same picture (no pixel over WITHIN=1 on the eye metric)
+#   make pass-ab BASE=main WHOLE=1          # BASE built whole (Stage 242 on), not its shader in this tree
+pass-study: chem-tool
+	@$(SLOT) --slots 6 --kind test --name "study pass" -- $(BUILD_CORE)/chem_tool study pass $(if $(ONLY),--only $(ONLY),)
+pass-ab:
+	@test -n "$(BASE)" || { echo "make pass-ab BASE=<commit>"; exit 2; }
+	@python3 -I tools/pass_ab.py $(BASE) $(if $(ONLY),--only $(ONLY),) $(if $(filter 1,$(PICTURE)),--picture,) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(WITHIN),--within $(WITHIN),)
+# (Stage 247) where the pass's time goes on the CPU, by the source's functions: a tree of its own (native/build-prof)
+# whose single-precision build keeps the source's functions as functions, the study played through it on one thread
+# under the system's sampler, each sample given to the function of the source it is in (tools/pass_profile.py)
+#   make pass-cpu-profile [ONLY=viewer] [TOP=25]
+BUILD_PROF := native/build-prof
+pass-cpu-profile: chem-tool
+	@$(CMAKE) -S native -B $(BUILD_PROF) $(call gen,$(BUILD_PROF)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=OFF -DCHEM_PASS_PROFILE=ON > /dev/null
+	$(SLOT) --slots $(JOBS) --kind build --name pass-cpu-profile --build $(BUILD_PROF) --targets chem_tool -- \
+		$(CMAKE) --build $(BUILD_PROF) -j $(JOBS) --target chem_tool
+	@$(SLOT) --slots 2 --kind test --name "pass cpu profile" -- python3 -I tools/pass_profile.py --tool $(BUILD_PROF)/chem_tool --plain $(BUILD_CORE)/chem_tool \
+		$(if $(ONLY),--only $(ONLY),) $(if $(TOP),--top $(TOP),)
+
 
 # The inner loop: core, then the ctest entries of an area, or one doctest filter.
 #   make check                      # every entry
@@ -329,7 +354,11 @@ prism-shots: native
 # else built first
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
-	$(GODOT) --path $(GODOT_PROJECT)
+	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)
+# (Stage 244) RUN_ARGS: Godot's own arguments; FLAT=1 the room flat, as a machine without compute draws it
+ifeq ($(FLAT),1)
+RUN_ARGS += --rendering-method gl_compatibility
+endif
 # (Stage 118) everything `make run` needs, ahead: started in the background before the user is asked to play, so the
 # game opens at once (CLAUDE.md, the stage workflow's step 6)
 play-ready: native

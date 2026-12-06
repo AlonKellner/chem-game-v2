@@ -508,6 +508,59 @@ both doubles exactly.
   uncertainty); a gap past it is the model's or the claim's to settle, never a wider epsilon without a reason.
 - Expectations from the tables, not rounded constants (a molar mass, pi): a test's own 18.015 is good to 3e-5.
 
+## The pass's digest
+
+(Stage 242.) A change of the per-pixel source (`native/game/shader/`) says whether it moves the picture, and is held
+to what it says on the CPU, with no GPU:
+
+```bash
+make pass-study [ONLY=bench]          # each play's marks: a digest of every sampled pixel's bits, and the frames' work
+make pass-ab BASE=main                # this tree's source against BASE's: passes on the same bits alone
+make pass-ab BASE=main PICTURE=1      # ... or on the same picture: no pixel over WITHIN=1 on the eye metric
+make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (Stage 242 on)
+```
+
+- `chem_tool study pass` plays eight plays of `data/plays` through `lab::OpticsFrames` in double and in single
+  precision (every sixth frame of the play a frame of the pass, every eighth pixel across and down) and prints a line
+  a mark: about 70 s of CPU for all of them, 16 s for `--only bench`.
+- `tools/pass_ab.py` keeps a worktree of its own for the base (`.claude/worktrees/pass-base`). Without `WHOLE=1` the
+  base is this tree's HEAD with BASE's `native/game/shader` alone, so only the source differs; what is not committed
+  outside that folder is on the new side only (it says so).
+- `chem_tool study pass --fresh` begins each corner and pixel with the source's per-thread globals as they are
+  declared, as a GPU's invocation begins: its lines are the lines without it, or the source reads what another pixel
+  left (`lab_tests.pass_digest.2` holds the bench play to it at every commit).
+- The plays run on a clock that counts their frames (`Ui::set_clock`), not the machine's: a run is the run before
+  it, line for line, but for the last field.
+- The last field of a line, `work`, is the instructions the mark's frames retired (`lab/work.hpp`; macOS: where a
+  machine counts none, the field is not printed). Two runs of one source are within 0.2 % of each other a mark.
+  `pass_ab.py` prints the new side's as a part of the base's (each build's whole; a play's where it is over 0.5 %
+  apart): what a change costs or saves a pixel on the CPU. It decides no verdict, and a GPU's time is measured on
+  the GPU (`make pass-cost`).
+- **Where the time goes on the CPU** (Stage 247): `make pass-cpu-profile [ONLY=viewer] [TOP=25]` builds a tree of
+  its own (`native/build-prof`: the single-precision build of the source with its functions kept as functions),
+  plays the study through it on one thread under the system's sampler (`sample`, macOS; two seconds at a time) and
+  prints, play by play, each function of the source's share of the frames: its **own** (its text and the helpers it
+  calls) and **with** everything it calls (`tools/pass_profile.py`; tables in `build/profile/`). A corner's samples
+  are weighed a quarter, as a whole screen has them (a sampled pixel has four corners to itself). The profiled
+  build's instructions as a part of the ordinary build's are printed with each table (1.3 to 1.5: functions kept
+  apart cost calls), so it is a ranking, not a count; and it is the CPU's: a pass's milliseconds are the GPU's
+  (`make pass-cost`). About 2.5 minutes; two runs agree to about a point of the frames (1.6 at most in "with").
+- The study's `work` (above) is not weighed so: a corner counts four times in it.
+- The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
+  scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
+  (`make screenshots`), after any change of the source or of the Godot host.
+- Bits that moved are not a failure by themselves: `PICTURE=1` prints, mark by mark, how many pixels are not the
+  same bits, how many are over the threshold and the worst, and passes when none is over. A change beyond that is a
+  change of the picture: the evidence goes to the user.
+
+### The source's size
+
+(Stage 242.) ctest `shader_budget` counts the per-pixel source's lines of code, functions, per-thread globals, the
+places each large function is called from, and each entry's lines with every call written out, and fails where one is
+over its number in `tools/shader_budget.json`. A stage that adds to the source raises the number there and says so
+in its TDD; one that takes away runs `python3 -I tools/check_shader_budget.py --write`. `--table [ENTRY]` prints what
+an entry's size is made of: each function's copies and their lines.
+
 ## Goldens
 
 Files under `bench/` are committed evidence of behaviour. `bench/sessions/<name>.jsonl` is a

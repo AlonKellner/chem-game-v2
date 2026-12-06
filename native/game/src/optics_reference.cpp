@@ -2134,7 +2134,16 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.keeping = keeping_;
 	f.sharing = sharing_;
 	f.splitting = splitting_;
+	f.apart = aparting_;
+	f.apart_blind = apart_blind_;
 	f.lean_blind = lean_blind_;
+	f.study = study_;
+	f.ray_points = ray_points_;
+	if (study_ != nullptr) {
+		study_->clear();
+	}
+	f.fresh = fresh_;
+	f.stale = stale_;
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
 	f.beams_traced = beams_traced_;
@@ -2283,6 +2292,35 @@ std::string check_O36(const OpticsFrames &whole, const OpticsFrames &split, cons
 			if (!same) {
 				char buffer[200];
 				std::snprintf(buffer, sizeof buffer, "O36: pixel (%d, %d) stepped by the lean pass is not as the full pass alone steps it", x, y);
+				return buffer;
+			}
+		}
+	}
+	return "";
+}
+
+std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step) {
+	if (!shader::ready(scene)) {
+		return "O37: the scene is not ready";
+	}
+	const auto near = [](double a, double b) { return std::abs(a - b) <= 1.0e-12 * std::max({ 1.0, std::abs(a), std::abs(b) }); };
+	for (int y = y0; y < y1; y += step) {
+		for (int x = x0; x < x1; x += step) {
+			double h0[4], p0[4], a0[4], h1[4], p1[4], a1[4], c0[3], c1[3];
+			whole.state(x, y, h0, p0, a0);
+			apart.state(x, y, h1, p1, a1);
+			whole.colour(scene, x, y, c0);
+			apart.colour(scene, x, y, c1);
+			bool same = true;
+			for (int k = 0; k < 4; ++k) {
+				same = same && near(h0[k], h1[k]) && near(p0[k], p1[k]) && near(a0[k], a1[k]);
+			}
+			for (int k = 0; k < 3; ++k) {
+				same = same && near(c0[k], c1[k]);
+			}
+			if (!same) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "O37: pixel (%d, %d) with its parts read apart is not as it is read with them in place", x, y);
 				return buffer;
 			}
 		}

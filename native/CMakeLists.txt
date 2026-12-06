@@ -211,9 +211,26 @@ add_custom_command(
     DEPENDS ${CHEM_RENDERER_FILES} "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
     COMMENT "The renderer's key (the files a supply's picture is rendered by)"
     VERBATIM)
+# (Stage 242) the per-pixel source's per-thread globals set to their initialisers, as the GPU begins an invocation:
+# written from the source's own declarations, for the CPU's builds of it (optics_pixel_host.inc)
+set(CHEM_OPTICS_GLOBALS "${CHEM_GEN_DIR}/lab_include/lab/optics_globals_fresh.inc")
+add_custom_command(
+    OUTPUT "${CHEM_OPTICS_GLOBALS}"
+    COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_OPTICS_GLOBALS}" "-DSOURCE=${CMAKE_SOURCE_DIR}/game/shader/optics_pixel.glsl" -P "${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake"
+    DEPENDS "${CMAKE_SOURCE_DIR}/game/shader/optics_pixel.glsl" "${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake"
+    COMMENT "The per-pixel source's per-thread globals, as an invocation begins with them"
+    VERBATIM)
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}")
+add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
+# (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
+# build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
+# are not), so a sampler's call trees name the source's functions. A tree of its own (native/build-prof): never a
+# build that is played or tested.
+option(CHEM_PASS_PROFILE "The per-pixel source's functions not inlined in the single-precision build, for a sampler" OFF)
+if(CHEM_PASS_PROFILE)
+    set_source_files_properties(game/src/optics_single.cpp PROPERTIES COMPILE_OPTIONS "-finline-hint-functions;-fno-optimize-sibling-calls")
+endif()
 target_include_directories(chem_lab SYSTEM PUBLIC extern)
 target_link_libraries(chem_lab PUBLIC chem_core)
 set_target_properties(chem_lab PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -545,6 +562,21 @@ if(CHEM_BUILD_TESTS)
     foreach(t shader_words shader_words_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_words.py" "reads:native/game/shader")
     endforeach()
+    # (Stage 242) the per-pixel source's size held: its lines, functions, large functions' call sites, each entry written out
+    add_test(NAME shader_budget COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_budget.py)
+    add_test(NAME shader_budget_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_budget.py --self-test)
+    foreach(t shader_budget shader_budget_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_budget.py" "reads:tools/shader_budget.json" "reads:native/game/shader")
+    endforeach()
+    # (Stage 247) the per-thread globals' statements under their declarations' conditionals: the generator on made-up sources
+    add_test(NAME optics_globals_self_test COMMAND ${CMAKE_COMMAND} "-DDIR=${CMAKE_BINARY_DIR}/optics_globals_self_test" "-DGENERATOR=${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake" -P "${CMAKE_SOURCE_DIR}/cmake/optics_globals_test.cmake")
+    set_property(TEST optics_globals_self_test APPEND PROPERTY LABELS "reads:native/cmake/optics_globals.cmake" "reads:native/cmake/optics_globals_test.cmake")
+    # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
+    add_test(NAME pass_profile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_profile.py --self-test)
+    set_property(TEST pass_profile_self_test APPEND PROPERTY LABELS "reads:tools/pass_profile.py" "reads:tools/check_shader_budget.py")
+    # (Stage 242) the pass at two commits held to each other: the verdict's rules, on made-up runs
+    add_test(NAME pass_ab_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_ab.py --self-test)
+    set_property(TEST pass_ab_self_test APPEND PROPERTY LABELS "reads:tools/pass_ab.py")
     # every number in data/ has a known origin, measured ones held to their source by a test (CLAUDE.md)
     # the supplies' pictures from a store every tree shares, by key: none captured twice (Stage 93)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)
