@@ -43,6 +43,10 @@ says that a malformed bench was refused.
 - **`release.yml`'s `web` job** (Linux): Emscripten 4.0.20, the generators natively, the extension, Godot's Linux
   editor exporting, the smoke; the artifact `chem-game-web` (the `.zip`, the smoke's log and picture). The workflow
   takes `os` (`macos`, `windows`, `linux`, `web`, or `all`) when run by hand.
+- **A tutorial holding the clock shows no kept speed** (found in the page's picture, a fix for every host): the
+  readout of the speed the frame's budget keeps (Stage 36) read "keeping 1/infkx" while a tutorial's step waited for
+  a gesture, the clock's speed decaying to none. It is not shown while the clock is held, and a speed of none reads
+  "0x".
 - **`make web-serve`** (`package.py --serve latest --open`): the branch's newest web page fetched, served on this
   machine cross-origin isolated, and opened in the browser; `WEB=` another zip or folder.
 
@@ -68,6 +72,7 @@ The bring-up's runs, each fixed in turn:
   arguments put into a page's `GODOT_CONFIG`, and a small wasm module's imports and exports read back.
 - The release workflow's `web` job: the imports' check and the smoke in a browser, on every run.
 - The desktops' smoke lines name the refusal too (a caught exception on each OS).
+- `test_flat.cpp`: a tutorial holding the clock, with a frame's budget, shows no "keeping" (it did without the fix).
 
 ## Phases
 

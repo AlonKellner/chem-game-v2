@@ -135,6 +135,9 @@ inline std::string utf8_text(uint32_t codepoint) {
 }
 inline std::string speed_text(double speed) {
 	char buffer[32];
+	if (!(speed > 0.0)) {
+		return "0x"; // (Stage 251) a clock that keeps nothing: not 1/inf
+	}
 	const double over = speed >= 1.0 ? speed : 1.0 / speed; // a slowing: 1/1000x
 	std::snprintf(buffer, sizeof buffer, over >= 1e4 ? "%s%.0fkx" : "%s%.0fx", speed >= 1.0 ? "" : "1/", over >= 1e4 ? over / 1e3 : over);
 	return buffer;

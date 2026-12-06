@@ -12,6 +12,7 @@
   - **`make web-serve`**: the branch's newest page served on this machine cross-origin isolated (a threaded page's
     need), opened in the browser; the page's own service worker isolates it on a host that cannot.
   - `release.yml` takes `os` when run by hand (one platform's package alone).
+  - A tutorial holding the clock no longer shows "keeping 1/infkx" (every host).
 
 ## 0.247.1 (2026-12-06, Stage 244; the room flat, with no optical pass)
 

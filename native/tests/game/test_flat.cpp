@@ -197,3 +197,16 @@ TEST_CASE("flat: a supply's picture is the visible's, flat or not, whatever the 
 		CHECK(ui->pictures() == visible);
 	}
 }
+
+TEST_CASE("ui: a tutorial holding the clock shows no speed the frame keeps (Stage 251)") {
+	// The frame's budget holds the clock back and the screen says the speed it keeps (Stage 36); a tutorial that
+	// waits for a gesture holds the clock, whose speed then decays to none: it read "keeping 1/infkx"
+	std::unique_ptr<lab::Ui> ui = open("data/benches/lab.json");
+	std::string why;
+	REQUIRE_MESSAGE(ui->tutor(read("data/tutorials/demo.json"), why), why);
+	ui->set_budget(8.0);
+	frames(*ui, 60);
+	const lab::DrawList list = ui->draw();
+	CHECK(list.text.find("keeping") == std::string::npos);
+	CHECK(list.text.find("inf") == std::string::npos);
+}
