@@ -240,10 +240,11 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 193) the slots are taken by land.py around its local tier alone: the wait for CI's full gate holds none
 pre-land:
-	$(SLOT) --slots $(JOBS) --kind gate --name pre-land -- python3 -I tools/land.py pre
+	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
-	$(SLOT) --slots $(JOBS) --kind gate --name land -- python3 -I tools/land.py land
+	JOBS=$(JOBS) python3 -I tools/land.py land
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare

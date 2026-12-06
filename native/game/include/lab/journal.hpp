@@ -20,7 +20,8 @@ namespace lab {
 class Journal {
 public:
 	// the header: this build, the tables' hash, the host ("chem_tool", a test's name, an engine's host) and the architecture
-	Journal(std::string_view host, const Lab &lab);
+	// (Stage 238) and the player's name, where the settings give one
+	Journal(std::string_view host, const Lab &lab, std::string_view player = {});
 
 	// (a command's digest is its cost: about 2 ms) written after every command (0, as opened), or only where `ticks` of
 	// the lab's clock have passed since the last digest written, and after every refusal: a screen's hand pours with a
@@ -48,8 +49,6 @@ public:
 	// (Stage 200, the screen's layer: a screen that records tells of these; the lab's replay passes them by)
 	// one input: its kind ("p" pointer, "k" key, "z" zoom, "v" pan, "o" the view reset) and its numbers
 	void input(std::string_view kind, const std::vector<double> &values);
-	// (Stage 229) one input of text: its kind ("n": a member's notebook merged, the file's text)
-	void input_text(std::string_view kind, std::string_view text);
 	// a frame of the screen: its length, and the ticks it ran where something cut it short of what it owed (-1: not)
 	void framed(double seconds, int64_t cut);
 	// the screen's work as it stands (chem-screen/1, JSON): where a screen replay begins

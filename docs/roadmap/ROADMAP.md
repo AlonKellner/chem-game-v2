@@ -12,13 +12,16 @@ The proposed stages that meet `REQUIREMENTS.md`, grouped into tracks.
   - M: one core or screen mechanism;
   - L: a kernel change, or several mechanisms.
 - **Nothing here is approved.** The user approves each stage's scope when it is taken.
+- **The community pivot (2026-12-06, Stage 231).** The class direction is retired: its built parts were removed in
+  Stage 231, its unbuilt tracks dropped (T-TEACH-1, T-TEACH-2, T-EXP-7). Their rows stay, marked, so their labels
+  keep meaning what they meant. The community's tracks (T-COM) are below and in `COMMUNITY.md`.
 
 ## 1. Milestones
 
 | Milestone | What it means | Tracks it needs |
 |---|---|---|
 | **M1: the first year complete** | Every canon experiment and the additions the user keeps, played in three modes | T-Y1, Stages 110/139/140 (chem-game-v2-8d), T-ORG-1, T-ORG-4 and T-ORG-5 (for 53) |
-| **M2: ready for a professor** | Authoring, exports and replay, grading with per-student unknowns, the knobs and theory view, GPU tiers that reach any student machine, the tools | T-ED, T-EXP, T-KNOB, T-GPU-1 to T-GPU-3, T-TOOL-1 and T-TOOL-2, T-TEACH-1 to T-TEACH-4 and T-TEACH-6 |
+| **M2: a community sandbox** (was "ready for a professor", rewritten 2026-12-06) | Levels as challenges, authored and shared as packs; replays loaded, navigated and compared side by side; settings; GPU tiers that reach any machine; the knobs and theory view; the tools | T-COM, T-ED, T-EXP, T-KNOB, T-GPU-1 to T-GPU-3, T-TOOL-1 and T-TOOL-2, T-COM-A11Y and T-COM-DEPLOY |
 | **M3: analytical and physical** | The year-2 analytical and year-3 physical courses' common labs | T-AP |
 | **M4: organic, biochemistry, polymers** | The year-2 organic and year-3 biochemistry and polymer courses' common labs | T-ORG |
 
@@ -73,9 +76,9 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 |---|---|---|---|---|
 | T-ED-1 | The descriptor tables: strict keys in every loader, `chem_tool schema`, drift ctests. **Format-strictness may refuse files that load today: fix them in the same stage**. Stage 143 (`docs/TDD_143_FORMATS.md`) | M | — | R-ED-4 |
 | T-ED-2 | `Lab::bench()` and `chem_tool verify` (the harness moved into `native/game`, the unknowns' sweep, golden records, a C API call). Stage 198 (`docs/TDD_198_BENCH_WRITTEN_BACK.md`): `Lab::bench()`, the bench as opened with the commands taken since in its setup, opening to the same lab (D8). Stage 199 (`docs/TDD_199_VERIFY.md`): `lab/verify.hpp` (the pupil moved into the game), `chem_tool verify` playing each experiment strict, at a person's pace and free, `cg_verify`. Stage 203 (`docs/TDD_203_UNKNOWNS.md`): a report's `answer` from the notebook held to its truth, the lints, the unknowns' sweep (`--unknowns`), answers for the 12 experiments with unknowns that record what they need. Stage 204 (`docs/TDD_204_GOLDEN_RECORD.md`): each experiment's strict run kept as a golden record (a step a line), held to by its readings (ctest `verify_golden.*`, `make verify-check`) | M | T-ED-1 | R-ED-1, R-ED-5 |
-| T-ED-3 | File-declared limits (`"limits"`, applied while the file is open), per-student seeds; a teacher mode only if needed. Stage 214 (`docs/TDD_214_FILE_LIMITS.md`): every limit but `knobs` (no knobs yet), the strictest of a bench's, a tutorial's and an entry's, held by the lab; a seed per student asked once in the list, `chem_tool seed`, `verify --student`; no teacher mode needed yet | M | T-ED-1 | R-ED-7, R-ED-8, R-TEACH-1 |
-| T-ED-4 | The author mode: palette, inspector, tutorial recorder, panels from the descriptors. Split in four (the user, 2026-12-05). Stage 220 (`docs/TDD_220_AUTHOR_MODE.md`): the author mode entered from the list, the clock held, the file opened again after each gesture (`Lab::bench`'s items form, D14); the palette as the bench's supplies (every kind, every glassware size, a jar of each of 71 species); kept under a name in `user://authored/`, listed under "Yours". Stage 227 (`docs/TDD_227_INSPECTOR.md`): the inspector, its first half: a vessel's label, temperature and contents (typed, nudged, a unit turned, a species added by its search). The inspector's unknowns (ranges, `one_of`, the seed and its roll, `readings`), the tutorial recorder, the text panels and "test": later stages | L | T-ED-1, T-ED-2 | R-ED-1, R-ED-2, R-ED-3 |
-| T-ED-5 | Packs: `chem-pack/1`, `user://packs/`, migrations | M | T-ED-2 | R-ED-6 |
+| T-ED-3 | File-declared limits (`"limits"`, applied while the file is open), per-student seeds; a teacher mode only if needed. Stage 214 (`docs/TDD_214_FILE_LIMITS.md`): every limit but `knobs` (no knobs yet), the strictest of a bench's, a tutorial's and an entry's, held by the lab; a seed per student asked once in the list, `chem_tool seed`, `verify --student`; no teacher mode needed yet. **Stage 231:** the limits kept as a level's rules (so called on the screen); the seed per student, `chem_tool seed` and `verify --student` retired; no teacher mode (a published level's rules held, a copy edited: T-COM-1) | M | T-ED-1 | R-ED-7, R-ED-8 |
+| T-ED-4 | The author mode: palette, inspector, tutorial recorder, panels from the descriptors. Split in four (the user, 2026-12-05). Stage 220 (`docs/TDD_220_AUTHOR_MODE.md`): the author mode entered from the list, the clock held, the file opened again after each gesture (`Lab::bench`'s items form, D14); the palette as the bench's supplies (every kind, every glassware size, a jar of each of 71 species); kept under a name in `user://authored/`, listed under "Yours". Stage 227 (`docs/TDD_227_INSPECTOR.md`): the inspector, its first half: a vessel's label, temperature and contents (typed, nudged, a unit turned, a species added by its search). Stage 230 (`docs/TDD_230_UNKNOWNS.md`): the inspector's unknowns: ranges, `one_of` as tabs, the seed rolled, the bench's own values (seed, readings, limits) with nothing chosen, the file as a student opens it. Stage 234 (`docs/TDD_234_RECORDER.md`): the tutorial recorder: a tutorial authored by playing it, its steps ended, its checks proposed and ticked, its text drafted, played back strictly before it is kept with the bench. Stage 237 (`docs/TDD_237_TEXT_PANELS.md`): the tutorial's texts written in the readout (its title, each step's part, title, text and why, each check's text; steps moved and taken out) and "test" (verify's three modes and the unknowns, on a thread). The report's questions and the bench's goals: the next stage, a level's goals and instructions (`COMMUNITY.md` §4) | L | T-ED-1, T-ED-2 | R-ED-1, R-ED-2, R-ED-3 |
+| T-ED-5 | Level packs, simplified (2026-12-06, `COMMUNITY.md` §5): a zip of `experiments.json` with its benches and tutorials, and optionally its replays, read from `user://packs/`, each level with its identity. (Was: `chem-pack/1`, migrations; `EDITOR.md` §2.6 kept as the later direction) | M | T-ED-2, T-COM-1 | R-ED-6 |
 | T-ED-6 | Reaction subsets per bench; then fictional reagents and pack reactions | M | T-ORG-1, T-CORE-4 (components derived in play), T-LAB-1 (saves by id) | R-ED-3 |
 
 ### T-EXP: exports and replay (`EXPORTS_AND_REPLAY.md`)
@@ -83,12 +86,12 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
 | T-EXP-1 | Notebook, report, plot and spectrum exports; the C API's export calls. Stage 145 (`docs/TDD_145_EXPORTS.md`) | S–M | — | R-EXP-1, R-EXP-4 |
-| T-EXP-2 | `chem-screen/1`: the screen-only work saved (answers, predictions, plots). Stage 196 (`docs/TDD_196_SCREEN_WORK.md`): `chem-screen/1` and `chem-resume/1`, D7; the game resumes on relaunch; the debug export and the journal's checkpoints carry it | S | — | R-EXP-4, R-TEACH-2 |
+| T-EXP-2 | `chem-screen/1`: the screen-only work saved (answers, predictions, plots). Stage 196 (`docs/TDD_196_SCREEN_WORK.md`): `chem-screen/1` and `chem-resume/1`, D7; the game resumes on relaunch; the debug export and the journal's checkpoints carry it | S | — | R-EXP-4 (R-TEACH-2: dropped) |
 | T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay`. Stage 186 (`docs/TDD_186_JOURNAL.md`): the lab layer, recorded by the screen and the Godot host into `user://journals/`, replayed bit for bit (D5); the screen layer is T-EXP-4's | M | — | R-EXP-2 |
 | T-EXP-4 | The screen layer and the visual replay with seeking. Stage 200 (`docs/TDD_200_VISUAL_REPLAY.md`): inputs and frames recorded, `lab::ScreenReplay` (D9), seeking by copies, kept with the player's approval, the menu's replays and the bar | M | T-EXP-2, T-EXP-3 | R-EXP-3 |
-| T-EXP-5 | The lab-report document and the submission bundle (the offline LMS route). Stage 205 (`docs/TDD_205_LAB_REPORT.md`): HTML, Markdown and LaTeX, the procedure from the journal, the export panel, "submit" and D10; Stage 206 (`docs/TDD_206_WORD.md`) the Word writer, its figures Word's own charts | M | T-EXP-1, T-EXP-3 | R-EXP-4, R-EXP-6 |
-| T-EXP-6 | `lab::analytics` and the instructor mode. Stage 211 (`docs/TDD_211_ANALYTICS.md`): `lab::analytics` and `chem_tool class` (the outcome and the timeline, D11); Stage 218 (`docs/TDD_218_INSTRUCTOR.md`): the game's instructor mode, watching from any moment (D13); Stage 222 (`docs/TDD_222_CLASS_MISTAKES.md`): the class's mistakes, the instruments used, a procedure's deviation from a reference (D15). Done | M | T-EXP-3 | R-EXP-5, R-TEACH-3 |
-| T-EXP-7 | The LTI 1.3 service: AGS, Deep Linking, verification by replay; optional xAPI | L (outside the game) | T-EXP-5 | R-EXP-6 |
+| T-EXP-5 | The lab-report document and the submission bundle (the offline LMS route). Stage 205 (`docs/TDD_205_LAB_REPORT.md`): HTML, Markdown and LaTeX, the procedure from the journal, the export panel, "submit" and D10; Stage 206 (`docs/TDD_206_WORD.md`) the Word writer, its figures Word's own charts. **Stage 231:** the lab report and every writer kept; the submission bundle, "submit" and D10 retired | M | T-EXP-1, T-EXP-3 | R-EXP-4 (R-EXP-6: dropped) |
+| T-EXP-6 | `lab::analytics` and the instructor mode. Stage 211 (`docs/TDD_211_ANALYTICS.md`): `lab::analytics` and `chem_tool class` (the outcome and the timeline, D11); Stage 218 (`docs/TDD_218_INSTRUCTOR.md`): the game's instructor mode, watching from any moment (D13); Stage 222 (`docs/TDD_222_CLASS_MISTAKES.md`): the class's mistakes, the instruments used, a procedure's deviation from a reference (D15). Done. **Retired in Stage 231** (`docs/TDD_231_COMMUNITY_PIVOT.md`): the analytics, `chem_tool class`, the class panel, D11, D13, D15; kept: a procedure's steps and edit distance (`lab/procedure.hpp`) for T-COM-4 and T-COM-5. R-EXP-5 is rewritten as the replay library's (T-COM-3) | M | T-EXP-3 | (R-EXP-5, R-TEACH-3 as they were) |
+| ~~T-EXP-7~~ | **Dropped 2026-12-06 (Stage 231, the community pivot).** Was: the LTI 1.3 service: AGS, Deep Linking, verification by replay; optional xAPI | — | — | (R-EXP-6: dropped) |
 
 ### T-TOOL: tools without lessons (`TEACHING.md` §2)
 
@@ -102,15 +105,36 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 
 ### T-TEACH: teaching (`TEACHING.md`)
 
+Retired as a direction on 2026-12-06 (Stage 231). The trust page and each experiment's time are kept; accessibility,
+localisation and deployment moved to the community area under new labels (the old ones aliases); the rest dropped or
+retired.
+
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-TEACH-1 | Two-way grading (consistency and accuracy), the significant-figures check, attempts kept, a post-lab item set | M | T-EXP-2, T-TOOL-2 | R-TEACH-2, R-TEACH-11 |
-| T-TEACH-2 | The lecture mode | M | T-KNOB-3 for side by side | R-TEACH-4 |
+| ~~T-TEACH-1~~ | **Dropped 2026-12-06 (Stage 231).** Was: two-way grading (consistency and accuracy), the significant-figures check, attempts kept, a post-lab item set. (Significant figures as a tool stay T-TOOL-2's) | — | — | (R-TEACH-2, R-TEACH-11: dropped) |
+| ~~T-TEACH-2~~ | **Dropped 2026-12-06 (Stage 231).** Was: the lecture mode. Its "jump to the next event" and a recorded demo moved to the replay library (T-COM-3); its side by side to T-COM-4 and T-KNOB-3 | — | — | (R-TEACH-4) |
 | T-TEACH-3 | The generated trust page, with a ctest. Stage 223 (`docs/TDD_223_TRUST_PAGE.md`): GAME_SPEC §20 as data (`data/simplifications.json`), the page per experiment (`chem_tool trust`, the experiments' list), D16. Done | S–M | — (richer after T-KNOB-3) | R-TEACH-8 |
-| T-TEACH-4 | Accessibility: colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests | L | — | R-TEACH-5 |
-| T-TEACH-5 | Localisation: native string tables, decimal commas, generated names; Spanish | L | — | R-TEACH-6 |
-| T-TEACH-6 | Deployment: installers and signing; the no-compute paths tested; a web build at OFF | M | T-GPU-1 | R-TEACH-7 |
-| T-TEACH-7 | Groups: a shared seed and a shared or merged notebook; each experiment's expected time. Stage 229 (`docs/TDD_229_GROUPS.md`): `seed: per_group`, a member's notebook merged in (journalled), the class by group, D17; each experiment's time at a person's pace (`data/times.json`). Done | S–M | T-EXP-1 | R-TEACH-9, R-TEACH-10 |
+| T-TEACH-4 | **Moved: now T-COM-A11Y** (below) | | | |
+| T-TEACH-5 | **Moved: now T-COM-L10N** (below) | | | |
+| T-TEACH-6 | **Moved: now T-COM-DEPLOY** (below) | | | |
+| T-TEACH-7 | Groups: a shared seed and a shared or merged notebook; each experiment's expected time. Stage 229 (`docs/TDD_229_GROUPS.md`): `seed: per_group`, a member's notebook merged in (journalled), the class by group, D17; each experiment's time at a person's pace (`data/times.json`). Done. **Stage 231:** the groups' part retired (`seed: per_group`, the merge, D17); each experiment's time kept | S–M | T-EXP-1 | R-TEACH-9 (R-TEACH-10: dropped) |
+
+### T-COM: the community (`COMMUNITY.md`; the user, 2026-12-06)
+
+In this order. Each stage takes its number as it starts.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-COM-0 | **Retire the class layer:** submissions, the analytics and the class panel, seeds per student and per group, merged notebooks, `beer_assignment` and `beer_group`; limits called "rules" on the screen; the roadmap, GAME_SPEC §13.9, §13.10, §18 rewritten. Stage 231 (`docs/TDD_231_COMMUNITY_PIVOT.md`), landing | M | — | (the pivot) |
+| T-COM-1 | **The level as a challenge:** its identity (id and SHA-256 over its files as played), the journal's `level: {id, sha256, files}`, rules held with "edit a copy", `from: {id, sha256}` on a copy; a replay of an edited level marked | M | T-COM-0 | R-COM-1, R-ED-7, R-ED-8 |
+| T-COM-2 | **Settings:** a panel of the player's preferences (graphics quality, the frame governor, export formats, the clock's thread), kept in the host's settings; the rule switches, locked in a published level | M | T-COM-1 | R-COM-2, R-GPU-1 (its switch) |
+| T-COM-3 | **The replay library:** a folder or several journals from any players, listed by player, level (challenge or copy), length, outcome and rules; sort and filter; open at a chapter; "jump to the next event" | M | T-COM-1, T-EXP-4 | R-COM-3, R-EXP-5 |
+| T-COM-4 | **Side-by-side replays:** two across the screen, one transport, synced by the clock or by step; each its own optical pass at half the pixels | M–L | T-COM-3 | R-COM-4, R-EXP-5 |
+| T-COM-5 | **Side-by-side comparisons:** two runs' plots overlaid, readings at one moment, the step where they part | M | T-COM-4 | R-COM-5, R-EXP-5 |
+| — | Then T-ED-4's goals and instructions (the recorder, Stage 234; the text panels; "test") and T-ED-5's level packs | | | R-ED-2, R-ED-3, R-ED-6 |
+| T-COM-A11Y | Accessibility (formerly T-TEACH-4): colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests | L | — | R-TEACH-5 |
+| T-COM-L10N | Localisation (formerly T-TEACH-5): native string tables, decimal commas, generated names; Spanish | L | — | R-TEACH-6 |
+| T-COM-DEPLOY | Deployment (formerly T-TEACH-6): installers and signing; the no-compute paths tested; a web build at OFF | M | T-GPU-1 | R-TEACH-7 |
 
 ### T-DEV, T-CORE, T-LAB, T-REN: the redesign (`REDESIGN.md`)
 
@@ -220,8 +244,10 @@ every parameter; instruments read the mean scene (R-SEED-1); what takes space go
   the brim's overflow and its coat (T-LIQ-4) on T-CORE-8. T-LIQ's other stages touch no kernel.
 - **T-DEV-1 comes before T-TOOL-1's noise.** Results held within resolution make that re-record, and every Δ stage's,
   a table to read.
-- **T-KNOB-3 feeds** the lecture mode's side by side, the trust page's measured reasons, and the report's
-  attribution.
+- **T-KNOB-3 feeds** a shadow lab's side by side (drawn as T-COM-4 draws two replays), the trust page's measured
+  reasons, and the report's attribution.
+- **T-COM-1 comes first in the community track.** The library, the side by side and packs all read a level's
+  identity from the journal.
 
 ## 4. A suggested first sequence
 
@@ -247,7 +273,7 @@ The tracks touch different layers, so they suit separate sessions:
 |---|---|
 | Renderer and host | T-GPU, T-REN, T-Y1-5 |
 | Core | T-CORE (two lanes: `REDESIGN.md` §5); then T-KNOB-1 and T-KNOB-2, T-ORG-1 and T-ORG-4, T-Y1-3 and T-Y1-4, T-AP-2 |
-| Lab and screen | T-ED, T-EXP, T-TEACH, T-LAB |
+| Lab and screen | T-ED, T-EXP, T-COM, T-LAB |
 | Data stages | T-Y1-6 to T-Y1-9, T-AP-3, T-AP-6, T-ORG-2 |
 
 Each stage takes its number and confirms it with the peers when it starts. Electrochemistry (139, 140) and

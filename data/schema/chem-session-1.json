@@ -1973,6 +1973,28 @@
         },
         {
           "type": "object",
+          "description": "rules",
+          "properties": {
+            "do": {
+              "const": "rules"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "limits": {
+              "description": "(Stage 238, §13.13) the lab's rules from the settings: a file's limits, but its supplies",
+              "$ref": "#/$defs/file_s_limits"
+            }
+          },
+          "required": [
+            "do",
+            "limits"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "record",
           "properties": {
             "do": {
@@ -2106,36 +2128,6 @@
         },
         {
           "type": "object",
-          "description": "merge",
-          "properties": {
-            "do": {
-              "const": "merge"
-            },
-            "note": {
-              "description": "printed before it runs",
-              "type": "string"
-            },
-            "member": {
-              "description": "(Stage 229) whose notebook: the member who measured its entries",
-              "type": "string"
-            },
-            "entries": {
-              "description": "its entries, each added to the notebook marked with the member",
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/merged_entry"
-              }
-            }
-          },
-          "required": [
-            "do",
-            "member",
-            "entries"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
           "description": "goal",
           "properties": {
             "do": {
@@ -2261,52 +2253,69 @@
         "type": "number"
       }
     },
-    "merged_entry": {
+    "file_s_limits": {
       "type": "object",
-      "description": "merged entry",
+      "description": "the strictest of a bench's, its tutorial's and its entry's holds while they are open",
       "properties": {
-        "label": {
-          "description": "its label",
-          "type": "string"
-        },
-        "value": {
-          "description": "the number",
-          "type": "number"
-        },
-        "unit": {
-          "description": "its unit",
-          "type": "string"
-        },
-        "step": {
-          "description": "when, the member's step",
-          "type": "integer"
-        },
-        "seconds": {
-          "description": "when, on the member's clock",
-          "type": "number"
-        },
-        "item": {
-          "description": "the item read (none: a number written)",
-          "type": "string"
-        },
-        "quantity": {
-          "description": "the quantity read",
-          "type": "string"
-        },
-        "measure": {
-          "description": "how a species is measured",
-          "type": "string"
-        },
-        "instrument": {
-          "description": "read by an instrument",
+        "debug": {
+          "description": "false: no debug panel, no export from it",
           "type": "boolean"
+        },
+        "readings": {
+          "description": "readings true, or an instrument's (as a bench's readings)",
+          "type": "string",
+          "enum": [
+            "truth",
+            "instruments"
+          ]
+        },
+        "instruments": {
+          "description": "quantities withheld: no readout line, no notebook entry",
+          "$ref": "#/$defs/instruments_withheld"
+        },
+        "card_values": {
+          "description": "false: a tutorial's or a goal's card shows no live value",
+          "type": "boolean"
+        },
+        "sensing": {
+          "description": "what monitors, controllers and goals read",
+          "type": "string",
+          "enum": [
+            "truth",
+            "instruments"
+          ]
+        },
+        "report_truth": {
+          "description": "a checked report's truth shown, or never",
+          "type": "string",
+          "enum": [
+            "after_check",
+            "never"
+          ]
+        },
+        "speed_most": {
+          "description": "the clock no faster [x]",
+          "type": "number",
+          "minimum": 1e-06,
+          "maximum": 1000000.0
+        },
+        "supplies": {
+          "description": "the cabinet only these, by id",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
-      "required": [
-        "label",
-        "value"
-      ],
       "additionalProperties": false
+    },
+    "instruments_withheld": {
+      "type": "object",
+      "description": "a quantity's name (ph, us_cm, celsius, ...): false, none of it shown or noted",
+      "properties": {},
+      "additionalProperties": {
+        "type": "boolean"
+      }
     },
     "goal_s_term": {
       "type": "object",

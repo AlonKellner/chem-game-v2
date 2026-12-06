@@ -84,11 +84,11 @@ const Command COMMANDS[] = {
 	{ "untube", &Lab::Impl::cmd_untube, 0 },
 	{ "tubing", &Lab::Impl::cmd_tubing, 0 },
 	{ "note", &Lab::Impl::cmd_note, 0 },
+	{ "rules", &Lab::Impl::cmd_rules, 0 },
 	{ "record", &Lab::Impl::cmd_record, 0 },
 	{ "log", &Lab::Impl::cmd_record, 0 },
 	{ "unlog", &Lab::Impl::cmd_record, 0 },
 	{ "erase", &Lab::Impl::cmd_record, 0 },
-	{ "merge", &Lab::Impl::cmd_merge, 0 }, // (Stage 229)
 	{ "goal", &Lab::Impl::cmd_goal, 0 },
 	{ "ungoal", &Lab::Impl::cmd_goal, 0 },
 	{ "submit", &Lab::Impl::cmd_submit, 0 },
@@ -2708,49 +2708,28 @@ bool Lab::Impl::cmd_note(const json &c, std::string &why) {
 		why = refuse("note_label_most_24_characters_value", "a note is {{\"label\" (at most 24 characters), \"value\" (a number), \"unit\"?}}");
 		return false;
 	}
-	notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label, Quantity{}, value, c.value("unit", ""), false, {} });
+	notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label, Quantity{}, value, c.value("unit", ""), false });
 	if (notebook.size() > NOTEBOOK_MOST) {
 		notebook.erase(notebook.begin());
 	}
 	return true;
 }
 
-// (Stage 229, GAME_SPEC §13, the notebook) a member's notebook merged in: each of its entries added, marked with the
-// member who measured it, at the moment it was measured on their clock; one already merged from them (the same label,
-// moment and value) not twice. Nothing in the world moves, nor any of the student's own entries (D17).
-bool Lab::Impl::cmd_merge(const json &c, std::string &why) {
-	const std::string member = c.value("member", "");
-	if (member.empty() || member.size() > 40 || !c.contains("entries") || !c.at("entries").is_array()) {
-		why = refuse("merge_member_and_entries", "a merge is {{\"member\" (at most 40 characters), \"entries\" (a notebook's)}}");
+// `rules` (Stage 238, GAME_SPEC §13.13): the rules the player sets in the free lab or a level of their own, from the
+// settings: the lab's limits but its supplies (what the cabinet holds is not a rule the panel sets), and its readings.
+// What is locked in a published level is the screen's: the command is the lab's, and journalled like any
+bool Lab::Impl::cmd_rules(const json &c, std::string &why) {
+	if (!c.contains("limits") || !c.at("limits").is_object() || c.at("limits").contains("supplies")) {
+		why = refuse("rules_are_limits_but_supplies", "rules are {{\"limits\": {{...}}}}, a file's limits but its supplies");
 		return false;
 	}
-	std::vector<NoteEntry> added;
-	for (const json &e : c.at("entries")) {
-		const std::string label = e.is_object() ? e.value("label", "") : std::string();
-		const double value = e.is_object() ? number(e, "value", std::numeric_limits<double>::quiet_NaN()) : std::numeric_limits<double>::quiet_NaN();
-		const double seconds = e.is_object() ? number(e, "seconds", 0.0) : 0.0;
-		if (label.empty() || !std::isfinite(value) || !std::isfinite(seconds) || seconds < 0.0) {
-			why = refuse("merged_entry_label_and_value", "a merged entry has a \"label\", a \"value\" (a number) and \"seconds\" not before the start");
-			return false;
-		}
-		// (the member's step and moment: a moment of theirs stays one, apart from the rest)
-		const int64_t at_step = e.contains("step") && e.at("step").is_number_integer() ? e.at("step").get<int64_t>() : static_cast<int64_t>(world().step());
-		NoteEntry n{ at_step, static_cast<int64_t>(std::llround(seconds * static_cast<double>(TICKS_PER_SECOND))), label, Quantity{}, value,
-			e.value("unit", ""), e.value("instrument", false), member };
-		n.quantity.item = e.value("item", "");
-		n.quantity.what = e.value("quantity", "");
-		n.quantity.measure = e.value("measure", n.quantity.measure);
-		const auto same = [&](const NoteEntry &o) { return o.member == member && o.label == n.label && o.ticks == n.ticks && o.value == n.value; };
-		if (std::none_of(notebook.begin(), notebook.end(), same) && std::none_of(added.begin(), added.end(), same)) {
-			added.push_back(std::move(n));
-		}
+	Limits next;
+	if (!limits_from(c.at("limits"), next, why)) {
+		return false;
 	}
-	for (NoteEntry &n : added) {
-		notebook.push_back(std::move(n));
-		if (notebook.size() > NOTEBOOK_MOST) {
-			notebook.erase(notebook.begin());
-		}
-	}
+	next.supplies = limits.supplies;
+	limits = next;
+	instruments = next.instruments;
 	return true;
 }
 

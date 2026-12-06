@@ -18,6 +18,127 @@
     signal). A boiling frame costs its showing alone (the first design, drawing such pixels again each frame: 22 ms on
     the GPU against 6.7 still). An instrument and the meter read the mean scene.
 
+## 0.238.0 (2026-12-06, Stage 238; the settings: the player's preferences and a lab's rules in one panel)
+
+- `docs/TDD_238_SETTINGS.md` (GAME_SPEC §13.13; §18 D22; the roadmap's T-COM-2, R-COM-2). **Every digest, record
+  and session as it was**: the new command runs only where the player sets a rule.
+  - **"settings"** in the experiments list: the player's name (written into each journal's header), the lab's steps
+    on a thread, the frame's governor, a session's journal as the game closes (asked, always kept, never kept), the
+    export's formats. Kept by the host as `chem-settings/1` (a file of the export's formats alone read as before).
+  - **The rules** of the lab shown: the debug panel, readings, sensing, the cards' values, the report's truth, the
+    clock's most. Set in the free lab, a level of the player's own and an open bench (a published level with no
+    tutorial) through the lab's new command `rules {limits}`, journalled; a reset keeps them; a level so changed is
+    an edited copy of it. Held in a published challenge, with "edit a copy".
+
+## 0.237.1 (2026-12-06, Stage 236; a level as a challenge: its identity, recorded with its files, said by its replay)
+
+- `docs/TDD_236_LEVEL_IDENTITY.md` (GAME_SPEC §13.12; §18 D20; the roadmap's T-COM-1, R-COM-1). **Every digest,
+  record and session as it was**: the lab is untouched.
+  - **A level's identity**: SHA-256 over its files as played (the bench, the entry's rules and seed joined, and its
+    tutorial), canonical; two ids with the same files are one challenge. `chem_tool levels` prints each.
+  - **Recorded with its files**: the screen's work (and so every journal and resume point) names the level shown,
+    `level: {id, title, sha256, from?}`, beside its bench and tutorial.
+  - **A replay says what its level is** on its bar: the published challenge, your level, an edited copy of X, another
+    version of X, a level you do not have (it still plays, from its own files); one whose files were changed after
+    it was recorded is said.
+  - **"edit a copy"**: the list's button on a published level (on yours, "edit"); the author's bar says it is a copy
+    and another challenge; kept under the player's name, its entry records `from: {id, sha256}`.
+## 0.237.0 (2026-12-06, Stage 237; the tutorial's texts written in the author mode, and "test")
+
+- `docs/TDD_237_TEXT_PANELS.md` (GAME_SPEC §13.11 The tutorial's texts and "test"; §18 D19; the roadmap's T-ED-4,
+  R-ED-2). **Every digest, record and session as it was**: the author's screen alone.
+  - **"tutorial"** on the author's bar shows the bench's tutorial in the readout: its title; its steps listed, each
+    moved up or down or taken out; the chosen step's part, title, text and why typed in place (a long text added to
+    at its end, shown wrapped as the card shows it), and each check's text (a check taken out). Nothing but text
+    and order moves (D19, over every tutorial of the game).
+  - **"test"** plays the bench and its tutorial as `chem_tool verify` does, on a thread of its own: strict, at a
+    person's pace and free, then each range's ends and middle and each alternative, strict. Its progress and verdict
+    in the readout, a run a line; an edit while it runs stops it.
+  - `lab::VerifyOptions` gains `stop` and `progress`; `play_as_person` tells each step passed.
+  - `data/plays/text_panels.json`: all of it at a person's pace.
+## 0.235.0 (2026-12-06, Stage 235; main's sanitizer runs on Linux, their Mac share on macOS)
+
+- `docs/TDD_235_SANITIZERS_ON_LINUX.md` (the redesign's T-DEV-15). **The game's behaviour does not move**: the
+  workflows alone.
+  - **`gate.yml`** builds, plans and shards either tree on Linux (the sanitizers' with ASan's leak check off, as the
+    Mac's find none); the Mac share of the sanitizers' tree in the one macOS job at every level; the macOS `build` and
+    `shard` jobs gone, `linux-shards` for every caller (`main.yml` 4, `verify-main.yml` 10).
+  - **A Linux compiler cache for the sanitizers' tree**, `ccache-asan-linux-` (`setup-linux`'s `cache`), restored by
+    a remote sanitizer check too (`remote.yml`, `tools/remote.py plan`'s `tree`).
+
+## 0.234.0 (2026-12-06, Stage 234; the tutorial recorder: a tutorial authored by playing it)
+
+- `docs/TDD_234_RECORDER.md` (GAME_SPEC §13.11 The tutorial recorder; §18 D18; the roadmap's T-ED-4 part 4, R-ED-2).
+  **Every digest, record and session as it was**: the recorder reads the screen; the game's play does not move.
+  - **Record**: the author's bar's "record a tutorial" opens the file as it is played (its limits applied, the clock
+    running); every gesture is recorded by its name on the screen (`Ui::name_at`, the inverse of `locate`).
+  - **End step**: the clock held, the step's checks proposed from what changed (each false as it began, true as it
+    ends), the first ticked; its title and text drafted from the gestures; "next step" goes on.
+  - **Stop**: the recording played back strictly from the bench on a thread of its own; kept with the bench where it
+    plays to its end ("keep" writes `name/tutorial.json` beside `name/bench.json`), else refused with its step said.
+    "discard" leaves it.
+  - The pour panel is 40 px taller: its salt bridge's button lay over "cancel".
+  - A play's typing plays Enter, Backspace and Escape as keys in a tutorial's `type` too.
+  - `data/plays/recorder.json`: a recording at a person's pace.
+## 0.232.2 (2026-12-06, Stage 231; the community pivot: the class layer retired, limits a level's rules)
+
+- `docs/TDD_231_COMMUNITY_PIVOT.md` (GAME_SPEC §13.9, §13.10, §13.11; §18 D10, D11, D13, D15, D17 retired, D12's seed
+  half; the roadmap's T-COM-0, `docs/roadmap/COMMUNITY.md`). The game is a community sandbox, not a classroom tool:
+  replays, levels as challenges, side by side, settings; nothing tied to a class.
+  - **Retired**: the notebook's "submit" and its bundle (`chem_tool submit`, `submission`); what the instructor saw
+    of a class and the class panel (`chem_tool class`, the class's tables, mistakes and deviation); the seeds per
+    student and per group, the list's id prompts, `chem_tool seed`, `verify --student` and `--group`; the notebook's
+    "merge"; the catalogue's `beer_assignment` and `beer_group` (and their golden records).
+  - **Kept**: the journal, its replays and the visual replay; the author mode, inspector and unknowns; tutorials and
+    goals; the limits, now a level's **rules** on the screen; exports and the lab report in every format; the trust
+    page and each level's time. A run as steps and two runs' edit distance moved to `lab/procedure.hpp`, for the
+    replays' comparisons.
+  - The author's "as a student" is **"as played"**: the file as a player opens it, its rules applied.
+  - A bench, tutorial or entry that names a retired key (`seed`, `course`, `assignment`, `student`, `group` in
+    `limits`) or the command `merge` is refused by the strict schema; a save from before opens, its retired keys
+    passed over.
+  - **Every other digest, record and session as it was.**
+## 0.232.1 (2026-12-06, Stage 193; a land waits for CI's full gate on its pre-land's merge)
+
+- `docs/TDD_193_LANDS_WAIT_FOR_CI.md` (the redesign's T-DEV-9, the switch). **The game's behaviour does not move**:
+  the landing tool alone.
+  - **`LAND_CI=1`, the default** (`tools/land.py`): `make pre-land` runs the local fast tier on its merge, then waits
+    for CI's full gate on it (`land/<branch>`, `preland.yml`; `LAND_CI_WAIT_S`, 90 minutes at most); `make land`
+    lands only a merge CI passed, or one whose tree differs from it by the stage's CHANGELOG entry and TDD doc alone
+    (a sign-off: no second run). The wait is before the landing lock; a refresh pushes and does not wait.
+  - The machine's slots for the local tier alone: `make pre-land` and `make land` hold none while CI runs.
+  - `tools/ci.py preland SHA`: the pre-land's workflow run on a commit.
+  - Stage 192's shadow: 37 pre-lands with both verdicts, 7 apart, in each CI right (stale golden records, Godot's
+    import crash, two fixes on main). `LAND_CI=shadow` keeps it; `LAND_CI=0` the local tier alone.
+  - CLAUDE.md and `docs/WORKFLOW.md` ("Landing", "CI") say so.
+
+## 0.232.0 (2026-12-06, Stage 232; the author tests keep the report they read)
+
+- `docs/TDD_232_AUTHOR_HOLDINGS.md`. **No behaviour changes**: a test alone. Main's ASan failed `lab_tests.author.1`
+  to `.4` and `.6` (a heap-use-after-free): `holdings` read the items of `json::parse`'s temporary, freed before the
+  loop's body in C++20, so D14's check of each item's holdings had never run. It runs now, over every species either
+  side holds, within two of the amounts' units: a limewater made again at the opening holds a unit of ammonia the one
+  taken lacks (the fast equilibrium's rounding).
+
+## 0.230.0 (2026-12-06, Stage 230; the inspector's unknowns: ranges, alternatives, the seed rolled, the bench's own values, as a student)
+
+- `docs/TDD_230_UNKNOWNS.md` (GAME_SPEC §13.11 The unknowns; §18 D14 extended; the roadmap's T-ED-4 part 3, R-ED-3).
+  **Every digest, record and session as it was**: the lab's rolls are named (`lab/unknowns.hpp`: `rolled`,
+  `rolled_pick`, `next_seed`), not moved.
+  - **Ranges**: a species row's "range" makes its amount a low and a high (the amount and half again), each typed or
+    nudged; what the bench's seed rolls of it is shown beside it; a low above its high is refused and said; the
+    toggle turned back leaves the middle.
+  - **Alternatives**: "alternatives" makes an item's contents its first; tabs A, B, C (in rows of five) choose the one
+    the rows edit, the seed's marked "*"; "+ alternative" copies the shown one; each tab's "x" takes it out, and the
+    last one left is its contents again.
+  - **The seed rolled**: "roll another seed" (on an item and on the bench) takes the next of a fixed sequence.
+  - **The bench's own values**, with nothing chosen: its seed typed or rolled, its readings, and its limits (the seed
+    shared, per student or per group, readings, sensing, the report's truth, the debug panel, a course, an
+    assignment, the speed at most); a limit at its default is left out of the file.
+  - **As a student**: the author's bar's "as a student" opens the file as the screen's student would (its limits
+    applied, their seed), nothing done in it the file's; pressed again, the author's file.
+  - The inspector is laid out once as widgets, from which it is painted, pressed, typed and located.
+  - `data/plays/unknowns.json`: all of it at a person's pace.
 ## 0.229.3 (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
 
 - `docs/TDD_194_STUDIES_ON_CI.md` (the redesign's T-DEV-10). **The game's behaviour does not move**: a tool alone.

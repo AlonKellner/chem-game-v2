@@ -487,6 +487,9 @@ auto Ui::Impl::paint_screen_own() -> void {
 		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
 		button(reset_rect(), "reset");
 	}
+	if (rec.on) {
+		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's
+	}
 	if (zoomed()) {
 		button(view_rect(), text_of("%.1fx: whole", vw.scale), false, 15); // back to all of the room (Stage 42)
 	}
@@ -513,10 +516,9 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_editor();
 	}
 	paint_menu();
-	if (tutorial && !menu && !klass) {
+	if (tutorial && !menu) {
 		paint_guide();
 	}
-	paint_class(); // (Stage 218) the class's panel, over the bench
 	paint_replay(); // (Stage 200) a replay's bar and hand, over all
 	paint_keep(); // and the closing question over that
 }

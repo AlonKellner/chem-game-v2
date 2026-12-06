@@ -2831,6 +2831,24 @@
         },
         {
           "type": "object",
+          "description": "rules",
+          "properties": {
+            "do": {
+              "const": "rules"
+            },
+            "limits": {
+              "description": "(Stage 238, §13.13) the lab's rules from the settings: a file's limits, but its supplies",
+              "$ref": "#/$defs/file_s_limits"
+            }
+          },
+          "required": [
+            "do",
+            "limits"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "record",
           "properties": {
             "do": {
@@ -2943,32 +2961,6 @@
           },
           "required": [
             "do"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "description": "merge",
-          "properties": {
-            "do": {
-              "const": "merge"
-            },
-            "member": {
-              "description": "(Stage 229) whose notebook: the member who measured its entries",
-              "type": "string"
-            },
-            "entries": {
-              "description": "its entries, each added to the notebook marked with the member",
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/merged_entry"
-              }
-            }
-          },
-          "required": [
-            "do",
-            "member",
-            "entries"
           ],
           "additionalProperties": false
         },
@@ -3087,53 +3079,6 @@
         "type": "number"
       }
     },
-    "merged_entry": {
-      "type": "object",
-      "description": "merged entry",
-      "properties": {
-        "label": {
-          "description": "its label",
-          "type": "string"
-        },
-        "value": {
-          "description": "the number",
-          "type": "number"
-        },
-        "unit": {
-          "description": "its unit",
-          "type": "string"
-        },
-        "step": {
-          "description": "when, the member's step",
-          "type": "integer"
-        },
-        "seconds": {
-          "description": "when, on the member's clock",
-          "type": "number"
-        },
-        "item": {
-          "description": "the item read (none: a number written)",
-          "type": "string"
-        },
-        "quantity": {
-          "description": "the quantity read",
-          "type": "string"
-        },
-        "measure": {
-          "description": "how a species is measured",
-          "type": "string"
-        },
-        "instrument": {
-          "description": "read by an instrument",
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "label",
-        "value"
-      ],
-      "additionalProperties": false
-    },
     "file_s_limits": {
       "type": "object",
       "description": "the strictest of a bench's, its tutorial's and its entry's holds while they are open",
@@ -3186,31 +3131,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "seed": {
-          "description": "per_student: the seed from the course, the assignment and the student; per_group (Stage 229): from the group's",
-          "type": "string",
-          "enum": [
-            "shared",
-            "per_student",
-            "per_group"
-          ]
-        },
-        "course": {
-          "description": "the course's key, for a student's seed",
-          "type": "string"
-        },
-        "assignment": {
-          "description": "the assignment, for a student's seed (the experiment's id unless named)",
-          "type": "string"
-        },
-        "student": {
-          "description": "the student's id, written by the screen as it opens the bench",
-          "type": "string"
-        },
-        "group": {
-          "description": "(Stage 229) the group's id, written by the screen as it opens a per-group bench",
-          "type": "string"
         }
       },
       "additionalProperties": false

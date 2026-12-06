@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.229.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.238.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4118,13 +4118,8 @@ carried onto a vessel it opens the pour menu: its residue is scraped out ("tip i
   the same moment, or else the last x written before it (Stage 55).
 - **`note {label, value, unit?}`** (Stage 55): a number the student writes, under a label (a standard's
   concentration): an entry of no quantity and no instrument.
-- **`merge {member, entries}`** (Stage 229, `docs/TDD_229_GROUPS.md`; R-TEACH-10): a group member's entries, read
-  from their `notebook.json` (`label`, `value`, `unit`, `step`, `seconds`, `item`, `quantity`, `measure`,
-  `instrument`), appended marked with the member (`member`, saved when set); one already merged from that member (the
-  same label, moment and value) is not added again; the merging lab's own entries and its world untouched (D17). A
-  moment of the table and the plot is one member's, so each member's readings pair with their own; the fit reads
-  every row. `notebook.json` names its `student` and `group` and a merged entry's `member`; `notebook.csv` ends with a
-  `member` column, the wide table has one when any entry was merged.
+- (Stage 229's `merge`, a member's entries merged into a notebook: retired with the class layer in Stage 231,
+  `docs/TDD_231_COMMUNITY_PIVOT.md`; a journal or save that holds one is refused, with why.)
 
 **A spectrophotometer** (Stage 55, `lab/spectro.hpp`; `docs/TDD_55_SPECTRO.md`): a single-beam instrument, matterless
 like a balance, its own kind (`spectrophotometer`, a footprint of 5 × 3).
@@ -4216,8 +4211,8 @@ input to them, and a session script is a list of them.
   instrument's screen, the reading its record button offers.
 - **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
   text exactly), at the place that refuses; an id names one set of words wherever it is given (ctest
-  `lab_reasons`). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group
-  refusals by (`EXPORTS_AND_REPLAY.md` §4), and what a table of another language will be keyed on (T-TEACH-5).
+  `lab_reasons`). The lab keeps the last refused command's reason (`Lab::refusal()`): what a replay's reader groups
+  refusals by, and what a table of another language will be keyed on (T-COM, localisation).
 
 | `do` | Fields | Effect |
 |---|---|---|
@@ -4558,9 +4553,6 @@ entries, a plot of one column against another or against time (the column button
 transform cycles as it is, ln, 1/x; "fit" draws the least-squares line, with its slope, intercept and R²), and the
 loggers; "log 1 s", "5 s", "30 s" log the column last recorded, "unlog" stops them. In the readout, a "+" beside each
 reading records it (`record:<item>:<what>`): a vessel's temperature, pH, volume and pressure, a balance's display.
-Its "merge" (Stage 229) asks the host for a member's `notebook.json` (Godot: an open dialog); the file, journalled as
-it was read (an input `n`), becomes a `merge` command, its member the file's `student` (else "member" and a number); a
-merged row's label shows its member.
 
 **The report** (Stage 54): a tutorial's `report` (§13.2) takes the student's numbers on the card once the run is
 complete, in place of the readout: a field for each result, typed (digits, a point, a sign, an exponent; Backspace,
@@ -5576,8 +5568,8 @@ stand on.
   (`chem_tool verify --check`, `make verify-check`, `make verify-record`; ctest `verify_golden.ID`).
 
 **How far to trust it** (Stage 223, `docs/TDD_223_TRUST_PAGE.md`; R-TEACH-8). Each experiment has a page, written
-from data so it stays true as the code changes, for the instructor (or turned round, for a student to find the
-simplification). Its six sections: what it models (its species by name and formula, its reactions as a student writes
+from data so it stays true as the code changes, for whoever plays it or makes a level of it (or turned round, to find
+the simplification). Its six sections: what it models (its species by name and formula, its reactions as a student writes
 them, its equipment); where it differs from the textbook as reality does (its tutorial's report items' `why`); where
 it differs from reality (§20's rows about the model that touch it, each with its error); the data behind it (the
 `data/sources.json` entries it reads, measured, calibrated or a design, with their tests and rows in
@@ -5741,9 +5733,9 @@ student collected leaves the game as files another program reads, so the data is
     Live input is the bar's alone.
   - **Through the C API** (§14): `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals`,
     `cg_ui_take_replay_asked`, and `cg_replay_*` (the replaying screen borrowed as a `cg_ui` for drawing and locating).
-- **The lab report, and the submission** (Stage 205, `docs/TDD_205_LAB_REPORT.md`; T-EXP-5, R-EXP-4, R-EXP-6,
-  `docs/roadmap/EXPORTS_AND_REPLAY.md` §3, §5). What a student hands in, written by the game from what was done, and a
-  session an instructor verifies by replaying it.
+- **The lab report** (Stage 205, `docs/TDD_205_LAB_REPORT.md`; T-EXP-5, R-EXP-4,
+  `docs/roadmap/EXPORTS_AND_REPLAY.md` §3). A run's write-up, made by the game from what was done (its submission, the
+  instructor's class and its analytics: retired in Stage 231, below).
   - **The document** (`lab/report_doc.hpp`, `lab::doc`): a title and blocks (headings, paragraphs of runs: text,
     emphasis, a name, a quantity; lists; tables with each column's alignment; figures: a plot as data). One writer a
     format, each pure: **HTML** (one file, its CSS and its figures' SVG inline), **Markdown** (GitHub's, figures as
@@ -5774,73 +5766,22 @@ student collected leaves the game as files another program reads, so the data is
     the formats and the folder between runs (the main scene's `user://settings.json`: what the player turned off, so a format added
     later is on); with no dialog (headless),
     `user://exports/<time>/`.
-  - **"submit"** (the notebook's, beside "export"): the journal marked (`mark`, `"by": "submit"`), and the lab report
-    in its four formats, the exports and where the game stands (`chem-resume/1`) made at once. The host gives its
-    whole journal file; the bundle (`chem-submission/1`) is a zip, its entries stored (`lab/zip.hpp`): `manifest.json`
-    (the build, the tables' hash, the experiment and its title, the lab's time, the mark's digest and save hash, each
-    entry's size and SHA-256), the journal cut at the mark, then the files. The host asks where to save it
-    (`submission_<date>_<time>.zip`; headless, `user://submissions/`), and keeps the run's journal at its close
-    without the question.
-  - **Verified by replay** (`lab::verify_submission`, `chem_tool submission BUNDLE [--catalogue F]`; D10): every entry
-    as the manifest says and none it does not list; the journal replayed through a screen (D9) to the mark's digest;
-    and the files the replaying screen makes at its own press of "submit" the bundle's, byte for byte. So a report
-    edited by hand, or a journal edited, is found. `chem_tool submit BENCH PLAY OUT` makes one headless.
-  - **What the instructor sees** (Stage 211; `lab/analytics.hpp`, `chem_tool class FOLDER [--catalogue F] [--out DIR]`;
-    D11): each submission verified as above, and read in the same replay: the replaying screen looked at after every
-    record it plays (its own view, its tutorial, its count of inputs and of checks) and once at the mark. Nothing more
-    is collected. A submission that does not verify is listed with why, and nothing else is read from it. Per student:
-    - *the outcome*: each report item's answer, prediction, truth (whether or not the student checked it), tolerance,
-      the signed distance and its share of the truth, whether within, and whether the student checked it and what
-      their check said (a checked item judged as the check judged it, its truth then; one not, as "check" would judge
-      it at the mark: `Ui::report_judged`, the screen left as it is); the tutorial's state and step; whether every
-      invariant held (the journal's `fail`);
-    - *the timeline*, the screen's clock beside the lab's: screen time, lab time and active time (the screen's time
-      within 60 s of an input); each tutorial step entered and left, a failed one marked; the time to the first
-      reading; the notebook's entries (by instruments, written); commands (by the item they name), refusals,
-      rollbacks; the warnings and dangers the lab raised, and each press of "check", by time.
-    The class: every `.zip` in the folder by name, written as `class.html` (one page, its style inline, no script: the
-    class's table, then each student's items, steps as bars on the screen's clock, and events), `class.csv` (a row a
-    student) and `items.csv` (an item a row), RFC 4180 with the byte-order mark. A function of the bundles alone: no
-    time of the instructor's machine. The exit is 1 where any submission did not verify. (Stage 222) Also
-    `mistakes.csv`, and each student's instruments and deviation: below.
-  - **The instructor in the game** (Stage 218; `Ui::class_open`, `lab::analytics::Class`; D11, D13): the replays'
-    "a class's submissions..." asks the host for a folder (headless: its `class_folder`, `user://submissions`); every
-    `.zip` in it is read into the class by name, a little each frame (the screen's frame never waits on a replay:
-    `SubmissionCheck` and `analytics::Reading` replay a record at a time, within 6 ms of each frame), with the catalogue
-    the game has. A panel over the bench shows the class's table (as `class.html`'s, paged) and a student: the report's
-    items, the tutorial's steps as bars on the screen's clock, the events by time. A step or an event chosen opens the
-    student's journal as a visual replay (§13.9, Stage 200) sought to its frame and paused: the moment before it, and
-    play shows it happen; "watch from the start"; "back to the lab" returns to the class as it was left. A submission
-    not verified is listed with why, counts in none of the figures, and is watched up to where its replay stops
-    agreeing with its record. While the class is shown its panel takes every press and key, and the journal records
-    none of them (a replay of the instructor's own session has no class).
-  - **The class's mistakes, the instruments, the deviation** (Stage 222; `analytics::mistakes`,
-    `analytics::deviation`, `Class::set_reference`; D15): still nothing more is collected. Per student: each refused
-    command's reason (its id, its words as the replaying lab said them), the notebook's readings by the kind of item that
-    read them, the loggers set, the notebook's plot and whether it was fitted; and its procedure as steps (the screen's
-    procedure of the lab shown, as its lab report's: each command that ran a word, its verb and the items it names,
-    a run of the same word one). Its deviation: the edit distance between its steps and its experiment's reference's,
-    with the steps it missed and those it added, and its share of the longer. The reference: a student the instructor
-    marks ("use as the reference"), else a `reference.zip` in the folder (read like any other, not a student), else the
-    experiment's tutorial played strict by its own gestures, from the catalogue its students' replays had, on a thread
-    of its own (the frame never waits on it; closing the class stops it at its next frame). The class's mistakes, by
-    experiment, over the students verified: refusals by reason, dangers and warnings by what they said, the labs a
-    failed invariant stopped, rollbacks, the tutorial's steps (entered, failed, the mean and longest time in each), and
-    the report's wrong answers grouped to two significant figures, a group off by a power of ten (the truth times 10ⁿ,
-    n ≠ 0, within the item's tolerance) marked. `class.html` gains the mistakes and each student's instruments and
-    deviation, `class.csv` their columns, `mistakes.csv` a row a mistake; the panel, "the class's mistakes" (an
-    experiment a page) and on a student its instruments, its deviation and "use as the reference".
+  - **Retired in Stage 231** (`docs/TDD_231_COMMUNITY_PIVOT.md`: the game is a community sandbox, not a classroom
+    tool): the notebook's "submit" and its bundle (`chem-submission/1`, `lab::verify_submission`, `chem_tool submit`
+    and `submission`; D10), what the instructor saw of a class (`lab/analytics.hpp`, `chem_tool class`, the class's
+    tables and page; D11), the instructor in the game (the class panel, `cg_ui_class_*`; D13) and the class's
+    mistakes and deviation (D15). Kept: a run as steps and two runs' edit distance (`procedure_steps`,
+    `procedure_distance` in `lab/procedure.hpp`), for the replays' comparisons (T-COM-5).
   - **Through the C API** (§14): `cg_ui_export_formats`, `cg_ui_export_format_names`, `cg_ui_set_export_formats`,
-    `cg_ui_lab_report` (the text formats), `cg_ui_lab_report_file` (any, as bytes), `cg_ui_take_submit_asked`,
-    `cg_ui_submission`.
+    `cg_ui_lab_report` (the text formats), `cg_ui_lab_report_file` (any, as bytes).
 
-### 13.10 Limits a file declares
+### 13.10 A level's rules (limits a file declares)
 
-(Stage 214, `docs/TDD_214_FILE_LIMITS.md`; R-ED-7, R-ED-8, R-TEACH-1, `docs/roadmap/EDITOR.md` §2.7.) The game is one
-sandbox, unlimited by default. A bench, a tutorial or a catalogue's entry may declare `"limits"`, which hold while
-that file is open and no longer. They keep the answer out of an honest student's view; they are not security (any
-file can be edited): integrity comes from a seed per student, the answer held to the student's own readings and a
-grade by replay.
+(Stage 214, `docs/TDD_214_FILE_LIMITS.md`; R-ED-7, R-ED-8, `docs/roadmap/EDITOR.md` §2.7; Stage 231: a level's rules,
+`docs/TDD_231_COMMUNITY_PIVOT.md`.) The game is one sandbox, unlimited by default. A bench, a tutorial or a
+catalogue's entry may declare `"limits"`, on the screen its **rules**, which hold while that file is open and no
+longer. They make a level a challenge (the answer out of view, the clock held); they are not security (any file can
+be edited): a level edited is another challenge (T-COM-1).
 
 - **The limits:** `debug: false` (no debug panel, no export from it); `readings: "instruments"` (§13, Readings, from
   any of the three files); `instruments: {"ph": false, ...}` (a quantity withheld: no readout line, no notebook
@@ -5854,17 +5795,11 @@ grade by replay.
   back (§13, A bench written back), and every journal and resume point carries them. `sensing` is digested; the
   screen's limits are saved, not digested; a lab with none saves and digests as before.
 - **The screen only.** The C API's report, saves and journals keep the truth.
-- **A seed per student.** A file with `"seed": "per_student"` and a `course` draws its seed from the course, the
-  assignment (the entry's id unless it names one) and the student's id: SHA-256 over `chem-student-seed/1` and the
-  three, each ended by a zero byte, its first eight bytes little-endian. The experiments' list asks the student's id
-  once (the host keeps it); the bench opened holds the student, so a journal, a resume and a submission replay alone.
-  `chem_tool seed` and `chem_tool verify --student` make any student's bench again. A shared seed is the default.
-- **A seed per group** (Stage 229, `docs/TDD_229_GROUPS.md`; R-TEACH-9). `"seed": "per_group"` draws it from the
-  course, the assignment and the group's id (`group`): SHA-256 over `chem-group-seed/1` and the three, as above, so
-  every member opens the same bench (D17). The list asks the group's id, then the student's own; the bench holds both
-  (`limits.group`, `limits.student`), so a submission names its group and its student; the class's tables have a
-  `group` and a `student` column, its page a table of the groups, its panel a group's members together. `chem_tool
-  seed COURSE ASSIGNMENT GROUP --group`, `chem_tool verify --group`. Merged notebooks: the notebook's `merge` (§13).
+- **One seed a level** (Stage 231). The seeds per student and per group (Stages 214, 229: `seed`, `course`,
+  `assignment`, `student`, `group`, the list's id prompts, `chem_tool seed`, `verify --student` and `--group`; D17)
+  are retired: a level's seed is its bench's, so everyone who plays it plays the same challenge. A bench, tutorial or
+  entry naming one of those keys is refused by the strict schema; a save from before that holds one opens, the key
+  passed over.
 
 ### 13.11 The author mode
 
@@ -5919,10 +5854,114 @@ the tutorial recorder and the text panels come after, each a stage of its own.
   An amount with a range, and an item whose matter is in `layers`, `sides` or `one_of`, is shown and not edited: the
   unknowns are the next part's. Each edit is the file's, opened again as any author gesture is; refused, the value
   before it stays and why is said. An amount is above 0 (a species is taken out by its "x").
+- **The unknowns** (Stage 230, `docs/TDD_230_UNKNOWNS.md`; T-ED-4's next part). What a student is to find is authored
+  in the inspector too, and what a seed rolls of it is shown:
+  - **A range:** a species row's "range" turns its amount into a low and a high (the amount, and 1.5 times it), each
+    typed or nudged; turned back, the amount is their middle. Its rolled value (this seed's) is shown under it.
+  - **Alternatives** (`one_of`): "alternatives" turns the contents into alternative A; "+ alternative" copies the one
+    shown as the next; tabs A, B, C... choose which the rows edit, each with its "x"; one left, it is the contents
+    again. The rolled one is marked.
+  - **The bench's own values**, shown with nothing chosen: its seed (typed, or "roll another seed": the next of a
+    fixed sequence, `lab::next_seed`), its readings (truth or instruments), and its rules (§13.10): readings, sensing,
+    the report's truth, debug and the most speed.
+  - **A copy** (Stage 236, §13.12): a published level is authored from the list's "edit a copy" ("edit" on one of
+    yours); the bar says it is a copy and another challenge, and kept under the player's own name its entry records
+    `from: {id, sha256}`.
+  - **As played** (Stage 231; Stage 230's "as a student"): the author's bar's "as played" opens the file with its
+    rules applied, as a player opens it; the inspector is set aside and the readout is play's, and nothing done in it is the file's
+    (no time passes still), until it is pressed again.
+  - A rolled value is the lab's own (`lab::rolled`, `lab::rolled_pick`: what `Lab::open` rolls with), at the file's own
+    seed.
+- **The tutorial recorder** (Stage 234, `docs/TDD_234_RECORDER.md`; T-ED-4's next part, R-ED-2). A tutorial is
+  authored by playing it once:
+  - **Record**: the author's bar's "record a tutorial" opens the file as it is played (its limits applied), the
+    clock running. Every gesture is recorded by its name on the screen (`Ui::name_at`, the inverse of `locate`): a
+    click on a name; a press carried to another place a drag; an item picked up and put down (a click on it, then one
+    where it goes) a drag from the item to where it went; text typed, and Enter, Backspace and Escape, a typing. The
+    recorder's own buttons are not recorded, nor a wheel's zoom or pan, nor a press a play does not make (an item
+    in hand pressed with the right button where nothing is poured into, or a pour held by hand: a play pours by the
+    menu).
+  - **End step**: the clock held, the step's checks proposed from what changed since it began, each a condition
+    false as it began and true as it ends: what an item stands under, in or on, and its place; a species'
+    grams in a vessel past nine tenths of its change; a temperature likewise; a valve's opening;
+    stirring, a lid, a lamp; a reading recorded; a note written; the clock's speed. The author ticks those to keep
+    (the first ticked); "next step" goes on.
+  - **Drafted text**: each step's title and text drafted from its gestures ("Pick up the flask and put it on the
+    bench."), to be written over in the text panels (T-ED-4's last part).
+  - **Stop**: the recording is played back strictly from the bench, as `chem_tool verify` plays a tutorial (each
+    step's gestures, then its checks waited on). Kept only where every gesture finds its name and every step's
+    checks hold; else nothing is kept and the step is said. Kept, the tutorial is the file's: kept with the bench, it
+    plays from the list.
+- **The tutorial's texts and "test"** (Stage 237, `docs/TDD_237_TEXT_PANELS.md`; T-ED-4's last part, R-ED-2). The
+  author's bar's "tutorial" shows the bench's tutorial in the readout, in the inspector's place:
+  - **Its steps** listed, one chosen: its part, title, text and why typed in place (the text wrapped as the card
+    shows it), and each check's text; a step moved up or down, or taken out (a check likewise). The tutorial's
+    title typed above them. Nothing but text and order is edited here: a step's gestures and conditions are the
+    recording's.
+  - **Test**: the author's bar's "test" plays the bench and its tutorial as `chem_tool verify` does, on a thread of
+    its own while the author goes on: strict, at a person's pace and free, then each range at its low end, middle
+    and high end and each alternative, strict. Its progress is said on the bar; its verdict is listed in the readout,
+    a run a line: passed, or the step it failed at and why. Changing the file while it runs stops it.
+  - A step's text is the player's: the card shows it as typed. A tutorial with no steps left is no tutorial.
 - **A vessel holds no more than its volume** (to its brim): a bench whose vessel's solids and liquids, as built, take
   more is refused (the kernel's builder, since Stage 3); since Stage 227 its refusal names the vessel and both volumes
   ("the rigid cell \"b\" holds 501 mL of solids and liquids: more than its 75 mL"), so an inspector's amount that
   overfills is refused with them.
+
+### 13.12 A level as a challenge
+
+(Stage 236, `docs/TDD_236_LEVEL_IDENTITY.md`; the roadmap's T-COM-1, R-COM-1, `docs/roadmap/COMMUNITY.md`.) A level is
+an entry of the catalogue: a bench and its tutorial, the entry's rules (§13.10) and seed joined into the bench. Played
+as published, its rules hold; to allow more, the player edits a copy (§13.11), which is another challenge. Whoever
+watches a replay can tell which challenge it was.
+
+- **A level's identity** (`lab/level.hpp`, `level_sha256`): SHA-256 over `chem-level/1`, a newline, and the canonical
+  JSON (keys in order, no space) of `{"bench": ..., "tutorial": ...}`: the bench as played (the entry's rules and seed
+  joined) and its tutorial (`null` for none). The same files give the same identity on every machine; any change to
+  the bench, the tutorial, the rules or the seed gives another. A level's id is its name; the identity is the
+  challenge: two ids with the same files are one challenge.
+- **Recorded with its files.** The screen's work (chem-screen/1) of a level open names it: `level: {id, title, sha256,
+  from?}` beside the `bench` and `tutorial` it is made from. A journal holds the screen's work after every lab placed
+  and at its checkpoints, so every replay carries its level's files and plays on any machine.
+- **A copy names where it came from.** The author mode opens a published level as a copy; kept under the player's
+  own name (under "yours"), its entry records `from: {id, sha256}`: the level it was made from. A copy of a copy keeps
+  the first's `from`.
+- **What a replay says of its level** (`Ui::level`, `LevelStanding`), from the files it carries, the identity made
+  again from them and held against the viewer's catalogue:
+  - *the published challenge*: a published level of the viewer's has that identity (whatever its id);
+  - *your level*: one of the viewer's own ("yours") has it;
+  - *an edited copy of X*: none has it, and its `from` is X as the viewer has X;
+  - *another version of X*: none has it, nor its `from`, but X has its id (the game's data changed, or a copy kept
+    under a published id);
+  - *a level you do not have*: none of these; it still plays, from its own files;
+  - *the free lab*: no level was open (a bench of its own, the author mode).
+  A recorded identity that is not its files' (a journal edited by hand) is said too, and the files' is the one held.
+  The replay's bar shows the level's title and what it is.
+- `chem_tool levels [--data DIR]`: each level of the catalogue, its id, identity and title.
+
+### 13.13 Settings
+
+(Stage 238, `docs/TDD_238_SETTINGS.md`; the roadmap's T-COM-2, R-COM-2.) The player's own preferences, and the rules
+of a lab that is the player's, in one panel: the experiments list's "settings" (beside its "replays").
+
+- **The player's preferences** (`chem-settings/1`; `Ui::settings`, `Ui::set_settings`, the host keeps them in its
+  `settings.json`): a name (`player`: written into each journal's header from then on, `chem-journal/1`'s `player`;
+  none: anonymous), the lab's steps on a thread of their own (`threaded`), the frame's ray budget held to its time
+  (`governor`: the frame governor, §12.3), what is done with a session's journal as the game closes (`journals`: ask,
+  always kept, never kept) and the formats the notebook's export writes (`export_formats_off`, §13.9). The screen
+  holds them and tells the host when they change; the host applies what is its own (the thread, the governor, the
+  journals) and keeps them between runs.
+- **The rules** (§13.10), shown with what this lab holds: the debug panel, readings, sensing, the cards' values, the
+  report's truth and the clock's most speed.
+  - *In the free lab, in a level of the player's own, and in an open bench* (a published level with no tutorial: no
+    challenge to hold, as "The lab, free") each is set from the panel: the lab command `rules {limits}` (journalled,
+    so a replay sets it again; `sensing` is digested from then on; `readings` sets the lab's readings), and the
+    screen's bench takes the rules, so a reset keeps them. A level whose rules were set is an edited copy of it
+    (§13.12: `from` its id and identity; a copy's, its own source), and its replays say so.
+  - *In a published challenge* (a level with a tutorial) they are shown locked: "held while this level is played as
+    published", and "edit a copy" opens the author mode on a copy (§13.11). The `rules` command itself is the lab's:
+    what is locked is the screen's.
+- Nothing here changes a level's file, and the C API's report, saves and journals keep the truth (§13.10).
 
 ## 14. C API and hosts
 
@@ -6135,14 +6174,18 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D7 | (Stage 196) A resumed screen continues as the one it was taken of (§13.9): a screen's resume point opened in another screen, or placed on one that runs, gives the same lab (digest and save), the same tutorial's view and the same screen's work, and frame for frame under the same gestures the same again (`lab_tests.resume`: the demo's tutorial two steps in, the notebook on its calculator, the room zoomed, played on two steps; a report's answers and their export). Its self-test: a resume point with when its tutorial's step began or the notebook's row changed is found by the comparison; one of another tutorial, of a report of another length or with a key its format does not hold, is refused and the screen left as it was | exact | 196 |
 | D8 | (Stage 198) A lab written as a bench opens to it (§13, A bench written back): the same digest, the same save but for the notices' detector (what is news), the same bench written again, and both go on alike (`lab_tests.bench_of`: every bench of `data/benches`; the demo's arranged by four commands and stepped on; the free lab with supplies taken out and refused commands among them, stepped on; ctest `chem_tool_bench_out`). Its self-test: the arranged bench with its last command taken away opens to another digest | exact | 198 |
 | D9 | (Stage 200) A screen replay reproduces its lab layer (§13.9): a journal a screen recorded, replayed through a screen of its own from its inputs and frames (the cut ones to the ticks they ran, every budget off, the wall clock its own), writes the recorded lab records line for line (commands, runs, labs placed, checkpoints, the mark); and so again after a seek back to any checkpoint (from the replay's copy of its lab there) and on (`lab_tests.screen_replay`: the cost play, threaded under a budget with frames of varied lengths, the experiments' list; ctest `chem_tool_replay`). Its self-test: the hand's inputs moved, a frame longer and a budget-cut frame's ticks changed are each found at the first lab record that differs | exact | 200 |
-| D10 | (Stage 205) A submission verifies by replay (§13.9): a bundle the screen wrote holds every entry as its manifest says, its journal replays through a screen to the mark's digest (D9), and every file the replaying screen makes at its own press of "submit" (the lab report in four formats, the exports, where the game stood) is the bundle's, byte for byte (`lab_tests.submission`: the cost play set up; ctest `chem_tool_submission`: its pour by hand too, and `unzip -t`). Its self-test: a report's heading edited with its hash made to agree, a CSV changed, a journal's command edited with its hash made to agree, an entry added: each found, named | exact | 205 |
-| D11 | (Stage 211) Analytics are a replay's (§13.9): what `lab::analytics::analyse` reads of a submission is what the student's screen showed: each report item's label, answer, check and within as the bundle's own `report.json` says (a checked item's truth the check's), the tutorial's state and step as its `resume.json`'s screen work, the notebook's entries as its `notebook.json`; and it is a function of the bundle alone, `class.csv`, `items.csv` and `class.html` the same byte for byte from the same bundle (`lab_tests.analytics`: Beer and Lambert's tutorial followed through, its report typed and checked; the cost play's with no tutorial; ctest `chem_tool_class`). Its self-test: a bundle whose answer is edited with its hashes made to agree is not verified and nothing else is read from it (its row blank but for why); an item's answer changed after the replay differs from the bundle's `report.json` | exact | 211 |
-| D12 | (Stage 214) A file's limits hold while it is open and no longer (§13.10): a limited experiment chosen, then an unlimited one, leaves the screen as one that never saw the first, every limit at its default; a per-student experiment opened again as the same student (chosen again, a save, a journal's replay, `chem_tool verify --student`) is the same lab digest for digest, as another student another seed (`lab_tests.limits`; self-test: a screen that kept a limit past its file is caught) | exact | 214 |
-| D13 | (Stage 218) Watching is the analysis's moment (§13.9): a student's step or event, its replay sought to the frame the analysis kept, shows the moment before it, and a frame on the moment itself (a step entered, the notebook's first entry, the report checked, the tutorial complete); and a class read a little each frame is the class read at once, byte for byte (D11 extended: whatever the budget) (`lab_tests.analytics`: Beer and Lambert's every step and event; a class of five read in slices of 0.2 ms; the screen's panel). Its self-test: the first reading's frame moved one on is found (already shown there) | exact | 218 |
-| D14 | (Stage 220) A bench written as items opens to the lab it was written from (§13.11): the same items at the same squares, each holding the same (its temperature and every species' amount), and written as items again the same text (a fixed point); where only moves were folded, the same digest (a copy taken out is made after the bench's own tray and is in the ledger of what came out of supplies, where a bench makes its items before its tray); the author mode's file, opened, is the lab on its screen after every gesture (`lab_tests.author`: every bench of `data/benches` with its supplies taken and its items moved; copies taken into the hand and put down; the palette as a bench's supplies; a person-paced play of the author mode, `data/plays/author.json`). Its self-test: a fold that drops a `move` writes another text and opens to an item on another square. (Stage 227) The inspector's edits are the file's: after each, the file is the lab on the screen, the item's label, temperature and every species' amount as typed (`lab_tests.inspector`; a person-paced play, `data/plays/inspector.json`); an overfilling amount is refused and the file is as before | exact | 220, 227 |
-| D15 | (Stage 222) The class's figures are its students' (§13.9): every count in the class's mistakes is the same count summed over its students verified (refusals by reason, dangers and warnings, a tutorial step's entries and failures, wrong answers), one not verified counting in none; a tutorial followed by its own gestures and submitted is 0 steps from its tutorial played, and a submission marked as the reference 0 from itself, as is one against its `reference.zip` copy (`lab_tests.analytics`: Beer and Lambert's twice, one absorptivity a power of ten off, the cost play's; the panel; ctest `chem_tool_class`). Its self-test: a step dropped from a procedure (its first, middle or last) is distance 1, named as missed; one added, named as added | exact | 222 |
+| D10 | (Stage 205) A submission verified by replay. Retired in Stage 231 with the submission (§13.9; `docs/TDD_231_COMMUNITY_PIVOT.md`) | retired | 205, 231 |
+| D11 | (Stage 211) The class's analytics were a replay's. Retired in Stage 231 with the analytics (§13.9) | retired | 211, 231 |
+| D12 | (Stage 214) A file's limits (a level's rules) hold while it is open and no longer (§13.10): a limited experiment chosen, then an unlimited one, leaves the screen as one that never saw the first, every limit at its default; the limited one chosen again is the same lab digest for digest (`lab_tests.limits`; self-test: a screen that kept a limit past its file is caught). (Its seed per student: retired in Stage 231) | exact | 214, 231 |
+| D13 | (Stage 218) Watching a class's student was the analysis's moment. Retired in Stage 231 with the class panel (§13.9) | retired | 218, 231 |
+| D14 | (Stage 220) A bench written as items opens to the lab it was written from (§13.11): the same items at the same squares, each holding the same (its temperature and every species' amount), and written as items again the same text (a fixed point); where only moves were folded, the same digest (a copy taken out is made after the bench's own tray and is in the ledger of what came out of supplies, where a bench makes its items before its tray); the author mode's file, opened, is the lab on its screen after every gesture (`lab_tests.author`: every bench of `data/benches` with its supplies taken and its items moved; copies taken into the hand and put down; the palette as a bench's supplies; a person-paced play of the author mode, `data/plays/author.json`). Its self-test: a fold that drops a `move` writes another text and opens to an item on another square. (Stage 227) The inspector's edits are the file's: after each, the file is the lab on the screen, the item's label, temperature and every species' amount as typed (`lab_tests.inspector`; a person-paced play, `data/plays/inspector.json`); an overfilling amount is refused and the file is as before. (Stage 230) An unknown's rolled value shown is the lab's: a range's within its low and high and the amount the opened lab holds, an alternative marked the one it holds; a range turned back is its middle (`lab_tests.unknowns`; `data/plays/unknowns.json`) | exact | 220, 227, 230 |
+| D15 | (Stage 222) The class's figures were its students'. Retired in Stage 231 with the class's mistakes (§13.9); a procedure's edit distance is kept (`lab_tests.procedure`: a step dropped, added or changed, named) | retired | 222, 231 |
 | D16 | (Stage 223) The trust page is the data's (§13.7): every experiment of the catalogue has a page, its six sections in order and each filled; every simplification on it touches one of the experiment's facts, and every one touching one is on it; every fact a simplification names is one the data knows, its ids unique; §20 is the data's table word for word (`lab_tests.trust`; ctests `simplifications_drift`, `chem_tool_trust`). Its self-test: a row's touch changed to a scene drops it from the pages it was on; a fact unknown to the data is named; §20 edited by hand fails the drift | exact | 223 |
-| D17 | (Stage 229) A group is one bench (§13.10): every member of a group opening a per-group experiment opens the same bench (the same digest at turn 0) whatever their own id, two groups two benches; a member's notebook merged in leaves the merging lab's own entries and its world as they were (its saved lab but the notebook the same, the digest unmoved), its rows marked with the member, merged again adding nothing, and the replay of its journal merges them again (`lab_tests.groups`). Its self-test: a member's id fed into the seed (per-student) gives two members two benches; a merge that rewrote an own entry is caught | exact | 229 |
+| D17 | (Stage 229) A group was one bench. Retired in Stage 231 with the seeds per group and the merged notebook (§13.10) | retired | 229, 231 |
+| D18 | (Stage 234) A recording is its play (§13.11): every name a tutorial's gesture uses, where it is on the screen, is the name found there (`name_at(locate(n))` locates where `n` does); every tutorial of the game, played while recorded, records its own gestures; every check proposed at a step's end is false as the step began and true as it ends; a recording kept plays back strictly to its end (`lab_tests.recorder`; `data/plays/recorder.json`) | exact | 234 |
+| D19 | (Stage 237) A text panel edits text and order only (§13.11): every edit of a tutorial's title, a step's part, title, text or why, or a check's text leaves every step's gestures and conditions as they were, and a step moved or taken out moves or takes out its gestures and checks with it; the tutorial kept is the one edited, and "test" says what `verify` says of the same bench and tutorial (`lab_tests.text_panels`; `data/plays/text_panels.json`) | exact | 237 |
+| D20 | (Stage 236) A level's identity is its files' (§13.12): the same bench and tutorial give the same identity, made again from a journal's screen work on any machine, and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay of a published level played says "the published challenge", of a kept copy "an edited copy of" its source, and of a level not in the viewer's catalogue "a level you do not have" (`lab_tests.level`). Its self-test: a journal whose bench had a rule taken out by hand, its recorded identity left, is not the published challenge and its recorded identity is said not to be its files' | exact | 236 |
+| D22 | (Stage 238) A rule set in the settings is the lab's and its journal's (§13.13): set in the free lab, the lab holds it (its view and save, `sensing` in its digest), the screen's bench takes it, and the journal replayed sets it again, digest for digest; in a published level the panel changes no rule and the level stays the published challenge (`lab_tests.settings`). Its self-test: a journal whose `rules` command was taken out by hand replays to another digest where `sensing` was set | exact | 238 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

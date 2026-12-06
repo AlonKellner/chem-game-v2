@@ -56,13 +56,6 @@ public:
 	// (Stage 205) the native dialogs asked where to save (on where the platform has them); off: the folders of user://
 	void set_dialogs(bool on);
 	bool get_dialogs() const;
-	godot::String submission_path() const; // the last submission written, "" none
-	// (Stage 218) the folder a class is read from where there is no dialog (headless, or dialogs off); the last opened
-	void set_class_folder(const godot::String &folder);
-	godot::String get_class_folder() const;
-	// (Stage 229) where no dialog is shown: the member's notebook.json the notebook's "merge" reads
-	void set_merge_file(const godot::String &path);
-	godot::String get_merge_file() const;
 	godot::String journal_path() const;
 	// (Stage 196, GAME_SPEC §13.9) where the game stands is kept (chem-resume/1: the lab's save and the screen's work),
 	// every five minutes and as the node goes, and opened from at launch; none: not kept
@@ -174,31 +167,21 @@ private:
 	void keep_export(); // the debug panel's export, written to user://saves/
 	godot::String exported_;
 	void keep_exports(); // (Stage 145) the notebook's export set, written where the player says (Stage 205), else user://exports/<time>/
-	// (Stage 205, GAME_SPEC §13.9) the files waiting on the dialog's answer; the submission's bundle; the settings
+	// (Stage 205, GAME_SPEC §13.9) the files waiting on the dialog's answer; the settings
 	godot::String settings_path_;
 	bool dialogs_ = true;
 	godot::String last_folder_;
-	std::string student_; // (Stage 214) the student's id as last kept in the settings
 	std::vector<std::pair<godot::String, godot::PackedByteArray>> to_write_;
-	godot::PackedByteArray to_submit_;
-	godot::String submission_path_;
-	godot::String class_folder_ = "user://submissions"; // (Stage 218)
-	godot::String merge_file_; // (Stage 229)
-	bool submitted_ = false; // a submission was made of this run's journal: it is kept without the closing question
 	bool dialogs_here() const;
 	void read_settings();
 	void keep_settings();
+	// (Stage 238, GAME_SPEC §13.13) the player's own settings the host applies: the clock's thread, the governor, the
+	// journals kept (ask, always, never)
+	bool pref_threaded_ = true, pref_governor_ = true;
+	godot::String pref_journals_ = "ask";
+	void apply_settings();
 	void write_exports(const godot::String &folder);
-	void keep_submission();
-	void write_submission(const godot::String &path);
 	void export_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
-	void submission_file_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
-	void keep_class(); // (Stage 218) the class asked for, and a student asked to be watched
-	void class_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
-	void keep_merge(); // (Stage 229) the notebook's "merge": a member's notebook.json asked for and merged in
-	void merge_file_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
-	void merge_from(const godot::String &path);
-	void open_class(godot::String folder);
 	godot::String exports_folder_;
 	// (Stage 186) the lab journal: what the screen wrote since the last frame, appended to the run's file
 	godot::String journals_folder_;

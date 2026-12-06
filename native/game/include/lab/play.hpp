@@ -48,6 +48,8 @@ bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &m
 bool perform(Ui &ui, const TutorialGesture &gesture, std::string &missed);
 // whether an item carried onto `to` is poured or tipped into it (the right button: the menu), not put down beside it
 bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to);
+// (Stage 234) the same read from a view: what the recorder holds a person's drop to
+bool carried_onto_vessel(const LabView &view, const std::string &id, const std::string &to);
 
 class Play {
 public:

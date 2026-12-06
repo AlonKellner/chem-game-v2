@@ -32,15 +32,15 @@ work in before changing it.
   driven by JSON commands, reports, a digest, save and load), `schema.hpp` (every format the game reads, declared once:
   the strict check and its JSON Schema, `chem_tool schema`), `declared.hpp` (the lab's state as declared: every field
   saved or derived, whether the digest reads it; `chem_tool state`, D6), `reasons.hpp` (a refusal as a reason: an
-  id, its values, its English), `record.hpp` (what a session's record holds of what was measured), `tables.hpp` (the species table and reactions a lab is opened on), `palette.hpp` (the author mode's palette: every kind, glassware size and species' jar as a bench's supplies; `src/ui_author.cpp` the author mode, `src/ui_inspector.cpp` its inspector), `export.hpp` (the notebook, plot, report and spectra as
-  files), `report_doc.hpp` and `procedure.hpp` (the lab report as one document, its writers a format (Word's: `src/report_docx.cpp`), its procedure from the journal), `zip.hpp` and `submission.hpp` (the submission bundle, verified by replay), `analytics.hpp` (what the instructor sees of a class, read from each submission's replay, a little each frame: its mistakes, each procedure's deviation from a reference; `src/ui_class.cpp` its panel in the game), `trust.hpp` (each experiment's "how far to trust it" page, from `data/simplifications.json`), `times.hpp` (each experiment's time at a person's pace, `data/times.json`), `ui.hpp` (`Ui`: the screen, every gesture), the
+  id, its values, its English), `record.hpp` (what a session's record holds of what was measured), `tables.hpp` (the species table and reactions a lab is opened on), `palette.hpp` (the author mode's palette: every kind, glassware size and species' jar as a bench's supplies; `src/ui_author.cpp` the author mode, `src/ui_inspector.cpp` its inspector), `unknowns.hpp` (a range's and an alternative's roll for a seed, the next seed), `recorder.hpp` (a tutorial recorded from a person's gestures: its checks proposed, its text drafted; `src/ui_recorder.cpp` on the screen; `src/ui_tutor_panel.cpp` its texts written and "test"), `export.hpp` (the notebook, plot, report and spectra as
+  files), `report_doc.hpp` and `procedure.hpp` (the lab report as one document, its writers a format (Word's: `src/report_docx.cpp`), its procedure from the journal, as steps and two runs' edit distance), `zip.hpp` (a zip of stored entries: Word's file), `trust.hpp` (each experiment's "how far to trust it" page, from `data/simplifications.json`), `times.hpp` (each experiment's time at a person's pace, `data/times.json`), `ui.hpp` (`Ui`: the screen, every gesture), the
   optics (`optics_scene.hpp`, `optics_trace.hpp`, `native/game/shader/optics_pixel.glsl`: one per-pixel source for
-  the GPU and the CPU), `tutorial.hpp`, `limits.hpp` (what a file keeps from view while it is open; a seed per student), `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
+  the GPU and the CPU), `tutorial.hpp`, `limits.hpp` (a level's rules: what a file keeps from view while it is open), `level.hpp` (a level's identity: SHA-256 over its files; what a replay's level is to its viewer), `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`),
   what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `walls.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`,
   `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `view.hpp`, `search.hpp`, `play.hpp`, `governor.hpp` (the frame's ray budget held to its cost).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
-- `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `submit`, `submission`, `class`).
+- `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `verify`, `trust`, `levels`).
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
   optical pass in compute shaders). No game logic.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
@@ -48,7 +48,7 @@ work in before changing it.
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
-  entries in shards, the Godot suite, one verdict), the Linux determinism probe; the local gates the rule until Stage 193.
+  entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate on its pre-land's merge.
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
   verified.
 
@@ -67,8 +67,8 @@ make gate                       # before every commit: core, ctest's fast tier (
 SKIP_GODOT=1 make gate          # every engine-free gate
 make gates                      # optional (the stage's close is the commit gate and the pre-land; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
-make pre-land                   # (in the background, while the user tests) main merged into a scratch copy, its fast tier
-make land                       # at the user's sign-off: main, in seconds (the fast tier within 30 s, GATE_TEST_BUDGET_S, the rest main's verification's; each land makes the other branches' pre-lands again on the new main)
+make pre-land                   # (in the background, while the user tests) main merged into a scratch copy, its fast tier, then CI's full gate on it (Stage 193: 15-30 min, waited for)
+make land                       # at the user's sign-off: main, in seconds once CI passed the pre-land's merge (a sign-off's commit needs no second run; LAND_CI=0, GitHub down: the local fast tier alone); each land makes the other branches' pre-lands again on the new main
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1, OS=): what would take this machine past 5 min
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/

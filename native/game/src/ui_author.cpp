@@ -31,12 +31,14 @@ auto Ui::Impl::palette_entries() const -> const std::vector<json> & {
 
 // the file opened on the screen, its limits not applied and the palette's entries its supplies; what was chosen, chosen
 // again by its name
+// (Stage 230) as played: the file as a player opens it, its rules (limits) applied, and no palette (Stage 231: no seed of
+// a student's)
 auto Ui::Impl::author_reopen(const json &file, std::string &why) -> bool {
 	json playing = file;
 	playing.erase("limits");
 	std::vector<std::string> added;
-	const json bench_json = with_palette(playing, palette_entries(), added);
-	std::unique_ptr<Lab> made = Lab::open(bench_json.dump(), why, lab->tables());
+	const std::string bench_json = author.as_student ? file.dump() : with_palette(playing, palette_entries(), added).dump();
+	std::unique_ptr<Lab> made = Lab::open(bench_json, why, lab->tables());
 	if (!made) {
 		return false;
 	}
@@ -51,7 +53,7 @@ auto Ui::Impl::author_reopen(const json &file, std::string &why) -> bool {
 	return true;
 }
 
-auto Ui::Impl::author_open(const json &file, const std::string &name, std::string &why) -> bool {
+auto Ui::Impl::author_open(const json &file, const std::string &name, std::string &why, const std::string &tutorial_text) -> bool {
 	json f = file.is_object() ? file : json::object();
 	if (!f.contains("items")) {
 		f["items"] = json::array();
@@ -73,6 +75,10 @@ auto Ui::Impl::author_open(const json &file, const std::string &name, std::strin
 	author.on = true;
 	author.file = std::move(f);
 	author.name = name;
+	author.tutorial = tutorial_text.empty() ? json() : json::parse(tutorial_text, nullptr, false); // (Stage 234)
+	if (author.tutorial.is_discarded()) {
+		author.tutorial = json();
+	}
 	author.folded = lab->stamp();
 	paused = true;
 	return true;
@@ -85,6 +91,10 @@ auto Ui::Impl::author_settle() -> void {
 		return;
 	}
 	paused = true; // (the clock is held while authoring)
+	if (author.as_student) {
+		author.folded = lab->stamp(); // (Stage 230) a student's view: what is done in it is not the file's
+		return;
+	}
 	if (lab->stamp() == author.folded || drag >= 0 || carrying || down || marquee || pouring || making >= 0) {
 		return;
 	}
@@ -113,7 +123,7 @@ auto Ui::Impl::author_settle() -> void {
 // an item of the file dropped on the cabinet (one of the bench's supplies: its square taken from it), the outbox or the
 // trash (out of the file); a copy not yet in the file (just taken out) goes as in play
 auto Ui::Impl::author_drop(int index, float x, float y) -> bool {
-	if (!author.on || index < 0 || index >= supply_base) {
+	if (!author.on || author.as_student || index < 0 || index >= supply_base) {
 		return false;
 	}
 	const bool to_cabinet = CABINET.has(x, y), away = OUTBOX.has(x, y) || TRASH.has(x, y);
@@ -160,10 +170,21 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 		why = "\"" + name + "\" is one of the game's experiments: another name";
 		return false;
 	}
-	const json entry = { { "id", name }, { "title", name }, { "summary", "yours: a bench you authored, played freely" }, { "bench", name + "/bench.json" } };
+	const bool tutored = author.tutorial.is_object(); // (Stage 234) its recorded tutorial, kept beside it
+	json entry = { { "id", name }, { "title", name }, { "summary", tutored ? "yours: a bench you authored, with its recorded tutorial" : "yours: a bench you authored, played freely" },
+		{ "bench", name + "/bench.json" } };
+	if (tutored) {
+		entry["tutorial"] = name + "/tutorial.json";
+	}
+	if (author.from.is_object()) {
+		entry["from"] = author.from; // (Stage 236, §13.12) the level it was made from
+	}
 	// in the list now, as the catalogue read again would give it
 	json one = { { "format", "chem-experiments/1" }, { "experiments", json::array({ entry }) } };
 	one["experiments"][0]["bench"] = author.file;
+	if (tutored) {
+		one["experiments"][0]["tutorial"] = author.tutorial;
+	}
 	std::vector<Experiment> made;
 	if (!parse_catalogue(one, true, {}, made, why)) {
 		return false;
@@ -191,6 +212,11 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 	}
 	join_catalogue();
 	authored_files = { exports::File{ "experiments.json", authored.dump(1, '\t') + "\n" }, exports::File{ name + "/bench.json", author.file.dump(1, '\t') + "\n" } };
+	if (tutored) {
+		json t = author.tutorial;
+		t["bench"] = "bench.json"; // (beside it)
+		authored_files.push_back(exports::File{ name + "/tutorial.json", t.dump(1, '\t') + "\n" });
+	}
 	author.name = name;
 	author.changed = false;
 	author.naming = false;
@@ -202,7 +228,7 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 auto Ui::Impl::author_leave() -> void {
 	std::string why;
 	const std::string file = author.file.dump();
-	std::unique_ptr<Lab> played = Lab::open(bench_as(file, student, group_id), why, lab->tables());
+	std::unique_ptr<Lab> played = Lab::open(file, why, lab->tables());
 	author = Author{};
 	if (played) {
 		begin(std::move(played), "choose");
@@ -220,8 +246,25 @@ auto Ui::Impl::author_press(float x, float y) -> bool {
 	if (!author.on) {
 		return false;
 	}
+	if (tutor_press(x, y)) {
+		return true; // (Stage 237) the tutorial's texts
+	}
 	if (inspect_press(x, y)) {
 		return true; // (Stage 227) the inspector's
+	}
+	if (tutor_button_rect().has(x, y)) {
+		author.tutoring = !author.tutoring; // (Stage 237) the tutorial's texts in the readout, and back
+		author.inspect = Author::Inspect{};
+		testing.shown = false;
+		return true;
+	}
+	if (test_button_rect().has(x, y)) {
+		test_start(); // (Stage 237) verified as chem_tool verify does, on a thread of its own
+		return true;
+	}
+	if (testing.shown && !author.tutoring && test_close_rect().has(x, y)) {
+		testing.shown = false;
+		return true;
 	}
 	if (author_name_rect().has(x, y)) {
 		author.naming = true;
@@ -236,6 +279,22 @@ auto Ui::Impl::author_press(float x, float y) -> bool {
 		}
 		std::string why;
 		if (!author_keep(author.typed, why)) {
+			message = why;
+		}
+		return true;
+	}
+	if (record_button().has(x, y) && !rec.playback.valid()) {
+		record_start(); // (Stage 234) a tutorial recorded: the file played
+		return true;
+	}
+	if (author_student_rect().has(x, y)) {
+		author.as_student = !author.as_student; // (Stage 230) the file as a student sees it, and back
+		author.inspect = Author::Inspect{};
+		std::string why;
+		if (!author_reopen(author.file, why)) {
+			author.as_student = false;
+			std::string no;
+			author_reopen(author.file, no);
 			message = why;
 		}
 		return true;
@@ -276,11 +335,19 @@ auto Ui::Impl::paint_author() -> void {
 	rect_fill(n, BACKGROUND);
 	outline(n, author.naming ? GUIDE : GRID, author.naming ? 3 : 1);
 	const std::string shown = author.naming ? "name: " + author.typed + "_  (Enter keeps it, Escape: not now)"
-						: "authoring " + (author.name.empty() ? std::string("a new bench") : author.name) + (author.changed ? "  (not kept)" : "");
+						: "authoring " + (author.name.empty() ? (author.from.is_object() ? "a copy of " + author_source_title() : std::string("a new bench")) : author.name) + (author.changed ? "  (not kept)" : "");
 	text(n.x + 10, n.y + 24, shown, author.naming || author.changed ? INK : DIM, 16);
 	button(author_keep_rect(), author.naming ? "keep as this name" : "keep", author.naming);
 	button(author_leave_rect(), author.leaving ? "leave?" : "leave", author.leaving);
-	text(n.x, n.y + n.h + 14, "no time passes while authoring: the cabinet holds every thing, dropped on the bench it is the bench's", DIM, 14);
+	button(author_student_rect(), author.as_student ? "as played: on" : "as played", author.as_student);
+	button(record_button(), rec.playback.valid() ? "checking ..." : author.tutorial.is_object() ? "record again" : "record a tutorial", author.tutorial.is_object()); // (Stage 234)
+	button(tutor_button_rect(), author.tutoring ? "tutorial: on" : "tutorial", author.tutoring); // (Stage 237)
+	button(test_button_rect(), testing.run.valid() && !testing.done ? "testing" : "test", testing.shown && !author.tutoring);
+	text(n.x, n.y + n.h + 14,
+		author.as_student		      ? "as a player opens it: its rules applied; nothing done here is the file's"
+		: author.from.is_object() && author.name.empty() ? "a published level is not changed: kept under your own name, this copy is another challenge"
+								  : "no time passes while authoring: the cabinet holds every thing, dropped on the bench it is the bench's",
+		DIM, 14);
 }
 
 } // namespace lab

@@ -92,12 +92,12 @@ func test_the_lab_journal_is_written_as_it_is_played() -> void:
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute("user://journals-test")
 
-func _journalling(folder: String, settings := "") -> ChemLab:
+func _journalling(folder: String, settings := "", experiments := "") -> ChemLab:
 	var lab := ChemLab.new()
 	lab.settings_path = settings # (Stage 205: read as it is readied)
 	lab.dialogs = false
 	lab.tutorial_path = ""
-	lab.experiments_path = ""
+	lab.experiments_path = experiments # (Stage 238: the list, and its settings, with one)
 	lab.progress_path = ""
 	lab.capture_pictures = false
 	lab.resume_path = ""
@@ -127,10 +127,9 @@ func _done_something(lab: ChemLab) -> void: # a flask out on the bench: a comman
 	for i in 20:
 		lab.frame(1.0 / 60.0)
 
-func test_a_submission_is_written_and_its_journal_kept_unasked_and_the_formats_remembered() -> void:
-	# (Stage 205, GAME_SPEC §13.9) the notebook's "submit": the bundle (a zip) written (no dialog here: user://submissions);
-	# the run's journal kept without the closing question; the export panel's formats kept in the settings
-	var folder := "user://journals-submit-test"
+func test_the_export_panels_formats_are_remembered() -> void:
+	# (Stage 205, GAME_SPEC §13.9) the export panel's formats kept in the settings (the submission: retired in Stage 231)
+	var folder := "user://journals-formats-test"
 	var settings := "user://settings-test.json"
 	_clear(folder)
 	DirAccess.remove_absolute(settings)
@@ -141,27 +140,11 @@ func test_a_submission_is_written_and_its_journal_kept_unasked_and_the_formats_r
 		_click_on(lab, what)
 		lab.frame(1.0 / 60.0)
 	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(settings))
-	assert_eq(kept["export_formats_off"], "tex", "LaTeX unticked, and remembered (Stage 206: what was turned off)")
+	assert_eq(kept["export_formats_off"], ["tex"], "LaTeX unticked, and remembered (Stage 206: what was turned off; Stage 238: chem-settings/1)")
 	var saved := lab.exports_folder()
 	for name in ["lab-report.docx", "lab-report.html", "lab-report.md", "notebook.csv"]:
 		assert_true(FileAccess.file_exists(saved.path_join(name)), name + " saved")
 	assert_false(FileAccess.file_exists(saved.path_join("lab-report.tex")), "not the format unticked")
-	_click_on(lab, "notebook:submit")
-	lab.frame(1.0 / 60.0)
-	var zip := lab.submission_path()
-	assert_string_starts_with(zip, "user://submissions/")
-	var bytes := FileAccess.get_file_as_bytes(zip)
-	assert_eq(bytes.slice(0, 4), PackedByteArray([0x50, 0x4B, 0x03, 0x04]), "a zip")
-	var reader := ZIPReader.new()
-	assert_eq(reader.open(zip), OK)
-	var names := reader.get_files()
-	for name in ["manifest.json", "journal.jsonl", "lab-report.docx", "lab-report.html", "lab-report.md", "lab-report.tex", "resume.json"]:
-		assert_has(names, name)
-	reader.close()
-	var journal := lab.journal_path()
-	lab.close_asked()
-	assert_false(lab.asking(), "a submitted run's journal is not asked about")
-	assert_true(FileAccess.file_exists(journal.trim_suffix(".part")), "kept")
 	remove_child(lab)
 	lab.free()
 	# a host opened again saves the formats the player left
@@ -179,7 +162,54 @@ func test_a_submission_is_written_and_its_journal_kept_unasked_and_the_formats_r
 	_clear(folder)
 	_clear(saved)
 	_clear(later)
-	DirAccess.remove_absolute(zip)
+	DirAccess.remove_absolute(settings)
+
+func test_the_settings_panel_is_kept_and_answers_the_journals_question() -> void:
+	# (Stage 238, GAME_SPEC §13.13) the player's name and "always kept" set in the panel, kept as chem-settings/1;
+	# a file of Stage 206's read as before; the close keeps the journal unasked
+	var folder := "user://journals-settings-test"
+	var settings := "user://settings-panel-test.json"
+	_clear(folder)
+	var old := FileAccess.open(settings, FileAccess.WRITE)
+	old.store_string(JSON.stringify({"export_formats_off": "tex", "folder": "user://somewhere"}))
+	old = null
+	var lab := _journalling(folder, settings, "res://data/experiments.json")
+	await wait_process_frames(2)
+	_done_something(lab)
+	for what in ["menu:experiments", "menu:settings", "settings:name"]:
+		_click_on(lab, what)
+		lab.frame(1.0 / 60.0)
+	for c in "Ada":
+		lab.key(0, c.unicode_at(0)) # (CG_KEY_TEXT)
+	lab.key(2, 0) # (CG_KEY_ENTER)
+	_click_on(lab, "settings:journals")
+	lab.frame(1.0 / 60.0)
+	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(settings))
+	assert_eq(kept["format"], "chem-settings/1")
+	assert_eq(kept["player"], "Ada")
+	assert_eq(kept["journals"], "always")
+	assert_eq(kept["export_formats_off"], ["tex"], "the old file's formats carried over")
+	assert_eq(kept["folder"], "user://somewhere")
+	lab.key(3, 0) # (CG_KEY_ESCAPE: the list closed)
+	lab.close_asked()
+	assert_false(lab.asking(), "not asked: always kept")
+	assert_string_ends_with(lab.journal_path(), ".jsonl")
+	assert_true(FileAccess.file_exists(lab.journal_path()))
+	remove_child(lab)
+	lab.free()
+	# the next launch reads them back: its journal opens with the player's name, and is kept unasked
+	var again := _journalling(folder, settings)
+	await wait_process_frames(2)
+	_done_something(again)
+	again.close_asked()
+	assert_false(again.asking(), "not asked: always kept, read back")
+	var journal := again.journal_path()
+	assert_true(FileAccess.file_exists(journal))
+	var header: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(journal).split("\n")[0])
+	assert_eq(header.get("player", ""), "Ada", "the player's name in the journal's header")
+	remove_child(again)
+	again.free()
+	_clear(folder)
 	DirAccess.remove_absolute(settings)
 
 func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -> void:
@@ -222,59 +252,6 @@ func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -
 	remove_child(lab)
 	lab.free()
 	_clear(folder)
-
-func test_a_class_of_submissions_is_read_and_a_student_watched_then_back_to_the_class() -> void:
-	# (Stage 218, GAME_SPEC §13.9) a submission made, then a class read from its folder (no dialog here: class_folder),
-	# a student chosen and watched as a replay, and back to the class
-	var folder := "user://journals-class-test"
-	var class_folder := "user://class-test"
-	_clear(folder)
-	_clear(class_folder)
-	var lab := _journalling(folder)
-	await wait_process_frames(2)
-	_done_something(lab)
-	_click_on(lab, "notebook")
-	lab.frame(1.0 / 60.0)
-	_click_on(lab, "notebook:submit")
-	lab.frame(1.0 / 60.0)
-	var zip := lab.submission_path()
-	assert_true(FileAccess.file_exists(zip), "a submission")
-	DirAccess.make_dir_recursive_absolute(class_folder)
-	DirAccess.copy_absolute(zip, class_folder.path_join("a.zip"))
-	DirAccess.remove_absolute(zip)
-	lab.close_asked()
-	remove_child(lab)
-	lab.free()
-	# the instructor's game: the replays (the submitted run's journal kept unasked), "a class's submissions..."
-	var teacher := _journalling(folder)
-	teacher.class_folder = class_folder
-	await wait_process_frames(2)
-	_click_on(teacher, "menu:experiments")
-	_click_on(teacher, "menu:class")
-	teacher.frame(1.0 / 60.0)
-	for i in 600: # (read a little each frame; bounded)
-		if teacher.locate("class:row:0") != Vector2(-1, -1):
-			break
-		teacher.frame(1.0 / 60.0)
-	assert_ne(teacher.locate("class:row:0"), Vector2(-1, -1), "the student read")
-	_click_on(teacher, "class:row:0")
-	_click_on(teacher, "class:watch")
-	await wait_process_frames(2)
-	assert_true(teacher.replaying(), "the student's session watched")
-	for i in 30:
-		teacher.frame(1.0 / 30.0)
-	assert_eq(teacher.replay_difference(), "", "as it was recorded")
-	_click_on(teacher, "replay:back")
-	await wait_process_frames(2)
-	assert_false(teacher.replaying())
-	assert_ne(teacher.locate("class:back"), Vector2(-1, -1), "back at the student, in the class")
-	_click_on(teacher, "class:back")
-	_click_on(teacher, "class:close")
-	assert_eq(teacher.locate("class:row:0"), Vector2(-1, -1), "closed")
-	remove_child(teacher)
-	teacher.free()
-	_clear(folder)
-	_clear(class_folder)
 
 func test_a_journal_a_run_left_unasked_is_asked_about_at_the_next_launch() -> void:
 	# (Stage 200) freed without the question (as a run that ends badly): asked about at the next launch, discarded

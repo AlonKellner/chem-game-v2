@@ -72,7 +72,7 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played = nul
 // The whole run as a person plays it: a second and a half before each gesture, the pointer moved across the screen,
 // then the card read every half second while the lab is waited on (at most `wait_s` a step); false, with why, as
 // follow_through, and where the clock stands while the step waits.
-bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played = nullptr);
+bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {});
 
 enum class VerifyMode { Strict, Person, Free };
 const char *verify_mode_name(VerifyMode mode);
@@ -86,10 +86,12 @@ struct VerifyOptions {
 	// report's truths and answers
 	bool record = false;
 	double wait_s = 21600.0; // the longest a step is waited on, of the lab's time (six hours: alum's cooling takes over five)
-	// (Stage 214, GAME_SPEC §13.10) whose bench: an experiment whose limits ask for a seed per student played as theirs
-	// ("" : at its own seed)
-	std::string student;
-	std::string group; // (Stage 229) a per-group experiment played as this group's ("" : at its own seed)
+	// (Stage 237) set: the run going stops at its next frame ("stopped"), and none starts after it (the author's "test",
+	// its file changed)
+	const std::atomic<bool> *stop = nullptr;
+	// (Stage 237) told each run as it starts ("strict", "person", "free", the sweep's point) and each step a run passes
+	// ("strict: step 3 of 9"), on the thread verify runs on
+	std::function<void(const std::string &)> progress;
 };
 
 struct VerifyRun {

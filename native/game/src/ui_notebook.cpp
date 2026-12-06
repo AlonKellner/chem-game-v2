@@ -154,8 +154,6 @@ auto Ui::Impl::paint_notices() -> void {
 }
 
 auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
-	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop
-	static const char *const NAMES[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
 	// (Stage 58) the panel's tabs; the reference's pages; the calculator's kinds, its reaction's arrows, its note
 	for (int k = 0; k < 4; ++k) {
 		if (what == TABS[k]) {
@@ -167,12 +165,6 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	}
 	if (what == "export") { // (Stage 145) beside erase
 		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 190, NOTEBOOK.y + 52, 80, 30 };
-	}
-	if (what == "submit") { // (Stage 205) beside export
-		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 280, NOTEBOOK.y + 52, 80, 30 };
-	}
-	if (what == "merge") { // (Stage 229) beside submit: a member's notebook merged in
-		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 370, NOTEBOOK.y + 52, 80, 30 };
 	}
 	// (Stage 205) the export panel under "export": a box a format, then "save to..."
 	constexpr float PANEL_X = NOTEBOOK.x + NOTEBOOK.w - 400, PANEL_Y = NOTEBOOK.y + 88;
@@ -233,7 +225,7 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 		return Rect{ NOTEBOOK.x + AT[k], NOTEBOOK.y + 790, W[k], 30 };
 	}
 	for (int k = 0; k < 11; ++k) {
-		if (what == NAMES[k]) {
+		if (what == NOTE_BUTTONS[k]) {
 			if (k < 2) {
 				return Rect{ NOTEBOOK.x + NOTEBOOK.w - 210 + static_cast<float>(k) * 100, NOTEBOOK.y + 12, 90, 30 };
 			}
@@ -269,15 +261,13 @@ auto Ui::Impl::note_celsius(const std::string &label) const -> bool {
 auto Ui::Impl::plot_points() const -> std::vector<std::pair<double, double>> {
 	// (Stage 55) a y pairs with the x written at the same moment, or else the last x written before it: a logged pair,
 	// or a number written and then a reading recorded (a standard's concentration, then its absorbance). Entries are
-	// written in the order of their moments: one pass, a moment at a time. (Stage 229) A moment is one member's (their
-	// entries merged in), and a member's y pairs with their own x: every member's points on the plot, none crossed.
+	// written in the order of their moments: one pass, a moment at a time.
 	std::vector<std::pair<double, double>> out;
-	std::map<std::string, std::optional<double>> lasts; // each member's last x of the moments before ("": one's own)
+	std::optional<double> last; // the last x of the moments before
 	for (size_t g = 0; g < view.notebook.size();) {
 		size_t end = g;
 		std::optional<double> here; // the x written at this moment
-		std::optional<double> &last = lasts[view.notebook[g].member];
-		while (end < view.notebook.size() && view.notebook[end].step == view.notebook[g].step && view.notebook[end].member == view.notebook[g].member) {
+		while (end < view.notebook.size() && view.notebook[end].step == view.notebook[g].step) {
 			if (!plot_x.empty() && view.notebook[end].label == plot_x) {
 				here = view.notebook[end].value;
 			}
@@ -409,6 +399,7 @@ auto Ui::Impl::export_press(float x, float y) -> bool {
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		if (notebook_rect(std::string("format:") + EXPORT_FORMATS[k]).has(x, y)) {
 			export_on[static_cast<size_t>(k)] = !export_on[static_cast<size_t>(k)];
+			settings_changed = true; // (Stage 238: the host keeps them)
 		}
 	}
 	if (notebook_rect("save").has(x, y)) {
@@ -539,10 +530,6 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		act({ { "do", "erase" } });
 	} else if (notebook_rect("export").has(x, y)) {
 		export_open = !export_open; // (Stage 205: the formats chosen first, then "save to...")
-	} else if (notebook_rect("submit").has(x, y)) {
-		submit(); // (Stage 205)
-	} else if (notebook_rect("merge").has(x, y)) {
-		merge_asked = true; // (Stage 229: the host asks for the member's notebook.json)
 	} else if (notebook_rect("x").has(x, y)) {
 		plot_x = next(plot_x, true);
 	} else if (notebook_rect("tx").has(x, y)) {

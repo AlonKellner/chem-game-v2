@@ -1,6 +1,12 @@
 # Exports and replay
 
 **Requirements:** R-EXP-1 to R-EXP-6 (`REQUIREMENTS.md`).
+
+> **The community pivot (2026-12-06, Stage 231).** Kept in full: the exports (§3), the journal and its replays (§2),
+> the lab report and every writer (Markdown, HTML, LaTeX, Word). **Retired in Stage 231:** the submission bundle
+> (§3's row, §7 step 5's second half), what the instructor sees (§4) and the class. **Dropped:** the LMS (§5, T-EXP-7;
+> R-EXP-6). Replays go on in the community tracks: the replay library (T-COM-3), side-by-side replays (T-COM-4) and
+> comparisons (T-COM-5) (`COMMUNITY.md`; R-EXP-5 rewritten).
 **Status:** design. Built: §3's notebook, plot, report and spectrum exports and their C API calls (Stage 145,
 `docs/TDD_145_EXPORTS.md`; §7's step 1). The rest is not built.
 **Stage:** 141 (2026-12-02).
@@ -96,7 +102,9 @@ One JSONL stream, compressed as a whole, with three layers:
 - the limits the file declared (`EDITOR.md` §2.7);
 - the experiment, the tutorial's hash and the mode;
 - the consent scope;
-- an LMS-issued pseudonym, or nothing.
+- an LMS-issued pseudonym, or nothing (dropped with the LMS, 2026-12-06; the replay library takes a player's name
+  from the host's settings, T-COM-3);
+- (T-COM-1) the level's identity: `level: {id, sha256, files}` at each open (`COMMUNITY.md` §3).
 
 **Size for 3 hours**, as estimated in the research:
 - the lab layer: about 0.7 MB compressed, checkpoints included;
@@ -135,7 +143,7 @@ journal doubles as crash recovery.
 | Lab report | Markdown, then single-file HTML with inline SVG | Aim, equipment (with each instrument's resolution), **a procedure generated from the journal** ("14:02 poured 25.0 mL of HCl into the flask"), data, plots, calculations, results, and warnings |
 | Spectrum | CSV | The probe's 401 bins: nm, mean, rays, sd, sem and the shown curve, with its aim and whether it has settled. The spectrophotometer exports what the student measured; a full scan is an instrument feature of its own |
 | Snapshot | `chem-save/1`, `Lab::report()` JSON, and per-item composition CSV | Offered on the screen, not only in the debug panel. Withheld while a file declares `debug: false` (`EDITOR.md` §2.7) |
-| Submission | `chem-submission/1` zip | The journal, its checkpoints, the report, notebook CSVs, SVGs, and a manifest with hashes |
+| Submission | `chem-submission/1` zip | **Retired in Stage 231** (built in Stage 205). Was: the journal, its checkpoints, the report, notebook CSVs, SVGs, and a manifest with hashes |
 
 CSV is written as RFC 4180, UTF-8 with a BOM (so "°C" survives Excel), with a dot as the decimal separator. Values
 are printed both round-trip and as shown. A decimal comma for a localised export is `TEACHING.md` §7's concern.
@@ -150,6 +158,11 @@ API gains borrowed-view exports and the journal's calls:
 The Godot host writes them to `user://exports/…` in C++, as `ChemLab::keep_export` already writes a save (`chem_lab.cpp:406-427`): the GDScript budget is at 300 of 300 lines.
 
 ## 4. What the instructor sees
+
+**Retired in Stage 231** (built in Stages 211, 218, 222: `lab::analytics`, `chem_tool class`, the class panel; D11,
+D13, D15). Kept from it: a procedure's steps and the edit distance between two (`lab/procedure.hpp`), which the
+side-by-side tracks read; and the pattern of many replays read a little each frame, the replay library's loader
+(T-COM-3).
 
 Everything here is computed by replaying headless and reading `LabView` along the way. Nothing more is collected.
 The derivations live in an engine-free, tested `lab::analytics`, used by both the service and the game's own
@@ -179,6 +192,8 @@ instructor mode.
 
 ## 5. The learning-management system
 
+**Dropped 2026-12-06 (Stage 231; T-EXP-7, R-EXP-6).**
+
 - **LTI 1.3 with Assignment and Grade Services and Deep Linking is required.**
   - Canvas, Moodle, Blackboard and D2L are certified for LTI Advantage
     ([1EdTech](https://www.1edtech.org/standards/lti); confirm in the product directory).
@@ -203,6 +218,10 @@ instructor mode.
 
 ## 6. Privacy
 
+Written for a classroom (FERPA, an institution's consent). Since the pivot what remains is the journal's own rule:
+it holds no names, times or fingerprints; a player's name, for the replay library, is what the player sets and
+chooses to share.
+
 - **The law.** Under FERPA, activity logs tied to a student are education records, and the game is the institution's
   processor: no secondary use, deletion and export on request. GDPR's minimisation and protection by default apply;
   consent is weak between a student and an institution. COPPA applies under 13.
@@ -224,9 +243,12 @@ instructor mode.
 2. **Saving the screen-only work** (`chem-screen/1`): report answers, predictions, plots.
 3. **The lab journal, its replay, and D5.**
 4. **The screen layer and the visual replay.**
-5. **The lab report document and the submission bundle.** This gives the offline LMS route.
-6. **`lab::analytics` and the instructor mode.**
-7. **The LTI tool service.** Optionally xAPI.
+5. **The lab report document and the submission bundle.** This gives the offline LMS route. (Done, Stages 205,
+   206; the bundle retired in Stage 231, the report kept.)
+6. **`lab::analytics` and the instructor mode.** (Done, Stages 211, 218, 222; retired in Stage 231.)
+7. ~~**The LTI tool service.** Optionally xAPI.~~ Dropped 2026-12-06.
+8. **Then the community's replays:** T-COM-1 (the level in the journal), T-COM-3 (the library), T-COM-4 and T-COM-5
+   (side by side) (`COMMUNITY.md` §4).
 
 ## 8. Open: questions for the user
 
@@ -235,8 +257,10 @@ instructor mode.
    target since Stage 0 (§2.1, The limit). Left to do: a gate that replays on a second architecture (R-CORE-3).
 3. Should the spectrophotometer export only what was measured, or gain a scan?
 4. Should the notebook's 2000 cap rise, or should the state keep a count of dropped entries? Either is a save change.
-5. Should a student's export show the report's truth: hidden, after checking, or as the instructor sets?
-6. LMS scope: the offline bundle first, then an LTI service? Who hosts the service?
+5. Should a student's export show the report's truth: hidden, after checking, or as the instructor sets? (Since
+   Stage 214, a level's rule `report_truth` sets it.)
+6. ~~LMS scope: the offline bundle first, then an LTI service? Who hosts the service?~~ **Dropped** with the LMS
+   (2026-12-06).
 7. Is the clock rewind on a supply copy's rollback (`ui_controls.cpp:371`) intended? Analytics must allow for lab time
    that runs backwards. (Stage 186: the journal records a rollback as what it is, the lab replaced by its earlier
    save, `open` with why `rollback`; so a replay is exact either way, and analytics can tell the rewind apart.)

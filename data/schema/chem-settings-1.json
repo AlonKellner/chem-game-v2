@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-settings/1",
+  "$ref": "#/$defs/settings",
+  "$defs": {
+    "settings": {
+      "type": "object",
+      "description": "chem-settings/1 (Stage 238): the player's preferences, kept between runs",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-settings/1"
+          ]
+        },
+        "player": {
+          "description": "the player's name, in each journal's header (none: anonymous)",
+          "type": "string"
+        },
+        "threaded": {
+          "description": "the lab's steps on a thread of their own",
+          "type": "boolean"
+        },
+        "governor": {
+          "description": "the frame's ray budget held to its time",
+          "type": "boolean"
+        },
+        "journals": {
+          "description": "a session's journal as the game closes: asked, always kept, never kept",
+          "type": "string",
+          "enum": [
+            "ask",
+            "always",
+            "never"
+          ]
+        },
+        "export_formats_off": {
+          "description": "the export's formats turned off (a format added later is on)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "folder": {
+          "description": "the host's: the folder last saved to",
+          "type": "string"
+        }
+      },
+      "required": [
+        "format"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

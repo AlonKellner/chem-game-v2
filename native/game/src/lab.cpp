@@ -176,13 +176,6 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				return nullptr;
 			}
 			impl->instruments = impl->instruments || impl->limits.instruments; // (a file's readings, as the bench's own)
-			if (impl->limits.per_student && !impl->limits.student.empty()) {
-				// a student's own seed (the screen writes who, and the assignment, into the bench it opens)
-				impl->seed = student_seed(impl->limits.course, impl->limits.assignment, impl->limits.student);
-			} else if (impl->limits.per_group && !impl->limits.group.empty()) {
-				// (Stage 229) a group's seed: every member the same bench, whoever they are (D17)
-				impl->seed = group_seed(impl->limits.course, impl->limits.assignment, impl->limits.group);
-			}
 		}
 		if (bench.contains("grid")) {
 			impl->cols = bench.at("grid").at(0).get<int>();
@@ -550,8 +543,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 						return nullptr;
 					}
 				}
-				const double u = 0.5 * (1.0 + instruments::share(impl->seed, item.id + ":one_of"));
-				const size_t pick = std::min(list.size() - 1, static_cast<size_t>(u * static_cast<double>(list.size())));
+				const size_t pick = rolled_pick(list.size(), impl->seed, item.id); // (Stage 230: the pick named, lab/unknowns.hpp)
 				holds.push_back({ item.cell, &list.at(pick) });
 			}
 			std::map<int32_t, int64_t> own; // what its own cell holds, by species: its air is added to it (Stage 65)

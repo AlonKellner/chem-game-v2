@@ -94,7 +94,7 @@ TEST_CASE("report docx: A1: a Word document of every block, every special in eve
 	const lab::doc::Document d = nasty_document();
 	const std::string bytes = lab::doc::docx(d);
 	CHECK_MESSAGE(word_holds(bytes, d).empty(), word_holds(bytes, d));
-	CHECK(bytes == lab::doc::docx(d)); // (no time in it: a submission's replays byte for byte)
+	CHECK(bytes == lab::doc::docx(d)); // (no time in it: a replay's report byte for byte)
 	const std::string document = doc_check::part(bytes, "word/document.xml");
 	const std::string body = doc_check::texts(document, "w:t");
 	CHECK(body.find("25.034 ± 0.058 mL") != std::string::npos); // (a quantity kept on one line)

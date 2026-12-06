@@ -1,5 +1,5 @@
 # (Stage 191; Stage 192: by hand only) A gate dispatched: `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan
-# shards=5`. Its compiler caches are saved (on the ref's own scope).
+# shards=8` (Stage 235: the Linux shards, either tree). Its compiler caches are saved (on the ref's own scope).
 name: dispatch
 on:
   workflow_dispatch:
@@ -11,8 +11,8 @@ on:
         description: core or asan
         default: core
       shards:
-        description: shards for the ctest entries
-        default: "4"
+        description: Linux shards for the ctest entries
+        default: "8"
 
 concurrency:
   group: dispatch-${{ github.ref }}-${{ inputs.tree }}-${{ inputs.level }}
@@ -25,6 +25,6 @@ jobs:
     with:
       level: ${{ inputs.level }}
       tree: ${{ inputs.tree }}
-      shards: ${{ fromJSON(inputs.shards) }}
+      linux-shards: ${{ fromJSON(inputs.shards) }}
       godot: ${{ inputs.tree == 'core' }}
       save-ccache: true

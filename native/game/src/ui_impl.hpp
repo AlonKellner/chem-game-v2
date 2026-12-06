@@ -12,6 +12,8 @@
 #include "lab/glassware.hpp"
 #include "lab/instruments.hpp"
 #include "lab/journal.hpp"
+#include "lab/recorder.hpp"
+#include "lab/verify.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
@@ -27,7 +29,6 @@
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
 #include "lab/view.hpp"
-#include "lab/analytics.hpp"
 #include "lab/trust.hpp"
 #include "lab/times.hpp"
 #include "lab/palette.hpp"
@@ -88,7 +89,7 @@ constexpr Rect OUTBOX{ 260, 760, 640, 300 };
 constexpr Rect DRAWER{ 920, 760, 460, 300 }; // the drawer of signal parts (§13.3), beside the outbox
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr Rect READOUT{ 1400, 64, 520, 1016 };
-constexpr Rect PANEL{ 600, 250, 440, 340 }; // the pour menu (Stage 27: and upside down, with a cap)
+constexpr Rect PANEL{ 600, 250, 440, 380 }; // the pour menu (Stage 27: and upside down, with a cap; Stage 234: 40 taller, its bottom row clear of the salt bridge's button)
 constexpr Rect TUTOR{ 1400, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
 constexpr Rect ROOM{ 0, 64, 1390, 1016 }; // the lit wall behind the cabinet, the bench and the outbox
 // The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
@@ -115,6 +116,21 @@ inline double speed_at(float x) {
 	const double s = std::pow(10.0, 12.0 * u - 6.0);
 	const double unit = std::pow(10.0, std::floor(std::log10(s)) - 1.0); // two figures
 	return std::clamp(std::round(s / unit) * unit, SPEED_LEAST, SPEED_MOST);
+}
+// (Stage 234: the inspector's and the recorder's) a codepoint as UTF-8
+inline std::string utf8_text(uint32_t codepoint) {
+	std::string ch;
+	if (codepoint < 0x80) {
+		ch = std::string(1, static_cast<char>(codepoint));
+	} else if (codepoint < 0x800) {
+		ch = { static_cast<char>(0xC0 | (codepoint >> 6)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	} else if (codepoint < 0x10000) {
+		ch = { static_cast<char>(0xE0 | (codepoint >> 12)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	} else {
+		ch = { static_cast<char>(0xF0 | (codepoint >> 18)), static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)),
+			static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	}
+	return ch;
 }
 inline std::string speed_text(double speed) {
 	char buffer[32];
@@ -388,36 +404,21 @@ struct Ui::Impl {
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
+	// ---- (Stage 238, GAME_SPEC §13.13; ui_settings.cpp) the settings: the player's preferences (chem-settings/1) and
+	// this lab's rules, a panel of the experiments' list
+	bool menu_settings = false, settings_naming = false, settings_changed = false;
+	std::string settings_typed, player;
+	bool pref_threaded = true, pref_governor = true;
+	std::string pref_journals = "ask"; // ask, always, never
+	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
+	nlohmann::json settings_json() const;
+	bool rules_open() const; bool open_bench() const;
+	void set_rule(const std::string &key);
+	bool settings_press(float x, float y);
+	bool type_settings(Ui::Key key, uint32_t codepoint);
+	Rect settings_rect(const std::string &name) const;
+	void paint_settings();
 	std::string replay_asked;
-	// (Stage 218) the instructor's class: read a little each frame, shown over the bench (src/ui_class.cpp)
-	bool class_asked = false, class_release = false;
-	std::unique_ptr<analytics::Class> klass;
-	std::string class_title;
-	int class_student = -1, class_page = 0, class_events_from = 0; // the student shown (-1: the class), the page, the events' first
-	std::optional<Ui::ClassWatch> class_watch;
-	// (Stage 222) the class's mistakes shown (an experiment's page), made again as more is read
-	bool class_mistakes = false;
-	int class_mistakes_k = 0;
-	size_t class_mistakes_read = SIZE_MAX;
-	bool class_mistakes_pending = false;
-	std::vector<analytics::ExperimentMistakes> class_mistakes_of;
-	void class_mistakes_made();
-	void paint_mistakes();
-	static constexpr double CLASS_BUDGET_S = 0.006; // of each frame, the machine's time the reading takes at most
-	static constexpr int CLASS_ROWS = 18, CLASS_LIST = 18;
-	static constexpr float CLASS_ROW = 42, CLASS_LOWER = 340;
-	static Rect class_card() { return Rect{ 160, 64, 1600, 952 }; }
-	static Rect class_menu_button() { return Rect{ menu_rect().x + menu_rect().w - 330, menu_rect().y + 56, 310, 34 }; }
-	static Rect class_button(std::string_view what);
-	static Rect class_row(int j);
-	static Rect class_step_row(int k);
-	static Rect class_event_row(int k);
-	bool class_press(float x, float y, bool pressed);
-	bool class_locate(std::string_view what, Rect &out) const;
-	void watch_student(int i, int64_t frame);
-	std::vector<size_t> class_order() const; // (Stage 229) the students as the panel lists them: a group's together
-	void paint_class();
-	void paint_student();
 	Ui::ReplayBar replay_bar;
 	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
 	static Rect keep_button(bool keep) { return Rect{ keep_card().x + (keep ? 140.0f : 420.0f), keep_card().y + 150, 240, 50 }; }
@@ -487,13 +488,6 @@ struct Ui::Impl {
 	const chem::SpeciesTable &lab_table() const { return *lab.held->tables().species; } // (the tables stand while steps run: Stage 164)
 	std::span<const chem::Reaction> lab_reactions() const { return lab.held->tables().reactions; }
 	std::string bench; // to open it again
-	// (Stage 214, GAME_SPEC §13.10) the student's id, the host's to keep: a per-student bench is opened as theirs; the
-	// experiment whose opening asks for it (the list's field then the student's), and what is typed there
-	std::string student;
-	int asking_student = -1;
-	std::string student_typed;
-	std::string group_id; // (Stage 229) the group's id; while asking_group, the list's field is the group's
-	bool asking_group = false;
 	LabView view;
 	DrawList list;
 	OpticsScene scene;
@@ -587,6 +581,7 @@ struct Ui::Impl {
 	// carried (§13.1, Stage 27; asked for by the user, 2026-11-22): a click picks an item up, and it follows the
 	// pointer, no button held; the next click puts it down, or, over a vessel it can pour into, pours while held
 	bool carrying = false;
+	std::unique_ptr<TutorialRecorder> tutor_rec; // (Stage 234) a tutorial being recorded: every press and key, named
 	bool putting_down = false; // a press while carrying: its release puts it down
 	// A press over a vessel: a pour by hand (Stage 27; Stage 31). What is in hand goes from the hand to where its
 	// lip is over the other's mouth, and turns about its lip while the button is held; let go, it turns back
@@ -729,6 +724,13 @@ struct Ui::Impl {
 	// a tutorial (§13.2), and real time for its pointer's pulse
 	std::unique_ptr<Tutorial> tutorial;
 	std::string tutorial_json; // to open it again with another experiment's bench, and to know the experiment shown
+	// (Stage 236, GAME_SPEC §13.12) the level a screen's work named (a replay's, a resume's), and the identity of the
+	// files it was set with: it names the level shown while those files are; the files' identity, made once a text
+	nlohmann::json level_record;
+	std::string level_record_files;
+	mutable std::string level_bench_seen, level_tutorial_seen, level_files_seen;
+	std::string level_files() const; // the identity of the bench and tutorial shown
+	LevelView level_view() const;
 	bool strict = true; // the card's switch (Stage 41): strict refuses what the step does not ask for; free only points
 	// the experiments (§13.7, Stage 41): the catalogue, the one shown (-1: none of it), the list open
 	struct Experiment {
@@ -737,6 +739,8 @@ struct Ui::Impl {
 		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
 		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)
 		bool yours = false; // (Stage 220) one the player authored (user://authored/experiments.json)
+		std::string sha256; // (Stage 236, §13.12) its identity: its bench as played and its tutorial (lab/level.hpp)
+		std::string from_id, from_sha256; // (Stage 236) a copy's: the level it was made from
 	};
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
@@ -744,6 +748,9 @@ struct Ui::Impl {
 	nlohmann::json authored = nlohmann::json{ { "format", "chem-experiments/1" }, { "experiments", nlohmann::json::array() } };
 	bool parse_catalogue(const nlohmann::json &doc, bool own, const std::function<std::optional<std::string>(const std::string &)> &read, std::vector<Experiment> &out, std::string &why);
 	void join_catalogue();
+	// (Stage 236) where a level the author mode opens came from: a published one itself, a copy its own source (none: null)
+	nlohmann::json author_from(const Experiment &e) const;
+	std::string author_source_title() const; // the title of the level the author's copy came from
 
 	// ---- the author mode (Stage 220, GAME_SPEC §13.11; ui_author.cpp): the bench being authored is its file, the lab
 	// on the screen that file opened with the palette's entries as its supplies; after each gesture (nothing in hand)
@@ -751,6 +758,7 @@ struct Ui::Impl {
 	struct Author {
 		bool on = false;
 		nlohmann::json file; // the bench as authored (its limits kept, not applied)
+		nlohmann::json from; // (Stage 236) a published level's copy: {id, sha256} of the level it was made from
 		std::vector<std::string> added; // the palette's entries, as the bench on the screen names them
 		std::string name; // as kept ("": never)
 		bool changed = false; // since it was kept (or opened)
@@ -758,16 +766,19 @@ struct Ui::Impl {
 		std::string typed;
 		bool leaving = false; // "leave" pressed with what was not kept: pressed again, left
 		uint64_t folded = 0; // the lab's stamp when it was last opened from the file
-		// (Stage 227, GAME_SPEC §13.11) the inspector's field being typed: the item's (its id), which field (an
-		// amount's: its species), what is typed so far (the add's: its search)
+		// (Stage 227, GAME_SPEC §13.11) the inspector's field being typed: the item's (its id; "": the bench's own), its
+		// locate name, what is typed so far (the add's: its search); (Stage 230) the alternative its rows edit
 		struct Inspect {
-			enum Field { None, Label, Celsius, Amount, Add };
 			std::string item;
-			Field focus = None;
-			std::string species;
+			std::string field;
 			std::string typed;
 			bool fresh = true; // the value shown, replaced by the first key typed (as the part editor's fields)
+			int alt = 0;
 		} inspect;
+		bool as_student = false; // (Stage 230) the file opened with its limits applied, the inspector set aside
+		nlohmann::json tutorial; // (Stage 234) its tutorial, recorded and played back (null: none), kept with it
+		bool tutoring = false; // (Stage 237) its tutorial shown in the readout, in the inspector's place
+		int step = 0, first = 0; // (Stage 237) the step chosen, and the first of the list's window
 	};
 	Author author;
 	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
@@ -776,7 +787,67 @@ struct Ui::Impl {
 	static Rect author_name_rect() { return Rect{ 270, 14, 424, 36 }; }
 	static Rect author_keep_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect author_leave_rect() { return Rect{ 916, 14, 80, 36 }; }
-	bool author_open(const nlohmann::json &file, const std::string &name, std::string &why);
+	static Rect author_student_rect() { return Rect{ 1120, 14, 170, 36 }; } // (Stage 230) after the notebook's
+	bool author_open(const nlohmann::json &file, const std::string &name, std::string &why, const std::string &tutorial_text = {});
+	// ---- (Stage 234, GAME_SPEC §13.11; ui_recorder.cpp) the tutorial recorder: the file played, every gesture recorded
+	// by its name; a step ended with its checks proposed and ticked; stopped, played back strictly on a thread of its
+	// own, the tutorial the file's where it plays to its end
+	struct Recording {
+		bool on = false;
+		bool ending = false; // the step's checks shown, the clock held
+		nlohmann::json steps = nlohmann::json::array();
+		std::vector<nlohmann::json> proposed;
+		std::vector<bool> ticked;
+		std::vector<TutorialGesture> gestures; // the step's, as it is ended
+		Drafted drafted;
+		LabView before; // as the step began
+		double before_speed = 1.0;
+		nlohmann::json tutorial; // what is played back
+		std::future<std::pair<bool, std::string>> playback;
+	} rec;
+	// (Stage 237) the author's "test": the bench and its tutorial verified on a thread of its own (lab::verify)
+	struct Testing {
+		struct Shared {
+			std::atomic<bool> stop{ false };
+			std::mutex m;
+			std::string progress; // what the run says it is at
+		};
+		std::shared_ptr<Shared> shared;
+		std::future<std::pair<std::vector<Verified>, std::string>> run; // its verdict, and why where verify refused
+		nlohmann::json file, tutorial; // what it plays: an edit of either stops it
+		bool shown = false; // its verdict in the readout
+		bool done = false;
+		std::vector<Verified> verdict;
+		std::string why;
+		~Testing() {
+			if (shared) {
+				shared->stop = true; // (a run going ends at its next frame, before the future waits on it)
+			}
+		}
+	} testing;
+	void test_start();
+	void test_stop(const std::string &why);
+	void test_follow(); // (each frame) a run's progress and verdict; stopped where what it plays changed
+	bool test_rect(std::string_view what, Rect &r) const;
+	void paint_test();
+	static Rect test_close_rect() { return Rect{ READOUT.x + READOUT.w - 116, READOUT.y + 12, 100, 30 }; }
+	static Rect record_button() { return Rect{ 1296, 14, 140, 36 }; } // the author's bar's "record a tutorial"
+	static Rect tutor_button_rect() { return Rect{ 1446, 14, 120, 36 }; } // (Stage 237) "tutorial": its texts in the readout
+	static Rect test_button_rect() { return Rect{ 1576, 14, 90, 36 }; } // (Stage 237) "test": verified as chem_tool verify does
+	static Rect recorder_button(int k) { // its bar while recording: end step, stop, discard
+		return k == 0 ? Rect{ 1120, 14, 120, 36 } : k == 1 ? Rect{ 1246, 14, 84, 36 } : Rect{ 1336, 14, 96, 36 };
+	}
+	bool recorder_locate(std::string_view what, Rect &r) const;
+	std::unique_ptr<TutorialRecorder> make_recorder(); // (its names and its drops the screen's)
+	void record_start();
+	void record_end_step();
+	void record_next();
+	void record_stop();
+	void record_leave(); // back to the author mode, the file opened again
+	void record_follow(); // (each frame) the playback's verdict, once it is in
+	bool recorder_press(float x, float y);
+	void paint_recorder_bar();
+	void paint_recorder_panel();
 	bool author_reopen(const nlohmann::json &file, std::string &why);
 	void author_settle();
 	bool author_drop(int index, float x, float y);
@@ -787,16 +858,42 @@ struct Ui::Impl {
 	void paint_author();
 	const std::vector<nlohmann::json> &palette_entries() const;
 	// (Stage 227, GAME_SPEC §13.11; ui_inspector.cpp) the inspector: the chosen bench item of the file, if one that holds
-	// matter is chosen while authoring (-1: none), its spec in the file, its rows and its rects (by locate's names)
+	// matter is chosen while authoring (-1: none), its spec in the file; (Stage 230) the bench's own values, with nothing
+	// chosen. Each is laid out as widgets, by locate's names: painted, pressed, typed and located from the one list.
+	struct InspectWidget {
+		enum Kind { Text, Field, Button };
+		std::string name; // its locate name ("": a text)
+		Rect r;
+		Kind kind = Text;
+		std::string label; // as shown
+		std::string value; // a field's own text, to type over
+		bool on = false;
+		uint32_t color = 0;
+		float size = 16.0f;
+	};
 	int inspected() const;
+	bool bench_inspected() const;
 	const nlohmann::json *inspected_spec() const;
-	std::vector<std::string> inspect_species() const;
 	std::vector<std::string> inspect_matches() const;
+	std::vector<InspectWidget> inspector_layout() const;
 	bool inspect_rect(std::string_view what, Rect &r) const;
+	bool file_edit(const std::function<bool(nlohmann::json &file, std::string &why)> &change);
 	bool inspect_edit(const std::function<bool(nlohmann::json &item, std::string &why)> &change);
+	bool inspect_button(const std::string &name);
+	void inspect_commit(const Author::Inspect &was);
 	bool inspect_press(float x, float y);
 	bool type_inspector(Ui::Key key, uint32_t codepoint);
 	void paint_inspector();
+	// (Stage 237) the tutorial's texts in the readout (ui_tutor_panel.cpp)
+	int tutor_steps() const;
+	std::vector<InspectWidget> tutor_layout() const;
+	bool tutor_rect(std::string_view what, Rect &r) const;
+	bool tutorial_edit(const std::function<bool(nlohmann::json &tutorial, std::string &why)> &change);
+	bool tutor_button(const std::string &name);
+	void tutor_commit(const Author::Inspect &was);
+	bool tutor_press(float x, float y);
+	bool type_tutor(Ui::Key key, uint32_t codepoint);
+	void paint_tutor();
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	trust::Data trust_data;
@@ -884,16 +981,6 @@ struct Ui::Impl {
 	std::vector<exports::File> chosen_exports() const; // the lab report in its chosen formats, and the exports in theirs
 	bool export_press(float x, float y);
 	void paint_export_panel();
-	// (Stage 205) what "submit" made, as it was pressed: its files, the journal's mark, the experiment; asked of the host
-	struct Submission {
-		std::vector<exports::File> files;
-		std::string digest, save_sha256, experiment, title;
-		int64_t ticks = 0;
-	};
-	std::optional<Submission> submitted;
-	bool submit_asked = false;
-	bool merge_asked = false; // (Stage 229) the notebook's "merge" pressed
-	void submit(); // (ui_submission.cpp)
 	doc::Document lab_report() const; // (ui_lab_report.cpp)
 
 	uint64_t viewed = 0; // the lab's stamp its view was taken at (Stage 68)
@@ -921,6 +1008,8 @@ struct Ui::Impl {
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
 	static constexpr const char *PAGES[] = { "elements", "species", "reactions", "solubility" };
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
+	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
+	static constexpr const char *NOTE_BUTTONS[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
 	static Rect notebook_rect(const std::string &what);
 	static Rect plot_area() { return Rect{ NOTEBOOK.x + 60, NOTEBOOK.y + 370, NOTEBOOK.w - 90, 330 }; }
 	// the notebook's columns: its labels, in the order first written
@@ -1778,6 +1867,11 @@ struct Ui::Impl {
 	void paint_screen_own();
 
 	bool locate(std::string_view what, float &x, float &y) const;
+	// (Stage 234, GAME_SPEC §13.11) where a name is and the area it covers; the names on the screen now (each family's,
+	// from what the screen holds: name_at's candidates); the name at a place (Ui::name_at)
+	bool locate_area(std::string_view what, float &x, float &y, Rect *area) const;
+	std::vector<std::string> names_now() const;
+	std::string name_at(float x, float y, std::string_view from) const;
 
 	// the signals' names on the screen (Ui::locate): the drawer, ports, the editor, the readout's buttons
 	bool signal_rect(std::string_view what, Rect &out) const;

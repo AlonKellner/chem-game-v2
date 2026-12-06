@@ -515,9 +515,6 @@
         },
         "ticks": {
           "type": "integer"
-        },
-        "member": {
-          "type": "string"
         }
       },
       "required": [

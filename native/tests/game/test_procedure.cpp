@@ -134,3 +134,45 @@ TEST_CASE("procedure: like commands in a row are one entry; a refusal repeated i
 	CHECK(lab::clock_text(6'000'000'000LL * 2 + 60'000'000LL * 5) == "3:25");
 	CHECK(lab::clock_text(60'000'000LL * 3725) == "1:02:05");
 }
+
+TEST_CASE("procedure: as steps, a command a word (its verb and the items it names), a run of one word one, a refusal left out; two runs' steps apart by their edit distance, what one missed and what it added (Stage 222; here since Stage 231)") {
+	const auto entry = [](std::string command, bool ok = true) {
+		lab::ProcedureEntry e;
+		e.command = std::move(command);
+		e.ok = ok;
+		return e;
+	};
+	const std::vector<lab::ProcedureEntry> procedure{ entry(R"({"do": "take", "item": "jar", "to": "bench"})"), entry(R"({"do": "pour", "item": "jar", "into": "flask", "grams": 5})"),
+		entry(R"({"do": "pour", "item": "jar", "into": "flask", "grams": 2})"), entry(R"({"do": "stir", "item": "beaker"})", false), entry(R"({"do": "stir", "item": "flask"})"),
+		entry(R"({"do": "weigh", "item": "flask", "onto": "balance"})") };
+	const std::vector<std::string> steps = lab::procedure_steps(procedure);
+	// (the items in the command's keys' order: a JSON object's, by name)
+	CHECK(steps == std::vector<std::string>{ "take jar bench", "pour flask jar", "stir flask", "weigh flask balance" });
+
+	// a step dropped is distance 1, named as missed; one added, named as added; one changed, both
+	for (size_t drop = 0; drop < steps.size(); ++drop) {
+		CAPTURE(drop);
+		std::vector<std::string> dropped = steps;
+		dropped.erase(dropped.begin() + static_cast<std::ptrdiff_t>(drop));
+		const lab::ProcedureDistance d = lab::procedure_distance(dropped, steps);
+		CHECK(d.distance == 1);
+		CHECK(d.added.empty());
+		REQUIRE(d.missed.size() == 1);
+		CHECK(d.missed[0] == steps[drop]);
+		CHECK(d.share == doctest::Approx(0.25));
+	}
+	std::vector<std::string> more = steps;
+	more.insert(more.begin() + 1, "stir jar");
+	lab::ProcedureDistance d = lab::procedure_distance(more, steps);
+	CHECK(d.distance == 1);
+	CHECK(d.missed.empty());
+	CHECK(d.added == std::vector<std::string>{ "stir jar" });
+	std::vector<std::string> changed = steps;
+	changed[2] = "heat flask";
+	d = lab::procedure_distance(changed, steps);
+	CHECK(d.distance == 1);
+	CHECK(d.missed == std::vector<std::string>{ "stir flask" });
+	CHECK(d.added == std::vector<std::string>{ "heat flask" });
+	CHECK(lab::procedure_distance(steps, steps).distance == 0);
+	CHECK(lab::procedure_distance({}, {}).share == 0.0);
+}

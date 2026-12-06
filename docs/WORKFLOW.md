@@ -118,6 +118,19 @@ repository.
   verification runs everything. **A pre-land with nothing to merge takes the branch's own gate's pass**: a gate that
   passes on a clean tree writes its commit to `<git dir>/gate_passed`; a pre-land whose main has not moved, at that
   commit or one that changes only the stage's CHANGELOG entry and TDD doc (a sign-off), runs nothing.
+- (Stage 193) **A land waits for CI** (`LAND_CI=1`, the default): after its fast tier, `make pre-land` pushes its merge to
+  `land/<branch>` and waits for CI's full gate there (`gate (full)`: every release entry on Linux, the Mac's records'
+  entries on macOS, the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes); the
+  machine's slots are held for the local tier alone, never for the wait; a local tier that cannot have them within
+  `LOCAL_MOST_S` is left to CI's full gate. `make land` lands only a merge CI passed, or
+  one whose tree differs from such a merge by the stage's CHANGELOG entry and TDD doc alone (the sign-off commit: no
+  second run). It waits for CI before the landing lock, so another stage lands meanwhile, and then this pre-land is
+  made again on main's new tip (and CI asked again). A refresh pushes its merges (while CI's queue is short) and does
+  not wait: the sign-off's land waits for that run if it is still going. A failed run: its log (`gh run view RUN
+  --log-failed`); a runner's failure, not the code's: `gh run rerun RUN --failed`, then `make pre-land` again.
+  `LAND_CI=shadow`: Stage 192's (CI beside, the local tier decides); `LAND_CI=0`: the local fast tier alone, nothing
+  pushed (GitHub down; the user's call). Run `make pre-land` and `make land` in the background: each may wait half an
+  hour.
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
@@ -242,27 +255,28 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 ## CI (GitHub Actions)
 
 (Stages 191–192, the redesign's T-DEV-7 and T-DEV-8; `docs/TDD_191_CI_BRINGUP.md`, `docs/TDD_192_CI_SHADOW.md`.)
-Every gate but the GPU's is moving to GitHub's runners. **In shadow** (from Stage 192 until Stage 193's switch) they
-run on every push beside the local gates, and the local gates still decide: nothing waits on CI yet.
+Every gate but the GPU's runs on GitHub's runners. (Stage 193) **A land waits for CI's full gate** on its pre-land's
+merge ("Landing" above); a push's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
+CI's twenty).
 
 | When | Workflow | The check | What |
 |---|---|---|---|
 | a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate, after 3 minutes without a newer push (a newer one cancels it) |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
-| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier |
-| main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict` | every entry under the sanitizers |
-| by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=5` |
+| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards, the Mac share on macOS) |
+| main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict` | every entry under the sanitizers (Stage 235: on Linux, 10 shards, the Mac share on macOS) |
+| by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
 | after every land | `determinism.yml` | (never a gate) | Linux x64: the sessions against their records |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
-- **In shadow**: `make pre-land` pushes its merge to `land/<branch>` (`LAND_CI=shadow`, the default; `LAND_CI=0`
-  pushes nothing; a refresh pushes only while CI's queue holds fewer than `LAND_CI_QUEUE_MOST`, 3, runs), and logs
+- **The pre-land's run**: `make pre-land` pushes its merge to `land/<branch>` (Stage 193: `LAND_CI=1`, the default,
+  waits for it; `LAND_CI=shadow` only logs it; `LAND_CI=0` pushes nothing; a refresh pushes only while CI's queue holds fewer than `LAND_CI_QUEUE_MOST`, 3, runs), and logs
   its local verdict; `make land` deletes `land/<branch>`. `make ci-compare` (`tools/ci.py compare`) puts each local
-  verdict beside CI's on the same merge, and main's verification beside CI's: a disagreement is what the switch waits
-  on. `tools/ci.py result SHA [CHECK]`: one check's state on a commit.
+  verdict beside CI's on the same merge, and main's verification beside CI's (Stage 192's shadow: 37 pre-lands with both verdicts, 7
+  apart, every one explained: `docs/TDD_193_LANDS_WAIT_FOR_CI.md`). `tools/ci.py result SHA [CHECK]`: one check's state on a commit.
 - **Caches**: Actions' caches are a branch's own and main's. A branch's run starts from main's compiler caches and
   gate state, which only main's runs save; main's run takes the land's gate state from its run's artifact
   (`state-run`). The Godot host's suite runs only when git's trees of what it reads changed since it last passed (a
@@ -277,7 +291,9 @@ run on every push beside the local gates, and the local gates still decide: noth
   (the records' digests, 109 entries) built and run in one macOS job at the `full` level (a land's; a push's
   `commit` gate is Linux's alone, its Mac entries the local `make gate`'s); the Godot host's suite on Linux; a verdict
   that merges both OSes' results (`merge-state --plan` each) into the gate state the next run starts from. `commit`:
-  the fast tier; `full`: every release entry. The sanitizers' tree (main's) builds and runs on macOS as before.
+  the fast tier; `full`: every release entry. (Stage 235) The sanitizers' tree (main's) the same way: built and
+  sharded on Linux (`ASAN_OPTIONS=detect_leaks=0`, as the Mac's find none; its own compiler cache, `ccache-asan-linux-`),
+  its Mac share in the one macOS job at every level (no local gate runs the sanitizers before a land).
 - **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
   (`gate-state-*`), apart from this machine's; an entry's cost where a runner has measured none is
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case).
