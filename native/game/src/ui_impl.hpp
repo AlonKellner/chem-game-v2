@@ -585,6 +585,7 @@ struct Ui::Impl {
 	LabView view;
 	DrawList list;
 	OpticsScene scene;
+	float phase_was = -1.0f; // (Stage 233) the phase the last frame drew at
 	std::string message;
 	double speed = 1.0;
 	bool paused = false;
