@@ -28,7 +28,7 @@ since Stage 193. The user, 2026-12-06, chose this next.
 
 | Run | macOS (before) | Linux (after) |
 |---|---|---|
-| Main's short sanitizer tier after a land (`main.yml`, from its jobs' start) | 18 to 25 min, 9 macOS jobs | measured at the first land after this stage (4 Linux shards and the Mac share) |
+| Main's short sanitizer tier after a land (`main.yml`, from its jobs' start) | 18 to 25 min, 9 macOS jobs | 25 min at this stage's own land (run 47639909424): the Linux build 17 min (main's first, its cache cold: a branch's cache is not main's), 4 shards 6 to 8 min, the Mac share 2 min beside them (Stage 239) |
 | The full sanitizer run (`verify-main.yml`) | 58 to 174 min, 5 shards and a build on macOS | 63 min, on a cold compiler cache (run 47631195559): build 14 min, 10 Linux shards 16 to 49 min, the Mac share 50 min beside them |
 
 Two entries set the full run's floor on Linux, each alone in its shard: `chem_tests.column.2` (37 min) and

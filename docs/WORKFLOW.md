@@ -315,6 +315,24 @@ CI's twenty).
   when a Godot outside the lock (`make run`) shares the GPU. `tools/slots.py status` names its holder.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
+## Packages
+
+(Stage 239, `docs/TDD_239_PACKAGES.md`.) The game as a player installs it: `.github/workflows/release.yml`, run from
+the Actions tab or by a push to `package/<anything>`. It builds the extension as Godot's release template, exports
+`engines/godot` (`export_presets.cfg`), packages it with `tools/package.py`, starts the packaged game once headless
+(`-- --smoke`: the host says the lab opened and quits) and keeps each package as the run's artifact (30 days):
+
+| OS | Package |
+|---|---|
+| macOS (Apple silicon and Intel, 13.3 and after) | `chem-game-<version>-macos.dmg`, the app signed ad hoc |
+| Windows x64 | `chem-game-<version>-windows-x86_64.zip` and `.msi` (WiX 5; the C++ runtime's DLLs beside the game) |
+| Linux x64 | `chem-game-<version>-linux-x86_64.tar.gz` |
+
+- **Nothing is published**: no GitHub Release and no Pages until the user chooses (2026-12-06).
+- **Unsigned**: macOS asks to open the app by right-click, Open; Windows' SmartScreen asks "Run anyway". Signing turns
+  on when the repository's secrets are set (`release.yml`'s header names them).
+- A new file the host reads from `res://` must be in each preset's `include_filter` (ctest `package_self_test`).
+
 ## The shared build cache
 
 Every tree compiles through the project's own ccache, `~/Library/Caches/chem-game-v2/ccache`

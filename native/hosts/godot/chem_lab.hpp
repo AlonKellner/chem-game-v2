@@ -234,6 +234,7 @@ private:
 	godot::String optics_why_;
 	bool optics_opened_ = false; // (Stage 197) its passes compiling or compiled
 	bool quitting_ = false; // (Stage 197) closed while they compiled: quits once they have
+	int smoke_frames_ = 0; // (Stage 239) `-- --smoke`: an exported game's check, a line said and a quit after these frames
 	void poll_optics();
 	void quit_game();
 	double optics_budget_ = 16.0;

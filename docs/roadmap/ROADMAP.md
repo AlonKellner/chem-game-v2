@@ -134,7 +134,7 @@ In this order. Each stage takes its number as it starts.
 | — | Then T-ED-4's goals and instructions (the recorder, Stage 234; the text panels; "test") and T-ED-5's level packs | | | R-ED-2, R-ED-3, R-ED-6 |
 | T-COM-A11Y | Accessibility (formerly T-TEACH-4): colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests | L | — | R-TEACH-5 |
 | T-COM-L10N | Localisation (formerly T-TEACH-5): native string tables, decimal commas, generated names; Spanish | L | — | R-TEACH-6 |
-| T-COM-DEPLOY | Deployment (formerly T-TEACH-6): installers and signing; the no-compute paths tested; a web build at OFF | M | T-GPU-1 | R-TEACH-7 |
+| T-COM-DEPLOY | Deployment (formerly T-TEACH-6): installers and signing; the no-compute paths tested; a web build at OFF. **Stage 239: the desktop packages** (`.dmg`, `.zip` and `.msi`, `.tar.gz`; unsigned, signing ready; artifacts only) | M | T-GPU-1 | R-TEACH-7 |
 
 ### T-DEV, T-CORE, T-LAB, T-REN: the redesign (`REDESIGN.md`)
 
