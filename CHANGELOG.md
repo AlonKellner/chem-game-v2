@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 237; the tutorial's texts written in the author mode, and "test")
+## 0.237.0 (2026-12-06, Stage 237; the tutorial's texts written in the author mode, and "test")
 
 - `docs/TDD_237_TEXT_PANELS.md` (GAME_SPEC §13.11 The tutorial's texts and "test"; §18 D19; the roadmap's T-ED-4,
   R-ED-2). **Every digest, record and session as it was**: the author's screen alone.
