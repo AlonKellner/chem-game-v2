@@ -232,6 +232,10 @@ def main():
 		return 0
 	experiments = [e['id'] for e in json.load(open('data/experiments.json'))['experiments'] if e.get('bench') and e.get('tutorial')]
 	if args.ids:
+		unknown = sorted(set(args.ids) - set(experiments))
+		if unknown:  # (Stage 194) a list given as one word (zsh's $list) once surveyed every experiment
+			print('converge_survey: no surveyed experiment %s' % ', '.join(repr(u) for u in unknown))
+			return 2
 		experiments = [e for e in experiments if e in args.ids]
 	if args.remote:
 		return remote(args, experiments)

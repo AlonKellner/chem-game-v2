@@ -7,7 +7,8 @@
     same wall (by a survey kept), a group a shard on the runners (`tools/remote.py cmd`), the rows merged into `--out`
     and its table: the whole survey on Linux in 13 minutes from the push (here, under load: 45 to 60).
   - **`--compare A B`**: two surveys experiment by experiment; **`--show`** over several files or directories.
-    Linux's survey against macOS's: 41 of 46 experiments alike in every step and reading, 5 a little apart (libm);
+    Linux's survey against macOS's: 67 of 73 experiments alike in every step and reading, 6 a little apart (libm),
+    none judged otherwise;
     a number a stage records for the user is the Mac's (`--remote macos`).
   - `tools/remote.py`: an item's directory past 100 characters named by its start and a hash.
   - The truth's pictures and the recolour frames need nothing new: `make remote CMD='...chem_tool study frames...'`.

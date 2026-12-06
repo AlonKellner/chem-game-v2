@@ -31,6 +31,8 @@ survey answers as the Mac's does.
   spread, where they differ, and how many are alike in every step and reading.
 - **`remote.py`**: an item's directory past 100 characters is named by its start and a hash (`out_name`): a group of
   27 experiments as one item went past the file system's 255 characters and its shard died before it ran.
+- **An experiment named that is not surveyed is refused** (exit 2): zsh's unquoted `$ids` passed 27 names as one
+  word, which matched none, and the survey ran every experiment.
 
 Not done (the plan's other parts):
 - **A nightly `pace_survey.py` against a runner's record** (`data/pace.ci.json`): pace's floors are this Mac's
@@ -43,18 +45,21 @@ Not done (the plan's other parts):
 | Run | Wall |
 |---|---|
 | The whole survey (73 experiments, scales 1, 3, 10) on Linux, from the push to the merged table here | 12.9 min (8 shards: the build 1 min, shards 3 to 9 min) |
-| The same on macOS | 86 min, about 70 of them queued for a runner (3 shards; one died on the long name, its 27 run again: below) |
+| The same on macOS | 86 min with 3 shards, about 70 of them queued for a runner (one shard died on the long name); again, every experiment in one shard (`--jobs 3`), 40 min from the push, most of it queued |
 | Here (Stage 178's, the day's load, `--jobs 6`) | 45 to 60 min; 111 min of experiments' walls summed |
 
-**Linux against macOS** (`--compare`, the same commit): of the 46 experiments both ran, 41 alike in every step at
-every scale and every reading; 5 differ a little, as Stage 210 found of the lab's readings (glibc's libm against
-Apple's):
+**Linux against macOS** (`--compare`, the same game's code): of the 73 experiments, 67 alike in every step at every
+scale and every reading; 6 a little apart, as Stage 210 found of the lab's readings (glibc's libm against Apple's).
+At no experiment and no scale does one say a reading stands more than one resolution beyond its spread where the
+other does not. The two macOS runs (3 shards; one) are alike in all 46 experiments both ran: a survey does not depend
+on how it is sharded.
 
 | experiment | scale | steps (macOS / Linux) | worst beyond the spread, resolutions (macOS / Linux) |
 |---|---|---|---|
 | alum | 1 | 10674 / 10410 | 2.39 / 2.39 |
 | alum | 3 | 8068 / 7435 | 7.14 / 7.14 |
 | alum | 10 | 4165 / 4118 | 18.43 / 17.74 |
+| freezing_point | 1 | equal | 2.10 / 2.00 |
 | ammine | 1, 3, 10 | equal | 23.71 / 23.70, 28.77 / 28.77, 29.50 / 29.50 |
 | combustion | 3, 10 | 25441 / 25434, 22635 / 22629 | 0.10 / 0.10, 0.20 / 0.20 |
 | quota | 1 | 1868 / 1870 | 0.47 / 0.36 |
@@ -62,9 +67,8 @@ Apple's):
 | thermometer | 1 | equal | 2.22 / 3.40 |
 | thermometer | 3, 10 | equal | 17.54 / 16.68, 24.05 / 24.79 |
 
-So a Linux survey answers which experiments converge and where as the Mac's does (every experiment over one
-resolution at a scale on one is over it on the other); a number a stage records for the user (a step count, a
-reading's distance) is the Mac's, run with `--remote macos` (or here).
+So a Linux survey answers which experiments converge and where as the Mac's does; a number a stage records for the
+user (a step count, a reading's distance) is the Mac's, run with `--remote macos` (or here).
 
 ## Tests
 
@@ -79,7 +83,7 @@ reading's distance) is the Mac's, run with `--remote macos` (or here).
 |---|---|---|
 | 1 | `--remote`, `--show` over several, `--compare`; the self-test | done |
 | 2 | The survey on Linux and on macOS, compared | done |
-| 3 | `out_name` (the long item) | done |
+| 3 | `out_name` (the long item); unknown names refused | done |
 | 4 | Docs | done |
 
 ## Open
