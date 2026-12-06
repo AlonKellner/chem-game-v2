@@ -1,0 +1,12 @@
+{
+ "branch": "stage-248",
+ "kind": "check",
+ "made": 1796572654,
+ "os_split": {
+  "linux": null,
+  "macos": null
+ },
+ "version": 1,
+ "what": "check",
+ "worktree": "stage-248"
+}
