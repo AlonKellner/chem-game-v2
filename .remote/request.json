@@ -1,0 +1,14 @@
+{
+ "area": "lab",
+ "asan": true,
+ "branch": "stage-248",
+ "kind": "check",
+ "ltc": "kept*,rekey*,apart*,lean*",
+ "made": 1796572656,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check asan=True area=lab ltc=kept*,rekey*,apart*,lean*",
+ "worktree": "stage-248"
+}
