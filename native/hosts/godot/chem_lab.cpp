@@ -561,6 +561,11 @@ void ChemLab::_ready() {
 	// scene, the draw list and the optical pass are made, and go on past the 3 ms while the screen does not wait for
 	// its lab, to three quarters of the display's frame (LAB_THREADED=0: as before).
 	threaded_ = godot::OS::get_singleton()->get_processor_count() > 1 && godot::OS::get_singleton()->get_environment("LAB_THREADED") != "0";
+	// (Stage 239) an exported game checked (`-- --smoke`, tools/package.py): the extension loaded, the bench read
+	// from the package, a few frames made; then a line said and a quit
+	if (godot::OS::get_singleton()->get_cmdline_user_args().has("--smoke")) {
+		smoke_frames_ = 30;
+	}
 	cg_ui_set_budget(ui_, LAB_STEP_BUDGET_MS);
 	cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 	// the supplies' pictures (Stage 61): those built ahead, then those kept from before; any still missing captured
@@ -763,6 +768,12 @@ void ChemLab::_process(double delta) {
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
+		if (smoke_frames_ > 0 && --smoke_frames_ == 0) {
+			godot::UtilityFunctions::print("ChemLab: smoke: ", godot::String::utf8(cg_build_name()), " opened ", bench_path_, ", 30 frames made; the optical pass ",
+					optics_opened_ ? godot::String("opened") : "off (" + optics_why_ + ")");
+			get_tree()->quit();
+			return;
+		}
 		// a picture the play asks for (Stage 42): taken once the frame is painted, into LAB_SHOTS (or user://)
 		if (shot_wait_ > 0 && --shot_wait_ == 0 && get_viewport() != nullptr) {
 			const godot::String dir = godot::OS::get_singleton()->has_environment("LAB_SHOTS") ? godot::OS::get_singleton()->get_environment("LAB_SHOTS") : godot::String("user://");

@@ -19,6 +19,19 @@
     file opened again; locked in play once kept.
   - `lab/quantity_pick.hpp`; `VerifyOptions::keep_end`, `VerifyRun::end`; a tubing's quantity with no value yet "has
     none now". `data/plays/report_goals.json`: all of it at a person's pace.
+## 0.239.0 (2026-12-06, Stage 239; packages for macOS, Windows and Linux)
+
+- `docs/TDD_239_PACKAGES.md` (the community area's T-COM-DEPLOY, first part; R-TEACH-7 partial). **The game's
+  behaviour does not move**; the host takes `-- --smoke`, which no play passes.
+  - **`release.yml`** (on dispatch, or a push to `package/**`): each desktop's package from the extension's release
+    template and Godot's export (`engines/godot/export_presets.cfg`), its game started once headless; a `.dmg`
+    (arm64, ad hoc signed), a `.zip` and an `.msi`, a `.tar.gz`, kept as the run's artifacts. Nothing is published,
+    and signing turns on with its secrets (the user's choices, 2026-12-06).
+  - **`tools/package.py`**: the data copied in, the platform's export template fetched once, the version stamped,
+    the export packaged, the C++ runtime's DLLs carried on Windows, the packaged game's `--smoke`; ctest
+    `package_self_test` (every `res://` file the host reads in each preset's export).
+  - The project imports ETC2/ASTC textures (the Mac's arm64 export asks for them).
+  - TDD 235's short sanitizer tier measured at its land: 25 min, its Linux build's cache cold.
 ## 0.238.0 (2026-12-06, Stage 238; the settings: the player's preferences and a lab's rules in one panel)
 
 - `docs/TDD_238_SETTINGS.md` (GAME_SPEC §13.13; §18 D22; the roadmap's T-COM-2, R-COM-2). **Every digest, record
