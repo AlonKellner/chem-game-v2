@@ -105,7 +105,7 @@ together, per platform. **`tools/ci/mac_only.txt` emptied**: the Mac's share run
 | 3 | the sessions re-recorded; the probe on Linux and wasm: the same bits | done |
 | 4 | every golden record and pinned digest re-made, the readings that moved | done: alum and ammine approved by the user |
 | 5 | the probe strict; `tools/ci/mac_only.txt`'s entries back on Linux | done |
-| 6 | the commit gate; the pre-land; sign-off; the land | in progress |
+| 6 | the commit gate; the pre-land; the land | done: signed off by the user, 2026-12-06 |
 
 ## Tests
 
