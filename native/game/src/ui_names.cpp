@@ -274,6 +274,9 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 	for (const std::string &name : names) {
 		float lx = 0.0f, ly = 0.0f;
 		Rect a{};
+		if (!begun.empty() && name == begun) {
+			continue; // (a drag's end is never where it began: a probe's head comes along under the pointer)
+		}
 		if (!carried.empty() && starts(name, "item:")) {
 			const int i = item_index(name.substr(5));
 			const std::string &place = i < 0 ? carried : view.items[static_cast<size_t>(i)].place;

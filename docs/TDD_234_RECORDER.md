@@ -68,9 +68,9 @@ mode, and a kept bench's tutorial.
 ### 3.3 Proposed checks and drafted text
 
 - `propose(before, after)`: from the lab's view and the screen's (`TutorialScreen`) as the step began and as it
-  ends, conditions in this order: an item's `under`, `on`, `stands_in` (its `place` where it is none of them, an item new
-  over the step from nowhere); per vessel and species whose grams
-  moved past the reading's resolution, `above_g`/`below_g` at nine tenths of the change (four figures); a temperature
+  ends, conditions in this order: an item's `under`, `on`, `stands_in`, then its `place` (an item new over the step from
+  nowhere); per item and species whose grams
+  moved past 10 µg and a fiftieth of the most, `above_g`/`below_g` at nine tenths of the change (four figures); a temperature
   moved more than 2 K, `above_c`/`below_c` likewise (to a tenth of a degree); `valve_at_least`/`valve_at_most`; `stirred`, `capped`, `lit`;
   `recorded` with its count; `noted`; `speed_at_least`. Each is kept only where it does not hold before and holds
   after (D18's third), as `holds` reads it.
@@ -112,7 +112,7 @@ mode, and a kept bench's tutorial.
 | 234.2 | `TutorialRecorder`; `perform`'s keys; D18 ii | Done: every tutorial records its own gestures |
 | 234.3 | `propose`, `draft`; D18 iii | Done: every proposal false before and true after; the tutorials' own changed checks among them |
 | 234.4 | The screen: the bar, end step's panel, stop's playback, kept with the bench | Done (`ui_recorder.cpp`): recorded, played back, kept and played from the list; a recording that does not play back refused with its step |
-| 234.5 | The person-paced play; docs; the gate, the pre-land, the user's sign-off | `data/plays/recorder.json` passes; it found a right press with a burner in hand recorded as its drop (fixed: §3.2) |
+| 234.5 | The person-paced play; docs; the gate, the pre-land, the user's sign-off | `data/plays/recorder.json` passes; it found a right press with a burner in hand recorded as its drop (fixed: §3.2). The six parts on CI then found: a probe's drag named its own end (its head under the pointer: a drag's end is never where it began); `capped` proposed from the wrong flag (the condition reads a stopcock's `screwed`); trace grams (an indicator's 30 µg), a balloon's gas, a lamp's temperature and a valve below 1 % not proposed (any item, 10 µg, a hundredth of a percent); a supply taken during the step skipped for its valve (from nowhere, as for its place); a place kept where an item stands in, on or under something (both proposed, the relation first) |
 
 ## Open
 
@@ -121,6 +121,8 @@ mode, and a kept bench's tutorial.
   bench as it was: the author records again.
 - **Wait steps**: a step of no gesture whose checks are a temperature or a mass reached is recorded as a person waits
   for it; its check is proposed at nine tenths of the change, so a step waited past its target still plays back.
+- **The clock started again after an alarm**: the pupil's click on "pause" is recorded, as a person's is; D18 (ii)
+  counts it a gesture made.
 - **The 2 K threshold**: a temperature moved 2 K or less over a step is not proposed (a condenser's slow drift over a
   few seconds of a person's pace is, past it: unticked, it is not kept).
 - **Retired salts** are proposed by their ions (a dissolved salt's grams read as its ions'), as the lab reads them.

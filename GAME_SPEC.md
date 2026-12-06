@@ -5845,8 +5845,8 @@ the tutorial recorder and the text panels come after, each a stage of its own.
     in hand pressed with the right button where nothing is poured into, or a pour held by hand: a play pours by the
     menu).
   - **End step**: the clock held, the step's checks proposed from what changed since it began, each a condition
-    false as it began and true as it ends: what an item stands under, in or on (its place where it is none of
-    them); a species' grams in a vessel past nine tenths of its change; a temperature likewise; a valve's opening;
+    false as it began and true as it ends: what an item stands under, in or on, and its place; a species'
+    grams in a vessel past nine tenths of its change; a temperature likewise; a valve's opening;
     stirring, a lid, a lamp; a reading recorded; a note written; the clock's speed. The author ticks those to keep
     (the first ticked); "next step" goes on.
   - **Drafted text**: each step's title and text drafted from its gestures ("Pick up the flask and put it on the

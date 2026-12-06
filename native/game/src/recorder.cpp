@@ -169,7 +169,6 @@ std::vector<json> propose(const StepEnd &before, const StepEnd &after) {
 		if (b == nullptr) {
 			b = &nowhere;
 		}
-		const size_t relations = found.size();
 		if (a.under >= 0 && id_at(after.view, a.under) != id_at(before.view, b->under)) {
 			found.push_back({ { "item", a.id }, { "under", id_at(after.view, a.under) } });
 		}
@@ -179,14 +178,15 @@ std::vector<json> propose(const StepEnd &before, const StepEnd &after) {
 		if (!a.stands_in.empty() && a.stands_in != b->stands_in) {
 			found.push_back({ { "item", a.id }, { "stands_in", a.stands_in } });
 		}
-		if (a.place != b->place && found.size() == relations) { // (one under, on or standing in: that says where)
+		if (a.place != b->place) { // (after what it stands under, on or in: that says more, and is ticked first)
 			found.push_back({ { "item", a.id }, { "place", a.place } });
 		}
 	}
-	// a species' grams, past nine tenths of its change (a change past a tenth of a milligram and a fiftieth of the most)
+	// a species' grams in anything that holds some, past nine tenths of its change (a change past ten micrograms, an
+	// indicator's drops, and a fiftieth of the most)
 	for (const ItemView &a : after.view.items) {
 		const ItemView *b = item_before(a.id);
-		if (b == nullptr || a.kind != "vessel") {
+		if (b == nullptr) {
 			continue;
 		}
 		std::vector<std::string> species;
@@ -199,7 +199,7 @@ std::vector<json> propose(const StepEnd &before, const StepEnd &after) {
 		}
 		for (const std::string &s : species) {
 			const double g0 = grams(*b, s), g1 = grams(a, s), change = g1 - g0;
-			if (!(std::fabs(change) > std::max(1e-4, 0.02 * std::max(g0, g1)))) {
+			if (!(std::fabs(change) > std::max(1e-5, 0.02 * std::max(g0, g1)))) {
 				continue;
 			}
 			found.push_back({ { "item", a.id }, { "species", s }, { change > 0 ? "above_g" : "below_g", figures4(g0 + 0.9 * change) } });
@@ -208,29 +208,30 @@ std::vector<json> propose(const StepEnd &before, const StepEnd &after) {
 	// a temperature, past nine tenths of a change over 2 K
 	for (const ItemView &a : after.view.items) {
 		const ItemView *b = item_before(a.id);
-		if (b != nullptr && a.kind == "vessel" && std::fabs(a.celsius - b->celsius) > 2.0) {
+		if (b != nullptr && std::fabs(a.celsius - b->celsius) > 2.0) {
 			const double change = a.celsius - b->celsius;
 			found.push_back({ { "item", a.id }, { change > 0 ? "above_c" : "below_c", std::round((b->celsius + 0.9 * change) * 10.0) / 10.0 } });
 		}
 	}
-	// a valve; stirring, a cap, a flame
+	// a valve; stirring, a cap, a flame (an item new over the step: from nowhere, shut and still)
 	for (const ItemView &a : after.view.items) {
 		const ItemView *b = item_before(a.id);
 		if (b == nullptr) {
-			continue;
+			b = &nowhere;
 		}
-		if (std::fabs(a.valve - b->valve) > 0.005) {
-			if (a.valve > b->valve) {
-				found.push_back({ { "item", a.id }, { "valve_at_least", std::floor(a.valve * 100.0 + 1e-9) / 100.0 } });
+		const bool came = a.place != b->place && a.valve > 1e-4; // (one taken out already open: its valve read now)
+		if (std::fabs(a.valve - b->valve) > 1e-4 || came) { // (to a hundredth of a percent: a burner held low)
+			if (a.valve > b->valve || came) {
+				found.push_back({ { "item", a.id }, { "valve_at_least", std::floor(a.valve * 1e4 + 1e-6) / 1e4 } });
 			} else {
-				found.push_back({ { "item", a.id }, { "valve_at_most", std::ceil(a.valve * 100.0 - 1e-9) / 100.0 } });
+				found.push_back({ { "item", a.id }, { "valve_at_most", std::ceil(a.valve * 1e4 - 1e-6) / 1e4 } });
 			}
 		}
 		if (a.stirred != b->stirred) {
 			found.push_back({ { "item", a.id }, { "stirred", a.stirred } });
 		}
-		if (a.capped != b->capped) {
-			found.push_back({ { "item", a.id }, { "capped", a.capped } });
+		if (a.screwed != b->screwed) { // (a cap screwed on, as the condition reads it)
+			found.push_back({ { "item", a.id }, { "capped", a.screwed } });
 		}
 		if (a.spirit && a.lit != b->lit) {
 			found.push_back({ { "item", a.id }, { "lit", a.lit } });
@@ -328,10 +329,10 @@ std::string described(const json &when) {
 		return item + (above ? " is above " : " is below ") + number(above ? "above_c" : "below_c") + " C";
 	}
 	if (when.contains("valve_at_least")) {
-		return item + "'s valve open to at least " + number_text("%.0f", 100.0 * when.at("valve_at_least").get<double>()) + " %";
+		return item + "'s valve open to at least " + number_text("%g", 100.0 * when.at("valve_at_least").get<double>()) + " %";
 	}
 	if (when.contains("valve_at_most")) {
-		return when.at("valve_at_most").get<double>() <= 0.0 ? item + "'s valve shut" : item + "'s valve at most " + number_text("%.0f", 100.0 * when.at("valve_at_most").get<double>()) + " %";
+		return when.at("valve_at_most").get<double>() <= 0.0 ? item + "'s valve shut" : item + "'s valve at most " + number_text("%g", 100.0 * when.at("valve_at_most").get<double>()) + " %";
 	}
 	for (const char *key : { "stirred", "capped", "lit" }) {
 		if (when.contains(key)) {
