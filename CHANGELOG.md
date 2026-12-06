@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
+
+- `docs/TDD_241_CABINET_TABS.md` (GAME_SPEC §13.1 Supplies: its parts, its tabs; §13.3). **Every digest and session as
+  it was**: the screen alone.
+  - **The parts are the cabinet's** (the user: "merge the parts menu into the supplies"): a box for each signal part
+    and one for glass tubing, after the supplies; the drawer beside the outbox is gone, and Storage spans the bench
+    (ten slots in sight), "create circuit" on its top.
+  - **Tabs** over the cabinet's boxes, two rows of four: all, glass, materials, acids, bases, heat, instruments, parts
+    (`lab/themes.hpp`; acids and bases by the solution's pH); a tab with nothing in it hidden; the search within the
+    tab; kept in the screen's work.
+  - Plays, the pupil and the host's `reveal` press the tab that holds what they take; the tutorials' texts name the
+    parts' tab. `data/plays/cabinet.json` at a person's pace.
+
 ## 0.237.0 (2026-12-06, Stage 237; the tutorial's texts written in the author mode, and "test")
 
 - `docs/TDD_237_TEXT_PANELS.md` (GAME_SPEC §13.11 The tutorial's texts and "test"; §18 D19; the roadmap's T-ED-4,
