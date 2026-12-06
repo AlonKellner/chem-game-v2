@@ -399,6 +399,7 @@ auto Ui::Impl::export_press(float x, float y) -> bool {
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		if (notebook_rect(std::string("format:") + EXPORT_FORMATS[k]).has(x, y)) {
 			export_on[static_cast<size_t>(k)] = !export_on[static_cast<size_t>(k)];
+			settings_changed = true; // (Stage 238: the host keeps them)
 		}
 	}
 	if (notebook_rect("save").has(x, y)) {

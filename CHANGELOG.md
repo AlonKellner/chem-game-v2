@@ -13,6 +13,17 @@
     `package_self_test` (every `res://` file the host reads in each preset's export).
   - The project imports ETC2/ASTC textures (the Mac's arm64 export asks for them).
   - TDD 235's short sanitizer tier measured at its land: 25 min, its Linux build's cache cold.
+## 0.238.0 (2026-12-06, Stage 238; the settings: the player's preferences and a lab's rules in one panel)
+
+- `docs/TDD_238_SETTINGS.md` (GAME_SPEC §13.13; §18 D22; the roadmap's T-COM-2, R-COM-2). **Every digest, record
+  and session as it was**: the new command runs only where the player sets a rule.
+  - **"settings"** in the experiments list: the player's name (written into each journal's header), the lab's steps
+    on a thread, the frame's governor, a session's journal as the game closes (asked, always kept, never kept), the
+    export's formats. Kept by the host as `chem-settings/1` (a file of the export's formats alone read as before).
+  - **The rules** of the lab shown: the debug panel, readings, sensing, the cards' values, the report's truth, the
+    clock's most. Set in the free lab, a level of the player's own and an open bench (a published level with no
+    tutorial) through the lab's new command `rules {limits}`, journalled; a reset keeps them; a level so changed is
+    an edited copy of it. Held in a published challenge, with "edit a copy".
 
 ## 0.237.1 (2026-12-06, Stage 236; a level as a challenge: its identity, recorded with its files, said by its replay)
 

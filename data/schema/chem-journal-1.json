@@ -29,6 +29,10 @@
         "arch": {
           "description": "the machine's architecture",
           "type": "string"
+        },
+        "player": {
+          "description": "(Stage 238) the player's name, as the settings give it (none: anonymous)",
+          "type": "string"
         }
       },
       "required": [

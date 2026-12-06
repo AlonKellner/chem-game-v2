@@ -20,7 +20,8 @@ namespace lab {
 class Journal {
 public:
 	// the header: this build, the tables' hash, the host ("chem_tool", a test's name, an engine's host) and the architecture
-	Journal(std::string_view host, const Lab &lab);
+	// (Stage 238) and the player's name, where the settings give one
+	Journal(std::string_view host, const Lab &lab, std::string_view player = {});
 
 	// (a command's digest is its cost: about 2 ms) written after every command (0, as opened), or only where `ticks` of
 	// the lab's clock have passed since the last digest written, and after every refusal: a screen's hand pours with a
