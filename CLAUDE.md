@@ -48,7 +48,7 @@ work in before changing it.
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
-  entries in shards, the Godot suite, one verdict), the Linux determinism probe; the local gates the rule until Stage 193.
+  entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate on its pre-land's merge.
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
   verified.
 
@@ -67,8 +67,8 @@ make gate                       # before every commit: core, ctest's fast tier (
 SKIP_GODOT=1 make gate          # every engine-free gate
 make gates                      # optional (the stage's close is the commit gate and the pre-land; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
-make pre-land                   # (in the background, while the user tests) main merged into a scratch copy, its fast tier
-make land                       # at the user's sign-off: main, in seconds (the fast tier within 30 s, GATE_TEST_BUDGET_S, the rest main's verification's; each land makes the other branches' pre-lands again on the new main)
+make pre-land                   # (in the background, while the user tests) main merged into a scratch copy, its fast tier, then CI's full gate on it (Stage 193: 15-30 min, waited for)
+make land                       # at the user's sign-off: main, in seconds once CI passed the pre-land's merge (a sign-off's commit needs no second run; LAND_CI=0, GitHub down: the local fast tier alone); each land makes the other branches' pre-lands again on the new main
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1, OS=): what would take this machine past 5 min
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/

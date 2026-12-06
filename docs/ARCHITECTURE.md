@@ -512,6 +512,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 224) `workflows/gate.yml`'s release tree on Linux (`build-linux`, `shard-linux`) and the Mac's share in one
   job (`macos`), the Godot suite on Linux; `smoke.yml`'s macOS job; `tools/remote.py share`; `gate_cache.py
   merge-state`'s plans; `tools/slots.py gpu` (the GPU's one lock).
+- (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
+  takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
 - (Stage 212) `workflows/smoke.yml` (the game on Windows and Linux, never a gate: the engine-free build and
