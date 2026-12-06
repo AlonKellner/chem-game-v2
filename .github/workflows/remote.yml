@@ -25,6 +25,7 @@ jobs:
     outputs:
       linux: ${{ steps.plan.outputs.linux }}
       macos: ${{ steps.plan.outputs.macos }}
+      tree: ${{ steps.plan.outputs.tree }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,6 +46,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-linux
+        with:
+          cache: ${{ needs.plan.outputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}  # (Stage 235)
       - id: build
         run: python3 -I tools/remote.py build linux
       - name: kit

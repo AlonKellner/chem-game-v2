@@ -8,6 +8,9 @@ inputs:
   ccache:
     description: restore main's compiler cache (a job that builds)
     default: "true"
+  cache:
+    description: (Stage 235) the compiler cache's key prefix, main's (ccache-linux the release tree's, ccache-asan-linux the sanitizers')
+    default: "ccache-linux"
   libcxx:
     description: build on libc++ (the probe's, the Mac's library); "false", the system's libstdc++ (Godot's own)
     default: "true"
@@ -32,5 +35,5 @@ runs:
       if: inputs.ccache == 'true' && inputs.libcxx == 'true'
       with:
         path: ~/.cache/chem-game-v2/ccache
-        key: ccache-linux-${{ github.sha }}
-        restore-keys: ccache-linux-
+        key: ${{ inputs.cache }}-${{ github.sha }}
+        restore-keys: ${{ inputs.cache }}-
