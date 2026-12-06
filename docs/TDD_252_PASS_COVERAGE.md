@@ -58,7 +58,9 @@ Twenty-one further plays of `data/plays` were tried (`TRY=`), and two written to
 play of the split vessel, dropped: `iodide` runs all it ran and four lines more). Those not taken added nothing
 over the eight (alum, beer, boiling, complexes, crucible, experiments, filter, ghost, rates, spirit, unknowns,
 volumetric), or the lines of one taken (flames and exposure as lamps; battery as iodide; siphon and galvanic as
-tubing, but for 3 and 2 lines).
+tubing, but for 3 and 2 lines). Measured again on one thread over the thirteen (`make pass-coverage TRY=...`,
+seventeen plays): each adds no line, but siphon 3 and galvanic 2; with all seventeen, 5,343 lines (87.1 %), 5,299
+of the 5,553 the frames reach (95.4 %), and the same three functions run by none.
 
 **Corrected from Stage 247.** TDD 247 read from its sampler that `path_along`, `tube_medium` and `inside_cone`
 "had no sample at all: no play has tubing or a cone", and I said from it that `make pass-ab` held no change to the
@@ -125,5 +127,5 @@ study's plays from the tool, not from a list of its own.
   a metal inside a group at its other places; a pixel's own body shaded without a beam).
 - The GPU's own branches of the preprocessor (the ten `met_*` functions and what else the CPU's builds do not
   hold): no CPU play can run them. O4 and the host's own plays hold them, on a GPU.
-- The zeros of the plays not taken (§2) were measured on six threads, before §1's fault was found; the thirteen
-  taken were measured again on one. A play among those not taken could add a few lines the threaded run hid.
+- Five lines two plays not taken would add (siphon 3, galvanic 2: §2) are left: a play each for five lines was
+  not worth its frames in every A/B.
