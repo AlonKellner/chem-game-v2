@@ -58,6 +58,9 @@ uint32_t reflected_code(const float *row) {
 	return sum > 0.0 ? flat_code(chem::optics::colour(r)) : 0xb8b0a0ff;
 }
 
+// glass's line: a blue-grey that reads on the room's light wall and on the dark cabinet
+constexpr uint32_t FLAT_GLASS = 0x6f8aa3ffu;
+
 } // namespace
 
 auto Ui::Impl::paint_flat() -> void {
@@ -122,13 +125,23 @@ auto Ui::Impl::paint_flat() -> void {
 		case OpticsBody::Item: {
 			const ItemView *v = body.item;
 			const glass::Vessel *g = v != nullptr ? glass_of(*v) : nullptr;
+			if (v != nullptr && v->kind == "balloon") { // a balloon: its rubber, an ellipse filling its rectangle
+				constexpr int STEPS = 32;
+				std::vector<float> xy;
+				for (int k = 0; k < STEPS; ++k) {
+					const double a = 2.0 * 3.14159265358979 * k / STEPS;
+					xy.push_back(static_cast<float>(body.x + body.w * (0.5 + 0.5 * std::cos(a))));
+					xy.push_back(static_cast<float>(body.y + body.h * (0.5 + 0.5 * std::sin(a))));
+				}
+				poly(xy, (surface_colour("rubber") & 0xffffff00u) | 0xd0u);
+				break;
+			}
 			if (g == nullptr || !(g->height > 0.0) || body.tubing != nullptr) {
-				// a balloon, a tube's stretch: its rectangle's outline (TDD 244, Open)
-				const uint32_t c = surface_colour(v != nullptr && v->kind == "balloon" ? "rubber" : "ground_glass");
-				line(body.x, body.y, body.x + body.w, body.y, c, 2);
-				line(body.x + body.w, body.y, body.x + body.w, body.y + body.h, c, 2);
-				line(body.x + body.w, body.y + body.h, body.x, body.y + body.h, c, 2);
-				line(body.x, body.y + body.h, body.x, body.y, c, 2);
+				// a tube's stretch, anything else of glass with no shape here: its rectangle's outline (TDD 244, Open)
+				line(body.x, body.y, body.x + body.w, body.y, FLAT_GLASS, 2);
+				line(body.x + body.w, body.y, body.x + body.w, body.y + body.h, FLAT_GLASS, 2);
+				line(body.x + body.w, body.y + body.h, body.x, body.y + body.h, FLAT_GLASS, 2);
+				line(body.x, body.y + body.h, body.x, body.y, FLAT_GLASS, 2);
 				break;
 			}
 			// its frame: cm up from its base on its axis, to the screen; upside down, from its rectangle's top; turned
@@ -185,7 +198,6 @@ auto Ui::Impl::paint_flat() -> void {
 			}
 			// its glass: the outside's line on each side, and its base
 			constexpr int STEPS = 24;
-			const uint32_t glass = 0xd8e4eeff;
 			for (const int side : { -1, 1 }) {
 				std::vector<float> xy;
 				for (int k = 0; k <= STEPS; ++k) {
@@ -193,13 +205,13 @@ auto Ui::Impl::paint_flat() -> void {
 					at(side * g->radius_outside(y), y, xy);
 				}
 				for (size_t k = 2; k < xy.size(); k += 2) {
-					line(xy[k - 2], xy[k - 1], xy[k], xy[k + 1], glass, 2);
+					line(xy[k - 2], xy[k - 1], xy[k], xy[k + 1], FLAT_GLASS, 2);
 				}
 			}
 			std::vector<float> base;
 			at(-g->radius_outside(0.0), 0.0, base);
 			at(g->radius_outside(0.0), 0.0, base);
-			line(base[0], base[1], base[2], base[3], glass, 2);
+			line(base[0], base[1], base[2], base[3], FLAT_GLASS, 2);
 			break;
 		}
 		default:

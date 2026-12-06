@@ -405,6 +405,7 @@ struct Ui::Impl {
 	// bodies flat (ui_flat.cpp), as they were composed (at the view)
 	bool flat = false;
 	std::vector<OpticsBody> flat_bodies;
+	uint64_t frames_made = 0, flat_composed = ~0ull; // (a host paints twice a frame, under and over: composed once)
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
