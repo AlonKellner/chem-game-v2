@@ -7466,10 +7466,11 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 				pair.fixed_estimate = pair.fixed_estimate + beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, q, 0) * read_share;
 				walls_end(signature);
 #ifdef OPTICS_TWICE_ASKED
-				if ((OPTICS_TWICE_ASKED & 16) != 0 && !lean_pass) {
+				if ((OPTICS_TWICE_ASKED & (16 | 128)) != 0 && !lean_pass) {
 					// (Stage 253) LAB_TWICE's bit 16: the fixed estimate read again, its walls found afresh (none kept),
-					// the second kept only where it cannot be, for timing
-					walls_begin(-1, signature);
+					// the second kept only where it cannot be, for timing; bit 128: its walls read from the record the
+					// first wrote or read (where the beam has one)
+					walls_begin((OPTICS_TWICE_ASKED & 128) != 0 ? walls : -1, signature);
 					Path qt = q;
 					qt.x = qt.x + float(shape_vec(0).x > 3.0e38);
 					vec3 t = beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, qt, 0);

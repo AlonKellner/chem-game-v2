@@ -637,6 +637,12 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 		return;
 	}
 	const std::string key = picture_key(*s);
+	// (Stage 253) the screen's scene as it was, put back once the picture's is made: the next scene of the screen is
+	// told from this one (what lies in each body, and on which rows it changed: the pass's kept beams), never from a
+	// picture's (every body new to it, every kept beam traced again, and the changes between lost)
+	OpticsScene screen_scene = scene;
+	const std::vector<OpticsBody> screen_flat = flat_bodies;
+	const View screen_at = composed_at;
 	const int scrolled = cabinet_from;
 	const View seen = vw;
 	const bool long_wave = infrared;
@@ -660,6 +666,9 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	cabinet_from = scrolled;
 	vw = seen;
 	infrared = long_wave;
+	scene = std::move(screen_scene);
+	flat_bodies = screen_flat;
+	composed_at = screen_at;
 	refresh();
 }
 

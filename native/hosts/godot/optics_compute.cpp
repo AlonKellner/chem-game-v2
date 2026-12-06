@@ -329,6 +329,13 @@ void main() {
 	ray_way = int(v1.w);
 	Beam b = kept_beam(int(v2.w));
 	float light = beam_band(b, beam_flat(b), v1.y, v1.z, v0.z, v0.w, v5.x, v1.x, v5.y);
+#ifdef OPTICS_TWICE_ASKED
+	if ((OPTICS_TWICE_ASKED & 256) != 0) {
+		// (Stage 253) LAB_TWICE's bit 256: each part's band read twice (the second kept only where it cannot be), for timing
+		float t = beam_band(b, beam_flat(b), v1.y, v1.z, v0.z + float(shape_vec(0).x > 3.0e38), v0.w, v5.x, v1.x, v5.y);
+		light = t == -7.0e30 ? t : light;
+	}
+#endif
 	if (v5.z > 0.0) {
 		correction_span = vec2(1.0e30, -1.0e30);
 		light = light + v5.z * beam_correction(b, q, vec2(v0.x, v0.y), v0.z, v0.w, v1.x, v1.y, v1.z);
