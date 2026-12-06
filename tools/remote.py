@@ -532,6 +532,14 @@ def runner_build(os_):
     return 0
 
 
+def write_share(out, share):
+    """The share as gate_cache.py's --regex @OUT, its directory made first (Stage 258: `.ci` is there only when the
+    gate's state came back from the cache; main's sanitizer jobs found none at 16d48c9b0 and died writing it)."""
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out, "w") as f:
+        f.write(entries_regex(share) if share else "^$")
+
+
 def gate_share(os_, build, out):
     """(Stage 224) The CI gate's share of a tree's every entry on OS_ (linux: all but the Mac's closure; macos: the
     closure), as gate_cache.py's --regex @OUT; prints how many."""
@@ -540,8 +548,7 @@ def gate_share(os_, build, out):
     listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], cwd=ROOT,
                                         capture_output=True, text=True, check=True).stdout)
     share = share_of({"kind": "check"}, os_, listing)
-    with open(out, "w") as f:
-        f.write(entries_regex(share) if share else "^$")
+    write_share(out, share)
     print(f"remote: the gate's {os_} share: {len(share)} of {len(listing.get('tests', []))} entries", flush=True)
     return 0
 
@@ -701,6 +708,14 @@ def self_test():
     assert ok and "every shard passed" in text
     # the Mac's list parses (a pattern a line, comments after #)
     assert all(re.compile(p) for p in mac_patterns())
+    # (Stage 258) a share written where its directory is not yet (a runner whose gate state the cache did not bring
+    # back): made, and read back as the regex; an empty share matches nothing
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, ".ci", "share.txt")
+        write_share(out, lin)
+        assert open(out).read() == entries_regex(lin)
+        write_share(out, [])
+        assert open(out).read() == "^$"
     print("remote: self-test ok")
     return 0
 
