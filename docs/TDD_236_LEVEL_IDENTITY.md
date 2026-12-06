@@ -1,6 +1,6 @@
 # TDD 236: A level as a challenge (Stage 236)
 
-The roadmap's T-COM-1 (R-COM-1; `docs/roadmap/COMMUNITY.md` §3), GAME_SPEC §13.12, §18 D18. The user's words
+The roadmap's T-COM-1 (R-COM-1; `docs/roadmap/COMMUNITY.md` §3), GAME_SPEC §13.12, §18 D19. The user's words
 (2026-12-06): "Playing a level as-is should not allow to change the rules, but the player may edit the level or a copy
 of it to allow some things. In the future, think of levels as potential challenges - some people would want to know
 if you solved it without changing the rules, so if you edited something they would know it's a different challenge
@@ -42,10 +42,12 @@ when they load it to replay."
 - **The order a replay's level is judged in:** its identity against the viewer's levels (published, then yours), then
   its `from` (an edited copy of X, where the viewer has X as it was copied), then its id (another version of X: the
   game's data changed since, or a copy of a version the viewer does not have), else a level the viewer does not have.
-- **A copy's tutorial** comes with Stage 234 (0a's recorder: `Author::tutorial`, kept as `NAME/tutorial.json`); once it
-  lands, the copy path sets it from the published level's.
+- **A copy's tutorial** (with Stage 234's `Author::tutorial`, kept as `NAME/tutorial.json`): the list's "edit a copy"
+  and `Ui::author` give `author_open` the published level's tutorial too, so a copy carries it (merged after the
+  sign-off, once 234 landed; `lab_tests.level`).
+- **D19**, not D18: Stage 234 took D18 (a recording is its play) as both stages ran.
 
-## 4. Invariant D18
+## 4. Invariant D19
 
 A level's identity is its files': the same bench and tutorial the same identity, made again from a journal's screen
 work on any machine and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay
@@ -61,9 +63,8 @@ its files'.
 | 236.1 | `level.hpp`: the identity, pinned (Python's hashlib over the same canonical text); `chem_tool levels` | done |
 | 236.2 | The catalogue's identities and `from`; `Ui::level`; the screen's work's `level`; the replay's bar | done |
 | 236.3 | The copy: `Author::from`, `from` kept, "edit a copy", the author's bar | done |
-| 236.4 | Docs (GAME_SPEC §13.12, D18, roadmap, ARCHITECTURE, CHANGELOG); the gate; the user's sign-off | done (signed off 2026-12-06) |
+| 236.4 | Docs (GAME_SPEC §13.12, D19, roadmap, ARCHITECTURE, CHANGELOG); the gate; the user's sign-off | done (signed off 2026-12-06) |
 
 ## Open
 
-- The copy's tutorial: after Stage 234 lands (above).
 - The replays' list in the menu does not yet show each journal's level: the replay library (T-COM-3) reads it.

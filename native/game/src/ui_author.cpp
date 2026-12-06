@@ -53,7 +53,7 @@ auto Ui::Impl::author_reopen(const json &file, std::string &why) -> bool {
 	return true;
 }
 
-auto Ui::Impl::author_open(const json &file, const std::string &name, std::string &why) -> bool {
+auto Ui::Impl::author_open(const json &file, const std::string &name, std::string &why, const std::string &tutorial_text) -> bool {
 	json f = file.is_object() ? file : json::object();
 	if (!f.contains("items")) {
 		f["items"] = json::array();
@@ -75,6 +75,10 @@ auto Ui::Impl::author_open(const json &file, const std::string &name, std::strin
 	author.on = true;
 	author.file = std::move(f);
 	author.name = name;
+	author.tutorial = tutorial_text.empty() ? json() : json::parse(tutorial_text, nullptr, false); // (Stage 234)
+	if (author.tutorial.is_discarded()) {
+		author.tutorial = json();
+	}
 	author.folded = lab->stamp();
 	paused = true;
 	return true;
@@ -166,13 +170,21 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 		why = "\"" + name + "\" is one of the game's experiments: another name";
 		return false;
 	}
-	json entry = { { "id", name }, { "title", name }, { "summary", "yours: a bench you authored, played freely" }, { "bench", name + "/bench.json" } };
+	const bool tutored = author.tutorial.is_object(); // (Stage 234) its recorded tutorial, kept beside it
+	json entry = { { "id", name }, { "title", name }, { "summary", tutored ? "yours: a bench you authored, with its recorded tutorial" : "yours: a bench you authored, played freely" },
+		{ "bench", name + "/bench.json" } };
+	if (tutored) {
+		entry["tutorial"] = name + "/tutorial.json";
+	}
 	if (author.from.is_object()) {
 		entry["from"] = author.from; // (Stage 236, §13.12) the level it was made from
 	}
 	// in the list now, as the catalogue read again would give it
 	json one = { { "format", "chem-experiments/1" }, { "experiments", json::array({ entry }) } };
 	one["experiments"][0]["bench"] = author.file;
+	if (tutored) {
+		one["experiments"][0]["tutorial"] = author.tutorial;
+	}
 	std::vector<Experiment> made;
 	if (!parse_catalogue(one, true, {}, made, why)) {
 		return false;
@@ -200,6 +212,11 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 	}
 	join_catalogue();
 	authored_files = { exports::File{ "experiments.json", authored.dump(1, '\t') + "\n" }, exports::File{ name + "/bench.json", author.file.dump(1, '\t') + "\n" } };
+	if (tutored) {
+		json t = author.tutorial;
+		t["bench"] = "bench.json"; // (beside it)
+		authored_files.push_back(exports::File{ name + "/tutorial.json", t.dump(1, '\t') + "\n" });
+	}
 	author.name = name;
 	author.changed = false;
 	author.naming = false;
@@ -247,6 +264,10 @@ auto Ui::Impl::author_press(float x, float y) -> bool {
 		if (!author_keep(author.typed, why)) {
 			message = why;
 		}
+		return true;
+	}
+	if (record_button().has(x, y) && !rec.playback.valid()) {
+		record_start(); // (Stage 234) a tutorial recorded: the file played
 		return true;
 	}
 	if (author_student_rect().has(x, y)) {
@@ -302,6 +323,7 @@ auto Ui::Impl::paint_author() -> void {
 	button(author_keep_rect(), author.naming ? "keep as this name" : "keep", author.naming);
 	button(author_leave_rect(), author.leaving ? "leave?" : "leave", author.leaving);
 	button(author_student_rect(), author.as_student ? "as played: on" : "as played", author.as_student);
+	button(record_button(), rec.playback.valid() ? "checking ..." : author.tutorial.is_object() ? "record again" : "record a tutorial", author.tutorial.is_object()); // (Stage 234)
 	text(n.x, n.y + n.h + 14,
 		author.as_student		      ? "as a player opens it: its rules applied; nothing done here is the file's"
 		: author.from.is_object() && author.name.empty() ? "a published level is not changed: kept under your own name, this copy is another challenge"
