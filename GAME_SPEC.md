@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.251.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.254.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3460,7 +3460,9 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   corner is traced for what stands at its place, and a pixel in two rectangles is the first's by where it is.
 - **The pass's digest** (Stage 242): the pass's own frames, stepped on the CPU through the plays a host times
   (`data/plays`: the bench settled, carried, poured and stirred; tubes standing in a bath; a body in another; mercury;
-  the long-wave camera; the spectral viewer; layers; a prism), in double and in single precision as the GPU steps
+  the long-wave camera; the spectral viewer; layers; a prism; and, by what those left unrun of the source (Stage
+  252: `make pass-coverage`), glass tubing, the lamps, tubes carried free, two liquids side by side and
+  Torricelli's tube), in double and in single precision as the GPU steps
   them (the lean pass's step first), come at every mark of a play to a digest of every sampled pixel as it stands:
   its history, estimate and aux, and its colour, bit for bit (`lab::optics_frames_digest`; `chem_tool study pass`,
   which prints with it the work the frames took: pixels read, rays, corrections, walls found, pixels the lean pass

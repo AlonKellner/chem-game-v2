@@ -72,8 +72,18 @@ def work_lines(base, new):
 def verdict(base, new, against, within):
 	"""("same bits" | "same picture" | "another" | "not comparable", lines)"""
 	lines = []
-	if not base or set(base) != set(new):
-		lines.append("the two runs have not the same marks: %d in the base, %d now" % (len(base), len(new)))
+	if set(base) != set(new):
+		# (Stage 252) two commits whose studies have not the same plays (--whole across a stage that adds one) are
+		# held on the plays both have, mark for mark, and the others are said
+		of = lambda run: {play: {k for k in run if k[0] == play} for play in {k[0] for k in run}}
+		in_base, in_new = of(base), of(new)
+		both = sorted(play for play in in_base if in_new.get(play) == in_base[play])
+		if both:
+			lines.append("held on the plays both runs have (%s); not on: %s" % (", ".join(both), ", ".join(sorted((set(in_base) | set(in_new)) - set(both)))))
+		base = {k: v for k, v in base.items() if k[0] in both}
+		new = {k: v for k, v in new.items() if k[0] in both}
+	if not base:
+		lines.append("the two runs have no play with the same marks")
 		return "not comparable", lines
 	moved = sorted(k for k in base if base[k][1] != new[k][1])
 	work = {}
@@ -124,6 +134,11 @@ def self_test():
 	assert verdict(same, marks(b), "", 1.0)[0] == "not comparable"
 	assert verdict(same, marks(row % ("double", 0, "settled", "aa", 5492)), near, 1.0)[0] == "not comparable"
 	assert verdict({}, {}, "", 1.0)[0] == "not comparable"
+	# a play one side has not: held on the others, and said
+	more = marks(a + a.replace("bench ", "tubing"))
+	v, lines = verdict(same, more, "", 1.0)
+	assert v == "same bits" and any("held on the plays both runs have (bench); not on: tubing" in l for l in lines), (v, lines)
+	assert len(more) == 4
 	# the work: said as a part of the base's where both sides counted it, a play's where it is apart
 	counted = lambda text, work: marks("".join(l + " work %d\n" % w for l, w in zip(text.strip().split("\n"), work)))
 	v, lines = verdict(counted(a, [1000, 3000]), counted(a, [1001, 2400]), "", 1.0)
