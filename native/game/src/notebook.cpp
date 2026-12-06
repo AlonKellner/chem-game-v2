@@ -539,8 +539,10 @@ struct Parser {
 		if (!got) {
 			// (Stage 65) an item on the bench whose quantity has no value yet (a vessel's pH before it holds a liquid)
 			// is not one the bench lacks
+			// (Stage 240) and a tubing's, by its name, before its liquid stands in it
 			std::string invalid;
-			why = find_item(view, q.item) != nullptr && valid(table_of(view.table), q, invalid) ? refuse("has_none_now", "\"{name}\" has none now", { { "name", name } }) : refuse("not", "\"{name}\" is not there", { { "name", name } });
+			const bool tubing = std::any_of(view.tubings.begin(), view.tubings.end(), [&](const TubingView &t) { return t.id == q.item; }) && (q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm");
+			why = tubing || (find_item(view, q.item) != nullptr && valid(table_of(view.table), q, invalid)) ? refuse("has_none_now", "\"{name}\" has none now", { { "name", name } }) : refuse("not", "\"{name}\" is not there", { { "name", name } });
 			return false;
 		}
 		v = *got;
