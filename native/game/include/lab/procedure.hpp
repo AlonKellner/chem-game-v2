@@ -57,4 +57,15 @@ doc::Runs procedure_worded(std::string_view command_json);
 // the lab's clock as a report writes it: m:ss, or h:mm:ss past an hour
 std::string clock_text(int64_t ticks);
 
+// (Stage 222; here since Stage 231) A procedure as steps: each command run a word, its verb and the items it names
+// ("take jar", "pour jar flask"; where, how much and how fast left out), a run of the same word one; refused commands
+// left out. Two runs' steps compared by their edit distance: where they part (T-COM-5's comparisons)
+std::vector<std::string> procedure_steps(const std::vector<ProcedureEntry> &procedure);
+struct ProcedureDistance {
+	int distance = 0;
+	double share = 0.0; // of the longer
+	std::vector<std::string> missed, added; // `b`'s steps `a` did not take; steps `a` took that `b` has not
+};
+ProcedureDistance procedure_distance(const std::vector<std::string> &a, const std::vector<std::string> &b);
+
 } // namespace lab

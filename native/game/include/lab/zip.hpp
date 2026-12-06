@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-// A zip archive of stored entries (Stage 205, GAME_SPEC §13.9: the submission bundle; PKWARE's APPNOTE 6.3.10 §4.3):
+// A zip archive of stored entries (Stage 205, GAME_SPEC §13.9: Word's file; PKWARE's APPNOTE 6.3.10 §4.3):
 // no compression, UTF-8 names, every entry's time 1980-01-01 00:00 (the same bytes from the same entries), no Zip64.
 // The reader takes what this writes, and any zip of stored entries; another method is refused.
 namespace lab::zip {

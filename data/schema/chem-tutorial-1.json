@@ -827,31 +827,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "seed": {
-          "description": "per_student: the seed from the course, the assignment and the student; per_group (Stage 229): from the group's",
-          "type": "string",
-          "enum": [
-            "shared",
-            "per_student",
-            "per_group"
-          ]
-        },
-        "course": {
-          "description": "the course's key, for a student's seed",
-          "type": "string"
-        },
-        "assignment": {
-          "description": "the assignment, for a student's seed (the experiment's id unless named)",
-          "type": "string"
-        },
-        "student": {
-          "description": "the student's id, written by the screen as it opens the bench",
-          "type": "string"
-        },
-        "group": {
-          "description": "(Stage 229) the group's id, written by the screen as it opens a per-group bench",
-          "type": "string"
         }
       },
       "additionalProperties": false

@@ -219,19 +219,8 @@ public:
 	// what "keep" made, once, for the host to write under user://authored/ (each file's name its path there:
 	// "experiments.json", "<name>/bench.json"); empty when nothing was kept since the last call
 	std::vector<exports::File> take_authored();
-	// (Stage 222) the catalogue's experiment of this id, its bench and its tutorial as text (none: no such experiment,
-	// or one without a tutorial): what the class's reference is played from
-	std::optional<std::pair<std::string, std::string>> experiment_files(std::string_view id) const;
 	// opens the experiment of this id, as a click on it does; false, with the reason, for none such
 	bool choose(std::string_view id, std::string &why);
-	// (Stage 214, GAME_SPEC §13.10) the student's id: an experiment whose limits ask for a seed per student opens as
-	// theirs (chosen with none, it is refused, and the list asks for it). The host keeps it between runs.
-	void set_student(std::string_view id);
-	std::string student() const;
-	// (Stage 229) the group's id: a per-group experiment opens as the group's (every member the same bench), and as the
-	// student's (whose submission it is); chosen with none, the list asks for the group's, then the student's
-	void set_group(std::string_view id);
-	std::string group() const;
 	// the id of the experiment shown, "" for none of the catalogue's
 	std::string experiment() const;
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a
@@ -301,42 +290,7 @@ public:
 	// (Stage 205, GAME_SPEC §13.9) the lab report as the screen stands (lab/report_doc.hpp: its writers), from what it
 	// holds and its procedure
 	doc::Document lab_report() const;
-	// (Stage 205, GAME_SPEC §13.9) The notebook's "submit": the journal marked, and what the submission bundle holds made
-	// at once (the lab report as HTML, Markdown and LaTeX, the exports, where the game stands); the host is asked to save
-	// it (take_submit_asked: once). `submission`: the bundle (a zip, chem-submission/1) of those files, the host's whole
-	// journal cut at that mark, and a manifest; empty, with why, where none was made or the journal holds not its mark.
-	// `submission_files`: the files made at the press (none: none asked)
-	bool take_submit_asked();
-	// (Stage 229, GAME_SPEC §13, the notebook) The notebook's "merge" pressed (once: the host asks for a file, a member's
-	// notebook.json). `merge_notebook`: that file's text merged in, its entries added to the notebook by a lab command,
-	// each marked with the member (the file's "student", else "member" and a number); the input journalled with the
-	// file's text, so a replay merges what was merged. false, with why, for a file not a notebook or a refused command.
-	bool take_merge_asked();
-	bool merge_notebook(std::string_view notebook_json, std::string &why);
-	std::string submission(std::string_view journal, std::string &why) const;
-	std::vector<exports::File> submission_files() const;
 	std::string take_replay_asked();
-	// (Stage 218, GAME_SPEC §13.9: the instructor in the game) The replays' "a class's submissions…" pressed (once: the
-	// host asks for a folder); a class opened (`prepare`: what each replaying screen is given, the catalogue the game
-	// has), its submissions added by their files' names and read a little each frame (lab::analytics::Class), shown over
-	// the bench until closed: the class's table, a student, and watching asked (a student's start, a step or an event:
-	// the host opens the journal as a replay, sought to the frame, paused). While it is shown its panel takes every press
-	// and key, and the journal records none of them (a replay of this screen has no class).
-	bool take_class_asked();
-	void class_open(std::string title, std::function<void(Ui &)> prepare);
-	void class_add(std::string name, std::string bundle); // (Stage 222) "reference.zip": the reference, not a student
-	void class_close();
-	bool class_shown() const;
-	size_t class_size() const;
-	size_t class_read() const; // how many are read
-	struct ClassWatch {
-		size_t student = 0;
-		int64_t frame = 0; // sought there: the moment before the step or event (D13)
-		bool verified = false;
-		std::string title; // the replay's bar's: the file, and why where it is not verified
-	};
-	std::optional<ClassWatch> take_class_watch();
-	const std::string &class_journal(size_t student) const; // the student's journal (its bundle's), for the replay
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {
 		int64_t frame = 0, frames = 0;
@@ -361,23 +315,6 @@ public:
 	// "tex" (the lab report; md also the report's answers), "csv", "json" (the data), "svg" (the plot); every one at
 	// first. Set by the panel's boxes, or by the host from what the player chose before (unknown names ignored).
 	static const std::vector<std::string> &export_format_names();
-	// (Stage 211, GAME_SPEC §13.9: what the instructor sees) Each report item as the student has it (its row, a truth only
-	// once checked) and as judged: one the student checked as their check judged it (its truth then), one not as "check"
-	// would judge it now, the screen left as it is: its truth (a number item's, where it can
-	// be worked out), the answer as a number, whether within, a choice item's choices that hold, why it could not be
-	// judged. None without a tutorial.
-	struct Judged {
-		exports::ReportRow student;
-		std::optional<double> truth, answer;
-		double tolerance = 0.0;
-		bool relative = false, within = false;
-		std::vector<bool> held;
-		std::string why;
-	};
-	std::vector<Judged> report_judged() const;
-	int64_t report_checks_made() const; // (Stage 211) the report's "check" pressed since this screen opened
-	// (Stage 211) the screen's own view of its lab, as its last frame made it (no view made for the asking)
-	const LabView &lab_view() const;
 	std::vector<std::string> export_formats() const;
 	void set_export_formats(const std::vector<std::string> &formats);
 	double speed() const;

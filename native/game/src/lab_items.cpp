@@ -374,7 +374,7 @@ auto Lab::Impl::record_note(const Quantity &q, const std::string &label, std::st
 		why = instruments ? refuse("no_instrument_reads_student_sees_only", "no instrument reads {value}: a student sees only what instruments read", { { "value", label_of(q) } }) : refuse("no_read", "there is no {value} to read", { { "value", label_of(q) } });
 		return false;
 	}
-	notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label.empty() ? label_of(q) : label, q, *v, unit(q), instrument, {} });
+	notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label.empty() ? label_of(q) : label, q, *v, unit(q), instrument });
 	if (notebook.size() > NOTEBOOK_MOST) {
 		notebook.erase(notebook.begin());
 	}

@@ -1490,7 +1490,6 @@ struct Lab::Impl {
 	bool cmd_untube(const json &c, std::string &why);
 	bool cmd_tubing(const json &c, std::string &why);
 	bool cmd_note(const json &c, std::string &why);
-	bool cmd_merge(const json &c, std::string &why); // (Stage 229)
 	bool cmd_record(const json &c, std::string &why);
 	bool cmd_goal(const json &c, std::string &why);
 	bool cmd_submit(const json &c, std::string &why);

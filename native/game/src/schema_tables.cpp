@@ -242,7 +242,8 @@ const Object &room() {
 	return o;
 }
 
-// (Stage 214, GAME_SPEC §13.10) what a file keeps from view while it is open: a bench's, a tutorial's, an entry's
+// (Stage 214, GAME_SPEC §13.10) a level's rules, what a file holds while it is open: a bench's, a tutorial's, an entry's
+// (Stage 231: a seed per student or per group, and its names, retired)
 const Object &limits() {
 	static const Object withheld{ .name = "instruments withheld", .free = BOOL, .doc = "a quantity's name (ph, us_cm, celsius, ...): false, none of it shown or noted" };
 	static const Object o{ .name = "a file's limits",
@@ -255,11 +256,6 @@ const Object &limits() {
 			K("report_truth", STRING).words({ "after_check", "never" }).d("a checked report's truth shown, or never"),
 			K("speed_most", NUMBER).in(1e-6, 1e6).u("x").d("the clock no faster"),
 			K("supplies", ARRAY).el(STRING).d("the cabinet only these, by id"),
-			K("seed", STRING).words({ "shared", "per_student", "per_group" }).d("per_student: the seed from the course, the assignment and the student; per_group (Stage 229): from the group's"),
-			K("course", STRING).d("the course's key, for a student's seed"),
-			K("assignment", STRING).d("the assignment, for a student's seed (the experiment's id unless named)"),
-			K("student", STRING).d("the student's id, written by the screen as it opens the bench"),
-			K("group", STRING).d("(Stage 229) the group's id, written by the screen as it opens a per-group bench"),
 		},
 		.doc = "the strictest of a bench's, its tutorial's and its entry's holds while they are open" };
 	return o;
@@ -609,24 +605,6 @@ const Object &command() {
 			K("label", STRING).d("the logger's label"),
 		} };
 	static const Object erase{ .name = "erase", .keys = { K("entry", INTEGER).d("the entry erased (none: all)") } };
-	// (Stage 229) a member's notebook merged in: its entries as chem-notebook/1 wrote them, the measuring's own
-	static const Object merged_entry{ .name = "merged entry",
-		.keys = {
-			K("label", STRING).req().d("its label"),
-			K("value", NUMBER).req().d("the number"),
-			K("unit", STRING).d("its unit"),
-			K("step", INTEGER).d("when, the member's step"),
-			K("seconds", NUMBER).d("when, on the member's clock"),
-			K("item", STRING).d("the item read (none: a number written)"),
-			K("quantity", STRING).d("the quantity read"),
-			K("measure", STRING).d("how a species is measured"),
-			K("instrument", BOOL).d("read by an instrument"),
-		} };
-	static const Object merge{ .name = "merge",
-		.keys = {
-			K("member", STRING).req().d("(Stage 229) whose notebook: the member who measured its entries"),
-			K("entries", ARRAY).req().el(OBJECT).of_(merged_entry).d("its entries, each added to the notebook marked with the member"),
-		} };
 	static const Object goal_cmd{ .name = "goal",
 		.keys = {
 			K("slot", INTEGER).req().in(1, 6).d("(§13.5) its slot of the outbox"),
@@ -709,7 +687,6 @@ const Object &command() {
 			{ "log", &log },
 			{ "unlog", &unlog },
 			{ "erase", &erase },
-			{ "merge", &merge }, // (Stage 229)
 			{ "goal", &goal_cmd },
 			{ "ungoal", &ungoal },
 			{ "submit", &submit },
@@ -1144,7 +1121,6 @@ const Object &journal_record() {
 			K("z", ARRAY).el(NUMBER).len(3).d("the view zoomed: about x, y, by a factor"),
 			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),
 			K("o", ARRAY).el(NUMBER).d("the view seen whole again (no numbers)"),
-			K("n", STRING).d("(Stage 229) a member's notebook merged: the file's text (chem-notebook/1), as the host read it"),
 		} };
 	static const Object f{ .name = "f",
 		.keys = { K("s", ARRAY).req().el(NUMBER).d("frames, three numbers a run of equal ones: the length in seconds, how many, the ticks a frame cut short ran (-1: not cut)") } };

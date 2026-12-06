@@ -14,6 +14,24 @@
   - The pour panel is 40 px taller: its salt bridge's button lay over "cancel".
   - A play's typing plays Enter, Backspace and Escape as keys in a tutorial's `type` too.
   - `data/plays/recorder.json`: a recording at a person's pace.
+## 0.232.2 (2026-12-06, Stage 231; the community pivot: the class layer retired, limits a level's rules)
+
+- `docs/TDD_231_COMMUNITY_PIVOT.md` (GAME_SPEC §13.9, §13.10, §13.11; §18 D10, D11, D13, D15, D17 retired, D12's seed
+  half; the roadmap's T-COM-0, `docs/roadmap/COMMUNITY.md`). The game is a community sandbox, not a classroom tool:
+  replays, levels as challenges, side by side, settings; nothing tied to a class.
+  - **Retired**: the notebook's "submit" and its bundle (`chem_tool submit`, `submission`); what the instructor saw
+    of a class and the class panel (`chem_tool class`, the class's tables, mistakes and deviation); the seeds per
+    student and per group, the list's id prompts, `chem_tool seed`, `verify --student` and `--group`; the notebook's
+    "merge"; the catalogue's `beer_assignment` and `beer_group` (and their golden records).
+  - **Kept**: the journal, its replays and the visual replay; the author mode, inspector and unknowns; tutorials and
+    goals; the limits, now a level's **rules** on the screen; exports and the lab report in every format; the trust
+    page and each level's time. A run as steps and two runs' edit distance moved to `lab/procedure.hpp`, for the
+    replays' comparisons.
+  - The author's "as a student" is **"as played"**: the file as a player opens it, its rules applied.
+  - A bench, tutorial or entry that names a retired key (`seed`, `course`, `assignment`, `student`, `group` in
+    `limits`) or the command `merge` is refused by the strict schema; a save from before opens, its retired keys
+    passed over.
+  - **Every other digest, record and session as it was.**
 ## 0.232.1 (2026-12-06, Stage 193; a land waits for CI's full gate on its pre-land's merge)
 
 - `docs/TDD_193_LANDS_WAIT_FOR_CI.md` (the redesign's T-DEV-9, the switch). **The game's behaviour does not move**:
