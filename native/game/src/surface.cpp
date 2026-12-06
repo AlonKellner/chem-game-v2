@@ -135,7 +135,13 @@ Arc arc(double length, double slope, double contact_cos, double room) {
 	Arc out;
 	const double psi = slope - std::acos(std::min(std::max(contact_cos, -1.0), 1.0));
 	const double drawn = std::min(std::fabs(psi), 0.5 * PI);
-	if (!(length > 0.0) || drawn < LEVEL || !(room > 0.0)) {
+	if (!(length > 0.0) || !(room > 0.0)) {
+		return out;
+	}
+	if (drawn < LEVEL) {
+		// (Stage 226) no height, and as wide as the arcs about it are: 2 l cos(psi / 2) at every inclination, so a
+		// floor turned a little from level does not take its edge from nothing to that width at once
+		out.width = std::min(2.0 * length, room);
 		return out;
 	}
 	const double high = std::fabs(edge_height(length, slope, contact_cos));
