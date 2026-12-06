@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 234; the tutorial recorder: a tutorial authored by playing it)
+## 0.234.0 (2026-12-06, Stage 234; the tutorial recorder: a tutorial authored by playing it)
 
 - `docs/TDD_234_RECORDER.md` (GAME_SPEC §13.11 The tutorial recorder; §18 D18; the roadmap's T-ED-4 part 4, R-ED-2).
   **Every digest, record and session as it was**: the recorder reads the screen; the game's play does not move.
