@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 213; a cell's rated reactions go together over a step, and a stirrer stirs a step by its mean)
+## 0.229.1 (2026-12-05, Stage 213; a cell's rated reactions go together over a step, and a stirrer stirs a step by its mean)
 
 - `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md` (GAME_SPEC §7 A cell's reactions together, §6 The turning's energy; the
   redesign's T-CORE-3 and T-CORE-9, after Stage 178; R-CORE-1). **Behaviour changes**, with every guide limit as it was:
