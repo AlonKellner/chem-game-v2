@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 231; the community pivot: the class layer retired, limits a level's rules)
+## 0.232.2 (2026-12-06, Stage 231; the community pivot: the class layer retired, limits a level's rules)
 
 - `docs/TDD_231_COMMUNITY_PIVOT.md` (GAME_SPEC §13.9, §13.10, §13.11; §18 D10, D11, D13, D15, D17 retired, D12's seed
   half; the roadmap's T-COM-0, `docs/roadmap/COMMUNITY.md`). The game is a community sandbox, not a classroom tool:
