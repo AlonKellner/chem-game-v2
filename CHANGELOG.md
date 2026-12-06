@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## 0.252.0 (2026-12-06, Stage 252; what of the per-pixel source the study's plays run, and five plays more)
+
+- `docs/TDD_252_PASS_COVERAGE.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, third part).
+  **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
+  - **`make pass-coverage`**: the study's plays through the coverage tree's `chem_tool`, each line of the source
+    held or not by the CPU's builds and run or not by a play (`tools/pass_coverage.py`); `TRY=` says what a further
+    play would add (`chem_tool study pass --play FILE`). On one thread: with more, the coverage's counters race and
+    lines show as run that were not.
+  - **What it found**: the eight plays of Stage 242 ran 91.2 % of the lines the frames' entries reach and never ran
+    ten of the functions they reach (a tube's path and a liquid's face in it, a beam cut by an edge, the profile
+    across a split vessel among them): `make pass-ab` held no change there.
+  - **Five plays added to the study** (`tubing`, `lamps`, `free`, `iodide`, and `barometer`, new): 95.3 % of those
+    lines, three functions still run by no play (`chord_of_part`, `inside_between`, `tube_normal`). The study is
+    thirteen plays.
+  - `pass_ab.py` holds two commits whose studies have other plays on the plays both have, and says the rest.
+  - Corrected: Stage 247 read "no play has tubing" from its sampler; the plays ran most of the tubing functions.
 ## 0.251.2 (2026-12-06, Stage 233; bubbles as a moving texture)
 
 - `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles

@@ -525,9 +525,10 @@ make pass-ab BASE=main PICTURE=1      # ... or on the same picture: no pixel ove
 make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (Stage 242 on)
 ```
 
-- `chem_tool study pass` plays eight plays of `data/plays` through `lab::OpticsFrames` in double and in single
+- `chem_tool study pass` plays thirteen plays of `data/plays` (Stage 252: five added by what the first eight left
+  unrun) through `lab::OpticsFrames` in double and in single
   precision (every sixth frame of the play a frame of the pass, every eighth pixel across and down) and prints a line
-  a mark: about 70 s of CPU for all of them, 16 s for `--only bench`.
+  a mark: about half a minute on the clock for all of them on a quiet machine, 16 s of CPU for `--only bench`.
 - `tools/pass_ab.py` keeps a worktree of its own for the base (`.claude/worktrees/pass-base`). Without `WHOLE=1` the
   base is this tree's HEAD with BASE's `native/game/shader` alone, so only the source differs; what is not committed
   outside that folder is on the new side only (it says so).
@@ -551,6 +552,15 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   apart cost calls), so it is a ranking, not a count; and it is the CPU's: a pass's milliseconds are the GPU's
   (`make pass-cost`). About 2.5 minutes; two runs agree to about a point of the frames (1.6 at most in "with").
 - The study's `work` (above) is not weighed so: a corner counts four times in it.
+- **What of the source the plays run** (Stage 252): `make pass-coverage [TRY=data/plays/a.json,...] [TOP=30]`
+  plays the study through the coverage tree's `chem_tool` (`native/build-cov`, one thread: with more the
+  coverage's counters race and lines show as run that were not) and prints the source's lines held and run, the
+  functions reached from the frames' entries that no play runs (what `make pass-ab` is blind to), the functions
+  run in part, and with `TRY=` what each further play would add (`tools/pass_coverage.py`; `chem_tool study pass
+  --play FILE` plays any play). Today: 95.3 % of the lines the frames reach; `chord_of_part`, `inside_between` and
+  `tube_normal` run by no play. A stage that rewrites a function looks at its unrun lines first.
+- `pass_ab.py WHOLE=1` with a base whose study has other plays holds the two on the plays both have and says the
+  rest.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
   (`make screenshots`), after any change of the source or of the Godot host.
