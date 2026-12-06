@@ -61,7 +61,7 @@ a file's limits hold while it is open, the strictest wins, the C API keeps the t
 | 231.1 | Submissions and the class (analytics, the class panel, chem_tool `submit`, `submission`, `class`; the C API; the host); `procedure_steps` and the distance moved | done |
 | 231.2 | Merged notebooks and the per-student and per-group seeds (limits, the list's prompts, chem_tool `seed`, `verify --student/--group`; the C API; the host) | done |
 | 231.3 | The data: `beer_assignment`, `beer_group`, their records and times; the schemas; "rules" on the screen | done |
-| 231.4 | The roadmap (`COMMUNITY.md` and the tracks T-COM-0..5), GAME_SPEC §13.9, §13.10, §18, CLAUDE.md, ARCHITECTURE, CHANGELOG; the gate; the user's sign-off | docs done; gate, sign-off |
+| 231.4 | The roadmap (`COMMUNITY.md` and the tracks T-COM-0..5), GAME_SPEC §13.9, §13.10, §18, CLAUDE.md, ARCHITECTURE, CHANGELOG; the gate; the user's sign-off | done (signed off 2026-12-06) |
 
 ## Findings
 
