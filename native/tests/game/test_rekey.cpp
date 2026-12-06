@@ -1,0 +1,310 @@
+// What re-keys Le Chatelier's bath seen close (Stage 248; GAME_SPEC §12.3; the roadmap's T-GPU-4). On the GPU, at
+// some frames of the close mark, the lean pass leaves some 25,000 pixels and the full pass traces their beams again
+// (some 38 ms). A pixel's beams are traced again when the shape tag of a body it looks through changes, or what lies
+// in one changes on rows its rays pass. Here the scene is made frame by frame through the same play, and each frame
+// a body's tags changed in is printed with the inputs of the tag that moved. A study, printed where LAB_REKEY_STUDY
+// is set (LAB_REKEY_FRAMES: the frames studied).
+#include "lab/governor.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::string read(const std::string &relative) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
+	REQUIRE_MESSAGE(static_cast<bool>(in), relative);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+
+int env_int(const char *name, int otherwise) {
+	const char *v = std::getenv(name);
+	return v != nullptr ? std::atoi(v) : otherwise;
+}
+
+namespace L = lab::optics_layout;
+
+// the most any of a run of floats moved, and where
+template <typename T> std::pair<double, int> moved(const T *a, const T *b, int n) {
+	double most = 0.0;
+	int at = -1;
+	for (int i = 0; i < n; ++i) {
+		const double d = std::fabs(static_cast<double>(a[i]) - static_cast<double>(b[i]));
+		if (d > most) {
+			most = d;
+			at = i;
+		}
+	}
+	return { most, at };
+}
+
+} // namespace
+
+TEST_CASE("rekey: what changes the tags of Le Chatelier's bath seen close, printed where LAB_REKEY_STUDY is set (Stage 248)") {
+	if (std::getenv("LAB_REKEY_STUDY") == nullptr) {
+		return;
+	}
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "close"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(play.mark() == "close");
+	for (int i = 0; i < 120 && ui->view_moving(); ++i) {
+		play.next(*ui);
+		ui->frame(1.0 / 120.0);
+	}
+	lab::OpticsScene was = ui->optics();
+	const int frames = env_int("LAB_REKEY_FRAMES", 360);
+	// (LAB_REKEY_PIXELS=step) the frames themselves over the rectangles' bounds, every step-th pixel: which are traced
+	const int pixel_step = env_int("LAB_REKEY_PIXELS", 0);
+	std::unique_ptr<lab::OpticsFrames> pixels;
+	std::vector<lab::OpticsPixelWork> work;
+	int x0 = 1920, y0 = 1080, x1 = 0, y1 = 0;
+	if (pixel_step > 0) {
+		for (size_t i = 0; i + 3 < was.rectangles.size(); i += 4) {
+			x0 = std::min(x0, std::max(0, static_cast<int>(was.rectangles[i])));
+			y0 = std::min(y0, std::max(0, static_cast<int>(was.rectangles[i + 1])));
+			x1 = std::max(x1, std::min(1920, static_cast<int>(was.rectangles[i + 2])));
+			y1 = std::max(y1, std::min(1080, static_cast<int>(was.rectangles[i + 3])));
+		}
+		std::printf("rekey: the rectangles' bounds (%d, %d) to (%d, %d), every %d-th pixel\n", x0, y0, x1, y1, pixel_step);
+		pixels = std::make_unique<lab::OpticsFrames>(x0, y0, (x1 - x0) / pixel_step, (y1 - y0) / pixel_step, 16.0, pixel_step);
+		pixels->split(true);
+		pixels->ray_points(lab::Governor::FLOOR);
+		pixels->study(&work);
+		for (int f = 0; f < 8; ++f) {
+			pixels->frame(was);
+		}
+	}
+	const size_t block = static_cast<size_t>(L::SHAPE_BLOCK) * 4, row = static_cast<size_t>(L::ROW), set_rows = static_cast<size_t>(L::ROWS_PER_SET) * row;
+	std::map<std::string, int> causes; // what moved, over the frames a shape tag moved in
+	int shape_frames = 0, content_frames = 0, behind_frames = 0;
+	for (int f = 0; f < frames; ++f) {
+		if (play.next(*ui)) {
+			ui->frame(1.0 / 120.0);
+		} else {
+			ui->frame(1.0 / 120.0);
+		}
+		const lab::OpticsScene now = ui->optics();
+		const int count = static_cast<int>(now.table[0]);
+		if (count != static_cast<int>(was.table[0]) || now.lies.size() != was.lies.size()) {
+			std::printf("rekey: frame %d: the bodies changed (%d to %d)\n", f, static_cast<int>(was.table[0]), count);
+			was = now;
+			continue;
+		}
+		bool shape = false, content = false, behind = false;
+		for (int b = 0; b < count; ++b) {
+			const double *ln = &now.lies[static_cast<size_t>(b) * block], *lw = &was.lies[static_cast<size_t>(b) * block];
+			const size_t at = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4;
+			const bool s = ln[28] != lw[28], bh = ln[29] != lw[29], c = ln[30] != lw[30] || ln[31] != lw[31];
+			shape = shape || s;
+			behind = behind || bh;
+			content = content || c;
+			if (!s && !bh && !c) {
+				continue;
+			}
+			std::string what;
+			const auto note = [&](const char *name, std::pair<double, int> m) {
+				if (m.first > 0.0) {
+					char text[96];
+					std::snprintf(text, sizeof text, " %s[%d] %.3g", name, m.second, m.first);
+					what += text;
+					++causes[std::string(s ? "shape:" : c ? "content:" : "behind:") + name];
+				}
+			};
+			note("rect", moved(&now.table[at + L::RECT * 4], &was.table[at + L::RECT * 4], 4));
+			note("form", moved(&now.table[at + L::FORM * 4], &was.table[at + L::FORM * 4], 4));
+			note("more", moved(&now.table[at + L::MORE * 4], &was.table[at + L::MORE * 4], 4));
+			note("refract", moved(&now.table[at + L::REFRACT * 4], &was.table[at + L::REFRACT * 4], 4));
+			const size_t set = static_cast<size_t>(now.table[at + L::SET * 4]);
+			if ((set + 1) * set_rows <= now.rows.size() && (set + 1) * set_rows <= was.rows.size()) {
+				note("liquid_index", moved(&now.rows[(set * L::ROWS_PER_SET + L::LIQUID_INDEX_ROW) * row], &was.rows[(set * L::ROWS_PER_SET + L::LIQUID_INDEX_ROW) * row], static_cast<int>(row)));
+				note("wall_index", moved(&now.rows[(set * L::ROWS_PER_SET + L::WALL_INDEX_ROW) * row], &was.rows[(set * L::ROWS_PER_SET + L::WALL_INDEX_ROW) * row], static_cast<int>(row)));
+				note("liquid_k", moved(&now.rows[(set * L::ROWS_PER_SET + L::LIQUID_K_ROW) * row], &was.rows[(set * L::ROWS_PER_SET + L::LIQUID_K_ROW) * row], static_cast<int>(row)));
+			}
+			note("lie", moved(ln + 2, lw + 2, 26));
+			note("depth", moved(ln + L::DEPTH_LIE, lw + L::DEPTH_LIE, 2));
+			note("strata", moved(ln + L::STRATA_LIE, lw + L::STRATA_LIE, 4));
+			note("surface", moved(ln + L::SURFACE_LIE, lw + L::SURFACE_LIE, 12));
+			note("lying", moved(ln + 14, lw + 14, 14));
+			note("level_row", moved(&now.table[at + L::FORM * 4 + 2], &was.table[at + L::FORM * 4 + 2], 1));
+			note("heap", moved(&now.table[at + L::FORM * 4 + 3], &was.table[at + L::FORM * 4 + 3], 1));
+			note("heap_more", moved(&now.table[at + L::MORE * 4 + 2], &was.table[at + L::MORE * 4 + 2], 1));
+			if (c) {
+				char zone[96];
+				std::snprintf(zone, sizeof zone, " zone rows %.1f..%.1f (behind %.1f..%.1f)", ln[32], ln[33], ln[36], ln[37]);
+				what += zone;
+			}
+			if (f < 60 || s || c) {
+				std::printf("rekey: frame %3d body %2d (form %.0f, set %zu)%s%s%s:%s\n", f, b, static_cast<double>(now.table[at + L::FORM * 4]), set, s ? " shape" : "",
+						bh ? " behind" : "", c ? " content" : "", what.empty() ? " (nothing of these)" : what.c_str());
+			}
+		}
+		if (pixels) {
+			pixels->frame(now);
+			int traced = 0, bins[28] = {};
+			for (const lab::OpticsPixelWork &w : work) {
+				if (w.traced) {
+					++traced;
+					++bins[std::clamp((w.y - y0) * 28 / std::max(1, y1 - y0), 0, 27)];
+				}
+			}
+			std::printf("rekey: frame %3d%s: %lld read, %lld lean, %zu full, %d traced (x%d); by row from %d:", f, content ? " (content)" : "", static_cast<long long>(pixels->read()),
+					static_cast<long long>(pixels->lean()), work.size(), traced, pixel_step * pixel_step, y0);
+			for (const int n : bins) {
+				std::printf(" %d", n);
+			}
+			std::printf("\n");
+			if (traced > 0) {
+				// why each traced pixel's record was not held, and a few of them
+				int whys[8] = {};
+				int shown = 0;
+				for (const lab::OpticsPixelWork &w : work) {
+					if (!w.traced) {
+						continue;
+					}
+					++whys[std::clamp(w.keep, 0, 7)];
+					if (shown < 10 && (w.y < static_cast<int>(w.keep_span[2]) - 40 || w.y > static_cast<int>(w.keep_span[3]) + 40) && (shown < 5 || w.y > 800)) {
+						++shown;
+						std::printf("rekey:   (%d, %d) why %d, its rays' rows %.1f..%.1f, changed %.1f..%.1f\n", w.x, w.y, w.keep, w.keep_span[0], w.keep_span[1], w.keep_span[2], w.keep_span[3]);
+					}
+				}
+				// the traced pixels' time: what a GPU lane each would run alone
+				std::vector<double> us;
+				double all_us = 0.0;
+				for (const lab::OpticsPixelWork &w : work) {
+					if (w.traced) {
+						us.push_back(w.us);
+						all_us += w.us;
+					}
+				}
+				std::sort(us.begin(), us.end(), [](double a, double b) { return a > b; });
+				// what they did, summed: rays followed, walls found afresh, the tracer's work (bodies tried, meetings, quadrics,
+				// tori, quartics, roots, past 8, every meeting); and the same for the pixels stepped in full and not traced
+				for (int t = 1; t >= 0; --t) {
+					int64_t n = 0, rays = 0, walls = 0, work_sum[8] = {};
+					double t_us = 0.0;
+					for (const lab::OpticsPixelWork &w : work) {
+						if (w.traced != (t == 1)) {
+							continue;
+						}
+						++n;
+						rays += w.rays;
+						walls += w.walls;
+						t_us += w.us;
+						for (int k = 0; k < 8; ++k) {
+							work_sum[k] += w.work[k];
+						}
+					}
+					if (n > 0) {
+						std::printf("rekey:   %s %lld px: a pixel %.0f us, %.1f rays, %.1f walls; work", t == 1 ? "traced" : "full, not traced", static_cast<long long>(n), t_us / static_cast<double>(n),
+								static_cast<double>(rays) / static_cast<double>(n), static_cast<double>(walls) / static_cast<double>(n));
+						for (int k = 1; k < 8; ++k) {
+							std::printf(" %.0f", static_cast<double>(work_sum[k]) / static_cast<double>(n));
+						}
+						std::printf("\n");
+					}
+				}
+				std::printf("rekey:   traced: %.0f us in all; the slowest %.0f, %.0f, %.0f us; the 10th %.0f, the 100th %.0f\n", all_us, us[0], us.size() > 1 ? us[1] : 0.0,
+						us.size() > 2 ? us[2] : 0.0, us.size() > 9 ? us[9] : 0.0, us.size() > 99 ? us[99] : 0.0);
+				std::printf("rekey:   why (held, shape, not as it was, rows passed, branch colour, none, none fit, held at a change):");
+				for (const int n : whys) {
+					std::printf(" %d", n);
+				}
+				std::printf("\n");
+			}
+		}
+		shape_frames += shape ? 1 : 0;
+		behind_frames += behind ? 1 : 0;
+		content_frames += content ? 1 : 0;
+		was = now;
+	}
+	std::printf("rekey: of %d frames, a shape tag moved in %d, a behind signature in %d, a content tag in %d\n", frames, shape_frames, behind_frames, content_frames);
+	for (const auto &[name, n] : causes) {
+		std::printf("rekey:   %-24s moved %d times\n", name.c_str(), n);
+	}
+	CHECK(frames > 0);
+}
+
+TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen close, only the pixels whose rays pass its rows are traced again (Stage 248)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "close"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(play.mark() == "close");
+	for (int i = 0; i < 120 && ui->view_moving(); ++i) {
+		play.next(*ui);
+		ui->frame(1.0 / 120.0);
+	}
+	lab::OpticsScene scene = ui->optics();
+	int x0 = 1920, y0 = 1080, x1 = 0, y1 = 0;
+	for (size_t i = 0; i + 3 < scene.rectangles.size(); i += 4) {
+		x0 = std::min(x0, std::max(0, static_cast<int>(scene.rectangles[i])));
+		y0 = std::min(y0, std::max(0, static_cast<int>(scene.rectangles[i + 1])));
+		x1 = std::max(x1, std::min(1920, static_cast<int>(scene.rectangles[i + 2])));
+		y1 = std::max(y1, std::min(1080, static_cast<int>(scene.rectangles[i + 3])));
+	}
+	constexpr int STEP = 8;
+	lab::OpticsFrames frames(x0, y0, (x1 - x0) / STEP, (y1 - y0) / STEP, 16.0, STEP);
+	frames.split(true);
+	frames.ray_points(lab::Governor::FLOOR);
+	std::vector<lab::OpticsPixelWork> work;
+	frames.study(&work);
+	for (int f = 0; f < 8; ++f) {
+		frames.frame(scene);
+	}
+	int changes = 0;
+	int64_t read_at_changes = 0, traced_at_changes = 0, beside = 0;
+	for (int f = 0; f < 40; ++f) {
+		play.next(*ui);
+		ui->frame(1.0 / 120.0);
+		scene = ui->optics();
+		frames.frame(scene);
+		int64_t traced = 0;
+		for (const lab::OpticsPixelWork &w : work) {
+			if (w.traced) {
+				++traced;
+				// traced again because its rays pass the rows that changed (their rows with a row and a quarter of their
+				// own spread beside, as the source holds them), never for a change it does not look through
+				const double spread = 1.0 + 0.25 * std::max(w.keep_span[1] - w.keep_span[0], 0.0);
+				beside += w.keep == 3 && w.keep_span[1] + spread >= w.keep_span[2] && w.keep_span[0] - spread <= w.keep_span[3] ? 0 : 1;
+			}
+		}
+		if (traced > 0) {
+			++changes;
+			read_at_changes += frames.read();
+			traced_at_changes += traced;
+		}
+	}
+	MESSAGE(changes, " frames with beams traced again: ", traced_at_changes, " traced of ", read_at_changes, " read");
+	REQUIRE(changes >= 2);
+	// (Stage 221's main: some 17% of the pixels read, every beam whose rays part traced at every change; now some 4%)
+	CHECK(traced_at_changes * 100 <= 8 * read_at_changes);
+	CHECK(beside == 0);
+}

@@ -321,6 +321,16 @@ function(chem_repo_root_at_run_time target)
     target_compile_options(${target} PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/tests/support/repo_root.hpp")
 endfunction()
 chem_repo_root_at_run_time(chem_tool)
+if(EMSCRIPTEN)
+    # (Stage 254, R-CORE-3) chem_tool for wasm32, run by Node: the page's compiler, flags and libc (the same Emscripten,
+    # musl's libm), so its sessions' digests are the page's. The repository's files through Node's own (NODERAWFS),
+    # the environment passed in (node_env.js), main on a thread of its own so that it may wait on others, a step's
+    # stack as a native thread's.
+    target_link_options(chem_tool PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sPROXY_TO_PTHREAD=1 -sEXIT_RUNTIME=1
+        -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sDEFAULT_PTHREAD_STACK_SIZE=8MB
+        "--pre-js=${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
+    set_property(TARGET chem_tool APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
+endif()
 
 # ---------------------------------------------------------------------- chem_gd
 if(CHEM_BUILD_EXTENSION)
@@ -553,6 +563,9 @@ if(CHEM_BUILD_TESTS)
     set_property(TEST chem_tool_pack APPEND PROPERTY LABELS "reads:data")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
+    # (Stage 254, R-CORE-3) a session's lab saved after a command (run --save-at): it loads, and its digest is the one
+    # the same run records for that command (its record's first line's 64 hex digits: this build's, on any machine)
+    add_test(NAME chem_tool_save_at COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/pressure.json --quiet --record pressure_run.jsonl --save-at 0 pressure_at_0.json && \"$<TARGET_FILE:chem_tool>\" state pressure_at_0.json > pressure_at_0.txt && grep -qF \"digest $(head -1 pressure_run.jsonl | grep -oE '[0-9a-f]{64}'); saved again as chem-save/2, the same lab\" pressure_at_0.txt")
     # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
     add_test(NAME chem_tool_verify COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify --static --catalogue ../../data/experiments.json && \"$<TARGET_FILE:chem_tool>\" verify dilution --catalogue ../../data/experiments.json")
     # (Stage 204) each experiment's strict run held to its golden record (bench/verify/ID.jsonl): 0 the same digest for
@@ -641,7 +654,12 @@ if(CHEM_BUILD_TESTS)
     # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
     add_test(NAME pass_profile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_profile.py --self-test)
     set_property(TEST pass_profile_self_test APPEND PROPERTY LABELS "reads:tools/pass_profile.py" "reads:tools/check_shader_budget.py")
+    # (Stage 252) what of the source the study's plays run: the reading of the coverage's lines, on a made-up source
+    add_test(NAME pass_coverage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_coverage.py --self-test)
+    set_property(TEST pass_coverage_self_test APPEND PROPERTY LABELS "reads:tools/pass_coverage.py" "reads:tools/check_shader_budget.py" "reads:native/game/shader")
     # (Stage 242) the pass at two commits held to each other: the verdict's rules, on made-up runs
+    # (Stage 254) two builds' saves compared field by field
+    add_test(NAME save_diff_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/save_diff.py --self-test)
     add_test(NAME pass_ab_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_ab.py --self-test)
     set_property(TEST pass_ab_self_test APPEND PROPERTY LABELS "reads:tools/pass_ab.py")
     # every number in data/ has a known origin, measured ones held to their source by a test (CLAUDE.md)

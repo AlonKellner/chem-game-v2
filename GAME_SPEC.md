@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.251.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.258.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2388,6 +2388,27 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   albedo, a row of the vessel's spectra (§12.2).
   A reaction's gas (§9's malachite) rises as bubbles of Fritz's size to the surface, the same at every height.
   A body's vec4 6 holds them (§12.2).
+- **Bubbles as a texture** (Stage 233, `docs/TDD_233_BUBBLE_TEXTURE.md`; R-LIQ-5, R-LIQ-8). The haze's extinction is
+  drawn as the bubbles that make it: a weight with mean one multiplies each source's (the floor's steam, a reaction's
+  gas, the plume about an electrode), so the extinction's mean is the state's and an instrument reads what it read.
+  - **The animation's phase**: the lab's simulated seconds at the frame's clock (as what is in the air, Stage 208),
+    wrapped at 64 s. A frame's setting, never state: no save, digest or record holds it; negative, nothing is drawn
+    moving (every picture as before).
+  - **A lattice fixed in the vessel**: lanes 0.5 cm wide across it from its axis; on each, slots of birth time of
+    1/128 s, each with up to six bubbles. A slot's bubbles on average are the floor's births under its lane, n u times
+    its width times the chord through the vessel's round section at the bubble's own place across, 2 √(R² − x²) (n the
+    bubbles a cubic centimetre where they are born, u their rise): they fill the vessel's volume, so more are seen
+    through its middle than at its sides, and a bubble is the same from every pixel and ray that asks of its place;
+    its j-th bubble, its hash h, is there where that share passes j + h, and grows from nothing over a tenth of it. A bubble born at t_b is u (t − t_b) over its source, at a hashed place across its lane, its radius
+    the source's (steam's falling as (1 − z / end)^(p / 2), the extinction's profile at a constant count), gone at its
+    end or the surface. What a slot holds past six is spread evenly.
+  - **At its true size**, as a pixel of width σ sees it: (3 r² / ρ²)(1 − d² / ρ²)² within ρ² = r² + σ², whose integral
+    is π r² whatever σ is; the weight is the bubbles' sum over its expectation, closed in the rate (its ease's
+    integral a logarithm).
+  - **Smooth in every parameter** (decision 6): lanes, slots and hashes never move; a rate, a size or a rise enters only
+    the closed form, so a bubble slides or grows as they change, and a falling rate shrinks the last bubbles to nothing.
+  - A body's vec4 9 and 10 hold each source's number, radius and rise (§12.3); the pass draws them (§12.2, An animated
+    pixel).
 - **Read**: the readout and the debug panel say where the bubbles end and how hot the floor is; a monitor
   reads `bubbles_cm` (§13.3).
 - **B1** (§18) holds the bubbles to the liquid and to the heat the floor took.
@@ -2607,6 +2628,19 @@ For each light:
    fraction of a pixel a frame, left its old shape behind, `docs/TDD_77_GHOST.md`). A spectral line in a light
    is just a share of its energy (one line with 30% of the energy owns 30% of the bands, however
    narrow it is), so nothing is special-cased and nothing is lost.
+   **Bubbles cached as two colours** (Stage 233, §11 Bubbles as a texture): a pixel is stepped, keyed and settled in
+   the mean scene, as any pixel; its bubbles are drawn as it is shown. The light is affine in a layer's haze at every
+   step of its way to the eye (what lies in front passes a share of it and adds its own: a coloured liquid, a lens, the
+   long-wave signal alike), and colour from spectrum is a sum, so a pixel's light is a straight line in X, the extra
+   light its bubbly layer lets through (X = exp(−(drawn − mean) · chord): 1 in the mean scene, exp(mean · chord) with
+   no bubbles). As its fixed estimate is read, the bubbly body its light passes is noted, and where (the tap); the
+   estimate is read once more with none of that body's bubbles (its kept beams recoloured, tracing nothing). Its state
+   keeps the difference and the tap. Shown at the frame's phase, it adds the difference times
+   (X − 1) / (exp(mean · chord) − 1), X from one lookup of the texture at the tap: a settled pixel with bubbles costs
+   its showing alone. What follows the light non-linearly (the thermal view's palette, the exposure) comes after. A
+   pixel whose light passes two bubbly bodies is drawn in the mean. A vessel's own bubbles are read where the pixel
+   looks into it, whatever ray asks; one seen through another vessel, where the ray meets it. Instruments (the
+   spectrometer's sample, the thermal camera, the meter) read the mean scene.
 5. **The budget: points by need.** A pixel's points are shared among its lights by their
    strength there, at least two each. How many points a pixel takes is its own: from the spread
    of its frames on the eye metric it knows the noise of one point, and asks for as many more as
@@ -2973,6 +3007,13 @@ of every ray through its area, and its colour is their average (a box filter).
     pass), and a finishing pass sums each pixel's parts and takes its history. A sensor's display, a
     beam traced in the frame and the lean pass read theirs in place. The same arithmetic in another
     order (the close-up 57 + 0 ms to 7 + 11). `O37`.
+  - **A kept beam whose rays part keeps the rows they pass** (Stage 248,
+    `docs/TDD_248_PARTED_ROWS.md`): its corrections came by other ways than its corner rays, so it
+    said every row, and a liquid's level falling by a hair anywhere in what the pixel looks through
+    traced it again (Le Chatelier's bath seen close: a quarter of its pixels at every lab step). It
+    keeps its corner rays' rows and each correction's ray's, and is traced again only where what
+    lies there changed on those; held, it is taken as traced (its history starts again), so the
+    picture is as it was. `O12`.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
@@ -3419,7 +3460,9 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   corner is traced for what stands at its place, and a pixel in two rectangles is the first's by where it is.
 - **The pass's digest** (Stage 242): the pass's own frames, stepped on the CPU through the plays a host times
   (`data/plays`: the bench settled, carried, poured and stirred; tubes standing in a bath; a body in another; mercury;
-  the long-wave camera; the spectral viewer; layers; a prism), in double and in single precision as the GPU steps
+  the long-wave camera; the spectral viewer; layers; a prism; and, by what those left unrun of the source (Stage
+  252: `make pass-coverage`), glass tubing, the lamps, tubes carried free, two liquids side by side and
+  Torricelli's tube), in double and in single precision as the GPU steps
   them (the lean pass's step first), come at every mark of a play to a digest of every sampled pixel as it stands:
   its history, estimate and aux, and its colour, bit for bit (`lab::optics_frames_digest`; `chem_tool study pass`,
   which prints with it the work the frames took: pixels read, rays, corrections, walls found, pixels the lean pass
@@ -6341,7 +6384,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O9 | The pass's rays are the truth's (Stage 29: the pass traces a pixel's rays itself). The tracer of the per-pixel source and the truth's own tracer, one method written twice on the same surfaces, land a ray from any place of the screen at the same place of the wall, having met the same bodies with the same passing and the same chords: to a millionth of a pixel of the screen (on the wall, that times how fast the landing moves there) for all but one ray in fifty, and to a thousandth for every ray that goes the same way; rays the two send different ways (a ray that grazes a surface) are fewer than one in a hundred. It fires on a tracer whose glass bends the light as another wavelength's | tolerance | 29 |
 | O10 | A pixel's four nodes speak for each stretch of the spectrum it is read in (Stage 29: a pixel's rays are traced at four wavelengths of a stretch, and its bands read the cubic through them; where the ray traced between them is not where the cubic puts it, the stretch is halved). Where a pixel's middle ray goes one way at a stretch's four nodes, the cubic puts the ray at the wavelengths between where the ray traced there lands (to the sweep's tolerance, 0.02 of a pixel of the screen, and a hundredth of how far the landing sweeps along the stretch), passing as much through as much liquid, for all but one ray in fifty and to twenty times that for every ray; fewer than one in a hundred go another way between nodes that agree. It holds through a prism as through a vessel, and fires on a reading that never halves a stretch | tolerance | 29 |
 | O11 | A pixel's parts make it whole (Stage 29). However a pixel is cut to be read (in four where its rays part or do not land straight, at where they part, along the spectrum where its middle ray's way changes), what it is read from adds up to all of it, once, over the whole spectrum. With it, O7 is held over bands of the light as the pass reads them, not at single wavelengths alone: found so, the two sides of a cut were read at different wavelengths, and a sliver between them not at all. It fires on a reading that loses a millionth of a pixel | exact (1e-9) | 29 |
-| O12 | A kept beam is the beam (Stage 33). A pixel's beams are traced when its shape key moves (the shape tags of the bodies over it and of those its rays can reach behind them) and read from its record while it is the same. Every pixel whose record is for what it looks through now holds, value for value, the beams traced afresh, at every frame of scripted play (a vessel carried, turned and poured by hand, stirred); and the picture is, value for value, the picture with nothing kept and with each pixel's own corners. A record stands through a change of what lies in a vessel where the change is on rows of the screen its rays do not pass (each body's content tag, now and at the scene before, and the rows between which they differ; each ray the rows between which it met such a body): held frame after frame while a bottle pours into a flask and a flask is stirred. It fires where a liquid's level is moved under the same tags | exact | 33 |
+| O12 | A kept beam is the beam (Stage 33). A pixel's beams are traced when its shape key moves (the shape tags of the bodies over it and of those its rays can reach behind them) and read from its record while it is the same. Every pixel whose record is for what it looks through now holds, value for value, the beams traced afresh, at every frame of scripted play (a vessel carried, turned and poured by hand, stirred); and the picture is, value for value, the picture with nothing kept and with each pixel's own corners. A record stands through a change of what lies in a vessel where the change is on rows of the screen its rays do not pass (each body's content tag, now and at the scene before, and the rows between which they differ; each ray the rows between which it met such a body): held frame after frame while a bottle pours into a flask and a flask is stirred. (Stage 248) A beam whose rays part keeps its corner rays' rows and every correction's ray's, taken in as they are traced, and is held as one whose rays go one way (taken as traced: its history starts again, the picture as it was); the rows kept hold at least the rows its rays pass now. It fires where a liquid's level is moved under the same tags, and where a record's rows are said narrower than its rays' | exact | 33, 248 |
 | O13 | A frame's rays are bounded (Stage 33). No pixel follows more than 96 rays in a frame (its beam's middle, and a correction a band of the most a frame reads, each cut at its lines); a bench left alone comes to follow none; through the play a frame's rays stay under what each mark's did. What a frame costs on the GPU is the rays it follows: with this the cost is held where no GPU runs. It fires on a bound a beam alone passes | exact (a count) | 33 |
 | O14 | (Not used: the number was set aside in Stage 33's plan for the corrections' mean, which was never built as a check) | — | — |
 | O15 | The pass's rays in single precision are its rays in double (Stage 33). The tracer of a shape's surfaces, the same text the GPU runs, compiled with a float's arithmetic and the GPU's tolerances: over every body that bends, rays across it straight in and aslant, fewer than one in two hundred go another way, and of the rest all but one in a hundred leave within a thousandth of a centimetre and of a heading of where they leave in double. It fires on another glass. (Stage 96) Over a shape made from a path: the rays over its box that meet it in either arithmetic (a tube is a twentieth of its box as seen); it fires on a tracer begun a hundredth of a centimetre aside | tolerance | 33 |
@@ -6508,6 +6551,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
+| Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous, its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |

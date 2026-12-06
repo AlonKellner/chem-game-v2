@@ -266,7 +266,7 @@ CI's twenty).
 | a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards, the Mac share on macOS) |
 | main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict` | every entry under the sanitizers (Stage 235: on Linux, 10 shards, the Mac share on macOS) |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
-| after every land | `determinism.yml` | (never a gate) | Linux x64: the sessions against their records |
+| after every land | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer |
@@ -300,7 +300,10 @@ CI's twenty).
 - **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
 - **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session
-  against its record with one thread and four; never a gate.
+  against its record with one thread and four; never a gate. (Stage 254) Its `wasm` job does the same with `chem_tool`
+  built for wasm32 as the page's extension is, run by Node. Each keeps every session's save as opened and its digests
+  command by command (the artifact): `tools/save_diff.py MAC_SAVE CI_SAVE` names the fields that differ (a Mac save:
+  `chem_tool run SESSION --save-at -1 FILE`).
 - **The smoke** (`.github/workflows/smoke.yml`, Stage 212): the platforms the tests do not run on by default (the user,
   2026-12-05: Linux and macOS for the tests, a smaller smoke for each other). Windows x64 (LLVM's clang, the Mac's
   flags): the engine-free tree, `tools/ci/smoke.txt`'s entries (a few of each layer) and the demo against its record
@@ -525,9 +528,10 @@ make pass-ab BASE=main PICTURE=1      # ... or on the same picture: no pixel ove
 make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (Stage 242 on)
 ```
 
-- `chem_tool study pass` plays eight plays of `data/plays` through `lab::OpticsFrames` in double and in single
+- `chem_tool study pass` plays thirteen plays of `data/plays` (Stage 252: five added by what the first eight left
+  unrun) through `lab::OpticsFrames` in double and in single
   precision (every sixth frame of the play a frame of the pass, every eighth pixel across and down) and prints a line
-  a mark: about 70 s of CPU for all of them, 16 s for `--only bench`.
+  a mark: about half a minute on the clock for all of them on a quiet machine, 16 s of CPU for `--only bench`.
 - `tools/pass_ab.py` keeps a worktree of its own for the base (`.claude/worktrees/pass-base`). Without `WHOLE=1` the
   base is this tree's HEAD with BASE's `native/game/shader` alone, so only the source differs; what is not committed
   outside that folder is on the new side only (it says so).
@@ -551,6 +555,15 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   apart cost calls), so it is a ranking, not a count; and it is the CPU's: a pass's milliseconds are the GPU's
   (`make pass-cost`). About 2.5 minutes; two runs agree to about a point of the frames (1.6 at most in "with").
 - The study's `work` (above) is not weighed so: a corner counts four times in it.
+- **What of the source the plays run** (Stage 252): `make pass-coverage [TRY=data/plays/a.json,...] [TOP=30]`
+  plays the study through the coverage tree's `chem_tool` (`native/build-cov`, one thread: with more the
+  coverage's counters race and lines show as run that were not) and prints the source's lines held and run, the
+  functions reached from the frames' entries that no play runs (what `make pass-ab` is blind to), the functions
+  run in part, and with `TRY=` what each further play would add (`tools/pass_coverage.py`; `chem_tool study pass
+  --play FILE` plays any play). Today: 95.3 % of the lines the frames reach; `chord_of_part`, `inside_between` and
+  `tube_normal` run by no play. A stage that rewrites a function looks at its unrun lines first.
+- `pass_ab.py WHOLE=1` with a base whose study has other plays holds the two on the plays both have and says the
+  rest.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
   (`make screenshots`), after any change of the source or of the Godot host.
