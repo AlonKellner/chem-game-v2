@@ -1,0 +1,241 @@
+# (Stage 239, T-COM-DEPLOY, docs/WORKFLOW.md "Packages") The game as a player installs it, for each desktop: the
+# extension built as Godot's release template takes it, Godot's export of engines/godot, packaged, and the packaged
+# game started once headless to show it opens its lab (tools/package.py). The packages are this run's artifacts:
+# nothing is published (the user, 2026-12-06: artifacts only until a release is chosen).
+#
+# Unsigned (the user, 2026-12-06: signing when its identities exist): the Mac's app is signed ad hoc. Signing turns on
+# when its secrets are set: MACOS_CERTIFICATE_P12 (base64) and MACOS_CERTIFICATE_PASSWORD (Godot's export signs with
+# them, GODOT_MACOS_CODESIGN_*), MACOS_NOTARY_KEY (base64 .p8), MACOS_NOTARY_KEY_ID and MACOS_NOTARY_ISSUER (it
+# notarizes); WINDOWS_CERTIFICATE_PFX (base64) and WINDOWS_CERTIFICATE_PASSWORD (the export's own signing). Untested
+# until the identities exist (TDD 239, Open).
+name: release
+on:
+  workflow_dispatch:
+  push:
+    branches: ["package/**"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # the supplies' pictures, once for every package (the CPU's, keyed by the renderer: the host reads them on any OS)
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-linux
+      - name: pictures
+        run: |
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          cmake --build native/build-core -j 4 --target chem_tool
+          python3 -I tools/pictures.py --tool native/build-core/chem_tool --out engines/godot/pictures/supplies.json --jobs 4 data/benches/*.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: engines/godot/pictures/
+          retention-days: 3
+
+  macos:
+    needs: pictures
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+      NOTARY: ${{ secrets.MACOS_NOTARY_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-mac
+        with:
+          tree: release
+          save: "true"
+      - name: Godot
+        run: |
+          v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_macos.universal.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/chem-game-v2/godot-templates
+          key: godot-templates-macos-4.7-stable
+      - name: extension
+        run: |
+          # the release template's (Godot's exported game loads macos.release.arm64), for macOS 13.3 and after
+          cmake -S native -B native/build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 -DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M \
+            -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
+          cmake --build native/build-release -j 3
+          ls -l engines/godot/bin
+      - uses: actions/cache/save@v4
+        if: always() && env.CI_CCACHE_KEY != ''
+        with:
+          path: ~/Library/Caches/chem-game-v2/ccache
+          key: ${{ env.CI_CCACHE_KEY }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: pictures
+          path: engines/godot/pictures
+      - name: signing
+        if: env.P12 != ''
+        run: |
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          {
+            echo "GODOT_MACOS_CODESIGN_CERTIFICATE_FILE=$RUNNER_TEMP/cert.p12"
+            echo "GODOT_MACOS_CODESIGN_CERTIFICATE_PASSWORD=${{ secrets.MACOS_CERTIFICATE_PASSWORD }}"
+          } >> "$GITHUB_ENV"
+          if [ -n "$NOTARY" ]; then
+            echo "$NOTARY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+            {
+              echo "GODOT_MACOS_NOTARIZATION_API_KEY=$RUNNER_TEMP/notary.p8"
+              echo "GODOT_MACOS_NOTARIZATION_API_KEY_ID=${{ secrets.MACOS_NOTARY_KEY_ID }}"
+              echo "GODOT_MACOS_NOTARIZATION_API_UUID=${{ secrets.MACOS_NOTARY_ISSUER }}"
+            } >> "$GITHUB_ENV"
+          fi
+      - name: package
+        run: python3 -I tools/package.py --os macos --godot "$GODOT" --out build/package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chem-game-macos
+          path: |
+            build/package/*.dmg
+            build/package/smoke.log
+          retention-days: 30
+
+  windows:
+    needs: pictures
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      PFX: ${{ secrets.WINDOWS_CERTIFICATE_PFX }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: tools
+        run: |
+          choco install -y --no-progress ninja > /dev/null
+          choco upgrade -y --no-progress llvm > /dev/null || true
+          echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
+          v=$("C:/Program Files/LLVM/bin/clang++.exe" --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
+          echo "clang $v"
+          if [ "$v" -lt 22 ]; then echo "CXXFLAGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> "$GITHUB_ENV"; fi
+          # WiX 5 (6 and after ask for a maintenance fee's acceptance)
+          dotnet tool install --global wix --version 5.0.2 > /dev/null
+          echo "$USERPROFILE/.dotnet/tools" >> "$GITHUB_PATH"
+      - name: Godot
+        run: |
+          v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_win64.exe.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT=$(cygpath -m "$RUNNER_TEMP/godot/Godot_v${v}_win64_console.exe")" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chem-game-v2/godot-templates
+          key: godot-templates-windows-4.7-stable
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-release-windows-${{ github.sha }}
+          restore-keys: ccache-release-windows-
+      - name: extension
+        run: |
+          cmake -S native -B native/build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF \
+            -DCHEM_CCACHE_SIZE=1500M -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" 2>&1 | tail -5
+          set +o pipefail
+          cmake --build native/build-release -j 4 -- -k 0 2>&1 | grep -E ' error|FAILED' | head -200; [ "${PIPESTATUS[0]}" = 0 ]
+          ls -l engines/godot/bin
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-release-windows-${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: pictures
+          path: engines/godot/pictures
+      - name: signing
+        if: env.PFX != ''
+        run: |
+          echo "$PFX" | base64 --decode > "$RUNNER_TEMP/cert.pfx"
+          {
+            echo "GODOT_WINDOWS_CODESIGN_IDENTITY_TYPE=1"
+            echo "GODOT_WINDOWS_CODESIGN_IDENTITY=$(cygpath -m "$RUNNER_TEMP/cert.pfx")"
+            echo "GODOT_WINDOWS_CODESIGN_PASSWORD=${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}"
+          } >> "$GITHUB_ENV"
+      - name: package
+        run: python -I tools/package.py --os windows --godot "$GODOT" --out build/package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chem-game-windows
+          path: |
+            build/package/*.zip
+            build/package/*.msi
+            build/package/smoke.log
+          retention-days: 30
+
+  linux:
+    needs: pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      # the extension on the system's libstdc++ (Godot's own; smoke.yml's Linux job)
+      - uses: ./.github/actions/setup-linux
+        with:
+          libcxx: "false"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-release-linux-${{ github.sha }}
+          restore-keys: ccache-release-linux-
+      - name: Godot
+        run: |
+          v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${v}_linux.x86_64" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chem-game-v2/godot-templates
+          key: godot-templates-linux-4.7-stable
+      - name: extension
+        run: |
+          cmake -S native -B native/build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release \
+            -DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M \
+            -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
+          cmake --build native/build-release -j 4
+          ls -l engines/godot/bin
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-release-linux-${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: pictures
+          path: engines/godot/pictures
+      - name: package
+        run: python3 -I tools/package.py --os linux --godot "$GODOT" --out build/package
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chem-game-linux
+          path: |
+            build/package/*.tar.gz
+            build/package/smoke.log
+          retention-days: 30
