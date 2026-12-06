@@ -239,7 +239,8 @@ def smoke(binary, out_dir):
 		code, said_out = "timed out", (e.stdout or b"").decode(errors="replace") + (e.stderr or b"").decode(errors="replace")
 	text = (open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else "") + said_out
 	said = [l for l in text.splitlines() if "ChemLab: smoke:" in l]
-	errors = [l for l in text.splitlines() if re.search(r"\bERROR\b|Can't open dynamic library|GDExtension.*(fail|error)", l, re.I)]
+	# (the smoke's own line names the refusal it caught, a parse error: not one)
+	errors = [l for l in text.splitlines() if "ChemLab: smoke:" not in l and re.search(r"\bERROR\b|Can't open dynamic library|GDExtension.*(fail|error)", l, re.I)]
 	for l in said[:1] + errors[:20]:
 		print("smoke: " + l)
 	if code != 0 or not said or errors:
@@ -375,7 +376,7 @@ def smoke_web(folder, out_dir):
 	with open(os.path.join(out_dir, "smoke.log"), "w", encoding="utf-8") as f:
 		f.write(text)
 	said = [l for l in lines if "ChemLab: smoke:" in l]
-	errors = [l for l in lines if l.startswith("pageerror") or re.search(r"\bERROR\b|Can't open dynamic library|GDExtension.*(fail|error)|Aborted", l, re.I)]
+	errors = [l for l in lines if l.startswith("pageerror") or ("ChemLab: smoke:" not in l and re.search(r"\bERROR\b|Can't open dynamic library|GDExtension.*(fail|error)|Aborted", l, re.I))]
 	print(f"smoke: the page cross-origin isolated: {isolated}")
 	for l in said[:1] + errors[:20]:
 		print("smoke: " + l)
