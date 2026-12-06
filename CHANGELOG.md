@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 226; one shape at any turn: no jump as a vessel tips)
+## 0.229.2 (2026-12-05, Stage 226; one shape at any turn: no jump as a vessel tips)
 
 - `docs/TDD_226_ONE_SHAPE_TURNED.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape at any turn). **No behaviour changes
   in the lab**: it reads a level surface, so every digest as it was; the picture alone. Stage 215's sliding shape at
