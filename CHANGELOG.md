@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## 0.232.1 (2026-12-06, Stage 193; a land waits for CI's full gate on its pre-land's merge)
+
+- `docs/TDD_193_LANDS_WAIT_FOR_CI.md` (the redesign's T-DEV-9, the switch). **The game's behaviour does not move**:
+  the landing tool alone.
+  - **`LAND_CI=1`, the default** (`tools/land.py`): `make pre-land` runs the local fast tier on its merge, then waits
+    for CI's full gate on it (`land/<branch>`, `preland.yml`; `LAND_CI_WAIT_S`, 90 minutes at most); `make land`
+    lands only a merge CI passed, or one whose tree differs from it by the stage's CHANGELOG entry and TDD doc alone
+    (a sign-off: no second run). The wait is before the landing lock; a refresh pushes and does not wait.
+  - The machine's slots for the local tier alone: `make pre-land` and `make land` hold none while CI runs.
+  - `tools/ci.py preland SHA`: the pre-land's workflow run on a commit.
+  - Stage 192's shadow: 37 pre-lands with both verdicts, 7 apart, in each CI right (stale golden records, Godot's
+    import crash, two fixes on main). `LAND_CI=shadow` keeps it; `LAND_CI=0` the local tier alone.
+  - CLAUDE.md and `docs/WORKFLOW.md` ("Landing", "CI") say so.
+
 ## 0.232.0 (2026-12-06, Stage 232; the author tests keep the report they read)
 
 - `docs/TDD_232_AUTHOR_HOLDINGS.md`. **No behaviour changes**: a test alone. Main's ASan failed `lab_tests.author.1`

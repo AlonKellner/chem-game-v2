@@ -31,6 +31,14 @@ land/<branch>, where GitHub's runners run the full release gate on it (.github/w
 tier still decides the land, and each verdict goes in a log (ci_shadow.jsonl, beside the pre-lands' states) that
 `tools/ci.py compare` holds beside CI's. A refresh pushes only while CI's queue is short (LAND_CI_QUEUE_MOST, 3 runs).
 LAND_CI=0: nothing pushed.
+
+(Stage 193) A land waits for CI (LAND_CI=1, the default): a pre-land runs the local fast tier on its merge, pushes it to
+land/<branch> and waits for CI's full gate there (LAND_CI_WAIT_S, 90 minutes at most); `make land` lands only a merge
+CI passed, or one whose tree differs from a merge CI passed only by the stage's CHANGELOG entry and TDD doc (a
+sign-off: no second run). A refresh (no one waits on it) pushes and does not wait; the land waits for that run then.
+The wait is before the landing lock: other lands go on meanwhile, and a land whose main moved is made again.
+LAND_CI=shadow: Stage 192's (CI beside the local tier, the local one decides); LAND_CI=0: the local fast tier alone,
+nothing pushed (GitHub unreachable; the user's call).
 """
 import argparse
 import fcntl
@@ -181,7 +189,10 @@ def gated(tip):
     return bool(changed) and all(SIGN_OFF_ONLY.match(f) for f in changed)
 
 
-LAND_CI = os.environ.get("LAND_CI", "shadow")
+LAND_CI = os.environ.get("LAND_CI", "1")
+CI_WAIT_S = float(os.environ.get("LAND_CI_WAIT_S", "5400"))
+CI_POLL_S = 30
+CI_MISSES = int(os.environ.get("LAND_CI_MISSES", "10"))  # (five minutes of questions unanswered)
 CI_QUEUE_MOST = int(os.environ.get("LAND_CI_QUEUE_MOST", "3"))
 
 
@@ -195,9 +206,65 @@ def ci_tool(*args, timeout=90):
     return r.stdout.strip() if r.returncode in (0, 1) else None
 
 
+def alike(changed):
+    """(Stage 193) Two merges' trees the same for CI: nothing differs but the stage's CHANGELOG entry and TDD doc."""
+    return all(SIGN_OFF_ONLY.match(f) for f in changed)
+
+
+def ci_state(sha):
+    """(state, url) of the pre-land's run on SHA (tools/ci.py preland): ok, failed, cancelled, running, queued, none;
+    ("offline", "") when GitHub cannot be asked."""
+    line = ci_tool("preland", sha)
+    if line is None:
+        return "offline", ""
+    state, _, url = line.partition(" ")
+    return state, url.strip()
+
+
+def ci_twin(b, sha):
+    """(Stage 193) An earlier merge of this branch pushed to CI whose tree is SHA's but for the sign-off's lines, and
+    whose run did not fail: (its commit, state, url), else None."""
+    for other in reversed(load_state(b).get("ci_shas", [])):
+        if other == sha or git("cat-file", "-e", other, check=False).returncode != 0:
+            continue
+        if not alike(out("diff", "--name-only", other, sha).split()):
+            continue
+        state, url = ci_state(other)
+        if state in ("ok", "running", "queued"):
+            return other, state, url
+    return None
+
+
+def ci_verdict(b, sha, wait_s):
+    """(Stage 193) CI's full gate on the pre-land's merge SHA (or its twin, ci_twin), waited for up to WAIT_S: (state,
+    url, the commit it ran on)."""
+    twin = ci_twin(b, sha)
+    on = twin[0] if twin else sha
+    if not twin and load_state(b).get("ci_sha") != sha:
+        ci_push(b, sha)
+    end, said, misses = time.time() + wait_s, "", 0
+    while True:
+        state, url = ci_state(on)
+        # (Stage 193) one question GitHub did not answer is not an outage: offline after CI_MISSES running
+        misses = misses + 1 if state == "offline" else 0
+        if state in ("ok", "failed", "cancelled") or misses >= CI_MISSES or time.time() >= end:
+            return state, url, on
+        if state == "offline":
+            time.sleep(CI_POLL_S)
+            continue
+        line = f"land: CI's full gate on {on[:9]}" + (f" (the same tree as {sha[:9]} but the sign-off)" if on != sha else "") \
+            + f": {state} {url}"
+        if line != said:
+            print(f"{time.strftime('%H:%M:%S')} {line}", flush=True)
+            said = line
+        time.sleep(CI_POLL_S)
+
+
 def ci_push(b, sha):
-    """(Stage 192) The pre-land's merge to land/<branch>, for CI's full gate beside the local one."""
+    """(Stage 192) The pre-land's merge to land/<branch>, for CI's full gate (Stage 193: which the land waits for)."""
     if LAND_CI == "0" or not git("remote", check=False).stdout.strip():
+        return
+    if ci_twin(b, sha):  # (Stage 193) a sign-off's merge: CI's run on its twin stands
         return
     if os.environ.get("LAND_REFRESHING") == "1":
         depth = ci_tool("queue")
@@ -206,9 +273,10 @@ def ci_push(b, sha):
             return
     r = git("push", "-q", "--force", "origin", f"{sha}:refs/heads/land/{b}", check=False)
     if r.returncode != 0:
-        print(f"land pre: pushing land/{b} failed (CI in shadow, nothing waits on it): {r.stderr.strip()[-300:]}")
+        print(f"land pre: pushing land/{b} failed: {r.stderr.strip()[-300:]}")
         return
-    save_state(b, {**load_state(b), "ci_sha": sha, "ci_pushed": int(time.time())})
+    shas = [x for x in load_state(b).get("ci_shas", []) if x != sha][-9:] + [sha]
+    save_state(b, {**load_state(b), "ci_sha": sha, "ci_shas": shas, "ci_pushed": int(time.time())})
     print(f"land pre: {sha[:9]} pushed to land/{b}: CI's full gate runs on it (tools/ci.py result {sha[:9]})")
 
 
@@ -241,12 +309,17 @@ def pre_once(args):
     s = load_state(b)
     if s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok" and not args.force:
         print(f"land pre: done already for {tip[:9]} on main's {main_tip[:9]}: {s.get('merge_commit', '')[:9]}")
-        return 0
+        return 0 if s.get("ci") == "ok" else ci_after(b, s["merge_commit"])
+    if s.get("branch_tip") == tip and s.get("main_tip") == main_tip and str(s.get("result")).startswith("ci-") \
+            and not args.force:  # (Stage 193) the local tier passed; CI's verdict asked again (a rerun may have passed)
+        save_state(b, {**s, "result": "ok"})
+        return ci_after(b, s["merge_commit"])
     trees, primary = worktrees()
     here = trees.get(b, ROOT)
     scratch = here.rstrip("/") + ".land"
+    # (Stage 193) the merges pushed to CI carried over: a sign-off's pre-land finds its twin among them
     save_state(b, {"branch_tip": tip, "main_tip": main_tip, "result": "running", "started": int(time.time()),
-                   "scratch": scratch, "pid": os.getpid()})
+                   "scratch": scratch, "pid": os.getpid(), **{k: s[k] for k in ("ci_sha", "ci_shas") if k in s}})
     if not os.path.isdir(scratch):
         git("worktree", "add", "--detach", scratch, tip)
     else:
@@ -261,7 +334,7 @@ def pre_once(args):
         ci_push(b, tip)
         note_shadow(b, tip, "ok", 0)
         print(f"land pre: ok on {tip[:9]}: main has not moved, and the branch's own gate passed there")
-        return 0
+        return ci_after(b, tip)
     subprocess.run(["tools/setup_git.sh"], cwd=scratch, check=True)
     merge_commit = tip
     if out("rev-list", "--count", f"HEAD..{MAIN}") != "0":
@@ -308,13 +381,51 @@ def pre_once(args):
     t0 = time.time()
     log = os.path.join(cache_dir(), re.sub(r"[^\w.-]", "_", b) + ".gate.log")
     with open(log, "w") as f:
-        rc = subprocess.run(["./gates.sh"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
+        # (Stage 193) the machine's slots for the local tier alone (tools/slots.py): CI's wait after it holds none
+        slots = [] if os.environ.get("SLOTS_HELD") else [
+            sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots",
+            os.environ.get("JOBS", str(max(1, (os.cpu_count() or 2) // 2))), "--kind", "gate", "--name",
+            "land" if os.environ.get("LAND_LANDING") == "1" else "pre-land", "--"]
+        rc = subprocess.run(slots + ["./gates.sh"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
+    left = rc == 75 and LAND_CI == "1"
+    if left:
+        # (Stage 193) the machine's slots not had within LOCAL_MOST_S (tools/slots.py, exit 75): CI's full gate runs
+        # every entry the local tier would, so the land waits for it alone rather than for this machine
+        print("land pre: the machine is busy (no slots within LOCAL_MOST_S): the local tier left to CI's full gate")
+        rc = 0
     result = "ok" if rc == 0 else "fail"
     save_state(b, {**load_state(b), "merge_commit": merge_commit, "result": result, "gate_s": int(time.time() - t0),
-                   "log": log, "ended": int(time.time())})
+                   "log": log, "ended": int(time.time()), "local": "left to CI" if left else result})
     note_shadow(b, merge_commit, result, int(time.time() - t0))
     print(f"land pre: {result} in {int(time.time() - t0)} s on {merge_commit[:9]} (log {log})")
-    return 0 if rc == 0 else 1
+    if rc != 0:
+        return 1
+    return ci_after(b, merge_commit)
+
+
+def ci_after(b, merge_commit):
+    """(Stage 193) After the local fast tier: CI's full gate on the merge, waited for (a refresh only pushes)."""
+    if LAND_CI != "1" or os.environ.get("LAND_REFRESHING") == "1":
+        return 0
+    t0 = time.time()
+    state, url, on = ci_verdict(b, merge_commit, CI_WAIT_S)
+    save_state(b, {**load_state(b), "ci": state, "ci_url": url, "ci_on": on})
+    print(f"land pre: CI's full gate {state} on {on[:9]} after {(time.time() - t0) / 60:.1f} min {url}")
+    if state != "ok":
+        save_state(b, {**load_state(b), "result": "ci-" + state})
+        print(ci_hint(state, url))
+        return 1
+    return 0
+
+
+def ci_hint(state, url):
+    run = re.search(r"/runs/(\d+)", url or "")
+    if state == "offline":
+        return "   GitHub cannot be asked: try again, or (with the user's word) LAND_CI=0 for the local fast tier alone"
+    if state in ("failed", "cancelled") and run:
+        return (f"   its log: gh run view {run.group(1)} --log-failed; a runner's failure (not the code's): "
+                f"gh run rerun {run.group(1)} --failed, then make pre-land again")
+    return f"   not done in {CI_WAIT_S / 60:.0f} min: make pre-land again waits on"
 
 
 ZERO_ROW = re.compile(r"^\s+\w+\s+0 ->\s+0 quanta of atoms$")
@@ -418,6 +529,7 @@ def next_version(spec_text, n):
 
 
 def land(args):
+    os.environ["LAND_LANDING"] = "1"
     b = branch()
     n = stage_of(b)
     trees, primary = worktrees()
@@ -426,19 +538,32 @@ def land(args):
     if not re.search(rf"^Stage {n}: signed off by the user", out("log", "--format=%s", "main..HEAD"), re.M):
         raise SystemExit(f"land: no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...'): "
                          "no stage is complete without the user's")
-    lock = open(os.path.join(cache_dir(), "landing.lock"), "w")
-    print("land: waiting for any other land to finish") if not try_lock(lock) else None
-    fcntl.flock(lock, fcntl.LOCK_EX)
     t0 = time.time()
-    tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", "main")
-    s = load_state(b)
-    if not (s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok"):
-        print(f"land: the pre-land is for {str(s.get('branch_tip'))[:9]} on main's {str(s.get('main_tip'))[:9]} "
-              f"({s.get('result', 'none')}); made now")
-        if pre(argparse.Namespace(force=False, approved=args.approved)) != 0:
-            return 1
+    lock = open(os.path.join(cache_dir(), "landing.lock"), "w")
+    for _ in range(PRE_ROUNDS + 1):
+        # (Stage 193) the pre-land and CI's verdict on it before the landing lock: another land is not held up while
+        # this one waits for CI, and one that moved main meanwhile makes this pre-land again
+        tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", "main")
         s = load_state(b)
-        main_tip = s["main_tip"]  # (Stage 119: made again if main moved meanwhile)
+        if not (s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok"
+                and (LAND_CI != "1" or s.get("ci") == "ok")):
+            print(f"land: the pre-land is for {str(s.get('branch_tip'))[:9]} on main's {str(s.get('main_tip'))[:9]} "
+                  f"({s.get('result', 'none')}" + (f", CI {s.get('ci', 'not asked')}" if LAND_CI == "1" else "")
+                  + "); made now")
+            if pre(argparse.Namespace(force=False, approved=args.approved)) != 0:
+                return 1
+            s = load_state(b)
+            main_tip = s["main_tip"]  # (Stage 119: made again if main moved meanwhile)
+        print("land: waiting for any other land to finish") if not try_lock(lock) else None
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if out("rev-parse", "main") == main_tip:
+            break
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        print("land: another stage landed meanwhile: the pre-land again on main's new tip")
+    else:
+        raise SystemExit("land: main kept moving; make land again")
+    if LAND_CI == "1":
+        print(f"land: CI's full gate passed on {str(s.get('ci_on'))[:9]} {s.get('ci_url', '')}")
     if s["merge_commit"] != tip:
         git("merge", "--ff-only", "-q", s["merge_commit"])
     # the stage's version
@@ -583,6 +708,24 @@ def self_test(args):
     # (Stage 121) what a sign-off may change and still find its gate's pass
     assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
     assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")
+    # (Stage 193) a merge CI passed stands for one that differs by the sign-off's lines alone (or nothing)
+    assert alike([]) and alike(["CHANGELOG.md", "docs/TDD_193_LANDS_WAIT_FOR_CI.md"])
+    assert not alike(["CHANGELOG.md", "data/palette.json"]) and not alike(["GAME_SPEC.md"])
+    assert "rerun 42 --failed" in ci_hint("failed", "https://github.com/o/r/actions/runs/42") and "LAND_CI=0" in ci_hint("offline", "")
+    # (Stage 193) the wait: GitHub unanswered a few times is waited through; unanswered CI_MISSES times running, offline
+    global ci_state, ci_twin, CI_POLL_S
+    saved = (ci_state, ci_twin, CI_POLL_S, load_state)
+    answers = iter(["offline", "offline", "offline", "running", "ok"])
+    ci_state, ci_twin, CI_POLL_S = (lambda sha: (next(answers), "u")), (lambda b, sha: None), 0
+    globals()["load_state"] = lambda b: {"ci_sha": "s"}
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert ci_verdict("b", "s", 60)[0] == "ok"
+        ci_state = lambda sha: ("offline", "")
+        assert ci_verdict("b", "s", 60)[0] == "offline"
+    ci_state, ci_twin, CI_POLL_S, load = saved
+    globals()["load_state"] = load
     # (Stage 147) a merged build's readings held to its two sides': within a resolution of either, reading by reading
     def rec(celsius, grams, us=None):
         r = {"flask celsius": [celsius, 0.1], "flask water l g": [grams, 0.01]}
