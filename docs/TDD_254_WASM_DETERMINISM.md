@@ -72,7 +72,8 @@ instrument's resolution of the Mac's, and threads change nothing. Its bits are t
 ## Tests
 
 - ctest `chem_tool_save_at`: the pressure session saved after its first command; the save loads, saves again the
-  same, and its digest is the record's for that command.
+  same, and its digest is the one the same run records for that command (this build's own: the Mac's record would
+  fail it on Linux, which is what the probe reports; CI's first pre-land found that).
 - ctest `save_diff_self_test`: a float one ulp apart found and grouped, a list's length, two equal saves equal.
 - CI: `determinism.yml` on the branch, both jobs green (never a gate).
 
