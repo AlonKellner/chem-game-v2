@@ -66,7 +66,7 @@ outcome, its frames or a level's identity changed, and a journal whose last scre
 | 3 | The library (`ui_library.cpp`), "next step", the C API | done |
 | 4 | The Godot host: the folders, a replay opened where asked | done |
 | 5 | Tests: `lab_tests.library` (5 cases: the summary and D23, its self-test, no record split, "next step", the library at a person's pace), GUT `test_the_replay_library_lists_a_folder_of_others_and_opens_one` | done |
-| 6 | The user plays it | |
+| 6 | The user plays it | signed off 2026-12-06 ("Approved, land 243 and proceed") |
 
 ## Open
 
