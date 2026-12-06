@@ -1,8 +1,8 @@
 #pragma once
 
 // (Stage 180, GAME_SPEC §13; docs/TDD_180_COMMANDS.md) A refusal as a reason: an id, its values by name, and the
-// English its text is made from. The text is what a refusal said before reasons; the id is what the analytics group
-// refusals by (EXPORTS_AND_REPLAY.md §4) and what a table of another language will be keyed on (T-TEACH-5).
+// English its text is made from. The text is what a refusal said before reasons; the id is what a replay's reader groups
+// refusals by and what a table of another language will be keyed on (T-TEACH-5).
 #include <initializer_list>
 #include <string>
 #include <string_view>

@@ -9,6 +9,9 @@
       and its run's address
   ci.py wait SHA [CHECK] [--most S]
       result, until the check is done or S seconds (default 5,400) have passed; exits 0 on ok
+  ci.py preland SHA
+      (Stage 193; tools/land.py) the pre-land's workflow run on a commit: ok, failed, cancelled, running, queued or none,
+      and its address
   ci.py queue
       how many of the repo's runs are queued or running
   ci.py dispatch WORKFLOW [REF] [key=value ...]
@@ -312,6 +315,11 @@ def main(argv):
                     print(state, url)
                     return 0 if state == "ok" else 1
                 time.sleep(30)
+        if argv[0] == "preland" and len(argv) == 2:
+            # (Stage 193) the pre-land's workflow run on a commit (there from its push on): its state and address
+            run = preland_run(argv[1])
+            print(f"{state_of(run)} {run.get('html_url', '')}" if run else "none ")
+            return 0
         if argv[0] == "queue" and len(argv) == 1:
             print(queue_depth())
             return 0

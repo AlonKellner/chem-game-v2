@@ -257,10 +257,6 @@ doc::Runs worded(const json &c) {
 	if (verb == "erase") {
 		return { text("erased a notebook entry") };
 	}
-	if (verb == "merge") { // (Stage 229) a member's notebook
-		const size_t count = c.contains("entries") && c.at("entries").is_array() ? c.at("entries").size() : 0;
-		return { text("merged the notebook of "), emph(str(c, "member")), text(" (" + std::to_string(count) + (count == 1 ? " entry)" : " entries)")) };
-	}
 	if (verb == "wait") {
 		return { text("waited " + duration(num(c, "seconds").value_or(0.0))) };
 	}
@@ -586,6 +582,66 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 			out.push_back(std::move(lines[i]));
 		}
 	}
+	return out;
+}
+
+// ---- (Stage 222; here since Stage 231) a procedure as steps, and the distance between two
+
+std::vector<std::string> procedure_steps(const std::vector<ProcedureEntry> &procedure) {
+	std::vector<std::string> out;
+	for (const ProcedureEntry &e : procedure) {
+		const json c = json::parse(e.command, nullptr, false);
+		if (!e.ok || !c.is_object()) {
+			continue;
+		}
+		std::string word = c.value("do", std::string("?"));
+		for (const auto &[key, value] : c.items()) {
+			if (key != "do" && value.is_string()) {
+				word += " " + value.get<std::string>();
+			}
+		}
+		if (out.empty() || out.back() != word) {
+			out.push_back(std::move(word));
+		}
+	}
+	return out;
+}
+
+ProcedureDistance procedure_distance(const std::vector<std::string> &a, const std::vector<std::string> &b) {
+	const size_t n = a.size(), m = b.size();
+	std::vector<std::vector<int>> d(n + 1, std::vector<int>(m + 1, 0));
+	for (size_t i = 0; i <= n; ++i) {
+		d[i][0] = static_cast<int>(i);
+	}
+	for (size_t j = 0; j <= m; ++j) {
+		d[0][j] = static_cast<int>(j);
+	}
+	for (size_t i = 1; i <= n; ++i) {
+		for (size_t j = 1; j <= m; ++j) {
+			d[i][j] = std::min({ d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1) });
+		}
+	}
+	ProcedureDistance out;
+	out.distance = d[n][m];
+	out.share = std::max(n, m) > 0 ? static_cast<double>(out.distance) / static_cast<double>(std::max(n, m)) : 0.0;
+	// the alignment, walked back: a substitution is a step missed and one added
+	size_t i = n, j = m;
+	std::vector<std::string> missed, added;
+	while (i > 0 || j > 0) {
+		if (i > 0 && j > 0 && a[i - 1] == b[j - 1] && d[i][j] == d[i - 1][j - 1]) {
+			--i;
+			--j;
+		} else if (i > 0 && j > 0 && d[i][j] == d[i - 1][j - 1] + 1) {
+			missed.push_back(b[--j]);
+			added.push_back(a[--i]);
+		} else if (j > 0 && d[i][j] == d[i][j - 1] + 1) {
+			missed.push_back(b[--j]);
+		} else {
+			added.push_back(a[--i]);
+		}
+	}
+	out.missed.assign(missed.rbegin(), missed.rend());
+	out.added.assign(added.rbegin(), added.rend());
 	return out;
 }
 

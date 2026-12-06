@@ -71,13 +71,6 @@ void Journal::input(std::string_view kind, const std::vector<double> &values) {
 	line(json{ { "r", "in" }, { std::string(kind), values } }.dump());
 }
 
-void Journal::input_text(std::string_view kind, std::string_view text) {
-	const std::lock_guard<std::mutex> hold(mutex_);
-	flush_run();
-	flush_frames();
-	line(json{ { "r", "in" }, { std::string(kind), std::string(text) } }.dump());
-}
-
 void Journal::framed(double seconds, int64_t cut) {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	const size_t n = frames_.size();

@@ -1,6 +1,6 @@
 {
 	"format": "chem-play/1",
-	"note": "The inspector's unknowns at a person's pace (Stage 230, GAME_SPEC §13.11): vinegar's bench authored and the vinegar chosen by the right button (as a person chooses); its acid's range typed and nudged; its water made a range; another seed rolled; its contents made alternatives, the first copied and its acid set back to one value; the bench's own values once Escape lets go of the vinegar, a seed per student; the bench as a student opens it, and back. Pictures of each (LAB_SHOTS).",
+	"note": "The inspector's unknowns at a person's pace (Stage 230, GAME_SPEC §13.11): vinegar's bench authored and the vinegar chosen by the right button (as a person chooses); its acid's range typed and nudged; its water made a range; another seed rolled; its contents made alternatives, the first copied and its acid set back to one value; the bench's own values once Escape lets go of the vinegar, a rule set (the debug panel hidden); the bench as played, and back. Pictures of each (LAB_SHOTS).",
 	"steps": [
 		{ "to": "menu:experiments", "frames": 30, "button": "click" },
 		{ "frames": 20 },
@@ -30,10 +30,10 @@
 		{ "frames": 30, "mark": "a" },
 		{ "frames": 20, "type": "\u001b" },
 		{ "frames": 30, "mark": "bench", "shot": "unknowns-4-bench" },
-		{ "to": "inspect:bench:limit:seed", "frames": 40, "button": "click" },
-		{ "frames": 30, "mark": "per_student" },
+		{ "to": "inspect:bench:limit:debug", "frames": 40, "button": "click" },
+		{ "frames": 30, "mark": "ruled" },
 		{ "to": "author:student", "frames": 40, "button": "click" },
-		{ "frames": 30, "mark": "student", "shot": "unknowns-5-student" },
+		{ "frames": 30, "mark": "as_played", "shot": "unknowns-5-as-played" },
 		{ "to": "author:student", "frames": 40, "button": "click" },
 		{ "frames": 30, "mark": "back" }
 	]

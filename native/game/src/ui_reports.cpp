@@ -177,48 +177,6 @@ auto Ui::Impl::judged() const -> std::vector<ReportCheck> {
 	return checks;
 }
 
-std::vector<Ui::Judged> Ui::report_judged() const {
-	impl_->collect();
-	const Impl &m = *impl_;
-	std::vector<Judged> out;
-	if (!m.tutorial) {
-		return out;
-	}
-	const std::vector<exports::ReportRow> rows = m.report_rows();
-	// an item the student checked as their check judged it (its truth then); one not, as "check" would judge it now
-	const std::vector<Impl::ReportCheck> now = m.judged();
-	for (size_t k = 0; k < rows.size() && k < now.size(); ++k) {
-		Judged j;
-		j.student = rows[k];
-		const Impl::ReportCheck &c = rows[k].checked && k < m.report_checks.size() && m.report_checks[k].done ? m.report_checks[k] : now[k];
-		j.within = c.within;
-		j.why = c.why;
-		j.held = c.held;
-		j.tolerance = m.tutorial->report()[k].tolerance;
-		j.relative = m.tutorial->report()[k].relative;
-		if (rows[k].choices.empty() && (c.why.empty() || c.why == "nothing to check: type a number")) {
-			j.truth = c.truth;
-			char *end = nullptr;
-			const double typed = std::strtod(rows[k].answer.c_str(), &end);
-			if (!rows[k].answer.empty() && end != nullptr && *end == '\0') {
-				j.answer = typed;
-			}
-		}
-		out.push_back(std::move(j));
-	}
-	return out;
-}
-
-int64_t Ui::report_checks_made() const {
-	impl_->collect();
-	return impl_->checks_made;
-}
-
-const LabView &Ui::lab_view() const {
-	impl_->collect();
-	return impl_->view;
-}
-
 auto Ui::Impl::report_press(float x, float y) -> bool {
 	if (!report_active()) {
 		return false;

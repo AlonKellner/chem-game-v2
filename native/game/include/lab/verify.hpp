@@ -86,10 +86,6 @@ struct VerifyOptions {
 	// report's truths and answers
 	bool record = false;
 	double wait_s = 21600.0; // the longest a step is waited on, of the lab's time (six hours: alum's cooling takes over five)
-	// (Stage 214, GAME_SPEC §13.10) whose bench: an experiment whose limits ask for a seed per student played as theirs
-	// ("" : at its own seed)
-	std::string student;
-	std::string group; // (Stage 229) a per-group experiment played as this group's ("" : at its own seed)
 };
 
 struct VerifyRun {

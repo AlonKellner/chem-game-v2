@@ -373,6 +373,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 229) `times.hpp`, `src/times.cpp` (GAME_SPEC §13.7, How long it takes): `READING_WORDS_PER_MINUTE` (120), `reading_seconds` (a tutorial's cards), `ExperimentTime` (`minutes`), `read_times`, `times_json` (`chem-times/1` in `schema_tables.cpp`), `time_compare`. `verify.hpp`: `VerifyOptions::group`, `Pupil::frame` (the screen's seconds counted), `VerifyRun::screen_s`, `reading_s`. In the screen: `Impl::experiment_minutes` (`times.json` read beside the catalogue), the list's "about N min at a person's pace"; `trust::Data::times`, the trust page's sentence after its summary.
 - (Stage 200) `screen_replay.hpp`, `ui_replay.cpp`: the journal's screen layer and the visual replay (GAME_SPEC §13.9; D9): the screen's `in` (pointer, key, zoom, pan, view reset) and `f` records (frames run-length, cut ones with their ticks; `Journal::input`, `framed`, `screen`), quiet checkpoints with the frame's debt (`Ui::frame_debt`, `set_frame_debt`); `ScreenReplay` (`open` with a `Prepare`, `step`, `to_frame`, `seek` by its own copies, `seek_by_saves` (D2), `verify`; the viewer: `watch`, `pointer`, the bar); on `Ui`: `replay_frame`, `set_replaying` (unthreaded, no budget, its own clock), `take_checkpoint_copy`, `resume(Lab, screen)`; the closing question (`ask_keep_journal`, `take_keep_answer`), the menu's replays (`set_journals`, `take_replay_asked`), the bar and the hand (`set_replay_bar`, `replay_control_at`).
 - (Stage 187) `governor.hpp`: the frame's ray budget held to what a frame costs (GAME_SPEC §12.3; T-GPU-4): `Governor` (`frame(frame_ms, cpu_ms)`: the next frame's budget, lowered after two GPU-bound misses, a cut judged by the four frames after it, raised after frames kept; `lowered`), `check_governor` (O34). Stage 216: the misses counted over the last ten frames (`WINDOW`), a cut judged by its frames that still miss; `check_governor`'s periodic load; `Rules::in_a_row`. `play.hpp`: a step's `"rest"` (its frames once the view is at rest).
+- (Stage 231, the community pivot: `docs/TDD_231_COMMUNITY_PIVOT.md`) Retired: `analytics.hpp` and `src/analytics.cpp`, `src/ui_class.cpp` (the class panel), `submission.hpp` and `src/ui_submission.cpp` (the submission bundle, the merge dialog), `limits.hpp`'s seeds per student and per group (`per_student`, `per_group`, `course`, `assignment`, `student`, `group`, `student_seed`, `group_seed`, `asks_student`, `asks_group`, `bench_as`), the list's id prompts (`ui_menu.cpp`), the command `merge` and `NoteEntry::member`, `journal.hpp`'s `input_text`, `ui.hpp`'s `set_student`/`student`/`set_group`/`group`/`take_submit_asked`/`take_merge_asked`/`merge_notebook`/`submission`/`class_*`/`report_judged`/`lab_view`, `verify.hpp`'s `VerifyOptions::student`/`group`. Moved: `procedure.hpp`'s `procedure_steps` and `procedure_distance` (`ProcedureDistance`: the edit distance, the steps missed and added). `limits_from` passes over a save's retired keys; the strict schema refuses them. `Author::as_student` is "as played" (`author:student`, the file through `Lab::open`).
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
@@ -392,6 +393,7 @@ paragraph: a line break inside one reads as a space.
   Stage 187: `cg_ui_set_governor(ui, target_ms, ceiling)` (off as opened), `cg_ui_frame_cost(ui, frame_ms, cpu_ms)` (the next frame's rays), `cg_ui_governor_lowered`.
   Stage 201: `CG_OPTICS_KEPT_VECS` 59 (a kept beam's walls).
   Stage 164: `cg_ui_set_threaded(ui, on, most_ms)` (the lab's steps on a thread of their own: a frame returns and the screen is painted while they run; any other call waits for them first; past the budget they go on to `most_ms` while no call waits) and `cg_ui_waits` (how many calls waited).
+  Stage 231: retired `cg_ui_student`, `cg_ui_set_student`, `cg_ui_take_submit_asked`, `cg_ui_submission`, `cg_ui_take_merge_asked`, `cg_ui_merge_notebook`, `cg_ui_take_class_asked`, `cg_ui_class_*`, `cg_ui_take_class_watch`, `cg_class_state`, `cg_class_watch`.
 
 ## `native/hosts/headless/`
 
@@ -429,6 +431,7 @@ paragraph: a line break inside one reads as a space.
   Stage 223: `trust [ID...] [--data DIR] [--format html|md|tex|docx] [--out DIR]` (`trust.cpp`: each experiment's trust page, `trust_ID.FORMAT`; 1 for an id not in the catalogue); ctest `chem_tool_trust`.
   Stage 229: `seed COURSE ASSIGNMENT GROUP --group` (a group's seed); `verify --group ID`; `verify --times FILE` (each experiment's person run's time kept, the file's others as they were; `make times-record`) and `--times-check FILE` (held to it: 0 the same minutes, 3 within a tenth, 1 beyond or none; `make times-check`, and `verify_golden.ID` beside its golden record); `trust` reads `times.json` beside the data.
   Stage 147: `run` and `bench SESSION --record FILE` write FILE's `.readings.jsonl` beside it; `--check FILE` ends 0 digest for digest, 3 where every reading is within its resolution of the record's, 1 beyond (the readings that moved printed).
+  Stage 231: retired `submit`, `submission`, `class`, `seed`, `verify --student` and `--group` (ctests `chem_tool_submission`, `chem_tool_class`).
 
 ## `native/hosts/godot/`
 
@@ -455,6 +458,7 @@ paragraph: a line break inside one reads as a space.
   a frame whose rectangles' passes are still compiling leaves them to the screen's pass (`plain`); the screen's card
   (`cg_ui_set_preparing`, `Ui::set_preparing`); a close while they compile minimized until they have (`quit_game`);
   `optics_preparing()`; `LAB_COMPILE_WAIT` (the tools that time or picture the pass).
+  Stage 231: retired `keep_submission` (and `submission_path`), `keep_class` (and `class_folder`), `keep_merge`, the settings' `student`; `open_replay_text` kept (a journal's text watched, sought to a frame).
 
 ## `engines/godot/`
 
@@ -481,6 +485,7 @@ paragraph: a line break inside one reads as a space.
   Stage 177: `schema/chem-save-2.json`, the save's, made from the state's records.
   Stage 220: `palette.json` (the author mode's palette: the empty bench, 44 items, the jars' rules; embedded at build, `palette_data.hpp.in`), `plays/author.json` (the author mode at a person's pace), `schema/chem-bench-2.json` (an item may bear a supply's name).
   Stage 227: `plays/inspector.json` (the inspector at a person's pace); `palette.json`'s `round_flask`.
+  Stage 231: `experiments.json` without `beer_assignment` and `beer_group` (their `bench/verify/` records, `times.json` and `pace.json` entries gone); `schema/` without `seed`, `course`, `assignment`, `student`, `group`, `merge`, `member`, `n`; `plays/unknowns.json` sets a rule (debug hidden) and plays the bench as played.
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).
@@ -511,6 +516,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 224) `workflows/gate.yml`'s release tree on Linux (`build-linux`, `shard-linux`) and the Mac's share in one
   job (`macos`), the Godot suite on Linux; `smoke.yml`'s macOS job; `tools/remote.py share`; `gate_cache.py
   merge-state`'s plans; `tools/slots.py gpu` (the GPU's one lock).
+- (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
+  takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
 - (Stage 212) `workflows/smoke.yml` (the game on Windows and Linux, never a gate: the engine-free build and

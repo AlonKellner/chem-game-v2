@@ -1,6 +1,6 @@
 // Limits a file declares (Stage 214, GAME_SPEC §13.10; §18 D12; the roadmap's T-ED-3): a bench's, a tutorial's or a
 // catalogue entry's `limits`, the strictest of them held by the lab it opens (saved, written back), each applied while
-// that file is open and no longer; a seed per student.
+// that file is open and no longer (a level's rules, Stage 231).
 #include "lab/lab.hpp"
 #include "lab/limits.hpp"
 
@@ -42,8 +42,7 @@ lab::Limits parsed(const json &j) {
 
 TEST_CASE("limits: a file's limits read, written back as they were, and joined by the strictest (Stage 214)") {
 	const json all = { { "debug", false }, { "readings", "instruments" }, { "instruments", { { "ph", false } } }, { "card_values", false },
-		{ "sensing", "instruments" }, { "report_truth", "never" }, { "speed_most", 10.0 }, { "supplies", { "burner" } }, { "seed", "per_student" },
-		{ "course", "CHEM101" }, { "assignment", "hydrate" }, { "student", "s1" } };
+		{ "sensing", "instruments" }, { "report_truth", "never" }, { "speed_most", 10.0 }, { "supplies", { "burner" } } };
 	const lab::Limits l = parsed(all);
 	CHECK(!l.debug);
 	CHECK(l.instruments);
@@ -53,22 +52,20 @@ TEST_CASE("limits: a file's limits read, written back as they were, and joined b
 	CHECK(l.sensing);
 	CHECK(!l.report_truth);
 	CHECK(l.speed_most == 10.0);
-	CHECK(l.per_student);
 	CHECK(lab::limits_json(l) == all);
 	CHECK(lab::limits_json(lab::Limits{}) == json::object());
 	CHECK(parsed(json::object()).none());
 	CHECK(parsed({ { "instruments", { { "ph", true } } } }).none()); // a quantity shown is no limit
 
 	// the strictest: a limit on in either is on; the least speed; the supplies both list
-	const lab::Limits a = parsed({ { "debug", false }, { "speed_most", 100.0 }, { "supplies", { "burner", "balloon" } }, { "course", "A" } });
-	const lab::Limits b = parsed({ { "card_values", false }, { "speed_most", 10.0 }, { "supplies", { "balloon", "spec" } }, { "course", "B" } });
+	const lab::Limits a = parsed({ { "debug", false }, { "speed_most", 100.0 }, { "supplies", { "burner", "balloon" } } });
+	const lab::Limits b = parsed({ { "card_values", false }, { "speed_most", 10.0 }, { "supplies", { "balloon", "spec" } } });
 	const lab::Limits both = lab::strictest(a, b);
 	CHECK(!both.debug);
 	CHECK(!both.card_values);
 	CHECK(both.report_truth);
 	CHECK(both.speed_most == 10.0);
 	CHECK(both.supplies == std::vector<std::string>{ "balloon" });
-	CHECK(both.course == "A"); // a name: the first's where it has one
 	CHECK(lab::strictest(lab::Limits{}, b) == b);
 	CHECK(lab::strictest(a, lab::Limits{}) == a);
 
@@ -77,17 +74,6 @@ TEST_CASE("limits: a file's limits read, written back as they were, and joined b
 	CHECK(!lab::limits_from({ { "speed_most", 0.0 } }, refused, why));
 	CHECK(!lab::limits_from({ { "report_truth", "sometimes" } }, refused, why));
 	CHECK(why.find("report_truth") != std::string::npos);
-}
-
-TEST_CASE("limits: a student's seed is the course's, the assignment's and the student's, the same on every machine (Stage 214)") {
-	const uint64_t one = lab::student_seed("CHEM101", "hydrate", "s1");
-	CHECK(one == lab::student_seed("CHEM101", "hydrate", "s1"));
-	CHECK(one != lab::student_seed("CHEM101", "hydrate", "s2"));
-	CHECK(one != lab::student_seed("CHEM101", "alum", "s1"));
-	CHECK(one != lab::student_seed("CHEM102", "hydrate", "s1"));
-	CHECK(lab::student_seed("ab", "c", "d") != lab::student_seed("a", "bc", "d")); // each name ended, so none runs into the next
-	// pinned: SHA-256 is the same everywhere, so a change here is a change of every student's bench
-	CHECK(one == 18083896924826256397ULL); // hashlib.sha256(b"chem-student-seed/1\0CHEM101\0hydrate\0s1\0"), its first eight bytes little-endian
 }
 
 TEST_CASE("limits: a bench's limits are the lab's: saved, loaded, written back; the screen's not digested, sensing digested (Stage 214)") {
@@ -130,26 +116,6 @@ TEST_CASE("limits: a file's readings by instruments, and its supplies, from the 
 	CHECK(l->view().supplies.empty());
 	bench["limits"]["supplies"] = { "balloon" };
 	CHECK(opened(bench)->view().supplies.size() == 1);
-}
-
-TEST_CASE("limits: a per-student bench draws its seed from the student the screen names, and opens at its own seed with none (Stage 214)") {
-	json bench = bench_file("hydrate");
-	const uint64_t own = bench.at("seed").get<uint64_t>();
-	bench["limits"] = { { "seed", "per_student" }, { "course", "CHEM101" }, { "assignment", "hydrate" } };
-	CHECK(opened(bench)->view().seed == own);
-	bench["limits"]["student"] = "s1";
-	auto s1 = opened(bench);
-	CHECK(s1->view().seed == lab::student_seed("CHEM101", "hydrate", "s1"));
-	CHECK(opened(bench)->digest() == s1->digest()); // the same student, the same lab
-	bench["limits"]["student"] = "s2";
-	auto s2 = opened(bench);
-	CHECK(s2->view().seed == lab::student_seed("CHEM101", "hydrate", "s2"));
-	CHECK(s2->digest() != s1->digest());
-	std::string why;
-	auto loaded = lab::Lab::load(s1->save(), why); // the save holds the student and the seed: it needs nothing else
-	REQUIRE_MESSAGE(loaded != nullptr, why);
-	CHECK(loaded->view().seed == s1->view().seed);
-	CHECK(loaded->view().limits.student == "s1");
 }
 
 // ---- the screen (Stage 214, GAME_SPEC §13.10) ---------------------------------------------------------------------
@@ -296,62 +262,39 @@ TEST_CASE("limits: an instrument withheld: no readout line of it, and no noteboo
 
 namespace {
 
-// a catalogue of dilution twice: as homework (a seed per student, no debug, the clock at 10x at most) and as itself
+// a catalogue of dilution twice: as a level with rules (no debug, the clock at 10x at most) and as itself
 std::string homework_catalogue() {
 	const json bench = json::parse(pupil::read("data/benches/dilution.json"));
 	const json tutorial = json::parse(pupil::read("data/tutorials/dilution.json"));
 	json hw = { { "id", "dilution_hw" }, { "title", "Dilution, as homework" }, { "bench", bench }, { "tutorial", tutorial },
-		{ "limits", { { "seed", "per_student" }, { "course", "CHEM101" }, { "debug", false }, { "speed_most", 10.0 } } } };
+		{ "limits", { { "debug", false }, { "speed_most", 10.0 } } } };
 	json plain = { { "id", "dilution" }, { "title", "Dilution" }, { "bench", bench }, { "tutorial", tutorial } };
 	return json{ { "format", "chem-experiments/1" }, { "experiments", { hw, plain } } }.dump();
 }
 
-void keys(pupil::Pupil &p, const std::string &text) { // at a person's pace: a key, then frames
-	for (const char c : text) {
-		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
-		p.frames(6);
-	}
-}
-
 } // namespace
 
-TEST_CASE("limits: a per-student experiment asks the student's id once, in the list, and opens as theirs; another file's limits gone with it (Stage 214)") {
+TEST_CASE("limits: a level's rules held while it is open, and gone with it: the next is as a screen that never saw it (Stage 214; rules since Stage 231)") {
 	pupil::Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json");
 	std::string why;
 	REQUIRE_MESSAGE(p.ui->experiments(homework_catalogue(), why), why);
-	const uint64_t s42 = lab::student_seed("CHEM101", "dilution_hw", "s42");
 
-	// chosen with no student: refused, named
-	CHECK(!p.ui->choose("dilution_hw", why));
-	CHECK(why.find("student id") != std::string::npos);
-
-	// through the list, at a person's pace: the row, the field asks, the id typed, Enter
+	// through the list, at a person's pace: the row opens the level as it is played, its rules held
 	p.click("menu:experiments");
 	p.frames(20);
 	p.click("experiment:dilution_hw");
 	p.frames(20);
-	CHECK(p.drawn("your student id"));
-	keys(p, "s42");
-	p.ui->key(lab::Ui::KeyEnter);
-	p.frames(6);
 	CHECK(p.ui->experiment() == "dilution_hw");
-	CHECK(p.ui->student() == "s42");
-	CHECK(p.ui->lab().view().seed == s42);
-	CHECK(p.ui->lab().view().limits.student == "s42");
-	CHECK(p.ui->lab().view().limits.assignment == "dilution_hw"); // (the entry's id: the file names none)
 	CHECK(!located(*p.ui, "debug"));
+	CHECK(p.ui->speed() <= 10.0);
 	CHECK(kept(*p.ui).empty());
 	const std::string first = p.ui->lab().digest();
 
-	// the same student again: the same lab; reset: the same student's
+	// reset: the same level, the same lab
 	p.click("reset");
-	CHECK(p.ui->lab().view().seed == s42);
 	CHECK(p.ui->lab().digest() == first);
-	std::unique_ptr<lab::Lab> loaded = lab::Lab::load(p.ui->lab().save(), why);
-	REQUIRE_MESSAGE(loaded != nullptr, why);
-	CHECK(loaded->view().seed == s42);
 
-	// D12: the unlimited one after it is as a screen that never saw the homework
+	// D12: the unlimited one after it is as a screen that never saw the level
 	REQUIRE_MESSAGE(p.ui->choose("dilution", why), why);
 	CHECK(p.ui->lab().view().limits.none());
 	CHECK(located(*p.ui, "debug"));
@@ -364,16 +307,10 @@ TEST_CASE("limits: a per-student experiment asks the student's id once, in the l
 	CHECK(p.ui->lab().save() == fresh.ui->lab().save());
 	CHECK(kept(*p.ui).empty());
 
-	// chosen again, the student known: asked no more, the same lab
+	// chosen again: its rules again, the same lab
 	REQUIRE_MESSAGE(p.ui->choose("dilution_hw", why), why);
 	CHECK(p.ui->lab().digest() == first);
 	CHECK(p.ui->speed() == 10.0);
-
-	// another student: another seed
-	p.ui->set_student("s43");
-	REQUIRE_MESSAGE(p.ui->choose("dilution_hw", why), why);
-	CHECK(p.ui->lab().view().seed == lab::student_seed("CHEM101", "dilution_hw", "s43"));
-	CHECK(p.ui->lab().digest() != first);
 }
 
 TEST_CASE("limits: D12's check catches a screen that keeps a limit its file does not declare (self-test, Stage 214)") {
@@ -418,37 +355,4 @@ TEST_CASE("limits: sensing by instruments: a goal reads what an instrument reads
 	CHECK(!met(wet, true, &sensed)); // no instrument reads a mass in a cup
 	met(wet, false, &truth);
 	CHECK(sensed != truth);
-}
-
-TEST_CASE("limits: chem_tool verify --student plays a per-student experiment as that student's bench, the entry's limits joined (Stage 214)") {
-	const auto first_digest = [](const std::string &student) {
-		lab::VerifyOptions options;
-		options.modes = { lab::VerifyMode::Strict };
-		options.record = true;
-		options.student = student;
-		std::vector<lab::Verified> out;
-		std::string why;
-		REQUIRE_MESSAGE(lab::verify(homework_catalogue(), {}, { "dilution_hw" }, options, out, why), why);
-		REQUIRE(out.size() == 1);
-		REQUIRE_MESSAGE(out[0].ok, (out[0].runs.empty() ? std::string() : out[0].runs[0].why));
-		REQUIRE(!out[0].runs[0].digests.empty());
-		return json::parse(out[0].runs[0].digests.front()).at("digest").get<std::string>();
-	};
-	const std::string s42 = first_digest("s42");
-	CHECK(first_digest("s42") == s42);
-	CHECK(first_digest("s43") != s42);
-
-	// the screen's own: the same student's lab after the same step
-	pupil::Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json");
-	std::string why;
-	REQUIRE_MESSAGE(p.ui->experiments(homework_catalogue(), why), why);
-	p.ui->set_student("s42");
-	REQUIRE_MESSAGE(p.ui->choose("dilution_hw", why), why);
-	std::string at_first;
-	REQUIRE_MESSAGE(lab::follow_through(p, 21600.0, why, nullptr, [&](int step, const std::string &) {
-		if (step == 0) {
-			at_first = p.ui->lab().digest();
-		}
-	}), why);
-	CHECK(at_first == s42);
 }
