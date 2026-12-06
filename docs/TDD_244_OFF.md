@@ -59,6 +59,9 @@ same was true for the minutes while the pass's shaders first compile.
 - a flat probe reads exactly what a passed probe reads, frame for frame, with a clock that stands (R-GPU-3);
 - the supplies' pictures captured ahead while flat equal a plain screen's (the wall without the flat bodies).
 
+`make run FLAT=1` opens the game under Godot's Compatibility renderer: the room flat, as a machine without compute
+sees it.
+
 The screenshots (`make screenshots`) take flat pictures when the pass is off, and hold none to the truth (O4 needs
 the pass).
 
