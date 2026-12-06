@@ -95,7 +95,7 @@ approximation. A good test for this would be a spherical vessel". Then: "Yes, ad
 
 ## Open
 
-- **Upright and turned meet with a step.** A vessel turned keeps Stage 172's gathered pool; at no turn the shape is
+- **Upright and turned meet with a step** (closed by Stage 226, `docs/TDD_226_ONE_SHAPE_TURNED.md`: one shape at any turn). A vessel turned keeps Stage 172's gathered pool; at no turn the shape is
   this stage's. Measured (a scratch case, not kept: upright against turned by 1 mrad either way, at 1e-4 to 0.6 of
   the capacity), the most each moves:
 

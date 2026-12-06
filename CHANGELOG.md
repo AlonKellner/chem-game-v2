@@ -19,6 +19,36 @@
     applied, their seed), nothing done in it the file's; pressed again, the author's file.
   - The inspector is laid out once as widgets, from which it is painted, pressed, typed and located.
   - `data/plays/unknowns.json`: all of it at a person's pace.
+## 0.229.3 (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
+
+- `docs/TDD_194_STUDIES_ON_CI.md` (the redesign's T-DEV-10). **The game's behaviour does not move**: a tool alone.
+  - **`tools/converge_survey.py --remote linux|macos [ID ...]`**: the survey's experiments in groups of about the
+    same wall (by a survey kept), a group a shard on the runners (`tools/remote.py cmd`), the rows merged into `--out`
+    and its table: the whole survey on Linux in 13 minutes from the push (here, under load: 45 to 60).
+  - **`--compare A B`**: two surveys experiment by experiment; **`--show`** over several files or directories.
+    Linux's survey against macOS's: 67 of 73 experiments alike in every step and reading, 6 a little apart (libm),
+    none judged otherwise;
+    a number a stage records for the user is the Mac's (`--remote macos`).
+  - `tools/remote.py`: an item's directory past 100 characters named by its start and a hash.
+  - The truth's pictures and the recolour frames need nothing new: `make remote CMD='...chem_tool study frames...'`.
+  - ctest `converge_survey_self_test`.
+
+## 0.229.2 (2026-12-05, Stage 226; one shape at any turn: no jump as a vessel tips)
+
+- `docs/TDD_226_ONE_SHAPE_TURNED.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape at any turn). **No behaviour changes
+  in the lab**: it reads a level surface, so every digest as it was; the picture alone. Stage 215's sliding shape at
+  every turn: the glass's outline one loop, brim to brim and back across the mouth, the liquid's two feet sliding
+  apart along it from where it is lowest (a mean weighted by `exp(−rise / l)`, so it moves smoothly as a floor tips)
+  to where they meet; the mouth holds a foot at a lip that leans over the liquid, and is a floor facing down (a
+  bottle upside down holds its acid in its mouth). The sole is level where the feet meet and turns to the line
+  through them as they part; at the brim the lip's bound eases in by the foot's distance from it. Stage 172's
+  gathered pool and the turned level edges are gone, and with them the step at no turn (up to 0.48 cm in a little
+  liquid's reach, Stage 215's Open): at a milliradian the most anything moves is 0.07 cm (a pool on a level floor
+  creeping to its low side), at a tenth of that a tenth; from upright to 1.5 rad by 0.002 rad no step moves anything
+  more than 0.14 cm, none of it a jump. `surface::arc` at no inclination is 2 l wide (its limit). O9 holds a chord of a
+  ray thrown off a rim to a thousandth of itself where it is longer than a centimetre (`LAB_O9_PRINT=1`: each ray that
+  goes another way). Open: past its side, a liquid moves from one hollow of the glass to another at once (as the level
+  surface's does).
 
 ## 0.229.1 (2026-12-05, Stage 213; a cell's rated reactions go together over a step, and a stirrer stirs a step by its mean)
 
