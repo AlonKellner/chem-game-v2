@@ -20,6 +20,7 @@ int replay(int argc, char **argv); // replay.cpp (Stage 186)
 int verify(int argc, char **argv); // verify.cpp (Stage 199)
 int trust(int argc, char **argv); // trust.cpp (Stage 223)
 int levels(int argc, char **argv); // levels.cpp (Stage 236)
+int pack(int argc, char **argv); // pack.cpp (Stage 245)
 
 namespace {
 
@@ -69,7 +70,8 @@ int usage() {
 						 "             --record, --check DIR: the strict run's golden record, a step a line (Stage 204);\n"
 						 "             --times FILE: each person run's time kept in FILE (chem-times/1); --times-check FILE: held to it (Stage 229)\n"
 						 "  trust [ID...] [--data DIR] [--format html|md|tex|docx] [--out DIR]  each experiment's trust page (all where none is named; Stage 223, D16)\n"
-						 "  levels [--data DIR]  each level's id, identity (SHA-256 of its files as played) and title (Stage 236, D20)\n");
+						 "  levels [--data DIR]  each level's id, identity (SHA-256 of its files as played) and title (Stage 236, D20)\n"
+						 "  pack make DIR NAME [ID ...]  NAME.zip, a level pack of DIR's catalogue; pack check FILE.zip  each level as the game reads it (Stage 245, D24)\n");
 	return 2;
 }
 
@@ -112,6 +114,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "levels") == 0) {
 		return levels(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "pack") == 0) {
+		return pack(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "replay") == 0) {
 		return replay(argc - 2, argv + 2);

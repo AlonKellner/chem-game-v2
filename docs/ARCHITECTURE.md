@@ -386,6 +386,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 243) `library.hpp`, `src/library.cpp`: the replay library's reading of a journal (GAME_SPEC §13.14, D23): `ReplaySummary` (player, frames and seconds, commands, `rules_set`, `levels`, `chapters`), `ReplayLevel` (its `LevelView`, where it began and was left, its tutorial's state and step, its rules; `outcome`), `ReplayChapter`, `summarize_journal`, `summary_holds` (D23: held to a `ScreenReplay`), `rules_words`, `length_text`. `src/ui_library.cpp`: the experiments list's replays as the library (`Impl::library_rows`: a level played a row, filtered by `search`, sorted by a column; `library_chapters`, `library_rect` (`library:*`), `library_press`, `type_library`, `paint_library`); `Ui::read_journal`, `replay_asked_frame`, `take_replay_folder_asked`, `add_replay_folder`, `replay_folders` (the settings' `replay_folders`); `set_journals` takes `[name, label, source]`. The screen's work written beside a lab placed (`Held::place`: `left_screen`, kept where the tutorial last moved, `follow`; `screen_due`, at the next frame) and at the mark (`Ui::mark_journal`). `Impl::judge_level` (split from `level_view`). `ScreenReplay::next_chapter`, the bar's "next step" (`ReplayBar::chapters`, `next`).
 - (Stage 244) `src/ui_flat.cpp`: the room flat with no optical pass (GPU_QUALITY §3.1, OFF): `Ui::set_flat`, `Impl::paint_flat` (each body of `flat_bodies` in one flat colour, spliced into the list at `above`; `flat_from`, `flat_count`: none of the wall `compose()` reads); `draw()` composes once a frame when flat (`frames_made`, `flat_composed`), so the probes read; `optics_scene.hpp`'s `OpticsScene::body_slot` (each body's slot in the packed table).
 - (Stage 249) `compare.hpp`, `src/compare.cpp`: comparisons (GAME_SPEC §13.16, D25): `RunReading` (a level of a journal read by its `ScreenReplay`, from the checkpoint before it, a budget a call: `work`; its `steps`, `words`, `notebook`, `moments`: the lab copied as each step begins, at its end and each `delta` of its clock, thinned past `CLOCK_MOMENTS`; `at_ticks`, `at_step`, `end_ticks`), `moments_hold` (D25: each moment held to a replay from the start), `compared_labels`. `procedure.hpp`: `StepRow`, `procedure_alignment` (the edit distance's rows), `procedure_parting`; `procedure_distance` from the alignment. `notebook.hpp`: `plot_pairs`, `note_celsius` (the notebook plot's pairing, pure; the panel's `plot_points` through it). `library.hpp`'s `ReplayLevel::chapters_from`, `chapters_to`. `src/ui_compare.cpp`: the comparison in the library's place (`Impl::compare_*`: `compare_work` from `Ui::frame`, `compare_at`, `compare_moment`, `compare_rect` (`compare:*`), `compare_press`, `compare_slide` (held from `Ui::pointer`), `paint_compare`); the library's rows' "compare" (`library:compare:N`); `Ui::take_compare_asked`, `open_comparison`, `comparison_ready`.
+- (Stage 250) `side_by_side.hpp`, `src/side_by_side.cpp`: side by side (GAME_SPEC §13.17, D26): `SideBySide` (two `ScreenReplay`s of a comparison's runs on one transport: `Sync::Step`, the steps both took begun together, each stretch the longer's, `together`, `frame_at`; `Sync::Clock`, each where its lab's clock reaches the transport's, `ticks_at`; `seek`, `watch`, `set_sync`, `step_now`, `step_words`), `side_holds` (D26). `screen_replay.hpp`: `set_controls` (`ReplayBar::controls`: the hand alone). `src/ui_side.cpp`: the frame around the two screens (`Impl::open_side`, `side_rect` (`side:*`), `side_pointer` (from `Ui::pointer`, before it is recorded), `paint_side` (from `Ui::draw`; `Ui::optics` empty meanwhile)); `Ui::side_screen`, `side_place`, `side_by_side`; the comparison's "watch side by side" (`compare:side`); `Impl::compare_texts`, `compare_prepare`.
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
@@ -396,6 +397,7 @@ paragraph: a line break inside one reads as a space.
   Stage 243: `cg_ui_read_journal`, `cg_ui_replay_asked_frame`, `cg_ui_take_replay_folder_asked`, `cg_ui_add_replay_folder`; `cg_ui_set_journals` takes `[name, label, source]`.
   Stage 244: `cg_ui_set_flat` (no optical pass: the room drawn flat, the instruments read in `draw`).
   Stage 249: `cg_ui_take_compare_asked`, `cg_ui_open_comparison` (the catalogue given each replaying screen as `cg_replay_open`'s: `replay_prepare`).
+  Stage 250: `cg_ui_side_screen` (a side-by-side screen, a `cg_ui` that does not own it: `cg_ui::sides`), `cg_ui_side_place`.
   Stage 199: `cg_verify` (a catalogue's experiments verified by playing them, JSON, borrowed; on a host's thread).
   Stage 198: `cg_lab_bench` (the lab as a bench, borrowed; refused after a step or for a loaded lab).
   Stage 196: `cg_ui_resume_point` (`chem-resume/1`, borrowed), `cg_ui_resume` (placed, or refused and left as it was); `cg_ui_open` and `cg_ui_take_export` of a resume point.
@@ -486,6 +488,7 @@ paragraph: a line break inside one reads as a space.
   Stage 243: `list_journals` lists the player's own and each folder of the settings' `replay_folders` (`[name, label, source]`, others' by their whole path) and reads each (`cg_ui_read_journal`); `open_replay` opens one of others' by its path, where the library asked (`cg_ui_replay_asked_frame`), played on (`open_replay_text`'s `play`); "add a folder of replays": the platform's folder dialog (`replay_folder_chosen`), `add_replay_folder` (bound: a test's).
   Stage 244: the screen flat while the pass is not ready (`_process`: no RenderingDevice, or compiling); `project.godot`'s `rendering_device/fallback_to_opengl3`; `tools/screenshot.gd` takes flat pictures with no O4.
   Stage 249: `open_comparison_asked`: the two journals the library chose read (the player's own by name, others' by path) and given the screen with the catalogue (`cg_ui_open_comparison`), each frame.
+  Stage 250: `sides_` (two `Node2D`s between the pass and the overlay, each placed and scaled by `cg_ui_side_place`), `show_sides` (each frame: the screens flat, `cg_ui_set_flat`; the lab's pass hidden and not run meanwhile), `paint_side` (`_paint_side`, bound: a screen's whole list).
 
 ## `engines/godot/`
 
@@ -557,6 +560,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 254) `workflows/determinism.yml`'s `wasm` job (`chem_tool` for wasm32 under Node: `node_env.js`, the
   `EMSCRIPTEN` link options after `chem_tool`); `tools/ci/sessions_vs_records.sh` (both probes' loop: verdicts, saves
   as opened, records); `tools/save_diff.py` (two saves field by field; ctest `save_diff_self_test`).
+- (Stage 258) `tools/remote.py`'s `write_share` (the gate's share written with its directory made: `.ci` is there only
+  when the gate's state came back from the cache).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
@@ -576,3 +581,14 @@ paragraph: a line break inside one reads as a space.
   `tubing_button`), `tab_press`, `paint_parts` (`ui_paint.cpp`); the drawer's rectangle gone, `OUTBOX` the bench's
   width; `lab::scroll_to` presses the tab that holds a supply or a part (`play.cpp`), as `Pupil::at` and the host's
   `reveal` do.
+- (Stage 245) `pack.hpp` (`src/pack.cpp`): a level pack, a zip of stored entries (`lab/zip.hpp`): `read_pack` (its
+  name's characters, every path inside it and once, `experiments.json` by its schema, every file it names there; a
+  compressed entry refused), `make_pack` (from `PackLevel`s: the catalogue, `<id>/bench.json`, `<id>/tutorial.json`,
+  `replays/<id>-<n>.jsonl`, in a fixed order), `pack_id`. `ui`: `Ui::pack` (`Impl::pack_list`: `parse_catalogue` over
+  the pack's files, ids `<pack>/<id>`; `Experiment::pack`, `entry`, `bench_file`), `join_catalogue` the packs after
+  "yours" in name order; `src/ui_packs.cpp` the list's packs panel (`menu:packs`, `packs:*`: import asked, the player's
+  levels ticked, named, made: `take_packs`). C API `cg_ui_pack`, `cg_ui_take_import_asked`, `cg_ui_take_packs`; the
+  Godot host reads `packs_folder` (`user://packs`) at start, imports through the file dialog, writes packs made.
+  `hosts/headless/pack.cpp`: `chem_tool pack make|check`. A pack's replays: `Impl::pack_summaries` (`pack:<pack>/<path>`),
+  listed by `library_rows` from the pack; `Ui::pack_journal` (`cg_ui_pack_journal`) their text; "with my replays":
+  `journal_texts` (`kept_for_packs`: the player's own journals of levels not the game's), `replays_of`.

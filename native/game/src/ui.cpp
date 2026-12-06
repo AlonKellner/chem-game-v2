@@ -327,6 +327,12 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		if (m.keep_press(x, y, down)) {
 			return; // (Stage 200: the closing question takes every press while it stands, and records none)
 		}
+		if (m.side_by && m.side_pointer(x, y, down)) { // (Stage 250) side by side: its own presses, none recorded
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			return;
+		}
 		m.recorded("p", { x, y, down ? 1.0 : 0.0, static_cast<double>(mods) }); // (Stage 200)
 		// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
 		// press, and its bar held follows the pointer until it is let go
@@ -700,6 +706,9 @@ void Ui::frame(double seconds) {
 	++m.frames_made; // (Stage 244)
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
 	m.compare_work(0.012); // (Stage 249) two runs compared: read a little each frame, about 12 ms of this machine's time
+	if (m.side_by) {
+		m.side_by->watch(seconds); // (Stage 250) side by side: their transport
+	}
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.screen_due) {
@@ -862,6 +871,10 @@ std::vector<exports::File> Ui::take_exports() {
 const DrawList &Ui::draw() {
 	Impl &m = *impl_;
 	const Impl::Painting painting(m); // (Stage 164: the view stands while it is painted)
+	if (m.side_by) {
+		m.paint_side(); // (Stage 250) the frame around two replays' screens, which the host paints
+		return m.list;
+	}
 	if (m.shown_scene) {
 		// the scene's own picture, and over it the experiments' button and list
 		m.list = m.shown_scene->draw();
@@ -886,6 +899,10 @@ const DrawList &Ui::draw() {
 
 const OpticsScene &Ui::optics() {
 	const Impl::Painting painting(*impl_); // (Stage 164: the view stands while the scene is made of it)
+	if (impl_->side_by) {
+		static const OpticsScene none; // (Stage 250: the two screens' passes are theirs)
+		return none;
+	}
 	if (impl_->shown_scene) {
 		return impl_->shown_scene->optics();
 	}
@@ -1066,6 +1083,8 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 		}
 		// (Stage 214, GAME_SPEC §13.10) the entry's and its tutorial's limits joined into its bench, the strictest held by
 		// the lab it opens
+		x.entry = e; // (Stage 245)
+		x.bench_file = x.bench;
 		x.bench = entry_bench(e, x.bench, x.tutorial, why);
 		if (x.bench.empty()) {
 			why = "experiment " + x.id + ": " + why;
@@ -1097,6 +1116,9 @@ void Ui::Impl::join_catalogue() {
 		if (std::none_of(builtin.begin(), builtin.end(), [&](const Experiment &b) { return b.id == e.id; })) {
 			catalogue.push_back(e);
 		}
+	}
+	for (const auto &[name, levels] : packed) { // (Stage 245) then each pack's, in its name's order
+		catalogue.insert(catalogue.end(), levels.begin(), levels.end());
 	}
 	set_menu(false);
 	shown_k = shown_now();
@@ -1172,6 +1194,89 @@ bool Ui::authored(std::string_view catalogue_json, std::string &why, const std::
 	m.authored = doc;
 	m.join_catalogue();
 	return true;
+}
+
+// (Stage 245, GAME_SPEC §13.15) a pack: read, its catalogue's levels each opened from its files, named by it; one of
+// the same name replaced; refused whole
+bool Ui::pack(std::string_view name, std::string_view bytes, std::string &why) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	const bool listed = impl_->pack_list(name, bytes, why);
+	impl_->message = listed ? "pack " + std::string(name) + ": its levels listed" : why;
+	return listed;
+}
+
+auto Ui::Impl::pack_list(std::string_view name, std::string_view bytes, std::string &why) -> bool {
+	Impl &m = *this;
+	Pack p;
+	if (!read_pack(name, bytes, p, why)) {
+		return false;
+	}
+	std::vector<Impl::Experiment> out;
+	const auto read = [&p](const std::string &path) -> std::optional<std::string> {
+		const auto at = p.files.find(path);
+		return at == p.files.end() ? std::nullopt : std::optional<std::string>(at->second);
+	};
+	if (!m.parse_catalogue(p.catalogue, false, read, out, why)) {
+		why = p.name + ".zip: " + why;
+		return false;
+	}
+	for (Impl::Experiment &x : out) {
+		x.id = pack_id(p.name, x.id);
+		x.pack = p.name;
+		for (std::string &w : lab::search::words(p.name)) {
+			x.words.push_back(std::move(w));
+		}
+	}
+	// (245.4) its replays, for the library: a pack of the same name's forgotten; one that does not read is listed by its
+	// name alone, as a journal of the player's is
+	std::erase_if(m.pack_summaries, [&](const auto &kept) { return kept.first.rfind(Impl::pack_journal_name(p.name, ""), 0) == 0; });
+	for (const std::string &path : p.replays) {
+		ReplaySummary s;
+		std::string unread;
+		if (summarize_journal(p.files.at(path), s, unread)) {
+			m.pack_summaries[Impl::pack_journal_name(p.name, path)] = std::move(s);
+		}
+	}
+	m.packed[p.name] = std::move(out);
+	m.packs_read[p.name] = std::move(p);
+	const bool was = m.menu, packs = m.menu_packs;
+	m.join_catalogue();
+	m.menu = was; // (the list as it was: a pack made from its panel is shown there)
+	m.menu_packs = packs;
+	return true;
+}
+
+bool Ui::take_import_asked() {
+	impl_->collect();
+	const bool asked = impl_->import_asked;
+	impl_->import_asked = false;
+	return asked;
+}
+
+std::vector<exports::File> Ui::take_packs() {
+	impl_->collect();
+	std::vector<exports::File> out = std::move(impl_->packs_made);
+	impl_->packs_made.clear();
+	return out;
+}
+
+std::string_view Ui::pack_journal(std::string_view name) const {
+	for (const auto &[pack, p] : impl_->packs_read) {
+		const std::string head = Impl::pack_journal_name(pack, "");
+		if (name.substr(0, head.size()) == head) {
+			const auto at = p.files.find(std::string(name.substr(head.size())));
+			return at == p.files.end() || at->first.rfind("replays/", 0) != 0 ? std::string_view() : std::string_view(at->second);
+		}
+	}
+	return {};
+}
+
+std::vector<std::string> Ui::packs() const {
+	std::vector<std::string> out;
+	for (const auto &[name, levels] : impl_->packed) {
+		out.push_back(name);
+	}
+	return out;
 }
 
 // (Stage 220, GAME_SPEC §13.11) the author mode
@@ -1288,6 +1393,12 @@ std::vector<std::string> Ui::selection() const {
 
 void Ui::key(Key key, uint32_t codepoint) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	if (impl_->side_by) { // (Stage 250) side by side takes every key, recording none: Escape back to the comparison
+		if (key == KeyEscape) {
+			impl_->side_by.reset();
+		}
+		return;
+	}
 	if (key == KeyView) {
 		reset_view();
 		return;
@@ -1617,6 +1728,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
 	}
+	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
+		Rect r;
+		return m.packs_rect(what, r) && centre(r);
+	}
 	// (Stage 238, GAME_SPEC §13.13) the settings: their button in the list, and each of the panel's controls
 	if (what == "menu:settings") {
 		return m.menu && centre(Impl::settings_button());
@@ -1624,6 +1739,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (after("settings:", rest)) {
 		const Rect r = m.settings_rect(std::string(what));
 		return m.menu && m.menu_settings && r.w > 0.0f && centre(r);
+	}
+	if (after("side:", rest)) { // (Stage 250) side by side's transport
+		const Rect r = m.side_rect("side:" + std::string(rest));
+		return r.w > 0.0f && centre(r);
 	}
 	if (after("compare:", rest)) { // (Stage 249) the comparison's controls
 		const Rect r = m.compare_rect("compare:" + std::string(rest));
