@@ -26,6 +26,8 @@ build jobs (`build-linux`, `macos`) died in their `plan` step, and the verdict f
 | Check | Result |
 |---|---|
 | `remote.py --self-test` | ok; with the `makedirs` taken out, `FileNotFoundError ... .ci/share.txt` as on the runners |
+| CI's full gate on the pre-land's merge (fab8eb46a) | ok, 19.5 min |
+| main's verification before the land (5c4c0698a, Stage 254's land) | the same failure: both `main (asan)` jobs, `.ci/share.txt` |
 | main's verification after the land | (main.yml on the land's commit) |
 
 ## What was done
@@ -33,4 +35,4 @@ build jobs (`build-linux`, `macos`) died in their `plan` step, and the verdict f
 | Phase | Work | State |
 |-------|------|-------|
 | 258.1 | The cause from the run's log; `write_share`; the self-test; docs | done |
-| 258.2 | The commit gate; the pre-land; the land; main's verification green | the land |
+| 258.2 | The commit gate; the pre-land; the land; main's verification green | done: signed off by the user, 2026-12-06 |
