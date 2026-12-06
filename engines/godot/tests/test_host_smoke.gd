@@ -127,10 +127,9 @@ func _done_something(lab: ChemLab) -> void: # a flask out on the bench: a comman
 	for i in 20:
 		lab.frame(1.0 / 60.0)
 
-func test_a_submission_is_written_and_its_journal_kept_unasked_and_the_formats_remembered() -> void:
-	# (Stage 205, GAME_SPEC §13.9) the notebook's "submit": the bundle (a zip) written (no dialog here: user://submissions);
-	# the run's journal kept without the closing question; the export panel's formats kept in the settings
-	var folder := "user://journals-submit-test"
+func test_the_export_panels_formats_are_remembered() -> void:
+	# (Stage 205, GAME_SPEC §13.9) the export panel's formats kept in the settings (the submission: retired in Stage 231)
+	var folder := "user://journals-formats-test"
 	var settings := "user://settings-test.json"
 	_clear(folder)
 	DirAccess.remove_absolute(settings)
@@ -146,22 +145,6 @@ func test_a_submission_is_written_and_its_journal_kept_unasked_and_the_formats_r
 	for name in ["lab-report.docx", "lab-report.html", "lab-report.md", "notebook.csv"]:
 		assert_true(FileAccess.file_exists(saved.path_join(name)), name + " saved")
 	assert_false(FileAccess.file_exists(saved.path_join("lab-report.tex")), "not the format unticked")
-	_click_on(lab, "notebook:submit")
-	lab.frame(1.0 / 60.0)
-	var zip := lab.submission_path()
-	assert_string_starts_with(zip, "user://submissions/")
-	var bytes := FileAccess.get_file_as_bytes(zip)
-	assert_eq(bytes.slice(0, 4), PackedByteArray([0x50, 0x4B, 0x03, 0x04]), "a zip")
-	var reader := ZIPReader.new()
-	assert_eq(reader.open(zip), OK)
-	var names := reader.get_files()
-	for name in ["manifest.json", "journal.jsonl", "lab-report.docx", "lab-report.html", "lab-report.md", "lab-report.tex", "resume.json"]:
-		assert_has(names, name)
-	reader.close()
-	var journal := lab.journal_path()
-	lab.close_asked()
-	assert_false(lab.asking(), "a submitted run's journal is not asked about")
-	assert_true(FileAccess.file_exists(journal.trim_suffix(".part")), "kept")
 	remove_child(lab)
 	lab.free()
 	# a host opened again saves the formats the player left
@@ -179,7 +162,6 @@ func test_a_submission_is_written_and_its_journal_kept_unasked_and_the_formats_r
 	_clear(folder)
 	_clear(saved)
 	_clear(later)
-	DirAccess.remove_absolute(zip)
 	DirAccess.remove_absolute(settings)
 
 func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -> void:
@@ -222,59 +204,6 @@ func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -
 	remove_child(lab)
 	lab.free()
 	_clear(folder)
-
-func test_a_class_of_submissions_is_read_and_a_student_watched_then_back_to_the_class() -> void:
-	# (Stage 218, GAME_SPEC §13.9) a submission made, then a class read from its folder (no dialog here: class_folder),
-	# a student chosen and watched as a replay, and back to the class
-	var folder := "user://journals-class-test"
-	var class_folder := "user://class-test"
-	_clear(folder)
-	_clear(class_folder)
-	var lab := _journalling(folder)
-	await wait_process_frames(2)
-	_done_something(lab)
-	_click_on(lab, "notebook")
-	lab.frame(1.0 / 60.0)
-	_click_on(lab, "notebook:submit")
-	lab.frame(1.0 / 60.0)
-	var zip := lab.submission_path()
-	assert_true(FileAccess.file_exists(zip), "a submission")
-	DirAccess.make_dir_recursive_absolute(class_folder)
-	DirAccess.copy_absolute(zip, class_folder.path_join("a.zip"))
-	DirAccess.remove_absolute(zip)
-	lab.close_asked()
-	remove_child(lab)
-	lab.free()
-	# the instructor's game: the replays (the submitted run's journal kept unasked), "a class's submissions..."
-	var teacher := _journalling(folder)
-	teacher.class_folder = class_folder
-	await wait_process_frames(2)
-	_click_on(teacher, "menu:experiments")
-	_click_on(teacher, "menu:class")
-	teacher.frame(1.0 / 60.0)
-	for i in 600: # (read a little each frame; bounded)
-		if teacher.locate("class:row:0") != Vector2(-1, -1):
-			break
-		teacher.frame(1.0 / 60.0)
-	assert_ne(teacher.locate("class:row:0"), Vector2(-1, -1), "the student read")
-	_click_on(teacher, "class:row:0")
-	_click_on(teacher, "class:watch")
-	await wait_process_frames(2)
-	assert_true(teacher.replaying(), "the student's session watched")
-	for i in 30:
-		teacher.frame(1.0 / 30.0)
-	assert_eq(teacher.replay_difference(), "", "as it was recorded")
-	_click_on(teacher, "replay:back")
-	await wait_process_frames(2)
-	assert_false(teacher.replaying())
-	assert_ne(teacher.locate("class:back"), Vector2(-1, -1), "back at the student, in the class")
-	_click_on(teacher, "class:back")
-	_click_on(teacher, "class:close")
-	assert_eq(teacher.locate("class:row:0"), Vector2(-1, -1), "closed")
-	remove_child(teacher)
-	teacher.free()
-	_clear(folder)
-	_clear(class_folder)
 
 func test_a_journal_a_run_left_unasked_is_asked_about_at_the_next_launch() -> void:
 	# (Stage 200) freed without the question (as a run that ends badly): asked about at the next launch, discarded

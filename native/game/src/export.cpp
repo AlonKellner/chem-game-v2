@@ -121,12 +121,6 @@ std::string notebook_json(const LabView &view) {
 	ordered j = ordered::object();
 	j["format"] = "chem-notebook/1";
 	j["kept_most"] = NOTEBOOK_MOST; // the notebook keeps its last this many: as many entries as this, older ones were dropped
-	if (!view.limits.student.empty()) { // (Stage 229) whose notebook: a member's merging it marks its entries with them
-		j["student"] = view.limits.student;
-	}
-	if (!view.limits.group.empty()) {
-		j["group"] = view.limits.group;
-	}
 	ordered entries = ordered::array();
 	for (size_t i = 0; i < view.notebook.size(); ++i) {
 		const NoteEntry &e = view.notebook[i];
@@ -146,9 +140,6 @@ std::string notebook_json(const LabView &view) {
 		o["shown"] = e.quantity.item.empty() ? number(e.value) : shown(e.quantity, e.value);
 		o["unit"] = e.unit;
 		o["source"] = source_of(e);
-		if (!e.member.empty()) {
-			o["member"] = e.member; // (Stage 229) merged from their notebook
-		}
 		if (const std::optional<Stated> s = stated_of(view, e)) {
 			o["instrument"] = s->instrument;
 			o["a"] = s->error;
@@ -179,14 +170,14 @@ EntryRead entry_read(const LabView &view, const NoteEntry &e) {
 
 std::string notebook_csv(const LabView &view) {
 	std::string out(BOM);
-	out += line({ "index", "step", "seconds", "label", "item", "quantity", "measure", "value", "shown", "unit", "source", "instrument", "a", "r", "u", "member" });
+	out += line({ "index", "step", "seconds", "label", "item", "quantity", "measure", "value", "shown", "unit", "source", "instrument", "a", "r", "u" });
 	for (size_t i = 0; i < view.notebook.size(); ++i) {
 		const NoteEntry &e = view.notebook[i];
 		const std::optional<Stated> s = stated_of(view, e);
 		const bool truth = !e.quantity.item.empty() && !e.instrument;
 		out += line({ std::to_string(i), std::to_string(e.step), number(seconds_of_ticks(e.ticks)), e.label, e.quantity.item, e.quantity.item.empty() ? "" : e.quantity.what,
 				e.quantity.item.empty() ? "" : measure_of(view, e.quantity), number(e.value), e.quantity.item.empty() ? number(e.value) : shown(e.quantity, e.value), e.unit, source_of(e),
-				s ? s->instrument : truth ? "exact (the model)" : "", s ? number(s->error) : "", s ? number(s->resolution) : "", s ? number(s->uncertainty()) : "", e.member });
+				s ? s->instrument : truth ? "exact (the model)" : "", s ? number(s->error) : "", s ? number(s->resolution) : "", s ? number(s->uncertainty()) : "" });
 	}
 	return out;
 }
@@ -198,28 +189,19 @@ std::string notebook_wide_csv(const LabView &view) {
 			labels.push_back(e.label);
 		}
 	}
-	// (Stage 229) where members' entries were merged in, whose each moment is: a column after the seconds
-	const bool merged = std::any_of(view.notebook.begin(), view.notebook.end(), [](const NoteEntry &e) { return !e.member.empty(); });
-	const size_t first = merged ? 3 : 2;
 	std::string out(BOM);
 	std::vector<std::string> head{ "step", "seconds" };
-	if (merged) {
-		head.push_back("member");
-	}
 	head.insert(head.end(), labels.begin(), labels.end());
 	out += line(head);
 	for (size_t g = 0; g < view.notebook.size();) {
-		// a moment: the entries of one step (one member's), each label's last there
-		std::vector<std::string> row(labels.size() + first);
+		// a moment: the entries of one step, each label's last there
+		std::vector<std::string> row(labels.size() + 2);
 		row[0] = std::to_string(view.notebook[g].step);
 		row[1] = number(seconds_of_ticks(view.notebook[g].ticks));
-		if (merged) {
-			row[2] = view.notebook[g].member;
-		}
 		size_t end = g;
-		for (; end < view.notebook.size() && view.notebook[end].step == view.notebook[g].step && view.notebook[end].member == view.notebook[g].member; ++end) {
+		for (; end < view.notebook.size() && view.notebook[end].step == view.notebook[g].step; ++end) {
 			const size_t column = static_cast<size_t>(std::find(labels.begin(), labels.end(), view.notebook[end].label) - labels.begin());
-			row[column + first] = number(view.notebook[end].value);
+			row[column + 2] = number(view.notebook[end].value);
 		}
 		out += line(row);
 		g = end;

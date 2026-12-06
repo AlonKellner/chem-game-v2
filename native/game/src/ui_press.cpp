@@ -367,8 +367,8 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (reset_rect().has(x, y)) {
 		std::string why;
-		// (Stage 148; Stage 214: as the student it was opened for)
-		std::unique_ptr<Lab> again = Lab::open(bench_as(bench, lab_view.limits.student), why, lab->tables());
+		// (Stage 148)
+		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables());
 		if (again) {
 			begin(std::move(again), "reset");
 			if (tutorial) {

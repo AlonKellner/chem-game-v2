@@ -313,7 +313,6 @@ struct NoteEntry {
 	double value = 0.0;
 	std::string unit;
 	bool instrument = false;
-	std::string member; // (Stage 229) merged from a member's notebook: who measured it ("": the student's own)
 	bool operator==(const NoteEntry &) const = default;
 };
 // A logger: a quantity recorded every `every_s` seconds, next once the clock reaches `next` ticks (Stage 115; a step

@@ -27,7 +27,6 @@
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
 #include "lab/view.hpp"
-#include "lab/analytics.hpp"
 #include "lab/trust.hpp"
 #include "lab/times.hpp"
 #include "lab/palette.hpp"
@@ -389,35 +388,6 @@ struct Ui::Impl {
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
 	std::string replay_asked;
-	// (Stage 218) the instructor's class: read a little each frame, shown over the bench (src/ui_class.cpp)
-	bool class_asked = false, class_release = false;
-	std::unique_ptr<analytics::Class> klass;
-	std::string class_title;
-	int class_student = -1, class_page = 0, class_events_from = 0; // the student shown (-1: the class), the page, the events' first
-	std::optional<Ui::ClassWatch> class_watch;
-	// (Stage 222) the class's mistakes shown (an experiment's page), made again as more is read
-	bool class_mistakes = false;
-	int class_mistakes_k = 0;
-	size_t class_mistakes_read = SIZE_MAX;
-	bool class_mistakes_pending = false;
-	std::vector<analytics::ExperimentMistakes> class_mistakes_of;
-	void class_mistakes_made();
-	void paint_mistakes();
-	static constexpr double CLASS_BUDGET_S = 0.006; // of each frame, the machine's time the reading takes at most
-	static constexpr int CLASS_ROWS = 18, CLASS_LIST = 18;
-	static constexpr float CLASS_ROW = 42, CLASS_LOWER = 340;
-	static Rect class_card() { return Rect{ 160, 64, 1600, 952 }; }
-	static Rect class_menu_button() { return Rect{ menu_rect().x + menu_rect().w - 330, menu_rect().y + 56, 310, 34 }; }
-	static Rect class_button(std::string_view what);
-	static Rect class_row(int j);
-	static Rect class_step_row(int k);
-	static Rect class_event_row(int k);
-	bool class_press(float x, float y, bool pressed);
-	bool class_locate(std::string_view what, Rect &out) const;
-	void watch_student(int i, int64_t frame);
-	std::vector<size_t> class_order() const; // (Stage 229) the students as the panel lists them: a group's together
-	void paint_class();
-	void paint_student();
 	Ui::ReplayBar replay_bar;
 	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
 	static Rect keep_button(bool keep) { return Rect{ keep_card().x + (keep ? 140.0f : 420.0f), keep_card().y + 150, 240, 50 }; }
@@ -487,13 +457,6 @@ struct Ui::Impl {
 	const chem::SpeciesTable &lab_table() const { return *lab.held->tables().species; } // (the tables stand while steps run: Stage 164)
 	std::span<const chem::Reaction> lab_reactions() const { return lab.held->tables().reactions; }
 	std::string bench; // to open it again
-	// (Stage 214, GAME_SPEC §13.10) the student's id, the host's to keep: a per-student bench is opened as theirs; the
-	// experiment whose opening asks for it (the list's field then the student's), and what is typed there
-	std::string student;
-	int asking_student = -1;
-	std::string student_typed;
-	std::string group_id; // (Stage 229) the group's id; while asking_group, the list's field is the group's
-	bool asking_group = false;
 	LabView view;
 	DrawList list;
 	OpticsScene scene;
@@ -900,16 +863,6 @@ struct Ui::Impl {
 	std::vector<exports::File> chosen_exports() const; // the lab report in its chosen formats, and the exports in theirs
 	bool export_press(float x, float y);
 	void paint_export_panel();
-	// (Stage 205) what "submit" made, as it was pressed: its files, the journal's mark, the experiment; asked of the host
-	struct Submission {
-		std::vector<exports::File> files;
-		std::string digest, save_sha256, experiment, title;
-		int64_t ticks = 0;
-	};
-	std::optional<Submission> submitted;
-	bool submit_asked = false;
-	bool merge_asked = false; // (Stage 229) the notebook's "merge" pressed
-	void submit(); // (ui_submission.cpp)
 	doc::Document lab_report() const; // (ui_lab_report.cpp)
 
 	uint64_t viewed = 0; // the lab's stamp its view was taken at (Stage 68)
