@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
+
+- `docs/TDD_194_STUDIES_ON_CI.md` (the redesign's T-DEV-10). **The game's behaviour does not move**: a tool alone.
+  - **`tools/converge_survey.py --remote linux|macos [ID ...]`**: the survey's experiments in groups of about the
+    same wall (by a survey kept), a group a shard on the runners (`tools/remote.py cmd`), the rows merged into `--out`
+    and its table: the whole survey on Linux in 13 minutes from the push (here, under load: 45 to 60).
+  - **`--compare A B`**: two surveys experiment by experiment; **`--show`** over several files or directories.
+    Linux's survey against macOS's: 41 of 46 experiments alike in every step and reading, 5 a little apart (libm);
+    a number a stage records for the user is the Mac's (`--remote macos`).
+  - `tools/remote.py`: an item's directory past 100 characters named by its start and a hash.
+  - The truth's pictures and the recolour frames need nothing new: `make remote CMD='...chem_tool study frames...'`.
+  - ctest `converge_survey_self_test`.
+
 ## 0.229.0 (2026-12-05, Stage 229; groups: one unknown for a group, its members' notebooks merged; each experiment's time)
 
 - `docs/TDD_229_GROUPS.md` (GAME_SPEC §13 the notebook's `merge`, §13.7 How long it takes, §13.10 a seed per group;
