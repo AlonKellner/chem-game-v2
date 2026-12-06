@@ -15,6 +15,7 @@
 // `--fresh`: each corner and pixel begun with the source's per-thread globals as they are declared, as a GPU's
 // invocation begins (these builds keep what the last pixel left): the same lines, or the source reads leftovers.
 // `--build single` (or `double`): that arithmetic's frames alone (tools/pass_profile.py samples one).
+// `--play data/plays/FILE.json`: that play, whether or not it is one of the study's.
 #include "lab/colour.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/pass_digest.hpp"
@@ -51,13 +52,19 @@ std::string read_file(const std::string &relative) {
 
 // the plays: between them every kind of thing the pass draws (a bench settled, carried, poured and stirred; tubes
 // standing in a bath, zoomed; a body in another; mercury's mirror; the long-wave camera; the spectral viewer;
-// layers; a prism's grating)
+// layers; a prism's grating; and what Stage 252's coverage found those left out)
 struct Sample {
 	const char *name, *play;
 };
 const Sample SAMPLES[] = {
 	{ "bench", "data/plays/cost.json" },	 { "tubes", "data/plays/tubes.json" },	 { "nested", "data/plays/nested.json" }, { "mercury", "data/plays/mercury.json" },
 	{ "thermal", "data/plays/thermal.json" }, { "viewer", "data/plays/viewer.json" }, { "layers", "data/plays/layers.json" }, { "prism", "data/plays/prism.json" },
+	// (Stage 252) what those eight left unrun of the source's functions, by the coverage of each (tools/pass_coverage.py):
+	// glass tubing (a tube's path, its ends, a liquid's face in it), the lamps (a beam cut by a slit), tubes carried
+	// free of their bath, two liquids side by side in one vessel (the profile across it), and Torricelli's tube (mercury
+	// in a tube standing in mercury: a metal among bodies in each other)
+	{ "tubing", "data/plays/tubing.json" },   { "lamps", "data/plays/lamps.json" },	 { "free", "data/plays/tubes_free.json" }, { "iodide", "data/plays/iodide.json" },
+	{ "barometer", "data/plays/barometer.json" },
 };
 
 // how far apart two colours (linear sRGB) are to the eye (8 is visible)
@@ -81,6 +88,7 @@ struct Build {
 
 struct Asked {
 	std::string only, dump, against, build; // build: "double" or "single" alone (both where empty)
+	std::string play; // (--play) a play's file under the repository, in place of the study's own plays
 	int step = 8, every = 6;
 	double within = 1.0;
 	bool fresh = false; // each pixel begun with the source's per-thread globals as declared (OpticsFrames::fresh)
@@ -239,6 +247,8 @@ int pass_study(int argc, char **argv) {
 		const auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
 		if (a == "--only") {
 			asked.only = value();
+		} else if (a == "--play") {
+			asked.play = value();
 		} else if (a == "--dump") {
 			asked.dump = value();
 		} else if (a == "--against") {
@@ -254,13 +264,20 @@ int pass_study(int argc, char **argv) {
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--fresh] [--build double|single]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--fresh] [--build double|single] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}
 			std::fprintf(stderr, "\n");
 			return 2;
 		}
+	}
+	if (!asked.play.empty()) {
+		// any play of the repository, by its file: called by the file's name (what the study's own plays leave out is
+		// tried so: tools/pass_coverage.py)
+		std::string name = asked.play.substr(asked.play.find_last_of('/') + 1);
+		name = name.substr(0, name.find('.'));
+		return played(Sample{ name.c_str(), asked.play.c_str() }, asked) ? 0 : 1;
 	}
 	bool held = true, any = false;
 	for (const Sample &s : SAMPLES) {

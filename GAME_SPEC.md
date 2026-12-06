@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.251.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.258.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3460,7 +3460,9 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   corner is traced for what stands at its place, and a pixel in two rectangles is the first's by where it is.
 - **The pass's digest** (Stage 242): the pass's own frames, stepped on the CPU through the plays a host times
   (`data/plays`: the bench settled, carried, poured and stirred; tubes standing in a bath; a body in another; mercury;
-  the long-wave camera; the spectral viewer; layers; a prism), in double and in single precision as the GPU steps
+  the long-wave camera; the spectral viewer; layers; a prism; and, by what those left unrun of the source (Stage
+  252: `make pass-coverage`), glass tubing, the lamps, tubes carried free, two liquids side by side and
+  Torricelli's tube), in double and in single precision as the GPU steps
   them (the lean pass's step first), come at every mark of a play to a digest of every sampled pixel as it stands:
   its history, estimate and aux, and its colour, bit for bit (`lab::optics_frames_digest`; `chem_tool study pass`,
   which prints with it the work the frames took: pixels read, rays, corrections, walls found, pixels the lean pass
@@ -6103,6 +6105,35 @@ player's own journals and those in the folders of others' the player adds, a lev
 - **"next step"** on the replay's bar seeks to where the next chapter begins (§13.9's seeking), and the bar says
   what it is; each chapter is a tick under the track.
 
+### 13.15 Level packs
+
+(Stage 245, `docs/TDD_245_PACKS.md`; the roadmap's T-ED-5, R-ED-6, `docs/roadmap/COMMUNITY.md` §5.) A pack is levels
+handed on as one file: a zip of its catalogue with its files.
+
+- **The file**: a zip of stored entries (`lab/zip.hpp`; a compressed one is refused, saying so: "zip it stored, `zip
+  -0`"), named `<name>.zip` (its name: letters, digits, `_` and `-`). It holds `experiments.json` (chem-experiments/1,
+  checked as the game's is), each bench and tutorial its entries name by a path inside it, and optionally replays
+  under `replays/` (chem-journal/1, each a level's). A path outside the pack (`..`, absolute), an entry a level needs
+  and the pack lacks, or a level that does not open refuses the pack, with why; nothing of it is listed.
+- **Read from `user://packs/`**: each zip there at start, its levels listed after the game's and "yours", the packs
+  in their names' order, each row marked "pack: <name>" (its name is searched too). Its levels are named by it in the game (`<pack>/<id>`), so no pack's id meets the game's or another's;
+  each level's identity (§13.12) is its files', unchanged by the name. A pack's level is a published challenge to its
+  viewer (§13.12): played as published, its rules held; "edit a copy" makes one of the player's own.
+- **The packs panel** ("packs" beside the list's "settings"): the packs read, each with its levels' and replays'
+  counts; "import a pack" and "make a pack" in it.
+- **"import a pack"**: the host asks for a zip, copies it into `user://packs/` (one of the same name
+  replaced) and the list shows it at once; refused, it is not copied and why is said.
+- **"make a pack"**: the player's own levels listed, each ticked to go in, "with my
+  replays" (each ticked level's journals), and the pack's name; made, the zip is written to `user://packs/` and
+  listed. Each level goes in under its own id with its bench and tutorial as kept (`<id>/bench.json`,
+  `<id>/tutorial.json`), its `from` kept; the same levels make the same bytes.
+- **Replays in a pack** are listed by the replay library (§13.14) with the pack as their source ("from pack:
+  <name>"), and say what their level is to the viewer as every replay does: a pack's level is the published challenge
+  there. "With my replays" puts in each of the player's own journals (not a folder of others') that played a ticked
+  level, by its identity, each journal once, as `replays/<id>-<n>.jsonl`.
+- `chem_tool pack make DIR NAME [ID ...]` writes `NAME.zip` from a catalogue folder (every level, or those named);
+  `chem_tool pack check FILE.zip` reads it as the game does: each level, its id in the game and its identity.
+
 ### 13.16 Comparisons
 
 (Stage 249, `docs/TDD_249_COMPARISONS.md`; the roadmap's T-COM-5, R-COM-5.) Two runs side by side: any two rows of the
@@ -6358,6 +6389,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D21 | (Stage 240) What the report's, the results' and the goals' panels author is the file's (§13.11): every question, choice and results line made in them opens with its tutorial; every quantity the picker offers on a bench reads there (its expression evaluates); every truth and results quantity of the game's tutorials that names a single quantity is one the picker offers on its bench; a goal written by the outbox's editor in the author mode is the bench's own, and the screen's lab is its file opened (D14) (`lab_tests.report_goals`; `data/plays/report_goals.json`) | exact | 240 |
 | D22 | (Stage 238) A rule set in the settings is the lab's and its journal's (§13.13): set in the free lab, the lab holds it (its view and save, `sensing` in its digest), the screen's bench takes it, and the journal replayed sets it again, digest for digest; in a published level the panel changes no rule and the level stays the published challenge (`lab_tests.settings`). Its self-test: a journal whose `rules` command was taken out by hand replays to another digest where `sensing` was set | exact | 238 |
 | D23 | (Stage 243) A journal's summary is its journal's (§13.14): as a replay of it plays, its frames are the replay's, and where each level it names was left the replaying screen shows that level, of that identity, its tutorial at that state and step (`lab_tests.library`: a level played to its end, another begun, the free lab). The screen's work the library reads is written only beside a record the journal flushes already (a lab placed, the mark), so a journal kept before still replays. Its self-test: a summary with a level's outcome, its frames or a level's identity changed, and a journal whose last screen's work was edited by hand to say "complete", each found | exact | 243 |
+| D24 | (Stage 245) A pack is its levels (§13.15): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |

@@ -450,7 +450,9 @@ paragraph: a line break inside one reads as a space.
   Stage 231: retired `submit`, `submission`, `class`, `seed`, `verify --student` and `--group` (ctests `chem_tool_submission`, `chem_tool_class`).
   Stage 236: `levels [--data DIR]` (`levels.cpp`): each level's id, identity and title; ctest `chem_tool_levels`.
   Stage 242: `study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X]` (`pass.cpp`; Stage 247: `--build double|single`, one arithmetic alone): the optical pass's frames through the plays, each mark's digest and work (the instructions its frames retired too, `lab/work.hpp`; `pass_ab.py` says them as a part of the base's); `tools/pass_ab.py` (`make pass-ab`) holds two commits' to each other; ctest `pass_ab_self_test`, `lab_tests.pass_digest.*`. `tools/check_shader_budget.py` and `tools/shader_budget.json`: the per-pixel source's size held (ctest `shader_budget`), `--table` each function's copies under an entry. `OpticsFrames::fresh` (`optics_scene.hpp`; `OpticsFramesCore::Frame::fresh`, `stale`; `globals_fresh` in `optics_pixel_host.inc`): each corner and pixel begun with the source's per-thread globals as declared, the statements written at build time by `native/cmake/optics_globals.cmake` into `lab/optics_globals_fresh.inc`; `study pass --fresh`.
+  Stage 252: `tools/pass_coverage.py` (`make pass-coverage`; ctest `pass_coverage_self_test`): the study through the coverage tree's `chem_tool` on one thread, the per-pixel source's lines held and run, the functions the frames' entries reach that no play runs, what a further play would add (`study pass --play FILE`); the study's plays thirteen (`tubing`, `lamps`, `free`, `iodide`, `barometer` added; `data/plays/barometer.json`); `pass_ab.py` over studies with other plays.
   Stage 247: `tools/pass_profile.py` (`make pass-cpu-profile`; ctest `pass_profile_self_test`): the study through a tree of its own (`native/build-prof`, `CHEM_PASS_PROFILE`: `optics_single.cpp` with the source's functions kept as functions) under the system's sampler, each function of the source's share of the frames, own and with what it calls, a corner's samples a quarter. `native/cmake/optics_globals.cmake` carries the source's conditionals around a global's statement (`native/cmake/optics_globals_test.cmake`, ctest `optics_globals_self_test`).
+  Stage 254: `run SESSION --save-at N FILE` (the lab's save after command N, -1 as opened: two builds' saves compared by `tools/save_diff.py`); ctest `chem_tool_save_at`. `node_env.js`: under Emscripten (`chem_tool.js`, run by Node) Node's environment as the program's.
 
 ## `native/hosts/godot/`
 
@@ -552,6 +554,11 @@ paragraph: a line break inside one reads as a space.
   extension's imports held to the template's exports; `smoke_web`: the page in a headless Chromium; `serve`, `fetch_web`;
   `make web-serve`); `native/CMakeLists.txt`'s `EMSCRIPTEN` branch (threads, wasm's exceptions and their runtime linked
   in, `CHEM_HOST_TOOLS`); `chem.gdextension`'s `web.release.threads.wasm32`; the Web preset.
+- (Stage 254) `workflows/determinism.yml`'s `wasm` job (`chem_tool` for wasm32 under Node: `node_env.js`, the
+  `EMSCRIPTEN` link options after `chem_tool`); `tools/ci/sessions_vs_records.sh` (both probes' loop: verdicts, saves
+  as opened, records); `tools/save_diff.py` (two saves field by field; ctest `save_diff_self_test`).
+- (Stage 258) `tools/remote.py`'s `write_share` (the gate's share written with its directory made: `.ci` is there only
+  when the gate's state came back from the cache).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
@@ -571,6 +578,17 @@ paragraph: a line break inside one reads as a space.
   `tubing_button`), `tab_press`, `paint_parts` (`ui_paint.cpp`); the drawer's rectangle gone, `OUTBOX` the bench's
   width; `lab::scroll_to` presses the tab that holds a supply or a part (`play.cpp`), as `Pupil::at` and the host's
   `reveal` do.
+- (Stage 245) `pack.hpp` (`src/pack.cpp`): a level pack, a zip of stored entries (`lab/zip.hpp`): `read_pack` (its
+  name's characters, every path inside it and once, `experiments.json` by its schema, every file it names there; a
+  compressed entry refused), `make_pack` (from `PackLevel`s: the catalogue, `<id>/bench.json`, `<id>/tutorial.json`,
+  `replays/<id>-<n>.jsonl`, in a fixed order), `pack_id`. `ui`: `Ui::pack` (`Impl::pack_list`: `parse_catalogue` over
+  the pack's files, ids `<pack>/<id>`; `Experiment::pack`, `entry`, `bench_file`), `join_catalogue` the packs after
+  "yours" in name order; `src/ui_packs.cpp` the list's packs panel (`menu:packs`, `packs:*`: import asked, the player's
+  levels ticked, named, made: `take_packs`). C API `cg_ui_pack`, `cg_ui_take_import_asked`, `cg_ui_take_packs`; the
+  Godot host reads `packs_folder` (`user://packs`) at start, imports through the file dialog, writes packs made.
+  `hosts/headless/pack.cpp`: `chem_tool pack make|check`. A pack's replays: `Impl::pack_summaries` (`pack:<pack>/<path>`),
+  listed by `library_rows` from the pack; `Ui::pack_journal` (`cg_ui_pack_journal`) their text; "with my replays":
+  `journal_texts` (`kept_for_packs`: the player's own journals of levels not the game's), `replays_of`.
 - (Stage 246) a dry supply's acid or base: `ItemView::ph_in_water` (1 g of its solids in 100 g of water at 25 C,
   `chem::equilibrium_open` over the fast reactions and the crystals' dissolving), `Lab::Impl::ph_in_water` kept by its
   cell's revision (`in_water`), taken where `Lab::view` makes a supply's view of its template (`lab.cpp`), counted by
