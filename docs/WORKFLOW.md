@@ -119,8 +119,8 @@ repository.
   passes on a clean tree writes its commit to `<git dir>/gate_passed`; a pre-land whose main has not moved, at that
   commit or one that changes only the stage's CHANGELOG entry and TDD doc (a sign-off), runs nothing.
 - (Stage 193) **A land waits for CI** (`LAND_CI=1`, the default): after its fast tier, `make pre-land` pushes its merge to
-  `land/<branch>` and waits for CI's full gate there (`gate (full)`: every release entry on Linux but the Mac's records'
-  entries, left to this machine since Stage 263, the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes); the
+  `land/<branch>` and waits for CI's full gate there (`gate (full)`: every release entry on Linux (Stage 257: the Mac's
+  records' too, the lab's bits the same there), the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes); the
   machine's slots are held for the local tier alone, never for the wait; a local tier that cannot have them within
   `LOCAL_MOST_S` is left to CI's full gate. `make land` lands only a merge CI passed, or
   one whose tree differs from such a merge by the stage's CHANGELOG entry and TDD doc alone (the sign-off commit: no
@@ -250,9 +250,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   and nothing more, anything more extensive by hand.) `OS=macos` is refused, and so is a command that writes a
   record (sessions, verify's golden records, pace's floors: a record holds the Mac's digests): run it here, under
   the slots (`LOCAL=only REASON='...'` where it passes `LOCAL_MOST_S`). A check leaves to this machine the entries
-  whose digests are the Mac's (`tools/ci/mac_only.txt`: on Linux the lab's readings drift within their
-  instruments' resolution, glibc's libm against Apple's, and a pinned digest with them), and says how many.
-  `OS=linux`: the same.
+  `tools/ci/mac_only.txt` names, and says how many: none since Stage 257 (the lab off libm: the Mac's digests are
+  Linux's, bit for bit). `OS=linux`: the same.
 - **How long**: a command after an edit, 1.7 minutes from the push to its files here (2026-12-05: the Linux build
   from main's compiler cache, then the run).
 
@@ -267,7 +266,7 @@ CI's twenty).
 |---|---|---|---|
 | a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate, after 3 minutes without a newer push (a newer one cancels it) |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
-| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards; Stage 263: the Mac share left to this machine) |
+| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards) |
 | main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 263) the macOS smoke, CI's one macOS run |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
 | after every land | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records |
@@ -293,18 +292,19 @@ CI's twenty).
   @SHARE --plan-out PLAN --shards N`: the result cache's skips, whole fixture groups, the longest first), each shard
   a runner on a kit of the build (`--plan PLAN --index I`: the kit checked against the plan first); the Godot host's
   suite on Linux; a verdict that merges the results (`merge-state --plan`) into the gate state the next run starts
-  from. (Stage 263) The Mac's share (the records' digests, 109 entries) no longer runs on CI at any level: the local
-  `make gate` runs it before each commit (its fast tier) and `make check`/`make sessions-check` the rest by hand. `commit`:
+  from. (Stage 263) No macOS job; (Stage 257) the Mac's share (`tools/ci/mac_only.txt`) empty, so every entry is
+  Linux's: the records' digests are the same bits there. `commit`:
   the fast tier; `full`: every release entry. (Stage 235) The sanitizers' tree (main's) the same way: built and
   sharded on Linux (`ASAN_OPTIONS=detect_leaks=0`, as the Mac's find none; its own compiler cache, `ccache-asan-linux-`);
-  its Mac share is the sanitizers' only gap (`make gates` here when a stage wants it).
+  every entry on Linux (Stage 257).
 - **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
   (`gate-state-*`), apart from this machine's; an entry's cost where a runner has measured none is
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case).
 - **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
 - **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session
-  against its record with one thread and four; never a gate. (Stage 254) Its `wasm` job does the same with `chem_tool`
+  against its record with one thread and four; never a gate. (Stage 257) Strict: a digest off the Mac's record is an
+  error, as the lab is off libm (`chem::portable`). (Stage 254) Its `wasm` job does the same with `chem_tool`
   built for wasm32 as the page's extension is, run by Node. Each keeps every session's save as opened and its digests
   command by command (the artifact): `tools/save_diff.py MAC_SAVE CI_SAVE` names the fields that differ (a Mac save:
   `chem_tool run SESSION --save-at -1 FILE`).

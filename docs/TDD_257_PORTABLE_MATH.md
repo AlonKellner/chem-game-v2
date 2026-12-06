@@ -70,6 +70,32 @@ Two golden records moved beyond their resolution in the first full run (macOS ru
   crucible's residue) the same. Before this stage it went unseen: these records were checked on the Mac alone
   (`tools/ci/mac_only.txt`), whose libm never changed.
 
+## The golden records re-made
+
+Every experiment's golden record re-made on the Mac (`make verify-record APPROVED=1`, 2026-12-06; 102 files): every
+reading within its resolution but alum's and ammine's, beyond it, **approved by the user (2026-12-06)**. The most
+moved of each, against the record before (macOS runners, run_stage-257_f36b799e4):
+
+| experiment | step | reading | before | after | resolutions |
+|---|---|---|---|---|---|
+| ammine | 26, the dilution "to the mark" | water poured, g | 45.421 | 47.188 | 177 |
+| ammine | 20, dried on the suction | the crucible's conductivity, uS/cm | 2675 | 4118 | 70 |
+| ammine | 20 | the crucible's pH | 6.078 | 5.771 | 31 |
+| ammine | 21-25 | the bath's ice, g | 319.391 | 319.473 | 8.2 |
+| alum | 26, the dish heated | the dish, C | 501.41 | 506.96 | 55 |
+| alum | 28-29 | the bath's ice, g | 31.440 | 31.602 | 16 |
+| alum | the report | "the alum heated" truth, g | 1.0135 | 0.9625 | 5.1 |
+
+alum: 2081 readings moved, ammine 5167; the chaos above, not a mistake (alum's report 0.962 to 1.090 g by which files
+are portable alone).
+
+**Every entry on Linux's runners** against the re-made records (run_stage-257_d6219babb, `make remote-check AREA=all
+OS=linux`: the sessions, every golden record, the pinned digests, the tables'): all passed but
+`chem_tests.math.7`, which held `chem::portable` to the platform's own C library with Apple's bounds; glibc's `cbrt`
+and `tanh` are further from the truth than Apple's (3 and 4 ulps from ours), so the bound is ours and the library's
+together, per platform. **`tools/ci/mac_only.txt` emptied**: the Mac's share runs on Linux in every gate again
+(Stage 263 took macOS off CI).
+
 ## Phases
 
 | Phase | What | State |
@@ -77,8 +103,9 @@ Two golden records moved beyond their resolution in the first full run (macOS ru
 | 1 | `chem::portable`, its tests (within ulps of libm, its edges as C's, pinned bits) | done |
 | 2 | the lab through it; `chem_glassgen` with it; ctest `lab_no_libm` | done |
 | 3 | the sessions re-recorded; the probe on Linux and wasm: the same bits | done |
-| 4 | every golden record and pinned digest re-made, the readings that moved | in progress |
-| 5 | the probe strict; `tools/ci/mac_only.txt`'s entries back on Linux | in progress |
+| 4 | every golden record and pinned digest re-made, the readings that moved | done: alum and ammine approved by the user |
+| 5 | the probe strict; `tools/ci/mac_only.txt`'s entries back on Linux | done |
+| 6 | the commit gate; the pre-land; sign-off; the land | in progress |
 
 ## Tests
 

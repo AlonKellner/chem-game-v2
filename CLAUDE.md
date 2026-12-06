@@ -25,7 +25,7 @@ work in before changing it.
   `transfer`, `transform` and `conduct`, pistons, conduits, tubes, circuits, the ledger), `thermo.hpp` (what state
   implies), `conduit.hpp` and `path.hpp` (flow and a tube's path), `circuit.hpp` (electrodes' materials and their
   kinetics), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure, a circuit's
-  current), `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`).
+  current), `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`; `chem::portable`, the C library's functions for the lab: ctest `lab_no_libm`).
 - `native/datagen/` — `chem_datagen`: the data's JSON embedded in the core at build time, an unbalanced reaction
   refused (ctest `datagen_refuses_*`); generates `chem/builtin_ids.hpp`.
 - `native/game/include/lab/` — the engine-free lab, namespace `lab` (GAME_SPEC §13): `lab.hpp` (`Lab`: a bench
@@ -96,8 +96,8 @@ make sessions-check             # the sessions against their records, digest for
   (300 s) is refused with its remote run said: run it with `make remote-check` / `make remote` and wait in the
   background. Only the GPU's runs (`LOCAL=gpu`) and what must read this machine (`LOCAL=only REASON='...'`) run here
   longer. Records are the Mac's and are written here; runners (Linux alone) only check. **macOS on CI is the smoke in
-  main's verification and nothing more** (Stage 263, the user): the Mac's digests (`tools/ci/mac_only.txt`) are
-  checked here, anything more on macOS by hand.
+  main's verification and nothing more** (Stage 263, the user), anything more on macOS by hand; since Stage 257
+  the lab calls `chem::portable`, never libm (ctest `lab_no_libm`), so Linux checks the Mac's digests bit for bit.
 - **One full gate at a time on the machine** (`tools/gate_queue.sh`, `docs/WORKFLOW.md`): `make gates` and `gates-full` take a ticket in a queue every worktree shares (`~/Library/Caches/chem-game-v2/gate_queue`) and run in the order they asked; `make gate`, `quick` and `check` run at once, niced (Stage 118). `GATE_QUEUE=0`: beside the others. ctest `gate_queue`.
 - Godot host tests: `engines/godot/tests/test_*.gd`, extending `GutTest`. The screen itself is tested natively (`native/tests/game/test_ui.cpp`), through `Ui::locate`.
 - **A script that runs on Godot's own thread never waits unbounded**: every loop in `engines/godot/tools/` has a limit, and a windowed Godot started from a shell is given a time limit (`perl -e 'alarm 90; exec @ARGV' godot …`). An unbounded wait froze the window once.

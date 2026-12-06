@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 257; the lab off the C library's math: the same bits everywhere)
+
+- `docs/TDD_257_PORTABLE_MATH.md` (R-CORE-3, met). **A change of behaviour in the last bits**: every session, golden
+  record and pinned digest made again; every reading within its instrument's resolution but alum's and ammine's,
+  re-recorded with the user's approval.
+  - **`chem::portable`** (`chem/math.hpp`): the C library's functions built from the core's own kernels; the lab
+    calls them, never libm (ctest `lab_no_libm`; the renderer's files apart), and so does `chem_glassgen`.
+  - **The same bits** on the Mac, Linux x64 and wasm32, with one thread and four: the determinism probe is strict,
+    and every entry runs on Linux's runners (`tools/ci/mac_only.txt` empty).
+  - `hypot` is correctly rounded: one ulp of a vessel's diagonal moved ammine's ethanol pour by 1.2 g.
+  - **Open**: alum's and ammine's outcomes amplify any last bit by percents (crystals, heating until dry, pouring
+    to the mark); reproducible now, not yet robust.
+  - The step's cost: demo +4.3 %, pressure +1.8 % (instructions).
+
 ## 0.263.0 (2026-12-06, Stage 263; macOS on CI only as main's smoke)
 
 - `docs/TDD_263_MACOS_CI_MINIMAL.md`. **Tooling only**: every digest, record and session as it was. The user: macOS
