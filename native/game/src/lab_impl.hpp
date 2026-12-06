@@ -2,6 +2,7 @@
 // the helpers and Lab::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/unknowns.hpp"
 #include "lab/lab.hpp"
 #include "lab/bubbles.hpp"
 #include "lab/contents.hpp"
@@ -515,11 +516,7 @@ inline double number(const json &j, const char *key, double fallback) {
 
 // an amount as the bench gives it: a number, or (Stage 54: an unknown) a range [low, high] drawn once from the seed
 inline double amount_of(const json &v, uint64_t seed, const std::string &key) {
-	if (v.is_array() && v.size() == 2) {
-		const double lo = v.at(0).get<double>(), hi = v.at(1).get<double>();
-		return lo + (hi - lo) * 0.5 * (1.0 + instruments::share(seed, key));
-	}
-	return v.get<double>();
+	return rolled(v, seed, key); // (Stage 230: the roll named, lab/unknowns.hpp)
 }
 
 inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount, uint64_t seed = 0, const std::string &key = "") {
