@@ -67,7 +67,7 @@ in step and by clock, is found.
 | 3 | The frame around the screens (`ui_side.cpp`), the comparison's "watch side by side", the C API | done |
 | 4 | The Godot host: the two screens flat, scaled | done |
 | 5 | Tests: `lab_tests.side_by_side` (4 cases: in step, by clock, D26's self-test, at a person's pace), GUT `test_two_replays_of_a_friends_folder_are_compared_and_watched_side_by_side` | done |
-| 6 | The user plays it | |
+| 6 | The user plays it | signed off 2026-12-06 ("Approved, land 250 and proceed") |
 
 ## Open
 
