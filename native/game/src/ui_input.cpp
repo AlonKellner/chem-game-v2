@@ -41,15 +41,13 @@ auto Ui::Impl::begin_signal_drag(float x, float y) -> bool {
 			return true;
 		}
 	}
-	for (int k = 0; k < DRAWN_KINDS; ++k) {
-		if (drawer_rect(k).has(x, y)) {
-			if (guided() && !asks_drag_from(std::string("drawer:") + DRAWN[k])) {
-				not_now();
-				return true;
-			}
-			making = k;
+	if (const int k = drawn_at(x, y); k >= 0 && k < DRAWN_KINDS) { // (Stage 241) a part's box in the cabinet
+		if (guided() && !asks_drag_from(std::string("drawer:") + DRAWN[k])) {
+			not_now();
 			return true;
 		}
+		making = k;
+		return true;
 	}
 	// a sensing port, an outlet, a signal port: their click areas may overlap on a small bench (a part is one
 	// square; Stage 134, the user's "big clicks"), so the press takes the handle whose area's centre is nearest
@@ -314,7 +312,7 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			return;
 		}
 		if (key == Ui::KeyEscape && making >= 0) {
-			making = -1; // a part in hand goes back in the drawer
+			making = -1; // a part in hand goes back in the cabinet
 			making_carried = false;
 			return;
 		}
