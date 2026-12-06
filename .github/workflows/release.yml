@@ -293,7 +293,7 @@ jobs:
           emcmake cmake -S native -B native/build-web -G Ninja -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release \
             -DCHEM_BUILD_EXTENSION=ON -DCHEM_HOST_TOOLS="$PWD/native/build-host" -DCHEM_CCACHE_SIZE=1500M \
             -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
-          cmake --build native/build-web -j 4 --target chem_gd
+          cmake --build native/build-web -j 4 --target chem_gd -- -k 0
           ls -l engines/godot/bin
       - uses: actions/cache/save@v4
         if: always()
