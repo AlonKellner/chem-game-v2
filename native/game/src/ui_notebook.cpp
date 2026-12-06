@@ -11,14 +11,17 @@ auto Ui::Impl::set_view(const View &v) -> void {
 }
 
 auto Ui::Impl::room_at(float x, float y) const -> bool {
-	if (!ROOM.has(x, y) || draft.edit != Draft::None || panel || DRAWER.has(x, y) || (!opened.empty() && circuit_panel().has(x, y))) {
+	if (!ROOM.has(x, y) || draft.edit != Draft::None || panel || (!opened.empty() && circuit_panel().has(x, y))) {
 		return false;
 	}
 	return !(notices_open && NOTICES.has(x, y)) && !(debug_open && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !menu;
 }
 
 auto Ui::Impl::room_name(std::string_view what) const -> bool {
-	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:" };
+	if (what == "tubing:new" || what == "circuit:create") {
+		return true; // (Stage 241) the glass tubing's box, in the cabinet; "create circuit", on Storage's top
+	}
+	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "tab:", "drawer:", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:" };
 	for (const char *prefix : ROOMS) {
 		const std::string_view p(prefix);
 		if (what.substr(0, p.size()) != p) {
@@ -39,12 +42,15 @@ auto Ui::Impl::room_name(std::string_view what) const -> bool {
 	return false;
 }
 
-auto Ui::Impl::composed(LabView made, const std::string &query, const std::string &only) -> LabView {
+auto Ui::Impl::composed(LabView made, const std::string &query, const std::string &only, int tab) -> LabView {
 	// (Stage 173) a search that asks no word leaves every supply, and asks none its keywords: they were made of each
 	// supply at every frame, two fifths of a frame of the demo's bench (a query no keyword could meet meets none)
 	const bool all = only.empty() && lab::search::matches(query, {});
 	for (size_t k = 0; k < made.supplies.size(); ++k) { // (Stage 61) those the search leaves, in the cabinet's boxes
 		const ItemView &s = made.supplies[k];
+		if (only.empty() && tab != themes::All && !themes::in(themes::of(s), tab)) {
+			continue; // (Stage 241) of another tab's theme
+		}
 		if (all || (only.empty() ? lab::search::matches(query, lab::search::keywords(s)) : s.id == only)) {
 			made.items.push_back(s);
 			made.items.back().place = "cabinet";
@@ -61,7 +67,33 @@ auto Ui::Impl::refresh() -> void {
 		viewed = lab->stamp();
 	}
 	supply_base = static_cast<int>(lab_view.items.size());
-	view = composed(lab_view, supplies_query, capture_only);
+	// (Stage 241) the tabs with something in them on this bench (the parts', and the glass tubing's, always)
+	cabinet_tabs = (1u << themes::All) | (1u << themes::Glass) | (1u << themes::Parts);
+	for (const ItemView &s : lab_view.supplies) {
+		cabinet_tabs |= themes::of(s);
+	}
+	if (!tab_shown(cabinet_tab)) {
+		cabinet_tab = themes::All; // (a bench with none of its theme)
+	}
+	view = composed(lab_view, supplies_query, capture_only, cabinet_tab);
+	cabinet_count = 0;
+	for (const ItemView &v : view.items) {
+		cabinet_count += v.place == "cabinet" && v.kind != "tray" ? 1 : 0;
+	}
+	// and the parts the tab and the search leave, after the supplies (none while a supply's picture is composed alone)
+	cabinet_parts.clear();
+	for (int k = 0; k <= DRAWN_KINDS && capture_only.empty(); ++k) {
+		const std::string kind = k < DRAWN_KINDS ? DRAWN[k] : "tubing";
+		std::vector<std::string> words = lab::search::words(k < DRAWN_KINDS ? kind + " part signal" : "glass tubing tube part");
+		for (const char *w : DRAWN_SAYS[k]) {
+			for (std::string &x : lab::search::words(w)) {
+				words.push_back(std::move(x));
+			}
+		}
+		if (themes::in(themes::of_kind(kind), cabinet_tab) && lab::search::matches(supplies_query, words)) {
+			cabinet_parts.push_back(k);
+		}
+	}
 	debug_open = debug_open && lab_view.limits.debug; // (Stage 214, GAME_SPEC §13.10) shut where the open file withholds it
 	if (!opened.empty() && item_index(opened) < 0) {
 		opened.clear(); // the open circuit was given back, or scrapped

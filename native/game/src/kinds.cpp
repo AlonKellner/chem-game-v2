@@ -354,27 +354,28 @@ void step_spectro(Lab::Impl &m, Item &x) {
 const KindDef KINDS[] = {
 	// (Stage 184) the spectral viewer: its screen, and its probe's holder beside it
 	{ .kind = Kind::Viewer, .name = "viewer", .w = 7, .h = 4, .cell = false, .build = build_nothing, .report = report_viewer, .matter = false, .a = "a spectral viewer",
-		.commands = { "probe" }, .words = { "viewer", "spectral" }, .release = release_viewer },
+		.commands = { "probe" }, .words = { "viewer", "spectral" }, .release = release_viewer, .theme = "instruments" },
 	// (Stage 184) a thermal camera: its case and screen
 	{ .kind = Kind::Thermal, .name = "thermal", .w = 5, .h = 4, .cell = false, .build = build_nothing, .report = report_thermal, .matter = false, .a = "a thermal camera",
-		.commands = { "frame", "thermal" }, .words = { "camera", "thermal", "infrared" }, .release = release_thermal },
+		.commands = { "frame", "thermal" }, .words = { "camera", "thermal", "infrared" }, .release = release_thermal, .theme = "instruments" },
 	// (Stage 184) a balance: its pan and its display
 	{ .kind = Kind::Balance, .name = "balance", .w = 4, .h = 2, .cell = false, .reads = { "reads_g" }, .build = build_balance, .view = view_balance, .report = report_balance,
 		.stated = stated_balance, .under = true, .lift_cm = tubing::ON_BALANCE_CM, .matter = false, .a = "a balance", .commands = { "weigh", "unweigh", "tare" },
-		.measure = measure_balance },
+		.measure = measure_balance, .theme = "instruments" },
 	// (Stage 184) a spectrophotometer: its well and its displays
 	{ .kind = Kind::Spectro, .name = "spectrophotometer", .w = 5, .h = 3, .cell = false, .reads = { "absorbance", "nm", "holder" }, .build = build_spectro, .view = view_spectro,
 		.report = report_spectro, .under = true, .lift_cm = tubing::IN_SPECTRO_CM, .matter = false, .a = "a spectrophotometer",
-		.commands = { "insert", "remove", "tune", "holder", "blank" }, .measure = measure_spectro, .step = step_spectro },
-	{ .kind = Kind::Electrode, .name = "electrode", .w = 1, .h = 4, .cell = true, .rod = true, .build = build_electrode, .view = view_electrode, .report = report_electrode },
+		.commands = { "insert", "remove", "tune", "holder", "blank" }, .measure = measure_spectro, .step = step_spectro, .theme = "instruments" },
+	{ .kind = Kind::Electrode, .name = "electrode", .w = 1, .h = 4, .cell = true, .rod = true, .build = build_electrode, .view = view_electrode, .report = report_electrode,
+		.theme = "instruments" },
 	{ .kind = Kind::Meter, .name = "multimeter", .w = 3, .h = 4, .cell = false, .ports = { "com", "v", "a" }, .reads = { "volts", "amps" }, .build = build_nothing,
-		.circuit = circuit_meter, .view = view_meter, .report = report_meter },
+		.circuit = circuit_meter, .view = view_meter, .report = report_meter, .theme = "instruments" },
 	{ .kind = Kind::Supply, .name = "supply", .w = 4, .h = 3, .cell = false, .ports = { "pos", "neg" }, .reads = { "volts", "amps" }, .settings = { "set_volts", "set_amps" },
-		.build = build_supply, .circuit = circuit_supply, .view = view_supply, .report = report_supply, .stated = stated_supply },
+		.build = build_supply, .circuit = circuit_supply, .view = view_supply, .report = report_supply, .stated = stated_supply, .theme = "instruments" },
 	{ .kind = Kind::Led, .name = "led", .w = 1, .h = 2, .cell = false, .ports = { "anode", "cathode" }, .reads = { "amps" }, .build = build_led, .circuit = circuit_led,
-		.view = view_element, .report = report_led },
+		.view = view_element, .report = report_led, .theme = "instruments" },
 	{ .kind = Kind::Resistor, .name = "resistor", .w = 2, .h = 1, .cell = false, .ports = { "a", "b" }, .reads = { "amps" }, .build = build_resistor,
-		.circuit = circuit_resistor, .view = view_element, .report = report_resistor },
+		.circuit = circuit_resistor, .view = view_element, .report = report_resistor, .theme = "instruments" },
 };
 
 } // namespace

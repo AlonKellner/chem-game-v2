@@ -353,9 +353,12 @@ public:
 	//   left by the search and in sight; a play scrolls to it: lab::scroll_to)   experiments:search (its field)
 	//   experiments:scroll (where the wheel turns it)   experiments:bar (its thumb, while not every row is in sight)
 	//   experiments:bar@<0..1> (a place on its track)   (Stage 78)
-	//   drawer:<timer|monitor|alarm>   port:<part>   choose:<wire|reset>
+	//   drawer:<timer|monitor|alarm|notice|writer|controller> (Stage 241: a part's box in the cabinet, after the supplies;
+	//   named for the drawer it was in; in the parts' tab and "all"; a play presses its tab and scrolls to it)
+	//   tubing:new (the glass tubing's box, beside them)   tab:<all|glass|materials|acids|bases|heat|instruments|parts>
+	//   (the cabinet's tab, while shown: lab/themes.hpp)   port:<part>   choose:<wire|reset>
 	//   part:edit   part:reset   part:unwire:<to>   part:unrig:<item>:<control>
-	//   circuit:create (the drawer's, for the parts chosen)   part:open   part:give_back
+	//   circuit:create (on Storage's top, for the parts chosen)   part:open   part:give_back
 	//   circuit:close   circuit:up   inner:<col>,<row> (a square of the open circuit)
 	//   notices   notices:<detail|event|warning|danger> (its switch)   notices:close
 	//   edit:level:<detail|event|warning|danger>   edit:item:any (a notice part's)

@@ -15,6 +15,38 @@
   - A supply's picture is captured against the wall without the flat bodies (a flat screen's pictures are a
     passed one's).
 
+## 0.241.0 (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
+
+- `docs/TDD_241_CABINET_TABS.md` (GAME_SPEC §13.1 Supplies: its parts, its tabs; §13.3). **Every digest and session as
+  it was**: the screen alone.
+  - **The parts are the cabinet's** (the user: "merge the parts menu into the supplies"): a box for each signal part
+    and one for glass tubing, after the supplies; the drawer beside the outbox is gone, and Storage spans the bench
+    (ten slots in sight), "create circuit" on its top.
+  - **Tabs** over the cabinet's boxes, two rows of four: all, glass, materials, acids, bases, heat, instruments, parts
+    (`lab/themes.hpp`; acids and bases by the solution's pH); a tab with nothing in it hidden; the search within the
+    tab; kept in the screen's work.
+  - Plays, the pupil and the host's `reveal` press the tab that holds what they take; the tutorials' texts name the
+    parts' tab. `data/plays/cabinet.json` at a person's pace.
+
+## 0.240.0 (2026-12-06, Stage 240; the report, the results and the goals authored in the author mode)
+
+- `docs/TDD_240_REPORT_GOALS.md` (GAME_SPEC §13.11 The report, the results and the goals; §18 D21; the roadmap's
+  T-ED-4, R-ED-2, R-ED-3). **Every digest, record and session as it was**: the author's screen alone.
+  - **The tutorial panel's tabs**: "steps" (Stage 237's), "report" and "results".
+  - **The report**: questions made ("+ a number", "+ a choice"), moved and taken out; a number's label, unit,
+    truth, tolerance (absolute or a share of it), why and whether it is predicted; a choice's choices, each a label
+    and a truth, and whether one answer only. Every edit opened again with the tutorial, refused as it was.
+  - **The quantity picker**: a truth's or a results line's quantity built in steps (item, kind, quantity, measure)
+    from the bench's items, its supplies and its named tubings; a species not there yet found by the search; a
+    vessel's pH and a solid's count offered before there are any. Every quantity the game's tutorials name is
+    offered on its bench, and every one offered reads there (D21).
+  - **The values at the last test**: "test" keeps its strict run's lab as it ended; each truth is read there as it
+    stands ("at the last test's end: 2.97 C"; a choice holds or not), with its tolerance's warning.
+  - **The results**: lines made by the picker, labelled, their figures toggled, moved and taken out.
+  - **The goals**: in the author mode the outbox's editor writes the bench's goals (the game's own edited too), the
+    file opened again; locked in play once kept.
+  - `lab/quantity_pick.hpp`; `VerifyOptions::keep_end`, `VerifyRun::end`; a tubing's quantity with no value yet "has
+    none now". `data/plays/report_goals.json`: all of it at a person's pace.
 ## 0.239.0 (2026-12-06, Stage 239; packages for macOS, Windows and Linux)
 
 - `docs/TDD_239_PACKAGES.md` (the community area's T-COM-DEPLOY, first part; R-TEACH-7 partial). **The game's

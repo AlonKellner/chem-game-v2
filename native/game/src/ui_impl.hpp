@@ -22,6 +22,7 @@
 #include "lab/calculator.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
+#include "lab/themes.hpp"
 #include "lab/conditions.hpp"
 #include "lab/bent_demo.hpp"
 #include "lab/prism_demo.hpp"
@@ -85,8 +86,7 @@ std::vector<Jack> jacks_of(std::string_view kind, const Rect &r);
 constexpr Rect CABINET{ 0, 64, 240, 1016 };
 constexpr Rect TRASH{ 10, 934, 220, 136 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
 constexpr Rect BENCH{ 260, 120, 1120, 600 };
-constexpr Rect OUTBOX{ 260, 760, 640, 300 };
-constexpr Rect DRAWER{ 920, 760, 460, 300 }; // the drawer of signal parts (§13.3), beside the outbox
+constexpr Rect OUTBOX{ 260, 760, 1120, 300 }; // (Stage 241: the bench's width, the drawer's parts now the cabinet's)
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr Rect READOUT{ 1400, 64, 520, 1016 };
 constexpr Rect PANEL{ 600, 250, 440, 380 }; // the pour menu (Stage 27: and upside down, with a cap; Stage 234: 40 taller, its bottom row clear of the salt bridge's button)
@@ -279,6 +279,9 @@ constexpr Comparison::Op GOAL_OPS[] = { Comparison::AtLeast, Comparison::AtMost,
 constexpr const char *SPECIES_MEASURES[] = { "g", "purity", "count", "size" };
 
 constexpr const char *DRAWN[] = { "timer", "monitor", "alarm", "notice", "writer", "controller" };
+// what each says it does, under its name in its box (and after them the glass tubing's)
+constexpr const char *DRAWN_SAYS[][2] = { { "counts", "down" }, { "watches", "a value" }, { "stops", "the clock" }, { "hears", "notices" }, { "writes", "a notice" },
+	{ "holds", "a value" }, { "laid by", "clicks" } };
 
 // what a part's face is made of, by its kind (data/optics/media.json: surfaces; Stage 22): each kind its own
 // colour, so a part is known by how it looks, not by text written over the pass
@@ -291,7 +294,7 @@ inline const char *face_of(const std::string &kind) {
 	return kind == "circuit" ? "circuit_face" : "part_face";
 }
 
-// a surface's colour in the room's light, for the drawer's swatches (the screen's own drawing of what the pass shows)
+// a surface's colour in the room's light, for the parts' swatches (the screen's own drawing of what the pass shows)
 inline uint32_t surface_colour(const char *name) {
 	const chem::optics::Spectrum *r = chem::optics::surface(name);
 	if (r == nullptr) {
@@ -316,7 +319,7 @@ inline uint32_t surface_colour(const char *name) {
 	}
 	return out;
 }
-constexpr int DRAWN_KINDS = 6; // what the drawer holds
+constexpr int DRAWN_KINDS = 6; // the signal parts the cabinet holds (Stage 241: the drawer's until then); after them its glass tubing
 constexpr const char *SPEEDS_NAMED[] = { "gentle", "normal", "fast" }; // a controller's (§13.3, Stage 26)
 constexpr Rect NOTICES{ 1400, 64, 520, 700 }; // the notices, over the readout (§13.4)
 constexpr Rect DEBUG{ 1400, 64, 520, 1016 }; // the debug panel, over the readout (§13.6)
@@ -451,6 +454,7 @@ struct Ui::Impl {
 		double budget_ms = 0.0, most_ms = 0.0, asked = 0.0, seconds = 0.0; // (most_ms: on the thread, while nobody waits)
 		TutorialScreen screen; // (as the frame began: what a tutorial's checks read of the screen)
 		std::string query, only; // (the view's cabinet: Impl::composed)
+		int tab = 0;
 		bool ok = true, stopped = false, first = true; // (first: the frame's first step, checked)
 		std::string why;
 		int64_t done = 0, steps = 0;
@@ -486,7 +490,8 @@ struct Ui::Impl {
 	// a frame's steps asked of the stepping thread (Ui::frame, threaded)
 	void frame_threaded(int64_t owed_ticks, int64_t longest, double asked, double seconds);
 	// the lab's view as the screen shows it: with the supplies the search leaves, in the cabinet (refresh())
-	static LabView composed(LabView lab_view, const std::string &query, const std::string &only);
+	// (Stage 241) and the cabinet's tab: the supplies of its theme alone (lab/themes.hpp)
+	static LabView composed(LabView lab_view, const std::string &query, const std::string &only, int tab = 0);
 	Impl();
 	~Impl();
 	// (Stage 148, GAME_SPEC §13, A lab's tables) the lab's own species table and reactions (lab/tables.hpp): what the
@@ -699,6 +704,13 @@ struct Ui::Impl {
 	bool slider_drag = false;
 	// the cabinet (Stage 48): its first row on the screen, and whether its scroll bar is held
 	int cabinet_from = 0;
+	// (Stage 241, GAME_SPEC §13.1) its tab (lab/themes.hpp: a theme, 0 all), the tabs it shows (a bit each: those with
+	// something in them on this bench), and after the supplies its boxes hold, the parts the tab and the search leave
+	// (each a DRAWN kind's index; DRAWN_KINDS the glass tubing), from its box cabinet_count on
+	int cabinet_tab = 0;
+	unsigned cabinet_tabs = 1;
+	std::vector<int> cabinet_parts;
+	int cabinet_count = 0;
 	// (Stage 61) Supplies (the cabinet's place on the screen) and Storage (the outbox): where the supplies begin among
 	// the screen's items (after the lab's own: each one the cabinet shows, as a copy of it is when taken out); Storage's
 	// first slot on the screen and whether its bar is held; the two searches, and which of them is typed into (0 none,
@@ -785,6 +797,14 @@ struct Ui::Impl {
 		nlohmann::json tutorial; // (Stage 234) its tutorial, recorded and played back (null: none), kept with it
 		bool tutoring = false; // (Stage 237) its tutorial shown in the readout, in the inspector's place
 		int step = 0, first = 0; // (Stage 237) the step chosen, and the first of the list's window
+		// (Stage 240, GAME_SPEC §13.11) the panel's tab ("steps", "report", "results"), the question and the results line
+		// chosen, and the quantity picker: what it puts its name into ("truth", "choice:J", "line", "line:new"; "":
+		// closed) and the steps made so far
+		std::string tab = "steps";
+		int question = 0, line = 0;
+		struct Picking {
+			std::string target, item, kind, what, search;
+		} picking;
 	};
 	Author author;
 	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
@@ -825,6 +845,9 @@ struct Ui::Impl {
 		bool done = false;
 		std::vector<Verified> verdict;
 		std::string why;
+		// (Stage 240) the last test's strict run, as it ended (kept until another ends): the report's truths read there
+		std::shared_ptr<const Lab> end;
+		std::shared_ptr<const LabView> end_view;
 		~Testing() {
 			if (shared) {
 				shared->stop = true; // (a run going ends at its next frame, before the future waits on it)
@@ -900,6 +923,12 @@ struct Ui::Impl {
 	bool tutor_press(float x, float y);
 	bool type_tutor(Ui::Key key, uint32_t codepoint);
 	void paint_tutor();
+	// (Stage 240) the report's and the results' tabs and the quantity picker (ui_tutor_panel.cpp)
+	void tutor_pick(const std::string &item, const std::string &what, const std::string &measure);
+	std::string tutor_value(const std::string &expression, const std::string &unit) const;
+	// (Stage 240) the outbox's goal editor in the author mode: the file's goals (ui_editor.cpp)
+	bool author_goals() const;
+	bool author_goal(const nlohmann::json &goal_or_ungoal);
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	trust::Data trust_data;
@@ -923,7 +952,7 @@ struct Ui::Impl {
 	int pick_row = -1; // the goal's term whose quantity is being picked
 	bool fresh = false; // the next key replaces the focused field
 	bool resume = false; // the clock was playing when the editor opened
-	int making = -1; // a part's kind, taken out of the drawer
+	int making = -1; // a part's kind, taken out of the cabinet (Stage 241; the drawer until then)
 	bool making_carried = false; // and in hand, no button held (Stage 34): the next press puts it down
 	int wiring = -1; // the part whose port a wire is drawn from
 	int sensing = -1; // the part whose sensing port a sensing line is drawn from (§13.3, Stage 26)
@@ -992,7 +1021,7 @@ struct Ui::Impl {
 	uint64_t viewed = 0; // the lab's stamp its view was taken at (Stage 68)
 	LabView lab_view; // the lab's own view at that stamp
 	void refresh();
-	// the open circuit's buttons, and "create circuit" in the drawer
+	// the open circuit's buttons, and "create circuit" (Stage 241: on Storage's top)
 	bool circuit_press(float x, float y);
 
 	// ---- notices (§13.4): the newest heard in the top bar; the panel, with a switch for each level
@@ -1338,13 +1367,47 @@ struct Ui::Impl {
 
 	// ---- the cabinet (Stage 48): every item in a square box of one size, two to a row, its name under it; as many rows
 	// as fit over the trash on the screen, scrolled a whole row at a time (by the wheel over it, or its bar)
-	static constexpr float CAB_BOX = 100, CAB_ROW = 124, CAB_TOP = 96, CAB_BOTTOM = TRASH.y - 8, CAB_BAR_X = CABINET.x + CABINET.w - 12;
+	static constexpr float CAB_BOX = 100, CAB_ROW = 124, CAB_TOP = 160, CAB_BOTTOM = TRASH.y - 8, CAB_BAR_X = CABINET.x + CABINET.w - 12;
 	static int cabinet_shown_rows() { return static_cast<int>((CAB_BOTTOM - CAB_TOP) / CAB_ROW); }
 	int cabinet_rows() const;
 	int cabinet_most_from() const { return std::max(cabinet_rows() - cabinet_shown_rows(), 0); }
 	void cabinet_scroll(int rows) { cabinet_from = std::clamp(cabinet_from + rows, 0, cabinet_most_from()); }
 	// the box of the k-th item in the cabinet (none where its row is scrolled out of sight)
 	std::optional<Rect> cabinet_box(int k) const;
+	// (Stage 241) the k-th of the parts it shows, after its supplies; where a DRAWN kind's (or the tubing's) is
+	std::optional<Rect> part_box(int k) const { return cabinet_box(cabinet_count + k); }
+	std::optional<Rect> drawn_box(int kind) const {
+		for (size_t k = 0; k < cabinet_parts.size(); ++k) {
+			if (cabinet_parts[k] == kind) {
+				return part_box(static_cast<int>(k));
+			}
+		}
+		return std::nullopt;
+	}
+	// the DRAWN kind (DRAWN_KINDS: the tubing) of the part box under a point, -1 none
+	int drawn_at(float x, float y) const {
+		for (size_t k = 0; k < cabinet_parts.size(); ++k) {
+			const std::optional<Rect> box = part_box(static_cast<int>(k));
+			if (box && box->has(x, y)) {
+				return cabinet_parts[k];
+			}
+		}
+		return -1;
+	}
+	// (Stage 241) its tabs: two rows of four under its title, each as wide as the longer label of its column
+	static Rect tab_rect(int theme) {
+		static constexpr float X[] = { 10, 54, 98, 190 }, W[] = { 40, 40, 88, 40 };
+		const int col = theme % 4, row = theme / 4;
+		return Rect{ CABINET.x + X[col], CABINET.y + 38 + static_cast<float>(row) * 26, W[col], 22 };
+	}
+	bool tab_shown(int theme) const { return theme == 0 || (cabinet_tabs & (1u << theme)) != 0; }
+	bool tab_press(float x, float y);
+	// the tab chosen: the cabinet from its first row
+	void choose_tab(int theme) {
+		cabinet_tab = theme;
+		cabinet_from = 0;
+		refresh();
+	}
 	// its scroll bar (none while every row is on the screen): the track, and the thumb on it
 	Rect cabinet_track() const { return Rect{ CAB_BAR_X, CAB_TOP, 8, static_cast<float>(cabinet_shown_rows()) * CAB_ROW - 24 }; }
 	Rect cabinet_thumb() const;
@@ -1515,7 +1578,7 @@ struct Ui::Impl {
 	bool circuit_out(const std::string &circuit) const;
 	// the signal parts of the selection that stand on the bench: what "create circuit" takes
 	std::vector<std::string> circuit_parts() const;
-	static Rect create_circuit_rect() { return Rect{ DRAWER.x + 20, DRAWER.y + 180, 300, 30 }; } // under the parts
+	static Rect create_circuit_rect() { return Rect{ OUTBOX.x + 440, OUTBOX.y + 3, 300, 28 }; } // (Stage 241) on Storage's top, beside its title
 	// the square of the open circuit's grid under a point; false outside it
 	bool inner_square(float x, float y, int &col, int &row) const;
 
@@ -1547,7 +1610,8 @@ struct Ui::Impl {
 	std::vector<tubing::Point> laying_points;
 	std::string tubing_chosen;
 	Rect tubing_menu{};
-	static Rect tubing_button() { return Rect{ DRAWER.x + 330, DRAWER.y + 180, 116, 30 }; }
+	// (Stage 241) its box in the cabinet, as a part's (none while the tab or the search leaves it out, or scrolled away)
+	std::optional<Rect> tubing_button() const { return drawn_box(DRAWN_KINDS); }
 	// (Stage 134: at the bench's scale, as everything drawn on it)
 	float bench_px_x(double cm) const { return BENCH.x + static_cast<float>(cm) * glass_px_per_cm(); }
 	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale() - static_cast<float>(cm) * glass_px_per_cm(); }
@@ -1562,7 +1626,7 @@ struct Ui::Impl {
 	void lay_press(float x, float y);
 	// the laid tubing under a point of the screen ("": none): within a few pixels of its centre-line
 	std::string tubing_at(float x, float y) const;
-	// a press that is the tubing's: while one is laid, every press; its button in the drawer; a chosen one's "take off"
+	// a press that is the tubing's: while one is laid, every press; its box in the cabinet (Stage 241); a chosen one's "take off"
 	bool tubing_press(float x, float y);
 	bool type_tubing(Ui::Key key);
 	// over the room: the tubing being laid (its points so far and the run to the pointer), a chosen one's button
@@ -1579,7 +1643,6 @@ struct Ui::Impl {
 	// "M1" for monitor1: what a part's square has room for
 	static std::string short_name(const ItemView &v);
 
-	static Rect drawer_rect(int k) { return Rect{ DRAWER.x + 14 + static_cast<float>(k) * 72, DRAWER.y + 46, 68, 110 }; }
 	// a part's output, on its right side; an alarm has none
 	bool port_rect(int index, Rect &r) const;
 	// a monitor's sensing port, at its foot (§13.3, Stage 26)
@@ -1601,7 +1664,7 @@ struct Ui::Impl {
 	// ---- the outbox's slots and their goals (§13.5)
 	// ---- Storage (Stage 61: the outbox, as many slots as it needs): at least six, always one free after the last that
 	// holds anything or has a goal; those its search leaves, six on the screen at a time, scrolled a slot at a time
-	static constexpr int SHOWN_SLOTS = 6;
+	static constexpr int SHOWN_SLOTS = 10; // (Stage 241: across the bench's width; 6 until then)
 	static constexpr uint32_t PANEL_BIT = 1u << 23; // (Stage 61: the pixel source's PANEL_BIT)
 	int storage_count() const;
 	std::vector<int> shown_slots() const;
@@ -1778,16 +1841,16 @@ struct Ui::Impl {
 
 	void edit_press(float x, float y);
 
-	// ---- the drawer, the ports, the readout's buttons
+	// ---- the parts' boxes (the cabinet's, Stage 241), the ports, the readout's buttons
 	// the buttons the readout shows for the part selected: (name, where)
 	std::vector<std::pair<std::string, Rect>> part_buttons() const;
 	bool part_press(float x, float y);
-	// a drag from the drawer, or from a part's port, begins
+	// a drag from a part's box in the cabinet, or from a part's port, begins
 	bool begin_signal_drag(float x, float y);
 	bool asks_drag_from(const std::string &what) const;
 	// where the step's drag from `what` goes, if this drop is it
 	bool guided_signal_drop(const std::string &what, int target, float x, float y);
-	// a part let go on the bench, out of the drawer: made there, and its settings opened
+	// a part let go on the bench, out of the cabinet: made there, and its settings opened
 	void drop_making(int kind, float x, float y);
 	// a sensing line let go: onto a vessel, a balloon or a burner, which the part then senses, and its settings open
 	void drop_sensing(int source, float x, float y);
@@ -1856,7 +1919,7 @@ struct Ui::Impl {
 	// the outbox's slots: each one's goal, its terms now, a lamp lit while it is met (§13.5)
 	void paint_slots();
 
-	void paint_drawer();
+	void paint_parts(); // (Stage 241) the parts' boxes in the cabinet, and its tabs
 
 	void paint_item(int index, Rect r);
 
@@ -1869,7 +1932,7 @@ struct Ui::Impl {
 	// while a hand works, the speed it keeps to (1x at most)
 	void paint_speed();
 
-	// the screen's own: the clock, an open circuit, the tutorial, the readout, the drawer, the panels
+	// the screen's own: the clock, an open circuit, the tutorial, the readout, the panels
 	void paint_screen_own();
 
 	bool locate(std::string_view what, float &x, float &y) const;
@@ -1879,7 +1942,7 @@ struct Ui::Impl {
 	std::vector<std::string> names_now() const;
 	std::string name_at(float x, float y, std::string_view from) const;
 
-	// the signals' names on the screen (Ui::locate): the drawer, ports, the editor, the readout's buttons
+	// the signals' names on the screen (Ui::locate): the parts' boxes, ports, the editor, the readout's buttons
 	bool signal_rect(std::string_view what, Rect &out) const;
 
 	// ------------------------------------------------------------- the tutorial (§13.2)
