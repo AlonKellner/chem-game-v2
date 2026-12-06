@@ -45,7 +45,7 @@ handled manually, without automation."
 |---|---|
 | `remote.py --self-test` (ctest `remote_self_test`) | ok: `--os macos` and a record's command refused; a check's Mac entries counted |
 | The workflows' YAML | parses; `gate.yml`'s verdict needs no `macos` |
-| CI's full gate on the pre-land's merge | (the pre-land) |
+| CI's full gate on the pre-land's merge (19ad7535b) | ok, 25.2 min: Linux's build, 6 shards, the Godot suite; no macOS job |
 
 ## Open
 
@@ -58,4 +58,4 @@ handled manually, without automation."
 | Phase | Work | State |
 |-------|------|-------|
 | 263.1 | The workflows, `remote.py`, the survey, docs | done |
-| 263.2 | The commit gate; the pre-land; sign-off; the land; the peers told | in progress |
+| 263.2 | The commit gate; the pre-land; the land; the peers told | done: signed off by the user, 2026-12-06 |
