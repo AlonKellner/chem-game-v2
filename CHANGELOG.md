@@ -11,6 +11,13 @@
   - **The smoke** (`smoke.yml`): Windows and Linux after a land; macOS only from `verify-main.yml` (`macos smoke`) or
     by hand (`-f os=macos`). `impact.yml` no longer nightly: by hand.
 
+## 0.261.0 (2026-12-06, Stage 261; a vessel's layers painted flat)
+
+- `docs/TDD_261_FLAT_LAYERS.md`. **Every digest, record and session as it was**: the room drawn flat alone (before the
+  GPU's passes compile, or at OFF). A vessel's layers are painted between their own levels, inside its glass: the band
+  table's ends that are none (−1e9, 1e9, the tracer's) were painted as heights, a billion centimetres up and down, and
+  Godot could not cut those polygons into triangles ("Invalid polygon data, triangulation failed"). The surface line at
+  the liquid's top; a part under a quarter pixel not painted. Every bench painted flat is held to what a host can draw.
 ## 0.258.2 (2026-12-06, Stage 250; two replays side by side on one transport)
 
 - `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record
