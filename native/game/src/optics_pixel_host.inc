@@ -492,6 +492,9 @@ struct Frames final : OpticsFramesCore {
 					parts_pending = false;
 					st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
 					if (parts_pending) {
+						// (the step's tallies, read after it, are the step's: the parts' fresh globals leave them)
+						const int took_corrections = corrections_taken;
+						const bool took_traced = beam_deferred;
 						st = parts_finished(st, [&] {
 							if (f.fresh) { // (Stage 242) a part is an invocation of the parts pass: its globals as declared
 								globals_fresh();
@@ -501,6 +504,8 @@ struct Frames final : OpticsFramesCore {
 								lattice_on = f.sharing; // (as the GPU's parts pass, whose corners were traced before it)
 							}
 						});
+						corrections_taken = took_corrections;
+						beam_deferred = took_traced;
 					}
 					parts_now.clear();
 					parts_apart = false;
