@@ -304,7 +304,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 		}
 		const size_t slot = static_cast<size_t>(cell.index) * f.reactions + at;
 		if (at != SIZE_MAX && slot < f.extent.size()) {
-			d.rate_mol_s = static_cast<double>(f.extent[slot]) * MOL_PER_QUANTUM / m.sim->step_seconds();
+			d.rate_mol_s = static_cast<double>(f.extent[slot]) * MOL_PER_QUANTUM / m.sim->flows_seconds();
 		}
 		if (!thermal.defined) {
 			d.limit = "no temperature to weigh it at";

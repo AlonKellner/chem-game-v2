@@ -1,0 +1,57 @@
+# TDD 260: the simulation's rates read over the step that made them
+
+Stage 233 found that a rate read from the last step's flows was divided by `Simulation::step_seconds()`, the length
+the simulation is set to now. The lab sets its speed's length back after each step its guide takes (`guided_step`),
+so that is not the length of the step that made the flows. Stage 233 gave the flows their own seconds
+(`StepFlows::seconds`, `Simulation::flows_seconds()`) and fixed the readings (the bubbles, a cell's report's flows).
+The two reads that act on the simulation were left Open; the user decided (2026-12-06) they are fixed in a later stage:
+this one.
+
+## 1. What changes
+
+| Where | What it reads | Before | Now |
+|---|---|---|---|
+| `lab_spirit.cpp` `released_w` (in `set_spirits`, at a step's start) | the last step's burning, W, for its light's conductance | over the step being taken | over the step that burned |
+| `lab_vessels.cpp` the mouth's buoyant exchange (`walls::exchange_left`) | the last step's net outflow through the mouth, m³/s | over the length set (1/60 s at 1x, whatever the guide took) | over the step that flowed |
+| `lab_report.cpp` a reaction's `rate_mol_s` (the cell's report, `Lab::debug`) | the last step's extent, mol/s | over the length set | over the step that reacted (a reading) |
+
+Every other `step_seconds()` in the lab is read inside a step for that step's own length (a pour's rate to drain
+what stands over its brim, a swirl's decay, a lagging thermometer): right as it is.
+
+## 2. What was found
+
+- **The spirit burner's light**: set at a step's start from the step before's burning. Read over the step being taken,
+  a short step after a long one radiated the long one's burning times their ratio. Steps of 1/60 and 1/120 s in turn:
+  a step's light over its share (0.22) of the burning before it, 0.506 to 2.07 before, 1.007 to 1.035 now
+  (`test_spirit.cpp`). A lit burner's steps are 1/60 s at most (Stage 124's `hand_longest`), so in play the two lengths
+  differ only where a step ends a span early (an event, a wait's end) or the speed is changed.
+- **Steps of different lengths in turn move the spirit burner itself**: a short step after a long one burns many times
+  faster (1/60 and 1/600 s in turn: 1.3e-5 to 5e-4 mol/s, the zone falling from 900 to 550 °C), its burning released at
+  the step's start (Stage 124). Not this stage's (its steps are held to 1/60 s); noted under Open.
+- **The mouth's exchange**: the demo's flask just after its burner is turned off cools and draws the room's air in. A
+  one-second step, its inflow read over 1/60 s, flooded the exchange of the step after it: +1.2e-5 g/s against
+  −1.31e-3 a step later; now −1.314e-3 and −1.312e-3 (`test_step_rates.cpp`). The guide's steps in a `wait` are long
+  when little changes, so it is in the long waits of cooling that it acted.
+- In the demo the old reading moved nothing an instrument shows: the flask at command 8's end, 30.0 °C, its gas the
+  same to six digits either way; the digests move by the conductances it set (a change over a thousandth is written).
+
+## 3. What was measured
+
+| Check | Result |
+|---|---|
+| `test_spirit.cpp` (steps of 1/60 and 1/120 s in turn) | 1.007 to 1.035 of its share; before 0.506 to 2.07 |
+| `test_step_rates.cpp` (the demo's flask, a second's step then two of 1/60 s) | −1.3137e-3 and −1.3117e-3 g/s; before +1.16e-5 and −1.31e-3 |
+| Digests, sessions and golden records | (below, from the gates) |
+
+## Open
+
+- A spirit burner's burning depends on its steps' lengths when they change from one step to the next (above): its
+  burning is released at a step's start; held by its 1/60 s limit, not modelled across a change of length.
+
+## What was done
+
+| Phase | Work | State |
+|-------|------|-------|
+| 260.1 | The two reads and the report's rate over `flows_seconds()`; the tests, each failing on the old reads | done |
+| 260.2 | Digests, sessions and golden records judged by their readings; re-recorded with the user's approval | |
+| 260.3 | Docs; the commit gate; the pre-land; the user's sign-off; the land | |

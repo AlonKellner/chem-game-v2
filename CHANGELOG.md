@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 260; the simulation's rates over their own step)
+
+- `docs/TDD_260_STEP_RATES.md`. **A behaviour change** (the user's decision at Stage 233's look): a spirit burner's
+  light and a vessel's mouth's buoyant exchange read the last step's burning and outflow over that step's own length
+  (`Simulation::flows_seconds()`), not over the length set since: a short step after a long one no longer radiates
+  the long one's burning at the short one's rate, and a cooling flask's long step no longer floods its mouth's
+  exchange in the step after. A cell's report reads its reactions' rates so too.
+
 ## 0.258.1 (2026-12-06, Stage 245; level packs)
 
 - `docs/TDD_245_PACKS.md` (GAME_SPEC §13.15 Level packs; §18 D24; the roadmap's T-ED-5, R-ED-6). **Every digest,
