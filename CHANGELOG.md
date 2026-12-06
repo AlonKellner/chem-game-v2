@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## 0.258.1 (2026-12-06, Stage 245; level packs)
+
+- `docs/TDD_245_PACKS.md` (GAME_SPEC §13.15 Level packs; §18 D24; the roadmap's T-ED-5, R-ED-6). **Every digest,
+  record and session as it was**: the list and the host alone.
+  - **A pack** is a zip of stored entries (`zip -0`; a compressed one refused, saying why): `experiments.json` and the
+    benches and tutorials it names, and optionally replays (`lab/pack.hpp`). Refused whole where a path leaves it, an
+    entry is missing or a level does not open.
+  - **Read at start** from `user://packs/`; "import a pack" in the list's packs panel chooses a zip with the system's
+    dialog and copies it there. A pack's levels follow the game's and the player's own, each marked "pack: <name>"
+    and named `<name>/<id>`, each with its files' identity: a published challenge, its replays judged as the game's.
+  - **"Make a pack"** from the player's own levels, ticked and named, written to `user://packs/`;
+    `chem_tool pack make DIR NAME [ID ...]` and `chem_tool pack check FILE.zip` the same headless.
+  - **"With my replays"**: the player's own journals of each ticked level, by its identity, go in; a pack's replays
+    are rows of the replay library (Stage 243) "from pack: <name>", played as any replay.
+  - `data/plays/packs.json` at a person's pace; the host's suite reads a pack from its folder.
 ## 0.258.0 (2026-12-06, Stage 258; the sanitizers' CI share)
 
 - `docs/TDD_258_CI_SHARE.md`. **Tooling only**: every digest, record and session as it was. Main's verification failed

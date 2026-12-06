@@ -442,6 +442,17 @@ CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
 CG_API cg_status cg_ui_authored(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
 CG_API cg_status cg_ui_author(cg_ui *ui, const char *id);
 CG_API const char *cg_ui_authored_bench(cg_ui *ui);
+/* (Stage 245, GAME_SPEC §13.15) Level packs. cg_ui_pack: a pack (a zip of stored entries) from its file's `size` bytes,
+ * under `name` (its file's, without ".zip"): its levels listed after the game's and "Yours", each "<name>/<id>"; one
+ * of the same name replaced; CG_ERR_REFUSED, with why, for one that is not a pack or has a level that does not open.
+ * cg_ui_take_import_asked: 1 once after the list's "import a pack" was pressed (the host asks for a zip, gives it to
+ * cg_ui_pack and, listed, copies it into user://packs/), else 0. cg_ui_take_packs: what "make a pack" made, once, each
+ * "<name>.zip" for the host to write under user://packs/ (already listed; declared after cg_exports, below). */
+CG_API cg_status cg_ui_pack(cg_ui *ui, const char *name, const char *bytes, int64_t size);
+CG_API int cg_ui_take_import_asked(cg_ui *ui);
+/* (245.4) A pack's replay, by the name the replay library gives it ("pack:<pack>/replays/<file>.jsonl", what
+ * cg_ui_take_replay_asked says when it is chosen): its journal's text, borrowed while the pack is listed ("" none). */
+CG_API const char *cg_ui_pack_journal(cg_ui *ui, const char *name);
 
 /* A key for the screen's focused field (GAME_SPEC §13.3): CG_KEY_TEXT with
  * the character's code point, or backspace, enter, escape. */
@@ -590,6 +601,8 @@ CG_API cg_status cg_ui_exports(cg_ui *ui, cg_exports *out);
 CG_API cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out);
 /* (Stage 220) what the author mode's "keep" made: cg_ui_authored's note, above */
 CG_API cg_status cg_ui_take_authored(cg_ui *ui, cg_exports *out);
+/* (Stage 245) what "make a pack" made: cg_ui_pack's note, above */
+CG_API cg_status cg_ui_take_packs(cg_ui *ui, cg_exports *out);
 CG_API const char *cg_ui_report(cg_ui *ui);
 /* (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves,
  * comma-separated file extensions of "html", "md", "tex" (the lab report),
