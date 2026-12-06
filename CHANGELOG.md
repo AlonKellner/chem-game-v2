@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
+## 0.241.0 (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
 
 - `docs/TDD_241_CABINET_TABS.md` (GAME_SPEC §13.1 Supplies: its parts, its tabs; §13.3). **Every digest and session as
   it was**: the screen alone.
