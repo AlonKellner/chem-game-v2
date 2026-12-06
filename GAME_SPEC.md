@@ -5866,6 +5866,20 @@ the tutorial recorder and the text panels come after, each a stage of its own.
     and high end and each alternative, strict. Its progress is said on the bar; its verdict is listed in the readout,
     a run a line: passed, or the step it failed at and why. Changing the file while it runs stops it.
   - A step's text is the player's: the card shows it as typed. A tutorial with no steps left is no tutorial.
+- **The report, the results and the goals** (Stage 240, `docs/TDD_240_REPORT_GOALS.md`; T-ED-4, R-ED-2, R-ED-3). The
+  tutorial's panel has three tabs, "steps", "report" and "results":
+  - **The report**: its questions listed (moved, taken out), "+ number" and "+ choice". A number's label, unit,
+    truth, tolerance (absolute or a share of the truth), why, and whether it is asked before the run; a choice's
+    choices, each a label and a truth, and whether one answer only. A truth is an expression of the lab (§13.6):
+    "pick" builds a quantity's name from the bench's items, each item's kinds and quantities (a material: the species
+    it holds, or any species found by a search) and a species' measure, put at the truth's end; the rest is typed.
+    Beside each truth, its value at the end of the last "test" (the strict run's), and where its tolerance is tighter
+    than the readings support.
+  - **The results** (the lines the card shows when the tutorial is complete): each a label, a quantity picked as a
+    truth is, and the figures shown (at the start, least, most, now; a species' grams, purity, share of the gas,
+    crystals); moved, taken out, "+ line".
+  - **The goals**: in the author mode the outbox's own editor ("+ goal", "edit" on a slot) writes the bench's goals,
+    the game's: a name, the slot, up to three terms. Once kept they are locked in play, as every game goal is.
 - **A vessel holds no more than its volume** (to its brim): a bench whose vessel's solids and liquids, as built, take
   more is refused (the kernel's builder, since Stage 3); since Stage 227 its refusal names the vessel and both volumes
   ("the rigid cell \"b\" holds 501 mL of solids and liquids: more than its 75 mL"), so an inspector's amount that
@@ -6092,6 +6106,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D17 | (Stage 229) A group was one bench. Retired in Stage 231 with the seeds per group and the merged notebook (§13.10) | retired | 229, 231 |
 | D18 | (Stage 234) A recording is its play (§13.11): every name a tutorial's gesture uses, where it is on the screen, is the name found there (`name_at(locate(n))` locates where `n` does); every tutorial of the game, played while recorded, records its own gestures; every check proposed at a step's end is false as the step began and true as it ends; a recording kept plays back strictly to its end (`lab_tests.recorder`; `data/plays/recorder.json`) | exact | 234 |
 | D19 | (Stage 237) A text panel edits text and order only (§13.11): every edit of a tutorial's title, a step's part, title, text or why, or a check's text leaves every step's gestures and conditions as they were, and a step moved or taken out moves or takes out its gestures and checks with it; the tutorial kept is the one edited, and "test" says what `verify` says of the same bench and tutorial (`lab_tests.text_panels`; `data/plays/text_panels.json`) | exact | 237 |
+| D21 | (Stage 240) What the report's, the results' and the goals' panels author is the file's (§13.11): every question, choice and results line made in them opens with its tutorial; every quantity the picker offers on a bench reads there (its expression evaluates); every truth and results quantity of the game's tutorials that names a single quantity is one the picker offers on its bench; a goal written by the outbox's editor in the author mode is the bench's own, and the screen's lab is its file opened (D14) (`lab_tests.report_goals`; `data/plays/report_goals.json`) | exact | 240 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
