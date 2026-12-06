@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## 0.234.0 (2026-12-06, Stage 234; the tutorial recorder: a tutorial authored by playing it)
+
+- `docs/TDD_234_RECORDER.md` (GAME_SPEC §13.11 The tutorial recorder; §18 D18; the roadmap's T-ED-4 part 4, R-ED-2).
+  **Every digest, record and session as it was**: the recorder reads the screen; the game's play does not move.
+  - **Record**: the author's bar's "record a tutorial" opens the file as it is played (its limits applied, the clock
+    running); every gesture is recorded by its name on the screen (`Ui::name_at`, the inverse of `locate`).
+  - **End step**: the clock held, the step's checks proposed from what changed (each false as it began, true as it
+    ends), the first ticked; its title and text drafted from the gestures; "next step" goes on.
+  - **Stop**: the recording played back strictly from the bench on a thread of its own; kept with the bench where it
+    plays to its end ("keep" writes `name/tutorial.json` beside `name/bench.json`), else refused with its step said.
+    "discard" leaves it.
+  - The pour panel is 40 px taller: its salt bridge's button lay over "cancel".
+  - A play's typing plays Enter, Backspace and Escape as keys in a tutorial's `type` too.
+  - `data/plays/recorder.json`: a recording at a person's pace.
 ## 0.232.2 (2026-12-06, Stage 231; the community pivot: the class layer retired, limits a level's rules)
 
 - `docs/TDD_231_COMMUNITY_PIVOT.md` (GAME_SPEC §13.9, §13.10, §13.11; §18 D10, D11, D13, D15, D17 retired, D12's seed

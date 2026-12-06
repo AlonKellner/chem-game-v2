@@ -319,197 +319,205 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 void Ui::pointer(float x, float y, bool down, int mods) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
-	if (m.keep_press(x, y, down)) {
-		return; // (Stage 200: the closing question takes every press while it stands, and records none)
+	if (m.tutor_rec) {
+		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
 	}
-	m.recorded("p", { x, y, down ? 1.0 : 0.0, static_cast<double>(mods) }); // (Stage 200)
-	// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
-	// press, and its bar held follows the pointer until it is let go
-	if (m.menu_scrolling) {
-		m.down = down;
-		m.px = x;
-		m.py = y;
-		if (down) {
-			m.menu_scroll_to(y);
-		} else {
-			m.menu_scrolling = false;
+	[&] {
+		if (m.keep_press(x, y, down)) {
+			return; // (Stage 200: the closing question takes every press while it stands, and records none)
 		}
-		return;
-	}
-	if (m.menu && down && !m.down && m.menu_press(x, y)) {
-		m.down = down;
-		m.px = x;
-		m.py = y;
-		return;
-	}
-	if (m.shown_scene) {
-		// a scene of the optics alone: a press on the experiments is theirs, every other its own
-		const bool pressed = down && !m.down;
-		m.down = down;
-		m.px = x;
-		m.py = y;
-		if (pressed && m.menu_press(x, y)) {
+		m.recorded("p", { x, y, down ? 1.0 : 0.0, static_cast<double>(mods) }); // (Stage 200)
+		// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
+		// press, and its bar held follows the pointer until it is let go
+		if (m.menu_scrolling) {
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			if (down) {
+				m.menu_scroll_to(y);
+			} else {
+				m.menu_scrolling = false;
+			}
+			return;
+		}
+		if (m.menu && down && !m.down && m.menu_press(x, y)) {
+			m.down = down;
+			m.px = x;
+			m.py = y;
 			return;
 		}
 		if (m.shown_scene) {
-			m.shown_scene->pointer(x, y, down);
-		}
-		return;
-	}
-	// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
-	if (m.zoomed() && m.room_at(x, y)) {
-		x = layout_x(m.vw, Impl::VIEW_ROOM, x);
-		y = layout_y(m.vw, Impl::VIEW_ROOM, y);
-	}
-	const bool pressed = down && !m.down, released = !down && m.down;
-	m.mods = mods;
-	if (pressed) {
-		m.press_x = x;
-		m.press_y = y;
-	}
-	if (m.drag >= 0 && !m.carrying && down && (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4)) {
-		m.moved = true; // a drag, not a click: a hand shakes a little
-	}
-	m.px = x;
-	m.py = y;
-	m.down = down;
-	if (pressed) {
-		m.press(x, y);
-	} else if (down) {
-		if (m.storage_scrolling) {
-			m.storage_scroll_to(x);
+			// a scene of the optics alone: a press on the experiments is theirs, every other its own
+			const bool pressed = down && !m.down;
+			m.down = down;
+			m.px = x;
+			m.py = y;
+			if (pressed && m.menu_press(x, y)) {
+				return;
+			}
+			if (m.shown_scene) {
+				m.shown_scene->pointer(x, y, down);
+			}
 			return;
 		}
-		if (m.cabinet_scrolling) {
-			m.cabinet_scroll_to(y);
-		} else if (m.slider_drag) {
-			m.slide(x);
-		} else if (m.speed_drag) {
-			m.set_speed(x);
-		} else if (m.valve_drag >= 0) {
-			m.turn(x);
-		} else if (m.plunging >= 0) {
-			m.plunge(y);
+		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
+		if (m.zoomed() && m.room_at(x, y)) {
+			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
+			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
 		}
-	} else if (released) {
-		if (m.storage_scrolling) {
-			m.storage_scrolling = false;
-			return;
+		const bool pressed = down && !m.down, released = !down && m.down;
+		m.mods = mods;
+		if (pressed) {
+			m.press_x = x;
+			m.press_y = y;
 		}
-		if (m.cabinet_scrolling) {
-			m.cabinet_scrolling = false;
-		} else if (m.plunging >= 0) {
-			// (Stage 79) the handle let go: the plunger free
-			const int at = m.plunging;
-			m.plunging = -1;
-			m.act({ { "do", "plunger" }, { "item", m.id(at) }, { "free", true } });
-		} else if (m.framing >= 0 && !m.frame_in_hand) {
-			// a camera's frame (Stage 48): pressed and let go where it was, it is in hand, and the next press puts it
-			// down; pressed and moved, it goes where the button is let go
-			if (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4) {
-				m.drop_frame(m.framing, x, y);
-			} else {
-				m.frame_in_hand = true;
+		if (m.drag >= 0 && !m.carrying && down && (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4)) {
+			m.moved = true; // a drag, not a click: a hand shakes a little
+		}
+		m.px = x;
+		m.py = y;
+		m.down = down;
+		if (pressed) {
+			m.press(x, y);
+		} else if (down) {
+			if (m.storage_scrolling) {
+				m.storage_scroll_to(x);
+				return;
 			}
-		} else if (m.probing >= 0 && !m.probe_in_hand) {
-			// a probe (Stage 42): pressed and let go where it was, it is in hand, and the next press puts it down;
-			// pressed and moved, it goes where the button is let go
-			if (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4) {
-				m.drop_probing(m.probing, x, y);
-			} else {
-				m.probe_in_hand = true;
+			if (m.cabinet_scrolling) {
+				m.cabinet_scroll_to(y);
+			} else if (m.slider_drag) {
+				m.slide(x);
+			} else if (m.speed_drag) {
+				m.set_speed(x);
+			} else if (m.valve_drag >= 0) {
+				m.turn(x);
+			} else if (m.plunging >= 0) {
+				m.plunge(y);
 			}
-		} else if (m.making >= 0 && !m.making_carried && DRAWER.has(x, y)) {
-			// pressed and let go on the drawer (Stage 34): the part is in hand, as an item taken from the cabinet
-			// is, and the next press puts it down. (Pressed and dragged out, it goes where the button is let go.)
-			m.making_carried = true;
-		} else if (m.making >= 0) {
-			const int kind = m.making;
-			m.making = -1;
-			m.making_carried = false;
-			m.drop_making(kind, x, y);
-		} else if ((m.wiring >= 0 || m.sensing >= 0 || m.draining >= 0) && std::fabs(x - m.press_x) <= 4 && std::fabs(y - m.press_y) <= 4 &&
-				m.item_at(x, y, -1, true) >= 0 && !m.guided()) {
-			// a handle pressed and let go where it was (Stage 134): a click on the item under it, as a part's click
-			// areas cover most of it on a small bench; only a drag draws a line from a handle
-			m.wiring = m.sensing = m.draining = -1;
-			m.grab(m.item_at(x, y, -1, true), x, y);
-			if (mods & ModRight) {
-				m.choose_only(m.drag); // the right button chooses it, not picking it up (Stage 27)
-				m.drag = -1;
-			} else if (mods & ModAny) {
-				m.toggle(m.drag);
-				m.drag = -1;
-			} else {
-				if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
-					m.choose_only(m.drag);
+		} else if (released) {
+			if (m.storage_scrolling) {
+				m.storage_scrolling = false;
+				return;
+			}
+			if (m.cabinet_scrolling) {
+				m.cabinet_scrolling = false;
+			} else if (m.plunging >= 0) {
+				// (Stage 79) the handle let go: the plunger free
+				const int at = m.plunging;
+				m.plunging = -1;
+				m.act({ { "do", "plunger" }, { "item", m.id(at) }, { "free", true } });
+			} else if (m.framing >= 0 && !m.frame_in_hand) {
+				// a camera's frame (Stage 48): pressed and let go where it was, it is in hand, and the next press puts it
+				// down; pressed and moved, it goes where the button is let go
+				if (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4) {
+					m.drop_frame(m.framing, x, y);
+				} else {
+					m.frame_in_hand = true;
 				}
-				m.carrying = true;
-			}
-		} else if (m.wiring >= 0) {
-			const int from = m.wiring;
-			m.wiring = -1;
-			m.drop_wiring(from, x, y);
-		} else if (m.sensing >= 0) {
-			const int from = m.sensing;
-			m.sensing = -1;
-			m.drop_sensing(from, x, y);
-		} else if (m.draining >= 0) {
-			const int from = m.draining;
-			m.draining = -1;
-			m.drop_draining(from, x, y);
-		} else if (m.drag >= 0 && m.carrying) {
-			// carried (Stage 27): let go, a pour by hand turns back upright (Stage 31: the frames bring it back, and
-			// it ends in the hand); a click puts it down, on its own place too
-			if (m.pouring) {
-			} else if (m.putting_down) {
-				m.putting_down = false;
-				const int index = m.drag;
-				const bool several = m.carrying_group();
-				m.carrying = false;
-				m.drag = -1;
-				if (several && !m.own_place(index, x, y)) { // (Stage 102: a group put back on its own place, as one is: no move)
-					m.drop_group(index, x, y);
-				} else if (!several && !m.own_place(index, x, y)) {
-					m.drop(index, x, y);
+			} else if (m.probing >= 0 && !m.probe_in_hand) {
+				// a probe (Stage 42): pressed and let go where it was, it is in hand, and the next press puts it down;
+				// pressed and moved, it goes where the button is let go
+				if (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4) {
+					m.drop_probing(m.probing, x, y);
+				} else {
+					m.probe_in_hand = true;
+				}
+			} else if (m.making >= 0 && !m.making_carried && DRAWER.has(x, y)) {
+				// pressed and let go on the drawer (Stage 34): the part is in hand, as an item taken from the cabinet
+				// is, and the next press puts it down. (Pressed and dragged out, it goes where the button is let go.)
+				m.making_carried = true;
+			} else if (m.making >= 0) {
+				const int kind = m.making;
+				m.making = -1;
+				m.making_carried = false;
+				m.drop_making(kind, x, y);
+			} else if ((m.wiring >= 0 || m.sensing >= 0 || m.draining >= 0) && std::fabs(x - m.press_x) <= 4 && std::fabs(y - m.press_y) <= 4 &&
+					m.item_at(x, y, -1, true) >= 0 && !m.guided()) {
+				// a handle pressed and let go where it was (Stage 134): a click on the item under it, as a part's click
+				// areas cover most of it on a small bench; only a drag draws a line from a handle
+				m.wiring = m.sensing = m.draining = -1;
+				m.grab(m.item_at(x, y, -1, true), x, y);
+				if (mods & ModRight) {
+					m.choose_only(m.drag); // the right button chooses it, not picking it up (Stage 27)
+					m.drag = -1;
+				} else if (mods & ModAny) {
+					m.toggle(m.drag);
+					m.drag = -1;
+				} else {
+					if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
+						m.choose_only(m.drag);
+					}
+					m.carrying = true;
+				}
+			} else if (m.wiring >= 0) {
+				const int from = m.wiring;
+				m.wiring = -1;
+				m.drop_wiring(from, x, y);
+			} else if (m.sensing >= 0) {
+				const int from = m.sensing;
+				m.sensing = -1;
+				m.drop_sensing(from, x, y);
+			} else if (m.draining >= 0) {
+				const int from = m.draining;
+				m.draining = -1;
+				m.drop_draining(from, x, y);
+			} else if (m.drag >= 0 && m.carrying) {
+				// carried (Stage 27): let go, a pour by hand turns back upright (Stage 31: the frames bring it back, and
+				// it ends in the hand); a click puts it down, on its own place too
+				if (m.pouring) {
+				} else if (m.putting_down) {
+					m.putting_down = false;
+					const int index = m.drag;
+					const bool several = m.carrying_group();
+					m.carrying = false;
+					m.drag = -1;
+					if (several && !m.own_place(index, x, y)) { // (Stage 102: a group put back on its own place, as one is: no move)
+						m.drop_group(index, x, y);
+					} else if (!several && !m.own_place(index, x, y)) {
+						m.drop(index, x, y);
+					}
+				}
+			} else if (m.drag >= 0 && m.moved) {
+				m.drag = -1; // a drag over an item moves nothing (Stage 27: dragging is for wires, sensing, sliders, rectangles)
+			} else if (m.drag >= 0) {
+				// a click on it picks it up, and chooses it (§13.1, Stage 27); with a modifier, adds it to the
+				// selection, or takes it away
+				if (mods & ModAny) {
+					m.toggle(m.drag);
+					m.drag = -1;
+				} else {
+					if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
+						m.choose_only(m.drag);
+					}
+					m.carrying = true;
+				}
+			} else if (m.marquee) {
+				if (std::fabs(x - m.press_x) > 3 || std::fabs(y - m.press_y) > 3) {
+					m.take_marquee();
+				} else if (!(mods & ModAny)) {
+					m.choose_only(-1); // a click on nothing lets go of the selection
 				}
 			}
-		} else if (m.drag >= 0 && m.moved) {
-			m.drag = -1; // a drag over an item moves nothing (Stage 27: dragging is for wires, sensing, sliders, rectangles)
-		} else if (m.drag >= 0) {
-			// a click on it picks it up, and chooses it (§13.1, Stage 27); with a modifier, adds it to the
-			// selection, or takes it away
-			if (mods & ModAny) {
-				m.toggle(m.drag);
+			m.marquee = false;
+			if (!m.carrying) {
 				m.drag = -1;
-			} else {
-				if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
-					m.choose_only(m.drag);
-				}
-				m.carrying = true;
 			}
-		} else if (m.marquee) {
-			if (std::fabs(x - m.press_x) > 3 || std::fabs(y - m.press_y) > 3) {
-				m.take_marquee();
-			} else if (!(mods & ModAny)) {
-				m.choose_only(-1); // a click on nothing lets go of the selection
+			m.valve_drag = -1;
+			m.slider_drag = false;
+			m.speed_drag = false;
+		}
+		if (!down) {
+			const int at = m.item_at(x, y);
+			if (at >= 0) {
+				m.hover = at;
 			}
 		}
-		m.marquee = false;
-		if (!m.carrying) {
-			m.drag = -1;
-		}
-		m.valve_drag = -1;
-		m.slider_drag = false;
-		m.speed_drag = false;
+		m.follow();
+	}();
+	if (m.tutor_rec) {
+		m.tutor_rec->held(m.carrying);
 	}
-	if (!down) {
-		const int at = m.item_at(x, y);
-		if (at >= 0) {
-			m.hover = at;
-		}
-	}
-	m.follow();
 }
 
 namespace {
@@ -690,6 +698,7 @@ void Ui::frame(double seconds) {
 	}
 	m.follow_pictures(); // (Stage 61)
 	m.author_settle(); // (Stage 220) a gesture done while authoring: the file written from it, the lab opened from that
+	m.record_follow(); // (Stage 234) a recording's playback, once its verdict is in
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
 		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
@@ -1130,7 +1139,7 @@ bool Ui::author(std::string_view id, std::string &why) {
 				return false;
 			}
 			const json file = json::parse(e.bench, nullptr, false);
-			return !file.is_discarded() && m.author_open(file, e.yours ? e.id : std::string(), why);
+			return !file.is_discarded() && m.author_open(file, e.yours ? e.id : std::string(), why, e.yours ? e.tutorial : std::string()); // (Stage 234: its tutorial too)
 		}
 	}
 	why = "no experiment is named " + std::string(id);
@@ -1228,8 +1237,26 @@ void Ui::key(Key key, uint32_t codepoint) {
 		return; // (Stage 200: no key while the closing question stands)
 	}
 	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
+	if (impl_->tutor_rec) {
+		// (Stage 234) as a typing writes it: text, and Enter, Backspace and Escape as "\n", "\b", "\x1b"
+		impl_->tutor_rec->typed(key == KeyText ? utf8_text(codepoint) : key == KeyEnter ? "\n" : key == KeyBackspace ? "\b" : key == KeyEscape ? "\x1b" : "");
+	}
 	impl_->type(key, codepoint);
+	if (impl_->tutor_rec) {
+		impl_->tutor_rec->held(impl_->carrying);
+	}
 	impl_->follow();
+}
+
+void Ui::record_tutorial(bool on) {
+	impl_->collect();
+	Impl &m = *impl_;
+	m.tutor_rec = on ? m.make_recorder() : nullptr;
+}
+
+std::vector<TutorialGesture> Ui::tutorial_recorded() const {
+	impl_->collect();
+	return impl_->tutor_rec ? impl_->tutor_rec->gestures() : std::vector<TutorialGesture>{};
 }
 
 void Ui::zoom(float x, float y, float factor) {
@@ -1367,12 +1394,31 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 	return true;
 }
 
+std::string Ui::name_at(float x, float y, std::string_view from) const {
+	impl_->collect();
+	return impl_->name_at(x, y, from);
+}
+
 bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
+	return locate_area(what, x, y, nullptr);
+}
+
+// (Stage 234) where a name is, and the area it covers (`area`, where asked: a rectangle's whole; a point's, what a press
+// on it means; none set, a point's alone): what Ui::name_at reads back
+bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area) const {
 	const Impl &m = *this;
 	const auto centre = [&](const Rect &r) {
 		x = r.cx();
 		y = r.cy();
+		if (area != nullptr) {
+			*area = r;
+		}
 		return true;
+	};
+	const auto covers = [&](const Rect &r) { // (a point's branch: the area a press there means)
+		if (area != nullptr) {
+			*area = r;
+		}
 	};
 	const auto index_of = [&](std::string_view name) {
 		for (int i = 0; i < static_cast<int>(m.view.items.size()); ++i) {
@@ -1397,6 +1443,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		const Rect r = m.rect(at);
 		x = r.cx();
 		y = r.y + 0.06f * r.h;
+		covers(Rect{ r.x, r.y, r.w, 0.12f * r.h });
 		return true;
 	}
 	if (what.rfind("jack:", 0) == 0) { // (Stage 110) an instrument's jack: "jack:meter.com" (Stage 151: "jack:psu.pos")
@@ -1413,6 +1460,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	if (what == "cabinet") {
 		x = CABINET.cx();
 		y = TRASH.y - 30; // (over the trash, Stage 34)
+		covers(CABINET);
 		return true;
 	}
 	if (what == "cabinet:scroll") { // (where the wheel scrolls the cabinet's rows: lab::scroll_to)
@@ -1424,28 +1472,25 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		return true;
 	}
 	if (what == "search:supplies" || what == "search:storage") { // (Stage 61)
-		const Rect r = Impl::search_rect(what == "search:supplies" ? 1 : 2);
-		x = r.cx();
-		y = r.cy();
-		return true;
+		return centre(Impl::search_rect(what == "search:supplies" ? 1 : 2));
 	}
 	if (what == "trash") {
 		x = TRASH.cx();
 		y = TRASH.y + 30;
+		covers(TRASH);
 		return true;
 	}
 	if (what == "trash:empty") { // its button, while something is in it (Stage 38)
 		if (view.trash.empty()) {
 			return false;
 		}
-		x = empty_rect().cx();
-		y = empty_rect().cy();
-		return true;
+		return centre(empty_rect());
 	}
 	if (what == "outbox") { // where a hand-in with no slot goes: the first free one, without a goal first
 		const Rect r = m.slot_rect(m.free_slot());
 		x = r.cx();
 		y = r.y + r.h - 60;
+		covers(OUTBOX);
 		return true;
 	}
 	if (what == "pause") {
@@ -1477,6 +1522,10 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	if (what.rfind("inspect:", 0) == 0) { // (Stage 227) the author's inspector
 		Rect r;
 		return m.inspect_rect(what, r) && centre(r);
+	}
+	if (what == "author:record" || what.rfind("recorder:", 0) == 0) { // (Stage 234) the tutorial recorder's
+		Rect r;
+		return m.recorder_locate(what, r) && centre(r);
 	}
 	if (what == "author:student") {
 		return m.author.on && centre(Impl::author_student_rect()); // (Stage 230)
@@ -1554,6 +1603,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		}
 		x = speed_x(v);
 		y = m.speed_rect().cy();
+		covers(m.speed_rect());
 		return true;
 	}
 	// the spectral viewer (Stage 42): its probe's disc, its holder, a place of its screen; a place of an item in its
@@ -1575,10 +1625,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		if (i < 0 || !kind_takes(m.view.items[static_cast<size_t>(i)].kind, "frame") || m.view.items[static_cast<size_t>(i)].place != "bench" || !m.visible(i)) { // (Stage 185: by its lab entry's commands)
 			return false;
 		}
-		const Rect r = handle ? m.frame_handle(i) : m.camera_frame(i);
-		x = r.cx();
-		y = r.cy();
-		return true;
+		return centre(handle ? m.frame_handle(i) : m.camera_frame(i));
 	}
 	if (after("probe:", rest)) {
 		const int i = index_of(rest);
@@ -1597,6 +1644,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		const Rect f = b->spirit ? Impl::spirit_flame_rect(m.drawn(i)) : Impl::flame_rect(m.drawn(i), b->valve); // (Stage 124: a spirit burner's)
 		x = f.cx();
 		y = f.y + 0.6f * f.h;
+		covers(f);
 		return true;
 	}
 	if (after("holder:", rest)) {
@@ -1696,9 +1744,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 			return false;
 		}
 		const Rect g = m.circuit_grid();
-		x = g.x + static_cast<float>(col) * 40 + 20;
-		y = g.y + static_cast<float>(row) * 40 + 20;
-		return true;
+		return centre(Rect{ g.x + static_cast<float>(col) * 40, g.y + static_cast<float>(row) * 40, 40, 40 });
 	}
 	if (after("square:", rest)) {
 		const size_t comma = rest.find(',');
@@ -1709,10 +1755,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		if (col < 0 || col >= m.view.cols || row < 0 || row >= m.view.rows) {
 			return false;
 		}
-		const Rect c = m.square_rect(col, row);
-		x = c.cx();
-		y = c.cy();
-		return true;
+		return centre(m.square_rect(col, row));
 	}
 	if (after("plunger:", rest)) {
 		// (Stage 79) a syringe's plunger's handle: "plunger:<id>" where it is, "plunger:<id>@<ml>" where it would be at ml
@@ -1726,9 +1769,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		if (!m.plunger_handle(i, ml, h)) {
 			return false;
 		}
-		x = h.cx();
-		y = h.cy();
-		return true;
+		return centre(h);
 	}
 	if (after("valve:", rest) || after("cap:", rest)) {
 		const size_t at = rest.find('@');
@@ -1740,6 +1781,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		const double open = std::atof(std::string(rest.substr(at + 1)).c_str());
 		x = r.x + r.w * static_cast<float>(open);
 		y = r.cy();
+		covers(r);
 		return true;
 	}
 	if (after("nm:", rest)) {
@@ -1753,6 +1795,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		if (at != std::string_view::npos) {
 			x = r.x + r.w * static_cast<float>(m.nm_share(std::atof(std::string(rest.substr(at + 1)).c_str())));
 			y = r.cy();
+			covers(r);
 			return true;
 		}
 		for (const auto &[name, b] : m.spectro_buttons(i)) {
@@ -1902,9 +1945,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		return centre(Impl::gentle_button());
 	}
 	if (what == "panel:invert") {
-		x = Impl::invert_button().cx();
-		y = Impl::invert_button().cy();
-		return m.panel;
+		return m.panel && centre(Impl::invert_button());
 	}
 	if (what == "panel:cancel") {
 		return centre(Impl::cancel_button());
@@ -1928,6 +1969,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		const Rect r = Impl::pour_slider();
 		x = r.x + r.w * static_cast<float>(std::atof(std::string(rest).c_str()));
 		y = r.cy();
+		covers(r);
 		return true;
 	}
 	if (after("panel:tip:", rest)) {
