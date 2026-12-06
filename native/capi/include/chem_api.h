@@ -316,6 +316,12 @@ typedef struct cg_optics {
 	/* Stage 114: for each rectangle of `rectangles`, 1 where its rays may reach such a group (those come first): only there
 	 * need the passes compiled with OPTICS_GROUPS run */
 	const int32_t *rectangle_groups;
+	/* Stage 233 (GAME_SPEC §11, Bubbles as a texture): the animation's phase a frame draws at (the lab's simulated
+	 * seconds at the frame's clock, wrapped at 64 s; negative: nothing animated), and whether it moved since the
+	 * frame before (1: the pixels that look through bubbles are drawn again). The per-pixel source's bubble_phase and
+	 * bubble_moved: a host whose pass runs on its own sets them each frame (the GPU's: push constants). */
+	float phase;
+	int32_t phase_moved;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames

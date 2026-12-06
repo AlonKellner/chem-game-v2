@@ -530,6 +530,8 @@ void fill_optics(const lab::OpticsScene &scene, cg_optics *out) {
 	out->relay_pool = scene.relay_pool;
 	out->room_level = static_cast<float>(scene.lights_level); // (Stage 90) the room's lights the scene was made at
 	out->groups = scene.groups ? 1 : 0; // (Stage 114)
+	out->phase = scene.phase; // (Stage 233)
+	out->phase_moved = scene.phase_moved ? 1 : 0;
 	out->rectangle_groups = scene.rectangle_groups.size() * 4 == scene.rectangles.size() && !scene.rectangle_groups.empty() ? scene.rectangle_groups.data() : nullptr;
 	out->vec_count = static_cast<int32_t>(scene.table.size() / 4);
 	out->table = scene.table.data();

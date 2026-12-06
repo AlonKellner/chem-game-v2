@@ -58,7 +58,11 @@ inline constexpr int MAX_BODIES = 256;
 // its corner: 0 the front, 1 and 2 the left and right, 3 and 4 the top and bottom).
 inline constexpr int HEADER_VECS = 9; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
-inline constexpr int BODY_VECS = 9; // (Stage 159: its vec4 8, a vessel's bubble plume)
+inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
+// (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
+// their radius there (cm) and their rise (cm/s), 0; its vec4 10: a reaction's gas's bubbles' number a cubic
+// centimetre, their radius and rise, and the plume's number (its bubbles the gas's). 0 for any other body.
+inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
 // at any view, on the screen or off it): each lists the bodies whose rectangles (and a pixel
 // round them) reach into it, in painting order, the nearest the eye last: its count and up to GRID_SLOTS
@@ -199,6 +203,13 @@ struct OpticsScene {
 	// (Stage 90) the display's exposure it is shown at: what the screen multiplies its light by before the gamut (1: as
 	// the room is at its full light; the host meters and adapts it, a test sets it)
 	float exposure = 1.0f;
+	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase a frame draws at: the lab's simulated seconds
+	// at the frame's clock, wrapped at 64 s; negative, nothing is animated (a frame's setting, not the table's: no
+	// revision moves with it). Only a frame's step reads it: an instrument reads the mean scene.
+	float phase = -1.0f;
+	static constexpr double PERIOD_S = 64.0; // (the per-pixel source's BUBBLE_PERIOD_S)
+	// and whether it moved since the frame before: a pixel that looks through bubbles is stepped while it does
+	bool phase_moved = false;
 	std::vector<float> table; // SIZE_VECS * 4
 	std::vector<float> rows; // ROWS_PER_SET * ROW a set, as many sets as there are; then their long-wave rows (Stage 46)
 	// (Stage 244) each body given, its slot in the table (-1: not placed): the flat painter finds a vessel's set by it.
@@ -487,6 +498,11 @@ double optics_through_corrected(const OpticsScene &scene, int x, int y, double n
 double optics_band(const OpticsScene &scene, int x, int y, double u0, double u1, double t);
 double optics_share_nm(const OpticsScene &scene, double u);
 double optics_cover(const OpticsScene &scene, int x, int y);
+// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the weight a source's bubbles put on its mean extinction at a point,
+// by the pass's own source (bubble_weight: its arguments there); its mean over the lanes and the phase is one.
+// `section_cm`: the round section's radius the bubbles fill (each there by the chord at its own place); 0, a chord the
+// same across.
+double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed, double section_cm = 0.0);
 // Where the pixel's view meets the wall at a wavelength (GAME_SPEC §12.3: bent by the vessel it looks
 // through, if any), on the screen; what the vessel's surfaces let through; the chord of liquid crossed (cm).
 struct OpticsBend {
@@ -707,6 +723,11 @@ struct OpticsPixelWork {
 	int64_t rays = 0, walls = 0, corrections = 0;
 	bool traced = false;
 	int64_t work[8] = {};
+	// (Stage 248) why its kept record was or was not held (the per-pixel source's OPTICS_KEEP_HOOK: -1 none asked, 0
+	// held, 1 its shape key, 2 what lies there not as it was, 3 changed on rows its rays pass, 4 a branch's body's
+	// colour, 5 none for the pixel, 6 none fit, 7 held at a change of what lies there); its rays' rows, the rows changed
+	int keep = -1;
+	double keep_span[4] = {};
 };
 // The renderer's own frames over a rectangle of the screen, exactly as the GPU
 // runs them (GAME_SPEC §12.2): each pixel's history, its content key and fixed
@@ -791,7 +812,7 @@ public:
 	// with its beams), is value for value the one with every wall found afresh. `holds`: walls kept were read.
 	bool walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const;
 	// (O35's self-tests) the walls kept with pixel (x, y)'s beam corrupted: 0, a wall changed; 1, stale walls headed as
-	// the steps it reads now
+	// the steps it reads now; (O12's, Stage 248) 2, the rows its first beam's rays passed narrowed to a point beside them
 	void corrupt_walls(const OpticsScene &scene, int x, int y, int how);
 
 private:

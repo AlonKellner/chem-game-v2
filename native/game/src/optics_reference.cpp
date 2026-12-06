@@ -110,7 +110,7 @@ double optics_point(const OpticsScene &scene, double x, double y, double nm) {
 	if (!shader::ready(scene)) {
 		return 0.0;
 	}
-	const shader::Use use(scene);
+	const shader::Use use(scene, true); // (Stage 233: an instrument's sample reads the mean scene)
 	return shader::point_light(shader::vec2(x, y), nm, -2.0);
 }
 
@@ -163,6 +163,10 @@ double optics_share_nm(const OpticsScene &scene, double u) {
 	}
 	const shader::Use use(scene);
 	return shader::share(u).x + 380.0;
+}
+
+double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed, double section_cm) {
+	return shader::bubble_weight(x_cm, z_cm, t, n, chord_cm, r0, u, end_cm, shrink, sigma, section_cm, seed);
 }
 
 double optics_cover(const OpticsScene &scene, int x, int y) {
@@ -1222,7 +1226,7 @@ double optics_point_truth(const OpticsScene &scene, double x, double y, double n
 	if (!shader::ready(scene)) {
 		return 0.0;
 	}
-	const shader::Use use(scene);
+	const shader::Use use(scene, true); // (Stage 233: the spectrometer's sample, the mean scene)
 	return exact_through(shader::vec2(x, y), shader::POINT_SIZE, nm);
 }
 
@@ -2578,7 +2582,7 @@ double optics_lwir_signal(const OpticsScene &scene, double x, double y, double s
 	if (!shader::ready(scene) || bands < 1) {
 		return 1.0;
 	}
-	const shader::Use use(scene);
+	const shader::Use use(scene, true); // (Stage 233: the thermal camera's, the mean scene)
 	shader::range_fixed = true;
 	shader::band_range = 1;
 	shader::ray_hide = static_cast<int>(hide);
