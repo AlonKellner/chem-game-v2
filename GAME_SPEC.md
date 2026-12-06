@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.242.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.242.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2965,8 +2965,14 @@ of every ray through its area, and its colour is their average (a box filter).
     with whatever traces a ray or reads a wall afresh a stub that says the step missed. A step that
     missed stores nothing (its record's writes held back from the miss on), and is put in a list;
     the full pass then steps the listed pixels alone, packed, as it would have stepped them. What a
-    pass costs follows its shader's size, and the lean one is a re-colouring's (Le Chatelier's bath
-    seen close, at the floor's budget: 52 ms a frame to 13). `O36`.
+    pass costs follows its shader's size, and the lean one is a re-colouring's. `O36`.
+  - **A kept beam's parts are read apart** (Stage 221, `docs/TDD_221_CLOSE_UP_COST.md`): the few
+    pixels the lean pass leaves cost what their slowest batch costs, run serially on one lane (the
+    bath seen close: 2,000 pixels, 57 ms). So the full pass reads no part of a kept beam's bands: it
+    puts each (its light and its correction's ray) in a list, a thread a part reads them (the parts
+    pass), and a finishing pass sums each pixel's parts and takes its history. A sensor's display, a
+    beam traced in the frame and the lean pass read theirs in place. The same arithmetic in another
+    order (the close-up 57 + 0 ms to 7 + 11). `O37`.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
@@ -6279,6 +6285,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame whose CPU's part is over the target lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, and on one that counts misses only in a row under a load that misses every other frame | exact (the budget's bounds), a tenth of the frames (the target) | 187, 216 |
 | O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
 | O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
+| O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays | 1e-12 relative | 221 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

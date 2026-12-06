@@ -78,7 +78,7 @@ occupancy of its tracer. Hence §4.
 
 | | full pass alone | with the lean pass |
 |---|---|---|
-| close, rays' budget 1 point, ungoverned | 52.5 | 13.3 |
+| close, rays' budget 1 point, ungoverned | 52.5 | 13.3 (not reproduced: Stage 221 measures 57 at this commit, `docs/TDD_221_CLOSE_UP_COST.md` §1) |
 | settled, the same | 14.4 | 7.2 |
 | restart (every history started again), the same | 55.0 | 29.8 |
 | settled, governed | 11.6, 11.6 | 7.0, 7.0 |
