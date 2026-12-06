@@ -4486,8 +4486,8 @@ cabinet's since); on the right the readout; on top the clock.
 - Instruments in it are off (their screens dark).
 - **Its parts** *(Stage 241; asked for by the user, 2026-12-06: "I don't like the fact that parts are not a section of
   the supplies. Please merge the parts menu into the supplies.")* After its supplies, a box for each signal part
-  (timer, monitor, alarm, notice, writer, controller: its name, the colour it is on the bench, what it does) and one
-  for glass tubing (§12, Glass tubing). A part's box is pressed as the drawer's tile was (§13.3): in hand, then put
+  (timer, monitor, alarm, notice, writer, controller: its name under it) and one
+  for glass tubing (§12, Glass tubing); (Stage 246) each drawn as the bench draws it, below. A part's box is pressed as the drawer's tile was (§13.3): in hand, then put
   down on a square; the tubing's starts laying one (pressed again before a point, the next bore). Its search finds
   them by their names and what they do. Their names stay `drawer:<kind>` and `tubing:new`.
 - **Its tabs** *(Stage 241; the user: "add tabs to the supplies cabinet, where each tab is a filter for a theme ...
@@ -4514,6 +4514,21 @@ cabinet's since); on the right the readout; on top the clock.
   each supply's template as the bench is first viewed (a template is shared by every lab of the process, Stage 188),
   never at a frame. Where the open file withholds pH (§13.10) no supply is an acid or a base: those tabs are not
   shown, which would tell it.
+- **A box as the bench shows it** *(Stage 246; asked for by the user, 2026-12-06: "Each element should look exactly
+  like it would when placed on the lab grid, including parts")*: a supply's box was already its picture by the
+  optical pass (Stage 61). A part's box is now too: its face, its lamp, its port and sense port, a timer's strip,
+  bodies of the pass as a freshly placed one's in the bench's proportions, at the box's size (64 px: a bench's own
+  square, 20 px on a 56 by 30 bench, would leave its face too small to read). The glass tubing's box is a stretch of
+  the stock tubing across it, glass of the pass. Each is a picture like a supply's (its key: the renderer's, the
+  part, its size; `part:<kind>` in the build's list, `make pictures`), traced once and then shown; until it is, its
+  bodies are traced live.
+- **What it is** *(Stage 246; the user: "Right clicking a supply cabinet element should show the details of it, but
+  also a description, for example right clicking a monitor in the supply cabinet should show an explanation about
+  what monitors are and how to use them")*: the right button on a supply chooses it (its details in the readout, as
+  before) and adds what it is and how it is used; on a part's box or the tubing's, nothing is taken in hand and the
+  readout says the same of the part. The texts are `data/about.json` (`chem-about/1`), one by an item's kind, a
+  vessel's by its glassware, a burner's lamp, a condenser (`lab/about.hpp`); every kind the palette, a bench or the
+  cabinet's parts hold has one (a test), and every text names a thing that can be in the cabinet.
 - **Storage takes the drawer's corner** (Stage 241): as wide as the bench, ten slots in sight.
 
 **A thermal camera's frame** (Stage 48) is taken up by its handle, a tab over its top-right corner, as the

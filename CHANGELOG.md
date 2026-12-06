@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 246; a dry supply an acid or a base in the cabinet's tabs)
+## Unreleased (2026-12-06, Stage 246; a dry supply an acid or a base in the cabinet's tabs; its parts as the bench shows them; what each thing is)
 
 - `docs/TDD_246_DRY_ACIDS.md` (GAME_SPEC §13.1 Supplies: its tabs). **Every digest and session as it was**: the
   screen's tabs alone.
@@ -9,6 +9,10 @@
     chalk and slaked lime under bases; ammonium chloride, sodium acetate, bicarbonate and salt neither.
   - Worked out once for each supply's template, as the bench is first viewed, never at a frame.
   - Where the open file withholds pH, no supply is an acid or a base (Stage 241's liquids too): the tabs would tell it.
+  - **A part's box as the bench shows it** (the user's addition): its face, lamp, ports and a timer's strip drawn by the
+    optical pass at the box's size, the glass tubing's a stretch of tubing; pictures like the supplies', built ahead.
+  - **What it is**: the right button on a cabinet's supply, part or tubing shows what it is and how it is used
+    (`data/about.json`, `chem-about/1`: one text for every kind and glassware the cabinet can hold).
 
 ## 0.241.0 (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
 

@@ -1,4 +1,4 @@
-# TDD 246: A dry supply an acid or a base (Stage 246)
+# TDD 246: A dry supply an acid or a base; the cabinet as the bench shows it; what each thing is (Stage 246)
 
 The user's choice of the next stage after 241 (2026-12-06): "Dry acids and bases in tabs". A dry solid is an acid or a
 base by the pH of a little of it dissolved in water. That pH is worked out once per supply when the bench opens, never
@@ -76,6 +76,59 @@ thresholds stay Stage 241's.
 | withheld pH (Stage 246) | `tab:acids` and `tab:bases` shown on the free lab, not shown with `{"instruments": {"ph": false}}`; no supply an acid or a base |
 | the palette (Stage 241, widened) | an acid or a base by a dry pH is outside 5 to 9 as a liquid's is |
 
+## 4b. The user's addition: the cabinet as the bench shows it, and what each thing is
+
+The user, at the first look (2026-12-06): "Each element should look exactly like it would when placed on the lab grid,
+including parts. Right clicking a supply cabinet element should show the details of it, but also a description, for
+example right clicking a monitor in the supply cabinet should show an explanation about what monitors are and how to
+use them."
+
+**What was there**: a supply's box was already its picture by the optical pass at the bench's size (Stage 61, built
+ahead by `make pictures`, Stage 93). The parts' boxes (Stage 241) were flat: a swatch of the part's colour and a
+letter. The tubing's was a flat line.
+
+**Design**:
+- **A part as the bench draws it**: the bench's part code is one lambda, `part_bodies` (`ui_compose.cpp`): its face, the
+  timer's strip and time, its lamp, its port and sense port, in the bench's order. The cabinet's boxes call it with
+  the part standing on the box's floor, its ports inside the box. Its bodies carry `PANEL_BIT`, as the supplies'.
+- **Its size**: 64 px (`part_side()`, the box less 36), all its bodies scaled alike by `ks`. A bench's own square is
+  20 px on a 56 by 30 bench: drawn at that size, its face is 14 px and its lamp and ports a few pixels, too small to
+  read. A supply is drawn at the bench's size because it is tens of pixels there already. The test holds the
+  proportions: the same bodies as a placed part's, each times one scale.
+- **The tubing's box**: a `TubingView` of the stock bore (id `cabinet/tubing`) across the box at 55 % of its height,
+  wall and glass as laid tubing's.
+- **Pictures, as the supplies'**: tracing each box's bodies every frame would cost the pass 11 bodies and their
+  spectra's rows. Each part's box is a picture keyed by the renderer, the part and its size (`part_picture_key`).
+  `picture_keys` lists `part:<kind>` and `part:tubing`, so `make pictures` (play-ready) builds them ahead.
+  `capture_picture`, `capture_pictures` and `follow_pictures` take them as they take a supply's. Until a box has one,
+  its bodies are traced live. `paint_parts` paints the part's name under its box alone (and "tubing N mm" while
+  laying).
+- **What it is**: `data/about.json` (`chem-about/1`, its schema in `schema_tables.cpp`, embedded at build as
+  `lab/about_data.hpp`):
+  - one text by an item's kind (`kind:monitor`), a vessel's by its glassware (`glassware:burette`), a burner holding a
+    lamp's (`kind:lamp`), a condenser's (`kind:condenser`; `about::key_of`);
+  - each says what the thing is and how it is used on this screen (the texts checked against GAME_SPEC: leads from
+    a jack to an electrode's top, the supply's "set volts" and "set amps", a lamp's power in its readout).
+- **The right button**: on a supply it chooses it, as it did (§13.1: no hand), and sets `about_of`. On a part's box or
+  the tubing's it now chooses nothing and takes nothing in hand. The readout adds a "what it is" row and the text,
+  wrapped. `about_of` is cleared by any press. The idle readout names the gesture.
+
+**Bit**: the screen alone. No digest, record or session moves; the optical scene gains the cabinet's bodies only
+where a part's picture is missing.
+
+**Tests** (`test_cabinet_tabs.cpp`):
+
+| Test | Holds |
+|---|---|
+| about: every thing a cabinet can hold has a description (Stage 246) | every palette entry, every bench's item, every part and the tubing have a text; `kind:vessel` (the fallback); no entry names nothing |
+| about: the right button on a cabinet's part, its tubing or a supply shows what it is (Stage 246) | the monitor's text in the readout and nothing in hand; the tubing's; a supply's details and its text; a left press clears it |
+| cabinet: each part's box holds the part as the bench shows a fresh one (Stage 246) | timer, monitor, alarm, controller: the same bodies as a placed one's, each times one scale over 2; the tubing's box a body; every part listed in `picture_keys`; captured, no body and one picture |
+| schema (Stage 143, extended) | `data/about.json` against `chem-about/1` |
+
+Tests moved by the cabinet's bodies (each now counts the bench's alone): `test_tubing.cpp` (sections right of the
+cabinet), `test_thermometer_lab.cpp`, `test_syringe_lab.cpp`; `capi_c_smoke`: the cup is body 0 and the first
+rectangle, the cabinet's after it. Capturing every picture there would cost about 13 s of the CPU, past the fast tier.
+
 ## 5. Phases
 
 | Phase | What | State |
@@ -83,7 +136,8 @@ thresholds stay Stage 241's.
 | 1 | `ph_in_water`, its cache and count; `ItemView::ph_in_water` from a supply's template | done |
 | 2 | `themes::of` by it; withheld pH: no acid or base | done |
 | 3 | tests; docs (GAME_SPEC §13.1, CHANGELOG, ARCHITECTURE) | done |
-| 4 | records unchanged (sessions, golden records, times); gate; play-ready, pre-land | |
+| 4 | the user's addition: parts and tubing drawn by the pass as pictures; `data/about.json` and the right button; tests; docs | done |
+| 5 | records unchanged (sessions, golden records, times); gate; play-ready, pre-land | |
 
 ## 6. Open
 

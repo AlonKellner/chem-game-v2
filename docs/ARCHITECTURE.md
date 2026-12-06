@@ -553,3 +553,9 @@ paragraph: a line break inside one reads as a space.
   `chem::equilibrium_open` over the fast reactions and the crystals' dissolving), `Lab::Impl::ph_in_water` kept by its
   cell's revision (`in_water`), taken where `Lab::view` makes a supply's view of its template (`lab.cpp`), counted by
   `lab::dry_ph_solves`; `themes::of(item, ph)`: no acid or base where the open file withholds pH.
+- (Stage 246) what a thing is: `about.hpp` (`about::key_of`, `of`, `of_key`: an item's text from `data/about.json`,
+  `chem-about/1`, embedded at build as `lab/about_data.hpp`); the readout's "what it is" rows by `Ui::Impl::about_of`,
+  set by the right button on a supply, a part's box or the tubing's (`ui_press.cpp`, `ui_readout.cpp`). A cabinet's
+  part drawn by the pass (`ui_compose.cpp`: the bench's `part_bodies`, at `part_side()`; the stock tubing a
+  `TubingView`), a picture like a supply's (`part_picture_key`, `part:<kind>` in `picture_keys`, `capture_picture`,
+  `follow_pictures`; `ui_notebook.cpp`, `ui.cpp`), `paint_parts` its name alone.
