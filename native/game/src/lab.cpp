@@ -840,7 +840,7 @@ std::string Lab::guide_reason(double *share) const {
 	if (!(c.share > 0.0) || c.cell < 0) {
 		return "";
 	}
-	const std::string what = c.species >= 0 ? std::string(impl_->table().species(chem::SpeciesId{ c.species }).id) : c.species == -1 ? "T" : "hidden";
+	const std::string what = c.species >= 0 ? std::string(impl_->table().species(chem::SpeciesId{ c.species }).id) : c.species == -1 ? "T" : c.species == -3 ? "pinned" : "hidden";
 	return impl_->world().cell_name(chem::CellId{ c.cell }) + " " + what;
 }
 

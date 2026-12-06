@@ -1,17 +1,17 @@
 {"digest":"566b2ae4b9da93136a886e587902151121a0175f64309bb2339d4a20a3b53426","do":"step 1: Your guess","i":0,"step":0}
-{"digest":"fa6221709bb3707b8ea599c91134acd9f5961eec737c92ffaac5061c82a225c9","do":"step 2: Base in excess","i":1,"step":37}
-{"digest":"666363c3aa716f656219a0f2b156e69f7a65eac73912c28889747a2ed6ad10fe","do":"step 3: Heat it","i":2,"step":37}
-{"digest":"05dfab75a037ba499c637aab89311511b0a458c17250865354fa7392f946f9b5","do":"step 4: It turns black","i":3,"step":1677}
-{"digest":"432a2a3cc99af09ce7b9118039d45fb7176ee9dba5ca795e8d00d7c93d30693a","do":"step 5: Burner off","i":4,"step":1677}
-{"digest":"551f88f88f74cac4d8bb6a035c1f87f2140a405ccbe1dd8525e265b339177a8c","do":"step 6: Sulfuric acid","i":5,"step":1825}
-{"digest":"8de9ff2d6fce77708f1bc0562e29582a6b683e0ebfef5b2c5824cb6e8591234a","do":"step 7: Magnesium","i":6,"step":2279}
-{"digest":"4e1e535fba010f084f5ed9e6cb3f5149a1e03648208ffe32492150039d97ceb1","do":"step 8: The leftover magnesium","i":7,"step":2709}
-{"digest":"c813b1770e37f808ee9751dbab493664db0520785f6dd3073669c4abef18e711","do":"step 9: The funnel on the flask","i":8,"step":2709}
-{"digest":"9d8bc7f86f820f775e0cceb005adca4c98f0ed834d2736dc6ed148f59c1f3f64","do":"step 10: Pour it through","i":9,"step":2836}
-{"digest":"46c155c86847199d25a24e867ac86430380448c028764d5d8f973390feeed3d3","do":"step 11: The rest of the copper","i":10,"step":2836}
-{"digest":"b34a73217e19f5c0d23df17d89e66f37289abae563f4c19d3b25556f2286b610","do":"step 12: Until it has drained","i":11,"step":3397}
-{"digest":"f0cc7ba93ff63d9b4b6bbfc8052296806e34d8837ab8bcce4665b444f6c75a46","do":"step 13: The dish on the balance","i":12,"step":3397}
-{"digest":"7143d669fd3fecc936ac1d0405d0030a1264f36bfd24a153e850b1247311b33c","do":"step 14: The copper into the dish","i":13,"step":3397}
-{"digest":"f2c3ec4482c19e5928f8d65052c4958117ab716f20e5cb3e8a854811adaa68be","do":"step 15: Let it cool","i":14,"step":4273}
-{"digest":"f2c3ec4482c19e5928f8d65052c4958117ab716f20e5cb3e8a854811adaa68be","do":"step 16: Its mass","i":15,"step":4273}
-{"digest":"f2c3ec4482c19e5928f8d65052c4958117ab716f20e5cb3e8a854811adaa68be","do":"the report","i":16,"step":4273}
+{"digest":"ca1e259b19f6ca1ac5f09311b762beaf2c582f78cf2d57f036d0154d1cacb8c5","do":"step 2: Base in excess","i":1,"step":37}
+{"digest":"88abbbe1731666765bdc954589f29a0c8278cc5beabe918149d2d056c8348d8e","do":"step 3: Heat it","i":2,"step":37}
+{"digest":"3a40333b51264e9e8a1e77170cc25268e01451316763e89ef173d0e39eb96800","do":"step 4: It turns black","i":3,"step":1677}
+{"digest":"80177dba7e25aa556a67c623c3c6ea691c054566a8274e9e597e3642186c93e7","do":"step 5: Burner off","i":4,"step":1677}
+{"digest":"40bb704213d64119fad416c53e4c0a8fc3600047539fefcd98c47acb48fc851c","do":"step 6: Sulfuric acid","i":5,"step":1825}
+{"digest":"a315ebbf1c4d03a08f0e274f4b6148b40b2b9218414a62c50cccf074f99798c9","do":"step 7: Magnesium","i":6,"step":2274}
+{"digest":"8a3d7553f123b2972905ace50b8dc5294a6523d38b58b3aca5c8ba1bcf9e0ed2","do":"step 8: The leftover magnesium","i":7,"step":2706}
+{"digest":"2438dea0b8c975790a880eeb4225be70dc67d6982b03144454d8376d4ac8300e","do":"step 9: The funnel on the flask","i":8,"step":2706}
+{"digest":"1ea6be5a2b573d5168ab3c29723c2bf2e05164652c9c09c2c61634b463ef8a8d","do":"step 10: Pour it through","i":9,"step":2833}
+{"digest":"42aa3d44a4e190aa393c8bfc439db09aa6bd5cc56c333bce996cbee2ab5a5ac2","do":"step 11: The rest of the copper","i":10,"step":2833}
+{"digest":"2c72d3e1007d760e16c5e1add339e24b90256112aa2593d15b4754f037d4c071","do":"step 12: Until it has drained","i":11,"step":3373}
+{"digest":"c05f4d93a85a4a4c3f917efb220bdca70cc2e0cdf846a4c610b7b2085af283e9","do":"step 13: The dish on the balance","i":12,"step":3373}
+{"digest":"1de78040b3bd4826a347f9de2a6520aefa0cad3acc7314cf682d7e03b2b31362","do":"step 14: The copper into the dish","i":13,"step":3373}
+{"digest":"b53ab364bd122ea71d720f9ab4f8c9fb83010081e09771d56d2ab2f788686b79","do":"step 15: Let it cool","i":14,"step":4441}
+{"digest":"b53ab364bd122ea71d720f9ab4f8c9fb83010081e09771d56d2ab2f788686b79","do":"step 16: Its mass","i":15,"step":4441}
+{"digest":"b53ab364bd122ea71d720f9ab4f8c9fb83010081e09771d56d2ab2f788686b79","do":"the report","i":16,"step":4441}
