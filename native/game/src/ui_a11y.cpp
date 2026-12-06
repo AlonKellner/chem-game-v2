@@ -300,6 +300,230 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 	return out;
 }
 
+// ---- the keyboard (§13.18): its focus an element's name, moved by Tab between the stops (a control, or a grid's group as
+// one) and by the arrows within a group (the bench square by square); Enter, a space and the menu key press there as a
+// click does, through the pointer (so recorded as its press, and the tutorial recorder names it so)
+
+auto Ui::Impl::kb_rect(const std::string &name, Rect &r) const -> bool {
+	float x = 0.0f, y = 0.0f;
+	Rect a{};
+	if (!locate_area(name, x, y, &a) || !std::isfinite(x) || !std::isfinite(y)) {
+		return false;
+	}
+	if (!(a.w > 0.0f && a.h > 0.0f)) {
+		a = Rect{ x - 12, y - 12, 24, 24 };
+	}
+	r = room_name(name) ? Rect{ sx(a.x), sy(a.y), sx(a.x + a.w) - sx(a.x), sy(a.y + a.h) - sy(a.y) } : a;
+	return true;
+}
+
+auto Ui::Impl::paint_focus() -> void {
+	Rect r;
+	if (!kb_shown || kb_focus.empty() || !kb_rect(kb_focus, r)) {
+		return;
+	}
+	list.commands.push_back(DrawCommand{ DrawCommand::Outline, GUIDE, 3.5f, 0, 0, r.x - 3, r.y - 3, r.w + 6, r.h + 6 }); // (the screen's: over the room)
+}
+
+auto Ui::Impl::kb_press(Ui &ui, bool menu_press) -> void {
+	Rect r;
+	if (!kb_rect(kb_focus, r)) {
+		return;
+	}
+	const int buttons = menu_press ? Ui::ModRight : 0;
+	kb_pressing = true;
+	ui.pointer(r.cx(), r.cy(), true, buttons);
+	ui.pointer(r.cx(), r.cy(), false, buttons);
+	kb_pressing = false;
+}
+
+auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name) -> void {
+	kb_focus = name;
+	kb_shown = true;
+	const bool square = starts(name, "square:");
+	const a11y::Element *e = nullptr;
+	for (const a11y::Element &x : tree) {
+		if (x.name == (square ? std::string("square:") : name)) {
+			e = &x;
+		}
+	}
+	if (e != nullptr && a11y_grid(e->group)) {
+		kb_in_group[e->group] = name;
+	}
+	Rect r;
+	if (kb_rect(name, r)) {
+		kb_pressing = true;
+		ui.pointer(r.cx(), r.cy(), false, 0); // (the pointer there: what it carries follows, the readout shows what is under it)
+		kb_pressing = false;
+	}
+	// what is said: an element's label, role, value and state; a square's place, and what stands on it
+	if (square) {
+		std::string said = "square " + name.substr(7);
+		for (size_t k = 0; k < said.size(); ++k) {
+			said[k] = said[k] == ',' ? ' ' : said[k];
+		}
+		const std::string under = r.w > 0 ? name_at(r.cx(), r.cy(), "") : std::string();
+		for (const a11y::Element &x : tree) {
+			if (!under.empty() && x.name == under && starts(under, "item:")) {
+				said += ", " + x.label;
+			}
+		}
+		spoken = said;
+	} else if (e != nullptr) {
+		spoken = a11y::spoken(*e);
+	}
+}
+
+auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
+	const bool arrow = key == Ui::KeyUp || key == Ui::KeyDown || key == Ui::KeyLeft || key == Ui::KeyRight;
+	const bool tab = key == Ui::KeyTab || key == Ui::KeyBackTab;
+	const bool act = (key == Ui::KeyEnter || (key == Ui::KeyText && codepoint == ' ')) && kb_shown && !kb_focus.empty();
+	if (!arrow && !tab && !act && key != Ui::KeyMenu) {
+		return false;
+	}
+	if (act || key == Ui::KeyMenu) {
+		if (kb_focus.empty() || (act && role_of(kb_focus) == a11y::Role::TextField)) {
+			return false; // (a field focused takes Enter and a space as typed)
+		}
+		kb_press(ui, key == Ui::KeyMenu);
+		return true;
+	}
+	const std::vector<a11y::Element> tree = elements_now(ui.draw());
+	if (tree.empty()) {
+		return true;
+	}
+	const auto index_of = [&](const std::string &n) {
+		const std::string looked = starts(n, "square:") ? std::string("square:") : n;
+		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
+			if (tree[static_cast<size_t>(i)].name == looked) {
+				return i;
+			}
+		}
+		return -1;
+	};
+	const int at = index_of(kb_focus);
+	// the stops: a control, or a grid's group as one (at its first element)
+	std::vector<int> stops;
+	std::set<std::string> grids;
+	for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
+		const a11y::Element &e = tree[static_cast<size_t>(i)];
+		if (!a11y_grid(e.group) || grids.insert(e.group).second) {
+			stops.push_back(i);
+		}
+	}
+	const auto stop_of = [&](int i) {
+		for (int k = 0; i >= 0 && k < static_cast<int>(stops.size()); ++k) {
+			const a11y::Element &s0 = tree[static_cast<size_t>(stops[static_cast<size_t>(k)])];
+			const a11y::Element &e = tree[static_cast<size_t>(i)];
+			if (stops[static_cast<size_t>(k)] == i || (a11y_grid(e.group) && s0.group == e.group)) {
+				return k;
+			}
+		}
+		return -1;
+	};
+	const auto enter_stop = [&](int k) {
+		const a11y::Element &e = tree[static_cast<size_t>(stops[static_cast<size_t>(k)])];
+		std::string target = e.name;
+		if (a11y_grid(e.group)) {
+			const auto kept = kb_in_group.find(e.group);
+			if (kept != kb_in_group.end() && index_of(kept->second) >= 0) {
+				target = kept->second;
+			} else if (e.group == "bench") {
+				target = "square:0,0";
+				for (const ItemView &v : view.items) {
+					if (v.place == "bench" && v.col >= 0) {
+						target = "square:" + std::to_string(v.col) + "," + std::to_string(v.row); // (the first item set out)
+						break;
+					}
+				}
+			}
+		}
+		kb_move_to(ui, tree, target);
+		if (role_of(target) == a11y::Role::TextField) {
+			kb_press(ui, false); // (a field come to by Tab is focused as a click focuses it)
+		}
+	};
+	const int n = static_cast<int>(stops.size());
+	const int here = stop_of(at);
+	if (tab) {
+		const int step = key == Ui::KeyTab ? 1 : -1;
+		enter_stop(here < 0 ? (step > 0 ? 0 : n - 1) : (here + step + n) % n);
+		return true;
+	}
+	if (at < 0) {
+		enter_stop(0);
+		return true;
+	}
+	const a11y::Element &e = tree[static_cast<size_t>(at)];
+	const int dx = key == Ui::KeyLeft ? -1 : key == Ui::KeyRight ? 1 : 0, dy = key == Ui::KeyUp ? -1 : key == Ui::KeyDown ? 1 : 0;
+	if (e.role == a11y::Role::Grid) {
+		// the bench: a square on
+		int c = 0, r = 0;
+		const size_t comma = kb_focus.find(',');
+		if (comma != std::string::npos) {
+			c = std::atoi(kb_focus.c_str() + 7);
+			r = std::atoi(kb_focus.c_str() + comma + 1);
+		}
+		c = std::clamp(c + dx, 0, std::max(0, e.cols - 1));
+		r = std::clamp(r + dy, 0, std::max(0, e.rows - 1));
+		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
+		return true;
+	}
+	if (e.role == a11y::Role::Slider && dx != 0 && starts(e.name, "speed:")) {
+		const uint32_t speed_key = dx < 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
+		recorded("k", { static_cast<double>(Ui::KeyText), static_cast<double>(speed_key) });
+		type(Ui::KeyText, speed_key);
+		return true;
+	}
+	if (a11y_grid(e.group)) {
+		// within a grid's group: the nearest in the arrow's direction
+		int best = -1;
+		float best_d = 0.0f;
+		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
+			const a11y::Element &o = tree[static_cast<size_t>(i)];
+			if (i == at || o.group != e.group) {
+				continue;
+			}
+			const float ox = o.x + o.w / 2 - (e.x + e.w / 2), oy = o.y + o.h / 2 - (e.y + e.h / 2);
+			const float along = static_cast<float>(dx) * ox + static_cast<float>(dy) * oy, across = std::abs(static_cast<float>(dx) * oy) + std::abs(static_cast<float>(dy) * ox);
+			if (along <= 2.0f) {
+				continue;
+			}
+			const float d = along + 2.0f * across;
+			if (best < 0 || d < best_d) {
+				best = i;
+				best_d = d;
+			}
+		}
+		if (best >= 0) {
+			kb_move_to(ui, tree, tree[static_cast<size_t>(best)].name);
+		}
+		return true;
+	}
+	// a control: the arrows as Tab and Shift+Tab
+	enter_stop((here + (dx + dy > 0 ? 1 : -1) + n) % n);
+	return true;
+}
+
+void Ui::focus(std::string_view name) {
+	impl_->collect();
+	const std::vector<a11y::Element> tree = impl_->elements_now(draw());
+	impl_->kb_move_to(*this, tree, std::string(name));
+	if (role_of(name) == a11y::Role::TextField) {
+		impl_->kb_press(*this, false); // (a field focused so is focused as a click focuses it, as Tab does)
+	}
+}
+
+std::string Ui::focused() const {
+	return impl_->kb_focus;
+}
+
+std::string Ui::take_spoken() {
+	std::string out;
+	out.swap(impl_->spoken);
+	return out;
+}
+
 std::vector<a11y::Element> Ui::elements() {
 	const DrawList &drawn = draw();
 	return impl_->elements_now(drawn);

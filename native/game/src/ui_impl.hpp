@@ -1023,6 +1023,15 @@ struct Ui::Impl {
 	std::string a11y_group(std::string_view name, const Rect &r) const;
 	static bool a11y_grid(std::string_view group);
 	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
+	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
+	bool kb_shown = false, kb_pressing = false;
+	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
+	std::string spoken;
+	bool a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint);
+	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
+	void kb_press(Ui &ui, bool menu);
+	bool kb_rect(const std::string &name, Rect &r) const; // where the focus is, on the screen
+	void paint_focus();
 	int inspected() const;
 	bool bench_inspected() const;
 	const nlohmann::json *inspected_spec() const;

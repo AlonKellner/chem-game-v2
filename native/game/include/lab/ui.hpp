@@ -76,7 +76,12 @@ public:
 	// character, by its code point), backspace, enter (set), escape (cancel; with
 	// no editor open, let go of the selection).
 	// (KeyView, Stage 42: the room seen whole again, at 1x)
-	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5 };
+	// (Stage 262, GAME_SPEC §13.18) the keyboard's focus: Tab and Shift+Tab (KeyBackTab) between the screen's stops, the
+	// arrows within a grid's group, KeyMenu (Shift+Enter, the menu key) a right-click at the focus; Enter and a space
+	// press the focus (a field focused takes them as typed). A press so is the press a click at the focus makes, and
+	// recorded as the pointer's.
+	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
+		KeyRight = 11, KeyMenu = 12 };
 	void key(Key key, uint32_t codepoint = 0);
 	// The view of the room (GAME_SPEC §13.1, Stage 42): a camera on the lit room (the cabinet, the bench, the outbox),
 	// from 1x (all of it) to 16x; the top bar, the readout's column and the panels stay as they are. Zoomed by
@@ -236,6 +241,11 @@ public:
 	// and the keyboard see it (its name, Ui::locate's; its role, label, value, state, actions, rectangle and group), in
 	// reading order. The screen is painted for it (its labels are what is drawn).
 	std::vector<a11y::Element> elements();
+	// the keyboard's focus: an element's name ("" none; a bench's square "square:c,r"), set as Tab would (an element a
+	// screen reader's focus moved to), and what to say of where it moved, once ("" nothing new)
+	void focus(std::string_view name);
+	std::string focused() const;
+	std::string take_spoken();
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
 	bool author(std::string_view id, std::string &why);

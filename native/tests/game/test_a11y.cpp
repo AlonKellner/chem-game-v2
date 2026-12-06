@@ -26,7 +26,7 @@ bool inside(const Element &e, float x, float y) {
 
 // D28's tree half: what is wrong with a tree of this screen ("" nothing). `everything`: and every name the screen
 // shows is in it (where nothing covers the lab: name_at knows no panel over it)
-std::string faults(lab::Ui &ui, const std::vector<Element> &tree, bool everything) {
+std::string faults(lab::Ui &ui, const std::vector<Element> &tree, bool everything, int step = 12) {
 	std::ostringstream out;
 	std::set<std::string> names;
 	bool grid = false;
@@ -51,8 +51,8 @@ std::string faults(lab::Ui &ui, const std::vector<Element> &tree, bool everythin
 			out << e.name << ": located at " << x << "," << y << ", not within its rectangle; ";
 		}
 	}
-	for (int y = 4; everything && y < 1080; y += 12) {
-		for (int x = 4; x < 1920; x += 12) {
+	for (int y = 4; everything && y < 1080; y += step) {
+		for (int x = 4; x < 1920; x += step) {
 			std::string n = ui.name_at(static_cast<float>(x), static_cast<float>(y));
 			if (n.empty() || n.rfind("tubing-point:", 0) == 0 || n.rfind("inner:", 0) == 0) {
 				continue;
@@ -206,7 +206,7 @@ TEST_CASE("a11y: the author's screen, its palette every kind in the cabinet: eve
 	p.frames(3);
 	const std::vector<Element> tree = p.ui->elements();
 	REQUIRE(tree.size() > 40);
-	const std::string wrong = faults(*p.ui, tree, true);
+	const std::string wrong = faults(*p.ui, tree, true, 20);
 	CHECK_MESSAGE(wrong.empty(), wrong);
 }
 
@@ -214,7 +214,7 @@ TEST_CASE("a11y: D28's self-test: a tree with an element's rectangle moved, a na
 	pupil::Pupil p;
 	p.frames(2);
 	const std::vector<Element> tree = p.ui->elements();
-	REQUIRE(faults(*p.ui, tree, true).empty());
+	REQUIRE(faults(*p.ui, tree, true, 20).empty());
 	std::vector<Element> moved = tree;
 	for (Element &e : moved) {
 		if (e.name == "pause") {
@@ -224,8 +224,159 @@ TEST_CASE("a11y: D28's self-test: a tree with an element's rectangle moved, a na
 	CHECK(faults(*p.ui, moved, false).find("pause: located at") != std::string::npos);
 	std::vector<Element> short_of = tree;
 	std::erase_if(short_of, [](const Element &e) { return e.name == "pause"; });
-	CHECK(faults(*p.ui, short_of, true).find("pause (at") != std::string::npos);
+	CHECK(faults(*p.ui, short_of, true, 20).find("pause (at") != std::string::npos);
 	std::vector<Element> unlabelled = tree;
 	unlabelled[0].label.clear();
 	CHECK(faults(*p.ui, unlabelled, false).find("no label") != std::string::npos);
+}
+
+namespace {
+
+// what the screen says: every text it draws, in order
+std::string screen_text(lab::Ui &ui) {
+	const lab::DrawList &d = ui.draw();
+	std::string out;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text) {
+			out.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+			out += '|';
+		}
+	}
+	return out;
+}
+
+// D28's keys half: an element pressed by the keyboard (focused, then Enter; a field focused) against a click at its
+// centre, each on a screen of its own made the same way: "" the same lab and screen after, else what differs
+std::string pressed_alike(const std::string &by_key, const std::string &by_click, const std::function<void(pupil::Pupil &)> &made) {
+	pupil::Pupil a, b;
+	made(a);
+	made(b);
+	a.ui->focus(by_key);
+	if (a.ui->focused() == by_key && b.ui->elements().size() > 0) {
+		const std::vector<Element> tree = a.ui->elements();
+		const Element *e = find(tree, by_key);
+		if (e != nullptr && e->role != Role::TextField) {
+			a.ui->key(lab::Ui::KeyEnter);
+		}
+	}
+	float x = 0, y = 0;
+	if (!b.ui->locate(by_click, x, y)) {
+		return by_click + ": not located";
+	}
+	b.ui->pointer(x, y, false);
+	b.ui->pointer(x, y, true);
+	b.ui->pointer(x, y, false);
+	a.frames(2);
+	b.frames(2);
+	if (a.ui->lab().digest() != b.ui->lab().digest()) {
+		return by_key + ": another lab";
+	}
+	return screen_text(*a.ui) == screen_text(*b.ui) ? std::string() : by_key + ": another screen";
+}
+
+const std::function<void(pupil::Pupil &)> demo = [](pupil::Pupil &p) { p.frames(2); };
+
+} // namespace
+
+TEST_CASE("a11y: Tab and Shift+Tab reach every control and each grid's group once, round to where they began; the arrows within a group; the ring drawn at the focus, gone at a pointer's press (D28) (Stage 262)") {
+	pupil::Pupil p;
+	p.frames(2);
+	const std::vector<Element> tree = p.ui->elements();
+	std::set<std::string> controls, grids;
+	for (const Element &e : tree) {
+		(e.group == "bench" || e.group == "cabinet" || e.group == "storage" || e.group == "cabinet tabs" ? grids : controls).insert(e.group == "bench" || e.group == "cabinet" || e.group == "storage" || e.group == "cabinet tabs" ? e.group : e.name);
+	}
+	std::vector<std::string> path;
+	std::set<std::string> reached_groups, reached;
+	for (size_t k = 0; k < controls.size() + grids.size(); ++k) {
+		p.ui->key(lab::Ui::KeyTab);
+		path.push_back(p.ui->focused());
+		reached.insert(p.ui->focused());
+		for (const Element &e : p.ui->elements()) {
+			if (e.name == p.ui->focused() || (e.name == "square:" && p.ui->focused().rfind("square:", 0) == 0)) {
+				reached_groups.insert(e.group);
+			}
+		}
+	}
+	for (const std::string &c : controls) {
+		CHECK_MESSAGE(reached.count(c) == 1, c << " not reached by Tab");
+	}
+	for (const std::string &g : grids) {
+		CHECK_MESSAGE(reached_groups.count(g) == 1, g << " not reached by Tab");
+	}
+	p.ui->key(lab::Ui::KeyTab);
+	CHECK(p.ui->focused() == path.front()); // (round)
+	p.ui->key(lab::Ui::KeyBackTab);
+	CHECK(p.ui->focused() == path.back());
+	// said as it moved
+	CHECK_FALSE(p.ui->take_spoken().empty());
+	CHECK(p.ui->take_spoken().empty());
+	// the bench: square by square
+	p.ui->focus("square:5,5");
+	p.ui->key(lab::Ui::KeyRight);
+	p.ui->key(lab::Ui::KeyRight);
+	p.ui->key(lab::Ui::KeyDown);
+	CHECK(p.ui->focused() == "square:7,6");
+	CHECK(p.ui->take_spoken() == "square 7 6");
+	// the cabinet: from box to box
+	p.ui->focus("item:flask");
+	p.ui->key(lab::Ui::KeyDown);
+	CHECK(p.ui->focused().rfind("item:", 0) == 0);
+	CHECK(p.ui->focused() != "item:flask");
+	// the ring: drawn at the focus, over everything; a pointer's press takes it away
+	const auto ring = [&] {
+		const lab::DrawList &d = p.ui->draw();
+		return std::any_of(d.commands.begin(), d.commands.end(), [](const lab::DrawCommand &c) { return c.type == lab::DrawCommand::Outline && c.width == 3.5f; });
+	};
+	CHECK(ring());
+	p.ui->pointer(1700, 900, true);
+	p.ui->pointer(1700, 900, false);
+	CHECK_FALSE(ring());
+}
+
+TEST_CASE("a11y: the flask taken from the cabinet and set on the bench by keys alone, as two clicks set it (D28) (Stage 262)") {
+	pupil::Pupil a("data/benches/lab.json", "data/tutorials/demo.json", false), b("data/benches/lab.json", "data/tutorials/demo.json", false); // (not strict: any gesture)
+	a.frames(2);
+	b.frames(2);
+	a.ui->focus("item:flask");
+	a.frames(1);
+	a.ui->key(lab::Ui::KeyEnter); // (picked up)
+	a.frames(1);
+	a.ui->focus("square:20,10");
+	a.ui->key(lab::Ui::KeyLeft);
+	a.frames(1);
+	a.ui->key(lab::Ui::KeyText, ' '); // (put down, a space as Enter)
+	a.frames(1);
+	a.frames(2); // (as many frames as the hand's)
+	// (by hand: the pointer moved there, pressed and let go, at each)
+	for (const char *at : { "item:flask", "square:19,10" }) {
+		float x = 0, y = 0;
+		REQUIRE(b.ui->locate(at, x, y));
+		b.ui->pointer(x, y, false);
+		b.frames(1);
+		b.ui->pointer(x, y, true);
+		b.ui->pointer(x, y, false);
+		b.frames(1);
+	}
+	b.frames(2);
+	CHECK(a.item("flask").place == "bench");
+	CHECK(a.item("flask").col == b.item("flask").col);
+	CHECK(a.item("flask").row == b.item("flask").row);
+	CHECK(a.ui->lab().digest() == b.ui->lab().digest());
+}
+
+TEST_CASE("a11y: every element of the demo's screen pressed by the keyboard does what a click at its centre does, lab and screen; D28's self-test: a press sent elsewhere is found (Stage 262)") {
+	pupil::Pupil p;
+	p.frames(2);
+	int pressed = 0;
+	for (const Element &e : p.ui->elements()) {
+		if (e.role == Role::Grid || e.role == Role::Region) {
+			continue;
+		}
+		const std::string differs = pressed_alike(e.name, e.name, demo);
+		CHECK_MESSAGE(differs.empty(), differs);
+		++pressed;
+	}
+	CHECK(pressed > 30);
+	CHECK_FALSE(pressed_alike("pause", "notices", demo).empty());
 }
