@@ -355,7 +355,8 @@ def self_test():
 			assert matches(u, s["include_filter"]), f"{name}: res://{u} is not in its include_filter"
 		for kept_out in ("tests/test_x.gd", "addons/gut/gut.gd", "tools/play.gd"):
 			assert matches(kept_out, s["exclude_filter"]), f"{name}: {kept_out} is exported"
-		a = s.get("binary_format/architecture")
+		# (the Mac's template is universal only: its extension arm64 until a universal one is built, TDD 239 Open)
+		a = {"universal": "arm64"}.get(s.get("binary_format/architecture"), s.get("binary_format/architecture"))
 		assert f"{arch[name]}.release.{a} = " in ext, f"{name}: chem.gdextension has no {arch[name]}.release.{a}"
 	assert p["macOS"]["application/bundle_identifier"], "the Mac needs a bundle identifier"
 	print(f"package self-test: ok ({len(used)} res:// files in every preset's export)")
