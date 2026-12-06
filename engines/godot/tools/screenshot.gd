@@ -45,10 +45,10 @@ func _shoot(dir: String, name: String) -> void:
 	# 40 counted pixels not yet settled under the rays' budget)
 	for i in 240:
 		await process_frame
-	if DisplayServer.get_name() == "headless": # it paints nothing
-		return
+	if DisplayServer.get_name() == "headless": return # it paints nothing
 	var image := _view.get_texture().get_image()
 	image.save_png(dir.path_join(name + ".png"))
+	if not _lab.optics_running(): return # (Stage 244) flat, no pass: no truth to hold it to
 	_lab.set_flat_visible(false)
 	await process_frame
 	await process_frame

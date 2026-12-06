@@ -686,6 +686,7 @@ void Ui::mark_journal() {
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	++m.frames_made; // (Stage 244)
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
@@ -858,7 +859,15 @@ const DrawList &Ui::draw() {
 		m.paint_preparing(); // (Stage 197)
 		return m.list;
 	}
+	if (m.flat && m.flat_composed != m.frames_made) { // (Stage 244) no pass: the room composed here (the probes read), once a frame
+		m.compose();
+		m.flat_composed = m.frames_made;
+	}
 	m.paint();
+	m.flat_count = 0;
+	if (m.flat) {
+		m.paint_flat();
+	}
 	m.paint_preparing(); // (Stage 197)
 	return m.list;
 }
@@ -917,6 +926,18 @@ bool Ui::tutor(std::string_view tutorial_json, std::string &why) {
 	m.shown_k = m.shown_now();
 	m.follow();
 	return true;
+}
+
+void Ui::set_flat(bool flat) {
+	impl_->flat = flat;
+	impl_->flat_composed = ~0ull;
+	if (!flat) {
+		impl_->flat_bodies.clear();
+	}
+}
+
+bool Ui::flat() const {
+	return impl_->flat;
 }
 
 void Ui::set_preparing(int32_t ready, int32_t total) {
