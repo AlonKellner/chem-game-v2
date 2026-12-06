@@ -1,6 +1,7 @@
 // compose (the room as bodies) (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "lab/drops.hpp"
 #include "ui_kinds.hpp"
+#include <cstdlib>
 
 namespace lab {
 
@@ -1283,6 +1284,13 @@ auto Ui::Impl::compose() -> void {
 		}
 		composed_at = vw;
 	}
+	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase: the lab's simulated seconds at the frame's
+	// clock (as what is in the air, Stage 208), wrapped at the texture's period; never state
+	// (LAB_BUBBLES_STILL=1: none, the mean haze as before Stage 233, for a cost's comparison)
+	static const bool still = std::getenv("LAB_BUBBLES_STILL") != nullptr;
+	scene.phase = still ? -1.0f : static_cast<float>(std::fmod(seconds_of_ticks(view.ticks) + ahead, OpticsScene::PERIOD_S));
+	scene.phase_moved = scene.phase != phase_was;
+	phase_was = scene.phase;
 	read_probes(bodies, before_probes, after_probes, whole);
 }
 

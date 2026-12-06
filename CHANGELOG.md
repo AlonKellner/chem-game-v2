@@ -13,6 +13,40 @@
     optical pass at the box's size, the glass tubing's a stretch of tubing; pictures like the supplies', built ahead.
   - **What it is**: the right button on a cabinet's supply, part or tubing shows what it is and how it is used
     (`data/about.json`, `chem-about/1`: one text for every kind and glassware the cabinet can hold).
+## 0.251.2 (2026-12-06, Stage 233; bubbles as a moving texture)
+
+- `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles
+  cached as two colours, §20 `bubbles_drawn`). **No behaviour changes in the lab**: every digest, record and session as
+  it was; the picture draws the bubbles.
+  - **Bubbles drawn as bubbles**: each source's haze (a floor's steam, a reaction's gas, an electrode's plume) times a
+    weight of mean one, a closed form of the phase and of the state's number, size and rise: soft discs at their true
+    size on a lattice fixed in the vessel, rising at the model's speed, steam's shrinking as it says, growing from
+    nothing as a rate rises past them and shrinking to nothing as it falls. They fill the vessel's volume: each there by
+    the round section's chord at its own place, so more are seen through the middle than at the sides.
+  - **The animation's phase**: the lab's clock at the frame's, wrapped at 64 s; never state (`OpticsScene::phase`,
+    `cg_optics.phase`, the GPU's push constants).
+  - **Bubbles cached as two colours** (the user's design): a pixel steps and settles in the mean scene; its estimate is
+    read once more with none of its bubbly body's bubbles, and it is shown at the phase by a straight line between the
+    two (the light is affine in the haze through whatever lies in front: a coloured liquid, a lens, the long-wave
+    signal). A boiling frame costs its showing alone (the first design, drawing such pixels again each frame: 22 ms on
+    the GPU against 6.7 still). An instrument and the meter read the mean scene.
+  - **A boil's bubbles no longer follow the clock's speed** (the user's look): the bubbles read the last step's heat and
+    gas over the step's length set since, not the step's own (slowed, a tenth of the boil; sped up, ten times it). The
+    flows now carry their step's seconds (`StepFlows::seconds`, a save's `flows_seconds`, not digested); the bubbles
+    and a cell's report read over those. Two simulation rates read the same way are Open (behaviour).
+
+## 0.251.1 (2026-12-06, Stage 248; what re-keys the close-up, and the rows a parted beam passes)
+
+- `docs/TDD_248_PARTED_ROWS.md` (GAME_SPEC §12.3; §18 O12; the roadmap's T-GPU-4). **Every digest, record and session
+  as it was; the picture value for value**: fewer beams traced.
+  - **The cause**: Le Chatelier's bath seen close re-keys when a level falls by a hair; a beam whose rays part said it
+    passed every row, so a sixth of the bath's pixels were traced again at each such step.
+  - **A parted beam keeps the rows its rays and its corrections' rays pass** (`correction_span`; the parts pass's job
+    and the finishing pass carry them), and is traced again only where what lies there changed on those; held, it is
+    taken as traced (its history starts again). At the close mark 25,600 pixels traced at a re-key to 8,000; the
+    re-keyed frames 62.5 to 55.9 ms, the mark's frame 41.2 to 38.0.
+  - **O12**: the rows kept contain the rows traced; it fires on a record's rows said narrower (`corrupt_walls` 2).
+  - `test_rekey.cpp`: the study (`LAB_REKEY_STUDY`, `LAB_REKEY_PIXELS`; `OPTICS_KEEP_HOOK`) and its regression test.
 ## 0.251.0 (2026-12-06, Stage 251; the web build, at OFF)
 
 - `docs/TDD_251_WEB.md` (the community area's T-COM-DEPLOY, third part; R-TEACH-7). **Every digest, record and
