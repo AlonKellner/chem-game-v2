@@ -54,8 +54,20 @@ debug template. A player had nothing to install. The user, 2026-12-06, chose thi
 
 | What | Value |
 |---|---|
-| The release workflow's run | |
-| Each package's size | |
+| The release workflow's run (47646200496, green) | 26 min: the pictures 2 min, then beside each other macOS 24 min (the universal extension's first build, its cache cold), Windows 6, Linux 3 |
+| `chem-game-0.237.1-macos.dmg` | 76.6 MB; its extension universal (x86_64, arm64), the app ad hoc signed |
+| `chem-game-0.237.1-windows-x86_64.zip`, `.msi` | 43.7 MB, 36.0 MB |
+| `chem-game-0.237.1-linux-x86_64.tar.gz` | 33.4 MB |
+| The `.dmg`'s app opened with a window on the user's Mac (M3 Pro, `-- --smoke`, time-limited) | the lab opened and the optical pass opened on the GPU |
+
+The bring-up's runs, each fixed in turn:
+1. **The Mac**: its export refused arm64 without ETC2/ASTC textures.
+   **Windows**: the package check took Windows' own DLLs (DWrite, SHCORE, msvcrt, uiautomationcore) for missing
+   ones; a DLL in System32 is now the system's, the C++ runtime apart.
+2. **The Mac**: Godot's template has no arm64-only binary; the preset became universal.
+3. **The Mac**: the app had no extension (an empty `Frameworks`), and its game never quit (no lab, no `--smoke`): a
+   universal library under `macos.release`, and the smoke run bounded at three minutes.
+4. Green on each.
 
 ## Tests
 
@@ -73,8 +85,8 @@ debug template. A player had nothing to install. The user, 2026-12-06, chose thi
 | Phase | What | State |
 |---|---|---|
 | 1 | Presets, `tools/package.py`, `release.yml`, the host's `--smoke` | done |
-| 2 | The workflow green on each OS (bring-up on `package/239`) | |
-| 3 | Docs | |
+| 2 | The workflow green on each OS (bring-up on `package/239`) | done (run 47646200496) |
+| 3 | Docs | done |
 
 ## Open
 
@@ -85,3 +97,6 @@ debug template. A player had nothing to install. The user, 2026-12-06, chose thi
 - **Older Linux**: the package is built on the runner's Ubuntu (glibc 2.39). An older base, or an AppImage, would
   reach older distributions.
 - **The GPU-off tier** (T-GPU-1, the next part): a machine without Vulkan or D3D12 still shows a blank bench.
+- **The game's build name says 0.23.0** (`chem::SPEC_VERSION`, `chem/version.hpp`, unchanged since Stage 23): the
+  packages carry GAME_SPEC's version, but the game's own name for its build, which its files may record, does not.
+  Keeping it with GAME_SPEC's version may move records: a stage of its own.
