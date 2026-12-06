@@ -1,0 +1,347 @@
+// The inverse of Ui::locate (Stage 234, GAME_SPEC §13.11 The tutorial recorder; §18 D18): the names on the screen now,
+// each family's from what the screen holds, and the name of what is at a place: the smallest area holding it of the
+// first tier (a control before an item, an item before the bench's squares and the cabinet), a valued name's value read
+// back from the place.
+#include "ui_impl.hpp"
+
+#include "lab/conditions.hpp"
+#include "lab/signals.hpp"
+
+#include <cmath>
+#include <limits>
+
+namespace lab {
+
+namespace {
+
+bool starts(std::string_view s, std::string_view prefix) {
+	return s.substr(0, prefix.size()) == prefix;
+}
+
+// what a person can place: two decimals
+std::string share_text(double u) {
+	return text_of("%g", std::round(std::clamp(u, 0.0, 1.0) * 100.0) / 100.0);
+}
+
+// a bench's centimetre to a thousandth, its zeros trimmed (as a tutorial writes it: "100.426,1.4")
+std::string cm_text(double cm) {
+	std::string t = text_of("%.3f", cm);
+	while (t.back() == '0') {
+		t.pop_back();
+	}
+	if (t.back() == '.') {
+		t.pop_back();
+	}
+	return t == "-0" ? "0" : t;
+}
+
+// a name's tier: a control's 0, an item's 1, a region's 2 (the bench's squares, the cabinet, the trash, the outbox)
+int tier_of(std::string_view name, bool laying) {
+	if (starts(name, "square:") || starts(name, "inner:") || name == "cabinet" || name == "trash" || name == "outbox" || (starts(name, "tubing-point:") && !laying)) {
+		return 2;
+	}
+	return starts(name, "item:") || starts(name, "screen:") ? 1 : 0;
+}
+
+} // namespace
+
+auto Ui::Impl::names_now() const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	const auto add = [&](std::string name) { out.push_back(std::move(name)); };
+	// the screen's own
+	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
+			     "notebook", "circuit:create", "circuit:close", "circuit:up", "readout:probe:holder", "search:supplies", "search:storage", "speed:1", "tubing:new",
+			     "choose:wire", "choose:reset", "report:check", "predict:make" }) {
+		add(n);
+	}
+	for (int k = 0; k < 4; ++k) {
+		add(std::string("notices:") + level_name(static_cast<Notice::Level>(k)));
+	}
+	for (const char *n : { "author:record", "recorder:end", "recorder:stop", "recorder:discard", "recorder:next" }) {
+		add(n); // (the recorder's own: named, so that a press on them is not taken for what lies under them)
+	}
+	for (int k = 0; k < static_cast<int>(rec.proposed.size()); ++k) {
+		add("recorder:check:" + std::to_string(k));
+	}
+	for (int k = 0; k < DEBUG_BUTTON_COUNT; ++k) {
+		add(std::string("debug:") + DEBUG_BUTTONS[k]);
+	}
+	for (int k = 0; k < DRAWN_KINDS; ++k) {
+		add(std::string("drawer:") + DRAWN[k]);
+	}
+	for (int k = 1; k <= storage_count(); ++k) {
+		add("slot:" + std::to_string(k));
+		add("goal:" + std::to_string(k));
+	}
+	// the notebook's (and its tabs': the calculator's, the reference's, the planner's; the export panel's)
+	for (const char *n : TABS) {
+		add(std::string("notebook:") + n);
+	}
+	for (const char *n : NOTE_BUTTONS) {
+		add(std::string("notebook:") + n);
+	}
+	for (const char *n : PAGES) {
+		add(std::string("notebook:ref:") + n);
+	}
+	for (const char *n : KINDS) {
+		add(std::string("notebook:calc:") + n);
+	}
+	for (const char *n : { "export", "submit", "merge", "save", "write:label", "write:value", "write", "calc:prev", "calc:next", "calc:note", "plan:target", "plan:grams",
+			     "plan:purity", "plan:add", "plan:remove", "plan:goal" }) {
+		add(std::string("notebook:") + n);
+	}
+	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+		add(std::string("notebook:format:") + EXPORT_FORMATS[k]);
+	}
+	if (notebook_open) {
+		for (int k = 0; k < static_cast<int>(calc_fields_of().size()); ++k) {
+			add("notebook:calc:field:" + std::to_string(k));
+		}
+		for (int k = 0; k < static_cast<int>(plan_reactions.size()); ++k) {
+			for (const char *n : { "plan:prev:", "plan:next:", "plan:yield:" }) {
+				add(std::string("notebook:") + n + std::to_string(k));
+			}
+		}
+	}
+	// a tutorial's report and predictions
+	if (tutorial) {
+		for (int k = 0; k < static_cast<int>(tutorial->report().size()); ++k) {
+			add("report:" + std::to_string(k));
+			for (int i = 0; i < static_cast<int>(tutorial->report()[static_cast<size_t>(k)].choices.size()); ++i) {
+				add("report:" + std::to_string(k) + ":" + std::to_string(i));
+			}
+		}
+		for (int n = 0; n < static_cast<int>(predicted_items().size()); ++n) {
+			add("predict:" + std::to_string(n));
+		}
+	}
+	// the pour's panel
+	if (panel) {
+		for (const char *n : { "panel:pour", "panel:gentle", "panel:invert", "panel:cancel", "panel:mark", "panel:tube", "panel:attach", "panel:bridge", "panel:stand", "panel:amount",
+				     "panel:slider@0.5" }) {
+			add(n);
+		}
+		for (const auto &[species, r] : tip_buttons()) {
+			add("panel:tip:" + species);
+		}
+	}
+	// the parts' (the drawer's parts, the part editor and the goal editor while open)
+	for (const auto &[name, r] : part_buttons()) {
+		add(name);
+	}
+	for (const char *n : { "edit:set", "edit:cancel", "edit:name", "edit:remove", "edit:term:add", "edit:says", "edit:contains", "edit:seconds", "edit:value", "edit:item:any",
+			     "edit:item:itself", "edit:form:onoff", "edit:form:change" }) {
+		add(n);
+	}
+	for (int r = 0; r < static_cast<int>(draft.terms.size()); ++r) {
+		for (const char *f : { "what", "measure", "compare", "value", "remove" }) {
+			add("edit:term:" + std::to_string(r) + ":" + f);
+		}
+	}
+	if (draft.edit == Draft::Goal && pick_row >= 0) {
+		for (const std::string &q : goal_quantities(lab_table())) {
+			add("edit:pick:" + q);
+		}
+	}
+	if (draft.edit != Draft::None) {
+		for (int k = 0; k < 3; ++k) {
+			add(std::string("edit:writes:") + writes_name(k));
+			add(std::string("edit:speed:") + SPEEDS_NAMED[k]);
+		}
+		for (int k = 0; k < 4; ++k) {
+			add(std::string("edit:level:") + level_name(static_cast<Notice::Level>(k)));
+		}
+		for (const std::string &i : about_list()) {
+			add("edit:item:" + i);
+		}
+		if (sensing_edit()) {
+			for (const QuantityKind k : kinds_now()) {
+				add(std::string("edit:kind:") + kind_name(k));
+			}
+			for (const std::string &c : choices_now()) {
+				add("edit:material:" + c);
+				add("edit:quantity:" + c);
+			}
+			for (const std::string &c : measures_now()) {
+				add("edit:measure:" + c);
+			}
+		}
+		for (const char *op : OP_KEYS) {
+			add(std::string("edit:compare:") + op);
+		}
+		for (int f = 0; f < 2; ++f) {
+			add("edit:value:" + std::to_string(f));
+		}
+		for (const int k : { -3, -2, -1, 1, 2, 3 }) {
+			add("edit:nudge:" + std::to_string(k));
+		}
+		for (const char *side : SIDES) {
+			for (const auto &[choice, value] : choices()) {
+				add(std::string("edit:") + side + ":" + choice);
+			}
+			add(std::string("edit:") + side + ":value");
+			for (const int k : { -2, -1, 1, 2 }) {
+				add(std::string("edit:") + side + ":nudge:" + std::to_string(k));
+			}
+		}
+	}
+	// the tubings' (a laid one's middle, a chosen one's "take off")
+	for (const TubingView &t : view.tubings) {
+		add("tubing:" + t.id);
+		add("tubing:" + t.id + ":off");
+	}
+	// each item's, and its controls' (a valued one's at a value: its value read back from the place)
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &it = view.items[static_cast<size_t>(i)];
+		const std::string &id = it.id;
+		add("item:" + id);
+		for (const char *f : { "stir:", "lock:", "screw:", "pump:", "volts:", "amps:", "light:", "snuff:", "tare:", "divider:", "clip:", "blank:", "cell:", "port:", "sense:",
+				     "outlet:", "probe:", "holder:", "flame:", "frame:", "lens:", "plunger:", "screen:" }) {
+			add(f + id);
+		}
+		for (const char *f : { "cell:", "nm:" }) {
+			add(f + id + ":+");
+			add(f + id + ":-");
+		}
+		if (spectro_buttons(i).empty()) {
+			add((it.kind == "vessel" ? "cap:" : "valve:") + id + "@0");
+		} else {
+			add("nm:" + id + "@" + text_of("%g", spectro::model().first_nm)); // (a spectrophotometer's slider: its wavelength)
+		}
+		for (const Jack &j : jacks_of(it.kind, rect(i))) {
+			add("jack:" + id + "." + j.name);
+		}
+	}
+	if (selected >= 0 && selected < static_cast<int>(view.items.size())) {
+		for (const auto &[what, r] : record_buttons()) {
+			add("record:" + id(selected) + ":" + what);
+		}
+		for (const CameraButton &b : camera_buttons(selected)) {
+			add("readout:camera:" + b.name);
+		}
+	}
+	return out;
+}
+
+// `from`: where a drag began ("" a press): a probe's is put at a place within an item (item:<id>@u,v); a plunger's at a
+// volume (plunger:<id>@<mL>); an item carried is put on what stands on the bench, not on itself or what is stored
+auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::string {
+	const bool point = starts(begun, "probe:");
+	if (starts(begun, "plunger:")) {
+		const std::string id(begun.substr(8, begun.find('@') == std::string_view::npos ? std::string_view::npos : begun.find('@') - 8));
+		const int i = item_index(id);
+		if (i < 0) {
+			return {};
+		}
+		const ItemView &it = view.items[static_cast<size_t>(i)];
+		const int most = static_cast<int>(std::ceil(std::max({ it.nominal_ml, it.plunger_ml, 1.0 }) * 1.2));
+		int best_ml = -1;
+		double best_d = std::numeric_limits<double>::infinity();
+		for (int ml = 0; ml <= most; ++ml) {
+			Rect h;
+			if (!plunger_handle(i, ml, h)) {
+				continue;
+			}
+			const double d = std::hypot(static_cast<double>(sx(h.cx()) - x), static_cast<double>(sy(h.cy()) - y));
+			if (d < best_d) {
+				best_d = d;
+				best_ml = ml;
+			}
+		}
+		return best_ml < 0 ? std::string() : "plunger:" + id + "@" + std::to_string(best_ml);
+	}
+	const std::string carried = starts(begun, "item:") ? std::string(begun.substr(5)) : std::string();
+	// where it is in the room (the view's inverse), for a room's names
+	const float rx = layout_x(vw, VIEW_ROOM, x), ry = layout_y(vw, VIEW_ROOM, y);
+	std::vector<std::string> names = names_now();
+	// the bench's square under it (or the open circuit's), and a tubing's point while one is laid
+	if (rx >= BENCH.x && ry >= BENCH.y) {
+		const int col = static_cast<int>(std::floor((rx - BENCH.x) / square())), row = static_cast<int>(std::floor((ry - BENCH.y) / square()));
+		if (col < view.cols && row < view.rows) {
+			names.push_back("square:" + std::to_string(col) + "," + std::to_string(row));
+		}
+	}
+	if (!opened.empty()) {
+		const Rect g = circuit_grid();
+		names.push_back("inner:" + std::to_string(static_cast<int>(std::floor((x - g.x) / 40))) + "," + std::to_string(static_cast<int>(std::floor((y - g.y) / 40))));
+	}
+	if (laying) {
+		names.push_back("tubing-point:" + cm_text(bench_cm_x(x)) + "," + cm_text(bench_cm_z(y)));
+	}
+	std::string best;
+	int best_tier = 3;
+	double best_area = std::numeric_limits<double>::infinity();
+	for (const std::string &name : names) {
+		float lx = 0.0f, ly = 0.0f;
+		Rect a{};
+		if (!carried.empty() && starts(name, "item:")) {
+			const int i = item_index(name.substr(5));
+			const std::string &place = i < 0 ? carried : view.items[static_cast<size_t>(i)].place;
+			if (name.substr(5) == carried || i < 0 || place == "cabinet" || place == "supplies" || place == "trash" || place == "outbox" || place == "retired") {
+				continue; // (stored: not where a carried thing is put)
+			}
+		}
+		if (!locate_area(name, lx, ly, &a)) {
+			continue;
+		}
+		if (!(a.w > 0.0f && a.h > 0.0f)) {
+			a = Rect{ lx - 6, ly - 6, 12, 12 }; // (a point alone: a press about it)
+		}
+		if (room_name(name)) {
+			a = on_screen(a);
+		}
+		a = Rect{ a.x - 1, a.y - 1, a.w + 2, a.h + 2 }; // (a slider's end is its track's edge)
+		const int tier = tier_of(name, laying);
+		const double area = static_cast<double>(a.w) * a.h;
+		if (a.has(x, y) && (tier < best_tier || (tier == best_tier && area < best_area))) {
+			best = name;
+			best_tier = tier;
+			best_area = area;
+		}
+	}
+	// a valued name's value, read back from the place
+	const size_t at = best.find('@');
+	const std::string family = best.substr(0, best.find(':') + 1), id = at == std::string::npos ? std::string() : best.substr(family.size(), at - family.size());
+	Rect r;
+	if (best == "speed:1") {
+		return "speed:" + text_of("%g", speed_at(x));
+	}
+	if (best == "panel:slider@0.5") {
+		const Rect s = pour_slider();
+		return "panel:slider@" + share_text((x - s.x) / s.w);
+	}
+	if ((family == "valve:" || family == "cap:" || family == "nm:") && at != std::string::npos && valve_rect(item_index(id), r)) {
+		const double u = static_cast<double>(x - r.x) / r.w;
+		if (family == "nm:") {
+			const double nm = spectro::model().first_nm + std::clamp(u, 0.0, 1.0) * (spectro::model().last_nm - spectro::model().first_nm);
+			return "nm:" + id + "@" + text_of("%.0f", nm);
+		}
+		return family + id + "@" + share_text(u);
+	}
+	if (point && family == "item:") {
+		// a place within the item, in its own frame (as a probe is put there): the nearest of a grid, a hundredth
+		const int i = item_index(best.substr(5));
+		double bu = 0.5, bv = 0.5, bd = std::numeric_limits<double>::infinity();
+		for (int pass = 0; pass < 2; ++pass) {
+			const double step = pass == 0 ? 0.05 : 0.01, u0 = pass == 0 ? 0.0 : bu - 0.05, v0 = pass == 0 ? 0.0 : bv - 0.05;
+			const int n = pass == 0 ? 20 : 10;
+			for (int a = 0; a <= n; ++a) {
+				for (int b = 0; b <= n; ++b) {
+					const double u = std::clamp(u0 + a * step, 0.0, 1.0), v = std::clamp(v0 + b * step, 0.0, 1.0);
+					float lx = 0.0f, ly = 0.0f;
+					place_on(i, u, v, lx, ly);
+					const double d = std::hypot(static_cast<double>(sx(lx) - x), static_cast<double>(sy(ly) - y));
+					if (d < bd) {
+						bd = d;
+						bu = u;
+						bv = v;
+					}
+				}
+			}
+		}
+		return best + "@" + share_text(bu) + "," + share_text(bv);
+	}
+	return best;
+}
+
+} // namespace lab

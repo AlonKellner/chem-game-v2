@@ -261,6 +261,10 @@ public:
 	// a checkpoint every five minutes of its clock. `host` names what records (a host, a tool, a test). Again: nothing more.
 	void record(std::string_view host);
 	bool recording() const;
+	// (Stage 234, GAME_SPEC §13.11) a tutorial recorded: every gesture from here, named as a tutorial's `play` names it
+	// (lab::TutorialRecorder); off, none. Its gestures so far.
+	void record_tutorial(bool on);
+	std::vector<TutorialGesture> tutorial_recorded() const;
 	// the journal's text written since the last take (all of it the first time; "" when the screen does not record)
 	std::string take_journal();
 	// the lab's digest and its save's SHA-256 written, where a journal ends (a host's last take follows it)
@@ -415,6 +419,10 @@ public:
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
+	// (Stage 234, GAME_SPEC §13.11) its inverse: the name of what is at a place of the screen ("" for nothing named), as
+	// a tutorial's gesture names it; `from` where a drag began, "" for a press (a probe's: a place within an item, a
+	// plunger's: a volume; an item carried: what stands on the bench)
+	std::string name_at(float x, float y, std::string_view from = {}) const;
 
 	// (Stage 183) the screen's own, named by its kinds' entries (native/game/src/ui_kinds.hpp); complete only there
 	struct Impl;

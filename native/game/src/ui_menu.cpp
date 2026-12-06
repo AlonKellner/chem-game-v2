@@ -231,7 +231,7 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 			// (Stage 220) its bench authored: the file as the catalogue gives it (an authored one's, kept under its name)
 			std::string why;
 			const json file = json::parse(e.bench, nullptr, false);
-			if (file.is_discarded() || !author_open(file, e.yours ? e.id : std::string(), why)) {
+			if (file.is_discarded() || !author_open(file, e.yours ? e.id : std::string(), why, e.yours ? e.tutorial : std::string())) { // (Stage 234: its tutorial too)
 				message = file.is_discarded() ? "its bench is not JSON" : why;
 			}
 			return true;

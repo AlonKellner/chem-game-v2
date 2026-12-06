@@ -51,10 +51,14 @@ mode, and a kept bench's tutorial.
 
 ### 3.2 The recorder (`lab/recorder.hpp`)
 
-- `Recorder`: engine-free, fed the screen's input already named: `press(name, right)`, `release(name, moved)`,
-  `typed(key, codepoint)`, and told when an item is in hand (picked up). It writes `TutorialGesture`s:
+- `TutorialRecorder`: engine-free, fed the screen's pointer before the screen takes it (`pointer(x, y, down,
+  right)`, named through `Ui::name_at`), told after it whether an item is in hand (`held`), and the keys as text
+  (`typed`). It writes `TutorialGesture`s:
   - a press and release on one name, not moved: a click (an item's by the right button: chosen);
-  - a left click on an item that picks it up, then the click that puts it down: a drag from the item to that name;
+  - a left click on an item that picks it up, then the click that puts it down: a drag from the item to that name,
+    where its button is the one a play uses there (`carried_onto_vessel`: the right button onto a vessel poured into
+    by the menu); a press of the other button does what a play does not (nothing, or a pour held by hand) and is not
+    recorded, the item still in hand;
   - a press carried from one name to another: a drag;
   - text keys in a row: one typing; Enter, Backspace and Escape as `\n`, `\b`, `\x1b` in it (`perform` plays them as
     those keys, as a play's `type` does since Stage 220).
@@ -64,9 +68,10 @@ mode, and a kept bench's tutorial.
 ### 3.3 Proposed checks and drafted text
 
 - `propose(before, after)`: from the lab's view and the screen's (`TutorialScreen`) as the step began and as it
-  ends, conditions in this order: an item's `place`, `under`, `on`, `stands_in`; per vessel and species whose grams
+  ends, conditions in this order: an item's `under`, `on`, `stands_in` (its `place` where it is none of them, an item new
+  over the step from nowhere); per vessel and species whose grams
   moved past the reading's resolution, `above_g`/`below_g` at nine tenths of the change (four figures); a temperature
-  moved more than 2 K, `above_c`/`below_c` likewise; `valve_at_least`/`valve_at_most`; `stirred`, `capped`, `lit`;
+  moved more than 2 K, `above_c`/`below_c` likewise (to a tenth of a degree); `valve_at_least`/`valve_at_most`; `stirred`, `capped`, `lit`;
   `recorded` with its count; `noted`; `speed_at_least`. Each is kept only where it does not hold before and holds
   after (D18's third), as `holds` reads it.
 - `draft(gestures, view)`: a title and a text from the gestures by their family, items by their label ("Pick up the
@@ -76,7 +81,7 @@ mode, and a kept bench's tutorial.
 ### 3.4 The screen
 
 - **The bar** while recording (in the author's bar's place): "end step", "stop", "discard". The file opened as played
-  (`bench_as`), the clock running; the recorder fed from `Ui::pointer` and `Ui::key` before the screen handles them,
+  (`Lab::open` of the file, its limits applied), the clock running; the recorder fed from `Ui::pointer` and `Ui::key` before the screen handles them,
   the bar's own presses and a wheel not recorded.
 - **End step**: the clock held; the readout shows the proposed checks, each with a tick (the first ticked), the drafted
   title, and "next step" (the step closed with the ticked checks, the clock running again). A step with no gesture is
@@ -103,10 +108,22 @@ mode, and a kept bench's tutorial.
 | Phase | Topic | Status |
 |---|---|---|
 | 234.0 | The spec (GAME_SPEC §13.11, D18), this TDD | Done |
-| 234.1 | `locate_area`, `Ui::name_at`; D18 i | |
-| 234.2 | `Recorder`; `perform`'s keys; D18 ii | |
-| 234.3 | `propose`, `draft`; D18 iii | |
-| 234.4 | The screen: the bar, end step's panel, stop's playback, kept with the bench | |
-| 234.5 | The person-paced play; docs; the gate, the pre-land, the user's sign-off | |
+| 234.1 | `locate_area`, `Ui::name_at`; D18 i | Done: every name of every tutorial found back (`ui_names.cpp`); the pour panel 40 px taller (its salt bridge's button lay over "cancel") |
+| 234.2 | `TutorialRecorder`; `perform`'s keys; D18 ii | Done: every tutorial records its own gestures |
+| 234.3 | `propose`, `draft`; D18 iii | Done: every proposal false before and true after; the tutorials' own changed checks among them |
+| 234.4 | The screen: the bar, end step's panel, stop's playback, kept with the bench | Done (`ui_recorder.cpp`): recorded, played back, kept and played from the list; a recording that does not play back refused with its step |
+| 234.5 | The person-paced play; docs; the gate, the pre-land, the user's sign-off | `data/plays/recorder.json` passes; it found a right press with a burner in hand recorded as its drop (fixed: §3.2) |
 
 ## Open
+
+- **The playback's thread** reads the bench and the tutorial as text and plays them on a lab of its own; the author's
+  screen goes on meanwhile. A bench changed in the author mode while it plays back keeps the tutorial recorded on the
+  bench as it was: the author records again.
+- **Wait steps**: a step of no gesture whose checks are a temperature or a mass reached is recorded as a person waits
+  for it; its check is proposed at nine tenths of the change, so a step waited past its target still plays back.
+- **The 2 K threshold**: a temperature moved 2 K or less over a step is not proposed (a condenser's slow drift over a
+  few seconds of a person's pace is, past it: unticked, it is not kept).
+- **Retired salts** are proposed by their ions (a dissolved salt's grams read as its ions'), as the lab reads them.
+- **The drafted text** names the gestures, not the chemistry; the text panels (T-ED-4's last part) write it over.
+- **The playback's verdict** comes from `follow_through`, whose why for a check never held says the clock "waits for
+  a gesture its gestures did not make" with the open checks: the checks are what matters to the author.
