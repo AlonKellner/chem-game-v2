@@ -582,6 +582,10 @@ const Object &command() {
 			K("value", NUMBER).req().d("the number"),
 			K("unit", STRING).d("its unit"),
 		} };
+	static const Object rules{ .name = "rules",
+		.keys = {
+			K("limits", OBJECT).req().of_(limits()).d("(Stage 238, §13.13) the lab's rules from the settings: a file's limits, but its supplies"),
+		} };
 	static const Object record{ .name = "record",
 		.keys = {
 			K("item", STRING).req().d("(Stage 54) the item read"),
@@ -683,6 +687,7 @@ const Object &command() {
 			{ "untube", &untube },
 			{ "tubing", &tubing },
 			{ "note", &note },
+			{ "rules", &rules },
 			{ "record", &record },
 			{ "log", &log },
 			{ "unlog", &unlog },
@@ -1068,6 +1073,7 @@ const Object &journal() {
 			K("tables", STRING).req().d("the hash of the tables its labs are on"),
 			K("host", STRING).req().d("what recorded it: a host, chem_tool, a test"),
 			K("arch", STRING).req().d("the machine's architecture"),
+			K("player", STRING).d("(Stage 238) the player's name, as the settings give it (none: anonymous)"),
 		},
 		.doc = "chem-journal/1 (Stage 186): everything done to a lab, a record a line after this header" };
 	return o;
@@ -1285,6 +1291,22 @@ const Object &resume_point() {
 
 #undef COMPARES
 
+// (Stage 238, GAME_SPEC §13.13) the player's preferences, as the host keeps them (its settings.json)
+const Object &settings() {
+	static const Object o{ .name = "the settings",
+		.keys = {
+			K("format", STRING).req().words({ "chem-settings/1" }).d("the format"),
+			K("player", STRING).d("the player's name, in each journal's header (none: anonymous)"),
+			K("threaded", BOOL).d("the lab's steps on a thread of their own"),
+			K("governor", BOOL).d("the frame's ray budget held to its time"),
+			K("journals", STRING).words({ "ask", "always", "never" }).d("a session's journal as the game closes: asked, always kept, never kept"),
+			K("export_formats_off", ARRAY).el(STRING).d("the export's formats turned off (a format added later is on)"),
+			K("folder", STRING).d("the host's: the folder last saved to"),
+		},
+		.doc = "chem-settings/1 (Stage 238): the player's preferences, kept between runs" };
+	return o;
+}
+
 const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 	static const std::vector<std::pair<std::string, const Object *(*)()>> named = {
 		{ "chem-bench/2", [] { return &bench(); } },
@@ -1299,6 +1321,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-journal-record", [] { return &journal_record(); } },
 		{ "chem-screen/1", [] { return &screen_work(); } }, // (Stage 196)
 		{ "chem-resume/1", [] { return &resume_point(); } },
+		{ "chem-settings/1", [] { return &settings(); } }, // (Stage 238)
 		{ "chem-save/2", [] { return &state::save_format(); } }, // (Stage 177) made from the state's records
 	};
 	return named;

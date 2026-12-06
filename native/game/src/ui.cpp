@@ -655,7 +655,7 @@ void Ui::record(std::string_view host) {
 		return;
 	}
 	m.collect();
-	m.journal = std::make_unique<Journal>(host, *m.lab.held);
+	m.journal = std::make_unique<Journal>(host, *m.lab.held, m.player); // (Stage 238: the player's name)
 	m.journal->set_digest_every(Impl::DIGEST_EVERY_TICKS);
 	m.journal->opened(*m.lab.held, "open");
 	m.journal->screen(m.screen_work().dump(), m.frame_debt().dump()); // (Stage 200: where a screen replay begins)
@@ -1569,6 +1569,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
+	}
+	// (Stage 238, GAME_SPEC §13.13) the settings: their button in the list, and each of the panel's controls
+	if (what == "menu:settings") {
+		return m.menu && centre(Impl::settings_button());
+	}
+	if (after("settings:", rest)) {
+		const Rect r = m.settings_rect(std::string(what));
+		return m.menu && m.menu_settings && r.w > 0.0f && centre(r);
 	}
 	if (after("replay:", rest)) {
 		if (rest == "play" || rest == "speed" || rest == "back" || rest == "track") {
