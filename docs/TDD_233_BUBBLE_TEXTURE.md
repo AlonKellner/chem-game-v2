@@ -112,6 +112,20 @@ picture changes where bubbles are: they are drawn as bubbles.
   beams take to compile. Bound now only once built. The compile itself, cold, main (Stage 221 landed) against 233 merged
   with it, back to back (`LAB_COMPILE_COLD`, `LAB_COMPILE_TIMES`): the beams 180 s and 201 s, with groups 244 s and
   251 s, all thirteen passes 282 s and 303 s (+8 %). The minutes are main's; 233's share is a twelfth.
+- **The bubbles followed the clock's speed (the user's look, 2026-12-06)**: slowed, they thinned; sped up, more came;
+  paused, the speed's slider still changed them. A rate read from the last step's flows (a floor's heat, a reaction's
+  gas) was divided by `step_seconds()`, the length the simulation is set to, which the lab sets back after each step
+  it guides (`guided_step`); the screen runs a frame's steps no longer than the speed's share of 1/60 s, so at 0.1x a
+  step of 1/600 s was read over 1/60 s (a tenth of the boil), at 10x a step of 1/6 s over 1/60 s (ten times it), and
+  a `wait` of 5 s, its steps stretched by the guide, read 572 bubbles a cubic cm against the 65 its boil makes. Since
+  Stage 45 (the haze) and 53 (the floor's heat); the haze's steps hid it. The flows now carry the seconds of the step
+  that made them (`StepFlows::seconds`; saved as `flows_seconds`, not digested: within the `flows` object every part is
+  digested and required, which moved every digest and refused older saves) and the readings from them divide by
+  those (`Simulation::flows_seconds()`): the bubbles (`bubbles_into`: the picture, the cell's report's facts) and the
+  cell's report's flows. Every digest and session as it was. Held by `test_bubbles.cpp` ("a clock's speed changes
+  none"): paused at 1/100, 1/8 and 1 of the step, the same bubbles to the bit; loaded from a save, the same; a boil
+  stepped at 1/480 s makes 65.380 a cubic cm against 65.379 at the guide's steps (before: 571.9). Two that act on the
+  simulation read the same way and are left as they were (Open): they are behaviour.
 
 ## 3. What was measured
 
@@ -141,6 +155,11 @@ picture changes where bubbles are: they are drawn as bubbles.
   after a restart cost 30 ms against 13.9 in the boiling play (settled frames unchanged). Cheaper would be the second
   read a frame later (the pixel shown in the mean for that frame), or both colours from one walk of the kept beams
   (each landing point's haze factor kept beside its colour). Not built: a change frame, not the settled one.
+- **Two rates in the simulation read over the wrong step (found with the bubbles' speed, above)**: a spirit burner's
+  light (`released_w`, the last step's burning over the step being taken) and the air a vessel's mouth exchanges
+  (`lab_vessels.cpp`, `walls::exchange_left`: the last step's outflow over the length set, 1/60 s, whatever the guide
+  took). `flows_seconds()` is the fix for each; the mouth's moves the demo's digests from its command 8 (a behaviour
+  change: the records judge it, the user approves). Not in this stage.
 - Two bubbly bodies on one pixel's light (a boiling beaker seen through another): drawn in the mean.
 - Glints: a bubble is a disc of haze (TDD_159's Open stands).
 - Two vessels boiling alike show the same bubbles at the same places (the lattice is the vessel's own, by its axis; a

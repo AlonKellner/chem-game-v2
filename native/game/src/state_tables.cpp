@@ -742,6 +742,9 @@ Record<SavedLab> make_saved_record() {
 			.when([](const L &l) { return !l.flows.energy.empty(); })
 			.since(69)
 			.refused_as("the save's flows are not flows"));
+	// (Stage 233) the seconds of the step that made them, what a rate read from them divides by (a save from before: none,
+	// the step's length set); not digested: the steps' lengths the journal gives decide it
+	f.push_back(num<L>("flows_seconds", IN(flows.seconds)).when([](const L &l) { return !l.flows.energy.empty() && l.flows.seconds > 0.0; }).since(233).not_digested());
 	for (Field<L> &x : f) { // (Stage 181) the save's own head is not the lab's state: its format, its build, its tables
 		if (std::strcmp(x.key, "format") == 0 || std::strcmp(x.key, "build") == 0 || std::strcmp(x.key, "species") == 0 || std::strcmp(x.key, "reactions") == 0) {
 			x.not_digested();

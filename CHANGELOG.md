@@ -17,6 +17,11 @@
     two (the light is affine in the haze through whatever lies in front: a coloured liquid, a lens, the long-wave
     signal). A boiling frame costs its showing alone (the first design, drawing such pixels again each frame: 22 ms on
     the GPU against 6.7 still). An instrument and the meter read the mean scene.
+  - **A boil's bubbles no longer follow the clock's speed** (the user's look): the bubbles read the last step's heat and
+    gas over the step's length set since, not the step's own (slowed, a tenth of the boil; sped up, ten times it). The
+    flows now carry their step's seconds (`StepFlows::seconds`, a save's `flows_seconds`, not digested); the bubbles
+    and a cell's report read over those. Two simulation rates read the same way are Open (behaviour).
+
 ## 0.251.0 (2026-12-06, Stage 251; the web build, at OFF)
 
 - `docs/TDD_251_WEB.md` (the community area's T-COM-DEPLOY, third part; R-TEACH-7). **Every digest, record and
