@@ -200,6 +200,32 @@ TEST_CASE("rekey: what changes the tags of Le Chatelier's bath seen close, print
 					}
 				}
 				std::sort(us.begin(), us.end(), [](double a, double b) { return a > b; });
+				// what they did, summed: rays followed, walls found afresh, the tracer's work (bodies tried, meetings, quadrics,
+				// tori, quartics, roots, past 8, every meeting); and the same for the pixels stepped in full and not traced
+				for (int t = 1; t >= 0; --t) {
+					int64_t n = 0, rays = 0, walls = 0, work_sum[8] = {};
+					double t_us = 0.0;
+					for (const lab::OpticsPixelWork &w : work) {
+						if (w.traced != (t == 1)) {
+							continue;
+						}
+						++n;
+						rays += w.rays;
+						walls += w.walls;
+						t_us += w.us;
+						for (int k = 0; k < 8; ++k) {
+							work_sum[k] += w.work[k];
+						}
+					}
+					if (n > 0) {
+						std::printf("rekey:   %s %lld px: a pixel %.0f us, %.1f rays, %.1f walls; work", t == 1 ? "traced" : "full, not traced", static_cast<long long>(n), t_us / static_cast<double>(n),
+								static_cast<double>(rays) / static_cast<double>(n), static_cast<double>(walls) / static_cast<double>(n));
+						for (int k = 1; k < 8; ++k) {
+							std::printf(" %.0f", static_cast<double>(work_sum[k]) / static_cast<double>(n));
+						}
+						std::printf("\n");
+					}
+				}
 				std::printf("rekey:   traced: %.0f us in all; the slowest %.0f, %.0f, %.0f us; the 10th %.0f, the 100th %.0f\n", all_us, us[0], us.size() > 1 ? us[1] : 0.0,
 						us.size() > 2 ? us[2] : 0.0, us.size() > 9 ? us[9] : 0.0, us.size() > 99 ? us[99] : 0.0);
 				std::printf("rekey:   why (held, shape, not as it was, rows passed, branch colour, none, none fit, held at a change):");
