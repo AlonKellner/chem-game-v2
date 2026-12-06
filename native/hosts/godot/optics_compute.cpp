@@ -946,6 +946,9 @@ void OpticsCompute::run(double budget, bool again) {
 					continue;
 				}
 				const int pass = k == 0 ? BEAMS : BEAMS_GROUPS;
+				if (!built(pass)) {
+					continue; // (Stage 233: still compiling, and no rectangle asked for it: its lists are empty, its pipeline not yet made)
+				}
 				rd_->compute_list_bind_compute_pipeline(list, pipeline_[pass]);
 				rd_->compute_list_bind_uniform_set(list, uniforms_[pass], 0);
 				const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1);
