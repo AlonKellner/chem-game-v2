@@ -290,7 +290,7 @@ def smoke_web(folder, out_dir):
 			browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
 			tab = browser.new_page()
 			tab.on("console", lambda m: lines.append(f"{m.type}: {m.text}"))
-			tab.on("pageerror", lambda e: lines.append(f"pageerror: {e}"))
+			tab.on("pageerror", lambda e: lines.append(f"pageerror: {e}\n{getattr(e, 'stack', '') or ''}"))
 			tab.goto(url + "smoke.html")
 			deadline = time.time() + 300  # (a page whose lab did not open says nothing more: five minutes)
 			while time.time() < deadline and not any("ChemLab: smoke:" in l for l in lines):
@@ -370,13 +370,13 @@ def package(args):
 		folder = os.path.join(stage, f"{NAME}-{v}-web")
 		os.makedirs(folder)
 		export("web", args.godot, os.path.join(folder, "index.html"), v)
-		if not args.no_smoke:
-			smoke_web(folder, out)
 		z = os.path.join(out, f"{NAME}-{v}-web.zip")
 		with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
 			for f in sorted(os.listdir(folder)):
 				zf.write(os.path.join(folder, f), f)
 		made.append(z)
+		if not args.no_smoke:  # (after the zip: a page that fails is kept to be looked at)
+			smoke_web(folder, out)
 	else:
 		folder = os.path.join(stage, f"{NAME}-{v}")
 		os.makedirs(folder)
