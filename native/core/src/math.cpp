@@ -405,6 +405,15 @@ double cbrt(double x) {
 	return x < 0.0 ? -y : y;
 }
 
+// a * b exactly, as hi + lo (Dekker's product: no fused multiply-add)
+static void two_product(double a, double b, double &hi, double &lo) {
+	constexpr double SPLIT = 134217729.0; // 2^27 + 1
+	const double ca = SPLIT * a, cb = SPLIT * b;
+	const double ah = ca - (ca - a), al = a - ah, bh = cb - (cb - b), bl = b - bh;
+	hi = a * b;
+	lo = ((ah * bh - hi) + ah * bl + al * bh) + al * bl;
+}
+
 double hypot(double x, double y) {
 	double a = std::fabs(x), b = std::fabs(y);
 	if (a == INF || b == INF) {
@@ -421,8 +430,29 @@ double hypot(double x, double y) {
 	if (b == 0.0) {
 		return a;
 	}
-	const double r = b / a;
-	return a * std::sqrt(1.0 + r * r);
+	// scaled by a power of two into where the squares neither overflow nor underflow (exact)
+	double k = 1.0;
+	if (a > 0x1p+500) {
+		a *= 0x1p-600;
+		b *= 0x1p-600;
+		k = 0x1p+600;
+	} else if (b < 0x1p-500) {
+		a *= 0x1p+600;
+		b *= 0x1p+600;
+		k = 0x1p-600;
+	}
+	// a^2 + b^2 as a double-double, its root corrected once by the residual: within a hair of half an ulp, the
+	// correctly rounded value but for a near-tie (the C libraries' are within an ulp, Apple's and glibc's near it)
+	double aa, aal, bb, bbl;
+	two_product(a, a, aa, aal);
+	two_product(b, b, bb, bbl);
+	const double sh = aa + bb;
+	const double sl = ((aa - sh) + bb) + aal + bbl;
+	const double h = std::sqrt(sh + sl);
+	double hh, hhl;
+	two_product(h, h, hh, hhl);
+	const double residual = ((sh - hh) - hhl) + sl;
+	return (h + residual / (2.0 * h)) * k;
 }
 
 double sin(double x) {

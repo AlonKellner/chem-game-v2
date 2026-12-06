@@ -209,7 +209,8 @@ TEST_CASE("math: the portable functions agree with the C library within a few un
 		CHECK(std::fabs(pm::sin(far) - std::sin(far)) < far * 1e-15);
 		CHECK(std::fabs(pm::cos(far) - std::cos(far)) < far * 1e-15);
 	}
-	const int64_t most[10] = { 1, 2, 3, 2, 2, 2, 2, 3, 8, 8 }; // (a whole power: a rounding a multiply, up to 9)
+	const int64_t most[10] = { 1, 1, 3, 2, 2, 2, 2, 3, 8, 8 }; // (hypot: correctly rounded, the C library's within an ulp of
+	// it (Apple's often sqrt(x x + y y)); a whole power: a rounding a multiply, up to 9)
 	for (int i = 0; i < 10; ++i) {
 		INFO(w[i].name, ": ", w[i].most);
 		CHECK(w[i].most <= most[i]);
