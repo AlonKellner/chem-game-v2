@@ -211,6 +211,7 @@ private:
 	cg_replay *replay_ = nullptr;
 	cg_ui *main_ui_ = nullptr;
 	void open_replay(const godot::String &name);
+	void open_comparison_asked(); // (Stage 249)
 	void open_replay_text(const godot::CharString &journal, const godot::String &title, int64_t frame, bool play = false); // (Stage 218: frame >= 0: sought, paused; Stage 243: or played on)
 	// (Stage 243, GAME_SPEC §13.14) the replay library: the folders of others' replays (the settings'), one chosen in
 	// the platform's dialog, or given (a test's, a tool's)

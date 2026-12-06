@@ -282,47 +282,11 @@ auto Ui::Impl::note_labels() const -> std::vector<std::string> {
 }
 
 auto Ui::Impl::note_celsius(const std::string &label) const -> bool {
-	for (const NoteEntry &e : view.notebook) {
-		if (e.label == label) {
-			return e.quantity.what == "celsius";
-		}
-	}
-	return false;
+	return lab::note_celsius(view.notebook, label);
 }
 
 auto Ui::Impl::plot_points() const -> std::vector<std::pair<double, double>> {
-	// (Stage 55) a y pairs with the x written at the same moment, or else the last x written before it: a logged pair,
-	// or a number written and then a reading recorded (a standard's concentration, then its absorbance). Entries are
-	// written in the order of their moments: one pass, a moment at a time.
-	std::vector<std::pair<double, double>> out;
-	std::optional<double> last; // the last x of the moments before
-	for (size_t g = 0; g < view.notebook.size();) {
-		size_t end = g;
-		std::optional<double> here; // the x written at this moment
-		while (end < view.notebook.size() && view.notebook[end].step == view.notebook[g].step) {
-			if (!plot_x.empty() && view.notebook[end].label == plot_x) {
-				here = view.notebook[end].value;
-			}
-			++end;
-		}
-		for (size_t i = g; i < end; ++i) {
-			const NoteEntry &e = view.notebook[i];
-			if (e.label != plot_y) {
-				continue;
-			}
-			const std::optional<double> x = plot_x.empty() ? std::optional<double>(seconds_of_ticks(e.ticks)) : here ? here : last;
-			if (!x) {
-				continue;
-			}
-			const std::optional<double> tx = transformed(*x, plot_tx, !plot_x.empty() && note_celsius(plot_x)), ty = transformed(e.value, plot_ty, note_celsius(plot_y));
-			if (tx && ty) {
-				out.emplace_back(*tx, *ty);
-			}
-		}
-		last = here ? here : last;
-		g = end;
-	}
-	return out;
+	return plot_pairs(view.notebook, plot_x, plot_y, plot_tx, plot_ty);
 }
 
 auto Ui::Impl::plot_export() const -> exports::Plot {
@@ -675,7 +639,9 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	const std::string key = picture_key(*s);
 	const int scrolled = cabinet_from;
 	const View seen = vw;
+	const bool long_wave = infrared;
 	vw = view_whole(VIEW_ROOM);
+	infrared = false; // (Stage 244) a picture is the visible's, whatever the debug view: it was the long-wave's under its key
 	capture_only = supply;
 	cabinet_from = 0;
 	refresh();
@@ -693,6 +659,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	capture_only.clear();
 	cabinet_from = scrolled;
 	vw = seen;
+	infrared = long_wave;
 	refresh();
 }
 

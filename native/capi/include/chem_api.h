@@ -199,6 +199,9 @@ CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
 /* (Stage 197) The host's optical pass still compiling for its GPU: `ready` of `total` passes so far. The screen
  * notes it while ready < total; total 0: no note (lab::Ui::set_preparing). */
 CG_API void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total);
+/* (Stage 244) The host has no optical pass (no compute, or its pass not yet compiled): nonzero, cg_ui_draw composes
+ * the room itself (the instruments read) and paints what takes space flat, under `above` (lab::Ui::set_flat). */
+CG_API void cg_ui_set_flat(cg_ui *ui, int32_t flat);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */
@@ -531,6 +534,14 @@ CG_API cg_status cg_ui_read_journal(cg_ui *ui, const char *name, const char *tex
 CG_API int64_t cg_ui_replay_asked_frame(cg_ui *ui);
 CG_API int32_t cg_ui_take_replay_folder_asked(cg_ui *ui);
 CG_API void cg_ui_add_replay_folder(cg_ui *ui, const char *path);
+/* (Stage 249, GAME_SPEC §13.16) Comparisons. cg_ui_take_compare_asked: the two
+ * rows of the library chosen to compare, once, as JSON [[name, level], [name,
+ * level]] (a level -1: the journal's free lab), "" else; cg_ui_open_comparison:
+ * their journals' texts, each read by playing it a little each frame (the
+ * catalogue and its files given each replaying screen, as cg_replay_open's;
+ * read only during the call), shown in the library's place. */
+CG_API const char *cg_ui_take_compare_asked(cg_ui *ui);
+CG_API cg_status cg_ui_open_comparison(cg_ui *ui, const char *journal_a, int32_t level_a, const char *journal_b, int32_t level_b, const char *catalogue_json, cg_read_file read, void *user);
 
 /* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,
  * played on a screen of its own from its inputs and frames (D9). Opened on the

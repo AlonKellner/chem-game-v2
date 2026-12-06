@@ -13,6 +13,7 @@
 #include "lab/instruments.hpp"
 #include "lab/journal.hpp"
 #include "lab/library.hpp"
+#include "lab/compare.hpp"
 #include "lab/recorder.hpp"
 #include "lab/pack.hpp"
 #include "lab/verify.hpp"
@@ -136,6 +137,9 @@ inline std::string utf8_text(uint32_t codepoint) {
 }
 inline std::string speed_text(double speed) {
 	char buffer[32];
+	if (!(speed > 0.0)) {
+		return "0x"; // (Stage 251) a clock that keeps nothing: not 1/inf
+	}
 	const double over = speed >= 1.0 ? speed : 1.0 / speed; // a slowing: 1/1000x
 	std::snprintf(buffer, sizeof buffer, over >= 1e4 ? "%s%.0fkx" : "%s%.0fx", speed >= 1.0 ? "" : "1/", over >= 1e4 ? over / 1e3 : over);
 	return buffer;
@@ -421,6 +425,12 @@ struct Ui::Impl {
 	// replay's bar (ui_replay.cpp)
 	std::string keep_question, keep_answer;
 	int32_t preparing_ready = 0, preparing_total = 0; // (Stage 197) the host's optical pass, compiling
+	// (Stage 244, GPU_QUALITY.md §3.1) no optical pass on the host: each draw composes (the probes read) and paints the
+	// bodies flat (ui_flat.cpp), as they were composed (at the view)
+	bool flat = false;
+	std::vector<OpticsBody> flat_bodies;
+	uint64_t frames_made = 0, flat_composed = ~0ull; // (a host paints twice a frame, under and over: composed once)
+	int32_t flat_from = 0, flat_count = 0; // the list's flat commands (none of the wall: compose reads it as painted)
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
@@ -453,6 +463,42 @@ struct Ui::Impl {
 	bool library_press(float x, float y);
 	bool type_library(Ui::Key key, uint32_t codepoint);
 	void paint_library();
+	// ---- (Stage 249, GAME_SPEC §13.16; ui_compare.cpp) comparisons: two of the library's rows chosen, each read by its
+	// replay (a budget a frame), shown side by side: the steps aligned, the notebooks' plots overlaid, the readings at
+	// one moment (of the clock, or as a row of the steps begins)
+	struct ComparePick {
+		std::string name, title; // its journal; who played it, the level
+		int level = -1;
+	};
+	std::optional<ComparePick> compare_first; // the row chosen first
+	ComparePick compare_picks[2];
+	std::string compare_asked; // for the host: the two journals to read ([[name, level], [name, level]])
+	bool comparing = false; // the comparison shown in the library's place
+	std::unique_ptr<RunReading> compare_runs[2];
+	std::string compare_failed;
+	std::vector<StepRow> compare_rows;
+	std::vector<std::pair<std::string, Quantity>> compare_labels;
+	size_t compare_x = 0, compare_y = 0; // the plot's axes: x 0 the clock, else a label (from 1); y a label
+	int compare_step_row = -1; // the moment: as this row of the steps begins (-1: the clock's)
+	double compare_clock = 1.0; // the clock's moment, a share of the longer run's
+	bool compare_sliding = false;
+	int compare_page = 0;
+	struct CompareReading {
+		std::string label, a, b;
+	};
+	std::vector<CompareReading> compare_readings; // at the moment, worked out where it moves
+	std::string compare_when[2]; // each run's clock at the moment
+	static constexpr int COMPARE_ROWS = 24;
+	static constexpr float COMPARE_ROW = 28;
+	static constexpr uint32_t RUN_A = 0xe0a040ff, RUN_B = 0x64a8f0ff;
+	bool compare_ready() const;
+	void compare_work(double seconds);
+	void compare_moment();
+	const RunReading::Moment *compare_at(int run) const;
+	Rect compare_rect(const std::string &name) const;
+	bool compare_press(float x, float y);
+	void compare_slide(float x);
+	void paint_compare();
 	// ---- (Stage 238, GAME_SPEC §13.13; ui_settings.cpp) the settings: the player's preferences (chem-settings/1) and
 	// this lab's rules, a panel of the experiments' list
 	bool menu_settings = false, settings_naming = false, settings_changed = false;
@@ -479,6 +525,7 @@ struct Ui::Impl {
 	void paint_replays();
 	void paint_keep();
 	void paint_preparing(); // (Stage 197)
+	void paint_flat(); // (Stage 244)
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the

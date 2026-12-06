@@ -15,6 +15,65 @@
   - **"With my replays"**: the player's own journals of each ticked level, by its identity, go in; a pack's replays
     are rows of the replay library (Stage 243) "from pack: <name>", played as any replay.
   - `data/plays/packs.json` at a person's pace; the host's suite reads a pack from its folder.
+## 0.251.0 (2026-12-06, Stage 251; the web build, at OFF)
+
+- `docs/TDD_251_WEB.md` (the community area's T-COM-DEPLOY, third part; R-TEACH-7). **Every digest, record and
+  session as it was**; the host no longer reports a missing RenderingDevice as an error (OFF is a tier since Stage
+  244), and its `--smoke` line says a malformed bench was refused.
+  - **The page**: `release.yml`'s `web` job builds the extension as a side module of Godot's threaded web template
+    (Emscripten 4.0.20, wasm32, threads, wasm's exceptions with their own runtime linked in: the template has none),
+    exports `chem-game-<v>-web.zip`, holds the extension's imports to the template's exports, and opens the page in a
+    headless Chromium, where it must open its lab and catch a refusal. Artifacts only: nothing is published.
+  - **`make web-serve`**: the branch's newest page served on this machine cross-origin isolated (a threaded page's
+    need), opened in the browser; the page's own service worker isolates it on a host that cannot.
+  - `release.yml` takes `os` when run by hand (one platform's package alone).
+  - A tutorial holding the clock no longer shows "keeping 1/infkx" (every host).
+## 0.249.0 (2026-12-06, Stage 249; two runs compared: steps aligned, plots overlaid, readings at one moment)
+
+- `docs/TDD_249_COMPARISONS.md` (GAME_SPEC §13.16; §18 D25; the roadmap's T-COM-5, R-COM-5). **Every digest, record
+  and session as it was**: the comparison reads journals and writes none.
+  - **"compare"** on two rows of the replay library shows them side by side in its place: each run read by playing
+    its replay once, a little each frame.
+  - **Their steps aligned**, a row a step of each or of one alone, with where they part outlined and how far apart.
+  - **Their notebooks' plots overlaid**, A orange and B blue, on axes chosen from either notebook's labels or the clock.
+  - **Their readings at one moment**: on the clock (a slider) or as a row of the steps begins (a row pressed); either
+    run watched from there.
+
+## 0.247.1 (2026-12-06, Stage 244; the room flat, with no optical pass)
+
+- `docs/TDD_244_OFF.md` (the roadmap's T-GPU-1, the OFF tier, `docs/roadmap/GPU_QUALITY.md` §3.1; R-GPU-2, R-GPU-3;
+  T-COM-DEPLOY's second part). **Every digest, record and session as it was**: a screen with a pass draws as before.
+  - **`Ui::set_flat`** (`cg_ui_set_flat`): with no pass, the screen composes the room in its own draw, once a frame,
+    so every instrument reads (a flat probe's counts equal a passed one's), and paints each body flat
+    (`ui_flat.cpp`): a slab or a lamp a rectangle, a flame a triangle, a screen its picture, a vessel its glass's
+    outline, its layers and liquid in the colour of the room's light through a chord of each, its surface's line,
+    its sediment, a balloon its rubber's ellipse.
+  - **The host** draws flat whenever its pass is not ready: no RenderingDevice (Godot's Compatibility renderer, a
+    headless run), or its shaders still compiling. The project falls back to OpenGL where there is no Vulkan,
+    D3D12 or Metal: that machine showed a blank bench before.
+  - **A supply's picture is the visible's** whatever the debug view: captured with the infrared view on, it was
+    the long-wave range's (one dark colour), kept by the host and shown by every renderer after. Flat, it is
+    captured against the wall without the flat bodies.
+
+## 0.247.0 (2026-12-06, Stage 247; where the pass's time goes on the CPU, and the fresh globals under their conditions)
+
+- `docs/TDD_247_PASS_CPU_PROFILE.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, second part).
+  **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
+  - **A per-thread global under a condition is set under it**: the generator of the fresh globals' statements
+    (`native/cmake/optics_globals.cmake`, Stage 242) carries the source's `#if`, `#elif`, `#else` and `#endif` lines
+    around each statement, so a global declared in some builds only (a counter under `#ifdef`) no longer breaks the
+    others. ctest `optics_globals_self_test`.
+  - **`make pass-cpu-profile`**: the study's plays through a build that keeps the source's functions as functions
+    (`native/build-prof`), under the system's sampler, each sample given to the function of the source it is in
+    (`tools/pass_profile.py`; `chem_tool study pass --build single`). A corner's samples are weighed a quarter: the
+    study's sampled pixels have four corners each, a whole screen one.
+  - **What it found** (single precision, eight plays): the time is spread thin (no function over 5.4 % as its own,
+    the thirty largest 68 %); following rays is about 37 % of the pass and half where bodies stand in each other; the
+    room's view and the long-wave camera spend it shading layers and asking what lies at a pixel (`shade_of` 35 %,
+    `path_of` 18 to 27 %), not on rays; the corners' pass is 6 to 24 %; the functions the device writes out most
+    (`wall_at`, `inside_medium`, `face_span`) are under 6 % of the time together.
+  - **Stage 242's instruction counts corrected**: its frames hold four corners a pixel, so a whole screen's cost a
+    pixel is about a third lower than they say (TDD 247 §4).
 ## 0.243.0 (2026-12-06, Stage 243; the replay library: a level played a row, sorted, filtered, opened at a chapter)
 
 - `docs/TDD_243_REPLAY_LIBRARY.md` (GAME_SPEC §13.14; §18 D23; the roadmap's T-COM-3, R-COM-3). **Every digest,

@@ -96,6 +96,55 @@ endif()
 
 include(cmake/fp.cmake)
 
+# (Stage 251) The web: the extension a side module of Godot's threaded web template (Emscripten 4.0.20, wasm32, shared
+# memory; godot-cpp's web platform). Every object takes threads (shared memory is all or none) and wasm's own
+# exceptions (godot-cpp's setjmp is wasm's, which JavaScript's exceptions cannot sit beside), as the lab catches them
+# wherever a JSON's shape is refused. The template's main module has no exceptions' runtime (no __cxa_throw, no
+# personality): the side module carries its own, Emscripten's libc++abi and libunwind for wasm's exceptions (4.0.20
+# names them "legacyexcept": the legacy instructions, the template's own), linked
+# in (CHEM_WEB_EH_LIBS, found once Emscripten's cache has them). The generators run on the machine that builds:
+# CHEM_HOST_TOOLS is a native tree's (`chem_datagen`, `chem_glassgen` built there first).
+if(EMSCRIPTEN)
+    add_compile_options(-pthread -fwasm-exceptions -sSUPPORT_LONGJMP=wasm)
+    add_link_options(-pthread -fwasm-exceptions -sSUPPORT_LONGJMP=wasm)
+    if(NOT CHEM_WEB_EH_LIBS)
+        # a main module that throws, built once with these flags: Emscripten's cache then holds the PIC libraries
+        set(probe "${CMAKE_BINARY_DIR}/eh_probe")
+        file(MAKE_DIRECTORY "${probe}")
+        file(WRITE "${probe}/probe.cpp" "#include <stdexcept>\nint main(int n, char **) { try { if (n > 5) throw std::runtime_error(\"x\"); } catch (const std::exception &) { return 1; } return 0; }\n")
+        execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -O2 -pthread -fwasm-exceptions -sSUPPORT_LONGJMP=wasm -sMAIN_MODULE=2 -fPIC
+                "${probe}/probe.cpp" -o "${probe}/probe.js" RESULT_VARIABLE probe_failed)
+        if(probe_failed)
+            message(FATAL_ERROR "the web's exceptions probe did not build")
+        endif()
+        execute_process(COMMAND "${CMAKE_CXX_COMPILER}" --cflags OUTPUT_VARIABLE em_cflags)
+        string(REGEX MATCH "--sysroot=([^ ]+)" _ "${em_cflags}")
+        set(em_sysroot "${CMAKE_MATCH_1}")
+        file(GLOB abi "${em_sysroot}/lib/wasm32-emscripten/pic/libc++abi*-mt*wasmexcept*.a" "${em_sysroot}/lib/wasm32-emscripten/pic/libc++abi*-mt*legacyexcept*.a")
+        file(GLOB unwind "${em_sysroot}/lib/wasm32-emscripten/pic/libunwind*-mt*wasmexcept*.a" "${em_sysroot}/lib/wasm32-emscripten/pic/libunwind*-mt*legacyexcept*.a")
+        if(NOT abi OR NOT unwind)
+            file(GLOB all "${em_sysroot}/lib/wasm32-emscripten/pic/*.a")
+            message(FATAL_ERROR "no PIC libc++abi/libunwind for wasm's exceptions with threads under ${em_sysroot}: ${all}")
+        endif()
+        # (the release's, not the debug's: that one names __throw_exception_with_stack_trace and __assert_fail, which the
+        # template's release main module has not)
+        list(FILTER abi EXCLUDE REGEX "-debug")
+        list(FILTER unwind EXCLUDE REGEX "-debug")
+        if(NOT abi OR NOT unwind)
+            message(FATAL_ERROR "no release (non-debug) libc++abi/libunwind for wasm's exceptions under ${em_sysroot}")
+        endif()
+        list(GET abi 0 abi)
+        list(GET unwind 0 unwind)
+        set(CHEM_WEB_EH_LIBS "${abi};${unwind}" CACHE STRING "the side module's own exceptions' runtime (Stage 251)")
+        message(STATUS "the web's exceptions' runtime: ${CHEM_WEB_EH_LIBS}")
+    endif()
+    set(CHEM_HOST_TOOLS "" CACHE PATH "a native build tree holding chem_datagen and chem_glassgen (the web's generators)")
+    if(NOT CHEM_HOST_TOOLS)
+        message(FATAL_ERROR "the web build runs its generators from a native tree: -DCHEM_HOST_TOOLS=<native/build-...>")
+    endif()
+    set(CHEM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+endif()
+
 # -------------------------------------------------------------------- chem_core
 file(GLOB CHEM_CORE_SOURCES CONFIGURE_DEPENDS core/src/*.cpp)
 
@@ -106,10 +155,15 @@ file(GLOB CHEM_CORE_SOURCES CONFIGURE_DEPENDS core/src/*.cpp)
 # repeat the proof as a static_assert.
 get_filename_component(CHEM_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../data" ABSOLUTE)
 set(CHEM_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp)
-target_include_directories(chem_datagen PRIVATE core/include datagen)
-target_include_directories(chem_datagen SYSTEM PRIVATE extern)
-chem_apply_flags(chem_datagen)
+if(EMSCRIPTEN)
+    add_executable(chem_datagen IMPORTED)
+    set_target_properties(chem_datagen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_datagen")
+else()
+    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp)
+    target_include_directories(chem_datagen PRIVATE core/include datagen)
+    target_include_directories(chem_datagen SYSTEM PRIVATE extern)
+    chem_apply_flags(chem_datagen)
+endif()
 add_custom_command(
     OUTPUT "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp" "${CHEM_GEN_DIR}/include/chem/builtin_ids.hpp"
     COMMAND chem_datagen "${CHEM_DATA_DIR}" "${CHEM_GEN_DIR}"
@@ -169,12 +223,17 @@ configure_file(game/instruments_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/ins
 # Every shape of the glassware table made at build time (Stage 68): chem_glassgen compiles glassware.cpp as the lab
 # does, makes each shape, and writes it out to the last bit; glass::find takes them (making them was more than half a
 # short test's time, and the game's opening). test_glassware.cpp holds each to glass::make.
-add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp)
-target_include_directories(chem_glassgen PRIVATE game/include "${CHEM_GEN_DIR}/lab_include")
-target_include_directories(chem_glassgen SYSTEM PRIVATE extern)
-target_compile_definitions(chem_glassgen PRIVATE CHEM_GLASSGEN=1)
-set_target_properties(chem_glassgen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
-chem_apply_flags(chem_glassgen)
+if(EMSCRIPTEN)
+    add_executable(chem_glassgen IMPORTED)
+    set_target_properties(chem_glassgen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_glassgen")
+else()
+    add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp)
+    target_include_directories(chem_glassgen PRIVATE game/include "${CHEM_GEN_DIR}/lab_include")
+    target_include_directories(chem_glassgen SYSTEM PRIVATE extern)
+    target_compile_definitions(chem_glassgen PRIVATE CHEM_GLASSGEN=1)
+    set_target_properties(chem_glassgen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
+    chem_apply_flags(chem_glassgen)
+endif()
 set(CHEM_GLASSWARE_BUILT "${CHEM_GEN_DIR}/lab_include/lab/glassware_built.inc")
 add_custom_command(
     OUTPUT "${CHEM_GLASSWARE_BUILT}"
@@ -219,6 +278,14 @@ add_custom_command(
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
 add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
+# (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
+# build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
+# are not), so a sampler's call trees name the source's functions. A tree of its own (native/build-prof): never a
+# build that is played or tested.
+option(CHEM_PASS_PROFILE "The per-pixel source's functions not inlined in the single-precision build, for a sampler" OFF)
+if(CHEM_PASS_PROFILE)
+    set_source_files_properties(game/src/optics_single.cpp PROPERTIES COMPILE_OPTIONS "-finline-hint-functions;-fno-optimize-sibling-calls")
+endif()
 target_include_directories(chem_lab SYSTEM PUBLIC extern)
 target_link_libraries(chem_lab PUBLIC chem_core)
 set_target_properties(chem_lab PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -268,6 +335,10 @@ if(CHEM_BUILD_EXTENSION)
     if(WIN32)
         set(GODOTCPP_USE_STATIC_CPP OFF CACHE BOOL "Link MinGW/MSVC C++ runtime libraries statically")
     endif()
+    if(EMSCRIPTEN) # (Stage 251) the bindings with exceptions as the rest, threads on (the threaded template's)
+        set(GODOTCPP_DISABLE_EXCEPTIONS OFF CACHE BOOL "" FORCE)
+        set(GODOTCPP_THREADS ON CACHE BOOL "" FORCE)
+    endif()
     add_subdirectory(extern/godot-cpp SYSTEM)
     # (Stage 212) and its method binds typed, as godot-cpp does for MSVC's own front ends: the MSVC ABI sizes a pointer
     # to a member by its class, so one cast through an incomplete class does not compile
@@ -297,6 +368,11 @@ if(CHEM_BUILD_EXTENSION)
     # -Wconversion stays off here: godot-cpp's binding templates narrow freely
     # inside macros that expand in our translation units.
     chem_apply_flags(chem_gd NO_CONVERSION)
+    if(EMSCRIPTEN) # (Stage 251) a side module the template loads (chem.gdextension's web.release.threads.wasm32)
+        set_target_properties(chem_gd PROPERTIES SUFFIX ".wasm")
+        target_link_options(chem_gd PRIVATE -sSIDE_MODULE=1 -sWASM_BIGINT)
+        target_link_libraries(chem_gd PRIVATE ${CHEM_WEB_EH_LIBS})
+    endif()
 endif()
 
 # ------------------------------------------------------------------------ tests
@@ -559,6 +635,12 @@ if(CHEM_BUILD_TESTS)
     foreach(t shader_budget shader_budget_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_budget.py" "reads:tools/shader_budget.json" "reads:native/game/shader")
     endforeach()
+    # (Stage 247) the per-thread globals' statements under their declarations' conditionals: the generator on made-up sources
+    add_test(NAME optics_globals_self_test COMMAND ${CMAKE_COMMAND} "-DDIR=${CMAKE_BINARY_DIR}/optics_globals_self_test" "-DGENERATOR=${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake" -P "${CMAKE_SOURCE_DIR}/cmake/optics_globals_test.cmake")
+    set_property(TEST optics_globals_self_test APPEND PROPERTY LABELS "reads:native/cmake/optics_globals.cmake" "reads:native/cmake/optics_globals_test.cmake")
+    # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
+    add_test(NAME pass_profile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_profile.py --self-test)
+    set_property(TEST pass_profile_self_test APPEND PROPERTY LABELS "reads:tools/pass_profile.py" "reads:tools/check_shader_budget.py")
     # (Stage 242) the pass at two commits held to each other: the verdict's rules, on made-up runs
     add_test(NAME pass_ab_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_ab.py --self-test)
     set_property(TEST pass_ab_self_test APPEND PROPERTY LABELS "reads:tools/pass_ab.py")

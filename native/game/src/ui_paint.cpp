@@ -520,7 +520,8 @@ auto Ui::Impl::paint_screen_own() -> void {
 	}
 	text(1120, 40, clock_shown(seconds_of_ticks(view.ticks), speed), INK, 22);
 	// where the frame's budget holds the clock back (Stage 36): the speed it keeps
-	if (budget_ms > 0.0 && !paused && achieved < 0.9 * clock_speed()) {
+	// (Stage 251: not while a tutorial holds the clock, whose speed is none: it read "keeping 1/infkx")
+	if (budget_ms > 0.0 && !paused && !held() && achieved < 0.9 * clock_speed()) {
 		text(1220, 40, "keeping " + speed_text(achieved), WALL_INK, 14);
 	}
 	if (!opened.empty()) {

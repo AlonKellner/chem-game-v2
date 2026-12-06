@@ -1127,6 +1127,9 @@ auto Ui::Impl::compose() -> void {
 		}
 	};
 	for (int i = 0; i < list.above; ++i) {
+		if (i >= flat_from && i < flat_from + flat_count) { // (Stage 244) the room drawn flat is no part of its wall
+			continue;
+		}
 		const DrawCommand &c = list.commands[static_cast<size_t>(i)];
 		const double r = radiance(c.color);
 		const double x = c.x, y = c.y, half = c.width / 2.0;
@@ -1200,11 +1203,15 @@ auto Ui::Impl::compose() -> void {
 	}
 	room_was = room; // (Stage 61: the wall a supply's picture is captured against)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
-	if (!view_moving() || scene.table.empty()) {
+	if (flat || !view_moving() || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
 		if (!zoomed()) {
 			optics_compose(scene, room, bodies);
+			if (flat) {
+				flat_bodies = bodies;
+			}
 		} else {
-			optics_compose(scene, room, at_view(bodies));
+			flat_bodies = at_view(bodies);
+			optics_compose(scene, room, flat_bodies);
 			clip_rectangles();
 		}
 		composed_at = vw;
