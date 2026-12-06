@@ -148,4 +148,4 @@ GPU's lock); attaching to the game once it is at its mark, with a time limit, sa
 | 3 | The cause shown (`LAB_BATCH_MOST`) and confirmed with Instruments | done |
 | 4 | Corrections apart (first), then whole band parts apart: the parts pass and the finishing pass | done |
 | 5 | O37 on the CPU, its self-test | done |
-| 6 | The user's sign-off | |
+| 6 | The user's sign-off ("Passed, land it", 2026-12-06) | done |
