@@ -79,6 +79,7 @@ make run                        # the game (the Godot host; FLAT=1: drawn flat, 
 make screenshots                # pictures of the host through the demo -> build/screenshots (one with a vessel held over another), the GPU's settled optical pass against the truth on the eye metric (O4; `LAB_O4_PRINT=1`: each pixel off, with what its frames come to on the CPU in double and in single precision) and its cost (headless first, then a window for a few seconds, time-limited)
 make pass-cost                  # the optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured by hand, stirred) timed mark by mark, then every history starting again; headless first, then a window, time-limited
 LAB_SHOTS=$PWD/build/screenshots make pass-cost PLAY=data/plays/viewer.json   # the spectral viewer and the room's view on the GPU, timed, with pictures (Stage 42)
+make pass-cpu-profile           # (Stage 247) where the pass's time goes on the CPU, by the per-pixel source's functions (a sampler on the study, a tree of its own; ONLY=viewer one play)
 make pass-ab BASE=main          # (Stage 242) the per-pixel source against BASE's, on the CPU: the same bits (PICTURE=1: or the same picture, no pixel over 1 on the eye metric); make pass-study prints each play's marks; the source's size is held by ctest shader_budget (tools/shader_budget.json)
 make demo                       # the 3-stage demo, headless: the commands and what was measured
 make demo-bench                 # its step cost

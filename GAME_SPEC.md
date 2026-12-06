@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.243.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.247.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3433,7 +3433,8 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   (`OpticsFrames::fresh`): the source's per-thread globals are what they are declared as at every invocation on
   the GPU, and what the last pixel left on the CPU's builds; frames whose corners and pixels each begin with them as
   declared are, bit for bit, the frames that keep them, and a global with no initialiser (garbage on the GPU) does
-  not build.
+  not build. A global declared under a condition of the preprocessor is set under the same condition (Stage 247):
+  a build that has not the global has not its statement.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to

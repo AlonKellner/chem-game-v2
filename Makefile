@@ -35,7 +35,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: pass-study pass-ab local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: pass-study pass-ab pass-cpu-profile local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -64,6 +64,19 @@ pass-study: chem-tool
 pass-ab:
 	@test -n "$(BASE)" || { echo "make pass-ab BASE=<commit>"; exit 2; }
 	@python3 -I tools/pass_ab.py $(BASE) $(if $(ONLY),--only $(ONLY),) $(if $(filter 1,$(PICTURE)),--picture,) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(WITHIN),--within $(WITHIN),)
+# (Stage 247) where the pass's time goes on the CPU, by the source's functions: a tree of its own (native/build-prof)
+# whose single-precision build keeps the source's functions as functions, the study played through it on one thread
+# under the system's sampler, each sample given to the function of the source it is in (tools/pass_profile.py)
+#   make pass-cpu-profile [ONLY=viewer] [TOP=25]
+BUILD_PROF := native/build-prof
+pass-cpu-profile: chem-tool
+	@$(CMAKE) -S native -B $(BUILD_PROF) $(call gen,$(BUILD_PROF)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=OFF -DCHEM_PASS_PROFILE=ON > /dev/null
+	$(SLOT) --slots $(JOBS) --kind build --name pass-cpu-profile --build $(BUILD_PROF) --targets chem_tool -- \
+		$(CMAKE) --build $(BUILD_PROF) -j $(JOBS) --target chem_tool
+	@$(SLOT) --slots 2 --kind test --name "pass cpu profile" -- python3 -I tools/pass_profile.py --tool $(BUILD_PROF)/chem_tool --plain $(BUILD_CORE)/chem_tool \
+		$(if $(ONLY),--only $(ONLY),) $(if $(TOP),--top $(TOP),)
+
 
 # The inner loop: core, then the ctest entries of an area, or one doctest filter.
 #   make check                      # every entry
