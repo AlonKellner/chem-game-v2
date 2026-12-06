@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.243.0 (2026-12-06, Stage 243; the replay library: a level played a row, sorted, filtered, opened at a chapter)
+
+- `docs/TDD_243_REPLAY_LIBRARY.md` (GAME_SPEC §13.14; §18 D23; the roadmap's T-COM-3, R-COM-3). **Every digest,
+  record and session as it was**: journals gain the screen's work beside records they already flushed.
+  - **The replays** in the experiments list are a library: the player's own and the folders of others' added ("add
+    a folder of replays", kept in the settings), a level played a row with the player, the level and what it is to
+    this game, its length, how it ended and its rules. Sorted by a column, filtered by typed words, opened where the
+    level begins; its chapters (each step, each level begun), each opened where it begins.
+  - **"next step"** on the replay's bar: on to the next chapter, said on the bar.
+  - Journals now carry the screen's work as a level is left, as one is placed, and at the end, so the library
+    reads how each level ended; a journal kept before still replays.
+
 ## 0.242.1 (2026-12-06, Stage 221; what the close-up costs, and a kept beam's parts read apart)
 
 - `docs/TDD_221_CLOSE_UP_COST.md` (GAME_SPEC §12.3 A kept beam's parts are read apart; §18 O37; the roadmap's T-GPU-4,
