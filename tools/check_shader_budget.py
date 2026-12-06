@@ -119,7 +119,8 @@ def main():
 		assert failures(now, dict(now)) == []
 		grown, _ = counted(text + "\nfloat one_more(float x) {\n\treturn ray_met(vec2(x, x), 550.0, true).x; // a call more\n}\n")
 		fired = failures(grown, dict(now))
-		assert now["written_out:step_pixel"] > 50 * now["code_lines"], "the pixel's step written out is many times the source"
+		# (Stage 221: its beam read at one call site, some 44 times the source; 160 before)
+		assert now["written_out:step_pixel"] > 20 * now["code_lines"], "the pixel's step written out is many times the source"
 		assert any(f.startswith("calls:ray_met") for f in fired) and any(f.startswith("code_lines") for f in fired) and any(f.startswith("functions") for f in fired), fired
 		commented, _ = counted(text + "\n// a comment alone\n\n/* and\n another */\n")
 		assert commented == now, "a comment or a blank line is no code"
