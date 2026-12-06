@@ -89,4 +89,4 @@ written out 292,656 → 292,688.
 | 1 | The study: what re-keys the close-up (`test_rekey.cpp`, `OPTICS_KEEP_HOOK`) | done |
 | 2 | A parted beam's rows, its corrections' taken in; held as traced; O12 and its self-test | done |
 | 3 | Measured on the CPU and the GPU | done |
-| 4 | The user's sign-off | |
+| 4 | The user's sign-off | done (2026-12-06) |
