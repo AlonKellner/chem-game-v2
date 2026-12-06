@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 193; a land waits for CI's full gate on its pre-land's merge)
+## 0.232.1 (2026-12-06, Stage 193; a land waits for CI's full gate on its pre-land's merge)
 
 - `docs/TDD_193_LANDS_WAIT_FOR_CI.md` (the redesign's T-DEV-9, the switch). **The game's behaviour does not move**:
   the landing tool alone.
