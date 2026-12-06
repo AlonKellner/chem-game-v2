@@ -7,6 +7,6 @@
 {"digest":"5f02a410d1b808ea56866db99bbc7ee5d1b958d24d99b4737aca94b63cb99073","do":"step 7: Log the conductivity","i":6,"step":3120}
 {"digest":"5f02a410d1b808ea56866db99bbc7ee5d1b958d24d99b4737aca94b63cb99073","do":"step 8: Log the burette","i":7,"step":3120}
 {"digest":"d33c0e89c7f512fff36563b4cf91e9f13c02244263011d11bdb29a7ca2c370c8","do":"step 9: A slow stream","i":8,"step":3120}
-{"digest":"cb431fde002277eb606d5d14127a78b45c41927d4038782a9e46f49a1492d9d9","do":"step 10: Well past the end point","i":9,"step":3343}
-{"digest":"8a95dfcb05f45dfedd5df61a05b275218c2c1f2c1c04c55b8b3ba910e1566a6f","do":"step 11: Shut it","i":10,"step":3343}
-{"digest":"8a95dfcb05f45dfedd5df61a05b275218c2c1f2c1c04c55b8b3ba910e1566a6f","do":"the report","i":11,"step":3343}
+{"digest":"5359311eb233e85a9bd8394450f61df5061586e143a23c1c6860ba4132099af5","do":"step 10: Well past the end point","i":9,"step":3343}
+{"digest":"0360893ce00cd6d4c78199f8ac2282816e0aa3d7305138550d5cd8f7157fe5ec","do":"step 11: Shut it","i":10,"step":3343}
+{"digest":"0360893ce00cd6d4c78199f8ac2282816e0aa3d7305138550d5cd8f7157fe5ec","do":"the report","i":11,"step":3343}
