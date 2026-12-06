@@ -582,6 +582,10 @@ const Object &command() {
 			K("value", NUMBER).req().d("the number"),
 			K("unit", STRING).d("its unit"),
 		} };
+	static const Object rules{ .name = "rules",
+		.keys = {
+			K("limits", OBJECT).req().of_(limits()).d("(Stage 238, §13.13) the lab's rules from the settings: a file's limits, but its supplies"),
+		} };
 	static const Object record{ .name = "record",
 		.keys = {
 			K("item", STRING).req().d("(Stage 54) the item read"),
@@ -683,6 +687,7 @@ const Object &command() {
 			{ "untube", &untube },
 			{ "tubing", &tubing },
 			{ "note", &note },
+			{ "rules", &rules },
 			{ "record", &record },
 			{ "log", &log },
 			{ "unlog", &unlog },
@@ -947,6 +952,16 @@ const Object &tutorial() {
 
 // ---- the catalogue, a play, a session ----------------------------------------------------------------------------
 
+// (Stage 236, GAME_SPEC §13.12) a level by its id and identity
+const Object &level_ref() {
+	static const Object o{ .name = "a level",
+		.keys = {
+			K("id", STRING).req().d("its id"),
+			K("sha256", STRING).req().d("its identity: SHA-256 over its bench as played and its tutorial (lab/level.hpp)"),
+		} };
+	return o;
+}
+
 const Object &experiments() {
 	static const Object entry{ .name = "an experiment",
 		.keys = {
@@ -958,6 +973,7 @@ const Object &experiments() {
 			K("tutorial", STRING | OBJECT | NUL).of_(tutorial()).d("its tutorial, its file's path, or none"),
 			K("scene", STRING).words({ "prism", "tubes" }).d("(Stage 47) an optics scene, with no bench"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
+			K("from", OBJECT).of_(level_ref()).d("(Stage 236) a copy's: the level it was made from"),
 		} };
 	static const Object o{ .name = "the experiments' catalogue",
 		.keys = {
@@ -1057,6 +1073,7 @@ const Object &journal() {
 			K("tables", STRING).req().d("the hash of the tables its labs are on"),
 			K("host", STRING).req().d("what recorded it: a host, chem_tool, a test"),
 			K("arch", STRING).req().d("the machine's architecture"),
+			K("player", STRING).d("(Stage 238) the player's name, as the settings give it (none: anonymous)"),
 		},
 		.doc = "chem-journal/1 (Stage 186): everything done to a lab, a record a line after this header" };
 	return o;
@@ -1230,6 +1247,13 @@ const Object &screen_work() {
 			K("reason", STRING).d("why it was refused, in English"),
 			K("held", ARRAY).el(OBJECT).of_(held).d("the vessels it named where matter moves, before and after"),
 		} };
+	static const Object level{ .name = "the level shown",
+		.keys = {
+			K("id", STRING).req().d("its id"),
+			K("title", STRING).req().d("its title"),
+			K("sha256", STRING).req().d("its identity, made from the bench and tutorial beside it (lab/level.hpp)"),
+			K("from", OBJECT).of_(level_ref()).d("a copy's: the level it was made from"),
+		} };
 	static const Object o{ .name = "the screen's work",
 		.keys = {
 			K("format", STRING).req().words({ "chem-screen/1" }).d("the format"),
@@ -1248,6 +1272,7 @@ const Object &screen_work() {
 			K("panels", OBJECT).req().of_(panels).d("the panels open"),
 			K("selection", ARRAY).el(STRING).d("(Stage 200) the items chosen, by id, in order: the last is the one selected"),
 			K("procedure", ARRAY).el(OBJECT).of_(step).d("(Stage 205) what was done to the lab, as the lab report's procedure is written from it"),
+			K("level", OBJECT).of_(level).d("(Stage 236) the level these files are, where one is open"),
 		},
 		.doc = "chem-screen/1 (Stage 196): what a student did on the screen and nowhere in the lab" };
 	return o;
@@ -1266,6 +1291,22 @@ const Object &resume_point() {
 
 #undef COMPARES
 
+// (Stage 238, GAME_SPEC §13.13) the player's preferences, as the host keeps them (its settings.json)
+const Object &settings() {
+	static const Object o{ .name = "the settings",
+		.keys = {
+			K("format", STRING).req().words({ "chem-settings/1" }).d("the format"),
+			K("player", STRING).d("the player's name, in each journal's header (none: anonymous)"),
+			K("threaded", BOOL).d("the lab's steps on a thread of their own"),
+			K("governor", BOOL).d("the frame's ray budget held to its time"),
+			K("journals", STRING).words({ "ask", "always", "never" }).d("a session's journal as the game closes: asked, always kept, never kept"),
+			K("export_formats_off", ARRAY).el(STRING).d("the export's formats turned off (a format added later is on)"),
+			K("folder", STRING).d("the host's: the folder last saved to"),
+		},
+		.doc = "chem-settings/1 (Stage 238): the player's preferences, kept between runs" };
+	return o;
+}
+
 const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 	static const std::vector<std::pair<std::string, const Object *(*)()>> named = {
 		{ "chem-bench/2", [] { return &bench(); } },
@@ -1280,6 +1321,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-journal-record", [] { return &journal_record(); } },
 		{ "chem-screen/1", [] { return &screen_work(); } }, // (Stage 196)
 		{ "chem-resume/1", [] { return &resume_point(); } },
+		{ "chem-settings/1", [] { return &settings(); } }, // (Stage 238)
 		{ "chem-save/2", [] { return &state::save_format(); } }, // (Stage 177) made from the state's records
 	};
 	return named;

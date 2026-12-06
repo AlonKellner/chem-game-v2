@@ -106,6 +106,10 @@ void ChemLab::close_asked() {
 	}
 	if (asking_ != Asking::Closing) {
 		asking_ = Asking::Closing; // (a leftover asked about meanwhile stays: asked about at the next launch)
+		if (pref_journals_ != "ask") { // (Stage 238: the player's settings answer it)
+			answered(pref_journals_ == "always" ? "keep" : "discard");
+			return;
+		}
 		cg_ui_ask_keep_journal(ui_, "Keep this session's journal, to replay it?");
 	}
 }
@@ -170,6 +174,10 @@ void ChemLab::ask_next_leftover() {
 		}
 		asked_path_ = path;
 		asking_ = Asking::Leftover;
+		if (pref_journals_ != "ask") { // (Stage 238: the player's settings answer it)
+			answered(pref_journals_ == "always" ? "keep" : "discard");
+			return;
+		}
 		cg_ui_ask_keep_journal(ui_, ("A session of " + journal_label(path.get_file().trim_suffix(".part")) + " closed without being asked: keep its journal, to replay it?").utf8().get_data());
 	}
 }
@@ -553,6 +561,11 @@ void ChemLab::_ready() {
 	// scene, the draw list and the optical pass are made, and go on past the 3 ms while the screen does not wait for
 	// its lab, to three quarters of the display's frame (LAB_THREADED=0: as before).
 	threaded_ = godot::OS::get_singleton()->get_processor_count() > 1 && godot::OS::get_singleton()->get_environment("LAB_THREADED") != "0";
+	// (Stage 239) an exported game checked (`-- --smoke`, tools/package.py): the extension loaded, the bench read
+	// from the package, a few frames made; then a line said and a quit
+	if (godot::OS::get_singleton()->get_cmdline_user_args().has("--smoke")) {
+		smoke_frames_ = 30;
+	}
 	cg_ui_set_budget(ui_, LAB_STEP_BUDGET_MS);
 	cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 	// the supplies' pictures (Stage 61): those built ahead, then those kept from before; any still missing captured
@@ -637,8 +650,8 @@ void ChemLab::_ready() {
 		optics_->set_texture(compute_.shown());
 		// (Stage 187) the frame's ray budget held to what a frame costs, a refresh at 120 Hz (LAB_GOVERNOR=0: off,
 		// the pass's own cost timed; its ceiling the rays' budget, LAB_RAY_POINTS's where given)
-		const char *governed = std::getenv("LAB_GOVERNOR");
-		cg_ui_set_governor(ui_, governed != nullptr && std::string(governed) == "0" ? 0.0 : 1000.0 / 120.0, compute_.ray_ceiling());
+		// (Stage 238) the player's settings may turn it off
+		apply_settings();
 	} else if (godot::DisplayServer::get_singleton() == nullptr || godot::DisplayServer::get_singleton()->get_name() != "headless") {
 		godot::UtilityFunctions::push_error("ChemLab: ", optics_why_);
 	}
@@ -726,6 +739,10 @@ void ChemLab::_process(double delta) {
 		keep_exports();
 		keep_authored(); // (Stage 220)
 		keep_journal(); // (Stage 186)
+		if (cg_ui_take_settings_changed(ui_) != 0) {
+			keep_settings(); // (Stage 238: the settings panel, the export's boxes)
+			apply_settings();
+		}
 		// (Stage 200) the journal's question answered; a replay chosen in the menu's list
 		if (asking_ != Asking::None) {
 			const godot::String answer = godot::String::utf8(cg_ui_take_keep_answer(ui_));
@@ -751,6 +768,12 @@ void ChemLab::_process(double delta) {
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
+		if (smoke_frames_ > 0 && --smoke_frames_ == 0) {
+			godot::UtilityFunctions::print("ChemLab: smoke: ", godot::String::utf8(cg_build_name()), " opened ", bench_path_, ", 30 frames made; the optical pass ",
+					optics_opened_ ? godot::String("opened") : "off (" + optics_why_ + ")");
+			get_tree()->quit();
+			return;
+		}
 		// a picture the play asks for (Stage 42): taken once the frame is painted, into LAB_SHOTS (or user://)
 		if (shot_wait_ > 0 && --shot_wait_ == 0 && get_viewport() != nullptr) {
 			const godot::String dir = godot::OS::get_singleton()->has_environment("LAB_SHOTS") ? godot::OS::get_singleton()->get_environment("LAB_SHOTS") : godot::String("user://");
@@ -921,17 +944,25 @@ bool ChemLab::dialogs_here() const {
 	return dialogs_ && ds != nullptr && ds->has_feature(godot::DisplayServer::FEATURE_NATIVE_DIALOG_FILE);
 }
 
-// (Stage 205) the export panel's formats and the folder last saved to, as the player left them
+// (Stage 205) the export panel's formats and the folder last saved to, as the player left them; (Stage 238) the
+// whole of the player's settings, chem-settings/1, the screen's to check and hold (a file before 238: its formats)
 void ChemLab::read_settings() {
 	if (settings_path_.is_empty() || ui_ == nullptr || !godot::FileAccess::file_exists(settings_path_)) {
+		apply_settings();
 		return;
 	}
-	const godot::Variant parsed = godot::JSON::parse_string(godot::FileAccess::get_file_as_string(settings_path_));
+	const godot::String text = godot::FileAccess::get_file_as_string(settings_path_);
+	const godot::Variant parsed = godot::JSON::parse_string(text);
 	if (parsed.get_type() != godot::Variant::DICTIONARY) {
+		apply_settings();
 		return;
 	}
 	const godot::Dictionary d = parsed;
-	if (d.has("export_formats_off")) { // (Stage 206: what the player turned off, so a format added since is on)
+	if (d.get("format", "") == godot::String("chem-settings/1")) {
+		if (cg_ui_set_settings(ui_, text.utf8().get_data()) != CG_OK) {
+			godot::UtilityFunctions::push_warning("ChemLab: the settings ", settings_path_, ": ", godot::String::utf8(cg_last_error()));
+		}
+	} else if (d.has("export_formats_off")) { // (Stage 206: what the player turned off, so a format added since is on)
 		const godot::PackedStringArray off = godot::String(d["export_formats_off"]).split(",", false);
 		godot::String on;
 		for (const godot::String &name : godot::String::utf8(cg_ui_export_format_names(ui_)).split(",", false)) {
@@ -944,6 +975,7 @@ void ChemLab::read_settings() {
 	if (d.has("folder")) {
 		last_folder_ = d["folder"];
 	}
+	apply_settings();
 }
 
 void ChemLab::keep_settings() {
@@ -951,19 +983,41 @@ void ChemLab::keep_settings() {
 	if (settings_path_.is_empty() || lab == nullptr) {
 		return;
 	}
-	godot::Dictionary d;
-	const godot::PackedStringArray on = godot::String::utf8(cg_ui_export_formats(lab)).split(",", false);
-	godot::String off;
-	for (const godot::String &name : godot::String::utf8(cg_ui_export_format_names(lab)).split(",", false)) {
-		if (!on.has(name)) {
-			off += (off.is_empty() ? godot::String() : godot::String(",")) + name;
-		}
+	const godot::Variant parsed = godot::JSON::parse_string(godot::String::utf8(cg_ui_settings(lab)));
+	if (parsed.get_type() != godot::Variant::DICTIONARY) {
+		return;
 	}
-	d["export_formats_off"] = off;
+	godot::Dictionary d = parsed;
 	d["folder"] = last_folder_;
 	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(settings_path_, godot::FileAccess::WRITE);
 	if (file.is_valid()) {
 		file->store_string(godot::JSON::stringify(d, "\t"));
+	}
+}
+
+// (Stage 238) what of the settings is the host's: the lab's steps on a thread (with a second core, LAB_THREADED not 0),
+// the frame's governor (LAB_GOVERNOR=0 still off), the journal's question at the close
+void ChemLab::apply_settings() {
+	cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_;
+	if (lab == nullptr) {
+		return;
+	}
+	const godot::Variant parsed = godot::JSON::parse_string(godot::String::utf8(cg_ui_settings(lab)));
+	if (parsed.get_type() == godot::Variant::DICTIONARY) {
+		const godot::Dictionary d = parsed;
+		pref_threaded_ = d.get("threaded", true);
+		pref_governor_ = d.get("governor", true);
+		pref_journals_ = d.get("journals", "ask");
+	}
+	godot::OS *os = godot::OS::get_singleton();
+	threaded_ = pref_threaded_ && os->get_processor_count() > 1 && os->get_environment("LAB_THREADED") != "0";
+	if (ui_ != nullptr && replay_ == nullptr) {
+		cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
+	}
+	if (optics_opened_ && ui_ != nullptr) {
+		const char *governed = std::getenv("LAB_GOVERNOR");
+		const bool off = !pref_governor_ || (governed != nullptr && std::string(governed) == "0");
+		cg_ui_set_governor(ui_, off ? 0.0 : 1000.0 / 120.0, compute_.ray_ceiling());
 	}
 }
 
@@ -1063,6 +1117,10 @@ void ChemLab::frame(double seconds) {
 		keep_exports();
 		keep_authored(); // (Stage 220)
 		keep_journal(); // (Stage 186)
+		if (cg_ui_take_settings_changed(ui_) != 0) {
+			keep_settings(); // (Stage 238)
+			apply_settings();
+		}
 		queue_redraw();
 		overlay_->queue_redraw();
 	}

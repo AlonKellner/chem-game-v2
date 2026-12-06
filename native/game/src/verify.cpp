@@ -531,6 +531,9 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 		run.readings.push_back(record_line(i, "the report", record_readings_json(report)));
 	}
 	run.ok = played && run.why.empty();
+	if (options.keep_end && mode == VerifyMode::Strict && played) {
+		run.end = p->ui->lab().copy(); // (Stage 240)
+	}
 	return run;
 }
 

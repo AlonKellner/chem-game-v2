@@ -24,6 +24,14 @@ auto Ui::Impl::screen_work() const -> json {
 		out["tutorial"] = tutorial_json;
 		out["tutorial_state"] = json::parse(tutorial->state());
 	}
+	if (const LevelView v = level_view(); v.standing != LevelStanding::Free) {
+		// (Stage 236, §13.12) the level these files are, and its identity made from them
+		json level{ { "id", v.id }, { "title", v.title }, { "sha256", v.sha256 } };
+		if (!v.from_id.empty()) {
+			level["from"] = json{ { "id", v.from_id }, { "sha256", v.from_sha256 } };
+		}
+		out["level"] = level;
+	}
 	out["strict"] = strict;
 	json checks = json::array();
 	for (const ReportCheck &c : report_checks) {
@@ -98,6 +106,9 @@ auto Ui::Impl::set_screen_work(const json &w, std::unique_ptr<Lab> placed, std::
 	bench = w.at("bench").get<std::string>();
 	tutorial = std::move(t);
 	tutorial_json = tutorial ? w.at("tutorial").get<std::string>() : std::string();
+	// (Stage 236) the level it names, held while these files are shown
+	level_record = w.contains("level") ? w.at("level") : json();
+	level_record_files = level_record.is_object() ? level_files() : std::string();
 	strict = w.value("strict", true);
 	const json &r = w.at("report");
 	answers = r.at("answers").get<std::vector<std::string>>();

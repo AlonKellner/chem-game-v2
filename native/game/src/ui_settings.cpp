@@ -1,0 +1,356 @@
+// The settings (Stage 238, GAME_SPEC §13.13, docs/TDD_238_SETTINGS.md; the roadmap's T-COM-2): the player's
+// preferences (chem-settings/1), kept by the host, and the rules of a lab that is the player's, in one panel of the
+// experiments' list
+#include "ui_impl.hpp"
+
+#include "lab/schema.hpp"
+
+namespace lab {
+
+namespace {
+
+// the rules the panel sets, each a cycle of values: its key, its label, its values as the limits write them and as
+// the panel shows them
+struct RuleRow {
+	const char *key, *label;
+	std::vector<std::string> values, shown;
+};
+
+const std::vector<RuleRow> &rule_rows() {
+	static const std::vector<RuleRow> rows = {
+		{ "debug", "the debug panel", { "true", "false" }, { "shown", "hidden" } },
+		{ "readings", "readings", { "truth", "instruments" }, { "the truth", "by instruments" } },
+		{ "sensing", "monitors and goals read", { "truth", "instruments" }, { "the truth", "by instruments" } },
+		{ "card_values", "the cards' live values", { "true", "false" }, { "shown", "hidden" } },
+		{ "report_truth", "the report's truth", { "after_check", "never" }, { "after its check", "never" } },
+		{ "speed_most", "the clock at most", { "", "1000", "100", "10", "1" }, { "no limit", "1000x", "100x", "10x", "1x" } },
+	};
+	return rows;
+}
+
+// a rule's value as the lab holds it
+std::string rule_value(const LabView &v, const std::string &key) {
+	const Limits &l = v.limits;
+	if (key == "debug") {
+		return l.debug ? "true" : "false";
+	}
+	if (key == "readings") {
+		return v.instruments ? "instruments" : "truth";
+	}
+	if (key == "sensing") {
+		return l.sensing ? "instruments" : "truth";
+	}
+	if (key == "card_values") {
+		return l.card_values ? "true" : "false";
+	}
+	if (key == "report_truth") {
+		return l.report_truth ? "after_check" : "never";
+	}
+	if (key == "speed_most") {
+		return l.speed_most >= 1e6 ? std::string() : text_of("%.0f", l.speed_most);
+	}
+	return {};
+}
+
+const char *journals_shown(const std::string &w) {
+	return w == "always" ? "always kept" : w == "never" ? "never kept" : "asked";
+}
+
+} // namespace
+
+auto Ui::Impl::settings_json() const -> json {
+	json out{ { "format", "chem-settings/1" }, { "threaded", pref_threaded }, { "governor", pref_governor }, { "journals", pref_journals } };
+	if (!player.empty()) {
+		out["player"] = player;
+	}
+	json off = json::array();
+	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+		if (!export_on[static_cast<size_t>(k)]) {
+			off.push_back(EXPORT_FORMATS[k]);
+		}
+	}
+	out["export_formats_off"] = off;
+	return out;
+}
+
+// the rules this lab may have set from the panel (§13.13): any but a published challenge's, held while it is played; a
+// published level with no tutorial is an open bench, nothing of it a challenge to hold
+auto Ui::Impl::open_bench() const -> bool {
+	return shown_k >= 0 && shown_k < static_cast<int>(catalogue.size()) && catalogue[static_cast<size_t>(shown_k)].tutorial.empty();
+}
+
+auto Ui::Impl::rules_open() const -> bool {
+	return level_view().standing != LevelStanding::Published || open_bench();
+}
+
+auto Ui::Impl::set_rule(const std::string &key) -> void {
+	const LevelView level = level_view();
+	if (!rules_open()) {
+		message = "held while this level is played as published: \"edit a copy\" to change it";
+		return;
+	}
+	const LabView &v = lab->view();
+	json l = limits_json(v.limits);
+	l.erase("supplies"); // (not a rule the panel sets: the lab keeps its own)
+	for (const RuleRow &row : rule_rows()) {
+		if (row.key != key) {
+			continue;
+		}
+		const std::string now = rule_value(v, key);
+		size_t i = 0;
+		while (i < row.values.size() && row.values[i] != now) {
+			++i;
+		}
+		const std::string next = row.values[(i + 1) % row.values.size()];
+		if (key == "speed_most") {
+			if (next.empty()) {
+				l.erase(key);
+			} else {
+				l[key] = std::stod(next);
+			}
+		} else if (next == "true") {
+			l.erase(key); // (a default is left out)
+		} else if (key == "readings" || key == "sensing") {
+			if (next == "truth") {
+				l.erase(key);
+			} else {
+				l[key] = next;
+			}
+		} else if (key == "report_truth" && next == "after_check") {
+			l.erase(key);
+		} else {
+			l[key] = next == "false" ? json(false) : json(next);
+		}
+	}
+	if (!act({ { "do", "rules" }, { "limits", l } })) {
+		return;
+	}
+	// the screen's bench takes them: a reset keeps them, and the level these files are is another
+	json b = json::parse(bench, nullptr, false);
+	if (b.is_object()) {
+		const json held = limits_json(lab->view().limits);
+		if (held.empty()) {
+			b.erase("limits");
+		} else {
+			b["limits"] = held;
+		}
+		b["readings"] = lab->view().instruments ? "instruments" : "truth";
+		bench = b.dump();
+	}
+	if (level.standing != LevelStanding::Free) {
+		// (§13.12) a level whose rules were set is an edited copy of it (a copy's: of what it was copied from)
+		const bool copied = level.standing != LevelStanding::Yours && level.standing != LevelStanding::Published && !level.from_id.empty();
+		const json source = copied ? json{ { "id", level.from_id }, { "sha256", level.from_sha256 } } : json{ { "id", level.id }, { "sha256", level.sha256 } };
+		level_record = json{ { "id", level.id }, { "title", level.title }, { "sha256", level_files() }, { "from", source } };
+		level_record_files = level_files();
+	}
+	if (speed > lab->view().limits.speed_most) {
+		speed = lab->view().limits.speed_most;
+	}
+	shown_k = shown_now();
+	refresh();
+}
+
+auto Ui::Impl::settings_press(float x, float y) -> bool {
+	if (settings_button().has(x, y)) {
+		menu_settings = !menu_settings;
+		settings_naming = false;
+		return true;
+	}
+	if (!menu_settings) {
+		return false;
+	}
+	settings_naming = settings_rect("settings:name").has(x, y);
+	if (settings_naming) {
+		settings_typed = player;
+		return true;
+	}
+	const auto pressed = [&](const char *name) { return settings_rect(name).has(x, y); };
+	if (pressed("settings:threaded")) {
+		pref_threaded = !pref_threaded;
+		settings_changed = true;
+	} else if (pressed("settings:governor")) {
+		pref_governor = !pref_governor;
+		settings_changed = true;
+	} else if (pressed("settings:journals")) {
+		pref_journals = pref_journals == "ask" ? "always" : pref_journals == "always" ? "never" : "ask";
+		settings_changed = true;
+	} else if (pressed("settings:edit_copy")) {
+		if (shown_k >= 0 && !rules_open()) {
+			const Experiment e = catalogue[static_cast<size_t>(shown_k)];
+			std::string why;
+			const json file = json::parse(e.bench, nullptr, false);
+			if (!file.is_discarded() && author_open(file, std::string(), why, e.tutorial)) {
+				author.from = author_from(e);
+			} else {
+				message = why;
+			}
+		}
+	} else {
+		for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+			if (pressed((std::string("settings:format:") + EXPORT_FORMATS[k]).c_str())) {
+				export_on[static_cast<size_t>(k)] = !export_on[static_cast<size_t>(k)];
+				settings_changed = true;
+				return true;
+			}
+		}
+		for (const RuleRow &row : rule_rows()) {
+			if (pressed((std::string("settings:rule:") + row.key).c_str())) {
+				set_rule(row.key);
+				return true;
+			}
+		}
+		if (!menu_rect().has(x, y)) {
+			set_menu(false);
+		}
+	}
+	return true;
+}
+
+auto Ui::Impl::type_settings(Ui::Key key, uint32_t codepoint) -> bool {
+	if (!menu_settings) {
+		return false;
+	}
+	if (!settings_naming) {
+		if (key == Ui::KeyEscape) {
+			set_menu(false);
+		}
+		return true;
+	}
+	if (key == Ui::KeyText && codepoint >= 32 && codepoint < 127) {
+		if (settings_typed.size() < 40) {
+			settings_typed += static_cast<char>(codepoint);
+		}
+	} else if (key == Ui::KeyBackspace) {
+		if (!settings_typed.empty()) {
+			settings_typed.pop_back();
+		}
+	} else if (key == Ui::KeyEnter) {
+		player = settings_typed;
+		settings_naming = false;
+		settings_changed = true;
+	} else if (key == Ui::KeyEscape) {
+		settings_naming = false;
+	}
+	return true;
+}
+
+// where each of the panel's controls is ("menu:settings", "settings:*"; an empty rect: none such)
+auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
+	const Rect r = menu_rect();
+	const float x = r.x + 470, w = 300, h = 34;
+	const auto row = [&](float n) { return r.y + MENU_TOP - 20 + 46 * n; };
+	if (name == "settings:name") {
+		return Rect{ x, row(0), w + 160, h };
+	}
+	if (name == "settings:threaded") {
+		return Rect{ x, row(1), w, h };
+	}
+	if (name == "settings:governor") {
+		return Rect{ x, row(2), w, h };
+	}
+	if (name == "settings:journals") {
+		return Rect{ x, row(3), w, h };
+	}
+	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+		if (name == std::string("settings:format:") + EXPORT_FORMATS[k]) {
+			return Rect{ r.x + 24 + 92 * static_cast<float>(k), row(4.9f), 84, h };
+		}
+	}
+	if (name == "settings:edit_copy") {
+		return rules_open() ? Rect{} : Rect{ x + w + 20, row(6.5f), 150, h };
+	}
+	for (size_t i = 0; i < rule_rows().size(); ++i) {
+		if (name == std::string("settings:rule:") + rule_rows()[i].key) {
+			return Rect{ x, row(7.6f + static_cast<float>(i)), w, h };
+		}
+	}
+	return Rect{};
+}
+
+auto Ui::Impl::paint_settings() -> void {
+	const Rect r = menu_rect();
+	text(r.x + 20, r.y + 34, "Settings: yours, kept between runs", INK, 20);
+	const auto label = [&](const char *name, const std::string &words) {
+		const Rect c = settings_rect(name);
+		text(r.x + 24, c.y + 24, words, INK, 16);
+	};
+	// the player's
+	const Rect n = settings_rect("settings:name");
+	label("settings:name", "your name, in your replays");
+	rect_fill(n, BACKGROUND);
+	outline(n, settings_naming ? GUIDE : GRID, settings_naming ? 3 : 1);
+	text(n.x + 10, n.y + 24, settings_naming ? settings_typed + "_  (Enter keeps it)" : player.empty() ? std::string("anonymous: click to type a name") : player, settings_naming || !player.empty() ? INK : DIM, 16);
+	label("settings:threaded", "the lab's steps on a thread of their own");
+	button(settings_rect("settings:threaded"), pref_threaded ? "on" : "off", pref_threaded, 15);
+	label("settings:governor", "the rays held to the frame's time");
+	button(settings_rect("settings:governor"), pref_governor ? "on" : "off", pref_governor, 15);
+	label("settings:journals", "a session's journal, as the game closes");
+	button(settings_rect("settings:journals"), journals_shown(pref_journals), pref_journals != "ask", 15);
+	text(r.x + 24, settings_rect("settings:format:docx").y - 8, "the notebook's export writes", INK, 16);
+	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+		const std::string name = std::string("settings:format:") + EXPORT_FORMATS[k];
+		button(settings_rect(name), EXPORT_FORMATS[k], export_on[static_cast<size_t>(k)], 15);
+	}
+	// the rules (§13.13): this lab's
+	const LevelView level = level_view();
+	const bool open = rules_open();
+	const float heading = settings_rect("settings:rule:debug").y - 46;
+	text(r.x + 20, heading + 24, "this lab's rules", INK, 18);
+	const std::string says = level.standing == LevelStanding::Free ? "the free lab: set here, a reset keeps them"
+				 : open	 ? "set here, a reset keeps them: then an edited copy of " + level.title
+					 : "held while " + level.title + " is played as published";
+	text(r.x + 200, heading + 24, says, DIM, 15);
+	if (!open) {
+		button(settings_rect("settings:edit_copy"), "edit a copy", false, 14);
+	}
+	const LabView &v = lab->view();
+	for (const RuleRow &row : rule_rows()) {
+		const std::string name = std::string("settings:rule:") + row.key;
+		label(name.c_str(), row.label);
+		const std::string now = rule_value(v, row.key);
+		size_t i = 0;
+		while (i < row.values.size() && row.values[i] != now) {
+			++i;
+		}
+		const std::string shown = i < row.shown.size() ? row.shown[i] : now + "x";
+		button(settings_rect(name), open ? shown : shown + " (held)", open && i > 0, 15);
+	}
+}
+
+std::string Ui::settings() const {
+	impl_->collect();
+	return impl_->settings_json().dump();
+}
+
+bool Ui::set_settings(std::string_view settings_json, std::string &why) {
+	impl_->collect();
+	if (!schema::check(settings_json, "chem-settings/1", why)) {
+		why = "not the settings: " + why;
+		return false;
+	}
+	const json s = json::parse(settings_json);
+	Impl &m = *impl_;
+	m.player = s.value("player", "");
+	m.pref_threaded = s.value("threaded", true);
+	m.pref_governor = s.value("governor", true);
+	m.pref_journals = s.value("journals", "ask");
+	const std::vector<std::string> off = s.value("export_formats_off", std::vector<std::string>{});
+	for (int k = 0; k < Impl::EXPORT_FORMAT_COUNT; ++k) {
+		m.export_on[static_cast<size_t>(k)] = std::find(off.begin(), off.end(), Impl::EXPORT_FORMATS[k]) == off.end();
+	}
+	return true;
+}
+
+bool Ui::take_settings_changed() {
+	impl_->collect();
+	const bool was = impl_->settings_changed;
+	impl_->settings_changed = false;
+	return was;
+}
+
+std::string Ui::player() const {
+	return impl_->player;
+}
+
+} // namespace lab

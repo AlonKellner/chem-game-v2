@@ -203,6 +203,7 @@ auto Ui::Impl::keep_press(float x, float y, bool pressed) -> bool {
 auto Ui::Impl::replays_press(float x, float y) -> bool {
 	if (!catalogue.empty() && replays_button().has(x, y)) {
 		menu_replays = !menu_replays;
+		menu_settings = false; // (Stage 238)
 		return true;
 	}
 	if (!menu_replays) {
@@ -223,8 +224,8 @@ auto Ui::Impl::replays_press(float x, float y) -> bool {
 
 auto Ui::Impl::paint_replays() -> void {
 	const Rect r = menu_rect();
-	text(r.x + 20, r.y + 34, "Replays: a session kept, played again as it was played", INK, 20);
-	text(r.x + 20, r.y + 60, "kept only where you said so as the game closed; on this machine alone", DIM, 15);
+	text(r.x + 20, r.y + 34, "Replays", INK, 20); // (Stage 238: shorter, for the settings' button)
+	text(r.x + 20, r.y + 60, "a session kept, played again as it was played; kept only where you said so as the game closed, on this machine alone", DIM, 15);
 	if (journals_listed.empty()) {
 		text(r.x + 24, r.y + MENU_TOP + 34, "no session kept yet", DIM, 18);
 		return;
@@ -303,7 +304,10 @@ auto Ui::Impl::paint_replay() -> void {
 		return text_of("%.0f:", static_cast<double>(whole / 60)) + (whole % 60 < 10 ? "0" : "") + text_of("%.0f", static_cast<double>(whole % 60));
 	};
 	text(t.x + t.w + 16, s.y + 36, minutes(b.seconds) + " / " + minutes(b.length), INK, 17);
-	text(t.x, s.y - 10, b.difference.empty() ? "replay: " + b.title : "the replay stopped: it differs from its record (" + b.difference.substr(0, 90) + ")", b.difference.empty() ? DIM : rgba(240, 90, 90), 14);
+	// (Stage 236, §13.12) the level replayed, and what it is to this game's catalogue
+	const LevelView level = level_view();
+	const std::string of = level.standing == LevelStanding::Free ? std::string() : " - " + level.title + ": " + level.said();
+	text(t.x, s.y - 10, b.difference.empty() ? "replay: " + b.title + of : "the replay stopped: it differs from its record (" + b.difference.substr(0, 90) + ")", b.difference.empty() ? DIM : rgba(240, 90, 90), 14);
 }
 
 // ---------------------------------------------------------------- the visual replay (lab/screen_replay.hpp)

@@ -21,6 +21,8 @@ auto Ui::Impl::menu_filter() -> void {
 auto Ui::Impl::set_menu(bool open) -> void {
 	menu = open;
 	menu_replays = catalogue.empty(); // (Stage 200: it opens on the experiments; with none, on the replays)
+	menu_settings = false; // (Stage 238)
+	settings_naming = false;
 	menu_query.clear();
 	menu_scrolling = false;
 	menu_pan = 0.0f;
@@ -58,6 +60,9 @@ auto Ui::Impl::menu_panned(float dy) -> void {
 auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 	if (!menu) {
 		return false;
+	}
+	if (type_settings(key, codepoint)) {
+		return true; // (Stage 238)
 	}
 	if (menu_replays) {
 		if (key == Ui::KeyEscape) {
@@ -168,6 +173,9 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	if (!menu) {
 		return false;
 	}
+	if (settings_press(x, y)) {
+		return true; // (Stage 238)
+	}
 	if (replays_press(x, y)) {
 		return true; // (Stage 200)
 	}
@@ -195,8 +203,10 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 			// (Stage 220) its bench authored: the file as the catalogue gives it (an authored one's, kept under its name)
 			std::string why;
 			const json file = json::parse(e.bench, nullptr, false);
-			if (file.is_discarded() || !author_open(file, e.yours ? e.id : std::string(), why, e.yours ? e.tutorial : std::string())) { // (Stage 234: its tutorial too)
+			if (file.is_discarded() || !author_open(file, e.yours ? e.id : std::string(), why, e.tutorial)) { // (Stage 234: its tutorial too; Stage 236: a published level's, its copy's)
 				message = file.is_discarded() ? "its bench is not JSON" : why;
+			} else {
+				author.from = author_from(e); // (Stage 236)
 			}
 			return true;
 		}
@@ -257,11 +267,16 @@ auto Ui::Impl::paint_menu() -> void {
 	if (!catalogue.empty()) {
 		button(replays_button(), menu_replays ? "experiments" : text_of("replays (%.0f)", static_cast<double>(journals_listed.size())), false, 16); // (Stage 200)
 	}
+	button(settings_button(), menu_settings ? "back to the list" : "settings", menu_settings, 16); // (Stage 238)
+	if (menu_settings) {
+		paint_settings();
+		return;
+	}
 	if (menu_replays) {
 		paint_replays();
 		return;
 	}
-	text(r.x + 20, r.y + 34, "Experiments: one chosen opens its bench and its steps", INK, 20); // (Stage 220: shorter, for authoring's button)
+	text(r.x + 20, r.y + 34, "Experiments", INK, 20); // (Stage 220: shorter, for authoring's button; Stage 238: for the settings')
 	button(author_new_button(), "author a new bench", false, 16); // (Stage 220)
 	// (Stage 55) progress: each done, and the next; (Stage 78) the next named over the list, wherever it is scrolled
 	int lessons = 0, finished = 0;
@@ -299,7 +314,8 @@ auto Ui::Impl::paint_menu() -> void {
 			button(trust_button(row), "how far to trust it", false, 14); // (Stage 223)
 		}
 		if (e.scene.empty()) {
-			button(author_row_button(row), "author", false, 15); // (Stage 220) its bench authored
+			// (Stage 220) its bench authored; (Stage 236, §13.12) a published level's as a copy, another challenge
+			button(author_row_button(row), e.yours ? "edit" : "edit a copy", false, e.yours ? 15 : 13);
 		}
 		if (e.yours) {
 			text(row.x + row.w - 270, row.y + 26, "yours", GUIDE, 16); // (Stage 220) one the player authored

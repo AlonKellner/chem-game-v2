@@ -655,7 +655,7 @@ void Ui::record(std::string_view host) {
 		return;
 	}
 	m.collect();
-	m.journal = std::make_unique<Journal>(host, *m.lab.held);
+	m.journal = std::make_unique<Journal>(host, *m.lab.held, m.player); // (Stage 238: the player's name)
 	m.journal->set_digest_every(Impl::DIGEST_EVERY_TICKS);
 	m.journal->opened(*m.lab.held, "open");
 	m.journal->screen(m.screen_work().dump(), m.frame_debt().dump()); // (Stage 200: where a screen replay begins)
@@ -1037,6 +1037,11 @@ bool Ui::Impl::parse_catalogue(const json &doc, bool own, const std::function<st
 			why = "experiment " + x.id + ": " + why;
 			return false;
 		}
+		x.sha256 = level_sha256(x.bench, x.tutorial); // (Stage 236, §13.12)
+		if (e.contains("from")) {
+			x.from_id = e["from"].value("id", "");
+			x.from_sha256 = e["from"].value("sha256", "");
+		}
 		out.push_back(std::move(x));
 	}
 	return true;
@@ -1140,7 +1145,12 @@ bool Ui::author(std::string_view id, std::string &why) {
 				return false;
 			}
 			const json file = json::parse(e.bench, nullptr, false);
-			return !file.is_discarded() && m.author_open(file, e.yours ? e.id : std::string(), why, e.yours ? e.tutorial : std::string()); // (Stage 234: its tutorial too)
+			// (Stage 234) its tutorial too; (Stage 236) a published level's: a copy carries it
+			if (file.is_discarded() || !m.author_open(file, e.yours ? e.id : std::string(), why, e.tutorial)) {
+				return false;
+			}
+			m.author.from = m.author_from(e); // (Stage 236)
+			return true;
 		}
 	}
 	why = "no experiment is named " + std::string(id);
@@ -1559,6 +1569,14 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
+	}
+	// (Stage 238, GAME_SPEC §13.13) the settings: their button in the list, and each of the panel's controls
+	if (what == "menu:settings") {
+		return m.menu && centre(Impl::settings_button());
+	}
+	if (after("settings:", rest)) {
+		const Rect r = m.settings_rect(std::string(what));
+		return m.menu && m.menu_settings && r.w > 0.0f && centre(r);
 	}
 	if (after("replay:", rest)) {
 		if (rest == "play" || rest == "speed" || rest == "back" || rest == "track") {

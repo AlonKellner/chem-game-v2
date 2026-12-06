@@ -17,6 +17,63 @@
     `LAB_FULL_GROUPS`, `LAB_BATCH_MOST`, `LAB_TRACE_MOST`, `LAB_LEAST_BATCH`, `LAB_DUMP_SPIRV`; the CPU's study of
     the listed pixels (`test_listed.cpp`, `LAB_LISTED_STUDY`).
 
+## 0.240.0 (2026-12-06, Stage 240; the report, the results and the goals authored in the author mode)
+
+- `docs/TDD_240_REPORT_GOALS.md` (GAME_SPEC §13.11 The report, the results and the goals; §18 D21; the roadmap's
+  T-ED-4, R-ED-2, R-ED-3). **Every digest, record and session as it was**: the author's screen alone.
+  - **The tutorial panel's tabs**: "steps" (Stage 237's), "report" and "results".
+  - **The report**: questions made ("+ a number", "+ a choice"), moved and taken out; a number's label, unit,
+    truth, tolerance (absolute or a share of it), why and whether it is predicted; a choice's choices, each a label
+    and a truth, and whether one answer only. Every edit opened again with the tutorial, refused as it was.
+  - **The quantity picker**: a truth's or a results line's quantity built in steps (item, kind, quantity, measure)
+    from the bench's items, its supplies and its named tubings; a species not there yet found by the search; a
+    vessel's pH and a solid's count offered before there are any. Every quantity the game's tutorials name is
+    offered on its bench, and every one offered reads there (D21).
+  - **The values at the last test**: "test" keeps its strict run's lab as it ended; each truth is read there as it
+    stands ("at the last test's end: 2.97 C"; a choice holds or not), with its tolerance's warning.
+  - **The results**: lines made by the picker, labelled, their figures toggled, moved and taken out.
+  - **The goals**: in the author mode the outbox's editor writes the bench's goals (the game's own edited too), the
+    file opened again; locked in play once kept.
+  - `lab/quantity_pick.hpp`; `VerifyOptions::keep_end`, `VerifyRun::end`; a tubing's quantity with no value yet "has
+    none now". `data/plays/report_goals.json`: all of it at a person's pace.
+## 0.239.0 (2026-12-06, Stage 239; packages for macOS, Windows and Linux)
+
+- `docs/TDD_239_PACKAGES.md` (the community area's T-COM-DEPLOY, first part; R-TEACH-7 partial). **The game's
+  behaviour does not move**; the host takes `-- --smoke`, which no play passes.
+  - **`release.yml`** (on dispatch, or a push to `package/**`): each desktop's package from the extension's release
+    template and Godot's export (`engines/godot/export_presets.cfg`), its game started once headless; a `.dmg`
+    (arm64, ad hoc signed), a `.zip` and an `.msi`, a `.tar.gz`, kept as the run's artifacts. Nothing is published,
+    and signing turns on with its secrets (the user's choices, 2026-12-06).
+  - **`tools/package.py`**: the data copied in, the platform's export template fetched once, the version stamped,
+    the export packaged, the C++ runtime's DLLs carried on Windows, the packaged game's `--smoke`; ctest
+    `package_self_test` (every `res://` file the host reads in each preset's export).
+  - The project imports ETC2/ASTC textures (the Mac's arm64 export asks for them).
+  - TDD 235's short sanitizer tier measured at its land: 25 min, its Linux build's cache cold.
+## 0.238.0 (2026-12-06, Stage 238; the settings: the player's preferences and a lab's rules in one panel)
+
+- `docs/TDD_238_SETTINGS.md` (GAME_SPEC §13.13; §18 D22; the roadmap's T-COM-2, R-COM-2). **Every digest, record
+  and session as it was**: the new command runs only where the player sets a rule.
+  - **"settings"** in the experiments list: the player's name (written into each journal's header), the lab's steps
+    on a thread, the frame's governor, a session's journal as the game closes (asked, always kept, never kept), the
+    export's formats. Kept by the host as `chem-settings/1` (a file of the export's formats alone read as before).
+  - **The rules** of the lab shown: the debug panel, readings, sensing, the cards' values, the report's truth, the
+    clock's most. Set in the free lab, a level of the player's own and an open bench (a published level with no
+    tutorial) through the lab's new command `rules {limits}`, journalled; a reset keeps them; a level so changed is
+    an edited copy of it. Held in a published challenge, with "edit a copy".
+
+## 0.237.1 (2026-12-06, Stage 236; a level as a challenge: its identity, recorded with its files, said by its replay)
+
+- `docs/TDD_236_LEVEL_IDENTITY.md` (GAME_SPEC §13.12; §18 D20; the roadmap's T-COM-1, R-COM-1). **Every digest,
+  record and session as it was**: the lab is untouched.
+  - **A level's identity**: SHA-256 over its files as played (the bench, the entry's rules and seed joined, and its
+    tutorial), canonical; two ids with the same files are one challenge. `chem_tool levels` prints each.
+  - **Recorded with its files**: the screen's work (and so every journal and resume point) names the level shown,
+    `level: {id, title, sha256, from?}`, beside its bench and tutorial.
+  - **A replay says what its level is** on its bar: the published challenge, your level, an edited copy of X, another
+    version of X, a level you do not have (it still plays, from its own files); one whose files were changed after
+    it was recorded is said.
+  - **"edit a copy"**: the list's button on a published level (on yours, "edit"); the author's bar says it is a copy
+    and another challenge; kept under the player's name, its entry records `from: {id, sha256}`.
 ## 0.237.0 (2026-12-06, Stage 237; the tutorial's texts written in the author mode, and "test")
 
 - `docs/TDD_237_TEXT_PANELS.md` (GAME_SPEC §13.11 The tutorial's texts and "test"; §18 D19; the roadmap's T-ED-4,
