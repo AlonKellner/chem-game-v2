@@ -50,6 +50,12 @@ std::string Pupil::where() const {
 
 bool Pupil::at(const std::string &what, float &x, float &y, std::string &why) {
 	if (!ui->locate(what, x, y)) {
+		// (Stage 241) the cabinet's: a supply or a part out of sight, in another tab or scrolled away, found as a hand
+		// finds it (lab::scroll_to: its tab pressed, the wheel turned), a second of the person's time
+		if (scroll_to(*ui, what) && ui->locate(what, x, y)) {
+			frames(60);
+			return ui->locate(what, x, y);
+		}
 		why = "not on the screen: " + what + where();
 		return false;
 	}
@@ -67,7 +73,7 @@ bool Pupil::click(const std::string &what, std::string &why) {
 }
 
 // what a drag names: an item is carried, a click to pick it up and a click to put it down (Stage 27), a vessel onto a
-// vessel with the right button (the menu: what to pour or tip); from a port, the drawer or a slider, a drag
+// vessel with the right button (the menu: what to pour or tip); from a port, a part's box (Stage 241) or a slider, a drag
 bool Pupil::drag(const std::string &what, const std::string &to, std::string &why) {
 	std::string missed;
 	if (!lab::drag(*ui, what, to, missed)) {
@@ -531,6 +537,9 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 		run.readings.push_back(record_line(i, "the report", record_readings_json(report)));
 	}
 	run.ok = played && run.why.empty();
+	if (options.keep_end && mode == VerifyMode::Strict && played) {
+		run.end = p->ui->lab().copy(); // (Stage 240)
+	}
 	return run;
 }
 

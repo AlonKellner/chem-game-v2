@@ -315,6 +315,24 @@ CI's twenty).
   when a Godot outside the lock (`make run`) shares the GPU. `tools/slots.py status` names its holder.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
+## Packages
+
+(Stage 239, `docs/TDD_239_PACKAGES.md`.) The game as a player installs it: `.github/workflows/release.yml`, run from
+the Actions tab or by a push to `package/<anything>`. It builds the extension as Godot's release template, exports
+`engines/godot` (`export_presets.cfg`), packages it with `tools/package.py`, starts the packaged game once headless
+(`-- --smoke`: the host says the lab opened and quits) and keeps each package as the run's artifact (30 days):
+
+| OS | Package |
+|---|---|
+| macOS (Apple silicon and Intel, 13.3 and after) | `chem-game-<version>-macos.dmg`, the app signed ad hoc |
+| Windows x64 | `chem-game-<version>-windows-x86_64.zip` and `.msi` (WiX 5; the C++ runtime's DLLs beside the game) |
+| Linux x64 | `chem-game-<version>-linux-x86_64.tar.gz` |
+
+- **Nothing is published**: no GitHub Release and no Pages until the user chooses (2026-12-06).
+- **Unsigned**: macOS asks to open the app by right-click, Open; Windows' SmartScreen asks "Run anyway". Signing turns
+  on when the repository's secrets are set (`release.yml`'s header names them).
+- A new file the host reads from `res://` must be in each preset's `include_filter` (ctest `package_self_test`).
+
 ## The shared build cache
 
 Every tree compiles through the project's own ccache, `~/Library/Caches/chem-game-v2/ccache`
@@ -489,6 +507,49 @@ both doubles exactly.
 - A tolerance is what the claim allows and says why (rounding, single precision, a quantum, the source's own
   uncertainty); a gap past it is the model's or the claim's to settle, never a wider epsilon without a reason.
 - Expectations from the tables, not rounded constants (a molar mass, pi): a test's own 18.015 is good to 3e-5.
+
+## The pass's digest
+
+(Stage 242.) A change of the per-pixel source (`native/game/shader/`) says whether it moves the picture, and is held
+to what it says on the CPU, with no GPU:
+
+```bash
+make pass-study [ONLY=bench]          # each play's marks: a digest of every sampled pixel's bits, and the frames' work
+make pass-ab BASE=main                # this tree's source against BASE's: passes on the same bits alone
+make pass-ab BASE=main PICTURE=1      # ... or on the same picture: no pixel over WITHIN=1 on the eye metric
+make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (Stage 242 on)
+```
+
+- `chem_tool study pass` plays eight plays of `data/plays` through `lab::OpticsFrames` in double and in single
+  precision (every sixth frame of the play a frame of the pass, every eighth pixel across and down) and prints a line
+  a mark: about 70 s of CPU for all of them, 16 s for `--only bench`.
+- `tools/pass_ab.py` keeps a worktree of its own for the base (`.claude/worktrees/pass-base`). Without `WHOLE=1` the
+  base is this tree's HEAD with BASE's `native/game/shader` alone, so only the source differs; what is not committed
+  outside that folder is on the new side only (it says so).
+- `chem_tool study pass --fresh` begins each corner and pixel with the source's per-thread globals as they are
+  declared, as a GPU's invocation begins: its lines are the lines without it, or the source reads what another pixel
+  left (`lab_tests.pass_digest.2` holds the bench play to it at every commit).
+- The plays run on a clock that counts their frames (`Ui::set_clock`), not the machine's: a run is the run before
+  it, line for line, but for the last field.
+- The last field of a line, `work`, is the instructions the mark's frames retired (`lab/work.hpp`; macOS: where a
+  machine counts none, the field is not printed). Two runs of one source are within 0.2 % of each other a mark.
+  `pass_ab.py` prints the new side's as a part of the base's (each build's whole; a play's where it is over 0.5 %
+  apart): what a change costs or saves a pixel on the CPU. It decides no verdict, and a GPU's time is measured on
+  the GPU (`make pass-cost`).
+- The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
+  scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
+  (`make screenshots`), after any change of the source or of the Godot host.
+- Bits that moved are not a failure by themselves: `PICTURE=1` prints, mark by mark, how many pixels are not the
+  same bits, how many are over the threshold and the worst, and passes when none is over. A change beyond that is a
+  change of the picture: the evidence goes to the user.
+
+### The source's size
+
+(Stage 242.) ctest `shader_budget` counts the per-pixel source's lines of code, functions, per-thread globals, the
+places each large function is called from, and each entry's lines with every call written out, and fails where one is
+over its number in `tools/shader_budget.json`. A stage that adds to the source raises the number there and says so
+in its TDD; one that takes away runs `python3 -I tools/check_shader_budget.py --write`. `--table [ENTRY]` prints what
+an entry's size is made of: each function's copies and their lines.
 
 ## Goldens
 

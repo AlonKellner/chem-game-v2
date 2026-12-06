@@ -41,6 +41,9 @@ struct Player {
 	}
 
 	void at(const std::string &what, float &x, float &y) {
+		if (!ui->locate(what, x, y)) {
+			lab::scroll_to(*ui, what); // (Stage 241) the cabinet's, in another tab or scrolled away: found as a hand finds it
+		}
 		REQUIRE_MESSAGE(ui->locate(what, x, y), "not on the screen: " << what);
 	}
 	void click(const std::string &what) {

@@ -49,7 +49,7 @@
 		},
 		{
 			"title": "A monitor",
-			"text": "Drag a monitor out of the parts drawer, beside the outbox, onto a free square of the bench.",
+			"text": "Drag a monitor from the supplies' \"parts\" tab onto a free square of the bench.",
 			"why": "A monitor reads a quantity for you, all the time.",
 			"checks": [{"text": "a monitor on the bench", "when": {"part": {"kind": "monitor"}}}],
 			"play": [{"drag": ["drawer:monitor", "square:15,16"]}]
