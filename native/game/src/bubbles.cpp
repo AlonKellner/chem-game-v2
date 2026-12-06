@@ -1,5 +1,6 @@
 // Boiling's bubbles (GAME_SPEC §11, Stage 45): lab/bubbles.hpp.
 #include "lab/bubbles.hpp"
+#include "chem/math.hpp"
 
 #include "lab/boiling_data.hpp"
 #include "lab/tables.hpp"
@@ -99,7 +100,7 @@ double efficiency() {
 double surface_tension(double kelvin) {
 	const Data &d = data();
 	const double t = std::max(1.0 - kelvin / d.tc, 0.0);
-	return d.b * std::pow(t, d.mu) * (1.0 + d.b2 * t);
+	return d.b * chem::portable::pow(t, d.mu) * (1.0 + d.b2 * t);
 }
 
 const Surface &surface(std::string_view name) {
@@ -125,8 +126,8 @@ double rohsenow(double superheat, const Water &liquid, double sigma, double h_fg
 	}
 	// c_p dT / (h_fg Pr^s) = C_sf [q / (mu h_fg) sqrt(sigma / g drho)]^0.33
 	const double mu = liquid.nu * liquid.rho;
-	const double left = liquid.cp * superheat / (h_fg * std::pow(liquid.pr, surface.s)) / surface.csf;
-	return std::pow(left, 1.0 / 0.33) * mu * h_fg / std::sqrt(sigma / (G * (liquid.rho - rho_v)));
+	const double left = liquid.cp * superheat / (h_fg * chem::portable::pow(liquid.pr, surface.s)) / surface.csf;
+	return chem::portable::pow(left, 1.0 / 0.33) * mu * h_fg / std::sqrt(sigma / (G * (liquid.rho - rho_v)));
 }
 
 double departure(double contact_deg, double sigma, double drho) {
@@ -150,14 +151,14 @@ double condensing(double d, double u, const Water &liquid) {
 		return 0.0;
 	}
 	const double re = u * d / liquid.nu;
-	return liquid.k / d * 0.185 * std::pow(re, 0.7) * std::sqrt(liquid.pr);
+	return liquid.k / d * 0.185 * chem::portable::pow(re, 0.7) * std::sqrt(liquid.pr);
 }
 
 double saturation_pressure(double kelvin, const chem::SpeciesTable *table) {
 	const chem::SpeciesTable &t = table_of(table);
 	const double dh = (steam(t).hf - liquid_water(t).hf) + (steam(t).cp - liquid_water(t).cp) * (kelvin - chem::T0);
-	const double ds = (steam(t).s0 - liquid_water(t).s0) + (steam(t).cp - liquid_water(t).cp) * std::log(kelvin / chem::T0);
-	return chem::P_STANDARD * std::exp(-(dh - kelvin * ds) / (chem::GAS_CONSTANT * kelvin));
+	const double ds = (steam(t).s0 - liquid_water(t).s0) + (steam(t).cp - liquid_water(t).cp) * chem::portable::log(kelvin / chem::T0);
+	return chem::P_STANDARD * chem::portable::exp(-(dh - kelvin * ds) / (chem::GAS_CONSTANT * kelvin));
 }
 
 double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table) {
@@ -169,7 +170,7 @@ double boiling_point(double pressure_pa, double water_activity, const chem::Spec
 double Bubbles::extinction_at(double z_m) const {
 	double out = gas_extinction;
 	if (extinction_floor > 0.0 && end_m > 0.0 && z_m >= 0.0 && z_m < end_m) {
-		out += extinction_floor * std::pow(1.0 - z_m / end_m, exponent);
+		out += extinction_floor * chem::portable::pow(1.0 - z_m / end_m, exponent);
 	}
 	return out;
 }

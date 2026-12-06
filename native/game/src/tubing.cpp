@@ -1,5 +1,6 @@
 // Where a tubing laid on the bench lies (GAME_SPEC §13, Glass tubing; §12.3, Tubing layers; Stage 97).
 #include "lab/tubing.hpp"
+#include "chem/math.hpp"
 
 #include <algorithm>
 #include <array>
@@ -265,7 +266,7 @@ Pictured pictured(std::span<const Point> points, double bend_cm, const End &a, c
 	// nearest), and each bridge's two ends there
 	std::vector<double> t(points.size(), 0.0);
 	for (size_t k = 1; k < points.size(); ++k) {
-		t[k] = t[k - 1] + std::hypot(points[k].x - points[k - 1].x, points[k].z - points[k - 1].z);
+		t[k] = t[k - 1] + chem::portable::hypot(points[k].x - points[k - 1].x, points[k].z - points[k - 1].z);
 	}
 	const double whole = t.back();
 	const auto on_line = [&](double s_cm) {
@@ -275,7 +276,7 @@ Pictured pictured(std::span<const Point> points, double bend_cm, const End &a, c
 		for (size_t k = 1; k < points.size(); ++k) {
 			const double dx = points[k].x - points[k - 1].x, dz = points[k].z - points[k - 1].z, run = t[k] - t[k - 1];
 			const double f = std::clamp(((p.x - points[k - 1].x) * dx + (p.z - points[k - 1].z) * dz) / (run * run), 0.0, 1.0);
-			const double d = std::hypot(p.x - (points[k - 1].x + f * dx), p.z - (points[k - 1].z + f * dz));
+			const double d = chem::portable::hypot(p.x - (points[k - 1].x + f * dx), p.z - (points[k - 1].z + f * dz));
 			if (d < best) {
 				best = d;
 				found = t[k - 1] + f * run;
@@ -424,7 +425,7 @@ Pictured pictured(std::span<const Point> points, double bend_cm, const End &a, c
 	for (int k = 1; k <= n; ++k) {
 		const double s = total * static_cast<double>(k) / static_cast<double>(n);
 		const chem::Point3 p = out.path.point(s);
-		seen += std::hypot(p.x - last.x, p.z - last.z);
+		seen += chem::portable::hypot(p.x - last.x, p.z - last.z);
 		last = p;
 		if (k % 8 == 0 || k == n) {
 			out.along.push_back({ seen, s });

@@ -1,5 +1,6 @@
 // A spectrophotometer (GAME_SPEC §13, Stage 55).
 #include "lab/spectro.hpp"
+#include "chem/math.hpp"
 #include "lab/instruments_data.hpp"
 
 #include <nlohmann/json.hpp>
@@ -38,7 +39,7 @@ const Model &model() {
 double turbidity(double grains_per_cm3, double diameter_cm) {
 	constexpr double EXTINCTION = 2.0; // a large grain's efficiency: what it blocks and what it diffracts
 	const double pi = 3.14159265358979323846;
-	return EXTINCTION * pi * 0.25 * diameter_cm * diameter_cm * grains_per_cm3 / std::log(10.0);
+	return EXTINCTION * pi * 0.25 * diameter_cm * diameter_cm * grains_per_cm3 / chem::portable::log(10.0);
 }
 
 optics::Spectrum absorbance(const Sample &sample) {
@@ -84,7 +85,7 @@ double band(const Model &m, double nm, const Sample &sample, const optics::Spect
 		if (weight <= 0.0) {
 			continue;
 		}
-		const double t = through ? std::pow(10.0, -absorbance_at(sample, a, at)) : 1.0;
+		const double t = through ? chem::portable::pow(10.0, -absorbance_at(sample, a, at)) : 1.0;
 		sum += weight * optics::planck(at, m.lamp_k) * t;
 	}
 	return sum * STEP_NM;
@@ -95,7 +96,7 @@ double whole_share(const Model &m, const optics::Spectrum &a) {
 	double through = 0.0, all = 0.0;
 	for (int i = 0; i < optics::COUNT; ++i) {
 		const double lamp = optics::planck(optics::FIRST_NM + i, m.lamp_k);
-		through += lamp * std::pow(10.0, -a[static_cast<size_t>(i)]);
+		through += lamp * chem::portable::pow(10.0, -a[static_cast<size_t>(i)]);
 		all += lamp;
 	}
 	return all > 0.0 ? through / all : 0.0;
@@ -116,7 +117,7 @@ std::optional<double> reading(const Model &m, double sample_signal, double blank
 	if (!(sample_signal > 0.0) || !(blank_signal > 0.0)) {
 		return std::nullopt;
 	}
-	const double a = -std::log10(sample_signal / blank_signal);
+	const double a = -chem::portable::log10(sample_signal / blank_signal);
 	if (a > m.most) {
 		return std::nullopt;
 	}

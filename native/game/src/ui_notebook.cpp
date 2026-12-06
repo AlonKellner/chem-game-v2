@@ -1,5 +1,6 @@
 // the view, the circuit's press, notices, the notebook, pictures (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+#include "chem/math.hpp"
 
 namespace lab {
 
@@ -607,7 +608,7 @@ auto Ui::Impl::capture_box(const OpticsScene &scene, const OpticsRoom &room, Rec
 	p.rgb.assign(static_cast<size_t>(p.w) * static_cast<size_t>(p.h) * 3, 0);
 	const auto encode = [](double v) {
 		v = std::clamp(v, 0.0, 1.0);
-		return v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+		return v <= 0.0031308 ? 12.92 * v : 1.055 * chem::portable::pow(v, 1.0 / 2.4) - 0.055;
 	};
 	uint64_t h = 1469598103934665603ull;
 	for (int y = 0; y < p.h; ++y) {
