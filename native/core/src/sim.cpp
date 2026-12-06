@@ -1916,16 +1916,25 @@ void Simulation::drain_liquids() {
 // out all its gas: it is left exactly full of liquid.
 void Simulation::overflow() {
 	const CellId spill = world_.spill();
-	if (spill.index < 0) {
+	// (Stage 264) where a cell's excess goes: its own spill (its vessel's coat), else the world's
+	const auto spill_of = [&](CellId cell) { return world_.meta(cell).spill_to >= 0 ? CellId{ world_.meta(cell).spill_to } : spill; };
+	bool any = spill.index >= 0;
+	for (int32_t c = 0; c < world_.cell_count() && !any; ++c) {
+		any = world_.meta(CellId{ c }).spill_to >= 0;
+	}
+	if (!any) {
 		return;
 	}
 	const SpeciesTable &table = world_.species();
-	bool spilled = false;
+	std::vector<int32_t> spilled; // the spills that took something
 	// what of a cell's solution runs out to spill `excess` m^3 of its condensed volume (at `kelvin`): a share of the
 	// solution, what is dissolved in it as much as its liquid, of the solution's own volume (its solutes' volume with
 	// it), so that what runs out is the excess (Stage 27: of the liquid's alone, a solution spilled more than its
 	// excess, and left its vessel under-full); what it took, m^3
-	const auto spill_from = [&](CellId cell, double excess, double kelvin) {
+	const auto spill_from = [&](CellId cell, double excess, double kelvin, CellId into) {
+		if (into.index < 0) {
+			return 0.0;
+		}
 		const CellState &state = world_.snapshot_cell(cell);
 		const Fill fill = fill_of(table, state, kelvin, &world_.open_meta());
 		double liquid = 0.0, solids = 0.0; // m^3
@@ -1957,16 +1966,18 @@ void Simulation::overflow() {
 		const std::span<const Edge> edges = world_.edges();
 		for (size_t i = 0; i < edges.size(); ++i) {
 			const Edge &e = edges[i];
-			if (e.open && !e.drain && e.phases == PHASES_LIQUID && ((e.a == cell && e.b == spill) || (e.a == spill && e.b == cell))) {
+			if (e.open && !e.drain && e.phases == PHASES_LIQUID && ((e.a == cell && e.b == into) || (e.a == into && e.b == cell))) {
 				edge = EdgeId{ static_cast<int32_t>(i) };
 			}
 		}
-		if (edge.index < 0 && world_.connect(cell, spill, PHASES_LIQUID, &edge) != Refusal::None) {
+		if (edge.index < 0 && world_.connect(cell, into, PHASES_LIQUID, &edge) != Refusal::None) {
 			return 0.0;
 		}
 		const Refusal refused = transfer(edge, cell, amounts, enthalpy_carried(table, amounts, thermal(cell).temperature));
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-		spilled = true;
+		if (std::find(spilled.begin(), spilled.end(), into.index) == spilled.end()) {
+			spilled.push_back(into.index);
+		}
 		return fraction * solution;
 	};
 	for (int32_t c = 0; c < world_.cell_count(); ++c) {
@@ -1978,10 +1989,12 @@ void Simulation::overflow() {
 		const Thermal &at = thermal(cell);
 		const double kelvin = at.defined ? at.temperature : T0; // its liquids grown to its temperature (Stage 67)
 		const Fill fill = fill_of(table, world_.snapshot_cell(cell), kelvin, &world_.open_meta());
-		if (fill.defined && fill.condensed > meta.volume) {
+		// (Stage 264) and what stands over its brim
+		const double holds = meta.volume + meta.brim;
+		if (fill.defined && fill.condensed > holds) {
 			// (Stage 65) to a ten-billionth under its volume: a solution's solutes carried out leave its temperature a
 			// hundred-millionth of a kelvin other, and its liquid grown by it, past its volume by a part in 1e12
-			spill_from(cell, fill.condensed - meta.volume * (1.0 - 1e-10), kelvin);
+			spill_from(cell, fill.condensed - holds + meta.volume * 1e-10, kelvin, spill_of(cell));
 		}
 	}
 	// (Stage 71) a column that holds more than its vessel (another stood in it, its liquids grown): its excess spills
@@ -2016,21 +2029,21 @@ void Simulation::overflow() {
 			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]), &world_.open_meta());
 			held += f.defined ? f.condensed : 0.0;
 		}
-		double excess = held - top.column_volume;
+		double excess = held - top.column_volume - top.brim; // (Stage 264: and what stands over its brim)
 		if (!(excess > top.column_volume * 1e-9)) {
 			continue; // within what L1 allows: as it was
 		}
 		excess += top.column_volume * 1e-10; // (Stage 88: to a ten-billionth under its volume, as a cell's own spill is: V2)
 		if (other == nullptr) {
 			for (size_t i = 0; i < col.cells.size() && excess > 0.0; ++i) {
-				excess -= spill_from(col.cells[i], excess, kelvin_of(col.cells[i]));
+				excess -= spill_from(col.cells[i], excess, kelvin_of(col.cells[i]), spill_of(col.top));
 			}
 		} else {
-			excess -= spill_from(col.top, excess, kelvin_of(col.top));
+			excess -= spill_from(col.top, excess, kelvin_of(col.top), spill_of(col.top));
 			for (const Column *c : { &col, other }) {
 				double its = std::max(excess, 0.0) * c->share;
 				for (size_t i = 1; i < c->cells.size() && its > 0.0; ++i) {
-					its -= spill_from(c->cells[i], its, kelvin_of(c->cells[i]));
+					its -= spill_from(c->cells[i], its, kelvin_of(c->cells[i]), spill_of(col.top));
 				}
 			}
 		}
@@ -2086,8 +2099,10 @@ void Simulation::overflow() {
 	}
 	// (Stage 51) what spilled meets what the spill cell holds after this step's settling: it is brought to its fast
 	// equilibria here, as every cell is at a step's end (P1)
-	if (spilled && thermal(spill).defined) {
-		project(spill);
+	for (const int32_t into : spilled) {
+		if (thermal(CellId{ into }).defined) {
+			project(CellId{ into });
+		}
 	}
 }
 

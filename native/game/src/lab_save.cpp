@@ -301,6 +301,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		if (meta.passing) { // (Stage 174) the air of a pour
 			b.set_passing(id);
 		}
+		if (meta.spill_to >= 0) { // (Stage 264) its vessel's coat
+			b.set_spill_to(id, CellId{ meta.spill_to });
+		}
 		if (meta.surface) { // (Stage 100)
 			b.set_surface(id);
 		}

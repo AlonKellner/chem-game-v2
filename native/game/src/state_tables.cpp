@@ -460,6 +460,7 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(truth<C>("reservoir", META(reservoir)).always().req());
 	f.push_back(truth<C>("gravity", META(gravity)).since(94));
 	f.push_back(truth<C>("passing", META(passing)).since(174)); // (Stage 174: the air of a pour)
+	f.push_back(whole<C>("spill_to", META(spill_to)).when([](const C &c) { return c.meta.spill_to >= 0; }).since(264)); // (Stage 264: its vessel's coat)
 	f.push_back(truth<C>("surface", META(surface)).since(100));
 	f.push_back(num<C>("reservoir_temperature", META(reservoir_temperature)).always().req());
 	f.push_back(truth<C>("rigid", META(rigid)).always().req());
@@ -551,6 +552,7 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
+	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));
 	return Record<C>("cell", std::move(f));

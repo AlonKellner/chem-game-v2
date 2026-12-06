@@ -98,6 +98,9 @@
         "passing": {
           "type": "boolean"
         },
+        "spill_to": {
+          "type": "integer"
+        },
         "surface": {
           "type": "boolean"
         },

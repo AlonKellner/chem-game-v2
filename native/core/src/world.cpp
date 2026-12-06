@@ -295,6 +295,13 @@ World::Builder &World::Builder::set_passing(CellId cell) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_spill_to(CellId cell, CellId to) {
+	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
+		meta_[static_cast<size_t>(cell.index)].spill_to = to.index;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_room_pressure(double pascal) {
 	room_ = pascal;
 	return *this;
@@ -525,7 +532,7 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		// (Stage 132) a saved world's open one may hold more than fits where the world has somewhere to spill it: its next
 		// step's overflow spills the excess (a vessel stood in a full bath, saved before that step: it goes on as it
 		// would). A new world's hold what fits.
-		const bool spills = saved_ && spill_.index >= 0 && !meta_[c].sealed && !meta_[c].frozen;
+		const bool spills = saved_ && (spill_.index >= 0 || meta_[c].spill_to >= 0) && !meta_[c].sealed && !meta_[c].frozen;
 		if (fill.condensed > meta_[c].volume && !spills) {
 			// (Stage 227) named, with both volumes in whole mL: the author's inspector says it as it is
 			const auto ml = [](double m3) { return std::to_string(static_cast<long long>(m3 * 1e6 + 0.5)); };
@@ -537,6 +544,12 @@ std::optional<World> World::Builder::build(std::string *why) const {
 			return refuse("what overflows goes into an elastic cell");
 		}
 		world.spill_ = spill_;
+	}
+	for (const CellMeta &m : meta_) {
+		// (Stage 264) a cell's own spill is an elastic cell, no reservoir, and not itself
+		if (m.spill_to >= 0 && (!known_cell(CellId{ m.spill_to }) || meta_[static_cast<size_t>(m.spill_to)].rigid || meta_[static_cast<size_t>(m.spill_to)].reservoir || &meta_[static_cast<size_t>(m.spill_to)] == &m)) {
+			return refuse("what overflows goes into an elastic cell");
+		}
 	}
 	for (const CellMeta &m : meta_) {
 		if (!good_conductance(m.mixing)) {
@@ -727,6 +740,35 @@ Refusal World::set_stirring(CellId cell, double watts) {
 	if (meta_[static_cast<size_t>(cell.index)].stirring != watts) {
 		meta_[static_cast<size_t>(cell.index)].stirring = watts;
 		touch(static_cast<size_t>(cell.index)); // (Stage 75: set again as it was, it draws none)
+	}
+	return Refusal::None;
+}
+
+Refusal World::set_brim(CellId cell, double m3) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if (!good_conductance(m3)) { // (at least 0 and finite)
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].brim != m3) {
+		meta_[static_cast<size_t>(cell.index)].brim = m3;
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
+Refusal World::set_spill_to(CellId cell, CellId to) {
+	if (!known(cell) || (to.index >= 0 && !known(to))) {
+		return Refusal::UnknownCell;
+	}
+	if (to.index >= 0 && (to.index == cell.index || meta_[static_cast<size_t>(to.index)].rigid || meta_[static_cast<size_t>(to.index)].reservoir)) {
+		return Refusal::BadValue;
+	}
+	const int32_t index = to.index >= 0 ? to.index : -1;
+	if (meta_[static_cast<size_t>(cell.index)].spill_to != index) {
+		meta_[static_cast<size_t>(cell.index)].spill_to = index;
+		touch(static_cast<size_t>(cell.index));
 	}
 	return Refusal::None;
 }
