@@ -1318,7 +1318,9 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 				lay.mid_x = 0.5 * (a.x + b.x);
 				lay.mid_y = 0.5 * (a.y + b.y);
 				lay.mid_level = 0.5 * (a.level + b.level);
-				const double apart = std::hypot(b.x - a.x, b.y - a.y), round = sec.at(lay.mid_y);
+				// (the feet's middle is on the loop, between the floor and the brim: at the brim, the system's trig may put it
+				// a hair over the section's top, where the section has no radius)
+				const double apart = std::hypot(b.x - a.x, b.y - a.y), round = sec.at(std::clamp(lay.mid_y, sec.floor, sec.height));
 				lay.deep = std::min(0.5 * apart, std::sqrt(std::max(round * round - lay.mid_x * lay.mid_x, 0.0)));
 				// the sole: the plane through the two feet's middle, level where they meet and turning to the line through
 				// them as they part by a capillary length (Stage 226: where the liquid starts at a corner or a flared lip,

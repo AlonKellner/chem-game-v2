@@ -65,7 +65,12 @@ sliding shape; tipping a vessel by a milliradian moved a little liquid's footpri
   - **A pool is a surface whose edges both come down.** A lip's edge comes down at the brim while the other climbs a
     wall: drawn as a pool (the liquid ending at its footprint), 163 rays of 13,200 about the bottle's mouth went
     another way by the pass than by the truth (O9 allows 132); drawn as a surface meeting the glass, 31.
-  - **O9's bound on a ray thrown off a rim.** A ray thrown off the bottle's mouth along 7.4 cm of its acid came 14 µm
+  - **At the brim, Linux's trig put the feet over the section's top.** On GitHub's Linux runners the 30 mL crucible
+  upright with 25 to 28.5 mL failed H1 (it held 24.86 or 28.73, nothing between): with both feet at its brim, their
+  middle came out an ulp over the vessel's height (the brim's place is the glass's arc's end, through the system's
+  `sin` and `cos`), where the section has no radius, so the footprint had no depth. The feet's middle is on the loop,
+  between the floor and the brim: it is now read within the section.
+- **O9's bound on a ray thrown off a rim.** A ray thrown off the bottle's mouth along 7.4 cm of its acid came 14 µm
     longer by the one tracer than the other (landing 0.11 px apart in 365): O9 held what passes and the chord to a
     thousandth absolutely. Its chord is now held to a thousandth of itself where it is longer than a centimetre, as
     where it lands is held to how far it is thrown (`check_O9`).
