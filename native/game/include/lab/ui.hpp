@@ -216,6 +216,8 @@ public:
 	// whether the author mode is open, and the bench it authors (chem-bench/2, its file as it stands)
 	bool authoring() const;
 	std::string authored_bench() const;
+	// (Stage 237) the tutorial being authored with it ("": none), as "keep" would write it
+	std::string authored_tutorial() const;
 	// what "keep" made, once, for the host to write under user://authored/ (each file's name its path there:
 	// "experiments.json", "<name>/bench.json"); empty when nothing was kept since the last call
 	std::vector<exports::File> take_authored();

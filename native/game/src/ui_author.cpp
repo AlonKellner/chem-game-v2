@@ -243,8 +243,25 @@ auto Ui::Impl::author_press(float x, float y) -> bool {
 	if (!author.on) {
 		return false;
 	}
+	if (tutor_press(x, y)) {
+		return true; // (Stage 237) the tutorial's texts
+	}
 	if (inspect_press(x, y)) {
 		return true; // (Stage 227) the inspector's
+	}
+	if (tutor_button_rect().has(x, y)) {
+		author.tutoring = !author.tutoring; // (Stage 237) the tutorial's texts in the readout, and back
+		author.inspect = Author::Inspect{};
+		testing.shown = false;
+		return true;
+	}
+	if (test_button_rect().has(x, y)) {
+		test_start(); // (Stage 237) verified as chem_tool verify does, on a thread of its own
+		return true;
+	}
+	if (testing.shown && !author.tutoring && test_close_rect().has(x, y)) {
+		testing.shown = false;
+		return true;
 	}
 	if (author_name_rect().has(x, y)) {
 		author.naming = true;
@@ -321,6 +338,8 @@ auto Ui::Impl::paint_author() -> void {
 	button(author_leave_rect(), author.leaving ? "leave?" : "leave", author.leaving);
 	button(author_student_rect(), author.as_student ? "as played: on" : "as played", author.as_student);
 	button(record_button(), rec.playback.valid() ? "checking ..." : author.tutorial.is_object() ? "record again" : "record a tutorial", author.tutorial.is_object()); // (Stage 234)
+	button(tutor_button_rect(), author.tutoring ? "tutorial: on" : "tutorial", author.tutoring); // (Stage 237)
+	button(test_button_rect(), testing.run.valid() && !testing.done ? "testing" : "test", testing.shown && !author.tutoring);
 	text(n.x, n.y + n.h + 14,
 		author.as_student ? "as a player opens it: its rules applied; nothing done here is the file's"
 				  : "no time passes while authoring: the cabinet holds every thing, dropped on the bench it is the bench's",

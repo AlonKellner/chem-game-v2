@@ -301,12 +301,13 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played, cons
 	return true;
 }
 
-bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played) {
+bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played, const std::function<void(int step, const std::string &title)> &passed) {
 	const int steps = p.tutorial().steps;
 	int made = 0;
 	while (p.tutorial().state == TutorialView::Running && p.tutorial().step < steps) {
 		const int step = p.tutorial().step;
-		const std::string at = "step " + std::to_string(step + 1) + " (" + p.tutorial().title + ")";
+		const std::string title = p.tutorial().title;
+		const std::string at = "step " + std::to_string(step + 1) + " (" + title + ")";
 		for (const TutorialGesture &g : std::vector<TutorialGesture>(p.ui->tutorial()->gestures())) {
 			if (!p.person(g, why)) {
 				return false;
@@ -325,6 +326,10 @@ bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played) {
 		}
 		const int64_t limit = p.ui->lab().ticks() + static_cast<int64_t>(wait_s * TICKS_PER_SECOND); // (Stage 117: by the clock)
 		while (p.tutorial().step == step && p.tutorial().state == TutorialView::Running) {
+			if (p.stop != nullptr && p.stop->load()) {
+				why = "stopped"; // (Stage 237)
+				return false;
+			}
 			if (p.ui->lab().ticks() >= limit) {
 				why = "waited too long on " + at;
 				return false;
@@ -347,6 +352,9 @@ bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played) {
 		if (p.tutorial().state == TutorialView::Failed) {
 			why = at + ": " + p.tutorial().failure;
 			return false;
+		}
+		if (passed) {
+			passed(step, title);
 		}
 	}
 	return true;
@@ -463,13 +471,22 @@ std::string ended_well(const Pupil &p, std::vector<std::string> &warnings) {
 VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &tutorial, const VerifyOptions &options) {
 	VerifyRun run;
 	run.mode = mode;
+	if (options.stop != nullptr && options.stop->load()) {
+		run.why = "stopped"; // (Stage 237) none starts after a stop
+		return run;
+	}
 	std::unique_ptr<Pupil> p = Pupil::open(bench, tutorial, mode != VerifyMode::Free, run.why);
 	if (p == nullptr) {
 		return run;
 	}
+	p->stop = options.stop;
+	const int steps = p->tutorial().steps;
 	// (Stage 204) the golden record: after each step, its digest and what instruments read
 	const bool recording = options.record && mode == VerifyMode::Strict;
 	const auto passed = [&](int step, const std::string &title) {
+		if (options.progress) {
+			options.progress(std::string(verify_mode_name(mode)) + ": step " + std::to_string(step + 1) + " of " + std::to_string(steps) + " passed"); // (Stage 237)
+		}
 		if (!recording) {
 			return;
 		}
@@ -479,7 +496,10 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 		run.digests.push_back(line.dump());
 		run.readings.push_back(record_line(i, what, record_readings_json(record_readings(p->ui->lab().view()))));
 	};
-	const bool played = mode == VerifyMode::Person ? play_as_person(*p, options.wait_s, run.why, &run.gestures) : follow_through(*p, options.wait_s, run.why, &run.gestures, passed);
+	if (options.progress) {
+		options.progress(std::string(verify_mode_name(mode)) + ": playing");
+	}
+	const bool played = mode == VerifyMode::Person ? play_as_person(*p, options.wait_s, run.why, &run.gestures, passed) : follow_through(*p, options.wait_s, run.why, &run.gestures, passed);
 	run.seconds = seconds_of_ticks(p->ui->lab().ticks());
 	run.screen_s = p->screen_s; // (Stage 229)
 	run.reading_s = reading_seconds(tutorial);
