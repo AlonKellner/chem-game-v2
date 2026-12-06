@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 221; what the close-up costs, and a kept beam's parts read apart)
+## 0.242.1 (2026-12-06, Stage 221; what the close-up costs, and a kept beam's parts read apart)
 
 - `docs/TDD_221_CLOSE_UP_COST.md` (GAME_SPEC §12.3 A kept beam's parts are read apart; §18 O37; the roadmap's T-GPU-4,
   T-GPU-5). **Every digest, record and session as it was**: the optical pass alone, its pictures to rounding.
