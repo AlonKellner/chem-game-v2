@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 242; the optical pass measured: its digest, two commits held to each other)
+
+- `docs/TDD_242_PASS_MEASURED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0). **Every digest,
+  record, session and picture as it was**: the per-pixel source is untouched, and the renderer's key with it.
+  - **The pass's digest**: `chem_tool study pass` steps the pass's own frames through eight plays of `data/plays`
+    (79 marks, 1,326 frames, in double and in single precision, the lean pass's step first) and prints at each mark a
+    digest of every sampled pixel's bits and the work its frames took (pixels read, rays, corrections, walls found,
+    pixels the lean pass stepped). 69 s of one machine's CPU.
+  - **Two commits held to each other**: `make pass-ab BASE=<commit>` builds the base's per-pixel source in this
+    tree (or the base whole), runs both and says "same bits", "same picture" (no pixel over 1 on the eye metric) or
+    "another", with the first mark whose bits moved and what the work came to on each side.
+  - What it is for: the refactor of the per-pixel source (the roadmap's T-REN-LEAN), each change of which says
+    whether it moves bits and is held to it.
+
 ## 0.237.1 (2026-12-06, Stage 236; a level as a challenge: its identity, recorded with its files, said by its replay)
 
 - `docs/TDD_236_LEVEL_IDENTITY.md` (GAME_SPEC §13.12; §18 D20; the roadmap's T-COM-1, R-COM-1). **Every digest,

@@ -61,6 +61,23 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | T-GPU-5 | The CPU frame: the 6.9 ms settled floor and the 10 ms pour | M | a profile first (`REDESIGN.md` §4: a view, a draw list and a scene made again only where something changed are the likely remedy) | R-GPU-5 |
 | T-GPU-6 | MAX calibrated on a 4090 or 5090-class GPU | S | T-GPU-3; hardware | R-GPU-4 |
 
+### T-REN-LEAN: the optical pass made lean (approved 2026-12-06)
+
+The per-pixel source is 8,001 lines compiled ten times for the GPU; a first compile is minutes and nothing held its
+size, its compile or its frame. Measure first, then one change at a time, each saying whether it moves bits and held
+to it (`make pass-ab`). Stage 221 found the zoomed bath's 57 ms to be a few pixels' serial correction rays, not the
+size of the code, and keeps that fix: what these stages are sure to bring is the compile and the source's size; what
+they bring a frame is to be shown by T-REN-LEAN-0.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-REN-LEAN-0 | The pass measured: its digest and two commits held to each other (**Stage 242, in work**); every pass compiled off the GPU; a ratchet on its size and call sites; its sizes per pass; what each feature's code costs a frame; O4 with a record | M | Stage 221's diagnostics | R-GPU-5 |
+| T-REN-LEAN-1 | The source in modules, each pass compiling what it uses (T-REN-2's "the shader in modules"); the same bits | M | LEAN-0; Stages 221 and 233 landed | R-GPU-5 |
+| T-REN-LEAN-2 | One copy of each large body, by the inlined-copies table; each merge timed before it is kept | L | LEAN-1 | R-GPU-5 |
+| T-REN-LEAN-3 | A pixel's state made small: the beam, the ray's record, the kept record's copies; the same bits | M | LEAN-1 | R-GPU-5 |
+| T-REN-LEAN-4 | Work done once a pixel, not once a wavelength; one "what a body does at a wavelength"; the same picture | L | LEAN-2 | R-GPU-5 |
+| T-REN-LEAN-5 | The passes and their builds decided again by what they cost | S | LEAN-2, LEAN-3 | R-GPU-5 |
+
 ### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)
 
 | Label | Scope | Size | Needs | Meets |

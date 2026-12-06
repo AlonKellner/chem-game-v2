@@ -1,0 +1,88 @@
+# TDD 242: The optical pass measured (Stage 242)
+
+The roadmap's T-REN-LEAN-0; GAME_SPEC §12.3 (The pass's digest). The user's words (2026-12-06): "The spectral
+rendering shader is becoming too heavy, both in code and execution. Please plan a refactor of the spectral rendering
+code to make it more efficient, compact, optimized and lean. Include an extensive profiling of it, and any other type
+of test you think might be necessary." The plan they approved the same day has six stages (T-REN-LEAN-0 to 5,
+`docs/roadmap/ROADMAP.md`); this is the first: what the later ones are measured by and held to. It changes nothing
+of the per-pixel source.
+
+## 1. What was there
+
+- **The source**: `native/game/shader/optics_pixel.glsl`, 8,001 lines, 264 functions, compiled whole into each of
+  the GPU's ten passes and three times for the CPU (double with groups, single, double without groups).
+- **Nothing held a change of it to "no picture moved"** but the tests of its properties (O7, O9, O12, O15, O16,
+  O35, O36 and the comparisons with the truth), which hold a picture to what it should be within a tolerance, not a
+  build to the build before it. O4 holds the GPU to the same source in double, so a mistake both share passes it.
+- **Its cost on the CPU was counted** (`OpticsFrames::rays`, `corrections`, `walls`, `lean`) but printed only under
+  `LAB_RAY_STATS`, per test.
+- **Stage 221** (another session's, in work) has the GPU's per-pass times, the passes' SPIR-V written out, and found
+  that the zoomed bath's 57 ms is a few pixels' serial correction rays and not the size of the code (cutting the full
+  pass's Metal code from 3.6/2.72 MB to 2.30/1.77 MB moved no time). It keeps those diagnostics and that fix.
+
+## 2. What this stage adds
+
+| Piece | Where |
+|---|---|
+| A sample's pixels as the frames left them, bit for bit (state and colour), in 32 hex digits; the colours given too | `lab/pass_digest.hpp`, `src/pass_digest.cpp`: `optics_frames_digest` |
+| Eight plays through the pass's frames in double and single, the lean step first; a line a mark: digest, pixels read, rays, corrections, walls, lean | `chem_tool study pass` (`hosts/headless/pass.cpp`) |
+| A run's colours kept, and held to another run's on the eye metric | `--dump DIR`, `--against DIR`, `--within X` |
+| Two commits held to each other: same bits, same picture, or another | `tools/pass_ab.py`, `make pass-ab BASE=...` |
+
+Choices:
+
+- **No record in the repository.** A stored digest would bind only on a machine with the recording machine's sine
+  and exponential (the lab layer uses the system's), and would move with every stage that composes a scene
+  otherwise. Both sides are made on one machine at the time of asking.
+- **The base's shader in this tree** is the default base, so the host, the composer and the data are one and only
+  the source differs. `--whole` builds the base as its commit has it, for a change that moves the host's side too
+  (a kept record's size).
+- **Outside the renderer's key.** The digest is in a header and a file of its own (not `optics_*`), so no supply's
+  picture is captured again for it.
+- **The frames, not the host's resampling.** A play's zoom changes every pixel's key and the frames start again; the
+  carrying of a state across a view's change is O20's.
+
+## 3. What was measured
+
+`chem_tool study pass` on main's source (M3 Pro, 2026-12-06): 8 plays, 79 marks, 1,326 frames of the pass, 69 s of
+CPU (84 s on the clock at 6 threads). Twice over the bench play: every digest the same, no pixel's bits apart.
+
+| Play | Marks | Frames |
+|---|---|---|
+| bench (`cost.json`) | 10 | 344 |
+| tubes | 12 | 177 |
+| nested | 12 | 156 |
+| mercury | 9 | 112 |
+| thermal | 11 | 132 |
+| viewer | 14 | 131 |
+| layers | 6 | 187 |
+| prism | 5 | 87 |
+
+## 4. Phases
+
+| Phase | What | State |
+|---|---|---|
+| 242.1 | The digest, `chem_tool study pass`, `tools/pass_ab.py`, their tests and docs | built |
+| 242.2 | Every pass compiled off the GPU (`glslang`), on the runners too: ctest `shader_compiles` | open |
+| 242.3 | A ratchet on the source's code lines, the passes, the large functions' call sites and each pass's SPIR-V size: ctest `shader_budget` | open |
+| 242.4 | The sizes per pass (SPIR-V, MSL, inlined copies of each function, the large structs' scalars): `make shader-profile` | open |
+| 242.5 | A build whose per-thread globals are garbage before each pixel; the digest stands | open |
+| 242.6 | The work per function on the CPU (bands, `liquid_at`, `wall_at`, `inside_medium`, bodies scanned) in the study's lines; the pass's CPU instructions a mark | open |
+| 242.7 | On the GPU, after Stage 221 lands its per-pass times: `make pass-profile` (A/B a base, turn about), `make pass-ablate` (a feature compiled out at a time), `make compile-cost`; O4 with a record a shot | open |
+| 242.8 | The profile written here; the later stages ranked by it; the user's look | open |
+
+## 5. Tests
+
+- `lab_tests.pass_digest.1`: the same frames made twice and read twice are one digest; single precision is another;
+  **it fires** on a scene whose bodies' light is changed in its last place (one float up); two sets of frames agree
+  through a vessel carried.
+- ctest `pass_ab_self_test`: the verdict's rules on made-up runs (same bits; bits moved within and beyond the
+  threshold; runs with other marks, or no colours compared, are not comparable).
+
+## 6. Open
+
+- The plain build (no `OPTICS_GROUPS`) has no frames of its own, so it has no digest; its walk is held ray by ray
+  to the reference's by `test_walks.cpp`.
+- The GPU's own bits are not in this: a change is held on the CPU's two arithmetics, and O4 holds the GPU after it.
+- `tools/pass_ab.py` has not yet been run end to end against a commit that has the tool (the first is this
+  stage's own): its parts are tested, the whole is owed at the next commit.

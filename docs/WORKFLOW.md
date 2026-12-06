@@ -490,6 +490,31 @@ both doubles exactly.
   uncertainty); a gap past it is the model's or the claim's to settle, never a wider epsilon without a reason.
 - Expectations from the tables, not rounded constants (a molar mass, pi): a test's own 18.015 is good to 3e-5.
 
+## The pass's digest
+
+(Stage 242.) A change of the per-pixel source (`native/game/shader/`) says whether it moves the picture, and is held
+to what it says on the CPU, with no GPU:
+
+```bash
+make pass-study [ONLY=bench]          # each play's marks: a digest of every sampled pixel's bits, and the frames' work
+make pass-ab BASE=main                # this tree's source against BASE's: passes on the same bits alone
+make pass-ab BASE=main PICTURE=1      # ... or on the same picture: no pixel over WITHIN=1 on the eye metric
+make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (Stage 242 on)
+```
+
+- `chem_tool study pass` plays eight plays of `data/plays` through `lab::OpticsFrames` in double and in single
+  precision (every sixth frame of the play a frame of the pass, every eighth pixel across and down) and prints a line
+  a mark: about 70 s of CPU for all of them, 16 s for `--only bench`.
+- `tools/pass_ab.py` keeps a worktree of its own for the base (`.claude/worktrees/pass-base`). Without `WHOLE=1` the
+  base is this tree's HEAD with BASE's `native/game/shader` alone, so only the source differs; what is not committed
+  outside that folder is on the new side only (it says so).
+- The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
+  scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
+  (`make screenshots`), after any change of the source or of the Godot host.
+- Bits that moved are not a failure by themselves: `PICTURE=1` prints, mark by mark, how many pixels are not the
+  same bits, how many are over the threshold and the worst, and passes when none is over. A change beyond that is a
+  change of the picture: the evidence goes to the user.
+
 ## Goldens
 
 Files under `bench/` are committed evidence of behaviour. `bench/sessions/<name>.jsonl` is a

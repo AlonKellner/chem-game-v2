@@ -3411,6 +3411,18 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   pixels, a barrier only between the two (a barrier or a change of pipeline between two dispatches costs 1.2 ms on
   the machine measured, and a tube is a rectangle a footprint). No pass reads what another of its kind wrote: a
   corner is traced for what stands at its place, and a pixel in two rectangles is the first's by where it is.
+- **The pass's digest** (Stage 242): the pass's own frames, stepped on the CPU through the plays a host times
+  (`data/plays`: the bench settled, carried, poured and stirred; tubes standing in a bath; a body in another; mercury;
+  the long-wave camera; the spectral viewer; layers; a prism), in double and in single precision as the GPU steps
+  them (the lean pass's step first), come at every mark of a play to a digest of every sampled pixel as it stands:
+  its history, estimate and aux, and its colour, bit for bit (`lab::optics_frames_digest`; `chem_tool study pass`,
+  which prints with it the work the frames took: pixels read, rays, corrections, walls found, pixels the lean pass
+  stepped). Two builds of the per-pixel source that print the same digests came to the same bits through every
+  frame. A change of the source says which of two things it does and is held to it (`make pass-ab BASE=...`): **the
+  same bits**, every digest the base's; or **the same picture**, where bits moved, no pixel of any mark further
+  from the base's than 1 on the eye metric (an eighth of what is visible). Anything else is a change of the picture
+  and is the user's to approve. The digest is no record in the repository: it is made at both commits on one
+  machine, so another machine's sine or a scene composed otherwise is on both sides alike.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to

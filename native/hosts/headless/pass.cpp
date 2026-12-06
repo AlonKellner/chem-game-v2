@@ -1,0 +1,240 @@
+// chem_tool study pass (Stage 242; GAME_SPEC §12.3, The pass's digest): the optical pass's own frames stepped through
+// the plays a host times (data/plays), in double and in single precision as the GPU steps them (the lean pass's step
+// first), and at every mark of a play each build's digest (lab::optics_frames_digest: every sampled pixel's state and
+// colour, bit for bit) with the work the frames since the last mark took (pixels read, rays, corrections, walls
+// found, pixels the lean pass stepped).
+//
+// Two builds of the per-pixel source that print the same lines came to the same bits through every frame: what a
+// change of the source that says it moves no picture is held to (tools/pass_ab.py runs this at two commits and
+// compares). Where the bits moved, `--dump DIR` keeps each mark's colours and `--against DIR` holds them to another
+// run's on the eye metric: how many pixels are apart at all, how many by more than `--within` (1 by default: an
+// eighth of what is visible), the worst.
+#include "lab/colour.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/pass_digest.hpp"
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
+
+#include <chem/optics.hpp>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <memory>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#ifndef CHEM_REPO_ROOT
+#define CHEM_REPO_ROOT "."
+#endif
+
+namespace {
+
+std::string read_file(const std::string &relative) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+
+// the plays: between them every kind of thing the pass draws (a bench settled, carried, poured and stirred; tubes
+// standing in a bath, zoomed; a body in another; mercury's mirror; the long-wave camera; the spectral viewer;
+// layers; a prism's grating)
+struct Sample {
+	const char *name, *play;
+};
+const Sample SAMPLES[] = {
+	{ "bench", "data/plays/cost.json" },	 { "tubes", "data/plays/tubes.json" },	 { "nested", "data/plays/nested.json" }, { "mercury", "data/plays/mercury.json" },
+	{ "thermal", "data/plays/thermal.json" }, { "viewer", "data/plays/viewer.json" }, { "layers", "data/plays/layers.json" }, { "prism", "data/plays/prism.json" },
+};
+
+// how far apart two colours (linear sRGB) are to the eye (8 is visible)
+double eye(const double *a, const double *b) {
+	const auto seen = [](const double *c) {
+		return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2],
+				0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+	};
+	return lab::eye_difference(seen(a), seen(b));
+}
+
+struct Build {
+	const char *name;
+	std::unique_ptr<lab::OpticsFrames> frames;
+	Build(const char *called, std::unique_ptr<lab::OpticsFrames> made) : name(called), frames(std::move(made)) {}
+	int64_t read = 0, rays = 0, corrections = 0, walls = 0, lean = 0; // since the last mark
+	std::vector<std::vector<double>> colours; // a mark's, each
+};
+
+struct Asked {
+	std::string only, dump, against;
+	int step = 8, every = 6;
+	double within = 1.0;
+};
+
+// one play through both builds; false where a mark's picture is further from `against`'s than `within`
+bool played(const Sample &sample, const Asked &asked) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
+	if (ui == nullptr) {
+		std::fprintf(stderr, "pass: the bench: %s\n", why.c_str());
+		return false;
+	}
+	const std::string text = read_file(sample.play);
+	// (the experiments' catalogue, as a host opens it: a play that chooses its bench from it stays on an empty one without)
+	if (!ui->experiments(read_file("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read_file("data/" + path); })) {
+		std::fprintf(stderr, "pass: the experiments: %s\n", why.c_str());
+		return false;
+	}
+	lab::Play play;
+	if (!lab::Play::read(text, play, why)) {
+		std::fprintf(stderr, "pass: %s: %s\n", sample.play, why.c_str());
+		return false;
+	}
+	const int step = asked.step, w = 1920 / step, h = 1080 / step;
+	Build builds[2] = { Build("double", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, false)), Build("single", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, true)) };
+	for (Build &b : builds) {
+		b.frames->split(true); // as the GPU steps a pixel read by its own rays: the lean pass first (O36)
+	}
+	bool held = true;
+	int fed = 0, marks = 0;
+	std::string mark;
+	lab::OpticsScene last;
+	const auto close = [&](std::string name) {
+		if (fed == 0) {
+			return;
+		}
+		std::replace(name.begin(), name.end(), ' ', '_'); // (a line's fields are parted by spaces: tools/pass_ab.py)
+		for (Build &b : builds) {
+			std::vector<double> colours;
+			const std::string digest = lab::optics_frames_digest(*b.frames, last, step / 2, step / 2, 1920, 1080, step, &colours);
+			std::printf("pass %-8s %-6s %2d %-12s frames %4d digest %s read %9lld rays %10lld corrections %10lld walls %9lld lean %9lld\n", sample.name, b.name, marks, name.empty() ? "-" : name.c_str(), fed, digest.c_str(),
+					static_cast<long long>(b.read), static_cast<long long>(b.rays), static_cast<long long>(b.corrections), static_cast<long long>(b.walls), static_cast<long long>(b.lean));
+			b.read = b.rays = b.corrections = b.walls = b.lean = 0;
+			b.colours.push_back(std::move(colours));
+		}
+		std::fflush(stdout);
+		fed = 0;
+		++marks;
+	};
+	for (int i = 0; i < 20000 && play.next(*ui); ++i) {
+		ui->frame(1.0 / 120.0);
+		if (play.mark() != mark) {
+			close(mark);
+			mark = play.mark();
+		}
+		if (i % asked.every != 0) {
+			continue;
+		}
+		last = ui->optics();
+		for (Build &b : builds) {
+			b.frames->frame(last);
+			b.read += b.frames->read();
+			b.rays += b.frames->rays();
+			b.corrections += b.frames->corrections();
+			b.walls += b.frames->walls();
+			b.lean += b.frames->lean();
+		}
+		++fed;
+	}
+	close(mark);
+	for (Build &b : builds) {
+		const std::string file = std::string(sample.name) + "." + b.name + ".rgb";
+		if (!asked.dump.empty()) {
+			std::ofstream out(asked.dump + "/" + file, std::ios::binary);
+			for (const std::vector<double> &c : b.colours) {
+				const uint64_t n = c.size();
+				out.write(reinterpret_cast<const char *>(&n), sizeof n);
+				out.write(reinterpret_cast<const char *>(c.data()), static_cast<std::streamsize>(n * sizeof(double)));
+			}
+			if (!out) {
+				std::fprintf(stderr, "pass: %s/%s is not written\n", asked.dump.c_str(), file.c_str());
+				held = false;
+			}
+		}
+		if (asked.against.empty()) {
+			continue;
+		}
+		std::ifstream in(asked.against + "/" + file, std::ios::binary);
+		for (size_t k = 0; k < b.colours.size(); ++k) {
+			uint64_t n = 0;
+			in.read(reinterpret_cast<char *>(&n), sizeof n);
+			std::vector<double> other(in && n == b.colours[k].size() ? static_cast<size_t>(n) : 0);
+			in.read(reinterpret_cast<char *>(other.data()), static_cast<std::streamsize>(other.size() * sizeof(double)));
+			if (!in || other.size() != b.colours[k].size()) {
+				std::fprintf(stderr, "pass: %s/%s has no mark %zu of this play's pixels (another play, or another --step)\n", asked.against.c_str(), file.c_str(), k);
+				held = false;
+				break;
+			}
+			int64_t apart = 0, over = 0, visible = 0;
+			double worst = 0.0, sum = 0.0;
+			size_t at = 0;
+			for (size_t p = 0; p + 2 < other.size(); p += 3) {
+				if (std::memcmp(&other[p], &b.colours[k][p], 3 * sizeof(double)) == 0) {
+					continue;
+				}
+				const double e = eye(&other[p], &b.colours[k][p]);
+				++apart;
+				over += e > asked.within ? 1 : 0;
+				visible += e > lab::EYE_VISIBLE ? 1 : 0;
+				sum += e;
+				if (e > worst) {
+					worst = e;
+					at = p / 3;
+				}
+			}
+			std::printf("pass %-8s %-6s %2zu against: %zu pixels, %lld not the same bits, %lld over %.2f, %lld visible, the worst %.3f at (%d, %d), their mean %.4f\n", sample.name, b.name, k, other.size() / 3, static_cast<long long>(apart),
+					static_cast<long long>(over), asked.within, static_cast<long long>(visible), worst, step / 2 + static_cast<int>(at % static_cast<size_t>(w)) * step, step / 2 + static_cast<int>(at / static_cast<size_t>(w)) * step,
+					apart > 0 ? sum / static_cast<double>(apart) : 0.0);
+			held = held && over == 0;
+		}
+	}
+	return held;
+}
+
+} // namespace
+
+int pass_study(int argc, char **argv) {
+	Asked asked;
+	for (int i = 0; i < argc; ++i) {
+		const std::string a = argv[i];
+		const auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
+		if (a == "--only") {
+			asked.only = value();
+		} else if (a == "--dump") {
+			asked.dump = value();
+		} else if (a == "--against") {
+			asked.against = value();
+		} else if (a == "--step") {
+			asked.step = std::max(1, std::atoi(value().c_str()));
+		} else if (a == "--every") {
+			asked.every = std::max(1, std::atoi(value().c_str()));
+		} else if (a == "--within") {
+			asked.within = std::atof(value().c_str());
+		} else {
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X]\n  the plays:");
+			for (const Sample &s : SAMPLES) {
+				std::fprintf(stderr, " %s", s.name);
+			}
+			std::fprintf(stderr, "\n");
+			return 2;
+		}
+	}
+	bool held = true, any = false;
+	for (const Sample &s : SAMPLES) {
+		if (!asked.only.empty() && asked.only != s.name) {
+			continue;
+		}
+		any = true;
+		held = played(s, asked) && held;
+	}
+	if (!any) {
+		std::fprintf(stderr, "pass: no play is called %s\n", asked.only.c_str());
+		return 2;
+	}
+	return held ? 0 : 1;
+}
