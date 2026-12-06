@@ -117,7 +117,8 @@ auto Ui::Impl::tubing_at(float x, float y) const -> std::string {
 }
 
 auto Ui::Impl::tubing_press(float x, float y) -> bool {
-	if (laying && laying_points.empty() && tubing_button().has(x, y)) {
+	const std::optional<Rect> button = tubing_button(); // (Stage 241: its box in the cabinet)
+	if (laying && laying_points.empty() && button && button->has(x, y)) {
 		// (Stage 98) its button again before a point is laid: the wide bore; (Stage 100) then capillary tubing, each bore
 		// in turn, then the stock's again
 		const std::vector<double> offered = glass::tubing_bores_offered();
@@ -132,7 +133,7 @@ auto Ui::Impl::tubing_press(float x, float y) -> bool {
 		lay_press(x, y);
 		return true;
 	}
-	if (tubing_button().has(x, y)) {
+	if (button && button->has(x, y)) {
 		if (allowed_click("tubing:new")) {
 			laying = true;
 			laying_points.clear();

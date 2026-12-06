@@ -21,7 +21,7 @@
 		{
 			"part": "A thermostat",
 			"title": "A monitor on the right beaker",
-			"text": "Drag a monitor out of the parts drawer onto a free square. Drag from its sensing port onto the right beaker. Click \"vessel\", then \"temperature\".",
+			"text": "Drag a monitor from the supplies' \"parts\" tab onto a free square. Drag from its sensing port onto the right beaker. Click \"vessel\", then \"temperature\".",
 			"checks": [{"text": "a monitor reads the right beaker's temperature", "when": {"editor": {"editing": "monitor", "item": "hot", "what": "celsius"}}}],
 			"play": [{"drag": ["drawer:monitor", "square:15,16"]}, {"drag": ["sense:monitor1", "item:hot"]}, {"click": "edit:kind:vessel"}, {"click": "edit:quantity:celsius"}]
 		},
