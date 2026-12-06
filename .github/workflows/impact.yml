@@ -3,10 +3,11 @@
 # verification made it there after every verification (an hour and more at every core, 2026-12-05). Nightly, when main
 # moved since the last map: the coverage tree built once, its entries mapped in shards (each a share by name), each
 # shard's map an artifact; `tools/impact.py fetch` (make quick, make gate) takes it into a machine's map where newer.
+# (Stage 263, the user's rule, 2026-12-06: macOS on CI only as main's full verification's smoke) By hand alone: the map
+# is made on macOS runners (the coverage tree's reads are traced through DYLD_INSERT_LIBRARIES), so no schedule. Until
+# it moves to Linux, run it when the map has aged (gh workflow run impact.yml), or `make impact-map` here.
 name: impact
 on:
-  schedule:
-    - cron: "17 2 * * *"
   workflow_dispatch:
 
 concurrency:

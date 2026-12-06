@@ -1,5 +1,6 @@
-# (Stage 210, tools/remote.py) The ctest entries whose digests are the Mac's: a remote check runs them on macOS and the
-# rest on Linux. A regex a line, a comment after #. On Linux x64 the lab's readings drift within their instruments'
+# (Stage 210, tools/remote.py) The ctest entries whose digests are the Mac's: a remote check and CI's gates run the
+# rest on Linux and leave these (and the fixtures they set up) to this machine (Stage 263: no macOS on CI but main's
+# smoke; `make gate` runs their fast tier before each commit). A regex a line, a comment after #. On Linux x64 the lab's readings drift within their instruments'
 # resolution (glibc's libm against Apple's: the determinism probe, determinism.yml), and a digest pinned to the Mac's
 # record moves with them.
 demo_record                  # the demo's record, digest for digest

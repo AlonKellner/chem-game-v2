@@ -13,6 +13,34 @@
     optical pass at the box's size, the glass tubing's a stretch of tubing; pictures like the supplies', built ahead.
   - **What it is**: the right button on a cabinet's supply, part or tubing shows what it is and how it is used
     (`data/about.json`, `chem-about/1`: one text for every kind and glassware the cabinet can hold).
+## 0.263.0 (2026-12-06, Stage 263; macOS on CI only as main's smoke)
+
+- `docs/TDD_263_MACOS_CI_MINIMAL.md`. **Tooling only**: every digest, record and session as it was. The user: macOS
+  runs at a bare minimum, the smoke in main's verification and nothing else; anything more by hand.
+  - **The gates** (`gate.yml`) run on Linux alone: no `macos` job in a pre-land, a land's `main` or `verify-main`.
+    The Mac's share (`tools/ci/mac_only.txt`: the records' digests) is this machine's: `make gate` before each commit.
+  - **Remote runs** (`remote.yml`, `tools/remote.py`): Linux alone; `OS=macos` and a command that writes a record are
+    refused; a check says how many Mac entries it left here.
+  - **The smoke** (`smoke.yml`): Windows and Linux after a land; macOS only from `verify-main.yml` (`macos smoke`) or
+    by hand (`-f os=macos`). `impact.yml` no longer nightly: by hand.
+
+## 0.261.0 (2026-12-06, Stage 261; a vessel's layers painted flat)
+
+- `docs/TDD_261_FLAT_LAYERS.md`. **Every digest, record and session as it was**: the room drawn flat alone (before the
+  GPU's passes compile, or at OFF). A vessel's layers are painted between their own levels, inside its glass: the band
+  table's ends that are none (−1e9, 1e9, the tracer's) were painted as heights, a billion centimetres up and down, and
+  Godot could not cut those polygons into triangles ("Invalid polygon data, triangulation failed"). The surface line at
+  the liquid's top; a part under a quarter pixel not painted. Every bench painted flat is held to what a host can draw.
+## 0.258.2 (2026-12-06, Stage 250; two replays side by side on one transport)
+
+- `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record
+  and session as it was**: it plays journals and writes none.
+  - **"watch side by side"** in a comparison shows the two runs' replays across the screen, A left and B right, on
+    one transport: play, speed, the track, back.
+  - **In step by their steps**: each step both took begun together, the faster run waiting at it; or **by their labs'
+    clocks**: each where its clock is.
+  - Under each screen, the step it is in and its lab's clock. Each screen is drawn flat for now.
+
 ## 0.258.1 (2026-12-06, Stage 245; level packs)
 
 - `docs/TDD_245_PACKS.md` (GAME_SPEC §13.15 Level packs; §18 D24; the roadmap's T-ED-5, R-ED-6). **Every digest,
