@@ -216,13 +216,13 @@ static_assert(RELAY_HEAD_VECS == optics_layout::RELAY_HEAD_VECS && RELAY_PALETTE
 static_assert(TRACE_MOST == trace::MEETINGS_MOST && TRACE_TURNS == trace::TURNS_MOST, "the pass's tracer and the truth's allow a ray the same meetings and turns");
 
 struct Use {
-	// (Stage 233) `animated`: a frame's step, which draws the bubbles at the scene's phase; anything else (an
-	// instrument's probe, a truth) reads the mean scene
-	explicit Use(const OpticsScene &s, bool animated = false) {
+	// (Stage 233) the bubbles drawn at the scene's phase (a frame's step, a truth it is held to); `mean`: an instrument's
+	// probe, which reads the mean scene (R-SEED-1)
+	explicit Use(const OpticsScene &s, bool mean = false) {
 		current = &s;
 		image_sampled = vec4(-1.0); // (what a sample of a screen took is the scene's: read anew in another)
-		bubble_phase = animated ? s.phase : -1.0;
-		bubble_moved = animated && s.phase >= 0.0f && s.phase_moved;
+		bubble_phase = mean ? -1.0 : s.phase;
+		bubble_moved = !mean && s.phase >= 0.0f && s.phase_moved;
 		seen_asked = vec4(-1.0);
 	}
 	~Use() {
@@ -330,7 +330,7 @@ struct Frames final : OpticsFramesCore {
 		}
 		std::vector<int64_t> corner_rays(corner_rows.size(), 0);
 		in_pieces(static_cast<int>(corner_rows.size()), [&](int piece) {
-			const Use use(scene, true); // (Stage 233: the bubbles at the phase)
+			const Use use(scene);
 			lattice_now = &corners_;
 			const int64_t before = rays_followed;
 			const int y = corner_rows[static_cast<size_t>(piece)];
@@ -348,7 +348,7 @@ struct Frames final : OpticsFramesCore {
 			lattice_now = nullptr;
 		});
 		in_pieces(h_, [&](int row) {
-			const Use use(scene, true);
+			const Use use(scene);
 			double &asked = asked_of[static_cast<size_t>(row)], &points = points_of[static_cast<size_t>(row)];
 			for (int col = 0; col < w_; ++col) {
 				const size_t i = static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col);

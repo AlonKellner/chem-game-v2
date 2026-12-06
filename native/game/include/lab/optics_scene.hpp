@@ -207,6 +207,7 @@ struct OpticsScene {
 	// at the frame's clock, wrapped at 64 s; negative, nothing is animated (a frame's setting, not the table's: no
 	// revision moves with it). Only a frame's step reads it: an instrument reads the mean scene.
 	float phase = -1.0f;
+	static constexpr double PERIOD_S = 64.0; // (the per-pixel source's BUBBLE_PERIOD_S)
 	// and whether it moved since the frame before: a pixel that looks through bubbles is stepped while it does
 	bool phase_moved = false;
 	std::vector<float> table; // SIZE_VECS * 4

@@ -95,7 +95,9 @@ private:
 		int32_t rect; // (Stage 96) which of the frame's rectangles the pass is over (the beams' pass)
 		int32_t listed; // (Stage 201) the beams' full pass over the pixels the lean pass left (1), not a rectangle (0)
 		int32_t plain; // (Stage 197) the screen's pass takes the beams' pixels too (their passes still compiling)
-		int32_t pad[3]; // (a push constant's size a multiple of 16 bytes)
+		float phase; // (Stage 233) the animation's phase (cg_optics.phase), and whether it moved since the frame before
+		int32_t phase_moved;
+		int32_t pad[1]; // (a push constant's size a multiple of 16 bytes)
 	};
 	godot::RID anchor_[4];
 	godot::RID whole_; // what the room showed at 1x, when last seen whole (Stage 42)
@@ -136,6 +138,8 @@ private:
 	godot::RID exposure_; // (Stage 90) the display's exposure: e, as shown, a reshow flag, the target; the meter's 16 x 9 block sums
 	double last_frame_s_ = -1.0; // (Stage 90) when the last frame ran, for its seconds
 	float room_level_ = 1.0f;
+	float phase_ = -1.0f; // (Stage 233)
+	int32_t phase_moved_ = 0;
 	bool groups_ = false; // (Stage 114) whether a body stands in another: the passes compiled with OPTICS_GROUPS
 	std::vector<int32_t> rectangle_groups_; // (Stage 114) each rectangle's: whether its passes run with OPTICS_GROUPS
 	// (Stage 96) the frame's rectangles as the beams' pass reads them (left, top, right, bottom, on the screen), the

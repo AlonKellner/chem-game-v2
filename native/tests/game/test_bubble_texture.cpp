@@ -1,5 +1,8 @@
 // Bubbles as a texture (GAME_SPEC §11, Stage 233): the weight a source's bubbles put on its mean extinction, a closed
 // form of the phase and of what the state gives (lab::optics_bubble_weight, the pass's own source).
+#include "chem/optics.hpp"
+#include "lab/colour.hpp"
+#include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include <doctest/doctest.h>
 #include <algorithm>
@@ -108,6 +111,105 @@ TEST_CASE("bubbles as a texture: bubbles are there, at their size (a sparse sour
 	MESSAGE("along a row: " << on << " samples on a bubble, " << off << " clear, the most " << most);
 	CHECK(on > 0);
 	CHECK(off > on);
+}
+
+namespace {
+
+lab::CieLab lab_of(const double rgb[3]) {
+	return lab::to_lab(chem::optics::Xyz{ 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2], 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2],
+		0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2] });
+}
+
+// a 250 mL beaker of 100 mL of water drawn 90 pixels wide (0.0704 cm a pixel), its floor at y 212.5, boiling: its
+// bubbles 2.4 mm across rising at 22 cm/s, 2 a cubic cm at the floor, gone 2 cm up (Stage 45's test's scene)
+lab::OpticsScene boiling_scene(lab::ItemView &v) {
+	lab::OpticsRoom room;
+	room.w = room.h = 1000;
+	room.bench = 0.7305;
+	room.elsewhere = 0.02;
+	room.refraction = false;
+	v.id = "beaker";
+	v.kind = "vessel";
+	v.volume_ml = 250.0;
+	v.celsius = 99.0;
+	v.liquid_ml = v.condensed_ml = 100.0;
+	lab::SubstanceView water;
+	water.species = "water";
+	water.phase = 'l';
+	water.mol = 5.5;
+	water.g = 100.0;
+	v.contents = { water };
+	v.boiling = true;
+	v.bubble_number = 2.0;
+	v.bubble_radius_cm = 0.12;
+	v.bubble_rise_cm_s = 22.0;
+	v.bubble_extinction = 2.0 * v.bubble_number * 3.14159265358979 * 0.12 * 0.12;
+	v.bubbles_end_cm = 2.0;
+	v.bubble_exponent = 1.0;
+	lab::OpticsScene scene;
+	lab::optics_compose(scene, room, { lab::OpticsBody{ &v, 100, 100, 90, 112.5f } });
+	return scene;
+}
+
+} // namespace
+
+TEST_CASE("bubbles as a texture: a boiling beaker's pixels are drawn again each frame at the phase, keep their histories, show the truth at that phase, and settle when it stands; an instrument reads the mean (Stage 233)") {
+	lab::ItemView v;
+	lab::OpticsScene scene = boiling_scene(v);
+	REQUIRE(lab::check_O1(scene) == "");
+	const int x0 = 104, y0 = 176, w = 82, h = 38; // the beaker's liquid, from 0.25 cm under 2.6 cm up to its floor
+	lab::OpticsFrames frames(x0, y0, w, h);
+	// the phase moving a frame at a time (60 a second), as the screen's
+	int restarted = 0;
+	for (int k = 0; k < 40; ++k) {
+		scene.phase = static_cast<float>(3.0 + k / 60.0);
+		scene.phase_moved = k > 0;
+		frames.frame(scene);
+		if (k >= 16) {
+			for (int y = y0; y < y0 + h; ++y) {
+				for (int x = x0; x < x0 + w; ++x) {
+					restarted += frames.restarted(x, y) ? 1 : 0;
+				}
+			}
+		}
+	}
+	MESSAGE("histories started again after the first 16 frames: " << restarted);
+	CHECK(restarted == 0);
+	// what it shows is the truth at its phase; and the bubbles are seen: the row is not the mean scene's
+	double most = 0.0, spread = 0.0, mean_spread = 0.0;
+	lab::OpticsScene mean = scene;
+	mean.phase = -1.0f;
+	double lo = 1e9, hi = -1e9, mean_lo = 1e9, mean_hi = -1e9;
+	for (int x = x0 + 4; x < x0 + w - 4; x += 2) {
+		for (const int y : { 205, 195 }) {
+			double rgb[3], truth[3], flat[3];
+			frames.colour(scene, x, y, rgb);
+			lab::optics_truth(scene, x, y, truth);
+			lab::optics_truth(mean, x, y, flat);
+			const lab::CieLab a = lab_of(rgb), b = lab_of(truth), c = lab_of(flat);
+			most = std::max(most, lab::eye_difference(a, b));
+			lo = std::min(lo, b.l);
+			hi = std::max(hi, b.l);
+			mean_lo = std::min(mean_lo, c.l);
+			mean_hi = std::max(mean_hi, c.l);
+		}
+	}
+	spread = hi - lo;
+	mean_spread = mean_hi - mean_lo;
+	MESSAGE("shown against the truth at its phase: at most " << most << " apart; L* across the liquid " << lo << " to " << hi << " (the mean scene's " << mean_lo << " to " << mean_hi << ")");
+	CHECK(most < 2.0);
+	CHECK(spread > mean_spread + 3.0); // (bubbles a few L* brighter than the haze between them)
+	// the phase standing: every pixel comes to rest
+	for (int k = 0; k < 40; ++k) {
+		scene.phase_moved = false;
+		frames.frame(scene);
+	}
+	MESSAGE("the phase standing, the last frame's points: " << frames.points());
+	CHECK(frames.points() == 0.0);
+	// an instrument's sample reads the mean scene whatever the phase
+	for (const int y : { 205, 195 }) {
+		CHECK(lab::optics_point(scene, 140.5, y + 0.5, 550.0) == lab::optics_point(mean, 140.5, y + 0.5, 550.0));
+	}
 }
 
 TEST_CASE("bubbles as a texture: a smooth change of rate, size, rise or depth is a smooth change of the weight, with no snap (decision 6; R-LIQ-8's row for the bubbles) (Stage 233)") {
