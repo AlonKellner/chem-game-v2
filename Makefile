@@ -119,7 +119,7 @@ endif
 
 # (Stage 210) the same on GitHub's runners instead of this machine (tools/remote.py; docs/WORKFLOW.md "Remote runs"):
 # the worktree as it stands, every entry run (no result cache), the outcome and its files fetched to
-# ~/Library/Caches/chem-game-v2/wip/remote/<run>/. OS=linux|macos (by default: Linux, the Mac's digests on macOS),
+# ~/Library/Caches/chem-game-v2/wip/remote/<run>/. On Linux alone (Stage 263: the Mac's digests left to this machine),
 # ASAN=1 the sanitizers' tree, RE= a regex of entries, SPARSE=n, SHARDS=n, WAIT=0 to return once pushed.
 #   make remote-check AREA=lab                 # every lab entry, long ones too
 #   make remote-check LTC="journal*" ASAN=1    # one doctest filter under the sanitizers
@@ -328,7 +328,7 @@ verify-check: core
 # kept until the user approved (APPROVED=1);
 # an experiment with no record yet is recorded
 verify-record: core
-	@mkdir -p bench/verify; $(SLOT) --slots 1 --kind test --name verify-record --hint "make remote CMD='make verify-record' (macOS: it writes records)" -- \
+	@mkdir -p bench/verify; $(SLOT) --slots 1 --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		$(BUILD_CORE)/chem_tool verify --record bench/verify $(if $(filter 1,$(APPROVED)),--approved) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed, or a reading moved beyond its resolution (kept): make verify-record APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi
@@ -336,7 +336,7 @@ verify-record: core
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
 # cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
 times-record: core
-	@$(SLOT) --slots 1 --kind test --name times-record --hint "make remote CMD='make times-record' (macOS: it writes a record)" -- \
+	@$(SLOT) --slots 1 --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		$(BUILD_CORE)/chem_tool verify --times data/times.json > $(BUILD_CORE)/times_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
 times-check: core

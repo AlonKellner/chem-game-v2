@@ -24,7 +24,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       linux: ${{ steps.plan.outputs.linux }}
-      macos: ${{ steps.plan.outputs.macos }}
       tree: ${{ steps.plan.outputs.tree }}
     steps:
       - uses: actions/checkout@v4
@@ -61,34 +60,6 @@ jobs:
           path: .ci/kit.tgz
           retention-days: 1
 
-  build-macos:
-    needs: plan
-    if: needs.plan.outputs.macos == 'true'
-    runs-on: macos-26
-    timeout-minutes: 90
-    outputs:
-      shards: ${{ steps.build.outputs.shards }}
-      empty: ${{ steps.build.outputs.empty }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: tree
-        run: python3 -I -c "import json; r=json.load(open('.remote/request.json')); print('tree=' + ('asan' if r.get('asan') else 'core'))" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/setup-mac
-        with:
-          tree: ${{ steps.tree.outputs.tree }}
-      - id: build
-        run: python3 -I tools/remote.py build macos
-      - name: kit
-        run: |
-          tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
-            --exclude=compile_commands.json $(ls -d native/build-core native/build-asan 2>/dev/null) .ci/plan.json
-          ls -la .ci/kit.tgz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kit-macos
-          path: .ci/kit.tgz
-          retention-days: 1
-
   shard-linux:
     needs: build-linux
     if: needs.build-linux.outputs.empty == 'false'
@@ -118,38 +89,10 @@ jobs:
           path: .ci/out
           retention-days: 7
 
-  shard-macos:
-    needs: build-macos
-    if: needs.build-macos.outputs.empty == 'false'
-    runs-on: macos-26
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        index: ${{ fromJSON(needs.build-macos.outputs.shards) }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
-      - run: echo "CHEM_CI_IMAGE=${ImageOS:-mac}-${ImageVersion:-0}" >> "$GITHUB_ENV"
-      - uses: actions/download-artifact@v4
-        with:
-          name: kit-macos
-          path: .ci
-      - run: tar -xzf .ci/kit.tgz
-      - run: python3 -I tools/remote.py shard macos ${{ matrix.index }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: out-macos-${{ matrix.index }}
-          path: .ci/out
-          retention-days: 7
+  # (Stage 263, the user's rule: macOS on CI only as main's full verification's smoke) no macOS build or shards here
 
   collect:
-    needs: [plan, build-linux, build-macos, shard-linux, shard-macos]
+    needs: [plan, build-linux, shard-linux]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -164,9 +107,9 @@ jobs:
       - id: collect
         env:
           SHARDS_LINUX: ${{ needs.build-linux.outputs.empty == 'false' && needs.build-linux.outputs.shards || '[]' }}
-          SHARDS_MACOS: ${{ needs.build-macos.outputs.empty == 'false' && needs.build-macos.outputs.shards || '[]' }}
+          SHARDS_MACOS: '[]'
           BUILD_LINUX: ${{ needs.build-linux.result }}
-          BUILD_MACOS: ${{ needs.build-macos.result }}
+          BUILD_MACOS: skipped
         run: mkdir -p .ci/remote && python3 -I tools/remote.py collect .ci/remote
       - uses: actions/upload-artifact@v4
         if: always()
