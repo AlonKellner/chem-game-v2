@@ -381,3 +381,42 @@ TEST_CASE("guided: a jar a pump draws on keeps a fiftieth of its gas a step: an 
 	CHECK(now.steps == held.steps);
 	CHECK(now.digest == held.digest);
 }
+
+TEST_CASE("guided: a cell's rated reactions go together over a step: salt on an ice bath melts it at long steps as at short ones (Stage 213)") {
+	// NaCl dissolving into the meltwater and the ice melting into the brine, each read as the cell stood when the step
+	// began. Read one after the other, the melting took its rate from a brine the salt had already made a whole step
+	// saltier and led short steps' by half a step's dissolving: an error in proportion to the step
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "bath", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "celsius": 0, "at": [8, 8],
+			"contents": {"ice": {"g": 110, "particles": 2000}, "water": {"g": 15}}},
+		{"id": "salt", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [18, 9],
+			"contents": {"sodium_chloride": {"g": 40, "particles": 1000000}}}]})";
+	const std::vector<std::string> setup = { R"({"do": "tip", "species": "sodium_chloride", "from": "salt", "to": "bath", "all": true})" };
+	const Played now = played(bench_json, setup, 10.0, -1, "bath", "water"), loose = played(bench_json, setup, 10.0, -1, "bath", "water", -1.0, 3.0),
+				 fine = played(bench_json, setup, 10.0, -1, "bath", "water", -1.0, 0.1, 0.5);
+	MESSAGE("ten seconds of salt on ice: " << now.steps << " steps (" << loose.steps << " with every limit three times, " << fine.steps << " at short steps); its water " << now.grams << " g (" << loose.grams
+										   << ", " << fine.grams << "), " << now.celsius << " C (" << loose.celsius << ", " << fine.celsius << ")");
+	CHECK(fine.grams > 20.0); // (the salt melts it)
+	CHECK(std::fabs(now.grams - fine.grams) < 0.002); // a fifth of a balance's 0.01 g
+	CHECK(std::fabs(loose.grams - fine.grams) < 0.005);
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.05);
+}
+
+TEST_CASE("guided: a stirrer spinning up stirs a step by its mean over the step: ice melting in a stirred cup reads at long steps as at short ones (Stage 213)") {
+	// the swirl grows toward what the stirrer holds it at over a second and a half: a step took its end's for the whole
+	// of it, and the cubes melted at a long step's end pace from its start (heat to a sphere's surface goes as the
+	// stirring's power to a quarter: a quarter faster over a first long step)
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "cup", "kind": "vessel", "glassware": "foam_cup", "volume_ml": 237, "wall": "polystyrene_foam", "wall_g": 2.6, "loss": 0.12, "celsius": 40, "at": [8, 8],
+			"contents": {"water": {"g": 100}}},
+		{"id": "cubes", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "celsius": 0, "at": [18, 9], "contents": {"ice": {"g": 20, "particles": 2}}}]})";
+	const std::vector<std::string> setup = { R"({"do": "tip", "species": "ice", "from": "cubes", "to": "cup", "all": true})", R"({"do": "stir", "vessel": "cup", "on": true})" };
+	const Played now = played(bench_json, setup, 10.0, -1, "cup", "water"), loose = played(bench_json, setup, 10.0, -1, "cup", "water", -1.0, 3.0),
+				 fine = played(bench_json, setup, 10.0, -1, "cup", "water", -1.0, 0.1, 0.5);
+	MESSAGE("ten seconds of a stirred cup: " << now.steps << " steps (" << loose.steps << " with every limit three times, " << fine.steps << " at short steps); its water " << now.grams << " g ("
+											 << loose.grams << ", " << fine.grams << "), " << now.celsius << " C (" << loose.celsius << ", " << fine.celsius << ")");
+	CHECK(fine.grams > 110.0); // (it melts)
+	CHECK(std::fabs(now.grams - fine.grams) < 0.002);
+	CHECK(std::fabs(loose.grams - fine.grams) < 0.005);
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.05);
+}

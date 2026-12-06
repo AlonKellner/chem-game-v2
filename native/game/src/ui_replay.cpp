@@ -517,6 +517,9 @@ bool ScreenReplay::step() {
 					ui_->pan(static_cast<float>(v[0]), static_cast<float>(v[1]));
 				} else if (r.contains("o")) {
 					ui_->reset_view();
+				} else if (r.contains("n") && r.at("n").is_string()) {
+					std::string why; // (Stage 229: refused as it was, if it was)
+					ui_->merge_notebook(r.at("n").get<std::string>(), why);
 				}
 			}
 			++at_;

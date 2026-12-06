@@ -173,7 +173,7 @@ const Object &item() {
 		} };
 	static const Object o{ .name = "an item",
 		.keys = {
-			K("id", STRING).req().d("its name, unique among the items, supplies and goals"),
+			K("id", STRING).req().d("its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)"),
 			K("at", ARRAY).el(INTEGER).len(2).d("the square [column, row] it stands on; none: a supply (Stage 61)"),
 			K("size", ARRAY).el(INTEGER).len(2).d("its footprint [columns, rows] (chem-bench/2)"),
 		},
@@ -255,10 +255,11 @@ const Object &limits() {
 			K("report_truth", STRING).words({ "after_check", "never" }).d("a checked report's truth shown, or never"),
 			K("speed_most", NUMBER).in(1e-6, 1e6).u("x").d("the clock no faster"),
 			K("supplies", ARRAY).el(STRING).d("the cabinet only these, by id"),
-			K("seed", STRING).words({ "shared", "per_student" }).d("per_student: the seed from the course, the assignment and the student"),
+			K("seed", STRING).words({ "shared", "per_student", "per_group" }).d("per_student: the seed from the course, the assignment and the student; per_group (Stage 229): from the group's"),
 			K("course", STRING).d("the course's key, for a student's seed"),
 			K("assignment", STRING).d("the assignment, for a student's seed (the experiment's id unless named)"),
 			K("student", STRING).d("the student's id, written by the screen as it opens the bench"),
+			K("group", STRING).d("(Stage 229) the group's id, written by the screen as it opens a per-group bench"),
 		},
 		.doc = "the strictest of a bench's, its tutorial's and its entry's holds while they are open" };
 	return o;
@@ -608,6 +609,24 @@ const Object &command() {
 			K("label", STRING).d("the logger's label"),
 		} };
 	static const Object erase{ .name = "erase", .keys = { K("entry", INTEGER).d("the entry erased (none: all)") } };
+	// (Stage 229) a member's notebook merged in: its entries as chem-notebook/1 wrote them, the measuring's own
+	static const Object merged_entry{ .name = "merged entry",
+		.keys = {
+			K("label", STRING).req().d("its label"),
+			K("value", NUMBER).req().d("the number"),
+			K("unit", STRING).d("its unit"),
+			K("step", INTEGER).d("when, the member's step"),
+			K("seconds", NUMBER).d("when, on the member's clock"),
+			K("item", STRING).d("the item read (none: a number written)"),
+			K("quantity", STRING).d("the quantity read"),
+			K("measure", STRING).d("how a species is measured"),
+			K("instrument", BOOL).d("read by an instrument"),
+		} };
+	static const Object merge{ .name = "merge",
+		.keys = {
+			K("member", STRING).req().d("(Stage 229) whose notebook: the member who measured its entries"),
+			K("entries", ARRAY).req().el(OBJECT).of_(merged_entry).d("its entries, each added to the notebook marked with the member"),
+		} };
 	static const Object goal_cmd{ .name = "goal",
 		.keys = {
 			K("slot", INTEGER).req().in(1, 6).d("(§13.5) its slot of the outbox"),
@@ -690,6 +709,7 @@ const Object &command() {
 			{ "log", &log },
 			{ "unlog", &unlog },
 			{ "erase", &erase },
+			{ "merge", &merge }, // (Stage 229)
 			{ "goal", &goal_cmd },
 			{ "ungoal", &ungoal },
 			{ "submit", &submit },
@@ -972,6 +992,45 @@ const Object &experiments() {
 	return o;
 }
 
+// (Stage 223, GAME_SPEC §20) the declared simplifications, each with what it touches (lab::trust)
+const Object &simplifications() {
+	static const Object entry{ .name = "a simplification",
+		.keys = {
+			K("id", STRING).req().d("its name"),
+			K("about", STRING).req().words({ "model", "picture", "instrument" }).d("what the lab computes, what the optical pass draws, or what an instrument reads"),
+			K("touches", ARRAY).req().el(STRING | ARRAY).d("the facts of an experiment it touches, any of them (a list: all of those): all, species:<id>, reaction:<id>, kind:<kind>, glassware:<id>, phase:<phase>, tube, sides, scene:<name>"),
+			K("text", STRING).req().d("the simplification, as GAME_SPEC §20 says it"),
+			K("error", STRING).req().d("the size of its error, where it is known"),
+		} };
+	static const Object o{ .name = "the declared simplifications",
+		.keys = {
+			K("format", STRING).req().words({ "chem-simplifications/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("simplifications", ARRAY).req().el(OBJECT).of_(entry).d("GAME_SPEC §20's rows, in its order"),
+		},
+		.doc = "chem-simplifications/1 (GAME_SPEC §20; Stage 223)" };
+	return o;
+}
+
+// (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace (lab/times.hpp)
+const Object &times() {
+	static const Object time{ .name = "an experiment's time",
+		.keys = {
+			K("screen_s", NUMBER).req().in(0, 1e7).u("s").d("the screen's seconds a person-paced run passed (its gestures, its waits at its tutorial's speeds)"),
+			K("reading_s", NUMBER).req().in(0, 1e7).u("s").d("its cards read at a slow reader's pace (lab::READING_WORDS_PER_MINUTE)"),
+			K("minutes", INTEGER).req().in(1, 1e6).u("min").d("the whole, in minutes: what the list and the trust page say"),
+		} };
+	static const Object by_id{ .name = "times by experiment", .free = OBJECT, .free_of = &time, .doc = "an experiment's id: its time" };
+	static const Object o{ .name = "each experiment's time",
+		.keys = {
+			K("format", STRING).req().words({ "chem-times/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("experiments", OBJECT).req().of_(by_id).d("each experiment's, by its id (chem_tool verify --times)"),
+		},
+		.doc = "chem-times/1 (GAME_SPEC §13.7; Stage 229)" };
+	return o;
+}
+
 const Object &play() {
 	static const Object step{ .name = "a play's step",
 		.keys = {
@@ -1085,6 +1144,7 @@ const Object &journal_record() {
 			K("z", ARRAY).el(NUMBER).len(3).d("the view zoomed: about x, y, by a factor"),
 			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),
 			K("o", ARRAY).el(NUMBER).d("the view seen whole again (no numbers)"),
+			K("n", STRING).d("(Stage 229) a member's notebook merged: the file's text (chem-notebook/1), as the host read it"),
 		} };
 	static const Object f{ .name = "f",
 		.keys = { K("s", ARRAY).req().el(NUMBER).d("frames, three numbers a run of equal ones: the length in seconds, how many, the ticks a frame cut short ran (-1: not cut)") } };
@@ -1235,6 +1295,8 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-bench/2", [] { return &bench(); } },
 		{ "chem-tutorial/1", [] { return &tutorial(); } },
 		{ "chem-experiments/1", [] { return &experiments(); } },
+		{ "chem-simplifications/1", [] { return &simplifications(); } }, // (Stage 223)
+		{ "chem-times/1", [] { return &times(); } }, // (Stage 229)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },
 		{ "command", [] { return &command(); } },

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-simplifications/1",
+  "$ref": "#/$defs/declared_simplifications",
+  "$defs": {
+    "declared_simplifications": {
+      "type": "object",
+      "description": "chem-simplifications/1 (GAME_SPEC §20; Stage 223)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-simplifications/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "simplifications": {
+          "description": "GAME_SPEC §20's rows, in its order",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/simplification"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "simplifications"
+      ],
+      "additionalProperties": false
+    },
+    "simplification": {
+      "type": "object",
+      "description": "a simplification",
+      "properties": {
+        "id": {
+          "description": "its name",
+          "type": "string"
+        },
+        "about": {
+          "description": "what the lab computes, what the optical pass draws, or what an instrument reads",
+          "type": "string",
+          "enum": [
+            "model",
+            "picture",
+            "instrument"
+          ]
+        },
+        "touches": {
+          "description": "the facts of an experiment it touches, any of them (a list: all of those): all, species:<id>, reaction:<id>, kind:<kind>, glassware:<id>, phase:<phase>, tube, sides, scene:<name>",
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "array"
+            ]
+          }
+        },
+        "text": {
+          "description": "the simplification, as GAME_SPEC §20 says it",
+          "type": "string"
+        },
+        "error": {
+          "description": "the size of its error, where it is known",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "about",
+        "touches",
+        "text",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

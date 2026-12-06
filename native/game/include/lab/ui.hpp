@@ -200,6 +200,25 @@ public:
 	// entry's words (its id's, title's, summary's and its "keywords"' if it has them; lab/search.hpp), Enter opens
 	// the first row left, Escape clears the query or, with none, closes the list; closed, the query is let go.
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 223, GAME_SPEC §13.7 How far to trust it) an experiment's trust page (lab/trust.hpp), from the data the
+	// catalogue's reader gave beside it (simplifications.json, sources.json, instruments.json); none, with why, where it
+	// has no such experiment or the reader had no simplifications.json. A row of the experiments' list has its button
+	// ("how far to trust it", `trust:<id>`): the page queued for the host as an export (take_exports), in each of the
+	// export panel's document formats chosen (HTML where none is), trust_<id>.<format>
+	std::optional<doc::Document> trust_page(std::string_view id, std::string &why) const;
+	// (Stage 220, GAME_SPEC §13.11) The author's own catalogue (user://authored/experiments.json, its benches beside
+	// it, read by `read`): listed after the game's under "Yours", played and authored again; one whose id the game's
+	// catalogue holds is left out. An empty list is no entries.
+	bool authored(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
+	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
+	bool author(std::string_view id, std::string &why);
+	// whether the author mode is open, and the bench it authors (chem-bench/2, its file as it stands)
+	bool authoring() const;
+	std::string authored_bench() const;
+	// what "keep" made, once, for the host to write under user://authored/ (each file's name its path there:
+	// "experiments.json", "<name>/bench.json"); empty when nothing was kept since the last call
+	std::vector<exports::File> take_authored();
 	// (Stage 222) the catalogue's experiment of this id, its bench and its tutorial as text (none: no such experiment,
 	// or one without a tutorial): what the class's reference is played from
 	std::optional<std::pair<std::string, std::string>> experiment_files(std::string_view id) const;
@@ -209,6 +228,10 @@ public:
 	// theirs (chosen with none, it is refused, and the list asks for it). The host keeps it between runs.
 	void set_student(std::string_view id);
 	std::string student() const;
+	// (Stage 229) the group's id: a per-group experiment opens as the group's (every member the same bench), and as the
+	// student's (whose submission it is); chosen with none, the list asks for the group's, then the student's
+	void set_group(std::string_view id);
+	std::string group() const;
 	// the id of the experiment shown, "" for none of the catalogue's
 	std::string experiment() const;
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a
@@ -280,6 +303,12 @@ public:
 	// journal cut at that mark, and a manifest; empty, with why, where none was made or the journal holds not its mark.
 	// `submission_files`: the files made at the press (none: none asked)
 	bool take_submit_asked();
+	// (Stage 229, GAME_SPEC §13, the notebook) The notebook's "merge" pressed (once: the host asks for a file, a member's
+	// notebook.json). `merge_notebook`: that file's text merged in, its entries added to the notebook by a lab command,
+	// each marked with the member (the file's "student", else "member" and a number); the input journalled with the
+	// file's text, so a replay merges what was merged. false, with why, for a file not a notebook or a refused command.
+	bool take_merge_asked();
+	bool merge_notebook(std::string_view notebook_json, std::string &why);
 	std::string submission(std::string_view journal, std::string &why) const;
 	std::vector<exports::File> submission_files() const;
 	std::string take_replay_asked();
@@ -382,6 +411,8 @@ public:
 	//   nm:<spectrophotometer>@<nm> (its slider)   nm:<spectrophotometer>:<+|->   blank:<spectrophotometer>
 	//   predict:<n> (the n-th prediction's field)   predict:make (Stage 55)
 	//   cell:<spectrophotometer> (its cell holder's switch)   cell:<spectrophotometer>:<+|-> (Stage 56)
+	//   menu:author:new (the list's "author a new bench")   menu:author:<id> (a row's "author", in sight)
+	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
 

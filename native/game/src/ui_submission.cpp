@@ -71,6 +71,60 @@ void Ui::Impl::submit() {
 	message = "a submission made: " + std::to_string(submitted->files.size() + 2) + " files, the journal marked";
 }
 
+bool Ui::take_merge_asked() {
+	impl_->collect();
+	const bool asked = impl_->merge_asked;
+	impl_->merge_asked = false;
+	return asked;
+}
+
+// (Stage 229, GAME_SPEC §13, the notebook) a member's notebook.json merged in: the input journalled with its text, then
+// its entries as a lab command (journalled as any), each marked with the member
+bool Ui::merge_notebook(std::string_view notebook_json, std::string &why) {
+	impl_->collect();
+	Impl &m = *impl_;
+	if (m.journal) {
+		m.journal->input_text("n", notebook_json);
+	}
+	const json file = json::parse(notebook_json, nullptr, false);
+	if (file.is_discarded() || !file.is_object() || file.value("format", "") != "chem-notebook/1" || !file.contains("entries") || !file.at("entries").is_array()) {
+		why = "not a notebook (chem-notebook/1, a notebook.json the notebook's export wrote)";
+		m.message = why;
+		return false;
+	}
+	std::string member = file.contains("student") && file.at("student").is_string() ? file.at("student").get<std::string>() : std::string();
+	if (member.empty()) { // (a notebook of no one named: the next member's number)
+		std::set<std::string> members;
+		for (const NoteEntry &e : m.view.notebook) {
+			if (!e.member.empty()) {
+				members.insert(e.member);
+			}
+		}
+		member = "member " + std::to_string(members.size() + 1);
+	}
+	json entries = json::array();
+	for (const json &e : file.at("entries")) {
+		if (!e.is_object()) {
+			continue;
+		}
+		json c = json::object();
+		for (const char *key : { "label", "value", "unit", "step", "seconds", "item", "quantity", "measure" }) {
+			if (e.contains(key)) {
+				c[key] = e.at(key);
+			}
+		}
+		c["instrument"] = e.value("source", "") == "instrument";
+		entries.push_back(std::move(c));
+	}
+	const size_t before = m.view.notebook.size();
+	if (!m.act({ { "do", "merge" }, { "member", member }, { "entries", std::move(entries) } })) {
+		why = m.message;
+		return false;
+	}
+	m.message = "merged " + member + "'s notebook: " + std::to_string(m.view.notebook.size() - before) + " entries";
+	return true;
+}
+
 bool Ui::take_submit_asked() {
 	impl_->collect();
 	const bool asked = impl_->submit_asked;

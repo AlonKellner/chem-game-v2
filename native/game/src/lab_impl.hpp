@@ -2,6 +2,7 @@
 // the helpers and Lab::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/unknowns.hpp"
 #include "lab/lab.hpp"
 #include "lab/bubbles.hpp"
 #include "lab/contents.hpp"
@@ -118,11 +119,16 @@ inline void scale_guide(chem::Simulation &sim) {
 		const char *v = std::getenv("LAB_GUIDE_PINNED");
 		return v != nullptr ? std::atof(v) : -1.0;
 	}();
-	if (rate >= 0.0 || measured >= 0.0 || pinned >= 0.0) {
+	static const double gas = [] { // (Stage 195: LAB_GUIDE_GAS=g; 0.02: a gas held as until then)
+		const char *v = std::getenv("LAB_GUIDE_GAS");
+		return v != nullptr ? std::atof(v) : -1.0;
+	}();
+	if (rate >= 0.0 || measured >= 0.0 || pinned >= 0.0 || gas >= 0.0) {
 		chem::Simulation::GuideLimits l = sim.guide_limits();
 		l.rate = rate >= 0.0 ? rate : l.rate;
 		l.measured = measured >= 0.0 ? measured : l.measured;
 		l.pinned = pinned >= 0.0 ? pinned : l.pinned;
+		l.gas = gas >= 0.0 ? gas : l.gas;
 		sim.set_guide_limits(l);
 	}
 	if (x != 1.0) {
@@ -510,11 +516,7 @@ inline double number(const json &j, const char *key, double fallback) {
 
 // an amount as the bench gives it: a number, or (Stage 54: an unknown) a range [low, high] drawn once from the seed
 inline double amount_of(const json &v, uint64_t seed, const std::string &key) {
-	if (v.is_array() && v.size() == 2) {
-		const double lo = v.at(0).get<double>(), hi = v.at(1).get<double>();
-		return lo + (hi - lo) * 0.5 * (1.0 + instruments::share(seed, key));
-	}
-	return v.get<double>();
+	return rolled(v, seed, key); // (Stage 230: the roll named, lab/unknowns.hpp)
 }
 
 inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount, uint64_t seed = 0, const std::string &key = "") {
@@ -641,6 +643,9 @@ struct Lab::Impl {
 	// every command it took since, while no time had passed: Lab::bench writes them as one bench
 	json opened;
 	std::vector<json> arranged;
+	// (Stage 220, GAME_SPEC §13.11) what each of those commands made, by id: the items it brought (a copy taken out), and
+	// "" where it made anything else (a part, a tubing): Lab::bench's items form folds only a copy alone
+	std::vector<std::vector<std::string>> arranged_made;
 	// (Stage 188) the tables as a pattern's key names them: the species table (the caller's, by where it is) and each
 	// reaction (its id, its law, its terms, its constants)
 	std::string tables_key() const;
@@ -1485,6 +1490,7 @@ struct Lab::Impl {
 	bool cmd_untube(const json &c, std::string &why);
 	bool cmd_tubing(const json &c, std::string &why);
 	bool cmd_note(const json &c, std::string &why);
+	bool cmd_merge(const json &c, std::string &why); // (Stage 229)
 	bool cmd_record(const json &c, std::string &why);
 	bool cmd_goal(const json &c, std::string &why);
 	bool cmd_submit(const json &c, std::string &why);

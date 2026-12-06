@@ -60,6 +60,9 @@ public:
 	// (Stage 218) the folder a class is read from where there is no dialog (headless, or dialogs off); the last opened
 	void set_class_folder(const godot::String &folder);
 	godot::String get_class_folder() const;
+	// (Stage 229) where no dialog is shown: the member's notebook.json the notebook's "merge" reads
+	void set_merge_file(const godot::String &path);
+	godot::String get_merge_file() const;
 	godot::String journal_path() const;
 	// (Stage 196, GAME_SPEC §13.9) where the game stands is kept (chem-resume/1: the lab's save and the screen's work),
 	// every five minutes and as the node goes, and opened from at launch; none: not kept
@@ -180,6 +183,7 @@ private:
 	godot::PackedByteArray to_submit_;
 	godot::String submission_path_;
 	godot::String class_folder_ = "user://submissions"; // (Stage 218)
+	godot::String merge_file_; // (Stage 229)
 	bool submitted_ = false; // a submission was made of this run's journal: it is kept without the closing question
 	bool dialogs_here() const;
 	void read_settings();
@@ -191,6 +195,9 @@ private:
 	void submission_file_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
 	void keep_class(); // (Stage 218) the class asked for, and a student asked to be watched
 	void class_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
+	void keep_merge(); // (Stage 229) the notebook's "merge": a member's notebook.json asked for and merged in
+	void merge_file_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
+	void merge_from(const godot::String &path);
 	void open_class(godot::String folder);
 	godot::String exports_folder_;
 	// (Stage 186) the lab journal: what the screen wrote since the last frame, appended to the run's file
@@ -223,6 +230,10 @@ private:
 	void close_replay();
 	bool read_catalogue(godot::String &catalogue) const;
 	static const char *read_beside_catalogue(void *user, const char *path);
+	// (Stage 220, GAME_SPEC §13.11) the author's own benches: read at start, each "keep" written there
+	godot::String authored_folder_ = "user://authored";
+	static const char *read_authored(void *user, const char *path);
+	void keep_authored();
 
 	cg_ui *ui_ = nullptr;
 	bool down_ = false;

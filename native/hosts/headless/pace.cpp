@@ -272,16 +272,25 @@ nlohmann::json converged(const lab::Lab &from, const std::string &at, const std:
 	const auto play = [&](const std::string &token, int64_t cap, lab::ConvergeReadings &read, int64_t &steps) {
 		reasons.clear();
 		// (Stage 178: "p0": no hidden share taken by the heat solve, as until then; "p2": a held cell's step twice as far)
-		const char kind = !token.empty() && (token[0] == 'k' || token[0] == 'h' || token[0] == 's' || token[0] == 'r' || token[0] == 'p' || token[0] == 'g') ? token[0] : 'a';
-		const double scale = std::atof(token.c_str() + (kind == 'a' ? 0 : 1));
-		const double k = kind == 'a' || kind == 'k' ? scale : 1.0, hid = kind == 'a' || kind == 'h' ? scale : 1.0, sh = kind == 'a' || kind == 's' ? scale : 1.0;
-		const double rate = kind == 'a' || kind == 'r' ? scale : 1.0; // (Stage 175: "r3" a rate's driver's; "r0" none measured, as until then)
+		// (Stage 213) kinds in a row multiply: "h10s0.5" the hidden heat's ten, the shares' half
+		double k = 1.0, hid = 1.0, sh = 1.0, rate = 1.0, pinned = -1.0, gas = -1.0;
+		for (size_t i = 0; i < token.size();) {
+			const char kind = token[i] == 'k' || token[i] == 'h' || token[i] == 's' || token[i] == 'r' || token[i] == 'p' || token[i] == 'g' ? token[i] : 'a';
+			char *end = nullptr;
+			const double scale = std::strtod(token.c_str() + i + (kind == 'a' ? 0 : 1), &end);
+			i = end != nullptr && end > token.c_str() + i ? static_cast<size_t>(end - token.c_str()) : token.size();
+			k *= kind == 'a' || kind == 'k' ? scale : 1.0;
+			hid *= kind == 'a' || kind == 'h' ? scale : 1.0;
+			sh *= kind == 'a' || kind == 's' ? scale : 1.0;
+			rate *= kind == 'a' || kind == 'r' ? scale : 1.0; // (Stage 175: "r3" a rate's driver's; "r0" none measured, as until then)
+			pinned = kind == 'p' ? chem::GUIDE_PINNED * scale : pinned;
+			gas = kind == 'g' ? chem::GUIDE_SHARE * scale : gas; // (Stage 195: "g3" a gas's share alone, in fiftieths: g1 as until 195)
+		} // (at "@", its cap: no number read there ends the row)
 		std::string why;
 		std::unique_ptr<lab::Lab> copy = from.copy(); // (Stage 188)
 		copy->set_checking(false);
 		copy->set_guide_limits(chem::GUIDE_KELVIN * k, chem::GUIDE_HIDDEN_KELVIN * hid, chem::GUIDE_SHARE * sh, chem::GUIDE_HIDDEN_SHARE * hid, chem::GUIDE_HIDDEN_JOULES * hid, chem::GUIDE_APART * sh, -1,
-				chem::GUIDE_RATE * rate, chem::GUIDE_MEASURED * sh, kind == 'p' ? chem::GUIDE_PINNED * scale : -1.0,
-				kind == 'g' ? chem::GUIDE_SHARE * scale : -1.0); // (Stage 195: "g3" a gas's share alone, in fiftieths: g1 as until 195)
+				chem::GUIDE_RATE * rate, chem::GUIDE_MEASURED * sh, pinned, gas);
 		const int64_t want = static_cast<int64_t>(SAMPLE_S * lab::TICKS_PER_SECOND);
 		lab::Lab::RunOptions o;
 		o.longest = cap;
@@ -297,10 +306,17 @@ nlohmann::json converged(const lab::Lab &from, const std::string &at, const std:
 			done += ran;
 			++steps;
 			if (const char *series = std::getenv("CHEM_PACE_SERIES")) { // (debug) a reading after each step
-				const lab::ConvergeReadings now = lab::converge_readings(copy->view());
+				const lab::LabView seen = copy->view();
+				const lab::ConvergeReadings now = lab::converge_readings(seen);
 				const auto it = now.find(series);
-				std::fprintf(stderr, "series %s %s %.5f %.3f %.6f %s\n", at.c_str(), token.c_str(), lab::seconds_of_ticks(done), lab::seconds_of_ticks(ran), it != now.end() ? it->second.value : 0.0,
-						copy->guide_reason().c_str());
+				double item_c = 0.0; // (debug, Stage 213) CHEM_PACE_SERIES_ITEM: an item's own celsius beside it
+				if (const char *item = std::getenv("CHEM_PACE_SERIES_ITEM")) {
+					for (const lab::ItemView &v : seen.items) {
+						item_c = v.id == item ? v.celsius : item_c;
+					}
+				}
+				std::fprintf(stderr, "series %s %s %.5f %.3f %.6f %.3f %s\n", at.c_str(), token.c_str(), lab::seconds_of_ticks(done), lab::seconds_of_ticks(ran), it != now.end() ? it->second.value : 0.0,
+						item_c, copy->guide_reason().c_str());
 			}
 			if (ran < cap) {
 				const std::string reason = copy->guide_reason();

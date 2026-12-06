@@ -1,0 +1,866 @@
+// the author mode's inspector (Stage 227, GAME_SPEC §13.11; docs/TDD_227_INSPECTOR.md): a chosen bench item's label,
+// temperature and contents, the file's own values, edited in the readout; each edit the file's, opened again.
+// (Stage 230, docs/TDD_230_UNKNOWNS.md) its unknowns: ranges, alternatives, the seed rolled; with nothing chosen the
+// bench's own values. Each is laid out once as widgets (inspector_layout), from which it is painted, pressed, typed and
+// located.
+#include "ui_impl.hpp"
+
+#include "lab/search.hpp"
+#include "lab/unknowns.hpp"
+
+#include <cmath>
+#include <cstdlib>
+#include <functional>
+#include <string_view>
+
+namespace lab {
+
+namespace {
+
+using json = nlohmann::json;
+using Widget = Ui::Impl::InspectWidget;
+
+constexpr int MATCHES_MOST = 8;
+constexpr size_t TEXT_MOST = 60;
+constexpr float TOP = READOUT.y;
+
+// a number as the file keeps it: whole where it is whole, else its value to ten figures
+json number_of(double x) {
+	if (std::fabs(x) < 1e15 && x == std::floor(x)) {
+		return static_cast<int64_t>(x);
+	}
+	return std::stod(text_of("%.10g", x));
+}
+
+// a number as the field shows it: six figures at most
+std::string shown_number(double x) {
+	return text_of("%.6g", x);
+}
+
+double six_figures(double x) {
+	return std::stod(text_of("%.6g", x));
+}
+
+bool parse_number(const std::string &text, double &out) {
+	if (text.empty()) {
+		return false;
+	}
+	char *end = nullptr;
+	out = std::strtod(text.c_str(), &end);
+	return end != nullptr && *end == '\0' && std::isfinite(out);
+}
+
+// the amount's unit ("g" or "mol"), and whether it is a range
+std::string unit_of(const json &amount) {
+	return amount.is_object() && amount.contains("mol") ? "mol" : "g";
+}
+
+bool ranged(const json &amount) {
+	const std::string u = unit_of(amount);
+	return amount.is_object() && amount.contains(u) && amount.at(u).is_array();
+}
+
+// what the rows edit: its contents, or the alternative shown (none for layers or sides)
+const json *matter_of(const json &spec, int alt) {
+	if (spec.contains("layers") || spec.contains("sides")) {
+		return nullptr;
+	}
+	if (spec.contains("one_of") && spec.at("one_of").is_array() && !spec.at("one_of").empty()) {
+		const json &alts = spec.at("one_of");
+		return &alts.at(static_cast<size_t>(std::clamp(alt, 0, static_cast<int>(alts.size()) - 1)));
+	}
+	return spec.contains("contents") && spec.at("contents").is_object() ? &spec.at("contents") : nullptr;
+}
+
+json *matter_of(json &spec, int alt) {
+	return const_cast<json *>(matter_of(static_cast<const json &>(spec), alt));
+}
+
+// the nudges' steps, largest first (GAME_SPEC §13.3's)
+void steps_of(const std::string &unit, double out[3]) {
+	scales(Quantity{ "", unit == "mol" ? "mol" : "mass_g", unit == "mol" ? "mol" : "g" }, out);
+}
+
+std::string utf8_of(uint32_t codepoint) {
+	std::string ch;
+	if (codepoint < 0x80) {
+		ch = std::string(1, static_cast<char>(codepoint));
+	} else if (codepoint < 0x800) {
+		ch = { static_cast<char>(0xC0 | (codepoint >> 6)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	} else if (codepoint < 0x10000) {
+		ch = { static_cast<char>(0xE0 | (codepoint >> 12)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	} else {
+		ch = { static_cast<char>(0xF0 | (codepoint >> 18)), static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)),
+			static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	}
+	return ch;
+}
+
+std::vector<std::string> split(std::string_view s, char by) {
+	std::vector<std::string> out;
+	size_t from = 0;
+	for (size_t i = 0; i <= s.size(); ++i) {
+		if (i == s.size() || s[i] == by) {
+			out.emplace_back(s.substr(from, i - from));
+			from = i + 1;
+		}
+	}
+	return out;
+}
+
+std::string letter(size_t i) {
+	return std::string(1, static_cast<char>('A' + static_cast<int>(i % 26)));
+}
+
+// a field typed as a number (the rest are words)
+bool numeric(std::string_view field) {
+	return field == "inspect:celsius" || field.rfind("inspect:amount:", 0) == 0 || field == "inspect:bench:seed" || field == "inspect:bench:limit:speed_most";
+}
+
+// a limit's choices, its default first (left out of the file at it)
+struct Choice {
+	const char *key;
+	const char *label;
+	std::vector<std::string> values;
+	std::vector<std::string> shown;
+};
+
+const std::vector<Choice> &limit_choices() {
+	static const std::vector<Choice> alts = {
+		{ "seed", "seed", { "shared", "per_student", "per_group" }, { "shared", "per student", "per group" } },
+		{ "readings", "readings", { "truth", "instruments" }, { "the truth", "by instruments" } },
+		{ "sensing", "sensing", { "truth", "instruments" }, { "the truth", "by instruments" } },
+		{ "report_truth", "report's truth", { "after_check", "never" }, { "after its check", "never" } },
+		{ "debug", "debug panel", { "true", "false" }, { "shown", "hidden" } },
+	};
+	return alts;
+}
+
+std::string limit_value(const json &limits, const Choice &c) {
+	if (!limits.is_object() || !limits.contains(c.key)) {
+		return c.values.front();
+	}
+	const json &v = limits.at(c.key);
+	return v.is_boolean() ? (v.get<bool>() ? "true" : "false") : v.is_string() ? v.get<std::string>() : c.values.front();
+}
+
+} // namespace
+
+auto Ui::Impl::inspected() const -> int {
+	if (!author.on || author.as_student || selected < 0 || selected >= supply_base || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
+		return -1;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(selected)];
+	if (v.kind != "vessel" && v.kind != "balloon" && v.kind != "stopper") {
+		return -1;
+	}
+	return inspected_spec() != nullptr ? selected : -1;
+}
+
+// (Stage 230) the bench's own values: authoring, nothing chosen
+auto Ui::Impl::bench_inspected() const -> bool {
+	return author.on && !author.as_student && selected < 0 && draft.edit == Draft::None;
+}
+
+auto Ui::Impl::inspected_spec() const -> const json * {
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || !author.file.contains("items")) {
+		return nullptr;
+	}
+	const std::string &id = view.items[static_cast<size_t>(selected)].id;
+	for (const json &j : author.file.at("items")) {
+		if (j.value("id", "") == id && j.contains("at")) {
+			return &j;
+		}
+	}
+	return nullptr;
+}
+
+// the species a jar holds whose id, its words or its formula match what is typed in the add's field, nearest first
+auto Ui::Impl::inspect_matches() const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	if (author.inspect.field != "inspect:add" || author.inspect.typed.empty()) {
+		return out;
+	}
+	const chem::SpeciesTable &table = *lab->tables().species;
+	std::vector<std::pair<int, std::string>> found;
+	for (const chem::SpeciesDef &s : table.all_species()) {
+		if (!jar_holds(s)) {
+			continue;
+		}
+		std::vector<std::string> keys = search::words(std::string(s.id));
+		std::string spaced(s.id);
+		for (char &c : spaced) {
+			c = c == '_' ? ' ' : c;
+		}
+		for (const std::string &w : search::words(spaced)) {
+			keys.push_back(w);
+		}
+		for (const std::string &w : search::words(std::string(s.formula))) {
+			keys.push_back(w);
+		}
+		if (search::matches(author.inspect.typed, keys)) {
+			found.emplace_back(search::rank(author.inspect.typed, keys), std::string(s.id));
+		}
+	}
+	std::stable_sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+	for (size_t i = 0; i < found.size() && static_cast<int>(i) < MATCHES_MOST; ++i) {
+		out.push_back(found[i].second);
+	}
+	return out;
+}
+
+// the inspector as widgets, top down. The item's: "inspect:roll", "inspect:label", "inspect:celsius" and
+// "inspect:celsius:nudge:K" (K -2, -1, 1, 2), "inspect:alternatives", "inspect:alt:I", "inspect:alt:remove:I",
+// "inspect:alt:add", a species S's "inspect:range:S", "inspect:unit:S", "inspect:remove:S", "inspect:amount:S" and
+// "inspect:nudge:S:K" (K -3..-1, 1..3), or a range's "inspect:amount:S:lo|hi" and "inspect:nudge:S:lo|hi:K",
+// "inspect:add", "inspect:add:S". The bench's: "inspect:bench:seed", "inspect:bench:roll", and each limit's
+// "inspect:bench:limit:KEY".
+auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
+	std::vector<Widget> out;
+	const float x = READOUT.x;
+	const Author::Inspect &in = author.inspect;
+	const auto text_at = [&](float tx, float ty, const std::string &s, uint32_t color, float size) {
+		Widget w;
+		w.r = Rect{ tx, ty, 0, 0 };
+		w.label = s;
+		w.color = color;
+		w.size = size;
+		out.push_back(std::move(w));
+	};
+	const auto field = [&](const std::string &name, Rect r, const std::string &shown, const std::string &value) {
+		Widget w;
+		w.name = name;
+		w.r = r;
+		w.kind = Widget::Field;
+		w.label = shown;
+		w.value = value;
+		w.on = in.field == name;
+		out.push_back(std::move(w));
+	};
+	const auto pressable = [&](const std::string &name, Rect r, const std::string &label, bool on = false) {
+		Widget w;
+		w.name = name;
+		w.r = r;
+		w.kind = Widget::Button;
+		w.label = label;
+		w.on = on;
+		out.push_back(std::move(w));
+	};
+	const uint64_t seed = lab_view.seed;
+	if (bench_inspected()) {
+		// the bench's own values (Stage 230)
+		const json &file = author.file;
+		const uint64_t own = file.contains("seed") && file.at("seed").is_number_unsigned() ? file.at("seed").get<uint64_t>() : 0;
+		text_at(x + 16, TOP + 40, "the bench", INK, 20);
+		text_at(x + 16, TOP + 62, "its own values (choose an item to inspect it); Enter keeps a typed one", DIM, 14);
+		text_at(x + 16, TOP + 96, "seed", INK, 16);
+		field("inspect:bench:seed", Rect{ x + 150, TOP + 74, 130, 32 }, std::to_string(own), std::to_string(own));
+		pressable("inspect:bench:roll", Rect{ x + 290, TOP + 74, 214, 32 }, "roll another seed");
+		if (seed != own) {
+			text_at(x + 150, TOP + 126, "this student's or group's: " + std::to_string(seed), DIM, 14);
+		}
+		const std::string bench_readings = file.value("readings", "truth");
+		text_at(x + 16, TOP + 164, "readings", INK, 16);
+		pressable("inspect:bench:readings", Rect{ x + 150, TOP + 142, 200, 32 }, bench_readings == "instruments" ? "by instruments" : "the truth", bench_readings == "instruments");
+		text_at(x + 16, TOP + 214, "limits: what the file keeps from view while it is open", INK, 16);
+		const json limits = file.contains("limits") ? file.at("limits") : json::object();
+		float y = TOP + 228;
+		for (const Choice &c : limit_choices()) {
+			const std::string v = limit_value(limits, c);
+			size_t i = 0;
+			while (i < c.values.size() && c.values[i] != v) {
+				++i;
+			}
+			text_at(x + 16, y + 22, c.label, INK, 16);
+			pressable(std::string("inspect:bench:limit:") + c.key, Rect{ x + 200, y, 200, 32 }, i < c.shown.size() ? c.shown[i] : v, i > 0);
+			y += 42;
+		}
+		for (const char *key : { "course", "assignment", "speed_most" }) {
+			const bool number = std::string_view(key) == "speed_most";
+			const std::string v = limits.contains(key) ? (number ? shown_number(limits.at(key).get<double>()) : limits.at(key).get<std::string>()) : std::string();
+			text_at(x + 16, y + 22, number ? "speed at most" : key, INK, 16);
+			field(std::string("inspect:bench:limit:") + key, Rect{ x + 200, y, 304, 32 }, v.empty() ? (number ? "no limit" : "none") : v, v);
+			y += 42;
+		}
+		return out;
+	}
+	const int index = inspected();
+	if (index < 0) {
+		return out;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const json &spec = *inspected_spec();
+	text_at(x + 16, TOP + 40, v.id + " (" + (v.glassware.empty() ? v.kind : v.glassware) + (v.kind == "vessel" ? text_of(", %.0f mL)", v.nominal_ml) : std::string(")")), INK, 20);
+	pressable("inspect:roll", Rect{ x + 344, TOP + 14, 160, 30 }, "roll another seed");
+	text_at(x + 16, TOP + 62, "its file's values: click one to type it; Enter keeps it, Escape leaves it", DIM, 14);
+	text_at(x + 16, TOP + 96, "label", INK, 16);
+	field("inspect:label", Rect{ x + 130, TOP + 74, 374, 32 }, spec.value("label", "") == "" ? "none" : spec.value("label", ""), spec.value("label", ""));
+	if (v.kind == "vessel") {
+		text_at(x + 16, TOP + 140, "temperature", INK, 16);
+		const std::string c = spec.contains("celsius") ? shown_number(spec.at("celsius").get<double>()) : std::string();
+		field("inspect:celsius", Rect{ x + 130, TOP + 118, 110, 32 }, c.empty() ? text_of("the room's (%.0f C)", lab_view.room_celsius) : c + " C", c);
+		for (const int k : { -2, -1, 1, 2 }) {
+			const int slot = k < 0 ? k + 2 : k + 1;
+			pressable("inspect:celsius:nudge:" + std::to_string(k), Rect{ x + 250 + static_cast<float>(slot) * 64, TOP + 118, 58, 32 }, k == -2 ? "-10" : k == -1 ? "-1" : k == 1 ? "+1" : "+10");
+		}
+	}
+	float y = TOP + 176;
+	text_at(x + 16, y + 16, "contents", INK, 16);
+	if (spec.contains("layers") || spec.contains("sides")) {
+		text_at(x + 16, y + 46, std::string("its matter is in ") + (spec.contains("layers") ? "layers" : "sides") + ": not edited here", DIM, 14);
+		return out;
+	}
+	const bool alternatives = spec.contains("one_of") && spec.at("one_of").is_array() && !spec.at("one_of").empty();
+	int alt = 0;
+	if (alternatives) {
+		const json &alts = spec.at("one_of");
+		alt = std::clamp(in.alt, 0, static_cast<int>(alts.size()) - 1);
+		const size_t pick = rolled_pick(alts.size(), seed, v.id);
+		float tx = x + 16, ty = y + 26; // (the tabs in rows of five, "+ alternative" after them)
+		for (size_t i = 0; i <= alts.size(); ++i) {
+			const float w = i < alts.size() ? 80 : 130;
+			if (tx + w > x + 504) {
+				tx = x + 16;
+				ty += 36;
+			}
+			if (i == alts.size()) {
+				pressable("inspect:alt:add", Rect{ tx, ty, w, 30 }, "+ alternative");
+				break;
+			}
+			pressable("inspect:alt:" + std::to_string(i), Rect{ tx, ty, 50, 30 }, letter(i) + (i == pick ? "*" : ""), static_cast<int>(i) == alt);
+			pressable("inspect:alt:remove:" + std::to_string(i), Rect{ tx + 52, ty, 26, 30 }, "x");
+			tx += 96;
+		}
+		text_at(x + 16, ty + 52, "alternatives: this seed holds " + letter(pick) + " (*); the rows edit " + letter(static_cast<size_t>(alt)), DIM, 14);
+		y = ty + 66;
+	} else {
+		pressable("inspect:alternatives", Rect{ x + 344, y - 2, 160, 28 }, "alternatives");
+		y += 34;
+	}
+	const json *matter = matter_of(spec, alt);
+	if (matter != nullptr) {
+		const chem::SpeciesTable &table = *lab->tables().species;
+		for (const auto &entry : matter->items()) {
+			const std::string &s = entry.key();
+			const json &a = entry.value();
+			const std::string unit = unit_of(a);
+			const chem::SpeciesId id = table.find(s);
+			std::string name = s;
+			if (table.has(id)) {
+				const chem::SpeciesDef &d = table.species(id);
+				const char *phase = d.phase == chem::Phase::Solid ? "s" : d.phase == chem::Phase::Liquid ? "l" : d.phase == chem::Phase::Aqueous ? "aq" : "g";
+				name = std::string(d.formula) + "(" + phase + ")  " + s;
+			}
+			text_at(x + 16, y + 20, name, INK, 16);
+			const bool range = ranged(a);
+			pressable("inspect:range:" + s, Rect{ x + 280, y, 64, 28 }, "range", range);
+			pressable("inspect:unit:" + s, Rect{ x + 352, y, 56, 28 }, unit);
+			pressable("inspect:remove:" + s, Rect{ x + 448, y, 56, 28 }, "x");
+			double steps[3];
+			steps_of(unit, steps);
+			const auto amount_row = [&](const std::string &end, float ry, double value) {
+				const std::string suffix = end.empty() ? "" : ":" + end;
+				field("inspect:amount:" + s + suffix, Rect{ x + 16, ry, 150, 32 }, (end.empty() ? "" : end == "lo" ? "low " : "high ") + shown_number(value) + " " + unit, shown_number(value));
+				for (const int k : { -3, -2, -1, 1, 2, 3 }) {
+					const double step = steps[k < 0 ? k + 3 : 3 - k];
+					std::string label = text_of(step >= 1.0 ? "%.0f" : "%g", step);
+					label = label.rfind("0.", 0) == 0 ? label.substr(1) : label;
+					const int slot = k < 0 ? k + 3 : k + 2;
+					pressable("inspect:nudge:" + s + suffix + ":" + std::to_string(k), Rect{ x + 176 + static_cast<float>(slot) * 55, ry, 50, 32 }, (k < 0 ? "-" : "+") + label);
+				}
+			};
+			if (range) {
+				const json &ends = a.at(unit);
+				amount_row("lo", y + 36, ends.at(0).get<double>());
+				amount_row("hi", y + 76, ends.at(1).get<double>());
+				text_at(x + 16, y + 132, "rolled: " + shown_number(rolled(ends, seed, v.id + ":" + s)) + " " + unit + text_of(" (seed %.0f)", static_cast<double>(seed)), DIM, 14);
+				y += 146;
+			} else {
+				amount_row("", y + 36, a.at(unit).get<double>());
+				y += 80;
+			}
+		}
+	}
+	text_at(x + 16, y + 16, "add a species: type its name or formula", INK, 15);
+	field("inspect:add", Rect{ x + 16, y + 26, 488, 32 }, in.field == "inspect:add" ? in.typed : "search", in.field == "inspect:add" ? in.typed : std::string());
+	const std::vector<std::string> found = inspect_matches();
+	for (size_t i = 0; i < found.size(); ++i) {
+		const Rect r{ x + 16, y + 66 + static_cast<float>(i) * 34, 488, 30 };
+		if (r.y + r.h > READOUT.y + READOUT.h) {
+			break;
+		}
+		pressable("inspect:add:" + found[i], r, found[i]);
+	}
+	return out;
+}
+
+auto Ui::Impl::inspect_rect(std::string_view what, Rect &r) const -> bool {
+	if (what.substr(0, 8) != "inspect:") {
+		return false;
+	}
+	for (const Widget &w : inspector_layout()) {
+		if (!w.name.empty() && w.name == what) {
+			r = w.r;
+			return true;
+		}
+	}
+	return false;
+}
+
+// an edit of the file: opened again; refused (by the change, or by the opening), the file before it stays and why is
+// said
+auto Ui::Impl::file_edit(const std::function<bool(json &file, std::string &why)> &change) -> bool {
+	json next = author.file;
+	std::string why;
+	if (!change(next, why)) {
+		message = why;
+		return false;
+	}
+	if (next == author.file) {
+		return true;
+	}
+	if (!author_reopen(next, why)) {
+		std::string no;
+		author_reopen(author.file, no);
+		message = why;
+		return false;
+	}
+	author.file = std::move(next);
+	author.changed = true;
+	author.leaving = false;
+	return true;
+}
+
+// an edit of the chosen item's spec
+auto Ui::Impl::inspect_edit(const std::function<bool(json &item, std::string &why)> &change) -> bool {
+	const json *spec = inspected_spec();
+	if (spec == nullptr) {
+		return false;
+	}
+	const std::string id = spec->value("id", "");
+	return file_edit([&](json &file, std::string &why) {
+		for (json &j : file.at("items")) {
+			if (j.value("id", "") == id && j.contains("at")) {
+				return change(j, why);
+			}
+		}
+		return true;
+	});
+}
+
+// a button pressed, by its name
+auto Ui::Impl::inspect_button(const std::string &name) -> bool {
+	const std::vector<std::string> part = split(name, ':'); // inspect:WHAT:...
+	if (part.size() < 2) {
+		return false;
+	}
+	const int alt = author.inspect.alt;
+	const std::string item = inspected() >= 0 ? view.items[static_cast<size_t>(inspected())].id : std::string();
+	if (name == "inspect:roll" || name == "inspect:bench:roll") {
+		return file_edit([&](json &file, std::string &) {
+			const uint64_t own = file.contains("seed") && file.at("seed").is_number_unsigned() ? file.at("seed").get<uint64_t>() : 0;
+			file["seed"] = next_seed(own);
+			return true;
+		});
+	}
+	if (name == "inspect:bench:readings") {
+		return file_edit([&](json &file, std::string &) {
+			if (file.value("readings", "truth") == "instruments") {
+				file.erase("readings");
+			} else {
+				file["readings"] = "instruments";
+			}
+			return true;
+		});
+	}
+	if (part.size() == 4 && part[1] == "bench" && part[2] == "limit") {
+		for (const Choice &c : limit_choices()) {
+			if (part[3] != c.key) {
+				continue;
+			}
+			return file_edit([&](json &file, std::string &) {
+				json limits = file.contains("limits") ? file.at("limits") : json::object();
+				const std::string now = limit_value(limits, c);
+				size_t i = 0;
+				while (i < c.values.size() && c.values[i] != now) {
+					++i;
+				}
+				const std::string next = c.values[(i + 1) % c.values.size()];
+				if (next == c.values.front()) {
+					limits.erase(c.key);
+				} else if (next == "true" || next == "false") {
+					limits[c.key] = next == "true";
+				} else {
+					limits[c.key] = next;
+				}
+				if (limits.empty()) {
+					file.erase("limits");
+				} else {
+					file["limits"] = limits;
+				}
+				return true;
+			});
+		}
+		return false;
+	}
+	if (part[1] == "celsius" && part.size() == 4) {
+		const int k = std::atoi(part[3].c_str());
+		const double room = lab_view.room_celsius;
+		return inspect_edit([&](json &spec, std::string &) {
+			const double was = spec.contains("celsius") ? spec.at("celsius").get<double>() : room;
+			spec["celsius"] = number_of(std::round((was + (k == -2 ? -10.0 : k == -1 ? -1.0 : k == 1 ? 1.0 : 10.0)) * 1e6) / 1e6);
+			return true;
+		});
+	}
+	if (name == "inspect:alternatives") {
+		author.inspect.alt = 0;
+		return inspect_edit([&](json &spec, std::string &) {
+			json first = spec.contains("contents") ? spec.at("contents") : json::object();
+			spec.erase("contents");
+			spec["one_of"] = json::array({ first });
+			return true;
+		});
+	}
+	if (name == "inspect:alt:add") {
+		const bool added_one = inspect_edit([&](json &spec, std::string &) {
+			json &alts = spec.at("one_of");
+			alts.push_back(alts.at(static_cast<size_t>(std::clamp(alt, 0, static_cast<int>(alts.size()) - 1))));
+			return true;
+		});
+		if (added_one) {
+			author.inspect.alt = static_cast<int>(inspected_spec()->at("one_of").size()) - 1;
+		}
+		return true;
+	}
+	if (part[1] == "alt" && part.size() == 4 && part[2] == "remove") {
+		const size_t i = static_cast<size_t>(std::atoi(part[3].c_str()));
+		inspect_edit([&](json &spec, std::string &) {
+			json &alts = spec.at("one_of");
+			if (i < alts.size()) {
+				alts.erase(i);
+			}
+			if (alts.size() == 1) {
+				spec["contents"] = alts.at(0);
+				spec.erase("one_of");
+			} else if (alts.empty()) {
+				spec.erase("one_of");
+			}
+			return true;
+		});
+		author.inspect.alt = std::max(0, alt - (static_cast<int>(i) <= alt ? 1 : 0));
+		return true;
+	}
+	if (part[1] == "alt" && part.size() == 3) {
+		author.inspect.alt = std::atoi(part[2].c_str());
+		return true;
+	}
+	if (part[1] == "add" && part.size() == 3) {
+		const std::string s = part[2];
+		const json jar = jar_amount(*lab->tables().species, s);
+		inspect_edit([&](json &spec, std::string &) {
+			json *matter = matter_of(spec, alt);
+			if (matter == nullptr) {
+				spec["contents"] = json::object();
+				matter = &spec.at("contents");
+			}
+			if (!matter->contains(s)) {
+				(*matter)[s] = jar;
+			}
+			return true;
+		});
+		if (const json *spec = inspected_spec(); spec != nullptr && matter_of(*spec, alt) != nullptr && matter_of(*spec, alt)->contains(s)) {
+			const json &a = matter_of(*spec, alt)->at(s);
+			if (!ranged(a)) {
+				author.inspect = Author::Inspect{ item, "inspect:amount:" + s, shown_number(a.at(unit_of(a)).get<double>()), true, alt };
+			}
+		}
+		return true;
+	}
+	if (part.size() < 3) {
+		return false;
+	}
+	const std::string s = part[2];
+	const chem::SpeciesTable &table = *lab->tables().species;
+	const auto on_amount = [&](const std::function<bool(json &amount, std::string &why)> &change) {
+		return inspect_edit([&](json &spec, std::string &why) {
+			json *matter = matter_of(spec, alt);
+			if (matter == nullptr || !matter->contains(s)) {
+				return true;
+			}
+			return change(matter->at(s), why);
+		});
+	};
+	if (part[1] == "remove") {
+		return inspect_edit([&](json &spec, std::string &) {
+			json *matter = matter_of(spec, alt);
+			if (matter != nullptr) {
+				matter->erase(s);
+				if (matter->empty() && spec.contains("contents")) {
+					spec.erase("contents");
+				}
+			}
+			return true;
+		});
+	}
+	if (part[1] == "range") {
+		return on_amount([&](json &a, std::string &) {
+			const std::string unit = unit_of(a);
+			if (ranged(a)) {
+				a[unit] = number_of(six_figures((a.at(unit).at(0).get<double>() + a.at(unit).at(1).get<double>()) / 2.0));
+			} else {
+				const double v = a.at(unit).get<double>();
+				a[unit] = json::array({ number_of(v), number_of(six_figures(1.5 * v)) });
+			}
+			return true;
+		});
+	}
+	if (part[1] == "unit") {
+		const chem::SpeciesId sid = table.find(s);
+		const double molar_g = table.has(sid) ? static_cast<double>(table.molar_mass_ug(sid)) / 1e6 : 0.0;
+		return on_amount([&](json &a, std::string &why) {
+			const std::string from = unit_of(a), to = from == "g" ? "mol" : "g";
+			if (!(molar_g > 0.0)) {
+				why = s + " has no molar mass to turn its unit by";
+				return false;
+			}
+			const auto turn = [&](double value) { return number_of(six_figures(from == "g" ? value / molar_g : value * molar_g)); };
+			json turned = ranged(a) ? json::array({ turn(a.at(from).at(0).get<double>()), turn(a.at(from).at(1).get<double>()) }) : turn(a.at(from).get<double>());
+			a.erase(from);
+			a[to] = turned;
+			return true;
+		});
+	}
+	if (part[1] == "nudge") {
+		const bool end = part.size() == 5;
+		const std::string which = end ? part[3] : std::string();
+		const int k = std::atoi(part[end ? 4 : 3].c_str());
+		if (k < -3 || k > 3 || k == 0) {
+			return false;
+		}
+		return on_amount([&](json &a, std::string &why) {
+			const std::string unit = unit_of(a);
+			double steps[3];
+			steps_of(unit, steps);
+			const double step = steps[k < 0 ? k + 3 : 3 - k];
+			json &value = end ? a.at(unit).at(which == "lo" ? 0 : 1) : a.at(unit);
+			const double next = std::round((value.get<double>() + (k < 0 ? -step : step)) / step) * step;
+			if (!(next > 0.0)) {
+				why = "an amount above 0: take a species out by its x";
+				return false;
+			}
+			value = number_of(next);
+			if (end && a.at(unit).at(0).get<double>() > a.at(unit).at(1).get<double>()) {
+				why = "its low is above its high";
+				return false;
+			}
+			return true;
+		});
+	}
+	return false;
+}
+
+// a field's Enter: what was typed, kept
+auto Ui::Impl::inspect_commit(const Author::Inspect &was) -> void {
+	const std::vector<std::string> part = split(was.field, ':');
+	const int alt = was.alt;
+	if (was.field == "inspect:label") {
+		inspect_edit([&](json &spec, std::string &) {
+			if (was.typed.empty()) {
+				spec.erase("label");
+			} else {
+				spec["label"] = was.typed;
+			}
+			return true;
+		});
+	} else if (was.field == "inspect:celsius") {
+		inspect_edit([&](json &spec, std::string &why) {
+			double c = 0.0;
+			if (was.typed.empty()) {
+				spec.erase("celsius"); // (the room's)
+				return true;
+			}
+			if (!parse_number(was.typed, c)) {
+				why = "\"" + was.typed + "\" is not a temperature";
+				return false;
+			}
+			spec["celsius"] = number_of(c);
+			return true;
+		});
+	} else if (part.size() >= 3 && part[1] == "amount") {
+		const std::string s = part[2], end = part.size() == 4 ? part[3] : std::string();
+		inspect_edit([&](json &spec, std::string &why) {
+			double v = 0.0;
+			if (!parse_number(was.typed, v) || !(v > 0.0)) {
+				why = "an amount above 0: take a species out by its x";
+				return false;
+			}
+			json *matter = matter_of(spec, alt);
+			if (matter == nullptr || !matter->contains(s)) {
+				return true;
+			}
+			json &a = matter->at(s);
+			const std::string unit = unit_of(a);
+			if (end.empty()) {
+				a[unit] = number_of(v);
+				return true;
+			}
+			a[unit][end == "lo" ? 0 : 1] = number_of(v);
+			if (a.at(unit).at(0).get<double>() > a.at(unit).at(1).get<double>()) {
+				why = "its low is above its high";
+				return false;
+			}
+			return true;
+		});
+	} else if (was.field == "inspect:add") {
+		const Author::Inspect now = author.inspect;
+		author.inspect = was;
+		const std::vector<std::string> found = inspect_matches(); // (Enter: the first found, as a press on it)
+		author.inspect = now;
+		if (!found.empty()) {
+			inspect_button("inspect:add:" + found.front());
+		}
+	} else if (was.field == "inspect:bench:seed") {
+		file_edit([&](json &file, std::string &why) {
+			char *stop = nullptr;
+			const unsigned long long seed = std::strtoull(was.typed.c_str(), &stop, 10);
+			if (was.typed.empty() || stop == nullptr || *stop != '\0') {
+				why = "a seed is a whole number, 0 or more";
+				return false;
+			}
+			if (seed == 0) {
+				file.erase("seed");
+			} else {
+				file["seed"] = static_cast<uint64_t>(seed);
+			}
+			return true;
+		});
+	} else if (part.size() == 4 && part[1] == "bench" && part[2] == "limit") {
+		const std::string key = part[3];
+		file_edit([&](json &file, std::string &why) {
+			json limits = file.contains("limits") ? file.at("limits") : json::object();
+			if (was.typed.empty()) {
+				limits.erase(key);
+			} else if (key == "speed_most") {
+				double v = 0.0;
+				if (!parse_number(was.typed, v)) {
+					why = "\"" + was.typed + "\" is not a speed";
+					return false;
+				}
+				limits[key] = number_of(v);
+			} else {
+				limits[key] = was.typed;
+			}
+			if (limits.empty()) {
+				file.erase("limits");
+			} else {
+				file["limits"] = limits;
+			}
+			return true;
+		});
+	}
+}
+
+auto Ui::Impl::inspect_press(float x, float y) -> bool {
+	if (inspected() < 0 && !bench_inspected()) {
+		author.inspect = Author::Inspect{};
+		return false;
+	}
+	const std::string item = inspected() >= 0 ? view.items[static_cast<size_t>(inspected())].id : std::string();
+	const int alt = author.inspect.alt;
+	for (const Widget &w : inspector_layout()) {
+		if (w.name.empty() || !w.r.has(x, y)) {
+			continue;
+		}
+		if (w.kind == Widget::Field) {
+			const bool again = w.name == "inspect:add" && author.inspect.field == "inspect:add";
+			author.inspect = Author::Inspect{ item, w.name, again ? author.inspect.typed : w.value, !again && w.name != "inspect:add", alt };
+			return true;
+		}
+		author.inspect = Author::Inspect{ item, "", "", true, alt };
+		inspect_button(w.name);
+		return true;
+	}
+	// a press elsewhere: the field left, what was typed in it dropped
+	author.inspect = Author::Inspect{ item, "", "", true, alt };
+	return false;
+}
+
+auto Ui::Impl::type_inspector(Ui::Key key, uint32_t codepoint) -> bool {
+	Author::Inspect &in = author.inspect;
+	const int index = inspected();
+	const std::string item = index >= 0 ? view.items[static_cast<size_t>(index)].id : std::string();
+	if (in.field.empty() || (index < 0 && !bench_inspected()) || item != in.item) {
+		in.field.clear();
+		return false;
+	}
+	if (key == Ui::KeyEscape) {
+		in.field.clear();
+		in.typed.clear();
+		return true;
+	}
+	if (in.fresh && (key == Ui::KeyBackspace || key == Ui::KeyText)) {
+		in.fresh = false;
+		in.typed.clear(); // (the first key: what was shown makes way)
+		if (key == Ui::KeyBackspace) {
+			return true;
+		}
+	}
+	if (key == Ui::KeyBackspace) {
+		while (!in.typed.empty() && (static_cast<unsigned char>(in.typed.back()) & 0xC0) == 0x80) {
+			in.typed.pop_back();
+		}
+		if (!in.typed.empty()) {
+			in.typed.pop_back();
+		}
+		return true;
+	}
+	if (key == Ui::KeyText) {
+		if (numeric(in.field)) {
+			const bool sign = in.field == "inspect:celsius";
+			if (((codepoint >= '0' && codepoint <= '9') || codepoint == '.' || codepoint == 'e' || (codepoint == '-' && sign)) && in.typed.size() < 16) {
+				in.typed += static_cast<char>(codepoint);
+			}
+			return true;
+		}
+		if (codepoint < 32 || codepoint == 127 || codepoint > 0x10FFFF || (codepoint >= 0xD800 && codepoint <= 0xDFFF)) {
+			return true;
+		}
+		const std::string typed = in.typed + utf8_of(codepoint);
+		if (typed.size() <= TEXT_MOST && allowed_text(typed)) {
+			in.typed = typed;
+		}
+		return true;
+	}
+	if (key != Ui::KeyEnter) {
+		return true;
+	}
+	const Author::Inspect was = in;
+	in.field.clear();
+	in.typed.clear();
+	inspect_commit(was);
+	return true;
+}
+
+auto Ui::Impl::paint_inspector() -> void {
+	const Author::Inspect &in = author.inspect;
+	for (const Widget &w : inspector_layout()) {
+		switch (w.kind) {
+		case Widget::Text:
+			text(w.r.x, w.r.y, w.label, w.color, w.size);
+			break;
+		case Widget::Button:
+			button(w.r, w.label, w.on, 15);
+			break;
+		case Widget::Field: {
+			const bool typing = in.field == w.name;
+			rect_fill(w.r, typing ? rgba(30, 30, 30) : rgba(24, 24, 24));
+			outline(w.r, typing ? GUIDE : GRID, typing ? 2.0f : 1.0f);
+			const std::string shown = typing ? (in.fresh ? w.value : in.typed) + (in.fresh ? "" : "_") : w.label;
+			text(w.r.x + 8, w.r.y + w.r.h / 2 + 6, shown, typing || !w.value.empty() ? INK : DIM, 16);
+			break;
+		}
+		}
+	}
+}
+
+} // namespace lab

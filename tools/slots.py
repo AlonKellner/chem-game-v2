@@ -16,7 +16,8 @@ LOCAL=gpu (Godot, the pictures and timings of the optical pass, the extension th
 REASON (a profiler, a reading of this machine's own CPU): they wait as long as they must, and are logged.
 
   slots.py run [--slots N] [--kind K] [--name NAME] [--build DIR [--targets T ...]] [--hint TEXT] -- COMMAND...
-  slots.py status            # who holds slots, who waits
+  slots.py gpu [--name NAME] -- COMMAND...   # (Stage 224) the GPU alone: one run at a time times or pictures it
+  slots.py status            # who holds slots, who waits, who holds the GPU
   slots.py report [HOURS]    # every run's wait and length by kind (24 h): those over LOCAL_MOST_S, the 90th percentile
   slots.py --self-test
 
@@ -373,6 +374,79 @@ def run(argv):
     return rc
 
 
+def other_godots(own=None):
+    """(Stage 224) Godot's processes on this machine outside OWN's tree of processes: what shares the GPU with a run."""
+    try:
+        out = subprocess.run(["ps", "-axo", "pid=,ppid=,command="], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    procs = {}
+    for line in out.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3 and parts[0].isdigit():
+            procs[int(parts[0])] = (int(parts[1]), parts[2])
+    def under(pid, root):
+        seen = 0
+        while pid and pid in procs and seen < 64:
+            if pid == root:
+                return True
+            pid, seen = procs[pid][0], seen + 1
+        return False
+    return [(pid, cmd) for pid, (_, cmd) in procs.items()
+            if re.search(r"(^|/)[Gg]odot[^/ ]*( |$)", cmd) and "--headless" not in cmd and not (own and under(pid, own))]
+
+
+def gpu(argv):
+    """(Stage 224) The GPU alone: a run that times or pictures the optical pass holds this machine's one GPU lock (a
+    peer's timings overlapped another's screenshots unnoticed, 2026-12-05). It waits as long as it must (the GPU is
+    the rule's exception), says who holds the lock, and says when a Godot outside the lock (make run) shares the GPU."""
+    name, i = None, 0
+    while i < len(argv) and argv[i] != "--":
+        if argv[i] == "--name" and i + 1 < len(argv):
+            name, i = argv[i + 1], i + 2
+        else:
+            i += 1
+    cmd = argv[i + 1:]
+    if not cmd:
+        print(__doc__)
+        return 2
+    if os.environ.get("GPU_HELD"):
+        return subprocess.run(cmd).returncode
+    name = name or " ".join(cmd)[:80]
+    d = state_dir()
+    holder = os.path.join(d, "gpu.json")
+    fd = os.open(os.path.join(d, "gpu.lock"), os.O_CREAT | os.O_RDWR, 0o644)
+    t0 = time.time()
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        h = read_json(holder, {}) or {}
+        print(f"slots: {name}: waiting for the GPU (held by {h.get('name', '?')} in {h.get('worktree', '?')}, "
+              f"pid {h.get('pid', '?')})", file=sys.stderr, flush=True)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+    waited = time.time() - t0
+    with open(holder, "w") as f:
+        json.dump({"pid": os.getpid(), "name": name, "worktree": os.path.basename(ROOT), "started": time.time()}, f)
+    shared = other_godots()
+    if shared:
+        print(f"!! slots: {name}: the GPU is shared with Godot outside the lock: "
+              + ", ".join(f"{p} ({c[:60]})" for p, c in shared[:3]) + " (its timings read both)", file=sys.stderr, flush=True)
+    t1 = time.time()
+    try:
+        rc = subprocess.run(cmd, env=dict(os.environ, GPU_HELD="1")).returncode
+    except KeyboardInterrupt:
+        rc = 130
+    finally:
+        try:
+            os.unlink(holder)
+        except OSError:
+            pass
+        os.close(fd)
+    log({"at": int(t0), "key": name, "kind": "gpu", "slots": 0, "wait_s": waited, "run_s": time.time() - t1, "rc": rc,
+         "local": "gpu", "shared": len(shared), "worktree": os.path.basename(ROOT)})
+    return rc
+
+
 def status():
     s = Slots()
     hs = s.holders()
@@ -382,6 +456,9 @@ def status():
               + (f", about {h['estimate']:.0f} s" if h.get("estimate") else "") + ")")
     for _, q in s.queue():
         print(f"  waits for {q['slots']}: {q['name']} (pid {q['pid']}, for {time.time() - q['asked']:.0f} s)")
+    g = read_json(os.path.join(s.d, "gpu.json"), None)
+    if g:
+        print(f"  the GPU: {g['name']} in {g['worktree']} (pid {g['pid']}, for {time.time() - g['started']:.0f} s)")
     return 0
 
 
@@ -432,6 +509,20 @@ def self_test():
         a.release()
         assert b.free_count() == SLOTS - 1
         b.release()
+    # (Stage 224) the GPU: two runs never hold it at once (each writes when it starts and ends; the spans do not cross)
+    with tempfile.TemporaryDirectory() as d:
+        marks = os.path.join(d, "marks")
+        env = dict(os.environ, SLOTS_DIR=d)
+        env.pop("GPU_HELD", None)
+        step = f"import time,sys; open({marks!r},'a').write('s %f\\n' % time.time()); time.sleep(0.4); open({marks!r},'a').write('e %f\\n' % time.time())"
+        ps = [subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "gpu", "--name", f"t{i}", "--", sys.executable, "-c", step],
+                               env=env, stderr=subprocess.DEVNULL) for i in range(2)]
+        assert all(p.wait(timeout=30) == 0 for p in ps)
+        ev = sorted((float(t), k) for k, t in (l.split() for l in open(marks)))
+        assert [k for _, k in ev] == ["s", "e", "s", "e"], ev
+        assert not os.path.exists(os.path.join(d, "gpu.json"))
+    # Godot outside a run's own processes: a process of its tree is not counted
+    assert all(pid != os.getpid() for pid, _ in other_godots(os.getpid()))
     print("slots: self-test ok")
     return 0
 
@@ -444,6 +535,8 @@ def main(argv):
         return self_test()
     if argv[0] == "run":
         return run(argv[1:])
+    if argv[0] == "gpu":
+        return gpu(argv[1:])
     if argv[0] == "status":
         return status()
     if argv[0] == "report":

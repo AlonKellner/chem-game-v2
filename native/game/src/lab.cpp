@@ -179,6 +179,9 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			if (impl->limits.per_student && !impl->limits.student.empty()) {
 				// a student's own seed (the screen writes who, and the assignment, into the bench it opens)
 				impl->seed = student_seed(impl->limits.course, impl->limits.assignment, impl->limits.student);
+			} else if (impl->limits.per_group && !impl->limits.group.empty()) {
+				// (Stage 229) a group's seed: every member the same bench, whoever they are (D17)
+				impl->seed = group_seed(impl->limits.course, impl->limits.assignment, impl->limits.group);
 			}
 		}
 		if (bench.contains("grid")) {
@@ -192,15 +195,13 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		for (const json &j : bench.at("items")) {
 			Item item;
 			item.id = j.at("id").get<std::string>();
-			if (item.id.empty() || impl->find(item.id) >= 0) {
+			// unique among the items, and among the supplies; (Stage 220, GAME_SPEC §13.11) an item may bear a supply's
+			// name, as the first copy taken out of it does (a lab written back as items)
+			if (item.id.empty() || (j.contains("at") ? impl->find(item.id) >= 0 : impl->find_supply(item.id) >= 0)) {
 				why = "an item's id is empty or used twice: \"" + item.id + "\"";
 				return nullptr;
 			}
 			const std::string kind = j.at("kind").get<std::string>();
-			if (impl->find_supply(item.id) >= 0) {
-				why = "an item's id is empty or used twice: \"" + item.id + "\"";
-				return nullptr;
-			}
 			if (!j.contains("at")) {
 				// a supply (GAME_SPEC §13, Stage 61): a template, made below in a world of its own, no part of this one
 				const auto &only = impl->limits.supplies; // (Stage 214) a file's limits: the cabinet only these
@@ -549,8 +550,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 						return nullptr;
 					}
 				}
-				const double u = 0.5 * (1.0 + instruments::share(impl->seed, item.id + ":one_of"));
-				const size_t pick = std::min(list.size() - 1, static_cast<size_t>(u * static_cast<double>(list.size())));
+				const size_t pick = rolled_pick(list.size(), impl->seed, item.id); // (Stage 230: the pick named, lab/unknowns.hpp)
 				holds.push_back({ item.cell, &list.at(pick) });
 			}
 			std::map<int32_t, int64_t> own; // what its own cell holds, by species: its air is added to it (Stage 65)
@@ -770,6 +770,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	// writes, with the commands taken from here while no time passes
 	made->impl_->opened = std::move(bench);
 	made->impl_->arranged.clear();
+	made->impl_->arranged_made.clear();
 	return made;
 }
 
@@ -838,7 +839,7 @@ std::string Lab::guide_reason(double *share) const {
 	if (!(c.share > 0.0) || c.cell < 0) {
 		return "";
 	}
-	const std::string what = c.species >= 0 ? std::string(impl_->table().species(chem::SpeciesId{ c.species }).id) : c.species == -1 ? "T" : "hidden";
+	const std::string what = c.species >= 0 ? std::string(impl_->table().species(chem::SpeciesId{ c.species }).id) : c.species == -1 ? "T" : c.species == -3 ? "pinned" : "hidden";
 	return impl_->world().cell_name(chem::CellId{ c.cell }) + " " + what;
 }
 

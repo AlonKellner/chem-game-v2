@@ -131,6 +131,9 @@ CG_API cg_lab *cg_lab_load(const char *save_json);
  * its "setup"; opened, it is this lab. Borrowed until the next call on this lab. NULL, with cg_last_error, after any
  * time has passed or for a lab loaded from a save (its save holds it). */
 CG_API const char *cg_lab_bench(cg_lab *lab);
+/* (Stage 220, GAME_SPEC §13.11) The same, its commands folded into its items while each can be (a copy taken onto a
+ * square, a place or a move along the bench), the rest in its "setup". Borrowed, refused, as cg_lab_bench. */
+CG_API const char *cg_lab_bench_items(cg_lab *lab);
 
 /* (Stage 145, GAME_SPEC §13.9) The lab's notebook as text: "json"
  * (chem-notebook/1), "csv" (an entry a row, each reading with what its
@@ -425,6 +428,17 @@ CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
 CG_API const char *cg_ui_student(cg_ui *ui);
 CG_API void cg_ui_set_student(cg_ui *ui, const char *id);
 
+/* (Stage 220, GAME_SPEC §13.11) The author mode. cg_ui_authored: the author's own catalogue (user://authored/
+ * experiments.json, its benches read by `read` beside it), listed after the game's under "Yours". cg_ui_author: a new
+ * bench (id NULL or "") or the bench of the experiment `id`, authored, as the list's buttons do. cg_ui_authored_bench:
+ * the bench being authored (chem-bench/2), "" when not authoring; borrowed until the next call on this ui.
+ * cg_ui_take_authored: what "keep" made, once, as named files for the host to write under user://authored/ (each
+ * name its path there: "experiments.json", "<name>/bench.json"; declared after cg_exports, below); none when
+ * nothing was kept since. */
+CG_API cg_status cg_ui_authored(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
+CG_API cg_status cg_ui_author(cg_ui *ui, const char *id);
+CG_API const char *cg_ui_authored_bench(cg_ui *ui);
+
 /* A key for the screen's focused field (GAME_SPEC §13.3): CG_KEY_TEXT with
  * the character's code point, or backspace, enter, escape. */
 /* CG_KEY_UNDO (Stage 34): the host's undo chord (Ctrl+Z, Cmd+Z); it brings back what was last put in the
@@ -582,6 +596,8 @@ CG_API cg_status cg_ui_exports(cg_ui *ui, cg_exports *out);
 /* the set the notebook's "export" button asked for; count 0 when it was not
  * pressed since the last call */
 CG_API cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out);
+/* (Stage 220) what the author mode's "keep" made: cg_ui_authored's note, above */
+CG_API cg_status cg_ui_take_authored(cg_ui *ui, cg_exports *out);
 CG_API const char *cg_ui_report(cg_ui *ui);
 /* (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves,
  * comma-separated file extensions of "html", "md", "tex" (the lab report),
@@ -610,6 +626,13 @@ CG_API cg_status cg_ui_lab_report_file(cg_ui *ui, const char *format, const char
  * the next call on this ui, or CG_ERR_INVALID_ARGUMENT with the reason in
  * cg_last_error. */
 CG_API int32_t cg_ui_take_submit_asked(cg_ui *ui);
+/* (Stage 229, GAME_SPEC §13, the notebook) The notebook's "merge": 1 once
+ * after a press (the host asks for a member's notebook.json), else 0.
+ * cg_ui_merge_notebook: that file's text merged in (its entries added, marked
+ * with the member; journalled), or CG_ERR_INVALID_ARGUMENT with the reason in
+ * cg_last_error. */
+CG_API int32_t cg_ui_take_merge_asked(cg_ui *ui);
+CG_API cg_status cg_ui_merge_notebook(cg_ui *ui, const char *notebook_json);
 CG_API cg_status cg_ui_submission(cg_ui *ui, const char *journal, int64_t journal_size, const char **bytes, int64_t *size);
 
 /* The centre of a named thing on the screen, for tests and scripted hosts:

@@ -229,10 +229,10 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 | `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
 | `make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments` | a command for each item, the items dealt to the shards (`@experiments`, `@surveyed`, `@sessions`, or a list); `$OUT` a directory whose files come back; `BUILD=chem_tool,lab_tests\|all\|none` |
+| `python3 -I tools/converge_survey.py --remote linux [ID ...]` | (Stage 194) the convergence survey, a group of experiments a shard, merged into `--out` and its table (13 min on Linux); `--compare A B` two surveys (Linux's against the Mac's: a step count or a reading a stage records is the Mac's, `--remote macos`) |
 | `make remote-wait [RUN=ref\|sha]`, `tools/remote.py list`, `prune` | a run's outcome and files; this machine's runs; refs left by runs that died |
 
-- **Where** (`OS=auto`, the default): Linux x64 (20 runners at once) for what checks; macOS arm64 (5 at once, the gates'
-  too) for what writes a record (sessions, verify's golden records, pace's floors: a record holds the Mac's digests)
+- **Where** (`OS=auto`, the default): Linux x64 (20 runners at once) for what checks; macOS arm64 (5 at once) for what writes a record (sessions, verify's golden records, pace's floors: a record holds the Mac's digests)
   and for the entries whose digests are the Mac's (`tools/ci/mac_only.txt`: on Linux the lab's readings drift within
   their instruments' resolution, glibc's libm against Apple's, and a pinned digest with them). A check over both runs
   each part where it belongs. `OS=linux|macos`: as asked.
@@ -268,11 +268,16 @@ run on every push beside the local gates, and the local gates still decide: noth
   (`state-run`). The Godot host's suite runs only when git's trees of what it reads changed since it last passed (a
   marker in the cache, `godot-key`).
 
-- **`gate (<level>)`** (`.github/workflows/gate.yml`): one macOS arm64 build of the release tree, its entries planned
-  in shards (`tools/gate_cache.py ctest BUILD --plan-out PLAN --shards N`: the result cache's skips, whole fixture
-  groups, the longest first), each shard a runner on a kit of the build (`--plan PLAN --index I`: the kit checked
-  against the plan first), the Godot host's suite beside them, and a verdict (Linux) that merges the shards' results
-  (`merge-state`) into the gate state the next run starts from. `commit`: the fast tier; `full`: every release entry.
+- **`gate (<level>)`** (`.github/workflows/gate.yml`): (Stage 224) the release tree on Linux x64, 20 runners at once
+  against macOS's 5 (the user, 2026-12-05: most of CI on one OS, the one more abundant and faster, a smoke for
+  macOS): one Linux build, its share of the entries (every one but the Mac's: `tools/remote.py share`, the closure of
+  `tools/ci/mac_only.txt`'s and the fixtures they set up) planned in shards (`tools/gate_cache.py ctest BUILD --regex
+  @SHARE --plan-out PLAN --shards N`: the result cache's skips, whole fixture groups, the longest first), each shard
+  a runner on a kit of the build (`--plan PLAN --index I`: the kit checked against the plan first); the Mac's share
+  (the records' digests, 109 entries) built and run in one macOS job at the `full` level (a land's; a push's
+  `commit` gate is Linux's alone, its Mac entries the local `make gate`'s); the Godot host's suite on Linux; a verdict
+  that merges both OSes' results (`merge-state --plan` each) into the gate state the next run starts from. `commit`:
+  the fast tier; `full`: every release entry. The sanitizers' tree (main's) builds and runs on macOS as before.
 - **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
   (`gate-state-*`), apart from this machine's; an entry's cost where a runner has measured none is
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case).
@@ -285,7 +290,13 @@ run on every push beside the local gates, and the local gates still decide: noth
   flags): the engine-free tree, `tools/ci/smoke.txt`'s entries (a few of each layer) and the demo against its record
   (within its instruments' resolution passes); the Godot extension built and the Godot suite headless. Linux x64: the
   extension on libstdc++ (Godot's own; libc++ beside it corrupted the heap) and the Godot suite. A change that builds
-  only on the Mac shows here after the land; to try one before, push it to `smoke/<anything>`.
+  only on the Mac shows here after the land; to try one before, push it to `smoke/<anything>`. (Stage 224) macOS
+  arm64, now that the gates run on Linux: the release tree, the smoke's entries, the demo digest for digest, the Godot
+  extension and its suite.
+- **The GPU alone** (Stage 224, `tools/slots.py gpu -- COMMAND`): the windowed runs that time or picture the optical
+  pass (`make pass-cost`, `screenshots`, `gpu-parity`, `prism-shots`) hold this machine's one GPU lock, one at a time
+  across every worktree; a run waits for it (the GPU is the five-minute rule's exception), says who holds it, and says
+  when a Godot outside the lock (`make run`) shares the GPU. `tools/slots.py status` names its holder.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## The shared build cache

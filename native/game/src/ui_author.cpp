@@ -1,0 +1,307 @@
+// the author mode (Stage 220, GAME_SPEC §13.11; docs/TDD_220_AUTHOR_MODE.md): a bench authored by arranging it
+#include "ui_impl.hpp"
+
+namespace lab {
+
+namespace {
+
+// a name a bench is kept by: letters, digits, '_' and '-', one to forty of them
+bool keepable(const std::string &name) {
+	if (name.empty() || name.size() > 40) {
+		return false;
+	}
+	return std::all_of(name.begin(), name.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'; });
+}
+
+} // namespace
+
+// the palette, made once for the tables it was made on (the screen's lab's)
+auto Ui::Impl::palette_entries() const -> const std::vector<json> & {
+	static std::mutex guard;
+	static const chem::SpeciesTable *made_for = nullptr;
+	static std::vector<json> entries;
+	const std::lock_guard<std::mutex> lock(guard);
+	const chem::SpeciesTable *table = lab->tables().species;
+	if (made_for != table) {
+		entries = palette(*table);
+		made_for = table;
+	}
+	return entries;
+}
+
+// the file opened on the screen, its limits not applied and the palette's entries its supplies; what was chosen, chosen
+// again by its name
+// (Stage 230) as a student: the file as a student opens it, its limits applied, its seed theirs, and no palette
+auto Ui::Impl::author_reopen(const json &file, std::string &why) -> bool {
+	json playing = file;
+	playing.erase("limits");
+	std::vector<std::string> added;
+	const std::string bench_json = author.as_student ? bench_as(file.dump(), student, group_id) : with_palette(playing, palette_entries(), added).dump();
+	std::unique_ptr<Lab> made = Lab::open(bench_json, why, lab->tables());
+	if (!made) {
+		return false;
+	}
+	const std::string chosen = selected >= 0 && selected < supply_base && selected < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(selected)].id : std::string();
+	begin(std::move(made), "author");
+	author.added = std::move(added);
+	author.folded = lab->stamp();
+	paused = true;
+	if (!chosen.empty() && item_index(chosen) >= 0) {
+		choose_only(item_index(chosen));
+	}
+	return true;
+}
+
+auto Ui::Impl::author_open(const json &file, const std::string &name, std::string &why) -> bool {
+	json f = file.is_object() ? file : json::object();
+	if (!f.contains("items")) {
+		f["items"] = json::array();
+	}
+	std::unique_ptr<Tutorial> was = std::move(tutorial);
+	if (!author_reopen(f, why)) {
+		tutorial = std::move(was);
+		return false;
+	}
+	tutorial_json.clear();
+	clear_report();
+	shown_scene.reset();
+	shown_k = -1;
+	set_menu(false);
+	bench = f.dump();
+	std::vector<std::string> added = std::move(author.added); // (author_reopen's)
+	author = Author{};
+	author.added = std::move(added);
+	author.on = true;
+	author.file = std::move(f);
+	author.name = name;
+	author.folded = lab->stamp();
+	paused = true;
+	return true;
+}
+
+// after a gesture, nothing in hand: the lab written back as items is the file, opened again; refused (time passed, or
+// a file that does not open), the lab before the gesture back and why said
+auto Ui::Impl::author_settle() -> void {
+	if (!author.on) {
+		return;
+	}
+	paused = true; // (the clock is held while authoring)
+	if (author.as_student) {
+		author.folded = lab->stamp(); // (Stage 230) a student's view: what is done in it is not the file's
+		return;
+	}
+	if (lab->stamp() == author.folded || drag >= 0 || carrying || down || marquee || pouring || making >= 0) {
+		return;
+	}
+	std::string why;
+	const std::string text = lab->bench(why, Lab::BenchForm::items);
+	json next;
+	if (!text.empty()) {
+		next = without_palette(json::parse(text), author.added, author.file.contains("limits") ? author.file.at("limits") : json());
+	}
+	if (!text.empty() && next == author.file) {
+		author.folded = lab->stamp();
+		return;
+	}
+	if (text.empty() || !author_reopen(next, why)) {
+		const std::string refused = text.empty() && why.find("time has passed") != std::string::npos ? "arranging passes no time: that is for play" : why;
+		std::string no;
+		author_reopen(author.file, no);
+		message = refused;
+		return;
+	}
+	author.file = std::move(next);
+	author.changed = true;
+	author.leaving = false;
+}
+
+// an item of the file dropped on the cabinet (one of the bench's supplies: its square taken from it), the outbox or the
+// trash (out of the file); a copy not yet in the file (just taken out) goes as in play
+auto Ui::Impl::author_drop(int index, float x, float y) -> bool {
+	if (!author.on || author.as_student || index < 0 || index >= supply_base) {
+		return false;
+	}
+	const bool to_cabinet = CABINET.has(x, y), away = OUTBOX.has(x, y) || TRASH.has(x, y);
+	if (!to_cabinet && !away) {
+		return false;
+	}
+	const std::string name = view.items[static_cast<size_t>(index)].id;
+	json next = author.file;
+	bool found = false;
+	for (auto it = next.at("items").begin(); it != next.at("items").end(); ++it) {
+		if (it->value("id", "") == name && it->contains("at")) {
+			found = true;
+			if (away) {
+				next.at("items").erase(it);
+			} else {
+				it->erase("at");
+			}
+			break;
+		}
+	}
+	if (!found) {
+		return false;
+	}
+	std::string why;
+	if (!author_reopen(next, why)) {
+		std::string no;
+		author_reopen(author.file, no);
+		message = why;
+		return true;
+	}
+	author.file = std::move(next);
+	author.changed = true;
+	author.leaving = false;
+	choose_only(-1);
+	return true;
+}
+
+auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
+	if (!keepable(name)) {
+		why = "a bench is kept by a name of letters, digits, _ and -, at most 40 of them";
+		return false;
+	}
+	if (std::any_of(builtin.begin(), builtin.end(), [&](const Experiment &e) { return e.id == name; })) {
+		why = "\"" + name + "\" is one of the game's experiments: another name";
+		return false;
+	}
+	const json entry = { { "id", name }, { "title", name }, { "summary", "yours: a bench you authored, played freely" }, { "bench", name + "/bench.json" } };
+	// in the list now, as the catalogue read again would give it
+	json one = { { "format", "chem-experiments/1" }, { "experiments", json::array({ entry }) } };
+	one["experiments"][0]["bench"] = author.file;
+	std::vector<Experiment> made;
+	if (!parse_catalogue(one, true, {}, made, why)) {
+		return false;
+	}
+	json &kept = authored["experiments"];
+	bool replaced = false;
+	for (json &e : kept) {
+		if (e.value("id", "") == name) {
+			e = entry;
+			replaced = true;
+		}
+	}
+	if (!replaced) {
+		kept.push_back(entry);
+	}
+	bool listed = false;
+	for (Experiment &e : yours) {
+		if (e.id == name) {
+			e = made.front();
+			listed = true;
+		}
+	}
+	if (!listed) {
+		yours.push_back(made.front());
+	}
+	join_catalogue();
+	authored_files = { exports::File{ "experiments.json", authored.dump(1, '\t') + "\n" }, exports::File{ name + "/bench.json", author.file.dump(1, '\t') + "\n" } };
+	author.name = name;
+	author.changed = false;
+	author.naming = false;
+	author.leaving = false;
+	return true;
+}
+
+// left: the bench as authored, opened to play (its limits applied), and the list open
+auto Ui::Impl::author_leave() -> void {
+	std::string why;
+	const std::string file = author.file.dump();
+	std::unique_ptr<Lab> played = Lab::open(bench_as(file, student, group_id), why, lab->tables());
+	author = Author{};
+	if (played) {
+		begin(std::move(played), "choose");
+		bench = file;
+	} else {
+		message = why;
+	}
+	shown_k = shown_now();
+	if (!catalogue.empty()) {
+		set_menu(true);
+	}
+}
+
+auto Ui::Impl::author_press(float x, float y) -> bool {
+	if (!author.on) {
+		return false;
+	}
+	if (inspect_press(x, y)) {
+		return true; // (Stage 227) the inspector's
+	}
+	if (author_name_rect().has(x, y)) {
+		author.naming = true;
+		author.typed = author.name;
+		return true;
+	}
+	if (author_keep_rect().has(x, y)) {
+		if (!author.naming) {
+			author.naming = true;
+			author.typed = author.name;
+			return true;
+		}
+		std::string why;
+		if (!author_keep(author.typed, why)) {
+			message = why;
+		}
+		return true;
+	}
+	if (author_student_rect().has(x, y)) {
+		author.as_student = !author.as_student; // (Stage 230) the file as a student sees it, and back
+		author.inspect = Author::Inspect{};
+		std::string why;
+		if (!author_reopen(author.file, why)) {
+			author.as_student = false;
+			std::string no;
+			author_reopen(author.file, no);
+			message = why;
+		}
+		return true;
+	}
+	if (author_leave_rect().has(x, y)) {
+		if (author.changed && !author.leaving) {
+			author.leaving = true; // (what was not kept: pressed again, left)
+			message = "not kept: \"leave\" again leaves it, \"keep\" keeps it";
+			return true;
+		}
+		author_leave();
+		return true;
+	}
+	return speed_rect().has(x, y) || check_rect().has(x, y) || reset_rect().has(x, y); // (the clock is held)
+}
+
+auto Ui::Impl::type_author(Ui::Key key, uint32_t codepoint) -> bool {
+	if (!author.on || !author.naming) {
+		return false;
+	}
+	if (key == Ui::KeyText && codepoint < 127 && keepable(std::string(1, static_cast<char>(codepoint)))) {
+		author.typed += author.typed.size() < 40 ? std::string(1, static_cast<char>(codepoint)) : std::string();
+	} else if (key == Ui::KeyBackspace) {
+		author.typed = author.typed.empty() ? author.typed : author.typed.substr(0, author.typed.size() - 1);
+	} else if (key == Ui::KeyEscape) {
+		author.naming = false;
+	} else if (key == Ui::KeyEnter) {
+		std::string why;
+		if (!author_keep(author.typed, why)) {
+			message = why;
+		}
+	}
+	return true;
+}
+
+auto Ui::Impl::paint_author() -> void {
+	const Rect n = author_name_rect();
+	rect_fill(n, BACKGROUND);
+	outline(n, author.naming ? GUIDE : GRID, author.naming ? 3 : 1);
+	const std::string shown = author.naming ? "name: " + author.typed + "_  (Enter keeps it, Escape: not now)"
+						: "authoring " + (author.name.empty() ? std::string("a new bench") : author.name) + (author.changed ? "  (not kept)" : "");
+	text(n.x + 10, n.y + 24, shown, author.naming || author.changed ? INK : DIM, 16);
+	button(author_keep_rect(), author.naming ? "keep as this name" : "keep", author.naming);
+	button(author_leave_rect(), author.leaving ? "leave?" : "leave", author.leaving);
+	button(author_student_rect(), author.as_student ? "as a student: on" : "as a student", author.as_student);
+	text(n.x, n.y + n.h + 14,
+		author.as_student ? "as a student opens it: its limits applied, its seed the student's; nothing done here is the file's"
+				  : "no time passes while authoring: the cabinet holds every thing, dropped on the bench it is the bench's",
+		DIM, 14);
+}
+
+} // namespace lab

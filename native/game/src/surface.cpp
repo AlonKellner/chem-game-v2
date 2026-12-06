@@ -96,25 +96,37 @@ double Arc::over(double from_edge) const {
 	return height < 0.0 ? -high : high;
 }
 
-// (u from where it meets the level: over = r - sqrt(r^2 - u^2), u from 0 to the width)
+// (u from where it meets the level: over = r - sqrt(r^2 - u^2), u from 0 to the width. With b the angle the arc
+// turns through, sin b = w / r: the area r^2 (sin b - sin 2b / 4 - b / 2), b^3 / 6 - 7 b^5 / 120 for a small b, where
+// the difference of the whole forms loses every digit: Stage 215, an edge nearly level spiked a volume by a tenth of
+// a millilitre)
+namespace {
+constexpr double SMALL_TURN = 2e-2;
+} // namespace
+
 double Arc::area() const {
-	if (height == 0.0) {
+	if (height == 0.0 || !(width > 0.0)) {
 		return 0.0;
 	}
 	const double r = radius(), w = width;
-	const double root = std::sqrt(std::max(r * r - w * w, 0.0));
-	const double a = r * w - 0.5 * (w * root + r * r * std::asin(std::min(w / r, 1.0)));
+	const double b = std::asin(std::min(w / r, 1.0));
+	const double a = b < SMALL_TURN ? r * r * (b * b * b / 6.0 - 7.0 * b * b * b * b * b / 120.0) : r * r * (std::sin(b) - 0.25 * std::sin(2.0 * b) - 0.5 * b);
 	return height < 0.0 ? -a : a;
 }
 
 double Arc::moment() const {
-	if (height == 0.0) {
+	if (height == 0.0 || !(width > 0.0)) {
 		return 0.0;
 	}
 	const double r = radius(), w = width;
-	const double root = std::sqrt(std::max(r * r - w * w, 0.0));
-	// the integral of u * over: r w^2 / 2 - (r^3 - root^3) / 3; from_edge = w - u
-	const double by_u = 0.5 * r * w * w - (r * r * r - root * root * root) / 3.0;
+	// the integral of u * over: r w^2 / 2 - (r^3 - root^3) / 3 (w^4 / 8r + w^6 / 48r^3 for a small turn); from_edge = w - u
+	double by_u = 0.0;
+	if (w < SMALL_TURN * r) {
+		by_u = w * w * w * w / (8.0 * r) + w * w * w * w * w * w / (48.0 * r * r * r);
+	} else {
+		const double root = std::sqrt(std::max(r * r - w * w, 0.0));
+		by_u = 0.5 * r * w * w - (r * r * r - root * root * root) / 3.0;
+	}
 	const double m = w * std::fabs(area()) - by_u;
 	return height < 0.0 ? -m : m;
 }
@@ -123,7 +135,13 @@ Arc arc(double length, double slope, double contact_cos, double room) {
 	Arc out;
 	const double psi = slope - std::acos(std::min(std::max(contact_cos, -1.0), 1.0));
 	const double drawn = std::min(std::fabs(psi), 0.5 * PI);
-	if (!(length > 0.0) || drawn < LEVEL || !(room > 0.0)) {
+	if (!(length > 0.0) || !(room > 0.0)) {
+		return out;
+	}
+	if (drawn < LEVEL) {
+		// (Stage 226) no height, and as wide as the arcs about it are: 2 l cos(psi / 2) at every inclination, so a
+		// floor turned a little from level does not take its edge from nothing to that width at once
+		out.width = std::min(2.0 * length, room);
 		return out;
 	}
 	const double high = std::fabs(edge_height(length, slope, contact_cos));
@@ -149,6 +167,10 @@ Arc between(const Arc &a, const Arc &b, double share) {
 double band(const Arc &lo, const Arc &hi, double across, double deep) {
 	if (!(across > 0.0) || !(deep > 0.0) || (lo.height == 0.0 && hi.height == 0.0)) {
 		return 0.0;
+	}
+	if (lo.height == hi.height && lo.width == hi.width) {
+		// (Stage 215) one arc all round: the sum below of a constant, in closed form
+		return 2.0 * PI * deep * (lo.area() - lo.moment() / across);
 	}
 	// an element of the ellipse is deep (1 - x / across) dx dphi, x from the edge; around half of it, twice
 	constexpr int STRETCHES = 6;

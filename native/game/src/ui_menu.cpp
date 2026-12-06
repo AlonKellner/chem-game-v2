@@ -5,11 +5,16 @@ namespace lab {
 
 auto Ui::Impl::menu_filter() -> void {
 	menu_shown.clear();
+	std::vector<int> ranks(catalogue.size(), -1);
 	for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
-		if (lab::search::matches(menu_query, catalogue[static_cast<size_t>(k)].words)) {
+		ranks[static_cast<size_t>(k)] = lab::search::rank(menu_query, catalogue[static_cast<size_t>(k)].words);
+		if (ranks[static_cast<size_t>(k)] >= 0) {
 			menu_shown.push_back(k);
 		}
 	}
+	// (Stage 225) the nearest first: a word spelt as a keyword before one that starts it, lies within it or slips from it;
+	// the catalogue's order among equals
+	std::stable_sort(menu_shown.begin(), menu_shown.end(), [&](int a, int b) { return ranks[static_cast<size_t>(a)] < ranks[static_cast<size_t>(b)]; });
 	menu_from = 0;
 }
 
@@ -18,6 +23,7 @@ auto Ui::Impl::set_menu(bool open) -> void {
 	menu_replays = catalogue.empty(); // (Stage 200: it opens on the experiments; with none, on the replays)
 	menu_query.clear();
 	asking_student = -1; // (Stage 214)
+	asking_group = false; // (Stage 229)
 	menu_scrolling = false;
 	menu_pan = 0.0f;
 	menu_filter();
@@ -63,12 +69,14 @@ auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
 			student_typed = student_typed.empty() ? student_typed : student_typed.substr(0, student_typed.size() - 1);
 		} else if (key == Ui::KeyEscape) {
 			asking_student = -1;
+			asking_group = false;
 		} else if (key == Ui::KeyEnter && !student_typed.empty()) {
-			student = student_typed;
+			(asking_group ? group_id : student) = student_typed; // (Stage 229: the group's, then the student's)
 			const int k = asking_student;
 			asking_student = -1;
+			asking_group = false;
 			std::string why;
-			if (!open_experiment(k, why)) {
+			if (!open_experiment(k, why) && asking_student < 0) { // (Stage 229: or it asks the student's next)
 				message = why;
 			}
 		}
@@ -124,18 +132,20 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 		return true;
 	}
 	{
-		// (Stage 214, GAME_SPEC §13.10) a per-student bench asks who first: the list's field becomes the student's
+		// (Stage 214, GAME_SPEC §13.10) a per-student bench asks who first: the list's field becomes the student's;
+		// (Stage 229) a per-group one asks the group's id first, then the student's
 		Limits own;
 		const json doc = json::parse(e.bench, nullptr, false);
-		if (!doc.is_discarded() && limits_of(doc, own, why) && own.per_student && own.student.empty() && student.empty()) {
+		if (!doc.is_discarded() && limits_of(doc, own, why) && ((asks_group(own) && group_id.empty()) || (asks_student(own) && student.empty()))) {
 			asking_student = menu ? k : -1;
+			asking_group = asks_group(own) && group_id.empty();
 			student_typed.clear();
-			why = "\"" + e.title + "\" is played as a student: your student id first";
+			why = "\"" + e.title + "\" is played as " + (asking_group ? "a group: your group's id first" : "a student: your student id first");
 			return false;
 		}
 	}
-	// (Stage 148: on the tables of the lab it follows; Stage 214: as the student)
-	std::unique_ptr<Lab> again = Lab::open(bench_as(e.bench, student), why, lab->tables());
+	// (Stage 148: on the tables of the lab it follows; Stage 214: as the student; Stage 229: as the group)
+	std::unique_ptr<Lab> again = Lab::open(bench_as(e.bench, student, group_id), why, lab->tables());
 	if (!again) {
 		return false;
 	}
@@ -203,8 +213,29 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 		menu_scroll_to(y);
 		return true;
 	}
+	if (asking_student < 0 && author_new_button().has(x, y)) {
+		std::string why;
+		if (!author_open(empty_bench(), std::string(), why)) {
+			message = why; // (Stage 220) a new bench authored
+		}
+		return true;
+	}
 	for (int j = 0; j < static_cast<int>(menu_shown.size()); ++j) {
 		const std::optional<Rect> row = menu_row(j);
+		if (row && !trust_data.simplifications.empty() && trust_button(*row).has(x, y)) {
+			trust_asked(menu_shown[static_cast<size_t>(j)]); // (Stage 223)
+			return true;
+		}
+		const Experiment &e = catalogue[static_cast<size_t>(menu_shown[static_cast<size_t>(j)])];
+		if (row && e.scene.empty() && author_row_button(*row).has(x, y)) {
+			// (Stage 220) its bench authored: the file as the catalogue gives it (an authored one's, kept under its name)
+			std::string why;
+			const json file = json::parse(e.bench, nullptr, false);
+			if (file.is_discarded() || !author_open(file, e.yours ? e.id : std::string(), why)) {
+				message = file.is_discarded() ? "its bench is not JSON" : why;
+			}
+			return true;
+		}
 		if (row && row->has(x, y)) {
 			std::string why;
 			if (!open_experiment(menu_shown[static_cast<size_t>(j)], why) && asking_student < 0) {
@@ -217,6 +248,35 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 		set_menu(false); // a press elsewhere closes it, and does nothing else
 	}
 	return true; // (on the panel, its field or between its rows: nothing)
+}
+
+// (Stage 223) an experiment's trust page, queued for the host as an export: in each document format the export panel
+// has chosen (HTML where none is)
+auto Ui::Impl::trust_asked(int k) -> bool {
+	const Experiment &e = catalogue[static_cast<size_t>(k)];
+	trust::Experiment x{ e.id, e.title, e.summary, e.bench, e.tutorial, e.scene, e.bench_path, e.tutorial_path };
+	doc::Document d;
+	std::string why;
+	if (!trust::page(x, trust_data, lab.held->tables(), d, why)) {
+		message = "its trust page: " + why;
+		return false;
+	}
+	std::vector<std::string> formats;
+	for (int f = 0; f < EXPORT_FORMAT_COUNT; ++f) {
+		const std::string_view name = EXPORT_FORMATS[f];
+		if (export_on[static_cast<size_t>(f)] && std::find(std::begin(doc::REPORT_FORMATS), std::end(doc::REPORT_FORMATS), name) != std::end(doc::REPORT_FORMATS)) {
+			formats.emplace_back(name);
+		}
+	}
+	if (formats.empty()) {
+		formats.emplace_back("html");
+	}
+	asked_exports.clear();
+	for (const std::string &f : formats) {
+		asked_exports.push_back(exports::File{ "trust_" + e.id + "." + f, doc::written(d, f) });
+	}
+	message = "how far to trust \"" + e.title + "\": its page saved as " + std::to_string(asked_exports.size()) + (asked_exports.size() == 1 ? " file" : " files");
+	return true;
 }
 
 auto Ui::Impl::paint_menu() -> void {
@@ -237,7 +297,8 @@ auto Ui::Impl::paint_menu() -> void {
 		paint_replays();
 		return;
 	}
-	text(r.x + 20, r.y + 34, "Experiments: one chosen opens its bench and its steps (or its scene)", INK, 20);
+	text(r.x + 20, r.y + 34, "Experiments: one chosen opens its bench and its steps", INK, 20); // (Stage 220: shorter, for authoring's button)
+	button(author_new_button(), "author a new bench", false, 16); // (Stage 220)
 	// (Stage 55) progress: each done, and the next; (Stage 78) the next named over the list, wherever it is scrolled
 	int lessons = 0, finished = 0;
 	for (const Experiment &e : catalogue) {
@@ -253,8 +314,14 @@ auto Ui::Impl::paint_menu() -> void {
 	outline(f, GUIDE, 2);
 	if (asking_student >= 0) { // (Stage 214) the field is the student's id's
 		outline(f, GUIDE, 3);
-		text(f.x + 10, f.y + 24, "your student id, then Enter (Escape: not now): " + student_typed + "_", INK, 16);
-		text(r.x + 20, f.y - 8, "\"" + catalogue[static_cast<size_t>(asking_student)].title + "\" is played as you: its unknowns are your own", GUIDE, 15);
+		const std::string &title = catalogue[static_cast<size_t>(asking_student)].title;
+		if (asking_group) { // (Stage 229)
+			text(f.x + 10, f.y + 24, "your group's id, then Enter (Escape: not now): " + student_typed + "_", INK, 16);
+			text(r.x + 20, f.y - 8, "\"" + title + "\" is played as a group: every member has the same unknowns", GUIDE, 15);
+		} else {
+			text(f.x + 10, f.y + 24, "your student id, then Enter (Escape: not now): " + student_typed + "_", INK, 16);
+			text(r.x + 20, f.y - 8, "\"" + title + "\" is played as you: its unknowns are " + (group_id.empty() ? "your own" : "your group's"), GUIDE, 15);
+		}
 	} else {
 		text(f.x + 10, f.y + 24, menu_query.empty() ? "search: type a title's, a summary's or an id's words" : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
 	}
@@ -273,6 +340,18 @@ auto Ui::Impl::paint_menu() -> void {
 		const Rect row = *at;
 		rect_fill(row, k == shown_k ? BUTTON_ON : BUTTON);
 		text(row.x + 12, row.y + 26, e.title, INK, 19);
+		if (const auto minutes = experiment_minutes.find(e.id); minutes != experiment_minutes.end()) {
+			text(row.x + row.w - 470, row.y + 60, text_of("about %.0f min at a person's pace", minutes->second), DIM, 13); // (Stage 229)
+		}
+		if (!trust_data.simplifications.empty()) {
+			button(trust_button(row), "how far to trust it", false, 14); // (Stage 223)
+		}
+		if (e.scene.empty()) {
+			button(author_row_button(row), "author", false, 15); // (Stage 220) its bench authored
+		}
+		if (e.yours) {
+			text(row.x + row.w - 270, row.y + 26, "yours", GUIDE, 16); // (Stage 220) one the player authored
+		}
 		if (done.count(e.id) != 0) {
 			text(row.x + row.w - 64, row.y + 26, "done", GOOD, 16);
 		} else if (k == next) {

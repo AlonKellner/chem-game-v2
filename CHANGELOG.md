@@ -1,5 +1,207 @@
 # GAME_SPEC version history
 
+## 0.232.0 (2026-12-06, Stage 232; the author tests keep the report they read)
+
+- `docs/TDD_232_AUTHOR_HOLDINGS.md`. **No behaviour changes**: a test alone. Main's ASan failed `lab_tests.author.1`
+  to `.4` and `.6` (a heap-use-after-free): `holdings` read the items of `json::parse`'s temporary, freed before the
+  loop's body in C++20, so D14's check of each item's holdings had never run. It runs now, over every species either
+  side holds, within two of the amounts' units: a limewater made again at the opening holds a unit of ammonia the one
+  taken lacks (the fast equilibrium's rounding).
+
+## 0.230.0 (2026-12-06, Stage 230; the inspector's unknowns: ranges, alternatives, the seed rolled, the bench's own values, as a student)
+
+- `docs/TDD_230_UNKNOWNS.md` (GAME_SPEC §13.11 The unknowns; §18 D14 extended; the roadmap's T-ED-4 part 3, R-ED-3).
+  **Every digest, record and session as it was**: the lab's rolls are named (`lab/unknowns.hpp`: `rolled`,
+  `rolled_pick`, `next_seed`), not moved.
+  - **Ranges**: a species row's "range" makes its amount a low and a high (the amount and half again), each typed or
+    nudged; what the bench's seed rolls of it is shown beside it; a low above its high is refused and said; the
+    toggle turned back leaves the middle.
+  - **Alternatives**: "alternatives" makes an item's contents its first; tabs A, B, C (in rows of five) choose the one
+    the rows edit, the seed's marked "*"; "+ alternative" copies the shown one; each tab's "x" takes it out, and the
+    last one left is its contents again.
+  - **The seed rolled**: "roll another seed" (on an item and on the bench) takes the next of a fixed sequence.
+  - **The bench's own values**, with nothing chosen: its seed typed or rolled, its readings, and its limits (the seed
+    shared, per student or per group, readings, sensing, the report's truth, the debug panel, a course, an
+    assignment, the speed at most); a limit at its default is left out of the file.
+  - **As a student**: the author's bar's "as a student" opens the file as the screen's student would (its limits
+    applied, their seed), nothing done in it the file's; pressed again, the author's file.
+  - The inspector is laid out once as widgets, from which it is painted, pressed, typed and located.
+  - `data/plays/unknowns.json`: all of it at a person's pace.
+## 0.229.3 (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
+
+- `docs/TDD_194_STUDIES_ON_CI.md` (the redesign's T-DEV-10). **The game's behaviour does not move**: a tool alone.
+  - **`tools/converge_survey.py --remote linux|macos [ID ...]`**: the survey's experiments in groups of about the
+    same wall (by a survey kept), a group a shard on the runners (`tools/remote.py cmd`), the rows merged into `--out`
+    and its table: the whole survey on Linux in 13 minutes from the push (here, under load: 45 to 60).
+  - **`--compare A B`**: two surveys experiment by experiment; **`--show`** over several files or directories.
+    Linux's survey against macOS's: 67 of 73 experiments alike in every step and reading, 6 a little apart (libm),
+    none judged otherwise;
+    a number a stage records for the user is the Mac's (`--remote macos`).
+  - `tools/remote.py`: an item's directory past 100 characters named by its start and a hash.
+  - The truth's pictures and the recolour frames need nothing new: `make remote CMD='...chem_tool study frames...'`.
+  - ctest `converge_survey_self_test`.
+
+## 0.229.2 (2026-12-05, Stage 226; one shape at any turn: no jump as a vessel tips)
+
+- `docs/TDD_226_ONE_SHAPE_TURNED.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape at any turn). **No behaviour changes
+  in the lab**: it reads a level surface, so every digest as it was; the picture alone. Stage 215's sliding shape at
+  every turn: the glass's outline one loop, brim to brim and back across the mouth, the liquid's two feet sliding
+  apart along it from where it is lowest (a mean weighted by `exp(−rise / l)`, so it moves smoothly as a floor tips)
+  to where they meet; the mouth holds a foot at a lip that leans over the liquid, and is a floor facing down (a
+  bottle upside down holds its acid in its mouth). The sole is level where the feet meet and turns to the line
+  through them as they part; at the brim the lip's bound eases in by the foot's distance from it. Stage 172's
+  gathered pool and the turned level edges are gone, and with them the step at no turn (up to 0.48 cm in a little
+  liquid's reach, Stage 215's Open): at a milliradian the most anything moves is 0.07 cm (a pool on a level floor
+  creeping to its low side), at a tenth of that a tenth; from upright to 1.5 rad by 0.002 rad no step moves anything
+  more than 0.14 cm, none of it a jump. `surface::arc` at no inclination is 2 l wide (its limit). O9 holds a chord of a
+  ray thrown off a rim to a thousandth of itself where it is longer than a centimetre (`LAB_O9_PRINT=1`: each ray that
+  goes another way). Open: past its side, a liquid moves from one hollow of the glass to another at once (as the level
+  surface's does).
+
+## 0.229.1 (2026-12-05, Stage 213; a cell's rated reactions go together over a step, and a stirrer stirs a step by its mean)
+
+- `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md` (GAME_SPEC §7 A cell's reactions together, §6 The turning's energy; the
+  redesign's T-CORE-3 and T-CORE-9, after Stage 178; R-CORE-1). **Behaviour changes**, with every guide limit as it was:
+  - **What the hidden heat held**: foretelling a rated phase change's heat (the user's choice to begin with) moved
+    no reading. What the guide's `hidden` limit was holding short were two first-order splittings, and the stage
+    fixes them.
+  - **A cell's reactions together** (`Simulation::react`, `rate_driver`): once a reaction of a cell moves it, the
+    later reactions' rates, nuclei and the trapezoid's began driver are read from the cell as the step began; what
+    each may take is read from the cell as it stands. Salt on an ice bath after 10 s: its water 0.0095 g from short
+    steps' at the lab's steps, 0.031 g at three times the limits; now 0.0002 g and 0.0007 g.
+  - **A step's stirring its mean** (`set_stirring`): the swirl's mean over the step along its exponential, not its
+    end's. Ice in a stirred cup: 0.0023 g and 0.0069 g; now 0.00013 g and 0.0002 g.
+  - The convergence survey, all 72 at the 100x cap: 115,282 steps to 114,682; points beyond a resolution 191 to 176;
+    freezing_point 14 to 0.
+  - The golden records against short steps:
+    - separate's and copper_cycle's large misses are mended;
+    - hydrate's "until it is white" ends 20 K late, a chain of rated reactions (Open);
+    - two stirred beakers a moment after the stirrer starts read 6 % and 19 % less conductivity at every step
+      length;
+    - the rest is a pour's timing.
+  - `pace --converge`'s scales multiply in a row (`h10s0.5`); `CHEM_DEBUG_CELL`, `CHEM_PACE_SERIES_ITEM` (debug); the
+    guide's note `pinned` named so.
+## 0.229.0 (2026-12-05, Stage 229; groups: one unknown for a group, its members' notebooks merged; each experiment's time)
+
+- `docs/TDD_229_GROUPS.md` (GAME_SPEC §13 the notebook's `merge`, §13.7 How long it takes, §13.10 a seed per group;
+  §18 D17; the roadmap's T-TEACH-7, R-TEACH-9, R-TEACH-10). **Every digest, record and session as it was**: a bench
+  without `per_group` opens as before, the notebook is not digested, and a time is read beside the golden records.
+  - **A seed per group**: `"seed": "per_group"` and `limits.group`; the seed from (course, assignment, group)
+    (`group_seed`, `chem-group-seed/1`); the list asks the group's id, then the student's; `chem_tool seed ...
+    --group`, `verify --group`. Every member opens the same bench (D17).
+  - **A member's notebook merged**: the lab command `merge {member, entries}` (journalled, replayed; not twice; the
+    lab's own entries and world untouched); `NoteEntry::member`; the notebook's "merge" (the host's open dialog), a
+    merged row's member on the page; the plot's moments a member's, the fit every row's; `notebook.json`'s `student`,
+    `group`, `member`, the CSVs' `member` column.
+  - **`beer_group`**: Beer's line as a group's assignment in the catalogue (its golden record new; the same
+    readings as `beer_assignment`'s at the bench's own seed).
+  - **The class by group**: `class.csv` and `items.csv` gain `group`, `student` and `merged`; `class.html` a table of
+    the groups; the class panel lists a group's members together.
+  - **Each experiment's time**: verify's person run counts the screen's seconds, its cards read at 120 words a minute
+    (`lab/times.hpp`); kept in `data/times.json` (`chem-times/1`, `make times-record`), held beside each golden
+    record (`verify --times-check`, `verify_golden.ID`); "about N min at a person's pace" in the list and on the trust
+    page.
+## 0.227.0 (2026-12-05, Stage 227; the author mode's inspector: a vessel's label, temperature and contents)
+
+- `docs/TDD_227_INSPECTOR.md` (GAME_SPEC §13.11 The inspector; §18 D14 extended; the roadmap's T-ED-4 part 2,
+  R-ED-1). **Every digest, record and session as it was**: no lab behaviour moves.
+  - **The inspector**: while authoring, a chosen vessel, balloon or stopper of the file shows its file's own values in
+    the readout: its label and a vessel's temperature typed (or nudged by 1 and 10 C), and its contents a row a
+    species, its amount typed or nudged by the unit's steps, its unit turned between g and mol by its molar mass, taken
+    out by its "x"; a species added by a search (the game's soft matching) at its palette jar's amount
+    (`lab::jar_amount`, `jar_holds`). Each edit is the file's, opened again; refused, the file is as it was and why is
+    said. A range, and an item of layers, sides or alternatives, is shown and left to the unknowns' stage.
+  - **An overfilled vessel's refusal names it**: "the rigid cell \"b\" holds 501 mL of solids and liquids: more than
+    its 75 mL" (the kernel's builder; before: "a rigid cell's solids and liquids do not fit in it").
+  - `data/plays/inspector.json`: the inspector at a person's pace.
+  - The palette offers Stage 215's round-bottomed flask (main's `lab_tests.author.7`).
+
+## 0.225.3 (2026-12-05, Stage 224; the CI gates run on Linux, macOS keeps the Mac's records and a smoke, and the GPU is one run's at a time)
+
+- `docs/TDD_224_LINUX_GATES.md` (the redesign's T-DEV-14). The user, 2026-12-05: most of CI on one OS, the more
+  abundant and faster one, Linux, with a smoke for macOS. **The game's behaviour does not move**: the workflows and
+  the tools alone.
+  - **`gate.yml`**: the release tree built and sharded on Linux (every entry but the Mac's: `tools/remote.py share`);
+    the 109 entries whose records hold the Mac's digests built and run in one macOS job at the full level (a land's;
+    a push's commit gate is Linux's alone); the Godot suite on Linux;
+    the verdict over both (`gate_cache.py merge-state --plan` each). The full gate on this branch: 28 minutes from
+    the push (the 20 pre-lands before it: a median of 77, a 90th percentile of 121). The sanitizers' tree as before.
+  - **Main fixed**: `data/palette.json` gains the 250 mL round-bottomed flask (Stage 215's) that Stage 220's palette
+    test asks for (`lab_tests.author.7` failed on main); its wall the round flask bench's 60 g.
+  - **`smoke.yml`'s macOS job** after every land: the release tree, the smoke's entries, the demo digest for digest,
+    the Godot extension and its suite.
+  - **The GPU alone** (`tools/slots.py gpu`): `pass-cost`, `screenshots`, `gpu-parity` and `prism-shots`' windowed
+    runs one at a time across every worktree, a Godot outside the lock said (a peer's timings had overlapped another's
+    screenshots).
+## 0.225.2 (2026-12-05, Stage 223; how far to trust each experiment: its page, written from data)
+
+- `docs/TDD_223_TRUST_PAGE.md` (GAME_SPEC §13.7 How far to trust it; §18 D16; §20 now written from data; the roadmap's
+  T-TEACH-3, R-TEACH-8). **Every digest, record and session as it was**: the lab moves nowhere; a page is read of the
+  data.
+  - **§20 as data**: `data/simplifications.json` (`chem-simplifications/1`, its schema in `data/schema/`), each of the
+    120 rows' text and error, what it is about (`model`, `picture`, `instrument`) and the facts of an experiment it
+    touches; GAME_SPEC §20 written from it (`tools/simplifications.py --write`, ctest `simplifications_drift`), a row
+    untagged refused by the schema.
+  - **The page** (`lab::trust`): an experiment's facts from its bench and tutorial (kinds, glassware, species with a
+    salt's ions and the air, every reaction the lab can make of them, phases, tubing, a divided vessel), then six
+    sections: what it models, where it differs from the textbook as reality does (its tutorial's `why`), where it
+    differs from reality (§20's rows that touch it), the data behind it (`data/sources.json`), what the pictures are
+    not, its instruments' errors (`data/instruments.json`).
+  - **Where it is**: `chem_tool trust [ID...] [--format html|md|tex|docx] [--out DIR]` (every experiment's page where
+    none is named; ctest `chem_tool_trust`); in the game, the experiments' list's "how far to trust it" on each row,
+    saved through the host's save in the export panel's document formats (HTML where none is chosen).
+## 0.225.1 (2026-12-05, Stage 220; the author mode: a bench arranged in the game and kept under a name)
+
+- `docs/TDD_220_AUTHOR_MODE.md` (GAME_SPEC §13.11 The author mode; §18 D14; the roadmap's T-ED-4 part 1, R-ED-1).
+  **Every digest, record and session as it was**: no lab behaviour moves; what is added is a form of the bench
+  written back, the screen's author mode, its palette and the files it keeps.
+  - **The items form** (`Lab::bench(why, BenchForm::items)`, `cg_lab_bench_items`, `chem_tool run --bench FILE
+    --items`): the commands taken before any time passed folded into the bench's items, in order (a take onto a
+    square, a take then a place, a place or a move: an item's spec and square); the first that cannot be stays in the
+    `setup` with every one after it. D14: opened, the same items at the same squares holding the same, written again
+    the same text, the digest the same where no copy was taken. `Lab::open` lets an item bear a supply's name.
+  - **The author mode**: "author a new bench" or "author" on any entry of the list; the clock held; after each
+    gesture the lab written as items and opened again (a gesture that would pass time refused: "arranging passes no
+    time"); a bench item dropped on the cabinet a supply, on the outbox or trash out of the file; "keep" under a
+    name, "leave" asking once when unkept.
+  - **The palette** (`data/palette.json`, `lab::palette`): every kind of item, every glassware size, and a jar of each
+    of 71 species (design values), offered as the bench's supplies (built with the bench: 0.08 s), the file keeping
+    only what was taken.
+  - **Kept** in `user://authored/<name>/bench.json` with the author's `experiments.json` (`cg_ui_take_authored`, the
+    Godot host's `keep_authored`), read at start (`cg_ui_authored`) and listed under "Yours", played and authored
+    again.
+  - A play's typed text may hold Enter, Backspace and Escape (`\n`, `\b`, `\u001b`); `data/plays/author.json`, the
+    author mode at a person's pace.
+## 0.225.0 (2026-12-05, Stage 225; every search a soft match: a part of a word, a slip or two of spelling)
+
+- `docs/TDD_225_SOFT_SEARCH.md` (GAME_SPEC §13.1 Search, §13.7). The user, 2026-12-05: "I want all search
+  capabilities in this game to be a fuzzy soft partial match, which will help with small changes and mistakes in
+  spelling." **Every digest, record and session as it was**: a search filters what the screen shows, and no session,
+  play or tutorial types into one.
+  - One matching for every search (`lab::search::matches`: Supplies, Storage, the experiments' list, the author's
+    palette). A typed word matches a keyword it starts (as before); one it lies within, three characters or more from
+    a letter; or one a slip or two of spelling from its start, its first letter as typed (a letter in, out, changed,
+    two neighbours swapped: one slip from five characters, two from eight).
+  - A word under five characters or with a digit in it has no slips: "titr" met "litres" and "nitrate" with one; a
+    capacity or a formula is meant as typed ("250ml" no 200 mL flask, "h2so3" no sulfuric acid).
+  - The experiments' list ranks its rows, the nearest first (the user: "rank exact matches first in the experiments
+    list"): each word's nearest keyword summed (itself, one it starts, within one, a slip, two), the catalogue's
+    order among equals; "cell" the galvanic cell before Torricelli's barometer. Supplies and Storage keep their order.
+  - Its cost a frame 36-76 µs over the demo's 50 supplies,
+    against 1.9 ms for their keywords (unchanged).
+## 0.222.2 (2026-12-05, Stage 215; one surface from a drop to a level, and a round-bottomed flask)
+
+- `docs/TDD_215_ONE_SURFACE.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape from a drop to a level). **No behaviour
+  changes in the lab**: it reads a level surface, so every digest as it was; the picture alone. In an upright
+  vessel a liquid is one surface at every amount: its edge's foot slides along the glass's inside from the floor's
+  middle, round its corner and up the wall to the brim, the edge Laplace's for the glass's slope there and an angle
+  between dry glass's and wetted glass's by that slope, the middle held where Laplace's would fall (rising by half
+  what the foot does). Stage 165's floor pool and its blend into the level surface are gone. `surface::Arc::area` and
+  `moment` keep their digits for an arc barely turned. The round-bottomed flask (`round_flask`, DURAN's 250 mL to
+  ISO 1773: a sphere 85 mm across on its lowest point, a neck 34 mm, 144 mm high), the user's test. O9's bound is
+  now 1e-5 of the way a ray goes (one ray landing 2223 px away, 1.7e-3 apart). Open: a turned vessel keeps Stage
+  172's gathered pool, a step of up to 0.5 cm in a little liquid's reach at no turn.
+
 ## 0.222.1 (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)
 
 - `docs/TDD_212_SMOKE.md` (the redesign's T-DEV-13). The user, 2026-12-05: Linux and macOS the platforms the tests run

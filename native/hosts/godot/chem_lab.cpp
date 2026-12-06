@@ -221,6 +221,17 @@ const char *ChemLab::read_beside_catalogue(void *user, const char *path) {
 	return self->read_.get_data();
 }
 
+// (Stage 220) a file of the author's own catalogue, from user://authored/ (borrowed until the next)
+const char *ChemLab::read_authored(void *user, const char *path) {
+	ChemLab *self = static_cast<ChemLab *>(user);
+	const godot::String text = godot::FileAccess::get_file_as_string(self->authored_folder_.path_join(godot::String::utf8(path)));
+	if (text.is_empty()) {
+		return nullptr;
+	}
+	self->read_ = text.utf8();
+	return self->read_.get_data();
+}
+
 // (Stage 200) a kept journal watched: the screen shown is the replay's until its bar's "back"
 void ChemLab::open_replay(const godot::String &name) {
 	if (replay_ != nullptr || journals_folder_.is_empty()) {
@@ -578,6 +589,14 @@ void ChemLab::_ready() {
 			godot::UtilityFunctions::push_error("ChemLab: the experiments ", experiments_path_, ": ", catalogue.is_empty() ? godot::String("cannot be read") : godot::String::utf8(cg_last_error()));
 		}
 	}
+	// (Stage 220) the benches the player authored and kept, listed after the game's under "Yours"
+	const godot::String authored = authored_folder_.path_join("experiments.json");
+	if (godot::FileAccess::file_exists(authored)) {
+		const godot::String catalogue = godot::FileAccess::get_file_as_string(authored);
+		if (cg_ui_authored(ui_, catalogue.utf8().get_data(), &ChemLab::read_authored, this) != CG_OK) {
+			godot::UtilityFunctions::push_warning("ChemLab: the authored benches ", authored, ": ", godot::String::utf8(cg_last_error()));
+		}
+	}
 	// progress kept from an earlier run (Stage 55)
 	if (!progress_path_.is_empty() && godot::FileAccess::file_exists(progress_path_)) {
 		const godot::String kept = godot::FileAccess::get_file_as_string(progress_path_);
@@ -717,6 +736,7 @@ void ChemLab::_process(double delta) {
 		keep_pictures();
 		keep_export();
 		keep_exports();
+		keep_authored(); // (Stage 220)
 		keep_journal(); // (Stage 186)
 		keep_submission(); // (Stage 205)
 		// (Stage 200) the journal's question answered; a replay chosen in the menu's list
@@ -737,6 +757,7 @@ void ChemLab::_process(double delta) {
 			}
 		}
 		keep_class(); // (Stage 218)
+		keep_merge(); // (Stage 229)
 		if (replay_ != nullptr) {
 			return;
 		}
@@ -1024,6 +1045,31 @@ void ChemLab::write_exports(const godot::String &folder) {
 	to_write_.clear();
 }
 
+// (Stage 220, GAME_SPEC §13.11) what the author mode's "keep" made: each file written under user://authored/ by its
+// name there (the catalogue, and the bench in its own folder)
+void ChemLab::keep_authored() {
+	cg_exports set{};
+	set.size = sizeof set;
+	if (ui_ == nullptr || cg_ui_take_authored(ui_, &set) != CG_OK || set.count == 0) {
+		return;
+	}
+	for (int32_t i = 0; i < set.count; ++i) {
+		const godot::String path = authored_folder_.path_join(godot::String::utf8(set.files[i].name));
+		godot::DirAccess::make_dir_recursive_absolute(path.get_base_dir());
+		const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(path, godot::FileAccess::WRITE);
+		if (file.is_null()) {
+			godot::UtilityFunctions::push_error("ChemLab: the authored bench could not be written to ", path);
+			return;
+		}
+		godot::PackedByteArray bytes;
+		bytes.resize(set.files[i].text_size);
+		std::memcpy(bytes.ptrw(), set.files[i].text, static_cast<size_t>(set.files[i].text_size));
+		file->store_buffer(bytes);
+		file->close();
+	}
+	godot::UtilityFunctions::print("ChemLab: kept in ", godot::ProjectSettings::get_singleton()->globalize_path(authored_folder_));
+}
+
 // (Stage 205, GAME_SPEC §13.9, §18 D10) the notebook's "submit": the journal as written to its mark (this run's whole
 // file), bundled with the files made at the press, saved where the player says (else user://submissions/<time>.zip)
 void ChemLab::keep_submission() {
@@ -1097,9 +1143,11 @@ void ChemLab::frame(double seconds) {
 		cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 		keep_export();
 		keep_exports();
+		keep_authored(); // (Stage 220)
 		keep_journal(); // (Stage 186)
 		keep_submission(); // (Stage 205)
 		keep_class(); // (Stage 218)
+		keep_merge(); // (Stage 229)
 		queue_redraw();
 		overlay_->queue_redraw();
 	}
@@ -1127,6 +1175,48 @@ void ChemLab::keep_class() {
 		const godot::CharString journal = godot::String::utf8(cg_ui_class_journal(ui_, watch.student)).utf8();
 		open_replay_text(journal, title, watch.frame);
 	}
+}
+
+// (Stage 229, GAME_SPEC §13, the notebook) the notebook's "merge": a member's notebook.json asked for (the platform's
+// dialog, else merge_file), its text merged into the lab's notebook
+void ChemLab::keep_merge() {
+	if (ui_ == nullptr || replay_ != nullptr || cg_ui_take_merge_asked(ui_) == 0) {
+		return;
+	}
+	if (dialogs_here()) {
+		godot::PackedStringArray filters;
+		filters.push_back("*.json ; A member's notebook (notebook.json)");
+		godot::DisplayServer::get_singleton()->file_dialog_show("A member's notebook", last_folder_, "notebook.json", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_FILE, filters,
+				callable_mp(this, &ChemLab::merge_file_chosen));
+	} else if (!merge_file_.is_empty()) {
+		merge_from(merge_file_);
+	}
+}
+
+void ChemLab::merge_file_chosen(bool ok, const godot::PackedStringArray &paths, int64_t /*filter*/) {
+	if (ok && !paths.is_empty()) {
+		last_folder_ = paths[0].get_base_dir();
+		keep_settings();
+		merge_from(paths[0]);
+	}
+}
+
+void ChemLab::merge_from(const godot::String &path) {
+	if (ui_ == nullptr) {
+		return;
+	}
+	const godot::String text = godot::FileAccess::get_file_as_string(path);
+	if (cg_ui_merge_notebook(ui_, text.utf8().get_data()) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the notebook not merged: ", godot::String::utf8(cg_last_error()));
+	}
+}
+
+void ChemLab::set_merge_file(const godot::String &path) {
+	merge_file_ = path;
+}
+
+godot::String ChemLab::get_merge_file() const {
+	return merge_file_;
 }
 
 void ChemLab::class_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t /*filter*/) {
@@ -1425,6 +1515,10 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_class_folder", "folder"), &ChemLab::set_class_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_class_folder"), &ChemLab::get_class_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "class_folder"), "set_class_folder", "get_class_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("merge_file_chosen", "ok", "paths", "filter"), &ChemLab::merge_file_chosen); // (Stage 229)
+	godot::ClassDB::bind_method(godot::D_METHOD("set_merge_file", "path"), &ChemLab::set_merge_file);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_merge_file"), &ChemLab::get_merge_file);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "merge_file"), "set_merge_file", "get_merge_file");
 	godot::ClassDB::bind_method(godot::D_METHOD("journal_path"), &ChemLab::journal_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("close_asked"), &ChemLab::close_asked);
 	godot::ClassDB::bind_method(godot::D_METHOD("asking"), &ChemLab::asking);
