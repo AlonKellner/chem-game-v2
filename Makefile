@@ -365,7 +365,11 @@ prism-shots: native
 # else built first
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
-	$(GODOT) --path $(GODOT_PROJECT)
+	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)
+# (Stage 244) RUN_ARGS: Godot's own arguments; FLAT=1 the room flat, as a machine without compute draws it
+ifeq ($(FLAT),1)
+RUN_ARGS += --rendering-method gl_compatibility
+endif
 # (Stage 118) everything `make run` needs, ahead: started in the background before the user is asked to play, so the
 # game opens at once (CLAUDE.md, the stage workflow's step 6)
 play-ready: native

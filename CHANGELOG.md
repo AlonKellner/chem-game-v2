@@ -16,6 +16,21 @@
     thirteen plays.
   - `pass_ab.py` holds two commits whose studies have other plays on the plays both have, and says the rest.
   - Corrected: Stage 247 read "no play has tubing" from its sampler; the plays ran most of the tubing functions.
+## 0.247.1 (2026-12-06, Stage 244; the room flat, with no optical pass)
+
+- `docs/TDD_244_OFF.md` (the roadmap's T-GPU-1, the OFF tier, `docs/roadmap/GPU_QUALITY.md` §3.1; R-GPU-2, R-GPU-3;
+  T-COM-DEPLOY's second part). **Every digest, record and session as it was**: a screen with a pass draws as before.
+  - **`Ui::set_flat`** (`cg_ui_set_flat`): with no pass, the screen composes the room in its own draw, once a frame,
+    so every instrument reads (a flat probe's counts equal a passed one's), and paints each body flat
+    (`ui_flat.cpp`): a slab or a lamp a rectangle, a flame a triangle, a screen its picture, a vessel its glass's
+    outline, its layers and liquid in the colour of the room's light through a chord of each, its surface's line,
+    its sediment, a balloon its rubber's ellipse.
+  - **The host** draws flat whenever its pass is not ready: no RenderingDevice (Godot's Compatibility renderer, a
+    headless run), or its shaders still compiling. The project falls back to OpenGL where there is no Vulkan,
+    D3D12 or Metal: that machine showed a blank bench before.
+  - **A supply's picture is the visible's** whatever the debug view: captured with the infrared view on, it was
+    the long-wave range's (one dark colour), kept by the host and shown by every renderer after. Flat, it is
+    captured against the wall without the flat bodies.
 
 ## 0.247.0 (2026-12-06, Stage 247; where the pass's time goes on the CPU, and the fresh globals under their conditions)
 
