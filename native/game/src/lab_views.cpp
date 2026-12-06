@@ -576,6 +576,9 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		p.gas_m3_s = *most * GAS_CONSTANT * kelvin / f.pressure_pa / sim->step_seconds();
 		const bubbles::Bubbles column = bubbles::boil(p);
 		v.plume_extinction = column.gas_extinction * 0.01; // a cm
+		v.plume_number = column.gas_number * 1e-6; // a cubic cm
+		v.gas_radius_cm = column.gas_diameter_m * 50.0;
+		v.gas_rise_cm_s = column.gas_rise * 100.0;
 		v.plume_radius_cm = radius * 100.0;
 		v.plume_foot_cm = rod.foot * 100.0;
 		v.plume_rod = names[static_cast<size_t>(most - rod_mol.begin())];
@@ -596,6 +599,15 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	v.bubble_exponent = b.exponent;
 	v.gas_extinction = b.gas_extinction * 0.01;
 	v.bubbles_end_cm = b.end_m * 100.0;
+	// (Stage 233) each bubble's size, rise and number, for the picture
+	v.bubble_number = b.number_floor * 1e-6;
+	v.bubble_radius_cm = b.diameter_m * 50.0;
+	v.bubble_rise_cm_s = b.rise_floor * 100.0;
+	v.gas_number = b.gas_number * 1e-6;
+	if (b.gas_number > 0.0) { // (the plume's, where there is no other gas)
+		v.gas_radius_cm = b.gas_diameter_m * 50.0;
+		v.gas_rise_cm_s = b.gas_rise * 100.0;
+	}
 }
 
 auto Lab::Impl::pressure_pa(const Item &x) const -> double {

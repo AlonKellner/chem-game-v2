@@ -31,7 +31,7 @@
 //                            linear); x and y clamped to the screen (below: a view's change)
 
 const int HEADER_VECS = 9;
-const int BODY_VECS = 9; // (Stage 159: its vec4 8, a vessel's bubble plume)
+const int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
 const int MAX_BODIES = 256;
 const float GRID_SQUARE = 40.0;
 const int GRID_COLS = 48;
@@ -289,11 +289,185 @@ float bubbles_at(int body, float x, float y, float chord_cm) {
 	return steam + b.w + column;
 }
 
+// ---- Bubbles as a texture (GAME_SPEC §11, Stage 233)
+// The animation's phase: the lab's simulated seconds at the frame's clock, wrapped at BUBBLE_PERIOD_S (a frame's own
+// setting, never state); negative, nothing is animated and every bubble is the haze it was (Stage 45).
+OPTICS_THREAD float bubble_phase = -1.0;
+// A lattice fixed in the vessel: lanes BUBBLE_LANE_CM wide across it from its axis, and on each slots of birth time
+// BUBBLE_SLOT_S long, each with up to BUBBLE_EACH bubbles. Nothing in it depends on what the state gives: a rate, a
+// size or a rise enters only the closed form below, so a smooth change of it is a smooth change of the picture.
+const float BUBBLE_PERIOD_S = 64.0;
+const float BUBBLE_SLOT_S = 0.0078125; // 1/128 s: BUBBLE_SLOTS of them a period
+const int BUBBLE_SLOTS = 8192;
+const float BUBBLE_LANE_CM = 0.5;
+const int BUBBLE_EACH = 6;
+const int BUBBLE_WINDOW = 24; // slots a pixel reads, at most (a bubble that rises slower than its own size and a
+// pixel's in this many slots, under some 2 cm/s, is drawn from the nearest of them: none of the model's do)
+const float BUBBLE_EASE = 0.1; // a bubble grows from nothing as its slot's share rises this much of itself past its hash
+
+// a number in [0, 1) for a lane, a slot, a bubble and what is asked of it, the same on any machine
+float bubble_hash(int lane, int slot, int each, int what) {
+	uint h = uint(lane + 1048576) * 1973u + uint(slot) * 9277u + uint(each) * 26699u + uint(what) * 30593u + 4111u;
+	h = (h ^ (h >> 15u)) * 739982445u;
+	h = (h ^ (h >> 12u)) * 695872825u;
+	h = (h ^ (h >> 15u)) * 2246822519u;
+	h = h ^ (h >> 13u);
+	return float(h >> 8u) / 16777216.0;
+}
+
+// A slot's j-th bubble, its hash h, is there where the slot's share P (its births on average) is over j + h, the share
+// it comes at; its size clamp((P - j - h) / (EASE (j + h)), 0, 1) times its radius: as a rate rises past where a
+// bubble comes it grows from nothing over a tenth of that rate, and as it falls shrinks to nothing; a rare bubble is
+// whole. (Eased by a fixed share, the last bubbles of a falling rate were tiny and, the mean held, as dark as whole
+// ones; eased by a share of what the slot's j-th holds, a bubble came whole as the rate passed j.)
+float bubble_size(float per_slot, int j, float h) {
+	float comes = float(j) + h;
+	return comes > 0.0 ? clamp((per_slot - comes) / (BUBBLE_EASE * comes), 0.0, 1.0) : 1.0;
+}
+// Its squared size on average over its hash: with H = j + h, whole for H under P / (1 + EASE), then
+// ((P / H - 1) / EASE)^2 up to P, whose integral is (-P^2 / H - 2 P ln H + H) / EASE^2
+float bubble_ramp(float p, float h) {
+	return -p * p / h - 2.0 * p * log(h) + h;
+}
+float bubble_share(float per_slot, int j) {
+	float lo = float(j);
+	float hi = lo + 1.0;
+	float whole = per_slot / (1.0 + BUBBLE_EASE);
+	float share = max(min(whole, hi) - lo, 0.0);
+	float a = max(whole, lo);
+	float b = min(per_slot, hi);
+	if (b > a && a > 0.0) {
+		share = share + (bubble_ramp(per_slot, b) - bubble_ramp(per_slot, a)) / (BUBBLE_EASE * BUBBLE_EASE);
+	}
+	return share;
+}
+
+// The weight a source's bubbles put on its mean extinction at a point (its mean over the lanes and the phase is one,
+// so the mean is the state's): x_cm across from the source's axis, z_cm over where they are born, t the phase; n the
+// bubbles a cubic cm where they are born, chord_cm the liquid the line of sight crosses (a lane's births are those of
+// the floor under it: n u times its width times the chord), r0 their radius there, u their rise (cm/s); a bubble is
+// gone end_cm up, its radius falling to there as (1 - z / end)^(shrink / 2) (the steam's extinction's profile at a
+// constant count); sigma a pixel's width (cm); seed a source's own lattice.
+// Each bubble is drawn at its true size, as a pixel of width sigma sees it: (3 r^2 / p^2)(1 - d^2 / p^2)^2 within
+// p^2 = r^2 + sigma^2, whose integral is pi r^2 whatever sigma is. What a slot holds past BUBBLE_EACH is spread evenly.
+float bubble_weight(float x_cm, float z_cm, float t, float n, float chord_cm, float r0, float u, float end_cm, float shrink, float sigma, int seed) {
+	if (!(n > 0.0) || !(r0 > 0.0) || !(u > 0.0) || !(chord_cm > 0.0) || z_cm < 0.0 || z_cm >= end_cm) {
+		return 1.0;
+	}
+	float per_slot = n * u * BUBBLE_LANE_CM * chord_cm * BUBBLE_SLOT_S;
+	float rz = r0 * pow(max(1.0 - z_cm / end_cm, 0.0), 0.5 * shrink);
+	float density = 3.14159265358979 * rz * rz / (BUBBLE_LANE_CM * u * BUBBLE_SLOT_S); // pi r^2 a bubble of a slot
+	float expected = 0.0;
+	for (int j = 0; j < BUBBLE_EACH; ++j) {
+		expected = expected + bubble_share(per_slot, j);
+	}
+	expected = expected * density;
+	float spread = max(per_slot - float(BUBBLE_EACH), 0.0) * density;
+	if (!(expected + spread > 0.0)) {
+		return 1.0;
+	}
+	float blur = min(sigma, 0.35 * BUBBLE_LANE_CM);
+	float blur2 = blur * blur;
+	float reach = sqrt(r0 * r0 + blur2);
+	int lane = int(floor(x_cm / BUBBLE_LANE_CM));
+	float last = floor((t - max(z_cm - reach, 0.0) / u) / BUBBLE_SLOT_S);
+	float first = max(floor((t - (z_cm + reach) / u) / BUBBLE_SLOT_S), last - float(BUBBLE_WINDOW - 1));
+	float sum = 0.0;
+	for (int i = lane - 1; i <= lane + 1; ++i) {
+		for (int k = 0; k < BUBBLE_WINDOW; ++k) {
+			float slot = first + float(k);
+			if (slot > last) {
+				break;
+			}
+			int wrapped = int(slot - floor(slot / float(BUBBLE_SLOTS)) * float(BUBBLE_SLOTS));
+			for (int j = 0; j < BUBBLE_EACH; ++j) {
+				if (per_slot <= float(j)) {
+					break;
+				}
+				float s = bubble_size(per_slot, j, bubble_hash(i, wrapped, j, 4 * seed));
+				if (s <= 0.0) {
+					continue;
+				}
+				float zb = u * (t - (slot + bubble_hash(i, wrapped, j, 4 * seed + 1)) * BUBBLE_SLOT_S);
+				if (zb < 0.0 || zb >= end_cm) {
+					continue;
+				}
+				float r = s * r0 * pow(max(1.0 - zb / end_cm, 0.0), 0.5 * shrink);
+				float dx = x_cm - (float(i) + bubble_hash(i, wrapped, j, 4 * seed + 2)) * BUBBLE_LANE_CM;
+				float dz = z_cm - zb;
+				float p2 = r * r + blur2;
+				float d2 = dx * dx + dz * dz;
+				if (d2 < p2 && p2 > 0.0) {
+					float f = 1.0 - d2 / p2;
+					sum = sum + 3.0 * r * r / p2 * f * f;
+				}
+			}
+		}
+	}
+	return (sum + spread) / (expected + spread);
+}
+
+// Its bubbles' extinction a centimetre as drawn at the frame's phase: each source's mean (bubbles_at) times its
+// weight; at no phase, the mean. A pixel's samples ask the same point many times a frame: the last is kept.
+OPTICS_THREAD vec4 seen_asked = vec4(-1.0);
+OPTICS_THREAD float seen_phase = -1.0;
+OPTICS_THREAD float seen_value = 0.0;
+float bubbles_seen(int body, float x, float y, float chord_cm) {
+	if (bubble_phase < 0.0) {
+		return bubbles_at(body, x, y, chord_cm);
+	}
+	if (seen_asked.x == float(body) && seen_asked.y == x && seen_asked.z == y && seen_asked.w == chord_cm && seen_phase == bubble_phase) {
+		return seen_value;
+	}
+	int at = HEADER_VECS + body * BODY_VECS;
+	vec4 b = scene_vec(at + 6);
+	vec4 plume = scene_vec(at + 8);
+	float value = 0.0;
+	if ((b.x > 0.0 || b.w > 0.0 || plume.x > 0.0) && !(scene_vec(at + 1).x > 0.5) && !flipped(body)) {
+		vec4 rect = scene_vec(at);
+		vec4 form = scene_vec(at + 1);
+		vec4 steam_drawn = scene_vec(at + 9);
+		vec4 gas_drawn = scene_vec(at + 10);
+		float z = (rect.y + rect.w - scene_vec(at + 5).z / form.y - y) * form.y;
+		float x_cm = (x - (rect.x + rect.z * 0.5)) * form.y;
+		if (z >= 0.0) {
+			if (b.y > 0.0 && z < b.y && b.x > 0.0) {
+				value = value + b.x * pow(1.0 - z / b.y, b.z) * bubble_weight(x_cm, z, bubble_phase, steam_drawn.x, chord_cm, steam_drawn.y, steam_drawn.z, b.y, b.z, form.y, 0);
+			}
+			if (b.w > 0.0) {
+				value = value + b.w * bubble_weight(x_cm, z, bubble_phase, gas_drawn.x, chord_cm, gas_drawn.y, gas_drawn.z, 1.0e6, 0.0, form.y, 1);
+			}
+			if (plume.x > 0.0 && z >= plume.w) {
+				float dx = x - plume.y;
+				float half_cm = sqrt(max(plume.z * plume.z - dx * dx, 0.0)) * form.y;
+				if (half_cm > 0.0) {
+					float column = plume.x * min(2.0 * half_cm / max(chord_cm, 2.0 * half_cm), 1.0);
+					value = value + column * bubble_weight(dx * form.y, z - plume.w, bubble_phase, gas_drawn.w, 2.0 * half_cm, gas_drawn.y, gas_drawn.z, 1.0e6, 0.0, form.y, 2);
+				}
+			}
+		}
+	}
+	seen_asked = vec4(float(body), x, y, chord_cm);
+	seen_phase = bubble_phase;
+	seen_value = value;
+	return value;
+}
+
+// (Stage 233) a layer's haze as drawn: its key's (path_of's, the mean) with its bubbles' weight at the frame's phase
+float haze_seen(Layer l, float x, float y) {
+	if (bubble_phase < 0.0 || l.haze <= 0.0 || l.depth_cm <= 0.0) {
+		return l.haze;
+	}
+	int body = body_of(l.body);
+	float extra = bubbles_seen(body, x, y, l.depth_cm) - bubbles_at(body, x, y, l.depth_cm);
+	return clamp(1.0 - (1.0 - l.haze) * exp(-extra * l.depth_cm), 0.0, 1.0);
+}
+
 // the share of a body's haze at height y that is bubbles, which turn the room's light back white, rather than its
 // stirred-up solids, which turn it back in their colour
 float white_at(int body, float x, float y, float chord_cm) {
 	float solids = scene_vec(HEADER_VECS + body * BODY_VECS + 2).x;
-	float bubbles = bubbles_at(body, x, y, chord_cm);
+	float bubbles = bubbles_seen(body, x, y, chord_cm);
 	return solids + bubbles > 0.0 ? bubbles / (solids + bubbles) : 0.0;
 }
 
@@ -1075,7 +1249,7 @@ vec4 thirds_weights(float g) {
 // grey rectangle past the cone's sides)
 float haze_along(int body, float chord_cm, float x, float y) {
 	int at = HEADER_VECS + body * BODY_VECS;
-	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(scene_vec(at + 2).x + bubbles_at(body, x, y, chord_cm)) * max(chord_cm, 0.0)) : 0.0;
+	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(scene_vec(at + 2).x + bubbles_seen(body, x, y, chord_cm)) * max(chord_cm, 0.0)) : 0.0; // (Stage 233: as drawn)
 }
 
 float chord_of_part(float c0, float c1, float per_cm) {
@@ -1338,12 +1512,13 @@ Shade shade_layer(Shade s, Path q, Layer l, int k, float nm) {
 	// its wall), as a times what reaches it plus b
 	float depth = per_cm * (l.depth_cm + l.glowing); // (a glowing thing's absorption is per pixel of its path: Stage 46)
 	float through = exp(-depth);
-	float a = through * (1.0 - l.haze) * (1.0 - l.solid) * glass;
+	float haze = haze_seen(l, q.x, q.y); // (Stage 233: its bubbles as drawn at the frame's phase; its key's, the mean)
+	float a = through * (1.0 - haze) * (1.0 - l.solid) * glass;
 	float scatter = mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)); // what its haze turns back
-	float b = (scatter * exp(-depth * 0.5) * l.haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
+	float b = (scatter * exp(-depth * 0.5) * haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
 	// (Stage 53) what its contents neither pass nor turn back they emit at their temperature, what its wall takes
 	// in at the wall's
-	b = b + heat.x * (glass - a - (scatter * exp(-depth * 0.5) * l.haze * (1.0 - l.solid) + colour * through * l.solid) * glass) + heat.y * (1.0 - glass);
+	b = b + heat.x * (glass - a - (scatter * exp(-depth * 0.5) * haze * (1.0 - l.solid) + colour * through * l.solid) * glass) + heat.y * (1.0 - glass);
 	if (s.own) {
 		s.b_front = a * s.b_front + b;
 		s.a_front = a * s.a_front;
@@ -1389,7 +1564,7 @@ float shaded(Shade s, Path q, float pass, float c0, float c1, bool liquid, float
 		float through = exp(-depth);
 		seen = seen * through;
 		// its haze along these rays' own path through its liquid; none through its core as air
-		float k = scene_vec(HEADER_VECS + s.body * BODY_VECS + 2).x + bubbles_at(s.body, q.x, q.y, max(c0, c1));
+		float k = scene_vec(HEADER_VECS + s.body * BODY_VECS + 2).x + bubbles_seen(s.body, q.x, q.y, max(c0, c1));
 		float haze = liquid ? haze_along(s.body, chord_of_part(c0, c1, max(k, 1.0e-6)), q.x, q.y) : 0.0;
 		seen = mix(seen, s.scatter * exp(-depth * 0.5), haze);
 		seen = mix(seen, s.colour * through + s.glow * exp(-depth * 0.5), s.solid);
@@ -5795,6 +5970,8 @@ vec2 beam_shade(Beam b, vec4 wp, float nm) {
 		vec4 met = k == 0 ? b.m0 : (k == 1 ? b.m1 : (k == 2 ? b.m2 : b.m3));
 		if (record > -0.5) {
 			l.haze = haze_along(body, depth_cm, met.z, met.w);
+		} else {
+			l.haze = haze_seen(l, met.z, met.w); // (Stage 233: as drawn)
 		}
 		float glow = glow_of(body, start, vec2(met.z, met.w), 1.0e-3, 1.0e-3, nm, l.solid);
 		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met.z, met.w, depth_cm, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, vec2(met.z, met.w)) * depth_cm, pass, absorbed, room, mirror, heat_of(body, start, vec2(met.z, met.w), nm));
@@ -6110,6 +6287,8 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 		if (lies_in(body)) {
 			l.solid = slot.y > 2.5 ? 1.0 : 0.0;
 		}
+	} else {
+		l.haze = haze_seen(l, where.x, where.y); // (Stage 233: as drawn)
 	}
 	int start = set_of(body) * ROWS_PER_SET * ROW;
 	float glow = glow_of(body, start, where, 1.0e-3, 1.0e-3, nm, l.solid);
@@ -7394,10 +7573,26 @@ float budget_scale(float asked, float budget, float pixels) {
 	return asked > budget * pixels ? budget * pixels / asked : 1.0;
 }
 
+// (Stage 233) whether a body holds bubbles, and whether a pixel looks through any while the phase moves: such a pixel
+// is drawn again each frame (GAME_SPEC §12.2, An animated pixel)
+OPTICS_THREAD bool bubble_moved = false;
+bool holds_bubbles(int body) {
+	int at = HEADER_VECS + body * BODY_VECS;
+	vec4 b = scene_vec(at + 6);
+	return b.x > 0.0 || b.w > 0.0 || scene_vec(at + 8).x > 0.0;
+}
+bool animated(Path q) {
+	if (bubble_phase < 0.0 || !bubble_moved) {
+		return false;
+	}
+	return (q.layers > 0 && holds_bubbles(body_of(q.l0.body))) || (q.layers > 1 && holds_bubbles(body_of(q.l1.body))) ||
+		   (q.layers > 2 && holds_bubbles(body_of(q.l2.body))) || (q.layers > 3 && holds_bubbles(body_of(q.l3.body)));
+}
+
 // a pixel whose content is the same and which asked for nothing last frame has nothing to do: its state
 // and what it shows stay as they are (the GPU then neither reads its history nor writes anything)
 bool done(Path q, vec4 key, vec4 aux) {
-	return key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w && aux.z == 0.0;
+	return key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w && aux.z == 0.0 && !animated(q);
 }
 
 // p is the pixel's centre; scale from budget_scale
@@ -7423,7 +7618,11 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	beam_deferred = false;
 	beam_held = false;
 	beam_one_way = false;
-	if (s.key.x != q.key.x || s.key.y != q.key.y || s.key.z != q.key.z || s.key.w != q.key.w) {
+	// (Stage 233) its content the same, but it looks through bubbles that moved: its fixed estimate read again at the
+	// frame's phase (one read by its own rays from its kept beam, recoloured), its history kept
+	bool same = s.key.x == q.key.x && s.key.y == q.key.y && s.key.z == q.key.z && s.key.w == q.key.w;
+	bool redraw = same && animated(q);
+	if (!same || redraw) {
 		vec3 now = vec3(0.0);
 #if defined(OPTICS_BEAM_PASS)
 		BeamPair pair = beam_means(q, LEAST_BATCH, moving_point, cuts, 0.0, 1.0, false, 1, true);
@@ -7458,7 +7657,9 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 		// estimate, a frame at a time) they stood over its new estimate, its history settled, and nothing asked
 		// for more: a slowly lowered pile left its old shape behind (the user's ghost, docs/TDD_77_GHOST.md).
 		bool rays_moved = both && !beam_held;
-		if (s.key.z == q.key.z && points > 0.0) {
+		if (redraw && points > 0.0 && !rays_moved) {
+			keep = true; // (no drift counted: its estimate moves with its bubbles, its corrections stand)
+		} else if (s.key.z == q.key.z && points > 0.0) {
 			float moved = apart(prox, now);
 			drift = drift + moved;
 			keep = (drift <= DRIFT_MOST && !rays_moved) || plain;

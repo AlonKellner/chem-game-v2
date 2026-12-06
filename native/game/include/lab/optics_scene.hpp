@@ -58,7 +58,11 @@ inline constexpr int MAX_BODIES = 256;
 // its corner: 0 the front, 1 and 2 the left and right, 3 and 4 the top and bottom).
 inline constexpr int HEADER_VECS = 9; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
-inline constexpr int BODY_VECS = 9; // (Stage 159: its vec4 8, a vessel's bubble plume)
+inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
+// (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
+// their radius there (cm) and their rise (cm/s), 0; its vec4 10: a reaction's gas's bubbles' number a cubic
+// centimetre, their radius and rise, and the plume's number (its bubbles the gas's). 0 for any other body.
+inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
 // at any view, on the screen or off it): each lists the bodies whose rectangles (and a pixel
 // round them) reach into it, in painting order, the nearest the eye last: its count and up to GRID_SLOTS
@@ -199,6 +203,12 @@ struct OpticsScene {
 	// (Stage 90) the display's exposure it is shown at: what the screen multiplies its light by before the gamut (1: as
 	// the room is at its full light; the host meters and adapts it, a test sets it)
 	float exposure = 1.0f;
+	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase a frame draws at: the lab's simulated seconds
+	// at the frame's clock, wrapped at 64 s; negative, nothing is animated (a frame's setting, not the table's: no
+	// revision moves with it). Only a frame's step reads it: an instrument reads the mean scene.
+	float phase = -1.0f;
+	// and whether it moved since the frame before: a pixel that looks through bubbles is stepped while it does
+	bool phase_moved = false;
 	std::vector<float> table; // SIZE_VECS * 4
 	std::vector<float> rows; // ROWS_PER_SET * ROW a set, as many sets as there are; then their long-wave rows (Stage 46)
 	std::vector<float> lines; // MAX_LINES * 4
@@ -484,6 +494,9 @@ double optics_through_corrected(const OpticsScene &scene, int x, int y, double n
 double optics_band(const OpticsScene &scene, int x, int y, double u0, double u1, double t);
 double optics_share_nm(const OpticsScene &scene, double u);
 double optics_cover(const OpticsScene &scene, int x, int y);
+// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the weight a source's bubbles put on its mean extinction at a point,
+// by the pass's own source (bubble_weight: its arguments there); its mean over the lanes and the phase is one
+double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed);
 // Where the pixel's view meets the wall at a wavelength (GAME_SPEC §12.3: bent by the vessel it looks
 // through, if any), on the screen; what the vessel's surfaces let through; the chord of liquid crossed (cm).
 struct OpticsBend {
