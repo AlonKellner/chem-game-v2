@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 251; the web build, at OFF)
+## 0.251.0 (2026-12-06, Stage 251; the web build, at OFF)
 
 - `docs/TDD_251_WEB.md` (the community area's T-COM-DEPLOY, third part; R-TEACH-7). **Every digest, record and
   session as it was**; the host no longer reports a missing RenderingDevice as an error (OFF is a tier since Stage
