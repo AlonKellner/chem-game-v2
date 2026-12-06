@@ -50,7 +50,9 @@ from `user://packs/`, "import a pack", "make a pack", `chem_tool pack`.
 - `Ui::pack(std::string_view name, std::string_view bytes, std::string &why)`: read and parsed as a catalogue is
   (`parse_catalogue`, its `read` the pack's files), each entry's id `<name>/<id>` and its `pack` its name; a pack of
   the same name replaced; refused whole, nothing listed. `Ui::packs()`: the names listed. `join_catalogue`: the
-  game's, "yours", then each pack in name order, a group header a pack.
+  game's, "yours", then each pack in name order; a row marked "pack: <name>" where "yours" marks the author's (the list
+  has no group headers), its pack's name among its search words. `Experiment` keeps its entry and its bench as kept
+  (`entry`, `bench_file`: its bench before its rules are joined) for "make a pack".
 - A pack's level is a published challenge (`judge_level`: as the game's); "edit a copy" on it as on the game's.
 - `list:import_pack` ("import a pack"): `take_import_asked()` true once; the host shows its file dialog, reads the zip,
   calls `Ui::pack`; accepted, copies it to `user://packs/<name>.zip`; refused, the message says why.
@@ -96,8 +98,8 @@ from `user://packs/`, "import a pack", "make a pack", `chem_tool pack`.
 | Phase | Topic | Status |
 |---|---|---|
 | 245.0 | The spec (GAME_SPEC §13.14, D24), this TDD | Done |
-| 245.1 | `lab/pack.hpp`: read and make; D24's round trip and refusals | |
-| 245.2 | The list: `Ui::pack`, groups, a pack's level played and copied | |
+| 245.1 | `lab/pack.hpp`: read and make; D24's round trip and refusals | Done |
+| 245.2 | The list: `Ui::pack`, a pack's levels named and marked, played and copied; every level's identity the game's | Done |
 | 245.3 | "make a pack" and "import a pack" on the screen; the C API; the host | |
 | 245.4 | Replays in a pack (after Stage 243 lands); `chem_tool pack` | |
 | 245.5 | The screen's tests, the person-paced play; docs; the gate, the pre-land, the user's sign-off | |

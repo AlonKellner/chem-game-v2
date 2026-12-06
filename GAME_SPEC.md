@@ -5955,8 +5955,8 @@ handed on as one file: a zip of its catalogue with its files.
   checked as the game's is), each bench and tutorial its entries name by a path inside it, and optionally replays
   under `replays/` (chem-journal/1, each a level's). A path outside the pack (`..`, absolute), an entry a level needs
   and the pack lacks, or a level that does not open refuses the pack, with why; nothing of it is listed.
-- **Read from `user://packs/`**: each zip there at start, listed after the game's and "yours", a group a pack under
-  its name. Its levels are named by it in the game (`<pack>/<id>`), so no pack's id meets the game's or another's;
+- **Read from `user://packs/`**: each zip there at start, its levels listed after the game's and "yours", the packs
+  in their names' order, each row marked "pack: <name>" (its name is searched too). Its levels are named by it in the game (`<pack>/<id>`), so no pack's id meets the game's or another's;
   each level's identity (§13.12) is its files', unchanged by the name. A pack's level is a published challenge to its
   viewer (§13.12): played as published, its rules held; "edit a copy" makes one of the player's own.
 - **"import a pack"** (the list's): the host asks for a zip, copies it into `user://packs/` (one of the same name

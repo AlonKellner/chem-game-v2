@@ -319,6 +319,8 @@ auto Ui::Impl::paint_menu() -> void {
 		}
 		if (e.yours) {
 			text(row.x + row.w - 270, row.y + 26, "yours", GUIDE, 16); // (Stage 220) one the player authored
+		} else if (!e.pack.empty()) {
+			text(row.x + row.w - 270, row.y + 26, "pack: " + (e.pack.size() > 14 ? e.pack.substr(0, 13) + "~" : e.pack), GUIDE, 14); // (Stage 245)
 		}
 		if (done.count(e.id) != 0) {
 			text(row.x + row.w - 64, row.y + 26, "done", GOOD, 16);

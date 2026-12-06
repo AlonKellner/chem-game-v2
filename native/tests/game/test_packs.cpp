@@ -1,7 +1,11 @@
 // Level packs (Stage 245, GAME_SPEC §13.14; §18 D24; the roadmap's T-ED-5): a pack made of levels reads back as those
 // levels, the same bytes made again; a pack that is not one is refused whole, saying why; on the screen a pack's
 // levels are a group of the list, named by it, each with its identity.
+#include "authoring.hpp"
+#include "lab/lab.hpp"
+#include "lab/level.hpp"
 #include "lab/pack.hpp"
+#include "lab/ui.hpp"
 #include "lab/zip.hpp"
 #include "pupil.hpp"
 
@@ -10,6 +14,7 @@
 #include <nlohmann/json.hpp>
 
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -121,4 +126,102 @@ TEST_CASE("packs: a pack that is not one is refused whole, saying why: compresse
 	levels[1].entry["id"] = levels[0].entry.at("id");
 	CHECK_FALSE(lab::make_pack(levels, bytes, why));
 	CHECK(why.find("two levels") != std::string::npos);
+}
+
+namespace {
+
+// the screen with the game's catalogue
+void listed(pupil::Pupil &p) {
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+}
+
+// each level's identity on the screen, by its id: the level shown once it is chosen
+std::map<std::string, std::string> identities(pupil::Pupil &p, const std::vector<std::string> &ids) {
+	std::map<std::string, std::string> out;
+	for (const std::string &id : ids) {
+		std::string why;
+		REQUIRE_MESSAGE(p.ui->choose(id, why), id << ": " << why);
+		const lab::LevelView v = p.ui->level();
+		CHECK(v.id == id);
+		out[id] = v.sha256;
+		CHECK_MESSAGE(v.standing == lab::LevelStanding::Published, id << ": " << v.said());
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("packs: every level of the game as a pack on the screen: listed after the game's, each named by the pack and the same challenge as the game's, by its identity; a second pack of the same levels listed beside it (D24) (Stage 245)") {
+	pupil::Pupil p;
+	listed(p);
+	const std::vector<lab::PackLevel> levels = game_levels();
+	std::string bytes, why;
+	REQUIRE(lab::make_pack(levels, bytes, why));
+	REQUIRE_MESSAGE(p.ui->pack("all", bytes, why), why);
+	REQUIRE_MESSAGE(p.ui->pack("again", bytes, why), why);
+	CHECK(p.ui->packs() == std::vector<std::string>{ "again", "all" });
+	std::vector<std::string> game, packed;
+	for (const lab::PackLevel &l : levels) {
+		game.push_back(l.entry.at("id"));
+		packed.push_back(lab::pack_id("all", l.entry.at("id").get<std::string>()));
+	}
+	const std::map<std::string, std::string> theirs = identities(p, game), ours = identities(p, packed);
+	for (size_t k = 0; k < game.size(); ++k) {
+		CHECK_MESSAGE(ours.at(packed[k]) == theirs.at(game[k]), game[k]);
+	}
+	CHECK(identities(p, { "again/demo" }).at("again/demo") == theirs.at("demo"));
+	// listed, each marked with its pack (the list opens with the level shown in sight)
+	REQUIRE(p.ui->choose("all/demo", why));
+	p.click("menu:experiments");
+	p.frames(2);
+	CHECK(p.drawn("pack: all"));
+	// replaced by a pack of the same name: one of three levels
+	std::vector<lab::PackLevel> three(levels.begin(), levels.begin() + 3);
+	REQUIRE(lab::make_pack(three, bytes, why));
+	REQUIRE_MESSAGE(p.ui->pack("all", bytes, why), why);
+	CHECK_FALSE(p.ui->choose(packed[5], why));
+	CHECK(p.ui->choose(packed[2], why));
+}
+
+TEST_CASE("packs: a pack's level plays as the game's and is copied as a published one; a pack with a level that does not open is refused whole; a bench changed after the pack was made is another challenge (D24's self-test) (Stage 245)") {
+	pupil::Pupil p;
+	listed(p);
+	std::vector<lab::PackLevel> levels = game_levels();
+	levels.resize(3);
+	REQUIRE(levels[0].entry.at("id") == "demo");
+	std::string bytes, why;
+	REQUIRE(lab::make_pack(levels, bytes, why));
+	REQUIRE_MESSAGE(p.ui->pack("mine", bytes, why), why);
+	REQUIRE(p.ui->choose("demo", why));
+	const std::string game_digest = p.ui->lab().digest();
+	REQUIRE(p.ui->choose("mine/demo", why));
+	CHECK(p.ui->lab().digest() == game_digest);
+	CHECK(p.ui->level().title == levels[0].entry.at("title").get<std::string>());
+	// "edit a copy": the author mode on a copy of it
+	REQUIRE_MESSAGE(p.ui->author("mine/demo", why), why);
+	CHECK(p.ui->authoring());
+	CHECK(json::parse(p.ui->authored_bench()).at("items") == json::parse(levels[0].bench).at("items"));
+
+	// a level that does not open: the pack refused, the one listed before kept
+	pupil::Pupil q;
+	listed(q);
+	std::vector<lab::PackLevel> broken = levels;
+	broken[1].bench = "{\"format\": \"chem-bench/2\", \"items\": [{\"id\": \"x\", \"kind\": \"no such kind\"}]}";
+	REQUIRE(lab::make_pack(broken, bytes, why));
+	CHECK_FALSE(q.ui->pack("broken", bytes, why));
+	CHECK_MESSAGE(why.find("broken.zip: ") == 0, why);
+	CHECK(q.ui->packs().empty());
+
+	// changed after it was made: another identity, not the game's challenge
+	std::vector<lab::PackLevel> changed = levels;
+	json bench = json::parse(changed[0].bench);
+	bench["note"] = "changed after the pack was made";
+	changed[0].bench = bench.dump();
+	REQUIRE(lab::make_pack(changed, bytes, why));
+	REQUIRE_MESSAGE(q.ui->pack("changed", bytes, why), why);
+	REQUIRE(q.ui->choose("demo", why));
+	const std::string published = q.ui->level().sha256;
+	REQUIRE(q.ui->choose("changed/demo", why));
+	CHECK(q.ui->level().sha256 != published);
 }

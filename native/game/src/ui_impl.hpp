@@ -13,6 +13,7 @@
 #include "lab/instruments.hpp"
 #include "lab/journal.hpp"
 #include "lab/recorder.hpp"
+#include "lab/pack.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
@@ -740,10 +741,17 @@ struct Ui::Impl {
 		bool yours = false; // (Stage 220) one the player authored (user://authored/experiments.json)
 		std::string sha256; // (Stage 236, §13.12) its identity: its bench as played and its tutorial (lab/level.hpp)
 		std::string from_id, from_sha256; // (Stage 236) a copy's: the level it was made from
+		// (Stage 245, §13.14) the pack it came from ("": none; its id is "<pack>/<id>"), and its entry and files as
+		// kept (its bench before its entry's rules are joined): what a pack is made of
+		std::string pack;
+		nlohmann::json entry;
+		std::string bench_file;
 	};
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
 	std::vector<Experiment> builtin, yours;
+	std::map<std::string, std::vector<Experiment>> packed; // (Stage 245) each pack's levels, by its name (listed after "yours")
+	std::map<std::string, Pack> packs_read; // (Stage 245) each pack as read: its replays
 	nlohmann::json authored = nlohmann::json{ { "format", "chem-experiments/1" }, { "experiments", nlohmann::json::array() } };
 	bool parse_catalogue(const nlohmann::json &doc, bool own, const std::function<std::optional<std::string>(const std::string &)> &read, std::vector<Experiment> &out, std::string &why);
 	void join_catalogue();
