@@ -43,4 +43,4 @@ vessel's two layers "unbound", stretching without end above and below the vessel
 | Phase | Work | State |
 |-------|------|-------|
 | 261.1 | The cause; the bands clamped, the surface at the liquid's top, thin parts left out; the tests | done |
-| 261.2 | Docs; the commit gate; play-ready; the pre-land; the user's look | |
+| 261.2 | Docs; the commit gate; play-ready; the pre-land; the user's look | done (signed off 2026-12-06) |
