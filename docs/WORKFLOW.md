@@ -327,7 +327,12 @@ the Actions tab or by a push to `package/<anything>`. It builds the extension as
 | macOS (Apple silicon and Intel, 13.3 and after) | `chem-game-<version>-macos.dmg`, the app signed ad hoc |
 | Windows x64 | `chem-game-<version>-windows-x86_64.zip` and `.msi` (WiX 5; the C++ runtime's DLLs beside the game) |
 | Linux x64 | `chem-game-<version>-linux-x86_64.tar.gz` |
+| The web (Stage 251, at OFF) | `chem-game-<version>-web.zip`: the page and its files, opened once in a headless Chromium |
 
+- **One platform alone**: `gh workflow run release.yml --ref <branch> -f os=web` (or `macos`, `windows`, `linux`).
+- **The web's page on this machine**: `make web-serve` fetches the branch's newest web page and serves it with the
+  headers a threaded page needs (cross-origin isolated), and opens it; `WEB=<zip or folder>` serves another. A host
+  that cannot set those headers has the page's own service worker set them (the preset's PWA option).
 - **Nothing is published**: no GitHub Release and no Pages until the user chooses (2026-12-06).
 - **Unsigned**: macOS asks to open the app by right-click, Open; Windows' SmartScreen asks "Run anyway". Signing turns
   on when the repository's secrets are set (`release.yml`'s header names them).

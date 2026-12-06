@@ -168,6 +168,10 @@ Each row comes from the code (R4's survey; file:line as given):
 
 ### 3.1 OFF: the GPU does basically nothing (R-GPU-2, R-GPU-3)
 
+**Built in Stage 244** (`docs/TDD_244_OFF.md`, GAME_SPEC §12.7): what follows is the design it built, but for the
+thermal camera's CPU picture (still a dark rectangle) and the three-way split of `compose()` (the flat screen composes
+in its own draw instead).
+
 What OFF does:
 - **No pass.** `OpticsCompute` is never opened and its 0.4–0.8 GB is never allocated.
 - **Godot's 2D canvas draws a flat list.** It is filled by one general painter that walks the same `OpticsBody` list

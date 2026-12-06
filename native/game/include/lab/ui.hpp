@@ -188,6 +188,11 @@ public:
 	// screen while READY < TOTAL (what is drawn by a pass not yet compiled shows the plainer pass's picture); none once
 	// every one is, or with TOTAL 0.
 	void set_preparing(int32_t ready, int32_t total);
+	// (Stage 244, GPU_QUALITY.md §3.1: OFF) The host has no optical pass (no compute: a browser, Godot's Compatibility
+	// renderer, a machine without Vulkan or D3D12; or its pass not yet compiled): draw() then composes the room
+	// itself, so the instruments read, and paints what takes space flat, under what is drawn over the pass.
+	void set_flat(bool flat);
+	bool flat() const;
 	bool strict() const;
 	// The experiments (GAME_SPEC §13.7, Stage 41; `chem-experiments/1`): each an id, a title, a summary, its
 	// bench and its tutorial (null for none) inlined, all of them opened here and refused if one cannot be
@@ -306,6 +311,13 @@ public:
 	bool take_replay_folder_asked();
 	void add_replay_folder(std::string_view path);
 	std::vector<std::string> replay_folders() const;
+	// (Stage 249, GAME_SPEC §13.16) comparisons: two of the library's rows chosen ("compare" on each), for the host to
+	// read: [[name, level], [name, level]] once ("" else; a level -1: the journal's free lab); their journals' texts
+	// given, each read by playing it (a budget a frame; `prepare` gives each replaying screen its catalogue), refused
+	// with why where either is not one; whether both are read
+	std::string take_compare_asked();
+	bool open_comparison(std::string_view a, int level_a, std::string_view b, int level_b, std::function<void(Ui &)> prepare, std::string &why);
+	bool comparison_ready() const;
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {
 		int64_t frame = 0, frames = 0;

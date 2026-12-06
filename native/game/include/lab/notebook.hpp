@@ -43,6 +43,13 @@ enum class AxisTransform { Plain = 0, Log = 1, Inverse = 2 };
 std::optional<double> transformed(double value, AxisTransform t, bool celsius);
 const char *transform_name(AxisTransform t, bool celsius); // "", "ln ", "1/"
 
+// The notebook's plot (Stage 55; here since Stage 249, the comparisons' too): each entry of `y` paired with the `x`
+// written at its moment, or else the last `x` written before it ("" x: the clock, in seconds), each axis transformed
+// (a temperature's reciprocal in 1/K)
+std::vector<std::pair<double, double>> plot_pairs(const std::vector<NoteEntry> &notebook, const std::string &x, const std::string &y, AxisTransform tx = AxisTransform::Plain, AxisTransform ty = AxisTransform::Plain);
+// whether a label's entries are of a temperature (in Celsius)
+bool note_celsius(const std::vector<NoteEntry> &notebook, const std::string &label);
+
 // A report's expression (Stage 54): numbers, + - * /, parentheses, unary minus, (Stage 65) log10, ln and sqrt of a
 // parenthesised expression, and quantities named `item.what` or
 // `item.what.measure` (a species' g, mol, ml...; a vessel's celsius, ph, liquid_ml...), each its truth now. (Stage 203,

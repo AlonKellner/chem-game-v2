@@ -23,6 +23,8 @@ struct ReplayLevel {
 	std::string state; // its tutorial's at its last screen's work: "running", "complete", "failed"; "" none
 	int step = 0, steps = 0; // its tutorial's step then (from 0), of how many
 	std::string rules; // the rules its bench held then, in words ("" none)
+	// (Stage 249) its chapters in the summary's: [chapters_from, chapters_to), its own (the level begun) the first
+	size_t chapters_from = 0, chapters_to = 0;
 	std::string outcome() const; // "complete", "failed at step 3 of 7", "to step 3 of 7", "" (no tutorial)
 };
 

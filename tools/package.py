@@ -2,7 +2,8 @@
 """(Stage 239, T-COM-DEPLOY) The game as a player installs it: Godot's export of engines/godot for one platform,
 packaged, and the packaged game started once to show it opens its lab.
 
-    tools/package.py --os macos|windows|linux --godot GODOT [--out build/package] [--no-smoke]
+    tools/package.py --os macos|windows|linux|web --godot GODOT [--out build/package] [--no-smoke]
+    tools/package.py --serve FOLDER|ZIP|latest [--port N] [--open]
     tools/package.py --self-test
 
 The extension (a template_release build in engines/godot/bin) and the supplies' pictures (engines/godot/pictures)
@@ -13,6 +14,12 @@ kept, in TEMPLATES or the cache), stamps GAME_SPEC's version into the presets fo
     macos    chem-game-<v>-macos.dmg                 (ad-hoc signed: unsigned for Gatekeeper, docs/WORKFLOW.md)
     windows  chem-game-<v>-windows-x86_64.zip, .msi  (the C++ runtime's DLLs beside the game; the .msi by WiX 5)
     linux    chem-game-<v>-linux-x86_64.tar.gz
+    web      chem-game-<v>-web.zip                   (Stage 251: the page, at OFF; served cross-origin isolated)
+
+The web's game (Stage 251) runs threads, so its page must be cross-origin isolated: `--serve` serves an export (its
+folder or its .zip) on this machine with those headers; a host that cannot set them has the page's own service
+worker (the preset's progressive_web_app/ensure_cross_origin_isolation_headers). Its smoke opens the page in a
+headless Chromium (playwright) with `-- --smoke` and reads the console.
 """
 import argparse
 import glob
@@ -25,6 +32,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.request
 import uuid
 import zipfile
@@ -36,12 +44,13 @@ NAME = "chem-game"
 TITLE = "Chem Game"
 # the MSI's upgrade code: one for every version, so an install replaces the one before (never change it)
 UPGRADE_CODE = "{6F2E8C1D-3B7A-4C55-9E21-4A0D8F3B7C62}"
-PRESET = {"macos": "macOS", "windows": "Windows Desktop", "linux": "Linux"}
+PRESET = {"macos": "macOS", "windows": "Windows Desktop", "linux": "Linux", "web": "Web"}
 # what each platform's export reads of the templates' archive
 TEMPLATE_FILES = {
 	"macos": ["macos.zip"],
 	"windows": ["windows_release_x86_64.exe", "windows_release_x86_64_console.exe"],
 	"linux": ["linux_release.x86_64"],
+	"web": ["web_dlink_release.zip"],  # (Stage 251) threads, and a side module's loading (the extension)
 }
 def windows_system(name):
 	"""A DLL Windows itself has (in System32), the C++ runtime's apart: a player's machine may not have that."""
@@ -230,12 +239,168 @@ def smoke(binary, out_dir):
 		code, said_out = "timed out", (e.stdout or b"").decode(errors="replace") + (e.stderr or b"").decode(errors="replace")
 	text = (open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else "") + said_out
 	said = [l for l in text.splitlines() if "ChemLab: smoke:" in l]
-	errors = [l for l in text.splitlines() if re.search(r"\bERROR\b|Can't open dynamic library|GDExtension.*(fail|error)", l, re.I)]
+	# (the smoke's own line names the refusal it caught, a parse error: not one)
+	errors = [l for l in text.splitlines() if "ChemLab: smoke:" not in l and re.search(r"\bERROR\b|Can't open dynamic library|GDExtension.*(fail|error)", l, re.I)]
 	for l in said[:1] + errors[:20]:
 		print("smoke: " + l)
 	if code != 0 or not said or errors:
 		print(text[-4000:])
 		raise SystemExit(f"package: the packaged game did not open its lab (exit {code})")
+
+
+def wasm_symbols(path):
+	"""A wasm module's imports ((module, name)) and exports (names): its import and export sections read."""
+	with open(path, "rb") as f:
+		d = f.read()
+
+	def leb(i):
+		r = shift = 0
+		while True:
+			b = d[i]
+			i += 1
+			r |= (b & 0x7F) << shift
+			shift += 7
+			if b < 0x80:
+				return r, i
+
+	def name(i):
+		n, i = leb(i)
+		return d[i:i + n].decode(), i + n
+
+	imports, exports = [], []
+	i = 8
+	while i < len(d):
+		section = d[i]
+		size, i = leb(i + 1)
+		end = i + size
+		if section == 2:
+			count, j = leb(i)
+			for _ in range(count):
+				module, j = name(j)
+				field, j = name(j)
+				kind = d[j]
+				j += 1
+				if kind == 0:  # a function: its type
+					_, j = leb(j)
+				elif kind in (1, 2):  # a table (its element type first) or a memory: limits, a maximum when flagged
+					j += 1 if kind == 1 else 0
+					flags = d[j]
+					_, j = leb(j + 1)
+					if flags & 1:
+						_, j = leb(j)
+				elif kind == 3:  # a global: its type and mutability
+					j += 2
+				elif kind == 4:  # a tag: its attribute and type
+					_, j = leb(j + 1)
+				imports.append((module, field))
+		elif section == 7:
+			count, j = leb(i)
+			for _ in range(count):
+				field, j = name(j)
+				_, j = leb(j + 1)
+				exports.append(field)
+		i = end
+	return imports, exports
+
+
+# what Emscripten's loader gives every side module itself
+LOADER_GIVES = {"memory", "__memory_base", "__table_base", "__stack_pointer", "__indirect_function_table", "__c_longjmp", "__cpp_exception"}
+
+
+def web_unresolved(folder):
+	"""(Stage 251) The extension's imports that neither the template's modules nor itself export: a page would stop
+	at the first call to one ("resolved is not a function": Emscripten's lazy stub finding nothing)."""
+	ext = glob.glob(os.path.join(folder, "libchem_gd*.wasm"))
+	if not ext:
+		raise SystemExit("package: the web export has no libchem_gd*.wasm")
+	have = set(LOADER_GIVES)
+	for module in [ext[0]] + glob.glob(os.path.join(folder, "index*.wasm")):
+		have |= set(wasm_symbols(module)[1])
+	return sorted(f"{m}.{n}" for m, n in wasm_symbols(ext[0])[0] if m in ("env", "GOT.func", "GOT.mem") and n not in have)
+
+
+def fetch_web():
+	"""(Stage 251) The newest release run's web page of this branch (its artifact chem-game-web), into build/web."""
+	branch = subprocess.run(["git", "-C", ROOT, "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
+	runs = subprocess.run(["gh", "run", "list", "--workflow", "release.yml", "--branch", branch, "--limit", "20", "--json", "databaseId,createdAt",
+			"--jq", ".[].databaseId"], capture_output=True, text=True, cwd=ROOT).stdout.split()
+	dest = os.path.join(ROOT, "build", "web")
+	for run_id in runs:
+		shutil.rmtree(dest, ignore_errors=True)
+		if subprocess.run(["gh", "run", "download", run_id, "-n", "chem-game-web", "-D", dest], capture_output=True, cwd=ROOT).returncode == 0:
+			zips = glob.glob(os.path.join(dest, "*.zip"))
+			if zips:
+				print(f"package: the web page of run {run_id}: {os.path.basename(zips[0])}", flush=True)
+				return zips[0]
+	raise SystemExit(f"package: no release run of {branch} has a web page (gh workflow run release.yml --ref {branch} -f os=web)")
+
+
+def serve(folder, port=0):
+	"""(Stage 251) An export's folder over HTTP on this machine, cross-origin isolated (a threaded page's need):
+	the server (serving on a thread of its own) and its address."""
+	import functools
+	import http.server
+	import threading
+
+	class Isolated(http.server.SimpleHTTPRequestHandler):
+		extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".js": "text/javascript", ".pck": "application/octet-stream"}
+
+		def end_headers(self):
+			self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+			self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+			self.send_header("Cache-Control", "no-store")
+			super().end_headers()
+
+		def log_message(self, *args):
+			pass
+
+	server = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Isolated, directory=folder))
+	threading.Thread(target=server.serve_forever, daemon=True).start()
+	return server, f"http://127.0.0.1:{server.server_address[1]}/"
+
+
+def smoke_web(folder, out_dir):
+	"""(Stage 251) The exported page in a headless Chromium (playwright), the game given `-- --smoke`: what its
+	console says. Its WebGL 2 is SwiftShader's (the runner has no GPU), as a machine without one would have it."""
+	from playwright.sync_api import sync_playwright
+	with open(os.path.join(folder, "index.html"), encoding="utf-8") as f:
+		page = f.read()
+	given = re.sub(r"(const GODOT_CONFIG = .*?;)\n", lambda m: m.group(1) + '\nGODOT_CONFIG.args = ["--", "--smoke"];\n', page, count=1, flags=re.S)
+	if given == page:
+		raise SystemExit("package: the exported page has no GODOT_CONFIG to give --smoke")
+	smoke_page = os.path.join(folder, "smoke.html")
+	with open(smoke_page, "w", encoding="utf-8") as f:
+		f.write(given)
+	lines = []
+	server, url = serve(folder)
+	try:
+		with sync_playwright() as p:
+			browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+			tab = browser.new_page(viewport={"width": 1920, "height": 1080})
+			tab.on("console", lambda m: lines.append(f"{m.type}: {m.text}"))
+			tab.on("pageerror", lambda e: lines.append(f"pageerror: {e}\n{getattr(e, 'stack', '') or ''}"))
+			tab.goto(url + "smoke.html")
+			deadline = time.time() + 300  # (a page whose lab did not open says nothing more: five minutes)
+			while time.time() < deadline and not any("ChemLab: smoke:" in l for l in lines):
+				tab.wait_for_timeout(1000)
+			isolated = tab.evaluate("self.crossOriginIsolated")
+			if any("ChemLab: smoke:" in l for l in lines):  # (what the page shows, as the artifact's picture)
+				tab.screenshot(path=os.path.join(out_dir, "smoke.png"))
+			browser.close()
+	finally:
+		server.shutdown()
+		os.remove(smoke_page)
+	text = "\n".join(lines)
+	with open(os.path.join(out_dir, "smoke.log"), "w", encoding="utf-8") as f:
+		f.write(text)
+	said = [l for l in lines if "ChemLab: smoke:" in l]
+	errors = [l for l in lines if l.startswith("pageerror") or ("ChemLab: smoke:" not in l and re.search(r"\bERROR\b|Can't open dynamic library|GDExtension.*(fail|error)|Aborted", l, re.I))]
+	print(f"smoke: the page cross-origin isolated: {isolated}")
+	for l in said[:1] + errors[:20]:
+		print("smoke: " + l)
+	if not said or errors:
+		print(text[-6000:])
+		raise SystemExit("package: the exported page did not open its lab")
 
 
 def package(args):
@@ -291,6 +456,20 @@ def package(args):
 			made.append(m)
 		else:
 			print("package: no `wix` (dotnet tool install --global wix --version 5.0.2): no .msi")
+	elif args.os == "web":
+		folder = os.path.join(stage, f"{NAME}-{v}-web")
+		os.makedirs(folder)
+		export("web", args.godot, os.path.join(folder, "index.html"), v)
+		z = os.path.join(out, f"{NAME}-{v}-web.zip")
+		with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
+			for f in sorted(os.listdir(folder)):
+				zf.write(os.path.join(folder, f), f)
+		made.append(z)
+		missing = web_unresolved(folder)
+		if missing:
+			raise SystemExit("package: the extension imports what the web template has not: " + ", ".join(missing[:40]))
+		if not args.no_smoke:  # (after the zip: a page that fails is kept to be looked at)
+			smoke_web(folder, out)
 	else:
 		folder = os.path.join(stage, f"{NAME}-{v}")
 		os.makedirs(folder)
@@ -354,7 +533,7 @@ def self_test():
 	assert used, "no res:// files found"
 	with open(os.path.join(PROJECT, "chem.gdextension"), encoding="utf-8") as f:
 		ext = f.read()
-	arch = {"macOS": "macos", "Windows Desktop": "windows", "Linux": "linux"}
+	arch = {"macOS": "macos", "Windows Desktop": "windows", "Linux": "linux", "Web": "web"}
 	for name, s in p.items():
 		for u in sorted(used):
 			assert matches(u, s["include_filter"]), f"{name}: res://{u} is not in its include_filter"
@@ -362,9 +541,35 @@ def self_test():
 			assert matches(kept_out, s["exclude_filter"]), f"{name}: {kept_out} is exported"
 		# (the Mac's template is universal only: one universal library, `macos.release`, for both architectures)
 		a = s.get("binary_format/architecture")
+		# (Stage 251) the web's: the threaded template's, wasm32
+		a = "threads.wasm32" if name == "Web" else a
 		entry = f"{arch[name]}.release = " if a == "universal" else f"{arch[name]}.release.{a} = "
 		assert entry in ext and (a != "universal" or ".universal.dylib" in ext), f"{name}: chem.gdextension has no {entry.strip(' =')}"
 	assert p["macOS"]["application/bundle_identifier"], "the Mac needs a bundle identifier"
+	web = p["Web"]
+	assert web.get("variant/extensions_support") == "true" and web.get("variant/thread_support") == "true", "the web's preset: extensions and threads"
+	assert web.get("progressive_web_app/ensure_cross_origin_isolation_headers") == "true", "the web's page isolated where its host cannot say so"
+	page = 'x\nconst GODOT_CONFIG = {"args":[],"executable":"index"};\nconst e = 1;\n'
+	given = re.sub(r"(const GODOT_CONFIG = .*?;)\n", lambda m: m.group(1) + '\nGODOT_CONFIG.args = ["--", "--smoke"];\n', page, count=1, flags=re.S)
+	assert 'GODOT_CONFIG.args = ["--", "--smoke"];\nconst e' in given, given
+	# a module importing env.f and env.memory (shared, 1 to 2 pages) and exporting g, read back
+	def vec(items):
+		return bytes([len(items)]) + b"".join(items)
+
+	def s_(text):
+		return bytes([len(text)]) + text.encode()
+
+	types = b"\x01" + bytes([4]) + vec([b"\x60\x00\x00"])
+	imports = vec([s_("env") + s_("f") + b"\x00\x00", s_("env") + s_("memory") + b"\x02\x03\x01\x02"])
+	funcs = vec([b"\x00"])
+	exports = vec([s_("g") + b"\x00\x01"])
+	code = vec([b"\x02\x00\x0b"])
+	module = b"\x00asm\x01\x00\x00\x00" + types + b"\x02" + bytes([len(imports)]) + imports + b"\x03" + bytes([len(funcs)]) + funcs \
+		+ b"\x07" + bytes([len(exports)]) + exports + b"\x0a" + bytes([len(code)]) + code
+	with tempfile.TemporaryDirectory() as t:
+		with open(os.path.join(t, "m.wasm"), "wb") as f:
+			f.write(module)
+		assert wasm_symbols(os.path.join(t, "m.wasm")) == ([("env", "f"), ("env", "memory")], ["g"]), wasm_symbols(os.path.join(t, "m.wasm"))
 	print(f"package self-test: ok ({len(used)} res:// files in every preset's export)")
 
 
@@ -375,9 +580,29 @@ def main():
 	ap.add_argument("--out", default=os.path.join(ROOT, "build", "package"))
 	ap.add_argument("--no-smoke", action="store_true")
 	ap.add_argument("--self-test", action="store_true")
+	ap.add_argument("--serve", metavar="FOLDER|ZIP", help="(Stage 251) a web export served on this machine, cross-origin isolated")
+	ap.add_argument("--port", type=int, default=8060)
+	ap.add_argument("--open", action="store_true", help="open the page in the browser")
 	args = ap.parse_args()
 	if args.self_test:
 		self_test()
+	elif args.serve:
+		folder = args.serve
+		if folder == "latest":
+			folder = fetch_web()
+		if folder.endswith(".zip"):
+			folder = tempfile.mkdtemp(prefix="chem-web-")
+			with zipfile.ZipFile(args.serve) as zf:
+				zf.extractall(folder)
+		server, url = serve(os.path.abspath(folder), args.port)
+		print(f"package: {url} (Ctrl+C stops it)", flush=True)
+		if args.open:
+			subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", url])
+		try:
+			while True:
+				time.sleep(3600)
+		except KeyboardInterrupt:
+			server.shutdown()
 	else:
 		package(args)
 

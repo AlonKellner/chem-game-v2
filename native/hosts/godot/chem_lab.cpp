@@ -303,6 +303,33 @@ void ChemLab::open_replay(const godot::String &name) {
 	open_replay_text(godot::FileAccess::get_file_as_string(path).utf8(), journal_label(name.get_file()), frame, true);
 }
 
+// (Stage 249) the two rows the library chose to compare: their journals read and given the screen, with the catalogue
+// each replaying screen is opened on
+void ChemLab::open_comparison_asked() {
+	const godot::String asked = godot::String::utf8(cg_ui_take_compare_asked(ui_));
+	if (asked.is_empty() || journals_folder_.is_empty()) {
+		return;
+	}
+	const godot::Variant parsed = godot::JSON::parse_string(asked);
+	if (parsed.get_type() != godot::Variant::ARRAY || godot::Array(parsed).size() != 2) {
+		return;
+	}
+	const godot::Array pair = parsed;
+	godot::CharString texts[2];
+	int32_t levels[2] = { -1, -1 };
+	for (int k = 0; k < 2; ++k) {
+		const godot::Array one = pair[k];
+		const godot::String name = one[0];
+		levels[k] = static_cast<int32_t>(static_cast<int64_t>(one[1]));
+		texts[k] = godot::FileAccess::get_file_as_string(name.is_absolute_path() ? name : journals_folder_.path_join(name)).utf8();
+	}
+	godot::String catalogue;
+	const godot::CharString catalogue_text = read_catalogue(catalogue) ? catalogue.utf8() : godot::CharString();
+	if (cg_ui_open_comparison(ui_, texts[0].get_data(), levels[0], texts[1].get_data(), levels[1], catalogue_text.length() > 0 ? catalogue_text.get_data() : nullptr, &ChemLab::read_beside_catalogue, this) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the two replays cannot be compared: ", godot::String::utf8(cg_last_error()));
+	}
+}
+
 // (Stage 218) a journal's text watched: played from its start, or sought to `frame` and paused there
 void ChemLab::open_replay_text(const godot::CharString &text, const godot::String &title, int64_t frame, bool play) {
 	if (replay_ != nullptr) {
@@ -713,7 +740,8 @@ void ChemLab::_ready() {
 		// (Stage 238) the player's settings may turn it off
 		apply_settings();
 	} else if (godot::DisplayServer::get_singleton() == nullptr || godot::DisplayServer::get_singleton()->get_name() != "headless") {
-		godot::UtilityFunctions::push_error("ChemLab: ", optics_why_);
+		// (Stage 251) no error: since Stage 244 a machine without one draws the room flat (OFF), as a browser does
+		godot::UtilityFunctions::print("ChemLab: ", optics_why_, "; the room is drawn flat");
 	}
 	overlay_ = memnew(godot::Node2D);
 	add_child(overlay_);
@@ -745,6 +773,11 @@ void ChemLab::poll_optics() {
 
 void ChemLab::_process(double delta) {
 	poll_optics();
+	// (Stage 244, GPU_QUALITY.md §3.1: OFF) no pass ready (no RenderingDevice, or not yet compiled): the screen draws
+	// the room flat and its instruments read without it
+	if (ui_ != nullptr) {
+		cg_ui_set_flat(ui_, compute_.ready() ? 0 : 1);
+	}
 	if (quitting_) { // (Stage 197: closed while the pass compiled)
 		if (!optics_opened_ || compute_.complete()) {
 			get_tree()->quit();
@@ -827,6 +860,7 @@ void ChemLab::_process(double delta) {
 				return;
 			}
 		}
+		open_comparison_asked(); // (Stage 249)
 		if (now - resume_kept_usec_ >= RESUME_EVERY_USEC) {
 			keep_resume(); // (Stage 196)
 		}
@@ -836,8 +870,15 @@ void ChemLab::_process(double delta) {
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
 		if (smoke_frames_ > 0 && --smoke_frames_ == 0) {
+			// (Stage 251) and a refusal the lab catches (a bench that is not JSON): where exceptions are not caught (a
+			// web build's), the game ends here, with no line
+			cg_lab *refused = cg_lab_open("{");
+			const godot::String caught = refused == nullptr ? godot::String::utf8(cg_last_error()) : godot::String("opened");
+			if (refused != nullptr) {
+				cg_lab_close(refused);
+			}
 			godot::UtilityFunctions::print("ChemLab: smoke: ", godot::String::utf8(cg_build_name()), " opened ", bench_path_, ", 30 frames made; the optical pass ",
-					optics_opened_ ? godot::String("opened") : "off (" + optics_why_ + ")");
+					optics_opened_ ? godot::String("opened") : "off (" + optics_why_ + ")", "; a bad bench refused: ", caught.left(80));
 			get_tree()->quit();
 			return;
 		}
@@ -1195,6 +1236,7 @@ void ChemLab::frame(double seconds) {
 			godot::DisplayServer::get_singleton()->file_dialog_show("A folder of replays (others' journals, .jsonl)", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_DIR, godot::PackedStringArray(),
 					callable_mp(this, &ChemLab::replay_folder_chosen));
 		}
+		open_comparison_asked(); // (Stage 249)
 		queue_redraw();
 		overlay_->queue_redraw();
 	}

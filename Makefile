@@ -35,7 +35,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: pass-study pass-ab pass-cpu-profile local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -354,7 +354,15 @@ prism-shots: native
 # else built first
 run:
 	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
-	$(GODOT) --path $(GODOT_PROJECT)
+	$(GODOT) --path $(GODOT_PROJECT) $(RUN_ARGS)
+# (Stage 244) RUN_ARGS: Godot's own arguments; FLAT=1 the room flat, as a machine without compute draws it
+ifeq ($(FLAT),1)
+RUN_ARGS += --rendering-method gl_compatibility
+endif
+# (Stage 251) the web's page (at OFF) in this machine's browser, served cross-origin isolated: WEB=<zip or folder>, or
+# the newest release run's of this branch (gh workflow run release.yml --ref <branch> -f os=web)
+web-serve:
+	@python3 -I tools/package.py --serve "$(or $(WEB),latest)" --open
 # (Stage 118) everything `make run` needs, ahead: started in the background before the user is asked to play, so the
 # game opens at once (CLAUDE.md, the stage workflow's step 6)
 play-ready: native

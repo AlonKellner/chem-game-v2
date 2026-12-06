@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.247.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.251.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3657,6 +3657,25 @@ conductance), its valve its power (the readout's "power"). The spectral viewer's
 nanometre that stands over its neighbours and three times over the light three nanometres to either side, the
 brightest six (hydrogen's: 389, 397, 410, 434, 486, 656).
 
+### 12.7 The room flat, with no pass (Stage 244)
+
+A machine with no compute (a browser, Godot's Compatibility renderer, a machine without Vulkan, D3D12 or Metal, a
+headless run), and any machine while the pass's shaders compile, draws the room flat (`docs/roadmap/GPU_QUALITY.md`
+§3.1, the OFF tier). The same bodies the pass would trace are painted on the host's 2D canvas, each in one flat
+colour, where the pass's picture would be:
+- a slab its surface's colour in the room's light, or its light's when lit; a bar a line; a flame a triangle in its
+  emitter's colour; a screen its picture;
+- a vessel its glass's outline, and inside it each layer (or the whole liquid) in the colour of the room's light
+  through one chord of it, the liquid's surface a line, the sediment in its reflectance's colour;
+- no refraction, reflection, haze or shading.
+
+The instruments read the room as they do with a pass: the screen composes the room in its own frame, and each probe
+reads it with its own rays and budget. A flat probe's reading equals a passed one's. A supply's picture is captured
+in the visible range whatever the view, against the wall as painted, without the flat bodies.
+
+The web build (Stage 251) is this tier: a browser's page has no compute, so its room is always drawn flat, and its
+instruments read on the CPU as everywhere else.
+
 ## 13. Lab layer and interaction
 
 The engine-free game layer (`native/game`, namespace `lab`): a bench of equipment over one closed
@@ -6024,6 +6043,36 @@ player's own journals and those in the folders of others' the player adds, a lev
 - **"next step"** on the replay's bar seeks to where the next chapter begins (§13.9's seeking), and the bar says
   what it is; each chapter is a tick under the track.
 
+### 13.16 Comparisons
+
+(Stage 249, `docs/TDD_249_COMPARISONS.md`; the roadmap's T-COM-5, R-COM-5.) Two runs side by side: any two rows of the
+replay library (§13.14), the player's own or others', the same level or not.
+
+- **Chosen in the library**: "compare" on one row, then on another ("with this"); the first pressed again lets it go.
+  The comparison takes the library's place until "back to the replays".
+- **Each run read by playing it** (`lab/compare.hpp`: `RunReading`): its level's replay (§13.9, D9) played from the
+  checkpoint before it begins to where it was left, a little each frame (about 12 ms of the machine's time), the bar
+  saying how far. What is kept of it:
+  - its steps: the level's chapters (§13.14), the level begun not counted;
+  - its lab as each step begins (before its command) and where the level was left;
+  - its lab as its clock runs: a moment each second of the clock it moves (either way: a rollback goes back), at most
+    128, every other one let go past that and the rest kept half as often;
+  - its notebook where the level was left.
+  A lab kept is a copy (Stage 188's cheap copies), shared where two moments are one frame.
+- **Their steps aligned**: the two procedures' edit distance (§13.9, `procedure_distance`) as rows, each a step of each
+  ("the same", or one for another) or of one alone (`procedure_alignment`). The rows not the same are the distance;
+  the first of them is **where they part**, outlined. The line above says each run's steps, how far apart (and the
+  share of the longer) and the row they part at.
+- **Their plots overlaid**: each notebook's plot (§13.9's pairing: a y with the x written at its moment, or the last
+  before it; `plot_pairs`) in its run's colour, A orange and B blue, on one pair of axes; x the clock or any label of
+  either notebook, y any label, each a press to the next.
+- **Their readings at one moment**, each label of either notebook, as each run's lab read it then (§13 `reading`: by
+  instruments where the run's rules say so; "-" where nothing reads it). The moment is either
+  - *on the clock*: a slider over the longer run's clock; each run as it was the last time its clock stood at the
+    moment or before (the last moment kept so: a rollback undoes what it went back over), each run's clock said; or
+  - *as a row of the steps begins*: a row pressed (again: the clock); each run with its steps before that row done.
+- **"watch from here"** opens either run's replay (§13.9) at the moment's frame, played on.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6249,6 +6298,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D21 | (Stage 240) What the report's, the results' and the goals' panels author is the file's (§13.11): every question, choice and results line made in them opens with its tutorial; every quantity the picker offers on a bench reads there (its expression evaluates); every truth and results quantity of the game's tutorials that names a single quantity is one the picker offers on its bench; a goal written by the outbox's editor in the author mode is the bench's own, and the screen's lab is its file opened (D14) (`lab_tests.report_goals`; `data/plays/report_goals.json`) | exact | 240 |
 | D22 | (Stage 238) A rule set in the settings is the lab's and its journal's (§13.13): set in the free lab, the lab holds it (its view and save, `sensing` in its digest), the screen's bench takes it, and the journal replayed sets it again, digest for digest; in a published level the panel changes no rule and the level stays the published challenge (`lab_tests.settings`). Its self-test: a journal whose `rules` command was taken out by hand replays to another digest where `sensing` was set | exact | 238 |
 | D23 | (Stage 243) A journal's summary is its journal's (§13.14): as a replay of it plays, its frames are the replay's, and where each level it names was left the replaying screen shows that level, of that identity, its tutorial at that state and step (`lab_tests.library`: a level played to its end, another begun, the free lab). The screen's work the library reads is written only beside a record the journal flushes already (a lab placed, the mark), so a journal kept before still replays. Its self-test: a summary with a level's outcome, its frames or a level's identity changed, and a journal whose last screen's work was edited by hand to say "complete", each found | exact | 243 |
+| D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
