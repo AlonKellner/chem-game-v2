@@ -154,8 +154,6 @@ auto Ui::Impl::paint_notices() -> void {
 }
 
 auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
-	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop
-	static const char *const NAMES[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
 	// (Stage 58) the panel's tabs; the reference's pages; the calculator's kinds, its reaction's arrows, its note
 	for (int k = 0; k < 4; ++k) {
 		if (what == TABS[k]) {
@@ -227,7 +225,7 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 		return Rect{ NOTEBOOK.x + AT[k], NOTEBOOK.y + 790, W[k], 30 };
 	}
 	for (int k = 0; k < 11; ++k) {
-		if (what == NAMES[k]) {
+		if (what == NOTE_BUTTONS[k]) {
 			if (k < 2) {
 				return Rect{ NOTEBOOK.x + NOTEBOOK.w - 210 + static_cast<float>(k) * 100, NOTEBOOK.y + 12, 90, 30 };
 			}

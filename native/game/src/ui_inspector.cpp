@@ -81,21 +81,6 @@ void steps_of(const std::string &unit, double out[3]) {
 	scales(Quantity{ "", unit == "mol" ? "mol" : "mass_g", unit == "mol" ? "mol" : "g" }, out);
 }
 
-std::string utf8_of(uint32_t codepoint) {
-	std::string ch;
-	if (codepoint < 0x80) {
-		ch = std::string(1, static_cast<char>(codepoint));
-	} else if (codepoint < 0x800) {
-		ch = { static_cast<char>(0xC0 | (codepoint >> 6)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
-	} else if (codepoint < 0x10000) {
-		ch = { static_cast<char>(0xE0 | (codepoint >> 12)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
-	} else {
-		ch = { static_cast<char>(0xF0 | (codepoint >> 18)), static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)),
-			static_cast<char>(0x80 | (codepoint & 0x3F)) };
-	}
-	return ch;
-}
-
 std::vector<std::string> split(std::string_view s, char by) {
 	std::vector<std::string> out;
 	size_t from = 0;
@@ -146,7 +131,7 @@ std::string limit_value(const json &limits, const Choice &c) {
 } // namespace
 
 auto Ui::Impl::inspected() const -> int {
-	if (!author.on || author.as_student || selected < 0 || selected >= supply_base || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
+	if (!author.on || author.as_student || author.tutoring || testing.shown || selected < 0 || selected >= supply_base || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
 		return -1;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(selected)];
@@ -158,7 +143,7 @@ auto Ui::Impl::inspected() const -> int {
 
 // (Stage 230) the bench's own values: authoring, nothing chosen
 auto Ui::Impl::bench_inspected() const -> bool {
-	return author.on && !author.as_student && selected < 0 && draft.edit == Draft::None;
+	return author.on && !author.as_student && !author.tutoring && !testing.shown && selected < 0 && draft.edit == Draft::None; // (Stage 237: nor while the tutorial is shown)
 }
 
 auto Ui::Impl::inspected_spec() const -> const json * {
@@ -819,7 +804,7 @@ auto Ui::Impl::type_inspector(Ui::Key key, uint32_t codepoint) -> bool {
 		if (codepoint < 32 || codepoint == 127 || codepoint > 0x10FFFF || (codepoint >= 0xD800 && codepoint <= 0xDFFF)) {
 			return true;
 		}
-		const std::string typed = in.typed + utf8_of(codepoint);
+		const std::string typed = in.typed + utf8_text(codepoint);
 		if (typed.size() <= TEXT_MOST && allowed_text(typed)) {
 			in.typed = typed;
 		}

@@ -1,5 +1,42 @@
 # GAME_SPEC version history
 
+## 0.237.0 (2026-12-06, Stage 237; the tutorial's texts written in the author mode, and "test")
+
+- `docs/TDD_237_TEXT_PANELS.md` (GAME_SPEC §13.11 The tutorial's texts and "test"; §18 D19; the roadmap's T-ED-4,
+  R-ED-2). **Every digest, record and session as it was**: the author's screen alone.
+  - **"tutorial"** on the author's bar shows the bench's tutorial in the readout: its title; its steps listed, each
+    moved up or down or taken out; the chosen step's part, title, text and why typed in place (a long text added to
+    at its end, shown wrapped as the card shows it), and each check's text (a check taken out). Nothing but text
+    and order moves (D19, over every tutorial of the game).
+  - **"test"** plays the bench and its tutorial as `chem_tool verify` does, on a thread of its own: strict, at a
+    person's pace and free, then each range's ends and middle and each alternative, strict. Its progress and verdict
+    in the readout, a run a line; an edit while it runs stops it.
+  - `lab::VerifyOptions` gains `stop` and `progress`; `play_as_person` tells each step passed.
+  - `data/plays/text_panels.json`: all of it at a person's pace.
+## 0.235.0 (2026-12-06, Stage 235; main's sanitizer runs on Linux, their Mac share on macOS)
+
+- `docs/TDD_235_SANITIZERS_ON_LINUX.md` (the redesign's T-DEV-15). **The game's behaviour does not move**: the
+  workflows alone.
+  - **`gate.yml`** builds, plans and shards either tree on Linux (the sanitizers' with ASan's leak check off, as the
+    Mac's find none); the Mac share of the sanitizers' tree in the one macOS job at every level; the macOS `build` and
+    `shard` jobs gone, `linux-shards` for every caller (`main.yml` 4, `verify-main.yml` 10).
+  - **A Linux compiler cache for the sanitizers' tree**, `ccache-asan-linux-` (`setup-linux`'s `cache`), restored by
+    a remote sanitizer check too (`remote.yml`, `tools/remote.py plan`'s `tree`).
+
+## 0.234.0 (2026-12-06, Stage 234; the tutorial recorder: a tutorial authored by playing it)
+
+- `docs/TDD_234_RECORDER.md` (GAME_SPEC §13.11 The tutorial recorder; §18 D18; the roadmap's T-ED-4 part 4, R-ED-2).
+  **Every digest, record and session as it was**: the recorder reads the screen; the game's play does not move.
+  - **Record**: the author's bar's "record a tutorial" opens the file as it is played (its limits applied, the clock
+    running); every gesture is recorded by its name on the screen (`Ui::name_at`, the inverse of `locate`).
+  - **End step**: the clock held, the step's checks proposed from what changed (each false as it began, true as it
+    ends), the first ticked; its title and text drafted from the gestures; "next step" goes on.
+  - **Stop**: the recording played back strictly from the bench on a thread of its own; kept with the bench where it
+    plays to its end ("keep" writes `name/tutorial.json` beside `name/bench.json`), else refused with its step said.
+    "discard" leaves it.
+  - The pour panel is 40 px taller: its salt bridge's button lay over "cancel".
+  - A play's typing plays Enter, Backspace and Escape as keys in a tutorial's `type` too.
+  - `data/plays/recorder.json`: a recording at a person's pace.
 ## 0.232.2 (2026-12-06, Stage 231; the community pivot: the class layer retired, limits a level's rules)
 
 - `docs/TDD_231_COMMUNITY_PIVOT.md` (GAME_SPEC §13.9, §13.10, §13.11; §18 D10, D11, D13, D15, D17 retired, D12's seed

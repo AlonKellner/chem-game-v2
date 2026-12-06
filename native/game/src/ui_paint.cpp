@@ -487,6 +487,9 @@ auto Ui::Impl::paint_screen_own() -> void {
 		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
 		button(reset_rect(), "reset");
 	}
+	if (rec.on) {
+		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's
+	}
 	if (zoomed()) {
 		button(view_rect(), text_of("%.1fx: whole", vw.scale), false, 15); // back to all of the room (Stage 42)
 	}

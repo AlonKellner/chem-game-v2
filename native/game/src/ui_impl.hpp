@@ -12,6 +12,8 @@
 #include "lab/glassware.hpp"
 #include "lab/instruments.hpp"
 #include "lab/journal.hpp"
+#include "lab/recorder.hpp"
+#include "lab/verify.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
@@ -87,7 +89,7 @@ constexpr Rect OUTBOX{ 260, 760, 640, 300 };
 constexpr Rect DRAWER{ 920, 760, 460, 300 }; // the drawer of signal parts (§13.3), beside the outbox
 constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
 constexpr Rect READOUT{ 1400, 64, 520, 1016 };
-constexpr Rect PANEL{ 600, 250, 440, 340 }; // the pour menu (Stage 27: and upside down, with a cap)
+constexpr Rect PANEL{ 600, 250, 440, 380 }; // the pour menu (Stage 27: and upside down, with a cap; Stage 234: 40 taller, its bottom row clear of the salt bridge's button)
 constexpr Rect TUTOR{ 1400, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
 constexpr Rect ROOM{ 0, 64, 1390, 1016 }; // the lit wall behind the cabinet, the bench and the outbox
 // The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
@@ -114,6 +116,21 @@ inline double speed_at(float x) {
 	const double s = std::pow(10.0, 12.0 * u - 6.0);
 	const double unit = std::pow(10.0, std::floor(std::log10(s)) - 1.0); // two figures
 	return std::clamp(std::round(s / unit) * unit, SPEED_LEAST, SPEED_MOST);
+}
+// (Stage 234: the inspector's and the recorder's) a codepoint as UTF-8
+inline std::string utf8_text(uint32_t codepoint) {
+	std::string ch;
+	if (codepoint < 0x80) {
+		ch = std::string(1, static_cast<char>(codepoint));
+	} else if (codepoint < 0x800) {
+		ch = { static_cast<char>(0xC0 | (codepoint >> 6)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	} else if (codepoint < 0x10000) {
+		ch = { static_cast<char>(0xE0 | (codepoint >> 12)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	} else {
+		ch = { static_cast<char>(0xF0 | (codepoint >> 18)), static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)),
+			static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	}
+	return ch;
 }
 inline std::string speed_text(double speed) {
 	char buffer[32];
@@ -549,6 +566,7 @@ struct Ui::Impl {
 	// carried (§13.1, Stage 27; asked for by the user, 2026-11-22): a click picks an item up, and it follows the
 	// pointer, no button held; the next click puts it down, or, over a vessel it can pour into, pours while held
 	bool carrying = false;
+	std::unique_ptr<TutorialRecorder> tutor_rec; // (Stage 234) a tutorial being recorded: every press and key, named
 	bool putting_down = false; // a press while carrying: its release puts it down
 	// A press over a vessel: a pour by hand (Stage 27; Stage 31). What is in hand goes from the hand to where its
 	// lip is over the other's mouth, and turns about its lip while the button is held; let go, it turns back
@@ -730,6 +748,9 @@ struct Ui::Impl {
 			int alt = 0;
 		} inspect;
 		bool as_student = false; // (Stage 230) the file opened with its limits applied, the inspector set aside
+		nlohmann::json tutorial; // (Stage 234) its tutorial, recorded and played back (null: none), kept with it
+		bool tutoring = false; // (Stage 237) its tutorial shown in the readout, in the inspector's place
+		int step = 0, first = 0; // (Stage 237) the step chosen, and the first of the list's window
 	};
 	Author author;
 	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
@@ -739,7 +760,66 @@ struct Ui::Impl {
 	static Rect author_keep_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect author_leave_rect() { return Rect{ 916, 14, 80, 36 }; }
 	static Rect author_student_rect() { return Rect{ 1120, 14, 170, 36 }; } // (Stage 230) after the notebook's
-	bool author_open(const nlohmann::json &file, const std::string &name, std::string &why);
+	bool author_open(const nlohmann::json &file, const std::string &name, std::string &why, const std::string &tutorial_text = {});
+	// ---- (Stage 234, GAME_SPEC §13.11; ui_recorder.cpp) the tutorial recorder: the file played, every gesture recorded
+	// by its name; a step ended with its checks proposed and ticked; stopped, played back strictly on a thread of its
+	// own, the tutorial the file's where it plays to its end
+	struct Recording {
+		bool on = false;
+		bool ending = false; // the step's checks shown, the clock held
+		nlohmann::json steps = nlohmann::json::array();
+		std::vector<nlohmann::json> proposed;
+		std::vector<bool> ticked;
+		std::vector<TutorialGesture> gestures; // the step's, as it is ended
+		Drafted drafted;
+		LabView before; // as the step began
+		double before_speed = 1.0;
+		nlohmann::json tutorial; // what is played back
+		std::future<std::pair<bool, std::string>> playback;
+	} rec;
+	// (Stage 237) the author's "test": the bench and its tutorial verified on a thread of its own (lab::verify)
+	struct Testing {
+		struct Shared {
+			std::atomic<bool> stop{ false };
+			std::mutex m;
+			std::string progress; // what the run says it is at
+		};
+		std::shared_ptr<Shared> shared;
+		std::future<std::pair<std::vector<Verified>, std::string>> run; // its verdict, and why where verify refused
+		nlohmann::json file, tutorial; // what it plays: an edit of either stops it
+		bool shown = false; // its verdict in the readout
+		bool done = false;
+		std::vector<Verified> verdict;
+		std::string why;
+		~Testing() {
+			if (shared) {
+				shared->stop = true; // (a run going ends at its next frame, before the future waits on it)
+			}
+		}
+	} testing;
+	void test_start();
+	void test_stop(const std::string &why);
+	void test_follow(); // (each frame) a run's progress and verdict; stopped where what it plays changed
+	bool test_rect(std::string_view what, Rect &r) const;
+	void paint_test();
+	static Rect test_close_rect() { return Rect{ READOUT.x + READOUT.w - 116, READOUT.y + 12, 100, 30 }; }
+	static Rect record_button() { return Rect{ 1296, 14, 140, 36 }; } // the author's bar's "record a tutorial"
+	static Rect tutor_button_rect() { return Rect{ 1446, 14, 120, 36 }; } // (Stage 237) "tutorial": its texts in the readout
+	static Rect test_button_rect() { return Rect{ 1576, 14, 90, 36 }; } // (Stage 237) "test": verified as chem_tool verify does
+	static Rect recorder_button(int k) { // its bar while recording: end step, stop, discard
+		return k == 0 ? Rect{ 1120, 14, 120, 36 } : k == 1 ? Rect{ 1246, 14, 84, 36 } : Rect{ 1336, 14, 96, 36 };
+	}
+	bool recorder_locate(std::string_view what, Rect &r) const;
+	std::unique_ptr<TutorialRecorder> make_recorder(); // (its names and its drops the screen's)
+	void record_start();
+	void record_end_step();
+	void record_next();
+	void record_stop();
+	void record_leave(); // back to the author mode, the file opened again
+	void record_follow(); // (each frame) the playback's verdict, once it is in
+	bool recorder_press(float x, float y);
+	void paint_recorder_bar();
+	void paint_recorder_panel();
 	bool author_reopen(const nlohmann::json &file, std::string &why);
 	void author_settle();
 	bool author_drop(int index, float x, float y);
@@ -776,6 +856,16 @@ struct Ui::Impl {
 	bool inspect_press(float x, float y);
 	bool type_inspector(Ui::Key key, uint32_t codepoint);
 	void paint_inspector();
+	// (Stage 237) the tutorial's texts in the readout (ui_tutor_panel.cpp)
+	int tutor_steps() const;
+	std::vector<InspectWidget> tutor_layout() const;
+	bool tutor_rect(std::string_view what, Rect &r) const;
+	bool tutorial_edit(const std::function<bool(nlohmann::json &tutorial, std::string &why)> &change);
+	bool tutor_button(const std::string &name);
+	void tutor_commit(const Author::Inspect &was);
+	bool tutor_press(float x, float y);
+	bool type_tutor(Ui::Key key, uint32_t codepoint);
+	void paint_tutor();
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	trust::Data trust_data;
@@ -890,6 +980,8 @@ struct Ui::Impl {
 	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
 	static constexpr const char *PAGES[] = { "elements", "species", "reactions", "solubility" };
 	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
+	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop (Stage 234: Ui::name_at's too)
+	static constexpr const char *NOTE_BUTTONS[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
 	static Rect notebook_rect(const std::string &what);
 	static Rect plot_area() { return Rect{ NOTEBOOK.x + 60, NOTEBOOK.y + 370, NOTEBOOK.w - 90, 330 }; }
 	// the notebook's columns: its labels, in the order first written
@@ -1747,6 +1839,11 @@ struct Ui::Impl {
 	void paint_screen_own();
 
 	bool locate(std::string_view what, float &x, float &y) const;
+	// (Stage 234, GAME_SPEC §13.11) where a name is and the area it covers; the names on the screen now (each family's,
+	// from what the screen holds: name_at's candidates); the name at a place (Ui::name_at)
+	bool locate_area(std::string_view what, float &x, float &y, Rect *area) const;
+	std::vector<std::string> names_now() const;
+	std::string name_at(float x, float y, std::string_view from) const;
 
 	// the signals' names on the screen (Ui::locate): the drawer, ports, the editor, the readout's buttons
 	bool signal_rect(std::string_view what, Rect &out) const;
