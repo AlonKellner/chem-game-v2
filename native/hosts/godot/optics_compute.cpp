@@ -565,6 +565,15 @@ void OpticsCompute::compile(int pass) {
 	const double t0 = clock_s();
 	const godot::Ref<godot::RDShaderSPIRV> spirv = rd_->shader_compile_spirv_from_source(sources_[pass]);
 	const double t1 = clock_s();
+	// (Stage 221) LAB_DUMP_SPIRV=dir: each pass's SPIR-V written there as pass<N>.spv, for reading what the device makes of it
+	if (const char *dump = std::getenv("LAB_DUMP_SPIRV"); dump != nullptr && spirv.is_valid()) {
+		const godot::PackedByteArray code = spirv->get_stage_bytecode(RenderingDevice::SHADER_STAGE_COMPUTE);
+		const std::string path = std::string(dump) + "/pass" + std::to_string(pass) + ".spv";
+		if (FILE *out = std::fopen(path.c_str(), "wb")) {
+			std::fwrite(code.ptr(), 1, static_cast<size_t>(code.size()), out);
+			std::fclose(out);
+		}
+	}
 	if (spirv.is_null() || !spirv->get_stage_compile_error(RenderingDevice::SHADER_STAGE_COMPUTE).is_empty()) {
 		const std::lock_guard<std::mutex> hold(failed_mutex_);
 		failed_ = "the optical pass does not compile: " + (spirv.is_null() ? godot::String("no SPIR-V") : spirv->get_stage_compile_error(RenderingDevice::SHADER_STAGE_COMPUTE));
