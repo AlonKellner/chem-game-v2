@@ -452,6 +452,7 @@ paragraph: a line break inside one reads as a space.
   Stage 242: `study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X]` (`pass.cpp`; Stage 247: `--build double|single`, one arithmetic alone): the optical pass's frames through the plays, each mark's digest and work (the instructions its frames retired too, `lab/work.hpp`; `pass_ab.py` says them as a part of the base's); `tools/pass_ab.py` (`make pass-ab`) holds two commits' to each other; ctest `pass_ab_self_test`, `lab_tests.pass_digest.*`. `tools/check_shader_budget.py` and `tools/shader_budget.json`: the per-pixel source's size held (ctest `shader_budget`), `--table` each function's copies under an entry. `OpticsFrames::fresh` (`optics_scene.hpp`; `OpticsFramesCore::Frame::fresh`, `stale`; `globals_fresh` in `optics_pixel_host.inc`): each corner and pixel begun with the source's per-thread globals as declared, the statements written at build time by `native/cmake/optics_globals.cmake` into `lab/optics_globals_fresh.inc`; `study pass --fresh`.
   Stage 252: `tools/pass_coverage.py` (`make pass-coverage`; ctest `pass_coverage_self_test`): the study through the coverage tree's `chem_tool` on one thread, the per-pixel source's lines held and run, the functions the frames' entries reach that no play runs, what a further play would add (`study pass --play FILE`); the study's plays thirteen (`tubing`, `lamps`, `free`, `iodide`, `barometer` added; `data/plays/barometer.json`); `pass_ab.py` over studies with other plays.
   Stage 247: `tools/pass_profile.py` (`make pass-cpu-profile`; ctest `pass_profile_self_test`): the study through a tree of its own (`native/build-prof`, `CHEM_PASS_PROFILE`: `optics_single.cpp` with the source's functions kept as functions) under the system's sampler, each function of the source's share of the frames, own and with what it calls, a corner's samples a quarter. `native/cmake/optics_globals.cmake` carries the source's conditionals around a global's statement (`native/cmake/optics_globals_test.cmake`, ctest `optics_globals_self_test`).
+  Stage 254: `run SESSION --save-at N FILE` (the lab's save after command N, -1 as opened: two builds' saves compared by `tools/save_diff.py`); ctest `chem_tool_save_at`. `node_env.js`: under Emscripten (`chem_tool.js`, run by Node) Node's environment as the program's.
 
 ## `native/hosts/godot/`
 
@@ -553,6 +554,9 @@ paragraph: a line break inside one reads as a space.
   extension's imports held to the template's exports; `smoke_web`: the page in a headless Chromium; `serve`, `fetch_web`;
   `make web-serve`); `native/CMakeLists.txt`'s `EMSCRIPTEN` branch (threads, wasm's exceptions and their runtime linked
   in, `CHEM_HOST_TOOLS`); `chem.gdextension`'s `web.release.threads.wasm32`; the Web preset.
+- (Stage 254) `workflows/determinism.yml`'s `wasm` job (`chem_tool` for wasm32 under Node: `node_env.js`, the
+  `EMSCRIPTEN` link options after `chem_tool`); `tools/ci/sessions_vs_records.sh` (both probes' loop: verdicts, saves
+  as opened, records); `tools/save_diff.py` (two saves field by field; ctest `save_diff_self_test`).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the

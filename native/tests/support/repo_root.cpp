@@ -38,6 +38,9 @@ std::filesystem::path binary_path() {
 	wide.resize(n);
 	std::error_code error_wide;
 	return std::filesystem::weakly_canonical(std::filesystem::path(wide), error_wide);
+#elif defined(__EMSCRIPTEN__)
+	// (Stage 254) under Node, /proc/self/exe is Node's: no path of its own (CHEM_REPO_ROOT, or the working folder)
+	return {};
 #else
 	std::error_code error;
 	exe = std::filesystem::read_symlink("/proc/self/exe", error).string();
