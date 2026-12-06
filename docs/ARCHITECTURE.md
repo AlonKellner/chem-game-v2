@@ -549,3 +549,12 @@ paragraph: a line break inside one reads as a space.
   `tubing_button`), `tab_press`, `paint_parts` (`ui_paint.cpp`); the drawer's rectangle gone, `OUTBOX` the bench's
   width; `lab::scroll_to` presses the tab that holds a supply or a part (`play.cpp`), as `Pupil::at` and the host's
   `reveal` do.
+- (Stage 245) `pack.hpp` (`src/pack.cpp`): a level pack, a zip of stored entries (`lab/zip.hpp`): `read_pack` (its
+  name's characters, every path inside it and once, `experiments.json` by its schema, every file it names there; a
+  compressed entry refused), `make_pack` (from `PackLevel`s: the catalogue, `<id>/bench.json`, `<id>/tutorial.json`,
+  `replays/<id>-<n>.jsonl`, in a fixed order), `pack_id`. `ui`: `Ui::pack` (`Impl::pack_list`: `parse_catalogue` over
+  the pack's files, ids `<pack>/<id>`; `Experiment::pack`, `entry`, `bench_file`), `join_catalogue` the packs after
+  "yours" in name order; `src/ui_packs.cpp` the list's packs panel (`menu:packs`, `packs:*`: import asked, the player's
+  levels ticked, named, made: `take_packs`). C API `cg_ui_pack`, `cg_ui_take_import_asked`, `cg_ui_take_packs`; the
+  Godot host reads `packs_folder` (`user://packs`) at start, imports through the file dialog, writes packs made.
+  `hosts/headless/pack.cpp`: `chem_tool pack make|check`.

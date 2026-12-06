@@ -5980,9 +5980,11 @@ handed on as one file: a zip of its catalogue with its files.
   in their names' order, each row marked "pack: <name>" (its name is searched too). Its levels are named by it in the game (`<pack>/<id>`), so no pack's id meets the game's or another's;
   each level's identity (§13.12) is its files', unchanged by the name. A pack's level is a published challenge to its
   viewer (§13.12): played as published, its rules held; "edit a copy" makes one of the player's own.
-- **"import a pack"** (the list's): the host asks for a zip, copies it into `user://packs/` (one of the same name
+- **The packs panel** ("packs" beside the list's "settings"): the packs read, each with its levels' and replays'
+  counts; "import a pack" and "make a pack" in it.
+- **"import a pack"**: the host asks for a zip, copies it into `user://packs/` (one of the same name
   replaced) and the list shows it at once; refused, it is not copied and why is said.
-- **"make a pack"** (the list's, under "yours"): the player's own levels listed, each ticked to go in, "with my
+- **"make a pack"**: the player's own levels listed, each ticked to go in, "with my
   replays" (each ticked level's journals), and the pack's name; made, the zip is written to `user://packs/` and
   listed. Each level goes in under its own id with its bench and tutorial as kept (`<id>/bench.json`,
   `<id>/tutorial.json`), its `from` kept; the same levels make the same bytes.
