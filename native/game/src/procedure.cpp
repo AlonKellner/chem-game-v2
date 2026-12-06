@@ -607,7 +607,7 @@ std::vector<std::string> procedure_steps(const std::vector<ProcedureEntry> &proc
 	return out;
 }
 
-ProcedureDistance procedure_distance(const std::vector<std::string> &a, const std::vector<std::string> &b) {
+std::vector<StepRow> procedure_alignment(const std::vector<std::string> &a, const std::vector<std::string> &b) {
 	const size_t n = a.size(), m = b.size();
 	std::vector<std::vector<int>> d(n + 1, std::vector<int>(m + 1, 0));
 	for (size_t i = 0; i <= n; ++i) {
@@ -621,27 +621,55 @@ ProcedureDistance procedure_distance(const std::vector<std::string> &a, const st
 			d[i][j] = std::min({ d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1) });
 		}
 	}
-	ProcedureDistance out;
-	out.distance = d[n][m];
-	out.share = std::max(n, m) > 0 ? static_cast<double>(out.distance) / static_cast<double>(std::max(n, m)) : 0.0;
-	// the alignment, walked back: a substitution is a step missed and one added
+	// walked back from the end: the same step, else one for another, else one of `b`'s alone, else one of `a`'s
+	std::vector<StepRow> rows;
 	size_t i = n, j = m;
-	std::vector<std::string> missed, added;
 	while (i > 0 || j > 0) {
 		if (i > 0 && j > 0 && a[i - 1] == b[j - 1] && d[i][j] == d[i - 1][j - 1]) {
 			--i;
 			--j;
+			rows.push_back(StepRow{ static_cast<int>(i), static_cast<int>(j), true });
 		} else if (i > 0 && j > 0 && d[i][j] == d[i - 1][j - 1] + 1) {
-			missed.push_back(b[--j]);
-			added.push_back(a[--i]);
+			--i;
+			--j;
+			rows.push_back(StepRow{ static_cast<int>(i), static_cast<int>(j), false });
 		} else if (j > 0 && d[i][j] == d[i][j - 1] + 1) {
-			missed.push_back(b[--j]);
+			--j;
+			rows.push_back(StepRow{ -1, static_cast<int>(j), false });
 		} else {
-			added.push_back(a[--i]);
+			--i;
+			rows.push_back(StepRow{ static_cast<int>(i), -1, false });
 		}
 	}
-	out.missed.assign(missed.rbegin(), missed.rend());
-	out.added.assign(added.rbegin(), added.rend());
+	return { rows.rbegin(), rows.rend() };
+}
+
+size_t procedure_parting(const std::vector<StepRow> &rows) {
+	for (size_t k = 0; k < rows.size(); ++k) {
+		if (!rows[k].same) {
+			return k;
+		}
+	}
+	return rows.size();
+}
+
+ProcedureDistance procedure_distance(const std::vector<std::string> &a, const std::vector<std::string> &b) {
+	ProcedureDistance out;
+	// the alignment's rows not the same: a substitution is a step missed and one added
+	for (const StepRow &r : procedure_alignment(a, b)) {
+		if (r.same) {
+			continue;
+		}
+		++out.distance;
+		if (r.b >= 0) {
+			out.missed.push_back(b[static_cast<size_t>(r.b)]);
+		}
+		if (r.a >= 0) {
+			out.added.push_back(a[static_cast<size_t>(r.a)]);
+		}
+	}
+	const size_t longer = std::max(a.size(), b.size());
+	out.share = longer > 0 ? static_cast<double>(out.distance) / static_cast<double>(longer) : 0.0;
 	return out;
 }
 

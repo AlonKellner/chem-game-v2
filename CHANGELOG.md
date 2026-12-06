@@ -16,6 +16,30 @@
     thirteen plays.
   - `pass_ab.py` holds two commits whose studies have other plays on the plays both have, and says the rest.
   - Corrected: Stage 247 read "no play has tubing" from its sampler; the plays ran most of the tubing functions.
+## 0.251.0 (2026-12-06, Stage 251; the web build, at OFF)
+
+- `docs/TDD_251_WEB.md` (the community area's T-COM-DEPLOY, third part; R-TEACH-7). **Every digest, record and
+  session as it was**; the host no longer reports a missing RenderingDevice as an error (OFF is a tier since Stage
+  244), and its `--smoke` line says a malformed bench was refused.
+  - **The page**: `release.yml`'s `web` job builds the extension as a side module of Godot's threaded web template
+    (Emscripten 4.0.20, wasm32, threads, wasm's exceptions with their own runtime linked in: the template has none),
+    exports `chem-game-<v>-web.zip`, holds the extension's imports to the template's exports, and opens the page in a
+    headless Chromium, where it must open its lab and catch a refusal. Artifacts only: nothing is published.
+  - **`make web-serve`**: the branch's newest page served on this machine cross-origin isolated (a threaded page's
+    need), opened in the browser; the page's own service worker isolates it on a host that cannot.
+  - `release.yml` takes `os` when run by hand (one platform's package alone).
+  - A tutorial holding the clock no longer shows "keeping 1/infkx" (every host).
+## 0.249.0 (2026-12-06, Stage 249; two runs compared: steps aligned, plots overlaid, readings at one moment)
+
+- `docs/TDD_249_COMPARISONS.md` (GAME_SPEC §13.16; §18 D25; the roadmap's T-COM-5, R-COM-5). **Every digest, record
+  and session as it was**: the comparison reads journals and writes none.
+  - **"compare"** on two rows of the replay library shows them side by side in its place: each run read by playing
+    its replay once, a little each frame.
+  - **Their steps aligned**, a row a step of each or of one alone, with where they part outlined and how far apart.
+  - **Their notebooks' plots overlaid**, A orange and B blue, on axes chosen from either notebook's labels or the clock.
+  - **Their readings at one moment**: on the clock (a slider) or as a row of the steps begins (a row pressed); either
+    run watched from there.
+
 ## 0.247.1 (2026-12-06, Stage 244; the room flat, with no optical pass)
 
 - `docs/TDD_244_OFF.md` (the roadmap's T-GPU-1, the OFF tier, `docs/roadmap/GPU_QUALITY.md` §3.1; R-GPU-2, R-GPU-3;

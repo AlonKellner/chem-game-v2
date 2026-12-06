@@ -2744,7 +2744,7 @@ bool Lab::Impl::cmd_record(const json &c, std::string &why) {
 				why = refuse("notebook_has_no_such_entry", "the notebook has no such entry");
 				return false;
 			}
-			notebook.erase(notebook.begin() + at);
+			notebook.erase(notebook.begin() + static_cast<std::ptrdiff_t>(at)); // (Stage 251: a 32-bit offset on wasm32)
 		} else {
 			notebook.clear();
 		}
