@@ -496,8 +496,10 @@ double optics_band(const OpticsScene &scene, int x, int y, double u0, double u1,
 double optics_share_nm(const OpticsScene &scene, double u);
 double optics_cover(const OpticsScene &scene, int x, int y);
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) the weight a source's bubbles put on its mean extinction at a point,
-// by the pass's own source (bubble_weight: its arguments there); its mean over the lanes and the phase is one
-double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed);
+// by the pass's own source (bubble_weight: its arguments there); its mean over the lanes and the phase is one.
+// `section_cm`: the round section's radius the bubbles fill (each there by the chord at its own place); 0, a chord the
+// same across.
+double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed, double section_cm = 0.0);
 // Where the pixel's view meets the wall at a wavelength (GAME_SPEC §12.3: bent by the vessel it looks
 // through, if any), on the screen; what the vessel's surfaces let through; the chord of liquid crossed (cm).
 struct OpticsBend {

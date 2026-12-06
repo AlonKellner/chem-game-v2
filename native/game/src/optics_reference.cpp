@@ -165,8 +165,8 @@ double optics_share_nm(const OpticsScene &scene, double u) {
 	return shader::share(u).x + 380.0;
 }
 
-double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed) {
-	return shader::bubble_weight(x_cm, z_cm, t, n, chord_cm, r0, u, end_cm, shrink, sigma, seed);
+double optics_bubble_weight(double x_cm, double z_cm, double t, double n, double chord_cm, double r0, double u, double end_cm, double shrink, double sigma, int seed, double section_cm) {
+	return shader::bubble_weight(x_cm, z_cm, t, n, chord_cm, r0, u, end_cm, shrink, sigma, section_cm, seed);
 }
 
 double optics_cover(const OpticsScene &scene, int x, int y) {

@@ -151,6 +151,7 @@ private:
 	static constexpr int LEFT_MOST = WIDTH * HEIGHT;
 	godot::RID left_;
 	godot::RID state_[4];
+	godot::RID bubbles_[2]; // (Stage 233) a pixel's bubbles as two colours: anim and tap (PixelState)
 	godot::RID shown_;
 	godot::Ref<godot::Texture2DRD> shown_texture_;
 	uint64_t uploaded_ = 0, uploaded_wall_ = 0, uploaded_shapes_ = 0, uploaded_images_ = 0;
