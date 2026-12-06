@@ -407,6 +407,20 @@ struct Ui::Impl {
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
+	// ---- (Stage 238, GAME_SPEC §13.13; ui_settings.cpp) the settings: the player's preferences (chem-settings/1) and
+	// this lab's rules, a panel of the experiments' list
+	bool menu_settings = false, settings_naming = false, settings_changed = false;
+	std::string settings_typed, player;
+	bool pref_threaded = true, pref_governor = true;
+	std::string pref_journals = "ask"; // ask, always, never
+	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
+	nlohmann::json settings_json() const;
+	bool rules_open() const; bool open_bench() const;
+	void set_rule(const std::string &key);
+	bool settings_press(float x, float y);
+	bool type_settings(Ui::Key key, uint32_t codepoint);
+	Rect settings_rect(const std::string &name) const;
+	void paint_settings();
 	std::string replay_asked;
 	Ui::ReplayBar replay_bar;
 	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
@@ -721,6 +735,13 @@ struct Ui::Impl {
 	// a tutorial (§13.2), and real time for its pointer's pulse
 	std::unique_ptr<Tutorial> tutorial;
 	std::string tutorial_json; // to open it again with another experiment's bench, and to know the experiment shown
+	// (Stage 236, GAME_SPEC §13.12) the level a screen's work named (a replay's, a resume's), and the identity of the
+	// files it was set with: it names the level shown while those files are; the files' identity, made once a text
+	nlohmann::json level_record;
+	std::string level_record_files;
+	mutable std::string level_bench_seen, level_tutorial_seen, level_files_seen;
+	std::string level_files() const; // the identity of the bench and tutorial shown
+	LevelView level_view() const;
 	bool strict = true; // the card's switch (Stage 41): strict refuses what the step does not ask for; free only points
 	// the experiments (§13.7, Stage 41): the catalogue, the one shown (-1: none of it), the list open
 	struct Experiment {
@@ -729,6 +750,8 @@ struct Ui::Impl {
 		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
 		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)
 		bool yours = false; // (Stage 220) one the player authored (user://authored/experiments.json)
+		std::string sha256; // (Stage 236, §13.12) its identity: its bench as played and its tutorial (lab/level.hpp)
+		std::string from_id, from_sha256; // (Stage 236) a copy's: the level it was made from
 	};
 	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
 	// the two together
@@ -736,6 +759,9 @@ struct Ui::Impl {
 	nlohmann::json authored = nlohmann::json{ { "format", "chem-experiments/1" }, { "experiments", nlohmann::json::array() } };
 	bool parse_catalogue(const nlohmann::json &doc, bool own, const std::function<std::optional<std::string>(const std::string &)> &read, std::vector<Experiment> &out, std::string &why);
 	void join_catalogue();
+	// (Stage 236) where a level the author mode opens came from: a published one itself, a copy its own source (none: null)
+	nlohmann::json author_from(const Experiment &e) const;
+	std::string author_source_title() const; // the title of the level the author's copy came from
 
 	// ---- the author mode (Stage 220, GAME_SPEC §13.11; ui_author.cpp): the bench being authored is its file, the lab
 	// on the screen that file opened with the palette's entries as its supplies; after each gesture (nothing in hand)
@@ -743,6 +769,7 @@ struct Ui::Impl {
 	struct Author {
 		bool on = false;
 		nlohmann::json file; // the bench as authored (its limits kept, not applied)
+		nlohmann::json from; // (Stage 236) a published level's copy: {id, sha256} of the level it was made from
 		std::vector<std::string> added; // the palette's entries, as the bench on the screen names them
 		std::string name; // as kept ("": never)
 		bool changed = false; // since it was kept (or opened)
@@ -763,6 +790,14 @@ struct Ui::Impl {
 		nlohmann::json tutorial; // (Stage 234) its tutorial, recorded and played back (null: none), kept with it
 		bool tutoring = false; // (Stage 237) its tutorial shown in the readout, in the inspector's place
 		int step = 0, first = 0; // (Stage 237) the step chosen, and the first of the list's window
+		// (Stage 240, GAME_SPEC §13.11) the panel's tab ("steps", "report", "results"), the question and the results line
+		// chosen, and the quantity picker: what it puts its name into ("truth", "choice:J", "line", "line:new"; "":
+		// closed) and the steps made so far
+		std::string tab = "steps";
+		int question = 0, line = 0;
+		struct Picking {
+			std::string target, item, kind, what, search;
+		} picking;
 	};
 	Author author;
 	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
@@ -803,6 +838,9 @@ struct Ui::Impl {
 		bool done = false;
 		std::vector<Verified> verdict;
 		std::string why;
+		// (Stage 240) the last test's strict run, as it ended (kept until another ends): the report's truths read there
+		std::shared_ptr<const Lab> end;
+		std::shared_ptr<const LabView> end_view;
 		~Testing() {
 			if (shared) {
 				shared->stop = true; // (a run going ends at its next frame, before the future waits on it)
@@ -878,6 +916,12 @@ struct Ui::Impl {
 	bool tutor_press(float x, float y);
 	bool type_tutor(Ui::Key key, uint32_t codepoint);
 	void paint_tutor();
+	// (Stage 240) the report's and the results' tabs and the quantity picker (ui_tutor_panel.cpp)
+	void tutor_pick(const std::string &item, const std::string &what, const std::string &measure);
+	std::string tutor_value(const std::string &expression, const std::string &unit) const;
+	// (Stage 240) the outbox's goal editor in the author mode: the file's goals (ui_editor.cpp)
+	bool author_goals() const;
+	bool author_goal(const nlohmann::json &goal_or_ungoal);
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	trust::Data trust_data;

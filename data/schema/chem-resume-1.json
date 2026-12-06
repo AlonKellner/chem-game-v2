@@ -106,6 +106,10 @@
           "items": {
             "$ref": "#/$defs/step_of_the_procedure"
           }
+        },
+        "level": {
+          "description": "(Stage 236) the level these files are, where one is open",
+          "$ref": "#/$defs/level_shown"
         }
       },
       "required": [
@@ -535,6 +539,53 @@
         "after_g",
         "before_ml",
         "after_ml"
+      ],
+      "additionalProperties": false
+    },
+    "level_shown": {
+      "type": "object",
+      "description": "the level shown",
+      "properties": {
+        "id": {
+          "description": "its id",
+          "type": "string"
+        },
+        "title": {
+          "description": "its title",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "its identity, made from the bench and tutorial beside it (lab/level.hpp)",
+          "type": "string"
+        },
+        "from": {
+          "description": "a copy's: the level it was made from",
+          "$ref": "#/$defs/level"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "level": {
+      "type": "object",
+      "description": "a level",
+      "properties": {
+        "id": {
+          "description": "its id",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "its identity: SHA-256 over its bench as played and its tutorial (lab/level.hpp)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "sha256"
       ],
       "additionalProperties": false
     }

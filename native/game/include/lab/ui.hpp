@@ -2,6 +2,7 @@
 
 #include "lab/export.hpp"
 #include "lab/lab.hpp"
+#include "lab/level.hpp"
 #include "lab/procedure.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/spectrometer.hpp"
@@ -225,6 +226,9 @@ public:
 	bool choose(std::string_view id, std::string &why);
 	// the id of the experiment shown, "" for none of the catalogue's
 	std::string experiment() const;
+	// (Stage 236, GAME_SPEC §13.12) the level shown, its identity made from its files, and what it is to this screen's
+	// catalogue: the published challenge, yours, an edited copy, another version, one not had; the free lab for none
+	LevelView level() const;
 	// Progress through the experiments (GAME_SPEC §13.7, Stage 55): the ids of those completed, in a
 	// `chem-progress/1` document {"format", "done": [ids]}; the host keeps it between runs and gives it back. The
 	// list marks each done, and the next in the catalogue's order. set_progress refuses a document that is not one.
@@ -317,6 +321,15 @@ public:
 	// "tex" (the lab report; md also the report's answers), "csv", "json" (the data), "svg" (the plot); every one at
 	// first. Set by the panel's boxes, or by the host from what the player chose before (unknown names ignored).
 	static const std::vector<std::string> &export_format_names();
+	// (Stage 238, GAME_SPEC §13.13) The player's preferences (chem-settings/1): their name (in each journal's header
+	// from then on), the lab's steps on a thread, the frame governor, a session's journal as the game closes (ask,
+	// always, never), the export's formats. The host keeps them between runs and applies its own; take_settings_changed:
+	// changed on the screen since the last call (the settings panel, the export's boxes). set_settings refuses a
+	// document that is not one.
+	std::string settings() const;
+	bool set_settings(std::string_view settings_json, std::string &why);
+	bool take_settings_changed();
+	std::string player() const;
 	std::vector<std::string> export_formats() const;
 	void set_export_formats(const std::vector<std::string> &formats);
 	double speed() const;

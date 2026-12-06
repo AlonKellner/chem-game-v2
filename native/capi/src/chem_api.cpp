@@ -1043,6 +1043,31 @@ cg_status cg_ui_set_export_formats(cg_ui *ui, const char *formats) {
 	return CG_OK;
 }
 
+// (Stage 238, GAME_SPEC §13.13) the player's preferences
+const char *cg_ui_settings(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->settings();
+	return ui->text.c_str();
+}
+
+cg_status cg_ui_set_settings(cg_ui *ui, const char *settings_json) {
+	if (ui == nullptr || settings_json == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_set_settings: null argument");
+	}
+	try {
+		std::string why;
+		return ui->ui->set_settings(settings_json, why) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+int32_t cg_ui_take_settings_changed(cg_ui *ui) {
+	return ui != nullptr && ui->ui->take_settings_changed() ? 1 : 0;
+}
+
 const char *cg_ui_lab_report(cg_ui *ui, const char *format) {
 	if (ui == nullptr || format == nullptr) {
 		return "";
