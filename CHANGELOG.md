@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## 0.242.1 (2026-12-06, Stage 221; what the close-up costs, and a kept beam's parts read apart)
+
+- `docs/TDD_221_CLOSE_UP_COST.md` (GAME_SPEC §12.3 A kept beam's parts are read apart; §18 O37; the roadmap's T-GPU-4,
+  T-GPU-5). **Every digest, record and session as it was**: the optical pass alone, its pictures to rounding.
+  - **The cause**: Le Chatelier's bath seen close spent 57 ms a frame in the full pass over some 2,000 pixels the lean
+    pass left; each pixel's batch (up to 16 bands, each its walls, colours and a correction's ray) ran serially on one
+    lane. Not the code's size, the groups' placement, contention or neighbours (each tried; the knobs kept for
+    diagnosis); confirmed with Instruments attached to the game.
+  - **The parts pass**: the full pass puts each part of a kept beam's bands in a list; a thread a part reads its light
+    and its correction (`CORRECT`, `CORRECT_GROUPS`); a finishing pass (`FINISH`) sums each pixel's parts and takes
+    its history. A sensor's display, a beam traced in the frame and the lean pass read in place; `LAB_APART=0`: all.
+    The close mark settled 57 + 0 ms to 7.4 + 10.9 (the frame 69 to 37); the cost play's stir after a restart 26 to 7.
+  - **On the CPU** (`OpticsFrames::apart`) the same, and O37 holds it to the parts read in place.
+  - Diagnostics: `LAB_PASS_TIMES`, `LAB_COUNT`, `LAB_FULL_SPREAD`, `LAB_FULL_SAME`, `LAB_FULL_DEAL`,
+    `LAB_FULL_GROUPS`, `LAB_BATCH_MOST`, `LAB_TRACE_MOST`, `LAB_LEAST_BATCH`, `LAB_DUMP_SPIRV`; the CPU's study of
+    the listed pixels (`test_listed.cpp`, `LAB_LISTED_STUDY`).
 ## 0.242.0 (2026-12-06, Stage 242; the optical pass measured: its digest, two commits held to each other)
 
 - `docs/TDD_242_PASS_MEASURED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0). **Every digest,
