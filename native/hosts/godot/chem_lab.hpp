@@ -219,7 +219,7 @@ private:
 	godot::String authored_folder_ = "user://authored";
 	static const char *read_authored(void *user, const char *path);
 	void keep_authored();
-	// (Stage 245, GAME_SPEC §13.14) level packs: each zip of user://packs/ given at start; "import a pack" through the
+	// (Stage 245, GAME_SPEC §13.15) level packs: each zip of user://packs/ given at start; "import a pack" through the
 	// platform's file dialog (copied there once listed); each pack made written there
 	godot::String packs_folder_ = "user://packs";
 	void read_packs();

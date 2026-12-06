@@ -542,7 +542,7 @@ func test_a_thermal_camera_its_frame_carried_and_the_cabinet_scrolled_by_the_whe
 	get_viewport().push_input(wheel, true)
 	assert_eq(_lab.get_view_scale(), 1.0, "the wheel over Supplies is not the room's")
 
-func test_a_level_pack_in_its_folder_is_listed_named_by_it() -> void: # (Stage 245, GAME_SPEC §13.14)
+func test_a_level_pack_in_its_folder_is_listed_named_by_it() -> void: # (Stage 245, GAME_SPEC §13.15)
 	var folder := "user://test_packs"
 	DirAccess.make_dir_recursive_absolute(folder)
 	assert_eq(DirAccess.copy_absolute("res://tests/fixtures/sample.zip", folder.path_join("sample.zip")), OK)

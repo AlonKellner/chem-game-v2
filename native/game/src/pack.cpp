@@ -1,4 +1,4 @@
-// Level packs (Stage 245, GAME_SPEC §13.14; lab/pack.hpp).
+// Level packs (Stage 245, GAME_SPEC §13.15; lab/pack.hpp).
 #include "lab/pack.hpp"
 
 #include "lab/schema.hpp"

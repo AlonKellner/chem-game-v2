@@ -1,4 +1,4 @@
-// Level packs on the screen (Stage 245, GAME_SPEC §13.14; docs/TDD_245_PACKS.md §3.2): the list's "packs" panel, in
+// Level packs on the screen (Stage 245, GAME_SPEC §13.15; docs/TDD_245_PACKS.md §3.2): the list's "packs" panel, in
 // its place as the settings' is: "import a pack" (asked of the host), the packs read, and "make a pack" of the player's
 // own levels (each ticked, with their replays or not, named): made, listed at once and given to the host to write
 // under user://packs/. Laid out once (packs_layout), from which it is painted, pressed and located.

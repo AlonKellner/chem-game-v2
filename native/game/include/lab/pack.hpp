@@ -1,4 +1,4 @@
-// Level packs (Stage 245, GAME_SPEC §13.14; §18 D24; docs/TDD_245_PACKS.md; the roadmap's T-ED-5): levels handed on as
+// Level packs (Stage 245, GAME_SPEC §13.15; §18 D24; docs/TDD_245_PACKS.md; the roadmap's T-ED-5): levels handed on as
 // one file, a zip of stored entries (lab/zip.hpp) holding a catalogue (experiments.json, chem-experiments/1) and each
 // bench and tutorial it names by a path inside it, and optionally replays (replays/*.jsonl). Read whole or refused
 // whole; made from levels, the same levels make the same bytes. Whether each level opens is the list's to say

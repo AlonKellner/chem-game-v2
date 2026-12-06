@@ -433,7 +433,7 @@ CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
 CG_API cg_status cg_ui_authored(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
 CG_API cg_status cg_ui_author(cg_ui *ui, const char *id);
 CG_API const char *cg_ui_authored_bench(cg_ui *ui);
-/* (Stage 245, GAME_SPEC §13.14) Level packs. cg_ui_pack: a pack (a zip of stored entries) from its file's `size` bytes,
+/* (Stage 245, GAME_SPEC §13.15) Level packs. cg_ui_pack: a pack (a zip of stored entries) from its file's `size` bytes,
  * under `name` (its file's, without ".zip"): its levels listed after the game's and "Yours", each "<name>/<id>"; one
  * of the same name replaced; CG_ERR_REFUSED, with why, for one that is not a pack or has a level that does not open.
  * cg_ui_take_import_asked: 1 once after the list's "import a pack" was pressed (the host asks for a zip, gives it to

@@ -1108,7 +1108,7 @@ void ChemLab::keep_authored() {
 	godot::UtilityFunctions::print("ChemLab: kept in ", godot::ProjectSettings::get_singleton()->globalize_path(authored_folder_));
 }
 
-// (Stage 245, GAME_SPEC §13.14) each pack in user://packs/, given to the screen by its file's name (a refused one warned)
+// (Stage 245, GAME_SPEC §13.15) each pack in user://packs/, given to the screen by its file's name (a refused one warned)
 void ChemLab::read_packs() {
 	if (packs_folder_.is_empty() || !godot::DirAccess::dir_exists_absolute(packs_folder_)) {
 		return; // (no folder yet: no packs, and no engine error)

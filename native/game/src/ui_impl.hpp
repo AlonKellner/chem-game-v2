@@ -753,7 +753,7 @@ struct Ui::Impl {
 		bool yours = false; // (Stage 220) one the player authored (user://authored/experiments.json)
 		std::string sha256; // (Stage 236, §13.12) its identity: its bench as played and its tutorial (lab/level.hpp)
 		std::string from_id, from_sha256; // (Stage 236) a copy's: the level it was made from
-		// (Stage 245, §13.14) the pack it came from ("": none; its id is "<pack>/<id>"), and its entry and files as
+		// (Stage 245, §13.15) the pack it came from ("": none; its id is "<pack>/<id>"), and its entry and files as
 		// kept (its bench before its entry's rules are joined): what a pack is made of
 		std::string pack;
 		nlohmann::json entry;
@@ -764,7 +764,7 @@ struct Ui::Impl {
 	std::vector<Experiment> builtin, yours;
 	std::map<std::string, std::vector<Experiment>> packed; // (Stage 245) each pack's levels, by its name (listed after "yours")
 	std::map<std::string, Pack> packs_read; // (Stage 245) each pack as read: its replays
-	// ---- (Stage 245, GAME_SPEC §13.14; ui_packs.cpp) the list's "packs" panel
+	// ---- (Stage 245, GAME_SPEC §13.15; ui_packs.cpp) the list's "packs" panel
 	bool menu_packs = false, pack_replays = false, pack_naming = false, import_asked = false;
 	std::set<std::string> pack_ticked; // the player's levels ticked to go in, by id
 	std::string pack_typed;

@@ -1138,7 +1138,7 @@ bool Ui::authored(std::string_view catalogue_json, std::string &why, const std::
 	return true;
 }
 
-// (Stage 245, GAME_SPEC §13.14) a pack: read, its catalogue's levels each opened from its files, named by it; one of
+// (Stage 245, GAME_SPEC §13.15) a pack: read, its catalogue's levels each opened from its files, named by it; one of
 // the same name replaced; refused whole
 bool Ui::pack(std::string_view name, std::string_view bytes, std::string &why) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
@@ -1643,7 +1643,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "menu:replays") {
 		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
 	}
-	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.14) the list's packs panel
+	if (what == "menu:packs" || what.rfind("packs:", 0) == 0) { // (Stage 245, §13.15) the list's packs panel
 		Rect r;
 		return m.packs_rect(what, r) && centre(r);
 	}

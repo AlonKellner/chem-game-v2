@@ -1,6 +1,6 @@
 # TDD 245: Level packs (Stage 245)
 
-The roadmap's T-ED-5 (`docs/roadmap/COMMUNITY.md` §5, simplified 2026-12-06; R-ED-6); GAME_SPEC §13.14 Level packs,
+The roadmap's T-ED-5 (`docs/roadmap/COMMUNITY.md` §5, simplified 2026-12-06; R-ED-6); GAME_SPEC §13.15 Level packs,
 §18 D24 (D23 is Stage 243's). After Stage 236 (a level's identity), Stage 240 (T-ED-4 done) and beside Stage 243 (the
 replay library, fe's).
 
@@ -97,7 +97,7 @@ from `user://packs/`, "import a pack", "make a pack", `chem_tool pack`.
 
 | Phase | Topic | Status |
 |---|---|---|
-| 245.0 | The spec (GAME_SPEC §13.14, D24), this TDD | Done |
+| 245.0 | The spec (GAME_SPEC §13.15, D24), this TDD | Done |
 | 245.1 | `lab/pack.hpp`: read and make; D24's round trip and refusals | Done |
 | 245.2 | The list: `Ui::pack`, a pack's levels named and marked, played and copied; every level's identity the game's | Done |
 | 245.3 | "make a pack" and "import a pack" on the screen; the C API; the host | |

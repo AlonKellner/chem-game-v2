@@ -1,4 +1,4 @@
-// Level packs (Stage 245, GAME_SPEC §13.14; §18 D24; the roadmap's T-ED-5): a pack made of levels reads back as those
+// Level packs (Stage 245, GAME_SPEC §13.15; §18 D24; the roadmap's T-ED-5): a pack made of levels reads back as those
 // levels, the same bytes made again; a pack that is not one is refused whole, saying why; on the screen a pack's
 // levels are a group of the list, named by it, each with its identity.
 #include "authoring.hpp"

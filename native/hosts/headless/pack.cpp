@@ -1,4 +1,4 @@
-// chem_tool pack (Stage 245, GAME_SPEC §13.14, §18 D24; docs/TDD_245_PACKS.md): a level pack made from a catalogue's
+// chem_tool pack (Stage 245, GAME_SPEC §13.15, §18 D24; docs/TDD_245_PACKS.md): a level pack made from a catalogue's
 // folder, and a pack read as the game reads it
 #include "lab/lab.hpp"
 #include "lab/level.hpp"

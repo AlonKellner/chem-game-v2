@@ -211,7 +211,7 @@ public:
 	// it, read by `read`): listed after the game's under "Yours", played and authored again; one whose id the game's
 	// catalogue holds is left out. An empty list is no entries.
 	bool authored(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
-	// (Stage 245, GAME_SPEC §13.14) A level pack (lab/pack.hpp) from its file's bytes, under its name (the file's, without
+	// (Stage 245, GAME_SPEC §13.15) A level pack (lab/pack.hpp) from its file's bytes, under its name (the file's, without
 	// ".zip"): its levels listed after the game's and the author's own, in the packs' names' order, each named
 	// "<pack>/<id>" and marked with its pack; one of the same name replaced. Each level is opened as a catalogue's is: a
 	// pack that is not one, or with a level that does not open, is refused whole, with why, and nothing of it listed.
