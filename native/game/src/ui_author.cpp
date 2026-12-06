@@ -297,14 +297,15 @@ auto Ui::Impl::paint_author() -> void {
 	rect_fill(n, BACKGROUND);
 	outline(n, author.naming ? GUIDE : GRID, author.naming ? 3 : 1);
 	const std::string shown = author.naming ? "name: " + author.typed + "_  (Enter keeps it, Escape: not now)"
-						: "authoring " + (author.name.empty() ? std::string("a new bench") : author.name) + (author.changed ? "  (not kept)" : "");
+						: "authoring " + (author.name.empty() ? (author.from.is_object() ? "a copy of " + author_source_title() : std::string("a new bench")) : author.name) + (author.changed ? "  (not kept)" : "");
 	text(n.x + 10, n.y + 24, shown, author.naming || author.changed ? INK : DIM, 16);
 	button(author_keep_rect(), author.naming ? "keep as this name" : "keep", author.naming);
 	button(author_leave_rect(), author.leaving ? "leave?" : "leave", author.leaving);
 	button(author_student_rect(), author.as_student ? "as played: on" : "as played", author.as_student);
 	text(n.x, n.y + n.h + 14,
-		author.as_student ? "as a player opens it: its rules applied; nothing done here is the file's"
-				  : "no time passes while authoring: the cabinet holds every thing, dropped on the bench it is the bench's",
+		author.as_student		      ? "as a player opens it: its rules applied; nothing done here is the file's"
+		: author.from.is_object() && author.name.empty() ? "a published level is not changed: kept under your own name, this copy is another challenge"
+								  : "no time passes while authoring: the cabinet holds every thing, dropped on the bench it is the bench's",
 		DIM, 14);
 }
 

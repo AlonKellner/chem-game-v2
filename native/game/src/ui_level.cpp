@@ -78,6 +78,16 @@ auto Ui::Impl::author_from(const Experiment &e) const -> json {
 	return e.from_id.empty() ? json() : json{ { "id", e.from_id }, { "sha256", e.from_sha256 } };
 }
 
+auto Ui::Impl::author_source_title() const -> std::string {
+	const std::string id = author.from.is_object() ? author.from.value("id", "") : std::string();
+	for (const Experiment &x : catalogue) {
+		if (x.id == id) {
+			return x.title;
+		}
+	}
+	return id;
+}
+
 LevelView Ui::level() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->level_view();

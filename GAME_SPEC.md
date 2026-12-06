@@ -5830,6 +5830,9 @@ the tutorial recorder and the text panels come after, each a stage of its own.
   - **The bench's own values**, shown with nothing chosen: its seed (typed, or "roll another seed": the next of a
     fixed sequence, `lab::next_seed`), its readings (truth or instruments), and its rules (§13.10): readings, sensing,
     the report's truth, debug and the most speed.
+  - **A copy** (Stage 236, §13.12): a published level is authored from the list's "edit a copy" ("edit" on one of
+    yours); the bar says it is a copy and another challenge, and kept under the player's own name its entry records
+    `from: {id, sha256}`.
   - **As played** (Stage 231; Stage 230's "as a student"): the author's bar's "as played" opens the file with its
     rules applied, as a player opens it; the inspector is set aside and the readout is play's, and nothing done in it is the file's
     (no time passes still), until it is pressed again.

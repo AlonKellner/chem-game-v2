@@ -197,7 +197,15 @@ TEST_CASE("level: a published level authored is a copy: kept under the player's 
 	pupil::Pupil p;
 	std::string why;
 	REQUIRE_MESSAGE(p.ui->experiments(game_catalogue(), why, data_file), why);
-	REQUIRE_MESSAGE(p.ui->author("dilution", why), why);
+	// the list's row: "edit a copy", pressed at a person's pace
+	p.click("menu:experiments");
+	p.frames(20);
+	CHECK(p.drawn("edit a copy"));
+	p.click("menu:author:dilution");
+	p.frames(20);
+	REQUIRE(p.ui->authoring());
+	CHECK(p.drawn("authoring a copy of Diluting an acid"));
+	CHECK(p.drawn("this copy is another challenge"));
 	p.ui->key(lab::Ui::KeyEscape);
 	p.frames(2);
 	p.click("inspect:bench:limit:debug"); // (a rule the copy changes: the debug panel hidden)

@@ -717,6 +717,7 @@ struct Ui::Impl {
 	void join_catalogue();
 	// (Stage 236) where a level the author mode opens came from: a published one itself, a copy its own source (none: null)
 	nlohmann::json author_from(const Experiment &e) const;
+	std::string author_source_title() const; // the title of the level the author's copy came from
 
 	// ---- the author mode (Stage 220, GAME_SPEC §13.11; ui_author.cpp): the bench being authored is its file, the lab
 	// on the screen that file opened with the palette's entries as its supplies; after each gesture (nothing in hand)

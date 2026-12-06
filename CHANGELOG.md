@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 236; a level as a challenge: its identity, recorded with its files, said by its replay)
+
+- `docs/TDD_236_LEVEL_IDENTITY.md` (GAME_SPEC §13.12; §18 D18; the roadmap's T-COM-1, R-COM-1). **Every digest,
+  record and session as it was**: the lab is untouched.
+  - **A level's identity**: SHA-256 over its files as played (the bench, the entry's rules and seed joined, and its
+    tutorial), canonical; two ids with the same files are one challenge. `chem_tool levels` prints each.
+  - **Recorded with its files**: the screen's work (and so every journal and resume point) names the level shown,
+    `level: {id, title, sha256, from?}`, beside its bench and tutorial.
+  - **A replay says what its level is** on its bar: the published challenge, your level, an edited copy of X, another
+    version of X, a level you do not have (it still plays, from its own files); one whose files were changed after
+    it was recorded is said.
+  - **"edit a copy"**: the list's button on a published level (on yours, "edit"); the author's bar says it is a copy
+    and another challenge; kept under the player's name, its entry records `from: {id, sha256}`.
+
 ## 0.232.2 (2026-12-06, Stage 231; the community pivot: the class layer retired, limits a level's rules)
 
 - `docs/TDD_231_COMMUNITY_PIVOT.md` (GAME_SPEC §13.9, §13.10, §13.11; §18 D10, D11, D13, D15, D17 retired, D12's seed

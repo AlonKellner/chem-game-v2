@@ -301,7 +301,8 @@ auto Ui::Impl::paint_menu() -> void {
 			button(trust_button(row), "how far to trust it", false, 14); // (Stage 223)
 		}
 		if (e.scene.empty()) {
-			button(author_row_button(row), "author", false, 15); // (Stage 220) its bench authored
+			// (Stage 220) its bench authored; (Stage 236, §13.12) a published level's as a copy, another challenge
+			button(author_row_button(row), e.yours ? "edit" : "edit a copy", false, e.yours ? 15 : 13);
 		}
 		if (e.yours) {
 			text(row.x + row.w - 270, row.y + 26, "yours", GUIDE, 16); // (Stage 220) one the player authored
