@@ -460,7 +460,7 @@ if(CHEM_BUILD_TESTS)
     # (Stage 223) every experiment's trust page written, in HTML and in Word (D16); an id not in the catalogue refused
     add_test(NAME chem_tool_trust COMMAND sh -c "rm -rf trust_pages && \"$<TARGET_FILE:chem_tool>\" trust --data ../../data --out trust_pages --format html && test $(ls trust_pages | wc -l) -ge 80 && grep -q 'How far to trust it' trust_pages/trust_beer.html && \"$<TARGET_FILE:chem_tool>\" trust beer --data ../../data --out trust_pages --format docx && test -s trust_pages/trust_beer.docx && ! \"$<TARGET_FILE:chem_tool>\" trust no_such_experiment --data ../../data --out trust_pages")
     set_property(TEST chem_tool_trust APPEND PROPERTY LABELS "reads:data")
-    # (Stage 236, GAME_SPEC §18: D19) each level's identity: a line a level, its id, 64 hex digits and its title; the same twice
+    # (Stage 236, GAME_SPEC §18: D20) each level's identity: a line a level, its id, 64 hex digits and its title; the same twice
     add_test(NAME chem_tool_levels COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_a.txt && \"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_b.txt && cmp levels_a.txt levels_b.txt && test $(wc -l < levels_a.txt) -ge 70 && grep -Eq '^dilution [0-9a-f]{64} Diluting an acid$' levels_a.txt && ! \"$<TARGET_FILE:chem_tool>\" levels --data no_such_folder")
     set_property(TEST chem_tool_levels APPEND PROPERTY LABELS "reads:data")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup

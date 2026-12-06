@@ -13,6 +13,7 @@
 #include "lab/instruments.hpp"
 #include "lab/journal.hpp"
 #include "lab/recorder.hpp"
+#include "lab/verify.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
@@ -761,6 +762,8 @@ struct Ui::Impl {
 		} inspect;
 		bool as_student = false; // (Stage 230) the file opened with its limits applied, the inspector set aside
 		nlohmann::json tutorial; // (Stage 234) its tutorial, recorded and played back (null: none), kept with it
+		bool tutoring = false; // (Stage 237) its tutorial shown in the readout, in the inspector's place
+		int step = 0, first = 0; // (Stage 237) the step chosen, and the first of the list's window
 	};
 	Author author;
 	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
@@ -787,7 +790,35 @@ struct Ui::Impl {
 		nlohmann::json tutorial; // what is played back
 		std::future<std::pair<bool, std::string>> playback;
 	} rec;
+	// (Stage 237) the author's "test": the bench and its tutorial verified on a thread of its own (lab::verify)
+	struct Testing {
+		struct Shared {
+			std::atomic<bool> stop{ false };
+			std::mutex m;
+			std::string progress; // what the run says it is at
+		};
+		std::shared_ptr<Shared> shared;
+		std::future<std::pair<std::vector<Verified>, std::string>> run; // its verdict, and why where verify refused
+		nlohmann::json file, tutorial; // what it plays: an edit of either stops it
+		bool shown = false; // its verdict in the readout
+		bool done = false;
+		std::vector<Verified> verdict;
+		std::string why;
+		~Testing() {
+			if (shared) {
+				shared->stop = true; // (a run going ends at its next frame, before the future waits on it)
+			}
+		}
+	} testing;
+	void test_start();
+	void test_stop(const std::string &why);
+	void test_follow(); // (each frame) a run's progress and verdict; stopped where what it plays changed
+	bool test_rect(std::string_view what, Rect &r) const;
+	void paint_test();
+	static Rect test_close_rect() { return Rect{ READOUT.x + READOUT.w - 116, READOUT.y + 12, 100, 30 }; }
 	static Rect record_button() { return Rect{ 1296, 14, 140, 36 }; } // the author's bar's "record a tutorial"
+	static Rect tutor_button_rect() { return Rect{ 1446, 14, 120, 36 }; } // (Stage 237) "tutorial": its texts in the readout
+	static Rect test_button_rect() { return Rect{ 1576, 14, 90, 36 }; } // (Stage 237) "test": verified as chem_tool verify does
 	static Rect recorder_button(int k) { // its bar while recording: end step, stop, discard
 		return k == 0 ? Rect{ 1120, 14, 120, 36 } : k == 1 ? Rect{ 1246, 14, 84, 36 } : Rect{ 1336, 14, 96, 36 };
 	}
@@ -838,6 +869,16 @@ struct Ui::Impl {
 	bool inspect_press(float x, float y);
 	bool type_inspector(Ui::Key key, uint32_t codepoint);
 	void paint_inspector();
+	// (Stage 237) the tutorial's texts in the readout (ui_tutor_panel.cpp)
+	int tutor_steps() const;
+	std::vector<InspectWidget> tutor_layout() const;
+	bool tutor_rect(std::string_view what, Rect &r) const;
+	bool tutorial_edit(const std::function<bool(nlohmann::json &tutorial, std::string &why)> &change);
+	bool tutor_button(const std::string &name);
+	void tutor_commit(const Author::Inspect &was);
+	bool tutor_press(float x, float y);
+	bool type_tutor(Ui::Key key, uint32_t codepoint);
+	void paint_tutor();
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	trust::Data trust_data;

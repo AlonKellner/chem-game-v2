@@ -1,6 +1,6 @@
 # TDD 236: A level as a challenge (Stage 236)
 
-The roadmap's T-COM-1 (R-COM-1; `docs/roadmap/COMMUNITY.md` §3), GAME_SPEC §13.12, §18 D19. The user's words
+The roadmap's T-COM-1 (R-COM-1; `docs/roadmap/COMMUNITY.md` §3), GAME_SPEC §13.12, §18 D20. The user's words
 (2026-12-06): "Playing a level as-is should not allow to change the rules, but the player may edit the level or a copy
 of it to allow some things. In the future, think of levels as potential challenges - some people would want to know
 if you solved it without changing the rules, so if you edited something they would know it's a different challenge
@@ -45,9 +45,9 @@ when they load it to replay."
 - **A copy's tutorial** (with Stage 234's `Author::tutorial`, kept as `NAME/tutorial.json`): the list's "edit a copy"
   and `Ui::author` give `author_open` the published level's tutorial too, so a copy carries it (merged after the
   sign-off, once 234 landed; `lab_tests.level`).
-- **D19**, not D18: Stage 234 took D18 (a recording is its play) as both stages ran.
+- **D20**, not D18 or D19: Stages 234 and 237 took them (a recording is its play; a text panel edits text and order only) as the stages ran.
 
-## 4. Invariant D19
+## 4. Invariant D20
 
 A level's identity is its files': the same bench and tutorial the same identity, made again from a journal's screen
 work on any machine and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay
@@ -63,7 +63,7 @@ its files'.
 | 236.1 | `level.hpp`: the identity, pinned (Python's hashlib over the same canonical text); `chem_tool levels` | done |
 | 236.2 | The catalogue's identities and `from`; `Ui::level`; the screen's work's `level`; the replay's bar | done |
 | 236.3 | The copy: `Author::from`, `from` kept, "edit a copy", the author's bar | done |
-| 236.4 | Docs (GAME_SPEC §13.12, D19, roadmap, ARCHITECTURE, CHANGELOG); the gate; the user's sign-off | done (signed off 2026-12-06) |
+| 236.4 | Docs (GAME_SPEC §13.12, D20, roadmap, ARCHITECTURE, CHANGELOG); the gate; the user's sign-off | done (signed off 2026-12-06) |
 
 ## Open
 

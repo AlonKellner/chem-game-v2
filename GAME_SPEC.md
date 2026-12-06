@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.234.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.237.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5858,6 +5858,17 @@ the tutorial recorder and the text panels come after, each a stage of its own.
     step's gestures, then its checks waited on). Kept only where every gesture finds its name and every step's
     checks hold; else nothing is kept and the step is said. Kept, the tutorial is the file's: kept with the bench, it
     plays from the list.
+- **The tutorial's texts and "test"** (Stage 237, `docs/TDD_237_TEXT_PANELS.md`; T-ED-4's last part, R-ED-2). The
+  author's bar's "tutorial" shows the bench's tutorial in the readout, in the inspector's place:
+  - **Its steps** listed, one chosen: its part, title, text and why typed in place (the text wrapped as the card
+    shows it), and each check's text; a step moved up or down, or taken out (a check likewise). The tutorial's
+    title typed above them. Nothing but text and order is edited here: a step's gestures and conditions are the
+    recording's.
+  - **Test**: the author's bar's "test" plays the bench and its tutorial as `chem_tool verify` does, on a thread of
+    its own while the author goes on: strict, at a person's pace and free, then each range at its low end, middle
+    and high end and each alternative, strict. Its progress is said on the bar; its verdict is listed in the readout,
+    a run a line: passed, or the step it failed at and why. Changing the file while it runs stops it.
+  - A step's text is the player's: the card shows it as typed. A tutorial with no steps left is no tutorial.
 - **A vessel holds no more than its volume** (to its brim): a bench whose vessel's solids and liquids, as built, take
   more is refused (the kernel's builder, since Stage 3); since Stage 227 its refusal names the vessel and both volumes
   ("the rigid cell \"b\" holds 501 mL of solids and liquids: more than its 75 mL"), so an inspector's amount that
@@ -6114,7 +6125,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D16 | (Stage 223) The trust page is the data's (§13.7): every experiment of the catalogue has a page, its six sections in order and each filled; every simplification on it touches one of the experiment's facts, and every one touching one is on it; every fact a simplification names is one the data knows, its ids unique; §20 is the data's table word for word (`lab_tests.trust`; ctests `simplifications_drift`, `chem_tool_trust`). Its self-test: a row's touch changed to a scene drops it from the pages it was on; a fact unknown to the data is named; §20 edited by hand fails the drift | exact | 223 |
 | D17 | (Stage 229) A group was one bench. Retired in Stage 231 with the seeds per group and the merged notebook (§13.10) | retired | 229, 231 |
 | D18 | (Stage 234) A recording is its play (§13.11): every name a tutorial's gesture uses, where it is on the screen, is the name found there (`name_at(locate(n))` locates where `n` does); every tutorial of the game, played while recorded, records its own gestures; every check proposed at a step's end is false as the step began and true as it ends; a recording kept plays back strictly to its end (`lab_tests.recorder`; `data/plays/recorder.json`) | exact | 234 |
-| D19 | (Stage 236) A level's identity is its files' (§13.12): the same bench and tutorial give the same identity, made again from a journal's screen work on any machine, and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay of a published level played says "the published challenge", of a kept copy "an edited copy of" its source, and of a level not in the viewer's catalogue "a level you do not have" (`lab_tests.level`). Its self-test: a journal whose bench had a rule taken out by hand, its recorded identity left, is not the published challenge and its recorded identity is said not to be its files' | exact | 236 |
+| D19 | (Stage 237) A text panel edits text and order only (§13.11): every edit of a tutorial's title, a step's part, title, text or why, or a check's text leaves every step's gestures and conditions as they were, and a step moved or taken out moves or takes out its gestures and checks with it; the tutorial kept is the one edited, and "test" says what `verify` says of the same bench and tutorial (`lab_tests.text_panels`; `data/plays/text_panels.json`) | exact | 237 |
+| D20 | (Stage 236) A level's identity is its files' (§13.12): the same bench and tutorial give the same identity, made again from a journal's screen work on any machine, and the one it recorded; a rule, the seed, an item or the tutorial changed gives another; a replay of a published level played says "the published challenge", of a kept copy "an edited copy of" its source, and of a level not in the viewer's catalogue "a level you do not have" (`lab_tests.level`). Its self-test: a journal whose bench had a rule taken out by hand, its recorded identity left, is not the published challenge and its recorded identity is said not to be its files' | exact | 236 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

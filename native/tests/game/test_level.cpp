@@ -1,4 +1,4 @@
-// A level as a challenge (Stage 236, GAME_SPEC §13.12, §18 D19; docs/TDD_236_LEVEL_IDENTITY.md): a level's identity is
+// A level as a challenge (Stage 236, GAME_SPEC §13.12, §18 D20; docs/TDD_236_LEVEL_IDENTITY.md): a level's identity is
 // its files', recorded with them in the screen's work, and what a replay's level is to whoever watches it.
 #include "lab/level.hpp"
 #include "lab/limits.hpp"
@@ -120,7 +120,7 @@ lab::LevelView replayed(const std::string &journal, const std::string &catalogue
 
 } // namespace
 
-TEST_CASE("level: its identity is SHA-256 over its files as played, canonical, the same on every machine; a rule, the seed or the tutorial changed another (Stage 236: D19)") {
+TEST_CASE("level: its identity is SHA-256 over its files as played, canonical, the same on every machine; a rule, the seed or the tutorial changed another (Stage 236: D20)") {
 	const std::string bench = R"({"format":"chem-bench/2","items":[],"seed":7})";
 	const std::string spaced = "{ \"seed\": 7,\n\t\"items\": [ ],\n\t\"format\": \"chem-bench/2\" }";
 	const std::string one = lab::level_sha256(bench, "");
@@ -135,7 +135,7 @@ TEST_CASE("level: its identity is SHA-256 over its files as played, canonical, t
 	CHECK(lab::level_sha256(bench, "[").empty());
 }
 
-TEST_CASE("level: a published level chosen is the published challenge, its identity chem_tool's, named in the screen's work beside its files; the free lab none (Stage 236: D19)") {
+TEST_CASE("level: a published level chosen is the published challenge, its identity chem_tool's, named in the screen's work beside its files; the free lab none (Stage 236: D20)") {
 	pupil::Pupil p;
 	std::string why;
 	REQUIRE_MESSAGE(p.ui->experiments(game_catalogue(), why, data_file), why);
@@ -161,7 +161,7 @@ TEST_CASE("level: a published level chosen is the published challenge, its ident
 	CHECK(!json::parse(p.ui->screen_work()).contains("level"));
 }
 
-TEST_CASE("level: a replay says what its level is to the viewer: the published challenge, a level you do not have (it still plays), another version where its files were changed; one edited by hand is said (Stage 236: D19)") {
+TEST_CASE("level: a replay says what its level is to the viewer: the published challenge, a level you do not have (it still plays), another version where its files were changed; one edited by hand is said (Stage 236: D20)") {
 	const std::string journal = played("dilution");
 	CHECK(first_level(journal).at("sha256") == identity_of("dilution"));
 	const lab::LevelView published = replayed(journal, game_catalogue());
@@ -174,7 +174,7 @@ TEST_CASE("level: a replay says what its level is to the viewer: the published c
 	CHECK(missing.said() == "a level you do not have");
 	CHECK(replayed(journal, "").standing == lab::LevelStanding::Unknown); // (a screen with no catalogue at all)
 
-	// D19's self-test: the bench of the journal's first screen given another seed by hand, its recorded identity left
+	// D20's self-test: the bench of the journal's first screen given another seed by hand, its recorded identity left
 	std::vector<json> lines = lines_of(journal);
 	for (json &l : lines) {
 		if (l.value("r", "") == "screen") {
@@ -193,7 +193,7 @@ TEST_CASE("level: a replay says what its level is to the viewer: the published c
 	CHECK(edited.said().find("changed after it was recorded") != std::string::npos);
 }
 
-TEST_CASE("level: a published level authored is a copy: kept under the player's name it records the level it came from; played, it is yours, and to another an edited copy of it (Stage 236: D19)") {
+TEST_CASE("level: a published level authored is a copy: kept under the player's name it records the level it came from; played, it is yours, and to another an edited copy of it (Stage 236: D20)") {
 	pupil::Pupil p;
 	std::string why;
 	REQUIRE_MESSAGE(p.ui->experiments(game_catalogue(), why, data_file), why);

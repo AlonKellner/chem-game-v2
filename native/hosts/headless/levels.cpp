@@ -1,4 +1,4 @@
-// chem_tool levels (Stage 236, GAME_SPEC §13.12, §18 D19; docs/TDD_236_LEVEL_IDENTITY.md): each level of a catalogue,
+// chem_tool levels (Stage 236, GAME_SPEC §13.12, §18 D20; docs/TDD_236_LEVEL_IDENTITY.md): each level of a catalogue,
 // its id, its identity and its title
 #include "lab/level.hpp"
 #include "lab/limits.hpp"

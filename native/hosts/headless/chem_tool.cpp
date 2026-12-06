@@ -66,7 +66,7 @@ int usage() {
 						 "             --record, --check DIR: the strict run's golden record, a step a line (Stage 204);\n"
 						 "             --times FILE: each person run's time kept in FILE (chem-times/1); --times-check FILE: held to it (Stage 229)\n"
 						 "  trust [ID...] [--data DIR] [--format html|md|tex|docx] [--out DIR]  each experiment's trust page (all where none is named; Stage 223, D16)\n"
-						 "  levels [--data DIR]  each level's id, identity (SHA-256 of its files as played) and title (Stage 236, D19)\n");
+						 "  levels [--data DIR]  each level's id, identity (SHA-256 of its files as played) and title (Stage 236, D20)\n");
 	return 2;
 }
 
