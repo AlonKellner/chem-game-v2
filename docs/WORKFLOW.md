@@ -118,6 +118,18 @@ repository.
   verification runs everything. **A pre-land with nothing to merge takes the branch's own gate's pass**: a gate that
   passes on a clean tree writes its commit to `<git dir>/gate_passed`; a pre-land whose main has not moved, at that
   commit or one that changes only the stage's CHANGELOG entry and TDD doc (a sign-off), runs nothing.
+- (Stage 193) **A land waits for CI** (`LAND_CI=1`, the default): after its fast tier, `make pre-land` pushes its merge to
+  `land/<branch>` and waits for CI's full gate there (`gate (full)`: every release entry on Linux, the Mac's records'
+  entries on macOS, the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes); the
+  machine's slots are held for the local tier alone, never for the wait. `make land` lands only a merge CI passed, or
+  one whose tree differs from such a merge by the stage's CHANGELOG entry and TDD doc alone (the sign-off commit: no
+  second run). It waits for CI before the landing lock, so another stage lands meanwhile, and then this pre-land is
+  made again on main's new tip (and CI asked again). A refresh pushes its merges (while CI's queue is short) and does
+  not wait: the sign-off's land waits for that run if it is still going. A failed run: its log (`gh run view RUN
+  --log-failed`); a runner's failure, not the code's: `gh run rerun RUN --failed`, then `make pre-land` again.
+  `LAND_CI=shadow`: Stage 192's (CI beside, the local tier decides); `LAND_CI=0`: the local fast tier alone, nothing
+  pushed (GitHub down; the user's call). Run `make pre-land` and `make land` in the background: each may wait half an
+  hour.
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
@@ -242,8 +254,9 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 ## CI (GitHub Actions)
 
 (Stages 191–192, the redesign's T-DEV-7 and T-DEV-8; `docs/TDD_191_CI_BRINGUP.md`, `docs/TDD_192_CI_SHADOW.md`.)
-Every gate but the GPU's is moving to GitHub's runners. **In shadow** (from Stage 192 until Stage 193's switch) they
-run on every push beside the local gates, and the local gates still decide: nothing waits on CI yet.
+Every gate but the GPU's runs on GitHub's runners. (Stage 193) **A land waits for CI's full gate** on its pre-land's
+merge ("Landing" above); a push's commit gate is CI's too (`make gate` before a commit stays: it is a minute here,
+CI's twenty).
 
 | When | Workflow | The check | What |
 |---|---|---|---|
@@ -258,11 +271,11 @@ run on every push beside the local gates, and the local gates still decide: noth
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
-- **In shadow**: `make pre-land` pushes its merge to `land/<branch>` (`LAND_CI=shadow`, the default; `LAND_CI=0`
-  pushes nothing; a refresh pushes only while CI's queue holds fewer than `LAND_CI_QUEUE_MOST`, 3, runs), and logs
+- **The pre-land's run**: `make pre-land` pushes its merge to `land/<branch>` (Stage 193: `LAND_CI=1`, the default,
+  waits for it; `LAND_CI=shadow` only logs it; `LAND_CI=0` pushes nothing; a refresh pushes only while CI's queue holds fewer than `LAND_CI_QUEUE_MOST`, 3, runs), and logs
   its local verdict; `make land` deletes `land/<branch>`. `make ci-compare` (`tools/ci.py compare`) puts each local
-  verdict beside CI's on the same merge, and main's verification beside CI's: a disagreement is what the switch waits
-  on. `tools/ci.py result SHA [CHECK]`: one check's state on a commit.
+  verdict beside CI's on the same merge, and main's verification beside CI's (Stage 192's shadow: 37 pre-lands with both verdicts, 7
+  apart, every one explained: `docs/TDD_193_LANDS_WAIT_FOR_CI.md`). `tools/ci.py result SHA [CHECK]`: one check's state on a commit.
 - **Caches**: Actions' caches are a branch's own and main's. A branch's run starts from main's compiler caches and
   gate state, which only main's runs save; main's run takes the land's gate state from its run's artifact
   (`state-run`). The Godot host's suite runs only when git's trees of what it reads changed since it last passed (a
