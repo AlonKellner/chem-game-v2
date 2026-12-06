@@ -14,6 +14,7 @@
 //
 // `--fresh`: each corner and pixel begun with the source's per-thread globals as they are declared, as a GPU's
 // invocation begins (these builds keep what the last pixel left): the same lines, or the source reads leftovers.
+// `--build single` (or `double`): that arithmetic's frames alone (tools/pass_profile.py samples one).
 #include "lab/colour.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/pass_digest.hpp"
@@ -74,11 +75,12 @@ struct Build {
 	Build(const char *called, std::unique_ptr<lab::OpticsFrames> made) : name(called), frames(std::move(made)) {}
 	int64_t read = 0, rays = 0, corrections = 0, walls = 0, lean = 0; // since the last mark
 	double work = 0.0; // the instructions its frames retired since the last mark
+	bool on = true; // (--build: one of the two alone)
 	std::vector<std::vector<double>> colours; // a mark's, each
 };
 
 struct Asked {
-	std::string only, dump, against;
+	std::string only, dump, against, build; // build: "double" or "single" alone (both where empty)
 	int step = 8, every = 6;
 	double within = 1.0;
 	bool fresh = false; // each pixel begun with the source's per-thread globals as declared (OpticsFrames::fresh)
@@ -112,6 +114,7 @@ bool played(const Sample &sample, const Asked &asked) {
 	for (Build &b : builds) {
 		b.frames->split(true); // as the GPU steps a pixel read by its own rays: the lean pass first (O36)
 		b.frames->fresh(asked.fresh);
+		b.on = asked.build.empty() || asked.build == b.name;
 	}
 	const bool counted = lab::work_is_instructions(); // (a thread's time is a core's speed too: no work is printed from it)
 	bool held = true;
@@ -124,6 +127,9 @@ bool played(const Sample &sample, const Asked &asked) {
 		}
 		std::replace(name.begin(), name.end(), ' ', '_'); // (a line's fields are parted by spaces: tools/pass_ab.py)
 		for (Build &b : builds) {
+			if (!b.on) {
+				continue;
+			}
 			std::vector<double> colours;
 			const std::string digest = lab::optics_frames_digest(*b.frames, last, step / 2, step / 2, 1920, 1080, step, &colours);
 			std::printf("pass %-8s %-6s %2d %-12s frames %4d digest %s read %9lld rays %10lld corrections %10lld walls %9lld lean %9lld", sample.name, b.name, marks, name.empty() ? "-" : name.c_str(), fed, digest.c_str(),
@@ -152,6 +158,9 @@ bool played(const Sample &sample, const Asked &asked) {
 		}
 		last = ui->optics();
 		for (Build &b : builds) {
+			if (!b.on) {
+				continue;
+			}
 			const double before = counted ? lab::work_done() : 0.0;
 			b.frames->frame(last);
 			b.work += counted ? lab::work_done() - before : 0.0;
@@ -165,6 +174,9 @@ bool played(const Sample &sample, const Asked &asked) {
 	}
 	close(mark);
 	for (Build &b : builds) {
+		if (!b.on) {
+			continue;
+		}
 		const std::string file = std::string(sample.name) + "." + b.name + ".rgb";
 		if (!asked.dump.empty()) {
 			std::ofstream out(asked.dump + "/" + file, std::ios::binary);
@@ -239,8 +251,10 @@ int pass_study(int argc, char **argv) {
 			asked.within = std::atof(value().c_str());
 		} else if (a == "--fresh") {
 			asked.fresh = true;
+		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
+			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--fresh]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--fresh] [--build double|single]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

@@ -71,7 +71,7 @@ they bring a frame is to be shown by T-REN-LEAN-0.
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-REN-LEAN-0 | The pass measured. **Stage 242 (landed)**: its digest and two commits held to each other, a ratchet on its size and call sites, what the size is made of, a pixel begun as a GPU's invocation begins, the CPU's instructions a mark. Still to do, after Stages 221 and 233 land: every pass compiled off the GPU; its sizes per pass; the work per function; what each feature's code costs a frame; O4 with a record | M | Stage 221's diagnostics | R-GPU-5 |
+| T-REN-LEAN-0 | The pass measured. **Stage 242 (landed)**: its digest and two commits held to each other, a ratchet on its size and call sites, what the size is made of, a pixel begun as a GPU's invocation begins, the CPU's instructions a mark. **Stage 247**: where the time goes on the CPU by the source's functions (`make pass-cpu-profile`), the fresh globals under their conditions. Still to do (Stage 221 has landed; the counters inside the source after Stage 233): every pass compiled off the GPU; its sizes per pass; the work per function counted; what each feature's code costs a frame; O4 with a record | M | Stage 221's diagnostics | R-GPU-5 |
 | T-REN-LEAN-1 | The source in modules, each pass compiling what it uses (T-REN-2's "the shader in modules"); the same bits | M | LEAN-0; Stages 221 and 233 landed | R-GPU-5 |
 | T-REN-LEAN-2 | One copy of each large body, by the inlined-copies table; each merge timed before it is kept | L | LEAN-1 | R-GPU-5 |
 | T-REN-LEAN-3 | A pixel's state made small: the beam, the ray's record, the kept record's copies; the same bits | M | LEAN-1 | R-GPU-5 |

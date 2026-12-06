@@ -536,6 +536,16 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   `pass_ab.py` prints the new side's as a part of the base's (each build's whole; a play's where it is over 0.5 %
   apart): what a change costs or saves a pixel on the CPU. It decides no verdict, and a GPU's time is measured on
   the GPU (`make pass-cost`).
+- **Where the time goes on the CPU** (Stage 247): `make pass-cpu-profile [ONLY=viewer] [TOP=25]` builds a tree of
+  its own (`native/build-prof`: the single-precision build of the source with its functions kept as functions),
+  plays the study through it on one thread under the system's sampler (`sample`, macOS; two seconds at a time) and
+  prints, play by play, each function of the source's share of the frames: its **own** (its text and the helpers it
+  calls) and **with** everything it calls (`tools/pass_profile.py`; tables in `build/profile/`). A corner's samples
+  are weighed a quarter, as a whole screen has them (a sampled pixel has four corners to itself). The profiled
+  build's instructions as a part of the ordinary build's are printed with each table (1.3 to 1.5: functions kept
+  apart cost calls), so it is a ranking, not a count; and it is the CPU's: a pass's milliseconds are the GPU's
+  (`make pass-cost`). About 2.5 minutes; two runs agree to about a point of the frames (1.6 at most in "with").
+- The study's `work` (above) is not weighed so: a corner counts four times in it.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
   (`make screenshots`), after any change of the source or of the Godot host.
