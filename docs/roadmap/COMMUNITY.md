@@ -116,4 +116,4 @@ either is found.
 |---|---|---|---|---|
 | T-COM-A11Y | T-TEACH-4 | Accessibility: colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests | `TEACHING.md` §6 | R-TEACH-5 |
 | T-COM-L10N | T-TEACH-5 | Localisation: native string tables (refusals already keyed by id, Stage 180), decimal commas, generated names; Spanish | `TEACHING.md` §7 | R-TEACH-6 |
-| T-COM-DEPLOY | T-TEACH-6 | Deployment: installers and signing; the no-compute paths tested; a web build at OFF. Stage 239: the desktop packages | `TEACHING.md` §8 | R-TEACH-7 |
+| T-COM-DEPLOY | T-TEACH-6 | Deployment: installers and signing; the no-compute paths tested; a web build at OFF. Stage 239: the desktop packages; Stage 244: OFF; Stage 251: the web build at OFF (artifacts only) | `TEACHING.md` §8 | R-TEACH-7 |
