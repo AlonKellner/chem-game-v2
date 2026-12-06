@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## 0.229.3 (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
+
+- `docs/TDD_194_STUDIES_ON_CI.md` (the redesign's T-DEV-10). **The game's behaviour does not move**: a tool alone.
+  - **`tools/converge_survey.py --remote linux|macos [ID ...]`**: the survey's experiments in groups of about the
+    same wall (by a survey kept), a group a shard on the runners (`tools/remote.py cmd`), the rows merged into `--out`
+    and its table: the whole survey on Linux in 13 minutes from the push (here, under load: 45 to 60).
+  - **`--compare A B`**: two surveys experiment by experiment; **`--show`** over several files or directories.
+    Linux's survey against macOS's: 67 of 73 experiments alike in every step and reading, 6 a little apart (libm),
+    none judged otherwise;
+    a number a stage records for the user is the Mac's (`--remote macos`).
+  - `tools/remote.py`: an item's directory past 100 characters named by its start and a hash.
+  - The truth's pictures and the recolour frames need nothing new: `make remote CMD='...chem_tool study frames...'`.
+  - ctest `converge_survey_self_test`.
+
 ## 0.229.2 (2026-12-05, Stage 226; one shape at any turn: no jump as a vessel tips)
 
 - `docs/TDD_226_ONE_SHAPE_TURNED.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape at any turn). **No behaviour changes
