@@ -247,6 +247,77 @@ def smoke(binary, out_dir):
 		raise SystemExit(f"package: the packaged game did not open its lab (exit {code})")
 
 
+def wasm_symbols(path):
+	"""A wasm module's imports ((module, name)) and exports (names): its import and export sections read."""
+	with open(path, "rb") as f:
+		d = f.read()
+
+	def leb(i):
+		r = shift = 0
+		while True:
+			b = d[i]
+			i += 1
+			r |= (b & 0x7F) << shift
+			shift += 7
+			if b < 0x80:
+				return r, i
+
+	def name(i):
+		n, i = leb(i)
+		return d[i:i + n].decode(), i + n
+
+	imports, exports = [], []
+	i = 8
+	while i < len(d):
+		section = d[i]
+		size, i = leb(i + 1)
+		end = i + size
+		if section == 2:
+			count, j = leb(i)
+			for _ in range(count):
+				module, j = name(j)
+				field, j = name(j)
+				kind = d[j]
+				j += 1
+				if kind == 0:  # a function: its type
+					_, j = leb(j)
+				elif kind in (1, 2):  # a table (its element type first) or a memory: limits, a maximum when flagged
+					j += 1 if kind == 1 else 0
+					flags = d[j]
+					_, j = leb(j + 1)
+					if flags & 1:
+						_, j = leb(j)
+				elif kind == 3:  # a global: its type and mutability
+					j += 2
+				elif kind == 4:  # a tag: its attribute and type
+					_, j = leb(j + 1)
+				imports.append((module, field))
+		elif section == 7:
+			count, j = leb(i)
+			for _ in range(count):
+				field, j = name(j)
+				_, j = leb(j + 1)
+				exports.append(field)
+		i = end
+	return imports, exports
+
+
+# what Emscripten's loader gives every side module itself
+LOADER_GIVES = {"memory", "__memory_base", "__table_base", "__stack_pointer", "__indirect_function_table", "__c_longjmp", "__cpp_exception"}
+
+
+def web_unresolved(folder):
+	"""(Stage 251) The extension's imports that neither the template's modules nor itself export: a page would stop
+	at the first call to one ("resolved is not a function": Emscripten's lazy stub finding nothing)."""
+	ext = glob.glob(os.path.join(folder, "libchem_gd*.wasm"))
+	if not ext:
+		raise SystemExit("package: the web export has no libchem_gd*.wasm")
+	have = set(LOADER_GIVES)
+	for module in [ext[0]] + glob.glob(os.path.join(folder, "index*.wasm")):
+		have |= set(wasm_symbols(module)[1])
+	return sorted(f"{m}.{n}" for m, n in wasm_symbols(ext[0])[0] if m in ("env", "GOT.func", "GOT.mem") and n not in have)
+
+
 def serve(folder, port=0):
 	"""(Stage 251) An export's folder over HTTP on this machine, cross-origin isolated (a threaded page's need):
 	the server (serving on a thread of its own) and its address."""
@@ -375,6 +446,9 @@ def package(args):
 			for f in sorted(os.listdir(folder)):
 				zf.write(os.path.join(folder, f), f)
 		made.append(z)
+		missing = web_unresolved(folder)
+		if missing:
+			raise SystemExit("package: the extension imports what the web template has not: " + ", ".join(missing[:40]))
 		if not args.no_smoke:  # (after the zip: a page that fails is kept to be looked at)
 			smoke_web(folder, out)
 	else:
@@ -459,6 +533,24 @@ def self_test():
 	page = 'x\nconst GODOT_CONFIG = {"args":[],"executable":"index"};\nconst e = 1;\n'
 	given = re.sub(r"(const GODOT_CONFIG = .*?;)\n", lambda m: m.group(1) + '\nGODOT_CONFIG.args = ["--", "--smoke"];\n', page, count=1, flags=re.S)
 	assert 'GODOT_CONFIG.args = ["--", "--smoke"];\nconst e' in given, given
+	# a module importing env.f and env.memory (shared, 1 to 2 pages) and exporting g, read back
+	def vec(items):
+		return bytes([len(items)]) + b"".join(items)
+
+	def s_(text):
+		return bytes([len(text)]) + text.encode()
+
+	types = b"\x01" + bytes([4]) + vec([b"\x60\x00\x00"])
+	imports = vec([s_("env") + s_("f") + b"\x00\x00", s_("env") + s_("memory") + b"\x02\x03\x01\x02"])
+	funcs = vec([b"\x00"])
+	exports = vec([s_("g") + b"\x00\x01"])
+	code = vec([b"\x02\x00\x0b"])
+	module = b"\x00asm\x01\x00\x00\x00" + types + b"\x02" + bytes([len(imports)]) + imports + b"\x03" + bytes([len(funcs)]) + funcs \
+		+ b"\x07" + bytes([len(exports)]) + exports + b"\x0a" + bytes([len(code)]) + code
+	with tempfile.TemporaryDirectory() as t:
+		with open(os.path.join(t, "m.wasm"), "wb") as f:
+			f.write(module)
+		assert wasm_symbols(os.path.join(t, "m.wasm")) == ([("env", "f"), ("env", "memory")], ["g"]), wasm_symbols(os.path.join(t, "m.wasm"))
 	print(f"package self-test: ok ({len(used)} res:// files in every preset's export)")
 
 
