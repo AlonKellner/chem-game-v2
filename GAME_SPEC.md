@@ -5866,7 +5866,8 @@ the tutorial recorder and the text panels come after, each a stage of its own.
     fixed sequence, `lab::next_seed`), its readings (truth or instruments), and its limits (§13.10): the seed shared,
     per student or per group, the course and the assignment, the report's truth, the most speed, sensing, debug.
   - **As a student**: the author's bar's "as a student" opens the file with its limits applied (as a student opens
-    it); the inspector is set aside and the readout is play's, until it is pressed again.
+    it, its seed theirs); the inspector is set aside and the readout is play's, and nothing done in it is the file's
+    (no time passes still), until it is pressed again.
   - A rolled value is the lab's own (`lab::rolled`, `lab::rolled_pick`: what `Lab::open` rolls with); a seed per
     student or group is that student's (§13.10), the file's own seed the shared one.
 - **A vessel holds no more than its volume** (to its brim): a bench whose vessel's solids and liquids, as built, take

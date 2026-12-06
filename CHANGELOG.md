@@ -1,5 +1,25 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 230; the inspector's unknowns: ranges, alternatives, the seed rolled, the bench's own values, as a student)
+
+- `docs/TDD_230_UNKNOWNS.md` (GAME_SPEC §13.11 The unknowns; §18 D14 extended; the roadmap's T-ED-4 part 3, R-ED-3).
+  **Every digest, record and session as it was**: the lab's rolls are named (`lab/unknowns.hpp`: `rolled`,
+  `rolled_pick`, `next_seed`), not moved.
+  - **Ranges**: a species row's "range" makes its amount a low and a high (the amount and half again), each typed or
+    nudged; what the bench's seed rolls of it is shown beside it; a low above its high is refused and said; the
+    toggle turned back leaves the middle.
+  - **Alternatives**: "alternatives" makes an item's contents its first; tabs A, B, C (in rows of five) choose the one
+    the rows edit, the seed's marked "*"; "+ alternative" copies the shown one; each tab's "x" takes it out, and the
+    last one left is its contents again.
+  - **The seed rolled**: "roll another seed" (on an item and on the bench) takes the next of a fixed sequence.
+  - **The bench's own values**, with nothing chosen: its seed typed or rolled, its readings, and its limits (the seed
+    shared, per student or per group, readings, sensing, the report's truth, the debug panel, a course, an
+    assignment, the speed at most); a limit at its default is left out of the file.
+  - **As a student**: the author's bar's "as a student" opens the file as the screen's student would (its limits
+    applied, their seed), nothing done in it the file's; pressed again, the author's file.
+  - The inspector is laid out once as widgets, from which it is painted, pressed, typed and located.
+  - `data/plays/unknowns.json`: all of it at a person's pace.
+
 ## 0.229.1 (2026-12-05, Stage 213; a cell's rated reactions go together over a step, and a stirrer stirs a step by its mean)
 
 - `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md` (GAME_SPEC §7 A cell's reactions together, §6 The turning's energy; the

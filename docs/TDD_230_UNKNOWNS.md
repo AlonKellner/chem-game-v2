@@ -66,31 +66,46 @@ functions the lab and the screen share, the same arithmetic.
 
 ### 3.4 As a student
 
-- The author's bar gains "as a student" (`author:student`): the file opened with its limits applied, as
-  `bench_as` gives a student (the student's or group's seed where one is set). The inspector and the bench's values
-  are set aside; the readout is play's. Gestures still arrange the file (the fold strips nothing but the palette, and
-  the file's limits are put back as ever). Pressed again, the limits are taken off.
+- The author's bar gains "as a student" (`author:student`, after the notebook's button): the file opened as
+  `bench_as` gives the screen's student (and group), its limits applied and the student's or group's seed where one
+  is set, without the palette. The inspector and the bench's values are set aside; the readout is play's. The clock
+  is still held, and nothing done in this view is the file's: the fold (`author_settle`) is skipped and a drop on the
+  cabinet or trash is play's, so the student's draw and limits never come back into the file. Pressed again, the
+  file is opened as the author's again, what was chosen still chosen.
 
-## 4. Tests (`native/tests/game/test_unknowns.cpp`)
+## 4. Tests (`native/tests/game/test_unknowns.cpp`, `lab_tests.unknowns`)
 
-- `rolled`, `rolled_pick`: equal to what `Lab::open` holds for every range and alternative of every bench of the game
-  (the rolls named, not moved); `next_seed` a fixed sequence.
-- The screen: a salt's amount made a range, its low and high typed and nudged, its rolled value the opened lab's
-  amount, back to its middle; a low above its high refused; alternatives made, added, chosen, edited, removed back to
-  contents, the rolled one marked and the lab holding it; roll another seed; the bench's values (seed typed and
-  rolled, readings, every limit toggled into and out of the file); as a student (instruments' readout, the inspector
-  away, back). After each edit the file is the lab on the screen (D14).
-- At a person's pace: `data/plays/unknowns.json`.
+- `rolled`, `rolled_pick`: a range rolled within its ends and equal to what `Lab::open` holds, a value itself, every
+  alternative picked over forty seeds; `next_seed` a fixed sequence.
+- The screen (`tests/support/authoring.hpp`, shared with `test_inspector.cpp`):
+  - vinegar's acid range: its low typed, its high nudged, the rolled value drawn; a low above its high refused and
+    said; toggled back to its middle, the water toggled into a range; another seed rolled (the file's, the lab's,
+    the value drawn); Escape: the bench's values in the item's place;
+  - the qualitative unknown's twelve alternatives: the seed's marked, D chosen and nudged (A as it was), D copied
+    (the thirteenth shown), all but one taken out (its contents), contents made alternatives again;
+  - the bench's values: a seed typed, rolled, a letter refused; readings toggled out of and into the file; the seed
+    limit through its three choices and out, debug, a course and a speed typed;
+  - as a student (a seed per student): the screen's lab is `Lab::open(bench_as(file, student))` digest for digest,
+    the inspector away, the file untouched by what is done; back, the file's lab.
+  - After each edit the file is the lab on the screen (D14, `screen_is_file`).
+- At a person's pace: `data/plays/unknowns.json`, the whole of it in one play; the file and the lab's seed at each
+  mark.
+- Stage 227's "a range is shown and not edited" case is gone: ranges and alternatives are edited now.
 
 ## Phases
 
 | Phase | Topic | Status |
 |---|---|---|
 | 230.0 | The spec (GAME_SPEC §13.11, D14), this TDD | Done |
-| 230.1 | `lab/unknowns.hpp`: `rolled`, `rolled_pick`, `next_seed`; the lab's rolls through them; their tests | |
-| 230.2 | Ranges in the inspector | |
-| 230.3 | Alternatives in the inspector; roll | |
-| 230.4 | The bench's own values; as a student | |
-| 230.5 | The person-paced play; docs; the gate, the pre-land, the user's sign-off | |
+| 230.1 | `lab/unknowns.hpp`: `rolled`, `rolled_pick`, `next_seed`; the lab's rolls through them; their tests | Done |
+| 230.2 | Ranges in the inspector (the inspector laid out once as widgets: painted, pressed, typed and located from one list) | Done |
+| 230.3 | Alternatives in the inspector (tabs in rows of five); roll | Done |
+| 230.4 | The bench's own values; as a student | Done |
+| 230.5 | The person-paced play; docs; the gate, the pre-land, the user's sign-off | Sign-off |
 
 ## Open
+
+- **Lists not edited**: the limits' `supplies` and `instruments`, and the bench's `goals`, still by the file
+  (R-ED-3's goals and quotas: the report's panels, a later part of T-ED-4).
+- **Layers and sides** are still not edited in the inspector (as Stage 227).
+
