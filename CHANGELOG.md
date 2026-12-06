@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 245; level packs)
+## 0.258.1 (2026-12-06, Stage 245; level packs)
 
 - `docs/TDD_245_PACKS.md` (GAME_SPEC §13.15 Level packs; §18 D24; the roadmap's T-ED-5, R-ED-6). **Every digest,
   record and session as it was**: the list and the host alone.
