@@ -149,7 +149,7 @@ TDD 242 has a line pointing here.
 | 247.1 | The generator carries the source's conditionals; ctest `optics_globals_self_test` | built |
 | 247.2 | `CHEM_PASS_PROFILE`, `chem_tool study pass --build`, `tools/pass_profile.py`, `make pass-cpu-profile`; ctest `pass_profile_self_test` | built |
 | 247.3 | The profile over the eight plays, written here; Stage 242's counts corrected | built |
-| 247.4 | The user's look | open |
+| 247.4 | The user's look | signed off by the user on 2026-12-06 ("Sign off and land 247") |
 
 ## 6. Tests
 
