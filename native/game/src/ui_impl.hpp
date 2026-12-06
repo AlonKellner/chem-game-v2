@@ -404,6 +404,20 @@ struct Ui::Impl {
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
+	// ---- (Stage 238, GAME_SPEC §13.13; ui_settings.cpp) the settings: the player's preferences (chem-settings/1) and
+	// this lab's rules, a panel of the experiments' list
+	bool menu_settings = false, settings_naming = false, settings_changed = false;
+	std::string settings_typed, player;
+	bool pref_threaded = true, pref_governor = true;
+	std::string pref_journals = "ask"; // ask, always, never
+	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
+	nlohmann::json settings_json() const;
+	bool rules_open() const; bool open_bench() const;
+	void set_rule(const std::string &key);
+	bool settings_press(float x, float y);
+	bool type_settings(Ui::Key key, uint32_t codepoint);
+	Rect settings_rect(const std::string &name) const;
+	void paint_settings();
 	std::string replay_asked;
 	Ui::ReplayBar replay_bar;
 	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }

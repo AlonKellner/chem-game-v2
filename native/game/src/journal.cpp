@@ -38,8 +38,12 @@ std::string sha256_of(const std::string &text) {
 
 // ---------------------------------------------------------------- the writer
 
-Journal::Journal(std::string_view host, const Lab &lab) {
-	line(json{ { "format", "chem-journal/1" }, { "build", build_name() }, { "tables", table_ids(lab.tables()).hash }, { "host", std::string(host) }, { "arch", architecture() } }.dump());
+Journal::Journal(std::string_view host, const Lab &lab, std::string_view player) {
+	json header{ { "format", "chem-journal/1" }, { "build", build_name() }, { "tables", table_ids(lab.tables()).hash }, { "host", std::string(host) }, { "arch", architecture() } };
+	if (!player.empty()) {
+		header["player"] = std::string(player); // (Stage 238)
+	}
+	line(header.dump());
 	records_ = 0; // (the header is not a record)
 }
 

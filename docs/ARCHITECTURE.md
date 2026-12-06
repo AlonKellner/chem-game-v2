@@ -378,12 +378,14 @@ paragraph: a line break inside one reads as a space.
 - (Stage 187) `governor.hpp`: the frame's ray budget held to what a frame costs (GAME_SPEC §12.3; T-GPU-4): `Governor` (`frame(frame_ms, cpu_ms)`: the next frame's budget, lowered after two GPU-bound misses, a cut judged by the four frames after it, raised after frames kept; `lowered`), `check_governor` (O34). Stage 216: the misses counted over the last ten frames (`WINDOW`), a cut judged by its frames that still miss; `check_governor`'s periodic load; `Rules::in_a_row`. `play.hpp`: a step's `"rest"` (its frames once the view is at rest).
 - (Stage 231, the community pivot: `docs/TDD_231_COMMUNITY_PIVOT.md`) Retired: `analytics.hpp` and `src/analytics.cpp`, `src/ui_class.cpp` (the class panel), `submission.hpp` and `src/ui_submission.cpp` (the submission bundle, the merge dialog), `limits.hpp`'s seeds per student and per group (`per_student`, `per_group`, `course`, `assignment`, `student`, `group`, `student_seed`, `group_seed`, `asks_student`, `asks_group`, `bench_as`), the list's id prompts (`ui_menu.cpp`), the command `merge` and `NoteEntry::member`, `journal.hpp`'s `input_text`, `ui.hpp`'s `set_student`/`student`/`set_group`/`group`/`take_submit_asked`/`take_merge_asked`/`merge_notebook`/`submission`/`class_*`/`report_judged`/`lab_view`, `verify.hpp`'s `VerifyOptions::student`/`group`. Moved: `procedure.hpp`'s `procedure_steps` and `procedure_distance` (`ProcedureDistance`: the edit distance, the steps missed and added). `limits_from` passes over a save's retired keys; the strict schema refuses them. `Author::as_student` is "as played" (`author:student`, the file through `Lab::open`).
 - (Stage 236) `level.hpp`, `src/level.cpp`: `level_sha256` (a level's identity: SHA-256 over `chem-level/1` and the canonical JSON of its bench as played and its tutorial), `LevelStanding`, `LevelView` (`said`). `src/ui_level.cpp`: `Impl::level_files` (cached by the texts), `level_view` (the level shown: the catalogue's entry matched, else the screen's work's `level_record` while its files are shown; judged by identity, `from`, id), `author_from`, `author_source_title`, `Ui::level`. `Impl::Experiment::sha256`, `from_id`, `from_sha256`; `Author::from` (kept as the entry's `from`); the screen's work's `level` (`ui_resume.cpp`); the replay's bar names the level (`paint_replay`); the list's row button "edit a copy" / "edit".
+- (Stage 238) `src/ui_settings.cpp`: the settings (GAME_SPEC §13.13, D22), the list's third view ("settings" beside "replays"): `Impl::settings_json` (chem-settings/1: `player`, `threaded`, `governor`, `journals`, `export_formats_off`), `rules_open` (any level but a published challenge; an open bench, a published level with no tutorial, `open_bench`), `set_rule` (a rule's next value through the lab's `rules` command; the screen's bench takes it; a level not free recorded as an edited copy, `level_record` with `from`), `settings_press`, `type_settings` (the name), `settings_rect` (`settings:*`), `paint_settings`; `Ui::settings`, `set_settings` (checked against chem-settings/1), `take_settings_changed`, `player`. The lab's command `rules {limits}` (`cmd_rules`: a file's limits but its supplies; sets `instruments`). `Journal` takes the player's name (`chem-journal/1`'s `player`).
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
   Stage 145: `cg_lab_notebook` (json, csv, wide), `cg_ui_exports` and `cg_ui_take_exports` (`cg_exports`: named files, borrowed).
   Stage 147: `cg_lab_readings` (a record's readings of the lab now, JSON).
   Stage 186: `cg_ui_record`, `cg_ui_take_journal`, `cg_ui_mark_journal` (the lab journal, JSON lines, borrowed).
+  Stage 238: `cg_ui_settings` (chem-settings/1, borrowed), `cg_ui_set_settings`, `cg_ui_take_settings_changed`.
   Stage 199: `cg_verify` (a catalogue's experiments verified by playing them, JSON, borrowed; on a host's thread).
   Stage 198: `cg_lab_bench` (the lab as a bench, borrowed; refused after a step or for a loaded lab).
   Stage 196: `cg_ui_resume_point` (`chem-resume/1`, borrowed), `cg_ui_resume` (placed, or refused and left as it was); `cg_ui_open` and `cg_ui_take_export` of a resume point.
@@ -464,6 +466,7 @@ paragraph: a line break inside one reads as a space.
   (`cg_ui_set_preparing`, `Ui::set_preparing`); a close while they compile minimized until they have (`quit_game`);
   `optics_preparing()`; `LAB_COMPILE_WAIT` (the tools that time or picture the pass).
   Stage 231: retired `keep_submission` (and `submission_path`), `keep_class` (and `class_folder`), `keep_merge`, the settings' `student`; `open_replay_text` kept (a journal's text watched, sought to a frame).
+  Stage 238: `settings.json` is chem-settings/1 and the host's `folder` (`read_settings`: the screen given it, a file of Stage 206's formats read as before; `keep_settings` whenever `cg_ui_take_settings_changed`); `apply_settings`: the lab's thread (`threaded`, still `LAB_THREADED=0` off), the governor (`governor`, still `LAB_GOVERNOR=0` off), the journal's question at the close and a leftover's answered by `journals` (always, never; ask: as before).
 
 ## `engines/godot/`
 
@@ -492,6 +495,7 @@ paragraph: a line break inside one reads as a space.
   Stage 227: `plays/inspector.json` (the inspector at a person's pace); `palette.json`'s `round_flask`.
   Stage 231: `experiments.json` without `beer_assignment` and `beer_group` (their `bench/verify/` records, `times.json` and `pace.json` entries gone); `schema/` without `seed`, `course`, `assignment`, `student`, `group`, `merge`, `member`, `n`; `plays/unknowns.json` sets a rule (debug hidden) and plays the bench as played.
   Stage 236: `schema/` with chem-screen/1's `level` and an entry's `from` (chem-experiments/1).
+  Stage 238: `schema/chem-settings-1.json`; the command `rules`; chem-journal/1's `player`.
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).
