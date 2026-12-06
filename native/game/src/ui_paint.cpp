@@ -283,33 +283,23 @@ auto Ui::Impl::paint_parts() -> void {
 			button(tab_rect(k), themes::KEYS[k], k == cabinet_tab, 12);
 		}
 	}
-	// the parts' boxes, after the supplies' (the drawer's until Stage 241): each its name, the colour it is on the bench,
-	// what it does; the glass tubing's, its bore while one is laid
+	// the parts' boxes, after the supplies' (the drawer's until Stage 241): (Stage 246) each drawn by the pass as the bench
+	// shows it (compose), named under its box as a supply is; the glass tubing's its bore while one is laid, its box lit
 	for (size_t j = 0; j < cabinet_parts.size(); ++j) {
 		const std::optional<Rect> box = part_box(static_cast<int>(j));
 		if (!box) {
 			continue;
 		}
 		const int k = cabinet_parts[j];
-		const Rect r = *box;
 		if (k == DRAWN_KINDS) {
-			button(r, "", laying, 13);
 			if (laying) { // (Stage 98) its bore, pressed again: the next
-				text(r.x + 6, r.y + 22, text_of("tubing %g mm", 10.0 * (laying_bore > 0.0 ? laying_bore : glass::glass_tubing().bore)), INK, 13);
-			} else {
-				text(r.x + 6, r.y + 22, "glass tubing", INK, 13);
+				outline(*box, GOOD, 2.0f);
 			}
-			line(r.x + 8, r.y + r.h - 30, r.x + r.w - 8, r.y + r.h - 30, GLASS, 3);
-			text(r.x + 6, r.y + r.h - 8, DRAWN_SAYS[k][0] + std::string(" ") + DRAWN_SAYS[k][1], DIM, 12);
+			const std::string says = laying ? text_of("tubing %g mm", 10.0 * (laying_bore > 0.0 ? laying_bore : glass::glass_tubing().bore)) : std::string("glass tubing");
+			text(box->x + 2, box->y + box->h + 16, says, WALL_INK, 13);
 			continue;
 		}
-		rect_fill(r, BUTTON);
-		outline(r, GRID, 1);
-		rect_fill(Rect{ r.x + r.w - 22, r.y + 8, 14, 14 }, surface_colour(face_of(DRAWN[k]))); // how one looks on the bench
-		text(r.x + 6, r.y + 22, DRAWN[k], INK, 13);
-		text(r.x + 6, r.y + 56, std::string(1, static_cast<char>(DRAWN[k][0] - 'a' + 'A')), DIM, 22);
-		text(r.x + 6, r.y + 78, DRAWN_SAYS[k][0], DIM, 12);
-		text(r.x + 6, r.y + 94, DRAWN_SAYS[k][1], DIM, 12);
+		text(box->x + 2, box->y + box->h + 16, DRAWN[k], WALL_INK, 13);
 	}
 	// under the parts in their own tab, where room is left over the trash: how one is wired
 	if (cabinet_tab == themes::Parts && cabinet_from == 0) {
@@ -395,6 +385,12 @@ auto Ui::Impl::paint() -> void {
 		const auto pic = pictures.find(picture_key(view.items[static_cast<size_t>(i)]));
 		const std::optional<Rect> box = pic != pictures.end() && capture_only.empty() ? cabinet_box(slot(i, "cabinet")) : std::nullopt;
 		if (box) {
+			image(*box, pic->second);
+		}
+	}
+	for (size_t j = 0; j < cabinet_parts.size() && capture_only.empty(); ++j) { // (Stage 246) the parts' boxes alike
+		const auto pic = pictures.find(part_picture_key(cabinet_parts[j]));
+		if (const std::optional<Rect> box = part_box(static_cast<int>(j)); box && pic != pictures.end()) {
 			image(*box, pic->second);
 		}
 	}

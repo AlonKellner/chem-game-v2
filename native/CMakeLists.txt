@@ -162,6 +162,10 @@ configure_file(game/lamps_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/lamps_dat
 file(READ "${CHEM_DATA_DIR}/palette.json" CHEM_PALETTE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/palette.json")
 configure_file(game/palette_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/palette_data.hpp" @ONLY)
+# What each thing in the supplies cabinet is (data/about.json, GAME_SPEC §13.1 Supplies, Stage 246), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/about.json" CHEM_ABOUT_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/about.json")
+configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")

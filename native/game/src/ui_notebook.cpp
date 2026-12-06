@@ -608,6 +608,19 @@ auto Ui::Impl::write_note() -> void {
 	}
 }
 
+namespace {
+// a picture's key: FNV-1a of what is drawn of it, written out (the same on every build of the same source)
+std::string key_text(const std::string &text) {
+	uint64_t h = 1469598103934665603ull;
+	for (const char c : text) {
+		h = (h ^ static_cast<uint8_t>(c)) * 1099511628211ull;
+	}
+	char out[17];
+	std::snprintf(out, sizeof out, "%016llx", static_cast<unsigned long long>(h));
+	return out;
+}
+} // namespace
+
 auto Ui::Impl::picture_key(const ItemView &s) -> std::string {
 	json j = { { "pictures", 3 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
 		{ "h", s.h }, { "label", s.label }, { "wall", s.wall_mm }, { "floor", s.floor_mm }, { "condenser", s.condenser } };
@@ -616,14 +629,13 @@ auto Ui::Impl::picture_key(const ItemView &s) -> std::string {
 		held.push_back({ c.species, std::string(1, c.phase), std::round(c.mol * 1e9) / 1e9, c.particles, std::round(c.size_um) });
 	}
 	j["holds"] = held;
-	const std::string text = j.dump();
-	uint64_t h = 1469598103934665603ull;
-	for (const char c : text) {
-		h = (h ^ static_cast<uint8_t>(c)) * 1099511628211ull;
-	}
-	char out[17];
-	std::snprintf(out, sizeof out, "%016llx", static_cast<unsigned long long>(h));
-	return out;
+	return key_text(j.dump());
+}
+
+auto Ui::Impl::part_picture_key(int k) const -> std::string {
+	// (Stage 246) a part's box: the same in every bench of one square's size (all the game's: Stage 134)
+	const json j = { { "pictures", 3 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
+	return key_text(j.dump());
 }
 
 auto Ui::Impl::wall_at(const OpticsRoom &room, double x, double y) -> double {
@@ -669,10 +681,11 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	for (const ItemView &v : view.supplies) {
 		s = v.id == supply ? &v : s;
 	}
-	if (s == nullptr) {
+	const int part = part_of_entry(supply); // (Stage 246) or a part's box
+	if (s == nullptr && part < 0) {
 		return;
 	}
-	const std::string key = picture_key(*s);
+	const std::string key = s != nullptr ? picture_key(*s) : part_picture_key(part);
 	const int scrolled = cabinet_from;
 	const View seen = vw;
 	vw = view_whole(VIEW_ROOM);
@@ -707,6 +720,12 @@ auto Ui::Impl::follow_pictures() -> void {
 	for (const ItemView &s : view.supplies) {
 		if (pictures.find(picture_key(s)) == pictures.end()) {
 			capture_one(s.id, false);
+			return;
+		}
+	}
+	for (int k = 0; k <= DRAWN_KINDS; ++k) { // (Stage 246) the parts' boxes after them
+		if (pictures.find(part_picture_key(k)) == pictures.end()) {
+			capture_one(part_entry(k), false);
 			return;
 		}
 	}
