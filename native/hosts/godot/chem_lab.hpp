@@ -163,6 +163,8 @@ private:
 	godot::CharString read_; // the last file the catalogue's reader gave (cg_read_file's text is borrowed)
 	void paint(godot::CanvasItem *on, bool above);
 	void paint_over(); // the overlay's draw signal
+	void paint_side(int64_t run); // (Stage 250) a side-by-side screen's draw signal
+	void show_sides(); // (Stage 250) the side-by-side screens, while shown
 	void optics_frame(); // on the render thread
 	void keep_export(); // the debug panel's export, written to user://saves/
 	godot::String exported_;
@@ -237,6 +239,8 @@ private:
 	int32_t state_of(const godot::InputEventWithModifiers *event) const;
 	godot::TextureRect *optics_ = nullptr; // what the optical pass shows
 	godot::Node2D *overlay_ = nullptr; // what is painted over it
+	godot::Node2D *sides_[2] = { nullptr, nullptr }; // (Stage 250) two replays side by side, each its screen scaled into its place
+	bool side_shown_ = false;
 	OpticsCompute compute_;
 	godot::String optics_why_;
 	bool optics_opened_ = false; // (Stage 197) its passes compiling or compiled

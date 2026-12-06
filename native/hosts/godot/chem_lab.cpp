@@ -742,6 +742,17 @@ void ChemLab::_ready() {
 	} else if (godot::DisplayServer::get_singleton() == nullptr || godot::DisplayServer::get_singleton()->get_name() != "headless") {
 		godot::UtilityFunctions::push_error("ChemLab: ", optics_why_);
 	}
+	// (Stage 250) two replays side by side: each screen scaled into its place, over the pass, under the overlay
+	for (int k = 0; k < 2; ++k) {
+		float x = 0, y = 0, scale = 1;
+		cg_ui_side_place(k, &x, &y, &scale);
+		sides_[k] = memnew(godot::Node2D);
+		sides_[k]->set_position(godot::Vector2(x, y));
+		sides_[k]->set_scale(godot::Vector2(scale, scale));
+		sides_[k]->set_visible(false);
+		add_child(sides_[k]);
+		sides_[k]->connect("draw", godot::Callable(this, "_paint_side").bind(static_cast<int64_t>(k)));
+	}
 	overlay_ = memnew(godot::Node2D);
 	add_child(overlay_);
 	overlay_->connect("draw", godot::Callable(this, "_paint_over"));
@@ -902,7 +913,8 @@ void ChemLab::_process(double delta) {
 				set_flat_visible(false); // (painted without it for the two frames before the picture)
 			}
 		}
-		if (compute_.ready()) {
+		show_sides(); // (Stage 250)
+		if (compute_.ready() && !side_shown_) {
 			godot::RenderingServer::get_singleton()->call_on_render_thread(callable_mp(this, &ChemLab::optics_frame));
 		}
 		queue_redraw();
@@ -1229,6 +1241,7 @@ void ChemLab::frame(double seconds) {
 					callable_mp(this, &ChemLab::replay_folder_chosen));
 		}
 		open_comparison_asked(); // (Stage 249)
+		show_sides(); // (Stage 250)
 		queue_redraw();
 		overlay_->queue_redraw();
 	}
@@ -1444,6 +1457,42 @@ void ChemLab::paint_over() {
 	paint(overlay_, true);
 }
 
+// (Stage 250) while two replays are shown side by side: each screen drawn flat (the room composed by the screen: no
+// pass of its own yet), scaled into its place; the lab's own pass hidden, this screen the frame around them
+void ChemLab::show_sides() {
+	const bool shown = ui_ != nullptr && cg_ui_side_screen(ui_, 0) != nullptr;
+	if (shown != side_shown_ && optics_ != nullptr) {
+		optics_->set_visible(!shown);
+	}
+	side_shown_ = shown;
+	for (int k = 0; k < 2; ++k) {
+		if (sides_[k] == nullptr) {
+			continue;
+		}
+		cg_ui *screen = shown ? cg_ui_side_screen(ui_, k) : nullptr;
+		if (screen != nullptr) {
+			cg_ui_set_flat(screen, 1);
+		}
+		sides_[k]->set_visible(screen != nullptr);
+		if (screen != nullptr) {
+			sides_[k]->queue_redraw();
+		}
+	}
+}
+
+void ChemLab::paint_side(int64_t run) {
+	cg_ui *screen = ui_ != nullptr ? cg_ui_side_screen(ui_, static_cast<int32_t>(run)) : nullptr;
+	if (screen == nullptr || sides_[run] == nullptr) {
+		return;
+	}
+	cg_draw_list list;
+	list.size = sizeof list;
+	if (cg_ui_draw(screen, &list) == CG_OK) {
+		paint_list(sides_[run], list, false, &textures_);
+		paint_list(sides_[run], list, true, &textures_);
+	}
+}
+
 void ChemLab::paint(godot::CanvasItem *on, bool above) {
 	if (ui_ == nullptr || on == nullptr || !flat_visible_) {
 		return;
@@ -1528,6 +1577,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("played"), &ChemLab::played);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_frame"), &ChemLab::optics_frame);
 	godot::ClassDB::bind_method(godot::D_METHOD("_paint_over"), &ChemLab::paint_over);
+	godot::ClassDB::bind_method(godot::D_METHOD("_paint_side", "run"), &ChemLab::paint_side);
 }
 
 void register_host() {
