@@ -14,6 +14,7 @@ over what can then be reached; a pass's cold compile on the device follows it (d
   pass_compile.py --print            # each pass: its SPIR-V's bytes, functions, instructions, written out
   pass_compile.py --table [PASS]     # under a pass's main, each function's copies and what they come to (BEAMS_GROUPS;
                                      # --with: ordered by a function with all it calls; --top N)
+  pass_compile.py --callers F        # in each pass that reaches F: who calls it, in how many copies, how often in each
   pass_compile.py --write            # the budget set to what is counted now
   pass_compile.py --dump DIR         # each pass's source and SPIR-V left in DIR (pass<N>.comp, .spv, .folded.spv)
   pass_compile.py --against DIR      # each pass's source the same text as the host wrote (LAB_DUMP_SOURCE=DIR, on a GPU)
@@ -254,6 +255,11 @@ def counted(functions, entry):
 	for f in order:
 		whole[f] = functions[f]["own"] + sum(whole[c] for c in functions[f]["calls"])
 	rows = sorted(((copies[f] * functions[f]["own"], copies[f], functions[f]["own"], functions[f]["name"], copies[f] * whole[f]) for f in order), reverse=True)
+	callers = {} # (a function's name: who calls it, in how many copies, how many times in each)
+	for f in order:
+		for c in set(functions[f]["calls"]):
+			callers.setdefault(functions[c]["name"], []).append((functions[f]["name"], copies[f], functions[f]["calls"].count(c)))
+	counted.callers = callers
 	return {"functions": len(functions), "reached": len(order), "instructions": sum(f["all"] for f in functions.values()),
 			"written_out": sum(r[0] for r in rows)}, rows
 
@@ -296,6 +302,7 @@ def measured(host, pixel, glslang, opt, work, more=()):
 	and what did not compile. A pass's functions and instructions are its SPIR-V's as compiled; those its main reaches
 	and its main written out are counted after FOLD."""
 	now, tables, sizes, failed = {}, {}, {}, []
+	measured.callers = {}
 	for name in sorted(host["passes"], key=lambda name: host["passes"][name]):
 		text, places = source_of(host, name, pixel, more)
 		path = os.path.join(work, "pass%d" % host["passes"][name])
@@ -311,6 +318,7 @@ def measured(host, pixel, glslang, opt, work, more=()):
 		sizes[name] = len(data)
 		whole, _ = counted(*spirv_of(data))
 		now[name], tables[name] = counted(*spirv_of(open(path + ".folded.spv", "rb").read()))
+		measured.callers[name] = counted.callers
 		now[name]["functions"], now[name]["instructions"] = whole["functions"], whole["instructions"]
 	return now, tables, sizes, failed
 
@@ -359,6 +367,7 @@ def self_test():
 	# main 6 of its own it can reach (of 12), a 5, b 2: written out 6 + 2 x 5 + 6 x 2; the fourth function is not reached
 	assert now == {"functions": 4, "reached": 3, "instructions": 21, "written_out": 28}, now
 	assert rows == [(12, 6, 2, "b", 12), (10, 2, 5, "a", 22), (6, 1, 6, "main", 28)], rows
+	assert counted.callers == {"a": [("main", 1, 2)], "b": [("a", 2, 3)]}, counted.callers
 	for bad in (b"", b"abcd" * 5, struct.pack("<6I", 0x07230203, 0, 0, 0, 0, 0)):
 		try:
 			spirv_of(bad)
@@ -519,6 +528,13 @@ def main():
 					now[name]["written_out"], held.get("instructions", "-"), held.get("written_out", "-")))
 		if more and "--table" not in args:
 			return 0
+	if "--callers" in args:
+		# where a function's copies come from, in each pass that reaches it
+		for name in order:
+			calls = measured.callers[name].get(value("--callers"))
+			if calls:
+				print("%-18s %s: %s" % (name, value("--callers"), "; ".join("%s x%d, %d in each" % c for c in sorted(calls, key=lambda c: -c[1] * c[2]))))
+		return 0
 	if "--table" in args:
 		name = value("--table") if value("--table") in now else "BEAMS_GROUPS"
 		most = int(value("--top")) if value("--top") else 30
