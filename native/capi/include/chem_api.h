@@ -441,6 +441,9 @@ CG_API const char *cg_ui_authored_bench(cg_ui *ui);
  * "<name>.zip" for the host to write under user://packs/ (already listed; declared after cg_exports, below). */
 CG_API cg_status cg_ui_pack(cg_ui *ui, const char *name, const char *bytes, int64_t size);
 CG_API int cg_ui_take_import_asked(cg_ui *ui);
+/* (245.4) A pack's replay, by the name the replay library gives it ("pack:<pack>/replays/<file>.jsonl", what
+ * cg_ui_take_replay_asked says when it is chosen): its journal's text, borrowed while the pack is listed ("" none). */
+CG_API const char *cg_ui_pack_journal(cg_ui *ui, const char *name);
 
 /* A key for the screen's focused field (GAME_SPEC §13.3): CG_KEY_TEXT with
  * the character's code point, or backspace, enter, escape. */

@@ -12,6 +12,8 @@
     and named `<name>/<id>`, each with its files' identity: a published challenge, its replays judged as the game's.
   - **"Make a pack"** from the player's own levels, ticked and named, written to `user://packs/`;
     `chem_tool pack make DIR NAME [ID ...]` and `chem_tool pack check FILE.zip` the same headless.
+  - **"With my replays"**: the player's own journals of each ticked level, by its identity, go in; a pack's replays
+    are rows of the replay library (Stage 243) "from pack: <name>", played as any replay.
   - `data/plays/packs.json` at a person's pace; the host's suite reads a pack from its folder.
 ## Unreleased (2026-12-06, Stage 243; the replay library: a level played a row, sorted, filtered, opened at a chapter)
 

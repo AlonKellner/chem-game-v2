@@ -1177,6 +1177,16 @@ auto Ui::Impl::pack_list(std::string_view name, std::string_view bytes, std::str
 			x.words.push_back(std::move(w));
 		}
 	}
+	// (245.4) its replays, for the library: a pack of the same name's forgotten; one that does not read is listed by its
+	// name alone, as a journal of the player's is
+	std::erase_if(m.pack_summaries, [&](const auto &kept) { return kept.first.rfind(Impl::pack_journal_name(p.name, ""), 0) == 0; });
+	for (const std::string &path : p.replays) {
+		ReplaySummary s;
+		std::string unread;
+		if (summarize_journal(p.files.at(path), s, unread)) {
+			m.pack_summaries[Impl::pack_journal_name(p.name, path)] = std::move(s);
+		}
+	}
 	m.packed[p.name] = std::move(out);
 	m.packs_read[p.name] = std::move(p);
 	const bool was = m.menu, packs = m.menu_packs;
@@ -1198,6 +1208,17 @@ std::vector<exports::File> Ui::take_packs() {
 	std::vector<exports::File> out = std::move(impl_->packs_made);
 	impl_->packs_made.clear();
 	return out;
+}
+
+std::string_view Ui::pack_journal(std::string_view name) const {
+	for (const auto &[pack, p] : impl_->packs_read) {
+		const std::string head = Impl::pack_journal_name(pack, "");
+		if (name.substr(0, head.size()) == head) {
+			const auto at = p.files.find(std::string(name.substr(head.size())));
+			return at == p.files.end() || at->first.rfind("replays/", 0) != 0 ? std::string_view() : std::string_view(at->second);
+		}
+	}
+	return {};
 }
 
 std::vector<std::string> Ui::packs() const {
