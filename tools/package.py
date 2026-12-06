@@ -3,7 +3,7 @@
 packaged, and the packaged game started once to show it opens its lab.
 
     tools/package.py --os macos|windows|linux|web --godot GODOT [--out build/package] [--no-smoke]
-    tools/package.py --serve FOLDER|ZIP [--port N]
+    tools/package.py --serve FOLDER|ZIP|latest [--port N] [--open]
     tools/package.py --self-test
 
 The extension (a template_release build in engines/godot/bin) and the supplies' pictures (engines/godot/pictures)
@@ -319,6 +319,22 @@ def web_unresolved(folder):
 	return sorted(f"{m}.{n}" for m, n in wasm_symbols(ext[0])[0] if m in ("env", "GOT.func", "GOT.mem") and n not in have)
 
 
+def fetch_web():
+	"""(Stage 251) The newest release run's web page of this branch (its artifact chem-game-web), into build/web."""
+	branch = subprocess.run(["git", "-C", ROOT, "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
+	runs = subprocess.run(["gh", "run", "list", "--workflow", "release.yml", "--branch", branch, "--limit", "20", "--json", "databaseId,createdAt",
+			"--jq", ".[].databaseId"], capture_output=True, text=True, cwd=ROOT).stdout.split()
+	dest = os.path.join(ROOT, "build", "web")
+	for run_id in runs:
+		shutil.rmtree(dest, ignore_errors=True)
+		if subprocess.run(["gh", "run", "download", run_id, "-n", "chem-game-web", "-D", dest], capture_output=True, cwd=ROOT).returncode == 0:
+			zips = glob.glob(os.path.join(dest, "*.zip"))
+			if zips:
+				print(f"package: the web page of run {run_id}: {os.path.basename(zips[0])}", flush=True)
+				return zips[0]
+	raise SystemExit(f"package: no release run of {branch} has a web page (gh workflow run release.yml --ref {branch} -f os=web)")
+
+
 def serve(folder, port=0):
 	"""(Stage 251) An export's folder over HTTP on this machine, cross-origin isolated (a threaded page's need):
 	the server (serving on a thread of its own) and its address."""
@@ -564,17 +580,22 @@ def main():
 	ap.add_argument("--self-test", action="store_true")
 	ap.add_argument("--serve", metavar="FOLDER|ZIP", help="(Stage 251) a web export served on this machine, cross-origin isolated")
 	ap.add_argument("--port", type=int, default=8060)
+	ap.add_argument("--open", action="store_true", help="open the page in the browser")
 	args = ap.parse_args()
 	if args.self_test:
 		self_test()
 	elif args.serve:
 		folder = args.serve
+		if folder == "latest":
+			folder = fetch_web()
 		if folder.endswith(".zip"):
 			folder = tempfile.mkdtemp(prefix="chem-web-")
 			with zipfile.ZipFile(args.serve) as zf:
 				zf.extractall(folder)
 		server, url = serve(os.path.abspath(folder), args.port)
 		print(f"package: {url} (Ctrl+C stops it)", flush=True)
+		if args.open:
+			subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", url])
 		try:
 			while True:
 				time.sleep(3600)
