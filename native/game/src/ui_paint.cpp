@@ -241,7 +241,7 @@ auto Ui::Impl::paint_slots() -> void {
 		}
 		outline(r, met ? GOOD : short_of ? WARN : WALL_GRID, met || short_of ? 3.0f : 1.0f);
 		text(r.x + 6, r.y + 19, std::to_string(k), met || short_of ? INK : WALL_INK, 15);
-		if (g == nullptr || !g->game) {
+		if (g == nullptr || !g->game || author_goals()) { // (Stage 240: in the author mode the bench's goals are the author's own)
 			button(goal_button(k), g == nullptr ? "+ goal" : "edit", false, 12);
 		} else {
 			text(r.x + 22, r.y + 19, "game", met || short_of ? INK : WALL_INK, 11);
@@ -607,7 +607,7 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 	if (after("goal:", rest)) {
 		const int k = number(rest);
 		const Goal *g = k >= 1 && k <= storage_count() ? goal_of(k) : nullptr;
-		return k >= 1 && k <= storage_count() && draft.edit == Draft::None && (g == nullptr || !g->game) && found(goal_button(k));
+		return k >= 1 && k <= storage_count() && draft.edit == Draft::None && (g == nullptr || !g->game || author_goals()) && found(goal_button(k));
 	}
 	if (draft.edit == Draft::Goal && after("edit:", rest)) {
 		if (pick_row >= 0) {

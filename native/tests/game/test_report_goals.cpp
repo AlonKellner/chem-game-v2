@@ -316,3 +316,86 @@ TEST_CASE("report and goals: a number question made in the readout, its truth pi
 	CHECK(kept.at("report") == made.at("report"));
 	CHECK(kept.at("results") == made.at("results"));
 }
+
+TEST_CASE("report and goals: in the author mode the outbox's editor writes the bench's goals: one made on a free slot, the game's own edited, one taken out; no goal command reaches the lab; kept, the bench's goals locked for the player (Stage 240)") {
+	pupil::Pupil p;
+	std::string why;
+	const json catalogue = json::parse(pupil::read("data/experiments.json"));
+	REQUIRE_MESSAGE(p.ui->authored(catalogue.dump(), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	REQUIRE_MESSAGE(p.ui->author("demo", why), why);
+	p.frames(2);
+	const auto file = [&]() { return json::parse(p.ui->authored_bench()); };
+	const json was = file();
+	REQUIRE(was.contains("goals"));
+	const size_t game = was.at("goals").size();
+	REQUIRE(game >= 1);
+	const int free_slot = static_cast<int>(game) + 1;
+	// a goal made on a free slot: the file's, by the slot's name
+	clicked(p, "goal:" + std::to_string(free_slot));
+	clicked(p, "edit:name");
+	authoring::typed(p, "salty");
+	clicked(p, "edit:term:0:what");
+	clicked(p, "edit:pick:copper_sulfate_aq");
+	clicked(p, "edit:term:0:value");
+	authoring::typed(p, "50");
+	clicked(p, "edit:set");
+	json goals = file().at("goals");
+	REQUIRE(goals.size() == game + 1);
+	CHECK(goals.back().at("id") == "goal" + std::to_string(free_slot));
+	CHECK(goals.back().at("name") == "salty");
+	CHECK(goals.back().at("slot") == free_slot);
+	CHECK(goals.back().at("terms").at(0).at("quantity").at("what") == "copper_sulfate_aq");
+	CHECK(goals.back().at("terms").at(0).at("value") == 50.0);
+	CHECK_FALSE(file().contains("setup")); // (no command: the file's own goals)
+	// the game's own goal, in slot 1, edited: its id kept
+	const std::string first = was.at("goals").at(0).at("id").get<std::string>();
+	clicked(p, "goal:1");
+	clicked(p, "edit:name");
+	for (int i = 0; i < 80; ++i) {
+		p.ui->key(lab::Ui::KeyBackspace);
+	}
+	authoring::typed(p, "renamed");
+	clicked(p, "edit:set");
+	goals = file().at("goals");
+	CHECK(goals.at(0).at("id") == first);
+	CHECK(goals.at(0).at("name") == "renamed");
+	CHECK(goals.at(0).at("terms") == was.at("goals").at(0).at("terms"));
+	// taken out
+	clicked(p, "goal:" + std::to_string(free_slot));
+	clicked(p, "edit:remove");
+	CHECK(file().at("goals").size() == game);
+	// the lab is the file opened: the goal there, the game's
+	const lab::LabView v = p.ui->lab().view();
+	REQUIRE(!v.goals.empty());
+	CHECK(v.goals.front().name == "renamed");
+	CHECK(v.goals.front().game);
+	// kept and played: locked
+	p.click("author:keep");
+	p.frames(3);
+	for (int i = 0; i < 40; ++i) {
+		p.ui->key(lab::Ui::KeyBackspace); // (its name as it was: "demo")
+	}
+	authoring::typed(p, "goals");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(3);
+	const std::vector<lab::exports::File> files = p.ui->take_authored();
+	std::string listed;
+	for (const lab::exports::File &f : files) {
+		listed = f.name == "experiments.json" ? f.text : listed;
+	}
+	REQUIRE(!listed.empty());
+	pupil::Pupil next;
+	REQUIRE_MESSAGE(next.ui->authored(listed, why, [&](const std::string &path) -> std::optional<std::string> {
+		for (const lab::exports::File &f : files) {
+			if (f.name == path) {
+				return f.text;
+			}
+		}
+		return pupil::read("data/" + path); // (the game's own, listed with it)
+	}),
+			why);
+	REQUIRE_MESSAGE(next.ui->choose("goals", why), why);
+	next.frames(2);
+	CHECK(next.drawn("renamed"));
+	CHECK_FALSE(authoring::on_screen(*next.ui, "goal:1")); // (the bench's goal: locked in play)
+}

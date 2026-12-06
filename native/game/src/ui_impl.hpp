@@ -880,6 +880,9 @@ struct Ui::Impl {
 	// (Stage 240) the report's and the results' tabs and the quantity picker (ui_tutor_panel.cpp)
 	void tutor_pick(const std::string &item, const std::string &what, const std::string &measure);
 	std::string tutor_value(const std::string &expression, const std::string &unit) const;
+	// (Stage 240) the outbox's goal editor in the author mode: the file's goals (ui_editor.cpp)
+	bool author_goals() const;
+	bool author_goal(const nlohmann::json &goal_or_ungoal);
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	trust::Data trust_data;
