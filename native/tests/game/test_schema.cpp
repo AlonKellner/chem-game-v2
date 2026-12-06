@@ -182,7 +182,8 @@ TEST_CASE("the checked-in JSON Schemas are the formats' own: a change of format 
 }
 
 TEST_CASE("a key declared is a key a loader reads: the description cannot run ahead of the code (Stage 143)") {
-	// each declared name stands as a string literal in the game's sources (or a session's reader), outside the tables
+	// each declared name stands as a string literal in the game's sources (or a session's reader, or the host's), outside
+	// the tables
 	std::string sources;
 	const std::filesystem::path root(CHEM_REPO_ROOT);
 	for (const auto &entry : std::filesystem::directory_iterator(root / "native" / "game" / "src")) {
@@ -192,6 +193,7 @@ TEST_CASE("a key declared is a key a loader reads: the description cannot run ah
 		}
 	}
 	sources += text_of(root / "native" / "hosts" / "headless" / "run.cpp");
+	sources += text_of(root / "native" / "hosts" / "godot" / "chem_lab.cpp"); // (Stage 238: the settings' folder, the host's)
 	std::vector<const Object *> seen;
 	for (const std::string &name : formats()) {
 		objects(*format(name), seen);

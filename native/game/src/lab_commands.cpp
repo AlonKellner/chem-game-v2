@@ -84,6 +84,7 @@ const Command COMMANDS[] = {
 	{ "untube", &Lab::Impl::cmd_untube, 0 },
 	{ "tubing", &Lab::Impl::cmd_tubing, 0 },
 	{ "note", &Lab::Impl::cmd_note, 0 },
+	{ "rules", &Lab::Impl::cmd_rules, 0 },
 	{ "record", &Lab::Impl::cmd_record, 0 },
 	{ "log", &Lab::Impl::cmd_record, 0 },
 	{ "unlog", &Lab::Impl::cmd_record, 0 },
@@ -2711,6 +2712,24 @@ bool Lab::Impl::cmd_note(const json &c, std::string &why) {
 	if (notebook.size() > NOTEBOOK_MOST) {
 		notebook.erase(notebook.begin());
 	}
+	return true;
+}
+
+// `rules` (Stage 238, GAME_SPEC §13.13): the rules the player sets in the free lab or a level of their own, from the
+// settings: the lab's limits but its supplies (what the cabinet holds is not a rule the panel sets), and its readings.
+// What is locked in a published level is the screen's: the command is the lab's, and journalled like any
+bool Lab::Impl::cmd_rules(const json &c, std::string &why) {
+	if (!c.contains("limits") || !c.at("limits").is_object() || c.at("limits").contains("supplies")) {
+		why = refuse("rules_are_limits_but_supplies", "rules are {{\"limits\": {{...}}}}, a file's limits but its supplies");
+		return false;
+	}
+	Limits next;
+	if (!limits_from(c.at("limits"), next, why)) {
+		return false;
+	}
+	next.supplies = limits.supplies;
+	limits = next;
+	instruments = next.instruments;
 	return true;
 }
 
