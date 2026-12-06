@@ -52,7 +52,7 @@
 		{
 			"part": "Bubbles",
 			"title": "A monitor on the bubbles",
-			"text": "Drag a monitor out of the parts drawer onto a free square. Drag from its sensing port onto the beaker. Click \"vessel\", then \"bubbles' height\".",
+			"text": "Drag a monitor from the supplies' \"parts\" tab onto a free square. Drag from its sensing port onto the beaker. Click \"vessel\", then \"bubbles' height\".",
 			"why": "Where the floor is hot enough, a scratch in the glass holds a speck of steam, and it grows into a bubble: about 2.3 mm across as it leaves the floor. The monitor reads how high the bubbles get before they are gone.",
 			"checks": [
 				{

@@ -34,6 +34,14 @@ bool carried_onto_vessel(const LabView &v, const std::string &id, const std::str
 	return a != nullptr && b != nullptr && a->kind == "vessel" && g != nullptr && (!g->outlet || residue) && b->kind == "vessel" && !b->condenser && b->place == "bench"; // (an outlet's: a drop, Stage 52)
 }
 
+// (Stage 241) the boxes the cabinet holds past its supplies: the signal parts and the glass tubing
+constexpr int DRAWN_BOXES = 7;
+
+// (Stage 241) a name the cabinet may hold out of sight: a supply's (or an item's), a part's box, the tubing's
+static bool in_cabinet(std::string_view what) {
+	return what.substr(0, 5) == "item:" || what.substr(0, 7) == "drawer:" || what == "tubing:new";
+}
+
 bool tap(Ui &ui, const std::string &what, std::string &missed) {
 	float x = 0, y = 0;
 	if ((what.rfind("valve:", 0) == 0 || what.rfind("stir:", 0) == 0) && !ui.locate(what, x, y)) {
@@ -43,8 +51,8 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 			return false;
 		}
 	}
-	if (what.rfind("experiment:", 0) == 0 || what.rfind("trust:", 0) == 0) {
-		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78; its trust button, 223)
+	if (what.rfind("experiment:", 0) == 0 || what.rfind("trust:", 0) == 0 || (in_cabinet(what) && !ui.locate(what, x, y))) {
+		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78; its trust button, 223; Stage 241: the cabinet's, in its tab)
 	}
 	if (!ui.locate(what, x, y)) {
 		missed = what;
@@ -59,6 +67,9 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 
 bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed) {
 	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	if (in_cabinet(what) && !ui.locate(what, x0, y0)) {
+		scroll_to(ui, what); // (Stage 241) a part's box or a supply's in a tab not shown, or scrolled away
+	}
 	if (!ui.locate(what, x0, y0)) {
 		missed = what;
 		return false;
@@ -127,19 +138,34 @@ bool scroll_to(Ui &ui, std::string_view what) {
 		return true;
 	}
 	float wx = 0.0f, wy = 0.0f;
-	if (what.substr(0, 5) == "item:" && ui.locate("cabinet:scroll", wx, wy)) {
+	const bool part = in_cabinet(what) && what.substr(0, 5) != "item:"; // (Stage 241: the parts' boxes, in the cabinet)
+	if (in_cabinet(what) && ui.locate("cabinet:scroll", wx, wy)) {
 		// an item scrolled out of the cabinet's sight: the wheel over the cabinet, a row a notch, down then up, no more
 		// notches than there are items to scroll past each way
-		const int most = static_cast<int>(ui.lab().view().items.size() + ui.lab().view().supplies.size()) + 2; // (Stage 220: the supplies too)
-		for (const float notch : { 0.8f, 1.25f }) {
-			for (int turned = 0; turned < (notch < 1.0f ? most : 2 * most); ++turned) {
-				ui.zoom(wx, wy, notch);
-				if (ui.locate(what, x, y)) {
-					return true;
+		const int most = static_cast<int>(ui.lab().view().items.size() + ui.lab().view().supplies.size()) + DRAWN_BOXES + 2; // (Stage 220: the supplies too)
+		const auto scrolled = [&] {
+			for (const float notch : { 0.8f, 1.25f }) {
+				for (int turned = 0; turned < (notch < 1.0f ? most : 2 * most); ++turned) {
+					ui.zoom(wx, wy, notch);
+					if (ui.locate(what, x, y)) {
+						return true;
+					}
 				}
 			}
+			return false;
+		};
+		if (scrolled()) {
+			return true;
 		}
-		return false;
+		// (Stage 241) not in the tab shown: the tab it is in, pressed (a part's, or every supply's), and scrolled to again
+		float tx = 0.0f, ty = 0.0f;
+		if (!ui.locate(part ? "tab:parts" : "tab:all", tx, ty)) {
+			return false;
+		}
+		ui.pointer(tx, ty, false);
+		ui.pointer(tx, ty, true);
+		ui.pointer(tx, ty, false);
+		return ui.locate(what, x, y) || scrolled();
 	}
 	if (!ui.locate("experiments:scroll", wx, wy)) {
 		return false;

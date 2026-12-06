@@ -52,14 +52,14 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		return;
 	}
 	if (is_part_kind(v.kind)) {
-		// a signal part: along the bench or within its open circuit, or back to the drawer
+		// a signal part: along the bench or within its open circuit, or back to the cabinet's parts
 		int inner_col = 0, inner_row = 0;
 		if (TRASH.has(x, y)) {
 			if (v.place != "trash") {
 				act({ { "do", "trash" }, { "item", v.id } }); // (Stage 34: kept, with its settings, to be taken up again)
 			}
 			choose_only(-1);
-		} else if (CABINET.has(x, y) || DRAWER.has(x, y)) {
+		} else if (CABINET.has(x, y)) {
 			act({ { "do", "stow" }, { "item", v.id } });
 			choose_only(-1);
 		} else if (v.place == "circuit") {
@@ -178,6 +178,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (search_press(x, y)) {
 		return; // a search's field, to type into (Stage 61)
+	}
+	if (drag < 0 && making < 0 && tab_press(x, y)) {
+		return; // (Stage 241) the cabinet's tab
 	}
 	if (cabinet_most_from() > 0 && Rect{ CAB_BAR_X - 6, CAB_TOP, 20, cabinet_track().h }.has(x, y) && drag < 0) {
 		cabinet_scrolling = true; // the cabinet's bar, held (Stage 48)
