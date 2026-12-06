@@ -306,6 +306,13 @@ public:
 	bool take_replay_folder_asked();
 	void add_replay_folder(std::string_view path);
 	std::vector<std::string> replay_folders() const;
+	// (Stage 249, GAME_SPEC §13.16) comparisons: two of the library's rows chosen ("compare" on each), for the host to
+	// read: [[name, level], [name, level]] once ("" else; a level -1: the journal's free lab); their journals' texts
+	// given, each read by playing it (a budget a frame; `prepare` gives each replaying screen its catalogue), refused
+	// with why where either is not one; whether both are read
+	std::string take_compare_asked();
+	bool open_comparison(std::string_view a, int level_a, std::string_view b, int level_b, std::function<void(Ui &)> prepare, std::string &why);
+	bool comparison_ready() const;
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {
 		int64_t frame = 0, frames = 0;
