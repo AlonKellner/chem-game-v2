@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 230; the inspector's unknowns: ranges, alternatives, the seed rolled, the bench's own values, as a student)
+## 0.230.0 (2026-12-06, Stage 230; the inspector's unknowns: ranges, alternatives, the seed rolled, the bench's own values, as a student)
 
 - `docs/TDD_230_UNKNOWNS.md` (GAME_SPEC §13.11 The unknowns; §18 D14 extended; the roadmap's T-ED-4 part 3, R-ED-3).
   **Every digest, record and session as it was**: the lab's rolls are named (`lab/unknowns.hpp`: `rolled`,
