@@ -85,7 +85,7 @@ sliding shape; tipping a vessel by a milliradian moved a little liquid's footpri
 | 226.4 | The steps the sweep found (above): the held width's ease, the arc's limit at no inclination, the start's sole, the corner's ask, the lip's bound eased | done |
 | 226.5 | Tests: a little liquid turned (a pool where the glass is lowest), H3 at a milliradian, H3 over the whole turn | done |
 | 226.6 | Past the side (the lab's suite): the loop through the mouth, the start's ridge fade, the sole level where the feet meet, the room's under side, a pool both edges down, O9's thrown chord relative; a test of a vessel past its side | done |
-| 226.7 | Docs (§20's row in `data/simplifications.json`); main merged (Stages 225, 220, 223): the author mode's palette lacked Stage 215's round flask (`lab_tests.author.7` failed on main), now one of its items; the commit gate, the pre-land; the user's look | |
+| 226.7 | Docs (§20's row in `data/simplifications.json`); main merged (Stages 225, 220, 223): the author mode's palette lacked Stage 215's round flask (`lab_tests.author.7` failed on main), now one of its items; the commit gate, the pre-land; the user's look: approved (2026-12-06) | done |
 
 ## What was measured
 
