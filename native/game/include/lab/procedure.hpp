@@ -67,5 +67,15 @@ struct ProcedureDistance {
 	std::vector<std::string> missed, added; // `b`'s steps `a` did not take; steps `a` took that `b` has not
 };
 ProcedureDistance procedure_distance(const std::vector<std::string> &a, const std::vector<std::string> &b);
+// (Stage 249, GAME_SPEC §13.16) the alignment the distance is the cost of, in order: a row a step of each (`same`: one
+// word), or of one alone (the other -1); the rows not `same` are the distance
+struct StepRow {
+	int a = -1, b = -1;
+	bool same = false;
+	bool operator==(const StepRow &) const = default;
+};
+std::vector<StepRow> procedure_alignment(const std::vector<std::string> &a, const std::vector<std::string> &b);
+// where two runs part: the first row that is not the same step (the rows' count where none is)
+size_t procedure_parting(const std::vector<StepRow> &rows);
 
 } // namespace lab

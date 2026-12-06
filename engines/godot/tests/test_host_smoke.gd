@@ -255,6 +255,51 @@ func test_the_replay_library_lists_a_folder_of_others_and_opens_one() -> void:
 		_clear(f)
 	DirAccess.remove_absolute(settings)
 
+func test_two_replays_of_a_friends_folder_are_compared() -> void:
+	# (Stage 249, GAME_SPEC §13.16) a journal kept, copied twice into a friend's folder: the two rows compared, the host
+	# reading both journals for the screen, which reads each by playing it
+	var mine := "user://journals-compare-test"
+	var friends := "user://friends-compare-test"
+	var theirs := "user://journals-compare-test-2"
+	var settings := "user://settings-compare-test.json"
+	for f in [mine, friends, theirs]:
+		_clear(f)
+	DirAccess.remove_absolute(settings)
+	var lab := _journalling(mine)
+	await wait_process_frames(2)
+	_done_something(lab)
+	lab.close_asked()
+	_click_on(lab, "journal:keep")
+	await wait_process_frames(2)
+	var kept := lab.journal_path()
+	remove_child(lab)
+	lab.free()
+	DirAccess.make_dir_recursive_absolute(friends)
+	DirAccess.copy_absolute(kept, friends.path_join("first.jsonl"))
+	DirAccess.copy_absolute(kept, friends.path_join("second.jsonl"))
+	var other := _journalling(theirs, settings, "res://data/experiments.json")
+	await wait_process_frames(2)
+	other.add_replay_folder(ProjectSettings.globalize_path(friends))
+	_click_on(other, "menu:experiments")
+	if other.locate("library:filter") == Vector2(-1, -1):
+		_click_on(other, "menu:replays")
+	other.frame(1.0 / 60.0)
+	_click_on(other, "library:compare:0")
+	other.frame(1.0 / 60.0)
+	_click_on(other, "library:compare:1")
+	other.frame(1.0 / 60.0)
+	assert_ne(other.locate("compare:back"), Vector2(-1, -1), "the comparison in the library's place")
+	for i in 600:
+		if other.locate("compare:clock") != Vector2(-1, -1):
+			break
+		other.frame(1.0 / 60.0)
+	assert_ne(other.locate("compare:clock"), Vector2(-1, -1), "both read: the moment's slider shown")
+	remove_child(other)
+	other.free()
+	for f in [mine, friends, theirs]:
+		_clear(f)
+	DirAccess.remove_absolute(settings)
+
 func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -> void:
 	# (Stage 200, GAME_SPEC §13.9) a run in which nothing was done: not asked about, its journal discarded
 	var folder := "user://journals-keep-test"
