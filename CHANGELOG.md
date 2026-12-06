@@ -13,6 +13,16 @@
     need), opened in the browser; the page's own service worker isolates it on a host that cannot.
   - `release.yml` takes `os` when run by hand (one platform's package alone).
   - A tutorial holding the clock no longer shows "keeping 1/infkx" (every host).
+## 0.249.0 (2026-12-06, Stage 249; two runs compared: steps aligned, plots overlaid, readings at one moment)
+
+- `docs/TDD_249_COMPARISONS.md` (GAME_SPEC §13.16; §18 D25; the roadmap's T-COM-5, R-COM-5). **Every digest, record
+  and session as it was**: the comparison reads journals and writes none.
+  - **"compare"** on two rows of the replay library shows them side by side in its place: each run read by playing
+    its replay once, a little each frame.
+  - **Their steps aligned**, a row a step of each or of one alone, with where they part outlined and how far apart.
+  - **Their notebooks' plots overlaid**, A orange and B blue, on axes chosen from either notebook's labels or the clock.
+  - **Their readings at one moment**: on the clock (a slider) or as a row of the steps begins (a row pressed); either
+    run watched from there.
 
 ## 0.247.1 (2026-12-06, Stage 244; the room flat, with no optical pass)
 

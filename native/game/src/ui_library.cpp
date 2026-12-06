@@ -142,6 +142,9 @@ auto Ui::Impl::library_chapters() const -> std::vector<ReplayChapter> {
 
 // where each of the library's controls is ("library:*"; an empty rect: none such)
 auto Ui::Impl::library_rect(const std::string &name) const -> Rect {
+	if (comparing) {
+		return Rect{}; // (Stage 249: the comparison in its place)
+	}
 	const Rect r = menu_rect();
 	if (name == "library:filter") {
 		return library_chapters_of.empty() ? Rect{ r.x + 20, r.y + 50, 380, 32 } : Rect{};
@@ -187,6 +190,10 @@ auto Ui::Impl::library_rect(const std::string &name) const -> Rect {
 		const Rect row = library_rect("library:row:" + std::to_string(n));
 		return row.w > 0 ? Rect{ row.x + row.w - 110, row.y + 8, 100, 30 } : Rect{};
 	}
+	if (numbered("library:compare:", n)) { // (Stage 249)
+		const Rect row = library_rect("library:row:" + std::to_string(n));
+		return row.w > 0 ? Rect{ row.x + row.w - 220, row.y + 8, 100, 30 } : Rect{};
+	}
 	if (numbered("library:folder:", n)) {
 		if (!library_chapters_of.empty() || n < 0 || n >= static_cast<int>(replay_folders.size())) {
 			return Rect{};
@@ -197,6 +204,9 @@ auto Ui::Impl::library_rect(const std::string &name) const -> Rect {
 }
 
 auto Ui::Impl::library_press(float x, float y) -> bool {
+	if (comparing) {
+		return compare_press(x, y); // (Stage 249)
+	}
 	const auto pressed = [&](const std::string &name) { return library_rect(name).has(x, y); };
 	library_typing = pressed("library:filter");
 	if (library_typing) {
@@ -237,6 +247,26 @@ auto Ui::Impl::library_press(float x, float y) -> bool {
 	for (int n = 0; n < LIBRARY_ROWS; ++n) {
 		const size_t at = static_cast<size_t>(library_page * LIBRARY_ROWS + n);
 		if (library_chapters_of.empty()) {
+			if (pressed("library:compare:" + std::to_string(n))) {
+				// (Stage 249) the first row chosen, then the second: the host reads both journals
+				const LibraryRow row = library_rows()[at];
+				const ComparePick pick{ row.name, row.player + " - " + row.title, row.level };
+				if (compare_first && compare_first->name == pick.name && compare_first->level == pick.level) {
+					compare_first.reset();
+				} else if (compare_first) {
+					compare_picks[0] = *compare_first;
+					compare_picks[1] = pick;
+					compare_first.reset();
+					compare_asked = nlohmann::json::array({ nlohmann::json::array({ compare_picks[0].name, compare_picks[0].level }), nlohmann::json::array({ pick.name, pick.level }) }).dump();
+					compare_runs[0].reset();
+					compare_runs[1].reset();
+					compare_failed.clear();
+					comparing = true;
+				} else {
+					compare_first = pick;
+				}
+				return true;
+			}
 			if (pressed("library:chapters:" + std::to_string(n))) {
 				const std::vector<LibraryRow> rows = library_rows();
 				library_chapters_of = rows[at].name;
@@ -285,6 +315,10 @@ auto Ui::Impl::type_library(Ui::Key key, uint32_t codepoint) -> bool {
 }
 
 auto Ui::Impl::paint_library() -> void {
+	if (comparing) {
+		paint_compare(); // (Stage 249)
+		return;
+	}
 	const Rect r = menu_rect();
 	text(r.x + 20, r.y + 34, "Replays", INK, 20);
 	if (!library_chapters_of.empty()) {
@@ -346,6 +380,8 @@ auto Ui::Impl::paint_library() -> void {
 			text(x + columns()[1].x, row.y + 40, under, DIM, 13);
 			if (summaries.count(w.name) != 0) {
 				button(library_rect("library:chapters:" + std::to_string(n)), "chapters", false, 13);
+				const bool first = compare_first && compare_first->name == w.name && compare_first->level == w.level;
+				button(library_rect("library:compare:" + std::to_string(n)), first ? "compared: A" : compare_first ? "with this" : "compare", first, 13); // (Stage 249)
 			}
 		}
 		if (rows.empty()) {

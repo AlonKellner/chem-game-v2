@@ -303,6 +303,33 @@ void ChemLab::open_replay(const godot::String &name) {
 	open_replay_text(godot::FileAccess::get_file_as_string(path).utf8(), journal_label(name.get_file()), frame, true);
 }
 
+// (Stage 249) the two rows the library chose to compare: their journals read and given the screen, with the catalogue
+// each replaying screen is opened on
+void ChemLab::open_comparison_asked() {
+	const godot::String asked = godot::String::utf8(cg_ui_take_compare_asked(ui_));
+	if (asked.is_empty() || journals_folder_.is_empty()) {
+		return;
+	}
+	const godot::Variant parsed = godot::JSON::parse_string(asked);
+	if (parsed.get_type() != godot::Variant::ARRAY || godot::Array(parsed).size() != 2) {
+		return;
+	}
+	const godot::Array pair = parsed;
+	godot::CharString texts[2];
+	int32_t levels[2] = { -1, -1 };
+	for (int k = 0; k < 2; ++k) {
+		const godot::Array one = pair[k];
+		const godot::String name = one[0];
+		levels[k] = static_cast<int32_t>(static_cast<int64_t>(one[1]));
+		texts[k] = godot::FileAccess::get_file_as_string(name.is_absolute_path() ? name : journals_folder_.path_join(name)).utf8();
+	}
+	godot::String catalogue;
+	const godot::CharString catalogue_text = read_catalogue(catalogue) ? catalogue.utf8() : godot::CharString();
+	if (cg_ui_open_comparison(ui_, texts[0].get_data(), levels[0], texts[1].get_data(), levels[1], catalogue_text.length() > 0 ? catalogue_text.get_data() : nullptr, &ChemLab::read_beside_catalogue, this) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the two replays cannot be compared: ", godot::String::utf8(cg_last_error()));
+	}
+}
+
 // (Stage 218) a journal's text watched: played from its start, or sought to `frame` and paused there
 void ChemLab::open_replay_text(const godot::CharString &text, const godot::String &title, int64_t frame, bool play) {
 	if (replay_ != nullptr) {
@@ -833,6 +860,7 @@ void ChemLab::_process(double delta) {
 				return;
 			}
 		}
+		open_comparison_asked(); // (Stage 249)
 		if (now - resume_kept_usec_ >= RESUME_EVERY_USEC) {
 			keep_resume(); // (Stage 196)
 		}
@@ -1208,6 +1236,7 @@ void ChemLab::frame(double seconds) {
 			godot::DisplayServer::get_singleton()->file_dialog_show("A folder of replays (others' journals, .jsonl)", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_DIR, godot::PackedStringArray(),
 					callable_mp(this, &ChemLab::replay_folder_chosen));
 		}
+		open_comparison_asked(); // (Stage 249)
 		queue_redraw();
 		overlay_->queue_redraw();
 	}
