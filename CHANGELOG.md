@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 240; the report, the results and the goals authored in the author mode)
+## 0.240.0 (2026-12-06, Stage 240; the report, the results and the goals authored in the author mode)
 
 - `docs/TDD_240_REPORT_GOALS.md` (GAME_SPEC §13.11 The report, the results and the goals; §18 D21; the roadmap's
   T-ED-4, R-ED-2, R-ED-3). **Every digest, record and session as it was**: the author's screen alone.
