@@ -160,7 +160,7 @@ the two schemes differ by design.
 | 213.3 | The salted bath: a cell's reactions together; their two tests | Done |
 | 213.4 | Every experiment surveyed, main against the stage; the golden records against short steps | Done |
 | 213.5 | The sanitizer build (the kernel's 541 entries, run 6bf324122); the gate (all but the demo's record, and main's own `author.7`) | Done |
-| 213.6 | The user's approval; the records, the demo's and pace_ammine's floor made again on macOS; the pre-land | |
+| 213.6 | The user's approval (2026-12-05); the golden records made again on macOS (run 80dbab256: the eight above beyond a resolution, the rest within), the sessions (run dc49add24), the pace floors (the slowest of three local surveys); main merged (Stages 224, 227, 229: every time in `data/times.json` as it was); the gate | Done |
 
 ## Open
 
