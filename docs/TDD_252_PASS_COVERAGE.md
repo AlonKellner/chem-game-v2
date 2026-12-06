@@ -106,7 +106,7 @@ study's plays from the tool, not from a list of its own.
 | 252.1 | `tools/pass_coverage.py`, `make pass-coverage`, `chem_tool study pass --play`; ctest `pass_coverage_self_test` | built |
 | 252.2 | The eight plays measured; twenty-three plays tried | built |
 | 252.3 | Five plays added to the study; `pass_ab.py` over studies with other plays | built |
-| 252.4 | The user's look | open |
+| 252.4 | The user's look | signed off by the user on 2026-12-06 ("Sign off and land 252") |
 
 ## 6. Tests
 
