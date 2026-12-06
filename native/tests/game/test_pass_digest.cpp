@@ -96,3 +96,51 @@ TEST_CASE("pass digest: the same frames come to the same digest, each arithmetic
 	}
 	CHECK(digest(*a, ui->optics()) != da);
 }
+
+// (Stage 242) A GPU's invocation begins with the source's per-thread globals as they are declared; the CPU's builds
+// keep what the last pixel left in them. Frames whose every corner and pixel begins with them as declared
+// (OpticsFrames::fresh) are, bit for bit, the frames that keep them: the source reads nothing another pixel left.
+TEST_CASE("pass digest: frames whose pixels each begin with the source's globals as declared are the frames that keep them, in both arithmetics; it fires on a pixel begun with the range another left fixed (Stage 242)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+	const auto made = [](bool single, bool fresh, bool stale) {
+		auto frames = std::make_unique<lab::OpticsFrames>(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP, single);
+		frames->split(true);
+		frames->fresh(fresh, stale);
+		return frames;
+	};
+	auto kept = made(false, false, false), fresh = made(false, true, false), kept32 = made(true, false, false), fresh32 = made(true, true, false);
+	// the self-test's: each pixel begun with the range fixed on the long waves; alone, and with the globals made fresh
+	auto stale = made(false, false, true), cured = made(false, true, true);
+	int fed = 0;
+	bool differed = false;
+	// settled, carried, poured, and into the stir: beams traced, kept, re-read, corrections, the lean step and the full
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "fast"; ++i) {
+		ui->frame(1.0 / 120.0);
+		if (i % 16 != 0) {
+			continue;
+		}
+		const lab::OpticsScene now = ui->optics();
+		for (lab::OpticsFrames *f : { kept.get(), fresh.get(), kept32.get(), fresh32.get() }) {
+			f->frame(now);
+		}
+		const std::string d = digest(*kept, now);
+		INFO("frame " << i << " of the play, at its mark " << play.mark());
+		REQUIRE(digest(*fresh, now) == d);
+		REQUIRE(digest(*fresh32, now) == digest(*kept32, now));
+		CHECK(fresh->rays() == kept->rays());
+		CHECK(fresh->lean() == kept->lean());
+		if (fed < 6) {
+			stale->frame(now);
+			cured->frame(now);
+			differed = differed || digest(*stale, now) != d;
+			REQUIRE(digest(*cured, now) == d); // what was left is gone before the pixel looks
+		}
+		++fed;
+	}
+	CHECK(fed > 45);
+	CHECK(differed); // it fires: a pixel that reads what another left is another picture
+}

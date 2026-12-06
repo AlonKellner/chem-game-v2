@@ -508,6 +508,11 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
 - `tools/pass_ab.py` keeps a worktree of its own for the base (`.claude/worktrees/pass-base`). Without `WHOLE=1` the
   base is this tree's HEAD with BASE's `native/game/shader` alone, so only the source differs; what is not committed
   outside that folder is on the new side only (it says so).
+- `chem_tool study pass --fresh` begins each corner and pixel with the source's per-thread globals as they are
+  declared, as a GPU's invocation begins: its lines are the lines without it, or the source reads what another pixel
+  left (`lab_tests.pass_digest.2` holds the bench play to it at every commit).
+- The plays run on a clock that counts their frames (`Ui::set_clock`), not the machine's: a run is the run before
+  it, line for line.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
   (`make screenshots`), after any change of the source or of the Godot host.

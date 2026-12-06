@@ -28,6 +28,8 @@ of the per-pixel source.
 | Eight plays through the pass's frames in double and single, the lean step first; a line a mark: digest, pixels read, rays, corrections, walls, lean | `chem_tool study pass` (`hosts/headless/pass.cpp`) |
 | A run's colours kept, and held to another run's on the eye metric | `--dump DIR`, `--against DIR`, `--within X` |
 | Two commits held to each other: same bits, same picture, or another | `tools/pass_ab.py`, `make pass-ab BASE=...` |
+| The source's size held, and what it is made of | `tools/check_shader_budget.py`, `tools/shader_budget.json`; ctest `shader_budget` |
+| A pixel begun as a GPU's invocation begins: the source's per-thread globals as declared | `OpticsFrames::fresh`; `globals_fresh` in `optics_pixel_host.inc`, its statements from `native/cmake/optics_globals.cmake`; `--fresh` |
 
 Choices:
 
@@ -38,25 +40,40 @@ Choices:
   the source differs. `--whole` builds the base as its commit has it, for a change that moves the host's side too
   (a kept record's size).
 - **Outside the renderer's key.** The digest is in a header and a file of its own (not `optics_*`), so no supply's
-  picture is captured again for it.
+  picture is captured again for it. Phase 242.5 does move the key (it is in the CPU's host of the source and the
+  frames' face): every supply's picture is captured again once, each the picture it was.
+- **A global is its initialiser, not garbage.** Every per-thread global of the source has an initialiser today, so a
+  GPU's invocation begins with those values; what the CPU's builds do otherwise is keep the last pixel's. The mode
+  resets to the initialisers, and a global declared without one is refused (the build's generator, and
+  `shader_budget`): that is the case that is garbage on the GPU.
 - **The frames, not the host's resampling.** A play's zoom changes every pixel's key and the frames start again; the
   carrying of a state across a view's change is O20's.
 
 ## 3. What was measured
 
-`chem_tool study pass` on main's source (M3 Pro, 2026-12-06): 8 plays, 79 marks, 1,326 frames of the pass, 69 s of
-CPU (84 s on the clock at 6 threads). Twice over the bench play: every digest the same, no pixel's bits apart.
+`chem_tool study pass` on main's source (M3 Pro, 2026-12-06): 8 plays, 80 marks, 1,339 frames of the pass, about
+70 s of CPU (some 85 s on the clock at 6 threads). Run twice: all 160 lines the same, line for line.
 
 | Play | Marks | Frames |
 |---|---|---|
 | bench (`cost.json`) | 10 | 344 |
-| tubes | 12 | 177 |
-| nested | 12 | 156 |
-| mercury | 9 | 112 |
-| thermal | 11 | 132 |
-| viewer | 14 | 131 |
+| tubes | 12 | 225 |
+| nested | 12 | 164 |
+| mercury | 9 | 88 |
+| thermal | 11 | 123 |
+| viewer | 15 | 121 |
 | layers | 6 | 187 |
 | prism | 5 | 87 |
+
+**A run was not the run before it at first**, in seven of the eight plays (all but the bench): a view rests
+`Ui::VIEW_QUIET_MS` of the machine's clock after a zoom and a hand moves in screen time, so a play's marks took
+other frames at each run (tubes' mark 4: 11 frames, then 8, then 10). I had checked the bench play alone. The
+study's screen now has a clock of its own that counts the play's frames (`Ui::set_clock`, a 120 Hz display's), and
+every play repeats. The trials below were on the bench play, which repeated before and after.
+
+**The source reads nothing another pixel left** (`--fresh`, phase 242.5): with every corner and pixel begun with the
+source's 31 per-thread globals as they are declared, as a GPU's invocation begins, all 160 lines are the lines
+without it: the same bits in double and in single precision at every mark of every play.
 
 `make pass-ab BASE=HEAD ONLY=bench PICTURE=1`, the gate tried on three sources (the bench play: 20 marks, 32,400
 sampled pixels each):
@@ -110,7 +127,7 @@ sides of every `#ifdef`, so they are above the device's: `inside_medium` 574 the
 | 242.2 | Every pass compiled off the GPU (`glslang`), on the runners too: ctest `shader_compiles` | open |
 | 242.3 | A ratchet on the source's code lines, functions, per-thread globals, the large functions' call sites and each entry written out: ctest `shader_budget` (`tools/check_shader_budget.py`, `tools/shader_budget.json`) | built; each pass's SPIR-V size waits for 242.2 |
 | 242.4 | The sizes: each function's copies under an entry, from the source (`check_shader_budget.py --table`) | built from the source; per pass from the device's SPIR-V and MSL, and the large structs' scalars, open (Stage 221's `LAB_DUMP_SPIRV`) |
-| 242.5 | A build whose per-thread globals are garbage before each pixel; the digest stands | open |
+| 242.5 | Frames whose corners and pixels each begin with the source's per-thread globals as declared, as a GPU's invocation does (`OpticsFrames::fresh`, `chem_tool study pass --fresh`; the statements written from the source at build time, `native/cmake/optics_globals.cmake`); a global with no initialiser stops the build and fails `shader_budget` | built |
 | 242.6 | The work per function on the CPU (bands, `liquid_at`, `wall_at`, `inside_medium`, bodies scanned) in the study's lines; the pass's CPU instructions a mark | open |
 | 242.7 | On the GPU, after Stage 221 lands its per-pass times: `make pass-profile` (A/B a base, turn about), `make pass-ablate` (a feature compiled out at a time), `make compile-cost`; O4 with a record a shot | open |
 | 242.8 | The profile written here; the later stages ranked by it; the user's look | open |
@@ -120,6 +137,10 @@ sides of every `#ifdef`, so they are above the device's: `inside_medium` 574 the
 - `lab_tests.pass_digest.1`: the same frames made twice and read twice are one digest; single precision is another;
   **it fires** on a scene whose bodies' light is changed in its last place (one float up); two sets of frames agree
   through a vessel carried.
+- `lab_tests.pass_digest.2`: frames with the globals fresh are the frames that keep them, digest for digest, in
+  double and in single precision, from the bench settled through its carry, pour and stir, with the same rays and
+  lean steps; **it fires**: frames whose pixels each begin with the range fixed on the long waves (as a sensor's
+  display leaves it for a while) are another picture, and are the same picture again once the globals are fresh.
 - ctest `shader_budget`: no count over its number in `tools/shader_budget.json`; `shader_budget_self_test`: **it
   fires** on a copy with a function and a call of `ray_met` more (lines, functions, the call's count), a comment or a
   blank line is no code, a count with no number is said.

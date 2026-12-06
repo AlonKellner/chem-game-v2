@@ -9,6 +9,9 @@
 // compares). Where the bits moved, `--dump DIR` keeps each mark's colours and `--against DIR` holds them to another
 // run's on the eye metric: how many pixels are apart at all, how many by more than `--within` (1 by default: an
 // eighth of what is visible), the worst.
+//
+// `--fresh`: each corner and pixel begun with the source's per-thread globals as they are declared, as a GPU's
+// invocation begins (these builds keep what the last pixel left): the same lines, or the source reads leftovers.
 #include "lab/colour.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/pass_digest.hpp"
@@ -74,6 +77,7 @@ struct Asked {
 	std::string only, dump, against;
 	int step = 8, every = 6;
 	double within = 1.0;
+	bool fresh = false; // each pixel begun with the source's per-thread globals as declared (OpticsFrames::fresh)
 };
 
 // one play through both builds; false where a mark's picture is further from `against`'s than `within`
@@ -90,6 +94,10 @@ bool played(const Sample &sample, const Asked &asked) {
 		std::fprintf(stderr, "pass: the experiments: %s\n", why.c_str());
 		return false;
 	}
+	// the screen's clock is the play's frames (a 120 Hz display's), not the machine's: a view's rest after a zoom and a
+	// hand's move take the same frames at every run, so a run is the run before it, line for line
+	double clock_ms = 0.0;
+	ui->set_clock([&clock_ms] { return clock_ms; });
 	lab::Play play;
 	if (!lab::Play::read(text, play, why)) {
 		std::fprintf(stderr, "pass: %s: %s\n", sample.play, why.c_str());
@@ -99,6 +107,7 @@ bool played(const Sample &sample, const Asked &asked) {
 	Build builds[2] = { Build("double", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, false)), Build("single", std::make_unique<lab::OpticsFrames>(step / 2, step / 2, w, h, 16.0, step, true)) };
 	for (Build &b : builds) {
 		b.frames->split(true); // as the GPU steps a pixel read by its own rays: the lean pass first (O36)
+		b.frames->fresh(asked.fresh);
 	}
 	bool held = true;
 	int fed = 0, marks = 0;
@@ -122,6 +131,7 @@ bool played(const Sample &sample, const Asked &asked) {
 		++marks;
 	};
 	for (int i = 0; i < 20000 && play.next(*ui); ++i) {
+		clock_ms += 1000.0 / 120.0;
 		ui->frame(1.0 / 120.0);
 		if (play.mark() != mark) {
 			close(mark);
@@ -215,8 +225,10 @@ int pass_study(int argc, char **argv) {
 			asked.every = std::max(1, std::atoi(value().c_str()));
 		} else if (a == "--within") {
 			asked.within = std::atof(value().c_str());
+		} else if (a == "--fresh") {
+			asked.fresh = true;
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--fresh]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

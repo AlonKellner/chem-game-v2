@@ -3,11 +3,13 @@
 ## Unreleased (2026-12-06, Stage 242; the optical pass measured: its digest, two commits held to each other)
 
 - `docs/TDD_242_PASS_MEASURED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0). **Every digest,
-  record, session and picture as it was**: the per-pixel source is untouched, and the renderer's key with it.
+  record, session and picture as it was**: the per-pixel source is untouched. (The renderer's key moves with the
+  CPU host's new mode, so each supply's picture is captured again once, the same picture.)
   - **The pass's digest**: `chem_tool study pass` steps the pass's own frames through eight plays of `data/plays`
-    (79 marks, 1,326 frames, in double and in single precision, the lean pass's step first) and prints at each mark a
+    (80 marks, 1,339 frames, in double and in single precision, the lean pass's step first, on a clock that counts
+    the play's frames so a run is the run before it) and prints at each mark a
     digest of every sampled pixel's bits and the work its frames took (pixels read, rays, corrections, walls found,
-    pixels the lean pass stepped). 69 s of one machine's CPU.
+    pixels the lean pass stepped). About 70 s of one machine's CPU.
   - **Two commits held to each other**: `make pass-ab BASE=<commit>` builds the base's per-pixel source in this
     tree (or the base whole), runs both and says "same bits", "same picture" (no pixel over 1 on the eye metric) or
     "another", with the first mark whose bits moved and what the work came to on each side.
@@ -15,6 +17,10 @@
     globals (31), the large functions' call sites, and each entry with every call written out as the device's
     compiler writes them (a pixel's step: 1,071,844 lines, which the device's own output confirms). A stage that adds
     raises its number in `tools/shader_budget.json`; `check_shader_budget.py --table` says what the size is made of.
+  - **A pixel begun as a GPU's invocation begins** (`OpticsFrames::fresh`, `chem_tool study pass --fresh`): the
+    source's 31 per-thread globals set to what they are declared as before each corner and pixel, where the CPU's
+    builds keep what the last pixel left. Every mark of every play comes to the same bits with it: the source reads
+    nothing another pixel left. A global declared with no initialiser (garbage on the GPU) stops the build.
   - What it is for: the refactor of the per-pixel source (the roadmap's T-REN-LEAN), each change of which says
     whether it moves bits and is held to it.
 

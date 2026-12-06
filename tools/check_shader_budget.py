@@ -36,6 +36,8 @@ def counted(text):
 	code = [line.split("//", 1)[0].rstrip() for line in text.split("\n")]
 	out = {"code_lines": sum(1 for line in code if line.strip()), "functions": 0, "thread_globals": 0}
 	defined = set()
+	bare = [] # a per-thread global with no initialiser: garbage on the GPU, zero on the CPU
+	counted.bare = bare
 	for line in code:
 		m = DEFINED.match(line)
 		if m and m.group(1) not in ("if", "for", "while", "switch"):
@@ -43,6 +45,8 @@ def counted(text):
 			defined.add(m.group(1))
 		if line.startswith("OPTICS_THREAD "):
 			out["thread_globals"] += 1
+			if not re.match(r"OPTICS_THREAD [A-Za-z_0-9]+ [A-Za-z_][A-Za-z_0-9]* = [^;]+;$", line):
+				bare.append(line)
 	for name in LARGE:
 		calls = sum(len(re.findall(r"(?<![A-Za-z_0-9])%s\(" % name, line)) for line in code)
 		# (its definition is not a call; one the source has not is counted as none, and said)
@@ -119,6 +123,10 @@ def main():
 		assert any(f.startswith("calls:ray_met") for f in fired) and any(f.startswith("code_lines") for f in fired) and any(f.startswith("functions") for f in fired), fired
 		commented, _ = counted(text + "\n// a comment alone\n\n/* and\n another */\n")
 		assert commented == now, "a comment or a blank line is no code"
+		counted(text + "\nOPTICS_THREAD int left_bare;\n")
+		assert counted.bare == ["OPTICS_THREAD int left_bare;"], counted.bare
+		counted(text)
+		assert counted.bare == []
 		less = dict(now)
 		del less["functions"]
 		assert any("has no number" in f for f in failures(now, less))
@@ -143,6 +151,7 @@ def main():
 		for key in sorted(now):
 			print("%-22s %6d  (budget %s)" % (key, now[key], budget.get(key, "-")))
 	found = failures(now, budget) + ["the source has no function `%s` (tools/check_shader_budget.py: LARGE)" % n for n in missing]
+	found += ["`%s` has no initialiser: garbage on the GPU, zero on the CPU" % line for line in counted.bare]
 	for f in found:
 		print("shader_budget: " + f)
 	under = [k for k in now if k in budget and now[k] < budget[k]]

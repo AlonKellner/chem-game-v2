@@ -207,8 +207,17 @@ add_custom_command(
     DEPENDS ${CHEM_RENDERER_FILES} "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
     COMMENT "The renderer's key (the files a supply's picture is rendered by)"
     VERBATIM)
+# (Stage 242) the per-pixel source's per-thread globals set to their initialisers, as the GPU begins an invocation:
+# written from the source's own declarations, for the CPU's builds of it (optics_pixel_host.inc)
+set(CHEM_OPTICS_GLOBALS "${CHEM_GEN_DIR}/lab_include/lab/optics_globals_fresh.inc")
+add_custom_command(
+    OUTPUT "${CHEM_OPTICS_GLOBALS}"
+    COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_OPTICS_GLOBALS}" "-DSOURCE=${CMAKE_SOURCE_DIR}/game/shader/optics_pixel.glsl" -P "${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake"
+    DEPENDS "${CMAKE_SOURCE_DIR}/game/shader/optics_pixel.glsl" "${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake"
+    COMMENT "The per-pixel source's per-thread globals, as an invocation begins with them"
+    VERBATIM)
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}")
+add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 target_include_directories(chem_lab SYSTEM PUBLIC extern)
 target_link_libraries(chem_lab PUBLIC chem_core)

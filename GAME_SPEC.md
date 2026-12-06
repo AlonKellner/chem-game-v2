@@ -3422,7 +3422,12 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   same bits**, every digest the base's; or **the same picture**, where bits moved, no pixel of any mark further
   from the base's than 1 on the eye metric (an eighth of what is visible). Anything else is a change of the picture
   and is the user's to approve. The digest is no record in the repository: it is made at both commits on one
-  machine, so another machine's sine or a scene composed otherwise is on both sides alike.
+  machine, so another machine's sine or a scene composed otherwise is on both sides alike. The plays run on a clock
+  that counts their frames, so a run is the run before it. **A pixel begins as a GPU's invocation begins**
+  (`OpticsFrames::fresh`): the source's per-thread globals are what they are declared as at every invocation on
+  the GPU, and what the last pixel left on the CPU's builds; frames whose corners and pixels each begin with them as
+  declared are, bit for bit, the frames that keep them, and a global with no initialiser (garbage on the GPU) does
+  not build.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to
