@@ -759,6 +759,14 @@ public:
 		splitting_ = on;
 		lean_blind_ = blind;
 	}
+	// (Stage 221) Whether the parts of a kept beam's bands are read apart, as the GPU's parts pass reads them (the step
+	// puts each part, its light and its correction's ray, in a list; they are read after it, and the pixel's history
+	// takes them in a finishing step), or where they are: the same picture, to rounding (O37). `blind`: O37's
+	// self-test, parts read apart without their corrections' rays.
+	void apart(bool on, bool blind = false) {
+		aparting_ = on;
+		apart_blind_ = blind;
+	}
 	// (Stage 221) each frame's pixels stepped in full, recorded into `into` (cleared at each frame; null: none)
 	void study(std::vector<OpticsPixelWork> *into) { study_ = into; }
 	// (Stage 221) the rays' budget, a frame's points over the whole screen (the GPU's governor's; optics_layout::RAY_POINTS
@@ -781,6 +789,7 @@ private:
 	bool keeping_ = true;
 	bool sharing_ = true;
 	bool splitting_ = false, lean_blind_ = false;
+	bool aparting_ = false, apart_blind_ = false;
 	std::vector<OpticsPixelWork> *study_ = nullptr;
 	double ray_points_ = optics_layout::RAY_POINTS;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
@@ -805,6 +814,10 @@ std::string check_O12(const OpticsFrames &frames, const OpticsScene &scene, int 
 // first by the lean pass's step (`split`), stepped through the same scenes as frames stepped in full alone (`whole`),
 // hold every pixel of the sample, value for value: its history, estimate and asks, and its colour. "" when it holds.
 std::string check_O36(const OpticsFrames &whole, const OpticsFrames &split, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
+// O37 (Stage 221): frames whose kept beams' band parts were read apart (`apart`, as the GPU's parts pass) are, pixel for
+// pixel, the frames read where they are, to rounding: each state's value and each colour within a millionth of a
+// millionth of its size (the order of a sum's terms alone differs). "" if so, else which pixel is not.
+std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
 std::string check_O35(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held = nullptr);
 // O16, the pass in single precision is the pass (GAME_SPEC §18, Stage 35): the whole per-pixel source compiled
 // with a float's arithmetic and the GPU's tolerances (`single`: OpticsFrames made so) comes, over the pixels of

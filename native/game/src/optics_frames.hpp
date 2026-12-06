@@ -57,6 +57,7 @@ struct OpticsFramesCore {
 		double budget = 16.0;
 		bool keeping = true, sharing = true;
 		bool splitting = false, lean_blind = false; // (Stage 201) the lean pass's step first; (O36's self-test) its stub for the wall blind
+		bool apart = false, apart_blind = false; // (Stage 221) a kept beam's parts read apart; (O37's self-test) without their corrections
 		double asked = 0.0, ray_asked = 0.0, beams_traced = 0.0, points = 0.0;
 		int64_t read = 0, rays = 0, most_rays = 0;
 		int64_t corrections = 0; // (Stage 167) the corrections' rays among them
