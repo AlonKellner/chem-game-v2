@@ -1,7 +1,7 @@
 # (Stage 192, docs/WORKFLOW.md "CI") Main's verification on GitHub's runners (beside tools/verify_main.py's in
 # shadow): every entry under the sanitizers once main has been quiet QUIET_S, on main's newest commit not yet
 # verified; every week every entry with the result cache off (what a cache could miss). The check
-# `asan (full) / verdict`.
+# `asan (full) / verdict`. (Stage 263) Beside it, macOS's one automated run: its smoke (`macos smoke`).
 name: verify-main
 on:
   schedule:
@@ -58,7 +58,17 @@ jobs:
     with:
       level: full
       tree: asan
-      linux-shards: 10  # (Stage 235) on Linux (20 runners at once); the Mac share in one macOS job
+      linux-shards: 10  # (Stage 235) on Linux (20 runners at once); (Stage 263) the Mac share on this Mac by hand
       godot: false
       save-ccache: true
       cache: ${{ needs.decide.outputs.uncached != 'true' }}
+
+  # (Stage 263, the user's rule, 2026-12-06) macOS's one automated run: the smoke (smoke.yml's macos job: the release
+  # tree, the smoke's entries, the demo digest for digest against its record, the extension, the Godot suite)
+  macos-smoke:
+    name: macos smoke
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    uses: ./.github/workflows/smoke.yml
+    with:
+      os: macos

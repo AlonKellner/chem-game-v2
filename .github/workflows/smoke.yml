@@ -4,17 +4,29 @@
 # Godot extension built and the Godot suite headless. Linux x64: the extension and the Godot suite (its engine-free
 # checks are the remote runs' and the determinism probe's).
 name: smoke
+# (Stage 263, the user's rule, 2026-12-06: macOS on CI only as a smoke in main's full verification) A push runs Windows
+# and Linux; macOS only when asked: verify-main.yml calls it (os: macos), or by hand (workflow_dispatch, os: macos|all).
 on:
   workflow_dispatch:
+    inputs:
+      os:
+        description: windows, linux, macos, or all (macOS only when named or all)
+        default: windows-linux
+  workflow_call:
+    inputs:
+      os:
+        type: string
+        default: macos
   push:
     branches: [main, "smoke/**"]
 
 concurrency:
-  group: smoke-${{ github.ref }}
+  group: smoke-${{ github.ref }}-${{ inputs.os || 'push' }}
   cancel-in-progress: true
 
 jobs:
   windows:
+    if: inputs.os == '' || inputs.os == 'windows-linux' || inputs.os == 'all' || inputs.os == 'windows'
     runs-on: windows-latest
     timeout-minutes: 120
     defaults:
@@ -80,6 +92,7 @@ jobs:
   # the Godot host on Windows: the extension built (godot-cpp too), the Godot suite headless. The Makefile's steps by
   # hand: Git's bash on the runner has no make (nor rsync)
   windows-godot:
+    if: inputs.os == '' || inputs.os == 'windows-linux' || inputs.os == 'all' || inputs.os == 'windows'
     runs-on: windows-latest
     timeout-minutes: 120
     defaults:
@@ -146,6 +159,7 @@ jobs:
   # release tree, the smoke's entries and the demo, then the Godot extension and its suite (the gate runs on macOS only
   # the entries whose records hold the Mac's digests)
   macos:
+    if: inputs.os == 'macos' || inputs.os == 'all'
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -199,6 +213,7 @@ jobs:
         run: SKIP_BUILD=1 ./run_tests_parallel.sh || { cat "${TMPDIR:-/tmp}"/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
 
   linux:
+    if: inputs.os == '' || inputs.os == 'windows-linux' || inputs.os == 'all' || inputs.os == 'linux'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
