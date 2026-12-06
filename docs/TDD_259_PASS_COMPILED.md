@@ -165,7 +165,7 @@ measurement, and that the choice is theirs.
 | 259.1 | `tools/pass_compile.py`: each pass's source as the host assembles it, compiled by glslang; `LAB_DUMP_SOURCE`, `--against`; ctest `shader_compiles`, `pass_compile_self_test`; the runners' setup | built |
 | 259.2 | A pass's SPIR-V read and counted as its device meets it; `tools/pass_budget.json`; `make shader-profile` (`--table`, `--with`, `--callers`, `--stub`, `--define`) | built |
 | 259.3 | `tools/compile_cost.py`, `make compile-cost` (`BASE=`, `STUB=`); the cold compile measured, five stubs | built |
-| 259.4 | The user's look | open |
+| 259.4 | The user's look | signed off by the user on 2026-12-06 ("Sign off and land 259") |
 
 ## 7. Tests
 
