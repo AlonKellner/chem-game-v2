@@ -1,6 +1,8 @@
 // The journal's screen layer, and the visual replay (Stage 200, GAME_SPEC §13.9, docs/TDD_200_VISUAL_REPLAY.md; D9)
 #include "ui_impl.hpp"
 
+#include "lab/library.hpp"
+
 #include "lab/screen_replay.hpp"
 
 namespace lab {
@@ -117,25 +119,35 @@ std::string Ui::take_keep_answer() {
 void Ui::set_journals(const std::vector<std::pair<std::string, std::string>> &journals) {
 	impl_->collect();
 	impl_->journals_listed = journals;
+	impl_->sources.clear();
+	std::erase_if(impl_->summaries, [&](const auto &kept) { // (Stage 243: a journal no longer listed, forgotten)
+		return std::none_of(journals.begin(), journals.end(), [&](const auto &j) { return j.first == kept.first; });
+	});
 }
 
 bool Ui::set_journals(std::string_view journals_json, std::string &why) {
 	const json j = json::parse(journals_json, nullptr, false);
 	std::vector<std::pair<std::string, std::string>> out;
+	std::map<std::string, std::string> sources;
 	if (j.is_array()) {
 		for (const json &e : j) {
-			if (!e.is_array() || e.size() != 2 || !e[0].is_string() || !e[1].is_string()) {
+			// [name, label], or (Stage 243) [name, label, source]: the folder of others' it is from
+			if (!e.is_array() || e.size() < 2 || e.size() > 3 || !e[0].is_string() || !e[1].is_string() || (e.size() == 3 && !e[2].is_string())) {
 				out.clear();
 				break;
 			}
 			out.emplace_back(e[0].get<std::string>(), e[1].get<std::string>());
+			if (e.size() == 3 && !e[2].get<std::string>().empty()) {
+				sources[e[0].get<std::string>()] = e[2].get<std::string>();
+			}
 		}
 		if (out.size() == j.size()) {
 			set_journals(out);
+			impl_->sources = std::move(sources);
 			return true;
 		}
 	}
-	why = "the journals are not a list of [name, label]";
+	why = "the journals are not a list of [name, label] or [name, label, source]";
 	return false;
 }
 
@@ -160,14 +172,17 @@ auto Ui::Impl::replay_control(const char *what) -> Rect {
 	if (w == "speed") {
 		return Rect{ s.x + 136, s.y + 10, 90, 40 };
 	}
+	if (w == "next") {
+		return Rect{ s.x + 236, s.y + 10, 130, 40 }; // (Stage 243)
+	}
 	if (w == "back") {
 		return Rect{ s.x + s.w - 226, s.y + 10, 210, 40 };
 	}
-	return Rect{ s.x + 250, s.y + 20, s.w - 250 - 470, 20 }; // the track
+	return Rect{ s.x + 390, s.y + 20, s.w - 390 - 470, 20 }; // the track
 }
 
 std::string Ui::replay_control_at(float x, float y, double &share) {
-	for (const char *w : { "play", "speed", "back" }) {
+	for (const char *w : { "play", "speed", "next", "back" }) {
 		if (Impl::replay_control(w).has(x, y)) {
 			return w;
 		}
@@ -205,41 +220,17 @@ auto Ui::Impl::replays_press(float x, float y) -> bool {
 		menu_replays = !menu_replays;
 		menu_settings = false; // (Stage 238)
 		menu_packs = false; // (Stage 245)
+		library_typing = false;
 		return true;
 	}
 	if (!menu_replays) {
 		return false;
 	}
-	for (int j = 0; j < std::min(static_cast<int>(journals_listed.size()), REPLAY_ROWS); ++j) {
-		if (replay_row(j).has(x, y)) {
-			replay_asked = journals_listed[static_cast<size_t>(j)].first;
-			set_menu(false);
-			return true;
-		}
-	}
-	if (!menu_rect().has(x, y)) {
-		set_menu(false);
-	}
-	return true;
+	return library_press(x, y); // (Stage 243: the replay library, ui_library.cpp)
 }
 
 auto Ui::Impl::paint_replays() -> void {
-	const Rect r = menu_rect();
-	text(r.x + 20, r.y + 34, "Replays", INK, 20); // (Stage 238: shorter, for the settings' button)
-	text(r.x + 20, r.y + 60, "a session kept, played again as it was played; kept only where you said so as the game closed, on this machine alone", DIM, 15);
-	if (journals_listed.empty()) {
-		text(r.x + 24, r.y + MENU_TOP + 34, "no session kept yet", DIM, 18);
-		return;
-	}
-	for (int j = 0; j < std::min(static_cast<int>(journals_listed.size()), REPLAY_ROWS); ++j) {
-		const Rect row = replay_row(j);
-		rect_fill(row, BUTTON);
-		text(row.x + 12, row.y + 30, journals_listed[static_cast<size_t>(j)].second, INK, 18);
-	}
-	if (static_cast<int>(journals_listed.size()) > REPLAY_ROWS) {
-		text(r.x + 24, r.y + MENU_TOP + REPLAY_ROW * REPLAY_ROWS + 4,
-			text_of("and %.0f older", static_cast<double>(journals_listed.size()) - REPLAY_ROWS), DIM, 15);
-	}
+	paint_library(); // (Stage 243)
 }
 
 auto Ui::Impl::paint_keep() -> void {
@@ -291,11 +282,16 @@ auto Ui::Impl::paint_replay() -> void {
 	outline(s, GRID, 1);
 	button(replay_control("play"), b.playing ? "pause" : "play", b.playing, 18);
 	button(replay_control("speed"), text_of("%.0fx", b.speed), false, 18);
+	button(replay_control("next"), "next step", false, 17);
 	button(replay_control("back"), "back to the lab", false, 18);
 	const Rect t = replay_control("track");
 	rect_fill(t, GRID);
 	const float share = b.frames > 0 ? static_cast<float>(b.frame) / static_cast<float>(b.frames) : 0.0f;
 	rect_fill(Rect{ t.x, t.y, t.w * share, t.h }, GUIDE);
+	for (const int64_t c : b.chapters) { // (Stage 243) each chapter, a short tick
+		const float at = b.frames > 0 ? t.x + t.w * static_cast<float>(c) / static_cast<float>(b.frames) : t.x;
+		rect_fill(Rect{ at, t.y + t.h - 6, 1, 6 }, DIM);
+	}
 	for (const int64_t m : b.marks) {
 		const float at = b.frames > 0 ? t.x + t.w * static_cast<float>(m) / static_cast<float>(b.frames) : t.x;
 		rect_fill(Rect{ at - 1, t.y - 6, 2, t.h + 12 }, INK);
@@ -308,6 +304,9 @@ auto Ui::Impl::paint_replay() -> void {
 	// (Stage 236, §13.12) the level replayed, and what it is to this game's catalogue
 	const LevelView level = level_view();
 	const std::string of = level.standing == LevelStanding::Free ? std::string() : " - " + level.title + ": " + level.said();
+	if (b.difference.empty() && !b.next.empty()) {
+		text(replay_control("next").x, s.y - 10, "next: " + b.next.substr(0, 40), DIM, 13);
+	}
 	text(t.x, s.y - 10, b.difference.empty() ? "replay: " + b.title + of : "the replay stopped: it differs from its record (" + b.difference.substr(0, 90) + ")", b.difference.empty() ? DIM : rgba(240, 90, 90), 14);
 }
 
@@ -384,6 +383,14 @@ std::unique_ptr<ScreenReplay> ScreenReplay::open(std::string_view journal, std::
 	}
 	for (const size_t s : out->seekable_) {
 		out->seekable_frames_.push_back(out->frames_before_[s]);
+	}
+	ReplaySummary summary; // (Stage 243) its chapters, for "next step"
+	std::string unread;
+	if (summarize_journal(journal, summary, unread)) {
+		for (const ReplayChapter &c : summary.chapters) {
+			out->chapter_frames_.push_back(c.frame);
+			out->chapter_words_.push_back(c.words);
+		}
 	}
 	if (!out->begin_at(out->seekable_.front(), why)) {
 		return nullptr;
@@ -567,6 +574,9 @@ void ScreenReplay::show_bar() {
 	b.speed = speed_;
 	b.playing = playing_;
 	b.marks = seekable_frames_;
+	b.chapters = chapter_frames_;
+	const auto next = std::upper_bound(chapter_frames_.begin(), chapter_frames_.end(), frame_);
+	b.next = next == chapter_frames_.end() ? std::string() : chapter_words_[static_cast<size_t>(next - chapter_frames_.begin())];
 	b.hand_x = hand_x_;
 	b.hand_y = hand_y_;
 	b.hand_down = hand_down_;
@@ -615,6 +625,8 @@ void ScreenReplay::pointer(float x, float y, bool down) {
 	} else if (press && what == "speed") {
 		speed_ = speed_ >= 32.0 ? 1.0 : speed_ * 2.0; // 1x, 2x, 4x ... 32x
 		show_bar();
+	} else if (press && what == "next") {
+		next_chapter();
 	} else if (press && what == "back") {
 		back_ = true;
 	} else if ((press || release) && what == "track") {
@@ -622,6 +634,17 @@ void ScreenReplay::pointer(float x, float y, bool down) {
 		seek(static_cast<int64_t>(share * static_cast<double>(frames_)));
 		set_playing(was);
 	}
+}
+
+bool ScreenReplay::next_chapter() {
+	const auto next = std::upper_bound(chapter_frames_.begin(), chapter_frames_.end(), frame_);
+	if (next == chapter_frames_.end()) {
+		return false;
+	}
+	const bool was = playing_;
+	seek(*next);
+	set_playing(was);
+	return difference_.empty();
 }
 
 bool ScreenReplay::to_frame(int64_t target) {

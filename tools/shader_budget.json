@@ -1,6 +1,6 @@
 {
 	"calls:beam_fan": 1,
-	"calls:beam_means": 3,
+	"calls:beam_means": 2,
 	"calls:beam_read": 3,
 	"calls:beam_trace": 2,
 	"calls:body_does": 2,
@@ -23,10 +23,10 @@
 	"calls:tube_along": 2,
 	"calls:wall_at": 5,
 	"calls:wall_mean": 2,
-	"code_lines": 6540,
-	"functions": 264,
-	"thread_globals": 31,
+	"code_lines": 6628,
+	"functions": 265,
+	"thread_globals": 35,
 	"written_out:corner_step": 34426,
 	"written_out:relay_step": 39964,
-	"written_out:step_pixel": 1071844
+	"written_out:step_pixel": 292656
 }
