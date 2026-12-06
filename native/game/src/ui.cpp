@@ -848,7 +848,13 @@ const DrawList &Ui::draw() {
 		m.paint_preparing(); // (Stage 197)
 		return m.list;
 	}
+	if (m.flat) { // (Stage 244) no pass: the room composed here (the probes read), its bodies painted flat
+		m.compose();
+	}
 	m.paint();
+	if (m.flat) {
+		m.paint_flat();
+	}
 	m.paint_preparing(); // (Stage 197)
 	return m.list;
 }
@@ -907,6 +913,17 @@ bool Ui::tutor(std::string_view tutorial_json, std::string &why) {
 	m.shown_k = m.shown_now();
 	m.follow();
 	return true;
+}
+
+void Ui::set_flat(bool flat) {
+	impl_->flat = flat;
+	if (!flat) {
+		impl_->flat_bodies.clear();
+	}
+}
+
+bool Ui::flat() const {
+	return impl_->flat;
 }
 
 void Ui::set_preparing(int32_t ready, int32_t total) {
