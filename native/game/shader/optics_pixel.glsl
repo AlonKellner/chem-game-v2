@@ -7551,6 +7551,9 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 					n = 0;
 				}
 			}
+#ifdef OPTICS_BATCH_MOST_ASKED
+			n = min(n, OPTICS_BATCH_MOST_ASKED); // (Stage 221) LAB_BATCH_MOST: a frame's batch at most so many bands, for timing alone
+#endif
 			continue;
 		}
 		if (n <= 0) {

@@ -274,9 +274,30 @@ void main() {
 		}
 		uint group = gl_WorkGroupID.x / uint(OPTICS_FULL_SPREAD);
 		uint i = group * uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) + gl_LocalInvocationIndex;
+#ifdef OPTICS_FULL_DEAL_ASKED
+		// (Stage 221) LAB_FULL_DEAL: the list dealt to the groups as cards, entry e to group e % G, so neighbours (a
+		// rim's, alike in cost) are in different groups, for timing
+		uint dealt = (left_buffer.args[LEFT_LIST].w + uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) - 1u) / uint(OPTICS_GROUP_X * OPTICS_GROUP_Y);
+		if (group >= dealt) {
+			return;
+		}
+		i = gl_LocalInvocationIndex * dealt + group;
+#endif
 		if (i >= left_buffer.args[LEFT_LIST].w) {
 			return;
 		}
+#ifdef OPTICS_FULL_SAME_ASKED
+		// (Stage 221) LAB_FULL_SAME=k: k groups, each stepping the list's first group's pixels, for timing alone
+		// (whether groups of the same work run side by side: the picture is not held)
+		if (group >= uint(OPTICS_FULL_SAME_ASKED)) {
+			return;
+		}
+		group = 0u;
+		i = gl_LocalInvocationIndex;
+		if (i >= left_buffer.args[LEFT_LIST].w) {
+			return;
+		}
+#endif
 #ifdef OPTICS_FULL_GROUPS_ASKED
 		if (group >= uint(OPTICS_FULL_GROUPS_ASKED)) {
 			return; // (Stage 221) LAB_FULL_GROUPS: the lists' first groups alone, for timing (the picture is not held)
@@ -498,6 +519,9 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 						// (Stage 221) LAB_TRACE_MOST: the meetings a ray is allowed in one shape, for timing alone (the picture is not held to the truth)
 						(std::getenv("LAB_TRACE_MOST") != nullptr ? godot::String("#define OPTICS_TRACE_MOST_ASKED ") + godot::String(std::getenv("LAB_TRACE_MOST")) + godot::String("\n") : godot::String()) +
 						godot::String("#define OPTICS_FULL_SPREAD ") + godot::String(std::getenv("LAB_FULL_SPREAD") != nullptr ? std::getenv("LAB_FULL_SPREAD") : "1") + godot::String("\n") +
+						(std::getenv("LAB_BATCH_MOST") != nullptr ? godot::String("#define OPTICS_BATCH_MOST_ASKED ") + godot::String(std::getenv("LAB_BATCH_MOST")) + godot::String("\n") : godot::String()) +
+						(std::getenv("LAB_FULL_DEAL") != nullptr ? godot::String("#define OPTICS_FULL_DEAL_ASKED 1\n") : godot::String()) +
+						(std::getenv("LAB_FULL_SAME") != nullptr ? godot::String("#define OPTICS_FULL_SAME_ASKED ") + godot::String(std::getenv("LAB_FULL_SAME")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_FULL_GROUPS") != nullptr ? godot::String("#define OPTICS_FULL_GROUPS_ASKED ") + godot::String(std::getenv("LAB_FULL_GROUPS")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_LEAST_BATCH") != nullptr ? godot::String("#define OPTICS_LEAST_BATCH_ASKED ") + godot::String(std::getenv("LAB_LEAST_BATCH")) + godot::String("\n") : godot::String()) +
 						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n"
