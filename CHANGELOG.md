@@ -2,16 +2,21 @@
 
 ## Unreleased (2026-12-06, Stage 233; bubbles as a moving texture)
 
-- `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 An animated
-  pixel, §20 `bubbles_drawn`). **No behaviour changes in the lab**: every digest, record and session as it was; the
-  picture draws the bubbles.
+- `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles
+  cached as two colours, §20 `bubbles_drawn`). **No behaviour changes in the lab**: every digest, record and session as
+  it was; the picture draws the bubbles.
   - **Bubbles drawn as bubbles**: each source's haze (a floor's steam, a reaction's gas, an electrode's plume) times a
     weight of mean one, a closed form of the phase and of the state's number, size and rise: soft discs at their true
     size on a lattice fixed in the vessel, rising at the model's speed, steam's shrinking as it says, growing from
-    nothing as a rate rises past them and shrinking to nothing as it falls.
+    nothing as a rate rises past them and shrinking to nothing as it falls. They fill the vessel's volume: each there by
+    the round section's chord at its own place, so more are seen through the middle than at the sides.
   - **The animation's phase**: the lab's clock at the frame's, wrapped at 64 s; never state (`OpticsScene::phase`,
-    `cg_optics.phase`, the GPU's push constants). A pixel through bubbles is drawn again each frame while it moves,
-    its history kept; an instrument reads the mean scene.
+    `cg_optics.phase`, the GPU's push constants).
+  - **Bubbles cached as two colours** (the user's design): a pixel steps and settles in the mean scene; its estimate is
+    read once more with none of its bubbly body's bubbles, and it is shown at the phase by a straight line between the
+    two (the light is affine in the haze through whatever lies in front: a coloured liquid, a lens, the long-wave
+    signal). A boiling frame costs its showing alone (the first design, drawing such pixels again each frame: 22 ms on
+    the GPU against 6.7 still). An instrument and the meter read the mean scene.
 
 ## 0.229.3 (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
 

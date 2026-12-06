@@ -1,8 +1,9 @@
 # TDD 233: Bubbles as a moving texture, and the pass's animation phase (Stage 233)
 
-T-LIQ-5 (R-LIQ-5, R-LIQ-8). GAME_SPEC §11 (Boiling's bubbles: Bubbles as a texture), §12.2 (item 4: An animated pixel),
-§20 (`bubbles_drawn`). The track's plan: the user's decisions of 2026-12-03 (true size; animation a closed form of
-simulated time and the state's values; smooth changes of state smooth on screen).
+T-LIQ-5 (R-LIQ-5, R-LIQ-8). GAME_SPEC §11 (Boiling's bubbles: Bubbles as a texture), §12.2 (item 4: Bubbles cached as
+two colours), §20 (`bubbles_drawn`). The track's plan: the user's decisions of 2026-12-03 (true size; animation a closed
+form of simulated time and the state's values; smooth changes of state smooth on screen); and of 2026-12-06 (the
+bubbles cached as a straight line between two colours, the user's design; bubbles spread through the vessel's volume).
 
 **No behaviour changes in the lab**: the bubbles are derived as before; `Bubbles` hands over two numbers more (a
 bubble's rise and the bubbles a cubic metre, which it already worked out); no digest, record or session moves. The
@@ -22,7 +23,11 @@ picture changes where bubbles are: they are drawn as bubbles.
 - A lattice fixed in the vessel: lanes 0.5 cm wide across it from its axis; on each, slots of birth time 1/128 s long
   (8192 a period), each with up to six bubbles.
 - A slot's share P, its bubbles on average: the births of the floor under its lane, `n u` times its width times the
-  line of sight's chord (n the bubbles a cubic cm where they are born, u their rise). Its j-th bubble, its hash h, is
+  chord through the vessel's round section at the bubble's own place across, `2 sqrt(R^2 - x^2)` (n the bubbles a cubic
+  cm where they are born, u their rise; the plume's section its column's). So the bubbles fill the volume: more seen
+  through the middle than the sides, and a bubble is the same from every pixel and every ray that asks of its place,
+  whatever stretch of the line of sight it asks for (the chord the caller passes is read only with no section: the
+  exported weight's tests). Its j-th bubble, its hash h, is
   there where P passes `j + h`, its size `clamp((P - j - h) / (0.1 (j + h)), 0, 1)` times its radius: as a rate rises past
   where a bubble comes it grows from nothing over a tenth of that rate, and as it falls shrinks to nothing.
 - Born at `t_b` (its slot plus a hashed part of it), a bubble is `u (t - t_b)` over its source, at a hashed place across
@@ -38,15 +43,33 @@ picture changes where bubbles are: they are drawn as bubbles.
   Their numbers to a thousandth (log), radii to a micrometre, rises to 0.01 mm/s: finer than the extinctions' 3 % (they
   enter no key, and a step in them moves no bubble by more than a hair).
 
-### The animated pixel (GAME_SPEC §12.2 item 4)
-- `path_of`'s haze (`bubbles_at`, the mean) is the key's: the key and the history are the mean scene's.
-- The shading reads `bubbles_seen` (the weight at the phase): `haze_along` (a bent body's rays, its kept beam's
-  recolouring), the refractor's own `k`, `white_at`, `shade_layer`'s and an unbent beam's or slot's haze (`haze_seen`).
-- `animated(q)`: the phase moving and a layer's body holding bubbles. Such a pixel is never `done`; `step_pixel` reads
-  its fixed estimate again (`redraw`) and keeps its history, no drift counted. With the phase standing it rests.
+### Bubbles cached as two colours (GAME_SPEC §12.2 item 4; the user's design, 2026-12-06)
+- **Why it is exact**: the light is affine in a layer's haze at every step of its way to the eye (`seen = a seen + b`
+  for whatever lies in front, `a` and `b` fixed while nothing moves: a coloured liquid, a lens, a wall, the long-wave
+  emission alike), and colour from spectrum is a sum. With the haze grey (bubbles' extinction is geometric; their
+  scatter row fixed), a pixel's light, per band and so in linear sRGB, is a straight line in
+  `X = exp(-(drawn - mean) chord)`, the extra light its bubbly layer lets through: 1 in the mean scene, `exp(mean chord)`
+  with none.
+- **Stepped in the mean**: every pass steps, keys and settles a pixel in the mean scene (`bubble_phase` -1 while
+  stepping; the corners too). As its fixed estimate is read, `bubbles_seen` notes the bubbly body its light passes and
+  where (`tap_on`: the points, their spread, the chords); a second pass of the same loop reads the estimate once more
+  with that body's bubbles forced to none (`force_body`, `force_w` 0; its kept beams recoloured, nothing traced, the
+  beams' flags left as the first read set them). Both reads are the one `beam_means` call site: each site is a whole
+  copy of the beam's tracing on the GPU (Stage 136).
+- **Its state** (`PixelState`, two vec4s more; the GPU's images at bindings 10 and 12): `anim`, the estimate with none
+  less the mean's, and the body plus one; `tap`, where it reads them (x, y), the texture's blur there (the pixel's width
+  in cm times `sqrt(1 + the points' spread)`), the chord.
+- **Shown** (`shown`, at `display_phase`, the frame's): `bubbles_shown` adds `anim (X - 1) / (exp(mean chord) - 1)`,
+  X from one lookup of the texture at the tap (`exp_less_one` near nought). The thermal view's palette and the exposure
+  come after. On the GPU a settled pixel with bubbles is shown again by the screen's pass while the phase moves (its
+  state read, nothing stepped).
+- **One place a body**: a vessel's own bubbles (the pixel's refractor's) are read at the pixel, whatever ray asks
+  (`bubble_place`, `bubbles_for`: `beam_shade` and `slot_does` read them at the ray's meeting point before); a body
+  seen through another, where the ray meets it.
+- Two bubbly bodies on one pixel's light: no line holds both; it is drawn in the mean (`tap_many`).
 - An instrument reads the mean scene: `optics_point` (the spectrometer's probe), `optics_point_truth` (its sample) and
-  `optics_lwir_signal` (the thermal camera) take `Use(scene, mean)`. The truths a test holds the pass to draw at the
-  scene's phase, as the frames do.
+  `optics_lwir_signal` (the thermal camera) take `Use(scene, mean)`; the meter reads the history (the mean). The truths a
+  test holds the pass to draw at the scene's phase.
 
 ## 2. What was found on the way
 
@@ -56,7 +79,17 @@ picture changes where bubbles are: they are drawn as bubbles.
   by a share of the rate it comes at, no step moves anything more than 1.3 times the median step.
 - **The hash**: a sum of the inputs mixed once left the lowest hashes (which say which bubbles a sparse source has)
   2 to 3 % too few: a sparse source's mean 0.972 over four million samples. Wellons' lowbias32, each input folded in
-  after the last is mixed: within 1 %.
+  after the last is mixed: within 1 %. Three numbers of four mixes a bubble, then a slot's number mixed once and a
+  bubble's two from it (its hash; its birth and place, the two halves of one more): the same means.
+- **The first design drew a pixel again each frame** (an animated pixel: never `done`, its fixed estimate read again at
+  the phase). On the GPU the boiling frame cost 22 ms against 6.7 still; its cost was the weight asked at every band,
+  ray part and kept beam's landing point (one lookup kept missed nearly always), and a restart's never settling.
+- **A tap mixing places**: a pixel read by its own rays read its vessel's bubbles at its own place (`shaded`) and at
+  each bent ray's meeting point (`beam_shade`, inside the liquid, drawn toward the axis): one tap at their mean, blurred
+  by their spread (3.8 px), smeared its bubbles: 6.8 from the truth. Read at the pixel, 0.095.
+- **A count by the asker's chord**: the bubbles a slot holds followed the chord passed, and a refracting body asks by
+  its layer's depth, its rays' longest chord and each part's: three textures at one place. By the section's chord at
+  each bubble's own place, one.
 
 ## 3. What was measured
 
@@ -65,11 +98,24 @@ picture changes where bubbles are: they are drawn as bubbles.
 | The weight's mean (`test_bubble_texture.cpp`), shares 0.026 to 10.3 a slot, steam at three heights | 0.991 to 1.002 (4 M samples for the sparsest, 400 k the rest) |
 | A sparse source along a row | 238 of 4000 samples on a bubble (weight over 2), 3701 clear; the period closes |
 | The sweeps (each step's most change of a point's haze, `1 - exp(-τ)`) | rate up 0.2 % a step: 0.034 (median 0.026); rate down 0.2 % a step to 1e-4 of itself: 0.028; size 0.0042 (0.0038); rise 0.034 (0.021); chord 0.033 (0.019); steam's end 0.0032 (0.00085) |
-| A boiling beaker through the CPU's frames, the phase a frame at a time | no history started again after the first 16 frames; shown against the truth at its phase at most 0.16 apart (eye); L* across the liquid 88.3 to 93.7 (the mean scene's 88.9 to 89.8); the phase standing, the last frame spends 0 points |
+| A boiling beaker through the CPU's frames, the phase a frame at a time (two colours) | no history started again after the first 16 frames; the phase moving, the last frame spends 0 points; shown against the truth at its phase at most 0.17 apart (eye); L* across the liquid 88.3 to 93.9 (the mean scene's 88.9 to 89.8) |
+| A round section 3 cm across (eight lattices, 800 k samples each place) | means 1.010, 0.995, 0.998 at 0, 1.5 and 2.4 cm out; samples on a bubble at 2.4 cm 0.72 of the middle's (the chord 0.6 of it) |
+| The beaker bending its own light (refraction on) | 0.095 from the truth at its phase (its mean scene's frames 0.089); L* spread 7.4 (the mean's 1.3) |
+| A blue vessel (copper sulfate 0.5 M) held in front, no bending | 1.58 from the truth (the mean scene's frames 1.54: the frames' own settling); spread 7.3 (5.1) |
+| The blue vessel in front, bending (a strong lens: a pixel's rays meet the beaker 47 px away) | 4.2 at worst (half `EYE_VISIBLE`); the pass at a frozen phase without its two colours 1.4 (Open) |
+| The thermal view of the boiling beaker (the long-wave signal) | within 0.47 % of the truth's at the phase; the palette after |
 | An instrument's sample | the same at any phase as in the mean scene |
+| The pass's cost on the GPU (`make pass-cost PLAY=data/plays/boiling.json`, windowed, ms a frame: near the boil / boiling / the 10 frames after a restart) | bubbles still (`LAB_BUBBLES_STILL=1`): 6.6 / 6.7 / 13.9. Drawn, the first texture: 17.2 / 22.4 / 43.0. Four lookups kept and two mixes a bubble (where twelve): 16.4 / 18.0 / 43.8. Drawn again each frame but the weight one everywhere: 6.9 / 6.9 / 43.4. So the settled frame's cost was the weight's evaluations (a pixel's every band, ray part and kept beam's landing point asks it), and the restart's the redraw (a fresh pixel's beams are traced again while its phase moves, so it never settles) |
+| The GPU's settled picture against the truth at its phase (`make screenshots`, O4) | as main's (5563de4b1) but two pixels: 4_boiling 2 visible (main 1, the same largest, 12 at (764, 527)), 6_monitor_editor 1 (main 0, largest 11 against 8); pour_panel 8, held 5, infrared 1, chosen 1 as on main. A phase drawn apart on the GPU and the CPU would put the bubbles' pixels apart by the hundred |
 
 ## Open
 
+- **Bubbles seen through another vessel's lens**: a pixel's two colours are its fixed estimate's, read where its beams
+  meet the beaker; its corrections (taken in the mean) and the truth read where its rays meet it over the lens's
+  footprint. Up to 4.2 apart where a strong lens is held in front (the test's 46 px vessel of 30 mL). Exact would be the
+  corrections' own line: each batch noting its taps and its estimate with none, the history keeping a second
+  difference. Not built: under what an eye sees, and only through a lens in front.
+- Two bubbly bodies on one pixel's light (a boiling beaker seen through another): drawn in the mean.
 - Glints: a bubble is a disc of haze (TDD_159's Open stands).
 - Two vessels boiling alike show the same bubbles at the same places (the lattice is the vessel's own, by its axis; a
   body's index would move it when anything is added).
@@ -82,4 +128,5 @@ picture changes where bubbles are: they are drawn as bubbles.
 | 233.1 | The texture's closed form (`bubble_weight`), its tests (mean one, at size, the period, the sweeps) | done |
 | 233.2 | The shading sites; the scene's bubbles drawn (`BODY_VECS` 11); `Bubbles`' rise and number | done |
 | 233.3 | The phase: `OpticsScene`, the Ui, `cg_optics`, the GPU's push constants; the animated pixel; instruments the mean | done |
-| 233.4 | Docs; the commit gate; the GPU against the truth (`make screenshots`), the pass's cost; the pre-land; the user's look | |
+| 233.4 | The animated pixel's cost (22 ms boiling): the two colours in its place; bubbles through the volume; one place a body; the tests (a round section, bending, a coloured vessel in front, a lens, the long-wave) | done |
+| 233.5 | Docs; the commit gate; the GPU against the truth (`make screenshots`), the pass's cost; the pre-land; the user's look | |

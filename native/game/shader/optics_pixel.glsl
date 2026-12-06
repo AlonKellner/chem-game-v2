@@ -7735,36 +7735,6 @@ vec3 bubbles_shown(PixelState s) {
 	return vec3(s.anim.x, s.anim.y, s.anim.z) * t;
 }
 
-// its fixed estimate read once more, as now's was (its kept beams recoloured, traced nothing again), what that read
-// sets about its beams left as the first read set it
-vec3 fixed_again(Path q, Cuts cuts, float moving_point) {
-	bool held = beam_held;
-	bool one_way = beam_one_way;
-	bool deferred = beam_deferred;
-	int taken = corrections_taken;
-	vec3 v = vec3(0.0);
-	bool read = false;
-#if defined(OPTICS_BEAM_PASS)
-	v = to_linear_srgb(beam_means(q, 0, moving_point, cuts, 0.0, 1.0, false, 1, true).fixed_estimate);
-	read = true;
-#else
-#ifndef OPTICS_SCREEN_PASS
-	if (beamed(q)) {
-		v = to_linear_srgb(beam_means(q, 0, moving_point, cuts, 0.0, 1.0, false, 1, true).fixed_estimate);
-		read = true;
-	}
-#endif
-	if (!read) {
-		v = batch(q, PROXY_POINTS, 0.5, cuts);
-	}
-#endif
-	beam_held = held;
-	beam_one_way = one_way;
-	beam_deferred = deferred;
-	corrections_taken = taken;
-	return v;
-}
-
 // a pixel whose content is the same and which asked for nothing last frame has nothing to do: its state
 // and what it shows stay as they are (the GPU then neither reads its history nor writes anything; one with bubbles
 // is shown again while the phase moves)
@@ -7801,38 +7771,73 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	vec4 tap = s.tap;
 	if (!same) {
 		vec3 now = vec3(0.0);
-		// (Stage 233) the bubbly body its light passes noted as its estimate is read
-		tap_on = true;
-		tap_reset();
+		vec3 none = vec3(0.0);
+		bool held_now = false;
+		bool one_way_now = false;
+		bool deferred_now = false;
+		int taken_now = 0;
+		// (Stage 233) Two reads at the one call site (each site is a whole copy of the beam's tracing on the GPU,
+		// Stage 136): the estimate, noting the bubbly body its light passes; then, where there is one, the estimate
+		// with none of its bubbles, the second of the two colours (GAME_SPEC §12.2), its kept beams recoloured,
+		// nothing traced again, and what the first read set about its beams left as it set it.
+		for (int part = 0; part < 2; part++) {
+			if (part == 0) {
+				tap_on = true;
+				tap_reset();
+			} else {
+				if (!(tap_body >= 0 && !tap_many && tap_count > 0.0)) {
+					break;
+				}
+				held_now = beam_held;
+				one_way_now = beam_one_way;
+				deferred_now = beam_deferred;
+				taken_now = corrections_taken;
+				force_body = tap_body;
+				force_w = 0.0;
+			}
+			vec3 v = vec3(0.0);
+			bool read = false;
 #if defined(OPTICS_BEAM_PASS)
-		BeamPair pair = beam_means(q, LEAST_BATCH, moving_point, cuts, 0.0, 1.0, false, 1, true);
-		now = to_linear_srgb(pair.fixed_estimate);
-		early = to_linear_srgb(pair.moving);
-		both = true;
+			BeamPair pair = beam_means(q, part == 0 ? LEAST_BATCH : 0, moving_point, cuts, 0.0, 1.0, false, 1, true);
+			v = to_linear_srgb(pair.fixed_estimate);
+			if (part == 0) {
+				early = to_linear_srgb(pair.moving);
+				both = true;
+			}
+			read = true;
 #else
 #ifndef OPTICS_SCREEN_PASS
-		if (beamed(q)) {
-			BeamPair pair = beam_means(q, LEAST_BATCH, moving_point, cuts, 0.0, 1.0, false, 1, true);
-			now = to_linear_srgb(pair.fixed_estimate);
-			early = to_linear_srgb(pair.moving);
-			both = true;
-		}
+			if (beamed(q)) {
+				BeamPair pair = beam_means(q, part == 0 ? LEAST_BATCH : 0, moving_point, cuts, 0.0, 1.0, false, 1, true);
+				v = to_linear_srgb(pair.fixed_estimate);
+				if (part == 0) {
+					early = to_linear_srgb(pair.moving);
+					both = true;
+				}
+				read = true;
+			}
 #endif
-		if (!both) {
-			now = batch(q, PROXY_POINTS, 0.5, cuts);
-		}
+			if (!read) {
+				v = batch(q, PROXY_POINTS, 0.5, cuts);
+			}
 #endif
-		tap_on = false;
+			if (part == 0) {
+				now = v;
+				tap_on = false;
+			} else {
+				none = v;
+				beam_held = held_now;
+				beam_one_way = one_way_now;
+				beam_deferred = deferred_now;
+				corrections_taken = taken_now;
+				force_body = -1;
+				force_w = 1.0;
+			}
+		}
 		spent = spent + float(PROXY_POINTS + cuts.count);
-		// (Stage 233) and read again with none of its bubbles: the second of the two colours (GAME_SPEC §12.2)
 		anim = vec4(0.0);
 		tap = vec4(0.0);
 		if (tap_body >= 0 && !tap_many && tap_count > 0.0) {
-			force_body = tap_body;
-			force_w = 0.0;
-			vec3 none = fixed_again(q, cuts, moving_point);
-			force_body = -1;
-			force_w = 1.0;
 			vec4 m = tap_sum * (1.0 / tap_count);
 			float spread = max(m.z - m.x * m.x - m.y * m.y, 0.0); // (where its rays meet the body, px^2)
 			float cm_a_px = scene_vec(HEADER_VECS + tap_body * BODY_VECS + 1).y;

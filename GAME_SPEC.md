@@ -2396,9 +2396,10 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
     moving (every picture as before).
   - **A lattice fixed in the vessel**: lanes 0.5 cm wide across it from its axis; on each, slots of birth time of
     1/128 s, each with up to six bubbles. A slot's bubbles on average are the floor's births under its lane, n u times
-    its width times the line of sight's chord through the liquid (n the bubbles a cubic centimetre where they are born,
-    u their rise); its j-th bubble, its hash h, is there where that share passes j + h, and grows from nothing over a
-    tenth of it. A bubble born at t_b is u (t − t_b) over its source, at a hashed place across its lane, its radius
+    its width times the chord through the vessel's round section at the bubble's own place across, 2 √(R² − x²) (n the
+    bubbles a cubic centimetre where they are born, u their rise): they fill the vessel's volume, so more are seen
+    through its middle than at its sides, and a bubble is the same from every pixel and ray that asks of its place;
+    its j-th bubble, its hash h, is there where that share passes j + h, and grows from nothing over a tenth of it. A bubble born at t_b is u (t − t_b) over its source, at a hashed place across its lane, its radius
     the source's (steam's falling as (1 − z / end)^(p / 2), the extinction's profile at a constant count), gone at its
     end or the surface. What a slot holds past six is spread evenly.
   - **At its true size**, as a pixel of width σ sees it: (3 r² / ρ²)(1 − d² / ρ²)² within ρ² = r² + σ², whose integral
@@ -2627,12 +2628,19 @@ For each light:
    fraction of a pixel a frame, left its old shape behind, `docs/TDD_77_GHOST.md`). A spectral line in a light
    is just a share of its energy (one line with 30% of the energy owns 30% of the bands, however
    narrow it is), so nothing is special-cased and nothing is lost.
-   **An animated pixel** (Stage 233, §11 Bubbles as a texture): its key is the mean scene's (its bubbles' mean haze),
-   so their moving keeps its history. While the frame's phase moves, a pixel that looks through a body holding bubbles
-   is never left as it was: each frame it reads its fixed estimate again at the phase (one read by its own rays from
-   its kept beam, recoloured, tracing nothing) and keeps its history, no drift counted, its corrections (each taken at
-   its frame's phase) standing. With the phase standing it rests as any pixel. An instrument (the spectrometer's sample,
-   the thermal camera) reads the mean scene.
+   **Bubbles cached as two colours** (Stage 233, §11 Bubbles as a texture): a pixel is stepped, keyed and settled in
+   the mean scene, as any pixel; its bubbles are drawn as it is shown. The light is affine in a layer's haze at every
+   step of its way to the eye (what lies in front passes a share of it and adds its own: a coloured liquid, a lens, the
+   long-wave signal alike), and colour from spectrum is a sum, so a pixel's light is a straight line in X, the extra
+   light its bubbly layer lets through (X = exp(−(drawn − mean) · chord): 1 in the mean scene, exp(mean · chord) with
+   no bubbles). As its fixed estimate is read, the bubbly body its light passes is noted, and where (the tap); the
+   estimate is read once more with none of that body's bubbles (its kept beams recoloured, tracing nothing). Its state
+   keeps the difference and the tap. Shown at the frame's phase, it adds the difference times
+   (X − 1) / (exp(mean · chord) − 1), X from one lookup of the texture at the tap: a settled pixel with bubbles costs
+   its showing alone. What follows the light non-linearly (the thermal view's palette, the exposure) comes after. A
+   pixel whose light passes two bubbly bodies is drawn in the mean. A vessel's own bubbles are read where the pixel
+   looks into it, whatever ray asks; one seen through another vessel, where the ray meets it. Instruments (the
+   spectrometer's sample, the thermal camera, the meter) read the mean scene.
 5. **The budget: points by need.** A pixel's points are shared among its lights by their
    strength there, at least two each. How many points a pixel takes is its own: from the spread
    of its frames on the eye metric it knows the noise of one point, and asks for as many more as
@@ -6320,7 +6328,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
-| Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
+| Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous, its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
