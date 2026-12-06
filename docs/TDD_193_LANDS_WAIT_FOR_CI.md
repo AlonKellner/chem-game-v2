@@ -56,10 +56,11 @@ CI's pre-land (`preland.yml`, from the push to its verdict), successful runs:
 | | runs | median | 90th percentile |
 |---|---|---|---|
 | Before Stage 224 (macOS, 6 jobs a gate) | 19 | 88 min | 181 min |
-| After Stage 224 landed (Linux; the Mac's share one macOS job) | 4 | 15 min | 62 min |
+| After Stage 224 landed (Linux; the Mac's share one macOS job) | 6 | 14 min | 62 min |
 
 The four after: 14, 28, 62 and 15 minutes (the last this stage's own pre-land through `LAND_CI=1`: the local tier
-taken from the branch's gate, then 14.9 minutes waiting for CI, the machine's slots all free meanwhile). The 62's macOS job waited behind Stage 194's two macOS surveys
+taken from the branch's gate, then 14.9 minutes waiting for CI, the machine's slots all free meanwhile), then 12.1 and 10.8 (this stage's
+pre-land again after its fixes: main moved while CI ran, the pre-land merged it and waited again). The 62's macOS job waited behind Stage 194's two macOS surveys
 (`converge_survey.py --remote macos`, the same five runners), the others had the runners to themselves.
 
 ## Tests
@@ -81,7 +82,7 @@ taken from the branch's gate, then 14.9 minutes waiting for CI, the machine's sl
 
 ## Open
 
-- **The 90th percentile under 45 minutes** holds for three of four runs; the macOS job's queue is its risk (the other
+- **The 90th percentile under 45 minutes** holds for five of six runs; the macOS job's queue is its risk (the other
   sessions' `--remote macos` runs and record re-records take the same five runners). If it does not hold: the Mac's
   share run here by the pre-land (109 entries, a few minutes) and CI's macOS job only after the land.
 - **A ruleset on main** (no force push, no deletion; the plan's): a change to the repository's settings, left for the
