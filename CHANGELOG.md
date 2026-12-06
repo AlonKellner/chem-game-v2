@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 242; the optical pass measured: its digest, two commits held to each other)
+## 0.242.0 (2026-12-06, Stage 242; the optical pass measured: its digest, two commits held to each other)
 
 - `docs/TDD_242_PASS_MEASURED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0). **Every digest,
   record, session and picture as it was**: the per-pixel source is untouched. (The renderer's key moves with the
