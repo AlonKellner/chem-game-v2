@@ -94,7 +94,8 @@ public:
 	void pan(float dx, float dy);
 	void reset_view();
 	View view() const;
-	// Whether the view is moving (Stage 42; GAME_SPEC §12.3): it changed within the last VIEW_QUIET_MS of the clock.
+	// Whether the view is moving (Stage 42; GAME_SPEC §12.3): it changed within the last VIEW_QUIET_MS of the screen's
+	// clock (Stage 280: its frames' seconds summed, so a play rests after the same frames at every run).
 	// While it moves the scene (optics()) is not made again: it stands at the view it was made at (scene_view()),
 	// and a host shows its pixels carried to the view now, tracing nothing; at rest it is made at the view once.
 	static constexpr double VIEW_QUIET_MS = 120.0;
@@ -167,7 +168,8 @@ public:
 	};
 	bool thermal(std::string_view camera, ThermalShown &out) const;
 	// what the budget is measured by: milliseconds, from any start (a test gives its own; by default the
-	// steady clock)
+	// steady clock). (Stage 280) What a frame's work costs alone, the steps' budget and the probes' rays: the view's
+	// rest and the probes' scene go by the screen's own clock, the frames' seconds
 	void set_clock(std::function<double()> ms_now);
 	// the clock's speed the lab has kept to over the last frames (the speed chosen, or less where the budget
 	// held it back); 0 while paused

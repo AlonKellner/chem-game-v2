@@ -818,6 +818,7 @@ void ChemLab::poll_optics() {
 }
 
 void ChemLab::_process(double delta) {
+	frame_seconds_ = delta; // (Stage 280) the frame's seconds, for the passes' exposure (a play's: 1/120 s, below)
 	poll_optics();
 	// (Stage 244, GPU_QUALITY.md §3.1: OFF) no pass ready (no RenderingDevice, or not yet compiled): the screen draws
 	// the room flat and its instruments read without it
@@ -916,7 +917,8 @@ void ChemLab::_process(double delta) {
 			keep_resume(); // (Stage 196)
 		}
 		// (a play's frames are a 120 Hz display's, whatever this machine makes of them: the same play each time)
-		cg_ui_frame(ui_, cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta);
+		frame_seconds_ = cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta;
+		cg_ui_frame(ui_, frame_seconds_);
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
@@ -1582,6 +1584,7 @@ void ChemLab::optics_frame() {
 	if (optics_restarting_) {
 		compute_.restart();
 	}
+	compute_.set_frame_seconds(frame_seconds_); // (Stage 280)
 	compute_.run(optics_budget_);
 	for (int i = 0; i < optics_extra_; ++i) {
 		if (optics_restarting_) {
@@ -1686,6 +1689,7 @@ void ChemLab::side_optics_frame() {
 			pass->resample(optics.view, side_anchor_view_[k], optics.room, true);
 			side_anchored_[k] = false;
 		}
+		pass->set_frame_seconds(frame_seconds_); // (Stage 280)
 		pass->run(optics_budget_);
 	}
 }

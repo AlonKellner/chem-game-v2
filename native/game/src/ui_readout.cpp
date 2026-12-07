@@ -70,7 +70,7 @@ auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_
 	if (showing.empty() && cams.empty()) {
 		return;
 	}
-	const double now = clock_ms();
+	const double now = screen_ms(); // (Stage 280: the scene made again by the screen's time; the rays below by the machine's)
 	bool moved_any = false;
 	std::vector<std::pair<float, float>> at;
 	for (const int i : showing) {
