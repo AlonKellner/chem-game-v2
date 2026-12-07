@@ -2,11 +2,14 @@
 // drawn, every slider stepped by the arrows, a reading said once it settles.
 #include "lab/a11y.hpp"
 #include "lab/colour_names.hpp"
+#include "lab/spectrometer.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <set>
 #include <string>
@@ -74,7 +77,111 @@ std::string stepped_alike(const std::string &bench, const std::string &tutorial,
 	return a.ui->lab().digest() == b.ui->lab().digest() ? std::string() : slider + ": another lab";
 }
 
+// The disc's truth (O19's: the uniform integral at each wavelength, by the truth's tracer) at every fifth nanometre,
+// between them straight, through the observer under the room's light: its L*a*b*
+lab::CieLab truth_at(const lab::OpticsScene &scene, double x, double y) {
+	std::array<double, lab::SPECTRUM_NM> at{};
+	for (int k = 0; k < lab::SPECTRUM_NM; k += 5) {
+		at[static_cast<size_t>(k)] = lab::probe_truth(scene, x, y, lab::PROBE_RADIUS_PX, k, 8);
+	}
+	chem::optics::Spectrum factor{};
+	for (int k = 0; k < lab::SPECTRUM_NM; ++k) {
+		const int a = k / 5 * 5, b = std::min(a + 5, lab::SPECTRUM_NM - 1);
+		const double t = b == a ? 0.0 : static_cast<double>(k - a) / static_cast<double>(b - a);
+		factor[static_cast<size_t>(k)] = at[static_cast<size_t>(a)] + t * (at[static_cast<size_t>(b)] - at[static_cast<size_t>(a)]);
+	}
+	return lab::to_lab(chem::optics::colour(factor));
+}
+
+// the least CIEDE2000 from a colour to a block of a name (`swap`: two names' blocks exchanged, the self-test's)
+double nearest_named(const lab::CieLab &c, const std::string &name, const std::pair<std::string, std::string> &swap = {}) {
+	double best = 1e9;
+	for (const lab::ColourBlock &b : lab::colour_blocks()) {
+		std::string own = b.level2 == "gray" ? std::string("grey") : b.level2;
+		own = own == swap.first ? swap.second : own == swap.second ? swap.first : own;
+		if (own == name) {
+			best = std::min(best, lab::difference(c, b.lab));
+		}
+	}
+	return best;
+}
+
+// D29's colour half: what is wrong with a settled reading against the disc's truth ("" nothing): its colour beyond the
+// eye's visible difference, or its name not the truth's where the truth is not that near another name's border
+std::string colour_faults(const lab::Ui::ColourRead &read, const lab::CieLab &truth, const std::pair<std::string, std::string> &swap = {}) {
+	const double off = lab::eye_difference(read.lab, truth);
+	if (off > lab::EYE_VISIBLE) {
+		return read.item + ": read " + std::to_string(off) + " from the truth on the eye metric";
+	}
+	double best = 1e9;
+	for (const std::string &n : lab::colour_names()) {
+		best = std::min(best, nearest_named(truth, n == "gray" ? std::string("grey") : n, swap));
+	}
+	const double to_named = nearest_named(truth, read.named.name, swap);
+	if (to_named > best + lab::difference(read.lab, truth) + 1e-9) {
+		return read.item + ": named " + read.named.name + ", " + std::to_string(to_named - best) + " past the truth's nearest";
+	}
+	return std::string();
+}
+
+// each vessel of a bench pointed at until its colour is named: what is wrong ("" nothing), and how many were read
+std::string colours_of(const std::string &bench, const std::string &tutorial, int &read, std::string &names, bool aside = false, const std::pair<std::string, std::string> &swap = {}) {
+	pupil::Pupil p(bench, tutorial, false);
+	p.frames(2);
+	std::string out;
+	for (const lab::ItemView &v : p.ui->lab().view().items) {
+		float x = 0, y = 0;
+		if (v.kind != "vessel" || v.place != "bench" || !p.ui->locate("item:" + v.id, x, y)) {
+			continue;
+		}
+		p.ui->pointer(x, y, false);
+		lab::Ui::ColourRead got;
+		for (int f = 0; f < 400; ++f) {
+			p.frames(1);
+			(void)p.ui->optics(); // (as a host does each frame: the scene composed, the reader read)
+			if ((got = p.ui->colour_read()).settled && got.item == v.id) {
+				break;
+			}
+		}
+		if (!got.settled || got.item != v.id) {
+			out += v.id + ": not named (" + got.item + " " + std::to_string(got.settled) + " " + got.named.name + "); ";
+			continue;
+		}
+		++read;
+		names += v.id + " " + lab::colour_words(got.named) + "; ";
+		bool told = false; // (the tree's value says it: what a screen reader reads)
+		for (const lab::a11y::Element &e : p.ui->elements()) {
+			told = told || (e.name == "item:" + v.id && e.value.find("colour: " + lab::colour_words(got.named)) != std::string::npos);
+		}
+		out += told ? std::string() : v.id + ": its colour not in the tree; ";
+		const lab::CieLab truth = truth_at(*got.scene, got.x + (aside ? 40.0 : 0.0), got.y);
+		const std::string wrong = colour_faults(got, truth, swap);
+		out += wrong.empty() ? std::string() : wrong + "; ";
+	}
+	return out;
+}
+
 } // namespace
+
+TEST_CASE("a11y colour: D29: a vessel's colour named as drawn: once read, within the eye's visible difference of its disc's truth and named as the truth is, on benches of coloured solutions and a green powder (Stage 273)") {
+	int read = 0;
+	std::string names;
+	for (const auto &[bench, tutorial] : { std::pair{ "data/benches/fizz.json", "data/tutorials/fizz.json" }, std::pair{ "data/benches/beer.json", "data/tutorials/beer.json" },
+		     std::pair{ "data/benches/redox_titration.json", "data/tutorials/redox_titration.json" } }) {
+		const std::string wrong = colours_of(bench, tutorial, read, names);
+		const std::string said = std::string(bench) + ": " + wrong;
+		CHECK_MESSAGE(wrong.empty(), said);
+	}
+	MESSAGE(names);
+	CHECK(read >= 6);
+}
+
+TEST_CASE("a11y colour: D29's self-test: the truth taken beside the thing (a reader aimed elsewhere) and two names swapped are both caught (Stage 273)") {
+	int none = 0;
+	std::string ignored;
+	CHECK(!colours_of("data/benches/fizz.json", "data/tutorials/fizz.json", none, ignored, true).empty());
+	CHECK(!colours_of("data/benches/beer.json", "data/tutorials/beer.json", none, ignored, false, { "blue", "green" }).empty());
+}
 
 TEST_CASE("a11y colour: every slider stepped by the arrows does what a click at the value a stop on does: a burner's valve, a burette's tap, a spectrophotometer's wavelength; its value said; D29's self-test: a step sent to the wrong value is found (Stage 273)") {
 	std::string said;

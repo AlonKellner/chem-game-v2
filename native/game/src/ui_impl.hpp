@@ -18,6 +18,7 @@
 #include "lab/side_by_side.hpp"
 #include "lab/recorder.hpp"
 #include "lab/a11y.hpp"
+#include "lab/colour_names.hpp"
 #include "lab/pack.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
@@ -649,6 +650,24 @@ struct Ui::Impl {
 		bool plotted = false;
 	};
 	std::map<std::string, ViewerState> viewers;
+	// (Stage 273, GAME_SPEC §13.18) the colour reader: what the readout's vessel looks like as drawn, read by a probe of
+	// its own at the middle of what it holds (colour_point) on the probes' scene; named once its name and lightness
+	// have held over three reads with every nanometre read COLOUR_RAYS_LEAST times
+	struct ColourReader {
+		Spectrometer probe;
+		int item = -1, restarts = 0, same = 0;
+		bool settled = false;
+		CieLab lab;
+		ColourName named;
+	};
+	ColourReader colour_reader;
+	static constexpr int COLOUR_RAYS_LEAST = 16;
+	static constexpr int64_t COLOUR_RAYS_MOST = 4096; // a frame's
+	static constexpr double COLOUR_BUDGET_MS = 1.0;
+	int colour_item() const; // the vessel the readout shows (-1 none)
+	bool colour_point(int index, float &x, float &y) const;
+	void read_colour(int index);
+	std::string colour_said(int index) const; // "bluish green, lightness 62"; "reading"; "" (not this one's)
 	std::map<std::string, Picture> balances; // each balance's display as it last showed (Stage 50)
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode

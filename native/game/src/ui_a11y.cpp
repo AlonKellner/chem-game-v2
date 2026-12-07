@@ -282,6 +282,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 				e.group = "hand"; // (what the hand carries goes where the focus goes: in no group, no stop of Tab's or the arrows')
 			}
 			e.value = headline(v); // (Stage 273) what the readout's first line under its title says, where it shows this item
+			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.settled) {
+				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
+			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
 		}
