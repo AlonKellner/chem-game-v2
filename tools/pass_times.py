@@ -25,9 +25,10 @@ The waits cost: a frame so timed is longer than the frame a player has (each wai
 passes' milliseconds are compared with each other and between versions, and the frame's own with --plain. Two versions
 are run turn about, and a mark's difference is "apart" only where the turns' ranges do not meet and it is 0.1 ms or
 more ("overlap": the machine's own spread hides it). A version's first run compiles its passes cold (some five minutes; the device keeps
-them for its later turns). A version's per-pixel source is put in the project's copy
-(engines/godot/shaders/optics_pixel.glslinc) and the tree's put back after, whatever happens; no build in the same
-tree while it runs (it writes the tree's source over the copy: the run says so, and is to be run again). The tables go
+them for its later turns). The versions' per-pixel sources are read when the run is asked, and
+the project (its extension, its data, its shaders) taken as it stands then, a snapshot (Stage 286, tools/gpu_snapshot.py):
+each version's source goes into the snapshot's copy (shaders/optics_pixel.glslinc), never the tree's, so the tree
+edits and builds on while the run waits for the GPU and plays, and every turn times what was asked. The tables go
 to build/profile/pass_times_<play>.json (_whole, _plain, _governed by the mode), and each run's own lines to
 build/profile/pass_times/<play>_<mode>_<version>_<turn>.log (--read reads them).
 
@@ -40,11 +41,13 @@ rest's: the mean says what the frames come to, and is what two versions' unwaite
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) # (python3 -I: the tools' own directory is not on the path)
 import pass_compile # noqa: E402
+import gpu_snapshot # noqa: E402
 
 ROOT = pass_compile.ROOT
 LIMIT_S = 900 # the window's time limit: a hung script on the engine's thread never holds a window (CLAUDE.md)
@@ -299,13 +302,15 @@ def main():
 			print("\n".join(compared(versions[0], v)[0]))
 		return 0 if versions and all(v["marks"] for v in versions) else 1
 	godot = value("--godot") or "godot"
-	project = value("--project") or os.path.join(ROOT, "engines", "godot")
+	# (Stage 286) on a snapshot of the project taken now (tools/gpu_snapshot.py): the versions' sources go into its
+	# copy, never the tree's, and the tree builds on while this waits for the GPU and plays
+	tree_project = value("--project") or os.path.join(ROOT, "engines", "godot")
+	project = tree_project
 	play = os.path.abspath(value("--play") or os.path.join(ROOT, "data", "plays", "cost.json"))
 	mode = "governed" if "--governed" in args else "plain" if "--plain" in args else "whole" if "--whole" in args else "passes"
 	plain = mode in ("plain", "governed")
 	rays = value("--rays")
 	fps = value("--fps")
-	copy = os.path.join(project, "shaders", "optics_pixel.glslinc")
 	here = open(pass_compile.SOURCE).read()
 	# the versions: a base's first (what the tree's is compared with), the tree's, the tree's without some functions
 	asked = []
@@ -327,6 +332,9 @@ def main():
 			{"passes": "each pass ended and waited for (ms a frame, a mark's median)", "whole": "the list waited for once a frame", "plain": "the frame's own milliseconds (nothing waited for)",
 				"governed": "the frame's own milliseconds, as a player has them"}[mode], "on" if mode == "governed" else "off", rays or "the host's", "the frames held to %s a second; " % fps if fps else "",
 			len(asked), "" if len(asked) == 1 else "s", turns, "" if turns == 1 else "s", ", turn about" if len(asked) > 1 and turns > 1 else ""), flush=True)
+	project = gpu_snapshot.snapshot(tree_project)
+	copy = os.path.join(project, "shaders", "optics_pixel.glslinc")
+	print("%s: the project as it stands, in %s: the tree is free while this runs" % ("pass_times", project), flush=True)
 	had = {label: [] for label, _ in asked}
 	try:
 		for turn in range(turns):
@@ -344,17 +352,15 @@ def main():
 					print(log[-3000:])
 					print("pass_times: the run of %s did not time the play (status %d, %d marks' rows, %d marks' frames)" % (label, status, len(rows), len(frames)))
 					return 1
-				# (another make in this tree copies the tree's source into the project: a run that waited for the GPU through
-				# one played that, not what it was to)
+				# (the snapshot is this run's alone: a copy written over is a fault, not a build in the tree)
 				if open(copy).read() != text:
-					print("pass_times: the project's copy of the per-pixel source was written over while %s ran (a build in this tree): its frames are not its own; run again" % label)
+					print("pass_times: the snapshot's copy of the per-pixel source was written over while %s ran: its frames are not its own; run again" % label)
 					return 1
 				had[label].append(summed(marks, frames, rows, mode == "whole"))
 				print("  %s, turn %d: %s" % (label, turn + 1, "; ".join("%s %.2f" % (m, one.get("sum", one.get("list", one.get("frame")))) for m, one in had[label][-1].items()
 						if one.get("sum", one.get("list", one.get("frame"))) is not None)), flush=True)
 	finally:
-		with open(copy, "w") as out:
-			out.write(here)
+		shutil.rmtree(project, ignore_errors=True)
 	versions = [version_of(label, had[label]) for label, _ in asked]
 	result = {"play": os.path.relpath(play, ROOT), "mode": mode, "rays": rays, "fps": fps, "turns": turns, "versions": versions, "compared": []}
 	for v in versions:

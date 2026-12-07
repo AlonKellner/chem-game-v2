@@ -941,6 +941,15 @@
 			"error": "Whatman grade 1 keeps grains over 11 µm and a fresh precipitate's 0.3 µm grains would pass it but for their flocs; a cake slows a filtration; a residue is washed and dried in an oven"
 		},
 		{
+			"id": "precipitate_kept_pure",
+			"about": "model",
+			"touches": [
+				"glassware:filter_crucible"
+			],
+			"text": "A sintered crucible's frit (Stage 85) keeps every grain however fine, and a precipitate (Stage 282's barium sulfate, Stage 85's silver chloride) carries nothing down with it: no digestion is needed before it is filtered, and what is weighed is the pure salt",
+			"error": "Barium sulfate comes down in crystals of about a micrometre that pass a coarse frit until a hot digestion grows them, and it occludes chloride and barium chloride, weighing up to a few tenths of a percent high; a real procedure digests it for an hour, filters it on a fine frit or ashless paper, and ignites it"
+		},
+		{
 			"id": "grain_transport_one",
 			"about": "model",
 			"touches": [

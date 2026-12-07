@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.280.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.289.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -504,6 +504,48 @@ The work's kept remainders are cleared where an edge does no work, as the scan o
 - An electrode's contact and a tube's port are still made in the step, where a liquid first wets a rod or a port (their
   edges' order is the save's and the digest's). The lists find them rather than a scan.
 - The heat network still takes every edge.
+
+### 4.9 Cells by role (Stage 268)
+
+What a cell is to the step's processes follows from its own fields (`cell_roles`). One cell may hold several roles: a
+vessel's top is rigid, the head of a column, and perhaps a plunger's.
+
+| Role | Its fields |
+|---|---|
+| reservoir | `reservoir` |
+| matter | not a reservoir |
+| rigid | `rigid` (a vessel's own cell, a tube's) |
+| elastic | neither a reservoir, nor rigid, nor a layer (a balloon, the room's air) |
+| layer | `layer` |
+| column | a column's volume (`column_volume` > 0): a column's head |
+| piston | a plunger's (`piston.area` > 0) |
+| tube | a tube's (`tube` ≥ 0) |
+| passing | `passing` (the air a pour passes through) |
+| split | a split layer's side (`share` > 0) |
+| own | gravity's or the surface's reservoir |
+
+Whether a cell is frozen, sealed or pressed is its state, not its role: a walk still asks.
+
+**Lists, in index order.**
+- The world keeps each role's cells in index order (`World::cells_of`).
+- Every call that makes a cell or changes one of these fields keeps the lists. A role a cell no longer has takes it
+  off that role's list.
+- A build makes the same lists from the cells alone (`roles_kept`).
+
+**What reads them.** Each walk that went over every cell for one role walks that role's list, in the order the whole
+scan met them, so every result is as before.
+
+| Walk | Its list |
+|---|---|
+| the rated reactions, and the heat a cell's equilibria hid | matter |
+| the open plungers, and the closure's plungers | piston |
+| the overflow, the sealed groups, and the closure's tops | rigid |
+| the gas tree's roots | elastic |
+| the layers' equilibria | layer |
+| the columns' heads | column |
+| gravity's and the surface's cells | own |
+
+The guide's walks read every cell's amounts and stay as they are.
 
 **Demo subset:** all of §4 except polynomial `Cp` and `U` cells.
 **Status:** Stage 1 implements §4.1 (formula, phase, charge, derived atoms and molar mass), §4.2
@@ -4870,7 +4912,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |
-| drag a line from the end of a condenser's outlet to a vessel (Stage 34: as a wire from a part's port; to another vessel, it is moved; let go on nothing, it comes off) | `under`, after `undrain` where it ran into another; `undrain` |
+| drag a line from the end of a condenser's outlet to a vessel (Stage 34: as a wire from a part's port; to another vessel, it is moved; let go on nothing, it comes off; Stage 278: or click the outlet, then click where it ends) | `under`, after `undrain` where it ran into another; `undrain` |
 | carry a vessel over another vessel: the left button | a held pour: `hold`, then `pour` with the tilt's `rate` while held; let go, `unpour` |
 | carry a vessel over another vessel: the right button | the full menu: a slider for how much liquid, `pour`; a button for each solid, `tip`; upside down with a cap, `invert` |
 | take a viewer's probe up from where it is (a click: in hand until the next press; or pressed and dragged: where the button is let go), Stage 42 | while it is carried it reads where it is, at every frame (a sweep of every nanometre first); let go on an item or a part, `probe` `on` it at that place of it; on the viewer's own screen, `on` the viewer; on the rest of the viewer, home; on the room, `probe` `at`; Escape puts it back where it was |
@@ -4885,7 +4927,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | click a bottle's cap button, upright (Stage 28) | `cap` 0 (screwed on: sealed) or 1 (off) |
 | drag a selection along the bench | `move` |
 | press a part's box in the cabinet (Stage 241: in the drawer until then), then press a free square (Stage 34: in hand between the two, as an item from the cabinet; Escape, or a press off the bench, puts it back); or drag it out | `part`, and its settings open (§13.3) |
-| drag from a part's port onto a part, a vessel, a burner | `wire`, or the rig's settings: `rig` |
+| drag from a part's port (or a monitor's sensing port) onto a part, a vessel, a burner (Stage 278: or click the port, then click where it ends; Escape lets it go) | `wire`, or the rig's settings: `rig` |
 
 **The selection.**
 - A click on an item, without moving it, chooses it. A click with Shift, Ctrl or Cmd adds an item
@@ -5626,6 +5668,11 @@ stand on.
     vessel) and logged: the water supercools to −9.7 °C, jumps back to 0 °C and holds while it freezes; the solution
     jumps back to about −2 °C and falls as its ice concentrates it. A guess first; its report: the solution's
     freezing point, and the cryoscopic constant from it (1.71 against an ideal 1.86).
+  - `boiling_point`, *boiling points* (Stage 282; experiment 32): a beaker of 100 g of water and one of 100 g of water
+    with 0.100 mol of sodium chloride (1.00 mol/kg) heated side by side on quarter-open flames and logged: the water
+    boils and holds near 100 °C; the solution flattens 0.97 K higher (Clarke and Glew: 0.960 K) and climbs as its
+    water boils away (§8: the boiling point lowered by the water's activity, §10). A guess first; its report: how much
+    higher the solution boils, and the ebullioscopic constant from it (0.48 against an ideal 0.512).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
@@ -5697,6 +5744,9 @@ stand on.
     - `gravimetric` (experiment 10): an unknown chloride's silver chloride, filtered into a weighed sintered glass
       crucible on a suction flask, washed twice, dried in the oven at 110 C to constant mass (two weighings agree within
       the balance's 0.2 mg) and weighed; 0.10885 M found against 0.10884.
+    - `sulfate` (experiment 10, Stage 282): an unknown sodium sulfate's barium sulfate, brought out by barium chloride
+      in dilute hydrochloric acid, filtered, washed, dried and weighed as `gravimetric`'s; 0.04204 M found against
+      0.04205.
     - `qualitative` (experiment 12): an unknown, one of twelve salts drawn by the seed; its anion by acidified silver
       nitrate, acidified barium chloride and acid, its cation by sodium hydroxide and a flame test; both answers chosen.
     - `lechatelier` (experiment 42): iron(III) thiocyanate with more of either reactant, chromate with acid, cobalt
@@ -6390,6 +6440,28 @@ slider answers the arrows, and a reading is said once it settles.
 - **Readings said as they settle**: the focused element's value is said once it has held what it shows for a second,
   and no more often than every two seconds (the focus's own move is said at once, as before).
 
+**Its third part** (Stage 278, `docs/TDD_278_ACCESSIBILITY_TWINS.md`; D30): every drag has a twin of single presses,
+every control on the bench is reached by keys, and every target is at least 24 pixels across (WCAG 2.5.7, 2.5.8).
+
+- **A handle's line by clicks**: a handle (a part's signal port, a monitor's sensing port, a condenser's outlet)
+  pressed and let go where it was starts its line, which follows the pointer (and the keyboard's focus, which moves
+  it) until the next press: on a target the line ends there, as a drag let go there does; on nothing it is dropped,
+  as a drag let go on nothing is; Escape cancels it. A drag from a handle draws as before. (Stage 134's rule, that a
+  handle pressed and let go was a click on its item, is replaced: an item is pressed by its body.)
+- **What a press takes**: where press areas overlap, the one whose centre is nearest the pointer: an item's body and
+  its handles alike (a part's middle picks it up; its port's side draws a wire). Under a tutorial, as it asks.
+- **The plunger by keys and by typing**: a syringe's plunger is a slider, "plunger, 12 mL": on its focus the arrows
+  move it a graduation of its scale (Right and Up out, Left and Down in), each step the hand holding its handle at
+  the new volume, at the hand's pace (§13, a hand at work); the hand lets go when the focus leaves it. A chosen
+  syringe's readout has a field, "plunger to ... mL": Enter holds it there, as a hand would.
+- **Into a square by Tab** (the grid pattern of WAI-ARIA): on a bench square whose item has controls of its own (a
+  valve, a cap, a wavelength, a plunger, a stirrer, a lock, its ports and handles), Tab goes through them in reading
+  order and then on past the bench; Shift+Tab goes back through them, to the square before the first; Escape goes back
+  to the square; the arrows on a control other than a slider go back to the grid, a square on from the item's.
+- **Targets of at least 24 pixels**: every item's and handle's press area is at least 24 by 24 of the screen's
+  pixels (its 1920 by 1080, at the view's zoom), centred on what is drawn, wherever what is drawn is smaller; where
+  areas overlap, the nearest centre takes the press (above). What is drawn is unchanged.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6620,6 +6692,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
 | D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
+| D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -6885,6 +6958,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A thermometer (Stage 52) follows its vessel with one time constant, stirred or not | A probe in still water lags several times as long as in stirred (NBS: 4.3 s against 14.5 s) |
 | Grains held up in a cuvette (Stage 56) take twice their cross-section out of the beam, at every wavelength, all of them alike | A detector takes in some light scattered forward, so a real suspension reads a little less; small grains scatter blue more than red |
 | A filter paper (Stage 59) keeps every grain, adds no resistance as its cake grows, and holds no water once drained: a residue is dry and clean | Whatman grade 1 keeps grains over 11 µm and a fresh precipitate's 0.3 µm grains would pass it but for their flocs; a cake slows a filtration; a residue is washed and dried in an oven |
+| A sintered crucible's frit (Stage 85) keeps every grain however fine, and a precipitate (Stage 282's barium sulfate, Stage 85's silver chloride) carries nothing down with it: no digestion is needed before it is filtered, and what is weighed is the pure salt | Barium sulfate comes down in crystals of about a micrometre that pass a coarse frit until a hot digestion grows them, and it occludes chloride and barium chloride, weighing up to a few tenths of a percent high; a real procedure digests it for an hour, filters it on a fine frit or ashless paper, and ignites it |
 | A grain's transport (Stage 57) is one correlation for every grain, crystal or oxide, its slip in the liquid set by the stirring's dissipation alone; a crystal's dissolving surface a fixed thousand times its growth's | Sano's correlation holds within 31 %; a crystal resting on a floor, unstirred, has natural convection about it; real faces dissolve at their own rates |
 | A cell holder (Stage 56) heats in proportion, a little under its set temperature (0.3 K at 50 C), and never cools; its heat goes into the cuvette's lowest layer at once | A real holder is a Peltier under a PID controller: it settles on its set point, cools as well as heats, and warms the cell through its walls in a minute or two |
 | A spectrophotometer (Stage 55) has no noise and no drift: a reading is the same each time; its cuvette's glass is not in the beam (a blank in the same kind of cell takes it off); its lamp's light is Planck's at one temperature, its detector equally sensitive at every wavelength; stray light a fixed share | A real instrument's last digit flickers, its lamp warms and drifts (it is blanked again every few minutes), cells are matched within a few thousandths of an absorbance, and a silicon detector is weak in the blue |

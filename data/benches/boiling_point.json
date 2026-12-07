@@ -1,0 +1,56 @@
+{
+	"format": "chem-bench/2",
+	"note": "Boiling-point elevation (GAME_SPEC §8, §11, §13.7, Stage 282; docs/CURRICULUM.md, experiment 32): two 250 mL beakers side by side, one of 100 g of water, one of 100 g of water with 0.100 mol (5.84 g) of sodium chloride dissolved, 1.00 mol/kg, both at the room's 20 C, and two of the lab's burners in the cabinet (data/benches/lab.json's values). A quarter-open flame boils each in about seven minutes, gently enough that the solution keeps nearly its strength while it is read. The water holds near 100 C, the solution about 0.96 K higher (Clarke and Glew 1985: 0.960 K at 1 mol/kg), and climbing as its water boils away.",
+	"grid": [56, 30],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [22, 22],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 100
+				}
+			}
+		},
+		{
+			"id": "solution",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [30, 22],
+			"label": "sodium chloride solution, 1.00 mol/kg",
+			"contents": {
+				"water": {
+					"g": 100
+				},
+				"sodium_chloride_aq": {
+					"mol": 0.1
+				}
+			}
+		},
+		{
+			"id": "burner_a",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25
+		},
+		{
+			"id": "burner_b",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25
+		}
+	]
+}
