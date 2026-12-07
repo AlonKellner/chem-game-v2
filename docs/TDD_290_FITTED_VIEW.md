@@ -133,7 +133,19 @@ is the same at every scale.
 
 ## 6. Measurements
 
-(Filled as the stage's runs come back: pass-ab, records, screenshots, pass cost.)
+**The optical pass on the CPU against main** (`make pass-ab BASE=main WHOLE=1`, 13 plays, 230 marks, double and
+single precision). Two ways:
+- **With the first view at 1x** (a run's own patch of `default_view`, not committed): every play has main's bits at
+  every mark up to its first zoom. Every mark that differs follows a zoom, and it differs as it should: the panels
+  stay at 1x and the bench's bodies are clipped at the view. The clip and the resample change nothing at 1x. The
+  work after a zoom is lower or the same: the study as a whole 0.75–0.95 of main's (viewer 0.75, thermal 0.84,
+  nested 0.85), mercury 1.07.
+- **As the stage plays (fitted)**: the frames differ from the first mark, since every play opens fitted. The work is
+  0.92 of main's for the whole study. By play it ranges from tubes at 0.53 and nested at 0.55 (fewer bench pixels
+  under glass at the fit) to layers at 2.32 and lamps at 1.25 (their vessels fill more of the screen when fitted).
+  The GPU's cost at the fit is measured by `make pass-cost` (below).
+
+**Records.** `make sessions-check`: every session's digest as its record's.
 
 ## 7. Open
 
