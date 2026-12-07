@@ -142,8 +142,11 @@ repository.
   the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
   conductor takes every branch in the queue at once: on main's tip, in a scratch worktree (`.claude/worktrees/train`),
   each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
-  that conflicts with main or with one before it, or whose sessions' records the merge marks for re-recording, is left
-  out with its reason and hint. The train's fast tier runs here (if the machine's slots are free within a minute,
+  that conflicts with main or with one before it is left out with its reason and hint. (Stage 277) Where its merge
+  marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
+  sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
+  instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
+  `make pre-land APPROVED=1` on the branch). The train's fast tier runs here (if the machine's slots are free within a minute,
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
@@ -151,8 +154,10 @@ repository.
   pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
   half gated alone next and the rest waiting for the train after it; a branch failing alone has its failed jobs run
   once more (a runner's failure), then leaves the queue with its log's command. `make land` waits for its branch's
-  outcome and prints it (`LAND_WAIT=0`: returns at once; `python3 tools/train.py queue`: the queue, each branch's
-  outcome and the conductor's last lines). `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
+  outcome and prints it (`LAND_WAIT=0`: returns at once; **`make land-status`** (Stage 277): the queue, the
+  conductor's last lines, the last day's outcomes). (Stage 277) **Every make says a branch's outcome** in its
+  worktree: a land once (`!! land: stage-N landed at ...`), a conflict, a records' move or a failure at every make
+  until the branch moves on from the tip it was queued at. `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
   changes, or the conductor's trouble).
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
