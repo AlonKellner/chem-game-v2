@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 266; the step's parts as a list, each entry named by its part, parts held off)
+## 0.266.0 (2026-12-06, Stage 266; the step's parts as a list, each entry named by its part, parts held off)
 
 - `docs/TDD_266_PARTS_HELD_OFF.md` (GAME_SPEC §4.7; §18 K0; the redesign's T-CORE-8, its first part; R-CORE-2).
   **Every digest, record and session as it was.**
