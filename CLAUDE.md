@@ -68,7 +68,8 @@ SKIP_GODOT=1 make gate          # every engine-free gate
 make gates                      # optional (the stage's close is the commit gate and the pre-land; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
 make pre-land                   # (in the background, while the user tests) main merged into a scratch copy, its fast tier, then CI's full gate on it (Stage 193: 15-30 min, waited for)
-make land                       # at the user's sign-off: main, in seconds once CI passed the pre-land's merge (a sign-off's commit needs no second run; LAND_CI=0, GitHub down: the local fast tier alone); each land makes the other branches' pre-lands again on the new main
+make land                       # at the user's sign-off: the branch queued (Stage 276); a conductor lands every queued branch together, merged on main, on one CI full gate (none again where the pre-land's merge passed), halved on a failure; the sessions' records re-made on the train within resolution (Stage 277); LAND_TRAIN=0: one land alone, LAND_CI=0, GitHub down: the local fast tier alone
+make land-status                # (Stage 277) the land queue, the train on its way, the last day's outcomes (every make says its branch's)
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min
 make remote CMD='...{item}' ITEMS=@experiments   # a command per item in shards on the runners; files back in wip/remote/
