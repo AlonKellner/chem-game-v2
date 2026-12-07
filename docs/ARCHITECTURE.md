@@ -618,6 +618,10 @@ paragraph: a line break inside one reads as a space.
   checked by `git merge-tree`); `tools/ci.py train-states` (`train_stages`, `train_states`) and `tools/gate_cache.py
   union` (a train's gate from its pre-lands' states; gate.yml's step in its plan and verdict jobs); `tools/train.py`'s
   `note_write` (`land/queue.log`).
+- (Stage 292) `tools/land.py`'s `advance` (a landed branch's worktree brought along by a fast-forward), `drop_scratch`
+  and `in_use`; `tools/train.py`'s `tools_banner` (`SHARED_TOOLS`: main's shared tools ahead of the branch, said at
+  every make); `tools/worktrees.py`'s landed trees (`landed`, `own_commit`, `scratch_of`), "fresh", "elsewhere" and
+  the train's, and its self-test (ctest `worktrees_self_test`).
 - (Stage 286) `tools/gpu_snapshot.py` (ctest `gpu_snapshot_self_test`): a GPU run on a snapshot of `engines/godot`
   taken when it is asked (an APFS clone, `GPU_PROJECT`; the Makefile's `SNAP` before `screenshots`, `gpu-parity`,
   `pass-cost`, `prism-shots`; `snapshot()` in `tools/pass_times.py` and `tools/compile_cost.py`), removed after.
