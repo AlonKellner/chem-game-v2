@@ -215,6 +215,27 @@ The lines are the places' structs and the entries kept beside the functions that
 what such lines cost a frame: nothing where no pixel runs them, and these are run in place of what they replace.
 The written-out sizes (what the device compiles) fell a little.
 
+The passes as compiled off the GPU (`tools/pass_budget.json`, ctest `shader_compiles`: glslang, spirv-opt) are
+written again too: five passes' instructions **rise** past the ratchet's 2 % (the pre-land's full gate on CI said
+so; the entry is the long tier's, not the commit gate's):
+
+| Pass | Instructions | Written out as the device meets it | Functions |
+|---|---|---|---|
+| SCREEN | 43,611 to 44,660 (+2.4 %) | 467,002 to 433,275 (-7.2 %) | 247 to 261 |
+| BEAMS | 43,771 to 44,786 (+2.3 %) | 1,563,096 to 1,567,569 (+0.3 %) | 246 to 259 |
+| BEAMS_GROUPS | 49,233 to 50,271 (+2.1 %) | 2,030,157 to 2,007,638 (-1.1 %) | 264 to 279 |
+| BEAMS_LEAN | 43,541 to 44,556 (+2.3 %) | 265,601 to 266,208 (+0.2 %) | 245 to 258 |
+| BEAMS_GROUPS_LEAN | 49,003 to 50,041 (+2.1 %) | 265,604 to 266,211 (+0.2 %) | 263 to 278 |
+| CORRECT | 32,631 to 33,255 (+1.9 %) | 397,033 to 398,865 (+0.5 %) | 178 to 188 |
+| CORRECT_GROUPS | 38,093 to 38,740 (+1.7 %) | 513,798 to 508,882 (-1.0 %) | 196 to 208 |
+| CORNERS | 28,191 to 28,356 (+0.6 %) | 171,902 to 172,531 (+0.4 %) | 155 to 159 |
+| CORNERS_GROUPS | 33,653 to 33,841 (+0.6 %) | 288,667 to 282,548 (-2.1 %) | 173 to 179 |
+| EXPOSE, FINISH, METER, RESAMPLE | one more each (`band_said`) | one more each | as they were |
+
+The instructions are each function once (the places' functions beside the entries); written out, the screen's
+pass is a fourteenth smaller (a flat pixel's wall and places once a batch) and the passes with groups a hundredth.
+The parts' passes without groups are 0.5 % larger written out: the one place the stage's source is slower (§9).
+
 ## 6. Tried and not kept
 
 - **A beam's four spots built for one band.** The stage's first cut had every reading of a beam take its spots:
@@ -240,8 +261,8 @@ The written-out sizes (what the device compiles) fell a little.
 
 - `pass_digest` (ctest; Stage 242): the study's plays' digests as recorded, double and single. Unchanged records.
 - `make pass-ab BASE=main`: the same bits at 230 marks, both precisions (§2).
-- `shader_budget`, `shader_compiles` (the passes compile off the GPU; `tools/pass_budget.json` as it was: the
-  lists' room is a constant of the wrapper).
+- `shader_budget`, `shader_compiles` (the passes compile off the GPU; both ratchets written again and their rises
+  said, §5).
 - `O37` (`lab::check_O37`, Stage 221): a part read apart is the part read in place; the lists' room changes only
   which of the two a part past 131,072 gets.
 - On the GPU: `make screenshots` (O4, the settled pass against the truth) and the Godot host's suite with the
