@@ -672,6 +672,9 @@ struct Ui::Impl {
 	bool colour_point(int index, float &x, float &y) const;
 	void read_colour(int index);
 	std::string colour_said(int index) const; // "bluish green, lightness 62"; "reading"; "" (not this one's)
+	// (Stage 288) a liquid's absorbance curve in the readout, its top left at (x, y)
+	static constexpr float SPECTRUM_W = 160.0f, SPECTRUM_H = 40.0f;
+	void paint_spectrum(const ItemView &v, float x, float y);
 	std::map<std::string, Picture> balances; // each balance's display as it last showed (Stage 50)
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode

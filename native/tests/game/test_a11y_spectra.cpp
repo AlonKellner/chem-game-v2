@@ -1,10 +1,13 @@
 // Stage 288 (GAME_SPEC §13.18, its fourth part; §18 D31): a colour beyond its name: a liquid's absorbance curve, its
 // peak and its lightness, the lab's; colour as a quantity; every tutorial by keys
+#include "lab/a11y.hpp"
 #include "lab/colour.hpp"
+#include "lab/colour_names.hpp"
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/spectro.hpp"
+#include "lab/ui.hpp"
 
 #include "chem/math.hpp"
 #include "chem/optics.hpp"
@@ -235,4 +238,59 @@ TEST_CASE("D31's quantities: a monitor on a liquid's lightness rings as a colour
 	CHECK(before.quantity.measure == "780");
 	CHECK(after.value > before.value + 0.1); // copper(II)'s band, a jump on a curve
 	CHECK(after.value == doctest::Approx(w1.spectrum.back()).epsilon(0.002)); // to the colorimeter's 0.001
+}
+
+TEST_CASE("D31's readout: a liquid's curve and its peak's words drawn under its colour, in the tree's value and said once its colour has settled (Stage 288)") {
+	CHECK(lab::peak_words(510, 0.4234) == "absorbs most at 510 nm, absorbance 0.42");
+	CHECK(lab::peak_words(510, 0.005) == "absorbs little");
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read(std::string(CHEM_REPO_ROOT) + "/data/benches/beer.json"), why); // (its bench alone: no tutorial's predictions in the readout's place)
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	struct {
+		lab::Ui *ui;
+		void frames(int n) {
+			for (int i = 0; i < n; ++i) {
+				ui->frame(1.0 / 30.0);
+			}
+		}
+	} p{ ui.get() };
+	p.frames(2);
+	const lab::LabView view = p.ui->lab().view();
+	int read = 0;
+	std::string faults;
+	for (const lab::ItemView &v : view.items) {
+		float x = 0, y = 0;
+		if (v.kind != "vessel" || v.place != "bench" || v.spectrum.empty() || !p.ui->locate("item:" + v.id, x, y)) {
+			continue;
+		}
+		p.ui->pointer(x, y, false);
+		lab::Ui::ColourRead got;
+		for (int f = 0; f < 400; ++f) {
+			p.frames(1);
+			(void)p.ui->optics(); // (as a host does each frame)
+			if ((got = p.ui->colour_read()).settled && got.item == v.id) {
+				break;
+			}
+		}
+		if (!got.settled) {
+			faults += v.id + ": its colour never settled; ";
+			continue;
+		}
+		++read;
+		const std::string words = lab::peak_words(v.peak_nm, v.peak_a);
+		const lab::DrawList &list = p.ui->draw();
+		if (list.text.find(words) == std::string::npos) {
+			std::string drawn = list.text;
+			std::replace(drawn.begin(), drawn.end(), '\0', '|');
+			const size_t at = drawn.find("colour:");
+			faults += v.id + ": \"" + words + "\" not drawn (" + (at == std::string::npos ? std::string("no colour line") : drawn.substr(at, 200)) + "); ";
+		}
+		bool told = false;
+		for (const lab::a11y::Element &e : p.ui->elements()) {
+			told = told || (e.name == "item:" + v.id && e.value.size() >= words.size() && e.value.compare(e.value.size() - words.size(), words.size(), words) == 0);
+		}
+		faults += told ? std::string() : v.id + ": its value does not end with its peak; ";
+	}
+	CHECK_MESSAGE(faults.empty(), faults);
+	CHECK(read >= 3);
 }

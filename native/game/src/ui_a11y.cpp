@@ -305,6 +305,9 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			e.value = headline(v); // (Stage 273) what the readout's first line under its title says, where it shows this item
 			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.settled) {
 				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
+				if (!v.spectrum.empty()) {
+					e.value += "; " + peak_words(v.peak_nm, v.peak_a); // (Stage 288) and what its liquid absorbs
+				}
 			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
