@@ -271,8 +271,9 @@ TEST_CASE("a11y twins: D30: on every bench, Tab from an item's square goes throu
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/syringes.json"), why);
 	REQUIRE(ui != nullptr);
 	ui->frame(1.0 / 60.0);
+	const lab::LabView view = ui->lab().view(); // held: a pointer into a temporary view's items outlives it (Stage 289)
 	const lab::ItemView *air = nullptr;
-	for (const lab::ItemView &v : ui->lab().view().items) {
+	for (const lab::ItemView &v : view.items) {
 		air = v.id == "air" ? &v : air;
 	}
 	REQUIRE(air != nullptr);
