@@ -81,6 +81,13 @@ This stage names each role and lists each role's cells, so a walk reads its own 
 | `chem_tests` under ASan and UBSan (Linux's runners) | Every shard passed (37.5 min) |
 | `make verify-check`, `make sessions-check` (this Mac) | Every golden record and session the same, digest for digest |
 
+## A fix to main
+
+- Main's verification at 285d0e479 failed on the Windows smoke. Stage 266's `test_masks.cpp` called `std::any_of`
+  without `<algorithm>`. Apple's and Linux's libraries reach it through other headers; Windows' does not.
+- The include is added here, after the sign-off, so the stage's land fixes main. `test_roles.cpp` includes `<optional>`
+  for the same reason.
+
 ## Open
 
 - A role for a vessel's wall (its rings and facings) would let the heat knob H1 name "the outside edges" by role. The
