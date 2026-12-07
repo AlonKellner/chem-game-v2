@@ -83,8 +83,11 @@ What was found, each fixed in general (the user's choices, in order):
     free copper, already past that balance, so `reach` gave its step's end as nothing.
   - The ammonia takes the copper as its ammine as it comes. A rated reaction whose affinity is boundless while its
     first quantum crosses its balance is that case, and nothing else is. Its step is now judged on the cell as the
-    fast equilibria leave it: the rate's step, then halves of it down to a 32nd, until one after which they leave
-    its affinity in its direction (none: nothing).
+    fast equilibria leave it: the rate's step, then eighths of it down to a two-millionth, until one after which they
+    leave its affinity in its direction and the cell's entropy at its energy risen (none: nothing).
+  - The entropy is needed. With the affinity alone, alum's strict run failed T2 at step 11221: its crystals in the
+    dish's alkaline liquor, already saturated with them as aluminate, read a boundless affinity (the aluminium ion at
+    nought by its rounding), and 1e9 quanta a step dissolved while the cell's entropy fell by 0.17–0.34 J/K a step.
   - In 1 M ammonia the 35 mg dissolves within seconds. In pure water it dissolves only to its balance (0.05 %: 2e-7
     mol/L of copper). Test: `a crystal dissolving into a solution that takes its ion on as it comes ...`.
 - **A leak past the range** (`sim.cpp`, the step's own settling). When the joint solve gave no answer, a cell a

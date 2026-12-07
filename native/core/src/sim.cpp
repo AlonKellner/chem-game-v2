@@ -656,9 +656,13 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 	}
 	const SpeciesTable &table = world_.species();
 	const CellMeta &meta = world_.meta(cell);
-	constexpr int TRIES = 6; // the rate's step, and down by halves to a 32nd of it
+	const double before = entropy(table, state, thermal_state(table, state, &meta).temperature, &meta);
+	if (!(before == before)) {
+		return 0;
+	}
+	constexpr int TRIES = 8; // the rate's step, and down by eighths to a two-millionth of it
 	int64_t take = size;
-	for (int i = 0; i < TRIES && take > 0; ++i, take /= 2) {
+	for (int i = 0; i < TRIES && take > 0; ++i, take /= 8) {
 		CellState trial = state;
 		bool whole = true;
 		for (const Term &t : reaction.terms()) {
@@ -673,9 +677,17 @@ int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool fo
 		if (!settling.solved) {
 			return 0;
 		}
-		const AffinityProbe probe(table, settling.moved ? settling.after : trial, reaction.terms(), &meta);
+		const CellState &after = settling.moved ? settling.after : trial;
+		// its affinity left in its direction, and the cell's entropy at its energy risen: a boundless affinity is no
+		// promise of either where a species stands at nought by its rounding alone (alum into an alkaline liquor
+		// already saturated with it as aluminate: its aluminium ion at nought, the cell's entropy falling)
+		const AffinityProbe probe(table, after, reaction.terms(), &meta);
 		double a = 0.0;
-		if (probe.at(0.0, a) && a == a && (a == 0.0 || (a > 0.0) == forward)) {
+		if (!probe.at(0.0, a) || a != a || (a != 0.0 && (a > 0.0) != forward)) {
+			continue;
+		}
+		const double gained = entropy(table, after, thermal_state(table, after, &meta).temperature, &meta) - before;
+		if (gained > 0.0) {
 			return take;
 		}
 	}

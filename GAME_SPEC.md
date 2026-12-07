@@ -1535,9 +1535,12 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
   quantum already passes zero, its balance lies inside its first quantum: the fast equilibria hold that species
   under one (brochantite into ammonia: its free copper's balance some 1e-14 mol/L, the copper taken as the ammine).
-  Its step is then judged on the cell as the fast equilibria leave it: the rate's step, or the largest of its halves
-  down to a 32nd after which they leave the affinity in its direction, or nothing. Brochantite dissolves into 1 M
-  ammonia within seconds, and into pure water only to its balance.
+  Its step is then judged on the cell as the fast equilibria leave it: the rate's step, or the largest of its eighths
+  down to a two-millionth after which they leave the affinity in its direction and the cell's entropy at its energy
+  risen, or nothing. (The affinity alone is no promise: alum's crystals in an alkaline liquor already saturated with
+  them as aluminate read a boundless affinity, the aluminium ion at nought by its rounding, while dissolving them
+  lowered the cell's entropy.) Brochantite dissolves into 1 M ammonia within seconds, and into pure water only to its
+  balance.
 
 **What follows without being written:** water under dry air evaporates until its partial
 pressure is the saturation pressure, and cools doing it. A flask of boiling water sits at the

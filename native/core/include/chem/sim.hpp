@@ -402,8 +402,8 @@ private:
 	// (Stage 256) A rated reaction whose balance lies inside its first quantum: a species it makes absent (its affinity
 	// boundless), and one quantum already past its balance, because the fast equilibria take that species on as it
 	// comes and hold it under a quantum (copper from a crystal into ammonia, as its ammine). Its step judged as the cell
-	// would stand once they had taken it: the largest of `size`, halved down, after which they leave its affinity in
-	// its direction; 0 where none does.
+	// would stand once they had taken it: the largest of `size`, down by eighths, after which they leave its affinity
+	// in its direction and the cell's entropy at its energy risen; 0 where none does.
 	int64_t settled_reach(CellId cell, const Reaction &reaction, bool forward, int64_t size, const CellState &state) const;
 	bool rate_driver(CellId cell, size_t reaction, bool &forward, double &driver, double &nuclei, const CellState *at = nullptr, const Thermal *thermal_at = nullptr,
 			const CellMixtures *mixtures_at = nullptr);
