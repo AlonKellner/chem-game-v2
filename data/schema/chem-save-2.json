@@ -412,6 +412,9 @@
         "seed": {
           "type": "integer"
         },
+        "knobs": {
+          "type": "object"
+        },
         "limits": {
           "type": "object"
         },
@@ -838,6 +841,9 @@
         },
         "air": {
           "$ref": "#/$defs/item_s_air"
+        },
+        "knobs": {
+          "type": "object"
         },
         "coat": {
           "$ref": "#/$defs/item_s_coat"

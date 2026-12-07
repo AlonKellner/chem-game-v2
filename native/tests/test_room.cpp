@@ -242,7 +242,7 @@ struct Jar {
 	EdgeId pump, work;
 };
 
-Jar jar_of(double litres, double sweep, double least, double water = 0.0, double celsius = 25.0) {
+Jar jar_of(double litres, double sweep, double least, double water = 0.0, double celsius = 25.0, double efficiency = 0.5, double jar_kelvin = T0) {
 	World::Builder b(builtin_species());
 	const CellId mains = b.add_reservoir("mains", WORK_KELVIN);
 	const CellId room = b.add_reservoir("room", T0);
@@ -251,8 +251,8 @@ Jar jar_of(double litres, double sweep, double least, double water = 0.0, double
 	b.set_temperature(air, T0);
 	b.add_edge(air, room, PHASES_NONE, 1000.0);
 	const CellId jar = b.add_rigid_cell("jar", litres * 1e-3);
-	add_air(b, jar, P_ATMOSPHERE * litres * 1e-3 / (GAS_CONSTANT * T0));
-	b.set_temperature(jar, T0);
+	add_air(b, jar, P_ATMOSPHERE * litres * 1e-3 / (GAS_CONSTANT * jar_kelvin));
+	b.set_temperature(jar, jar_kelvin);
 	b.add_edge(jar, room, PHASES_NONE, 5.0);
 	CellId beaker;
 	if (water > 0.0) {
@@ -269,7 +269,7 @@ Jar jar_of(double litres, double sweep, double least, double water = 0.0, double
 	auto built = b.build(&why);
 	REQUIRE_MESSAGE(built.has_value(), why);
 	Jar out{ Simulation(std::move(*built), shipped()), jar, air, beaker, pump, work };
-	REQUIRE(out.sim.world().set_pump(pump, sweep, least, 0.5, work) == Refusal::None);
+	REQUIRE(out.sim.world().set_pump(pump, sweep, least, efficiency, work) == Refusal::None);
 	return out;
 }
 
@@ -306,6 +306,22 @@ TEST_CASE("pump: a vacuum pump sweeping 0.5 L/s from a 3 L jar of air held at 25
 	CHECK(warmed < p * 1.02);
 	run(j.sim, 600);
 	CHECK(state(j.sim.world(), j.jar).pressure == doctest::Approx(warmed).epsilon(1e-5));
+}
+
+TEST_CASE("pump: an ideal pump (efficiency 1, the knob W2 off) on a jar colder than the air it pumps into: its compression priced at the warmer, every invariant on every step, T2 among them (Stage 269)") {
+	// priced at the jar's own temperature, its heat in the warmer air fell short of its gas's fall in entropy, and the
+	// world's entropy fell: by some 5e-6 J/K a step at a bell jar's sweep
+	Jar j = jar_of(3.0, 0.5e-3, 200.0, 0.0, 25.0, 1.0, 273.15);
+	for (int i = 0; i < 60 * 5; ++i) {
+		const StepTrace trace = j.sim.step();
+		const Violations v = check_all(j.sim.world().species(), trace, j.sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+		for (const Pumped &x : trace.pumped) {
+			CHECK(x.to_kelvin > x.kelvin);
+			const double priced = x.mol * GAS_CONSTANT * x.to_kelvin * std::log(x.to_pa / x.left_pa);
+			CHECK(std::fabs(static_cast<double>(x.work) - priced / JOULE_PER_QUANTUM) <= 0.5 + 1e-9 * priced / JOULE_PER_QUANTUM);
+		}
+	}
 }
 
 TEST_CASE("pump: an open beaker of water at 60 C in the jar, the jar pumped down, boils when the jar comes to its steam's pressure, 20 kPa, cooling as it boils: the jar then stands at the water's own steam pressure (Stage 101)") {

@@ -276,7 +276,8 @@ auto Lab::Impl::set_pumping(Item &jar, bool on) -> bool {
 	if (g == nullptr || jar.pump.index < 0 || jar.pump_work.index < 0 || jar.burst) {
 		return false;
 	}
-	if (world().set_pump(jar.pump, on ? g->pump_sweep : 0.0, g->pump_least, g->pump_efficiency, jar.pump_work) != Refusal::None) {
+	// (Stage 269, W2) running, at what its knob says (an ideal pump's, off); stopped, its glassware's
+	if (world().set_pump(jar.pump, on ? g->pump_sweep : 0.0, g->pump_least, on ? pump_efficiency(jar) : g->pump_efficiency, jar.pump_work) != Refusal::None) {
 		return false;
 	}
 	jar.pumping = on;
@@ -768,8 +769,8 @@ auto Lab::Impl::set_exchanges() -> void {
 			held += fill_of(table(), world().snapshot_cell(c), kelvin(c), &world().open_meta()).condensed * 1e6;
 		}
 		const double path = g->mouth_path(held); // 1/cm, from its table
-		double exchange = 0.01 / path; // cm to m
-		if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
+		double exchange = knob_on(x, knobs::Knob::ExchangeDiffusion) ? 0.01 / path : 0.0; // cm to m (Stage 269, M4 off: none)
+		if (exchange > 0.0 && x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
 			// (Stage 108) through a stopper's bore, in series with its own mouth's path: pi r^2 / L, m
 			const Item &s = items[static_cast<size_t>(x.holds)];
 			const double r = 0.5e-3 * s.bore_mm, bore = 3.14159265358979323846 * r * r / (1e-3 * s.bore_length_mm);
@@ -793,7 +794,8 @@ auto Lab::Impl::set_exchanges() -> void {
 			}
 		}
 		const double inside = wet ? 0.0 : gas_density(x.cell), outside = gas_density(air);
-		double width = 0.02 * g->mouth(), flow = walls::exchange_flow(width, 0.0, inside, outside);
+		const bool buoyant = knob_on(x, knobs::Knob::ExchangeBuoyancy); // (Stage 269, M5 off: none)
+		double width = 0.02 * g->mouth(), flow = buoyant ? walls::exchange_flow(width, 0.0, inside, outside) : 0.0;
 		if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
 			const Item &s = items[static_cast<size_t>(x.holds)];
 			const double bore = walls::exchange_flow(1e-3 * s.bore_mm, 1e-3 * s.bore_length_mm, inside, outside);

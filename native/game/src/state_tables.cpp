@@ -56,6 +56,19 @@ Field<Item> flame_load() {
 	return f;
 }
 
+// (Stage 269, GAME_SPEC §13.19) knobs set (a bench's, an item's): each by its id, on or off; written where any is set
+template <typename T>
+Field<T> knobs_field() {
+	Field<T> f = custom<T>(
+		"knobs", { "knobs" }, schema::OBJECT, [](const T &x) { return !x.knobs.empty(); }, [](const T &x, const Ctx &) { return knobs::to_json(x.knobs); },
+		[](const json &j, T &x, const Ctx &) {
+			std::string why;
+			return knobs::read(j, x.knobs, why);
+		});
+	f.refused_as("the save holds knobs that are not data/knobs.json's");
+	return f;
+}
+
 // a vessel's wall as rings (Stage 53): its cells, floor first
 Field<Item> rings() {
 	return custom<Item>(
@@ -315,6 +328,7 @@ Record<Item> make_item_record() {
 										 whole<Item>("foot_into", IN(foot.lands_into)).always().req() })
 			.when([](const Item &x) { return x.coat.index >= 0; })
 			.since(264));
+	f.push_back(knobs_field<Item>().since(269)); // (Stage 269, GAME_SPEC §13.19) its own knobs: an item with none saves as before
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
@@ -1016,6 +1030,7 @@ Record<Lab::Impl> make_bench_record() {
 			return j.is_string();
 		}).since(50));
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
+	f.push_back(knobs_field<M>().since(269)); // (Stage 269, GAME_SPEC §13.19) the bench's knobs: a lab with none saves as before
 	// (Stage 214, GAME_SPEC §13.10) a file's limits: the screen's change only what is shown, not digested; `sensing`
 	// changes what parts read, digested
 	f.push_back(custom<M>(
@@ -1194,6 +1209,7 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));
+	f.push_back(derived<M>({ "knob_revision", "knobs_were", "knobbed" }, "what the knobs' masks were last resolved for (Stage 269): resolved again at a loaded lab's first step"));
 	f.push_back(derived<M>({ "refusal_kept" }, "the last command's reason, where it was refused (Stage 180): for the screen and a replay's reader, not state"));
 	f.push_back(derived<M>({ "opened", "arranged", "arranged_made" }, "the bench a lab was opened from, the commands it took before any time passed (Stage 198) and what each made (Stage 220): Lab::bench's, not state; a save holds the lab itself"));
 	f.push_back(derived<M>({ "last_taken" }, "the last copy taken out of Supplies: a command's answer to the screen, right after it"));

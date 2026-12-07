@@ -60,7 +60,8 @@ inline constexpr int HEADER_VECS = 9; // (the sixth's w, Stage 61: where the wal
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
-// their radius there (cm) and their rise (cm/s), 0; its vec4 10: a reaction's gas's bubbles' number a cubic
+// their radius there (cm) and their rise (cm/s), and (Stage 281, every body's) its light's tag: everything of it the
+// pass's shading reads, which a kept beam that brought its light as light is held to; its vec4 10: a reaction's gas's bubbles' number a cubic
 // centimetre, their radius and rise, and the plume's number (its bubbles the gas's). 0 for any other body.
 inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
@@ -159,7 +160,7 @@ inline constexpr int OUTLINE_BANDS = 32;
 // corrections over a few frames, none of them long.
 inline constexpr double RAY_POINTS = 300000.0;
 // A pixel's kept beams (Stage 33): the vec4s of one pixel's record (the per-pixel source says what they hold).
-inline constexpr int KEPT_VECS = 59; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more)
+inline constexpr int KEPT_VECS = 64; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more; Stage 281: the body its later branch met next, 5 more)
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra

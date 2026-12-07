@@ -2210,7 +2210,9 @@ void Simulation::exchange_gases() {
 // what leaks back past it at its least pressure, (P_a - P_least) S dt / R T_a moles of a's gas at its composition,
 // into b, carrying their enthalpy at a's temperature (the gas left behind cools, as a gas let out of a vessel does);
 // its work from the reservoir of work, the isothermal compression from the pressure a is left at to b's over its
-// efficiency, n R T ln(P_b / P_left) / e, heat in b. So the world's entropy does not fall (T2), even at e = 1.
+// efficiency, n R T ln(P_b / P_left) / e, heat in b, at T the warmer of a's and b's (Stage 269): its heat over b's
+// temperature at least the gas's fall in entropy, n R ln(P_b / P_left). So the world's entropy does not fall (T2), even
+// at e = 1 (an ideal pump, the knob W2 off) with the jar's gas colder than b's, as a jar pumped down is.
 void Simulation::pump_gases() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
@@ -2261,13 +2263,14 @@ void Simulation::pump_gases() {
 		// all), and the world's entropy fell by about n R (P_a - P_left) / 2 P_a. From P_left it is paid at least.
 		const Thermal &after = thermal(e.a);
 		const double left_pa = after.defined && after.pressure > 0.0 && after.pressure < ta.pressure ? after.pressure : ta.pressure;
-		const double up = tb.pressure > left_pa ? mol * GAS_CONSTANT * kelvin * chem::log(tb.pressure / left_pa) / e.pump_efficiency : 0.0;
+		const double hot = std::max(kelvin, tb.temperature); // (Stage 269: priced at a's alone, its heat in a warmer b fell short)
+		const double up = tb.pressure > left_pa ? mol * GAS_CONSTANT * hot * chem::log(tb.pressure / left_pa) / e.pump_efficiency : 0.0;
 		const int64_t work = std::llround(up / JOULE_PER_QUANTUM);
 		if (work > 0) {
 			refused = transfer(EdgeId{ e.pump_work }, edges[static_cast<size_t>(e.pump_work)].a, {}, Energy{ work });
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		}
-		pumped_.push_back(Pumped{ EdgeId{ static_cast<int32_t>(i) }, e.a, e.b, ta.pressure, left_pa, tb.pressure, kelvin, mol, carried.quanta, work });
+		pumped_.push_back(Pumped{ EdgeId{ static_cast<int32_t>(i) }, e.a, e.b, ta.pressure, left_pa, tb.pressure, kelvin, mol, tb.temperature, carried.quanta, work });
 	}
 }
 

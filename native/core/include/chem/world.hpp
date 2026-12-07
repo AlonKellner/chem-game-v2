@@ -463,12 +463,12 @@ struct Conducted {
 };
 
 // (Stage 101) What a pump moved in a step, as the simulation reckoned it: along `edge` from `from` (at `from_pa`, `kelvin`;
-// left at `left_pa` once its sweep was gone) to `to` (at `to_pa`), the moles of gas it moved, the energy they carried
-// and its work (quanta, along the pump's work edge to `to`)
+// left at `left_pa` once its sweep was gone) to `to` (at `to_pa`, `to_kelvin`: Stage 269), the moles of gas it moved, the
+// energy they carried and its work (quanta, along the pump's work edge to `to`)
 struct Pumped {
 	EdgeId edge;
 	CellId from, to;
-	double from_pa = 0.0, left_pa = 0.0, to_pa = 0.0, kelvin = 0.0, mol = 0.0;
+	double from_pa = 0.0, left_pa = 0.0, to_pa = 0.0, kelvin = 0.0, mol = 0.0, to_kelvin = 0.0;
 	int64_t carried = 0, work = 0;
 };
 

@@ -1648,7 +1648,7 @@ Violations check_U1(const SpeciesTable &table, const StepTrace &trace) {
 		if (!(x.left_pa > 0.0) || x.left_pa > x.from_pa) {
 			say("left its giver at a pressure above the one it found", x.edge.index);
 		}
-		const double up = x.to_pa > x.left_pa ? x.mol * GAS_CONSTANT * x.kelvin * chem::log(x.to_pa / x.left_pa) / e->pump_efficiency : 0.0;
+		const double up = x.to_pa > x.left_pa ? x.mol * GAS_CONSTANT * std::max(x.kelvin, x.to_kelvin) * chem::log(x.to_pa / x.left_pa) / e->pump_efficiency : 0.0; // (Stage 269: at the warmer)
 		if (std::fabs(static_cast<double>(x.work) - up / JOULE_PER_QUANTUM) > 0.5 + 1e-9 * up / JOULE_PER_QUANTUM) {
 			say("did other work than its compression over its efficiency", x.edge.index);
 		}
