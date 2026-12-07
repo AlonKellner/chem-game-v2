@@ -6397,6 +6397,10 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
 - **The keyboard** (with no text field typed into):
   - *Tab* and *Shift+Tab* move the focus through the groups and the controls in reading order; a grid group (the
     bench, the cabinet's boxes, Storage, the list's rows, the library's rows) is one stop.
+  - (Stage 290) *The focus is always on the screen*: moved to a thing of the bench past the view, the view moves at its
+    scale to show it, as a page scrolls to what the keys reach. What the view does not show is not in the tree (as a
+    list's rows scrolled away); the view's own buttons are a group of their own; the groups' order reads the bench's
+    place as at 1x, the same at every view.
   - *The arrows* within a grid group: on the bench a cursor moves square by square (an item under it is said); in
     the others from row to row and box to box by their places. On the clock's speed, Left and Right step it a stop
     (the speed's own `-` and `=`; the other sliders' steps are a later part's, Enter pressing their centre).
