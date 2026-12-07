@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 255; each side-by-side screen its own optical pass)
+## 0.263.4 (2026-12-06, Stage 255; each side-by-side screen its own optical pass)
 
 - `docs/TDD_255_SIDE_PASSES.md` (GAME_SPEC §13.17; §18 O18 below 1; the roadmap's T-COM-4, R-COM-4). **Every digest,
   record and session as it was**: what a screen's pass is made at is not the lab's.
