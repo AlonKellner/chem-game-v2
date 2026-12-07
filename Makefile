@@ -37,7 +37,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -103,6 +103,15 @@ shader-profile:
 #   make compile-cost [BASE=main] [STUB=ray_met]
 compile-cost: native
 	@python3 -I tools/compile_cost.py --godot $(GODOT) --project $(CURDIR)/$(GODOT_PROJECT) $(if $(BASE),--base $(BASE),) $(if $(STUB),--stub $(STUB),)
+# (Stage 272) each pass's milliseconds on the GPU by a play's mark: the play in a window, time-limited, alone on the
+# GPU, the governor off, the host's list ended after each kind of pass and the device waited for; BASE=<commit>: that
+# commit's per-pixel source too, turn about (TURNS, 3); STUB=f,g: the tree's without those functions too; WHOLE=1: the
+# list waited for once a frame (the passes together); PLAIN=1: nothing waited for, the frame's own milliseconds alone;
+# GOVERNED=1: that with the governor on, the frame a player has; RAYS=n: the rays' budget (tools/pass_times.py)
+#   make pass-times [PLAY=data/plays/tubes.json] [BASE=main] [STUB=relay_step] [TURNS=3] [WHOLE=1|PLAIN=1|GOVERNED=1] [RAYS=30000] [FPS=33]
+pass-times: native
+	@python3 -I tools/pass_times.py --godot $(GODOT) --project $(CURDIR)/$(GODOT_PROJECT) --play $(CURDIR)/$(PLAY) $(if $(BASE),--base $(BASE),) $(if $(STUB),--stub $(STUB),) \
+		$(if $(TURNS),--turns $(TURNS),) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(filter 1,$(PLAIN)),--plain,) $(if $(filter 1,$(GOVERNED)),--governed,) $(if $(RAYS),--rays $(RAYS),) $(if $(FPS),--fps $(FPS),)
 
 
 
@@ -125,10 +134,10 @@ check_hint = make remote-check $(if $(filter-out all,$(AREA)),AREA=$(AREA),)$(if
 check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
 ifneq ($(TC),)
 	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" -- \
-		$(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
+		tools/doctest_run.sh $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
 else ifneq ($(LTC)$(LSF),)
 	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" -- \
-		$(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
+		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
 else
 	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
 		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'
@@ -267,12 +276,15 @@ core-run:
 ctest:
 	$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure
 
+gate_hint = commit and push: CI's commit gate (stage.yml) gates the commit (tools/ci.py result <sha>; make gate again when the machine is free)
 # Every gate before a merge or a stage close (gates.sh LEVEL=merge), with a timed
 # summary; `make gate` is the commit gate (LEVEL=commit).
 gates:
 	LEVEL=merge $(SLOT) --slots $(JOBS) --kind gate --name gates -- ./gates.sh
+# (Stage 283) documents alone since the gate last passed: nothing to gate, no slots taken (tools/docs_only.py); a gate
+# refused for slots says how CI's commit gate takes it
 gate:
-	LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate -- ./gates.sh
+	@python3 -I tools/docs_only.py || LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate --hint "$(gate_hint)" -- ./gates.sh
 # (Stage 68) every sample of the truth's comparisons and every entry under the sanitizers: before a release, and when
 # a change touches what only the long plays reach (docs/WORKFLOW.md)
 gates-full:

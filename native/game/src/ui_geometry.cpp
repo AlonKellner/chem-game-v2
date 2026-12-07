@@ -125,7 +125,8 @@ auto Ui::Impl::probe_grab(int index, float x, float y) const -> bool {
 	}
 	float hx = 0, hy = 0;
 	probe_point(index, hx, hy);
-	return chem::portable::hypot(x - hx, y - hy) < 10.0f || chem::portable::hypot(x - (hx + 13.0f), y - (hy - 13.0f)) < 8.0f;
+	const float least = at_least(Rect{ hx, hy, 0, 0 }).w / 2; // (Stage 278: its tip's disc at least 24 px across)
+	return chem::portable::hypot(x - hx, y - hy) < std::max(10.0f, least) || chem::portable::hypot(x - (hx + 13.0f), y - (hy - 13.0f)) < 8.0f;
 }
 
 auto Ui::Impl::probe_home_rect(int index, Rect &r) const -> bool {
@@ -231,7 +232,7 @@ auto Ui::Impl::frame_grab(int index, float x, float y) const -> bool {
 		return false;
 	}
 	const Rect h = frame_handle(index);
-	return Rect{ h.x - 4, h.y - 4, h.w + 8, h.h + 8 }.has(x, y);
+	return at_least(Rect{ h.x - 4, h.y - 4, h.w + 8, h.h + 8 }).has(x, y); // (Stage 278: 24 px)
 }
 
 auto Ui::Impl::drop_frame(int index, float x, float y) -> void {

@@ -21,6 +21,93 @@
     brim to the bench while a hand's pour slows; a drop after a pour runs down as a bead of its own.
   - **ksp's second fill 20 mL, not 30**: 30 overfilled the burette, and what ran down its outside dripped into flask
     B uncounted (the student's [OH-] 17 % low). Re-recorded with the user's approval.
+## 0.284.1 (2026-12-07, Stage 268; cells by role, each walk over its role's list)
+
+- `docs/TDD_268_CELLS_BY_ROLE.md` (GAME_SPEC §4.9; the redesign's T-CORE-8, its last part; R-CORE-2).
+  **Every digest, record and session as it was.**
+- **A cell's roles follow from its fields** (`CellRole`, `cell_roles`): reservoir or matter, rigid, elastic, layer,
+  column, piston, tube, passing, split, the world's own.
+- **The world keeps each role's cells in index order** (`World::cells_of`) at every change, exactly (`roles_kept`,
+  asked by the random sweep).
+- **Each walk over one role walks its list:** the rated reactions, the plungers, the overflow, the gas tree's roots and
+  sealed groups, the closure's tops, the layers' equilibria, the columns' heads, gravity's and the surface's cells.
+- T-CORE-8 is complete: the base of the physics knobs (T-KNOB-1).
+## 0.284.0 (2026-12-07, Stage 284; outcomes that cannot be misread: the sessions' dev pains, second part)
+
+- `docs/TDD_284_CLEAR_OUTCOMES.md`. **Tooling only**: every digest, record and session as it was.
+  - **A pre-land ends with its verdict**, `PRE-LAND OK` or `PRE-LAND FAILED` with what failed, and every make says a
+    failed one until the branch moves on (a failed CI gate read as a pass cost a session 37 minutes).
+  - **A remote run's failed shard** has its log fetched and its failed tests said as soon as it ends, not when the
+    whole run does.
+  - **`make verify-record` names the readings that moved** and by how much of their resolution, for the TDD's table.
+  - **A test filter that matches nothing fails** (a comma in it, which the test runner splits at), and the goldens
+    step says to stage a re-record that was meant.
+
+## 0.283.0 (2026-12-07, Stage 283; slots told at once: the sessions' dev pains, first part)
+
+- `docs/TDD_283_SLOTS_AT_ONCE.md`. **Tooling only**: every digest, record and session as it was. Every session put
+  first a run that waited five minutes for this machine's slots and was then refused (a day: 18 of them, 90 minutes
+  waited for nothing).
+  - **A run is told at once** when its wait would pass five minutes, with who holds the slots and their time left;
+    a wait that ran past it anyway is kept while the slots are a minute off.
+  - **A build takes no more slots than it has files to compile**, and **a short run takes free slots** the runs
+    ahead of it cannot use yet, where it ends before they could start.
+  - **`make gate` with documents alone** changed takes no slots; a refused gate says CI's commit gate takes it.
+  - The GPU's lock says how long its holder has left.
+
+## 0.280.1 (2026-12-07, Stage 278; accessibility: every drag a twin, every control a key, targets of 24 pixels)
+
+- `docs/TDD_278_ACCESSIBILITY_TWINS.md` (GAME_SPEC §13.18, its third part; §18 D30; the roadmap's T-COM-A11Y, its
+  third part; R-TEACH-5). **Every digest, record and session as it was.**
+  - **A handle's line by two clicks**: a part's signal port, a monitor's sensing port or a condenser's outlet clicked
+    holds its line, which follows the pointer (or the keyboard's focus) until the next press ends it there; Escape
+    lets it go. (Stage 134's click on the item is replaced: a part is picked up by its middle.)
+  - **Targets of at least 24 pixels**: every item's and handle's press area, drawing unchanged; where they overlap,
+    the nearest centre takes the press.
+  - **Into a square by Tab**: on a bench square, Tab goes through its item's own controls (a plunger, an outlet, a
+    probe, clips, jacks, a tube's ends), then on; Shift+Tab and Escape back to the square.
+  - **A syringe's plunger by the arrows**, a graduation a step, the hand holding it there until the focus leaves; and
+    held at a typed volume from its readout ("hold at 60 mL", "let go").
+  - `data/plays/keyboard_twins.json` (a monitor sensing the fizz flask, wired to an alarm) and
+    `data/plays/keyboard_plunger.json`, by keys alone. A play sends the pointer nothing until it points.
+## 0.280.0 (2026-12-07, Stage 280; a play's frames on the screen's clock)
+
+- `docs/TDD_280_FRAME_CLOCK.md` (GAME_SPEC §12.3; Stage 253's Open). Every digest, record, session and picture as it
+  was (`make pass-ab`: the same bits, 230 marks of 13 plays).
+  - **The view's rest and the probes' scene go by the screen's clock**, its frames' seconds summed, not the machine's
+    (`Impl::screen_ms`). Live play is as it was. A play's view rests after the same frames on every run, under any load,
+    with no tool setting a clock. `Ui::set_clock` now sets only what a frame's work costs (the steps' budget, the
+    probes' rays).
+  - **The host's exposure steps by the frame's seconds** (`OpticsCompute::set_frame_seconds`: 1/120 s in a play), not
+    the machine's time between two runs.
+  - A test runs a play under a machine clock that stands and one that leaps a second a frame, frame for frame alike.
+    Stage 42's O20 and Stage 187's play at rest give frames instead of moving a clock.
+## 0.279.6 (2026-12-07, Stage 272; each pass's milliseconds on the GPU, by a play's mark)
+
+- `docs/TDD_272_PASS_TIMES.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, its fifth part).
+  **No behaviour: every digest, record and session as it was.** The per-pixel source is untouched; the host prints
+  only under `LAB_PASS_TIMES`.
+  - **`make pass-times`** (`tools/pass_times.py`; ctest `pass_times_self_test`): a play in a window, the governor
+    off, the host's list ended after each kind of pass and the device waited for; each mark's median frame by pass
+    (the screen's, the corners', the lean beams', the full beams', the parts apart, the meter), the pixels listed
+    and the corrections put apart. `BASE=<commit>` and `STUB=f,g` play another source turn about with the tree's:
+    a mark is "apart" only where the turns do not meet. `WHOLE=1` one wait a frame, `PLAIN=1` and `GOVERNED=1` the
+    frame's own (a play's rows now give each mark's mean), `RAYS=`, `FPS=`.
+  - **Code a frame does not reach costs it nothing**: the screen's pass at under half its written-out size and the
+    lean passes at two thirds run in the same milliseconds at every mark. A smaller source is for its readers (and,
+    where a stub shows it, the first compile: TDD 259), not for the frame.
+  - **Tracing is 55 to 90 % of a heavy mark's passes**, the corrections a quarter to a third of the moving marks;
+    the drawn bubbles' test costs the stir's lean pass 1.4 ms with no bubble drawn.
+  - **On the bench a player's frame is the CPU's**: with all tracing stubbed no unwaited frame moves. Pour and rest
+    (19 to 20 ms, over the 8.3 ms budget) are the lab's own frame: the hand's pour solved for the hand and again
+    for the view, the scene composed. The pass binds a frame with bodies close together (the tubes close: 117 to
+    128 ms, 82 to 98 governed), a scene settling and a restart.
+  - **A waited mark's milliseconds belong to its run's rate**: the device took 7, 21 and 11 ms for the stir's same
+    lists as its frames came (unwaited, waited, held to 15 a second); why is open. They compare versions and
+    passes; a player's frame is the unwaited one.
+  - Beside: `shader_compiles` without its tools fails on the gates' Linux runners alone, and the Mac runners
+    install no `glslang` (macOS on CI is main's smoke: Stage 263); `tools/slots.py` takes a Godot by its program,
+    not by a line that names the project's folder.
 ## 0.279.5 (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
 
 - `docs/TDD_277_TRAIN_RECORDS.md`. **Tooling only**: every digest, record and session as it was.

@@ -465,7 +465,7 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     what, at = s.get("train"), s.get("train_at", 0)
     now = time.time() if now is None else now
     if what not in ("landed", "conflict", "records", "failed") or at < now - 3 * 86400:
-        return 0
+        return pre_banner(branch, s, head, now)
     when = time.strftime("%H:%M", time.localtime(at))
     if what == "landed":
         if s.get("train_said"):
@@ -481,6 +481,21 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
         return 0  # (the branch moved on: its fix is under way)
     print(f"!! land: {branch} not landed ({what}, {when}): {s.get('train_hint', '')}"
           + (f" [{', '.join(s.get('train_files') or [])[:160]}]" if s.get("train_files") else ""), file=sys.stderr)
+    return 0
+
+
+def pre_banner(branch, s, head, now):
+    """(Stage 284) A failed pre-land said at every make while the branch stands where it was tested (2026-12-07: a
+    failed CI gate read as passed, the branch merged on; 37 minutes lost): its verdict line (tools/land.py)."""
+    result, ended = s.get("result"), s.get("ended", 0)
+    if result in (None, "ok", "running") or ended < now - 3 * 86400 or s.get("train") in ("queued", "on its way"):
+        return 0
+    if head is None:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if head != s.get("branch_tip"):
+        return 0
+    print(f"!! {L.verdict_line(branch, s, 1)} at {time.strftime('%H:%M', time.localtime(ended))}: fix it on the "
+          "branch, then make pre-land", file=sys.stderr)
     return 0
 
 
@@ -519,6 +534,16 @@ def self_test():
         with contextlib.redirect_stderr(err):
             banner(branch="stage-1", head=head, state=st, now=now)
         assert bool(err.getvalue()) == said, (st, head, err.getvalue())
+    # (Stage 284) a failed pre-land: said while the branch stands at the tip it tested; not a passed or running one
+    for st, head, said in ((dict(result="ci-failed", ended=100, branch_tip="t", ci_url="u"), "t", True),
+                           (dict(result="ci-failed", ended=100, branch_tip="t"), "u", False),
+                           (dict(result="fail", ended=100, branch_tip="t", log="/nonexistent"), "t", True),
+                           (dict(result="ok", ended=100, branch_tip="t"), "t", False),
+                           (dict(result="running", ended=100, branch_tip="t"), "t", False)):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            banner(branch="stage-1", head=head, state=st, now=100)
+        assert bool(err.getvalue()) == said and (not said or "PRE-LAND FAILED" in err.getvalue()), (st, err.getvalue())
     print("train: self-test ok")
     return 0
 

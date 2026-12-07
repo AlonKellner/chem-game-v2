@@ -45,7 +45,7 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
-	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || name == "replay:track" || name == "side:track") {
+	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
 		return Role::Slider;
 	}
 	for (const char *f : { "search:", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
@@ -71,6 +71,27 @@ a11y::Role role_of(std::string_view name) {
 bool left_out(std::string_view name) {
 	return name == "cabinet:scroll" || name == "experiments:scroll" || starts(name, "experiments:bar") || starts(name, "inner:") || starts(name, "square:") ||
 			(starts(name, "replay:") && layer_of(name) == ListLayer);
+}
+
+// (Stage 278) whether a bench element is a control of the item `id`: its name's id (after its family, before an `@`, a
+// `.` or a tube's `~`), or either end of a tube's
+bool control_of(std::string_view name, std::string_view id) {
+	const size_t colon = name.find(':');
+	if (colon == std::string_view::npos || starts(name, "item:") || starts(name, "square:") || id.empty()) {
+		return false;
+	}
+	std::string_view rest = name.substr(colon + 1);
+	rest = rest.substr(0, rest.find('@'));
+	while (!rest.empty()) {
+		const size_t tilde = rest.find('~');
+		std::string_view one = rest.substr(0, tilde);
+		one = one.substr(0, one.find('.'));
+		if (one == id) {
+			return true;
+		}
+		rest = tilde == std::string_view::npos ? std::string_view() : rest.substr(tilde + 1);
+	}
+	return false;
 }
 
 } // namespace
@@ -371,6 +392,17 @@ auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, do
 		share = pour_fraction;
 		return true;
 	}
+	if (starts(name, "plunger:")) { // (Stage 278) a syringe's plunger: its volume, a graduation a stop
+		const int i = item_index(name.substr(8, name.find('@') == std::string::npos ? std::string::npos : name.find('@') - 8));
+		if (i < 0 || !plunger_handle(i, view.items[static_cast<size_t>(i)].plunger_ml, track)) {
+			return false;
+		}
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const double most = std::max(v.nominal_ml, 1.0);
+		share = v.plunger_ml / most;
+		stop = plunger_graduation(i) / most;
+		return true;
+	}
 	const size_t colon = name.find(':'), at = name.find('@');
 	if (at == std::string::npos || colon == std::string::npos) {
 		return false;
@@ -398,6 +430,10 @@ auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, do
 auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::string {
 	if (starts(name, "panel:slider@")) {
 		return text_of("%.0f%% of its liquid", 100.0 * share);
+	}
+	if (starts(name, "plunger:")) {
+		const int i = item_index(name.substr(8, name.find('@') == std::string::npos ? std::string::npos : name.find('@') - 8));
+		return i < 0 ? std::string() : text_of("%.0f mL", share * std::max(view.items[static_cast<size_t>(i)].nominal_ml, 1.0));
 	}
 	const size_t colon = name.find(':'), at = name.find('@');
 	const int i = at == std::string::npos ? -1 : item_index(name.substr(colon + 1, at - colon - 1));
@@ -432,6 +468,12 @@ auto Ui::Impl::kb_press(Ui &ui, bool menu_press) -> void {
 }
 
 auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name) -> void {
+	if (kb_plunging && name != kb_focus) {
+		kb_pressing = true;
+		ui.pointer(kb_plunge_x, kb_plunge_y, false); // (Stage 278) the plunger's handle let go where the keys held it: free
+		kb_pressing = false;
+		kb_plunging = false;
+	}
 	kb_focus = name;
 	kb_shown = true;
 	const bool square = starts(name, "square:");
@@ -509,6 +551,15 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const bool arrow = key == Ui::KeyUp || key == Ui::KeyDown || key == Ui::KeyLeft || key == Ui::KeyRight;
 	const bool tab = key == Ui::KeyTab || key == Ui::KeyBackTab;
 	const bool act = (key == Ui::KeyEnter || (key == Ui::KeyText && codepoint == ' ')) && kb_shown && !kb_focus.empty();
+	if (key == Ui::KeyEscape && kb_shown && !kb_square.empty() && !starts(kb_focus, "square:") && !line_in_hand && !carrying && !panel) {
+		// (Stage 278) a square's control: Escape back to its square (a line or a thing in hand, a panel: theirs first)
+		Rect r;
+		const int item = kb_rect(kb_square, r) ? item_at(r.cx(), r.cy(), -1, true) : -1;
+		if (item >= 0 && control_of(kb_focus, id(item))) {
+			kb_move_to(ui, elements_now(ui.draw()), kb_square);
+			return true;
+		}
+	}
 	if (!arrow && !tab && !act && key != Ui::KeyMenu) {
 		return false;
 	}
@@ -580,6 +631,48 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	};
 	const int n = static_cast<int>(stops.size());
 	const int here = stop_of(at);
+	// (Stage 278, GAME_SPEC §13.18: the grid pattern) a square's controls: its item's own on the bench, in reading order
+	const auto controls_of = [&](const std::string &square) {
+		std::vector<int> out;
+		Rect r;
+		if (!starts(square, "square:") || !kb_rect(square, r)) {
+			return out;
+		}
+		const int item = item_at(r.cx(), r.cy(), -1, true);
+		if (item < 0) {
+			return out;
+		}
+		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
+			const a11y::Element &c = tree[static_cast<size_t>(i)];
+			if (c.group == "bench" && (c.state & a11y::Held) == 0 && control_of(c.name, id(item))) {
+				out.push_back(i);
+			}
+		}
+		return out;
+	};
+	const std::vector<int> in_square = starts(kb_focus, "square:") ? controls_of(kb_focus) : controls_of(kb_square);
+	const auto place_in = [&](int i) {
+		const auto found = std::find(in_square.begin(), in_square.end(), i);
+		return found == in_square.end() ? -1 : static_cast<int>(found - in_square.begin());
+	};
+	const int in_place = starts(kb_focus, "square:") ? -1 : place_in(at);
+	if (tab && starts(kb_focus, "square:") && key == Ui::KeyTab && !in_square.empty()) {
+		const std::string square = kb_focus;
+		kb_move_to(ui, tree, tree[static_cast<size_t>(in_square.front())].name);
+		kb_square = square; // (Escape and Shift+Tab come back to it)
+		return true;
+	}
+	if (tab && in_place >= 0) {
+		const int next = in_place + (key == Ui::KeyTab ? 1 : -1);
+		if (next >= 0 && next < static_cast<int>(in_square.size())) {
+			kb_move_to(ui, tree, tree[static_cast<size_t>(in_square[static_cast<size_t>(next)])].name);
+		} else if (next < 0) {
+			kb_move_to(ui, tree, kb_square);
+		} else {
+			enter_stop((here + 1) % n); // (past its last: on past the bench)
+		}
+		return true;
+	}
 	if (tab) {
 		const int step = key == Ui::KeyTab ? 1 : -1;
 		enter_stop(here < 0 ? (step > 0 ? 0 : n - 1) : (here + step + n) % n);
@@ -591,17 +684,27 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	}
 	const a11y::Element &e = tree[static_cast<size_t>(at)];
 	const int dx = key == Ui::KeyLeft ? -1 : key == Ui::KeyRight ? 1 : 0, dy = key == Ui::KeyUp ? -1 : key == Ui::KeyDown ? 1 : 0;
-	if (e.role == a11y::Role::Grid) {
+	const bool from_control = in_place >= 0 && e.role != a11y::Role::Slider; // (Stage 278: back to its square, a square on)
+	if (e.role == a11y::Role::Grid || from_control) {
 		// the bench: a square on
+		const std::string &square = from_control ? kb_square : kb_focus;
 		int c = 0, r = 0;
-		const size_t comma = kb_focus.find(',');
+		const size_t comma = square.find(',');
 		if (comma != std::string::npos) {
-			c = std::atoi(kb_focus.c_str() + 7);
-			r = std::atoi(kb_focus.c_str() + comma + 1);
+			c = std::atoi(square.c_str() + 7);
+			r = std::atoi(square.c_str() + comma + 1);
 		}
-		c = std::clamp(c + dx, 0, std::max(0, e.cols - 1));
-		r = std::clamp(r + dy, 0, std::max(0, e.rows - 1));
+		const a11y::Element *grid = &e;
+		for (const a11y::Element &g : tree) {
+			grid = g.role == a11y::Role::Grid && g.group == "bench" ? &g : grid;
+		}
+		c = std::clamp(c + dx, 0, std::max(0, grid->cols - 1));
+		r = std::clamp(r + dy, 0, std::max(0, grid->rows - 1));
 		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
+		return true;
+	}
+	if (starts(e.name, "plunger:")) {
+		plunger_step(ui, e.name, dx > 0 || dy < 0 ? 1 : -1);
 		return true;
 	}
 	if (Rect track; e.role == a11y::Role::Slider && !starts(e.name, "speed:")) {
@@ -697,6 +800,44 @@ std::string Ui::take_spoken() {
 std::vector<a11y::Element> Ui::elements() {
 	const DrawList &drawn = draw();
 	return impl_->elements_now(drawn);
+}
+
+// (Stage 278, GAME_SPEC §13.18) a syringe's plunger a graduation on (`dir` 1 out, -1 in): its handle held by the
+// pointer, as a hand holds it, and moved to the volume's place; the hand there until the focus leaves (its pointer let
+// go: the plunger free). Pointer events alone, so a replay plays it as it was
+auto Ui::Impl::plunger_step(Ui &ui, const std::string &name, int dir) -> void {
+	const int i = item_index(name.substr(8, name.find('@') == std::string::npos ? std::string::npos : name.find('@') - 8));
+	if (i < 0) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const double grad = plunger_graduation(i), most = std::max(v.nominal_ml, 1.0);
+	const bool held = plunging == i && down && kb_plunging;
+	const double was = held ? kb_plunge_ml : std::round(v.plunger_ml / grad) * grad;
+	const double next = std::clamp(was + dir * grad, 0.0, most);
+	const std::string handle = "plunger:" + v.id;
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	if (!ui.locate(handle, x0, y0) || !ui.locate(handle + "@" + text_of("%g", next), x1, y1)) {
+		return; // (the screen's points, at the view: what a hand presses)
+	}
+	kb_pressing = true;
+	if (!held) {
+		ui.pointer(x0, y0, false);
+		ui.pointer(x0, y0, true); // (its handle taken where it is)
+	}
+	ui.pointer(held ? kb_plunge_x : x0, y1, true); // (where the handle stands at the volume)
+	kb_pressing = false;
+	kb_plunging = plunging == i;
+	kb_plunge_ml = next;
+	kb_plunge_x = held ? kb_plunge_x : x0;
+	kb_plunge_y = y1;
+	spoken = text_of("%.0f mL", next);
+}
+
+auto Ui::Impl::plunger_graduation(int index) const -> double {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	return g != nullptr && g->graduation_ml > 0.0 ? g->graduation_ml : 1.0;
 }
 
 } // namespace lab

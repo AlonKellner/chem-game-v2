@@ -627,7 +627,11 @@ struct Ui::Impl {
 	View vw = view_whole(VIEW_ROOM);
 	View composed_at = view_whole(VIEW_ROOM); // the view the scene was last made at
 	double view_changed_ms = -1.0e30;
-	bool view_moving() const { return clock_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
+	// (Stage 280) the screen's own time: its frames' seconds summed (`clock`), not the machine's. What the view's rest
+	// and the probes' scene are told by, so a play's frames are the same at every run, on any machine and under any
+	// load; clock_ms stays the machine's, for what a frame's work costs (the steps' budget, the probes' rays)
+	double screen_ms() const { return clock * 1000.0; }
+	bool view_moving() const { return screen_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
 	void set_view(const View &v);
 	int room_paint = 0;
 	static constexpr ViewRoom VIEW_ROOM{ ROOM.x, ROOM.y, ROOM.w, ROOM.h };
@@ -1069,6 +1073,12 @@ struct Ui::Impl {
 	static bool a11y_grid(std::string_view group);
 	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
 	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
+	bool kb_plunging = false; // (Stage 278) a plunger's handle held by the keys, at kb_plunge_ml
+	double kb_plunge_ml = 0.0;
+	float kb_plunge_x = 0.0f, kb_plunge_y = 0.0f; // (the screen's point the keys hold it at)
+	void plunger_step(Ui &ui, const std::string &name, int dir);
+	double plunger_graduation(int index) const;
+	std::string kb_square; // (Stage 278) the square whose item's controls Tab entered: Escape and Shift+Tab come back to it
 	bool kb_shown = false, kb_pressing = false;
 	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
 	std::string spoken;
@@ -1143,6 +1153,8 @@ struct Ui::Impl {
 	int making = -1; // a part's kind, taken out of the cabinet (Stage 241; the drawer until then)
 	bool making_carried = false; // and in hand, no button held (Stage 34): the next press puts it down
 	int wiring = -1; // the part whose port a wire is drawn from
+	bool line_in_hand = false; // (Stage 278) a handle's line begun by a click: the next press ends it
+	void end_line(float x, float y);
 	int sensing = -1; // the part whose sensing port a sensing line is drawn from (§13.3, Stage 26)
 	int draining = -1; // the condenser whose outlet a line is drawn from, to the vessel it runs into (Stage 34)
 	std::vector<std::string> rung, chain; // the alarms that rang, and the parts that set them off, until the clock plays
@@ -1478,7 +1490,8 @@ struct Ui::Impl {
 		}
 		return false;
 	}
-	std::string supply_text; // (Stage 151) what is typed for a supply's voltage or current
+	std::string supply_text; // (Stage 151) what is typed for a supply's voltage or current; (Stage 278) a syringe's volume
+	bool hold_rects(int index, Rect &hold, Rect &free) const;
 	bool supply_rects(int index, Rect &volts, Rect &amps) const; // its two set buttons, while it is selected on the bench
 	bool type_supply(Ui::Key key, uint32_t codepoint);
 	static constexpr float INVERTED_GAP = 24; // an upside-down vessel's mouth above the mouth it pours into
@@ -1548,7 +1561,7 @@ struct Ui::Impl {
 	double plunger_ml_at(int index, float y) const;
 	bool plunger_grab(int index, float x, float y) const {
 		Rect h;
-		return plunger_handle(index, view.items[static_cast<size_t>(index)].plunger_ml, h) && Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }.has(x, y);
+		return plunger_handle(index, view.items[static_cast<size_t>(index)].plunger_ml, h) && at_least(Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }).has(x, y);
 	}
 	void plunge(float y);
 	bool frame_grab(int index, float x, float y) const;
@@ -1635,7 +1648,29 @@ struct Ui::Impl {
 	// the item under a point, the topmost; not the tray, not `except`; with
 	// `on_bench`, only what stands on the bench (what can be joined or poured into)
 	int item_at(float x, float y, int except = -1, bool on_bench = false) const;
-	int item_at(float x, float y, int except, bool on_bench, bool in_front) const;
+	// `grown`: (Stage 278) of the items whose area is held only once it is at least 24 px, the nearest centre's
+	int item_at(float x, float y, int except, bool on_bench, bool in_front, bool grown = false) const;
+	// (Stage 278, GAME_SPEC §13.18, WCAG 2.5.8) a press area at least 24 of the screen's pixels each way, grown about its
+	// centre where it is smaller (in the room's layout, at the view's zoom); what is drawn is unchanged
+	static constexpr float LEAST_PX = 24.0f;
+	mutable float least_px = LEAST_PX; // (D30's self-test asks at another)
+	Rect at_least(const Rect &r) const {
+		const float least = least_px / (vw.scale > 0.0f ? vw.scale : 1.0f);
+		Rect out = r;
+		if (out.w < least) {
+			out.x = r.cx() - least / 2;
+			out.w = least;
+		}
+		if (out.h < least) {
+			out.y = r.cy() - least / 2;
+			out.h = least;
+		}
+		return out;
+	}
+	// (Stage 278) what a press at (x, y) on the bench takes of the handles (a sensing port, an outlet, a signal port):
+	// the one whose area holds it with the nearest centre, unless an item's body under it is nearer; -1 none.
+	// `kind`: 0 sense, 1 outlet, 2 port
+	int handle_at(float x, float y, int &kind) const;
 
 	// An item's controls are not on the bench (GAME_SPEC §13.1, Stage 22): they are in the readout's column, under
 	// the selected item's name, for the item that is selected. Where the readout's rows begin:

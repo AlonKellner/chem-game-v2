@@ -7,7 +7,7 @@ namespace lab {
 auto Ui::Impl::set_view(const View &v) -> void {
 	if (v != vw) {
 		vw = v;
-		view_changed_ms = clock_ms();
+		view_changed_ms = screen_ms(); // (Stage 280: the screen's time)
 	}
 }
 

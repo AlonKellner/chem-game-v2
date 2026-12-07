@@ -27,7 +27,15 @@ void TutorialRecorder::add(TutorialGesture g) {
 void TutorialRecorder::pointer(float x, float y, bool down, bool right) {
 	if (down && !down_) {
 		typing_ = false;
-		if (!hand_.empty()) {
+		if (!line_.empty()) {
+			// (Stage 278) a handle's line in hand: the press ends it there, the drag it is
+			const std::string to = namer_(x, y, line_);
+			consumed_ = true;
+			if (!to.empty() && !own(to) && to != line_) {
+				add(TutorialGesture{ true, line_, to, {} });
+			}
+			line_.clear();
+		} else if (!hand_.empty()) {
 			// where the item in hand goes: the press puts it down there
 			const std::string to = namer_(x, y, "item:" + hand_);
 			consumed_ = true;
@@ -61,6 +69,8 @@ void TutorialRecorder::pointer(float x, float y, bool down, bool right) {
 				}
 			} else if (starts(pressed_, "item:") && !right_) {
 				clicked_ = pressed_; // (picked up, or not: held says)
+			} else if ((starts(pressed_, "sense:") || starts(pressed_, "outlet:") || starts(pressed_, "port:")) && !right_) {
+				line_ = pressed_; // (Stage 278) its line in hand: the next press ends it
 			} else {
 				add(TutorialGesture{ false, pressed_, {}, {} });
 			}
@@ -85,6 +95,10 @@ void TutorialRecorder::held(bool carrying) {
 
 void TutorialRecorder::typed(std::string_view text) {
 	if (text.empty()) {
+		return;
+	}
+	if (text == "\x1b" && !line_.empty()) {
+		line_.clear(); // (Stage 278) a line in hand let go by Escape: none drawn, none recorded
 		return;
 	}
 	if (typing_ && !gestures_.empty() && !gestures_.back().type.empty()) {

@@ -303,6 +303,23 @@ struct CellMeta {
 	bool operator==(const CellMeta &) const = default;
 };
 
+// (GAME_SPEC §4.9, Stage 268) What a cell is to the step's processes, from its own fields: a reservoir, or a cell of
+// matter; rigid (a vessel's own cell, a tube's) or elastic (a balloon, the room's air: no reservoir, no layer); a
+// column's layer; a column's head (it has a column's volume); a plunger's; a tube's; the air a pour passes through; a
+// split layer's side; the world's own reservoirs (gravity's, the surface's). One cell may be several. Whether it is
+// frozen or sealed is its state, not its role: a walk still asks
+enum class CellRole : uint8_t { Reservoir = 0, Matter = 1, Rigid = 2, Elastic = 3, Layer = 4, Column = 5, Piston = 6, Tube = 7, Passing = 8, Split = 9, Own = 10 };
+inline constexpr size_t CELL_ROLES = 11;
+inline constexpr uint16_t role_bit(CellRole r) { return static_cast<uint16_t>(1u << static_cast<unsigned>(r)); }
+inline constexpr const char *ROLE_NAMES[CELL_ROLES] = { "reservoir", "matter", "rigid", "elastic", "layer", "column", "piston", "tube", "passing", "split", "own" };
+inline uint16_t cell_roles(const CellMeta &m) {
+	return static_cast<uint16_t>((m.reservoir ? role_bit(CellRole::Reservoir) : role_bit(CellRole::Matter)) | (m.rigid ? role_bit(CellRole::Rigid) : 0) |
+		(!m.reservoir && !m.rigid && !m.layer ? role_bit(CellRole::Elastic) : 0) | (m.layer ? role_bit(CellRole::Layer) : 0) |
+		(m.column_volume > 0.0 ? role_bit(CellRole::Column) : 0) | (m.piston.area > 0.0 ? role_bit(CellRole::Piston) : 0) |
+		(m.tube >= 0 ? role_bit(CellRole::Tube) : 0) | (m.passing ? role_bit(CellRole::Passing) : 0) | (m.share > 0.0 ? role_bit(CellRole::Split) : 0) |
+		(m.gravity || m.surface ? role_bit(CellRole::Own) : 0));
+}
+
 // (Stage 95, GAME_SPEC §6, Tubes) A tube: a path, a bore and a row of cells along it from its end a to its end b,
 // neighbours joined by runs, and at each end an edge to a vessel's cell at a port, or none (closed).
 struct Tube {
@@ -714,18 +731,23 @@ public:
 	// its state (chem/thermo.hpp). false when it has none.
 	bool temperature(CellId cell, double &kelvin) const;
 	std::span<const Edge> edges() const { return edges_; }
-	// (GAME_SPEC §4.8, Stage 267) the edges of one kind, in index order: each that has been of it since it was made or
-	// built (a value set to nought leaves it there: its process passes it by as it did, and what it kept of the edge is
-	// cleared there as before); and each cell's own edges, in index order
+	// (GAME_SPEC §4.8, Stage 267) the edges of one kind, in index order: each that is of it now (a value set to nought
+	// takes it off); and each cell's own edges, in index order
 	std::span<const int32_t> links(LinkKind kind) const { return links_[static_cast<size_t>(kind)]; }
 	std::span<const int32_t> edges_of(CellId cell) const {
 		return cell.index >= 0 && static_cast<size_t>(cell.index) < adjacent_.size() ? std::span<const int32_t>(adjacent_[static_cast<size_t>(cell.index)]) : std::span<const int32_t>();
 	}
-	// the kinds an edge is listed under (its own fields' since it was made or built, link_kinds)
+	// the kinds an edge is listed under (its own fields', link_kinds)
 	uint16_t listed_kinds(EdgeId edge) const { return edge.index >= 0 && static_cast<size_t>(edge.index) < kinds_.size() ? kinds_[static_cast<size_t>(edge.index)] : uint16_t{ 0 }; }
 	// (Stage 267) the lists made again from the edges alone, as a build makes them; true where they are what the world
 	// kept (the tests')
 	bool links_kept() const;
+	// (GAME_SPEC §4.9, Stage 268) the cells of one role, in index order (cell_roles: each that is of it now), and the
+	// roles a cell is listed under
+	std::span<const int32_t> cells_of(CellRole role) const { return cast_[static_cast<size_t>(role)]; }
+	uint16_t listed_roles(CellId cell) const { return cell.index >= 0 && static_cast<size_t>(cell.index) < roles_.size() ? roles_[static_cast<size_t>(cell.index)] : uint16_t{ 0 }; }
+	// (Stage 268) the role lists made again from the cells alone; true where they are what the world kept
+	bool roles_kept() const;
 	// (GAME_SPEC §4.8, Stage 267) a circuit's elements as links of the graph: each joins two nodes, a cell (an
 	// electrode's rod, by its terminal) or a junction (a terminal that is no electrode's: node cell_count() + its index)
 	struct CircuitLink {
@@ -997,6 +1019,11 @@ private:
 	void adjoin(size_t edge); // a new edge: to its ends' lists and its kinds'
 	void relink(size_t edge); // an edge's fields changed: listed under any kind it has come to have
 	void link_all(); // every list made again from the edges (a build)
+	// (Stage 268) each cell's roles as listed, each role's cells in index order (World::cells_of)
+	std::vector<uint16_t> roles_;
+	std::array<std::vector<int32_t>, CELL_ROLES> cast_;
+	void recast(size_t cell); // a cell made, or its fields changed: listed under the roles it has now
+	void cast_all(); // every role list made again from the cells (a build, a rollback)
 	void book(LedgerEntry entry) { // (Stage 266: by the part that made it)
 		entry.process = owner_;
 		ledger_.push_back(std::move(entry));

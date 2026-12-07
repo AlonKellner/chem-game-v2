@@ -415,6 +415,7 @@ std::optional<World> World::Builder::build(std::string *why) const {
 	}
 	world.edges_ = edges_;
 	world.link_all(); // (Stage 267)
+	world.cast_all(); // (Stage 268)
 	world.refresh_sealed();
 	for (const Set &s : amounts_) {
 		if (!known_cell(s.cell)) {
@@ -677,6 +678,7 @@ Refusal World::set_piston(CellId cell, const Piston &piston) {
 		if (!(m.piston == Piston{})) {
 			m.piston = Piston{};
 			touch(static_cast<size_t>(cell.index)); // (Stage 75: its meta changed)
+			recast(static_cast<size_t>(cell.index)); // (Stage 268)
 		}
 		return Refusal::None;
 	}
@@ -695,6 +697,7 @@ Refusal World::set_piston(CellId cell, const Piston &piston) {
 	if (!(m.piston == piston)) {
 		m.piston = piston;
 		touch(static_cast<size_t>(cell.index)); // (Stage 75: its meta changed)
+		recast(static_cast<size_t>(cell.index)); // (Stage 268)
 	}
 	return Refusal::None;
 }
@@ -902,6 +905,45 @@ void World::link_all() {
 	for (size_t e = 0; e < edges_.size(); ++e) {
 		adjoin(e);
 	}
+}
+
+// (GAME_SPEC §4.9, Stage 268) the cells by role: kept by every call that makes a cell or changes what it is
+void World::recast(size_t cell) {
+	if (roles_.size() <= cell) {
+		roles_.resize(cell + 1, 0);
+	}
+	const uint16_t now = cell_roles(meta_[cell]), was = roles_[cell];
+	if (now == was) {
+		return;
+	}
+	const auto at = static_cast<int32_t>(cell);
+	for (size_t r = 0; r < CELL_ROLES; ++r) {
+		const auto bit = static_cast<uint16_t>(1u << r);
+		std::vector<int32_t> &list = cast_[r];
+		if ((now & bit) != 0 && (was & bit) == 0) {
+			list.insert(std::lower_bound(list.begin(), list.end(), at), at);
+		} else if ((now & bit) == 0 && (was & bit) != 0) {
+			list.erase(std::lower_bound(list.begin(), list.end(), at));
+		}
+	}
+	roles_[cell] = now;
+}
+
+void World::cast_all() {
+	roles_.assign(meta_.size(), 0);
+	for (std::vector<int32_t> &list : cast_) {
+		list.clear();
+	}
+	for (size_t c = 0; c < meta_.size(); ++c) {
+		recast(c);
+	}
+}
+
+bool World::roles_kept() const {
+	World fresh;
+	fresh.meta_ = meta_;
+	fresh.cast_all();
+	return fresh.roles_ == roles_ && fresh.cast_ == cast_;
 }
 
 bool World::links_kept() const {
@@ -1497,6 +1539,7 @@ CellId World::add_layer_under(CellId lower, Refusal *why) {
 		}
 		touch(static_cast<size_t>(made.index));
 	}
+	recast(static_cast<size_t>(made.index)); // (Stage 268)
 	if (why != nullptr) {
 		*why = Refusal::None;
 	}
@@ -1537,6 +1580,7 @@ Refusal World::set_side(CellId layer, double share, uint8_t side, bool held) {
 	m.side = side;
 	m.held = held && share > 0.0;
 	touch(static_cast<size_t>(layer.index));
+	recast(static_cast<size_t>(layer.index)); // (Stage 268)
 	if (moved) {
 		++topology_version_; // (a column's share and side are what its columns are read by: Simulation::find_columns)
 	}
@@ -1604,6 +1648,7 @@ Refusal World::unsplit(CellId head) {
 			meta_[c].held = false;
 			meta_[c].divider = CellMeta::Divider{};
 			touch(c);
+			recast(c); // (Stage 268)
 		}
 	}
 	++topology_version_;
@@ -1627,6 +1672,7 @@ CellId World::add_cell(const std::string &name, const CellMeta &meta, Refusal *w
 	names_.push_back(name);
 	meta_.push_back(meta);
 	meta_.back().room = open_.room; // (Stage 101: this world's room)
+	recast(meta_.size() - 1); // (Stage 268)
 	const CellState none{ std::vector<int64_t>(species, 0), 0, std::vector<int64_t>(species, 0) };
 	cells_.push_back(none);
 	revision_.push_back(0);
@@ -1852,6 +1898,7 @@ int World::add_tube(const std::string &name, const Path &path, double bore, int 
 		m.tube = index;
 		m.room = open_.room;
 		meta_.push_back(m);
+		recast(meta_.size() - 1); // (Stage 268)
 		cells_.push_back(none);
 		revision_.push_back(0);
 		matter_revision_.push_back(0);
@@ -2178,6 +2225,7 @@ int World::adopt_tube(const Path &path, double bore, std::span<const CellId> cel
 		meta_[static_cast<size_t>(cells[i].index)].tube = index;
 		meta_[static_cast<size_t>(cells[i].index)].volume = spans[i];
 		touch(static_cast<size_t>(cells[i].index));
+		recast(static_cast<size_t>(cells[i].index)); // (Stage 268)
 	}
 	for (const EdgeId run : runs) {
 		edges_[static_cast<size_t>(run.index)].tube = index;
@@ -2360,7 +2408,8 @@ Refusal World::set_height(CellId cell, double metres) {
 }
 
 CellId World::gravity_cell() const {
-	for (size_t c = 0; c < meta_.size(); ++c) {
+	for (const int32_t own : cells_of(CellRole::Own)) { // (GAME_SPEC §4.9, Stage 268)
+		const auto c = static_cast<size_t>(own);
 		if (meta_[c].reservoir && meta_[c].gravity) {
 			return CellId{ static_cast<int32_t>(c) };
 		}
@@ -2403,7 +2452,8 @@ void World::weigh(CellId cell) {
 }
 
 CellId World::surface_cell() const {
-	for (size_t c = 0; c < meta_.size(); ++c) {
+	for (const int32_t own : cells_of(CellRole::Own)) { // (Stage 268)
+		const auto c = static_cast<size_t>(own);
 		if (meta_[c].reservoir && meta_[c].surface) {
 			return CellId{ static_cast<int32_t>(c) };
 		}

@@ -1,0 +1,21 @@
+{
+	"format": "chem-play/1",
+	"note": "(Stage 278, GAME_SPEC §13.18, D30) Boyle's syringe (data/benches/boyle.json) by the keyboard alone, at a person's pace: Tab to the bench, Tab from the syringe's square to its plunger, the left arrow five times (each a graduation in, the hand holding its handle there), held; Tab away lets it go; Shift+Enter chooses the syringe, 60 typed, Tab to \"hold at 60 mL\", Enter: the hand holds it there. lab_tests.a11y_twins plays it.",
+	"steps": [
+		{ "key": "tab", "until": "bench", "frames": 15, "mark": "to the bench" },
+		{ "arrows_to": "item:s", "frames": 10, "mark": "to the syringe" },
+		{ "key": "tab", "until": "plunger:s", "frames": 15, "mark": "to its plunger" },
+		{ "key": "left", "frames": 20, "mark": "a graduation in" },
+		{ "key": "left", "frames": 20, "mark": "two" },
+		{ "key": "left", "frames": 20, "mark": "three" },
+		{ "key": "left", "frames": 20, "mark": "four" },
+		{ "key": "left", "frames": 20, "mark": "five: held at 95 mL" },
+		{ "frames": 240, "mark": "held" },
+		{ "key": "escape", "frames": 20, "mark": "back to its square: let go" },
+		{ "key": "menu", "frames": 20, "mark": "the syringe chosen" },
+		{ "type": "60", "frames": 20, "mark": "60 typed" },
+		{ "key": "tab", "until": "hold:s", "frames": 15, "mark": "to hold" },
+		{ "key": "enter", "frames": 20, "mark": "held at 60 mL" },
+		{ "frames": 600, "mark": "drawn in" }
+	]
+}
