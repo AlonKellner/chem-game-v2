@@ -7,6 +7,7 @@
 
 #include <filesystem>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -178,4 +179,110 @@ TEST_CASE("a11y twins: D30: a sensing line, a wire and a condenser's line drawn 
 	CHECK(got[0].drag);
 	CHECK(got[0].what == "sense:monitor1");
 	CHECK(got[0].to == "item:flask");
+}
+
+namespace {
+
+// the square an item stands on as a person sees it: the nearest to where it is found
+std::string square_of(lab::Ui &ui, const std::string &item) {
+	float x = 0, y = 0;
+	REQUIRE(ui.locate("item:" + item, x, y));
+	std::string best;
+	float best_d = 0;
+	for (int c = 0; c < ui.lab().view().cols; ++c) {
+		for (int r = 0; r < ui.lab().view().rows; ++r) {
+			float sx = 0, sy = 0;
+			const std::string n = "square:" + std::to_string(c) + "," + std::to_string(r);
+			if (ui.locate(n, sx, sy) && (best.empty() || (sx - x) * (sx - x) + (sy - y) * (sy - y) < best_d)) {
+				best = n;
+				best_d = (sx - x) * (sx - x) + (sy - y) * (sy - y);
+			}
+		}
+	}
+	return best;
+}
+
+// D30's keys: on a bench, from each item's square, Tab reaches every bench control the tree names for it (`also`: a
+// further name expected of the first item that has controls, D30's self-test); what was missed, named
+std::string unreached(lab::Ui &ui, const std::string &also = {}) {
+	std::string out;
+	bool first = true;
+	for (const lab::ItemView &v : ui.lab().view().items) {
+		if (v.place != "bench" || v.col < 0) {
+			continue;
+		}
+		std::set<std::string> wanted;
+		for (const lab::a11y::Element &e : ui.elements()) {
+			const size_t colon = e.name.find(':');
+			if (e.group != "bench" || colon == std::string::npos || e.name.rfind("item:", 0) == 0 || e.name.rfind("square:", 0) == 0) {
+				continue;
+			}
+			const std::string rest = e.name.substr(colon + 1);
+			for (const std::string &end : { rest.substr(0, rest.find('~')), rest.find('~') == std::string::npos ? std::string() : rest.substr(rest.find('~') + 1) }) {
+				if (end.substr(0, end.find_first_of("@.")) == v.id) {
+					wanted.insert(e.name);
+				}
+			}
+		}
+		if (wanted.empty()) {
+			continue;
+		}
+		if (first && !also.empty()) {
+			wanted.insert(also);
+		}
+		first = false;
+		const std::string square = square_of(ui, v.id);
+		ui.focus(square);
+		std::set<std::string> reached;
+		for (int k = 0; k < 40; ++k) {
+			ui.key(lab::Ui::KeyTab);
+			if (ui.focused().rfind("square:", 0) == 0 || !wanted.count(ui.focused())) {
+				break;
+			}
+			reached.insert(ui.focused());
+		}
+		for (const std::string &w : wanted) {
+			out += reached.count(w) ? std::string() : v.id + ": " + w + "; ";
+		}
+		ui.key(lab::Ui::KeyEscape);
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("a11y twins: D30: on every bench, Tab from an item's square goes through every control of that item on the bench, then on; Shift+Tab back to the square, Escape too; its self-test: a control left out is found (Stage 278)") {
+	int squares = 0;
+	for (const std::string &bench : benches()) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read(bench), why);
+		REQUIRE(ui != nullptr);
+		ui->frame(1.0 / 60.0);
+		const std::string missed = unreached(*ui);
+		const std::string said = bench + ": " + missed;
+		CHECK_MESSAGE(missed.empty(), said);
+		squares += missed.empty() ? 1 : 0;
+	}
+	CHECK(squares > 70);
+	// back: Shift+Tab from the first control, and Escape from any, to the square
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/syringes.json"), why);
+	REQUIRE(ui != nullptr);
+	ui->frame(1.0 / 60.0);
+	const lab::ItemView *air = nullptr;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		air = v.id == "air" ? &v : air;
+	}
+	REQUIRE(air != nullptr);
+	const std::string square = square_of(*ui, air->id);
+	ui->focus(square);
+	ui->key(lab::Ui::KeyTab);
+	CHECK(ui->focused() == "plunger:air");
+	ui->key(lab::Ui::KeyBackTab);
+	CHECK(ui->focused() == square);
+	ui->key(lab::Ui::KeyTab);
+	ui->key(lab::Ui::KeyEscape);
+	CHECK(ui->focused() == square);
+	// the self-test: a control expected that no Tab reaches
+	CHECK(!unreached(*ui, "lock:nowhere").empty());
 }

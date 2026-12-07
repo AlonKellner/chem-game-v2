@@ -73,6 +73,27 @@ bool left_out(std::string_view name) {
 			(starts(name, "replay:") && layer_of(name) == ListLayer);
 }
 
+// (Stage 278) whether a bench element is a control of the item `id`: its name's id (after its family, before an `@`, a
+// `.` or a tube's `~`), or either end of a tube's
+bool control_of(std::string_view name, std::string_view id) {
+	const size_t colon = name.find(':');
+	if (colon == std::string_view::npos || starts(name, "item:") || starts(name, "square:") || id.empty()) {
+		return false;
+	}
+	std::string_view rest = name.substr(colon + 1);
+	rest = rest.substr(0, rest.find('@'));
+	while (!rest.empty()) {
+		const size_t tilde = rest.find('~');
+		std::string_view one = rest.substr(0, tilde);
+		one = one.substr(0, one.find('.'));
+		if (one == id) {
+			return true;
+		}
+		rest = tilde == std::string_view::npos ? std::string_view() : rest.substr(tilde + 1);
+	}
+	return false;
+}
+
 } // namespace
 
 auto Ui::Impl::a11y_layer() const -> int {
@@ -509,6 +530,15 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const bool arrow = key == Ui::KeyUp || key == Ui::KeyDown || key == Ui::KeyLeft || key == Ui::KeyRight;
 	const bool tab = key == Ui::KeyTab || key == Ui::KeyBackTab;
 	const bool act = (key == Ui::KeyEnter || (key == Ui::KeyText && codepoint == ' ')) && kb_shown && !kb_focus.empty();
+	if (key == Ui::KeyEscape && kb_shown && !kb_square.empty() && !starts(kb_focus, "square:") && !line_in_hand && !carrying && !panel) {
+		// (Stage 278) a square's control: Escape back to its square (a line or a thing in hand, a panel: theirs first)
+		Rect r;
+		const int item = kb_rect(kb_square, r) ? item_at(r.cx(), r.cy(), -1, true) : -1;
+		if (item >= 0 && control_of(kb_focus, id(item))) {
+			kb_move_to(ui, elements_now(ui.draw()), kb_square);
+			return true;
+		}
+	}
 	if (!arrow && !tab && !act && key != Ui::KeyMenu) {
 		return false;
 	}
@@ -580,6 +610,48 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	};
 	const int n = static_cast<int>(stops.size());
 	const int here = stop_of(at);
+	// (Stage 278, GAME_SPEC §13.18: the grid pattern) a square's controls: its item's own on the bench, in reading order
+	const auto controls_of = [&](const std::string &square) {
+		std::vector<int> out;
+		Rect r;
+		if (!starts(square, "square:") || !kb_rect(square, r)) {
+			return out;
+		}
+		const int item = item_at(r.cx(), r.cy(), -1, true);
+		if (item < 0) {
+			return out;
+		}
+		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
+			const a11y::Element &c = tree[static_cast<size_t>(i)];
+			if (c.group == "bench" && (c.state & a11y::Held) == 0 && control_of(c.name, id(item))) {
+				out.push_back(i);
+			}
+		}
+		return out;
+	};
+	const std::vector<int> in_square = starts(kb_focus, "square:") ? controls_of(kb_focus) : controls_of(kb_square);
+	const auto place_in = [&](int i) {
+		const auto found = std::find(in_square.begin(), in_square.end(), i);
+		return found == in_square.end() ? -1 : static_cast<int>(found - in_square.begin());
+	};
+	const int in_place = starts(kb_focus, "square:") ? -1 : place_in(at);
+	if (tab && starts(kb_focus, "square:") && key == Ui::KeyTab && !in_square.empty()) {
+		const std::string square = kb_focus;
+		kb_move_to(ui, tree, tree[static_cast<size_t>(in_square.front())].name);
+		kb_square = square; // (Escape and Shift+Tab come back to it)
+		return true;
+	}
+	if (tab && in_place >= 0) {
+		const int next = in_place + (key == Ui::KeyTab ? 1 : -1);
+		if (next >= 0 && next < static_cast<int>(in_square.size())) {
+			kb_move_to(ui, tree, tree[static_cast<size_t>(in_square[static_cast<size_t>(next)])].name);
+		} else if (next < 0) {
+			kb_move_to(ui, tree, kb_square);
+		} else {
+			enter_stop((here + 1) % n); // (past its last: on past the bench)
+		}
+		return true;
+	}
 	if (tab) {
 		const int step = key == Ui::KeyTab ? 1 : -1;
 		enter_stop(here < 0 ? (step > 0 ? 0 : n - 1) : (here + step + n) % n);
@@ -591,16 +663,22 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	}
 	const a11y::Element &e = tree[static_cast<size_t>(at)];
 	const int dx = key == Ui::KeyLeft ? -1 : key == Ui::KeyRight ? 1 : 0, dy = key == Ui::KeyUp ? -1 : key == Ui::KeyDown ? 1 : 0;
-	if (e.role == a11y::Role::Grid) {
+	const bool from_control = in_place >= 0 && e.role != a11y::Role::Slider; // (Stage 278: back to its square, a square on)
+	if (e.role == a11y::Role::Grid || from_control) {
 		// the bench: a square on
+		const std::string &square = from_control ? kb_square : kb_focus;
 		int c = 0, r = 0;
-		const size_t comma = kb_focus.find(',');
+		const size_t comma = square.find(',');
 		if (comma != std::string::npos) {
-			c = std::atoi(kb_focus.c_str() + 7);
-			r = std::atoi(kb_focus.c_str() + comma + 1);
+			c = std::atoi(square.c_str() + 7);
+			r = std::atoi(square.c_str() + comma + 1);
 		}
-		c = std::clamp(c + dx, 0, std::max(0, e.cols - 1));
-		r = std::clamp(r + dy, 0, std::max(0, e.rows - 1));
+		const a11y::Element *grid = &e;
+		for (const a11y::Element &g : tree) {
+			grid = g.role == a11y::Role::Grid && g.group == "bench" ? &g : grid;
+		}
+		c = std::clamp(c + dx, 0, std::max(0, grid->cols - 1));
+		r = std::clamp(r + dy, 0, std::max(0, grid->rows - 1));
 		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
 		return true;
 	}
