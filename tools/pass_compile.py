@@ -9,7 +9,7 @@ glslang, and reads the SPIR-V: the functions the pass holds (the compiler leaves
 instructions, and its main's instructions with every call written out where it is made. That last is counted as the
 device's compiler meets it: after constants are carried through the locals (SPIRV-Tools' spirv-opt, no inlining) and
 over what can then be reached; a pass's cold compile on the device follows it (docs/TDD_259). tools/pass_budget.json
-holds each pass's two counts, and a pass may be SLACK over them (Stage 272: on every machine alike; held to the
+holds each pass's two counts, and a pass may be SLACK over them (Stage 279: on every machine alike; held to the
 instruction on the record's own tools alone, a few instructions more passed the runners, whose tools are others, and
 then failed every gate on the machine that has the record's): a stage that adds more to a pass raises them there
 (--write), and the entry's line says where the counts are no longer the record's.
