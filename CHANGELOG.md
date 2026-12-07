@@ -29,8 +29,16 @@
     product held under a quantum by the fast equilibria: brochantite's copper in ammonia, as the ammine) has its step
     judged on the cell as they leave it; brochantite dissolves into 1 M ammonia within seconds, into water only to its
     balance.
-  - **The ammine experiment** washes its cake with 1:1 ammonia-ethanol, then ethanol, as the procedure does: in the
-    humid room it dries, 98.6 % collected, its copper 25.91 % (pure 25.86).
+  - **The ammine experiment** is made as the sources make it (Brauer, Biltz and Hall, Horn and Taylor, the teaching
+    manuals): its cake washed with 1:1 ammonia-ethanol, then ethanol, then acetone (a new bottle on the bench), dried
+    on the suction until it holds under 5 mg of water, and warmed back to the room before it is weighed. The chilled
+    cake takes the room's water as dew and gives it up within half an hour: 79 % collected (the sources' 76 to 96 %),
+    its copper 25.92 % (pure 25.86); about 20 minutes at a person's pace.
+  - **The copper ammines' pair with sulfate**: copper sulfate's Pitzer parameters (none measured for an ammine), so a
+    concentrated ammine liquor's activities are a 2:2 salt's, not Debye and Hückel's alone (which let a cake's dew
+    dissolve seven times the salt it does, and held its water); the salt's S° calibrated again to its solubility.
+  - **A conduit's crossing takes each species' share to its nearest quantum**, so what stays keeps what crosses'
+    composition: a syringe pushed to its last two quanta of water no longer keeps an ion of each of water's own in them.
   - **The guide** holds a gas's dissolved form (CO₂(aq), NH₃(aq)) to 1 % of itself a step: the iodine clock's water
     in the room's carbon dioxide converges again (0.86 of a resolution; the demo 0.2 % more steps).
   - The search, the cabinet's themes and the trust page count steam as room air.

@@ -2550,7 +2550,9 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   (−1263.6 kJ/mol) and a 1.5-hydrate (−1698.3), ΔfH° alone (Table 36, p. 2-157). ΔfH° −1553.4 **derived**, the
   monohydrate between them; Cp 274.24 a Neumann-Kopp sum (design: CuSO₄·H₂O's 134 and four of ammonia gas's 35.06);
   S° 398.28 **calibrated** to its one measured solubility, 18.5 g in 100 g of water at 21.5 C (Brauer 1965, Handbook of
-  Preparative Inorganic Chemistry, 2nd ed., vol. 2, p. 1021). Density 1.787 g/cm³ from its cell (COD 2310816, Mazzi
+  Preparative Inorganic Chemistry, 2nd ed., vol. 2, p. 1021). (Stage 256) S° 385.50, calibrated again to the same
+  point under the ammines' pair with sulfate (below, "The ammine salt's liquor"); Horn and Taylor 1904 measured 18.05 g
+  at 21 to 22 C in a sealed tube, 2.4 % under Brauer's, likely its source. Density 1.787 g/cm³ from its cell (COD 2310816, Mazzi
   1955). Weak: one point; its fall in ethanol is Born's prediction (the complex at the default radius, 3 Å), not
   measured. Its growth and nucleation the pentahydrate's (design).
 - **Aluminium in base**, 2 Al + 2 OH⁻ + 6 H₂O → 2 Al(OH)₄⁻ + 3 H₂: Porciúncula, Marcilio, Tessaro and Gerchmann 2012
@@ -2933,3 +2935,36 @@ and ethanol, then with ethanol. Its ammonia keeps the copper as its tetrammine w
 - Patent RU2251528C1: the crystals washed with 1:1 ethanol and 25 % ammonia, then with 1:1 ethanol and diethyl ether.
 - The bottle: 25 mL of 15 M ammonia (0.90 g/mL: 22.5 g, of it 0.375 mol NH₃, 28 % by mass, and 16.1 g of water) and
   25 mL of ethanol (19.7 g). Pure ethanol stands for 95 %, and room temperature for chilled.
+
+## The ammine salt's liquor and its drying (Stage 256)
+
+What the preparation needs, read from the sources (a survey for the stage, by reading in full: Brauer 1965 vol. 2
+p. 1021; Biltz and Hall 1909, Laboratory Methods of Inorganic Chemistry, §126 p. 170; Horn and Taylor 1904, Amer.
+Chem. J. 32, 253–285; Mellor, Comprehensive Treatise vol. 3, pp. 251–254; the teaching manuals of Gustavus Adolphus
+(2004), Kingsborough, HBCSE, IGNOU, Edexcel CP12, WikiEducator and CUHK; Sciencemadness thread 157620, woelen; Gluon's
+lab blog):
+- **No dry room.** Every source makes it in an ordinary teaching lab. Brauer and Biltz wash on the suction funnel
+  with 1:1 concentrated ammonia and alcohol, then alcohol, then ether, and dry it "by suction" (Brauer), "at the
+  laboratory temperature" (Biltz). Gluon washes with 25 % ammonia, ethanol, then 15 mL of acetone; woelen with the
+  ammonia-ethanol, then ether, after which the crystals dry "in just a few minutes". The last wash's purpose is the
+  drying: a volatile liquid that carries the ethanol off.
+- **Cold things become wet** (woelen): a cake chilled by its washes and by the air drawn through it takes up the
+  room's water as dew. The model's cake, its acetone drawn off, falls to about −1.5 °C and takes up some 86 mg of
+  dew, which it gives up again as it warms, about half an hour.
+- **Never water**: the salt dissolves at about 18 g in 100 g and hydrolyses in dilution to a basic salt (Horn and
+  Taylor; Mellor). In moist air it turns green, to ammonium sulfate and basic copper sulfate (Kühn, via Mellor):
+  brochantite's composition (Stage 256's two solids).
+- **Yields**: Biltz "almost quantitative", IGNOU 96 %, Gluon 76 %, CP12's worked example 81 % (and over 100 % from a
+  damp cake). The model's: 79 %.
+- **The acetone bottle** (`benches/ammine.json`, "acetone"): 150 g in a 500 mL bottle, design; 10 g poured for the
+  wash, as Gluon's 15 mL (11.8 g). Acetone's vapour pressure, 24.6 kPa at 20 C, is the liquids' table's (Stage 207).
+
+**The ammines' pair with sulfate** (`solutions.json` pairs, Cu(NH₃)ₙ²⁺ with SO₄²⁻, n = 1 to 4): copper sulfate's
+Pitzer and Mayorga 1974 parameters (β0 0.2358, β1 2.485, β2 −47.35, no C-phi), design. None is measured for an
+ammine; the 2:2 sulfates' are alike (magnesium's, zinc's, nickel's in the same table). Without it the ammines had
+Debye and Hückel's term alone, which past an ionic strength of 5 sets a 2:2 salt's activities far too low: the cake's
+dew dissolved 112 mg of the salt into 90 mg of water (the measured solubility gives 16 mg), and the lower-ammine
+liquor left at I ≈ 19 held its water at an activity of 0.45, never to dry. With the pair, the salt's S° is
+calibrated again (385.50, above) to the same solubility. Held by `measured: tetraamminecopper(II) sulfate saturates
+water at Brauer's 18.5 g in 100 g at 21.5 C (Stage 130)` (`native/tests/test_alum.cpp`) and by the experiment's
+strict play (`native/tests/game/test_alum_lab.cpp`: yield over 75 %, the cake dry to 5 mg). Weak: an analogue.

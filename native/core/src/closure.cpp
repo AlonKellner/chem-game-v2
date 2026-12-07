@@ -2066,15 +2066,31 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		const Part &part = from.parts[static_cast<size_t>(x.part)];
 		std::vector<SpeciesAmount> amounts;
 		const CellState &now = world_.snapshot_cell(part.id);
+		// (Stage 256) each species' share to its nearest quantum, so what stays keeps what crosses' composition (a
+		// syringe pushed all but empty kept the floor's remainder of every ion: one of water's own of each in two
+		// quanta of its water, a solution far past the activity model's range that no solve could settle); then the
+		// most plentiful gives back what that rounding took past the share's mass (F1: no more than the law passes)
+		double budget = 0.0, mass = 0.0;
+		size_t most = 0;
 		for (const SpeciesAmount &a : x.liquid ? part.liquid_amounts : part.gas_amounts) {
 			if (x.liquid && !link.dissolved && table.species(a.species).phase == Phase::Aqueous) {
 				continue;
 			}
 			const int64_t there = now.amount[static_cast<size_t>(a.species.index)];
-			const int64_t n = std::min(there, x.share >= 1.0 ? a.amount.quanta : static_cast<int64_t>(static_cast<double>(a.amount.quanta) * x.share));
+			const double quantum_kg = MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(a.species)) * 1e-9;
+			const int64_t n = std::min(there, x.share >= 1.0 ? a.amount.quanta : static_cast<int64_t>(std::llround(static_cast<double>(a.amount.quanta) * x.share)));
+			budget += static_cast<double>(a.amount.quanta) * std::min(x.share, 1.0) * quantum_kg;
 			if (n > 0) {
+				mass += static_cast<double>(n) * quantum_kg;
+				most = amounts.empty() || n > amounts[most].amount.quanta ? amounts.size() : most;
 				amounts.push_back(SpeciesAmount{ a.species, Amount{ n } });
 			}
+		}
+		if (x.share < 1.0 && mass > budget && !amounts.empty()) {
+			const double each = MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(amounts[most].species)) * 1e-9;
+			const auto back = static_cast<int64_t>(std::ceil((mass - budget) / each));
+			amounts[most].amount.quanta -= std::min(back, amounts[most].amount.quanta);
+			std::erase_if(amounts, [](const SpeciesAmount &a) { return a.amount.quanta == 0; });
 		}
 		neutral_part(table, amounts);
 		if (amounts.empty()) {

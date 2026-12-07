@@ -730,7 +730,10 @@ through a conductance, integrated implicitly", for sealed vessels, liquid and ga
   step ends. Given the pressures, the nodes are taken from the highest down (what crosses runs down the pressures,
   so the highest only gives):
   - **each conduit's crossing** over the step, by its law at the two end pressures, of what stands at the giver's
-    port; a port that runs dry within the step gives what stands there next for the time that is left;
+    port; a port that runs dry within the step gives what stands there next for the time that is left. (Stage 256)
+    Each species' share is taken to its nearest quantum, so what stays keeps what crosses' composition (a syringe
+    pushed to its last two quanta of water kept an ion of each of water's own, rounded down), and the most plentiful
+    gives back what that rounding took past the share's mass;
   - **what crosses carries its enthalpy at the giver's end state**, `h(T_end, P_end)` (Stage 88): the giver's whole
     content is brought to its end pressure and the share that leaves is pushed out at it. That is an expansion, or a
     compression, against a constant outer pressure, which the second law allows at any step's length; what arrives
@@ -2161,6 +2164,10 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
 - Electrolytes by the equations above, with the parameters of 25 °C at every temperature:
   - CuSO₄: Pitzer and Mayorga (1974), without their C^φ: extrapolated, it turns the water's
     activity back up beyond 65 mol/kg.
+  - (Stage 256) The copper ammines with sulfate, Cu(NH₃)ₙ²⁺ (n = 1 to 4): copper sulfate's, as the 2:2 sulfates' are
+    alike; none is measured for an ammine. Without a pair, a concentrated ammine liquor had Debye and Hückel's term
+    alone, and its activities fell far too low past an ionic strength of 5 (a cake's dew dissolved seven times the
+    salt it does, and held its water at an activity of 0.45).
   - H₂SO₄: fitted, as fully dissociated, to Staples' (1981) recommended values.
   - No mixing terms between ions of the same sign.
 - A dissolved species takes a constant volume: its apparent molar volume.
@@ -5605,7 +5612,11 @@ stand on.
     and I, the user's scope):
     - `alum` and `ammine` (experiment 51, Stage 130): alum from 0.50 g of aluminium foil, and tetraamminecopper(II)
       sulfate from 2.50 g of copper sulfate crystals brought out by ethanol; each filtered on a weighed sintered
-      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield. Then each analysed
+      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield. (Stage 256) The ammine's cake as
+      the sources wash it (Brauer, Biltz and Hall): 1:1 ammonia-ethanol, then ethanol, then acetone, which carries the
+      ethanol off; dried on the suction until it holds under 5 mg of water, and back to the room's temperature before
+      it is weighed. The cake chills as the acetone leaves and takes the humid room's water as dew, which it gives up
+      within half an hour: 79 % collected (the sources' 76 to 96 %). Then each analysed
       (Stage 138): about 1 g of the alum heated in a porcelain crucible to burnt alum and weighed (x in
       KAl(SO₄)₂·xH₂O); about 0.3 g of the ammine made up to 100 mL in 1 M ammonia and read at 600 nm against four
       tetrammine standards (its copper by mass, 25.86 % pure).

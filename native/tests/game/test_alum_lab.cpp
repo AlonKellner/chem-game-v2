@@ -145,7 +145,9 @@ TEST_CASE("experiment ammine: followed with its own gestures, strict, ethanol br
 	const double salt = grams[1] - grams[0], sample = grams[2];
 	const double held = p.grams("crucible", "tetraamminecopper_sulfate") + 245.745 * (p.mol("vol", "copper_sulfate_aq") + p.mol("sample", "copper_sulfate_aq"));
 	MESSAGE("the ammine salt collected: " << salt << " g (the salt " << held << " g), " << 100.0 * salt / 2.4605 << " % of 2.4605 g");
-	CHECK(held > 0.8 * 2.4605);
+	// (Stage 256) 76 to 96 % in teaching labs (the manuals' and Gluon's), Biltz's "almost quantitative" at a tenth of its
+	// water: the ammine's 2:2 pair with sulfate (copper sulfate's) keeps some 11 g/L in the cold half-ethanol liquor
+	CHECK(held > 0.75 * 2.4605);
 	CHECK(salt > held - 0.005);
 	CHECK(salt < held + 0.08); // (Stage 256) with the cake's liquor dried on it: its ammonium sulfate and basic copper sulfate, some 0.06 g
 	// the standards' line, the notebook's c against its absorbances; the sample read on it

@@ -141,6 +141,24 @@
 			}
 		},
 		{
+			"id": "acetone",
+			"kind": "vessel",
+			"glassware": "bottle",
+			"volume_ml": 500,
+			"wall": "glass",
+			"wall_g": 300,
+			"at": [
+				49,
+				22
+			],
+			"label": "acetone",
+			"contents": {
+				"acetone": {
+					"g": 150
+				}
+			}
+		},
+		{
 			"id": "dilute",
 			"kind": "vessel",
 			"glassware": "bottle",

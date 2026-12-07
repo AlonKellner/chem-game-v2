@@ -120,11 +120,48 @@ What was found, each fixed in general (the user's choices, in order):
   - The bench gains a bottle of it: 25 mL of 15 M ammonia (16.1 g water, 0.375 mol NH₃) and 25 mL of ethanol (19.7 g).
     Step 15 washes with 10 mL of it; step 17 with 10 mL of ethanol.
   - The bottle is at room temperature, not chilled (a simplification).
-- **The result**, strict: the salt collected is 2.426 g, 98.6 % of the 2.4605 g it could make. The cake dries to 2 µg
-  of water and holds some 0.06 g of ammonium sulfate and brochantite from its liquor (0.029 g and 0.033 g). The
-  brochantite dissolves in the flask's ammonia, and its copper reads 25.91 % (pure 25.86).
+- **The result** with the wash alone (before §2d): the salt collected was 2.426 g, 98.6 % of the 2.4605 g it could make,
+  but the cake did not dry within the session: the dew it took in as it chilled held its water (§2d).
 - A drained film of salt water in dry air (`test_alum.cpp`): 99.99999 % of its salt as crystals and 54 pg of water
   after a minute. Before, it stood at the edge, its water held.
+
+## 2d. The ammine salt as it is made: what the sources ask
+
+With the wash, the cake still kept some 0.1 g of water at "Dry on the suction". The user asked what makes the real
+preparation work ("This experiment works in the real world, find out what makes it actually tick"). The sources were
+read in full (`docs/DATA_SOURCES.md`, "The ammine salt's liquor and its drying (Stage 256)"): Brauer, Biltz and Hall,
+Horn and Taylor, Mellor, seven teaching manuals, two hobbyists' accounts.
+
+- **No dry room**: every source makes it in an ordinary lab. The washes end with a volatile liquid: ether (Brauer,
+  Biltz, woelen) or acetone (Gluon), "to facilitate drying"; the crystals then dry in minutes on the suction.
+- **Cold things become wet** (woelen): the chilled cake takes the room's water as dew, and gives it up as it warms.
+- **The bench**: a bottle of acetone (150 g); the tutorial washes with 10 mL of it after the ethanol (step 20, "Washed
+  with acetone"), runs it through, then dries on the suction until the cake holds under 5 mg each of water and
+  ethanol (the user's choice), and lets it come back to the room's temperature before it is weighed.
+- **What kept the dew from drying was the model's**: the copper ammines had no Pitzer pair with sulfate, so their
+  activities were Debye and Hückel's alone, far too low past an ionic strength of 5. The 90 mg of dew dissolved
+  112 mg of the salt (the measured solubility gives 16 mg), and the lower-ammine liquor left at I ≈ 19 held its water
+  at an activity of 0.45: it could never dry in the room's air. Brochantite's nucleation, the first suspect, was not
+  the cause.
+  - Each ammine (n = 1 to 4) is given copper sulfate's pair with sulfate (Pitzer and Mayorga 1974), the 2:2 sulfates'
+    being alike; none is measured for an ammine. The salt's S° is calibrated again to its solubility under the pair:
+    385.50 (from 398.28), Brauer's 18.5 g in 100 g at 21.5 °C held (`measured: tetraamminecopper(II) sulfate saturates
+    water at Brauer's ...`).
+- **The result**, strict: the cake chills to −1.5 °C as the acetone leaves, takes up some 86 mg of dew, and dries
+  within about half an hour. The salt collected is 79.2 % of what it could make (the sources: 76 to 96 %); the
+  ammine's pair keeps some 11 g/L of it in the cold half-ethanol liquor. Its copper reads 25.92 % (pure 25.86), the
+  standards' slope 52.52 L/mol. At a person's pace the experiment takes about 20 minutes (19 on main).
+- **A syringe pushed all but empty** (closure.10, Stage 89's random hands): a conduit's crossing took each species'
+  share rounded down, so a syringe pushed to its last two quanta of water kept one hydrogen and one hydroxide ion in
+  them, an ionic strength of 27.75, which no settling could solve (X3 fired). A crossing now takes each species'
+  share to its nearest quantum, so what stays keeps what crosses' composition, and the most plentiful species gives
+  back what that rounding took past the share's mass (F1: no more than the conduit's law passes).
+- **The settlings' corpus**: the ammine's lines, harvested again (`tools/corpus.py --to ammine=21 ammine`, the
+  others' lines kept as they were). Its play with the solve off stops at step 22 on P1 (Open, §6), so it is harvested
+  to step 21. The sample's size left out one line each of 30 other experiments. `equilibrium.3`'s floor of lines
+  within 2 quanta of the settling is 915, from 940, by the sample alone: 163 of its 197 ammine lines are where the
+  settling stops short of the balance (133 of 170 before), and of the others' lines the share within 2 is as it was
+  (72.6 % against 72.4 %).
 
 ## 2c. The guide: a dissolved gas
 
@@ -160,6 +197,7 @@ difference.
 | 4 | The fixes of §2 | the vacuum gauge (X2), immiscible (T2), the barometer's twins, gravimetric's play; `room: a vessel's pH and conductivity are read of a solution of a drop or more ...` |
 | 4b | §2b: ammonium sulfate, brochantite, the leak held, the dry-out, X3, the wash | `measured: ammonium sulfate saturates water ...`, `measured: brochantite dissolves in acid ...`, `a solution dried out: ...`, `invariants: ... X3 (Stage 256)`; alum_lab.6/7/8 |
 | 4c | §2c: the guide's dissolved gas | converge.6 |
+| 4d | §2d: the acetone wash, the ammines' pair with sulfate, the crossing's nearest quantum, the corpus again | `measured: tetraamminecopper(II) sulfate saturates water at Brauer's ...`, alum_lab's ammine strict run, closure.10, corpus.1, equilibrium.3 |
 | 5 | Tests that held the dry room's numbers | below |
 | 6 | Records | below, after the user's approval |
 
@@ -179,10 +217,12 @@ difference.
 - `test_stream.cpp` (stream.7): frames 399 and 401 sampled, not 400 (Open, below).
 - `test_alum_lab.cpp`, the ammine's strict run:
   - the salt weighed may exceed the ammine salt by 0.08 g, not 0.05: the cake's dried liquor, 0.06 g;
-  - the standards' slope is held to Bjerrum's 51.6 within 3 %, not 2 %. It reads 52.66 L/mol. The standards stand
+  - the standards' slope is held to Bjerrum's 51.6 within 3 %, not 2 %. It reads 52.52 L/mol (52.66 before §2d). The standards stand
     open in their cuvettes while the cake dries, and longer in the humid room: by the end they have lost 0.33 % of
     their water and a sixth of their ammonia, against 0.14 % in a dry room, where the same play reads 52.24. Main read
     52.12. The sample is read the same way, and its copper holds to 0.2 %.
+  - (§2d) the salt held is over 75 % of what the copper could make (the sources' 76 to 96 %), and the cake dries
+    to under 5 mg of water and of ethanol.
 
 ## 5. Records
 
@@ -195,6 +235,11 @@ difference.
 
 ## 6. Open
 
+- **The ammine's play with the solve off** (the corpus's harvest, `LAB_SOLVE=0`) stops at step 22, "Dry on the
+  suction", on P1: the step's own settling of the cake (cell 67, its acetone drawn off) runs its 1024 rounds without
+  rest. Ammonium's deprotonation and bicarbonate's trade three quanta of hydrogen ion a round, the cell holding one;
+  the joint solve, cycling, is let go. The game's own path (the solve on) settles it and passes P1. It was so without
+  the ammines' pair too (a P1 at step 9895). The corpus is harvested to step 21.
 - **The wash bottle is at room temperature**: the procedure chills it; a warmer wash dissolves a little more salt.
 - **The dry-out's passes**: eight a step at most. A film far past saturation dries over a few steps, not in one.
 - **Lower hydrates do not take water back** from humid air. The dehydration's rate is proportional to the higher
