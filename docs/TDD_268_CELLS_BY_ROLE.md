@@ -77,8 +77,9 @@ This stage names each role and lists each role's cells, so a walk reads its own 
 | `test_roles.cpp`: each role's cells kept | A built world's lists: reservoirs, matter, elastic, rigid, column. Then a layer made, split and joined again; a plunger set and taken off; a tube made (with gravity's and the surface's reservoirs, the world's own). After each change, every list matches a scan of every cell, and a copy keeps them |
 | `test_roles.cpp`: a step keeps them | A world of every role stepped 20 times: `roles_kept` after each step |
 | `test_sweeps.cpp`: the parts held off at random (2000 worlds, 60 steps each) | `roles_kept` after every step. Every check holds |
-| Every `chem_tests` entry | (phase 4) |
-| `make verify-check`, `make sessions-check` (this Mac) | (phase 4) |
+| Every `chem_tests` entry (the commit gate) | Passed: no digest, flow or result moved |
+| `chem_tests` under ASan and UBSan (Linux's runners) | Every shard passed (37.5 min) |
+| `make verify-check`, `make sessions-check` (this Mac) | Every golden record and session the same, digest for digest |
 
 ## Open
 
@@ -92,6 +93,6 @@ This stage names each role and lists each role's cells, so a walk reads its own 
 |---|---|---|
 | 1 | GAME_SPEC §4.9 | done |
 | 2 | The core: `CellRole`, `cell_roles`, the lists and their keeping, each walk over its role | done |
-| 3 | Tests: `test_roles.cpp`, `roles_kept` in the masked sweep | in progress |
-| 4 | Records: every digest, record and session as it was; `chem_tests` under the sanitizers on Linux | waiting |
-| 5 | The user's sign-off | waiting |
+| 3 | Tests: `test_roles.cpp`, `roles_kept` in the masked sweep | done |
+| 4 | Records: every digest, record and session as it was; `chem_tests` under the sanitizers on Linux | done |
+| 5 | The user's sign-off | signed off 2026-12-07 ("Approved, land 268"); T-CORE-8 complete; next, Stage 269: the first physics knobs |
