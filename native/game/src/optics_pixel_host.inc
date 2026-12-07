@@ -263,11 +263,10 @@ template <typename Begin> PixelState parts_finished(PixelState s, Begin begin) {
 		begin();
 		ray_way = p.way;
 		const Beam b = kept_beam(p.beam);
-		const Spots sp = beam_spots(b, band_range == 1 || p.nm1 > 7000.0); // (Stage 287)
-		real light = beam_band(b, sp, beam_flat(b), p.g_lo, p.g_hi, p.nm0, p.nm1, p.t, p.nm, p.nm_share);
+		real light = beam_band(b, beam_flat(b), p.g_lo, p.g_hi, p.nm0, p.nm1, p.t, p.nm, p.nm_share);
 		if (p.stride > 0.0 && !parts_blind) {
 			correction_span = vec2(1.0e30, -1.0e30);
-			light = light + p.stride * beam_correction(b, sp, p.q, p.place, p.nm0, p.nm1, p.nm, p.g_lo, p.g_hi);
+			light = light + p.stride * beam_correction(b, p.q, p.place, p.nm0, p.nm1, p.nm, p.g_lo, p.g_hi);
 			// (Stage 248) its ray's rows taken into its beam's record, as the GPU's finishing pass takes them
 			if (correction_span.y >= correction_span.x) {
 				const vec4 passed = kept_vec(p.beam + 22);

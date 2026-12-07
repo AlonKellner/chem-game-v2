@@ -4151,6 +4151,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		if (passes && e < 0) {
 			break; // it passes every member by
 		}
+		// (Stage 287) the media of the member it is in, read once a step: they were read again at a crossing within it, on
+		// the way to the surface and at the surface (three rows of its spectra each time)
+		vec4 e_media = e < 0 ? vec4(1.0) : (e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm));
 		if (e >= 0 && group_block(root, e, block) >= 0 && (here[e] > 1.5)) {
 			// within the innermost member's core (Stage 30): the nearest place before the glass where what the ray is in
 			// changes
@@ -4163,7 +4166,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			if (crossing.x > 0.0) {
 				int which = int(crossing.y);
 				int medium = int(here[e]);
-				vec4 media = e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm);
+				vec4 media = e_media;
 				float k_e = e == 0 ? k_core : member_k(root + e, trace_core(root + e, row), nm);
 				if (medium == 2) {
 					r.g_chord[e] = r.g_chord[e] + crossing.x;
@@ -4260,7 +4263,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			if (medium == 2) {
 				r.g_chord[e] = r.g_chord[e] + cm_e;
 			}
-			vec4 media = e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm);
+			vec4 media = e_media;
 			// what the glass takes in along the way (Stage 46: nothing in the visible, where alpha is 0)
 			float alpha = medium == 1 ? media.z : (medium == 2 ? media.w : 0.0);
 			float kept = exp(-alpha * cm_e);
@@ -4369,8 +4372,8 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				after_medium = medium;
 			}
 		}
-		vec4 before_media = e < 0 ? vec4(1.0) : (e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm));
-		vec4 after_media = after < 0 ? vec4(1.0) : (after == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + after, trace_core(root + after, row), nm));
+		vec4 before_media = e_media;
+		vec4 after_media = after < 0 ? vec4(1.0) : (after == e ? e_media : (after == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + after, trace_core(root + after, row), nm)));
 		float k_after = after < 0 || after_medium != 2 ? 0.0 : (after == 0 ? k_core : member_k(root + after, trace_core(root + after, row), nm));
 		n = rising ? vec3(-n.x, -n.y, -n.z) : n; // against the ray
 		n = frames_way_out(fj, hit_m, n); // (in the first's frame)
@@ -6627,7 +6630,7 @@ void walls_end(vec2 signature) {
 // A band of the light through a beam, from nm0 to nm1, its point t of the way through (`nm_point`, if it is
 // read in one step): swept in straight steps, as many as keep the sweep within its tolerance of the
 // cubic's landing, each weighed by its share of the band's energy.
-float beam_band(Beam b, Spots sp, float even, float g_lo, float g_hi, float nm0, float nm1, float t, float nm_point, float nm_share) {
+float beam_band_by(Beam b, Spots sp, float even, float g_lo, float g_hi, float nm0, float nm1, float t, float nm_point, float nm_share) {
 	float span = max(g_hi - g_lo, 1.0e-9);
 	bool one_way = beam_nodes_one_way(b);
 	int steps = nm1 != nm0 && one_way ? map_steps(b.bend, abs(nm1 - nm0)) : 1; // (a band of nodes that part is read at its point's node)
@@ -6769,7 +6772,7 @@ float wall_point(vec2 at) {
 // not all of the line's light or none of it (the same mean, and far less to average away). Where it goes
 // another way, the wall is read where it lands: the band's point moves through the band with the frames, so
 // the mean over them is the band's.
-float beam_correction(Beam b, Spots sp, Path q, vec2 s, float nm0, float nm1, float nm, float g_lo, float g_hi) {
+float beam_correction_by(Beam b, Spots sp, Path q, vec2 s, float nm0, float nm1, float nm, float g_lo, float g_hi) {
 	if (lean_pass) {
 		lean_missed = true;
 		return 0.0;
@@ -6810,6 +6813,16 @@ float beam_correction(Beam b, Spots sp, Path q, vec2 s, float nm0, float nm1, fl
 	return traced.x * wall_traced + traced.y - (said.x * wall_said + said.y);
 }
 
+// (Stage 287) One band of a beam, and one place's correction to it, read alone (a part read apart, by the pass that
+// takes it; one wavelength): the beam's spots found for it there.
+float beam_band(Beam b, float even, float g_lo, float g_hi, float nm0, float nm1, float t, float nm_point, float nm_share) {
+	return beam_band_by(b, beam_spots(b, band_range == 1 || nm1 > 7000.0), even, g_lo, g_hi, nm0, nm1, t, nm_point, nm_share);
+}
+
+float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, float g_lo, float g_hi) {
+	return beam_correction_by(b, beam_spots(b, band_range == 1 || nm > 7000.0), q, s, nm0, nm1, nm, g_lo, g_hi);
+}
+
 // The bands a beam is read for, as batch() lays them out: n equal shares of the light's energy from u_first
 // to u_last, each cut at the pixel's cuts, its point `offset` of the way through; of each, the part within
 // the beam's own stretch of the spectrum (places v_lo to v_hi). Each band's exact colour times what gets
@@ -6818,7 +6831,7 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 	if (one_nm > 0.0) {
 		float g = map_place(one_nm);
 		bool mine = g >= v_lo && (g < v_hi || v_hi >= 1.0);
-		return mine ? vec3(beam_band(b, beam_spots(b, true), beam_flat(b), g_lo, g_hi, one_nm, one_nm, 0.0, one_nm, one_nm), 0.0, 0.0) : vec3(0.0);
+		return mine ? vec3(beam_band(b, beam_flat(b), g_lo, g_hi, one_nm, one_nm, 0.0, one_nm, one_nm), 0.0, 0.0) : vec3(0.0);
 	}
 	// (Stage 287) its layers' places, found once for all its bands: at the first band it reads here (a band put apart
 	// is read by the pass that takes it, which finds them for itself)
@@ -6873,9 +6886,9 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 						sp = beam_spots(b, band_range == 1);
 						spotted = true;
 					}
-					float light = beam_band(b, sp, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
+					float light = beam_band_by(b, sp, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
 					if (correcting) {
-						light = light + float(stride) * beam_correction(b, sp, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+						light = light + float(stride) * beam_correction_by(b, sp, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
 					}
 					sum = sum + weight * light;
 				}
@@ -6884,7 +6897,7 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 					sp = beam_spots(b, band_range == 1);
 					spotted = true;
 				}
-				float light = beam_band(b, sp, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
+				float light = beam_band_by(b, sp, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
 				if (rays > 0 && (k + turned) % stride == 0) {
 					// and a traced ray's correction (a pixel as an average over time, below), for one band in
 					// CORRECTION_STRIDE, standing for them all (Stage 33: the bands it has turn with the frames, so
@@ -6898,7 +6911,7 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 					// pixel whose rays go three ways settled on a tint where the truth is grey. Stage 33.)
 					float turn = float(k + 1) + 7.0 * float(r);
 					corrections_taken = corrections_taken + 1;
-					float correction = beam_correction(b, sp, q, vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset))), a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+					float correction = beam_correction_by(b, sp, q, vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset))), a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
 					light = light + float(stride) * correction;
 				}
 				if (single) {
