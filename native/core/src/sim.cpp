@@ -947,7 +947,31 @@ void Simulation::react(bool again) {
 			}
 			if (size < asked) {
 				if (guiding_) { // (Stage 117) held short of what its rate asked, by what the cell holds or its affinity's end
-					held_.push_back(Short{ static_cast<int32_t>(c), static_cast<int32_t>(r), asked, size, asked > most });
+					Short x{ static_cast<int32_t>(c), static_cast<int32_t>(r), asked, size, asked > most };
+					// (Stage 256) what ran out: a liquid's trace of its cell (the guide's `trace`) is held by the cell's
+					// measure, as the guide holds it (guide_after), and no shorter step reads it better. Not a solid's:
+					// a crystal used up in a long step leaves its salt to nucleate again
+					if (x.used_up && guide_limits_.trace > 0.0) {
+						double least = HUGE_VAL;
+						int32_t ran_out = -1;
+						for (const Term &term : reaction.terms()) {
+							const auto at = static_cast<size_t>(term.species.index);
+							if (forward == (term.nu < 0) && at < state.amount.size()) {
+								const double times = static_cast<double>(state.amount[at]) / std::fabs(static_cast<double>(term.nu));
+								ran_out = times < least ? term.species.index : ran_out;
+								least = std::min(least, times);
+							}
+						}
+						const Phase phase = ran_out >= 0 ? table.species(SpeciesId{ ran_out }).phase : Phase::Aqueous;
+						if (phase == Phase::Liquid) {
+							int64_t matter = 0;
+							for (const int64_t n : state.amount) {
+								matter += n;
+							}
+							x.trace = static_cast<double>(state.amount[static_cast<size_t>(ran_out)]) < guide_limits_.trace * static_cast<double>(matter);
+						}
+					}
+					held_.push_back(x);
 				}
 				guide_short_[c] = 1; // (Stage 175: its step was not its rate's)
 			} else if (again) {
@@ -2896,7 +2920,16 @@ bool Simulation::solve_together(CellId cell) {
 			}
 			const Reaction &reaction = equilibria_[which[r]];
 			const bool forward = go[r] > 0;
-			if (feasible_extent(state, reaction.terms(), forward) < (forward ? go[r] : -go[r])) {
+			const int64_t feasible = feasible_extent(state, reaction.terms(), forward);
+			if (feasible < (forward ? go[r] : -go[r])) {
+				continue;
+			}
+			// (Stage 256) no further than the activity model's range, as project()'s own rounds (X3): a film the step's
+			// evaporation left at the edge, its bisulfate let go as its own ions, its copper's hydroxide ion as the
+			// free ion, went from 20 to 29.9; what would pass it is left to the rounds, which stop at the edge
+			const int64_t ranged = mixtures(cell).ionic > MOST_IONIC_STRENGTH ? (strengthens(table, reaction.terms(), forward) ? 0 : feasible)
+																			   : within_range(table, mixtures(cell), reaction.terms(), forward, feasible);
+			if (ranged < (forward ? go[r] : -go[r])) {
 				continue;
 			}
 			const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &meta, mixtures(cell));
@@ -3824,6 +3857,15 @@ void Simulation::guide_after() {
 	// a column's layers (each side's, if split) are one to the amounts: they discretise its gradients, and what moves
 	// among them is the column's own solve, at any step (Stage 116); its top (its gas) and the sides apart
 	const SpeciesTable &table = world_.species();
+	// (Stage 256) a liquid held by the cell's measure where it is a trace of it: `trace` of the cell's matter (the
+	// room's water as dew on a cold wall, a film on ice that grows and freezes by turns: no reading sees it, and held by
+	// its own share it took the steps of the whole). A dissolved species keeps its own (a solution's probes read it by
+	// concentration), and a solid its own: its first grains are what a salt grows on, where without them it must
+	// nucleate again
+	const auto trace_floor = [&](size_t s, double floor, int64_t total) {
+		const bool liquid = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid;
+		return liquid ? std::max(floor, guide_limits_.trace * static_cast<double>(total)) : floor;
+	};
 	guide_group_.assign(cells, -1);
 	std::vector<int32_t> tops;
 	for (const Column &col : columns_) {
@@ -4182,7 +4224,8 @@ void Simulation::guide_after() {
 						}
 						continue;
 					}
-					note(d / (limit * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter
+					note(d / (limit * std::max(trace_floor(s, floor, total), static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
 			if (guide_made_any_) {
@@ -4235,7 +4278,7 @@ void Simulation::guide_after() {
 				const bool liquid_here = l < species && (sums[l * 2] > 0 || sums[l * 2 + 1] > 0);
 				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
-				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(floor, static_cast<double>(of)));
+				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(is_gas ? floor : trace_floor(s, floor, total), static_cast<double>(of)));
 				if (share > changed_.share) {
 					changed_ = Change{ share, tops[group], static_cast<int32_t>(s) };
 				}

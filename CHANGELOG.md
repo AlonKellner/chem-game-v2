@@ -21,7 +21,8 @@
     crystallizations at their balance (a second solver, the rated reactions that make a solid of the solution alone),
     and its solvent then leaves; a few passes a step. No reaction takes a cell past the range, a fast one in the
     step's own settling included (a leak: an ammine liquor's water boiled to its last quantum with 0.7 mmol of ions
-    in it). Invariant **X3**.
+    in it), nor the equilibria solved together (a drained copper sulfate film at the edge taken to 29.9). Invariant
+    **X3**.
   - **New solids**: ammonium sulfate (NBS 1982; S° to the CRC Handbook's solubility) and brochantite, the basic copper
     sulfate (Zittlau et al. 2012's S°, NBS's ΔfG; log K 15.32 against the compilations' 15.22–15.44; it grows only on
     crystals of its own, which a dried-out solution gives it), each held by a measured test.
@@ -41,6 +42,9 @@
     composition: a syringe pushed to its last two quanta of water no longer keeps an ion of each of water's own in them.
   - **The guide** holds a gas's dissolved form (CO₂(aq), NH₃(aq)) to 1 % of itself a step: the iodine clock's water
     in the room's carbon dioxide converges again (0.86 of a resolution; the demo 0.2 % more steps).
+  - **The guide holds a liquid's trace by its cell's measure**: a liquid under 1 % of its cell's matter changes by
+    2 % of that 1 % a step, and a rate that uses such a trace up shortens no step. The room's dew freezing on ice cubes held the heating curve at 1/240 s (24,962
+    steps to its 2,775); now 2,614.
   - The search, the cabinet's themes and the trust page count steam as room air.
 ## 0.279.3 (2026-12-07, Stage 267; links by kind, each process walking its own list)
 

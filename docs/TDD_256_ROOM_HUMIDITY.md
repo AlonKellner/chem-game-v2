@@ -95,6 +95,11 @@ What was found, each fixed in general (the user's choices, in order):
   brochantite dissolved and the water boiled away to its last quantum, leaving 0.7 mmol of ions in 1e-12 mol of
   water. Now a cell past the range takes a reaction that would strengthen it no further, as a rated reaction
   already did (Stage 130). Invariant **X3** (§18): no step carries a solution past the range, or further past it.
+  - The equilibria solved together (`solve_together`, Stage 63) are held to the range too. The core tests under the
+    sanitizers found it (phase.7, solution.14; a release build reports an invariant and goes on): a drain's copper
+    sulfate film, evaporated to the edge in a dry gas, had its bisulfate let go as its ions and its copper's hydroxide
+    ion as the free ion in one joint step, 20 → 29.9. Each joint extent is now applied only within the range, as a
+    round's own; what would pass it is left to the rounds, which stop at the edge.
   - P1 reads the same hold: on a cell past the range it asks nothing of a reaction that would strengthen it (alum
     saturated at 80–90 °C stands at an ionic strength near 27, its aluminium hydroxide's dissolving held).
   - The settlings' corpus (`native/tests/data/corpus/settled.jsonl`, Stage 149) kept one such leak: line 1232, a
@@ -187,6 +192,67 @@ difference.
 | iodine_clock | 140 | 140 |
 | lechatelier, rate, seed, sides, solution_heat, syringes | 125, 93, 290, 415, 309, 94 | the same |
 
+## 2e. The guide: a liquid's trace, by its cell's measure
+
+After the records were re-made, six pace floors stood slower than their records. Each was held by the room's water
+as a trace: a film too small for any reading, held to 2 % of itself a step.
+
+| Experiment | Steps on record | Steps with the humid room | Limited by |
+|---|---|---|---|
+| heating_curve | 2775 | 24963 | the cubes' dew and its freezing; the cubes' hidden heat |
+| alum | 24439 | 40039 | the crucible's last film; the dish's ethanol vapour |
+| torricelli | 471 | 936 | the jar's water, the gauge's steam |
+| charles | 509 | 803 | the syringe's water |
+| molar_volume | 916 | 1260 | the flask's CO₂(aq) (§2c's 1 %) |
+| seed | 2226 | 2598 | other |
+
+- **heating_curve**: ice at 0 °C in damp air. The air's water condenses on the cubes as a film of water (the fast
+  equilibrium with steam is the liquid's: ice has no vapour equilibrium of its own). The film freezes as it forms
+  (`water_freezing`, a crystal already there). Two rules held every step at 1/240 s:
+  - the film grew by 2 % of itself a step, from a few hundred quanta to ten million (0.2 mg), and froze back;
+  - the freezing asked more than the film held each step, and Stage 125's rule (a rate that asked more than its
+    cell held: the step too long for it) cut the next step to the least.
+
+  With the room dry, the run's steps are the record's (582 at most in a sample).
+- **The user's choice**: a general rule, not a refused case. A trace no reading resolves is held by its cell's
+  measure:
+  - `GUIDE_TRACE` (0.01, `GuideLimits::trace`): a liquid under 1 % of its cell's matter (in quanta) changes by
+    `share` of that 1 % a step, not of itself. A dissolved species keeps its own share (a solution's probes read it
+    by concentration), and so does a solid;
+  - a rate held short because it used up such a trace (`Simulation::Short::trace`) cuts no step.
+  - Tried and dropped: a solid held the same way. The demo's flask, hot after boiling, turns its first trace of
+    pentahydrate crystals to the trihydrate; not held short, a step of 2 to 4 s used them up whole, and the salt
+    stopped growing for a step until it nucleated again (its notice twice: `demo_record.1`). A solid's first grains
+    are what its salt grows on.
+  - Tried and dropped: a dissolved species held the same way where its whole solution is under that 1 % (a cake's
+    last film of liquor). It took alum's slowest sample from 2,040 steps to 1,761, and its cake dried 447 s later
+    on the suction (its bath 8.8 g less ice by the end). Nothing showed the later drying was nearer short steps',
+    so it is left out.
+
+  The new test: ice cubes in the room run 30 s in 24 steps (3,601 at short steps) and read within 0.0003 g and
+  0.0002 K of short steps (`guided: a liquid's trace is held by its cell's measure ...`).
+- **After it**: `pace_heating_curve` passes its record as it stands (2,614 steps to its 2,775). Five floors are
+  re-recorded (`tools/pace_survey.py` three times, `check_pace.py --record`, the slowest CPU of the three; the user's
+  choice: re-record what is left). Steps, and the worst sample's lab seconds a CPU second:
+
+| Experiment | Steps, record → now | Worst, record → now |
+|---|---|---|
+| alum | 24439 → 42539 | 18.0 → 3.0 |
+| charles | 509 → 567 | 338.1 → 241.2 |
+| molar_volume | 916 → 1260 | 123.2 → 92.5 |
+| seed | 2226 → 2598 | 250.1 → 284.8 |
+| torricelli | 471 → 566 | 41.5 → 19.7 |
+
+  molar_volume is held by the flask's CO₂(aq) at §2c's 1 %; seed's extra steps are its seven more samples (43; the
+  play's waits are longer in the humid room).
+- **alum is slower by its cost a step, not its steps** (Open, §6). Against the merge base, sample for sample, its
+  steps are the same but in the crucible's last minutes of drying (2,040 steps a sample against 60). Its equilibria
+  take 57 % of a step against 11 %. The beaker the alum was made in keeps, after the liquor is poured off, a film
+  of 3.4 µg of water holding potassium, sulfate and bisulfate ions, some 24 mol/kg. Dry, the film's water went to
+  the room; at 45 % its water stays. The film is past the activity model's range, and §2b's dry-out crystallizes
+  nothing from it: the tables hold no potassium sulfate or bisulfate solid. Each settle takes three solves at the
+  edge (0.45 ms; 0.016 ms for the play's other cells), 206 s of the play's 240 s of settling.
+
 ## 3. Phases
 
 | Phase | What | Tests |
@@ -198,6 +264,7 @@ difference.
 | 4b | §2b: ammonium sulfate, brochantite, the leak held, the dry-out, X3, the wash | `measured: ammonium sulfate saturates water ...`, `measured: brochantite dissolves in acid ...`, `a solution dried out: ...`, `invariants: ... X3 (Stage 256)`; alum_lab.6/7/8 |
 | 4c | §2c: the guide's dissolved gas | converge.6 |
 | 4d | §2d: the acetone wash, the ammines' pair with sulfate, the crossing's nearest quantum, the corpus again | `measured: tetraamminecopper(II) sulfate saturates water at Brauer's ...`, alum_lab's ammine strict run, closure.10, corpus.1, equilibrium.3 |
+| 4e | §2e: a liquid's trace by its cell's measure; the pace floors again | `guided: a liquid's trace is held by its cell's measure ... (Stage 256)`; ctest `pace_*` |
 | 5 | Tests that held the dry room's numbers | below |
 | 6 | Records | below, after the user's approval |
 
@@ -296,7 +363,34 @@ share of the larger value).
   8e1e06b7...); `demo_record.1`, `lab.14.*`, `record.1`, `tables.1`, `times.2` and `pressure_session` read the records
   above and pass as they are.
 
+### Again, after §2e (the user's approval, 2026-12-07: "Re-record")
+
+- **Sessions**: `demo` within resolution (840 readings moved, the most by 0.029 of one); `pressure` as it was. Both
+  re-recorded.
+- **Golden records**: 8 beyond resolution, 6 within (charles, fizz, freezing_point, gravimetric, hydrogen_volume,
+  peroxide), the rest digest for digest. The most moved reading of each beyond:
+  - alum: 941: step 19, the bath's water 387.31 → 396.72 g (its cake dries later on the suction: the bath melts on)
+  - heating_curve: 109: step 10, the ice's meltwater 5.06 → 6.15 g
+  - ksp: 46: step 22, the acid bottle's water 313.06 → 312.60 g
+  - copper_cycle: 34: step 12, the funnel 67.86 → 64.50 °C
+  - torricelli: 25: step 2, the dish's mercury 633.91 → 634.16 g
+  - demo: 20: step 8, the flask 423.27 → 421.24 °C
+  - bell_jar, dumas: 6.8: the jar's conductivity 0.078 → 0.075 µS/cm; the bath's water 731.73 → 731.80 g
+- **The reports**: every answer within 0.04 % of what it was. Alum's "about 1 g" heated is 0.921 → 1.014 g, and its
+  water given off moves with it (0.420 → 0.462 g, the same share).
+- **Times**: `make times-check` as they were.
+- (With solids held the same way, §2e's first try, 15 moved beyond: ammine's yield 79.2 → 78.1 %, separate's
+  funnel keeping 1.74 g of water, quota, yield and others. Not kept.)
+
 ## 6. Open
+
+- **Alum's beaker film** (§2e): a film of potassium sulfate and bisulfate past the activity model's range, which
+  nothing crystallizes, is solved three times a step for the rest of the play. Two ways on:
+  - the salts as solids (K₂SO₄ 11.1 g/100 g water at 20 °C; KHSO₄), with their sources and their tests, so the
+    film dries as it would;
+  - a settle that leaves a cell past the range with nothing to crystallize at rest until more than its air moves.
+- **Alum's crucible, its last minutes on the suction**: 2,040 steps in a sample, held by its liquor's aluminium
+  hydroxo ion, a dissolved species, which §2e's rule leaves at its own share.
 
 - **The ammine's play with the solve off** (the corpus's harvest, `LAB_SOLVE=0`) stops at step 22, "Dry on the
   suction", on P1: the step's own settling of the cake (cell 67, its acetone drawn off) runs its 1024 rounds without

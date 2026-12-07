@@ -60,6 +60,10 @@ inline constexpr double GUIDE_GAS = 0.06;
 // difference, and a long step lags it (the iodine clock's water in the room's carbon dioxide, ten minutes in guided
 // steps, 1.75 of its conductivity's resolution at `share`; calibrated, docs/TDD_256_ROOM_HUMIDITY.md)
 inline constexpr double GUIDE_DISSOLVED_GAS = 0.01;
+// (Stage 256) the part of a cell's matter under which a liquid is held by the cell's measure, not its own: a trace no
+// reading resolves (the room's water as dew on a cold wall or on ice, growing and freezing by turns) changes by `share`
+// of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on
+inline constexpr double GUIDE_TRACE = 0.01;
 // (Stage 178) the most of a step's conducted heat a cell's transforms are taken to hide of the next step's
 inline constexpr double MOST_HIDDEN_SHARE = 0.999;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
@@ -327,6 +331,8 @@ public:
 		bool gas_of_whole = true;
 		// (Stage 256) the share of a gas's dissolved form a step: GUIDE_DISSOLVED_GAS (`share` where it is larger)
 		double dissolved_gas = GUIDE_DISSOLVED_GAS;
+		// (Stage 256) a liquid's trace: held as GUIDE_TRACE of its cell's matter, where it is less
+		double trace = GUIDE_TRACE;
 	};
 	void set_guiding(bool on) { guiding_ = on; }
 	// (the limits: GUIDE_* as built; `chem_tool converge`'s calibration and invariant M4's self-test set others)
@@ -340,6 +346,9 @@ public:
 		int32_t cell = -1, reaction = -1;
 		int64_t asked = 0, took = 0;
 		bool used_up = false; // by what the cell held (a reactant used up), not where its affinity ended
+		// (Stage 256) and what it used up a liquid's trace of its cell, under GuideLimits::trace of its matter (the
+		// room's dew on ice, frozen as it forms): the guide holds it by the cell's measure
+		bool trace = false;
 	};
 	const std::vector<Short> &held() const { return held_; }
 

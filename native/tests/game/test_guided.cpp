@@ -420,3 +420,18 @@ TEST_CASE("guided: a stirrer spinning up stirs a step by its mean over the step:
 	CHECK(std::fabs(loose.grams - fine.grams) < 0.005);
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.05);
 }
+
+TEST_CASE("guided: a liquid's trace is held by its cell's measure: the room's dew on ice cubes, freezing as it forms, holds no step, and the cubes read as at short steps (Stage 256)") {
+	// ice at its melting point in the room's damp air: the air's water condenses on it as a film of water and freezes
+	// as it forms (a crystal is there: no nucleus is waited for). Its freezing asked more than the film held, step
+	// after step, and held the bench to 1/240 s for as long as the cubes stood (the heating curve's 2,400 steps a
+	// sample); the film, a thousandth of a milligram to a tenth, is no reading's
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "cubes", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "celsius": 0, "at": [18, 9], "contents": {"ice": {"g": 20, "particles": 2}}}]})";
+	const Played now = played(bench_json, {}, 30.0, -1, "cubes", "ice"), fine = played(bench_json, {}, 30.0, -1, "cubes", "ice", -1.0, 0.1, 0.5);
+	MESSAGE("thirty seconds of ice in the room: " << now.steps << " steps (" << fine.steps << " at short steps); its ice " << now.grams << " g (" << fine.grams << "), " << now.celsius << " C ("
+												  << fine.celsius << ")");
+	CHECK(now.steps < 300); // (at 1/240 s: 7,200)
+	CHECK(std::fabs(now.grams - fine.grams) < 0.002); // a fifth of a balance's 0.01 g
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.05);
+}

@@ -91,7 +91,14 @@ solution, then recover pure water and grow copper sulfate crystals.
     equilibrium of a gas and it alone (CO₂(aq), NH₃(aq)) may change by 1 % of itself a step, not 2 %: what a
     mouth's exchange brings in, the solution takes up at the step's start's difference, and a long step lags it
     (the iodine clock's water in the room's carbon dioxide, ten minutes guided, its conductivity 1.75 resolutions
-    off at 2 %, 0.86 at 1 %; the demo 0.2 % more steps, every other converge session the same) (Stage 175,
+    off at 2 %, 0.86 at 1 %; the demo 0.2 % more steps, every other converge session the same) (Stage 256:
+    **a liquid's trace, by its cell's measure**. A liquid under 1 % of its cell's matter (in quanta) changes by
+    2 % of that 1 %, not of itself (a dissolved species keeps its own, as a solution's probes read it by
+    concentration; and a solid its own, its first grains being what its salt grows on): no reading resolves it (a
+    probe needs a drop, a balance a
+    milligram), and held by its own share it took the steps of the whole bench (the room's water as dew on ice
+    cubes, freezing as it forms: the heating curve at 1/240 s while the cubes stood). A rated reaction held short
+    because it used up such a trace shortens no step (Stage 125's rule, `Short::trace`)) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
@@ -1619,7 +1626,8 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   slope, its amount's inverse, does not make a plentiful species' reaction look like the others' combination; and one
   that left as a combination comes back once one of those it combined leaves (copper hydroxide's dissolving as its
   ammine, once free copper ion is a trace). The joint extents are rounded and applied, each only while it runs down its own
-  affinity (T1); the next round's own projections finish each to its quantum (P1 unchanged).
+  affinity (T1) and (Stage 256) no further than the activity model's range, as each round's own (X3); the next round's
+  own projections finish each to its quantum (P1 unchanged).
 - **The activity model's range** (Stage 63). Past an ionic strength of 20 mol/kg (a 2:2 salt at 5 mol/kg, a 1:1
   at 20; Pitzer's fits hold to about 6 mol/kg of a salt) a fast equilibrium among dissolved species alone
   stands as it was: the game cannot say how such a solution's ions share themselves. A solution boiled
