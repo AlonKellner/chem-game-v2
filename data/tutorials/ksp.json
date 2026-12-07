@@ -580,7 +580,7 @@
 		{
 			"part": "Titrating B",
 			"title": "Fill it again",
-			"text": "Pick up the burette and click a free square. Pick up the acid, right-click the burette, type 30 and click \"pour\". Then right-click the burette and click \"+ mL\".",
+			"text": "Pick up the burette and click a free square. Pick up the acid, right-click the burette, type 20 and click \"pour\". Then right-click the burette and click \"+ mL\".",
 			"checks": [
 				{
 					"text": "the burette filled",
@@ -616,7 +616,7 @@
 					]
 				},
 				{
-					"type": "30"
+					"type": "20"
 				},
 				{
 					"click": "panel:pour"
