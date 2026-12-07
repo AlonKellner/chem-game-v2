@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## 0.273.0 (2026-12-07, Stage 273; accessibility: colour named, every slider by the arrows, readings said)
+
+- `docs/TDD_273_ACCESSIBILITY_COLOUR.md` (GAME_SPEC §13.18, its second part; §18 D29; the roadmap's T-COM-A11Y, its
+  second part; R-TEACH-5). **Every digest, record and session as it was**: the reader reads the scene, never the lab.
+  - **A vessel's colour named as drawn**: what the optical pass shows at the middle of what it holds, under the room's
+    light, named by ISCC–NBS's 29 Level 2 names (the nearest of Kelly 1958's 267 centroids by CIEDE2000) with its
+    lightness 0-100 (`lab/colour_names.hpp`; `data/colour_names.json`, made ahead by `tools/colour_names.py` through
+    the 1943 Munsell renotation; ctest `colour_names_source`). In the readout ("colour: blue, lightness 86"), the
+    tree's value and what is said.
+  - **Every slider by the arrows**: a burner's valve, a tap's or cap's share, a wavelength, the pour panel's share,
+    a stop at a time (the press a click at that value makes); its setting the element's value and said. The clock by
+    Up and Down too.
+  - **A focused reading said once it settles**: held a second, at most every two; an item's value its readout's
+    headline; a bench square's words carry what stands on it.
+  - `data/plays/keyboard_colour.json`: the fizz experiment by keys, the flask's colour heard.
 ## 0.266.2 (2026-12-06, Stage 260; the simulation's rates over their own step)
 
 - `docs/TDD_260_STEP_RATES.md`. **A behaviour change** (the user's decision at Stage 233's look): a spirit burner's

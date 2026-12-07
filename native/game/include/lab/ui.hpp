@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lab/a11y.hpp"
+#include "lab/colour_names.hpp"
 #include "lab/export.hpp"
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
@@ -182,6 +183,18 @@ public:
 	// A spectral viewer's probe, as it has read so far, and the picture on its screen (GAME_SPEC §13.1, Stage 42);
 	// null for none such, or one not yet on the screen. Read when the scene is made (optics()).
 	const Spectrometer *probe(std::string_view viewer) const;
+	// (Stage 273, GAME_SPEC §13.18, D29) the colour reader: the vessel the readout shows (its id; "" none), the point it
+	// reads in the scene's pixels, whether it has named it, what it read (L*a*b*) and its name; the scene it reads
+	// (the probes', without their own heads)
+	struct ColourRead {
+		std::string item;
+		double x = 0.0, y = 0.0;
+		bool settled = false;
+		CieLab lab;
+		ColourName named;
+		const OpticsScene *scene = nullptr;
+	};
+	ColourRead colour_read() const;
 	const Picture *screen(std::string_view viewer) const;
 
 	// The screen's lab. (Stage 164) With the steps on their thread, asked for again after each frame: asking waits

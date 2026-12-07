@@ -67,7 +67,9 @@ auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_
 			cams.push_back(i); // a thermal camera (Stage 48), switched on
 		}
 	}
-	if (showing.empty() && cams.empty()) {
+	const int coloured = colour_item(); // (Stage 273)
+	if (showing.empty() && cams.empty() && coloured < 0) {
+		colour_reader.item = -1;
 		return;
 	}
 	const double now = screen_ms(); // (Stage 280: the scene made again by the screen's time; the rays below by the machine's)
@@ -108,6 +110,84 @@ auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_
 	for (const int i : cams) {
 		camera_read(i); // a step of each camera's search (Stage 48)
 	}
+	read_colour(coloured);
+}
+
+auto Ui::Impl::colour_item() const -> int {
+	const int i = drag >= 0 ? drag : selected >= 0 ? selected : hover; // (what the readout shows)
+	return i >= 0 && i < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(i)].kind == "vessel" && visible(i) && !hidden(i) ? i : -1;
+}
+
+auto Ui::Impl::colour_point(int index, float &x, float &y) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const double mid = 0.5;
+	double depth = 0.5; // (its body's middle, empty)
+	if (const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml); g != nullptr && g->height > 0.0) {
+		const double held = v.liquid_ml + v.solid_ml;
+		if (held > 0.0) {
+			const double top = std::min(g->level(held), g->height); // (cm over its base)
+			depth = 1.0 - 0.5 * (g->floor + top) / g->height; // (the middle of what it holds)
+		}
+	}
+	place_on(index, mid, depth, x, y);
+	return true;
+}
+
+auto Ui::Impl::read_colour(int index) -> void {
+	if (index < 0) {
+		colour_reader.item = -1;
+		return;
+	}
+	float x = 0.0f, y = 0.0f;
+	colour_point(index, x, y);
+	if (index != colour_reader.item) {
+		colour_reader = ColourReader{};
+		colour_reader.item = index;
+	}
+	colour_reader.probe.aim(reading, x, y, PROBE_RADIUS_PX);
+	if (colour_reader.probe.restarts() != colour_reader.restarts) {
+		colour_reader.restarts = colour_reader.probe.restarts(); // (moved, or what it looks through changed: read again)
+		colour_reader.same = 0;
+		colour_reader.settled = false;
+	}
+	const double until = clock_ms() + COLOUR_BUDGET_MS;
+	int read = colour_reader.probe.read(reading, SPECTRUM_NM);
+	read += colour_reader.probe.read(reading, COLOUR_RAYS_MOST - SPECTRUM_NM, [&] { return clock_ms() < until; });
+	if (read == 0 || colour_reader.probe.read_count() < SPECTRUM_NM) {
+		return;
+	}
+	const std::array<double, SPECTRUM_NM> curve = colour_reader.probe.curve();
+	chem::optics::Spectrum factor{};
+	std::copy(curve.begin(), curve.end(), factor.begin());
+	colour_reader.lab = to_lab(chem::optics::colour(factor));
+	const ColourName named = colour_name(colour_reader.lab);
+	colour_reader.same = named.name == colour_reader.named.name && named.lightness == colour_reader.named.lightness ? colour_reader.same + 1 : 0;
+	colour_reader.named = named;
+	const int least = *std::min_element(colour_reader.probe.counts().begin(), colour_reader.probe.counts().end());
+	colour_reader.settled = colour_reader.settled || (colour_reader.same >= 3 && least >= COLOUR_RAYS_LEAST);
+}
+
+Ui::ColourRead Ui::colour_read() const {
+	const Impl &m = *impl_;
+	ColourRead out;
+	if (m.colour_reader.item < 0 || m.colour_reader.item >= static_cast<int>(m.view.items.size())) {
+		return out;
+	}
+	out.item = m.view.items[static_cast<size_t>(m.colour_reader.item)].id;
+	out.x = m.colour_reader.probe.x();
+	out.y = m.colour_reader.probe.y();
+	out.settled = m.colour_reader.settled;
+	out.lab = m.colour_reader.lab;
+	out.named = m.colour_reader.named;
+	out.scene = &m.reading;
+	return out;
+}
+
+auto Ui::Impl::colour_said(int index) const -> std::string {
+	if (index < 0 || index != colour_reader.item) {
+		return std::string();
+	}
+	return colour_reader.settled ? colour_words(colour_reader.named) : std::string("reading");
 }
 
 auto Ui::Impl::paint_readout() -> void {
@@ -371,6 +451,9 @@ auto Ui::Impl::paint_readout() -> void {
 						v.kind == "vessel" && !limits.withholds("kpa") ? text_of("%.1f kPa", v.pressure_kpa) : std::string(),
 						v.ph && !limits.withholds("ph") ? text_of("pH %.2f", *v.ph) : std::string(),
 						v.us_cm && !limits.withholds("us_cm") ? shown(Quantity{ v.id, "us_cm", "g" }, *v.us_cm) : std::string() }));
+			}
+			if (v.kind == "vessel") {
+				row("colour: " + (colour_said(showing).empty() ? std::string("reading") : colour_said(showing)), DIM, 15); // (Stage 273, §13.18)
 			}
 			if (v.layers.size() > 1 && measured) {
 				row(text_of("layered: %.0f layers", static_cast<double>(v.layers.size())), DIM, 15);
