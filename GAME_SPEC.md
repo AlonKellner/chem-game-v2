@@ -2592,11 +2592,18 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
 - **Where it lets go.** What passes the hold runs over an upright vessel's brim on the screen's right (a design
   choice; a beaker's spout and a turned vessel's low side, where a real one lets go first, are planned). From there
   it runs down the outside as **one rivulet**, along the glass's outside profile, to the outside's lowest place.
+  The brim lets go as a lip at no tilt does (the user, 2026-12-07; Drops, above): its rim the liquid's own length,
+  its drop Tate's there (water: 0.079 mL), and the rate its drops become a stream at Clanet and Lasheras' (water:
+  1.7 mL/s). Slower (a mean over the last quarter second, a design number), what comes over gathers on the brim's
+  outer edge and leaves it a whole drop at a time, each a **bead** down the wall; faster, a rivulet, which takes with
+  it what had gathered.
 - **The rivulet** (`lab/rivulet.hpp`). A thin stream on a wall at `α` from the level is a section of a parabola,
   half as wide as `a`, as deep in the middle as `β a / 2`, `β` its angle with the dry glass: it carries `Q = 4 ρ g
   sin α β³ a⁴ / (105 μ)` (Duffy and Moffatt's, the small-flux limit at any slope; Wilson and Duffy's restatement). So its width at each place is the flow's, its liquid's and the wall's slope's; its
   mean speed `Q / A`, `A = (2/3) β a²`, but no faster than a fall from the brim would bring it (the law has no
-  inertia), coming over at 0.14 m/s (a design number); the time down the wall the sum of each part's length over that speed.
+  inertia), coming over at 0.14 m/s (a design number). It runs at **one speed** all the way, the law's at its way's
+  mean slope, no faster than a fall's mean over the way's height, and at **one width**; a bead at the slowest
+  rivulet's speed, so nothing jumps as one becomes the other.
   A liquid that wets glass wholly has no `β`: its rivulet is taken at `β` no less than 5° (a design number); one as
   wide as the wall is round is the wall's sheet (it is no wider). What runs down is **on the wall**: its matter in
   the vessel's coat (`<vessel>~coat`, made the first time it lets go; a cell its liquid passes through, like the air
@@ -2607,9 +2614,13 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   stand, a balance's pan raised over the bench): it gathers at its foot, the lowest of its outside, and leaves it as
   a lip's liquid leaves (the drops and streams above, from a rim the liquid's own length), onto what is under it, or
   the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it.
-- **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), from
-  the brim to where it ends, each stretch that came over with no gap one body, as wide along it as what came over
-  when; at a raised foot, the drops under it as any lip's. It comes and goes at width nothing: the first liquid over
+- **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), one
+  body with its vessel's surface, as a lip's stream is: from under the surface, over the brim's top as high as it is
+  thick, round its outer edge and down the outside to where it ends, each stretch that came over with no gap one
+  body, as wide along it as what came over when; in the picture's plane, at the vessel's right silhouette. A bead
+  as a drop on the wall, what gathers toward the next as a drop hanging on the brim's edge; at a raised foot, a
+  lip's stream (thinning and speeding as it falls) or drops, straight down. A stream poured into a full vessel lands
+  at its brim's height at most, where its surface is drawn. It comes and goes at width nothing: the first liquid over
   the brim widens it from zero, and the last that runs down narrows it to zero (R-LIQ-8). Planned: the liquid over
   the brim as the surface's shape over the mouth, its middle level and its edge the law's arc down to the brim's
   outer edge (the pass draws a vessel's liquid inside its glass alone: TDD_264 Open); a turned vessel's rivulet.
