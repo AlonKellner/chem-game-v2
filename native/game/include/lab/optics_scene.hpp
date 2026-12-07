@@ -60,7 +60,8 @@ inline constexpr int HEADER_VECS = 9; // (the sixth's w, Stage 61: where the wal
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
-// their radius there (cm) and their rise (cm/s), 0; its vec4 10: a reaction's gas's bubbles' number a cubic
+// their radius there (cm) and their rise (cm/s), and (Stage 281, every body's) its light's tag: everything of it the
+// pass's shading reads, which a kept beam that brought its light as light is held to; its vec4 10: a reaction's gas's bubbles' number a cubic
 // centimetre, their radius and rise, and the plume's number (its bubbles the gas's). 0 for any other body.
 inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
