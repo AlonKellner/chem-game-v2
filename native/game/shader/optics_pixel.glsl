@@ -30,7 +30,7 @@
 //                            what it showed (3, linear); or what the room showed at 1x when last seen whole (4,
 //                            linear); x and y clamped to the screen (below: a view's change)
 
-const int HEADER_VECS = 9;
+const int HEADER_VECS = 10;
 const int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
 const int MAX_BODIES = 256;
 const float GRID_SQUARE = 40.0;
@@ -835,9 +835,19 @@ bool hand_over(vec2 p) {
 	}
 	return false;
 }
-// hidden from this ray (a sensor's), or a panel's under what is in hand at p
+// (Stage 290) while zoomed, the view's part of the screen (the header's tenth vec4: x, y, w, h; w 0: none, all of it the
+// view's): at a pixel beyond it the bench's bodies are not seen (what of the bench the view puts there, over the panels
+// or the top bar), only the panels' own and what is in hand
+bool beyond_view(vec2 p) {
+	vec4 r = scene_vec(9);
+	return r.z > 0.0 && !(p.x >= r.x && p.x < r.x + r.z && p.y >= r.y && p.y < r.y + r.w);
+}
+bool of_view(int body) {
+	return !in_panel(body) && scene_vec(HEADER_VECS + body * BODY_VECS + 5).y < 0.5;
+}
+// hidden from this ray (a sensor's), or a panel's under what is in hand at p, or the bench's beyond the view (Stage 290)
 bool hidden_at(int body, vec2 p) {
-	return hidden(body) || (in_panel(body) && hand_over(p));
+	return hidden(body) || (in_panel(body) && hand_over(p)) || (of_view(body) && beyond_view(p));
 }
 
 Path path_of(vec2 p, float size) {
@@ -5020,6 +5030,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 		// (a reflected ray's accounting starts afresh, Stage 133, the user; but one seen through what is in hand is a
 		// reflection of it, and the panels stay out of its way, Stage 61)
 		bool through_hand = leg == 0 ? hand_over(p) : (leg == 1 ? m_through : b_through);
+		bool past_view = beyond_view(p); // (Stage 290: the bench's bodies out of its way, at a pixel past the view)
 		// turned back toward the eye or sideways: walking the layers in front (the mirror's: from its own layer's, either way)
 		bool back = leg >= 1 && !from_fork && lu.z <= 0.05;
 		bool done = false;
@@ -5073,7 +5084,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				bool bends = trace_bends(k);
 				float zk = body_z(k);
 				if (back) {
-					if (in_panel(k)) {
+					if (in_panel(k) || (past_view && of_view(k))) {
 						continue;
 					}
 					if (!bends) {
@@ -5089,7 +5100,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					if (shape_vec(k * SHAPE_BLOCK).y > 0.5 ? !group_ahead(k, lp, lu) : !(box_meet(k, lp, lu, zk, true).x >= 0.0)) {
 						continue;
 					}
-				} else if (!from_fork && (!bends || (through_hand && in_panel(k)) || !reaches_group(k, lp, lu))) {
+				} else if (!from_fork && (!bends || (through_hand && in_panel(k)) || (past_view && of_view(k)) || !reaches_group(k, lp, lu))) {
 					continue;
 				}
 				float row = from_fork ? b_row : (abs(lu.z) > 1.0e-6 ? lp.y + (zk - lp.z) * lu.y / lu.z : lp.y);
@@ -5358,7 +5369,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 					continue;
 				}
 				vec4 rect = scene_vec(HEADER_VECS + k * BODY_VECS);
-				if (trace_bends(k) || hidden(k) || (through_hand && in_panel(k)) || !(at_k.x >= rect.x - 1.0 && at_k.x <= rect.x + rect.z + 1.0 && at_k.y >= rect.y - 1.0 && at_k.y <= rect.y + rect.w + 1.0)) {
+				if (trace_bends(k) || hidden(k) || (through_hand && in_panel(k)) || (past_view && of_view(k)) || !(at_k.x >= rect.x - 1.0 && at_k.x <= rect.x + rect.z + 1.0 && at_k.y >= rect.y - 1.0 && at_k.y <= rect.y + rect.w + 1.0)) {
 					continue;
 				}
 				Layer l = layer_at(k, at_k, 1.0e-3, 1.0e-3);

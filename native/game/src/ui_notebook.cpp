@@ -2,6 +2,8 @@
 #include "ui_impl.hpp"
 #include "chem/math.hpp"
 
+#include <limits>
+
 namespace lab {
 
 auto Ui::Impl::set_view(const View &v) -> void {
@@ -11,8 +13,44 @@ auto Ui::Impl::set_view(const View &v) -> void {
 	}
 }
 
+auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
+	float l = std::numeric_limits<float>::infinity(), t = l, r = -l, b = -l;
+	const auto take = [&](float x0, float y0, float x1, float y1) {
+		l = std::min(l, x0);
+		t = std::min(t, y0);
+		r = std::max(r, x1);
+		b = std::max(b, y1);
+	};
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const bool placed = v.place == "bench" || v.place == "on" || v.place == "under" || v.place == "in" || v.place == "circuit";
+		if (!placed || !visible(i) || v.kind == "tray") { // (as Ui::press_targets: what a press on the bench may take)
+			continue;
+		}
+		const Rect body = rect(i);
+		if (body.w > 0.0f && body.h > 0.0f && in_view(body.cx(), body.cy())) {
+			take(body.x, body.y, body.x + body.w, body.y + body.h);
+		}
+	}
+	for (const TubingView &tube : view.tubings) {
+		for (const std::array<double, 2> &p : tube.path) {
+			const float x = bench_px_x(p[0]), y = bench_px_y(p[1]);
+			take(x, y, x, y);
+		}
+	}
+	if (!(r >= l && b >= t)) {
+		return std::nullopt;
+	}
+	return Rect{ l, t, r - l, b - t };
+}
+
+auto Ui::Impl::default_view() const -> View {
+	const std::optional<Rect> placed = placed_bounds();
+	return placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred(VIEW_ROOM);
+}
+
 auto Ui::Impl::room_at(float x, float y) const -> bool {
-	if (!ROOM.has(x, y) || draft.edit != Draft::None || panel || (!opened.empty() && circuit_panel().has(x, y))) {
+	if (!VIEWED.has(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (!opened.empty() && circuit_panel().has(x, y))) {
 		return false;
 	}
 	return !(notices_open && NOTICES.has(x, y)) && !(debug_open && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !menu;

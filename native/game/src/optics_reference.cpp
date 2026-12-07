@@ -703,6 +703,9 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 	// pass's own (ray_met)
 	bool through_hand = shader::hand_over(shader::vec2(x, y)); // (its pixel within what is in hand's outline)
 	const auto panel = [&](int body) { return (static_cast<int>(vec_of(body, 3).w) & shader::PANEL_BIT) != 0; };
+	// (Stage 290) at a pixel past the view's part of the screen, the bench's bodies out of its way (the pass's ray_met)
+	const bool beyond = shader::beyond_view(shader::vec2(x, y));
+	const auto past = [&](int body) { return beyond && shader::of_view(body); };
 	// each body of a complex the ray met, where the line `from` crosses its plane
 	int spans_met = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers
 	// (Stage 109) the first clear surface's mirror (a mirror's own ray has none of its own)
@@ -777,7 +780,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 			ExactGroup g_best;
 			Line line_best = line;
 			for (int k = first; k <= hi; ++k) {
-				if (in_complex(k) || shader::hidden(k) || panel(k)) {
+				if (in_complex(k) || shader::hidden(k) || panel(k) || past(k)) {
 					continue;
 				}
 				const double zk = z_of(k);
@@ -860,7 +863,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		int hit = -1;
 		double nearest = 1e30;
 		for (int k = first; k <= last; ++k) {
-			if (bends(k) && !in_complex(k) && !(through_hand && panel(k)) && reaches(k, line)) {
+			if (bends(k) && !in_complex(k) && !(through_hand && panel(k)) && !past(k) && reaches(k, line)) {
 				Line trial = line;
 				const ExactGroup g = exact_group(k, line.y + (z_of(k) - line.z) * line.uy / line.uz, nm, trial, false, spans_met);
 				if (!g.met.empty() && g.met[0].entry < nearest) {
@@ -872,7 +875,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		const bool hand_layer = layer > 0.5;
 		bool gone = false;
 		for (int k = last; k >= first && !gone; --k) {
-			if (through_hand && panel(k)) {
+			if ((through_hand && panel(k)) || past(k)) {
 				continue;
 			}
 			const double zk = z + depth_of(k), cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
@@ -2241,9 +2244,9 @@ void OpticsFrames::shown(const OpticsScene &scene, int x, int y, double rgba[4])
 	core_->shown(scene, x, y, rgba);
 }
 
-void OpticsFrames::resample(const OpticsFrames &anchor, const OpticsScene &scene, const double now[3], const double from[3], bool full_key) {
+void OpticsFrames::resample(const OpticsFrames &anchor, const OpticsScene &scene, const double now[3], const double from[3], bool full_key, const double *view) {
 	const double n[4] = { now[0], now[1], now[2], 0.0 }, f[4] = { from[0], from[1], from[2], 0.0 };
-	core_->resample(scene, *anchor.core_, n, f, full_key);
+	core_->resample(scene, *anchor.core_, n, f, full_key, view);
 	asked_ = ray_asked_ = 0.0;
 }
 

@@ -314,6 +314,9 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 		impl->threaded = std::strcmp(asked, "1") == 0;
 	}
 	impl->refresh();
+	if (!resumed) {
+		impl->vw = impl->default_view(); // (Stage 290) what is placed, in view from the first frame
+	}
 	return std::unique_ptr<Ui>(new Ui(std::move(impl)));
 }
 
@@ -1482,6 +1485,12 @@ void Ui::pan(float dx, float dy) {
 void Ui::reset_view() {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->recorded("o", {}); // (Stage 200)
+	impl_->set_view(impl_->default_view()); // (Stage 290: what is placed, fitted; the room whole is whole_view's)
+}
+
+void Ui::whole_view() {
+	impl_->collect();
+	impl_->recorded("w", {}); // (Stage 290)
 	impl_->set_view(view_whole(Impl::VIEW_ROOM));
 }
 
@@ -1573,8 +1582,7 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 		return false;
 	}
 	if (impl_->room_name(what)) {
-		x = impl_->sx(x); // where the view shows it (Stage 42)
-		y = impl_->sy(y);
+		impl_->to_screen(x, y); // where the view shows it (Stage 42; Stage 290: a panel's as it is)
 	}
 	return true;
 }
@@ -1690,6 +1698,12 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "reset") {
 		return !m.author.on && centre(Impl::reset_rect()); // (Stage 220: the author's bar in its place)
+	}
+	if (what == "view:whole") { // (Stage 290) the view's buttons, in its corner: the screen's own
+		return m.view_button_shown() && centre(Impl::view_rect());
+	}
+	if (what == "view:fit") {
+		return m.fit_button_shown() && centre(Impl::fit_rect());
 	}
 	if (what == "tutorial:strict") {
 		return m.strict_shown() && centre(Impl::strict_rect());

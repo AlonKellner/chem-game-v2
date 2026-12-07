@@ -512,43 +512,126 @@ auto Ui::Impl::image(const Rect &r, const Picture &p) -> void {
 }
 
 auto Ui::Impl::line(float x1, float y1, float x2, float y2, uint32_t color, float width) -> void {
-	if (room_paint != 0) {
+	const float mx = (x1 + x2) / 2.0f, my = (y1 + y2) / 2.0f;
+	const float w = pw(width, mx, my);
+	const bool clip = clipped_at(mx, my);
+	if (room_paint != 0 && in_view(mx, my)) { // (Stage 290: both ends by its middle's part of the screen, a panel's as it is)
 		x1 = sx(x1);
 		y1 = sy(y1);
 		x2 = sx(x2);
 		y2 = sy(y2);
 	}
-	list.commands.push_back(DrawCommand{ DrawCommand::Line, color, pw(width), 0, 0, x1, y1, x2, y2 });
+	if (clip) {
+		// (Stage 290) kept to the view's part of the screen (Liang-Barsky)
+		const float dx = x2 - x1, dy = y2 - y1;
+		float t0 = 0.0f, t1 = 1.0f;
+		const float p[4] = { -dx, dx, -dy, dy }, q[4] = { x1 - VIEWED.x, VIEWED.x + VIEWED.w - x1, y1 - VIEWED.y, VIEWED.y + VIEWED.h - y1 };
+		for (int k = 0; k < 4; ++k) {
+			if (p[k] == 0.0f) {
+				if (q[k] < 0.0f) {
+					return;
+				}
+			} else {
+				const float t = q[k] / p[k];
+				if (p[k] < 0.0f) {
+					t0 = std::max(t0, t);
+				} else {
+					t1 = std::min(t1, t);
+				}
+			}
+		}
+		if (t0 > t1) {
+			return;
+		}
+		const float ax = x1 + t0 * dx, ay = y1 + t0 * dy;
+		x2 = x1 + t1 * dx;
+		y2 = y1 + t1 * dy;
+		x1 = ax;
+		y1 = ay;
+	}
+	list.commands.push_back(DrawCommand{ DrawCommand::Line, color, w, 0, 0, x1, y1, x2, y2 });
 }
 
 auto Ui::Impl::circle(float x, float y, float r, uint32_t color) -> void {
+	if (clipped_at(x, y) && !VIEWED.has(sx(x), sy(y))) {
+		return; // (Stage 290: one whose middle the view does not show)
+	}
 	if (room_paint != 0) {
-		x = sx(x);
-		y = sy(y);
-		r = room_paint == 1 ? r * vw.scale : r;
+		r = room_paint == 1 ? r * scale_at(x, y) : r;
+		to_screen(x, y);
 	}
 	list.commands.push_back(DrawCommand{ DrawCommand::Circle, color, 1, 0, 0, x, y, r, 0 });
 }
 
 auto Ui::Impl::polygon(std::initializer_list<float> xy, uint32_t color) -> void {
 	const auto first = static_cast<int32_t>(list.points.size() / 2);
-	list.points.insert(list.points.end(), xy.begin(), xy.end());
-	if (room_paint != 0) {
-		for (size_t k = static_cast<size_t>(first) * 2; k < list.points.size(); k += 2) {
-			list.points[k] = sx(list.points[k]);
-			list.points[k + 1] = sy(list.points[k + 1]);
+	if (room_paint == 0 || xy.size() < 2) {
+		list.points.insert(list.points.end(), xy.begin(), xy.end());
+		list.commands.push_back(DrawCommand{ DrawCommand::Polygon, color, 1, first, static_cast<int32_t>(xy.size() / 2), 0, 0, 0, 0 });
+		return;
+	}
+	// (Stage 290) its points placed by its middle's part of the screen, as one: the view's or the screen's own
+	float mx = 0.0f, my = 0.0f;
+	const size_t n = xy.size() / 2;
+	for (auto it = xy.begin(); it + 1 < xy.end(); it += 2) {
+		mx += *it / static_cast<float>(n);
+		my += *(it + 1) / static_cast<float>(n);
+	}
+	const bool by_view = in_view(mx, my), clip = clipped_at(mx, my);
+	std::vector<float> pts(xy.begin(), xy.end());
+	if (by_view) {
+		for (size_t k = 0; k + 1 < pts.size(); k += 2) {
+			pts[k] = sx(pts[k]);
+			pts[k + 1] = sy(pts[k + 1]);
 		}
 	}
-	list.commands.push_back(DrawCommand{ DrawCommand::Polygon, color, 1, first, static_cast<int32_t>(xy.size() / 2), 0, 0, 0, 0 });
+	if (clip) {
+		// kept to the view's part of the screen (Sutherland-Hodgman, an edge of VIEWED at a time)
+		for (int edge = 0; edge < 4 && !pts.empty(); ++edge) {
+			const auto inside = [&](float px, float py) {
+				return edge == 0 ? px >= VIEWED.x : edge == 1 ? px <= VIEWED.x + VIEWED.w : edge == 2 ? py >= VIEWED.y : py <= VIEWED.y + VIEWED.h;
+			};
+			const auto cross = [&](float ax, float ay, float bx, float by, float &cx, float &cy) {
+				const float t = edge == 0 ? (VIEWED.x - ax) / (bx - ax) : edge == 1 ? (VIEWED.x + VIEWED.w - ax) / (bx - ax) : edge == 2 ? (VIEWED.y - ay) / (by - ay) : (VIEWED.y + VIEWED.h - ay) / (by - ay);
+				cx = ax + t * (bx - ax);
+				cy = ay + t * (by - ay);
+			};
+			std::vector<float> out;
+			const size_t m = pts.size() / 2;
+			for (size_t k = 0; k < m; ++k) {
+				const float ax = pts[2 * ((k + m - 1) % m)], ay = pts[2 * ((k + m - 1) % m) + 1], bx = pts[2 * k], by = pts[2 * k + 1];
+				const bool a_in = inside(ax, ay), b_in = inside(bx, by);
+				float cx = 0.0f, cy = 0.0f;
+				if (b_in) {
+					if (!a_in) {
+						cross(ax, ay, bx, by, cx, cy);
+						out.insert(out.end(), { cx, cy });
+					}
+					out.insert(out.end(), { bx, by });
+				} else if (a_in) {
+					cross(ax, ay, bx, by, cx, cy);
+					out.insert(out.end(), { cx, cy });
+				}
+			}
+			pts = std::move(out);
+		}
+		if (pts.size() < 6) {
+			return;
+		}
+	}
+	list.points.insert(list.points.end(), pts.begin(), pts.end());
+	list.commands.push_back(DrawCommand{ DrawCommand::Polygon, color, 1, first, static_cast<int32_t>(pts.size() / 2), 0, 0, 0, 0 });
 }
 
 auto Ui::Impl::text(float x, float y, const std::string &s, uint32_t color, float size) -> void {
+	if (clipped_at(x, y) && !VIEWED.has(sx(x), sy(y))) {
+		return; // (Stage 290: one whose start the view does not show)
+	}
 	const auto offset = static_cast<int32_t>(list.text.size());
 	list.text += s;
 	list.text += '\0';
 	if (room_paint != 0) {
-		x = sx(x);
-		y = sy(y);
+		to_screen(x, y);
 	}
 	list.commands.push_back(DrawCommand{ DrawCommand::Text, color, 1, offset, static_cast<int32_t>(s.size()), x, y, 0, size });
 }

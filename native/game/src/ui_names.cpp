@@ -52,7 +52,7 @@ auto Ui::Impl::names_now() const -> std::vector<std::string> {
 	// the screen's own
 	for (const char *n : { "cabinet", "trash", "trash:empty", "outbox", "pause", "check", "reset", "tutorial:strict", "notices", "notices:close", "debug", "lights",
 			     "notebook", "circuit:create", "circuit:close", "circuit:up", "readout:probe:holder", "search:supplies", "search:storage", "speed:1", "tubing:new",
-			     "choose:wire", "choose:reset", "report:check", "predict:make" }) {
+			     "choose:wire", "choose:reset", "report:check", "predict:make", "view:fit", "view:whole" }) {
 		add(n);
 	}
 	for (int k = 0; k < 4; ++k) {
@@ -253,7 +253,9 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 			if (!plunger_handle(i, ml, h)) {
 				continue;
 			}
-			const double d = chem::portable::hypot(static_cast<double>(sx(h.cx()) - x), static_cast<double>(sy(h.cy()) - y));
+			float hx = h.cx(), hy = h.cy();
+			to_screen(hx, hy);
+			const double d = chem::portable::hypot(static_cast<double>(hx - x), static_cast<double>(hy - y));
 			if (d < best_d) {
 				best_d = d;
 				best_ml = ml;
@@ -263,7 +265,8 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 	}
 	const std::string carried = starts(begun, "item:") ? std::string(begun.substr(5)) : std::string();
 	// where it is in the room (the view's inverse), for a room's names
-	const float rx = layout_x(vw, VIEW_ROOM, x), ry = layout_y(vw, VIEW_ROOM, y);
+	float rx = x, ry = y;
+	to_layout(rx, ry); // (Stage 290: a panel's point as it is)
 	std::vector<std::string> names = names_now();
 	// the bench's square under it (or the open circuit's), and a tubing's point while one is laid
 	if (rx >= BENCH.x && ry >= BENCH.y) {
@@ -344,7 +347,8 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 					const double u = std::clamp(u0 + a * step, 0.0, 1.0), v = std::clamp(v0 + b * step, 0.0, 1.0);
 					float lx = 0.0f, ly = 0.0f;
 					place_on(i, u, v, lx, ly);
-					const double d = chem::portable::hypot(static_cast<double>(sx(lx) - x), static_cast<double>(sy(ly) - y));
+					to_screen(lx, ly);
+					const double d = chem::portable::hypot(static_cast<double>(lx - x), static_cast<double>(ly - y));
 					if (d < bd) {
 						bd = d;
 						bu = u;

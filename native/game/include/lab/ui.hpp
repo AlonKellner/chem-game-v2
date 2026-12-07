@@ -86,14 +86,17 @@ public:
 	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
 		KeyRight = 11, KeyMenu = 12 };
 	void key(Key key, uint32_t codepoint = 0);
-	// The view of the room (GAME_SPEC §13.1, Stage 42): a camera on the lit room (the cabinet, the bench, the outbox),
-	// from 1x (all of it) to 16x; the top bar, the readout's column and the panels stay as they are. Zoomed by
-	// `factor` about a point of the screen (what is under it stays under it), moved by a hand's drag (pixels of the
-	// screen), and back to 1x. The room is laid out anew at each view: its bodies, the wall and the depths, so a
-	// closer view shows what is finer (a screen's subpixels). The pointer's points over the room are the view's.
+	// The view of the room (GAME_SPEC §13.1, Stage 42): a camera on the bench and the wall above it (Stage 290: the
+	// cabinet and the outbox stay as they are, with the top bar, the readout's column and the panels), from 1x (all of
+	// it) to 16x. Zoomed by `factor` about a point of the screen (what is under it stays under it), moved by a hand's
+	// drag (pixels of the screen); reset_view to the experiment's first view (Stage 290: what is placed, fitted with a
+	// quarter of its size more on every side, no closer than 4x; nothing placed, the bench's middle at 2x), whole_view
+	// to 1x. The room is laid out anew at each view: its bodies, the wall and the depths, so a closer view shows what is
+	// finer (a screen's subpixels). The pointer's points over the bench are the view's.
 	void zoom(float x, float y, float factor);
 	void pan(float dx, float dy);
 	void reset_view();
+	void whole_view();
 	View view() const;
 	// Whether the view is moving (Stage 42; GAME_SPEC §12.3): it changed within the last VIEW_QUIET_MS of the screen's
 	// clock (Stage 280: its frames' seconds summed, so a play rests after the same frames at every run).

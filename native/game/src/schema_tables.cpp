@@ -1177,7 +1177,8 @@ const Object &journal_record() {
 			K("k", ARRAY).el(NUMBER).len(2).d("a key (Ui::Key) and its code point"),
 			K("z", ARRAY).el(NUMBER).len(3).d("the view zoomed: about x, y, by a factor"),
 			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),
-			K("o", ARRAY).el(NUMBER).d("the view seen whole again (no numbers)"),
+			K("o", ARRAY).el(NUMBER).d("the view back to the experiment's first view: what is placed, fitted (no numbers; Stage 290: until then, the room whole)"),
+			K("w", ARRAY).el(NUMBER).d("(Stage 290) the view seen whole again (no numbers)"),
 		} };
 	static const Object f{ .name = "f",
 		.keys = { K("s", ARRAY).req().el(NUMBER).d("frames, three numbers a run of equal ones: the length in seconds, how many, the ticks a frame cut short ran (-1: not cut)") } };

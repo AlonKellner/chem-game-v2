@@ -197,7 +197,7 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (tutorial && TUTOR.has(x, y)) {
 		return "tutorial";
 	}
-	const auto in_room = [&](const Rect &room) { return Rect{ sx(room.x), sy(room.y), sx(room.x + room.w) - sx(room.x), sy(room.y + room.h) - sy(room.y) }.has(x, y); };
+	const auto in_room = [&](const Rect &room) { return on_screen(room).has(x, y); }; // (Stage 290: the panels as they are)
 	if (READOUT.has(x, y)) {
 		return "readout";
 	}
@@ -280,7 +280,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		Rect r = a;
 		if (room_name(name)) {
-			r = Rect{ sx(a.x), sy(a.y), sx(a.x + a.w) - sx(a.x), sy(a.y + a.h) - sy(a.y) };
+			r = on_screen(a); // (Stage 290: a panel's as it is)
 		}
 		a11y::Element e;
 		e.name = name;
@@ -377,7 +377,7 @@ auto Ui::Impl::kb_rect(const std::string &name, Rect &r) const -> bool {
 	if (!(a.w > 0.0f && a.h > 0.0f)) {
 		a = Rect{ x - 12, y - 12, 24, 24 };
 	}
-	r = room_name(name) ? Rect{ sx(a.x), sy(a.y), sx(a.x + a.w) - sx(a.x), sy(a.y + a.h) - sy(a.y) } : a;
+	r = room_name(name) ? on_screen(a) : a; // (Stage 290: a panel's as it is)
 	return true;
 }
 
