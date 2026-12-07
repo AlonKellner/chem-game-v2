@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 262; accessibility: the element tree and the keyboard)
+## 0.263.5 (2026-12-06, Stage 262; accessibility: the element tree and the keyboard)
 
 - `docs/TDD_262_ACCESSIBILITY.md` (GAME_SPEC §13.18; §18 D28; the roadmap's T-COM-A11Y, its first part; R-TEACH-5).
   **Every digest, record and session as it was**: a press by key is the press a click makes.
