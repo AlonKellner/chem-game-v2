@@ -85,7 +85,7 @@ This stage names each role and lists each role's cells, so a walk reads its own 
 
 - Main's verification at 285d0e479 failed on the Windows smoke. Stage 266's `test_masks.cpp` called `std::any_of`
   without `<algorithm>`. Apple's and Linux's libraries reach it through other headers; Windows' does not.
-- The include is added here, after the sign-off, so the stage's land fixes main. `test_roles.cpp` includes `<optional>`
+- The include was added here, after the sign-off, so the stage's land would fix main. Stage 278 landed the same fix first; the merge keeps one. `test_roles.cpp` includes `<optional>`
   for the same reason.
 
 ## Open

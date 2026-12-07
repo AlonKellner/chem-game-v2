@@ -6,6 +6,7 @@ ready beside it, after one full gate on GitHub's runners for them all.
   train.py conduct                       # the conductor: trains made and landed until the queue is empty (one at a time
                                          #   on the machine: conductor.lock; tools/land.py land starts it)
   train.py queue                         # the queue, the train on its way and each branch's last outcome
+  train.py banner                        # (Stage 277) at every make: this worktree's branch's outcome, if it has one
   train.py --self-test
 
 The queue (~/Library/Caches/chem-game-v2/land/queue.json, under queue.lock) holds each branch's tip as signed off, in
@@ -142,9 +143,18 @@ def make_train(entries, main_tip, scratch):
                 left.append((e, "conflict", files))
                 continue
             if os.path.exists(mark) and os.path.getsize(mark) > 0:
-                left.append((e, "records", open(mark).read().split()))
+                # (Stage 277) the sessions played on the train's build and re-recorded, where every reading is one
+                # side's (the train's or the branch's) or within its instrument's resolution of one; else left out
+                log(f"{b}: its merge marks {', '.join(open(mark).read().split())[:200]}: re-recorded on the train's build")
+                moved = L.rerecord(scratch, e["tip"], main_rev=tip)
                 os.unlink(mark)
-                continue
+                if moved:
+                    sh("reset", "--hard", "-q", cwd=scratch)
+                    left.append((e, "records", moved[:20]))
+                    continue
+                L.git("add", "bench/sessions", cwd=scratch)
+                L.git("commit", "-q", "-m", f"Stage {n}: the sessions re-recorded on the merged build (every "
+                      "measured result main's or the branch's)", cwd=scratch)
         version = versioned(scratch, n)
         branch_landed = L.out("rev-parse", "HEAD", cwd=scratch)
         L.git("checkout", "--detach", "-q", tip, cwd=scratch)
@@ -293,8 +303,9 @@ def conduct_once(entries):
     tip, carried, left = make_train(entries, main_tip, scratch)
     for e, why, what in left:
         hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
-                "records": "its sessions' records marked for re-recording on the merged build: make pre-land on the "
-                           "branch (APPROVED=1 after the user's approval of what moved), then make land again"}[why]
+                "records": "its sessions' readings on the merged build moved beyond their instruments' resolution "
+                           "(train_files: what moved): with the user's approval, make pre-land APPROVED=1 on the "
+                           "branch, then make land again"}[why]
         outcome(e["branch"], why, train_files=what, train_hint=hint)
         log(f"{e['branch']}: {why} ({', '.join(what)[:200]}): left out")
     with Queue() as q:
@@ -422,6 +433,11 @@ def show_queue(args=None):
         s = L.load_state(it["branch"])
         print(f"  {i}. {it['branch']} at {it['tip'][:9]}, signed off {time.strftime('%H:%M', time.localtime(it['at']))}: "
               f"{s.get('train', 'queued')}")
+    logf = os.path.join(L.cache_dir(), "train.log")
+    if items and os.path.exists(logf):  # (Stage 277) where the train on its way is
+        print("  the conductor's last lines:")
+        for line in open(logf).read().splitlines()[-4:]:
+            print(f"    {line[:200]}")
     # the outcomes of the last day's trains, the branches out of the queue (landed, left out, failed)
     queued = {it["branch"] for it in items}
     done = []
@@ -434,6 +450,37 @@ def show_queue(args=None):
         print(f"  {time.strftime('%H:%M', time.localtime(at))} {b}: {s['train']}"
               + (f" ({s['train_url']})" if s.get("train_url") else "")
               + (f": {s['train_hint']}" if s.get("train_hint") and s["train"] != "landed" else ""))
+    return 0
+
+
+def banner(args=None, branch=None, head=None, state=None, now=None):
+    """(Stage 277) At every make in a worktree: its branch's train outcome, the session told without asking. A land
+    once (then marked said); a conflict, a records' move or a failure while the branch stands where it was queued."""
+    if branch is None:
+        r = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+        branch = r.stdout.strip()
+        if not branch or branch == "main":
+            return 0
+    s = L.load_state(branch) if state is None else state
+    what, at = s.get("train"), s.get("train_at", 0)
+    now = time.time() if now is None else now
+    if what not in ("landed", "conflict", "records", "failed") or at < now - 3 * 86400:
+        return 0
+    when = time.strftime("%H:%M", time.localtime(at))
+    if what == "landed":
+        if s.get("train_said"):
+            return 0
+        print(f"!! land: {branch} landed at {when} (main at {s.get('train_main', '')[:9]}, with "
+              f"{', '.join(s.get('train_with') or [branch])}): the worktree can go", file=sys.stderr)
+        if state is None:
+            L.save_state(branch, dict(s, train_said=int(now)))
+        return 0
+    if head is None:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if head != s.get("train_tip"):
+        return 0  # (the branch moved on: its fix is under way)
+    print(f"!! land: {branch} not landed ({what}, {when}): {s.get('train_hint', '')}"
+          + (f" [{', '.join(s.get('train_files') or [])[:160]}]" if s.get("train_files") else ""), file=sys.stderr)
     return 0
 
 
@@ -458,6 +505,20 @@ def self_test():
                              state=lambda sha: "failed") is None
     finally:
         L.load_state, L.git = saved, real_git
+    import io
+    import contextlib
+    day = 86400
+    for st, head, now, said in ((dict(train="landed", train_at=100, train_main="abc"), "x", 100, True),
+                                (dict(train="landed", train_at=100, train_said=1), "x", 100, False),
+                                (dict(train="conflict", train_at=100, train_tip="t", train_hint="h"), "t", 100, True),
+                                (dict(train="conflict", train_at=100, train_tip="t", train_hint="h"), "u", 100, False),
+                                (dict(train="failed", train_at=100, train_tip="t"), "t", 100, True),
+                                (dict(train="failed", train_at=100, train_tip="t"), "t", 100 + 4 * day, False),
+                                (dict(train="on its way", train_at=100, train_tip="t"), "t", 100, False)):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            banner(branch="stage-1", head=head, state=st, now=now)
+        assert bool(err.getvalue()) == said, (st, head, err.getvalue())
     print("train: self-test ok")
     return 0
 
@@ -472,6 +533,11 @@ def main(argv):
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()
+    if argv[:1] == ["banner"]:
+        try:
+            return banner()
+        except Exception:  # (a banner never fails a make)
+            return 0
     print(__doc__)
     return 2
 

@@ -818,6 +818,7 @@ void ChemLab::poll_optics() {
 }
 
 void ChemLab::_process(double delta) {
+	frame_seconds_ = delta; // (Stage 280) the frame's seconds, for the passes' exposure (a play's: 1/120 s, below)
 	poll_optics();
 	// (Stage 244, GPU_QUALITY.md §3.1: OFF) no pass ready (no RenderingDevice, or not yet compiled): the screen draws
 	// the room flat and its instruments read without it
@@ -916,10 +917,18 @@ void ChemLab::_process(double delta) {
 			keep_resume(); // (Stage 196)
 		}
 		// (a play's frames are a 120 Hz display's, whatever this machine makes of them: the same play each time)
-		cg_ui_frame(ui_, cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta);
+		frame_seconds_ = cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta;
+		cg_ui_frame(ui_, frame_seconds_);
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
+		// (Stage 272) LAB_PASS_TIMES: the mark the frames from here are under, a line where it changes ("-": none), so
+		// each pass's line a frame (PT, OpticsCompute::run) is given to its mark (tools/pass_times.py)
+		static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr;
+		if (pass_times && mark_ != mark_said_) {
+			mark_said_ = mark_;
+			std::printf("PM %s\n", mark_.is_empty() ? "-" : mark_.utf8().get_data());
+		}
 		if (smoke_frames_ > 0 && --smoke_frames_ == 0) {
 			// (Stage 251) and a refusal the lab catches (a bench that is not JSON): where exceptions are not caught (a
 			// web build's), the game ends here, with no line
@@ -1541,6 +1550,13 @@ godot::Array ChemLab::played() const {
 		row.push_back(static_cast<int64_t>(t.frame_ms.size()));
 		row.push_back(of(t.frame_ms, false));
 		row.push_back(of(t.frame_ms, true));
+		// (Stage 272) and the mean: where the device is behind, a frame in many waits for it and the rest do not, and the
+		// median says the rest's
+		double sum = 0.0;
+		for (const double ms : t.frame_ms) {
+			sum += ms;
+		}
+		row.push_back(t.frame_ms.empty() ? -1.0 : sum / static_cast<double>(t.frame_ms.size()));
 		out.push_back(row);
 	}
 	return out;
@@ -1582,6 +1598,7 @@ void ChemLab::optics_frame() {
 	if (optics_restarting_) {
 		compute_.restart();
 	}
+	compute_.set_frame_seconds(frame_seconds_); // (Stage 280)
 	compute_.run(optics_budget_);
 	for (int i = 0; i < optics_extra_; ++i) {
 		if (optics_restarting_) {
@@ -1686,6 +1703,7 @@ void ChemLab::side_optics_frame() {
 			pass->resample(optics.view, side_anchor_view_[k], optics.room, true);
 			side_anchored_[k] = false;
 		}
+		pass->set_frame_seconds(frame_seconds_); // (Stage 280)
 		pass->run(optics_budget_);
 	}
 }

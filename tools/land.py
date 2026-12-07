@@ -491,10 +491,10 @@ def readings_moved(name, merged, sides):
     return moved
 
 
-def rerecord(scratch, branch_tip, approved=False):
+def rerecord(scratch, branch_tip, approved=False, main_rev=None):
     """The sessions played on the merged build (unchecked: its state is the same, D1; the gates' demo_record checks
     every step), their records re-made, and each measured result held to main's and the branch's (their
-    bench/sessions/<name>.results.txt): [] when every line is one side's (or the user approved), else what moved.
+    bench/sessions/<name>.results.txt; (Stage 277) MAIN_REV: a train's tip for main): [] when every line is one side's (or the user approved), else what moved.
     (Stage 147) Where both sides keep their readings (bench/sessions/<name>.readings.jsonl), those are what it is held
     to instead: each within its instrument's resolution of one side's."""
     build = subprocess.run(["make", "-s", "core"], cwd=scratch, capture_output=True, text=True)
@@ -519,12 +519,12 @@ def rerecord(scratch, branch_tip, approved=False):
         open(os.path.join(scratch, "bench", "sessions", f"{name}.results.txt"), "w").write("\n".join(merged) + "\n")
         # (Stage 147) by the readings, where both sides have them
         ours = os.path.join(scratch, "bench", "sessions", f"{name}.readings.jsonl")
-        theirs = [git("show", f"{rev}:bench/sessions/{name}.readings.jsonl", cwd=scratch, check=False) for rev in (MAIN, branch_tip)]
+        theirs = [git("show", f"{rev}:bench/sessions/{name}.readings.jsonl", cwd=scratch, check=False) for rev in (main_rev or MAIN, branch_tip)]
         if os.path.exists(ours) and all(t.returncode == 0 for t in theirs):
             moved += readings_moved(name, readings_of(open(ours).read()), [readings_of(t.stdout) for t in theirs])
             continue
         sides = []
-        for rev in (MAIN, branch_tip):
+        for rev in (main_rev or MAIN, branch_tip):
             text = git("show", f"{rev}:bench/sessions/{name}.results.txt", cwd=scratch, check=False)
             sides.append(text.stdout.splitlines() if text.returncode == 0 else None)
         if None in sides or any(len(side) != len(merged) for side in sides):
@@ -555,6 +555,7 @@ def land(args):
     if LAND_TRAIN == "1" and not args.no_push:
         # (Stage 276) the land queue: the branch as signed off, landed by the conductor with the others ready beside it
         # after one full gate for them all (tools/train.py); this waits for its outcome (LAND_WAIT=0: returns at once)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
         tip = out("rev-parse", "HEAD")
         if git("remote", check=False).stdout.strip():
