@@ -113,7 +113,9 @@ What it says:
 - **The corners' pass is 6 to 24 % of a frame** once weighed (16 % over the plays), most where little else moves.
 - **The most-copied functions are not where the time is.** Of the functions the device writes out most (Stage 242's
   table), `wall_at` is 5.0 % with everything it calls, `inside_medium` 0.3 %, `face_span` 0.5 %. `path_along`,
-  `tube_medium`, `tube_along` and `inside_cone` had no sample at all: no play has tubing or a cone.
+  `tube_medium`, `tube_along` and `inside_cone` had no sample at all. (**Corrected by Stage 252**,
+  `docs/TDD_252_PASS_COVERAGE.md` §2: I read that as "no play has tubing or a cone"; the coverage shows the plays
+  ran `path_along`, `tube_medium` and `inside_cone`, too briefly to be sampled. Only `tube_along` was not run.)
 
 What follows for the track's later stages (my reading, to be confirmed on the GPU where a stage claims a frame):
 

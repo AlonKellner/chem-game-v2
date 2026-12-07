@@ -1,5 +1,6 @@
 // A controller's tuning (GAME_SPEC §13.3, Stage 26): a step's response fitted, SIMC's PI gains.
 #include "lab/control.hpp"
+#include "chem/math.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -24,10 +25,15 @@ void least_squares(const std::vector<double> &r, const std::vector<double> &phi,
 	}
 }
 
+// |z| through chem::portable (std::abs of a complex is the C library's hypot: Stage 257)
+double magnitude(const std::complex<double> &z) {
+	return chem::portable::hypot(z.real(), z.imag());
+}
+
 std::complex<double> loop_at(const ProcessModel &m, const PiGains &g, double w) {
 	const std::complex<double> s(0.0, w);
 	const std::complex<double> c = g.kc * (1.0 + 1.0 / (g.ti * s));
-	const std::complex<double> delay = std::exp(-s * m.theta);
+	const std::complex<double> delay(chem::portable::cos(w * m.theta), -chem::portable::sin(w * m.theta)); // e^(-s theta), s = i w (Stage 257: chem's bits)
 	const std::complex<double> p = m.integrating ? m.gain * delay / s : m.gain * delay / (m.tau * s + 1.0);
 	return c * p;
 }
@@ -35,8 +41,8 @@ std::complex<double> loop_at(const ProcessModel &m, const PiGains &g, double w) 
 // the loop's phase, unwrapped: the controller's, the delay's and the lag's, each continuous in w (a tuned loop's
 // gains are of one sign, the process's and the controller's: their signs cancel)
 double phase_at(const ProcessModel &m, const PiGains &g, double w) {
-	const double controller = std::atan2(-1.0 / (g.ti * w), 1.0);
-	const double process = -w * m.theta - (m.integrating ? M_PI / 2.0 : std::atan(w * m.tau));
+	const double controller = chem::portable::atan2(-1.0 / (g.ti * w), 1.0);
+	const double process = -w * m.theta - (m.integrating ? M_PI / 2.0 : chem::portable::atan(w * m.tau));
 	return controller + process;
 }
 
@@ -67,7 +73,7 @@ bool fit_process(const std::vector<double> &t, const std::vector<double> &r, Pro
 		// first-order: time constants spaced by ratio from a tenth of the first sample to a hundred trials
 		for (double tau = 0.1 * first; tau <= 100.0 * end; tau *= 1.15) {
 			for (size_t i = 0; i < n; ++i) {
-				phi[i] = t[i] > theta ? 1.0 - std::exp(-(t[i] - theta) / tau) : 0.0;
+				phi[i] = t[i] > theta ? 1.0 - chem::portable::exp(-(t[i] - theta) / tau) : 0.0;
 			}
 			double gain = 0.0, left = 0.0;
 			least_squares(rr, phi, gain, left);
@@ -127,10 +133,10 @@ Margins margins(const ProcessModel &m, const PiGains &g) {
 		}
 		return std::sqrt(lo * hi);
 	};
-	const double wc = halve([&](double w) { return std::abs(loop_at(m, g, w)) > 1.0; });
+	const double wc = halve([&](double w) { return magnitude(loop_at(m, g, w)) > 1.0; });
 	const double w180 = halve([&](double w) { return phase_at(m, g, w) > -M_PI; });
 	out.phase = 180.0 + phase_at(m, g, wc) * 180.0 / M_PI;
-	out.gain = 1.0 / std::abs(loop_at(m, g, w180));
+	out.gain = 1.0 / magnitude(loop_at(m, g, w180));
 	return out;
 }
 

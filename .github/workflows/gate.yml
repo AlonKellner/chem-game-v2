@@ -5,9 +5,8 @@
 # the next run starts from.
 # (Stage 224) The release tree on Linux (20 runners at once, against macOS's 5): every entry but the Mac's
 # (tools/ci/mac_only.txt and the fixtures they set up, whose records hold the Mac's digests: `tools/remote.py share`),
-# and the Godot suite; the Mac's share built and run in one macOS job.
-# (Stage 235) The sanitizers' tree the same way: built and sharded on Linux (ASan's leak check off, as on the Mac), its
-# Mac share in the one macOS job at every level (no local gate runs the sanitizers before a land).
+# and the Godot suite. (Stage 235) The sanitizers' tree the same way (ASan's leak check off, as on the Mac).
+# (Stage 263) No macOS job (the user's rule): the Mac's share is checked on this Mac by hand.
 #
 #   level commit: the fast tier (no entry over 10 s), at the commit gate's sampling (LAB_SPARSE=3)
 #   level full:   every release entry, at the merge gate's sampling (a land waits for it on the pre-land merge)
@@ -166,88 +165,10 @@ jobs:
             native/build-${{ inputs.tree }}/Testing/gate_cache_junit.xml
           retention-days: 7
 
-  # ---- (Stage 224) the Mac share (its records hold the Mac's digests): built and run in one job; the release tree's
-  # at the full level only (a land's; a push's commit gate is Linux's alone: its Mac entries the local `make gate`'s, and
-  # a macOS runner waited half an hour for one, 2026-12-05); (Stage 235) the sanitizers' at every level
-  macos:
-    if: inputs.level == 'full' || inputs.tree == 'asan'
-    runs-on: macos-26
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-      - uses: ./.github/actions/setup-mac
-        with:
-          tree: ${{ inputs.tree }}
-          save: ${{ inputs.save-ccache }}
-      - uses: actions/cache/restore@v4
-        with:
-          path: .ci/gate-state
-          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            gate-state-${{ inputs.tree }}-${{ inputs.level }}-
-            gate-state-${{ inputs.tree }}-
-          enableCrossOsArchive: true
-      - uses: actions/download-artifact@v4
-        if: inputs.state-run != ''
-        with:
-          name: gate-state-${{ inputs.tree }}-full
-          run-id: ${{ inputs.state-run }}
-          github-token: ${{ github.token }}
-          path: .ci/gate-state
-      - name: build
-        run: |
-          if [ "${{ inputs.tree }}" = asan ]; then
-            cmake -S native -B native/build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCHEM_BUILD_EXTENSION=OFF \
-              -DCHEM_BUILD_TESTS=ON -DCHEM_SANITIZE=address,undefined -DCHEM_CCACHE_SIZE=1500M > /dev/null
-            make asan-build
-          else
-            cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
-              -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
-            make core
-          fi
-      - uses: actions/cache/save@v4
-        if: env.CI_CCACHE_KEY != ''
-        with:
-          path: ~/Library/Caches/chem-game-v2/ccache
-          key: ${{ env.CI_CCACHE_KEY }}
-      - name: run
-        run: |
-          python3 -I tools/remote.py share macos native/build-${{ inputs.tree }} .ci/share.txt
-          . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
-          mkdir -p .ci/plans .ci/results
-          make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plans/macos.json --shards 1 --cores 3"
-          if python3 -I tools/ci.py shards .ci/plans/macos.json | grep -q '^empty=true'; then
-            echo "the Mac's share: every entry unchanged since it passed"
-          else
-            make -s "$RUN" GATE_ARGS="--plan .ci/plans/macos.json --index 0 --results-out .ci/results/macos.json"
-          fi
-      - name: goldens unchanged
-        if: always()
-        run: |
-          d=$(git status --porcelain -- bench data)
-          [ -z "$d" ] || { echo "$d"; git diff --stat -- bench data; exit 1; }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: results-${{ inputs.tree }}-${{ inputs.level }}-macos
-          path: .ci/results
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: plan-${{ inputs.tree }}-${{ inputs.level }}-macos
-          path: .ci/plans
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: logs-${{ inputs.tree }}-${{ inputs.level }}-macos
-          path: |
-            native/build-${{ inputs.tree }}/Testing/Temporary/LastTest*.log
-            native/build-${{ inputs.tree }}/Testing/gate_cache_junit.xml
-          retention-days: 7
+  # ---- (Stage 263, the user's rule, 2026-12-06) no macOS job: GitHub's 5 macOS runners held every session's pre-land.
+  # The Mac's share (tools/ci/mac_only.txt: entries whose records hold the Mac's digests, and what needs their
+  # fixtures) is left to a check on this Mac by hand; macOS on CI is main's full verification's smoke alone
+  # (verify-main.yml, smoke.yml os: macos).
 
   # (Stage 192) the Godot host's suite only when what it reads changed since it last passed (git's trees of what
   # the extension, the project and the suite are made of; not tools/, which neither make native nor the suite
@@ -321,7 +242,7 @@ jobs:
           enableCrossOsArchive: true
 
   verdict:
-    needs: [build-linux, shard-linux, macos, godot-key, godot]
+    needs: [build-linux, shard-linux, godot-key, godot]
     # (Stage 209) not for a run cancelled (a newer push to its branch replaced it: no verdict, rather than a failure)
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -352,18 +273,12 @@ jobs:
         with:
           name: kit-${{ inputs.tree }}-${{ inputs.level }}
           path: .ci
-      - uses: actions/download-artifact@v4
-        if: needs.macos.result == 'success' || needs.macos.result == 'failure'
-        with:
-          name: plan-${{ inputs.tree }}-${{ inputs.level }}-macos
-          path: .ci/plans
       - name: merge
         id: merge
         run: |
           echo "## gate (${{ inputs.level }}, ${{ inputs.tree }})" >> "$GITHUB_STEP_SUMMARY"
           plans=""
           [ -f .ci/kit.tgz ] && tar -xzf .ci/kit.tgz .ci/plan.json && plans="--plan .ci/plan.json"
-          [ -f .ci/plans/macos.json ] && plans="$plans --plan .ci/plans/macos.json"
           if [ -z "$(ls .ci/results/*.json 2> /dev/null)" ] && [ "${{ needs.build-linux.outputs.empty }}" = true ]; then
             echo "Every entry unchanged since it passed." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -386,12 +301,10 @@ jobs:
       - name: verdict
         if: always()
         run: |
-          echo "linux: build ${{ needs.build-linux.result }}, shards ${{ needs.shard-linux.result }}; macos ${{ needs.macos.result }}; godot ${{ needs.godot.result }} (passed before: ${{ needs.godot-key.outputs.hit == 'true' }}), merge ${{ steps.merge.outcome }}"
+          echo "linux: build ${{ needs.build-linux.result }}, shards ${{ needs.shard-linux.result }}; godot ${{ needs.godot.result }} (passed before: ${{ needs.godot-key.outputs.hit == 'true' }}), merge ${{ steps.merge.outcome }}"
           ok() { [ "$1" = success ] || [ "$1" = skipped ]; }
           [ "${{ needs.build-linux.result }}" = success ] || exit 1
           ok "${{ needs.shard-linux.result }}" || exit 1
-          # the Mac share: the release tree's at the full level, the sanitizers' at every level (Stage 235)
-          if [ "${{ inputs.level }}" = full ] || [ "${{ inputs.tree }}" = asan ]; then [ "${{ needs.macos.result }}" = success ] || exit 1; fi
           [ "${{ needs.godot-key.result }}" = success ] || [ "${{ needs.godot-key.result }}" = skipped ] || exit 1
           [ "${{ needs.godot.result }}" = success ] || [ "${{ needs.godot.result }}" = skipped ] || exit 1
           [ "${{ steps.merge.outcome }}" = success ] || exit 1

@@ -1,5 +1,6 @@
 // What lies in a vessel, at any turn (GAME_SPEC §13, §12.3, Stage 30).
 #include "lab/contents.hpp"
+#include "chem/math.hpp"
 
 #include <algorithm>
 #include <array>
@@ -70,7 +71,7 @@ const std::vector<Rim> &rims_of(const glass::Vessel &vessel) {
 	}
 	out = std::make_unique<std::vector<Rim>>();
 	std::vector<Rim> &rims = *out;
-	const auto length_of = [](const glass::Piece &p) { return p.arc ? p.radius * std::fabs(p.t1 - p.t0) : std::hypot(p.b.r - p.a.r, p.b.y - p.a.y); };
+	const auto length_of = [](const glass::Piece &p) { return p.arc ? p.radius * std::fabs(p.t1 - p.t0) : chem::portable::hypot(p.b.r - p.a.r, p.b.y - p.a.y); };
 	double whole = 0.0;
 	for (const glass::Piece &p : vessel.inside) {
 		whole += length_of(p);
@@ -97,10 +98,10 @@ const std::vector<Rim> &rims_of(const glass::Vessel &vessel) {
 		}
 		const auto slope_at = [&](double f) {
 			if (!p.arc) {
-				return std::atan2(p.b.y - p.a.y, p.b.r - p.a.r);
+				return chem::portable::atan2(p.b.y - p.a.y, p.b.r - p.a.r);
 			}
 			const double t = p.t0 + (p.t1 - p.t0) * f, way = p.t1 > p.t0 ? 1.0 : -1.0;
-			return std::atan2(std::cos(t) * way, -std::sin(t) * way);
+			return chem::portable::atan2(chem::portable::cos(t) * way, -chem::portable::sin(t) * way);
 		};
 		turn_to(slope_at(0.0));
 		const int n = std::max(2, static_cast<int>(std::ceil(length / step)));
@@ -124,7 +125,7 @@ double disc_from(double r, double xc) {
 	if (xc <= -r) {
 		return PI * r * r;
 	}
-	return r * r * std::acos(xc / r) - xc * std::sqrt(r * r - xc * xc);
+	return r * r * chem::portable::acos(xc / r) - xc * std::sqrt(r * r - xc * xc);
 }
 
 // Gauss-Legendre, 4 points on [-1, 1]
@@ -139,7 +140,7 @@ struct Frame {
 };
 
 Frame frame(double turn) {
-	return Frame{ std::sin(turn), std::cos(turn) };
+	return Frame{ chem::portable::sin(turn), chem::portable::cos(turn) };
 }
 
 // the inside's lowest and highest levels: over its outline
@@ -263,7 +264,7 @@ const Footing &footing_of(const glass::Vessel &vessel, double turn, const surfac
 	}
 	{
 		const Place a = path.back(), b = path.front();
-		const double across = std::hypot(b.x - a.x, b.y - a.y), way = std::atan2(b.y - a.y, b.x - a.x);
+		const double across = chem::portable::hypot(b.x - a.x, b.y - a.y), way = chem::portable::atan2(b.y - a.y, b.x - a.x);
 		const int count = std::max(2, static_cast<int>(std::ceil(across / MOUTH_STEP)));
 		for (int c = 1; c < count; ++c) {
 			const double t = static_cast<double>(c) / count;
@@ -338,7 +339,7 @@ const Footing &footing_of(const glass::Vessel &vessel, double turn, const surfac
 				continue;
 			}
 			const double u = reach > lowest ? std::clamp((reach - std::max(basin[b].ridge, basin[b + 1].ridge)) / (reach - lowest), 0.0, 1.0) : 1.0;
-			const double w = ds * std::exp(-(0.5 * (level_at(basin[b].i) + level_at(basin[b + 1].i)) - lowest) / tau) * u * u * (3.0 - 2.0 * u);
+			const double w = ds * chem::portable::exp(-(0.5 * (level_at(basin[b].i) + level_at(basin[b + 1].i)) - lowest) / tau) * u * u * (3.0 - 2.0 * u);
 			sum += w * 0.5 * (basin[b].s + basin[b + 1].s);
 			weight += w;
 		}
@@ -364,9 +365,9 @@ const Footing &footing_of(const glass::Vessel &vessel, double turn, const surfac
 		const double t = qs > p.s ? std::clamp((out.s0 - p.s) / (qs - p.s), 0.0, 1.0) : 0.0;
 		out.x0 = p.x + (q.x - p.x) * t;
 		out.y0 = p.y + (q.y - p.y) * t;
-		const double along = std::hypot(q.x - p.x, q.y - p.y);
-		out.dir_x = along > 0.0 ? (q.x - p.x) / along : std::cos(p.a);
-		out.dir_y = along > 0.0 ? (q.y - p.y) / along : std::sin(p.a);
+		const double along = chem::portable::hypot(q.x - p.x, q.y - p.y);
+		out.dir_x = along > 0.0 ? (q.x - p.x) / along : chem::portable::cos(p.a);
+		out.dir_y = along > 0.0 ? (q.y - p.y) / along : chem::portable::sin(p.a);
 	}
 	const double line0 = out.x0 * f.c + out.y0 * f.s;
 	// a place for a foot going `way` (-1 back, 1 on): the glass's slope through the liquid, in the room (0 a floor,
@@ -381,8 +382,8 @@ const Footing &footing_of(const glass::Vessel &vessel, double turn, const surfac
 		h.open = open;
 		h.level = f.level(x, y);
 		const double up = -f.s * tx + f.c * ty, along = f.c * tx + f.s * ty;
-		const double slope = way > 0 ? std::atan2(up, along) : std::atan2(-up, along);
-		const double wet = std::pow(std::sin(std::clamp(slope, 0.0, 0.5 * PI)), 2.0);
+		const double slope = way > 0 ? chem::portable::atan2(up, along) : chem::portable::atan2(-up, along);
+		const double wet = chem::portable::pow(chem::portable::sin(std::clamp(slope, 0.0, 0.5 * PI)), 2.0);
 		h.slope = slope;
 		h.room = std::min(std::fabs(x * f.c + y * f.s - line0), std::max(std::fabs(x), sec.at(y)) / std::max(std::fabs(f.c), 1e-3));
 		if (open) {
@@ -394,7 +395,7 @@ const Footing &footing_of(const glass::Vessel &vessel, double turn, const surfac
 		h.edge = surface::arc(of.length, slope, of.dry_cos * (1.0 - wet) + of.wall_cos * wet, h.room);
 		h.middle = h.level - h.edge.height;
 		// and as it would stand upright (where its middle is held through a corner, not where a floor turned falls away)
-		const double upright = way > 0 ? std::atan2(ty, tx) : std::atan2(-ty, tx), upright_wet = std::pow(std::sin(std::clamp(upright, 0.0, 0.5 * PI)), 2.0);
+		const double upright = way > 0 ? chem::portable::atan2(ty, tx) : chem::portable::atan2(-ty, tx), upright_wet = chem::portable::pow(chem::portable::sin(std::clamp(upright, 0.0, 0.5 * PI)), 2.0);
 		h.upright = y - surface::arc(of.length, upright, of.dry_cos * (1.0 - upright_wet) + of.wall_cos * upright_wet, std::min(std::fabs(x - out.x0), std::max(std::fabs(x), sec.at(y)))).height;
 		return h;
 	};
@@ -417,7 +418,7 @@ const Footing &footing_of(const glass::Vessel &vessel, double turn, const surfac
 			}
 			const double s = path[at].s + round;
 			if (way > 0 ? s > out.s0 && s < out.s0 + loop : s < out.s0 && s > out.s0 - loop) {
-				hs.push_back(hold_at(s, path[at].x, path[at].y, std::cos(path[at].a), std::sin(path[at].a), way, path[at].open));
+				hs.push_back(hold_at(s, path[at].x, path[at].y, chem::portable::cos(path[at].a), chem::portable::sin(path[at].a), way, path[at].open));
 			}
 		}
 		// the middle held where Laplace's would fall: in the room, for the middle and the edge's height; and as the
@@ -435,7 +436,7 @@ const Footing &footing_of(const glass::Vessel &vessel, double turn, const surfac
 			laplace[i] = hs[i].middle;
 			double kept_up = hs[i - 1].middle + MIDDLE_RISES * std::max(hs[i].level - hs[i - 1].level, 0.0);
 			if (hs[i].open) {
-				kept_up += MOUTH_HOLDS * std::max(-std::cos(hs[i].slope), 0.0) * std::fabs(hs[i].s - hs[i - 1].s);
+				kept_up += MOUTH_HOLDS * std::max(-chem::portable::cos(hs[i].slope), 0.0) * std::fabs(hs[i].s - hs[i - 1].s);
 			}
 			hs[i].middle = std::max(laplace[i], kept_up);
 			const double upright_up = kept_upright + MIDDLE_RISES * std::max(hs[i].y - hs[i - 1].y, 0.0);
@@ -636,7 +637,7 @@ double below_made(const glass::Vessel &vessel, double turn, double level) {
 					const double sigma = from + (to - from) * (k + 0.5 + 0.5 * GX[g]) / STRETCHES;
 					const glass::Point at = p.at(sigma);
 					// how fast the height goes with sigma
-					const double dy = p.arc ? p.radius * std::cos(p.t0 + (p.t1 - p.t0) * sigma) * (p.t1 - p.t0) : p.b.y - p.a.y;
+					const double dy = p.arc ? p.radius * chem::portable::cos(p.t0 + (p.t1 - p.t0) * sigma) * (p.t1 - p.t0) : p.b.y - p.a.y;
 					const double xc = (f.c * at.y - level) / f.s;
 					const double part = f.s > 0.0 ? disc_from(at.r, xc) : PI * at.r * at.r - disc_from(at.r, xc);
 					volume += GW[g] * 0.5 * (to - from) / STRETCHES * part * dy;
@@ -733,7 +734,7 @@ Cut cut(const glass::Vessel &vessel, double turn, double level) {
 		place(tau, x, y);
 		return y >= sec.floor && y <= sec.height && std::fabs(x) <= sec.at(y);
 	};
-	const double reach_of = std::hypot(vessel.diameter, vessel.height) + 1.0;
+	const double reach_of = chem::portable::hypot(vessel.diameter, vessel.height) + 1.0;
 	constexpr int N = 384;
 	// the longest stretch of the line inside the vessel
 	double best0 = 0.0, best1 = -1.0;
@@ -972,10 +973,10 @@ double over_brim(double brim, double turn, double head) {
 	}
 	// the mouth's opening, from the lip (s = 0) across to its far edge (s = 2 brim): each place of it stands
 	// s |sin turn| over the lip, and is 2 sqrt(s (2 brim - s)) wide; it is wet as far as the head reaches
-	const double rise = std::fabs(std::sin(turn));
+	const double rise = std::fabs(chem::portable::sin(turn));
 	const double wet = rise * 2.0 * brim > head ? head / rise : 2.0 * brim;
 	// short of lying on its side the liquid leaves level, over the lip: through the opening as seen from the side
-	const double seen = std::cos(turn) > 0.0 ? rise : 1.0;
+	const double seen = chem::portable::cos(turn) > 0.0 ? rise : 1.0;
 	// in a from 0 to pi / 2 with s = wet sin^2 a: the integrand's square roots (at the lip, at the far edge, where
 	// the head runs out) are then smooth
 	static constexpr double NODE[4] = { -0.8611363115940526, -0.3399810435848563, 0.3399810435848563, 0.8611363115940526 };
@@ -985,7 +986,7 @@ double over_brim(double brim, double turn, double head) {
 	for (int k = 0; k < STRETCHES; ++k) {
 		for (int n = 0; n < 4; ++n) {
 			const double a = 0.5 * PI * (k + 0.5 + 0.5 * NODE[n]) / STRETCHES;
-			const double sin_a = std::sin(a), cos_a = std::cos(a), s = wet * sin_a * sin_a;
+			const double sin_a = chem::portable::sin(a), cos_a = chem::portable::cos(a), s = wet * sin_a * sin_a;
 			const double depth = std::max(head - s * rise, 0.0), across = std::max(2.0 * brim - s, 0.0);
 			// (sqrt(s) = sqrt(wet) sin a, and ds = 2 wet sin a cos a da)
 			sum += WEIGHT[n] * 0.5 * (0.5 * PI / STRETCHES) * std::sqrt(2.0 * GRAVITY * depth) * 2.0 * std::sqrt(wet) * sin_a * std::sqrt(across) * 2.0 * wet * sin_a * cos_a;
@@ -1013,9 +1014,9 @@ Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 	const auto asks = [&](double share, bool &ok) {
 		const Lying l = lying(vessel, turn, liquid_cm3, solid_cm3, share, 1);
 		ok = l.depth > 0.0;
-		return ok ? std::min(1.0, std::cbrt(3.0 * energy / (weight * l.depth * 1e-2))) : share;
+		return ok ? std::min(1.0, chem::portable::cbrt(3.0 * energy / (weight * l.depth * 1e-2))) : share;
 	};
-	out.share = std::min(1.0, std::cbrt(energy / out.most));
+	out.share = std::min(1.0, chem::portable::cbrt(energy / out.most));
 	bool ok = true;
 	double a = out.share, fa = asks(a, ok) - a;
 	if (!ok || !(out.share < 1.0)) {
@@ -1320,7 +1321,7 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 				lay.mid_level = 0.5 * (a.level + b.level);
 				// (the feet's middle is on the loop, between the floor and the brim: at the brim, the system's trig may put it
 				// a hair over the section's top, where the section has no radius)
-				const double apart = std::hypot(b.x - a.x, b.y - a.y), round = sec.at(std::clamp(lay.mid_y, sec.floor, sec.height));
+				const double apart = chem::portable::hypot(b.x - a.x, b.y - a.y), round = sec.at(std::clamp(lay.mid_y, sec.floor, sec.height));
 				lay.deep = std::min(0.5 * apart, std::sqrt(std::max(round * round - lay.mid_x * lay.mid_x, 0.0)));
 				// the sole: the plane through the two feet's middle, level where they meet and turning to the line through
 				// them as they part by a capillary length (Stage 226: where the liquid starts at a corner or a flared lip,
@@ -1334,7 +1335,7 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 					const double parted = apart * apart / (apart * apart + of.length * of.length);
 					dx = chord_x * parted + along * f.c * (1.0 - parted);
 					dy = chord_y * parted + along * f.s * (1.0 - parted);
-					const double norm = std::hypot(dx, dy);
+					const double norm = chem::portable::hypot(dx, dy);
 					dx = norm > 0.0 ? dx / norm : chord_x;
 					dy = norm > 0.0 ? dy / norm : chord_y;
 				}
@@ -1353,7 +1354,7 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 					dx = -dx;
 					dy = -dy;
 				}
-				lay.sole_turn = std::atan2(dy, dx);
+				lay.sole_turn = chem::portable::atan2(dy, dx);
 				lay.sole_level = frame(lay.sole_turn).level(lay.mid_x, lay.mid_y);
 				lay.whirled = 0.0;
 				lay.vortex = Cone{};
@@ -1543,15 +1544,15 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 					if (!there.any) {
 						continue;
 					}
-					slope_hi = std::atan2(reach, (along(there.x1, there.y1) - along(here.x1, here.y1)) * way);
-					slope_lo = std::atan2(reach, -(along(there.x0, there.y0) - along(here.x0, here.y0)) * way);
+					slope_hi = chem::portable::atan2(reach, (along(there.x1, there.y1) - along(here.x1, here.y1)) * way);
+					slope_lo = chem::portable::atan2(reach, -(along(there.x0, there.y0) - along(here.x0, here.y0)) * way);
 					break;
 				}
 				wall_lo = surface::arc(of.length, slope_lo, of.wall_cos, here.half);
 				wall_hi = surface::arc(of.length, slope_hi, of.wall_cos, here.half);
 				if (std::fabs(f.s) >= 1e-12) { // (Stage 172) turned: which end is the lip's
 					lipped = true;
-					lip_hi = std::hypot(here.x1 - l.lip_x, here.y1 - l.lip_y) <= std::hypot(here.x0 - l.lip_x, here.y0 - l.lip_y);
+					lip_hi = chem::portable::hypot(here.x1 - l.lip_x, here.y1 - l.lip_y) <= chem::portable::hypot(here.x0 - l.lip_x, here.y0 - l.lip_y);
 					const surface::Arc floor_edge = surface::arc(of.length, 0.0, of.dry_cos, 1e9);
 					lip_wide = floor_edge.height < 0.0 ? floor_edge.width / -floor_edge.height : 1.0;
 					lip_most = std::max(surface::puddle(of), of.length);

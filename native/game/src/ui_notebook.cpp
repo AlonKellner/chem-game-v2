@@ -1,5 +1,6 @@
 // the view, the circuit's press, notices, the notebook, pictures (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+#include "chem/math.hpp"
 
 namespace lab {
 
@@ -48,7 +49,7 @@ auto Ui::Impl::composed(LabView made, const std::string &query, const std::strin
 	const bool all = only.empty() && lab::search::matches(query, {});
 	for (size_t k = 0; k < made.supplies.size(); ++k) { // (Stage 61) those the search leaves, in the cabinet's boxes
 		const ItemView &s = made.supplies[k];
-		if (only.empty() && tab != themes::All && !themes::in(themes::of(s), tab)) {
+		if (only.empty() && tab != themes::All && !themes::in(themes::of(s, !made.limits.withholds("ph")), tab)) {
 			continue; // (Stage 241) of another tab's theme
 		}
 		if (all || (only.empty() ? lab::search::matches(query, lab::search::keywords(s)) : s.id == only)) {
@@ -70,7 +71,7 @@ auto Ui::Impl::refresh() -> void {
 	// (Stage 241) the tabs with something in them on this bench (the parts', and the glass tubing's, always)
 	cabinet_tabs = (1u << themes::All) | (1u << themes::Glass) | (1u << themes::Parts);
 	for (const ItemView &s : lab_view.supplies) {
-		cabinet_tabs |= themes::of(s);
+		cabinet_tabs |= themes::of(s, !lab_view.limits.withholds("ph")); // (Stage 246: none by pH where it is withheld)
 	}
 	if (!tab_shown(cabinet_tab)) {
 		cabinet_tab = themes::All; // (a bench with none of its theme)
@@ -572,6 +573,19 @@ auto Ui::Impl::write_note() -> void {
 	}
 }
 
+namespace {
+// a picture's key: FNV-1a of what is drawn of it, written out (the same on every build of the same source)
+std::string key_text(const std::string &text) {
+	uint64_t h = 1469598103934665603ull;
+	for (const char c : text) {
+		h = (h ^ static_cast<uint8_t>(c)) * 1099511628211ull;
+	}
+	char out[17];
+	std::snprintf(out, sizeof out, "%016llx", static_cast<unsigned long long>(h));
+	return out;
+}
+} // namespace
+
 auto Ui::Impl::picture_key(const ItemView &s) -> std::string {
 	json j = { { "pictures", 3 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
 		{ "h", s.h }, { "label", s.label }, { "wall", s.wall_mm }, { "floor", s.floor_mm }, { "condenser", s.condenser } };
@@ -580,14 +594,13 @@ auto Ui::Impl::picture_key(const ItemView &s) -> std::string {
 		held.push_back({ c.species, std::string(1, c.phase), std::round(c.mol * 1e9) / 1e9, c.particles, std::round(c.size_um) });
 	}
 	j["holds"] = held;
-	const std::string text = j.dump();
-	uint64_t h = 1469598103934665603ull;
-	for (const char c : text) {
-		h = (h ^ static_cast<uint8_t>(c)) * 1099511628211ull;
-	}
-	char out[17];
-	std::snprintf(out, sizeof out, "%016llx", static_cast<unsigned long long>(h));
-	return out;
+	return key_text(j.dump());
+}
+
+auto Ui::Impl::part_picture_key(int k) const -> std::string {
+	// (Stage 246) a part's box: the same in every bench of one square's size (all the game's: Stage 134)
+	const json j = { { "pictures", 3 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "part", part_entry(k) }, { "side", std::lround(part_side() * 100.0f) } };
+	return key_text(j.dump());
 }
 
 auto Ui::Impl::wall_at(const OpticsRoom &room, double x, double y) -> double {
@@ -607,7 +620,7 @@ auto Ui::Impl::capture_box(const OpticsScene &scene, const OpticsRoom &room, Rec
 	p.rgb.assign(static_cast<size_t>(p.w) * static_cast<size_t>(p.h) * 3, 0);
 	const auto encode = [](double v) {
 		v = std::clamp(v, 0.0, 1.0);
-		return v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+		return v <= 0.0031308 ? 12.92 * v : 1.055 * chem::portable::pow(v, 1.0 / 2.4) - 0.055;
 	};
 	uint64_t h = 1469598103934665603ull;
 	for (int y = 0; y < p.h; ++y) {
@@ -633,10 +646,11 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	for (const ItemView &v : view.supplies) {
 		s = v.id == supply ? &v : s;
 	}
-	if (s == nullptr) {
+	const int part = part_of_entry(supply); // (Stage 246) or a part's box
+	if (s == nullptr && part < 0) {
 		return;
 	}
-	const std::string key = picture_key(*s);
+	const std::string key = s != nullptr ? picture_key(*s) : part_picture_key(part);
 	const int scrolled = cabinet_from;
 	const View seen = vw;
 	const bool long_wave = infrared;
@@ -674,6 +688,12 @@ auto Ui::Impl::follow_pictures() -> void {
 	for (const ItemView &s : view.supplies) {
 		if (pictures.find(picture_key(s)) == pictures.end()) {
 			capture_one(s.id, false);
+			return;
+		}
+	}
+	for (int k = 0; k <= DRAWN_KINDS; ++k) { // (Stage 246) the parts' boxes after them
+		if (pictures.find(part_picture_key(k)) == pictures.end()) {
+			capture_one(part_entry(k), false);
 			return;
 		}
 	}

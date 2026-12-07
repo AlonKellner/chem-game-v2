@@ -300,6 +300,11 @@ void ChemLab::open_replay(const godot::String &name) {
 	// (Stage 243) one of others' by its whole path; where the library asked it to begin (-1: its start), played on
 	const godot::String path = name.is_absolute_path() ? name : journals_folder_.path_join(name);
 	const int64_t frame = cg_ui_replay_asked_frame(ui_);
+	if (name.begins_with("pack:")) { // (Stage 245) a pack's: its text the screen's
+		const godot::String text = godot::String::utf8(cg_ui_pack_journal(ui_, name.utf8().get_data()));
+		open_replay_text(text.utf8(), journal_label(name.get_file()), frame, true);
+		return;
+	}
 	open_replay_text(godot::FileAccess::get_file_as_string(path).utf8(), journal_label(name.get_file()), frame, true);
 }
 
@@ -430,6 +435,14 @@ godot::String ChemLab::get_progress_path() const {
 
 void ChemLab::set_journals_folder(const godot::String &folder) {
 	journals_folder_ = folder;
+}
+
+void ChemLab::set_packs_folder(const godot::String &folder) {
+	packs_folder_ = folder;
+}
+
+godot::String ChemLab::get_packs_folder() const {
+	return packs_folder_;
 }
 
 godot::String ChemLab::get_journals_folder() const {
@@ -685,6 +698,7 @@ void ChemLab::_ready() {
 			godot::UtilityFunctions::push_warning("ChemLab: the authored benches ", authored, ": ", godot::String::utf8(cg_last_error()));
 		}
 	}
+	read_packs(); // (Stage 245)
 	// progress kept from an earlier run (Stage 55)
 	if (!progress_path_.is_empty() && godot::FileAccess::file_exists(progress_path_)) {
 		const godot::String kept = godot::FileAccess::get_file_as_string(progress_path_);
@@ -742,6 +756,17 @@ void ChemLab::_ready() {
 	} else if (godot::DisplayServer::get_singleton() == nullptr || godot::DisplayServer::get_singleton()->get_name() != "headless") {
 		// (Stage 251) no error: since Stage 244 a machine without one draws the room flat (OFF), as a browser does
 		godot::UtilityFunctions::print("ChemLab: ", optics_why_, "; the room is drawn flat");
+	}
+	// (Stage 250) two replays side by side: each screen scaled into its place, over the pass, under the overlay
+	for (int k = 0; k < 2; ++k) {
+		float x = 0, y = 0, scale = 1;
+		cg_ui_side_place(k, &x, &y, &scale);
+		sides_[k] = memnew(godot::Node2D);
+		sides_[k]->set_position(godot::Vector2(x, y));
+		sides_[k]->set_scale(godot::Vector2(scale, scale));
+		sides_[k]->set_visible(false);
+		add_child(sides_[k]);
+		sides_[k]->connect("draw", godot::Callable(this, "_paint_side").bind(static_cast<int64_t>(k)));
 	}
 	overlay_ = memnew(godot::Node2D);
 	add_child(overlay_);
@@ -831,6 +856,7 @@ void ChemLab::_process(double delta) {
 		keep_export();
 		keep_exports();
 		keep_authored(); // (Stage 220)
+		keep_packs(); // (Stage 245)
 		keep_journal(); // (Stage 186)
 		if (cg_ui_take_settings_changed(ui_) != 0) {
 			keep_settings(); // (Stage 238: the settings panel, the export's boxes)
@@ -910,7 +936,8 @@ void ChemLab::_process(double delta) {
 				set_flat_visible(false); // (painted without it for the two frames before the picture)
 			}
 		}
-		if (compute_.ready()) {
+		show_sides(); // (Stage 250)
+		if (compute_.ready() && !side_shown_) {
 			godot::RenderingServer::get_singleton()->call_on_render_thread(callable_mp(this, &ChemLab::optics_frame));
 		}
 		queue_redraw();
@@ -1206,6 +1233,80 @@ void ChemLab::keep_authored() {
 	godot::UtilityFunctions::print("ChemLab: kept in ", godot::ProjectSettings::get_singleton()->globalize_path(authored_folder_));
 }
 
+// (Stage 245, GAME_SPEC §13.15) each pack in user://packs/, given to the screen by its file's name (a refused one warned)
+void ChemLab::read_packs() {
+	if (packs_folder_.is_empty() || !godot::DirAccess::dir_exists_absolute(packs_folder_)) {
+		return; // (no folder yet: no packs, and no engine error)
+	}
+	const godot::PackedStringArray files = godot::DirAccess::get_files_at(packs_folder_);
+	for (int64_t i = 0; i < files.size(); ++i) {
+		if (files[i].get_extension().to_lower() == "zip") {
+			import_pack(packs_folder_.path_join(files[i]));
+		}
+	}
+}
+
+// a pack's file given to the screen under its name; listed, true
+bool ChemLab::import_pack(const godot::String &path) {
+	const godot::PackedByteArray bytes = godot::FileAccess::get_file_as_bytes(path);
+	const godot::CharString name = path.get_file().get_basename().utf8();
+	if (cg_ui_pack(ui_, name.get_data(), reinterpret_cast<const char *>(bytes.ptr()), bytes.size()) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the pack ", path, ": ", godot::String::utf8(cg_last_error()));
+		return false;
+	}
+	return true;
+}
+
+// what "make a pack" made, written under user://packs/; "import a pack" asked: the platform's file dialog
+void ChemLab::keep_packs() {
+	cg_exports set{};
+	set.size = sizeof set;
+	if (ui_ != nullptr && cg_ui_take_packs(ui_, &set) == CG_OK && set.count > 0) {
+		godot::DirAccess::make_dir_recursive_absolute(packs_folder_);
+		for (int32_t i = 0; i < set.count; ++i) {
+			const godot::String path = packs_folder_.path_join(godot::String::utf8(set.files[i].name));
+			const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(path, godot::FileAccess::WRITE);
+			if (file.is_null()) {
+				godot::UtilityFunctions::push_error("ChemLab: the pack could not be written to ", path);
+				continue;
+			}
+			godot::PackedByteArray bytes;
+			bytes.resize(set.files[i].text_size);
+			std::memcpy(bytes.ptrw(), set.files[i].text, static_cast<size_t>(set.files[i].text_size));
+			file->store_buffer(bytes);
+			file->close();
+			godot::UtilityFunctions::print("ChemLab: a pack made: ", godot::ProjectSettings::get_singleton()->globalize_path(path));
+		}
+	}
+	if (ui_ == nullptr || cg_ui_take_import_asked(ui_) == 0) {
+		return;
+	}
+	if (!dialogs_here()) {
+		godot::UtilityFunctions::push_warning("ChemLab: no file dialog here: put the pack's zip in ", godot::ProjectSettings::get_singleton()->globalize_path(packs_folder_));
+		return;
+	}
+	godot::PackedStringArray filters;
+	filters.push_back("*.zip ; level packs");
+	godot::DisplayServer::get_singleton()->file_dialog_show("Import a level pack", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_FILE, filters,
+			callable_mp(this, &ChemLab::pack_chosen));
+}
+
+// the file dialog's answer: the zip given to the screen, and once listed copied into user://packs/
+void ChemLab::pack_chosen(bool status, const godot::PackedStringArray &paths, int64_t) {
+	if (!status || paths.is_empty() || ui_ == nullptr) {
+		return;
+	}
+	const godot::String path = paths[0];
+	if (!import_pack(path)) {
+		return; // (the screen says why)
+	}
+	godot::DirAccess::make_dir_recursive_absolute(packs_folder_);
+	const godot::String into = packs_folder_.path_join(path.get_file());
+	if (godot::DirAccess::copy_absolute(path, into) != godot::OK) {
+		godot::UtilityFunctions::push_error("ChemLab: the pack could not be copied to ", into);
+	}
+}
+
 godot::String ChemLab::exports_folder() const {
 	return exports_folder_;
 }
@@ -1237,6 +1338,7 @@ void ChemLab::frame(double seconds) {
 					callable_mp(this, &ChemLab::replay_folder_chosen));
 		}
 		open_comparison_asked(); // (Stage 249)
+		show_sides(); // (Stage 250)
 		queue_redraw();
 		overlay_->queue_redraw();
 	}
@@ -1452,6 +1554,42 @@ void ChemLab::paint_over() {
 	paint(overlay_, true);
 }
 
+// (Stage 250) while two replays are shown side by side: each screen drawn flat (the room composed by the screen: no
+// pass of its own yet), scaled into its place; the lab's own pass hidden, this screen the frame around them
+void ChemLab::show_sides() {
+	const bool shown = ui_ != nullptr && cg_ui_side_screen(ui_, 0) != nullptr;
+	if (shown != side_shown_ && optics_ != nullptr) {
+		optics_->set_visible(!shown);
+	}
+	side_shown_ = shown;
+	for (int k = 0; k < 2; ++k) {
+		if (sides_[k] == nullptr) {
+			continue;
+		}
+		cg_ui *screen = shown ? cg_ui_side_screen(ui_, k) : nullptr;
+		if (screen != nullptr) {
+			cg_ui_set_flat(screen, 1);
+		}
+		sides_[k]->set_visible(screen != nullptr);
+		if (screen != nullptr) {
+			sides_[k]->queue_redraw();
+		}
+	}
+}
+
+void ChemLab::paint_side(int64_t run) {
+	cg_ui *screen = ui_ != nullptr ? cg_ui_side_screen(ui_, static_cast<int32_t>(run)) : nullptr;
+	if (screen == nullptr || sides_[run] == nullptr) {
+		return;
+	}
+	cg_draw_list list;
+	list.size = sizeof list;
+	if (cg_ui_draw(screen, &list) == CG_OK) {
+		paint_list(sides_[run], list, false, &textures_);
+		paint_list(sides_[run], list, true, &textures_);
+	}
+}
+
 void ChemLab::paint(godot::CanvasItem *on, bool above) {
 	if (ui_ == nullptr || on == nullptr || !flat_visible_) {
 		return;
@@ -1484,6 +1622,10 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_journals_folder", "folder"), &ChemLab::set_journals_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_journals_folder"), &ChemLab::get_journals_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "journals_folder"), "set_journals_folder", "get_journals_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_packs_folder", "folder"), &ChemLab::set_packs_folder);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_packs_folder"), &ChemLab::get_packs_folder);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "packs_folder"), "set_packs_folder", "get_packs_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("pack_chosen", "ok", "paths", "filter"), &ChemLab::pack_chosen);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_settings_path", "path"), &ChemLab::set_settings_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_settings_path"), &ChemLab::get_settings_path);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "settings_path"), "set_settings_path", "get_settings_path");
@@ -1536,6 +1678,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("played"), &ChemLab::played);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_frame"), &ChemLab::optics_frame);
 	godot::ClassDB::bind_method(godot::D_METHOD("_paint_over"), &ChemLab::paint_over);
+	godot::ClassDB::bind_method(godot::D_METHOD("_paint_side", "run"), &ChemLab::paint_side);
 }
 
 void register_host() {

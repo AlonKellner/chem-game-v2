@@ -1,5 +1,6 @@
 // The lab's instruments (GAME_SPEC §13, Readings; Stage 50).
 #include "lab/instruments.hpp"
+#include "chem/math.hpp"
 #include "lab/instruments_data.hpp"
 
 #include <nlohmann/json.hpp>
@@ -159,7 +160,7 @@ std::array<double, 401> led_glow(const Led &led, double amps) {
 	const double scale = LED_GLOW * std::max(amps, 0.0) / led.test_a, sigma = led.fwhm_nm / 2.354820045;
 	for (size_t i = 0; i < out.size(); ++i) {
 		const double d = (380.0 + static_cast<double>(i) - led.peak_nm) / sigma;
-		out[i] = scale * std::exp(-0.5 * d * d);
+		out[i] = scale * chem::portable::exp(-0.5 * d * d);
 	}
 	return out;
 }
@@ -170,10 +171,10 @@ double led_amps(const Led &led, double volts, double kelvin) {
 	double lo = std::min(0.0, volts), hi = std::max(0.0, volts);
 	for (int k = 0; k < 200; ++k) {
 		const double vj = 0.5 * (lo + hi);
-		const double i = led.saturation_a * std::expm1(vj / vt);
+		const double i = led.saturation_a * chem::portable::expm1(vj / vt);
 		(vj + i * led.series_ohms < volts ? lo : hi) = vj;
 	}
-	return led.saturation_a * std::expm1(0.5 * (lo + hi) / vt);
+	return led.saturation_a * chem::portable::expm1(0.5 * (lo + hi) / vt);
 }
 
 double hand() {
@@ -215,7 +216,7 @@ double share(uint64_t seed, std::string_view key) {
 }
 
 double lagged(double reading, double truth, double dt, double tau) {
-	return tau > 0.0 ? reading + (truth - reading) * (1.0 - std::exp(-dt / tau)) : truth;
+	return tau > 0.0 ? reading + (truth - reading) * (1.0 - chem::portable::exp(-dt / tau)) : truth;
 }
 
 double rounded(double value, double resolution) {
@@ -266,7 +267,7 @@ std::string display_text(const Balance &model, std::optional<double> display_g, 
 	if (overload) {
 		return "OL";
 	}
-	const int decimals = std::max(0, static_cast<int>(std::lround(-std::log10(model.readability_g))));
+	const int decimals = std::max(0, static_cast<int>(std::lround(-chem::portable::log10(model.readability_g))));
 	char text[64];
 	// (a reading of -0 reads 0)
 	std::snprintf(text, sizeof text, "%.*f g", decimals, std::fabs(*display_g) < 0.5 * model.readability_g ? 0.0 : *display_g);

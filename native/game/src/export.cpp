@@ -1,5 +1,6 @@
 // Exports (GAME_SPEC §13.9, Stage 145)
 #include "lab/export.hpp"
+#include "chem/math.hpp"
 #include "lab/conditions.hpp"
 #include "lab/signals.hpp"
 #include "lab/tables.hpp"
@@ -61,7 +62,7 @@ std::string text_of(const char *format, double value) {
 // a tick every 1, 2 or 5 of a power of ten, about five across
 double tick_step(double span) {
 	const double raw = span / 5.0;
-	const double power = std::pow(10.0, std::floor(std::log10(raw)));
+	const double power = chem::portable::pow(10.0, std::floor(chem::portable::log10(raw)));
 	for (const double m : { 1.0, 2.0, 5.0 }) {
 		if (m * power >= raw) {
 			return m * power;
@@ -111,7 +112,7 @@ std::string number(double value) {
 	// a number a person writes without an exponent (10, not 1e+01) is printed so: as many digits as its whole part
 	const double size = std::fabs(value);
 	if (std::strchr(buffer, 'e') != nullptr && size >= 1e-4 && size < 1e15) {
-		const int whole = static_cast<int>(std::floor(std::log10(size))) + 1;
+		const int whole = static_cast<int>(std::floor(chem::portable::log10(size))) + 1;
 		std::snprintf(buffer, sizeof buffer, "%.*g", std::max(precision, whole), value);
 	}
 	return buffer;

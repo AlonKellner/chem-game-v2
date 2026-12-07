@@ -216,6 +216,10 @@ configure_file(game/lamps_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/lamps_dat
 file(READ "${CHEM_DATA_DIR}/palette.json" CHEM_PALETTE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/palette.json")
 configure_file(game/palette_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/palette_data.hpp" @ONLY)
+# What each thing in the supplies cabinet is (data/about.json, GAME_SPEC §13.1 Supplies, Stage 246), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/about.json" CHEM_ABOUT_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/about.json")
+configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")
@@ -227,8 +231,9 @@ if(EMSCRIPTEN)
     add_executable(chem_glassgen IMPORTED)
     set_target_properties(chem_glassgen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_glassgen")
 else()
-    add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp)
-    target_include_directories(chem_glassgen PRIVATE game/include "${CHEM_GEN_DIR}/lab_include")
+    # (Stage 257) with the core's math: the shapes through chem::portable, the same bits on every machine that builds
+    add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp core/src/math.cpp)
+    target_include_directories(chem_glassgen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
     target_include_directories(chem_glassgen SYSTEM PRIVATE extern)
     target_compile_definitions(chem_glassgen PRIVATE CHEM_GLASSGEN=1)
     set_target_properties(chem_glassgen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
@@ -321,6 +326,16 @@ function(chem_repo_root_at_run_time target)
     target_compile_options(${target} PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/tests/support/repo_root.hpp")
 endfunction()
 chem_repo_root_at_run_time(chem_tool)
+if(EMSCRIPTEN)
+    # (Stage 254, R-CORE-3) chem_tool for wasm32, run by Node: the page's compiler, flags and libc (the same Emscripten,
+    # musl's libm), so its sessions' digests are the page's. The repository's files through Node's own (NODERAWFS),
+    # the environment passed in (node_env.js), main on a thread of its own so that it may wait on others, a step's
+    # stack as a native thread's.
+    target_link_options(chem_tool PRIVATE -sENVIRONMENT=node -sNODERAWFS=1 -sPROXY_TO_PTHREAD=1 -sEXIT_RUNTIME=1
+        -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=8MB -sDEFAULT_PTHREAD_STACK_SIZE=8MB
+        "--pre-js=${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
+    set_property(TARGET chem_tool APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/hosts/headless/node_env.js")
+endif()
 
 # ---------------------------------------------------------------------- chem_gd
 if(CHEM_BUILD_EXTENSION)
@@ -548,8 +563,14 @@ if(CHEM_BUILD_TESTS)
     # (Stage 236, GAME_SPEC §18: D20) each level's identity: a line a level, its id, 64 hex digits and its title; the same twice
     add_test(NAME chem_tool_levels COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_a.txt && \"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_b.txt && cmp levels_a.txt levels_b.txt && test $(wc -l < levels_a.txt) -ge 70 && grep -Eq '^dilution [0-9a-f]{64} Diluting an acid$' levels_a.txt && ! \"$<TARGET_FILE:chem_tool>\" levels --data no_such_folder")
     set_property(TEST chem_tool_levels APPEND PROPERTY LABELS "reads:data")
+    # (Stage 245, GAME_SPEC §13.15, D24) a pack made of two levels and read back: each with the identity chem_tool levels gives it
+    add_test(NAME chem_tool_pack COMMAND sh -c "rm -rf pack_test && mkdir pack_test && cd pack_test && \"$<TARGET_FILE:chem_tool>\" pack make ../../../data sample demo dilution && \"$<TARGET_FILE:chem_tool>\" pack check sample.zip > check.txt && \"$<TARGET_FILE:chem_tool>\" levels --data ../../../data | grep -E '^(demo|dilution) ' | sed 's|^|sample/|' > levels.txt && cmp check.txt levels.txt && ! \"$<TARGET_FILE:chem_tool>\" pack check levels.txt")
+    set_property(TEST chem_tool_pack APPEND PROPERTY LABELS "reads:data")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
+    # (Stage 254, R-CORE-3) a session's lab saved after a command (run --save-at): it loads, and its digest is the one
+    # the same run records for that command (its record's first line's 64 hex digits: this build's, on any machine)
+    add_test(NAME chem_tool_save_at COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/pressure.json --quiet --record pressure_run.jsonl --save-at 0 pressure_at_0.json && \"$<TARGET_FILE:chem_tool>\" state pressure_at_0.json > pressure_at_0.txt && grep -qF \"digest $(head -1 pressure_run.jsonl | grep -oE '[0-9a-f]{64}'); saved again as chem-save/2, the same lab\" pressure_at_0.txt")
     # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
     add_test(NAME chem_tool_verify COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify --static --catalogue ../../data/experiments.json && \"$<TARGET_FILE:chem_tool>\" verify dilution --catalogue ../../data/experiments.json")
     # (Stage 204) each experiment's strict run held to its golden record (bench/verify/ID.jsonl): 0 the same digest for
@@ -608,6 +629,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME core_no_libm
         COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/core
                 -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
+    # (Stage 257, R-CORE-3) the lab's too, but for the renderer's files (pixels alone): chem::portable, the same bits on
+    # the Mac, Linux and wasm
+    add_test(NAME lab_no_libm
+        COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/game "-DCHEM_EXCLUDE=/(optics_[a-z_]*|colour|prism_demo)\\.(cpp|hpp)$"
+                -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
     # the renderer's key is its files' names and contents, nothing else (Stage 86)
     add_test(NAME renderer_key_moves
         COMMAND "${CMAKE_COMMAND}" -DSCRIPT=${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake
@@ -638,7 +664,12 @@ if(CHEM_BUILD_TESTS)
     # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
     add_test(NAME pass_profile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_profile.py --self-test)
     set_property(TEST pass_profile_self_test APPEND PROPERTY LABELS "reads:tools/pass_profile.py" "reads:tools/check_shader_budget.py")
+    # (Stage 252) what of the source the study's plays run: the reading of the coverage's lines, on a made-up source
+    add_test(NAME pass_coverage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_coverage.py --self-test)
+    set_property(TEST pass_coverage_self_test APPEND PROPERTY LABELS "reads:tools/pass_coverage.py" "reads:tools/check_shader_budget.py" "reads:native/game/shader")
     # (Stage 242) the pass at two commits held to each other: the verdict's rules, on made-up runs
+    # (Stage 254) two builds' saves compared field by field
+    add_test(NAME save_diff_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/save_diff.py --self-test)
     add_test(NAME pass_ab_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_ab.py --self-test)
     set_property(TEST pass_ab_self_test APPEND PROPERTY LABELS "reads:tools/pass_ab.py")
     # every number in data/ has a known origin, measured ones held to their source by a test (CLAUDE.md)

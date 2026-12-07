@@ -123,6 +123,9 @@ void Ui::set_journals(const std::vector<std::pair<std::string, std::string>> &jo
 	std::erase_if(impl_->summaries, [&](const auto &kept) { // (Stage 243: a journal no longer listed, forgotten)
 		return std::none_of(journals.begin(), journals.end(), [&](const auto &j) { return j.first == kept.first; });
 	});
+	std::erase_if(impl_->journal_texts, [&](const auto &kept) { // (Stage 245: and its text)
+		return std::none_of(journals.begin(), journals.end(), [&](const auto &j) { return j.first == kept.first; });
+	});
 }
 
 bool Ui::set_journals(std::string_view journals_json, std::string &why) {
@@ -219,6 +222,7 @@ auto Ui::Impl::replays_press(float x, float y) -> bool {
 	if (!catalogue.empty() && replays_button().has(x, y)) {
 		menu_replays = !menu_replays;
 		menu_settings = false; // (Stage 238)
+		menu_packs = false; // (Stage 245)
 		library_typing = false;
 		return true;
 	}
@@ -275,6 +279,9 @@ auto Ui::Impl::paint_replay() -> void {
 	} else {
 		circle(b.hand_x, b.hand_y, 9, INK);
 		circle(b.hand_x, b.hand_y, 6, BACKGROUND);
+	}
+	if (!b.controls) {
+		return; // (Stage 250: one of two side by side, on their shared transport)
 	}
 	const Rect s = replay_strip();
 	rect_fill(s, PANEL_FILL);
@@ -581,7 +588,13 @@ void ScreenReplay::show_bar() {
 	b.hand_down = hand_down_;
 	b.title = title_;
 	b.difference = difference_;
+	b.controls = controls_;
 	ui_->set_replay_bar(b);
+}
+
+void ScreenReplay::set_controls(bool on) {
+	controls_ = on;
+	show_bar();
 }
 
 void ScreenReplay::set_playing(bool on) {

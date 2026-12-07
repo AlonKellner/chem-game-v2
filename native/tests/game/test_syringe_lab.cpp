@@ -533,7 +533,8 @@ TEST_CASE("syringe ui: an uncapped syringe stood in one bath of charles and then
 		const size_t block = static_cast<size_t>(lab::optics_layout::SHAPE_BLOCK) * 4; // (Stage 127: the head's own size)
 		for (size_t b = 0; b < s.lies.size() / block; ++b) {
 			const double *lie = &s.lies[b * block];
-			if (lie[10] > 0.0 && lie[11] > 0.0) {
+			const float *r = &s.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + static_cast<int>(b) * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
+			if (lie[10] > 0.0 && lie[11] > 0.0 && r[0] + r[2] > 255.0f) { // (Stage 246: not the cabinet's, left of the bench)
 				d.sizes.emplace_back(lie[10], lie[11]);
 				d.within += lie[39] > 0.5 ? 1 : 0;
 			}

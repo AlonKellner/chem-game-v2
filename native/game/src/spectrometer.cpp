@@ -1,5 +1,6 @@
 // The spectral viewer's probe (GAME_SPEC §12, §16; Stage 42): a disc's light at every nanometre, ray by ray.
 #include "lab/spectrometer.hpp"
+#include "chem/math.hpp"
 
 #include "lab/colour.hpp"
 
@@ -46,8 +47,8 @@ void disc_point(int k, int64_t n, double &u, double &v) {
 	double s = 0.0, t = 0.0;
 	r2(k, n, s, t);
 	const double r = std::sqrt(s), a = 6.283185307179586 * t;
-	u = r * std::cos(a);
-	v = r * std::sin(a);
+	u = r * chem::portable::cos(a);
+	v = r * chem::portable::sin(a);
 }
 
 double radiance_of(double factor, int k) {
@@ -143,7 +144,7 @@ int Spectrometer::read(const OpticsScene &scene, int64_t most, const std::functi
 			}
 			case Sampling::ByRadius: {
 				disc_point(k, n, u, v);
-				const double r = std::hypot(u, v);
+				const double r = chem::portable::hypot(u, v);
 				if (r > 0.0) {
 					u *= r;
 					v *= r;
@@ -228,7 +229,7 @@ const std::array<std::array<uint8_t, 3>, SPECTRUM_NM> &rainbow() {
 			for (int i = 1; i <= 200; ++i) {
 				const double lum = i / 200.0;
 				const lab::CieLab seen = shown(chem::optics::Xyz{ xb[static_cast<size_t>(k)] * lum / y, lum, zb[static_cast<size_t>(k)] * lum / y });
-				const double chroma = std::hypot(seen.a, seen.b);
+				const double chroma = chem::portable::hypot(seen.a, seen.b);
 				if (chroma > best) {
 					best = chroma;
 					best_y = lum;
@@ -297,7 +298,7 @@ int text_width(const std::string &s) {
 // an 8-bit sRGB code dimmed to `share` of its light
 uint8_t dimmed(uint8_t code, double share) {
 	const double v = code / 255.0;
-	const double linear = v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+	const double linear = v <= 0.04045 ? v / 12.92 : chem::portable::pow((v + 0.055) / 1.055, 2.4);
 	return static_cast<uint8_t>(std::lround(255.0 * srgb_encode(linear * share)));
 }
 
@@ -396,7 +397,7 @@ double probe_truth(const OpticsScene &scene, double x, double y, double radius, 
 		const double r = radius * std::sqrt((i + 0.5) / rings);
 		for (int j = 0; j < around; ++j) {
 			const double a = 6.283185307179586 * (j + 0.5 * (i % 2)) / around;
-			sum += optics_point_truth(scene, x + r * std::cos(a), y + r * std::sin(a), SPECTRUM_FIRST_NM + k);
+			sum += optics_point_truth(scene, x + r * chem::portable::cos(a), y + r * chem::portable::sin(a), SPECTRUM_FIRST_NM + k);
 		}
 	}
 	return sum / (rings * around);

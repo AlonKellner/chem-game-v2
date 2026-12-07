@@ -144,7 +144,32 @@ auto Ui::Impl::paint_readout() -> void {
 	y += 10;
 	const int showing = drag >= 0 ? drag : selected >= 0 ? selected : hover;
 	const KindReadout::Row row_of = row; // (Stage 183) what a kind's entry writes its readout with
-	if (showing >= 0 && is_part(showing)) {
+	// (Stage 246, GAME_SPEC §13.1 Supplies) what a cabinet's entry chosen with the right button is, and how it is used
+	const auto described = [&](std::string_view says) {
+		if (says.empty()) {
+			return;
+		}
+		y += 10;
+		row("what it is", INK, 17);
+		for (const std::string &line : wrapped(std::string(says), 54)) {
+			row(line, DIM, 15);
+		}
+	};
+	if (about_of.rfind("drawer:", 0) == 0 || about_of == "tubing:new") {
+		const std::string kind = about_of == "tubing:new" ? std::string("tubing") : about_of.substr(7);
+		if (kind == "tubing") {
+			row(text_of("glass tubing: bore %g mm", 10.0 * glass::glass_tubing().bore), INK, 20);
+			row("in the cabinet's parts and glass", DIM, 15);
+		} else {
+			int k = 0;
+			while (k < DRAWN_KINDS && kind != DRAWN[k]) {
+				++k;
+			}
+			row(kind + ": a signal part", INK, 20);
+			row(k < DRAWN_KINDS ? std::string(DRAWN_SAYS[k][0]) + " " + DRAWN_SAYS[k][1] : std::string(), DIM, 15);
+		}
+		described(about::of_key("kind:" + kind));
+	} else if (showing >= 0 && is_part(showing)) {
 		const ItemView &v = view.items[static_cast<size_t>(showing)];
 		const Part &p = v.part;
 		row(v.kind == "circuit" ? v.id + ": a circuit" : v.id + (p.out ? ": signalling" : ": quiet"), p.out ? GOOD : INK, 20);
@@ -424,6 +449,10 @@ auto Ui::Impl::paint_readout() -> void {
 		}
 	} else {
 		row("point at something to read it", DIM);
+		row("the right button on a supply: what it is", DIM, 15); // (Stage 246)
+	}
+	if (showing >= supply_base && showing < static_cast<int>(view.items.size()) && about_of == "item:" + id(showing)) {
+		described(about::of(view.items[static_cast<size_t>(showing)])); // (Stage 246) under what it holds
 	}
 	y += 10;
 	for (const std::string &e : view.events) {

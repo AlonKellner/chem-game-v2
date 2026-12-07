@@ -9,7 +9,7 @@ play ends at the ten seconds exactly.
 
     python3 tools/converge_survey.py [--jobs N] [--out FILE] [--scales 1,3,10] [ID ...]     (from the repository's root)
     python3 tools/converge_survey.py --show FILE [ID ...]      a survey kept, as its table; an ID's points one by one
-    python3 tools/converge_survey.py --remote linux|macos [--shards N] [--costs FILE] [--out FILE] [ID ...]
+    python3 tools/converge_survey.py --remote linux [--shards N] [--costs FILE] [--out FILE] [ID ...]
         (Stage 194) the same survey on GitHub's runners (tools/remote.py cmd): the experiments in groups, one a shard,
         the longest first by a survey kept (--costs, the last --out by default), each group's on the runner's cores;
         its rows merged into --out (this machine waits, at no cost of its own). --show takes the rows of several
@@ -116,8 +116,8 @@ def remote(args, experiments):
 		costs = {r['id']: r.get('wall', 0.0) for r in rows_of([args.costs or args.out])}
 	except (OSError, ValueError):
 		costs = {}
-	shards = args.shards or {'linux': 8, 'macos': 3}[args.remote]
-	jobs = {'linux': 4, 'macos': 3}[args.remote]
+	shards = args.shards or 8
+	jobs = 4
 	items = ' '.join('+'.join(g) for g in groups(experiments, costs, shards))
 	command = ('python3 -I tools/converge_survey.py --jobs %d --scales %s --limit %d --out "$OUT/rows.json" ${ITEM//+/ }'
 		% (jobs, args.scales, args.limit))
@@ -216,8 +216,8 @@ def main():
 	parser.add_argument('--scales', default='1,3,10')
 	parser.add_argument('--limit', type=int, default=5400, help='the most seconds an experiment may take')
 	parser.add_argument('--show', nargs='+', help='a survey kept (files, or directories of rows.json): its table, and each named experiment\'s points')
-	parser.add_argument('--remote', choices=['linux', 'macos'], help='(Stage 194) on GitHub\'s runners (tools/remote.py)')
-	parser.add_argument('--shards', type=int, help='--remote: how many groups (8 on Linux, 3 on macOS)')
+	parser.add_argument('--remote', choices=['linux'], help='(Stage 194) on GitHub\'s runners (tools/remote.py; Stage 263: Linux alone)')
+	parser.add_argument('--shards', type=int, help='--remote: how many groups (8)')
 	parser.add_argument('--costs', help='--remote: a survey kept whose walls group the experiments (--out by default)')
 	parser.add_argument('--compare', nargs=2, metavar='FILE', help='two surveys, experiment by experiment')
 	parser.add_argument('--self-test', action='store_true', help='(Stage 194) the groups, the merge and the comparison')
