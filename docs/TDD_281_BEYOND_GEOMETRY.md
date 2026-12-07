@@ -124,6 +124,18 @@ The stage adds O12 through the tubes play (§2's run: the long tier) and its sel
   (`ray_shade_split`) and `beam_next` is called once, after the loop: every pass within 0.5 % of main's (BEAMS 0.4 %,
   CORNERS 0.5 %, SCREEN 0.2 %, the lean passes 0.5 %), the same bits (the tests' counts as they were).
 
+## 7. The GPU and the records (2026-12-07, 40bc4184)
+
+- **O4 on the GPU** (`make screenshots`): every picture's visible pixels as Stages 169 and 172 recorded them, at the
+  same places (3_pour_panel 8, 6_monitor_editor 4, 4_boiling 3, 4_infrared 1, 5_crystals, 10_notices and 13_debug 3,
+  14_held 5, 7_chosen 1, the rest 0; the worst 14): in O4's open range as before.
+- **The frames' cost** (`make pass-cost`): settled 7.6 ms, carry 8.8, pour 28.5, rest 29.2, stir 9.3, fast 8.0,
+  infrared 9.6 a frame; the GPU shared with another Godot outside the lock, and main's own runs of the day from 7 to
+  20 ms settled: no difference of 281's is within what it resolves. The cost play's rays on the CPU are 0.45 % fewer
+  (§6), its passes written out within 0.5 % of main's.
+- **Records**: every session reproduces its record, digest for digest (`make sessions-check`); every experiment's
+  golden record within resolution (`make verify-check` on Linux's runners, 25.7 min). No record or picture made again.
+
 ## Phases
 
 | Phase | Topic | Status |
@@ -133,7 +145,7 @@ The stage adds O12 through the tubes play (§2's run: the long tier) and its sel
 | 281.2 | The colours out of the beam key (`optics_scene.cpp`), the history key as it is | built (§5) |
 | 281.3 | O12 through the tubes play (done); its cost in the tubes (§5: the user chose the hybrid) | done |
 | 281.4 | The hybrid (§6): the next body past its own as geometry | built (§6) |
-| 281.5 | The GPU: O4, the frames' cost; the records | |
+| 281.5 | The GPU: O4, the frames' cost; the records (§7) | done |
 
 The study's switches (the colours left out of the beam key, the beams counted at each mark, the field apart in O12) are
 not in the tree: `~/Library/Caches/chem-game-v2/wip/stage-281/study.patch`.
