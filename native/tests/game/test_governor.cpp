@@ -61,7 +61,9 @@ TEST_CASE("governor: O34's self-test: it fires on a governor that raises every f
 	MESSAGE(a);
 	lab::Governor::Rules blind;
 	blind.cpu_holds = false;
-	const std::string b = lab::check_governor(lab::Governor(CEILING, lab::Governor::TARGET_MS, blind), 4.0, 0.03, 12.0);
+	// (Stage 293: a CPU's part of 15 ms, over the GPU's at the ceiling: every frame the CPU's. At 12 ms the GPU's 13 was
+	// the longer, and a cut there is the governor's to make)
+	const std::string b = lab::check_governor(lab::Governor(CEILING, lab::Governor::TARGET_MS, blind), 4.0, 0.03, 15.0);
 	CHECK(b.rfind("O34", 0) == 0);
 	MESSAGE(b);
 	lab::Governor::Rules hasty;
@@ -124,6 +126,100 @@ double under(lab::Governor g, double base_ms, double per_k, int period, double l
 }
 
 } // namespace
+
+TEST_CASE("governor: O34 where the CPU's part is over the target: the stood tubes seen close lowered to what their CPU's part allows, a frame the CPU explains left as it is (Stage 293)") {
+	// (measured on the M3 Pro after Stage 287, data/plays/tubes.json, the budget fixed: the scene composed in 10 ms a
+	// frame at every mark; the tubes close's mean frame 32.7 ms at 30,000 points, 40.3 at 75,000, 53.5 at 150,000 and
+	// 74.6 at 300,000: TUBES_BASE + TUBES_PER_K ms a thousand points, docs/TDD_293_GOVERNOR_CPU.md §2)
+	constexpr double TUBES_BASE = 28.0, TUBES_PER_K = 0.155, TUBES_CPU = 10.0;
+	struct Load {
+		const char *what;
+		double base_ms, per_k, cpu_ms;
+	};
+	const Load loads[] = {
+		{ "the stood tubes seen close", TUBES_BASE, TUBES_PER_K, TUBES_CPU },
+		{ "a load whose floor keeps the CPU's part", 2.0, 0.1, 10.0 },
+		{ "a CPU's part over the target, the GPU's a little over it", 6.0, 0.02, 10.0 },
+		{ "the CPU's part far over, the rays a little", 4.0, 0.03, 20.0 },
+	};
+	for (const Load &l : loads) {
+		CAPTURE(l.what);
+		CHECK(lab::check_governor(lab::Governor(CEILING), l.base_ms, l.per_k, l.cpu_ms) == "");
+	}
+	// where it comes to: the tubes at the floor, the load the floor keeps lowered to what its CPU's part allows, the CPU's
+	// frame at the ceiling
+	const auto after = [&](double base_ms, double per_k, double cpu_ms, int frames) {
+		lab::Governor g(CEILING);
+		double points = g.points();
+		for (int i = 0; i < frames; ++i) {
+			points = g.frame(std::max(base_ms + per_k * points / 1000.0, cpu_ms), cpu_ms);
+		}
+		return points;
+	};
+	CHECK(after(TUBES_BASE, TUBES_PER_K, TUBES_CPU, 240) < 0.5 * CEILING);
+	const double kept = after(2.0, 0.1, 10.0, 600);
+	CHECK(kept < CEILING);
+	CHECK(kept >= 0.6 * (10.0 * lab::Governor::SLACK - 2.0) * 1000.0 / 0.1);
+	CHECK(after(4.0, 0.03, 20.0, 300) == CEILING);
+}
+
+namespace {
+
+// a governor the stood tubes seen close have brought to the floor (240 frames of 28 ms + 0.155 a thousand points, the
+// CPU's part 10 ms)
+lab::Governor after_the_tubes(lab::Governor::Rules rules = {}) {
+	lab::Governor g(CEILING, lab::Governor::TARGET_MS, rules);
+	double points = g.points();
+	for (int i = 0; i < 240; ++i) {
+		points = g.frame(std::max(28.0 + 0.155 * points / 1000.0, 10.0), 10.0);
+	}
+	return g;
+}
+
+} // namespace
+
+TEST_CASE("governor: O34 after the tubes: the bench seen whole again, its frames the CPU's and the host's whatever the budget, brings the budget back to its ceiling; the zoomed bath's floor held (Stage 293)") {
+	// (measured, data/plays/tubes.json governed: after the close the bench's frames 12 to 14 ms at the floor's budget and
+	// at the ceiling's alike, the CPU's part 9 to 10 ms, the rest the host's own)
+	const lab::Governor g = after_the_tubes();
+	REQUIRE(g.points() < 2.0 * lab::Governor::FLOOR); // (at the floor, or a probe's raise above it held)
+	struct Load {
+		const char *what;
+		double base_ms, per_k, cpu_ms;
+	};
+	const Load loads[] = {
+		{ "the bench seen whole, 13 ms whatever the budget, the CPU's 10", 13.0, 0.0, 10.0 },
+		{ "the same, a little in its rays", 13.0, 0.003, 10.0 },
+		{ "a bench of 10 ms whatever the budget, the CPU's 3", 10.0, 0.0, 3.0 },
+		{ "the zoomed bath", 37.0, 0.44, 3.0 },
+	};
+	for (const Load &l : loads) {
+		CAPTURE(l.what);
+		CHECK(lab::check_governor(g, l.base_ms, l.per_k, l.cpu_ms) == "");
+	}
+	// back at the ceiling within three seconds where no budget shortens the frame
+	lab::Governor h = g;
+	int back = -1;
+	for (int i = 0; i < 1000 && back < 0; ++i) {
+		back = h.frame(13.0, 10.0) >= CEILING ? i + 1 : -1;
+	}
+	MESSAGE("back at the ceiling after " << back << " frames");
+	CHECK(back > 0);
+	CHECK(back <= 360);
+}
+
+TEST_CASE("governor: O34's self-test: it fires on Stage 187's rule, a CPU's part over the target lowering nothing, under the stood tubes seen close; and on a governor that only raises on kept frames, left at the floor by them (Stage 293)") {
+	lab::Governor::Rules blocks;
+	blocks.cpu_blocks = true;
+	const std::string a = lab::check_governor(lab::Governor(CEILING, lab::Governor::TARGET_MS, blocks), 28.0, 0.155, 10.0);
+	CHECK(a.rfind("O34", 0) == 0);
+	MESSAGE(a);
+	lab::Governor::Rules kept_only;
+	kept_only.probes = false;
+	const std::string b = lab::check_governor(after_the_tubes(kept_only), 13.0, 0.0, 10.0);
+	CHECK(b.rfind("O34", 0) == 0);
+	MESSAGE(b);
+}
 
 TEST_CASE("governor: O34 under a load that misses every other frame: a zoomed bath re-coloured at each lab step and at rest between is lowered, as a steady load is (Stage 216)") {
 	// (measured on the M3 Pro after Stage 201, Le Chatelier's bath seen close: a lab step's frame some 60 ms at 150k

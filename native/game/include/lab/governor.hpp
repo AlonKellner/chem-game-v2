@@ -9,7 +9,8 @@
 // stir's spin-up; every history started again) a frame at the whole budget costs many refreshes. A host times each
 // frame (one frame to the next: the GPU gives no timestamps on Metal) and its CPU's part, and traces the next
 // frame's rays under the budget this gives: lowered while frames miss the target and the GPU is what is slow, raised
-// again while they keep it. What the rays find is the same: a pixel settles over more frames.
+// again while they keep it (Stage 293: where the CPU's part is itself over the target, the frame is held to that part,
+// not left at the ceiling). What the rays find is the same: a pixel settles over more frames.
 namespace lab {
 
 class Governor {
@@ -36,7 +37,11 @@ public:
 	struct Rules {
 		int raise_after = RAISE_AFTER;
 		bool back_off = true; // a raise followed soon by a miss doubles the wait before the next
-		bool cpu_holds = true; // a frame whose CPU's part is over the target lowers nothing
+		// (Stage 293) a frame comes down to its CPU's part at best: a miss is a frame over the longer of the target and
+		// its CPU's part, and a cut aims at that; a frame its CPU's part explains lowers nothing
+		bool cpu_holds = true;
+		bool cpu_blocks = false; // (the self-test's: Stage 187's rule, a CPU's part over the target lowered nothing at all)
+		bool probes = true; // (Stage 293) misses no cut answers (at the floor, held) try a raise, judged
 		bool judges = true; // a cut that shortens nothing is taken back
 		bool in_a_row = false; // (Stage 216's self-test: misses counted only in a row, as Stage 187 counted them)
 	};
@@ -67,7 +72,12 @@ private:
 	bool cut_since_raise_ = false;
 	// the cut being judged: the budget before it, the frames that missed before it, the frames since
 	bool judging_ = false;
-	double before_points_ = 0.0, before_ms_ = 0.0, cut_ = 1.0;
+	double before_points_ = 0.0, before_ms_ = 0.0, cut_ = 1.0, reach_ms_ = 0.0;
+	// (Stage 293) the raise being judged is a probe's (`judging_` too); the misses no cut answered since the last kept
+	// frame or cut, and their sum
+	bool probing_ = false;
+	int stuck_ = 0, probe_wait_ = RAISE_AFTER;
+	double stuck_ms_ = 0.0;
 	double after_[PROBE_FRAMES] = {};
 	int afters_ = 0, hold_ = 0;
 	double miss_ms_ = 0.0; // the missed frames' mean, for the cut's judgement
@@ -79,9 +89,11 @@ private:
 // the budget (a zoomed bath re-coloured at each lab step, at rest between). Over `frames` frames from its ceiling, after the first `settle`: (a) at least nine frames
 // in ten keep the target where the floor can (base + per_k * FLOOR / 1000 within it); (b) its mean budget is at least
 // six tenths of the most that keeps the target (it does not starve the pass), or its ceiling where that keeps it;
-// (c) its budget never leaves [FLOOR, ceiling], and a CPU's part over the target never lowers it. (Where the rays cost
-// nothing, per_k 0, the most that keeps the target is its ceiling: a cut there buys nothing.) "" when it holds,
-// else what failed, starting "O34".
+// (c) its budget never leaves [FLOOR, ceiling], and a frame its CPU's part explains never lowers it. (Where the rays cost
+// nothing, per_k 0, the most that keeps the target is its ceiling: a cut there buys nothing.) (Stage 293) The target
+// in (a) and (b) is the longer of the target and the CPU's part (what fewer rays can bring a frame to), and (d) where
+// the rays cost a steady load something and its ceiling misses that, its mean frame is within a quarter of the frame
+// at the most budget that keeps it, the floor's where none does. "" when it holds, else what failed, starting "O34".
 std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames = 600, int settle = 120, int period = 1, double light_ms = 0.0);
 
 } // namespace lab
