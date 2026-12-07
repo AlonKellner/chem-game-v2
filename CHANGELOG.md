@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 273; accessibility: colour named, every slider by the arrows, readings said)
+## 0.273.0 (2026-12-07, Stage 273; accessibility: colour named, every slider by the arrows, readings said)
 
 - `docs/TDD_273_ACCESSIBILITY_COLOUR.md` (GAME_SPEC §13.18, its second part; §18 D29; the roadmap's T-COM-A11Y, its
   second part; R-TEACH-5). **Every digest, record and session as it was**: the reader reads the scene, never the lab.
