@@ -1995,6 +1995,37 @@
         },
         {
           "type": "object",
+          "description": "knob",
+          "properties": {
+            "do": {
+              "const": "knob"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "id": {
+              "description": "(Stage 269, §13.19) the knob (data/knobs.json's id)",
+              "type": "string"
+            },
+            "on": {
+              "description": "on, or off: its ideal limit",
+              "type": "boolean"
+            },
+            "item": {
+              "description": "an item's own; none: the bench's",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "id",
+            "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "record",
           "properties": {
             "do": {

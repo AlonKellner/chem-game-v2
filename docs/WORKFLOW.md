@@ -107,7 +107,7 @@ repository.
   branch's and main's commits (`tools/land.py status`). (Stage 119) It is the stage's close with the commit gate:
   `make gates` is not asked for (every stage's full gate repeated main's verification, and loaded the machine for
   everyone's lands).
-- **Kept current** (Stage 119): a pre-land that finds main moved while it ran runs again on the new tip; each land
+- **Kept current** (Stage 119; under the train, Stage 285: once, below): a pre-land that finds main moved while it ran runs again on the new tip; each land
   starts `tools/land.py refresh` in the background, which makes every other branch's pre-land again on the new main,
   one at a time and a little below a land (`LAND_NICE`, 5); one pre-land of a branch at a time (a lock: a land or an
   agent's `make pre-land` waits for a refresh's, then takes it). So a sign-off after another stage landed still finds
@@ -136,6 +136,42 @@ repository.
   `LAND_CI=shadow`: Stage 192's (CI beside, the local tier decides); `LAND_CI=0`: the local fast tier alone, nothing
   pushed (GitHub down; the user's call). Run `make pre-land` and `make land` in the background: each may wait half an
   hour.
+- (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
+  time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
+  branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
+  the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
+  conductor takes every branch in the queue at once: on main's tip, in a scratch worktree (`.claude/worktrees/train`),
+  each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
+  that conflicts with main or with one before it is left out with its reason and hint. (Stage 277) Where its merge
+  marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
+  sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
+  instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
+  `make pre-land APPROVED=1` on the branch). The train's fast tier runs here (if the machine's slots are free within a minute,
+  `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
+  (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
+  passed runs nothing again). Passed: main and every branch pushed at once
+  (`--atomic`, `--force-with-lease` on main's tip), the primary checkout fast-forwarded, the verifier told, the others'
+  pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
+  half gated alone next and the rest waiting for the train after it; a branch failing alone has its failed jobs run
+  once more (a runner's failure), then leaves the queue with its log's command. `make land` waits for its branch's
+  outcome and prints it (`LAND_WAIT=0`: returns at once; **`make land-status`** (Stage 277): the queue, the
+  conductor's last lines, the last day's outcomes). (Stage 277) **Every make says a branch's outcome** in its
+  worktree: a land once (`!! land: stage-N landed at ...`), a conflict, a records' move or a failure at every make
+  until the branch moves on from the tip it was queued at. (Stage 284) **A pre-land ends with its verdict** (`PRE-LAND OK: ...` or
+  `PRE-LAND FAILED: stage-N (<result>): <the failed entries, the run, the conflicts>`), never misread for another
+  command's exit; a failed one is said at every make while the branch stands at the tip it tested. `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
+  changes, or the conductor's trouble).
+- (Stage 285) **CI spent once on what lands** (the user, 2026-12-07: "cut the waste"; measured: since the train, 32 %
+  of CI's runner-hours went on pre-lands whose merge never landed):
+  - **A pre-land under the train runs once.** One that finds main moved while it ran is not made again: the train
+    gates the land on the main it lands on. It only says whether the branch still merges with the new main (`git
+    merge-tree`, no worktree): "still merges cleanly", or the files in conflict.
+  - **A train's CI gate starts from its branches' pre-lands.** On `land/train`, `tools/ci.py train-states` reads the
+    train's stages from its merges since main, takes each one's last passed pre-land run on `land/stage-N`, and joins
+    its gate state (the artifact `gate-state-<tree>-full`; a cache is its branch's alone) to the run's own
+    (`tools/gate_cache.py union`). A pass is of the content an entry reaches, so the train runs only what the
+    pre-lands did not pass on what it reaches. The verdict keeps them too, for main's gate after the land.
+  - **The queue's every change is noted** in `land/queue.log` (who, from where, before and after; a week kept).
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
@@ -229,6 +265,16 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   A build is not refused on its estimate (ninja's dry run with each object's last real compile on the machine: the
   compiler cache's hits make it a guess), only on its wait. `LOCAL=gpu`: never refused (the Makefile's GPU targets
   set it); `LOCAL=only REASON='...'`: never refused, the reason logged (a profiler, a reading of this CPU).
+- (Stage 283; the sessions, 2026-12-07: 39 refusals a day, most after the whole five minutes' wait) **Told at once**:
+  the wait is estimated from every holder's and every queued run's length (its own estimate, else its name's past
+  runs, else its kind's usual: `with_estimates`), and a run whose wait (with its own length, but for a build) would
+  pass `LOCAL_MOST_S` is refused before it waits, naming the holders and their time left (`held_text`). A wait that
+  runs past the rule anyway is kept while the slots are a minute off (`GRACE_S`), not thrown away. **A build takes no
+  more slots than it has objects to compile** (one target's few objects do not wait for six). **A short run fills
+  slots the runs ahead cannot use yet** where it ends before any of them could start (`backfills`): it delays none.
+  The GPU's lock and `slots.py status` say each holder's time left by its past runs. **`make gate` with documents
+  alone** changed since the gate last passed (`docs/`, `CHANGELOG.md`; `tools/docs_only.py`) takes no slots: nothing
+  to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit.
 - **`make quick`** runs here what fits `LOCAL_MOST_S` (the cheapest first, `gate_cache.py --local`) and names the
   rest in `native/build-core/Testing/local_rest.txt` with the command that runs them remotely
   (`tools/remote.py check --entries ...`; `LOCAL_REST=remote` starts it at once).
@@ -240,7 +286,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   progress is too), the request in it. One build on Linux, the entries planned in shards (`gate_cache.py`'s plans, the
   result cache off), each shard a runner, the outcome and every shard's files gathered and fetched into
   `~/Library/Caches/chem-game-v2/wip/remote/<run>/`; the run deletes its ref. Waiting costs this machine nothing: wait
-  in the background (`tools/remote.py wait`), or go on working.
+  in the background (`tools/remote.py wait`), or go on working. (Stage 284) A shard that fails has its log fetched as soon as it ends, into the
+  run's `early/`, and its failed entries said, while the others run on.
 
 | Command | What runs remotely |
 |---|---|
@@ -327,6 +374,12 @@ CI's twenty).
   pass (`make pass-cost`, `screenshots`, `gpu-parity`, `prism-shots`) hold this machine's one GPU lock, one at a time
   across every worktree; a run waits for it (the GPU is the five-minute rule's exception), says who holds it, and says
   when a Godot outside the lock (`make run`) shares the GPU. `tools/slots.py status` names its holder.
+  (Stage 286) Each plays from a **snapshot of the project** taken when it is asked (`tools/gpu_snapshot.py`: an APFS
+  clone of `engines/godot`, its extension, data and shaders as built then, at `~/Library/Caches/chem-game-v2/gpu/`,
+  removed after, any left a day pruned; `GPU_PROJECT` its path), with the tree's own `build/` for its outputs: the
+  tree edits, builds and runs `make native` while a batch waits for the GPU and plays, and what plays is what was asked.
+  `pass-times` and `compile-cost` put their versions' sources into the snapshot's copy, never the tree's. The snapshot
+  keeps the project's name, so Godot's shader cache stays warm across it.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## Packages
@@ -582,7 +635,8 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   counted after `spirv-opt` has carried constants through the locals (what the device's compiler is left with). A
   stage that adds to a pass re-records them, in the open: `python3 -I tools/pass_compile.py --write`. Both tools
   come with `brew install glslang` (apt: `glslang-tools spirv-tools`; the runners' setup installs them); with
-  neither the entry is skipped on a person's machine and fails on a runner. A pass may be up to 2 % over its record on
+  neither the entry is skipped on a person's machine and fails on a Linux runner (Stage 272: the gates' runners; a
+  macOS runner, the smoke's alone since Stage 263, installs neither). A pass may be up to 2 % over its record on
   every machine alike (Stage 279: the runners' tools are not the record's, and what lands is decided there; held
   to the instruction here alone, a few instructions landed and then failed every commit gate); the entry's line
   says when the counts are no longer the record's.
@@ -593,9 +647,24 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
 - `make compile-cost [BASE=<commit>] [STUB=f,g]` (`LOCAL=gpu`; `tools/compile_cost.py`): the game opened once in a
   window with a source the device's cache has not, each pass's seconds read from the host's lines; a run more for a
   base's per-pixel source, and for the tree's with the named functions returning at once. Some five minutes a run;
-  **no build in the same tree while it runs** (a build copies the tree's source into the project; the run says so
-  and is to be run again). A pass's seconds do not follow its size (TDD 259 §4): a change's gain is measured with
+  the sources are read, and the project taken as it stands, when it is asked (a snapshot, Stage 286): the tree edits
+  and builds on while it runs. A pass's seconds do not follow its size (TDD 259 §4): a change's gain is measured with
   `STUB=` before it is built.
+- `make pass-times [PLAY=data/plays/cost.json] [BASE=<commit>] [STUB=f,g] [TURNS=3] [WHOLE=1|PLAIN=1|GOVERNED=1] [RAYS=n] [FPS=n]` (Stage 272;
+  `LOCAL=gpu`; `tools/pass_times.py`): a play in a window, the governor off, the host's list ended after each kind of
+  pass and the device waited for (`LAB_PASS_TIMES`: a `PT` line a frame, a `PM` line where the play's mark changes);
+  each mark's median frame by pass (the screen's, the corners', the lean pass, the full pass, the parts apart, the
+  meter), the pixels the lean pass listed, the play's own frame. With `BASE=` or `STUB=` the versions are played turn
+  about, and a mark is "apart" only where the turns' ranges do not meet and it is 0.1 ms or more. The waits cost (a frame so timed is longer
+  than a player's): `WHOLE=1` waits once a frame (`LAB_PASS_TIMES=frame`: the list's own milliseconds, the passes
+  together), `PLAIN=1` times the frame alone, nothing waited for (a mark's median, mean and worst), and `GOVERNED=1` that
+  with the governor on, the frame a player has; `FPS=n` holds the frames to a rate (the engine's `--max-fps`).
+  **A waited mark's milliseconds belong to its run's rate** (TDD 272 §5: the device took 7, 21 and 11 ms for one
+  mark's same lists as its frames came): they compare versions played turn about and say which pass a mark's time
+  is in; what a change brings a player is its unwaited frames beside the base's. Each run's lines are kept
+  (`build/profile/pass_times/`, read again by `--read`). A version's first turn compiles its
+  passes cold; on a snapshot taken when it is asked, as for `compile-cost`: every turn times what was asked. ctest `pass_times_self_test`
+  holds the reading to the lines the host and `tools/play.gd` print.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
   (`make screenshots`), after any change of the source or of the Godot host.

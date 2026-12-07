@@ -1161,10 +1161,10 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (5 - parity_)), 4);
 	}
 	stamp_ = stamp_ % 16000000 + 1; // (a float holds it exactly; 0 is no run)
-	// (Stage 90) the frame's seconds, for the exposure's step: none for a frame run again
-	const double now_s = static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) * 1e-6;
-	const float dt = again || last_frame_s_ < 0.0 ? 0.0f : static_cast<float>(std::clamp(now_s - last_frame_s_, 0.0, 0.1));
-	last_frame_s_ = now_s;
+	// (Stage 90) the frame's seconds, for the exposure's step: none for a frame run again. (Stage 280) the host's frame's,
+	// as it gave them (set_frame_seconds): a play's exposure steps alike at every run
+	const float dt = again || !ran_ ? 0.0f : static_cast<float>(std::clamp(frame_s_, 0.0, 0.1));
+	ran_ = true;
 	static const bool lean = std::getenv("LAB_LEAN") == nullptr || std::string(std::getenv("LAB_LEAN")) != "0";
 	if (lean) {
 		// (Stage 201) the lean pass's lists empty: no groups, one and one, nothing in them
@@ -1203,6 +1203,9 @@ void OpticsCompute::run(double budget, bool again) {
 	// (Stage 221) LAB_PASS_TIMES: each pass's time on the GPU, a line a frame: the list ended at each pass and the device
 	// waited for (Metal's timestamps read nothing through Godot's device), and how many pixels the lean pass listed
 	static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr;
+	// (Stage 272) LAB_PASS_TIMES=frame: the list whole, waited for once at its end (its time in the line's last place,
+	// the meter's): what the waits between the passes add to them is the two's difference (tools/pass_times.py --whole)
+	static const bool whole_list = pass_times && std::string(std::getenv("LAB_PASS_TIMES")) == "frame";
 	const auto stall_ms = [&]() {
 		rd_->buffer_get_data(asked_, 0, 4);
 		return static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) / 1000.0;
@@ -1211,7 +1214,7 @@ void OpticsCompute::run(double budget, bool again) {
 	double pt_last = pass_times ? stall_ms() : 0.0;
 	int64_t list = rd_->compute_list_begin();
 	const auto cut = [&](int slot) {
-		if (pass_times) {
+		if (pass_times && !whole_list) {
 			rd_->compute_list_end();
 			const double t = stall_ms();
 			pt[slot] += t - pt_last;

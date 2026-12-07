@@ -42,6 +42,11 @@
 			"reading_s": 161.5,
 			"minutes": 6
 		},
+		"boiling_point": {
+			"screen_s": 56.5,
+			"reading_s": 188.0,
+			"minutes": 4
+		},
 		"boyle": {
 			"screen_s": 86.8,
 			"reading_s": 181.5,
@@ -316,6 +321,11 @@
 			"screen_s": 112.0,
 			"reading_s": 196.0,
 			"minutes": 5
+		},
+		"sulfate": {
+			"screen_s": 373.3,
+			"reading_s": 298.5,
+			"minutes": 11
 		},
 		"syringes": {
 			"screen_s": 20.9,

@@ -3010,3 +3010,11 @@ Level 2 name). Confidence: high for the names and the centroids as Kelly gave th
 estimates); the linear interpolation between the renotation's points is coarser than ASTM D1535's own (radial in
 chroma), about one CIELAB unit, small beside the blocks' sizes. A colour is named by its nearest centroid, not by the
 blocks' boundaries (which SP 440 draws in Munsell space): near a border a colour may take the neighbour's name.
+
+## Boiling points of solutions (Stage 282)
+
+`docs/TDD_282_CANON.md`; GAME_SPEC §8, §10. Fetched 2026-12-07.
+
+| Value | Used | Source and fit | Gate | Confidence |
+|---|---|---|---|---|
+| Solutions' boiling points | none: through the water's activity (Pitzer's, §10), as their freezing points (Stage 71) | Clarke and Glew, "Evaluation of the thermodynamic functions for aqueous sodium chloride from equilibrium and calorimetric measurements below 154 °C", *J. Phys. Chem. Ref. Data* 14, 489 (1985), Table 18A at 101.325 kPa: pure water 100.000 °C; NaCl 0.5 mol/kg 100.469, 1.0 mol/kg 100.960, 2.0 mol/kg 102.037 °C. The model's elevation, where water's vaporisation to steam at its standard stops being spontaneous: 0.472, 0.961, 2.027 K (within 0.7 %); the experiment `boiling_point` reads 0.97 K where its solution's line first goes flat beside its water's (a little of the water boiled off by then) | `measured: sodium chloride solutions boil at Clarke and Glew's points, their elevation within 3 % at 0.5, 1 and 2 mol/kg (Stage 282)` | high |

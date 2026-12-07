@@ -100,6 +100,12 @@ const Object &sides() {
 	return o;
 }
 
+// (Stage 269, GAME_SPEC §13.19) knobs set: each by its id (data/knobs.json), on or off
+const Object &knob_settings() {
+	static const Object o{ .name = "knobs", .free = BOOL, .doc = "a knob's id (data/knobs.json): false, off (its ideal limit); true, on" };
+	return o;
+}
+
 // What a vessel, a balloon and a stopper share: a wall, a loss, contents
 std::vector<Key> matter(std::initializer_list<Key> own) {
 	std::vector<Key> keys = {
@@ -176,6 +182,7 @@ const Object &item() {
 			K("id", STRING).req().d("its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)"),
 			K("at", ARRAY).el(INTEGER).len(2).d("the square [column, row] it stands on; none: a supply (Stage 61)"),
 			K("size", ARRAY).el(INTEGER).len(2).d("its footprint [columns, rows] (chem-bench/2)"),
+			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its own knobs, over its bench's"),
 		},
 		.variant = "kind",
 		.variants = {
@@ -275,6 +282,7 @@ const Object &bench() {
 			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
 			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
+			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;
@@ -587,6 +595,12 @@ const Object &command() {
 		.keys = {
 			K("limits", OBJECT).req().of_(limits()).d("(Stage 238, §13.13) the lab's rules from the settings: a file's limits, but its supplies"),
 		} };
+	static const Object knob{ .name = "knob",
+		.keys = {
+			K("id", STRING).req().d("(Stage 269, §13.19) the knob (data/knobs.json's id)"),
+			K("on", BOOL).req().d("on, or off: its ideal limit"),
+			K("item", STRING).d("an item's own; none: the bench's"),
+		} };
 	static const Object record{ .name = "record",
 		.keys = {
 			K("item", STRING).req().d("(Stage 54) the item read"),
@@ -689,6 +703,7 @@ const Object &command() {
 			{ "tubing", &tubing },
 			{ "note", &note },
 			{ "rules", &rules },
+			{ "knob", &knob },
 			{ "record", &record },
 			{ "log", &log },
 			{ "unlog", &unlog },
@@ -1020,6 +1035,28 @@ const Object &about() {
 			K("about", ARRAY).req().el(OBJECT).of_(entry).d("each thing's description"),
 		},
 		.doc = "chem-about/1 (GAME_SPEC §13.1 Supplies; Stage 246)" };
+	return o;
+}
+
+// (Stage 269, GAME_SPEC §13.19) the physics knobs' catalogue (lab/knobs.hpp)
+const Object &knobs_catalogue() {
+	static const Object entry{ .name = "a knob",
+		.keys = {
+			K("id", STRING).req().d("its id, as a bench's knobs name it"),
+			K("code", STRING).req().d("its code in the design's catalogue (docs/roadmap/FEATURE_KNOBS.md)"),
+			K("kind", STRING).req().words({ "process", "model", "observation" }).d("what it changes: a rate, what a state means, what is read"),
+			K("when", STRING).req().words({ "anytime", "open", "build" }).d("when it may change: any time, while no vessel is sealed, as a bench is built"),
+			K("acts_on", STRING).req().d("the kind of item it acts on"),
+			K("label", STRING).req().d("its name on the screen"),
+			K("off", STRING).req().d("what off means: its ideal limit"),
+		} };
+	static const Object o{ .name = "the physics knobs",
+		.keys = {
+			K("format", STRING).req().words({ "chem-knobs/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("knobs", ARRAY).req().el(OBJECT).of_(entry).d("each knob, in the lab's order"),
+		},
+		.doc = "chem-knobs/1 (GAME_SPEC §13.19; Stage 269)" };
 	return o;
 }
 
@@ -1360,6 +1397,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-times/1", [] { return &times(); } }, // (Stage 229)
 		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-colour-names/1", [] { return &colour_names(); } }, // (Stage 273)
+		{ "chem-knobs/1", [] { return &knobs_catalogue(); } }, // (Stage 269)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },
 		{ "command", [] { return &command(); } },

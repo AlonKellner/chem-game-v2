@@ -295,9 +295,10 @@ void Simulation::find_columns() {
 			is_lower[static_cast<size_t>(e.a.index)] = 1;
 		}
 	}
-	for (size_t c = 0; c < cells; ++c) {
+	for (const int32_t headed : world_.cells_of(CellRole::Column)) { // (GAME_SPEC §4.9, Stage 268: a column's volume)
+		const auto c = static_cast<size_t>(headed);
 		// the head of a column: its top, over a layer or not yet (a vessel's column has none until it is layered)
-		if (is_lower[c] || !(world_.meta(CellId{ static_cast<int32_t>(c) }).column_volume > 0.0) || world_.meta(CellId{ static_cast<int32_t>(c) }).frozen) {
+		if (is_lower[c] || world_.meta(CellId{ headed }).frozen) {
 			continue;
 		}
 		const size_t first = columns_.size();

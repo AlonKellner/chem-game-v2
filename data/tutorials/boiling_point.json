@@ -1,0 +1,313 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §8, §11, §13.7, Stage 282; docs/CURRICULUM.md, experiment 32) on data/benches/boiling_point.json: a beaker of water and one of 1.00 mol/kg sodium chloride solution heated side by side on low flames, their temperatures logged: the water boils near 100 C, the solution about 0.96 K higher and climbing as its water boils away. Boiling-point elevation and the ebullioscopic constant.",
+	"title": "Experiment: boiling points",
+	"bench": "../benches/boiling_point.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "One beaker holds 100 g of water, the other 100 g of water with 5.84 g of sodium chloride dissolved in it: 1.00 mol/kg. Water boils at 100 C. How many degrees higher do you think the solution boils? Type your guess in K, then click \"predict\".",
+			"why": "Dissolved particles hold water back from leaving as vapour: the solution must be hotter before its vapour presses as hard as the air. How much hotter depends on how many particles are dissolved, not on what they are.",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "2"
+				},
+				{
+					"click": "predict:make"
+				}
+			]
+		},
+		{
+			"part": "Heat them",
+			"title": "A burner under the water",
+			"text": "Pick up a burner in Supplies, then click the beaker of water.",
+			"checks": [
+				{
+					"text": "a burner under the water",
+					"when": {
+						"any": [
+							{
+								"item": "burner_a",
+								"under": "water"
+							},
+							{
+								"item": "burner_b",
+								"under": "water"
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burner_a",
+						"item:water"
+					]
+				}
+			]
+		},
+		{
+			"title": "A burner under the solution",
+			"text": "Pick up the other burner, then click the beaker of solution.",
+			"checks": [
+				{
+					"text": "a burner under the solution",
+					"when": {
+						"any": [
+							{
+								"item": "burner_a",
+								"under": "solution"
+							},
+							{
+								"item": "burner_b",
+								"under": "solution"
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burner_b",
+						"item:solution"
+					]
+				}
+			]
+		},
+		{
+			"title": "Two low flames",
+			"text": "Right-click each burner to choose it, then drag its valve to about a quarter open.",
+			"why": "The same flame under each, and a low one: the water boils off slowly, so the solution keeps nearly its strength while you read it.",
+			"checks": [
+				{
+					"text": "one valve a quarter open",
+					"when": {
+						"all": [
+							{
+								"item": "burner_a",
+								"valve_at_least": 0.2
+							},
+							{
+								"item": "burner_a",
+								"valve_at_most": 0.3
+							}
+						]
+					}
+				},
+				{
+					"text": "the other a quarter open",
+					"when": {
+						"all": [
+							{
+								"item": "burner_b",
+								"valve_at_least": 0.2
+							},
+							{
+								"item": "burner_b",
+								"valve_at_most": 0.3
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner_a"
+				},
+				{
+					"click": "valve:burner_a@0.25"
+				},
+				{
+					"click": "item:burner_b"
+				},
+				{
+					"click": "valve:burner_b@0.25"
+				}
+			]
+		},
+		{
+			"part": "Log",
+			"title": "Log the water's temperature",
+			"text": "Right-click the beaker of water, click \"+ T\", open the notebook and click \"5 s\": the notebook records its temperature every 5 seconds.",
+			"checks": [
+				{
+					"text": "the water's temperature logged",
+					"when": {
+						"item": "water",
+						"logging": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:water"
+				},
+				{
+					"click": "record:water:celsius"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:5"
+				}
+			]
+		},
+		{
+			"title": "Log the solution's temperature",
+			"text": "Close the notebook, right-click the beaker of solution, click \"+ T\", open the notebook again and click \"5 s\".",
+			"checks": [
+				{
+					"text": "the solution's temperature logged",
+					"when": {
+						"item": "solution",
+						"logging": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:solution"
+				},
+				{
+					"click": "record:solution:celsius"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:5"
+				}
+			]
+		},
+		{
+			"title": "Faster",
+			"text": "Click \"60x\" at the top, and keep the notebook open to watch the two curves.",
+			"why": "Before either boils, the solution runs a little ahead: its salt makes it take a little less heat a degree. That gap means nothing; only the flat parts count.",
+			"checks": [
+				{
+					"text": "time runs at least 60 times faster",
+					"when": {
+						"speed_at_least": 60
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"part": "Watch",
+			"title": "The water boils",
+			"text": "Watch the water's line until it stops rising.",
+			"why": "At the boil, the flame's heat goes into turning water to steam, not into warming it: the line goes flat, near 100 C.",
+			"checks": [
+				{
+					"text": "the water at 99.5 C or more",
+					"when": {
+						"item": "water",
+						"above_c": 99.5
+					}
+				}
+			]
+		},
+		{
+			"title": "The solution boils higher",
+			"text": "Now watch the solution's line.",
+			"why": "It too goes flat, but higher. Read the gap between the two lines where the solution's first flattens: that is how much higher it boils.",
+			"checks": [
+				{
+					"text": "the solution above 100.5 C",
+					"when": {
+						"item": "solution",
+						"above_c": 100.5
+					}
+				}
+			]
+		},
+		{
+			"title": "And climbs",
+			"text": "Keep watching the solution's line.",
+			"why": "Its line is not quite flat: the steam that leaves is pure water and the salt stays behind, so the solution grows stronger and boils higher still. The water's line stays flat.",
+			"checks": [
+				{
+					"text": "the solution above 101 C",
+					"when": {
+						"item": "solution",
+						"above_c": 101
+					}
+				}
+			]
+		}
+	],
+	"goal": [
+		{
+			"text": "every element, mass and energy unchanged",
+			"when": {
+				"conserved": true
+			}
+		}
+	],
+	"results": [
+		{
+			"label": "the water",
+			"quantity": {
+				"item": "water",
+				"what": "celsius"
+			},
+			"show": [
+				"most",
+				"now"
+			]
+		},
+		{
+			"label": "the solution",
+			"quantity": {
+				"item": "solution",
+				"what": "celsius"
+			},
+			"show": [
+				"most",
+				"now"
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "how much higher the solution boils",
+			"unit": "K",
+			"truth": "0.96",
+			"ideal": 0.96,
+			"tolerance": 0.25,
+			"predict": true,
+			"why": "Read in the notebook: the gap between the two lines where the solution's first goes flat, about 1 K. Clarke and Glew's tables give 0.960 K at 1.00 mol/kg; the model's water activity, 0.96 K. Later the gap widens, as the solution's water boils away."
+		},
+		{
+			"label": "the ebullioscopic constant from it",
+			"unit": "K kg/mol",
+			"truth": "0.48",
+			"ideal": 0.512,
+			"tolerance": 0.1,
+			"why": "The rise over the molality of the particles: sodium chloride is two in water, Na+ and Cl-, so 0.96 K over 2 x 1.00 mol/kg. Water's own constant is 0.512 K kg/mol for an ideal solution; the ions' attraction makes a real salt solution act as a little fewer particles."
+		}
+	]
+}

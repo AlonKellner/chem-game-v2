@@ -69,6 +69,10 @@
         "limits": {
           "description": "(Stage 214) what it keeps from view while it is open",
           "$ref": "#/$defs/file_s_limits"
+        },
+        "knobs": {
+          "description": "(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit",
+          "$ref": "#/$defs/knobs"
         }
       },
       "required": [
@@ -146,6 +150,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             },
             "label": {
               "description": "(Stage 50) what it is called on its glass",
@@ -256,6 +264,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
             "label": {
               "description": "(Stage 50) what it is called on its glass",
               "type": "string"
@@ -347,6 +359,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             },
             "label": {
               "description": "(Stage 50) what it is called on its glass",
@@ -452,6 +468,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
             "celsius": {
               "description": "its flame's temperature [C]",
               "type": "number"
@@ -497,6 +517,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             },
             "fuel_g": {
               "description": "(Stage 124) its bottle's ethanol [g]",
@@ -546,6 +570,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
             "celsius": {
               "description": "(Stage 85) its temperature [C]",
               "type": "number"
@@ -594,6 +622,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
             "gas": {
               "description": "(Stage 85) its gas, one data/lamps.json has lines for",
               "type": "string"
@@ -638,6 +670,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             }
           },
           "required": [
@@ -674,6 +710,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             }
           },
           "required": [
@@ -710,6 +750,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             },
             "model": {
               "description": "a model of data/instruments.json",
@@ -751,6 +795,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
             "nm": {
               "description": "(Stage 55) its wavelength at the start [nm]",
               "type": "number"
@@ -790,6 +838,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             },
             "material": {
               "description": "(Stage 110) its metal, one of data/electrodes.json's",
@@ -831,6 +883,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             }
           },
           "required": [
@@ -867,6 +923,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             },
             "volts": {
               "description": "(Stage 151) its voltage at the start, 0 to 30 [V]",
@@ -911,6 +971,10 @@
               },
               "minItems": 2,
               "maxItems": 2
+            },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
             }
           },
           "required": [
@@ -948,6 +1012,10 @@
               "minItems": 2,
               "maxItems": 2
             },
+            "knobs": {
+              "description": "(Stage 269, §13.19) its own knobs, over its bench's",
+              "$ref": "#/$defs/knobs"
+            },
             "ohms": {
               "description": "(Stage 140) its resistance [ohm]",
               "type": "number"
@@ -960,6 +1028,14 @@
           "additionalProperties": false
         }
       ]
+    },
+    "knobs": {
+      "type": "object",
+      "description": "a knob's id (data/knobs.json): false, off (its ideal limit); true, on",
+      "properties": {},
+      "additionalProperties": {
+        "type": "boolean"
+      }
     },
     "contents": {
       "type": "object",
@@ -2850,6 +2926,33 @@
           "required": [
             "do",
             "limits"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "knob",
+          "properties": {
+            "do": {
+              "const": "knob"
+            },
+            "id": {
+              "description": "(Stage 269, §13.19) the knob (data/knobs.json's id)",
+              "type": "string"
+            },
+            "on": {
+              "description": "on, or off: its ideal limit",
+              "type": "boolean"
+            },
+            "item": {
+              "description": "an item's own; none: the bench's",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "id",
+            "on"
           ],
           "additionalProperties": false
         },

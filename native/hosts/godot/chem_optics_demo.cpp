@@ -73,7 +73,8 @@ void ChemOpticsDemo::_ready() {
 	set_process_input(true);
 }
 
-void ChemOpticsDemo::_process(double) {
+void ChemOpticsDemo::_process(double delta) {
+	compute_.set_frame_seconds(delta); // (Stage 280: the exposure's step)
 	if (demo_ == nullptr) {
 		return;
 	}

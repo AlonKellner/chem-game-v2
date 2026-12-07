@@ -43,6 +43,10 @@ written under a lock, so gates in several worktrees share what passed.
   gate_cache.py merge-state [--plan PLAN]... [--summary MD] RESULTS...
       (Stage 191) shards' --results-out files into this machine's cache, history and costs; fails when an entry
       failed or (with PLAN) never ran
+  gate_cache.py union CACHE...
+      (Stage 285) other runs' gate states (their gate_cache.json) into this one: each entry's passing keys theirs and
+      this one's (a pass is of what the entry reaches, so it stands wherever that is the same); a train's gate starts
+      from its branches' pre-lands
   gate_cache.py step NAME --inputs PATH... -- COMMAND...
       runs COMMAND unless it passed with the same inputs. A PATH is a repo
       directory or file (tracked content via git, edits and untracked files by
@@ -770,6 +774,33 @@ def run_plan(build, path, index, jobs, results_out):
     return execute(build, run, plan["keys"], plan["ident"], jobs, results_out)
 
 
+def union(files):
+    """(Stage 285) Other gate states' passes added to this one's: an entry's keys, the others' new ones first (the
+    newest), at most KEEP. Nothing is taken away: a pass of a key elsewhere is a pass of what the key names. Returns
+    the passes added."""
+    others = []
+    for f in files:
+        try:
+            others.append(json.load(open(f)))
+        except (OSError, ValueError) as e:
+            print(f"gate_cache: union: no state in {f} ({e})", flush=True)
+    added = []
+
+    def changes(cache):
+        for other in others:
+            for entry, value in other.items():
+                if not isinstance(value, (list, str)):
+                    continue
+                ours = keys_of(cache, entry)
+                new = [k for k in ([value] if isinstance(value, str) else value) if isinstance(k, str) and k not in ours]
+                if new:
+                    cache[entry] = (new + ours)[:KEEP]
+                    added.extend(new)
+    update(changes)
+    print(f"gate_cache: union of {len(others)} states: {len(added)} passes added", flush=True)
+    return len(added)
+
+
 def write_results(path, build, run, keys, ident, ok, times):
     """(Stage 191) A run's outcome for merge-state: each entry run, its key, whether it passed; the passed entries'
     seconds by case; the tree's measured costs of what ran."""
@@ -1009,6 +1040,9 @@ def main(argv):
             else:
                 files, args = files + [args[0]], args[1:]
         return merge_state(files, plan_path, summary)
+    if argv[0] == "union" and len(argv) >= 2:
+        union(argv[1:])
+        return 0
     if argv[0] == "stepcost" and len(argv) == 3:
         return stepcost(argv[1], argv[2], use_cache)
     if argv[0] == "step" and "--" in argv and len(argv) >= 4 and argv[2] == "--inputs":

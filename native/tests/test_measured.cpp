@@ -724,3 +724,31 @@ TEST_CASE("measured: copper sulfate's hydrates hold their water above the measur
 		CHECK(std::fabs(three_one / p.three_one_mbar - 1.0) < 0.15);
 	}
 }
+
+TEST_CASE("measured: sodium chloride solutions boil at Clarke and Glew's points, their elevation within 3 % at 0.5, 1 and 2 mol/kg (Stage 282)") {
+	// Clarke and Glew 1985 (J. Phys. Chem. Ref. Data 14, 489), Table 18A at 101.325 kPa: pure water 100.000 C, and
+	// 0.5 mol/kg 100.469, 1.0 mol/kg 100.960, 2.0 mol/kg 102.037. The model's boiling point: where water's
+	// vaporisation into steam at its standard stops being spontaneous, the solute's lowering of water's activity the
+	// whole difference (the experiment boiling_point reads it, two beakers side by side)
+	const auto boils = [](double molal) {
+		Cell c;
+		if (molal > 0.0) {
+			c.put(builtin::sodium_chloride_aq, molal);
+		}
+		c.state.amount[static_cast<size_t>(builtin::steam.index)] = 1000000;
+		const auto vaporise = reaction(builtin::reaction::water_vaporization).terms();
+		bool defined = false;
+		double lo = 370.0, hi = 380.0;
+		for (int i = 0; i < 60; ++i) {
+			const double middle = 0.5 * (lo + hi);
+			(affinity(builtin_species(), c.state, vaporise, middle, defined) < 0.0 ? lo : hi) = middle;
+		}
+		return lo;
+	};
+	const double water = boils(0.0);
+	const double measured[3][2] = { { 0.5, 0.469 }, { 1.0, 0.960 }, { 2.0, 2.037 } };
+	for (const auto &m : measured) {
+		INFO(m[0], " mol/kg: the model's elevation ", boils(m[0]) - water, " K, Clarke and Glew's ", m[1]);
+		CHECK(boils(m[0]) - water == doctest::Approx(m[1]).epsilon(0.03));
+	}
+}

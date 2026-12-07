@@ -406,3 +406,39 @@ TEST_CASE("experiment gravimetric: followed with its own gestures, free, it comp
 	completed(p);
 }
 
+TEST_CASE("experiment sulfate: followed with its own gestures, strict, the dried barium sulfate weighed to constant mass gives the sulfate's concentration (Stage 282)") {
+	Pupil p("data/benches/sulfate.json", "data/tutorials/sulfate.json");
+	CHECK(pupil::follow_through(p, 7200) > 20);
+	completed(p);
+	// the crucible's three weighings, empty, dried and dried again
+	std::vector<double> m;
+	for (const lab::NoteEntry &e : p.ui->lab().view().notebook) {
+		if (e.quantity.what == "reads_g") {
+			m.push_back(e.value);
+		}
+	}
+	REQUIRE(m.size() == 3);
+	MESSAGE("empty " << m[0] << " g, dried " << m[1] << " g, again " << m[2] << " g");
+	CHECK(std::abs(m[2] - m[1]) < 0.0003); // constant mass, within the balance's reading
+	const double found = (m[2] - m[0]) / 233.39 / 0.025000, truth = truth_of(p, p.ui->tutorial()->report()[0].truth);
+	MESSAGE("[SO4 2-] " << found << " M against " << truth);
+	CHECK(truth > 0.039);
+	CHECK(truth < 0.061);
+	CHECK(std::abs(found / truth - 1.0) < 0.01);
+	CHECK(p.grams("flask", "barium_sulfate") < 0.0002); // the frit kept it all
+	report(p, { found });
+	CHECK(p.drawn("yours is within it"));
+}
+
+TEST_CASE("experiment sulfate: played as a person plays it, strict, it completes (Stage 282)") {
+	Pupil p("data/benches/sulfate.json", "data/tutorials/sulfate.json");
+	pupil::play_as_person(p, 7200);
+	completed(p);
+}
+
+TEST_CASE("experiment sulfate: followed with its own gestures, free, it completes (Stage 282)") {
+	Pupil p("data/benches/sulfate.json", "data/tutorials/sulfate.json", false);
+	pupil::follow_through(p, 7200);
+	completed(p);
+}
+

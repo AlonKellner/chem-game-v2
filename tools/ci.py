@@ -21,6 +21,10 @@
       from it only by the stage's version (CHANGELOG.md, GAME_SPEC.md; a run still going waited for, CI_LANDED_WAIT_S,
       40 minutes at most): run=<id>, or run= when there is none; main's
       gate starts from that run's gate state, so it runs only what the version changed
+  ci.py train-states SHA TREE DIR
+      (Stage 285; gate.yml on land/train) the train's stages (its merges since main: "Merge Stage N"), each one's last
+      passed pre-land run on land/stage-N, its gate state (the artifact gate-state-TREE-full) into DIR/<run>/, then
+      joined to this run's (tools/gate_cache.py union): the train runs only what its pre-lands did not pass
   ci.py compare
       (Stage 192, shadow) every pre-land's local verdict beside CI's on the same merge (tools/land.py pushes it to
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
@@ -116,7 +120,8 @@ def landed_candidates(sha):
     """The commits a merge to main may have been gated at: its branch's tip (HEAD^2) and the few commits before it
     on the branch's first parent (the pre-land's merge, under the version's commit)."""
     tip = git_out("rev-parse", "-q", "--verify", f"{sha}^2")
-    return git_out("rev-list", "--first-parent", "--max-count=4", tip).split() if tip else []
+    # (Stage 276) a train's tip is gated itself (land/train): main's commit is the first candidate
+    return [sha] + (git_out("rev-list", "--first-parent", "--max-count=4", tip).split() if tip else [])
 
 
 def version_only(changed):
@@ -404,8 +409,77 @@ def self_test():
                     run(6, "stage", "stage-9", "cancelled", "2026-12-06T10:00:00Z"),
                     run(7, "main", "main", "success", "2026-12-06T12:01:00Z")], {"stage-9": land})
     assert use == {1: "superseded", 2: "used", 3: "used", 4: "superseded", 5: "superseded", 6: "cancelled", 7: "used"}, use
+    # (Stage 285) a train's stages from its merges since main, and each one's pre-land state joined
+    assert train_stages(["Merge Stage 282: x (GAME_SPEC 0.1.0)", "Stage 282: GAME_SPEC 0.1.0", "Stage 289: main merged",
+                         "Merge Stage 289: y", "Merge Stage 282: again"]) == [282, 289]
+    import contextlib
+    import io
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        api = {"compare": {"commits": [{"commit": {"message": "Merge Stage 7: a"}}, {"commit": {"message": "Merge Stage 8: b"}}]},
+               "land/stage-7": {"workflow_runs": [{"id": 70}]}, "land/stage-8": {"workflow_runs": []}}
+
+        def lookup(path):
+            return next(v for k, v in api.items() if k in path)
+
+        def fetch(run, name, out):
+            assert name == "gate-state-release-full"
+            os.makedirs(out)
+            open(os.path.join(out, "gate_cache.json"), "w").write("{}")
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("t", "release", d, lookup, fetch, joined.append)
+        assert got == ([7, 8], [(7, 70)]) and joined == [[os.path.join(d, "70", "gate_cache.json")]], (got, joined)
     print("ci: self-test ok")
     return 0
+
+
+def train_stages(messages):
+    """(Stage 285) The stages a train carries, from its commits' messages since main: "Merge Stage N: ...", in order."""
+    out = []
+    for m in messages:
+        hit = re.match(r"Merge Stage (\d+):", m or "")
+        if hit and int(hit.group(1)) not in out:
+            out.append(int(hit.group(1)))
+    return out
+
+
+def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None):
+    """(Stage 285) The train's pre-lands' gate states joined to this run's: (stages, [(stage, run)]). LOOKUP(path) the
+    API's JSON, FETCH(run, name, dir) an artifact downloaded, JOIN(files) the union (tests give their own)."""
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+    fetch = fetch or (lambda run, name, d: gh("run", "download", str(run), "-R", r, "-n", name, "-D", d))
+
+    def join_default(files):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import gate_cache
+        return gate_cache.union(files)
+    join = join or join_default
+    commits = lookup(f"repos/{r}/compare/main...{sha}").get("commits", [])
+    stages = train_stages([c.get("commit", {}).get("message", "") for c in commits])
+    found, files = [], []
+    for n in stages:
+        runs = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch=land/stage-{n}&status=success&per_page=1")
+        run = (runs.get("workflow_runs") or [{}])[0].get("id")
+        if not run:
+            print(f"ci: train-states: Stage {n}: no passed pre-land run", flush=True)
+            continue
+        d = os.path.join(outdir, str(run))
+        try:
+            fetch(run, f"gate-state-{tree}-full", d)
+        except Offline as e:
+            print(f"ci: train-states: Stage {n}: run {run}'s state not had ({e})", flush=True)
+            continue
+        path = os.path.join(d, "gate_cache.json")
+        if os.path.exists(path):
+            found.append((n, run))
+            files.append(path)
+    print(f"ci: train-states: {len(stages)} stages, {len(found)} pre-lands' states: "
+          + ", ".join(f"Stage {n} (run {run})" for n, run in found), flush=True)
+    if files:
+        join(files)
+    return stages, found
 
 
 def queue_depth():
@@ -424,6 +498,9 @@ def main(argv):
     try:
         if argv[0] == "landed" and len(argv) == 2:
             print(f"run={landed(argv[1])}")
+            return 0
+        if argv[0] == "train-states" and len(argv) == 4:
+            train_states(*argv[1:])
             return 0
         if argv[0] == "compare" and len(argv) == 1:
             return compare()

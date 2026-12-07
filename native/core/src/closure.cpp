@@ -206,7 +206,8 @@ bool Simulation::close_vessels() {
 		return c;
 	};
 	bool any = false;
-	for (size_t c = 0; c < cells; ++c) {
+	for (const int32_t rigid : world_.cells_of(CellRole::Rigid)) { // (GAME_SPEC §4.9, Stage 268: a top is rigid)
+		const auto c = static_cast<size_t>(rigid);
 		if (top_of(c)) {
 			group[c] = static_cast<int>(c);
 			any = any || world_.meta(CellId{ static_cast<int32_t>(c) }).piston.area > 0.0;
@@ -339,9 +340,10 @@ bool Simulation::close_vessels() {
 		}
 		moved = true;
 		touched.clear();
-		for (size_t c = 0; c < cells; ++c) {
-			const CellId top{ static_cast<int32_t>(c) };
-			if (top_of(c) && world_.meta(top).piston.area > 0.0) {
+		for (const int32_t plunger : world_.cells_of(CellRole::Piston)) { // (Stage 268)
+			const auto c = static_cast<size_t>(plunger);
+			const CellId top{ plunger };
+			if (top_of(c)) {
 				// (only where a cell of its vessel moved)
 				bool its = false;
 				for (const Column &col : columns_) {

@@ -174,6 +174,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
 		return;
 	}
+	if (line_in_hand) {
+		end_line(x, y); // (Stage 278) a handle's line in hand: this press is where it ends
+		return;
+	}
 	if (press_lead(x, y)) {
 		return; // (Stage 110) a multimeter's jack, or the electrode a begun lead ends on
 	}
@@ -520,6 +524,25 @@ auto Ui::Impl::press(float x, float y) -> void {
 			act({ { "do", "plunger" }, { "item", id(i) }, { "lock", !view.items[static_cast<size_t>(i)].plunger_locked } });
 			return;
 		}
+		if (Rect hold, free; hold_rects(i, hold, free) && (hold.has(x, y) || (free.has(x, y) && view.items[static_cast<size_t>(i)].plunger_held))) {
+			// (Stage 278) the plunger held at the volume typed, as a hand would; or let go
+			const bool holds = hold.has(x, y);
+			if (!allowed_click((holds ? "hold:" : "free:") + id(i))) {
+				return;
+			}
+			if (!holds) {
+				act({ { "do", "plunger" }, { "item", id(i) }, { "free", true } });
+				return;
+			}
+			char *end = nullptr;
+			const double ml = std::strtod(supply_text.c_str(), &end);
+			if (supply_text.empty() || end == supply_text.c_str()) {
+				message = "type a volume first, in mL";
+			} else if (act({ { "do", "plunger" }, { "item", id(i) }, { "ml", ml } })) {
+				supply_text.clear();
+			}
+			return;
+		}
 	}
 	for (const auto &[what, r] : record_buttons()) {
 		if (r.has(x, y) && !carrying) {
@@ -639,6 +662,20 @@ auto Ui::Impl::grab(int hit, float x, float y, std::optional<Rect> held_by) -> v
 		anchor_r = std::clamp(static_cast<int>((y - BENCH.y) / square()) - v.row, 0, v.h - 1);
 	} else { // held by its body, which lands under the pointer
 		body_square(hit, anchor_c, anchor_r);
+	}
+}
+
+// (Stage 278) a handle's line in hand ended at (x, y), as a drag let go there ends it
+auto Ui::Impl::end_line(float x, float y) -> void {
+	const int w = wiring, s = sensing, d = draining;
+	wiring = sensing = draining = -1;
+	line_in_hand = false;
+	if (w >= 0) {
+		drop_wiring(w, x, y);
+	} else if (s >= 0) {
+		drop_sensing(s, x, y);
+	} else if (d >= 0) {
+		drop_draining(d, x, y);
 	}
 }
 

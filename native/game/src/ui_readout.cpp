@@ -72,7 +72,7 @@ auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_
 		colour_reader.item = -1;
 		return;
 	}
-	const double now = clock_ms();
+	const double now = screen_ms(); // (Stage 280: the scene made again by the screen's time; the rays below by the machine's)
 	bool moved_any = false;
 	std::vector<std::pair<float, float>> at;
 	for (const int i : showing) {
@@ -381,6 +381,13 @@ auto Ui::Impl::paint_readout() -> void {
 			if (!stir_rect(showing, other) && !screw_rect(showing, other)) {
 				y += 42;
 			}
+			if (Rect hold, free; hold_rects(showing, hold, free)) { // (Stage 278) its plunger held at a typed volume
+				button(hold, supply_text.empty() ? std::string("type mL, then hold") : "hold at " + supply_text + " mL", false, 15);
+				if (v.plunger_held) {
+					button(free, "let go", false, 15);
+				}
+				y += 42;
+			}
 		}
 		for (const ControlSetting &c : view.controls) {
 			if (c.item == v.id) {
@@ -468,7 +475,8 @@ auto Ui::Impl::paint_readout() -> void {
 			if (v.burst && v.kind == "vessel") {
 				row("broken: its glass burst", WARN, 15);
 			} else if (v.sealed) {
-				row(text_of("sealed: it gives way past %.0f kPa", v.gives_way_kpa), v.pressure_kpa > 0.8 * v.gives_way_kpa ? WARN : DIM, 15);
+				// (Stage 269, W3 off: its glass unbreakable)
+				row(std::isfinite(v.gives_way_kpa) ? text_of("sealed: it gives way past %.0f kPa", v.gives_way_kpa) : std::string("sealed: its glass unbreakable"), v.pressure_kpa > 0.8 * v.gives_way_kpa ? WARN : DIM, 15);
 			}
 			if (v.syringe) { // (Stage 79) its plunger: where it stands, held or free
 				const std::string at = measured && v.read_ml ? text_of("plunger at %.1f mL", *v.read_ml) : text_of("plunger at %.2f mL", v.plunger_ml);
