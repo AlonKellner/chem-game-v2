@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 276; lands by a queue and a train: the merge train's second part)
+
+- `docs/TDD_276_LAND_TRAIN.md`. **Tooling only**: every digest, record and session as it was. The user: no session's
+  time spent waiting its turn to land, and no CI spent on what is not used; a failed train halved.
+  - **`make land` queues the branch** (`tools/train.py`), and a conductor lands every queued branch together: merged
+    on main's tip one after another, one fast tier and **one CI full gate** for them all, then main and the branches
+    pushed at once. A branch that conflicts, or whose records the merge would move, is left out with its reason.
+  - **A failed train is halved**: the first half is gated alone next, the rest after it; a branch failing alone has
+    its failed jobs run once more, then leaves the queue with its log.
+  - **A refresh after a land pushes nothing to CI**: the train's gate is the one a land waits for.
+  - `LAND_TRAIN=0`: one land at a time, as before.
+
 ## 0.279.1 (2026-12-07, Stage 275; CI's waste cut: the merge train's first part)
 
 - `docs/TDD_275_CI_WASTE.md`. **Tooling only**: every digest, record and session as it was. The user: land every

@@ -798,6 +798,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
+    # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome
+    add_test(NAME train_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
     # (Stage 194) tools/converge_survey.py: a remote survey's groups, its shards' rows merged, two surveys compared

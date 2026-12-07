@@ -116,7 +116,8 @@ def landed_candidates(sha):
     """The commits a merge to main may have been gated at: its branch's tip (HEAD^2) and the few commits before it
     on the branch's first parent (the pre-land's merge, under the version's commit)."""
     tip = git_out("rev-parse", "-q", "--verify", f"{sha}^2")
-    return git_out("rev-list", "--first-parent", "--max-count=4", tip).split() if tip else []
+    # (Stage 276) a train's tip is gated itself (land/train): main's commit is the first candidate
+    return [sha] + (git_out("rev-list", "--first-parent", "--max-count=4", tip).split() if tip else [])
 
 
 def version_only(changed):
