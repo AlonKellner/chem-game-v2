@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 289; a11y_twins' syringe case holds its view)
+## 0.289.0 (2026-12-07, Stage 289; a11y_twins' syringe case holds its view)
 
 - `docs/TDD_289_TWINS_VIEW.md`. A test's fix after Stage 278 (main's sanitizers on Linux): every digest, record and
   session as it was. `lab_tests.a11y_twins.3` read the syringe's id through a pointer into a temporary view's items,
