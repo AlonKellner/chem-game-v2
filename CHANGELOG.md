@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 268; cells by role, each walk over its role's list)
+## 0.284.1 (2026-12-07, Stage 268; cells by role, each walk over its role's list)
 
 - `docs/TDD_268_CELLS_BY_ROLE.md` (GAME_SPEC §4.9; the redesign's T-CORE-8, its last part; R-CORE-2).
   **Every digest, record and session as it was.**
