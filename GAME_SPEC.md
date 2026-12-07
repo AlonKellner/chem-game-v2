@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.292.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.292.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4774,7 +4774,7 @@ cabinet's since); on the right the readout; on top the clock.
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
 - As many rows as fit over the trash are shown, scrolled a whole row at a time: by the wheel over Supplies
-  (a notch a row; over the room the wheel zooms), or by its bar, dragged.
+  (a notch a row; over the bench the wheel zooms: Stage 290, at any view), or by its bar, dragged.
 - What is scrolled out of sight is not on the screen.
 - **A box is a picture** (Stage 61), captured ahead, never rendered live: of the supply alone in its box, by the
   renderer's own source on the CPU (`optics_pixel`) from the screen's own scene, and **painted by the screen under the
@@ -4985,7 +4985,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry a vessel over another vessel: the right button | the full menu: a slider for how much liquid, `pour`; a button for each solid, `tip`; upside down with a cap, `invert` |
 | take a viewer's probe up from where it is (a click: in hand until the next press; or pressed and dragged: where the button is let go), Stage 42 | while it is carried it reads where it is, at every frame (a sweep of every nanometre first); let go on an item or a part, `probe` `on` it at that place of it; on the viewer's own screen, `on` the viewer; on the rest of the viewer, home; on the room, `probe` `at`; Escape puts it back where it was |
 | the readout's "probe home", the viewer chosen (Stage 42) | `probe` (back in its holder) |
-| the wheel or a pinch over the room; two fingers or the middle button held; Home, Ctrl/Cmd+0 or the top bar's "whole" (Stage 42) | the room's view (below): zoomed about the pointer, a quarter a notch, 1× to 16×; moved; all of it again |
+| the wheel or a pinch over the bench; two fingers or the middle button held; Home, Ctrl/Cmd+0 or the view's "fit"; the view's "whole" (Stage 42; Stage 290) | the room's view (below): zoomed about the pointer, a quarter a notch, 1× to 16×; moved; the experiment's first view again; all of it again |
 | carry an item onto a slot of the outbox | `submit` to that slot (§13.5) |
 | carry something off what it is on, or a burner from under a vessel | `detach` or `unheat`, then whatever the putting down means |
 | drag the slider beside a burner | `valve` |
@@ -5055,10 +5055,18 @@ and each species' mass, particle count and size; then the lab's events and the l
 each, or less).
 
 **The view of the room** (Stage 42; the user's word: to inspect small details closely, such as the
-viewer's screen and its plot). A camera on the lit room (the cabinet, the bench, the outbox), from 1×
-(all of it) to 16×, zoomed about the pointer by the wheel or a pinch, moved by two fingers or the
-middle button, and all of it again by Home, Ctrl/Cmd+0 or the top bar's "whole" (shown while
-zoomed). The top bar, the readout's column and the panels stay as they are, over the
+viewer's screen and its plot). A camera on the bench and the wall above it (Stage 290, the user's word: the zoom
+does not move the cabinet; the cabinet with its trash and the outbox are the screen's, as they are at any view), from
+1× (all of it) to 16×, zoomed about the pointer by the wheel or a pinch, moved by two fingers or the middle button.
+**An experiment begins at its first view** (Stage 290, the user's word): what is placed (every item on the bench, on,
+under or in another, a circuit's part, a tubing's path; the rectangle round their bodies as drawn) with a quarter of
+its size more on every side, centred and as large as the view shows it whole, no closer than 4× (by the bench's edge,
+as near its middle as the view allows); nothing placed, the bench's middle at 2×. Opening, choosing, resetting and
+loading an experiment, and the author's bench, begin there; a resume point keeps its own view. Home, Ctrl/Cmd+0 and
+the view's "fit" (in its top right corner, shown where the view is not the first) come back to it, the view's "whole"
+(shown while zoomed) to 1×; its scale beside them. What of the bench the view puts past its part of the screen
+(over the panels, the top bar) is not shown: not drawn, and not seen by the optical pass (§12.3), but what is in
+hand. The top bar, the readout's column and the panels stay as they are, over the
 room. The room is laid out anew at the view (§12.3), names and highlights over it are placed by the
 view at their own size, and the pointer's points over the room are the view's: a gesture is the same
 command at any view. Nothing of it is the lab's: it is not saved.
@@ -6058,7 +6066,8 @@ student collected leaves the game as files another program reads, so the data is
 - **The screen's layer, and the visual replay** (Stage 200, `docs/TDD_200_VISUAL_REPLAY.md`; T-EXP-4, R-EXP-3,
   `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3, §2.5). A session is watched again on the screen as it was played.
   - **What the screen records** besides the lab's records: each input as given (`in`: the pointer `p` with where,
-    whether pressed and the keys held; a key `k`; the view's zoom `z`, pan `v` and reset `o`), and its frames (`f`: a
+    whether pressed and the keys held; a key `k`; the view's zoom `z`, pan `v`, back to the first view `o` and whole `w`,
+    Stage 290), and its frames (`f`: a
     flat list of [seconds, count, cut], equal frames with nothing between run together; `cut` the ticks a frame ran
     where the budget or the stepping thread cut it short, else -1). Frames are written when anything else is; a lab
     record does not end them. The screen's first `open` carries its screen's work, as checkpoints do; a checkpoint
@@ -6466,6 +6475,10 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
 - **The keyboard** (with no text field typed into):
   - *Tab* and *Shift+Tab* move the focus through the groups and the controls in reading order; a grid group (the
     bench, the cabinet's boxes, Storage, the list's rows, the library's rows) is one stop.
+  - (Stage 290) *The focus is always on the screen*: moved to a thing of the bench past the view, the view moves at its
+    scale to show it, as a page scrolls to what the keys reach. What the view does not show is not in the tree (as a
+    list's rows scrolled away); the view's own buttons are a group of their own; the groups' order reads the bench's
+    place as at 1x, the same at every view.
   - *The arrows* within a grid group: on the bench a cursor moves square by square (an item under it is said); in
     the others from row to row and box to box by their places. On the clock's speed, Left and Right step it a stop
     (the speed's own `-` and `=`; the other sliders' steps are a later part's, Enter pressing their centre).

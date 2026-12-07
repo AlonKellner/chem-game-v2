@@ -44,7 +44,7 @@ signal parts (460 × 300 px beside the outbox) is gone into the cabinet, the cab
     (sodium hydroxide's pellets, KHP) has no liquid and is a material only.
 - **The parts' boxes**: after the supplies the cabinet shows (`refresh`: `cabinet_parts`, from box `cabinet_count`),
   the six parts and the tubing that the tab and the search leave (their words: name, "part", what they do). Drawn in
-  the room's layer as the cabinet is (zoomed with it); pressed as the drawer's tiles were (`begin_signal_drag` via
+  the room's layer as the cabinet is (zoomed with it; since Stage 290 the cabinet is fixed, not zoomed); pressed as the drawer's tiles were (`begin_signal_drag` via
   `drawn_at`; the tubing's by `tubing_press`); a part let go over the cabinet goes back. Names kept: `drawer:<kind>`,
   `tubing:new` (no tutorial renamed), both now the room's (`room_name`).
 - **Tabs**: `tab_rect` (columns as wide as their longer label), `tab_press` (before an item's press; not a tutorial's

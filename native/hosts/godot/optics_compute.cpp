@@ -267,10 +267,15 @@ void main() {
 		return;
 	}
 	vec2 p = vec2(float(at.x) + 0.5, float(at.y) + 0.5);
+	// (Stage 290) past the view's part of the screen (the panels, the top bar) a pixel stays where it is: the view
+	// carries only its own
+	bool still = !(p.x >= params.room.x && p.x < params.room.z && p.y >= params.room.y && p.y < params.room.w);
+	vec4 now = still ? vec4(1.0, 0.0, 0.0, 0.0) : params.view_now;
+	vec4 from = still ? vec4(1.0, 0.0, 0.0, 0.0) : params.view_from;
 	// (where the view's anchor holds the room, its pixels; beyond, what the room showed when last seen whole)
-	vec3 a = anchor_place(p, params.view_now, params.view_from);
-	bool covered = anchor_covers(a, params.room);
-	vec3 c = covered ? anchor_shown(a, 3) : anchor_shown(anchor_place(p, params.view_now, vec4(1.0, 0.0, 0.0, 0.0)), 4);
+	vec3 a = anchor_place(p, now, from);
+	bool covered = still || anchor_covers(a, params.room);
+	vec3 c = covered ? anchor_shown(a, 3) : anchor_shown(anchor_place(p, now, vec4(1.0, 0.0, 0.0, 0.0)), 4);
 	imageStore(shown_image, at, vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0));
 	if (params.mode == 0) {
 		return;
@@ -285,7 +290,7 @@ void main() {
 		imageStore(key_image, at, vec4(-3.0)); // the wall, shown again from its table; or no anchor: it starts afresh
 		return;
 	}
-	PixelState s = anchor_state(p, params.view_now, params.view_from, q.key.z);
+	PixelState s = anchor_state(p, now, from, q.key.z);
 	imageStore(hist_image, at, s.hist);
 	imageStore(key_image, at, s.key);
 	imageStore(prox_image, at, s.prox);

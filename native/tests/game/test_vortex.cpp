@@ -280,6 +280,7 @@ TEST_CASE("vortex: on the screen a stirred vessel's liquid has its vortex, a con
 			"contents": {"water": {"g": 150}, "copper_oxide": {"g": 3, "particles": 1000000000}}}]})",
 			why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "place", "item": "beaker", "at": [10, 7]})", why), why);
 	ui->frame(0.0);
 	namespace L = lab::optics_layout;

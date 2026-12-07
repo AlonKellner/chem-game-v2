@@ -237,6 +237,7 @@ TEST_CASE("syringe ui: the plunger's handle is a control on the bench: held and 
 	std::string why;
 	auto ui = lab::Ui::open(bench(syringe("s", 6, 80.0, true)), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	const auto view = [&]() {
 		for (const lab::ItemView &v : ui->lab().view().items) {
 			if (v.id == "s") {
@@ -512,6 +513,7 @@ TEST_CASE("syringe ui: an uncapped syringe stood in one bath of charles and then
 	std::string why;
 	auto ui = lab::Ui::open(bench_file("data/benches/charles.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	const auto does = [&](const char *c) {
 		std::string refused;
 		REQUIRE_MESSAGE(ui->lab().command(c, refused), c << ": " << refused);
