@@ -459,7 +459,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		const std::string under = r.w > 0 ? name_at(r.cx(), r.cy(), "") : std::string();
 		for (const a11y::Element &x : tree) {
 			if (!under.empty() && x.name == under && starts(under, "item:")) {
-				said += ", " + x.label;
+				said += ", " + x.label + (x.value.empty() ? std::string() : ", " + x.value); // (Stage 273: its readings and colour, as an item's own words)
 			}
 		}
 		spoken = said;

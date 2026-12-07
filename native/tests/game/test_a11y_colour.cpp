@@ -2,6 +2,7 @@
 // drawn, every slider stepped by the arrows, a reading said once it settles.
 #include "lab/a11y.hpp"
 #include "lab/colour_names.hpp"
+#include "lab/play.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
@@ -249,4 +250,30 @@ TEST_CASE("measured: every ISCC-NBS block's centroid (Kelly 1958, through the 19
 	CHECK(blocks[262].lab.l == doctest::Approx(92.6).epsilon(0.005));
 	CHECK(blocks[266].name == "black");
 	CHECK(lab::colour_words(lab::colour_name(blocks[266].lab)) == "black, lightness 13");
+}
+
+TEST_CASE("a11y colour: the fizz experiment by the keyboard alone at a person's pace (data/plays/keyboard_colour.json): the flask's colour as drawn said with the move to it, or once it settles, as the readout and the tree name it (D29) (Stage 273)") {
+	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json");
+	lab::Play play;
+	std::string why;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/keyboard_colour.json"), play, why), why);
+	std::string heard;
+	for (int i = 0; i < 4000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		(void)p.ui->optics(); // (as a host does each frame)
+		const std::string said = p.ui->take_spoken();
+		const bool back = play.mark() == "back to the bench" || play.mark() == "to the flask" || play.mark() == "listened"; // (the bench keeps its place: the flask's square)
+		if (back && said.find("colour: ") != std::string::npos) {
+			heard = said;
+		}
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not reached: " << play.missed());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	const lab::Ui::ColourRead got = p.ui->colour_read();
+	REQUIRE(got.settled);
+	CHECK(got.item == "flask");
+	MESSAGE(heard);
+	CHECK(heard.find("colour: " + lab::colour_words(got.named)) != std::string::npos); // (said as it is now)
+	CHECK(got.named.name != "white"); // (the copper's colour, no longer the water's)
 }
