@@ -607,6 +607,10 @@ paragraph: a line break inside one reads as a space.
 - (Stage 283) `tools/slots.py`'s estimates for every run (`typical`, `with_estimates`), a refusal at once naming the
   holders (`held_text`), `GRACE_S`, a build's slots by its objects, backfill (`backfills`); `tools/docs_only.py` (the
   commit gate with documents alone).
+- (Stage 285) `tools/land.py`'s `merge_conflicts` and `moved_on` (a pre-land under the train once: a main that moved
+  checked by `git merge-tree`); `tools/ci.py train-states` (`train_stages`, `train_states`) and `tools/gate_cache.py
+  union` (a train's gate from its pre-lands' states; gate.yml's step in its plan and verdict jobs); `tools/train.py`'s
+  `note_write` (`land/queue.log`).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the

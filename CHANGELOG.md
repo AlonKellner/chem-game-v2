@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 285; CI spent once on what lands)
+
+- `docs/TDD_285_CI_ONCE.md`. Tooling only: every digest, record and session as it was. Measured first: the long tier
+  on every push (approved) would raise CI's spend by about half for 3 of 12 failed pre-lands, so the user chose to cut
+  the waste instead: 32 % of CI's runner-hours since the train went on pre-lands whose merge never landed.
+  - **A pre-land under the train runs once**: a main that moved after it is checked by a merge alone (`git
+    merge-tree`: still clean, or the files in conflict), not CI's full gate again.
+  - **A train's CI gate starts from its branches' pre-lands' gate states** (`tools/ci.py train-states`,
+    `tools/gate_cache.py union`: artifacts, as a cache is its branch's alone): it runs only what they did not pass.
+  - **The land queue's every change is noted** in `land/queue.log`; a pre-land keeps the train's outcome in its state.
 ## 0.289.0 (2026-12-07, Stage 289; a11y_twins' syringe case holds its view)
 
 - `docs/TDD_289_TWINS_VIEW.md`. A test's fix after Stage 278 (main's sanitizers on Linux): every digest, record and

@@ -107,7 +107,7 @@ repository.
   branch's and main's commits (`tools/land.py status`). (Stage 119) It is the stage's close with the commit gate:
   `make gates` is not asked for (every stage's full gate repeated main's verification, and loaded the machine for
   everyone's lands).
-- **Kept current** (Stage 119): a pre-land that finds main moved while it ran runs again on the new tip; each land
+- **Kept current** (Stage 119; under the train, Stage 285: once, below): a pre-land that finds main moved while it ran runs again on the new tip; each land
   starts `tools/land.py refresh` in the background, which makes every other branch's pre-land again on the new main,
   one at a time and a little below a land (`LAND_NICE`, 5); one pre-land of a branch at a time (a lock: a land or an
   agent's `make pre-land` waits for a refresh's, then takes it). So a sign-off after another stage landed still finds
@@ -161,6 +161,17 @@ repository.
   `PRE-LAND FAILED: stage-N (<result>): <the failed entries, the run, the conflicts>`), never misread for another
   command's exit; a failed one is said at every make while the branch stands at the tip it tested. `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
   changes, or the conductor's trouble).
+- (Stage 285) **CI spent once on what lands** (the user, 2026-12-07: "cut the waste"; measured: since the train, 32 %
+  of CI's runner-hours went on pre-lands whose merge never landed):
+  - **A pre-land under the train runs once.** One that finds main moved while it ran is not made again: the train
+    gates the land on the main it lands on. It only says whether the branch still merges with the new main (`git
+    merge-tree`, no worktree): "still merges cleanly", or the files in conflict.
+  - **A train's CI gate starts from its branches' pre-lands.** On `land/train`, `tools/ci.py train-states` reads the
+    train's stages from its merges since main, takes each one's last passed pre-land run on `land/stage-N`, and joins
+    its gate state (the artifact `gate-state-<tree>-full`; a cache is its branch's alone) to the run's own
+    (`tools/gate_cache.py union`). A pass is of the content an entry reaches, so the train runs only what the
+    pre-lands did not pass on what it reaches. The verdict keeps them too, for main's gate after the land.
+  - **The queue's every change is noted** in `land/queue.log` (who, from where, before and after; a week kept).
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
