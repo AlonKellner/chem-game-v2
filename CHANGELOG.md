@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.279.2 (2026-12-07, Stage 274; the impact map on Linux, nightly again)
+
+- `docs/TDD_274_IMPACT_LINUX.md`. **Tooling only**: every digest, record and session as it was.
+  - **`impact.yml`** (what each test entry reaches: the result cache's keys, the sanitizers' cover) runs on Linux's
+    runners, nightly when main moved, in 8 shards. Stage 263 had left it by hand alone (macOS's runners).
+  - The reads' tracer (`tests/support/trace_reads.c`) on Linux by `LD_PRELOAD`; `tools/impact.py` finds llvm's tools
+    of clang's version; `impact.py check-map` fails a shard whose map traced no reads or ran no sources.
+
 ## 0.279.1 (2026-12-07, Stage 275; CI's waste cut: the merge train's first part)
 
 - `docs/TDD_275_CI_WASTE.md`. **Tooling only**: every digest, record and session as it was. The user: land every
