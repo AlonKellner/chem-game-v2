@@ -2014,6 +2014,18 @@ struct Ui::Impl {
 	Rect choice_at(int i) const { return Rect{ EDITOR.x + 20 + static_cast<float>(i % 6) * 116, EDITOR.y + 94 + static_cast<float>(i / 6) * 34, 112, 30 }; }
 	bool material() const { return draft.kind == static_cast<int>(QuantityKind::Material); }
 	std::vector<std::string> measures_now() const {
+		if (draft.quantity.what == "absorbance_at") { // (Stage 288) its wavelength: the liquid's peak, then the visible's
+			std::vector<std::string> out;
+			if (!sensed().spectrum.empty()) {
+				out.push_back(std::to_string(sensed().peak_nm));
+			}
+			for (const char *nm : { "450", "500", "550", "600", "650" }) {
+				if (std::find(out.begin(), out.end(), nm) == out.end() && out.size() < 6) {
+					out.emplace_back(nm);
+				}
+			}
+			return out;
+		}
 		return material() && !draft.quantity.what.empty() ? measures_of(sensed(), draft.quantity.what) : std::vector<std::string>{};
 	}
 	Rect measure_at(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 116, EDITOR.y + 94 + static_cast<float>(choice_rows()) * 34, 112, 30 }; }
@@ -2029,6 +2041,9 @@ struct Ui::Impl {
 		return Rect{ EDITOR.x + 356 + static_cast<float>(at) * 58, lower_y() + 36, 54, 30 };
 	}
 	static std::string measure_name(const std::string &m) {
+		if (!m.empty() && m.find_first_not_of("0123456789") == std::string::npos) {
+			return m + " nm"; // (Stage 288) an absorbance's wavelength
+		}
 		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "count" ? "particles" : m == "size" ? "size" : "purity";
 	}
 	void choose_kind(QuantityKind k);

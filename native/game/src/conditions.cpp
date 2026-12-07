@@ -2,6 +2,7 @@
 #include "lab/conditions.hpp"
 #include "kinds.hpp"
 
+#include "chem/optics.hpp"
 #include "chem/species.hpp"
 #include "lab/glassware.hpp"
 #include "lab/tables.hpp"
@@ -18,7 +19,7 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps";
+			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at";
 }
 
 bool is_gas(const chem::SpeciesTable &table, const std::string &species) {
@@ -237,6 +238,13 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.what == "bubbles_cm") { // how high bubbles reach over its floor (Stage 45): none without a liquid
 		return v->liquid_ml > 0.0 ? std::optional<double>(v->bubbles_cm) : std::nullopt;
 	}
+	if (q.what == "lightness") { // (Stage 288, GAME_SPEC §13.18) daylight through its liquid, L*: none without one
+		return v->spectrum.empty() ? std::nullopt : std::optional<double>(v->lightness);
+	}
+	if (q.what == "absorbance_at") { // (Stage 288) its liquid's absorbance at the wavelength its measure names
+		const int nm = wavelength_of(q);
+		return v->spectrum.empty() || nm < 0 ? std::nullopt : std::optional<double>(v->spectrum[static_cast<size_t>(nm - chem::optics::FIRST_NM)]);
+	}
 	if (q.what == "ph") { // its liquid's (Stage 43): none without one
 		return v->ph;
 	}
@@ -337,6 +345,18 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	return q.measure == "count" ? count : q.measure == "size" ? size : q.measure == "mol" ? mol : q.measure == "ml" ? ml : g;
 }
 
+int wavelength_of(const Quantity &q) {
+	if (q.measure.empty() || q.measure.size() > 3 || q.measure.find_first_not_of("0123456789") != std::string::npos) {
+		return -1;
+	}
+	const int nm = std::stoi(q.measure);
+	return nm >= chem::optics::FIRST_NM && nm < chem::optics::FIRST_NM + chem::optics::COUNT ? nm : -1;
+}
+
+bool coloured(const Quantity &q) {
+	return q.what == "lightness" || q.what == "absorbance_at";
+}
+
 std::vector<Quantity> quantities_of(const ItemView &item) {
 	std::vector<Quantity> out;
 	PartKind part = PartKind::Timer;
@@ -368,6 +388,10 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		}
 		if (item.liquid_ml > 0.0) {
 			out.push_back(Quantity{ item.id, "bubbles_cm", "g" }); // Stage 45
+		}
+		if (!item.spectrum.empty()) { // (Stage 288) its liquid's colour: its lightness, its absorbance (at its peak, as chosen first)
+			out.push_back(Quantity{ item.id, "lightness", "g" });
+			out.push_back(Quantity{ item.id, "absorbance_at", std::to_string(item.peak_nm) });
 		}
 		if (item.mark_ml) {
 			out.push_back(Quantity{ item.id, "mark_off_ml", "g" }); // Stage 52
@@ -433,7 +457,7 @@ std::vector<std::string> quantities_of_kind(const ItemView &item, QuantityKind k
 		}
 	}
 	if (kind == QuantityKind::Vessel) { // in the editor's order: the temperature, what it holds, then by phase
-		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "condensed_ml", "gas_ml" };
+		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "lightness", "absorbance_at", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "condensed_ml", "gas_ml" };
 		std::vector<std::string> ordered;
 		for (const char *w : ORDER) {
 			if (std::find(out.begin(), out.end(), w) != out.end()) {
@@ -505,6 +529,9 @@ std::string unit(const Quantity &q) {
 	if (q.what == "bubbles_cm") {
 		return "cm";
 	}
+	if (q.what == "lightness" || q.what == "absorbance_at") { // (Stage 288) numbers without a unit
+		return "";
+	}
 	if (fixed(q.what)) {
 		return "mL";
 	}
@@ -575,6 +602,10 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "conductivity";
 	} else if (q.what == "bubbles_cm") {
 		what = "bubbles' height";
+	} else if (q.what == "lightness") { // (Stage 288)
+		what = "lightness through it";
+	} else if (q.what == "absorbance_at") {
+		what = wavelength_of(q) < 0 ? std::string("absorbance") : "absorbance at " + q.measure + " nm";
 	} else if (q.what == "valve") {
 		what = "valve";
 	} else if (q.what == "fill") {
@@ -653,6 +684,12 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "bubbles_cm") {
 		return fmt("%.2f cm", value);
 	}
+	if (q.what == "lightness") { // (Stage 288) a whole, as the colour's name gives it (Stage 273)
+		return fmt("L* %.0f", value);
+	}
+	if (q.what == "absorbance_at") {
+		return fmt("A %.3f", value);
+	}
 	if (q.measure == "ml" && !fixed(q.what)) {
 		return fmt("%.2f mL", value);
 	}
@@ -673,7 +710,9 @@ std::string shown(const Quantity &q, double value) {
 
 void scales(const Quantity &q, double out[3]) {
 	const double g[3] = { 1.0, 0.1, 0.01 }, c[3] = { 10.0, 1.0, 0.1 }, n[3] = { 10000.0, 1000.0, 100.0 }, m[3] = { 0.01, 0.001, 0.0001 };
-	const double *pick = q.what == "mass_g" || q.what == "ph" ? g
+	const double a[3] = { 0.1, 0.01, 0.001 };
+	const double *pick = q.what == "absorbance_at"            ? a // (Stage 288)
+			: q.what == "mass_g" || q.what == "ph" ? g
 			: fixed(q.what) || q.measure == "size" || q.measure == "ml" ? c
 			: q.measure == "count"                ? n
 			: q.measure == "mol"                  ? m
@@ -702,6 +741,10 @@ bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why)
 			}
 		}
 		why = "a flame's load is measured whole, or as one element's by its symbol (\"Na\")";
+		return false;
+	}
+	if (q.what == "absorbance_at" && wavelength_of(q) < 0) { // (Stage 288)
+		why = "an absorbance is read at a whole nanometre from 380 to 780 (\"510\")";
 		return false;
 	}
 	if (fixed(q.what)) {

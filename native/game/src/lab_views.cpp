@@ -238,7 +238,7 @@ std::optional<double> Lab::Impl::ph_in_water(const Item &item, const CellState &
 	return out;
 }
 
-auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const -> ItemView {
+auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit) const -> ItemView {
 	const Impl &m = *this;
 	const SpeciesTable &table = m.table();
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
@@ -434,7 +434,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 				v.us_cm = kappa * 1e4; // (Stage 65: S/m to uS/cm)
 			}
 		}
-		if (item.kind == Kind::Vessel) {
+		if (item.kind == Kind::Vessel && lit) {
 			m.light_into(item, v); // (Stage 288)
 		}
 		if (item.kind == Kind::Vessel && (shaped || bubbling)) {

@@ -757,7 +757,7 @@ struct Lab::Impl {
 		bool valid = false;
 		uint64_t step = 0;
 		int item = -1;
-		bool bubbling = false;
+		bool bubbling = false, lit = false;
 		LabView view;
 	};
 	mutable ReadView read_view;
@@ -1278,7 +1278,9 @@ struct Lab::Impl {
 	// (`shaped`: with how what is in it lies, a pour by hand's and a vortex's searches; a reading of a quantity,
 	// which reads none of them, leaves them out: at every step, for every monitor, at 600 times the clock's speed,
 	// they were most of the frame. Stage 36; and its bubbles, `bubbling`, which only a reading of them needs, Stage 45)
-	ItemView item_view(const Item &item, bool shaped = true, bool bubbling = true) const;
+	// (Stage 288) and its liquid's light (ItemView::spectrum), `lit`: a full view's, or a reading of its colour's
+	ItemView item_view(const Item &item, bool shaped, bool bubbling, bool lit) const;
+	ItemView item_view(const Item &item, bool shaped = true, bool bubbling = true) const { return item_view(item, shaped, bubbling, shaped); }
 
 	// Boiling's bubbles (GAME_SPEC §11, Stage 45): from the heat its floor took from a burner in the last step,
 	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a
