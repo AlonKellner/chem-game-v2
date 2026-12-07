@@ -1,11 +1,13 @@
 // Stage 278 (GAME_SPEC §13.18, its third part; §18 D30): every drag a twin, every control a key, targets of 24 pixels
 #include "lab/a11y.hpp"
+#include "lab/play.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -360,4 +362,48 @@ TEST_CASE("a11y twins: D30: a syringe's plunger by the arrows: each a graduation
 	CHECK(b.p.item("s")->plunger_ml == doctest::Approx(80.0).epsilon(0.02));
 	b.click("free:s");
 	CHECK_FALSE(b.p.item("s")->plunger_held);
+}
+
+namespace {
+
+// a play by keys alone on a bench with no tutorial, each frame looked at by `at_mark` with its mark; its misses and refusals
+void play_keys(const std::string &bench, const std::string &file, const std::function<void(lab::Pupil &, const std::string &)> &at_mark) {
+	std::string why;
+	lab::Pupil p;
+	p.ui = lab::Ui::open(pupil::read(bench), why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read(file), play, why), why);
+	for (int i = 0; i < 12000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		at_mark(p, play.mark()); // (each frame: what a mark ends with is its last, before the next step's key)
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not reached: " << play.missed());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+}
+
+} // namespace
+
+TEST_CASE("a11y twins: by the keyboard alone at a person's pace: a monitor out of the cabinet sensing the fizz flask and wired to an alarm, by Tab into its square and a handle's line by Enter, Enter (data/plays/keyboard_twins.json); Boyle's plunger drawn in by the arrows and held at a typed volume (data/plays/keyboard_plunger.json) (D30) (Stage 278)") {
+	std::string sensed_at;
+	play_keys("data/benches/fizz.json", "data/plays/keyboard_twins.json", [&](lab::Pupil &p, const std::string &mark) {
+		if (mark == "the flask sensed") {
+			sensed_at = p.item("monitor1") ? p.item("monitor1")->part.quantity.item : std::string("(no monitor)");
+		}
+		if (mark == "done") {
+			CHECK(p.ui->lab().view().wires == std::vector<lab::Wire>{ { "monitor1", "alarm1" } });
+			CHECK(p.ui->message().find("alarm1 rang") != std::string::npos); // (the flask below 30 C: the alarm rings)
+		}
+	});
+	CHECK(sensed_at == "flask");
+	std::map<std::string, std::pair<double, bool>> plunger; // each mark's end: its volume, held
+	play_keys("data/benches/boyle.json", "data/plays/keyboard_plunger.json", [&](lab::Pupil &p, const std::string &mark) {
+		plunger[mark] = { p.item("s")->plunger_ml, p.item("s")->plunger_held };
+	});
+	CHECK(plunger["held"].first == doctest::Approx(95.0).epsilon(0.01));
+	CHECK(plunger["held"].second);
+	CHECK_FALSE(plunger["the syringe chosen"].second); // (let go as the focus went back to its square)
+	CHECK(plunger["drawn in"].first == doctest::Approx(60.0).epsilon(0.01));
+	CHECK(plunger["drawn in"].second);
 }
