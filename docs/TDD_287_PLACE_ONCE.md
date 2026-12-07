@@ -240,6 +240,23 @@ The first compile on the device (`make compile-cost BASE=main`, cold, two runs):
 clock, main's 193 and 196 (the two full beams' passes 148 and 117 s against 112 and 115; with groups 180 and 156
 against 157 and 160). As it was, within the fifth of noise a shared machine gives a run (Stage 259).
 
+**After Stage 281 landed** (01adc3ec4, merged at the sign-off; it changes the same source: a later branch's next
+body kept as geometry). The source merged with no conflict; both budgets are written again on the merged source,
+and the stage's rises over main's are what they were over main's before:
+
+| | Main with Stage 281 | Merged |
+|---|---|---|
+| Lines of code | 7,198 | 7,392 |
+| Functions | 289 | 307 |
+| Per-thread globals | 55 | 56 |
+| `step_pixel` written out | 541,586 | 539,838 |
+| Instructions: SCREEN, BEAMS, BEAMS_LEAN | 44,566, 44,726, 44,496 | 45,615, 45,741, 45,511 (+2.4, +2.3, +2.3 %) |
+| Instructions: BEAMS_GROUPS, BEAMS_GROUPS_LEAN | 50,188, 49,958 | 51,226, 50,996 (+2.1 %) |
+| SCREEN written out | 468,029 | 434,302 (-7.2 %) |
+
+The frames on the GPU (§3, §4) were measured against main before Stage 281 and are not measured again on the
+merge: Stage 281 found its own frames' cost within the shared GPU's noise.
+
 ## 6. Tried and not kept
 
 - **A beam's four spots built for one band.** The stage's first cut had every reading of a beam take its spots:
@@ -259,7 +276,7 @@ against 157 and 160). As it was, within the fifth of noise a shared machine give
 | 287.1 | A layer's place once for the bands read there (`Wet`, `Warm`, `Spot`, `Spots`); a group's member's frames once for a place and a way; the wall behind a flat pixel once a batch; a member's media once a step: the same bits | built |
 | 287.2 | Measured: the work on the CPU (13 plays), the frames on the GPU (four plays against main's, turn about; unwaited frames) | done (§2, §3) |
 | 287.3 | A parts' list's room by the rays' budget (393,216): what the plays ask of a list, the tubes and the tubing timed | built (§4) |
-| 287.4 | The user's look | awaiting |
+| 287.4 | The user's look | signed off 2026-12-07 ("Sign off and land 287"); main merged with Stage 281 first, the same bits held again |
 
 ## 8. Tests
 

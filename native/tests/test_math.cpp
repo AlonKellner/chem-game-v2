@@ -212,9 +212,12 @@ TEST_CASE("math: the portable functions agree with the C library within a few un
 	}
 	// (hypot: correctly rounded, the C library's within an ulp of it (Apple's often sqrt(x x + y y)); a whole power: a
 	// rounding a multiply, up to 9.) The bound is ours and the C library's own together: glibc's cbrt and tanh are
-	// further from the truth than Apple's (its libm-test-ulps), 3 and 4 ulps from ours on Linux's runners.
+	// further from the truth than Apple's (its libm-test-ulps), 3 and 4 ulps from ours on Linux's runners; Windows'
+	// expm1 3 from ours (Stage 281: main's smoke on Windows).
 #if defined(__APPLE__)
 	const int64_t most[10] = { 1, 1, 3, 2, 2, 2, 2, 3, 8, 8 };
+#elif defined(_WIN32)
+	const int64_t most[10] = { 4, 1, 3, 2, 2, 2, 3, 5, 8, 8 };
 #else
 	const int64_t most[10] = { 4, 1, 3, 2, 2, 2, 2, 5, 8, 8 };
 #endif
