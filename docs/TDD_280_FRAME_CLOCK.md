@@ -76,4 +76,4 @@ gave the frame (`OpticsCompute::set_frame_seconds`, from `ChemLab::frame_seconds
   lab gets each frame depends on the machine. Taking a play's frames' steps whole, as a replay does (Stage 200), would
   make the host's plays repeatable at speed. But `make pass-cost`'s frame times at that mark would then include every
   step. Measured above: two runs of the cost play end one lab step apart (1,295 and 1,296), the frames' optical work
-  the same. Not done here: the user's to decide.
+  the same. Not done here: the user's to decide. The user signed off on Stage 280 (2026-12-07) with this left open.
