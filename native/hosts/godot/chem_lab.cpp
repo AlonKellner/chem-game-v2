@@ -920,6 +920,13 @@ void ChemLab::_process(double delta) {
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
+		// (Stage 272) LAB_PASS_TIMES: the mark the frames from here are under, a line where it changes ("-": none), so
+		// each pass's line a frame (PT, OpticsCompute::run) is given to its mark (tools/pass_times.py)
+		static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr;
+		if (pass_times && mark_ != mark_said_) {
+			mark_said_ = mark_;
+			std::printf("PM %s\n", mark_.is_empty() ? "-" : mark_.utf8().get_data());
+		}
 		if (smoke_frames_ > 0 && --smoke_frames_ == 0) {
 			// (Stage 251) and a refusal the lab catches (a bench that is not JSON): where exceptions are not caught (a
 			// web build's), the game ends here, with no line

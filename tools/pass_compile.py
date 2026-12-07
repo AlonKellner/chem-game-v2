@@ -8,7 +8,11 @@ source as the host does (it reads the host's file: the three texts, the passes, 
 glslang, and reads the SPIR-V: the functions the pass holds (the compiler leaves out those no call names), their
 instructions, and its main's instructions with every call written out where it is made. That last is counted as the
 device's compiler meets it: after constants are carried through the locals (SPIRV-Tools' spirv-opt, no inlining) and
-over what can then be reached; a pass's cold compile on the device follows it (docs/TDD_259). tools/pass_budget.json holds each pass's two counts: a stage that adds to a pass raises them there (--write).
+over what can then be reached; a pass's cold compile on the device follows it (docs/TDD_259). tools/pass_budget.json
+holds each pass's two counts, and a pass may be SLACK over them (Stage 272: on every machine alike; held to the
+instruction on the record's own tools alone, a few instructions more passed the runners, whose tools are others, and
+then failed every gate on the machine that has the record's): a stage that adds more to a pass raises them there
+(--write), and the entry's line says where the counts are no longer the record's.
 
   pass_compile.py                    # compile every pass; check the counts against the budget (ctest shader_compiles)
   pass_compile.py --print            # each pass: its SPIR-V's bytes, functions, instructions, written out
@@ -23,7 +27,8 @@ over what can then be reached; a pass's cold compile on the device follows it (d
   pass_compile.py --glslang PATH     # the compiler (default: glslang or glslangValidator on the PATH)
   pass_compile.py --self-test        # the readers on made-up texts and SPIR-V, and on the repository's host file
 
-With no glslang or no spirv-opt: 77 (ctest: skipped) on a person's machine, a failure on a runner (GITHUB_ACTIONS).
+With no glslang or no spirv-opt: 77 (ctest: skipped) on a person's machine, a failure on a Linux runner (GITHUB_ACTIONS,
+RUNNER_OS: the gates' runners, whose setup installs them; Stage 272: a macOS runner, the smoke's alone, has neither).
 """
 import json
 import os
@@ -40,8 +45,9 @@ HOST_HEADER = os.path.join(ROOT, "native", "hosts", "godot", "optics_compute.hpp
 SOURCE = os.path.join(ROOT, "native", "game", "shader", "optics_pixel.glsl")
 BUDGET = os.path.join(ROOT, "tools", "pass_budget.json")
 TEXTS = ["WRAPPER_HEAD", "TRACE_HEAD", "WRAPPER_TAIL"]
-# other versions of the tools than the budget's write a little more or less for the same source: held this far
-OTHER_VERSION = 0.02
+# how far over the budget a pass may be: other versions of the tools than the budget's write a little more or less
+# for the same source, and what lands is decided on runners that have other versions
+SLACK = 0.02
 SKIPPED = 77
 
 
@@ -323,10 +329,10 @@ def measured(host, pixel, glslang, opt, work, more=()):
 	return now, tables, sizes, failed
 
 
-def failures(now, budget, version):
-	"""What is over its number: to the instruction with the budget's own tools, within OTHER_VERSION with others."""
+def failures(now, budget):
+	"""What is over its number by more than SLACK, whatever the tools."""
 	found = []
-	slack = 0.0 if version == budget.get("tools") else OTHER_VERSION
+	slack = SLACK
 	held = budget.get("passes", {})
 	for name in sorted(set(now) | set(held)):
 		if name not in held:
@@ -336,8 +342,8 @@ def failures(now, budget, version):
 		else:
 			for key in ("instructions", "written_out"):
 				if now[name][key] > held[name][key] * (1.0 + slack):
-					found.append("%s's %s: %d, over its %d%s (a stage that adds to a pass says so: tools/pass_compile.py --write)"
-							% (name, key.replace("_", " "), now[name][key], held[name][key], " by more than other tools' %d %%" % round(100 * slack) if slack else ""))
+					found.append("%s's %s: %d, over its %d by more than %d %% (a stage that adds to a pass says so: tools/pass_compile.py --write)"
+							% (name, key.replace("_", " "), now[name][key], held[name][key], round(100 * slack)))
 	return found
 
 
@@ -374,14 +380,15 @@ def self_test():
 			raise AssertionError("read as SPIR-V: %r" % bad)
 		except ValueError:
 			pass
-	# the budget: over, under, a pass more, a pass less, another glslang's slack
+	# the budget: the same, a little over (within the slack), over it, under, a pass more, a pass less
 	budget = {"tools": "1", "passes": {"A": {"instructions": 100, "written_out": 1000}}}
-	assert failures({"A": {"instructions": 100, "written_out": 1000}}, budget, "1") == []
-	assert len(failures({"A": {"instructions": 101, "written_out": 1001}}, budget, "1")) == 2
-	assert failures({"A": {"instructions": 101, "written_out": 1019}}, budget, "2") == []
-	assert len(failures({"A": {"instructions": 103, "written_out": 1000}}, budget, "2")) == 1
-	assert "has no numbers" in failures({"A": {"instructions": 1, "written_out": 1}, "B": {"instructions": 1, "written_out": 1}}, budget, "1")[0]
-	assert "the host has not" in failures({}, budget, "1")[0]
+	assert failures({"A": {"instructions": 100, "written_out": 1000}}, budget) == []
+	assert failures({"A": {"instructions": 102, "written_out": 1020}}, budget) == []
+	assert len(failures({"A": {"instructions": 103, "written_out": 1021}}, budget)) == 2
+	assert len(failures({"A": {"instructions": 103, "written_out": 1000}}, budget)) == 1 and "over its 100 by more than 2 %" in failures({"A": {"instructions": 103, "written_out": 1000}}, budget)[0]
+	assert failures({"A": {"instructions": 50, "written_out": 500}}, budget) == []
+	assert "has no numbers" in failures({"A": {"instructions": 1, "written_out": 1}, "B": {"instructions": 1, "written_out": 1}}, budget)[0]
+	assert "the host has not" in failures({}, budget)[0]
 	# a made-up host: two passes, a define asked for, one with a value when not asked
 	cpp = '''const char *const WRAPPER_HEAD = R"(#version 450
 void head();
@@ -493,8 +500,8 @@ def main():
 		return 1 if differ else 0
 	glslang, opt, version, missing = tools_of(value("--glslang"))
 	if missing:
-		on_runner = os.environ.get("GITHUB_ACTIONS") is not None
-		print("pass_compile: no %s on the PATH (brew install glslang; apt: glslang-tools spirv-tools): %s" % (" and no ".join(missing), "a runner has them" if on_runner else "the passes are not compiled here"))
+		on_runner = os.environ.get("GITHUB_ACTIONS") is not None and os.environ.get("RUNNER_OS", "Linux") == "Linux"
+		print("pass_compile: no %s on the PATH (brew install glslang; apt: glslang-tools spirv-tools): %s" % (" and no ".join(missing), "a Linux runner has them" if on_runner else "the passes are not compiled here"))
 		return 1 if on_runner else SKIPPED
 	keep = value("--dump")
 	work = keep if keep else tempfile.mkdtemp(prefix="pass_compile.")
@@ -546,15 +553,16 @@ def main():
 			print("  %-18s %6d copies x %5d = %8d  (%4.1f %%)   with: %8d  (%4.1f %%)" % (function, copies, own, total, 100.0 * total / now[name]["written_out"],
 					whole, 100.0 * whole / now[name]["written_out"]))
 		return 0
-	found = failures(now, budget, version)
+	found = failures(now, budget)
 	for f in found:
 		print("pass_compile: " + f)
 	if not found:
 		held = budget.get("passes", {})
-		under = [n for n in now if now[n]["written_out"] < held[n]["written_out"] or now[n]["instructions"] < held[n]["instructions"]]
 		same = version == budget.get("tools")
-		print("pass_compile: %d passes compile (%s%s)%s" % (len(now), version, "" if same else "; the budget's: %s: held within %d %%" % (budget.get("tools"), round(100 * OTHER_VERSION)),
-				"; under the budget in %d (pass_compile.py --write lowers it)" % len(under) if under and same else ""))
+		moved = [n for n in now if (now[n]["written_out"], now[n]["instructions"]) != (held[n]["written_out"], held[n]["instructions"])]
+		print("pass_compile: %d passes compile (%s%s), each within %d %% over its budget%s" % (len(now), version, "" if same else "; the budget's: %s" % budget.get("tools"), round(100 * SLACK),
+				"; %d no longer at the record's counts, the most %+.2f %% (pass_compile.py --write records them)" % (len(moved),
+					max((100.0 * (now[n]["written_out"] - held[n]["written_out"]) / held[n]["written_out"] for n in moved), key=abs)) if moved and same else ""))
 	return 1 if found else 0
 
 

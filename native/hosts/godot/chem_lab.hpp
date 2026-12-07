@@ -301,6 +301,7 @@ private:
 	std::vector<Timed> timed_; // a play's marks
 	Timed *timed_for(const godot::String &mark);
 	godot::String mark_; // of the frame given last
+	godot::String mark_said_ = "?"; // (Stage 272) LAB_PASS_TIMES: the mark its last line named
 	uint64_t last_usec_ = 0;
 	bool flat_visible_ = true;
 	bool threaded_ = false; // the lab's steps on a thread of their own (Stage 164)
