@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 285; CI spent once on what lands)
+## 0.289.1 (2026-12-07, Stage 285; CI spent once on what lands)
 
 - `docs/TDD_285_CI_ONCE.md`. Tooling only: every digest, record and session as it was. Measured first: the long tier
   on every push (approved) would raise CI's spend by about half for 3 of 12 failed pre-lands, so the user chose to cut
