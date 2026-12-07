@@ -6,6 +6,7 @@ After a merge of main, that is the entries reaching what both sides changed.
   impact.py map BUILD_COV [--jobs N] [--regex RE] [--stale]   # (--stale: and every entry whose map is old) the coverage tree's entries run, each one's reach into the map
   impact.py show ENTRY                              # an entry's reach as the map holds it
   impact.py map BUILD_COV ... --shard I/N           # (Stage 210, impact.yml) the I-th of N shares of the entries
+  impact.py check-map FILE                          # (Stage 274) a map made whole: sources ran and files read, traced
   impact.py fetch [--force]                         # (Stage 210) the map made on GitHub's runners (impact.yml, nightly
                                                     # on main) into this machine's, an entry where it is newer; at most
                                                     # once an hour (--force: now), in 20 s or not at all
@@ -31,6 +32,25 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERSION = "impact-1"
+
+
+LIB_SUFFIX = ".dylib" if sys.platform == "darwin" else ".so"
+
+
+def llvm_tool(name):
+    """(Stage 274) llvm's NAME for the compiler that built the tree: Xcode's on macOS; on Linux the one beside clang's
+    version (llvm-cov-18 for clang 18: a profile is read only by its own version's tools), else NAME."""
+    if sys.platform == "darwin":
+        return subprocess.run(["xcrun", "-f", name], capture_output=True, text=True).stdout.strip() or name
+    import shutil
+    try:
+        v = re.search(r"version (\d+)", subprocess.run(["clang", "--version"], capture_output=True, text=True).stdout)
+    except OSError:
+        v = None
+    for candidate in ([f"{name}-{v.group(1)}"] if v else []) + [name]:
+        if shutil.which(candidate):
+            return candidate
+    return name
 
 
 def map_file():
@@ -266,7 +286,7 @@ def map_tree(build, jobs, regex, also_stale=False, shard=None):
     for t in tests:  # (a fresh profile for each: an earlier run's would add to it)
         for f in glob.glob(os.path.join(out_dir, t["name"], "*")):
             os.unlink(f)
-    env = dict(os.environ, CHEM_COV_DIR=out_dir, CHEM_TRACE_READS_LIB=os.path.join(build, "libtrace_reads.dylib"),
+    env = dict(os.environ, CHEM_COV_DIR=out_dir, CHEM_TRACE_READS_LIB=os.path.join(build, "libtrace_reads" + LIB_SUFFIX),
                LAB_CHECK="1")
     # (Stage 190) by a file of their names: a regular expression of past about 1,500 is "too big" for ctest, which then
     # runs nothing (the week's whole map and the stale ones' were empty)
@@ -277,10 +297,9 @@ def map_tree(build, jobs, regex, also_stale=False, shard=None):
     t0 = time.time()
     subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs), "--tests-from-file", listed, "--output-on-failure"], env=env)
     print(f"impact: {len(tests)} entries run under coverage in {int(time.time() - t0)} s", flush=True)
-    profdata = subprocess.run(["xcrun", "-f", "llvm-profdata"], capture_output=True, text=True).stdout.strip() or "llvm-profdata"
-    llvm_cov = subprocess.run(["xcrun", "-f", "llvm-cov"], capture_output=True, text=True).stdout.strip() or "llvm-cov"
-    objects = sorted(set(glob.glob(os.path.join(build, "*.dylib")) + glob.glob(os.path.join(build, "**", "*.dylib"), recursive=True)))
-    objects = [o for o in objects if not o.endswith("libtrace_reads.dylib")]
+    profdata, llvm_cov = llvm_tool("llvm-profdata"), llvm_tool("llvm-cov")
+    objects = sorted(set(glob.glob(os.path.join(build, "*" + LIB_SUFFIX)) + glob.glob(os.path.join(build, "**", "*" + LIB_SUFFIX), recursive=True)))
+    objects = [o for o in objects if not o.endswith("libtrace_reads" + LIB_SUFFIX)]
     def one(t):
         """An entry's reach from its profiles and its read log, or None."""
         name, cmd = t["name"], t.get("command") or []
@@ -481,8 +500,23 @@ def fetch(force=False):
     return 0
 
 
+def check_map(path):
+    """(Stage 274) A shard's map is whole: entries mapped, most with the sources they ran, and the files they read
+    traced (on this machine a third of the entries read data; a tracer not inserted gives none, and then a change to
+    data would leave every entry's key as it was)."""
+    m = load(path)
+    n = len(m)
+    ran = sum(1 for v in m.values() if v.get("sources"))
+    read = sum(1 for v in m.values() if v.get("data"))
+    print(f"impact: {n} entries mapped, {ran} with the sources they ran, {read} with the files they read")
+    if n == 0 or ran < 0.8 * n or read < 0.1 * n:
+        print("impact: !! the map is not whole: the coverage's profiles or the reads' tracer did not reach the entries")
+        return 1
+    return 0
+
+
 def main(argv):
-    if not argv or argv[0] not in ("map", "show", "fetch"):
+    if not argv or argv[0] not in ("map", "show", "fetch", "check-map"):
         print(__doc__)
         return 2
     if argv[0] == "show":
@@ -490,6 +524,8 @@ def main(argv):
         return 0
     if argv[0] == "fetch":
         return fetch("--force" in argv)
+    if argv[0] == "check-map":
+        return check_map(argv[1])
     build, jobs, regex, also_stale, shard = argv[1], os.cpu_count() or 4, "", False, None
     rest = argv[2:]
     while rest:

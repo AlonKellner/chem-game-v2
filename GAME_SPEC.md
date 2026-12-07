@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.266.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.279.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3591,8 +3591,8 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   a build that has not the global has not its statement. **Every pass compiles off the GPU** (Stage 259): each of
   the host's passes' sources, assembled as the host assembles it, is compiled by the shading language's own
   compiler at every gate (ctest `shader_compiles`), and what a pass holds is counted from its SPIR-V and held
-  (`tools/pass_budget.json`): its instructions, and its `main` with every call written out where it is made, once
-  constants are carried through. What the device takes to compile a pass cold is measured in a window
+  (`tools/pass_budget.json`; Stage 279: within 2 % over the record, on every machine alike): its instructions, and
+  its `main` with every call written out where it is made, once constants are carried through. What the device takes to compile a pass cold is measured in a window
   (`make compile-cost`), and does not follow that count: a change's gain there is measured, not reckoned.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
@@ -6356,6 +6356,28 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
   focus is there; each bounded, and never with a pointer's place, button or text. `data/plays/keyboard.json` plays
   the fizz experiment to its end by keys alone.
 
+**Its second part** (Stage 273, `docs/TDD_273_ACCESSIBILITY_COLOUR.md`; D29): colour is never the only sign, every
+slider answers the arrows, and a reading is said once it settles.
+
+- **A colour named**: what the readout shows of a thing (§13.1: the item under the pointer, chosen or carried) says
+  its colour as drawn, "colour: bluish green, lightness 62":
+  - *what is named*: what reaches the eye from a small disc (the probe's, §12) at the centre of what the thing holds
+    (a vessel's contents; a vessel empty: its body's centre; only vessels so far, the TDD's Open), read by the probe's own sampling
+    through the pass's per-pixel source under the room's light: what the screen shows there, its glass, its depth
+    and what lies behind it included;
+  - *its name*: the nearest of a fixed list of everyday names (about thirty, from a published system: the TDD and
+    `docs/DATA_SOURCES.md`) by the CIEDE2000 difference; *its lightness*: its CIE L* (0 black, 100 the room's
+    white), whole;
+  - read a few rays a frame (a share of the probes' budget), and named once its name and lightness have held over
+    its last reads; until then "colour: reading". It reads again where the thing, its contents or the light change.
+- **Values**: a slider's is its setting in its own unit (a valve "40 % open", a wavelength "520 nm", the clock
+  "10x"); an item's is its headline reading (what its readout's first measured line says) and its colour.
+- **Every slider by the arrows**: on a focused slider Left and Down step it down, Right and Up up, by a stop of its own
+  (a share's twentieth; a wavelength's 5 nm; the clock's stops), each step the click at that value; the value it
+  comes to is said.
+- **Readings said as they settle**: the focused element's value is said once it has held what it shows for a second,
+  and no more often than every two seconds (the focus's own move is said at once, as before).
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6585,6 +6607,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
 | D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
+| D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
