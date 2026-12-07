@@ -94,6 +94,36 @@ The stage adds O12 through the tubes play (§2's run: the long tier) and its sel
 - **Tried, not kept**: a beam traced again for its guard alone held as a held one is for its history (`beam_relit`):
   33 pixels went 160 apart on the eye metric (`wip/stage-281/relit.patch`; not understood).
 
+## 6. The hybrid (the user chose it, 2026-12-07), built (commit ba726fce), and what it costs
+
+- **Why**: §5's cost is the tubes' colours moving at every step; a beam's later branch in the bath meets a tube next
+  past the bath's own surface. The user chose the hybrid: the body a beam's later branch meets **next** past its own is
+  kept as geometry too (which body, its kind, where, its pass, its chord, what it absorbed), coloured where the beam is
+  read, as its own body is (Stage 169); what comes from beyond that one is kept as light, and the guard (§5) holds it.
+- **Built**: `RayMet`'s `bnext`/`bnwhere` (the next body's slot; where, what it absorbed, the light from beyond it);
+  the beam's `nhas`/`npass`/`nchord`/`nabs` (by each way's share) and `nat` (where, the body and its kind, the record),
+  kept in the record's vec4s 41-45 (`KEPT_GEOMETRY` 41 to 46, `KEPT_VECS` and `CG_OPTICS_KEPT_VECS` 59 to 64, 16 % more
+  pool per bending pixel); `branch_light` composes the next body then its own in one loop, one `slot_does` call (a third
+  call grew the step's pass written out by 9 %). A way whose next body is another than the beam's first way's (or none
+  of a way that has one) puts that body in the guard. A body's light's tag counts its temperatures only where they show
+  (the long-wave view, or a body at 500 K or more: as the pixel's key does).
+- **O12 holds**: the hand-made case, 8 beams of 341 pixels traced again (§5's guard alone: 34), none stale; its
+  self-test fires; the tubes played on, 82 checks, some 70,400 pixels holding kept beams.
+- **What it costs** (`chem_tool study pass --build double`, against main edd5f4630): rays the bench 0.45 % fewer, the
+  nested bench 0.14 % more, **Le Chatelier's tubes 6.1 % more** (§5's guard alone: 53 %), the other ten plays the same;
+  at `close` (zoomed on the bath) 21,917 beams traced against 15,258. The pictures against the reference with nothing
+  kept (`LAB_281_NOKEEP`): at the tubes' marks main 10 to 21 pixels visibly apart, the hybrid 7 to 19 (the zoomed mark's
+  noise, both); elsewhere the bench 2 to 3 pixels within 5 on the eye metric, mercury one at 2.5, tubing 1.6 at most.
+- **At a change of what lies in a tube** (`test_rekey.cpp`, the bath seen close, 20 frames with a change): 1,668 beams
+  traced again of 48,040 read (3.5 %, the test's bound 8 %), 1,293 of them by their guard (a branch that met the tube
+  past the next body); the test held every one to the tube's rows (Stage 248) and now takes the guard's too (CI's
+  commit gate caught it, `lab_tests.rekey.2`).
+- **The compile** (`tools/pass_compile.py`, each pass written out against main edd5f4630): first built, the full passes
+  grew 6 to 17 % (CORNERS 16.5 %); `ray_met`, written out five times, composed the branch's light twice (from the next
+  body, then from the one after it), and `beam_took` called `beam_next` once per record. One walk now gives both
+  (`ray_shade_split`) and `beam_next` is called once, after the loop: every pass within 0.5 % of main's (BEAMS 0.4 %,
+  CORNERS 0.5 %, SCREEN 0.2 %, the lean passes 0.5 %), the same bits (the tests' counts as they were).
+
 ## Phases
 
 | Phase | Topic | Status |
@@ -101,7 +131,9 @@ The stage adds O12 through the tubes play (§2's run: the long tier) and its sel
 | 281.0 | The study (§2), the case (§4), the design (§3: (b), the user's) | done |
 | 281.1 | The kept record's guard: `ray_met`, `keep_beam`/`kept_beam`, `beam_trace` (69: none of it in 287's diff) | built (§5) |
 | 281.2 | The colours out of the beam key (`optics_scene.cpp`), the history key as it is | built (§5) |
-| 281.3 | O12 through the tubes play (done); its cost in the tubes (§5: to decide); the GPU: O4, the frames' cost | |
+| 281.3 | O12 through the tubes play (done); its cost in the tubes (§5: the user chose the hybrid) | done |
+| 281.4 | The hybrid (§6): the next body past its own as geometry | built (§6) |
+| 281.5 | The GPU: O4, the frames' cost; the records | |
 
 The study's switches (the colours left out of the beam key, the beams counted at each mark, the field apart in O12) are
 not in the tree: `~/Library/Caches/chem-game-v2/wip/stage-281/study.patch`.

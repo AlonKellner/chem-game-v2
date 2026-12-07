@@ -3550,9 +3550,12 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   beam keep that, and colour it where they are read, with what the body holds then: a change of a body's colours alone
   traces none of its beams (its colours are not of its shape tag), and its reflections show the colours it has now.
   **What a beam's legs bring as light is held to the bodies whose light it is** (Stage 281,
-  `docs/TDD_281_BEYOND_GEOMETRY.md`): every body a later branch meets past its first meeting of its own (its own met
-  again too), and every body the first surface's mirror meets (none, measured), up to four a beam. Each body's light has
-  a tag (everything of it the shading reads: its rows exactly, its temperatures, its glow and bubbles); a kept beam keeps
+  `docs/TDD_281_BEYOND_GEOMETRY.md`): the body a beam's later branch meets next past its first meeting of its own is
+  kept as geometry, as its own is (which body, where, its pass, its chord, what it absorbed; the user's choice, the
+  hybrid), and coloured where the beam is read; what comes from beyond it is kept as light. Every body past that one
+  (its own met again too), the next one of a way whose next is not the beam's, and every body the first surface's
+  mirror meets (none, measured), up to four a beam, is the beam's guard. Each body's light has
+  a tag (everything of it the shading reads: its rows exactly, its temperatures where they show, its glow and bubbles); a kept beam keeps
   their tags and is traced again where any of them changes, and one whose legs met more than four is traced at every read.
   The colours of the bodies behind a body are not in its beam key: a change of colour traces again only the beams that
   met it, of any layer (a body's own layer's too, whose light no key held before: O12 failed in Le Chatelier's tubes).

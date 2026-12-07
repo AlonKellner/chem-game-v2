@@ -3,12 +3,15 @@
 ## Unreleased (2026-12-07, Stage 281; what a beam's legs bring as light held to the bodies whose light it is)
 
 - `docs/TDD_281_BEYOND_GEOMETRY.md` (GAME_SPEC §12.3, §18 O12; T-REN-3's last part, Stage 169's and 253's Open). The
-  user chose the guard over keeping it as geometry (2026-12-07).
+  user chose the guard, then the hybrid (2026-12-07): the guard alone traced 53 % more rays in the tubes.
   - **O12 held where it failed on main**: in Le Chatelier's tubes the bath's later branches meet the tubes in it, of its
     own layer, whose colours no key held: their light was kept as it was (75 of 82 checks failed; nothing visible, 1.8
     on the eye metric at worst). A kept beam now keeps the tags of the lights of the bodies its legs brought as light,
     up to four, and is traced again where one changes (each body's light's tag: its rows exactly, its temperatures, its
     glow and bubbles; the scene's composing makes it).
+  - **The body a beam's later branch meets next past its own kept as geometry**, coloured where the beam is read, as
+    its own is (Stage 169); what comes from beyond it is kept as light, held by the guard. The tubes' colours moving at
+    every step trace again 6 % more rays than main's (the guard alone: 53 %); a kept beam's record is 64 vec4s (59).
   - **The colours of what stands behind a body out of its beam key**: a change of colour traces again only the beams
     that met it, not every beam of every clear body in front of it on another layer. The history key keeps them.
 ## 0.289.2 (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)

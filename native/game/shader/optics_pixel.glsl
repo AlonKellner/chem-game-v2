@@ -4957,6 +4957,7 @@ Traced trace_passage(int body, vec3 from, vec3 heading, float n_glass, float n_c
 
 vec2 ray_shade(RayMet m, float nm); // (Stage 109: a mirror's own ray's light)
 vec2 ray_shade_from(RayMet m, float nm, int from); // (Stage 169)
+vec4 ray_shade_split(RayMet m, float nm, int from); // (Stage 281)
 float branch_light(int body, vec4 geo, vec4 at, float own, vec4 next, vec4 next_at, float nm, float room);
 float wall_point(vec2 at);
 
@@ -5534,7 +5535,8 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				int own = int(met_slot(main_r, slot).x);
 				bool first_own = r.count > 0 && int(met_slot(r, 0).x) == own;
 				int next_k = first_own ? 1 : 0; // (Stage 281: the body it met next past its own, if any)
-				vec2 beyond = ray_shade_from(r, nm, next_k);
+				vec4 split = ray_shade_split(r, nm, next_k);
+				vec2 beyond = vec2(split.x, split.y);
 				float landing = wall_point(vec2(r.x, r.y));
 				main_r.bgeo = vec4(stands, first_own ? met_slot(r, 0).z : 1.0, first_own ? met_slot(r, 0).w : 0.0, beyond.x * landing + beyond.y);
 				// (Stage 281) a beam's (the strongest's): that next body as geometry, coloured where the beam is read, and what
@@ -5542,7 +5544,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				main_r.bnext = vec4(-1.0, 0.0, 1.0, 0.0);
 				main_r.bnwhere = vec4(0.0, 0.0, 0.0, main_r.bgeo.w);
 				if (ray_draw < 0.0 && r.count > next_k) {
-					vec2 after = ray_shade_from(r, nm, next_k + 1);
+					vec2 after = vec2(split.z, split.w);
 					main_r.bnext = met_slot(r, next_k);
 					main_r.bnwhere = vec4(met_where(r, next_k).x, met_where(r, next_k).y, r.absorb[next_k], after.x * landing + after.y);
 				}
@@ -5863,6 +5865,7 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 		b.c3 = m.route;
 	}
 	int records = 0;
+	int brec = -1; // the record the later branch was kept in (Stage 281)
 	for (int k = 0; k < 4; k++) {
 		if (k >= m.count) {
 			break;
@@ -5880,8 +5883,7 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 					b.bown0[w] = m.bgeo.x * m.bown;
 					b.bpass0[w] = m.bgeo.x * m.bgeo.y;
 					b.bchord0[w] = m.bgeo.x * m.bgeo.z * m.bgeo.z;
-					b = beam_next(b, m, w, 0);
-					b.bbeyond0[w] = m.bgeo.x * (b.nhas[w] != 0.0 ? m.bnwhere.w : m.bgeo.w);
+					brec = 0;
 					if (b.bat0.w < 0.5 && m.bown > 0.5) {
 						b.bat0 = m.bat;
 					}
@@ -5897,8 +5899,7 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 					b.bown1[w] = m.bgeo.x * m.bown;
 					b.bpass1[w] = m.bgeo.x * m.bgeo.y;
 					b.bchord1[w] = m.bgeo.x * m.bgeo.z * m.bgeo.z;
-					b = beam_next(b, m, w, 1);
-					b.bbeyond1[w] = m.bgeo.x * (b.nhas[w] != 0.0 ? m.bnwhere.w : m.bgeo.w);
+					brec = 1;
 					if (b.bat1.w < 0.5 && m.bown > 0.5) {
 						b.bat1 = m.bat;
 					}
@@ -5926,6 +5927,16 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 				b.l3 = l;
 				b.m3 = met;
 			}
+		}
+	}
+	if (brec >= 0) {
+		// the body past its own, once a beam (Stage 281)
+		b = beam_next(b, m, w, brec);
+		float beyond = m.bgeo.x * (b.nhas[w] != 0.0 ? m.bnwhere.w : m.bgeo.w);
+		if (brec == 0) {
+			b.bbeyond0[w] = beyond;
+		} else {
+			b.bbeyond1[w] = beyond;
 		}
 	}
 	if (head) {
@@ -6627,10 +6638,11 @@ float branch_light(int body, vec4 geo, vec4 at, float own, vec4 next, vec4 next_
 
 // What a ray brings at one wavelength, from its slot `from` on: what passes all it met (x), and what they put in (y).
 // (Stage 169) Its later branch is coloured here, at the slot whose body turned it.
-vec2 ray_shade_from(RayMet m, float nm, int from) {
+// (Stage 281) what the bodies from `from` on do to the light behind them (.xy: what passes, what they put in), and the
+// same from the one after it on (.zw): one walk gives both (the GPU's compiler writes it out where it is called)
+vec4 ray_shade_split(RayMet m, float nm, int from) {
 	float room = room_front();
-	float a = 1.0;
-	float sum = 0.0;
+	vec4 acc = vec4(1.0, 0.0, 1.0, 0.0);
 	for (int k = 0; k < 4; k++) {
 		if (k >= m.count) {
 			break;
@@ -6641,10 +6653,18 @@ vec2 ray_shade_from(RayMet m, float nm, int from) {
 		vec4 slot = met_slot(m, k);
 		float branch = k == m.bslot ? branch_light(int(slot.x), m.bgeo, m.bat, m.bown, vec4(-1.0, 0.0, 1.0, 0.0), vec4(0.0), nm, room) : 0.0;
 		vec2 does = slot_does(slot, met_where(m, k), m.absorb[k], vec2(m.mshare[k], m.mlit[k] + branch), nm, room);
-		sum = sum + a * does.y;
-		a = a * does.x;
+		acc.y = acc.y + acc.x * does.y;
+		acc.x = acc.x * does.x;
+		if (k > from) {
+			acc.w = acc.w + acc.z * does.y;
+			acc.z = acc.z * does.x;
+		}
 	}
-	return vec2(a, sum);
+	return acc;
+}
+vec2 ray_shade_from(RayMet m, float nm, int from) {
+	vec4 split = ray_shade_split(m, nm, from);
+	return vec2(split.x, split.y);
 }
 
 vec2 ray_shade(RayMet m, float nm) {
