@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 292; a landed worktree is its branch, files and all)
+## 0.292.0 (2026-12-07, Stage 292; a landed worktree is its branch, files and all)
 
 - `docs/TDD_292_LANDED_TREES.md`. Tooling only: every digest, record and session as it was.
   - **The train brings a landed branch's worktree along with it**, by a fast-forward in the tree, not by moving the
