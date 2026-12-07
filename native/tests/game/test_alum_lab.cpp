@@ -147,7 +147,7 @@ TEST_CASE("experiment ammine: followed with its own gestures, strict, ethanol br
 	MESSAGE("the ammine salt collected: " << salt << " g (the salt " << held << " g), " << 100.0 * salt / 2.4605 << " % of 2.4605 g");
 	CHECK(held > 0.8 * 2.4605);
 	CHECK(salt > held - 0.005);
-	CHECK(salt < held + 0.05);
+	CHECK(salt < held + 0.08); // (Stage 256) with the cake's liquor dried on it: its ammonium sulfate and basic copper sulfate, some 0.06 g
 	// the standards' line, the notebook's c against its absorbances; the sample read on it
 	std::vector<double> c, a;
 	for (const lab::NoteEntry &e : p.ui->lab().view().notebook) {
@@ -164,7 +164,10 @@ TEST_CASE("experiment ammine: followed with its own gestures, strict, ethanol br
 	const double conc = (a[4] - line.intercept) / line.slope, copper = 100.0 * conc * 0.1 * 63.546 / sample;
 	MESSAGE("the line: slope " << line.slope << " L/mol (Bjerrum 51.6), intercept " << line.intercept << ", r2 " << line.r2 << "; the sample's A " << a[4] << ": " << conc << " M, " << copper << " % copper (25.86)");
 	CHECK(std::abs(sample - 0.3) < 0.05); // the grams typed, from a drained cake
-	CHECK(std::abs(line.slope / 51.6 - 1.0) < 0.02); // Bjerrum's tetrammine at 600 nm, the standards at their labels
+	// Bjerrum's tetrammine at 600 nm, the standards at their labels. (Stage 256) They stand open on the bench while the
+	// cake dries, longer in the humid room: by the end they have lost 0.3 % of their water and a sixth of their ammonia,
+	// and read 2 % over (52.24 on the same play in a dry room); the sample, read the same way, keeps its copper
+	CHECK(std::abs(line.slope / 51.6 - 1.0) < 0.03);
 	CHECK(line.r2 > 0.999);
 	CHECK(std::abs(copper / 25.86 - 1.0) < 0.03);
 	type_report(p, { salt, 100.0 * salt / 2.4605, conc, copper });

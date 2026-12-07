@@ -650,6 +650,38 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	return true;
 }
 
+int64_t Simulation::settled_reach(CellId cell, const Reaction &reaction, bool forward, int64_t size, const CellState &state) const {
+	if (equilibria_.empty()) {
+		return 0;
+	}
+	const SpeciesTable &table = world_.species();
+	const CellMeta &meta = world_.meta(cell);
+	constexpr int TRIES = 6; // the rate's step, and down by halves to a 32nd of it
+	int64_t take = size;
+	for (int i = 0; i < TRIES && take > 0; ++i, take /= 2) {
+		CellState trial = state;
+		bool whole = true;
+		for (const Term &t : reaction.terms()) {
+			int64_t &n = trial.amount[static_cast<size_t>(t.species.index)];
+			n += (forward ? t.nu : -t.nu) * take;
+			whole = whole && n >= 0;
+		}
+		if (!whole) {
+			continue;
+		}
+		const Settling settling = solver_.settle(table, trial, &meta);
+		if (!settling.solved) {
+			return 0;
+		}
+		const AffinityProbe probe(table, settling.moved ? settling.after : trial, reaction.terms(), &meta);
+		double a = 0.0;
+		if (probe.at(0.0, a) && a == a && (a == 0.0 || (a > 0.0) == forward)) {
+			return take;
+		}
+	}
+	return 0;
+}
+
 void Simulation::react(bool again) {
 	const SpeciesTable &table = world_.species();
 	const auto cells = static_cast<size_t>(world_.cell_count());
@@ -889,7 +921,10 @@ void Simulation::react(bool again) {
 					remainder = 0.0;
 				}
 			}
-			const int64_t reached = reach(probe, forward, size);
+			int64_t reached = reach(probe, forward, size);
+			if (reached == 0 && size > 0 && (a == HUGE_VAL || a == -HUGE_VAL)) {
+				reached = settled_reach(cell, reaction, forward, size, state); // (Stage 256: its balance inside its first quantum)
+			}
 			if (reached < size) {
 				size = reached;
 				remainder = 0.0;

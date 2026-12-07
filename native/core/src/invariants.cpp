@@ -1399,6 +1399,11 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			if (feasible <= 0) {
 				continue; // nothing left to go that way: dry, or no vapour
 			}
+			// (Stage 256) a cell past the range already: what would strengthen it further is held (the step's settling, as
+			// a rated reaction's, Stage 130)
+			if (mixtures->ionic > MOST_IONIC_STRENGTH && strengthens(table, reaction.terms(), forward)) {
+				continue;
+			}
 			// (Stage 85) no further than the activity model's range (thermo.hpp, within_range): held at its edge, within
 			// the slack of it, the equilibrium has gone as far as it may
 			const int64_t most = within_range(table, *mixtures, reaction.terms(), forward, feasible);

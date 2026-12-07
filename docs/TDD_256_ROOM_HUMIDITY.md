@@ -76,11 +76,27 @@ What was found, each fixed in general (the user's choices, in order):
   - So it is a rated crystallization with no nucleation (ammonium sulfate's growth a stand-in): in a solution it
     forms as it ages, over days, and a copper sulfate solution keeps clear. It grows only on crystals of its own, and
     the dry-out (below) takes it at its balance at the range's edge, as every crystallization of the solution.
+- **A crystal whose ion is taken as it comes** (`sim.cpp`, `settled_reach`). The brochantite the cake carries
+  into the 100 mL flask of 1 M ammonia did not dissolve: the copper read 25.17 % (pure 25.86).
+  - Its free copper ion's balance there is some 1e-14 mol/L, under a quantum in the flask. With none of the ion,
+    its affinity to dissolve is boundless, and a rate's step is asked. But one quantum of the crystal is 4 quanta of
+    free copper, already past that balance, so `reach` gave its step's end as nothing.
+  - The ammonia takes the copper as its ammine as it comes. A rated reaction whose affinity is boundless while its
+    first quantum crosses its balance is that case, and nothing else is. Its step is now judged on the cell as the
+    fast equilibria leave it: the rate's step, then halves of it down to a 32nd, until one after which they leave
+    its affinity in its direction (none: nothing).
+  - In 1 M ammonia the 35 mg dissolves within seconds. In pure water it dissolves only to its balance (0.05 %: 2e-7
+    mol/L of copper). Test: `a crystal dissolving into a solution that takes its ion on as it comes ...`.
 - **A leak past the range** (`sim.cpp`, the step's own settling). When the joint solve gave no answer, a cell a
   quantum's rounding past the range had no bound at all (`within_range` returns everything for a cell past it). The
   brochantite dissolved and the water boiled away to its last quantum, leaving 0.7 mmol of ions in 1e-12 mol of
   water. Now a cell past the range takes a reaction that would strengthen it no further, as a rated reaction
   already did (Stage 130). Invariant **X3** (§18): no step carries a solution past the range, or further past it.
+  - P1 reads the same hold: on a cell past the range it asks nothing of a reaction that would strengthen it (alum
+    saturated at 80–90 °C stands at an ionic strength near 27, its aluminium hydroxide's dissolving held).
+  - The settlings' corpus (`native/tests/data/corpus/settled.jsonl`, Stage 149) kept one such leak: line 1232, a
+    48 µg film past the range in the separate experiment losing 120,000 quanta of its water to steam. The step
+    now holds it, so the line is removed; every other line settles as it was kept.
 - **A solution dried out** (`sim.cpp`, `project`; GAME_SPEC §8). The user chose a general rule: a solution's last
   solvent leaving past the activity model's range leaves its ions as the most stable solids they can form, never as
   ions without water.
@@ -102,8 +118,8 @@ What was found, each fixed in general (the user's choices, in order):
     Step 15 washes with 10 mL of it; step 17 with 10 mL of ethanol.
   - The bottle is at room temperature, not chilled (a simplification).
 - **The result**, strict: the salt collected is 2.426 g, 98.6 % of the 2.4605 g it could make. The cake dries to 2 µg
-  of water and holds 0.024 g of ammonium sulfate and 0.027 g of brochantite from its liquor. Its copper reads
-  25.96 % (pure 25.86).
+  of water and holds some 0.06 g of ammonium sulfate and brochantite from its liquor (0.029 g and 0.033 g). The
+  brochantite dissolves in the flask's ammonia, and its copper reads 25.91 % (pure 25.86).
 - A drained film of salt water in dry air (`test_alum.cpp`): 99.99999 % of its salt as crystals and 54 pg of water
   after a minute. Before, it stood at the edge, its water held.
 
@@ -158,6 +174,12 @@ difference.
   dissolved species now part with their solvent's share.
 - `test_ui.cpp` (ui.28): the last drop is the bottom layer's if it is nearer blue than green (Open, below).
 - `test_stream.cpp` (stream.7): frames 399 and 401 sampled, not 400 (Open, below).
+- `test_alum_lab.cpp`, the ammine's strict run:
+  - the salt weighed may exceed the ammine salt by 0.08 g, not 0.05: the cake's dried liquor, 0.06 g;
+  - the standards' slope is held to Bjerrum's 51.6 within 3 %, not 2 %. It reads 52.66 L/mol. The standards stand
+    open in their cuvettes while the cake dries, and longer in the humid room: by the end they have lost 0.33 % of
+    their water and a sixth of their ammonia, against 0.14 % in a dry room, where the same play reads 52.24. Main read
+    52.12. The sample is read the same way, and its copper holds to 0.2 %.
 
 ## 5. Records
 

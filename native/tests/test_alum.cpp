@@ -238,6 +238,49 @@ TEST_CASE("a solution dried out: a film of salt water in dry air leaves its salt
 	CHECK(amount(sodium_ion) + amount(sodium_chloride) == doctest::Approx(salt));
 }
 
+TEST_CASE("a crystal dissolving into a solution that takes its ion on as it comes: basic copper sulfate goes into ammonia as the ammine, and into water hardly at all (Stage 256)") {
+	// 8.4 umol of brochantite in a billion grains (35 mg: what the ammine salt's drying leaves) in 100 mL of 1 M ammonia at
+	// 20 C. Its free copper ion's balance is some 1e-14 mol/L, under a quantum in the flask: one quantum of the crystal
+	// is past it before the ammonia takes the copper as its ammine. Its step is judged as the cell stands once the fast
+	// equilibria have taken it, and the crystal dissolves within seconds (before, it stood: its first quantum was its
+	// step's end). In pure water nothing takes the copper, and it dissolves only to its balance.
+	using namespace builtin;
+	const double broch = 8.37e-6;
+	const auto run = [&](double nh3, double &left, double &cu) {
+		World::Builder b(builtin_species());
+		const CellId cell = b.add_cell("flask");
+		const CellId bath = b.add_reservoir("bath", 293.15);
+		b.add_edge(cell, bath, PHASES_NONE, 1e6);
+		b.set_amount(cell, water, Amount{ quanta(5.19) });
+		if (nh3 > 0.0) {
+			b.set_amount(cell, ammonia_aq, Amount{ quanta(nh3) });
+		}
+		b.set_amount(cell, brochantite, Amount{ quanta(broch) }).set_particles(cell, brochantite, 1000000000);
+		b.set_temperature(cell, 293.15);
+		std::string why;
+		auto world = b.build(&why);
+		REQUIRE_MESSAGE(world.has_value(), why);
+		Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+		for (int step = 1; step <= 300; ++step) {
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(builtin_species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+		}
+		const CellState &st = sim.world().snapshot_cell(cell);
+		const auto mol = [&](SpeciesId s) { return static_cast<double>(st.amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM; };
+		left = mol(brochantite);
+		cu = mol(copper_ion) + mol(copper_hydroxide_ion) + mol(copper_ammine_1) + mol(copper_ammine_2) + mol(copper_ammine_3) + mol(copper_ammine_4) + mol(copper_trihydroxo) + mol(copper_tetrahydroxo);
+	};
+	double left = 0.0, cu = 0.0;
+	run(0.1, left, cu);
+	MESSAGE("in 1 M ammonia after 5 s: " << left / broch * 100.0 << " % of the crystal left, " << cu * 1e6 << " umol of copper dissolved");
+	CHECK(left == 0.0);
+	CHECK(cu == doctest::Approx(4.0 * broch).epsilon(1e-6));
+	run(0.0, left, cu);
+	MESSAGE("in water after 5 s: " << left / broch * 100.0 << " % of the crystal left, " << cu * 1e12 << " pmol of copper dissolved");
+	CHECK(left > 0.999 * broch);
+}
+
 TEST_CASE("invariants: a step that carries a solution past the activity model's range is detected, and one that leaves it no further past is not: X3 (Stage 256)") {
 	// a film of 10 mg of water with 15 mol/kg of sodium chloride, a step of it honest; then its water halved as the step
 	// ends (30 mol/kg: past the range of 20), and the same film past it before and after alike

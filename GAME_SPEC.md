@@ -1531,6 +1531,13 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
   it grows only on crystals of its own). A cell past the range already (a quantum's rounding) is taken no
   further by any reaction, fast or rated (X3); what no solid of the tables can take stays at the edge.
+- **A crystal whose ion is taken as it comes** (Stage 256). A rated reaction's step ends where its affinity would
+  pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
+  quantum already passes zero, its balance lies inside its first quantum: the fast equilibria hold that species
+  under one (brochantite into ammonia: its free copper's balance some 1e-14 mol/L, the copper taken as the ammine).
+  Its step is then judged on the cell as the fast equilibria leave it: the rate's step, or the largest of its halves
+  down to a 32nd after which they leave the affinity in its direction, or nothing. Brochantite dissolves into 1 M
+  ammonia within seconds, and into pure water only to its balance.
 
 **What follows without being written:** water under dry air evaporates until its partial
 pressure is the saturation pressure, and cools doing it. A flask of boiling water sits at the

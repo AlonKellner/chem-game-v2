@@ -25,8 +25,12 @@
   - **New solids**: ammonium sulfate (NBS 1982; S° to the CRC Handbook's solubility) and brochantite, the basic copper
     sulfate (Zittlau et al. 2012's S°, NBS's ΔfG; log K 15.32 against the compilations' 15.22–15.44; it grows only on
     crystals of its own, which a dried-out solution gives it), each held by a measured test.
+  - **A crystal whose ion is taken as it comes**: a rated reaction whose balance lies inside its first quantum (its
+    product held under a quantum by the fast equilibria: brochantite's copper in ammonia, as the ammine) has its step
+    judged on the cell as they leave it; brochantite dissolves into 1 M ammonia within seconds, into water only to its
+    balance.
   - **The ammine experiment** washes its cake with 1:1 ammonia-ethanol, then ethanol, as the procedure does: in the
-    humid room it dries, 98.6 % collected, its copper 25.96 %.
+    humid room it dries, 98.6 % collected, its copper 25.91 % (pure 25.86).
   - **The guide** holds a gas's dissolved form (CO₂(aq), NH₃(aq)) to 1 % of itself a step: the iodine clock's water
     in the room's carbon dioxide converges again (0.86 of a resolution; the demo 0.2 % more steps).
   - The search, the cabinet's themes and the trust page count steam as room air.
