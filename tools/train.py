@@ -1,0 +1,546 @@
+#!/usr/bin/env python3
+"""The land queue and its train (Stage 276, docs/WORKFLOW.md "Landing"): every signed-off stage lands with the others
+ready beside it, after one full gate on GitHub's runners for them all.
+
+  train.py enqueue BRANCH TIP WORKTREE   # (tools/land.py land) a signed-off branch in the queue, in its order
+  train.py conduct                       # the conductor: trains made and landed until the queue is empty (one at a time
+                                         #   on the machine: conductor.lock; tools/land.py land starts it)
+  train.py queue                         # the queue, the train on its way and each branch's last outcome
+  train.py banner                        # (Stage 277) at every make: this worktree's branch's outcome, if it has one
+  train.py --self-test
+
+The queue (~/Library/Caches/chem-game-v2/land/queue.json, under queue.lock) holds each branch's tip as signed off, in
+the order of the sign-offs. The conductor takes every branch queued, and on a scratch worktree (.claude/worktrees/
+train) makes the train: for each in order, main's tip so far merged into it ("Stage N: main merged"), its version
+(CHANGELOG.md's heading, GAME_SPEC.md's Version line: "Stage N: GAME_SPEC x.y.z"), and its merge ("Merge Stage N:
+..."): the history a land made one at a time. A branch that conflicts, or whose sessions' records the merge marks for
+re-recording, leaves the queue with what to do (its outcome). Then the fast tier on the train's tip (the local
+commit gate, as a pre-land's), and CI's full gate on it (pushed to land/train; preland.yml): one run for every
+branch in it. A tip whose tree a passed run has already met (a pre-land's merge, the version's lines apart) is not
+run again.
+
+Passed: main, and every branch at its merge, pushed at once (--atomic, main leased at the tip it was made on), the
+main checkout brought to it; each branch's outcome "landed". Failed: the train halved (the user's choice, 2026-12-07:
+fewer runs, a slower recovery, against every prefix at once): its first half alone made and gated; passed, it lands
+and the rest wait for the next train; failed, halved again; a train of one that fails (its failed jobs run once
+more first: a runner's failure is not the branch's) leaves the queue with CI's address. Main moved meanwhile (a land
+by LAND_TRAIN=0): the train made again on it.
+
+Each branch's outcome is in its state (tools/land.py's <branch>.json: "train": queued, on its way, landed, conflict,
+records, failed), which `make land` waits on and prints. The conductor's log: land/train.log.
+"""
+import fcntl
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import land as L  # noqa: E402  (its git, states, versions, CI verdicts)
+
+ROOT = L.ROOT
+WAIT_S = float(os.environ.get("LAND_CI_WAIT_S", "5400"))
+VERSION_FILES = ("CHANGELOG.md", "GAME_SPEC.md")
+
+
+def queue_path():
+    return os.path.join(L.cache_dir(), "queue.json")
+
+
+class Queue:
+    """queue.json under queue.lock: [{branch, tip, worktree, stage, at}], in the order of the sign-offs."""
+
+    def __enter__(self):
+        self.lock = open(queue_path() + ".lock", "w")
+        fcntl.flock(self.lock, fcntl.LOCK_EX)
+        try:
+            self.items = json.load(open(queue_path()))
+        except (OSError, ValueError):
+            self.items = []
+        return self
+
+    def __exit__(self, *exc):
+        tmp = queue_path() + f".{os.getpid()}"
+        with open(tmp, "w") as f:
+            json.dump(self.items, f, indent=1)
+        os.replace(tmp, queue_path())
+        self.lock.close()
+
+
+def enqueued(items, entry):
+    """ITEMS with ENTRY in its place: a branch queued again keeps its place, at its new tip."""
+    for i, it in enumerate(items):
+        if it["branch"] == entry["branch"]:
+            return items[:i] + [{**it, **{k: v for k, v in entry.items() if k != "at"}}] + items[i + 1:]
+    return items + [entry]
+
+
+def dequeued(items, branches):
+    return [it for it in items if it["branch"] not in branches]
+
+
+def outcome(b, train, **more):
+    L.save_state(b, {**L.load_state(b), "train": train, "train_at": int(time.time()), **more})
+
+
+def log(text):
+    print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
+
+
+def enqueue(b, tip, worktree):
+    with Queue() as q:
+        q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
+                                     "at": int(time.time())})
+        place = [it["branch"] for it in q.items].index(b) + 1
+    outcome(b, "queued", train_tip=tip)
+    return place
+
+
+# ------------------------------------------------------------------------------------------------ the train made
+
+DRY = L.MAIN != "main"  # (a dry run: LAND_MAIN another ref, LAND_STATE_DIR its own queue)
+TRAIN_REF = "land/train" if not DRY else "land/train-" + re.sub(r"[^\w.-]", "-", L.MAIN)
+
+
+def scratch_dir():
+    _, primary = L.worktrees()
+    return os.path.join(primary, ".claude", "worktrees", "train" if not DRY else "train-dry")
+
+
+def sh(*args, cwd):
+    return L.git(*args, cwd=cwd, check=False)
+
+
+def make_train(entries, main_tip, scratch):
+    """The train on MAIN_TIP for ENTRIES in order: (tip, [(entry, its landed commit)], [(entry, why, what)]): those
+    left out, why ('conflict' or 'records') and what (the files)."""
+    if not os.path.isdir(scratch):
+        L.git("worktree", "add", "--detach", scratch, main_tip)
+    sh("merge", "--abort", cwd=scratch)
+    L.git("reset", "--hard", "-q", cwd=scratch)
+    L.git("clean", "-fdq", "-e", "native/build*", "-e", "engines/godot/bin", "-e", "engines/godot/.godot", cwd=scratch)
+    subprocess.run(["tools/setup_git.sh"], cwd=scratch, capture_output=True)
+    tip, carried, left = main_tip, [], []
+    git_dir = L.out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch)
+    for e in entries:
+        b, n = e["branch"], e["stage"]
+        L.git("checkout", "--detach", "-q", e["tip"], cwd=scratch)
+        mark = os.path.join(git_dir, "golden_rerecord")
+        if os.path.exists(mark):
+            os.unlink(mark)
+        if sh("merge-base", "--is-ancestor", tip, "HEAD", cwd=scratch).returncode != 0:
+            landed = re.findall(r"Merge Stage (\d+)", L.out("log", "--format=%s", "--merges", "--first-parent",
+                                                            f"{L.out('merge-base', 'HEAD', tip, cwd=scratch)}..{tip}", cwd=scratch))
+            msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
+            attrs = [] if sh("cat-file", "-e", "HEAD:.gitattributes", cwd=scratch).returncode == 0 else [f"--attr-source={tip}"]
+            r = sh(*attrs, "merge", "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
+            if r.returncode != 0:
+                files = L.out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
+                sh("merge", "--abort", cwd=scratch)
+                left.append((e, "conflict", files))
+                continue
+            if os.path.exists(mark) and os.path.getsize(mark) > 0:
+                # (Stage 277) the sessions played on the train's build and re-recorded, where every reading is one
+                # side's (the train's or the branch's) or within its instrument's resolution of one; else left out
+                log(f"{b}: its merge marks {', '.join(open(mark).read().split())[:200]}: re-recorded on the train's build")
+                moved = L.rerecord(scratch, e["tip"], main_rev=tip)
+                os.unlink(mark)
+                if moved:
+                    sh("reset", "--hard", "-q", cwd=scratch)
+                    left.append((e, "records", moved[:20]))
+                    continue
+                L.git("add", "bench/sessions", cwd=scratch)
+                L.git("commit", "-q", "-m", f"Stage {n}: the sessions re-recorded on the merged build (every "
+                      "measured result main's or the branch's)", cwd=scratch)
+        version = versioned(scratch, n)
+        branch_landed = L.out("rev-parse", "HEAD", cwd=scratch)
+        L.git("checkout", "--detach", "-q", tip, cwd=scratch)
+        changelog = L.git("show", f"{branch_landed}:CHANGELOG.md", cwd=scratch).stdout
+        summary = L.summary_of(changelog, n)
+        msg = f"Merge Stage {n}: {summary}" + (f" (GAME_SPEC {version})" if version else "")
+        r = sh("merge", "--no-ff", "-q", "-m", msg, branch_landed, cwd=scratch)
+        if r.returncode != 0:  # (it holds the train's tip: a merge into it cannot conflict)
+            sh("merge", "--abort", cwd=scratch)
+            left.append((e, "conflict", [r.stderr.strip()[-200:]]))
+            continue
+        tip = L.out("rev-parse", "HEAD", cwd=scratch)
+        carried.append((e, branch_landed))
+    return tip, carried, left
+
+
+def versioned(scratch, n):
+    """The stage's version on the commit checked out in SCRATCH (land.py's rule: 0.N.0 past main's minor, else the
+    next patch, read from the train's tip so far), committed; None for an entry that changes no version."""
+    path = os.path.join(scratch, "CHANGELOG.md")
+    changelog = open(path, encoding="utf-8").read()
+    heading = re.search(rf"^## Unreleased \((.*Stage {n}\b.*)\)$", changelog, re.M)
+    if not heading:
+        return None
+    spec_path = os.path.join(scratch, "GAME_SPEC.md")
+    spec = open(spec_path, encoding="utf-8").read()
+    version = L.next_version(spec, n)
+    changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
+    spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
+    open(path, "w", encoding="utf-8").write(changelog)
+    open(spec_path, "w", encoding="utf-8").write(spec)
+    if subprocess.run([sys.executable, "-I", "tools/lint_changelog.py"], cwd=scratch, capture_output=True).returncode != 0:
+        raise SystemExit(f"train: CHANGELOG.md after Stage {n}'s version does not lint")
+    L.git("commit", "-q", "-am", f"Stage {n}: GAME_SPEC {version}", cwd=scratch)
+    return version
+
+
+# ------------------------------------------------------------------------------------------------ the gates
+
+def fast_tier(scratch, tip):
+    env = dict(os.environ, SLOTS_WAIT_MOST_S=os.environ.get("LAND_TRAIN_SLOTS_WAIT_S", "60"), LEVEL="commit", GATE_QUEUE="0", GATE_NICE="0", GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"),
+               GATE_TEST_BUDGET_S=os.environ.get("GATE_TEST_BUDGET_S", "30"))
+    env.pop("GATE_QUEUE_HELD", None)
+    logf = os.path.join(L.cache_dir(), f"train.gate.{tip[:9]}.log")  # (a train's own: the next's does not hide it)
+    for f in glob.glob(os.path.join(L.cache_dir(), "train.gate.*.log")):  # (a week's kept)
+        if os.path.getmtime(f) < time.time() - 7 * 86400:
+            os.unlink(f)
+    slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots",
+             os.environ.get("JOBS", str(max(1, (os.cpu_count() or 2) // 2))), "--kind", "gate", "--name", "train", "--"]
+    with open(logf, "w") as f:
+        rc = subprocess.run(slots + ["./gates.sh"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
+    return "ok" if rc in (0, 75) else "fail", logf  # (75: no slots within a minute: left to CI's full gate)
+
+
+def passed_before(tip, entries, diff=None, state=None):
+    """(Stage 276) A merge whose run passed and whose tree is TIP's but for the versions' and sign-offs' lines: a
+    pre-land's merge of a train of one, most often. Its commit, or None."""
+    diff = diff or (lambda a, b: L.out("diff", "--name-only", a, b).split())
+    state = state or (lambda sha: L.ci_state(sha)[0])
+    for e in entries:
+        for sha in reversed(L.load_state(e["branch"]).get("ci_shas", [])):
+            if L.git("cat-file", "-e", sha, check=False).returncode != 0:
+                continue
+            changed = diff(sha, tip)
+            if all(f in VERSION_FILES or L.SIGN_OFF_ONLY.match(f) for f in changed) and state(sha) == "ok":
+                return sha
+    return None
+
+
+def ci_gate(tip, entries):
+    """CI's full gate on TIP (pushed to land/train), or a passed run on the same tree: (state, url)."""
+    if L.LAND_CI == "0" or not L.git("remote", check=False).stdout.strip():
+        return "ok", "(LAND_CI=0: the local fast tier alone)"
+    before = passed_before(tip, entries)
+    if before:
+        state, url = L.ci_state(before)
+        log(f"CI's full gate passed on {before[:9]}, the same tree but the versions: not run again")
+        return state, url
+    # (no wait for CI's queue: the train is the run every land waits for, and GitHub queues it as it would later)
+    r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{TRAIN_REF}", check=False)
+    if r.returncode != 0:
+        return "offline", r.stderr.strip()[-200:]
+    log(f"{tip[:9]} pushed to {TRAIN_REF}: CI's full gate runs on it")
+    end, said, misses = time.time() + WAIT_S, "", 0
+    while True:
+        state, url = L.ci_state(tip)
+        misses = misses + 1 if state == "offline" else 0
+        if state in ("ok", "failed", "cancelled") or misses >= L.CI_MISSES or time.time() >= end:
+            return state, url
+        if state != said:
+            log(f"CI's full gate on {tip[:9]}: {state} {url}")
+            said = state
+        time.sleep(L.CI_POLL_S)
+
+
+def run_of(url):
+    m = re.search(r"/runs/(\d+)", url or "")
+    return m.group(1) if m else ""
+
+
+def rerun_failed(url):
+    """A train of one whose run failed: its failed jobs once more (a runner's failure is not the branch's)."""
+    run = run_of(url)
+    if not run:
+        return False
+    return subprocess.run(["gh", "run", "rerun", str(run), "--failed"], cwd=ROOT, capture_output=True).returncode == 0
+
+
+# ------------------------------------------------------------------------------------------------ landed
+
+def land_train(tip, main_tip, carried):
+    """Main and every branch at its merge, at once; the main checkout brought to TIP."""
+    # (a dry run's branches stay here: pushed, each would start a commit gate of its own)
+    refs = [f"{tip}:refs/heads/{L.MAIN}"] + ([] if DRY else [f"{c}:refs/heads/{e['branch']}" for e, c in carried])
+    if L.git("remote", check=False).stdout.strip():
+        r = L.git("push", "-q", "--atomic", f"--force-with-lease={L.MAIN}:{main_tip}", "origin", *refs, check=False)
+        if r.returncode != 0:
+            return f"the push was refused: {r.stderr.strip()[-300:]}"
+        L.git("push", "-q", "origin", f":refs/heads/{TRAIN_REF}", check=False)
+    _, primary = L.worktrees()
+    if L.MAIN == "main":
+        if L.out("rev-parse", "--abbrev-ref", "HEAD", cwd=primary) != "main":
+            return f"{primary} is not on main: main pushed, the checkout not moved"
+        r = L.git("merge", "--ff-only", "-q", tip, cwd=primary, check=False)
+        if r.returncode != 0:
+            return f"the main checkout not brought to {tip[:9]}: {r.stderr.strip()[-200:]}"
+    else:
+        L.git("update-ref", f"refs/heads/{L.MAIN}", tip, main_tip, check=False)
+    for e, c in carried:  # (the branch's own ref here, where its worktree has not moved on)
+        if L.out("rev-parse", e["branch"]) == e["tip"]:
+            L.git("update-ref", f"refs/heads/{e['branch']}", c, e["tip"], check=False)
+    return ""
+
+
+# ------------------------------------------------------------------------------------------------ the conductor
+
+def halves(n):
+    """A failed train of N: the first half, gated alone next (the rest wait for the next train)."""
+    return max(1, n // 2)
+
+
+def conduct_once(entries):
+    """One train for ENTRIES (in the queue's order): what landed, [branch]; the outcomes written."""
+    main_tip = L.out("rev-parse", L.MAIN)
+    scratch = scratch_dir()
+    tip, carried, left = make_train(entries, main_tip, scratch)
+    for e, why, what in left:
+        hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
+                "records": "its sessions' readings on the merged build moved beyond their instruments' resolution "
+                           "(train_files: what moved): with the user's approval, make pre-land APPROVED=1 on the "
+                           "branch, then make land again"}[why]
+        outcome(e["branch"], why, train_files=what, train_hint=hint)
+        log(f"{e['branch']}: {why} ({', '.join(what)[:200]}): left out")
+    with Queue() as q:
+        q.items = dequeued(q.items, {e["branch"] for e, _, _ in left})
+    if not carried:
+        return []
+    names = [e["branch"] for e, _ in carried]
+    log(f"the train {tip[:9]} on main's {main_tip[:9]}: {', '.join(names)}")
+    for e, _ in carried:
+        outcome(e["branch"], "on its way", train_with=names)
+    local, logf = fast_tier(scratch, tip)
+    state, url = ("failed", logf) if local != "ok" else ci_gate(tip, [e for e, _ in carried])
+    log(f"the train {tip[:9]}: {'local tier failed' if local != 'ok' else 'CI ' + state} {url}")
+    if state == "ok":
+        if L.out("rev-parse", L.MAIN) != main_tip:
+            log("main moved while the train was gated: made again on it")
+            return None
+        err = land_train(tip, main_tip, carried)
+        if err:
+            log(f"not landed: {err}")
+            for e, _ in carried:
+                outcome(e["branch"], "queued", train_error=err)
+            return []
+        with Queue() as q:
+            q.items = dequeued(q.items, set(names))
+        for e, c in carried:
+            outcome(e["branch"], "landed", train_main=tip, train_url=url, train_commit=c)
+        log(f"landed {', '.join(names)}: main at {tip[:9]}")
+        if L.MAIN == "main":
+            _, primary = L.worktrees()
+            subprocess.run([sys.executable, "-I", os.path.join(primary, "tools", "verify_main.py"), "merged", tip],
+                           cwd=primary, check=False, capture_output=True)
+            L.start_refresh(primary)  # (the other branches' pre-lands, locally: a refresh pushes nothing to CI)
+        return names
+    if state in ("offline",):
+        log("GitHub cannot be asked: the train waits and tries again")
+        time.sleep(300)
+        return []
+    if len(carried) == 1:
+        e = carried[0][0]
+        if local == "ok" and not L.load_state(e["branch"]).get("train_rerun") and rerun_failed(url):
+            outcome(e["branch"], "on its way", train_rerun=url)
+            log(f"{e['branch']}: its failed jobs run once more")
+            return []
+        with Queue() as q:
+            q.items = dequeued(q.items, {e["branch"]})
+        outcome(e["branch"], "failed", train_url=url, train_rerun=None,
+                train_hint=(f"its log: gh run view {run_of(url)} --log-failed" if run_of(url) else
+                            f"the train's local tier failed: its log {url}") + "; fixed on the branch, make land again")
+        log(f"{e['branch']}: failed alone: out of the queue")
+        return []
+    first = [e for e, _ in carried][:halves(len(carried))]
+    log(f"failed: halved, {', '.join(e['branch'] for e in first)} alone next")
+    return conduct_once(first)
+
+
+def conduct(args=None):
+    lock = open(os.path.join(L.cache_dir(), "conductor.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("train: a conductor is running already")
+        return 0
+    rounds = 0
+    while rounds < 200:
+        rounds += 1
+        with Queue() as q:
+            entries = list(q.items)
+        if not entries:
+            log("the queue is empty")
+            return 0
+        for e in entries:  # (a branch's tip moved on after its sign-off: it lands as signed off; a newer one queues again)
+            if L.git("cat-file", "-e", e["tip"], check=False).returncode != 0:
+                with Queue() as q:
+                    q.items = dequeued(q.items, {e["branch"]})
+                outcome(e["branch"], "failed", train_hint=f"its tip {e['tip'][:9]} is gone: make land again")
+        landed = conduct_once(entries)
+        if landed is None:
+            continue
+    return 0
+
+
+def start_conductor():
+    """The conductor in the background, from the main checkout's tools (the newest), unless one runs."""
+    lock = open(os.path.join(L.cache_dir(), "conductor.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(lock, fcntl.LOCK_UN)
+    except OSError:
+        return False
+    _, primary = L.worktrees()
+    script = os.path.join(primary, "tools", "train.py")
+    if not os.path.exists(script):
+        script = os.path.abspath(__file__)
+    logf = open(os.path.join(L.cache_dir(), "train.log"), "a")
+    subprocess.Popen([sys.executable, "-I", script, "conduct"], cwd=primary, stdout=logf, stderr=subprocess.STDOUT,
+                     stdin=subprocess.DEVNULL, start_new_session=True)
+    return True
+
+
+def wait_for(b, since):
+    """Until B's outcome is final: printed as it changes; 0 when it landed."""
+    said = ""
+    while True:
+        s = L.load_state(b)
+        train = s.get("train", "")
+        line = f"land: {b}: {train}" + (f" with {', '.join(s['train_with'])}" if train == "on its way" and s.get("train_with") else "")
+        if line != said and s.get("train_at", 0) >= since:
+            print(f"{time.strftime('%H:%M:%S')} {line}", flush=True)
+            said = line
+        if s.get("train_at", 0) >= since and train in ("landed", "conflict", "records", "failed"):
+            if train == "landed":
+                print(f"land: Stage {L.stage_of(b)} on main at {s.get('train_main', '')[:9]} {s.get('train_url', '')}")
+                return 0
+            print(f"   {s.get('train_hint', '')}" + (f" {s.get('train_url')}" if s.get("train_url") else ""))
+            return 1
+        time.sleep(15)
+
+
+def show_queue(args=None):
+    with Queue() as q:
+        items = list(q.items)
+    print(f"train: {len(items)} queued" + (":" if items else ""))
+    for i, it in enumerate(items, 1):
+        s = L.load_state(it["branch"])
+        print(f"  {i}. {it['branch']} at {it['tip'][:9]}, signed off {time.strftime('%H:%M', time.localtime(it['at']))}: "
+              f"{s.get('train', 'queued')}")
+    logf = os.path.join(L.cache_dir(), "train.log")
+    if items and os.path.exists(logf):  # (Stage 277) where the train on its way is
+        print("  the conductor's last lines:")
+        for line in open(logf).read().splitlines()[-4:]:
+            print(f"    {line[:200]}")
+    # the outcomes of the last day's trains, the branches out of the queue (landed, left out, failed)
+    queued = {it["branch"] for it in items}
+    done = []
+    for f in glob.glob(os.path.join(L.cache_dir(), "*.json")):
+        b = os.path.basename(f)[:-5]
+        s = L.load_state(b) if b not in queued and b != "queue" else {}
+        if s.get("train") and s.get("train_at", 0) > time.time() - 86400:
+            done.append((s["train_at"], b, s))
+    for at, b, s in sorted(done, reverse=True):
+        print(f"  {time.strftime('%H:%M', time.localtime(at))} {b}: {s['train']}"
+              + (f" ({s['train_url']})" if s.get("train_url") else "")
+              + (f": {s['train_hint']}" if s.get("train_hint") and s["train"] != "landed" else ""))
+    return 0
+
+
+def banner(args=None, branch=None, head=None, state=None, now=None):
+    """(Stage 277) At every make in a worktree: its branch's train outcome, the session told without asking. A land
+    once (then marked said); a conflict, a records' move or a failure while the branch stands where it was queued."""
+    if branch is None:
+        r = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+        branch = r.stdout.strip()
+        if not branch or branch == "main":
+            return 0
+    s = L.load_state(branch) if state is None else state
+    what, at = s.get("train"), s.get("train_at", 0)
+    now = time.time() if now is None else now
+    if what not in ("landed", "conflict", "records", "failed") or at < now - 3 * 86400:
+        return 0
+    when = time.strftime("%H:%M", time.localtime(at))
+    if what == "landed":
+        if s.get("train_said"):
+            return 0
+        print(f"!! land: {branch} landed at {when} (main at {s.get('train_main', '')[:9]}, with "
+              f"{', '.join(s.get('train_with') or [branch])}): the worktree can go", file=sys.stderr)
+        if state is None:
+            L.save_state(branch, dict(s, train_said=int(now)))
+        return 0
+    if head is None:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if head != s.get("train_tip"):
+        return 0  # (the branch moved on: its fix is under way)
+    print(f"!! land: {branch} not landed ({what}, {when}): {s.get('train_hint', '')}"
+          + (f" [{', '.join(s.get('train_files') or [])[:160]}]" if s.get("train_files") else ""), file=sys.stderr)
+    return 0
+
+
+def self_test():
+    items = enqueued([], {"branch": "stage-1", "tip": "a", "at": 1})
+    items = enqueued(items, {"branch": "stage-2", "tip": "b", "at": 2})
+    items = enqueued(items, {"branch": "stage-1", "tip": "c", "at": 3})
+    assert [(i["branch"], i["tip"], i["at"]) for i in items] == [("stage-1", "c", 1), ("stage-2", "b", 2)], items
+    assert [i["branch"] for i in dequeued(items, {"stage-1"})] == ["stage-2"]
+    assert [halves(n) for n in (1, 2, 3, 4, 5, 8)] == [1, 1, 1, 2, 2, 4]
+    # a passed run on the same tree but the versions' lines stands; one that changed code does not
+    saved = L.load_state
+    L.load_state = lambda b: {"ci_shas": ["m1", "m2"]}
+    real_git = L.git
+    L.git = lambda *a, **k: subprocess.CompletedProcess(a, 0, "", "")
+    try:
+        assert passed_before("t", [{"branch": "b"}], diff=lambda a, b: ["CHANGELOG.md", "GAME_SPEC.md"],
+                             state=lambda sha: "ok") == "m2"
+        assert passed_before("t", [{"branch": "b"}], diff=lambda a, b: ["GAME_SPEC.md", "tools/x.py"],
+                             state=lambda sha: "ok") is None
+        assert passed_before("t", [{"branch": "b"}], diff=lambda a, b: ["docs/TDD_9_X.md"],
+                             state=lambda sha: "failed") is None
+    finally:
+        L.load_state, L.git = saved, real_git
+    import io
+    import contextlib
+    day = 86400
+    for st, head, now, said in ((dict(train="landed", train_at=100, train_main="abc"), "x", 100, True),
+                                (dict(train="landed", train_at=100, train_said=1), "x", 100, False),
+                                (dict(train="conflict", train_at=100, train_tip="t", train_hint="h"), "t", 100, True),
+                                (dict(train="conflict", train_at=100, train_tip="t", train_hint="h"), "u", 100, False),
+                                (dict(train="failed", train_at=100, train_tip="t"), "t", 100, True),
+                                (dict(train="failed", train_at=100, train_tip="t"), "t", 100 + 4 * day, False),
+                                (dict(train="on its way", train_at=100, train_tip="t"), "t", 100, False)):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            banner(branch="stage-1", head=head, state=st, now=now)
+        assert bool(err.getvalue()) == said, (st, head, err.getvalue())
+    print("train: self-test ok")
+    return 0
+
+
+def main(argv):
+    if argv[:1] == ["--self-test"]:
+        return self_test()
+    if argv[:1] == ["enqueue"] and len(argv) == 4:
+        print(f"train: {argv[1]} queued, {enqueue(*argv[1:])} in the queue")
+        return 0
+    if argv[:1] == ["conduct"]:
+        return conduct()
+    if argv[:1] == ["queue"]:
+        return show_queue()
+    if argv[:1] == ["banner"]:
+        try:
+            return banner()
+        except Exception:  # (a banner never fails a make)
+            return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

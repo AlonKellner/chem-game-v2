@@ -592,6 +592,12 @@ paragraph: a line break inside one reads as a space.
   superseded); `tools/merge_added.py` (the merge driver `added`: ARCHITECTURE's and REQUIREMENTS' lines both sides
   added kept); `workflows/stage.yml` queued, not cancelled, and none for documents alone; `smoke.yml` and
   `determinism.yml` from `verify-main.yml` once main is quiet.
+- (Stage 276) `tools/train.py` (the land queue, `queue.json`; the conductor: a train of every queued branch merged on
+  main's tip in `.claude/worktrees/train`, one fast tier and one CI full gate on `land/train`, landed at once by an
+  atomic push, halved on a failure); `tools/land.py`'s `make land` queues (`LAND_TRAIN`), a refresh pushes nothing,
+  `LAND_STATE_DIR`.
+- (Stage 277) `tools/train.py`'s re-records on the train (`tools/land.py` `rerecord`'s `main_rev`: the train's tip)
+  and `banner` (a worktree's branch's outcome at every make: the Makefile's `_train_banner`); `make land-status`.
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the

@@ -18,6 +18,27 @@
     with the user's approval; every session as it was.
   - **ksp's second fill 20 mL, not 30**: 30 overfilled the burette, and what ran down its outside dripped into flask
     B uncounted (the student's [OH-] 17 % low). Re-recorded with the user's approval.
+## 0.279.5 (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
+
+- `docs/TDD_277_TRAIN_RECORDS.md`. **Tooling only**: every digest, record and session as it was.
+  - **A train re-makes the sessions' records** where a branch's merge marks them: played on the train's build and
+    re-recorded where every reading is one side's or within its instrument's resolution, the branch landing in the
+    same train; a reading beyond leaves it out for the user's approval, as before.
+  - **Every make says its branch's land outcome**: a land once, a conflict, a records' move or a failure until the
+    branch moves on.
+  - **`make land-status`**: the land queue, the train on its way, the last day's outcomes.
+
+## 0.279.4 (2026-12-07, Stage 276; lands by a queue and a train: the merge train's second part)
+
+- `docs/TDD_276_LAND_TRAIN.md`. **Tooling only**: every digest, record and session as it was. The user: no session's
+  time spent waiting its turn to land, and no CI spent on what is not used; a failed train halved.
+  - **`make land` queues the branch** (`tools/train.py`), and a conductor lands every queued branch together: merged
+    on main's tip one after another, one fast tier and **one CI full gate** for them all, then main and the branches
+    pushed at once. A branch that conflicts, or whose records the merge would move, is left out with its reason.
+  - **A failed train is halved**: the first half is gated alone next, the rest after it; a branch failing alone has
+    its failed jobs run once more, then leaves the queue with its log.
+  - **A refresh after a land pushes nothing to CI**: the train's gate is the one a land waits for.
+  - `LAND_TRAIN=0`: one land at a time, as before.
 ## 0.279.3 (2026-12-07, Stage 267; links by kind, each process walking its own list)
 
 - `docs/TDD_267_LINKS_BY_KIND.md` (GAME_SPEC §4.8; the redesign's T-CORE-8, its second part; R-CORE-2).

@@ -57,7 +57,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def cache_dir():
     base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
         os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
-    d = os.path.join(base, "chem-game-v2", "land")
+    # (Stage 276) LAND_STATE_DIR: the states and queue of a dry run (a train on a main of its own), apart from the real
+    d = os.environ.get("LAND_STATE_DIR") or os.path.join(base, "chem-game-v2", "land")
     os.makedirs(d, exist_ok=True)
     return d
 
@@ -190,6 +191,8 @@ def gated(tip):
 
 
 LAND_CI = os.environ.get("LAND_CI", "1")
+# (Stage 276) a land joins the queue and its train (tools/train.py); LAND_TRAIN=0: one at a time, as before
+LAND_TRAIN = os.environ.get("LAND_TRAIN", "1")
 CI_WAIT_S = float(os.environ.get("LAND_CI_WAIT_S", "5400"))
 CI_POLL_S = 30
 CI_MISSES = int(os.environ.get("LAND_CI_MISSES", "10"))  # (five minutes of questions unanswered)
@@ -272,6 +275,10 @@ def ci_push(b, sha):
     if LAND_CI == "0" or not git("remote", check=False).stdout.strip():
         return
     if ci_twin(b, sha):  # (Stage 193) a sign-off's merge: CI's run on its twin stands
+        return
+    if os.environ.get("LAND_REFRESHING") == "1" and LAND_TRAIN == "1":
+        # (Stage 276) a refresh pushes nothing: the train's one gate is what a land waits for (2026-12-05 to 07: the
+        # refreshes' runs were most of 102 runner-hours of pre-lands superseded; tools/ci.py usage)
         return
     if os.environ.get("LAND_REFRESHING") == "1":
         depth = ci_tool("queue")
@@ -484,10 +491,10 @@ def readings_moved(name, merged, sides):
     return moved
 
 
-def rerecord(scratch, branch_tip, approved=False):
+def rerecord(scratch, branch_tip, approved=False, main_rev=None):
     """The sessions played on the merged build (unchecked: its state is the same, D1; the gates' demo_record checks
     every step), their records re-made, and each measured result held to main's and the branch's (their
-    bench/sessions/<name>.results.txt): [] when every line is one side's (or the user approved), else what moved.
+    bench/sessions/<name>.results.txt; (Stage 277) MAIN_REV: a train's tip for main): [] when every line is one side's (or the user approved), else what moved.
     (Stage 147) Where both sides keep their readings (bench/sessions/<name>.readings.jsonl), those are what it is held
     to instead: each within its instrument's resolution of one side's."""
     build = subprocess.run(["make", "-s", "core"], cwd=scratch, capture_output=True, text=True)
@@ -512,12 +519,12 @@ def rerecord(scratch, branch_tip, approved=False):
         open(os.path.join(scratch, "bench", "sessions", f"{name}.results.txt"), "w").write("\n".join(merged) + "\n")
         # (Stage 147) by the readings, where both sides have them
         ours = os.path.join(scratch, "bench", "sessions", f"{name}.readings.jsonl")
-        theirs = [git("show", f"{rev}:bench/sessions/{name}.readings.jsonl", cwd=scratch, check=False) for rev in (MAIN, branch_tip)]
+        theirs = [git("show", f"{rev}:bench/sessions/{name}.readings.jsonl", cwd=scratch, check=False) for rev in (main_rev or MAIN, branch_tip)]
         if os.path.exists(ours) and all(t.returncode == 0 for t in theirs):
             moved += readings_moved(name, readings_of(open(ours).read()), [readings_of(t.stdout) for t in theirs])
             continue
         sides = []
-        for rev in (MAIN, branch_tip):
+        for rev in (main_rev or MAIN, branch_tip):
             text = git("show", f"{rev}:bench/sessions/{name}.results.txt", cwd=scratch, check=False)
             sides.append(text.stdout.splitlines() if text.returncode == 0 else None)
         if None in sides or any(len(side) != len(merged) for side in sides):
@@ -545,6 +552,20 @@ def land(args):
     if not re.search(rf"^Stage {n}: signed off by the user", out("log", "--format=%s", "main..HEAD"), re.M):
         raise SystemExit(f"land: no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...'): "
                          "no stage is complete without the user's")
+    if LAND_TRAIN == "1" and not args.no_push:
+        # (Stage 276) the land queue: the branch as signed off, landed by the conductor with the others ready beside it
+        # after one full gate for them all (tools/train.py); this waits for its outcome (LAND_WAIT=0: returns at once)
+        import train
+        tip = out("rev-parse", "HEAD")
+        if git("remote", check=False).stdout.strip():
+            git("push", "-q", "origin", b, check=False)
+        since = int(time.time())
+        place = train.enqueue(b, tip, trees.get(b, ROOT))
+        print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
+              + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
+        if os.environ.get("LAND_WAIT", "1") == "0":
+            return 0
+        return train.wait_for(b, since)
     t0 = time.time()
     lock = open(os.path.join(cache_dir(), "landing.lock"), "w")
     for _ in range(PRE_ROUNDS + 1):
