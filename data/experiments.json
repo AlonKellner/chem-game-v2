@@ -206,6 +206,13 @@
 			"tutorial": "tutorials/freezing_point.json"
 		},
 		{
+			"id": "boiling_point",
+			"title": "Boiling points",
+			"summary": "A beaker of water and one of salt solution heated side by side on low flames, their temperatures logged: each boils and holds, the solution about a degree higher and climbing as its water boils away. Its boiling-point elevation and the ebullioscopic constant. A guess first.",
+			"bench": "benches/boiling_point.json",
+			"tutorial": "tutorials/boiling_point.json"
+		},
+		{
 			"id": "heating_curve",
 			"title": "A heating curve and the heat of fusion",
 			"summary": "Two ice cubes into warm water in a foam cup: what the water gives up melts them, the heat of fusion. Then crushed ice from the freezer heated and stirred, its temperature logged: flat at 0 C while it melts, flat at 100 C while it boils. A guess first.",
@@ -414,6 +421,13 @@
 			"summary": "An unknown chloride solution's silver chloride, brought out by silver nitrate, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its chloride's concentration.",
 			"bench": "benches/gravimetric.json",
 			"tutorial": "tutorials/gravimetric.json"
+		},
+		{
+			"id": "sulfate",
+			"title": "Sulfate by weight",
+			"summary": "An unknown sulfate solution's barium sulfate, brought out by barium chloride in dilute acid, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its sulfate's concentration.",
+			"bench": "benches/sulfate.json",
+			"tutorial": "tutorials/sulfate.json"
 		},
 		{
 			"id": "crystal_violet",
