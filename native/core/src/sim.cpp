@@ -1716,7 +1716,18 @@ bool Simulation::conduct_heat_once() {
 // is under a quantum is carried to the next step.
 void Simulation::do_work() {
 	const std::span<const Edge> edges = world_.edges();
-	for (size_t i = 0; i < edges.size(); ++i) {
+	const std::span<const int32_t> working = world_.links(LinkKind::Work); // (Stage 267: the edges with a power, in order)
+	// what an edge that does no work kept is nought (its power set to nought since)
+	for (size_t i = 0, next = 0; i < work_remainder_.size(); ++i) {
+		while (next < working.size() && static_cast<size_t>(working[next]) < i) {
+			++next;
+		}
+		if (next == working.size() || static_cast<size_t>(working[next]) != i) {
+			work_remainder_[i] = 0.0;
+		}
+	}
+	for (const int32_t at : working) {
+		const auto i = static_cast<size_t>(at);
 		const Edge edge = edges[i];
 		if (!edge.open || edge.power == 0.0 || world_.held_off(Process::Work, edge)) {
 			if (i < work_remainder_.size()) {
@@ -1827,7 +1838,8 @@ void Simulation::move_open_pistons() {
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
-	for (size_t i = 0; i < edges.size(); ++i) {
+	for (const int32_t drain : world_.links(LinkKind::Drain)) { // (Stage 267: the drains, in order)
+		const auto i = static_cast<size_t>(drain);
 		const Edge edge = edges[i];
 		if (!edge.open || !edge.drain || world_.held_off(Process::Drain, edge) || world_.meta(edge.a).reservoir || world_.meta(edge.b).reservoir || world_.meta(edge.a).sealed || world_.meta(edge.b).sealed) {
 			continue;
@@ -1956,10 +1968,10 @@ void Simulation::overflow() {
 		}
 		EdgeId edge;
 		const std::span<const Edge> edges = world_.edges();
-		for (size_t i = 0; i < edges.size(); ++i) {
-			const Edge &e = edges[i];
+		for (const int32_t i : world_.edges_of(cell)) { // (Stage 267: the cell's own, in order; the last found)
+			const Edge &e = edges[static_cast<size_t>(i)];
 			if (e.open && !e.drain && e.phases == PHASES_LIQUID && ((e.a == cell && e.b == spill) || (e.a == spill && e.b == cell))) {
-				edge = EdgeId{ static_cast<int32_t>(i) };
+				edge = EdgeId{ i };
 			}
 		}
 		if (edge.index < 0 && world_.connect(cell, spill, PHASES_LIQUID, &edge) != Refusal::None) {
@@ -2112,7 +2124,9 @@ void Simulation::exchange_gases() {
 	};
 	std::map<int32_t, CellState> began;
 	std::map<int32_t, double> began_k, began_pa;
-	for (const Edge &e : edges) {
+	const std::span<const int32_t> mouths = world_.links(LinkKind::Mouth); // (Stage 267: the edges that exchange, in order)
+	for (const int32_t at : mouths) {
+		const Edge &e = edges[static_cast<size_t>(at)];
 		if (exchanges(e)) {
 			for (const CellId c : { e.a, e.b }) {
 				if (began.try_emplace(c.index, world_.snapshot_cell(c)).second) {
@@ -2122,7 +2136,8 @@ void Simulation::exchange_gases() {
 			}
 		}
 	}
-	for (size_t i = 0; i < edges.size(); ++i) {
+	for (const int32_t at : mouths) {
+		const auto i = static_cast<size_t>(at);
 		const Edge e = edges[i];
 		if (!exchanges(e)) {
 			continue;
@@ -2186,7 +2201,8 @@ void Simulation::exchange_gases() {
 void Simulation::pump_gases() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
-	for (size_t i = 0; i < edges.size(); ++i) {
+	for (const int32_t at : world_.links(LinkKind::Pump)) { // (Stage 267: the pumps' edges, in order)
+		const auto i = static_cast<size_t>(at);
 		const Edge e = edges[i];
 		if (!e.open || !e.pumps || !(e.pump > 0.0) || e.pump_work < 0 || world_.held_off(Process::Work, e) ||
 				(static_cast<size_t>(e.pump_work) < edges.size() && world_.held_off(Process::Work, edges[static_cast<size_t>(e.pump_work)]))) {
@@ -3042,7 +3058,8 @@ void Simulation::build_tree() {
 	}
 	for (size_t head = 0; head < order_.size(); ++head) {
 		const size_t at = order_[head];
-		for (size_t i = 0; i < edges.size(); ++i) {
+		for (const int32_t x : world_.edges_of(CellId{ static_cast<int32_t>(at) })) { // (Stage 267: its own, in order)
+			const auto i = static_cast<size_t>(x);
 			const Edge &e = edges[i];
 			if (!e.open || (e.phases & PHASES_GAS) == 0 || e.column || e.conduit.count > 0) { // (a column's edge is no gas path; nor a conduit: Stage 89)
 				continue;
@@ -3074,7 +3091,8 @@ void Simulation::build_tree() {
 		sealed_order_.push_back(c);
 		for (size_t head = begin; head < sealed_order_.size(); ++head) {
 			const size_t at = sealed_order_[head];
-			for (size_t i = 0; i < edges.size(); ++i) {
+			for (const int32_t x : world_.edges_of(CellId{ static_cast<int32_t>(at) })) { // (Stage 267)
+				const auto i = static_cast<size_t>(x);
 				const Edge &e = edges[i];
 				// (Stage 89: a conduit holds back what crosses it, each end at its own pressure: the closure's, not at once here.
 				// Stage 88: nor is a column's edge a gas path here, as it is none from the open air: a sealed vessel's

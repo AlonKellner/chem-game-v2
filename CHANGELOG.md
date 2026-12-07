@@ -1,5 +1,25 @@
 # GAME_SPEC version history
 
+## 0.279.3 (2026-12-07, Stage 267; links by kind, each process walking its own list)
+
+- `docs/TDD_267_LINKS_BY_KIND.md` (GAME_SPEC §4.8; the redesign's T-CORE-8, its second part; R-CORE-2).
+  **Every digest, record and session as it was.**
+- **An edge's kinds follow from its fields** (`LinkKind`, `link_kinds`): drain, work, column, side, mouth, conduit,
+  tube, pump.
+- **The world keeps each kind's edges, and each cell's own, in index order** (`World::links`, `World::edges_of`) at
+  every change, exactly: a kind set back to nought leaves its list (`links_kept`, asked by the random sweep).
+- **Each process walks its own list**, and a walk from a cell its own edges: the work, pumps, drains, mouths, conduits,
+  columns and sides; an electrode's contacts, a tube's ports, the gas tree, the circuit's paths and energy tree.
+- **A circuit's elements are links of the graph** (`World::circuit_links`); `World::joined` gives the cells one part
+  of the bench is.
+## 0.279.2 (2026-12-07, Stage 274; the impact map on Linux, nightly again)
+
+- `docs/TDD_274_IMPACT_LINUX.md`. **Tooling only**: every digest, record and session as it was.
+  - **`impact.yml`** (what each test entry reaches: the result cache's keys, the sanitizers' cover) runs on Linux's
+    runners, nightly when main moved, in 8 shards. Stage 263 had left it by hand alone (macOS's runners).
+  - The reads' tracer (`tests/support/trace_reads.c`) on Linux by `LD_PRELOAD`; `tools/impact.py` finds llvm's tools
+    of clang's version; `impact.py check-map` fails a shard whose map traced no reads or ran no sources.
+
 ## 0.279.1 (2026-12-07, Stage 275; CI's waste cut: the merge train's first part)
 
 - `docs/TDD_275_CI_WASTE.md`. **Tooling only**: every digest, record and session as it was. The user: land every
