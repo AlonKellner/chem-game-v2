@@ -596,6 +596,9 @@ paragraph: a line break inside one reads as a space.
   `LAND_STATE_DIR`.
 - (Stage 277) `tools/train.py`'s re-records on the train (`tools/land.py` `rerecord`'s `main_rev`: the train's tip)
   and `banner` (a worktree's branch's outcome at every make: the Makefile's `_train_banner`); `make land-status`.
+- (Stage 283) `tools/slots.py`'s estimates for every run (`typical`, `with_estimates`), a refusal at once naming the
+  holders (`held_text`), `GRACE_S`, a build's slots by its objects, backfill (`backfills`); `tools/docs_only.py` (the
+  commit gate with documents alone).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the

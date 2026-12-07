@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 283; slots told at once: the sessions' dev pains, first part)
+
+- `docs/TDD_283_SLOTS_AT_ONCE.md`. **Tooling only**: every digest, record and session as it was. Every session put
+  first a run that waited five minutes for this machine's slots and was then refused (a day: 18 of them, 90 minutes
+  waited for nothing).
+  - **A run is told at once** when its wait would pass five minutes, with who holds the slots and their time left;
+    a wait that ran past it anyway is kept while the slots are a minute off.
+  - **A build takes no more slots than it has files to compile**, and **a short run takes free slots** the runs
+    ahead of it cannot use yet, where it ends before they could start.
+  - **`make gate` with documents alone** changed takes no slots; a refused gate says CI's commit gate takes it.
+  - The GPU's lock says how long its holder has left.
+
 ## 0.279.5 (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
 
 - `docs/TDD_277_TRAIN_RECORDS.md`. **Tooling only**: every digest, record and session as it was.
