@@ -240,7 +240,15 @@ void Simulation::conduct() {
 		return;
 	}
 	touch_layers();
-	if (contacts_.empty()) {
+	// (GAME_SPEC §4.7, Stage 266) an electrode's contact with a layer the circuit is held off in, or along a rod held
+	// off, carries nothing: as a switch open there
+	std::vector<Contact> contacts;
+	for (const Contact &c : contacts_) {
+		if (!world_.held_off(Process::Circuit, c.layer) && !(c.edge.index >= 0 && world_.held_off(Process::Circuit, world_.edges()[static_cast<size_t>(c.edge.index)]))) {
+			contacts.push_back(c);
+		}
+	}
+	if (contacts.empty()) {
 		return;
 	}
 	touch_ports(); // (a tube's ends under liquid: a salt bridge's)
@@ -268,7 +276,7 @@ void Simulation::conduct() {
 		liquid.push_back(c);
 		return liquid_node[c.index] = terminals + liquid.size() - 1;
 	};
-	for (const Contact &c : contacts_) {
+	for (const Contact &c : contacts) {
 		node_of(c.layer);
 	}
 	// the liquid's paths: each layer to the one beside or over it while both hold liquid, breadth first
@@ -280,7 +288,7 @@ void Simulation::conduct() {
 			const CellId at = liquid[k];
 			for (size_t x = 0; x < edges.size(); ++x) {
 				const Edge &e = edges[x];
-				if (!e.open || !(e.a == at || e.b == at) || (e.phases & PHASES_LIQUID) == 0) {
+				if (!e.open || !(e.a == at || e.b == at) || (e.phases & PHASES_LIQUID) == 0 || world_.held_off(Process::Circuit, e)) {
 					continue;
 				}
 				const CellId other = e.a == at ? e.b : e.a;
@@ -329,7 +337,7 @@ void Simulation::conduct() {
 		kappa_of[k] = kappa;
 	}
 	// each interface: an electrode's surface in a layer, for each couple on its material
-	for (const Contact &c : contacts_) {
+	for (const Contact &c : contacts) {
 		const Circuit::Electrode &rod = circuit.electrodes[c.electrode];
 		const ElectrodeMaterial &material = builtin_materials()[static_cast<size_t>(rod.material)];
 		const size_t lq = liquid_node.at(c.layer.index), k = lq - terminals;

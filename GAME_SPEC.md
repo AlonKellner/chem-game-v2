@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.263.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.266.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -393,6 +393,62 @@ infinite affinity, consuming it is impossible.
 Rates carry an **affinity factor** `f(A)`: `1 − e^(−A/RT)` for `A > 0`, `−(1 − e^(A/RT))` for
 `A < 0`. It lies in [−1, 1], has the sign of `A` and vanishes with it, so a process stops at
 equilibrium and runs backwards past it.
+
+### 4.7 The step's parts, held off (Stage 266)
+
+The step is a list of parts, in the order of §4.5 (`Simulation::run_processes`, its table `STEP_PARTS`):
+
+1. a sealed vessel sized;
+2. an open vessel's plunger;
+3. the rated reactions;
+4. each circuit;
+5. heat;
+6. the rated reactions again, where the heat solve foretells;
+7. work (a stirrer, a pump);
+8. drains;
+9. exchange at mouths;
+10. the column (its stratifying, its tubes, what crosses a tube's ports);
+11. the settling;
+12. the overflow;
+13. the rated reactions closed.
+
+Each part is one of nine processes: reaction, heat, drain, settle, overflow, work, column, exchange and circuit. Each
+entry of the ledger names the process that made it (`LedgerEntry::process`). The first eight are `StepFlows`' rows
+(§13.6); the circuit's legs are booked in its `conduct` entry. An entry made outside the step's parts names none: a
+command's.
+
+**Held off.** A cell (`CellMeta::off`) and an edge (`Edge::off`) each hold a bit for each process. A process held off
+in a cell, or along an edge, moves nothing there. This is the redesign's "a mask by process on cells and links"
+(T-CORE-8); the physics knobs (T-KNOB-1) are made of it. What "nothing" is, process by process:
+
+| Process | Held off in a cell | Held off along an edge |
+|---|---|---|
+| reaction | its rated reactions do not run (its fast equilibria are the settling's) | — |
+| heat | no heat is conducted into or out of it | no heat along it |
+| drain | nothing drains into or out of it | nothing drains along it |
+| settle | its fast equilibria are held (no transform), whoever asks: the settling, the closure, the overflow's spill | — (a vessel's filling and its closure are its mechanics) |
+| overflow | an open rigid cell keeps what would spill; nothing spills into a spill cell held off | nothing spills along it |
+| work | an open vessel's plunger stands; a column with it is not sized | a stirrer's power and a pump (its edge or its work's edge) do nothing |
+| column | its vessel's column is not stratified, its split sides do not exchange; a tube through it is not tended | nothing crosses it between a tube's slugs or at a port |
+| exchange | no gas is exchanged at a mouth it is an end of | no gas exchanged along it |
+| circuit | an electrode's contact with it carries nothing, and the current takes no path through it: a switch open there | the current takes no path along it |
+
+- **An edge's bits and its ends' bits.** A process is held off along an edge when the edge's bit is set or either of
+  its ends' bits is.
+- **Some parts take a whole structure.** A column, a split vessel and a tube are each passed by as a whole where any of
+  their cells or edges holds the bit.
+- **When masks change.** They are set between steps only.
+- **The world's own cells hold none.** These are gravity's and the surface's reservoirs: what falls is weighed,
+  whatever moves it.
+- **Save and digest.** A cell's and an edge's bits are saved and digested only where they are set (`off`). A world with
+  none set steps, saves and digests as before.
+- **What the checks allow.** A check that asks for what a process does passes by where that process is held off:
+  - P1: a cell's fast equilibria;
+  - V1 and V2: an open rigid cell exactly full, its overflow held off;
+  - L1, and L2's shares: a column's layers.
+
+**K0** (§18) holds the rest: no entry a part held off made crosses an edge it is held off along, nor changes a cell it
+is held off in.
 
 **Demo subset:** all of §4 except polynomial `Cp` and `U` cells.
 **Status:** Stage 1 implements §4.1 (formula, phase, charge, derived atoms and molar mass), §4.2
@@ -6534,6 +6590,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | J2 | A circuit runs downhill (Stage 110): each interface's extent has the sign of its electrochemical affinity, A + nF(V_metal − φ_solution), as the cells were when the step began; each ionic segment's charge goes the way of its potential's fall less its diffusion potential; every passive element (a lead, a meter, a resistor, an LED) takes energy (V Q ≥ 0); only a supply takes work from the mains | exact (Stage 155: a segment's ions against its current past two quanta and the electrons of the circuit's interfaces together, its spanning tree's rounding) | 110 |
 | J3 | A circuit's current is its law's (Stage 110): each interface's the Butler–Volmer law capped by its limiting current (§9) recomputed from its data and its recorded overpotential, each segment's its potential's fall less its diffusion potential over its resistance recomputed from the conductivity and the geometry, each ion's share of a segment's charge its transport number in the cell it leaves, every node's currents summing to nought; within the rounding of whole quanta and the solve's tolerance | tolerance (Stage 155: a monovalent ion within two wholes where a divalent one takes part: it closes the odd unit) | 110 |
 | J4 | A circuit's energy is its work and its heats (Stage 110): the mains gives each supply's V Q (Stage 139: held to it) and the room takes each load's V Q, to a quantum a leg; each liquid cell takes, besides the enthalpy of what it gained and lost, its interfaces' η Q and reversible heat and its share of each segment's I² R dt | tolerance | 110, 139 |
+| K0 | A part held off moves nothing (Stage 266, §4.7): no ledger entry a step's process made (`LedgerEntry::process`) crosses an edge that process is held off along (the edge's bit or either end's), changes a cell it is held off in (a transform, a resize), or runs a circuit's leg through one; the settling's mask holds its equilibria alone. It fires on a heat transfer along an edge, or into a cell, held off for heat, and on a transform in a cell held off for the process that made it; not on another process's bit, nor on an entry made outside the step's parts | exact | 266 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 
