@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.284.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.284.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5662,6 +5662,11 @@ stand on.
     vessel) and logged: the water supercools to −9.7 °C, jumps back to 0 °C and holds while it freezes; the solution
     jumps back to about −2 °C and falls as its ice concentrates it. A guess first; its report: the solution's
     freezing point, and the cryoscopic constant from it (1.71 against an ideal 1.86).
+  - `boiling_point`, *boiling points* (Stage 282; experiment 32): a beaker of 100 g of water and one of 100 g of water
+    with 0.100 mol of sodium chloride (1.00 mol/kg) heated side by side on quarter-open flames and logged: the water
+    boils and holds near 100 °C; the solution flattens 0.97 K higher (Clarke and Glew: 0.960 K) and climbs as its
+    water boils away (§8: the boiling point lowered by the water's activity, §10). A guess first; its report: how much
+    higher the solution boils, and the ebullioscopic constant from it (0.48 against an ideal 0.512).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
@@ -5733,6 +5738,9 @@ stand on.
     - `gravimetric` (experiment 10): an unknown chloride's silver chloride, filtered into a weighed sintered glass
       crucible on a suction flask, washed twice, dried in the oven at 110 C to constant mass (two weighings agree within
       the balance's 0.2 mg) and weighed; 0.10885 M found against 0.10884.
+    - `sulfate` (experiment 10, Stage 282): an unknown sodium sulfate's barium sulfate, brought out by barium chloride
+      in dilute hydrochloric acid, filtered, washed, dried and weighed as `gravimetric`'s; 0.04204 M found against
+      0.04205.
     - `qualitative` (experiment 12): an unknown, one of twelve salts drawn by the seed; its anion by acidified silver
       nitrate, acidified barium chloride and acid, its cation by sodium hydroxide and a flame test; both answers chosen.
     - `lechatelier` (experiment 42): iron(III) thiocyanate with more of either reactant, chromate with acid, cobalt
@@ -6944,6 +6952,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A thermometer (Stage 52) follows its vessel with one time constant, stirred or not | A probe in still water lags several times as long as in stirred (NBS: 4.3 s against 14.5 s) |
 | Grains held up in a cuvette (Stage 56) take twice their cross-section out of the beam, at every wavelength, all of them alike | A detector takes in some light scattered forward, so a real suspension reads a little less; small grains scatter blue more than red |
 | A filter paper (Stage 59) keeps every grain, adds no resistance as its cake grows, and holds no water once drained: a residue is dry and clean | Whatman grade 1 keeps grains over 11 µm and a fresh precipitate's 0.3 µm grains would pass it but for their flocs; a cake slows a filtration; a residue is washed and dried in an oven |
+| A sintered crucible's frit (Stage 85) keeps every grain however fine, and a precipitate (Stage 282's barium sulfate, Stage 85's silver chloride) carries nothing down with it: no digestion is needed before it is filtered, and what is weighed is the pure salt | Barium sulfate comes down in crystals of about a micrometre that pass a coarse frit until a hot digestion grows them, and it occludes chloride and barium chloride, weighing up to a few tenths of a percent high; a real procedure digests it for an hour, filters it on a fine frit or ashless paper, and ignites it |
 | A grain's transport (Stage 57) is one correlation for every grain, crystal or oxide, its slip in the liquid set by the stirring's dissipation alone; a crystal's dissolving surface a fixed thousand times its growth's | Sano's correlation holds within 31 %; a crystal resting on a floor, unstirred, has natural convection about it; real faces dissolve at their own rates |
 | A cell holder (Stage 56) heats in proportion, a little under its set temperature (0.3 K at 50 C), and never cools; its heat goes into the cuvette's lowest layer at once | A real holder is a Peltier under a PID controller: it settles on its set point, cools as well as heats, and warms the cell through its walls in a minute or two |
 | A spectrophotometer (Stage 55) has no noise and no drift: a reading is the same each time; its cuvette's glass is not in the beam (a blank in the same kind of cell takes it off); its lamp's light is Planck's at one temperature, its detector equally sensitive at every wavelength; stray light a fixed share | A real instrument's last digit flickers, its lamp warms and drifts (it is blanked again every few minutes), cells are matched within a few thousandths of an absorbance, and a silicon detector is weak in the blue |

@@ -11,6 +11,7 @@
 
 #include "pupil.hpp"
 
+#include <map>
 #include <optional>
 #include <string>
 
@@ -1448,6 +1449,49 @@ TEST_CASE("experiment freezing_point: played as a person plays it, strict, it co
 
 TEST_CASE("experiment freezing_point: followed with its own gestures, free, it completes (Stage 71)") {
 	Pupil p("data/benches/freezing_point.json", "data/tutorials/freezing_point.json", false);
+	pupil::follow_through(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment boiling_point: followed with its own gestures, strict, the water boils near 100 C, the solution about 0.96 K higher where its line first flattens, then climbing (Stage 282)") {
+	Pupil p("data/benches/boiling_point.json", "data/tutorials/boiling_point.json");
+	CHECK(pupil::follow_through(p, 3600) > 9);
+	completed(p);
+	// the gap where the solution's line first goes flat (under 0.05 K in a logging's 5 s), the water's at the same tick
+	std::map<int64_t, double> water;
+	double before = -1e9, gap = 0.0, flat_at = 0.0;
+	for (const lab::NoteEntry &e : p.ui->lab().view().notebook) {
+		if (e.quantity.what != "celsius") {
+			continue;
+		}
+		if (e.quantity.item == "water") {
+			water[e.ticks] = e.value;
+		} else if (e.quantity.item == "solution" && flat_at == 0.0) {
+			if (e.value > 99.0 && e.value - before < 0.05 && water.count(e.ticks)) {
+				gap = e.value - water[e.ticks];
+				flat_at = e.value;
+			}
+			before = e.value;
+		}
+	}
+	MESSAGE("the solution flat at " << flat_at << " C, " << gap << " K above the water; now the water " << p.item("water").celsius << " C, the solution "
+					<< p.item("solution").celsius << " C");
+	CHECK(gap == doctest::Approx(0.96).epsilon(0.15)); // Clarke and Glew's 0.960 K at 1.00 mol/kg
+	CHECK(p.item("water").celsius == doctest::Approx(99.8).epsilon(0.003));
+	CHECK(p.item("solution").celsius > 101.0); // its water boiled away, the rest stronger
+	report(p, { gap, gap / 2.0 });
+	CHECK(p.drawn("yours is within it"));
+	CHECK(p.drawn("you predicted 2"));
+}
+
+TEST_CASE("experiment boiling_point: played as a person plays it, strict, it completes (Stage 282)") {
+	Pupil p("data/benches/boiling_point.json", "data/tutorials/boiling_point.json");
+	pupil::play_as_person(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment boiling_point: followed with its own gestures, free, it completes (Stage 282)") {
+	Pupil p("data/benches/boiling_point.json", "data/tutorials/boiling_point.json", false);
 	pupil::follow_through(p, 3600);
 	completed(p);
 }
