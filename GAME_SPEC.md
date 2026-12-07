@@ -6431,8 +6431,8 @@ slider answers the arrows, and a reading is said once it settles.
 - **Values**: a slider's is its setting in its own unit (a valve "40 % open", a wavelength "520 nm", the clock
   "10x"); an item's is its headline reading (what its readout's first measured line says) and its colour.
 - **Every slider by the arrows**: on a focused slider Left and Down step it down, Right and Up up, by a stop of its own
-  (a share's twentieth; a wavelength's 5 nm; the clock's stops), each step the click at that value; the value it
-  comes to is said.
+  (a share's twentieth; a wavelength's 5 nm, Stage 288: 1 nm; Stage 288: a tap's hundredth, the pour's share a
+  millilitre; the clock's stops), each step the click at that value; the value it comes to is said.
 - **Readings said as they settle**: the focused element's value is said once it has held what it shows for a second,
   and no more often than every two seconds (the focus's own move is said at once, as before).
 
@@ -6482,13 +6482,34 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
   where a colour comes or goes is a jump on a curve.
 - **Every tutorial by keys** (verify's fourth way, "keys", below): each gesture is made by its keyboard twin, at a
   person's pace, with no pointer:
-  - *a click*: the focus moved by keys to the thing, then Enter;
-  - *a drag*: the focus to what is taken, Enter, the focus to where it goes, Enter;
-  - *a plunger*: the arrows to the volume;
+  - *a click*: the focus moved by keys to the thing, then Enter (a field: come to, it is focused, as a click focuses it);
+  - *a drag*: the focus to what is taken, Enter, the focus to where it goes, Enter (onto a vessel it pours into, the
+    menu key); to a point on an item, the square that point lies in;
+  - *a slider* (a valve, a tap, a wavelength, the pour's share, the clock): its arrows, a stop a press, until a press
+    more would pass the value; *a plunger*: the arrows to the volume, then the hand let go (Escape);
+  - *a point of glass tubing*: its square, then the fine point (below) to it;
   - *a typed value*: typed.
 
-  The focus is moved as a person moves it: Tab and Shift+Tab between the screen's stops, the arrows within a grid,
-  Tab into a square's controls (§13.18, its third part). A thing the keys cannot reach fails the run, naming it.
+  A step that passes stops the presses. The focus is moved as a person moves it: Tab and Shift+Tab between the
+  screen's stops, the arrows within a grid, Tab into a square's stops (§13.18, its third part); a supply out of sight,
+  the cabinet's arrows down and up (in the tab that holds it). A thing the keys cannot reach fails the run, naming it.
+- **What the keys found** (each now the screen's, for a person at the keyboard):
+  - *the cabinet*: its arrows skip its own region round its parts; Down past its last row in sight scrolls it a row,
+    Up past its first back ("scrolled down", "the cabinet's end");
+  - *a hand full*: Tab passes over a field without the click that focuses it while a hand holds what that click
+    would put down (a part, an item, a line, a probe, a frame, tubing being laid), and, under a tutorial, over a field
+    its step does not ask for (passed over, not refused);
+  - *a square*: Enter presses its item at the item's own point (a handle near the square's middle is a stop of its
+    own), and what a key took up from a square goes back to the same point; a square no item's body covers, in an
+    item's footprint, stands for that item (a burette 3 px wide at its square's edge); every item drawn over a square
+    is a stop of that square's, after its item's controls; the bench's Tab comes back to a square, and the arrows from
+    any of its stops but a slider's go back to the grid;
+  - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
+    square's middle, said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the tubing's next point there;
+  - *the stops*: a wavelength's a nanometre (as a click sets it), a tap's a hundredth (a burette opened to a drip),
+    the pour's share a millilitre of what the vessel holds (at most a twentieth), said in mL as the panel writes it;
+  - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear
+    of the supplies its middle is under), not its area's middle.
 
 ## 14. C API and hosts
 

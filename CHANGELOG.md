@@ -15,7 +15,16 @@
     0.001); the editor offers the liquid's peak and 450 to 650 nm.
   - **Every tutorial by keys**: verify's fourth way, `keys` (`chem_tool verify --modes keys`, `cg_verify`): each
     gesture by its keyboard twin at a person's pace, a key a fifth of a second, no pointer (a pointer's press fails
-    it); ctest `verify_keys.<experiment>` (the long tier).
+    it); ctest `verify_keys.<experiment>` (the long tier). Its first run took 6 of the 74 tutorials to their end; now
+    all 74 (TDD 288 §5).
+  - **What the keys found, fixed on the screen**: the cabinet's arrows skip its region round its parts, and Down past
+    its last row scrolls it; Tab passes over a field without clicking it while a hand is full (or, under a tutorial,
+    where its step does not ask for it); a square's Enter presses its item at the item's own point (and puts back
+    there what it took up); a square in a thin item's footprint stands for it (a burette 3 px wide); every item over a
+    square is a stop of that square's; the bench's Tab comes back to a square, and the arrows from its stops go back
+    to the grid; glass tubing being laid by a fine point, a quarter of a square a press, said in cm; the stops a
+    nanometre for a wavelength, a hundredth for a tap, a millilitre for the pour's share (said in mL); Enter presses
+    an element at its own point (the cabinet's).
 
 ## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
 

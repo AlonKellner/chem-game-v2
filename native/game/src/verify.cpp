@@ -17,6 +17,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <set>
 
 namespace lab {
 
@@ -352,6 +353,8 @@ bool Pupil::focused_on(const std::string &what) const {
 
 bool Pupil::reach(const std::string &what, std::string &why) {
 	std::string target = what;
+	std::string tabbing, escaped; // the square whose stops Tab goes through; the stop Escape was pressed on
+	std::set<std::string> tabbed; // (each square's stops gone through once)
 	for (int n = 0; n < 800; ++n) {
 		if (stop != nullptr && stop->load()) {
 			why = "stopped";
@@ -394,13 +397,43 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 		Ui::Key key = Ui::KeyTab;
 		const bool control = t->group == "bench" && !begins(target, "item:") && !begins(target, "square:");
 		const std::string near = control ? "item:" + owner_of(target) : target; // a square's control: its item's square first
-		const bool among = control && f != nullptr && f->group == "bench" && !begins(focus, "item:") && !begins(focus, "square:") && owner_of(focus) == owner_of(target);
-		if (f != nullptr && f->group == t->group && grid_group(t->group) && !(control && focused_on(near)) && !among) { // (among its item's controls: Tab)
+		const auto arrow = [&] {
 			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
 			if (ui->locate(focus, fx, fy) && ui->locate(near, tx, ty)) {
 				const float dx = tx - fx, dy = ty - fy;
 				key = std::abs(dx) >= std::abs(dy) ? (dx < 0 ? Ui::KeyLeft : Ui::KeyRight) : (dy < 0 ? Ui::KeyUp : Ui::KeyDown);
 			}
+		};
+		if (t->group == "bench" && f != nullptr && f->group == "bench") {
+			if (begins(focus, "square:")) {
+				// on a square: its stops by Tab (its item's controls, then the other items drawn over it: the screen's rule,
+				// their rectangles meet) where the target is one of them, once from a square; else the arrows toward it
+				tabbing.clear();
+				float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f, fx = 0.0f, fy = 0.0f;
+				bool over = false;
+				if (!control && !begins(target, "square:") && ui->locate("square:0,0", x0, y0) && ui->locate("square:1,1", x1, y1) && ui->locate(focus, fx, fy)) {
+					const float side = x1 - x0, l = fx - 0.5f * side, tp = fy - 0.5f * side;
+					over = t->x < l + side && l < t->x + t->w && t->y < tp + side && tp < t->y + t->h;
+				}
+				if ((control ? focused_on(near) : over) && tabbed.insert(focus).second) {
+					tabbing = focus;
+				} else {
+					arrow();
+				}
+			} else if (tabbing.empty()) {
+				// a square's stop come to before: the arrows, back to its square and on; a slider's (a plunger's, which
+				// the arrows move) left by Escape first
+				arrow();
+				if (f->role == a11y::Role::Slider && escaped != focus) {
+					key = Ui::KeyEscape;
+					escaped = focus;
+				}
+			}
+		} else if (f != nullptr && f->group == t->group && grid_group(t->group)) {
+			arrow();
+		}
+		if (f == nullptr || f->group != "bench") {
+			tabbing.clear();
 		}
 		if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
 			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
@@ -456,6 +489,18 @@ bool Pupil::find_in_cabinet(const std::string &what, std::string &why) {
 	return false;
 }
 
+// (Stage 288) the bench's square a named point of the screen lies in ("tubing-point:x,z", "item:lamp@0.5,0.35")
+bool Pupil::square_of(const std::string &what, std::string &square, std::string &why) {
+	float x = 0.0f, y = 0.0f, sx = 0.0f, sy = 0.0f, s1x = 0.0f, s1y = 0.0f;
+	if (!ui->locate(what, x, y) || !ui->locate("square:0,0", sx, sy) || !ui->locate("square:1,1", s1x, s1y)) {
+		why = "keys: not on the screen: " + what + where();
+		return false;
+	}
+	const float side = s1x - sx;
+	square = "square:" + std::to_string(static_cast<int>(std::floor((x - sx) / side + 0.5f))) + "," + std::to_string(static_cast<int>(std::floor((y - sy) / side + 0.5f)));
+	return true;
+}
+
 bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	frames(90); // reading the card, finding the thing
 	const int step = tutorial().step;
@@ -490,9 +535,16 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 		}
 		const std::string id = owner_of(g.what);
 		const auto now = [&] { // (its element's name stays as it was: its setting is the item's)
-			if (begins(g.what, "panel:")) { // (the pour's share: said, "60% of its liquid")
+			if (begins(g.what, "panel:")) { // (the pour's share: said, "8.0 mL of 210.0 mL", or "about 8 mL of about 210 mL")
 				const a11y::Element *e = element_starting(ui->elements(), family);
-				return e == nullptr ? value : std::atof(e->value.c_str()) / 100.0;
+				if (e == nullptr) {
+					return value;
+				}
+				const std::string said = begins(e->value, "about ") ? e->value.substr(6) : e->value;
+				const size_t of = said.find(" of ");
+				const std::string whole = of == std::string::npos ? std::string() : said.substr(of + 4);
+				const double total = std::atof(begins(whole, "about ") ? whole.c_str() + 6 : whole.c_str());
+				return of == std::string::npos || total <= 0.0 ? std::atof(said.c_str()) / 100.0 : std::atof(said.c_str()) / total;
 			}
 			const std::optional<ItemView> v = item(id);
 			return !v ? value : begins(g.what, "valve:") ? v->valve : begins(g.what, "nm:") ? v->nm : v->cap;
@@ -538,14 +590,8 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	if (!g.drag && begins(g.what, "tubing-point:")) {
 		// (Stage 97) a point of glass tubing being laid: the bench's square it lies in, then the fine point the arrows move
 		// (a quarter of a square a press) to it, across and then up, until a press more would pass it; Enter lays it
-		float x = 0.0f, y = 0.0f, sx = 0.0f, sy = 0.0f, s1x = 0.0f, s1y = 0.0f;
-		if (!ui->locate(g.what, x, y) || !ui->locate("square:0,0", sx, sy) || !ui->locate("square:1,1", s1x, s1y)) {
-			why = "keys: not on the screen: " + g.what + where();
-			return false;
-		}
-		const float side = s1x - sx;
-		const int c = static_cast<int>(std::floor((x - sx) / side + 0.5f)), r = static_cast<int>(std::floor((y - sy) / side + 0.5f));
-		if (!reach("square:" + std::to_string(c) + "," + std::to_string(r), why)) {
+		std::string square;
+		if (!square_of(g.what, square, why) || !reach(square, why)) {
 			return false;
 		}
 		const std::string named = g.what.substr(13);
@@ -591,11 +637,15 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 		}
 		return true;
 	}
-	if (!reach(g.to, why)) {
+	std::string to = g.to;
+	if (begins(to, "item:") && to.find('@') != std::string::npos && !square_of(to, to, why)) {
+		return false; // (a point on an item, "item:lamp@0.5,0.35": the bench's square it lies in)
+	}
+	if (!reach(to, why)) {
 		return false;
 	}
 	if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
-		std::fprintf(stderr, "keys: drop %s on %s (focus %s) message '%s'\n", g.what.c_str(), g.to.c_str(), ui->focused().c_str(), ui->message().c_str());
+		std::fprintf(stderr, "keys: drop %s on %s (focus %s) message '%s'\n", g.what.c_str(), to.c_str(), ui->focused().c_str(), ui->message().c_str());
 	}
 	const bool onto = begins(g.what, "item:") && carried_onto_vessel(g.what.substr(5), g.to);
 	press(onto ? Ui::KeyMenu : Ui::KeyEnter); // onto a vessel it pours into: the menu

@@ -57,7 +57,7 @@ the keyboard), Stage 273 (colour named as drawn) and Stage 278 (every drag a twi
   - at most as many presses as the screen has stops, then the run fails naming the thing.
 
   A second and a half before each gesture, as the person way; a key every fifth of a second, the clock running.
-  `chem_tool verify --keys`; ctest `verify_keys.<experiment>` in the long tier.
+  `chem_tool verify --modes keys`; ctest `verify_keys.<experiment>` in the long tier.
 
 ## 4. Tests (`native/tests/game/test_a11y_spectra.cpp`, `lab_tests.a11y_spectra`)
 
@@ -69,19 +69,58 @@ the keyboard), Stage 273 (colour named as drawn) and Stage 278 (every drag a twi
 - **The readout**: the curve and the peak's line drawn for a coloured liquid, "absorbs little" for water; the tree's
   value and the speech end with them.
 - **The keys way**: every tutorial played by keys to its end (`verify_keys.*`); its self-test: a twin that presses
-  the pointer fails ("a pointer in the keys way").
+  the pointer fails ("a pointer pressed in the keys way"). The fizz experiment by keys in the fast tier.
+- **The screen's part** (what the keys found, §5): on the benches it was found on, Left from the acid in the cabinet
+  is the jar, Down scrolls the cabinet; a flask in hand passes the search field by Tab and is still in hand; the
+  burette's square stands for it and Enter takes it up; glass tubing's fine point moves a quarter of a square a press,
+  said in cm. The D29 slider test (`a11y_colour`) holds the new stops (1 nm, a tap's hundredth).
+
+## 5. What the keys found (2026-12-07)
+
+The first run of every tutorial by keys (74, on the runners): 6 to their end. Each failure was the keys way's own or
+the screen's, the screen's fixed for a person at the keyboard (GAME_SPEC §13.18, "What the keys found"):
+
+| Found | Where | Whose | Fixed |
+|---|---|---|---|
+| the clock's speed named "speed:60" by a click, one element "speed:1" its value the speed | 25 tutorials | the keys way | its arrows to the stop |
+| a slider's element keeps the name it was built with; its setting is the item's | valves, taps, wavelengths | the keys way | read from the item |
+| Left from a supply went to the cabinet's region round it (its middle nearer) | the demo, every cabinet | the screen | the region no neighbour of what it holds |
+| no key scrolled the cabinet: a supply or a part's box out of sight unreachable | the demo, 20 more | the screen | Down past its last row scrolls it |
+| Tab onto the cabinet's search field clicked it: the part in hand put down there | the demo | the screen | no click while a hand is full |
+| Tab onto a field under a tutorial: a click its step did not ask, refused ("Not now") | electroplating | the screen | passed over |
+| Enter on a field committed the editor before its value was typed | the demo | the keys way | a field's click is its focus |
+| a step passed between presses: the next press refused | the demo | the keys way | a step passed stops the presses |
+| a plunger held after its arrows: its step asks the hand off it | boyle, charles | the keys way | Escape after |
+| the bench's Tab came back to a plunger, its arrows moving it | boyle | the screen | the bench's Tab comes back to a square |
+| a burette 3 px wide at its square's edge: no square stood for it | 9 titrations | the screen | its footprint's squares do |
+| a square's Enter at its middle took a supply's port, not the supply | electroplating, crystal_violet | the screen | the item's own point, put back there |
+| a lid on a crucible: only the frontmost item a square's | magnesium_oxide | the screen | every item over a square a stop of its |
+| glass tubing's points: no key laid one; a square's middle 3.4 cm coarse | siphon | the screen | the fine point |
+| a probe to a point on a lamp | spectra | the keys way | the square of the point |
+| 616 nm by 5 nm stops; a burette's tap at 0.03 by twentieths; "8 mL more" by twentieths | salts_ph, hardness, neutralisation, precipitate | the screen | 1 nm, a hundredth, a millilitre |
+| Enter on the cabinet pressed its area's middle (a supply) for its own point | hydrate, carbonate | the screen | the element's own point |
+
+After: all 74 to their end by keys (locally; `verify_keys.*` on the runners at the pre-land).
 
 ## Phases
 
 | Phase | What | Status |
 |---|---|---|
-| 288.0 | The spec (GAME_SPEC §13.18's fourth part, §13.7's fourth way, D31), this TDD | In progress |
-| 288.1 | A liquid's sample, its curve, peak and lightness in the view; D31's curve | |
-| 288.2 | Lightness and absorbance at a wavelength as quantities: monitor, editor, notebook, plot | |
-| 288.3 | The readout's curve and peak; the tree's value and speech | |
-| 288.4 | The keys way: verify, `chem_tool verify --keys`, `verify_keys.*`; what it finds fixed | |
-| 288.5 | Docs, the gate, the pre-land (with ASan on the new lab tests), the user's sign-off | |
+| 288.0 | The spec (GAME_SPEC §13.18's fourth part, §13.7's fourth way, D31), this TDD | Done (7524105f) |
+| 288.1 | A liquid's sample, its curve, peak and lightness in the view; D31's curve | Done (1975e0f6) |
+| 288.2 | Lightness and absorbance at a wavelength as quantities: monitor, editor, notebook, plot | Done (790e431f) |
+| 288.3 | The readout's curve and peak; the tree's value and speech | Done (cafef1f5) |
+| 288.4 | The keys way: verify, `chem_tool verify --modes keys`, `verify_keys.*`; what it finds fixed (§5) | Done (2fbe8815, 5fba1418, and after) |
+| 288.5 | Docs, the gate, the pre-land (with ASan on the new lab tests), the user's sign-off | In progress |
 
 ## Open
 
 - **Sound by hue, a colour-vision preview, patterns** (`TEACHING.md` §6, items 4–6): a later part.
+- **Absorbance at a wavelength in the report's picker**: lightness is offered there (`quantity_pick.cpp`), absorbance
+  at a wavelength not yet (it needs the wavelength picked in a step of its own).
+- **The editor's wavelengths are buttons**: the peak and every 50 nm from 450 to 650; any other whole nanometre by a
+  command or a level only. A typed wavelength is a later part.
+- **A slider's typed value**: the stops are fine enough for every tutorial (1 nm, a tap's hundredth, a millilitre),
+  but a long way by arrows (a 250 mL pour, all of it: some 125 presses); Page Up and Down, or a typed value, later.
+- **Its `CHEM_KEYS_TRACE`**: the keys way says each key and why on stderr; a recorder of a keys run as a play is not
+  made.

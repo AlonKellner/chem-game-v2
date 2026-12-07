@@ -440,6 +440,9 @@ auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, do
 		}
 		track = pour_slider();
 		share = pour_fraction;
+		if (from >= 0 && from < static_cast<int>(view.items.size()) && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
+			stop = std::clamp(1.0 / view.items[static_cast<size_t>(from)].liquid_ml, 0.001, 0.05); // (Stage 288) a millilitre a press
+		}
 		return true;
 	}
 	if (starts(name, "plunger:")) { // (Stage 278) a syringe's plunger: its volume, a graduation a stop
@@ -470,16 +473,23 @@ auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, do
 		share = v.valve;
 	} else if (slider_kind(v.kind) != nullptr) {
 		share = nm_share(v.nm);
-		stop = 5.0 / (spectro::model().last_nm - spectro::model().first_nm);
+		stop = 1.0 / (spectro::model().last_nm - spectro::model().first_nm); // (Stage 288: a nanometre, as a click sets it)
 	} else {
 		share = v.cap;
+		stop = 0.01; // (Stage 288) a tap a hundredth: a burette's, opened to a drip
 	}
 	return true;
 }
 
 auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::string {
 	if (starts(name, "panel:slider@")) {
-		return text_of("%.0f%% of its liquid", 100.0 * share);
+		// (Stage 288) as the panel writes it: in mL (by instruments, what the vessel's marks say)
+		if (from < 0 || from >= static_cast<int>(view.items.size())) {
+			return text_of("%.0f%% of its liquid", 100.0 * share);
+		}
+		const ItemView &v = view.items[static_cast<size_t>(from)];
+		const double whole = view.instruments ? v.read_ml.value_or(0.0) : v.liquid_ml;
+		return whole > 0.0 ? text_of(view.instruments ? "about %.0f mL of about %.0f mL" : "%.1f mL of %.1f mL", whole * share, whole) : text_of("%.0f%% of its liquid", 100.0 * share);
 	}
 	if (starts(name, "plunger:")) {
 		const int i = item_index(name.substr(8, name.find('@') == std::string::npos ? std::string::npos : name.find('@') - 8));
@@ -512,6 +522,14 @@ auto Ui::Impl::kb_press(Ui &ui, bool menu_press) -> void {
 	}
 	const int buttons = menu_press ? Ui::ModRight : 0;
 	float x = r.cx(), y = r.cy();
+	if (float ex = 0.0f, ey = 0.0f; role_of(kb_focus) != a11y::Role::Slider && locate_area(kb_focus, ex, ey, nullptr)) {
+		ex = room_name(kb_focus) ? sx(ex) : ex; // (Stage 288) the element's own point, where it names one in its area (the
+		ey = room_name(kb_focus) ? sy(ey) : ey; // cabinet's, clear of the supplies its middle is under), as a hand clicks
+		if (r.has(ex, ey)) {
+			x = ex;
+			y = ey;
+		}
+	}
 	int item = -1;
 	kb_square_point(kb_focus, x, y, item); // (a square: what stands on it)
 	const bool empty = !hand_full();
@@ -545,7 +563,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 			e = &x;
 		}
 	}
-	if (e != nullptr && a11y_grid(e->group) && (e->group != "bench" || square || starts(name, "item:"))) {
+	if (e != nullptr && a11y_grid(e->group) && (e->group != "bench" || square)) {
 		kb_in_group[e->group] = name; // (Stage 288: the bench's square, not a control of its item's: Tab comes back to the grid)
 	}
 	Rect r;
@@ -704,12 +722,21 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		std::vector<int> out;
 		float ux = 0.0f, uy = 0.0f;
 		int item = -1;
-		if (!kb_square_point(square, ux, uy, item) || item < 0) {
+		Rect r;
+		if (!kb_square_point(square, ux, uy, item) || !kb_rect(square, r)) {
 			return out;
 		}
-		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
+		for (int i = 0; item >= 0 && i < static_cast<int>(tree.size()); ++i) {
 			const a11y::Element &c = tree[static_cast<size_t>(i)];
 			if (c.group == "bench" && (c.state & a11y::Held) == 0 && control_of(c.name, id(item))) {
+				out.push_back(i);
+			}
+		}
+		// (Stage 288) and the other items drawn over the square (a lid on a crucible, a clamp's tube): each a stop of its own
+		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
+			const a11y::Element &c = tree[static_cast<size_t>(i)];
+			if (c.group == "bench" && (c.state & a11y::Held) == 0 && starts(c.name, "item:") && (item < 0 || c.name != "item:" + id(item)) && c.x < r.x + r.w && r.x < c.x + c.w &&
+					c.y < r.y + r.h && r.y < c.y + c.h) {
 				out.push_back(i);
 			}
 		}
@@ -749,7 +776,19 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	}
 	const a11y::Element &e = tree[static_cast<size_t>(at)];
 	const int dx = key == Ui::KeyLeft ? -1 : key == Ui::KeyRight ? 1 : 0, dy = key == Ui::KeyUp ? -1 : key == Ui::KeyDown ? 1 : 0;
-	const bool from_control = in_place >= 0 && e.role != a11y::Role::Slider; // (Stage 278: back to its square, a square on)
+	// (Stage 278: back to its square, a square on; Stage 288: any of the bench's stops but a slider's, its square, or the
+	// square under it where it is not among its square's)
+	const bool from_control = e.group == "bench" && e.role != a11y::Role::Grid && e.role != a11y::Role::Slider && (e.state & a11y::Held) == 0;
+	std::string back = kb_square;
+	if (from_control && in_place < 0) {
+		float cx = e.x + 0.5f * e.w, cy = e.y + 0.5f * e.h; // (the screen's: the room's layout where the view is zoomed)
+		if (zoomed() && room_at(cx, cy)) {
+			cx = layout_x(vw, VIEW_ROOM, cx);
+			cy = layout_y(vw, VIEW_ROOM, cy);
+		}
+		const int c = static_cast<int>((cx - BENCH.x) / square()), r = static_cast<int>((cy - BENCH.y) / square());
+		back = "square:" + std::to_string(std::clamp(c, 0, std::max(view.cols - 1, 0))) + "," + std::to_string(std::clamp(r, 0, std::max(view.rows - 1, 0)));
+	}
 	if (laying && e.role == a11y::Role::Grid && e.group == "bench") {
 		// (Stage 288) glass tubing being laid: a fine point, a quarter of a square a press, from the square's middle
 		const float step = square() / 4.0f;
@@ -773,7 +812,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	}
 	if (e.role == a11y::Role::Grid || from_control) {
 		// the bench: a square on
-		const std::string &square = from_control ? kb_square : kb_focus;
+		const std::string &square = from_control ? back : kb_focus;
 		int c = 0, r = 0;
 		const size_t comma = square.find(',');
 		if (comma != std::string::npos) {

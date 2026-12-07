@@ -62,6 +62,7 @@ struct Pupil {
 	// whether the focus is on `what` (a bench's square: on what stands there)
 	bool focused_on(const std::string &what) const;
 	bool find_in_cabinet(const std::string &what, std::string &why);
+	bool square_of(const std::string &what, std::string &square, std::string &why);
 	std::optional<ItemView> item(const std::string &id) const;
 	// a supply none of whose copies is out
 	bool supplied(const std::string &id) const;

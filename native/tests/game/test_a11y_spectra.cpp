@@ -314,3 +314,97 @@ TEST_CASE("D31's keys way: the fizz experiment played to its end by keys alone a
 	CHECK_FALSE(lab::play_by_keys(*q, 21600.0, why));
 	CHECK(why.find("a pointer pressed in the keys way") != std::string::npos);
 }
+
+// what the keys way found on the screen (GAME_SPEC §13.18, its fourth part), each on the bench it was found on
+namespace {
+
+std::unique_ptr<lab::Ui> bench_alone(const std::string &name) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read(std::string(CHEM_REPO_ROOT) + "/data/benches/" + name + ".json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int i = 0; i < 2; ++i) {
+		ui->frame(1.0 / 30.0);
+	}
+	return ui;
+}
+
+// the demo with its tutorial, as the keys way opens it (its supplies in the cabinet), not strict
+std::unique_ptr<lab::Pupil> demo_pupil() {
+	std::string why;
+	std::unique_ptr<lab::Pupil> p = lab::Pupil::open(read(std::string(CHEM_REPO_ROOT) + "/data/benches/lab.json"), read(std::string(CHEM_REPO_ROOT) + "/data/tutorials/demo.json"), false, why);
+	REQUIRE_MESSAGE(p != nullptr, why);
+	p->frames(2);
+	return p;
+}
+
+// what the hand holds ("" nothing)
+std::string held(lab::Ui &ui) {
+	for (const lab::a11y::Element &e : ui.elements()) {
+		if ((e.state & lab::a11y::Held) != 0) {
+			return e.name;
+		}
+	}
+	return std::string();
+}
+
+} // namespace
+
+TEST_CASE("D31's keys way, the screen's part: the cabinet scrolled by its arrows, its region no neighbour; Tab past a field with a hand full; a thin item by its square; glass tubing's fine point (Stage 288)") {
+	SUBCASE("the cabinet: Left from the acid is the jar beside it, not the cabinet round them; Down past its last row in sight scrolls it") {
+		std::unique_ptr<lab::Pupil> p = demo_pupil();
+		lab::Ui *ui = p->ui.get();
+		ui->focus("item:acid");
+		ui->key(lab::Ui::KeyLeft);
+		CHECK(ui->focused() == "item:jar");
+		bool scrolled = false;
+		for (int k = 0; k < 40 && !scrolled; ++k) {
+			std::vector<std::string> before;
+			for (const lab::a11y::Element &e : ui->elements()) {
+				before.push_back(e.group == "cabinet" ? e.name : std::string());
+			}
+			ui->key(lab::Ui::KeyDown);
+			CHECK(ui->focused() != "cabinet");
+			std::vector<std::string> after;
+			for (const lab::a11y::Element &e : ui->elements()) {
+				after.push_back(e.group == "cabinet" ? e.name : std::string());
+			}
+			scrolled = after != before;
+		}
+		CHECK(scrolled);
+	}
+	SUBCASE("a hand full: Tab over the cabinet's search field does not put down what it holds") {
+		std::unique_ptr<lab::Pupil> p = demo_pupil();
+		lab::Ui *ui = p->ui.get();
+		ui->focus("item:flask");
+		ui->key(lab::Ui::KeyEnter); // taken up
+		REQUIRE(held(*ui) == "item:flask");
+		bool passed = false;
+		for (int k = 0; k < 40 && !passed; ++k) {
+			ui->key(lab::Ui::KeyTab);
+			passed = ui->focused() == "search:supplies";
+		}
+		CHECK(passed);
+		CHECK(held(*ui) == "item:flask");
+	}
+	SUBCASE("a burette 3 px wide at its square's edge: its square stands for it, Enter there takes it up") {
+		std::unique_ptr<lab::Ui> ui = bench_alone("redox_titration");
+		ui->focus("square:9,23");
+		CHECK(ui->focus_means() == "item:burette1");
+		ui->key(lab::Ui::KeyEnter);
+		CHECK(held(*ui) == "item:burette1"); // (taken up by Enter on its square)
+	}
+	SUBCASE("glass tubing laid: the arrows move its point a quarter of a square, said in cm; Enter lays it there") {
+		std::unique_ptr<lab::Ui> ui = bench_alone("siphon");
+		REQUIRE(ui->press("tubing:new"));
+		ui->focus("square:23,26");
+		ui->key(lab::Ui::KeyRight);
+		const std::string a = ui->focus_means();
+		REQUIRE(a.rfind("tubing-point:", 0) == 0);
+		ui->key(lab::Ui::KeyRight);
+		const std::string b = ui->focus_means();
+		const double step = std::atof(b.c_str() + 13) - std::atof(a.c_str() + 13);
+		CHECK(step > 0.5);
+		CHECK(step < 1.5); // (a quarter of a square: some 0.85 cm)
+		CHECK(ui->take_spoken().find("cm across") != std::string::npos);
+	}
+}
