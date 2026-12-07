@@ -284,6 +284,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.pumping = item.pumping;
 	v.hold_n = item.hold_n;
 	v.lid_mm = item.lid_mm; // (Stage 111)
+	v.knobs = std::map<std::string, bool>(item.knobs.begin(), item.knobs.end()); // (Stage 269)
 	if (item.kind == Kind::Vessel) {
 		v.pressure_kpa = m.pressure_pa(item) / 1000.0;
 		v.sealed = m.sealed(item);

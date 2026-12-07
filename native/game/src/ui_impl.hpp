@@ -527,6 +527,9 @@ struct Ui::Impl {
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;
 	void set_rule(const std::string &key);
+	// (Stage 269, §13.19) a knob of the bench's set from the panel, as a rule is; what both leave the screen's bench and level
+	void set_knob(const std::string &id);
+	void rules_taken(const LevelView &level);
 	bool settings_press(float x, float y);
 	bool type_settings(Ui::Key key, uint32_t codepoint);
 	Rect settings_rect(const std::string &name) const;
@@ -993,6 +996,7 @@ struct Ui::Impl {
 			std::string typed;
 			bool fresh = true; // the value shown, replaced by the first key typed (as the part editor's fields)
 			int alt = 0;
+			bool knobs = false; // (Stage 269) the item's knobs shown in its contents' place
 		} inspect;
 		bool as_student = false; // (Stage 230) the file opened with its limits applied, the inspector set aside
 		nlohmann::json tutorial; // (Stage 234) its tutorial, recorded and played back (null: none), kept with it

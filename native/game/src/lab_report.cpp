@@ -172,7 +172,9 @@ ItemDebug Lab::debug(const std::string &id) const {
 	const Thermal thermal = thermal_state(table, state, &meta);
 	// its pressure, and its pour (Stage 28)
 	if (x.kind == Kind::Vessel) {
-		out.facts.push_back(m.sealed(x) ? text_of("sealed: %.1f kPa", thermal.pressure / 1000.0) + text_of(", giving way past %.0f kPa", (m.gives_way(x) + m.world().room_pressure()) / 1000.0)
+		// (Stage 269, W3 off: unbreakable glass, nothing gives way unless a stopper pops)
+		const double gives = m.gives_way(x);
+		out.facts.push_back(m.sealed(x) ? text_of("sealed: %.1f kPa", thermal.pressure / 1000.0) + (std::isfinite(gives) ? text_of(", giving way past %.0f kPa", (gives + m.world().room_pressure()) / 1000.0) : std::string(", its glass unbreakable"))
 										: text_of("open to the room: %.1f kPa", m.world().room_pressure() / 1000.0));
 		// its liquid's pH, and what sets it (Stage 43)
 		if (double p = 0.0; thermal.defined && chem::ph(table, m.sim->speciation(state, meta), thermal.temperature, p)) { // (Stage 161: of its cell's speciation)

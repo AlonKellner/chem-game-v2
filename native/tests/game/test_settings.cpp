@@ -12,6 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -219,6 +220,56 @@ TEST_CASE("settings: a rule set in the free lab is the lab's and its journal's: 
 	CHECK(plain->command(R"({"do":"rules","limits":{"sensing":"instruments","debug":false}})", why));
 	CHECK(plain->view().limits.sensing);
 	CHECK_FALSE(plain->view().limits.debug);
+}
+
+TEST_CASE("settings: a knob set in the free lab is the lab's and its journal's, kept by a reset; in a published challenge it is held (Stage 269, §13.19)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(R"({"format":"chem-experiments/1","experiments":[{"id":"tubes","title":"Glass tubing","summary":"optics","scene":"tubes"}]})", why, data_file), why);
+	REQUIRE(p.ui->level().standing == lab::LevelStanding::Free);
+	p.ui->record("test");
+	p.frames(10);
+	open_settings(p);
+	CHECK(p.drawn("this lab's knobs"));
+	CHECK(p.drawn("heat lost to the room"));
+	p.click("settings:knob:loss.room");
+	p.frames(3);
+	CHECK(p.ui->lab().view().knobs == std::map<std::string, bool>{ { "loss.room", false } });
+	CHECK(p.drawn("off: ideal"));
+	p.click("settings:knob:safety.burst");
+	p.frames(3);
+	CHECK(p.ui->lab().view().knobs.size() == 2);
+	p.click("settings:knob:safety.burst");
+	p.frames(3);
+	CHECK(p.ui->lab().view().knobs.size() == 1);
+	close_menu(p);
+	p.frames(30);
+	p.ui->mark_journal();
+	const std::string journal = p.ui->take_journal();
+	size_t knobs = 0;
+	for (const json &l : lines_of(journal)) {
+		knobs += l.value("r", "") == "cmd" && l.at("do").value("do", "") == "knob" ? 1 : 0;
+	}
+	CHECK(knobs == 3);
+	std::unique_ptr<lab::Replay> replay = lab::Replay::open(journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	p.click("reset");
+	p.frames(5);
+	CHECK(p.ui->lab().view().knobs == std::map<std::string, bool>{ { "loss.room", false } });
+	CHECK(p.ui->level().standing == lab::LevelStanding::Free);
+
+	// a published challenge's: held
+	pupil::Pupil q;
+	REQUIRE_MESSAGE(q.ui->experiments(game_catalogue(), why, data_file), why);
+	REQUIRE_MESSAGE(q.ui->choose("dilution", why), why);
+	REQUIRE(q.ui->level().standing == lab::LevelStanding::Published);
+	open_settings(q);
+	CHECK(q.drawn("on (held)"));
+	q.click("settings:knob:loss.room");
+	q.frames(3);
+	CHECK(q.ui->lab().view().knobs.empty());
+	CHECK(q.ui->level().standing == lab::LevelStanding::Published);
 }
 
 TEST_CASE("settings: a published challenge's rules are held: shown, not set, and \"edit a copy\" opens the author mode on a copy (Stage 238: §13.12)") {
