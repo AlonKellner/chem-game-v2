@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 267; links by kind, each process walking its own list)
+
+- `docs/TDD_267_LINKS_BY_KIND.md` (GAME_SPEC §4.8; the redesign's T-CORE-8, its second part; R-CORE-2).
+  **Every digest, record and session as it was.**
+- **An edge's kinds follow from its fields** (`LinkKind`, `link_kinds`): drain, work, column, side, mouth, conduit,
+  tube, pump.
+- **The world keeps each kind's edges, and each cell's own, in index order** (`World::links`, `World::edges_of`) at
+  every change, exactly: a kind set back to nought leaves its list (`links_kept`, asked by the random sweep).
+- **Each process walks its own list**, and a walk from a cell its own edges: the work, pumps, drains, mouths, conduits,
+  columns and sides; an electrode's contacts, a tube's ports, the gas tree, the circuit's paths and energy tree.
+- **A circuit's elements are links of the graph** (`World::circuit_links`); `World::joined` gives the cells one part
+  of the bench is.
 ## 0.266.0 (2026-12-06, Stage 266; the step's parts as a list, each entry named by its part, parts held off)
 
 - `docs/TDD_266_PARTS_HELD_OFF.md` (GAME_SPEC §4.7; §18 K0; the redesign's T-CORE-8, its first part; R-CORE-2).
