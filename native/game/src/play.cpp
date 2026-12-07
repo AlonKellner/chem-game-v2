@@ -341,9 +341,10 @@ bool Play::next(Ui &ui) {
 		++presses_;
 		int key = step.key;
 		if (!step.arrows_to.empty()) {
-			// the arrow along the farther direction from the focus to the thing
+			// the arrow along the farther direction from the focus to the thing (Stage 290: where each lies, as at 1x: the
+			// view follows the focus, a thing past it comes into it as the arrows go)
 			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
-			if (!ui.locate(ui.focused(), fx, fy) || !ui.locate(target, tx, ty)) {
+			if (!ui.place_of(ui.focused(), fx, fy) || !ui.place_of(target, tx, ty)) {
 				if (missed_.empty()) {
 					missed_ = target;
 				}

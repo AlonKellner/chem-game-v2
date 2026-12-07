@@ -280,7 +280,7 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 		names.push_back("inner:" + std::to_string(static_cast<int>(std::floor((x - g.x) / 40))) + "," + std::to_string(static_cast<int>(std::floor((y - g.y) / 40))));
 	}
 	if (laying) {
-		names.push_back("tubing-point:" + cm_text(bench_cm_x(x)) + "," + cm_text(bench_cm_z(y)));
+		names.push_back("tubing-point:" + cm_text(bench_cm_x(rx)) + "," + cm_text(bench_cm_z(ry))); // (Stage 290: the bench's point)
 	}
 	std::string best;
 	int best_tier = 3;

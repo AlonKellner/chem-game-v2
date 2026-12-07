@@ -639,6 +639,11 @@ struct Ui::Impl {
 	// an experiment's first view: what is placed, fitted (FIT_MARGIN, no closer than FIT_MOST), or the bench's middle at
 	// EMPTY_SCALE; Home's, Ctrl/Cmd+0's and the top bar's "fit"
 	View default_view() const;
+	void reveal(const std::string &name); // (Stage 290: ui_a11y.cpp) the keys' focus brought into the view
+	int item_shown_at(float x, float y) const { // (Stage 290) the item a press at the screen's point takes (item_at's: the layout's)
+		to_layout(x, y);
+		return item_at(x, y, -1, true);
+	}
 	int room_paint = 0;
 	// (Stage 290, GAME_SPEC §13 The view of the room) the view's own part of the screen: the bench and the wall above
 	// it. The cabinet (its trash with it) and the strip under the view (the outbox) are the screen's, as they are at

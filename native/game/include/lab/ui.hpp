@@ -201,7 +201,8 @@ public:
 	// (Stage 278, GAME_SPEC §13.18, D30) what a press at (x, y) on the bench takes of the items and their handles
 	// ("item:<id>", "port:<id>", "sense:<id>", "outlet:<id>", "plunger:<id>", "frame:<id>", "probe:<id>"; "" nothing),
 	// each press area at least `least` of the screen's pixels across (the game's 24); and every such target on the
-	// bench now, with its centre
+	// bench now, with its centre (Stage 290: both on the screen, through the view; a target the view does not show is
+	// not among them)
 	std::string press_takes(float x, float y, float least = 24.0f) const;
 	struct PressTarget {
 		std::string name;
@@ -476,6 +477,9 @@ public:
 	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
+	// (Stage 290) where a name lies in the screen's layout as at 1x, whether or not the view shows it (the bench's past
+	// the view among them): the way from one name to another, as the arrows take it (a play's "arrows_to")
+	bool place_of(std::string_view what, float &x, float &y) const;
 	// (Stage 234, GAME_SPEC §13.11) its inverse: the name of what is at a place of the screen ("" for nothing named), as
 	// a tutorial's gesture names it; `from` where a drag began, "" for a press (a probe's: a place within an item, a
 	// plunger's: a volume; an item carried: what stands on the bench)

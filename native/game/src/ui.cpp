@@ -1591,6 +1591,11 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 	return true;
 }
 
+bool Ui::place_of(std::string_view what, float &x, float &y) const {
+	impl_->collect();
+	return impl_->locate(what, x, y);
+}
+
 std::string Ui::name_at(float x, float y, std::string_view from) const {
 	impl_->collect();
 	return impl_->name_at(x, y, from);

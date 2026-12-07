@@ -9,7 +9,10 @@ namespace lab {
 auto Ui::Impl::set_view(const View &v) -> void {
 	if (v != vw) {
 		vw = v;
-		view_changed_ms = screen_ms(); // (Stage 280: the screen's time)
+		if (frames_made > 0) {
+			view_changed_ms = screen_ms(); // (Stage 280: the screen's time; Stage 290: once a frame has been shown, as
+			// before one nothing is on the screen to carry)
+		}
 	}
 }
 
@@ -30,6 +33,20 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 		const Rect body = rect(i);
 		if (body.w > 0.0f && body.h > 0.0f && in_view(body.cx(), body.cy())) {
 			take(body.x, body.y, body.x + body.w, body.y + body.h);
+		}
+		// its handles too (a press on them is the bench's: as Ui::press_targets), a syringe's plunger drawn out among them
+		const auto handle = [&](const Rect &h) {
+			if (h.w > 0.0f && h.h > 0.0f && in_view(h.cx(), h.cy())) {
+				take(h.x, h.y, h.x + h.w, h.y + h.h);
+			}
+		};
+		for (int k = 0; k < 3; ++k) {
+			if (Rect h; k == 0 ? sense_rect(i, h) : k == 1 ? outlet_rect(i, h) : port_rect(i, h)) {
+				handle(h);
+			}
+		}
+		if (Rect h; plunger_handle(i, v.plunger_ml, h)) {
+			handle(h);
 		}
 	}
 	for (const TubingView &tube : view.tubings) {
@@ -60,7 +77,8 @@ auto Ui::Impl::room_name(std::string_view what) const -> bool {
 	if (what == "tubing:new" || what == "circuit:create") {
 		return true; // (Stage 241) the glass tubing's box, in the cabinet; "create circuit", on Storage's top
 	}
-	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "tab:", "drawer:", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:" };
+	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "tab:", "drawer:", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:",
+		"clip:", "jack:", "tubing:", "tubing-point:" }; // (Stage 290: an electrode's clip, a jack, a laid tubing and its points, drawn with the bench)
 	for (const char *prefix : ROOMS) {
 		const std::string_view p(prefix);
 		if (what.substr(0, p.size()) != p) {

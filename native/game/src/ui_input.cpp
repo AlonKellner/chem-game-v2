@@ -640,6 +640,7 @@ auto Ui::Impl::text(float x, float y, const std::string &s, uint32_t color, floa
 // a handle (or the body nearer), an item
 std::string Ui::press_takes(float x, float y, float least) const {
 	const Impl &m = *impl_;
+	m.to_layout(x, y); // (Stage 290) a press on the screen: the bench's through the view
 	const float was = m.least_px;
 	m.least_px = least;
 	std::string out;
@@ -680,17 +681,27 @@ std::vector<Ui::PressTarget> Ui::press_targets() const {
 		if (!on_bench || !m.visible(i) || v.kind == "tray") {
 			continue;
 		}
+		// (Stage 290) each where the screen shows it; one the view does not show is not on the screen
+		const auto shown = [&](const std::string &name, float x, float y) {
+			if (Impl::in_view(x, y)) {
+				m.to_screen(x, y);
+				if (!Impl::in_view(x, y)) {
+					return;
+				}
+			}
+			out.push_back({ name, x, y });
+		};
 		const Rect body = m.rect(i);
-		out.push_back({ "item:" + v.id, body.cx(), body.cy() });
+		shown("item:" + v.id, body.cx(), body.cy());
 		static const char *const HANDLE[] = { "sense:", "outlet:", "port:" };
 		for (int k = 0; k < 3; ++k) {
 			Rect r;
 			if (k == 0 ? m.sense_rect(i, r) : k == 1 ? m.outlet_rect(i, r) : m.port_rect(i, r)) {
-				out.push_back({ HANDLE[k] + v.id, r.cx(), r.cy() });
+				shown(HANDLE[k] + v.id, r.cx(), r.cy());
 			}
 		}
 		if (Rect h; m.plunger_handle(i, v.plunger_ml, h)) {
-			out.push_back({ "plunger:" + v.id, h.cx(), h.cy() });
+			shown("plunger:" + v.id, h.cx(), h.cy());
 		}
 	}
 	return out;
