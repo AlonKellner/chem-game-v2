@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.279.1 (2026-12-07, Stage 275; CI's waste cut: the merge train's first part)
+
+- `docs/TDD_275_CI_WASTE.md`. **Tooling only**: every digest, record and session as it was. The user: land every
+  session's work as fast as possible, and spend CI on nothing unused. 2026-12-05 to 07: 440 runner-hours for 74 lands,
+  182 of them (41 %) on runs cancelled or superseded (`tools/ci.py usage`).
+  - **The commit gate** (`stage.yml`): a newer push replaces a run still waiting, never one running; no runner asleep
+    for 3 minutes before each gate (16 runner-hours), no gate cancelled part way (42); none for documents alone over
+    a commit whose gate passed.
+  - **The smoke and the determinism probe** run from main's verification once main is quiet, not after every land.
+  - **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** merge by themselves where two stages added lines
+    at one place (`tools/merge_added.py`): a refresh no longer stops on them.
+  - `tools/ci.py usage`: what CI spent, by workflow and by land, and what of it nothing used.
+
 ## 0.279.0 (2026-12-07, Stage 279; the passes' budget held alike on every machine)
 
 - `docs/TDD_279_PASS_BUDGET.md` (GAME_SPEC §12.3 The pass's digest). **No behaviour**: a test's rule and its record.

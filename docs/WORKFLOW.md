@@ -83,6 +83,11 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
 - **CLAUDE.md** is a map; what each directory holds, stage by stage, is `docs/ARCHITECTURE.md`, a clause a line, so
   two stages add different lines.
+- (Stage 275) **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** by `tools/merge_added.py`: git's own
+  three-way merge, and where both sides added lines at one place (the base had none there), both kept, ours first,
+  a line both added once. Where both changed a line the base had (two stages editing one requirement's row), git's
+  markers, as before. On Stage 253's eight merges of main (2026-12-06/07) it made the hand resolution in all eight,
+  the one git left with three conflicts among them (two stages' lines in another order).
 - **No count of a table in a test**: a test that checks every species, vessel or entry was met compares with what
   the data holds (`test_sources.cpp`'s retired units, `test_lab.cpp`'s vessels), not a number two stages both edit.
 
@@ -264,14 +269,14 @@ CI's twenty).
 
 | When | Workflow | The check | What |
 |---|---|---|---|
-| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate, after 3 minutes without a newer push (a newer one cancels it) |
+| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
 | a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards) |
 | main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 263) the macOS smoke, CI's one macOS run |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
-| after every land | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records |
+| (Stage 275) main quiet 30 min, from `verify-main.yml` | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
-| after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
+| (Stage 275) main quiet 30 min, from `verify-main.yml`; a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
 | by hand (Stage 263: no longer nightly) | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
@@ -313,7 +318,7 @@ CI's twenty).
   flags): the engine-free tree, `tools/ci/smoke.txt`'s entries (a few of each layer) and the demo against its record
   (within its instruments' resolution passes); the Godot extension built and the Godot suite headless. Linux x64: the
   extension on libstdc++ (Godot's own; libc++ beside it corrupted the heap) and the Godot suite. A change that builds
-  only on the Mac shows here after the land; to try one before, push it to `smoke/<anything>`. (Stage 224) macOS
+  only on the Mac shows here in main's verification, once main is quiet (Stage 275; after each land before); to try one before, push it to `smoke/<anything>`. (Stage 224) macOS
   arm64: the release tree, the smoke's entries, the demo digest for digest, the Godot extension and its suite; since
   Stage 263 only from main's verification (`verify-main.yml`'s `macos smoke`, `os: macos`), or by hand
   (`gh workflow run smoke.yml -f os=macos`), never after a land.
