@@ -2836,3 +2836,45 @@ derived, of the disturbances on a thread ...`: the relation's greatest, searched
 sqrt(σ / ρ a³)); one wavelength of the thread a drop gives its radius, `(3π / 2ka)^(1/3) a = 1.89 a`. Confidence: high
 for a thin liquid; a viscous thread's fastest wavelength is longer (not modelled).
 
+
+## ISCC-NBS colour names (Stage 273)
+
+GAME_SPEC §13.18 (its second part), D29. Read 2026-12-07. `data/colour/`, `data/colour_names.json`;
+`lab/colour_names.hpp`; `tools/colour_names.py`. The user chose (2026-12-07) public-domain US-government sources and
+the game's own conversion over Centore's published sRGB centroids (share-alike terms on a repository with no licence).
+
+**The names (measured: a standard).** K. L. Kelly and D. B. Judd, *Color: Universal Language and Dictionary of Names*,
+NBS Special Publication 440 (1976), **read**: p. A-7 Table 1 (13 / 29 / 267 divisions), p. A-13 §5-§7 (each Level 3
+block carries its Level 2 block's hue name; gray holds light, medium and dark gray alone), p. A-14 Table 2 and p. A-15
+Table 3 (the 13 generic and 16 intermediate hue names: Level 2's 29), p. A-12 Figure 10 (the "-ish" neutrals with
+their hue). A Level 3 block's Level 2 name by that rule: "pinkish white" pink, "olive gray" olive, "bluish black"
+blue; block 33, brownish pink, has no Level 2 group stated and is put under yellowish pink, as Agoston (1987) and
+Centore's designators do (a judgement).
+
+**The centroids (measured).** K. L. Kelly, "Central Notations for the Revised ISCC-NBS Color-Name Blocks", J. Res.
+NBS 61(5), 427-431 (1958), RP2911, Table 1 on pp. 428-430, **read** from the page images of the NIST scan (its text
+layer is damaged), all 267 rows (`data/colour/kelly_1958.csv`: hue, value, chroma; 120 peripheral, Kelly's asterisk,
+estimated graphically). Compared with both of P. Centore's transcriptions (2016): 262 rows agree; kept as Kelly
+printed them where they differ: block 11 vivid red 5R 4/15 (a transcription has 5R 4/1.5), 124 deep olive green
+5.0GY 2.4/7.1, 198 very light purplish blue 7.0PB 7.8/6.1 (the hue's tenths digit unprinted: 7.0 as its neighbours
+202-203), 222 light purple 6.0P 6.5/7.2 (printed "7/2"), 238 not peripheral (a stray mark). Kelly's white and light
+and medium gray are printed 3.0Y at chroma 0.06 and kept so.
+
+**The conversion's table (measured).** S. M. Newhall, D. Nickerson and D. B. Judd, "Final Report of the O.S.A.
+Subcommittee on the Spacing of the Munsell Colors", J. Opt. Soc. Am. 33(7), 385-418 (1943): the Munsell renotation,
+CIE 1931 x, y under Illuminant C and Y (relative to smoked magnesium oxide), from RIT's Munsell Color Science
+Laboratory (rit-mcsl.org/MunsellRenotation, downloaded 2026-12-07): `real.dat` (the real colours, 2734 rows; sha256
+493f6880...3117) as `data/colour/munsell_real.csv`, and `all.dat` (with RIT's extrapolation to values 0.2-0.8 and 10,
+4995 rows; sha256 0eb560b5...01b6) as `data/colour/munsell_all.csv` (whitespace to commas, nothing else). The
+conversion reads `all`: five of Kelly's centroids lie below value 1 (blocks 24, 65, 114, 157) or above 9 (white).
+
+**The conversion (not fitted).** A value's luminance factor by ASTM D1535's polynomial (the renotation's Y times 0.975,
+relative to the perfect diffuser; held: at every whole value of the table to 0.06 %); chromaticity linear in chroma
+(chroma 0 Illuminant C's own), in hue between 2.5-step neighbours, and in value between the grid's values about it,
+past a hue's last chroma extrapolated from the last two; to XYZ, Bradford-adapted from C to D65. Held by
+`colour_names_source` (the renotation's every point comes back to itself; D1535 against the table; the file is what
+the tables make; its self-test) and `measured: every ISCC-NBS block's centroid ...` (each centroid named by its own
+Level 2 name). Confidence: high for the names and the centroids as Kelly gave them (the peripheral ones are his
+estimates); the linear interpolation between the renotation's points is coarser than ASTM D1535's own (radial in
+chroma), about one CIELAB unit, small beside the blocks' sizes. A colour is named by its nearest centroid, not by the
+blocks' boundaries (which SP 440 draws in Munsell space): near a border a colour may take the neighbour's name.
