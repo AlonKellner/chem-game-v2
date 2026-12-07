@@ -76,8 +76,9 @@ the stage: "Yes, claim 292 and fix the land bug".
     stage, and those in use.
 - **Old branches:** `stage-171`'s branch would be told `the shared tools on main changed since this branch's (29
   commits, Stages 283, 284, 285, 286): merge main`.
-- **This stage's own land is the end-to-end check:** after it, `git status` in `stage-292` is clean, and
-  `stage-292.land` is gone.
+- **The first land after this one is the end-to-end check**, not this stage's own. The train runs from the main
+  checkout's tools, which are main's until 292 lands, so `stage-292` itself is left as before and is brought along
+  by hand. After the next land, that branch's `git status` is clean and its `.land` tree is gone.
 
 ## Open
 
