@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 289; a11y_twins' syringe case holds its view)
+
+- `docs/TDD_289_TWINS_VIEW.md`. A test's fix after Stage 278 (main's sanitizers on Linux): every digest, record and
+  session as it was. `lab_tests.a11y_twins.3` read the syringe's id through a pointer into a temporary view's items,
+  after the view was gone. It now holds the view.
 ## 0.284.1 (2026-12-07, Stage 268; cells by role, each walk over its role's list)
 
 - `docs/TDD_268_CELLS_BY_ROLE.md` (GAME_SPEC §4.9; the redesign's T-CORE-8, its last part; R-CORE-2).
