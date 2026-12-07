@@ -14,6 +14,7 @@ to its mark, and prints a mark's median frame by pass.
                                                              # (what a pass costs without their code; --stub again: one more)
   pass_times.py ... --turns N                                # each version N times, turn about (3 where there are two)
   pass_times.py ... --rays N                                 # the rays' budget (LAB_RAY_POINTS; the host's 300000)
+  pass_times.py ... --fps N                                  # the frames held to N a second (the engine's --max-fps)
   pass_times.py ... --whole                                  # the list whole, waited for once a frame: the passes together
   pass_times.py ... --plain                                  # no pass ended early, nothing waited for: the frame's own
   pass_times.py ... --governed                               # --plain with the governor on: the frame a player has
@@ -22,17 +23,19 @@ to its mark, and prints a mark's median frame by pass.
 
 The waits cost: a frame so timed is longer than the frame a player has (each wait is the device run dry), so the
 passes' milliseconds are compared with each other and between versions, and the frame's own with --plain. Two versions
-are run turn about, and a mark's difference is "apart" only where the turns' ranges do not meet ("overlap": the
-machine's own spread hides it). A version's first run compiles its passes cold (some five minutes; the device keeps
+are run turn about, and a mark's difference is "apart" only where the turns' ranges do not meet and it is 0.1 ms or
+more ("overlap": the machine's own spread hides it). A version's first run compiles its passes cold (some five minutes; the device keeps
 them for its later turns). A version's per-pixel source is put in the project's copy
 (engines/godot/shaders/optics_pixel.glslinc) and the tree's put back after, whatever happens; no build in the same
 tree while it runs (it writes the tree's source over the copy: the run says so, and is to be run again). The tables go
-to build/profile/pass_times_<play>.json (_whole, _plain, _governed by the mode).
+to build/profile/pass_times_<play>.json (_whole, _plain, _governed by the mode), and each run's own lines to
+build/profile/pass_times/<play>_<mode>_<version>_<turn>.log (--read reads them).
 
 A line's columns: the screen's pass; the corners'; the lean pass (the beams' pixels stepped without the tracer); the
 full pass (the pixels the lean pass listed, traced); the parts apart (the corrections' passes and the finishing
-pass); the meter and the exposure; their sum; the play's own frame and its worst (with the waits, the game's own
-frame and the painting in it); the pixels the lean pass listed and the parts put apart (jobs), a frame's mean.
+pass); the meter and the exposure; their sum; the play's own frame, its mean and its worst (with the waits, the game's
+own frame and the painting in it; where the device is behind, a frame in many waits for it and the median is the
+rest's: the mean says what the frames come to, and is what two versions' unwaited frames are compared by); the pixels the lean pass listed and the parts put apart (jobs), a frame's mean.
 """
 import json
 import os
@@ -49,7 +52,8 @@ SLOTS = ["screen", "corners", "lean", "full", "apart", "meter"] # what the host'
 PT = re.compile(r"^PT f(-?[0-9]+) screen ([0-9.]+) corners ([0-9.]+) lean ([0-9.]+) full ([0-9.]+) apart ([0-9.]+) meter ([0-9.]+)"
 		r" listed ([0-9]+)\+([0-9]+) jobs ([0-9]+)\+([0-9]+) pending ([0-9]+) budget ([0-9.]+) rays ([0-9.]+) rects ([0-9]+) \(([0-9]+) px\) past ([0-9]+) \(([0-9]+) px\)( again)?$")
 PM = re.compile(r"^PM (.+)$")
-ROW = re.compile(r"^(.+?) +([0-9]+) frames: a frame +([0-9.]+) ms(?: \(the worst +([0-9.]+)\))?$")
+ROW = re.compile(r"^(.+?) +([0-9]+) frames: a frame +([0-9.]+) ms(?: \(the worst +([0-9.]+)(?:, the mean +([0-9.]+))?\))?$")
+LEAST_MS = 0.1 # a difference under this is no difference: two turns of a quiet mark are within hundredths, and so "apart" by their ranges
 AFTER = "restart" # the frames after the play: tools/play.gd's, every pixel's history starting again
 
 
@@ -86,7 +90,8 @@ def read(text):
 		m = ROW.match(line)
 		if m:
 			after = True
-			rows[m.group(1)] = {"frames": int(m.group(2)), "frame": float(m.group(3)), "worst": float(m.group(4)) if m.group(4) else None}
+			rows[m.group(1)] = {"frames": int(m.group(2)), "frame": float(m.group(3)), "worst": float(m.group(4)) if m.group(4) else None,
+					"mean": float(m.group(5)) if m.group(5) else None}
 			if m.group(1) not in frames and m.group(1) not in marks:
 				marks.append(m.group(1))
 	return marks, frames, rows
@@ -100,7 +105,7 @@ def summed(marks, frames, rows, whole=False):
 	for mark in marks:
 		of = frames.get(mark, [])
 		row = rows.get(mark, {})
-		one = {"frames": len(of) if of else row.get("frames", 0), "frame": row.get("frame"), "worst": row.get("worst")}
+		one = {"frames": len(of) if of else row.get("frames", 0), "frame": row.get("frame"), "worst": row.get("worst"), "mean": row.get("mean")}
 		if of and whole:
 			one["list"] = round(median([sum(f["ms"]) for f in of]), 3)
 		elif of:
@@ -124,11 +129,11 @@ def version_of(label, turns):
 	for mark in marks:
 		had = [turn[mark] for turn in turns if mark in turn]
 		one = {}
-		for key in ["frames", "frame", "worst", "sum", "list", "listed", "jobs"] + SLOTS:
+		for key in ["frames", "frame", "worst", "mean", "sum", "list", "listed", "jobs"] + SLOTS:
 			values = [h[key] for h in had if h.get(key) is not None]
 			if values:
 				one[key] = median(values)
-		key = "sum" if "sum" in one else "list" if "list" in one else "frame"
+		key = "sum" if "sum" in one else "list" if "list" in one else "mean" if "mean" in one else "frame"
 		one["turns"] = [h[key] for h in had if h.get(key) is not None]
 		out["marks"][mark] = one
 	return out
@@ -143,7 +148,7 @@ def table(version):
 		head += "".join(" %7s" % s for s in SLOTS) + " %7s" % "sum"
 	if whole:
 		head += " %7s" % "list"
-	head += " %7s %7s" % ("frame", "worst")
+	head += " %7s %7s %7s" % ("frame", "mean", "worst")
 	if timed or whole:
 		head += " %8s %7s" % ("listed", "jobs")
 	out = ["  %s" % version["label"], head]
@@ -157,7 +162,7 @@ def table(version):
 				line += " %s" % "(no pass run: the view moving)".ljust(8 * 7 - 1)
 		if whole:
 			line += " %7s" % ("%.2f" % one["list"] if "list" in one else "-")
-		line += " %7s %7s" % tuple("%.2f" % one[k] if one.get(k) is not None else "-" for k in ("frame", "worst"))
+		line += " %7s %7s %7s" % tuple("%.2f" % one[k] if one.get(k) is not None else "-" for k in ("frame", "mean", "worst"))
 		if "listed" in one:
 			line += " %8d %7d" % (one["listed"], one["jobs"])
 		out.append(line.rstrip())
@@ -168,21 +173,21 @@ def compared(base, new):
 	"""Two versions mark by mark: each one's milliseconds (the turns' median) and the turns' range, the difference, and
 	whether the ranges are apart."""
 	out = ["  %s -> %s (a mark's %s, the turns' range of each)" % (base["label"], new["label"],
-			"passes summed" if any("sum" in one for one in base["marks"].values()) else "list" if any("list" in one for one in base["marks"].values()) else "frame")]
+			"passes summed" if any("sum" in one for one in base["marks"].values()) else "list" if any("list" in one for one in base["marks"].values()) else "mean frame")]
 	rows = []
 	for mark in base["order"]:
 		a, b = base["marks"][mark].get("turns"), new["marks"].get(mark, {}).get("turns")
 		if not a or not b:
 			continue
 		ma, mb = median(a), median(b)
-		verdict = "one turn" if len(a) < 2 or len(b) < 2 else "apart" if min(a) > max(b) or min(b) > max(a) else "overlap"
+		verdict = "one turn" if len(a) < 2 or len(b) < 2 else "overlap" if abs(mb - ma) < LEAST_MS or (min(a) <= max(b) and min(b) <= max(a)) else "apart"
 		rows.append({"mark": mark, "base": ma, "new": mb, "difference": round(mb - ma, 3), "verdict": verdict})
 		out.append("  %-10s %7.2f (%.2f..%.2f) -> %7.2f (%.2f..%.2f): %+6.2f ms (%+.0f %%)  %s" % (mark[:10], ma, min(a), max(a), mb, min(b), max(b), mb - ma,
 				100.0 * (mb - ma) / ma if ma > 0 else 0.0, verdict))
 	return out, rows
 
 
-def run(godot, project, play, name, mode, rays):
+def run(godot, project, play, name, mode, rays, fps=None):
 	"""The play played once in a window, every pass compiled before its first frame: the host's output. mode: "passes"
 	(the list ended after each kind of pass), "whole" (waited for once a frame), "plain" (nothing waited for) or
 	"governed" (plain, the governor on)."""
@@ -195,7 +200,7 @@ def run(godot, project, play, name, mode, rays):
 	if rays:
 		env["LAB_RAY_POINTS"] = str(rays)
 	command = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "gpu", "--name", name, "--",
-			"perl", "-e", "alarm %d; exec @ARGV" % LIMIT_S, godot, "--disable-vsync", "--path", project, "-s", "tools/play.gd", "--", play]
+			"perl", "-e", "alarm %d; exec @ARGV" % LIMIT_S, godot, "--disable-vsync"] + (["--max-fps", str(fps)] if fps else []) + ["--path", project, "-s", "tools/play.gd", "--", play]
 	done = subprocess.run(command, env=env, capture_output=True, text=True, cwd=ROOT)
 	return done.stdout + done.stderr, done.returncode
 
@@ -221,8 +226,8 @@ PT f5 screen 5.00 corners 0.25 lean 1.00 full 2.00 apart 0.25 meter 0.50 listed 
 PM set down
 PT f6 screen 1.00 corners 0.00 lean 0.00 full 0.00 apart 0.00 meter 0.00 listed 0+0 jobs 0+0 pending 0 budget 0 rays 300000 rects 3 (4000 px) past 0 (0 px)
 PM -
-settled     3 frames: a frame   6.50 ms (the worst   8.00)
-zoom        8 frames: a frame   3.00 ms (the worst   4.00)
+settled     3 frames: a frame   6.50 ms (the worst   8.00, the mean   7.00)
+zoom        8 frames: a frame   3.00 ms (the worst   4.00, the mean   3.25)
 set down    1 frames: a frame   2.00 ms (the worst   2.00)
 PT f7 screen 2.00 corners 0.00 lean 0.00 full 0.00 apart 0.00 meter 0.00 listed 0+0 jobs 0+0 pending 0 budget 0 rays 300000 rects 3 (4000 px) past 0 (0 px)
 restart    10 frames: a frame  12.00 ms
@@ -234,30 +239,33 @@ play.gd: done, at step 100
 	assert read("PM zoom\nPM close\n" + text)[0] == ["zoom", "close", "settled", "set down", AFTER] # (a mark no pass runs under keeps its place)
 	# the list waited for once a frame: its milliseconds, no pass's own
 	once = summed(marks, frames, rows, True)
-	assert once["settled"] == {"frames": 3, "frame": 6.5, "worst": 8.0, "list": 4.5, "listed": 22, "jobs": 4}, once["settled"]
-	assert version_of("w", [once])["marks"]["settled"]["turns"] == [4.5] and table(version_of("w", [once]))[2].split() == ["settled", "3", "4.50", "6.50", "8.00", "22", "4"]
+	assert once["settled"] == {"frames": 3, "frame": 6.5, "worst": 8.0, "mean": 7.0, "list": 4.5, "listed": 22, "jobs": 4}, once["settled"]
+	assert version_of("w", [once])["marks"]["settled"]["turns"] == [4.5] and table(version_of("w", [once]))[2].split() == ["settled", "3", "4.50", "6.50", "7.00", "8.00", "22", "4"]
 	assert [len(frames[m]) for m in ("settled", "set down", AFTER)] == [3, 1, 1] and "zoom" not in frames, frames
-	assert rows["set down"] == {"frames": 1, "frame": 2.0, "worst": 2.0} and rows[AFTER] == {"frames": 10, "frame": 12.0, "worst": None}, rows
+	assert rows["set down"] == {"frames": 1, "frame": 2.0, "worst": 2.0, "mean": None} and rows[AFTER] == {"frames": 10, "frame": 12.0, "worst": None, "mean": None}, rows # (an older host's row, no mean, is read as it was)
 	one = summed(marks, frames, rows)
-	assert one["settled"] == {"frames": 3, "frame": 6.5, "worst": 8.0, "screen": 0.5, "corners": 0.25, "lean": 1.0, "full": 2.0, "apart": 0.25, "meter": 0.5, "sum": 4.5, "listed": 22, "jobs": 4}, one["settled"]
-	assert one["zoom"] == {"frames": 8, "frame": 3.0, "worst": 4.0}, one["zoom"] # (the view moving: no pass run, the play's row alone)
+	assert one["settled"] == {"frames": 3, "frame": 6.5, "worst": 8.0, "mean": 7.0, "screen": 0.5, "corners": 0.25, "lean": 1.0, "full": 2.0, "apart": 0.25, "meter": 0.5, "sum": 4.5, "listed": 22, "jobs": 4}, one["settled"]
+	assert one["zoom"] == {"frames": 8, "frame": 3.0, "worst": 4.0, "mean": 3.25}, one["zoom"] # (the view moving: no pass run, the play's row alone)
 	# two versions, three turns each: a mark whose turns' ranges do not meet is apart, one whose do overlaps
 	def turn(settled, down):
 		return {"settled": dict(one["settled"], sum=settled), "set down": dict(one["set down"], sum=down), "zoom": one["zoom"]}
 	base = version_of("main", [turn(4.5, 1.0), turn(4.7, 1.2), turn(4.6, 0.9)])
 	new = version_of("the tree", [turn(4.0, 1.1), turn(4.2, 1.0), turn(4.1, 1.3)])
 	assert base["marks"]["settled"]["turns"] == [4.5, 4.7, 4.6] and base["marks"]["settled"]["sum"] == 4.6, base["marks"]["settled"]
-	assert base["marks"]["zoom"]["turns"] == [3.0, 3.0, 3.0], base["marks"]["zoom"] # (no pass timed: the frame's own)
+	assert base["marks"]["zoom"]["turns"] == [3.25, 3.25, 3.25], base["marks"]["zoom"] # (no pass timed: the frame's own, its mean)
 	lines, compared_rows = compared(base, new)
 	assert [(r["mark"], r["difference"], r["verdict"]) for r in compared_rows] == [("settled", -0.5, "apart"), ("set down", 0.1, "overlap"), ("zoom", 0.0, "overlap")], compared_rows
 	assert lines[1].split() == ["settled", "4.60", "(4.50..4.70)", "->", "4.10", "(4.00..4.20):", "-0.50", "ms", "(-11", "%)", "apart"], lines[1]
 	assert compared(version_of("a", [turn(4.5, 1.0)]), version_of("b", [turn(4.0, 1.0)]))[1][0]["verdict"] == "one turn"
+	# ranges that do not meet by hundredths are no difference
+	near = compared(version_of("a", [turn(4.50, 1.0), turn(4.51, 1.0)]), version_of("b", [turn(4.54, 1.0), turn(4.55, 1.0)]))[1][0]
+	assert near["verdict"] == "overlap" and near["difference"] == 0.04, near
 	lines = table(new)
-	assert lines[2].split() == ["settled", "3", "0.50", "0.25", "1.00", "2.00", "0.25", "0.50", "4.10", "6.50", "8.00", "22", "4"], lines[2]
-	assert "no pass run" in lines[4] and lines[4].split()[-2:] == ["3.00", "4.00"], lines[4]
+	assert lines[2].split() == ["settled", "3", "0.50", "0.25", "1.00", "2.00", "0.25", "0.50", "4.10", "6.50", "7.00", "8.00", "22", "4"], lines[2]
+	assert "no pass run" in lines[4] and lines[4].split()[-3:] == ["3.00", "3.25", "4.00"], lines[4]
 	# a plain run: the play's rows alone
-	plain = version_of("plain", [summed(*read("settled    60 frames: a frame   4.53 ms (the worst   4.75)\n"))])
-	assert plain["marks"]["settled"] == {"frames": 60, "frame": 4.53, "worst": 4.75, "turns": [4.53]} and table(plain)[2].split() == ["settled", "60", "4.53", "4.75"], plain
+	plain = version_of("plain", [summed(*read("settled    60 frames: a frame   4.53 ms (the worst   4.75, the mean   4.60)\n"))])
+	assert plain["marks"]["settled"] == {"frames": 60, "frame": 4.53, "worst": 4.75, "mean": 4.6, "turns": [4.6]} and table(plain)[2].split() == ["settled", "60", "4.53", "4.60", "4.75"], plain
 	# the lines the host and the play's script print are the lines read here
 	host = open(pass_compile.HOST).read()
 	form = re.search(r'std::printf\("(PT f%d [^"]*)"', host)
@@ -296,6 +304,7 @@ def main():
 	mode = "governed" if "--governed" in args else "plain" if "--plain" in args else "whole" if "--whole" in args else "passes"
 	plain = mode in ("plain", "governed")
 	rays = value("--rays")
+	fps = value("--fps")
 	copy = os.path.join(project, "shaders", "optics_pixel.glslinc")
 	here = open(pass_compile.SOURCE).read()
 	# the versions: a base's first (what the tree's is compared with), the tree's, the tree's without some functions
@@ -314,9 +323,9 @@ def main():
 			print("pass_times: %s" % why)
 			return 1
 	turns = int(value("--turns") or (3 if len(asked) > 1 else 1))
-	print("pass_times: %s, %s; the governor %s, the rays' budget %s; %d version%s, %d turn%s each%s" % (os.path.relpath(play, ROOT),
+	print("pass_times: %s, %s; the governor %s, the rays' budget %s; %s%d version%s, %d turn%s each%s" % (os.path.relpath(play, ROOT),
 			{"passes": "each pass ended and waited for (ms a frame, a mark's median)", "whole": "the list waited for once a frame", "plain": "the frame's own milliseconds (nothing waited for)",
-				"governed": "the frame's own milliseconds, as a player has them"}[mode], "on" if mode == "governed" else "off", rays or "the host's",
+				"governed": "the frame's own milliseconds, as a player has them"}[mode], "on" if mode == "governed" else "off", rays or "the host's", "the frames held to %s a second; " % fps if fps else "",
 			len(asked), "" if len(asked) == 1 else "s", turns, "" if turns == 1 else "s", ", turn about" if len(asked) > 1 and turns > 1 else ""), flush=True)
 	had = {label: [] for label, _ in asked}
 	try:
@@ -324,7 +333,12 @@ def main():
 			for label, text in asked:
 				with open(copy, "w") as out:
 					out.write(text)
-				log, status = run(godot, project, play, "pass-times %s %d (%s)" % (label, turn + 1, os.path.basename(ROOT)), mode, rays)
+				log, status = run(godot, project, play, "pass-times %s %d (%s)" % (label, turn + 1, os.path.basename(ROOT)), mode, rays, fps)
+				# (each run's own lines kept: --read reads them again, a frame at a time)
+				os.makedirs(os.path.join(ROOT, "build", "profile", "pass_times"), exist_ok=True)
+				with open(os.path.join(ROOT, "build", "profile", "pass_times", "%s_%s%s_%d_%d.log" % (os.path.splitext(os.path.basename(play))[0], mode, "_%sfps" % fps if fps else "",
+						[l for l, _ in asked].index(label), turn + 1)), "w") as out:
+					out.write(log)
 				marks, frames, rows = read(log)
 				if status != 0 or not rows or (not plain and not frames):
 					print(log[-3000:])
@@ -342,7 +356,7 @@ def main():
 		with open(copy, "w") as out:
 			out.write(here)
 	versions = [version_of(label, had[label]) for label, _ in asked]
-	result = {"play": os.path.relpath(play, ROOT), "mode": mode, "rays": rays, "turns": turns, "versions": versions, "compared": []}
+	result = {"play": os.path.relpath(play, ROOT), "mode": mode, "rays": rays, "fps": fps, "turns": turns, "versions": versions, "compared": []}
 	for v in versions:
 		print("\n".join(table(v)))
 	for v in versions[1:]:
@@ -350,7 +364,7 @@ def main():
 		print("\n".join(lines))
 		result["compared"].append({"base": versions[0]["label"], "new": v["label"], "marks": rows})
 	os.makedirs(os.path.join(ROOT, "build", "profile"), exist_ok=True)
-	kept = "pass_times_%s%s.json" % (os.path.splitext(os.path.basename(play))[0], "" if mode == "passes" else "_" + mode)
+	kept = "pass_times_%s%s%s.json" % (os.path.splitext(os.path.basename(play))[0], "" if mode == "passes" else "_" + mode, "_%sfps" % fps if fps else "")
 	with open(os.path.join(ROOT, "build", "profile", kept), "w") as out:
 		json.dump(result, out, indent="\t", sort_keys=True)
 		out.write("\n")

@@ -1548,6 +1548,13 @@ godot::Array ChemLab::played() const {
 		row.push_back(static_cast<int64_t>(t.frame_ms.size()));
 		row.push_back(of(t.frame_ms, false));
 		row.push_back(of(t.frame_ms, true));
+		// (Stage 272) and the mean: where the device is behind, a frame in many waits for it and the rest do not, and the
+		// median says the rest's
+		double sum = 0.0;
+		for (const double ms : t.frame_ms) {
+			sum += ms;
+		}
+		row.push_back(t.frame_ms.empty() ? -1.0 : sum / static_cast<double>(t.frame_ms.size()));
 		out.push_back(row);
 	}
 	return out;
