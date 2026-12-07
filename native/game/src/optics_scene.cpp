@@ -1863,23 +1863,32 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	scene.colour_tags = colour_tag;
 	scene.colour_rows = colour_rows;
 	// (Stage 281) each body's light as a ray past it reads it, a tag (its BUBBLES_DRAWN's w): everything of it the pass's
-	// shading reads (every row of its sets exactly, its temperatures with them, the long-wave's; its strata's; its glow,
-	// its bubbles, its temperature; what it holds and sees). A kept beam whose legs brought a body's light as light is
+	// shading reads (every row of its sets exactly, the long-wave's; its strata's; its glow, its bubbles; its temperatures
+	// where they show; what it holds and sees). A kept beam whose legs brought a body's light as light is
 	// traced again where that body's tag changes (the per-pixel source's guard_tag): exact, as O12 holds it.
 	for (int b = 0; b < count; ++b) {
 		const double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
 		const int at = HEADER_VECS + b * BODY_VECS;
 		const size_t vec = static_cast<size_t>(at) * 4;
 		uint64_t h = fnv(&t[vec + IDS * 4 + 1], sizeof(float));
+		// its temperatures where its light depends on them, as a pixel's key has them (Stage 46): in the long-wave, and in the
+		// visible from 500 K (a bath warming by a hair at every step traced again every beam whose branch met it)
+		const size_t own_set = static_cast<size_t>(t[vec + SET * 4]);
+		const size_t temps = (own_set * ROWS_PER_SET + TEMPS_ROW) * ROW;
+		double hottest = t[vec + KELVIN_VEC * 4 + KELVIN_PART];
+		if (temps + ROW <= rows.size() && (rows[temps] > 0.5f || rows[temps + TEMPS_CONTENTS] > 0.5f)) {
+			hottest = rows[temps + TEMPS_HOTTEST];
+		}
+		const bool warm = t[4 * 4 + 3] > 0.5f || hottest >= 500.0;
 		const auto sets_rows = [&](size_t its) {
 			if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
-				h = fnv(&rows[its * ROWS_PER_SET * ROW], static_cast<size_t>(ROWS_PER_SET * ROW) * sizeof(float), h);
+				h = fnv(&rows[its * ROWS_PER_SET * ROW], static_cast<size_t>((warm ? ROWS_PER_SET : TEMPS_ROW) * ROW) * sizeof(float), h);
 			}
 			if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * LWIR_ROW) <= lwir.size()) {
 				h = fnv(&lwir[its * ROWS_PER_SET * LWIR_ROW], static_cast<size_t>(ROWS_PER_SET * LWIR_ROW) * sizeof(float), h);
 			}
 		};
-		sets_rows(static_cast<size_t>(t[vec + SET * 4]));
+		sets_rows(own_set);
 		for (int j = 0; lie[2] > 0.5 && j < static_cast<int>(lie[STRATA_LIE]) && j < trace::STRATA_MOST; ++j) {
 			sets_rows(static_cast<size_t>(lie[STRATA_SETS + j]));
 		}
@@ -1888,7 +1897,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		h = fnv(&t[vec + 8 * 4], 4 * sizeof(float), h); // (an electrode's plume, Stage 159)
 		h = fnv(&t[vec + BUBBLES_DRAWN * 4], 3 * sizeof(float), h);
 		h = fnv(&t[vec + GAS_DRAWN * 4], 4 * sizeof(float), h);
-		h = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float), h);
+		if (warm) {
+			h = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float), h);
+		}
 		put(at + BUBBLES_DRAWN, 3, tag(h));
 	}
 	// Which bodies a body's pixels follow (GAME_SPEC §12.3): those on a layer further from the eye that share its rows, and
