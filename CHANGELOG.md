@@ -1,5 +1,10 @@
 # GAME_SPEC version history
 
+## 0.289.0 (2026-12-07, Stage 289; a11y_twins' syringe case holds its view)
+
+- `docs/TDD_289_TWINS_VIEW.md`. A test's fix after Stage 278 (main's sanitizers on Linux): every digest, record and
+  session as it was. `lab_tests.a11y_twins.3` read the syringe's id through a pointer into a temporary view's items,
+  after the view was gone. It now holds the view.
 ## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
 
 - `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:
