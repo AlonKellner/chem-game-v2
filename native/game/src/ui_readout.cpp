@@ -381,6 +381,13 @@ auto Ui::Impl::paint_readout() -> void {
 			if (!stir_rect(showing, other) && !screw_rect(showing, other)) {
 				y += 42;
 			}
+			if (Rect hold, free; hold_rects(showing, hold, free)) { // (Stage 278) its plunger held at a typed volume
+				button(hold, supply_text.empty() ? std::string("type mL, then hold") : "hold at " + supply_text + " mL", false, 15);
+				if (v.plunger_held) {
+					button(free, "let go", false, 15);
+				}
+				y += 42;
+			}
 		}
 		for (const ControlSetting &c : view.controls) {
 			if (c.item == v.id) {

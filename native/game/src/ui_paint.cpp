@@ -1017,6 +1017,10 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 			if (lock_rect(i, b)) {
 				buttons.push_back(b);
 			}
+			if (Rect f; hold_rects(i, b, f)) { // (Stage 278)
+				buttons.push_back(b);
+				buttons.push_back(f);
+			}
 			if (pump_rect(i, b)) { // (Stage 101)
 				buttons.push_back(b);
 			}

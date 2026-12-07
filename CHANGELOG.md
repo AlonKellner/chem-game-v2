@@ -15,6 +15,44 @@
     found against 0.04205).
   - The first year's status refreshed: 10 and 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51
     shipped.
+## 0.284.0 (2026-12-07, Stage 284; outcomes that cannot be misread: the sessions' dev pains, second part)
+
+- `docs/TDD_284_CLEAR_OUTCOMES.md`. **Tooling only**: every digest, record and session as it was.
+  - **A pre-land ends with its verdict**, `PRE-LAND OK` or `PRE-LAND FAILED` with what failed, and every make says a
+    failed one until the branch moves on (a failed CI gate read as a pass cost a session 37 minutes).
+  - **A remote run's failed shard** has its log fetched and its failed tests said as soon as it ends, not when the
+    whole run does.
+  - **`make verify-record` names the readings that moved** and by how much of their resolution, for the TDD's table.
+  - **A test filter that matches nothing fails** (a comma in it, which the test runner splits at), and the goldens
+    step says to stage a re-record that was meant.
+
+## 0.283.0 (2026-12-07, Stage 283; slots told at once: the sessions' dev pains, first part)
+
+- `docs/TDD_283_SLOTS_AT_ONCE.md`. **Tooling only**: every digest, record and session as it was. Every session put
+  first a run that waited five minutes for this machine's slots and was then refused (a day: 18 of them, 90 minutes
+  waited for nothing).
+  - **A run is told at once** when its wait would pass five minutes, with who holds the slots and their time left;
+    a wait that ran past it anyway is kept while the slots are a minute off.
+  - **A build takes no more slots than it has files to compile**, and **a short run takes free slots** the runs
+    ahead of it cannot use yet, where it ends before they could start.
+  - **`make gate` with documents alone** changed takes no slots; a refused gate says CI's commit gate takes it.
+  - The GPU's lock says how long its holder has left.
+
+## 0.280.1 (2026-12-07, Stage 278; accessibility: every drag a twin, every control a key, targets of 24 pixels)
+
+- `docs/TDD_278_ACCESSIBILITY_TWINS.md` (GAME_SPEC §13.18, its third part; §18 D30; the roadmap's T-COM-A11Y, its
+  third part; R-TEACH-5). **Every digest, record and session as it was.**
+  - **A handle's line by two clicks**: a part's signal port, a monitor's sensing port or a condenser's outlet clicked
+    holds its line, which follows the pointer (or the keyboard's focus) until the next press ends it there; Escape
+    lets it go. (Stage 134's click on the item is replaced: a part is picked up by its middle.)
+  - **Targets of at least 24 pixels**: every item's and handle's press area, drawing unchanged; where they overlap,
+    the nearest centre takes the press.
+  - **Into a square by Tab**: on a bench square, Tab goes through its item's own controls (a plunger, an outlet, a
+    probe, clips, jacks, a tube's ends), then on; Shift+Tab and Escape back to the square.
+  - **A syringe's plunger by the arrows**, a graduation a step, the hand holding it there until the focus leaves; and
+    held at a typed volume from its readout ("hold at 60 mL", "let go").
+  - `data/plays/keyboard_twins.json` (a monitor sensing the fizz flask, wired to an alarm) and
+    `data/plays/keyboard_plunger.json`, by keys alone. A play sends the pointer nothing until it points.
 ## 0.280.0 (2026-12-07, Stage 280; a play's frames on the screen's clock)
 
 - `docs/TDD_280_FRAME_CLOCK.md` (GAME_SPEC §12.3; Stage 253's Open). Every digest, record, session and picture as it

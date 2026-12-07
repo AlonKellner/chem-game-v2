@@ -555,6 +555,7 @@ def land(args):
     if LAND_TRAIN == "1" and not args.no_push:
         # (Stage 276) the land queue: the branch as signed off, landed by the conductor with the others ready beside it
         # after one full gate for them all (tools/train.py); this waits for its outcome (LAND_WAIT=0: returns at once)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
         tip = out("rev-parse", "HEAD")
         if git("remote", check=False).stdout.strip():
@@ -776,6 +777,14 @@ def self_test(args):
     assert len(readings_moved("s", readings_of(rec(20.0, 50.0, 101.0)), [main_side, branch_side])) == 1  # 1 % of a 0.5 % reading
     assert len(readings_moved("s", readings_of(rec(20.0, 50.0)), [main_side, branch_side])) == 1         # a reading gone
     assert readings_moved("s", readings_of(rec(20.0, 50.0) + "\n" + rec(20.0, 50.0)), [main_side, branch_side])[0].endswith("merged build's")
+    # (Stage 284) the pre-land's last line: OK only for a pass; a failure names what failed
+    log_ = "The following tests FAILED:\n\t 12 - lab_tests.experiments_e.1 (Failed)\n\t 40 - pace_ksp (Timeout)\n"
+    assert failed_entries(log_) == ["lab_tests.experiments_e.1", "pace_ksp"]
+    assert verdict_line("stage-1", {"result": "ok", "merge_commit": "abcdef1234", "local": "ok", "ci": "ok",
+                                    "ci_url": "u"}, 0).startswith("PRE-LAND OK: stage-1 at abcdef123")
+    assert verdict_line("stage-1", {"result": "ci-failed", "ci_url": "u"}, 1) == "PRE-LAND FAILED: stage-1 (ci-failed) (u)"
+    assert verdict_line("stage-1", {"result": "ok"}, 1).startswith("PRE-LAND FAILED")  # (an rc's failure wins)
+    assert "conflict" in verdict_line("stage-1", {"result": "conflict", "conflicts": ["a.md"]}, 1)
     print("land: self-test ok")
     return 0
 
@@ -821,8 +830,45 @@ def main(argv):
             return 1
         print("\n".join(lines))
         return 0
-    return {"check": check, "pre": pre, "land": land, "status": status, "refresh": refresh,
-            "self-test": self_test}[args.command](args)
+    rc = {"check": check, "pre": pre, "land": land, "status": status, "refresh": refresh,
+          "self-test": self_test}[args.command](args)
+    if args.command == "pre" and os.environ.get("LAND_REFRESHING") != "1":
+        print(verdict_line(branch(), load_state(branch()), rc))
+    return rc
+
+
+FAILED_ENTRY = re.compile(r"^\s*\d+ - (\S+) \((?:Failed|Timeout|SEGFAULT|Subprocess aborted|Exception|Not Run)")
+
+
+def failed_entries(log_text):
+    """The ctest entries a gate's log names as failed (ctest's summary: '  12 - name (Failed)')."""
+    return [m.group(1) for m in map(FAILED_ENTRY.match, log_text.splitlines()) if m]
+
+
+def verdict_line(b, s, rc):
+    """(Stage 284) A pre-land's last line, which cannot be read as another's (2026-12-07: a background `make pre-land >
+    log; echo $?` read as passed, its CI failed; 37 minutes lost): PRE-LAND OK or PRE-LAND FAILED, with what failed."""
+    merge = (s.get("merge_commit") or "")[:9]
+    if rc == 0 and s.get("result") == "ok":
+        ci = s.get("ci")
+        return (f"PRE-LAND OK: {b} at {merge}: the local fast tier {s.get('local', 'ok')}"
+                + (f", CI's full gate {ci} ({s.get('ci_url', '')})" if ci else ""))
+    what = s.get("result") or "failed"
+    detail = ""
+    if what == "fail":
+        try:
+            names = failed_entries(open(s.get("log", "")).read())
+        except OSError:
+            names = []
+        detail = (f": {', '.join(names[:8])}" + (f" and {len(names) - 8} more" if len(names) > 8 else "")
+                  if names else "") + f" (log {s.get('log', '')})"
+    elif what.startswith("ci-"):
+        detail = f" ({s.get('ci_url', '')})"
+    elif what == "conflict":
+        detail = f": {', '.join(s.get('conflicts') or [])}"
+    elif what == "goldens":
+        detail = f": {len(s.get('moved') or [])} readings moved (make pre-land APPROVED=1 after the user's approval)"
+    return f"PRE-LAND FAILED: {b} ({what}){detail}"
 
 
 if __name__ == "__main__":

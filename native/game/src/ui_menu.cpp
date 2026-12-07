@@ -140,6 +140,8 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 	valve_drag = -1;
 	plunging = -1;
 	slider_drag = false;
+	wiring = sensing = draining = -1; // (Stage 278: a line in hand too)
+	line_in_hand = false;
 	hover = -1;
 	tutorial = std::move(t);
 	clear_report(); // (Stage 54: a new tutorial's report)

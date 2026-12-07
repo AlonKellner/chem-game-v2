@@ -157,7 +157,9 @@ repository.
   outcome and prints it (`LAND_WAIT=0`: returns at once; **`make land-status`** (Stage 277): the queue, the
   conductor's last lines, the last day's outcomes). (Stage 277) **Every make says a branch's outcome** in its
   worktree: a land once (`!! land: stage-N landed at ...`), a conflict, a records' move or a failure at every make
-  until the branch moves on from the tip it was queued at. `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
+  until the branch moves on from the tip it was queued at. (Stage 284) **A pre-land ends with its verdict** (`PRE-LAND OK: ...` or
+  `PRE-LAND FAILED: stage-N (<result>): <the failed entries, the run, the conflicts>`), never misread for another
+  command's exit; a failed one is said at every make while the branch stands at the tip it tested. `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
   changes, or the conductor's trouble).
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
@@ -252,6 +254,16 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   A build is not refused on its estimate (ninja's dry run with each object's last real compile on the machine: the
   compiler cache's hits make it a guess), only on its wait. `LOCAL=gpu`: never refused (the Makefile's GPU targets
   set it); `LOCAL=only REASON='...'`: never refused, the reason logged (a profiler, a reading of this CPU).
+- (Stage 283; the sessions, 2026-12-07: 39 refusals a day, most after the whole five minutes' wait) **Told at once**:
+  the wait is estimated from every holder's and every queued run's length (its own estimate, else its name's past
+  runs, else its kind's usual: `with_estimates`), and a run whose wait (with its own length, but for a build) would
+  pass `LOCAL_MOST_S` is refused before it waits, naming the holders and their time left (`held_text`). A wait that
+  runs past the rule anyway is kept while the slots are a minute off (`GRACE_S`), not thrown away. **A build takes no
+  more slots than it has objects to compile** (one target's few objects do not wait for six). **A short run fills
+  slots the runs ahead cannot use yet** where it ends before any of them could start (`backfills`): it delays none.
+  The GPU's lock and `slots.py status` say each holder's time left by its past runs. **`make gate` with documents
+  alone** changed since the gate last passed (`docs/`, `CHANGELOG.md`; `tools/docs_only.py`) takes no slots: nothing
+  to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit.
 - **`make quick`** runs here what fits `LOCAL_MOST_S` (the cheapest first, `gate_cache.py --local`) and names the
   rest in `native/build-core/Testing/local_rest.txt` with the command that runs them remotely
   (`tools/remote.py check --entries ...`; `LOCAL_REST=remote` starts it at once).
@@ -263,7 +275,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   progress is too), the request in it. One build on Linux, the entries planned in shards (`gate_cache.py`'s plans, the
   result cache off), each shard a runner, the outcome and every shard's files gathered and fetched into
   `~/Library/Caches/chem-game-v2/wip/remote/<run>/`; the run deletes its ref. Waiting costs this machine nothing: wait
-  in the background (`tools/remote.py wait`), or go on working.
+  in the background (`tools/remote.py wait`), or go on working. (Stage 284) A shard that fails has its log fetched as soon as it ends, into the
+  run's `early/`, and its failed entries said, while the others run on.
 
 | Command | What runs remotely |
 |---|---|
