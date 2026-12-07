@@ -136,6 +136,24 @@ repository.
   `LAND_CI=shadow`: Stage 192's (CI beside, the local tier decides); `LAND_CI=0`: the local fast tier alone, nothing
   pushed (GitHub down; the user's call). Run `make pre-land` and `make land` in the background: each may wait half an
   hour.
+- (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
+  time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
+  branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
+  the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
+  conductor takes every branch in the queue at once: on main's tip, in a scratch worktree (`.claude/worktrees/train`),
+  each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
+  that conflicts with main or with one before it, or whose sessions' records the merge marks for re-recording, is left
+  out with its reason and hint. The train's fast tier runs here (if the machine's slots are free within a minute,
+  `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
+  (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
+  passed runs nothing again). Passed: main and every branch pushed at once
+  (`--atomic`, `--force-with-lease` on main's tip), the primary checkout fast-forwarded, the verifier told, the others'
+  pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
+  half gated alone next and the rest waiting for the train after it; a branch failing alone has its failed jobs run
+  once more (a runner's failure), then leaves the queue with its log's command. `make land` waits for its branch's
+  outcome and prints it (`LAND_WAIT=0`: returns at once; `python3 tools/train.py queue`: the queue, each branch's
+  outcome and the conductor's last lines). `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
+  changes, or the conductor's trouble).
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
