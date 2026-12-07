@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 267; links by kind, each process walking its own list)
+## 0.279.3 (2026-12-07, Stage 267; links by kind, each process walking its own list)
 
 - `docs/TDD_267_LINKS_BY_KIND.md` (GAME_SPEC §4.8; the redesign's T-CORE-8, its second part; R-CORE-2).
   **Every digest, record and session as it was.**
