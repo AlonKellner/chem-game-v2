@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## 0.289.5 (2026-12-07, Stage 287; a place read once, and a parts' list's room)
+
+- `docs/TDD_287_PLACE_ONCE.md` (GAME_SPEC §12.2 A place read once, §12.3 A kept beam's parts are read apart; the
+  roadmap's T-REN-LEAN-4, its first part). No behaviour: every digest, record and session as it was; the pass's
+  digest the same bits as main's at 230 marks of 13 plays, in double and in single precision (`make pass-ab`).
+- **A place read once, not once a wavelength** (`native/game/shader/optics_pixel.glsl`): of what a band reads of a
+  layer at its point only the spectra's rows are the wavelength's. Which band of a layered or split vessel's liquid
+  lies there, its temperatures there, whether it has a haze and bubbles at all, the wall behind a flat pixel, a
+  group's member's frames and media at a step: each found once for the bands read there. A body with no bubbles is
+  not asked for them. A band read alone (a part read apart) finds its places as it reads them, and its correction
+  takes what the band just read of the beam. On the CPU the pass's work is 0.963 of main's (the room's view 0.895);
+  on the GPU the room's view's frames at rest and at a restart are 8 to 14 % shorter, the bench's and a tubing's as
+  they were, the stood tubes' close frame 3 % longer.
+- **A parts' list has room for what a frame asks** (the Godot host): 393,216 parts a list, from 131,072. With
+  bodies close together a frame asked up to 281,000 of one list, and the parts past its room were read in place on
+  their pixels' lanes, the cost Stage 221 made the lists to end. The stood tubes seen close: the passes 126 ms a
+  frame to 73 (the full pass 80 to 2); their restart 59 to 34; a tubing settling 46 to 34, its restart 89 to 54.
+  The parts' buffer is 76 MB on the GPU, from 25.
+- The source's ratchet (`tools/shader_budget.json`) rises in lines (7,072 to 7,266) and functions (282 to 300) and
+  one per-thread global, said in the TDD; its written-out sizes fall.
+
 ## 0.289.4 (2026-12-07, Stage 281; what a beam's legs bring as light held to the bodies whose light it is)
 
 - `docs/TDD_281_BEYOND_GEOMETRY.md` (GAME_SPEC §12.3, §18 O12; T-REN-3's last part, Stage 169's and 253's Open). The

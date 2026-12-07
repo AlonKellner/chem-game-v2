@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.289.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.289.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2795,6 +2795,13 @@ For each light:
    pixel whose light passes two bubbly bodies is drawn in the mean. A vessel's own bubbles are read where the pixel
    looks into it, whatever ray asks; one seen through another vessel, where the ray meets it. Instruments (the
    spectrometer's sample, the thermal camera, the meter) read the mean scene.
+   **A place read once** (Stage 287): of what a band reads of a layer at its point, only the spectra's rows depend
+   on the wavelength. Which band of a layered or split vessel's liquid lies at the place (its side, the split's
+   profile, the search down its column, a tube's length along its path), its contents' and its wall's temperatures
+   there, and whether it has a haze along a path and bubbles at all, are the place's: found once for the bands a
+   pixel or a kept beam is read for there, then each band reads its rows by them. A body that has no bubbles is not
+   asked for them (none are its mean and none are drawn). The same arithmetic in the same order: the pass's digest
+   is as it was.
 5. **The budget: points by need.** A pixel's points are shared among its lights by their
    strength there, at least two each. How many points a pixel takes is its own: from the spread
    of its frames on the eye metric it knows the noise of one point, and asks for as many more as
@@ -3160,7 +3167,10 @@ of every ray through its area, and its colour is their average (a box filter).
     puts each (its light and its correction's ray) in a list, a thread a part reads them (the parts
     pass), and a finishing pass sums each pixel's parts and takes its history. A sensor's display, a
     beam traced in the frame and the lean pass read theirs in place. The same arithmetic in another
-    order (the close-up 57 + 0 ms to 7 + 11). `O37`.
+    order (the close-up 57 + 0 ms to 7 + 11). `O37`. A list has room for every part a frame asks at
+    the rays' budget (Stage 287: 393,216 a list, from 131,072): a part past its room is read in
+    place, on its pixel's lane, as before the lists (the stood tubes seen close asked 239,000 of one
+    list and the full pass took 80 ms of the frame's 126; 2 ms of 73 with the room).
   - **A kept beam whose rays part keeps the rows they pass** (Stage 248,
     `docs/TDD_248_PARTED_ROWS.md`): its corrections came by other ways than its corner rays, so it
     said every row, and a liquid's level falling by a hair anywhere in what the pixel looks through
