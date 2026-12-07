@@ -3,6 +3,7 @@
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
 #include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -270,6 +271,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		if (e.label.empty()) {
 			e.label = a11y::words_of(name);
 		}
+		if (Rect track; e.role == a11y::Role::Slider && !starts(name, "speed:")) {
+			double share = 0.0, stop = 0.0;
+			e.value = slider_at(name, track, share, stop) ? slider_said(name, share) : std::string(); // (Stage 273) its setting
+		}
 		if (starts(name, "speed:")) {
 			char at[32];
 			std::snprintf(at, sizeof at, "%gx", speed_now()); // (the clock's speed: the slider's value)
@@ -333,6 +338,57 @@ auto Ui::Impl::kb_rect(const std::string &name, Rect &r) const -> bool {
 	}
 	r = room_name(name) ? Rect{ sx(a.x), sy(a.y), sx(a.x + a.w) - sx(a.x), sy(a.y + a.h) - sy(a.y) } : a;
 	return true;
+}
+
+auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, double &stop) const -> bool {
+	stop = 0.05;
+	if (starts(name, "panel:slider@")) {
+		float x = 0.0f, y = 0.0f;
+		if (!locate_area(name, x, y, nullptr)) {
+			return false; // (no pour panel, or nothing in it to pour)
+		}
+		track = pour_slider();
+		share = pour_fraction;
+		return true;
+	}
+	const size_t colon = name.find(':'), at = name.find('@');
+	if (at == std::string::npos || colon == std::string::npos) {
+		return false;
+	}
+	const std::string family = name.substr(0, colon + 1);
+	if (family != "valve:" && family != "cap:" && family != "nm:") {
+		return false;
+	}
+	const int i = item_index(name.substr(colon + 1, at - colon - 1));
+	if (i < 0 || !valve_rect(i, track)) {
+		return false;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	if (v.kind == "burner") {
+		share = v.valve;
+	} else if (slider_kind(v.kind) != nullptr) {
+		share = nm_share(v.nm);
+		stop = 5.0 / (spectro::model().last_nm - spectro::model().first_nm);
+	} else {
+		share = v.cap;
+	}
+	return true;
+}
+
+auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::string {
+	if (starts(name, "panel:slider@")) {
+		return text_of("%.0f%% of its liquid", 100.0 * share);
+	}
+	const size_t colon = name.find(':'), at = name.find('@');
+	const int i = at == std::string::npos ? -1 : item_index(name.substr(colon + 1, at - colon - 1));
+	if (i < 0) {
+		return std::string();
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	if (slider_kind(v.kind) != nullptr) {
+		return text_of("%.0f nm", nm_at(share));
+	}
+	return v.kind == "burner" && !v.lamp.empty() ? text_of("power %.0f%%", 100.0 * share) : text_of("%.0f%% open", 100.0 * share);
 }
 
 auto Ui::Impl::paint_focus() -> void {
@@ -491,8 +547,23 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
 		return true;
 	}
-	if (e.role == a11y::Role::Slider && dx != 0 && starts(e.name, "speed:")) {
-		const uint32_t speed_key = dx < 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
+	if (Rect track; e.role == a11y::Role::Slider && !starts(e.name, "speed:")) {
+		// (Stage 273) a slider a stop on: Right and Up up, Left and Down down; the press a click at that value makes
+		double share = 0.0, stop = 0.0;
+		if (slider_at(e.name, track, share, stop)) {
+			const double next = std::clamp(share + (dx > 0 || dy < 0 ? stop : -stop), 0.0, 1.0);
+			const float x = track.x + track.w * static_cast<float>(next), y = track.cy();
+			kb_pressing = true;
+			ui.pointer(x, y, false);
+			ui.pointer(x, y, true);
+			ui.pointer(x, y, false);
+			kb_pressing = false;
+			spoken = slider_said(e.name, next);
+		}
+		return true;
+	}
+	if (e.role == a11y::Role::Slider && starts(e.name, "speed:")) {
+		const uint32_t speed_key = dx < 0 || dy > 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
 		recorded("k", { static_cast<double>(Ui::KeyText), static_cast<double>(speed_key) });
 		type(Ui::KeyText, speed_key);
 		char said[48];

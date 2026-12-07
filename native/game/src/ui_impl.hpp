@@ -1056,6 +1056,10 @@ struct Ui::Impl {
 	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
 	void kb_press(Ui &ui, bool menu);
 	bool kb_rect(const std::string &name, Rect &r) const; // where the focus is, on the screen
+	// (Stage 273, §13.18) a slider's track on the screen, its setting as a share of it, and a stop of its own (a share's
+	// twentieth, a wavelength's 5 nm); false for a name that is no slider shown now. Its setting in its own unit:
+	bool slider_at(const std::string &name, Rect &track, double &share, double &stop) const;
+	std::string slider_said(const std::string &name, double share) const;
 	void paint_focus();
 	int inspected() const;
 	bool bench_inspected() const;

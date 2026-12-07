@@ -28,16 +28,28 @@ element tree, the keyboard, speech.
 | Which colour | As drawn: what the pass shows at the thing's centre under the room's light (its depth, its glass) |
 | A reading said | Once it has held what it shows about a second, at most every two seconds |
 | (Stage 262) The name's form | A name from a fixed list of about thirty, and its lightness 0-100 |
+| The names' source (2026-12-07) | Kelly 1958's ISCC–NBS centroids (NBS: public domain), converted by the game's own tool through the 1943 Munsell renotation; not Centore's sRGB centroids (share-alike terms on a repo with no licence) |
 
 ## 3. Design
 
 ### 3.1 The names (`lab/colour_names.hpp`, `data/colour_names.json`)
 
-- The list: (§3.1.1, from the research) each name with its reference colour as CIE L*a*b* (D65), embedded at build
-  as the other tables are; every number in `data/sources.json`, its rows in `docs/DATA_SOURCES.md`.
-- `lab::colour_name(const CieLab &) -> Named { std::string name; int lightness; }`: the nearest reference by
-  CIEDE2000; its lightness `L*` rounded. Neutral colours (chroma under the list's own neutral limit) by lightness
-  alone: white, light grey, grey, dark grey, black.
+- **The system**: ISCC–NBS (Kelly and Judd, NBS SP 440, 1976). Level 2 has 29 names (13 of Level 1 and 16 between
+  them): pink, red, yellowish pink, reddish orange, reddish brown, orange, brown, orange yellow, yellowish brown,
+  yellow, olive brown, greenish yellow, olive, yellow green, olive green, yellowish green, green, bluish green,
+  greenish blue, blue, purplish blue, violet, purple, reddish purple, purplish pink, purplish red, white, grey, black.
+  Level 3 has 267 blocks, each in one Level 2 name.
+- **The data**: Kelly (1958, J. Res. NBS 61, 427, RP2911): each Level 3 block's centroid in Munsell notation;
+  `data/colour/kelly_1958.csv` (with each block's Level 2 name from SP 440). The 1943 Munsell renotation (Newhall,
+  Nickerson and Judd, JOSA 33, 385; RIT's `real.dat`): `data/colour/munsell_renotation.csv`. Both US-government or
+  public; read from the scans, Centore's transcription only a cross-check.
+- **The conversion** (`tools/colour_names.py`, run ahead, its output checked in: `data/colour_names.json`): a
+  centroid's Munsell hue, value and chroma to xyY under Illuminant C by the renotation (linear in hue and chroma
+  between its grid's neighbours, at the two whole values about it, then across value by Y, ASTM D1535's value
+  function); to XYZ, Bradford-adapted from C to D65, to CIE L*a*b*. A ctest (`colour_names_source`) makes it again
+  from the two tables and holds the file to it; the renotation's own points come back to themselves.
+- `lab::colour_name(const CieLab &) -> Named { name, lightness }`: the Level 2 name of the nearest Level 3 centroid
+  by CIEDE2000; its lightness `L*` rounded.
 
 ### 3.2 The colour reader (`src/ui_colour.cpp`)
 
