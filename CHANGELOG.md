@@ -21,6 +21,51 @@
     its `main` does not call (the meter's pass: 17 functions of 280): the split into modules brings no compile time.
   - New build tools: `glslang` and `spirv-opt` (`brew install glslang`; apt `glslang-tools spirv-tools`).
 
+## 0.263.2 (2026-12-06, Stage 257; the lab off the C library's math: the same bits everywhere)
+
+- `docs/TDD_257_PORTABLE_MATH.md` (R-CORE-3, met). **A change of behaviour in the last bits**: every session, golden
+  record and pinned digest made again; every reading within its instrument's resolution but alum's and ammine's,
+  re-recorded with the user's approval.
+  - **`chem::portable`** (`chem/math.hpp`): the C library's functions built from the core's own kernels; the lab
+    calls them, never libm (ctest `lab_no_libm`; the renderer's files apart), and so does `chem_glassgen`.
+  - **The same bits** on the Mac, Linux x64 and wasm32, with one thread and four: the determinism probe is strict,
+    and every entry runs on Linux's runners (`tools/ci/mac_only.txt` empty).
+  - `hypot` is correctly rounded: one ulp of a vessel's diagonal moved ammine's ethanol pour by 1.2 g.
+  - **Open**: alum's and ammine's outcomes amplify any last bit by percents (crystals, heating until dry, pouring
+    to the mark); reproducible now, not yet robust.
+  - The step's cost: demo +4.3 %, pressure +1.8 % (instructions).
+
+## 0.263.1 (2026-12-06, Stage 246; a dry supply an acid or a base in the cabinet's tabs; its parts as the bench shows them; what each thing is)
+
+- `docs/TDD_246_DRY_ACIDS.md` (GAME_SPEC §13.1 Supplies: its tabs). **Every digest and session as it was**: the
+  screen's tabs alone.
+  - **A dry supply is an acid or a base** by the pH of 1 g of it in 100 g of water at 25 C (a supplier's sheet's
+    10 g/L), its fast reactions and its crystals' dissolving solved together: KHP under acids, sodium carbonate,
+    chalk and slaked lime under bases; ammonium chloride, sodium acetate, bicarbonate and salt neither.
+  - Worked out once for each supply's template, as the bench is first viewed, never at a frame.
+  - Where the open file withholds pH, no supply is an acid or a base (Stage 241's liquids too): the tabs would tell it.
+  - **A part's box as the bench shows it** (the user's addition): its face, lamp, ports and a timer's strip drawn by the
+    optical pass at the box's size, the glass tubing's a stretch of tubing; pictures like the supplies', built ahead.
+  - **What it is**: the right button on a cabinet's supply, part or tubing shows what it is and how it is used
+    (`data/about.json`, `chem-about/1`: one text for every kind and glassware the cabinet can hold).
+## 0.263.0 (2026-12-06, Stage 263; macOS on CI only as main's smoke)
+
+- `docs/TDD_263_MACOS_CI_MINIMAL.md`. **Tooling only**: every digest, record and session as it was. The user: macOS
+  runs at a bare minimum, the smoke in main's verification and nothing else; anything more by hand.
+  - **The gates** (`gate.yml`) run on Linux alone: no `macos` job in a pre-land, a land's `main` or `verify-main`.
+    The Mac's share (`tools/ci/mac_only.txt`: the records' digests) is this machine's: `make gate` before each commit.
+  - **Remote runs** (`remote.yml`, `tools/remote.py`): Linux alone; `OS=macos` and a command that writes a record are
+    refused; a check says how many Mac entries it left here.
+  - **The smoke** (`smoke.yml`): Windows and Linux after a land; macOS only from `verify-main.yml` (`macos smoke`) or
+    by hand (`-f os=macos`). `impact.yml` no longer nightly: by hand.
+
+## 0.261.0 (2026-12-06, Stage 261; a vessel's layers painted flat)
+
+- `docs/TDD_261_FLAT_LAYERS.md`. **Every digest, record and session as it was**: the room drawn flat alone (before the
+  GPU's passes compile, or at OFF). A vessel's layers are painted between their own levels, inside its glass: the band
+  table's ends that are none (−1e9, 1e9, the tracer's) were painted as heights, a billion centimetres up and down, and
+  Godot could not cut those polygons into triangles ("Invalid polygon data, triangulation failed"). The surface line at
+  the liquid's top; a part under a quarter pixel not painted. Every bench painted flat is held to what a host can draw.
 ## 0.258.2 (2026-12-06, Stage 250; two replays side by side on one transport)
 
 - `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record

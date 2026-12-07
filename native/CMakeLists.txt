@@ -216,6 +216,10 @@ configure_file(game/lamps_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/lamps_dat
 file(READ "${CHEM_DATA_DIR}/palette.json" CHEM_PALETTE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/palette.json")
 configure_file(game/palette_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/palette_data.hpp" @ONLY)
+# What each thing in the supplies cabinet is (data/about.json, GAME_SPEC §13.1 Supplies, Stage 246), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/about.json" CHEM_ABOUT_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/about.json")
+configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")
@@ -227,8 +231,9 @@ if(EMSCRIPTEN)
     add_executable(chem_glassgen IMPORTED)
     set_target_properties(chem_glassgen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_glassgen")
 else()
-    add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp)
-    target_include_directories(chem_glassgen PRIVATE game/include "${CHEM_GEN_DIR}/lab_include")
+    # (Stage 257) with the core's math: the shapes through chem::portable, the same bits on every machine that builds
+    add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp core/src/math.cpp)
+    target_include_directories(chem_glassgen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
     target_include_directories(chem_glassgen SYSTEM PRIVATE extern)
     target_compile_definitions(chem_glassgen PRIVATE CHEM_GLASSGEN=1)
     set_target_properties(chem_glassgen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
@@ -623,6 +628,11 @@ if(CHEM_BUILD_TESTS)
     # the core computes its own transcendental functions (bit-identical replays)
     add_test(NAME core_no_libm
         COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/core
+                -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
+    # (Stage 257, R-CORE-3) the lab's too, but for the renderer's files (pixels alone): chem::portable, the same bits on
+    # the Mac, Linux and wasm
+    add_test(NAME lab_no_libm
+        COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/game "-DCHEM_EXCLUDE=/(optics_[a-z_]*|colour|prism_demo)\\.(cpp|hpp)$"
                 -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
     # the renderer's key is its files' names and contents, nothing else (Stage 86)
     add_test(NAME renderer_key_moves

@@ -6,6 +6,6 @@
 {"digest":"805ae08906b4ddd86a348b53417a87fbe8aee34e7ab1c4646487e82da8ba0dc1","do":"step 6: On when cold, off when warm","i":5,"step":0}
 {"digest":"3874fbbce5912cda190bc3eb506ce943d0d5df12a2b47e604cada5934302b9a4","do":"step 7: Light it","i":6,"step":0}
 {"digest":"3874fbbce5912cda190bc3eb506ce943d0d5df12a2b47e604cada5934302b9a4","do":"step 8: Speed up time","i":7,"step":0}
-{"digest":"a41df4a38ea36caa4f16ce97f54abec0e71242e02622c8bd2cf24d8aede8fcfb","do":"step 9: Warm to 60 C","i":8,"step":228}
-{"digest":"902ec1c04fe88cf5bef2dca1ee4a3d6a6de626f65a1513ab4d59155493f3e44f","do":"step 10: Until the warm oxide is gone","i":9,"step":2159}
-{"digest":"902ec1c04fe88cf5bef2dca1ee4a3d6a6de626f65a1513ab4d59155493f3e44f","do":"the report","i":10,"step":2159}
+{"digest":"8a3b27dec6d234879530beef7dfed53f70fe15b9076b1f76b62ea7ba21a562af","do":"step 9: Warm to 60 C","i":8,"step":228}
+{"digest":"44f087f31c019853188625bfe60615f565ab4bff59645244274f050969ba6aab","do":"step 10: Until the warm oxide is gone","i":9,"step":2159}
+{"digest":"44f087f31c019853188625bfe60615f565ab4bff59645244274f050969ba6aab","do":"the report","i":10,"step":2159}

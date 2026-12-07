@@ -1,5 +1,6 @@
 // drops: a tip's drop, dripping or a stream, a stream's length before it breaks (GAME_SPEC §11, Drops; Stage 174)
 #include "lab/drops.hpp"
+#include "chem/math.hpp"
 
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
@@ -79,11 +80,11 @@ double drop_cm3(const Liquid &of, double tip_cm) {
 	// covers, r = x_hi V^(1/3)
 	const double length2 = of.tension / (of.density * G), r = tip_cm * 1.0e-2;
 	const auto short_by = [&](double v) {
-		const double root = std::cbrt(v), rim = std::min(r, d.x_hi * root);
+		const double root = chem::portable::cbrt(v), rim = std::min(r, d.x_hi * root);
 		return v - rim * length2 / weight_factor(rim / root);
 	};
 	// (it holds less than Tate's of the widest: bracketed from nothing to that)
-	double lo = 0.0, hi = std::pow(d.x_hi * length2 * 2.0 * PI, 1.5) + 2.0 * PI * r * length2 + 1.0e-12;
+	double lo = 0.0, hi = chem::portable::pow(d.x_hi * length2 * 2.0 * PI, 1.5) + 2.0 * PI * r * length2 + 1.0e-12;
 	for (int i = 0; i < 200 && hi - lo > 1.0e-15 * hi; ++i) {
 		const double mid = 0.5 * (lo + hi);
 		(short_by(mid) >= 0.0 ? hi : lo) = mid;
@@ -93,7 +94,7 @@ double drop_cm3(const Liquid &of, double tip_cm) {
 
 double rim_cm(const Liquid &of, double tip_cm) {
 	const double widest = drop_cm3(of, 1.0e3);
-	return widest > 0.0 ? std::min(tip_cm, data().x_hi * std::cbrt(widest)) : tip_cm;
+	return widest > 0.0 ? std::min(tip_cm, data().x_hi * chem::portable::cbrt(widest)) : tip_cm;
 }
 
 double jets_weber(const Liquid &of, double inner_cm, double outer_cm) {
@@ -134,7 +135,7 @@ double fastest_ka() {
 
 double thread_drop_cm(double radius_cm) {
 	// one wavelength of the thread, 2 pi a / ka long, a drop: (4/3) pi R^3 = pi a^2 (2 pi a / ka)
-	return std::cbrt(1.5 * PI / data().ka) * radius_cm;
+	return chem::portable::cbrt(1.5 * PI / data().ka) * radius_cm;
 }
 
 } // namespace lab::drops

@@ -56,6 +56,10 @@ paragraph: a line break inside one reads as a space.
   Stage 98: a long bubble's rise past a liquid in a tube (`bubble_rise`, `bubble_froude`, `bubble_least`, `surface_tension`: Viana et al., Bretherton, Marcotte et al., Zukoski, IAPWS; its numbers in `data/flow.json`); in `tube.cpp` the liquid over a gas falling through it at that rate (Z1);
   Stage 95: a tube's law by stretches, `Stretch`, `stretch_drive`, `stretch_rate`, `interface_rate`, and a turn's, White's laminar and Ito's turbulent curved-pipe friction, `curved_friction`, `turn_heads`).
   `math.hpp`: the core's own `exp` and `log` (Stage 95: `sin`, `cos`, `atan`, `atan2`).
+- (Stage 257) `math.hpp`'s `chem::portable`: the C library's functions with its meaning in every domain, from the core's
+  kernels (`exp`, `expm1`, `log`, `log10`, `pow`, `cbrt`, `hypot` correctly rounded, `sin`, `cos`, `tan`, `asin`, `acos`,
+  `atan`, `atan2`, `tanh`), for the lab (every `native/game` file but the renderer's; ctest `lab_no_libm`) and
+  `chem_glassgen`.
   `path.hpp` (Stage 95, GAME_SPEC §6, Tubes): a tube's path in space, pure: straight runs joined by arcs at its vertices' fillets, the place, tangent and height at a length along it, a stretch's mean height, highest and lowest points and the angle it turns through.
   Stage 46 (GAME_SPEC §12.4), `optics.hpp`'s long-wave range: water's and glass's n + ik over 8–14 µm at 20 nm, grey emissivities, a flame's absorption, Planck's law, the band's signal in closed form, a camera's temperature from it (`brightness_kelvin`), the room's long-wave light (`lwir_energy_table`).
   `optics.hpp`: spectra at 1 nm (the CIE observer, D65, each species' medium, pure water as measured;
@@ -560,8 +564,13 @@ paragraph: a line break inside one reads as a space.
 - (Stage 254) `workflows/determinism.yml`'s `wasm` job (`chem_tool` for wasm32 under Node: `node_env.js`, the
   `EMSCRIPTEN` link options after `chem_tool`); `tools/ci/sessions_vs_records.sh` (both probes' loop: verdicts, saves
   as opened, records); `tools/save_diff.py` (two saves field by field; ctest `save_diff_self_test`).
+- (Stage 257) `tools/ci/mac_only.txt` empty (every entry on Linux's runners); `determinism.yml` strict (a digest off the
+  Mac's record an error).
 - (Stage 258) `tools/remote.py`'s `write_share` (the gate's share written with its directory made: `.ci` is there only
   when the gate's state came back from the cache).
+- (Stage 263) No macOS job in `workflows/gate.yml` or `remote.yml`; `smoke.yml`'s `os` input (its macOS job only when
+  asked: `verify-main.yml`'s `macos smoke`); `impact.yml` by hand; `tools/remote.py`'s `left_to_the_mac` (a check's
+  Mac entries left to this machine) and its refusals (`--os macos`, a record's command).
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
@@ -592,3 +601,13 @@ paragraph: a line break inside one reads as a space.
   `hosts/headless/pack.cpp`: `chem_tool pack make|check`. A pack's replays: `Impl::pack_summaries` (`pack:<pack>/<path>`),
   listed by `library_rows` from the pack; `Ui::pack_journal` (`cg_ui_pack_journal`) their text; "with my replays":
   `journal_texts` (`kept_for_packs`: the player's own journals of levels not the game's), `replays_of`.
+- (Stage 246) a dry supply's acid or base: `ItemView::ph_in_water` (1 g of its solids in 100 g of water at 25 C,
+  `chem::equilibrium_open` over the fast reactions and the crystals' dissolving), `Lab::Impl::ph_in_water` kept by its
+  cell's revision (`in_water`), taken where `Lab::view` makes a supply's view of its template (`lab.cpp`), counted by
+  `lab::dry_ph_solves`; `themes::of(item, ph)`: no acid or base where the open file withholds pH.
+- (Stage 246) what a thing is: `about.hpp` (`about::key_of`, `of`, `of_key`: an item's text from `data/about.json`,
+  `chem-about/1`, embedded at build as `lab/about_data.hpp`); the readout's "what it is" rows by `Ui::Impl::about_of`,
+  set by the right button on a supply, a part's box or the tubing's (`ui_press.cpp`, `ui_readout.cpp`). A cabinet's
+  part drawn by the pass (`ui_compose.cpp`: the bench's `part_bodies`, at `part_side()`; the stock tubing a
+  `TubingView`), a picture like a supply's (`part_picture_key`, `part:<kind>` in `picture_keys`, `capture_picture`,
+  `follow_pictures`; `ui_notebook.cpp`, `ui.cpp`), `paint_parts` its name alone.

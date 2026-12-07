@@ -640,6 +640,11 @@ void Ui::capture_pictures() {
 			m.capture_one(s.id, true);
 		}
 	}
+	for (int k = 0; k <= DRAWN_KINDS; ++k) { // (Stage 246) the parts' boxes
+		if (m.pictures.find(m.part_picture_key(k)) == m.pictures.end()) {
+			m.capture_one(Impl::part_entry(k), true);
+		}
+	}
 }
 
 std::string Ui::picture_keys() const {
@@ -647,6 +652,9 @@ std::string Ui::picture_keys() const {
 	json list = json::array();
 	for (const ItemView &s : impl_->view.supplies) {
 		list.push_back({ { "id", s.id }, { "key", Impl::picture_key(s) } });
+	}
+	for (int k = 0; k <= DRAWN_KINDS; ++k) { // (Stage 246) the parts' boxes, by their entries' names (part:<kind>)
+		list.push_back({ { "id", Impl::part_entry(k) }, { "key", impl_->part_picture_key(k) } });
 	}
 	return json{ { "format", "chem-picture-keys/1" }, { "renderer", renderer_key() }, { "supplies", list } }.dump();
 }
@@ -659,6 +667,10 @@ bool Ui::capture_picture(const std::string &supply) {
 			m.capture_one(s.id, true);
 			return true;
 		}
+	}
+	if (Impl::part_of_entry(supply) >= 0) { // (Stage 246) a part's box
+		m.capture_one(supply, true);
+		return true;
 	}
 	return false;
 }
