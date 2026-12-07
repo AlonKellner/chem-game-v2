@@ -11,6 +11,29 @@
 - **Each walk over one role walks its list:** the rated reactions, the plungers, the overflow, the gas tree's roots and
   sealed groups, the closure's tops, the layers' equilibria, the columns' heads, gravity's and the surface's cells.
 - T-CORE-8 is complete: the base of the physics knobs (T-KNOB-1).
+## 0.284.0 (2026-12-07, Stage 284; outcomes that cannot be misread: the sessions' dev pains, second part)
+
+- `docs/TDD_284_CLEAR_OUTCOMES.md`. **Tooling only**: every digest, record and session as it was.
+  - **A pre-land ends with its verdict**, `PRE-LAND OK` or `PRE-LAND FAILED` with what failed, and every make says a
+    failed one until the branch moves on (a failed CI gate read as a pass cost a session 37 minutes).
+  - **A remote run's failed shard** has its log fetched and its failed tests said as soon as it ends, not when the
+    whole run does.
+  - **`make verify-record` names the readings that moved** and by how much of their resolution, for the TDD's table.
+  - **A test filter that matches nothing fails** (a comma in it, which the test runner splits at), and the goldens
+    step says to stage a re-record that was meant.
+
+## 0.283.0 (2026-12-07, Stage 283; slots told at once: the sessions' dev pains, first part)
+
+- `docs/TDD_283_SLOTS_AT_ONCE.md`. **Tooling only**: every digest, record and session as it was. Every session put
+  first a run that waited five minutes for this machine's slots and was then refused (a day: 18 of them, 90 minutes
+  waited for nothing).
+  - **A run is told at once** when its wait would pass five minutes, with who holds the slots and their time left;
+    a wait that ran past it anyway is kept while the slots are a minute off.
+  - **A build takes no more slots than it has files to compile**, and **a short run takes free slots** the runs
+    ahead of it cannot use yet, where it ends before they could start.
+  - **`make gate` with documents alone** changed takes no slots; a refused gate says CI's commit gate takes it.
+  - The GPU's lock says how long its holder has left.
+
 ## 0.280.1 (2026-12-07, Stage 278; accessibility: every drag a twin, every control a key, targets of 24 pixels)
 
 - `docs/TDD_278_ACCESSIBILITY_TWINS.md` (GAME_SPEC §13.18, its third part; §18 D30; the roadmap's T-COM-A11Y, its
