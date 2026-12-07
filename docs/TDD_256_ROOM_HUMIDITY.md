@@ -213,6 +213,10 @@ difference.
 - `test_volumetric_lab.cpp`: what the flask held before, read rather than assumed.
 - `test_immiscible_lab.cpp`: the copper elsewhere is under 1e-4 of the copper in the water. Before, it was none: the
   dissolved species now part with their solvent's share.
+- `test_ui.cpp` (ui.9, the demo played with the pointer alone): its copper sulfate counted in every hydrate, as the
+  pentahydrate (10.4 g; over 8). The play heats the flask on toward dryness, and its last solution dried out hot leaves
+  2.1 g of the monohydrate beside 7.4 g of the pentahydrate, which takes no water back from the room (Open). The demo's
+  own session ends with 10.06 g of the pentahydrate and none of it.
 - `test_ui.cpp` (ui.28): the last drop is the bottom layer's if it is nearer blue than green (Open, below).
 - `test_stream.cpp` (stream.7): frames 399 and 401 sampled, not 400 (Open, below).
 - `test_alum_lab.cpp`, the ammine's strict run:
@@ -226,12 +230,71 @@ difference.
 
 ## 5. Records
 
-- **Sessions**:
-  - `demo`: 25 readings beyond their resolution, the most by 10.2. The beaker keeps 0.10 g more water (26.68 → 26.78
-    g) and ends 0.26 °C warmer (19.48 → 19.74 °C), because humid air evaporates less and cools it less. The acid
-    bottle keeps 0.04 g more.
+Re-made on this Mac after main was merged (Stages 267, 274, 275, 279), with the user's approval to re-record them all
+(2026-12-07, "Yes, re-record all"). Readings are judged in their instruments' resolutions (a relative resolution as a
+share of the larger value).
+
+- **Sessions** (`make sessions APPROVED=1`):
+  - `demo`: 29 readings beyond their resolution. The beaker keeps 0.10 g more water (26.68 → 26.78 g) and ends 0.26 °C
+    warmer (19.48 → 19.74 °C): humid air evaporates less and cools it less. The acid bottle keeps 0.04 g more. The
+    condenser's pH and conductivity (5.83 and 0.85 µS/cm) now read nothing: it holds only dew, under the drop a probe
+    needs (§2).
   - `pressure`: every reading within its resolution (the most by 0.97); re-recorded as it is.
-- **Golden records** (`bench/verify`) and **times** (`data/times.json`): see the user's approval.
+- **Golden records** (`make verify-record APPROVED=1`): 72 experiments, every one played to its report. 41 move beyond
+  resolution. Every report's answer is within 1 % of its truth but four, each as far as on main (dumas's molar mass
+  45.26 → 45.50 against 58.08, specific_heat's 0.932 → 0.936 against 0.897, vinegar's pKa 4.698 → 4.695 against 4.76
+  and its acid 0.7116 → 0.7154 against 0.7065). The most moved reading of each:
+  - alum: 538 beyond; the most 12937.8: step 19: Dry on the suction, bath water l g: 257.932 → 387.31
+  - ammine: 306 beyond; the most 966.5: step 19: Until it has run through, ethanol ethanol l g: 166.29 → 175.955; lines 36 → 38; new ['step 18: Washed with ethanol', 'step 20: Washed with acetone', 'step 21: Until it has run through', 'step 22: Dry on the suction', "step 23: Back to the room's temperature", 'step 24: Weighed', 'step 25: Off the balance', 'step 26: The volumetric flask, tared', 'step 27: About 0.3 g of your salt', 'step 28: Dissolved in ammonia', 'step 30: To the mark', 'step 31: A cuvette of it', 'step 32: The spectrophotometer', 'step 33: The blank', 'step 34: The 0.0050 M standard', 'step 35: The 0.0100 M standard', 'step 36: The 0.0150 M standard', 'step 37: The 0.0200 M standard', 'step 38: Your sample']; gone ['step 18: Washed again', 'step 20: Dry on the suction', "step 21: Back to the room's temperature", 'step 22: Weighed', 'step 23: Off the balance', 'step 24: The volumetric flask, tared', 'step 25: About 0.3 g of your salt', 'step 26: Dissolved in ammonia', 'step 28: To the mark', 'step 29: A cuvette of it', 'step 30: The spectrophotometer', 'step 31: The blank', 'step 32: The 0.0050 M standard', 'step 33: The 0.0100 M standard', 'step 34: The 0.0150 M standard', 'step 35: The 0.0200 M standard', 'step 36: Your sample']
+  - antacid: 45 beyond; the most 291.2: step 14: The first lasting pink, base water l g: 344.188 → 347.1
+  - bell_jar: 16 beyond; the most 155.7: step 2: Pump it down, jar celsius: -2.83113 → 12.7393
+  - buffer: 41 beyond; the most 326.1: step 9: 25 mL of it, and 25 mL of water, a water l g: 23.3353 → 26.5961
+  - carbonate: 1 beyond; the most 12.3: step 5: Until it is black, dish celsius: 502.648 → 501.422
+  - carbonate_curve: 42 beyond; the most 615.6: step 4: Fill the burette, burette water l g: 53.2668 → 59.4226
+  - charles: 5 beyond; the most 2.2: step 6: It expands, s celsius: 70.2275 → 70.0104
+  - conductivity: 68 beyond; the most 1157.5: step 10: Well past the end point, flask water l g: 226.407 → 214.832
+  - copper_cycle: 139 beyond; the most 100.4: step 6: Sulfuric acid, beaker water l g: 42.9652 → 43.9688
+  - demo: 23 beyond; the most 41.7: step 8: Wait for the malachite to break down, flask celsius: 427.44 → 423.266
+  - dumas: 57 beyond; the most 182.8: step 4: A little of the unknown, flask uS/cm: 2.34382e-06 → 2.72734e-05
+  - electroplating: 3 beyond; the most 1.4: step 6: Switch off, beaker water l g: 149.971 → 149.985
+  - freezing_point: 10 beyond; the most 8.6: step 14: Frozen, bath water l g: 82.6778 → 82.764
+  - gravimetric: 276 beyond; the most 847.4: step 11: Until it has run through, beaker water l g: 21.7357 → 30.2095
+  - hardness: 36 beyond; the most 749.0: step 8: Until it turns blue, edta water l g: 438.151 → 445.642
+  - heating_curve: 35 beyond; the most 77.0: step 10: Ice warming, cubes celsius: 12.8601 → 5.16374
+  - hydrate: 18 beyond; the most 19.0: step 7: Until it is white, warning 3 s: 8.26193 → 27.253
+  - ksp: 155 beyond; the most 412.0: step 18: Until the pink is gone, burette water l g: 32.1996 → 36.3193
+  - magnesium_oxide: 19 beyond; the most 8869.0: step 13: Off the heat, crucible celsius: 1836.64 → 2723.53; lines 21 → 20; gone ['step 12: Until it is all oxide']
+  - mixtures: 20 beyond; the most 11.2: step 1: Your guess, ethanol uS/cm: 3.88821e-05 → 4.11827e-05
+  - mountain: 2 beyond; the most 1.1: step 1: A laboratory 3 km up, beaker uS/cm: 0.456856 → 0.454422
+  - precipitate: 5 beyond; the most 2.6: step 7: Acid on the oxide, beaker water l g: 90.6609 → 90.6872
+  - quota: 32 beyond; the most 20.5: step 12: The liquor through, flask celsius: 29.6538 → 31.6996
+  - rate: 6 beyond; the most 3.5: step 10: Until the warm oxide is gone, hot celsius: 60.0249 → 60.3737
+  - redox_titration: 108 beyond; the most 788.4: step 19: Nearly there, thiosulfate water l g: 342.041 → 349.925
+  - seed: 2 beyond; the most 1.5: step 7: The excess is out, stirred water l g: 49.5907 → 49.6057
+  - separate: 5 beyond; the most 4.5: step 5: Pour it through, flask celsius: 18.5621 → 19.008
+  - siphon: 19 beyond; the most 106.9: step 3: Draw the air out, low water l g: 20.6198 → 21.6891
+  - solubility: 75 beyond; the most 5.1: step 12: Until the last crystal goes, b7 uS/cm: 4577.42 → 4460.77
+  - standard: 4 beyond; the most 4.4: step 9: The pipette away, the second flask to its mark, water water l g: 276.207 → 276.25
+  - standardise: 1 beyond; the most 1.2: step 4: Water, stirred, flask uS/cm: 192.405 → 193.542
+  - syringes: 10 beyond; the most 2.8: step 3: Push the air, water_b kPa: 101.518 → 101.239
+  - thermometer: 6 beyond; the most 2.2: step 5: And read it, cold water l g: 160.875 → 160.897
+  - titration: 17 beyond; the most 30.8: step 10: The end point, flask pH: 8.08424 → 7.77673
+  - titration_curve: 11 beyond; the most 4.4: step 9: Past the end point, burette water l g: 28.831 → 28.8752
+  - torricelli: 9 beyond; the most 155.3: step 3: Let the air back in, jar celsius: 56.3047 → 40.7735
+  - vinegar: 48 beyond; the most 747.8: step 13: Past the end point, burette water l g: 41.1148 → 33.6366
+  - yield: 85 beyond; the most 108.3: step 12: Until it has drained, flask water l g: 68.9594 → 67.8768
+  - Within resolution: activity_series, battery, beer, boiling, boyle, calorimeter, capillary, combustion, crystal_violet, dilution, divider, fizz, flames, galvanic_cell, hydrogen_volume, iodide_electrolysis, iodine_clock, kc, lechatelier, manometer, molar_volume, neutralisation, oil_and_water, peroxide, prepare, qualitative, rates, salts_ph, solution_heat, specific_heat, vacuum, vapour.
+  - The answers that moved most: ammine's yield 99.2 → 79.2 % (§2d: the sources' 76 to 96 %), alum's 94.1 → 96.8 %,
+    vinegar's end point 17.79 → 17.885 mL (its truth 17.68 → 17.75), conductivity's 11.86 → 11.91 mL (truth 11.81).
+    The water readings that move by grams are of bottles, burettes and baths, how much a play filled or drew, not
+    what it found. magnesium_oxide's "Until it is all oxide" is met within the step before it, so its line is gone;
+    its answers are as they were.
+- **Times** (`make times-record`, `data/times.json`): alum 35 → 38 minutes (1693.5 → 1874.7 s on the screen),
+  ammine 19 → 20 (the acetone wash; 595.9 → 591.0 s on the screen, 533.5 → 588.0 s reading), gravimetric 12 → 11,
+  ksp 19 → 18, solubility 80 → 79; the rest within a few seconds.
+- **Test records**: `state.1`, the demo's save near its end loads to Stage 256's digest (df1b9a12..., from
+  8e1e06b7...); `demo_record.1`, `lab.14.*`, `record.1`, `tables.1`, `times.2` and `pressure_session` read the records
+  above and pass as they are.
 
 ## 6. Open
 

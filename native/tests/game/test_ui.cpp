@@ -602,7 +602,13 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 				((s.species == "carbon_dioxide" || s.species == "carbon_dioxide_aq" || s.species == "bicarbonate_ion" || s.species == "carbonate_ion") && s.g < 1e-3)));
 	}
 	const double crystals = p.grams("flask", "copper_sulfate_pentahydrate");
-	CHECK(crystals > 8.0);
+	// (Stage 256) the copper sulfate in every hydrate, as the pentahydrate: this play heats the flask on toward dryness,
+	// where its last solution, dried out hot (GAME_SPEC §8, A solution dried out), leaves the monohydrate (2.1 g of it
+	// beside 7.4 g of the pentahydrate), and a lower hydrate takes no water back from the room's air (TDD 256, Open)
+	const double as_pentahydrate = crystals + p.grams("flask", "copper_sulfate_trihydrate") * (249.685 / 213.654) +
+								   p.grams("flask", "copper_sulfate_monohydrate") * (249.685 / 177.623) + p.grams("flask", "copper_sulfate") * (249.685 / 159.609);
+	CHECK(as_pentahydrate > 8.0);
+	CHECK(crystals > 0.5 * as_pentahydrate);
 	CHECK(p.grams("flask", "copper_sulfate") == 0.0);
 	CHECK(p.grams("flask", "sulfuric_acid_aq") == 0.0);
 	CHECK(crystals / (crystals + p.grams("flask", "malachite") + p.grams("flask", "copper_oxide")) > 0.999);

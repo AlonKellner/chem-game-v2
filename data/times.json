@@ -8,17 +8,17 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1693.5,
+			"screen_s": 1874.7,
 			"reading_s": 395.5,
-			"minutes": 35
+			"minutes": 38
 		},
 		"ammine": {
-			"screen_s": 595.9,
-			"reading_s": 533.5,
-			"minutes": 19
+			"screen_s": 591.0,
+			"reading_s": 588.0,
+			"minutes": 20
 		},
 		"antacid": {
-			"screen_s": 181.5,
+			"screen_s": 182.8,
 			"reading_s": 192.0,
 			"minutes": 6
 		},
@@ -33,7 +33,7 @@
 			"minutes": 6
 		},
 		"bell_jar": {
-			"screen_s": 27.1,
+			"screen_s": 25.9,
 			"reading_s": 79.0,
 			"minutes": 2
 		},
@@ -68,12 +68,12 @@
 			"minutes": 3
 		},
 		"carbonate_curve": {
-			"screen_s": 107.5,
+			"screen_s": 106.3,
 			"reading_s": 164.5,
 			"minutes": 5
 		},
 		"charles": {
-			"screen_s": 110.9,
+			"screen_s": 109.7,
 			"reading_s": 121.5,
 			"minutes": 4
 		},
@@ -88,7 +88,7 @@
 			"minutes": 5
 		},
 		"copper_cycle": {
-			"screen_s": 84.7,
+			"screen_s": 89.7,
 			"reading_s": 245.5,
 			"minutes": 6
 		},
@@ -98,8 +98,8 @@
 			"minutes": 14
 		},
 		"demo": {
-			"screen_s": 119.2,
-			"reading_s": 650.0,
+			"screen_s": 122.2,
+			"reading_s": 648.5,
 			"minutes": 13
 		},
 		"dilution": {
@@ -113,7 +113,7 @@
 			"minutes": 2
 		},
 		"dumas": {
-			"screen_s": 1817.2,
+			"screen_s": 1819.7,
 			"reading_s": 168.5,
 			"minutes": 33
 		},
@@ -143,17 +143,17 @@
 			"minutes": 3
 		},
 		"gravimetric": {
-			"screen_s": 400.8,
+			"screen_s": 359.5,
 			"reading_s": 295.0,
-			"minutes": 12
+			"minutes": 11
 		},
 		"hardness": {
-			"screen_s": 412.2,
+			"screen_s": 400.9,
 			"reading_s": 125.5,
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 147.7,
+			"screen_s": 132.7,
 			"reading_s": 241.5,
 			"minutes": 6
 		},
@@ -183,9 +183,9 @@
 			"minutes": 3
 		},
 		"ksp": {
-			"screen_s": 874.1,
+			"screen_s": 800.4,
 			"reading_s": 256.0,
-			"minutes": 19
+			"minutes": 18
 		},
 		"lechatelier": {
 			"screen_s": 72.5,
@@ -193,7 +193,7 @@
 			"minutes": 4
 		},
 		"magnesium_oxide": {
-			"screen_s": 341.0,
+			"screen_s": 342.3,
 			"reading_s": 190.0,
 			"minutes": 9
 		},
@@ -258,12 +258,12 @@
 			"minutes": 4
 		},
 		"rates": {
-			"screen_s": 850.0,
+			"screen_s": 848.7,
 			"reading_s": 476.5,
 			"minutes": 22
 		},
 		"redox_titration": {
-			"screen_s": 117.7,
+			"screen_s": 120.2,
 			"reading_s": 258.0,
 			"minutes": 6
 		},
@@ -273,7 +273,7 @@
 			"minutes": 3
 		},
 		"seed": {
-			"screen_s": 52.0,
+			"screen_s": 58.3,
 			"reading_s": 183.5,
 			"minutes": 4
 		},
@@ -284,21 +284,21 @@
 		},
 		"siphon": {
 			"screen_s": 35.3,
-			"reading_s": 147.5,
+			"reading_s": 148.0,
 			"minutes": 3
 		},
 		"solubility": {
-			"screen_s": 4403.2,
+			"screen_s": 4364.5,
 			"reading_s": 378.0,
-			"minutes": 80
+			"minutes": 79
 		},
 		"solution_heat": {
 			"screen_s": 57.0,
-			"reading_s": 229.5,
+			"reading_s": 228.5,
 			"minutes": 5
 		},
 		"specific_heat": {
-			"screen_s": 177.2,
+			"screen_s": 175.9,
 			"reading_s": 170.5,
 			"minutes": 6
 		},
@@ -328,12 +328,12 @@
 			"minutes": 4
 		},
 		"titration": {
-			"screen_s": 72.0,
+			"screen_s": 70.7,
 			"reading_s": 159.0,
 			"minutes": 4
 		},
 		"titration_curve": {
-			"screen_s": 84.9,
+			"screen_s": 86.2,
 			"reading_s": 129.5,
 			"minutes": 4
 		},
@@ -344,7 +344,7 @@
 		},
 		"vacuum": {
 			"screen_s": 132.4,
-			"reading_s": 223.0,
+			"reading_s": 221.5,
 			"minutes": 6
 		},
 		"vapour": {
