@@ -320,6 +320,9 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 void Ui::pointer(float x, float y, bool down, int mods) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	if (down && !m.down && !m.kb_pressing) {
+		m.kb_shown = false; // (Stage 262: a pointer's press: the keyboard's ring away until a key moves it)
+	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
 	}
@@ -894,6 +897,7 @@ const DrawList &Ui::draw() {
 		m.paint_replay(); // (Stage 200)
 		m.paint_keep();
 		m.paint_preparing(); // (Stage 197)
+		m.paint_focus(); // (Stage 262)
 		return m.list;
 	}
 	if (m.flat && m.flat_composed != m.frames_made) { // (Stage 244) no pass: the room composed here (the probes read), once a frame
@@ -906,6 +910,7 @@ const DrawList &Ui::draw() {
 		m.paint_flat();
 	}
 	m.paint_preparing(); // (Stage 197)
+	m.paint_focus(); // (Stage 262: over everything)
 	return m.list;
 }
 
@@ -1417,6 +1422,9 @@ void Ui::key(Key key, uint32_t codepoint) {
 	}
 	if (!impl_->keep_question.empty()) {
 		return; // (Stage 200: no key while the closing question stands)
+	}
+	if (impl_->a11y_key(*this, key, codepoint)) {
+		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)
 	}
 	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
 	if (impl_->tutor_rec) {

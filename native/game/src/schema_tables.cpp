@@ -1053,6 +1053,9 @@ const Object &play() {
 			K("rest", BOOL).d("(Stage 187) its frames begin once the view is at rest, the frames before unmarked"),
 			K("shot", STRING).d("a picture's name, at its end"),
 			K("type", STRING).d("(Stage 58) text typed at its end"),
+			K("key", STRING).words({ "tab", "backtab", "up", "down", "left", "right", "enter", "space", "menu", "escape", "backspace" }).d("(Stage 262) a key pressed at its end"),
+			K("until", STRING).d("(Stage 262) the key pressed until the focus is on this name, in this group, or on a square it stands on"),
+			K("arrows_to", STRING).d("(Stage 262) the arrows towards this name pressed until the focus is on it"),
 		} };
 	static const Object o{ .name = "a play",
 		.keys = {
@@ -1318,6 +1321,7 @@ const Object &settings() {
 			K("threaded", BOOL).d("the lab's steps on a thread of their own"),
 			K("governor", BOOL).d("the frame's ray budget held to its time"),
 			K("journals", STRING).words({ "ask", "always", "never" }).d("a session's journal as the game closes: asked, always kept, never kept"),
+			K("speak", BOOL).d("(Stage 262) the game reads aloud where the keyboard's focus comes, through the platform's text-to-speech"),
 			K("export_formats_off", ARRAY).el(STRING).d("the export's formats turned off (a format added later is on)"),
 			K("folder", STRING).d("the host's: the folder last saved to"),
 			K("replay_folders", ARRAY).el(STRING).d("(Stage 243) the folders of others' replays the library lists"),

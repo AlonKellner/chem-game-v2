@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.263.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.263.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6201,6 +6201,50 @@ comparison" (or Escape).
   - Until the lab's passes are compiled, and with no pass at all (the OFF tier), each screen is painted flat (§12: the
     screen composes its own room).
 
+### 13.18 Accessibility: the element tree and the keyboard
+
+(Stage 262, `docs/TDD_262_ACCESSIBILITY.md`; the roadmap's T-COM-A11Y, R-TEACH-5, `docs/roadmap/TEACHING.md` §6; its
+first part: colour named, the drags' remaining twins and larger targets are later stages.) Whatever a pointer does on
+the screen, a keyboard and a screen reader do too, and from the same place: the screen's own names (§13.11, D18).
+
+- **The element tree** (`lab/a11y.hpp`, `Ui::elements`): every element on the screen now, in reading order, each with
+  - its *name*, the one `Ui::locate` finds (`item:flask`, `menu:packs`, `square:12,7`...);
+  - its *role* (button, toggle, tab, text field, slider, list row, item, grid cell, region), from its name's family;
+  - its *label*, what the screen draws within it (a button's text; an item's title) or, where it draws none, its name
+    in words; its *value* (a field's text, a slider's setting, an item's readout line); its *state* (on, focused,
+    held, disabled);
+  - its *actions*: "press" (what a click at its centre does) and, where a right-click does something, "menu";
+  - its *rectangle* on the screen, and its *group* (the top bar, the cabinet, the bench, Storage, the readout, the
+    notebook, an open panel, the list).
+  Nothing is declared twice: names come from the screen's names (`names_now`, now with the list's, the panels' and the
+  library's), rectangles from `locate`, labels and states from what is painted.
+- **The keyboard** (with no text field typed into):
+  - *Tab* and *Shift+Tab* move the focus through the groups and the controls in reading order; a grid group (the
+    bench, the cabinet's boxes, Storage, the list's rows, the library's rows) is one stop.
+  - *The arrows* within a grid group: on the bench a cursor moves square by square (an item under it is said); in
+    the others from row to row and box to box by their places. On the clock's speed, Left and Right step it a stop
+    (the speed's own `-` and `=`; the other sliders' steps are a later part's, Enter pressing their centre).
+  - *Enter* (or *Space*) presses the focused element, as a click at its centre does: on the bench it picks up what is
+    under the cursor and, with something in hand, puts it down there. *Shift+Enter* (or the menu key) is a
+    right-click: the item's menu, the pour panel over a vessel.
+  - A text field focused by Tab takes typed keys as one clicked does; Tab or Escape leaves it.
+  - The focus is drawn as a ring over the screen (an overlay, not the room's); an element that goes away leaves Tab to
+    begin again at the first stop. What the hand carries is in the tree, held, but no stop: it goes where the focus
+    goes.
+  - Layers as presses take them: the closing question, side by side's transport (§13.17), the replay bar, the list,
+    the lab; the tree is the top one's.
+- **Speech**: what to say as the focus moves (its label, role, value and state; on the bench, the square and what
+  stands on it) and as the speed is stepped (`Ui::take_spoken`; a focused reading said as it changes is a later part's). The settings' "speak" (§13.13: off, on) has the game say it through the platform's
+  text-to-speech; with it off, nothing is said.
+- **Screen readers**: the host publishes the tree as the platform's accessibility nodes (Godot's AccessKit: a node an
+  element, its role, label, value, state and bounds; its actions call back as presses), so a screen reader reads
+  and works the screen. Logic stays native: the host maps roles and forwards actions.
+- The lab, its digest and its journal see nothing of this: a press by key is the press a click makes (D28).
+- **Plays by keys** (chem-play/1, §13.8): a step's `key` presses one; with `until` it presses it until the focus is on
+  a name, in a group, or on a square the name stands on; `arrows_to` presses the arrow towards a name until the
+  focus is there; each bounded, and never with a pointer's place, button or text. `data/plays/keyboard.json` plays
+  the fizz experiment to its end by keys alone.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6429,6 +6473,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D24 | (Stage 245) A pack is its levels (§13.15): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
+| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

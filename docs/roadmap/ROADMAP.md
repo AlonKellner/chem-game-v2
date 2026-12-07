@@ -149,7 +149,7 @@ In this order. Each stage takes its number as it starts.
 | T-COM-4 | **Side-by-side replays:** two across the screen, one transport, synced by the clock or by step; each its own optical pass at half the pixels. Stage 250 (`docs/TDD_250_SIDE_BY_SIDE.md`); each screen's own pass Stage 255 (`docs/TDD_255_SIDE_PASSES.md`) | M–L | T-COM-3 | R-COM-4, R-EXP-5 |
 | T-COM-5 | **Side-by-side comparisons:** two runs' plots overlaid, readings at one moment, the step where they part. Stage 249 (`docs/TDD_249_COMPARISONS.md`), before T-COM-4 | M | T-COM-3 | R-COM-5, R-EXP-5 |
 | — | Then T-ED-4's goals and instructions (the recorder, Stage 234; the text panels; "test") and T-ED-5's level packs | | | R-ED-2, R-ED-3, R-ED-6 |
-| T-COM-A11Y | Accessibility (formerly T-TEACH-4): colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests | L | — | R-TEACH-5 |
+| T-COM-A11Y | Accessibility (formerly T-TEACH-4): colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests. Stage 262 (`docs/TDD_262_ACCESSIBILITY.md`): the tree, the keyboard, speech and AccessKit; colour named next | L | — | R-TEACH-5 |
 | T-COM-L10N | Localisation (formerly T-TEACH-5): native string tables, decimal commas, generated names; Spanish | L | — | R-TEACH-6 |
 | T-COM-DEPLOY | Deployment (formerly T-TEACH-6): installers and signing; the no-compute paths tested; a web build at OFF. **Stage 239: the desktop packages** (`.dmg`, `.zip` and `.msi`, `.tar.gz`; unsigned, signing ready; artifacts only). **Stage 244: OFF** (T-GPU-1). **Stage 251: the web build at OFF** (the threaded web template, the extension a side module with its own exceptions' runtime; artifacts only) | M | T-GPU-1 | R-TEACH-7 |
 

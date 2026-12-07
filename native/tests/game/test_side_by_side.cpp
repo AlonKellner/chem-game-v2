@@ -13,6 +13,7 @@
 
 #include <chem/world.hpp>
 
+#include <set>
 #include <sstream>
 #include <string>
 
@@ -230,6 +231,17 @@ TEST_CASE("side by side at a person's pace: from the comparison, the two screens
 	CHECK(p.drawn("A: Ada - Diluting an acid"));
 	CHECK(p.drawn("in step: steps"));
 	CHECK(p.ui->side_by_side()->playing());
+	{
+		// (Stage 262, D28) the tree while it is open: its transport's alone, each where the screen finds it
+		std::set<std::string> listed;
+		for (const lab::a11y::Element &e : p.ui->elements()) {
+			listed.insert(e.name);
+			float ex = 0, ey = 0;
+			CHECK((p.ui->locate(e.name, ex, ey) && ex >= e.x && ex <= e.x + e.w && ey >= e.y && ey <= e.y + e.h));
+			CHECK(e.group == "side by side");
+		}
+		CHECK(listed == std::set<std::string>{ "side:back", "side:play", "side:speed", "side:sync", "side:track" });
+	}
 	p.frames(30);
 	CHECK(p.ui->side_by_side()->at() > 0.0);
 	// paused; the other way; the track dragged to its middle

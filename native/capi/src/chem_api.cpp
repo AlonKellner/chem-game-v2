@@ -696,7 +696,7 @@ void cg_ui_view(cg_ui *ui, float view[3]) {
 }
 
 void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint) {
-	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_VIEW) {
+	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_MENU) {
 		return;
 	}
 	try {
@@ -987,6 +987,42 @@ cg_status cg_ui_author(cg_ui *ui, const char *id) {
 	} catch (const std::exception &e) {
 		return fail(CG_ERR_INTERNAL, e.what());
 	}
+}
+
+// (Stage 262, GAME_SPEC §13.18) accessibility
+const char *cg_ui_elements(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "[]";
+	}
+	try {
+		ui->text = lab::a11y::to_json(ui->ui->elements());
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return "[]";
+	}
+	return ui->text.c_str();
+}
+
+void cg_ui_focus(cg_ui *ui, const char *name) {
+	if (ui != nullptr && name != nullptr) {
+		ui->ui->focus(name);
+	}
+}
+
+int cg_ui_press_element(cg_ui *ui, const char *name, int menu) {
+	return ui != nullptr && name != nullptr && ui->ui->press(name, menu != 0) ? 1 : 0;
+}
+
+const char *cg_ui_take_spoken(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->take_spoken();
+	return ui->text.c_str();
+}
+
+int cg_ui_speak(cg_ui *ui) {
+	return ui != nullptr && ui->ui->speak() ? 1 : 0;
 }
 
 const char *cg_ui_authored_bench(cg_ui *ui) {
