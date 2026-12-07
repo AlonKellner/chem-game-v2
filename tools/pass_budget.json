@@ -1,52 +1,52 @@
 {
 	"passes": {
 		"BEAMS": {
-			"functions": 249,
-			"instructions": 43985,
-			"reached": 249,
-			"written_out": 1565074
+			"functions": 256,
+			"instructions": 44940,
+			"reached": 256,
+			"written_out": 1571370
 		},
 		"BEAMS_GROUPS": {
-			"functions": 267,
-			"instructions": 49447,
-			"reached": 267,
-			"written_out": 2032135
+			"functions": 274,
+			"instructions": 50402,
+			"reached": 274,
+			"written_out": 2038431
 		},
 		"BEAMS_GROUPS_LEAN": {
-			"functions": 266,
-			"instructions": 49217,
-			"reached": 170,
-			"written_out": 266023
+			"functions": 273,
+			"instructions": 50172,
+			"reached": 174,
+			"written_out": 267330
 		},
 		"BEAMS_LEAN": {
-			"functions": 248,
-			"instructions": 43755,
-			"reached": 170,
-			"written_out": 266020
+			"functions": 255,
+			"instructions": 44710,
+			"reached": 174,
+			"written_out": 267327
 		},
 		"CORNERS": {
-			"functions": 158,
-			"instructions": 28405,
-			"reached": 158,
-			"written_out": 172431
+			"functions": 160,
+			"instructions": 28827,
+			"reached": 160,
+			"written_out": 173315
 		},
 		"CORNERS_GROUPS": {
-			"functions": 176,
-			"instructions": 33867,
-			"reached": 176,
-			"written_out": 289196
+			"functions": 178,
+			"instructions": 34289,
+			"reached": 178,
+			"written_out": 290080
 		},
 		"CORRECT": {
-			"functions": 181,
-			"instructions": 32845,
-			"reached": 181,
-			"written_out": 397562
+			"functions": 184,
+			"instructions": 33447,
+			"reached": 184,
+			"written_out": 399042
 		},
 		"CORRECT_GROUPS": {
-			"functions": 199,
-			"instructions": 38307,
-			"reached": 199,
-			"written_out": 514327
+			"functions": 202,
+			"instructions": 38909,
+			"reached": 202,
+			"written_out": 515807
 		},
 		"EXPOSE": {
 			"functions": 3,
@@ -73,10 +73,10 @@
 			"written_out": 9955
 		},
 		"SCREEN": {
-			"functions": 250,
-			"instructions": 43825,
-			"reached": 211,
-			"written_out": 467807
+			"functions": 257,
+			"instructions": 44780,
+			"reached": 213,
+			"written_out": 468834
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"

@@ -66,9 +66,9 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-KNOB-1 | Every simulated phenomenon is a knob, all on by default; a lab with every knob on is unchanged | U1 | The catalogue's knobs exist; every golden unchanged | Unmet. Only `frozen`, `held` and `readings` exist |
-| R-KNOB-2 | Any phenomenon can be simulated in isolation | U1 | Each knob's isolation test passes, and the invariants hold under the sampled combinations | Unmet |
-| R-KNOB-3 | Some knobs are set per vessel | U1 | Process knobs on an item's cells | Unmet |
+| R-KNOB-1 | Every simulated phenomenon is a knob, all on by default; a lab with every knob on is unchanged | U1 | The catalogue's knobs exist; every golden unchanged | Partly met (Stage 269): `data/knobs.json`'s six process knobs (H1, H7, M4, M5, W2, W3), all on by default; a lab with every knob on saves and digests as one with none. The rest of the catalogue in 270, 271 and T-KNOB-2 |
+| R-KNOB-2 | Any phenomenon can be simulated in isolation | U1 | Each knob's isolation test passes, and the invariants hold under the sampled combinations | Partly met (Stage 269): each of the six knobs held to its closed form (`test_knobs.cpp`), every invariant on its steps; the sampled combinations with part B |
+| R-KNOB-3 | Some knobs are set per vessel | U1 | Process knobs on an item's cells | Met (Stage 269): an item's own knobs over its bench's, the masks on its cells' edges; an area of the bench later |
 | R-KNOB-4 | Some knobs are set per area on screen | U1 | Areas of bench squares resolve knobs per item; a model knob in an area is a shadow lab | Unmet |
 | R-KNOB-5 | A theory-against-reality view | U1, U2 | A shadow lab under a preset, its readings beside the real ones; each reason's share measured in the report | Unmet. The report's `ideal` and `why` are typed by hand |
 | R-KNOB-6 | Side-by-side runs | U1, U2 | Two labs in lockstep by the clock, identical when no knob differs | Unmet. Controller trials are the precedent |

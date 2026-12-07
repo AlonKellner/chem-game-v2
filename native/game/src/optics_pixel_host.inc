@@ -661,6 +661,14 @@ struct Frames final : OpticsFramesCore {
 		if (!(kept[0] == q.shape.x && kept[1] == q.shape.y && kept[2] == pixel && kept[3] > 0.5)) {
 			return true; // nothing kept for what it looks through now: its next read traces
 		}
+		// (Stage 281) nor where a beam's guard says the light its legs brought has changed: its next read traces it
+		for (int b = 0; b < KEPT_MOST && b < static_cast<int>(to_double(kept[3])); ++b) {
+			const size_t at = static_cast<size_t>(1 + b * KEPT_BEAM) * 4;
+			const vec4 guard = guard_unpack(kept[at + 22 * 4 + 3], kept[at + 20 * 4 + 1]);
+			if (guard.x < -0.5 || (guard.x > 0.5 && guard_tag(guard) != kept[at + 21 * 4 + 3])) {
+				return true;
+			}
+		}
 		holds = true;
 		std::remove_const_t<std::remove_reference_t<decltype(kept)>> fresh{};
 		kept_now = fresh.data();

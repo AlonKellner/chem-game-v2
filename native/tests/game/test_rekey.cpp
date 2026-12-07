@@ -248,7 +248,7 @@ TEST_CASE("rekey: what changes the tags of Le Chatelier's bath seen close, print
 	CHECK(frames > 0);
 }
 
-TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen close, only the pixels whose rays pass its rows are traced again (Stage 248)") {
+TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen close, only the pixels whose rays pass its rows, or whose later branch met it (Stage 281), are traced again (Stage 248)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -291,7 +291,7 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 		frames.frame(scene);
 	}
 	int changes = 0;
-	int64_t read_at_changes = 0, traced_at_changes = 0, beside = 0;
+	int64_t read_at_changes = 0, traced_at_changes = 0, beside = 0, guarded = 0;
 	for (int f = 0; f < 40; ++f) {
 		play.next(*ui);
 		frame();
@@ -302,9 +302,12 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 			if (w.traced) {
 				++traced;
 				// traced again because its rays pass the rows that changed (their rows with a row and a quarter of their
-				// own spread beside, as the source holds them), never for a change it does not look through
+				// own spread beside, as the source holds them), never for a change it does not look through; or (Stage 281)
+				// because the light of a body its later branch met past the next one moved (its guard: a tube's contents
+				// move its light)
 				const double spread = 1.0 + 0.25 * std::max(w.keep_span[1] - w.keep_span[0], 0.0);
-				beside += w.keep == 3 && w.keep_span[1] + spread >= w.keep_span[2] && w.keep_span[0] - spread <= w.keep_span[3] ? 0 : 1;
+				guarded += w.keep == 4 ? 1 : 0;
+				beside += w.keep == 4 || (w.keep == 3 && w.keep_span[1] + spread >= w.keep_span[2] && w.keep_span[0] - spread <= w.keep_span[3]) ? 0 : 1;
 			}
 		}
 		if (traced > 0) {
@@ -313,7 +316,7 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 			traced_at_changes += traced;
 		}
 	}
-	MESSAGE(changes, " frames with beams traced again: ", traced_at_changes, " traced of ", read_at_changes, " read");
+	MESSAGE(changes, " frames with beams traced again: ", traced_at_changes, " traced of ", read_at_changes, " read (", guarded, " by their guard)");
 	REQUIRE(changes >= 2);
 	// (Stage 221's main: some 17% of the pixels read, every beam whose rays part traced at every change; now some 4%)
 	CHECK(traced_at_changes * 100 <= 8 * read_at_changes);

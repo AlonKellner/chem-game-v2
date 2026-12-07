@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.289.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.289.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3548,9 +3548,18 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   T-REN-3): what it brings is the body that turned it doing what it does (its pass and chord there, where and how it met
   it) to what comes from beyond it (the wall where it lands and anything after: light), by its share. A ray and a kept
   beam keep that, and colour it where they are read, with what the body holds then: a change of a body's colours alone
-  traces none of its beams (its colours are not of its shape tag), and its reflections show the colours it has now. A
-  branch that meets its body again past its first meeting keeps that body's colour signature, and its beam is traced
-  again where that changes. (The first surface's mirror meets nothing a colour of the lab's changes: light, as before.)
+  traces none of its beams (its colours are not of its shape tag), and its reflections show the colours it has now.
+  **What a beam's legs bring as light is held to the bodies whose light it is** (Stage 281,
+  `docs/TDD_281_BEYOND_GEOMETRY.md`): the body a beam's later branch meets next past its first meeting of its own is
+  kept as geometry, as its own is (which body, where, its pass, its chord, what it absorbed; the user's choice, the
+  hybrid), and coloured where the beam is read; what comes from beyond it is kept as light. Every body past that one
+  (its own met again too), the next one of a way whose next is not the beam's, and every body the first surface's
+  mirror meets (none, measured), up to four a beam, is the beam's guard. Each body's light has
+  a tag (everything of it the shading reads: its rows exactly, its temperatures where they show, its glow and bubbles); a kept beam keeps
+  their tags and is traced again where any of them changes, and one whose legs met more than four is traced at every read.
+  The colours of the bodies behind a body are not in its beam key: a change of colour traces again only the beams that
+  met it, of any layer (a body's own layer's too, whose light no key held before: O12 failed in Le Chatelier's tubes).
+  The colours stay in what a pixel's history follows, while the corrections bring light (Stage 170).
 - **The room's faces are ruled as the wall is** (the user's choice, 2026-11-27: a mirror shows them): each face but
   the wall a white plane ruled a line each way every square of the bench, its edge cells black, read exactly (its
   mean is the faces' mean of before, `beyond`). A ray that comes to a face is put at its own place on it.
@@ -4245,7 +4254,9 @@ pressure, boils where its steam's pressure is the jar's, and its gas takes the j
   the jar at the jar's pressure and gives it to the room's air (a displacement pump), down to its least pressure,
   where what leaks back past its vanes is what it sweeps (`World::set_pump`; invariant U1). Its work is the mains',
   the isothermal compression from the pressure it leaves the jar at to the room's over its efficiency (`n R T
-  ln(P_room / P_left) / e`), heat in the room's air, so the world's entropy never falls (T2). Stopped, it holds
+  ln(P_room / P_left) / e`), heat in the room's air, at `T` the warmer of the jar's gas and the air (Stage 269: priced
+  at the jar's alone, a jar pumped down colder than the air, an ideal pump's heat fell short), so the world's entropy
+  never falls (T2), an ideal pump's (`e = 1`, §13.19) included. Stopped, it holds
   what it has drawn. Its sweep, least pressure and efficiency are the jar's data (design: a small rotary vane
   pump's, 0.5 L/s to 10 Pa, a quarter).
 - **Lifting it**: to stand a vessel in it, or take one out, the jar is lifted, only at the room's pressure (the air
@@ -6469,6 +6480,53 @@ every control on the bench is reached by keys, and every target is at least 24 p
   pixels (its 1920 by 1080, at the view's zoom), centred on what is drawn, wherever what is drawn is smaller; where
   areas overlap, the nearest centre takes the press (above). What is drawn is unchanged.
 
+### 13.19 Physics knobs
+
+(Stage 269, `docs/TDD_269_KNOBS.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
+user, 2026-12-06: after T-CORE-8, rows in the inspector and the settings, held in a published level.) A phenomenon
+may be turned off, to see a law in its ideal form or to isolate one effect: a beaker that loses no heat, a mouth that
+lets no water out, a pump with no losses, glass that never bursts.
+
+- **Off is an ideal limit, never a deletion**: a valid boundary (an adiabatic outside), a rate's limit (no diffusion
+  at a mouth), an ideal model (a pump of efficiency 1). A knob never writes state: off holds a process off along an
+  edge (the kernel's masks, §4.7) or sets a rate or a limit the lab already sets each step. Every change of state is
+  still the primitives' (§4.3), and every invariant holds with any knob off.
+- **The catalogue** (`data/knobs.json`, `chem-knobs/1`, embedded at build; `lab/knobs.hpp`): each knob's id, its code
+  in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. This
+  stage's six, every one a process knob that may change at any time and acts on a vessel:
+
+  | Id | Code | Off |
+  |---|---|---|
+  | `loss.room` | H1 | an adiabatic outside: the Heat process held off along every edge from the vessel's cells (its column and its rings) to the room or its air: its wall's outside, its mouth, a bare cell's loss |
+  | `stir.heat` | H7 | its stirrer's edge held off for Work: the liquid turns (its swirl, its mixing) and none of the stirrer's work warms it |
+  | `exchange.diffusion` | M4 | its mouth's diffusion coefficient nought: nothing evaporates to the room by it (bulk flow, a boil's steam, still leaves) |
+  | `exchange.buoyancy` | M5 | its mouth's buoyant exchange nought (a pump's draw through a cake on its suction flask is no buoyancy, and stays) |
+  | `pump.efficiency` | W2 | a bell jar's pump runs at efficiency 1: its work the gas's compression alone (A bell jar, §13) |
+  | `safety.burst` | W3 | its glass never bursts: a sealed vessel holds any pressure; a stopper still pops at its hold |
+
+- **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
+  bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
+  What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
+  bench's knob set on again takes its items' "on" with it). An unknown id, or a value not true or false, is refused
+  with a reason (`no_such_knob`, `knob_is_on_or_off`, `no_such_item_knob`).
+- **Resolved at the step's head** (`set_knobs`), after every pass that sets the world: the masks each knob makes, on
+  the edges as they stand this step (resolved again only when the world's edges or a knob change), and a running
+  pump's efficiency. The mouth's coefficients and the glass's burst read their knob where they are set. A lab with no
+  knob set, and none set since it was built or loaded, passes by.
+- **Saved and digested only when set** (`chem-save/2`: the bench's `knobs`, an item's `knobs`, and the masks they
+  make, Stage 266's): every knob set on, at the bench, at an item or by the command, is a lab with none, saved and
+  digested as before, so no session or golden record moves for a knob. A knob set on again leaves its masks until the
+  next step's head takes them off, in a loaded lab as in the one saved (D2).
+- **On the screen**: the author mode's inspector (§13.11) shows the bench's knobs under its rules, a row each, "on"
+  or "off: ideal"; a chosen item's "knobs" shows its own in its contents' place ("as the bench", or its own the
+  other way). The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
+  free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
+  level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
+- **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
+  and the report's facts in place of the pressure it gives way past.
+- **Later** (T-KNOB-1's next stages): kinetics and mixing (K2-K5, M1-M3, M7), the wall, the heaters and a thermostat
+  bath (H2-H6, H8, H9), presets; an area of the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6719,7 +6777,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O9 | The pass's rays are the truth's (Stage 29: the pass traces a pixel's rays itself). The tracer of the per-pixel source and the truth's own tracer, one method written twice on the same surfaces, land a ray from any place of the screen at the same place of the wall, having met the same bodies with the same passing and the same chords: to a millionth of a pixel of the screen (on the wall, that times how fast the landing moves there) for all but one ray in fifty, and to a thousandth for every ray that goes the same way; rays the two send different ways (a ray that grazes a surface) are fewer than one in a hundred. It fires on a tracer whose glass bends the light as another wavelength's | tolerance | 29 |
 | O10 | A pixel's four nodes speak for each stretch of the spectrum it is read in (Stage 29: a pixel's rays are traced at four wavelengths of a stretch, and its bands read the cubic through them; where the ray traced between them is not where the cubic puts it, the stretch is halved). Where a pixel's middle ray goes one way at a stretch's four nodes, the cubic puts the ray at the wavelengths between where the ray traced there lands (to the sweep's tolerance, 0.02 of a pixel of the screen, and a hundredth of how far the landing sweeps along the stretch), passing as much through as much liquid, for all but one ray in fifty and to twenty times that for every ray; fewer than one in a hundred go another way between nodes that agree. It holds through a prism as through a vessel, and fires on a reading that never halves a stretch | tolerance | 29 |
 | O11 | A pixel's parts make it whole (Stage 29). However a pixel is cut to be read (in four where its rays part or do not land straight, at where they part, along the spectrum where its middle ray's way changes), what it is read from adds up to all of it, once, over the whole spectrum. With it, O7 is held over bands of the light as the pass reads them, not at single wavelengths alone: found so, the two sides of a cut were read at different wavelengths, and a sliver between them not at all. It fires on a reading that loses a millionth of a pixel | exact (1e-9) | 29 |
-| O12 | A kept beam is the beam (Stage 33). A pixel's beams are traced when its shape key moves (the shape tags of the bodies over it and of those its rays can reach behind them) and read from its record while it is the same. Every pixel whose record is for what it looks through now holds, value for value, the beams traced afresh, at every frame of scripted play (a vessel carried, turned and poured by hand, stirred); and the picture is, value for value, the picture with nothing kept and with each pixel's own corners. A record stands through a change of what lies in a vessel where the change is on rows of the screen its rays do not pass (each body's content tag, now and at the scene before, and the rows between which they differ; each ray the rows between which it met such a body): held frame after frame while a bottle pours into a flask and a flask is stirred. (Stage 248) A beam whose rays part keeps its corner rays' rows and every correction's ray's, taken in as they are traced, and is held as one whose rays go one way (taken as traced: its history starts again, the picture as it was); the rows kept hold at least the rows its rays pass now. It fires where a liquid's level is moved under the same tags, and where a record's rows are said narrower than its rays' | exact | 33, 248 |
+| O12 | A kept beam is the beam (Stage 33). A pixel's beams are traced when its shape key moves (the shape tags of the bodies over it and of those its rays can reach behind them) and read from its record while it is the same. Every pixel whose record is for what it looks through now holds, value for value, the beams traced afresh, at every frame of scripted play (a vessel carried, turned and poured by hand, stirred); and the picture is, value for value, the picture with nothing kept and with each pixel's own corners. A record stands through a change of what lies in a vessel where the change is on rows of the screen its rays do not pass (each body's content tag, now and at the scene before, and the rows between which they differ; each ray the rows between which it met such a body): held frame after frame while a bottle pours into a flask and a flask is stirred. (Stage 248) A beam whose rays part keeps its corner rays' rows and every correction's ray's, taken in as they are traced, and is held as one whose rays go one way (taken as traced: its history starts again, the picture as it was); the rows kept hold at least the rows its rays pass now. It fires where a liquid's level is moved under the same tags, and where a record's rows are said narrower than its rays'. (Stage 281) A record is for what the pixel looks through while its beams' guards hold too (the tags of the lights of the bodies their legs brought as light); held through Le Chatelier's tubes in their bath, played on, and where every body's colour changes alone; it fires where those tags are left as they were | exact | 33, 248, 281 |
 | O13 | A frame's rays are bounded (Stage 33). No pixel follows more than 96 rays in a frame (its beam's middle, and a correction a band of the most a frame reads, each cut at its lines); a bench left alone comes to follow none; through the play a frame's rays stay under what each mark's did. What a frame costs on the GPU is the rays it follows: with this the cost is held where no GPU runs. It fires on a bound a beam alone passes | exact (a count) | 33 |
 | O14 | (Not used: the number was set aside in Stage 33's plan for the corrections' mean, which was never built as a check) | — | — |
 | O15 | The pass's rays in single precision are its rays in double (Stage 33). The tracer of a shape's surfaces, the same text the GPU runs, compiled with a float's arithmetic and the GPU's tolerances: over every body that bends, rays across it straight in and aslant, fewer than one in two hundred go another way, and of the rest all but one in a hundred leave within a thousandth of a centimetre and of a heading of where they leave in double. It fires on another glass. (Stage 96) Over a shape made from a path: the rays over its box that meet it in either arithmetic (a tube is a twentieth of its box as seen); it fires on a tracer begun a hundredth of a centimetre aside | tolerance | 33 |
