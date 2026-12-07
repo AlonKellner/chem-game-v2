@@ -65,4 +65,4 @@ runner-minutes are its jobs' own (started to completed), read once a run is done
 | Phase | Work | State |
 |-------|------|-------|
 | 275.1 | `ci.py usage` and the measure; the commit gate queued and none for documents; the smoke and the probe once quiet; the driver | done |
-| 275.2 | The commit gate; the pre-land; sign-off; the land; the usage after | in progress |
+| 275.2 | The commit gate; the pre-land; the land; the usage after | done: signed off by the user, 2026-12-07 |
