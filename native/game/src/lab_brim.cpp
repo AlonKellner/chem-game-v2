@@ -106,13 +106,17 @@ auto Lab::Impl::set_brims() -> void {
 		if (x.coat.index < 0) {
 			continue;
 		}
-		// what reaches the end of its wall within the step: of each length the share whose run ends in it
+		// what reaches the end of its wall within the step: of what of each length is on the wall still (`m3`), the share
+		// of it whose run ends in it (so that what is on the wall is known exactly, however its rate went)
 		double due = 0.0;
 		const bool had = !x.coat_runs.empty();
 		for (size_t i = 0; i < x.coat_runs.size();) {
-			const Air::Aloft &a = x.coat_runs[i];
-			due += a.m3 * (arrived(a, now + step) - arrived(a, now));
-			if (arrived(a, now + step) >= 1.0) {
+			Air::Aloft &a = x.coat_runs[i];
+			const double was = arrived(a, now), will = arrived(a, now + step);
+			const double ends = was < 1.0 ? std::clamp((will - was) / (1.0 - was), 0.0, 1.0) : 1.0;
+			due += a.m3 * ends;
+			a.m3 -= a.m3 * ends;
+			if (will >= 1.0) {
 				x.coat_runs.erase(x.coat_runs.begin() + static_cast<std::ptrdiff_t>(i));
 			} else {
 				++i;
@@ -165,7 +169,7 @@ auto Lab::Impl::follow_coats() -> void {
 		// what went over its brim in the step: its coat's liquid, less what is on its wall still and what hangs at its foot
 		double on_wall = 0.0;
 		for (const Air::Aloft &a : x.coat_runs) {
-			on_wall += a.m3 * (1.0 - arrived(a, now));
+			on_wall += a.m3;
 		}
 		const double over = liquid_m3(x.coat) - on_wall - x.foot.owed_m3;
 		if (!(over > 1e-15) || !(dt > 0.0)) {
@@ -178,12 +182,14 @@ auto Lab::Impl::follow_coats() -> void {
 		const double q = over / dt;
 		Air::Aloft *last = x.coat_runs.empty() ? nullptr : &x.coat_runs.back();
 		// (one length with the last while it comes over within a few steps of it and as wide, within a tenth, at its rate
-		// over them all, gaps and all: a trickle that comes over every other step, as a liquid warming in it lets it, is
-		// one length, not one a step; its rate the length's mean)
+		// since the last's end, gaps and all, as the last at its own: a trickle that comes over every other step, as a
+		// liquid warming in it lets it, is one length, not one a step; a pour slowing, lengths each of its rate then; a drop
+		// after a pour, a length of its own, the pour's running on down before it. Its rate the length's mean)
 		const int64_t since = last != nullptr ? now - last->ended : 0;
 		const double mean = last != nullptr && now > last->began ? (last->all_m3 + over) / (static_cast<double>(now - last->began) / TICKS_PER_SECOND) : q;
+		const double lately = since > 0 ? over / (static_cast<double>(since) / TICKS_PER_SECOND) : q;
 		// (a quarter second's gap at most: what a pour lands by, in bursts, leaves)
-		if (last != nullptr && since >= step && since <= std::max<int64_t>(4 * step, static_cast<int64_t>(TICKS_PER_SECOND / 4.0)) && last->cm_s > 0.0 && std::fabs(std::sqrt(std::sqrt(mean / last->cm_s)) - 1.0) <= 0.1) {
+		if (last != nullptr && since >= step && since <= std::max<int64_t>(4 * step, static_cast<int64_t>(TICKS_PER_SECOND / 4.0)) && last->cm_s > 0.0 && std::fabs(std::sqrt(std::sqrt(lately / last->cm_s)) - 1.0) <= 0.1) {
 			last->m3 += over;
 			last->all_m3 += over;
 			last->ended = now;

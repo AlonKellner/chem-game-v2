@@ -223,3 +223,56 @@ TEST_CASE("over the brim: a lab saved with liquid on a wall loads and goes on as
 	}
 	CHECK(other->digest() == ui->lab().digest());
 }
+
+// (the user's look: a pour by hand, the bottle carried over the dish and held there; its stream flickered, a gap opening
+// under it for the frames a lab's step runs ahead of the frame, and its rivulet stalled and began again at the brim, its
+// coat's account of what was on the wall its mean's, not its own)
+TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream reaches the dish every frame, without a jump, and its rivulet runs from the brim to the bench every frame it pours over (Stage 264)") {
+	auto ui = open("data/benches/specific_heat.json");
+	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const Box dish = box(ui->optics(), "dish");
+	REQUIRE(dish.body >= 0);
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:cold", x, y));
+	REQUIRE(ui->locate("item:dish", tx, ty));
+	ui->pointer(x, y, true); // picked up, carried over the dish at a hand's pace
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(tx, ty, true); // held over it: pouring by hand
+	float foot = -1.0f, most_foot = 0.0f, top = -1.0f, most_top = 0.0f;
+	int ran = 0;
+	for (int f = 0; f < 300; ++f) {
+		ui->frame(1.0 / 60.0);
+		const Box s = box(ui->optics(), "cold~stream");
+		if (f >= 40) { // (its first bit landed)
+			REQUIRE_MESSAGE(s.body >= 0, "frame " << f << ": no stream");
+			if (foot >= 0.0f) {
+				most_foot = std::max(most_foot, std::fabs(s.foot() - foot));
+			}
+			foot = s.foot();
+		}
+		Box coat;
+		for (int k = 0; k < 4; ++k) {
+			const Box b = box(ui->optics(), "dish~coat" + std::to_string(k));
+			coat = b.body >= 0 && b.h > coat.h ? b : coat;
+		}
+		if (top < 0.0f && coat.body >= 0 && coat.foot() >= dish.foot() - 3.0f) {
+			top = coat.y; // (it has run down to the bench)
+		} else if (top >= 0.0f) {
+			++ran;
+			CHECK_MESSAGE(coat.body >= 0, "frame " << f << ": no rivulet");
+			CHECK_MESSAGE(coat.foot() >= dish.foot() - 3.0f, "frame " << f << ": its front off the bench, at " << coat.foot());
+			most_top = std::max(most_top, std::fabs(coat.y - top));
+		}
+	}
+	MESSAGE("the stream's foot moved " << most_foot << " px at most in a frame; the rivulet ran " << ran << " frames, its top " << most_top << " px from the brim's at most");
+	CHECK(most_foot < 3.0f);
+	CHECK(ran > 200);
+	CHECK(most_top < 2.0f);
+}

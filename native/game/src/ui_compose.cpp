@@ -773,6 +773,11 @@ auto Ui::Impl::compose() -> void {
 			form.least = least;
 			return form;
 		};
+		// (Stage 264) how long ago a bit's front left, at the frame's clock; a bit whose front the lab has landed, or lands
+		// within what the frame owes the lab, is landed: the bit ahead of it, whose tail left as its front did, landed in
+		// the lab's step and is gone from the air, so drawn at a frame's clock behind the lab's, its stream would stop
+		// short of the surface for the frames the step spans (each bit's fall a little its own: within a step of the other's)
+		const auto front_s = [&](const ItemView::Aloft &b) { return b.began_s + std::max(-ahead, 0.0) >= b.falls_s ? std::max(b.began_s + ahead, b.falls_s) : b.began_s + ahead; };
 		int beads = 0, tails = 0;
 		// (Stage 208) what each bit is made of: its own (what left); what has not left yet, the layer it leaves from
 		const LayerView *leaving = v.leaving.liquid_ml > 0.0 && !v.leaving.contents.empty() ? &v.leaving : nullptr;
@@ -801,7 +806,7 @@ auto Ui::Impl::compose() -> void {
 			if (a.solid) {
 				// a powder's: a column of it from its top to its front
 				const stream::Exit e = stream::tip(1.0, 0.0);
-				const float top = exit_row + static_cast<float>(drawn_along(e, e, under_cm, (a.ended_s + ahead), a.falls_s, 0.0) * ppc), front = exit_row + static_cast<float>(drawn_along(e, e, under_cm, (a.began_s + ahead), a.falls_s, 0.0) * ppc);
+				const float top = exit_row + static_cast<float>(drawn_along(e, e, under_cm, (a.ended_s + ahead), a.falls_s, 0.0) * ppc), front = exit_row + static_cast<float>(drawn_along(e, e, under_cm, front_s(a), a.falls_s, 0.0) * ppc);
 				const double seconds = a.began_s - a.ended_s;
 				column(v, v.id + (a.open ? "~stream" : "~tail" + std::to_string(tails++)), lip ? axis - static_cast<float>(side * stream::lip(*made, side, a.turn, a.head_cm, 0.0).reach * ppc) : axis, top, front,
 						seconds > 0.0 ? a.ml / seconds / contents::PACKING : 0.0, stream_speed(0.3), static_cast<double>(top - exit_row) / ppc, ppc, true, layer);
@@ -856,7 +861,7 @@ auto Ui::Impl::compose() -> void {
 			// from where its last bit is (leaving still: from within its vessel) to where its first is
 			const double top = leaves_still ? -w.back : drawn_along(exit_of(a), run, run_under, (a.ended_s + ahead), a.falls_s, -1.0);
 			const ItemView::Aloft &oldest = v.aloft[first];
-			const double front = drawn_along(exit_of(oldest), run, run_under, (oldest.began_s + ahead), oldest.falls_s, -1.0);
+			const double front = drawn_along(exit_of(oldest), run, run_under, front_s(oldest), oldest.falls_s, -1.0);
 			// its length before it breaks: a lip's from its shoulder's foot, by the thread it is there; a tip's from its tip
 			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip || v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
 			const double foot = stream::foot(run), foot_cm_s = std::sqrt(2.0 * contents::GRAVITY * (run.head + stream::foot_fallen(run)));
@@ -876,7 +881,7 @@ auto Ui::Impl::compose() -> void {
 					along.clear(); // (what left before Stage 208 says not: its vessel's)
 					break;
 				}
-				const double to_cm = w.back + drawn_along(exit_of(bit), run, run_under, (bit.began_s + ahead), bit.falls_s, -1.0);
+				const double to_cm = w.back + drawn_along(exit_of(bit), run, run_under, front_s(bit), bit.falls_s, -1.0);
 				if (along.empty() || unlike(along.back().made, *its) > ALIKE) {
 					along.push_back(Along{ to_cm, *its });
 				} else {
@@ -910,7 +915,7 @@ auto Ui::Impl::compose() -> void {
 					const ItemView::Aloft &bit = v.aloft[j];
 					const stream::Exit e = exit_of(bit);
 					const double bit_s = bit.began_s - bit.ended_s;
-					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, (bit.began_s + ahead), bit.falls_s, -1.0);
+					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, front_s(bit), bit.falls_s, -1.0);
 					bits.push_back({ 0.5 * (lo + hi), bit_s > 0.0 ? bit.ml / bit_s : 0.0, e.head });
 				}
 				if (leaves_still && !bits.empty()) {

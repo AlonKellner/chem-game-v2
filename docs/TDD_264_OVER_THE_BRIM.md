@@ -97,6 +97,25 @@ digest):
 
 **L1.** A column's top (a burette's, ksp) may now hold over its column's volume within its brim. L1 had not been told and stopped ksp's strict run. L1 now holds it to `column_volume + brim`, with a self-test.
 
+**The user's first look (2026-12-07): failed.** "The pouring stream flickers now", and no rivulet was seen. Poured
+by hand (the bottle carried over the dish and held there), not by the rated pour the tests and the play used:
+- **The stream's flicker, main's too** (main's build, the same probe, the same frames). A lab's step is taken whole and
+  the frame's clock may lag it (`ahead` < 0, Stage 208). A bit whose tail landed in the step leaves the air. The one
+  behind it, whose front left as that tail did, is then drawn at the lagging clock still short of the surface. So the
+  stream stopped 7 to 9 px short of the dish for the frames the step spanned. Now a bit whose front has landed by the
+  lab's clock, or lands within what the frame owes it, is drawn landed (`front_s`, `ui_compose.cpp`): the stream's foot
+  moves 0.3 px a frame at most through a hand's pour, where it jumped 7 to 9.
+- **The rivulet stalled and began again.** What was on the wall was reckoned from each length's whole at its mean
+  rate (`m3 x (1 - arrived)`). A hand's pour slows from 138 to 2 mL/s, so that reckoning ran over what was there: what
+  went over came out below nothing for a dozen frames at a time, nothing was counted over, and the length ran off and
+  a new one began at the brim. Now a length's `m3` is what of it is on the wall, less what reaches its end each step,
+  so what is there is known exactly. A length takes on what comes over while its rate since its end is its own within
+  a width's tenth: a slowing pour is lengths each of its rate then, and a drop after a pour a bead of its own (before,
+  each drop joined the pour's length and drew its top back up to the brim).
+- A test of it (`over the brim: poured by hand past a dish's brim, ...`): the stream's foot within 3 px a frame, and
+  the rivulet from the brim (0.06 px) to the bench all 228 frames it pours over. dumas re-made (its readings within
+  resolution, 0.0027 of one at most); ksp, separate, yield and quota the same, digest for digest.
+
 ## Open
 
 - **The bulge is not drawn.** What stands over the brim is in the cell, but the pass draws a vessel's liquid inside its glass: `trace::Inside` is cut by the inside's profile up to the brim. A body over the mouth needs:

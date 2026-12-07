@@ -16,6 +16,9 @@
   - **Records**: only where a vessel comes to its brim. separate, yield and quota within resolution; **dumas** (its
     bath holds 35 g over its brim) and **ksp** (an overfilled burette's outside drips into flask B) beyond, re-recorded
     with the user's approval; every session as it was.
+  - **A stream poured by hand no longer flickers** (main's too): a bit the lab has landed is drawn landed while the
+    frame's clock lags the lab's step. What is on a vessel's wall is reckoned exactly, so its rivulet runs from the
+    brim to the bench while a hand's pour slows; a drop after a pour runs down as a bead of its own.
   - **ksp's second fill 20 mL, not 30**: 30 overfilled the burette, and what ran down its outside dripped into flask
     B uncounted (the student's [OH-] 17 % low). Re-recorded with the user's approval.
 ## 0.279.5 (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
