@@ -1,5 +1,126 @@
 # GAME_SPEC version history
 
+## 0.289.3 (2026-12-07, Stage 269; the physics knobs, part A)
+
+- `docs/TDD_269_KNOBS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1, R-KNOB-1..3). A lab with no knob set is as it
+  was: every session and golden record the same but bell_jar's and torricelli's, made again within resolution (below).
+- **The physics knobs**: a phenomenon turned off to its ideal limit, never deleted. `data/knobs.json` (chem-knobs/1)
+  holds six: H1 `loss.room` (an adiabatic outside), H7 `stir.heat` (a stirrer that mixes without heat), M4
+  `exchange.diffusion` and M5 `exchange.buoyancy` (a mouth that lets nothing out by diffusion, or by buoyancy), W2
+  `pump.efficiency` (an ideal pump), W3 `safety.burst` (unbreakable glass).
+- **Set at a bench, at an item, or by the command** `knob {id, on, item?}` (journalled): an item's own over its bench's,
+  over on. Saved and digested only when set: every knob set on is a lab with none.
+- **Resolved at the step's head**: H1 and H7 hold the Heat and Work processes off along the edges they name (Stage
+  266's masks), set again only when the world's edges or a knob change; the others set the values the lab sets each
+  step at their limit. A loaded lab goes on as the one saved, through a knob set on again before its step.
+- **On the screen**: the author mode's inspector has the bench's knob rows and an item's own; the settings have the
+  lab's, set as the rules are, held in a published challenge. A sealed vessel whose glass cannot burst says so.
+- **A fix to the pump's work** (GAME_SPEC §13, A bell jar): its compression is priced at the warmer of the jar's gas
+  and the air, not at the jar's alone. A jar pumped down colder than the air had its pump's heat fall short of its
+  gas's fall in entropy, hidden at the glassware's efficiency of a quarter and found by T2 at an ideal pump.
+  bell_jar's and torricelli's records made again: every reading within its resolution, the most the jar's
+  temperature in torricelli by 0.02 of it.
+
+## 0.289.2 (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)
+
+- `docs/TDD_286_GPU_SNAPSHOT.md`. Tooling only: every digest, record and session as it was.
+  - **Every GPU run plays from a snapshot of the project taken when it is asked** (`tools/gpu_snapshot.py`: an APFS
+    clone of `engines/godot`, its extension, data and shaders as built then, removed after): `make screenshots`,
+    `gpu-parity`, `pass-cost`, `prism-shots`, `pass-times` and `compile-cost`. The tree edits and builds (`make
+    native`) while a batch waits for the GPU and plays, and what plays is what was asked.
+  - **`pass-times` and `compile-cost` put their versions' sources into the snapshot's copy**, never the tree's: a
+    build meanwhile no longer writes over a version being timed, and nothing is put back.
+## 0.289.1 (2026-12-07, Stage 285; CI spent once on what lands)
+
+- `docs/TDD_285_CI_ONCE.md`. Tooling only: every digest, record and session as it was. Measured first: the long tier
+  on every push (approved) would raise CI's spend by about half for 3 of 12 failed pre-lands, so the user chose to cut
+  the waste instead: 32 % of CI's runner-hours since the train went on pre-lands whose merge never landed.
+  - **A pre-land under the train runs once**: a main that moved after it is checked by a merge alone (`git
+    merge-tree`: still clean, or the files in conflict), not CI's full gate again.
+  - **A train's CI gate starts from its branches' pre-lands' gate states** (`tools/ci.py train-states`,
+    `tools/gate_cache.py union`: artifacts, as a cache is its branch's alone): it runs only what they did not pass.
+  - **The land queue's every change is noted** in `land/queue.log`; a pre-land keeps the train's outcome in its state.
+## 0.289.0 (2026-12-07, Stage 289; a11y_twins' syringe case holds its view)
+
+- `docs/TDD_289_TWINS_VIEW.md`. A test's fix after Stage 278 (main's sanitizers on Linux): every digest, record and
+  session as it was. `lab_tests.a11y_twins.3` read the syringe's id through a pointer into a temporary view's items,
+  after the view was gone. It now holds the view.
+## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
+
+- `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:
+  every digest, record and session as it was; the new experiments add their own.
+  - **The experiment `boiling_point`** (experiment 32): a beaker of water and one of 1.00 mol/kg sodium chloride
+    heated side by side on quarter-open flames, their temperatures logged. The water holds near 100 C; the solution
+    flattens 0.97 K higher and climbs as its water boils away. Its report: the elevation (guessed first) and the
+    ebullioscopic constant (0.48 against an ideal 0.512). The first bench with two burners.
+  - **Boiling points held to a measurement**: the model's elevation against Clarke and Glew 1985 at 0.5, 1 and
+    2 mol/kg, within 0.7 % (`measured:`, DATA_SOURCES "Boiling points of solutions").
+  - **The experiment `sulfate`** (experiment 10): an unknown sodium sulfate's barium sulfate, brought out by barium
+    chloride in dilute acid, filtered into a weighed crucible, washed, dried to constant mass and weighed (0.04204 M
+    found against 0.04205).
+  - The first year's status refreshed: 10 and 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51
+    shipped.
+## 0.284.1 (2026-12-07, Stage 268; cells by role, each walk over its role's list)
+
+- `docs/TDD_268_CELLS_BY_ROLE.md` (GAME_SPEC §4.9; the redesign's T-CORE-8, its last part; R-CORE-2).
+  **Every digest, record and session as it was.**
+- **A cell's roles follow from its fields** (`CellRole`, `cell_roles`): reservoir or matter, rigid, elastic, layer,
+  column, piston, tube, passing, split, the world's own.
+- **The world keeps each role's cells in index order** (`World::cells_of`) at every change, exactly (`roles_kept`,
+  asked by the random sweep).
+- **Each walk over one role walks its list:** the rated reactions, the plungers, the overflow, the gas tree's roots and
+  sealed groups, the closure's tops, the layers' equilibria, the columns' heads, gravity's and the surface's cells.
+- T-CORE-8 is complete: the base of the physics knobs (T-KNOB-1).
+## 0.284.0 (2026-12-07, Stage 284; outcomes that cannot be misread: the sessions' dev pains, second part)
+
+- `docs/TDD_284_CLEAR_OUTCOMES.md`. **Tooling only**: every digest, record and session as it was.
+  - **A pre-land ends with its verdict**, `PRE-LAND OK` or `PRE-LAND FAILED` with what failed, and every make says a
+    failed one until the branch moves on (a failed CI gate read as a pass cost a session 37 minutes).
+  - **A remote run's failed shard** has its log fetched and its failed tests said as soon as it ends, not when the
+    whole run does.
+  - **`make verify-record` names the readings that moved** and by how much of their resolution, for the TDD's table.
+  - **A test filter that matches nothing fails** (a comma in it, which the test runner splits at), and the goldens
+    step says to stage a re-record that was meant.
+
+## 0.283.0 (2026-12-07, Stage 283; slots told at once: the sessions' dev pains, first part)
+
+- `docs/TDD_283_SLOTS_AT_ONCE.md`. **Tooling only**: every digest, record and session as it was. Every session put
+  first a run that waited five minutes for this machine's slots and was then refused (a day: 18 of them, 90 minutes
+  waited for nothing).
+  - **A run is told at once** when its wait would pass five minutes, with who holds the slots and their time left;
+    a wait that ran past it anyway is kept while the slots are a minute off.
+  - **A build takes no more slots than it has files to compile**, and **a short run takes free slots** the runs
+    ahead of it cannot use yet, where it ends before they could start.
+  - **`make gate` with documents alone** changed takes no slots; a refused gate says CI's commit gate takes it.
+  - The GPU's lock says how long its holder has left.
+
+## 0.280.1 (2026-12-07, Stage 278; accessibility: every drag a twin, every control a key, targets of 24 pixels)
+
+- `docs/TDD_278_ACCESSIBILITY_TWINS.md` (GAME_SPEC §13.18, its third part; §18 D30; the roadmap's T-COM-A11Y, its
+  third part; R-TEACH-5). **Every digest, record and session as it was.**
+  - **A handle's line by two clicks**: a part's signal port, a monitor's sensing port or a condenser's outlet clicked
+    holds its line, which follows the pointer (or the keyboard's focus) until the next press ends it there; Escape
+    lets it go. (Stage 134's click on the item is replaced: a part is picked up by its middle.)
+  - **Targets of at least 24 pixels**: every item's and handle's press area, drawing unchanged; where they overlap,
+    the nearest centre takes the press.
+  - **Into a square by Tab**: on a bench square, Tab goes through its item's own controls (a plunger, an outlet, a
+    probe, clips, jacks, a tube's ends), then on; Shift+Tab and Escape back to the square.
+  - **A syringe's plunger by the arrows**, a graduation a step, the hand holding it there until the focus leaves; and
+    held at a typed volume from its readout ("hold at 60 mL", "let go").
+  - `data/plays/keyboard_twins.json` (a monitor sensing the fizz flask, wired to an alarm) and
+    `data/plays/keyboard_plunger.json`, by keys alone. A play sends the pointer nothing until it points.
+## 0.280.0 (2026-12-07, Stage 280; a play's frames on the screen's clock)
+
+- `docs/TDD_280_FRAME_CLOCK.md` (GAME_SPEC §12.3; Stage 253's Open). Every digest, record, session and picture as it
+  was (`make pass-ab`: the same bits, 230 marks of 13 plays).
+  - **The view's rest and the probes' scene go by the screen's clock**, its frames' seconds summed, not the machine's
+    (`Impl::screen_ms`). Live play is as it was. A play's view rests after the same frames on every run, under any load,
+    with no tool setting a clock. `Ui::set_clock` now sets only what a frame's work costs (the steps' budget, the
+    probes' rays).
+  - **The host's exposure steps by the frame's seconds** (`OpticsCompute::set_frame_seconds`: 1/120 s in a play), not
+    the machine's time between two runs.
+  - A test runs a play under a machine clock that stands and one that leaps a second a frame, frame for frame alike.
+    Stage 42's O20 and Stage 187's play at rest give frames instead of moving a clock.
 ## 0.279.6 (2026-12-07, Stage 272; each pass's milliseconds on the GPU, by a play's mark)
 
 - `docs/TDD_272_PASS_TIMES.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, its fifth part).

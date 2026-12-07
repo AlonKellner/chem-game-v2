@@ -1165,10 +1165,10 @@ void OpticsCompute::run(double budget, bool again) {
 		rd_->buffer_clear(asked_, static_cast<uint32_t>(4 * (5 - parity_)), 4);
 	}
 	stamp_ = stamp_ % 16000000 + 1; // (a float holds it exactly; 0 is no run)
-	// (Stage 90) the frame's seconds, for the exposure's step: none for a frame run again
-	const double now_s = static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) * 1e-6;
-	const float dt = again || last_frame_s_ < 0.0 ? 0.0f : static_cast<float>(std::clamp(now_s - last_frame_s_, 0.0, 0.1));
-	last_frame_s_ = now_s;
+	// (Stage 90) the frame's seconds, for the exposure's step: none for a frame run again. (Stage 280) the host's frame's,
+	// as it gave them (set_frame_seconds): a play's exposure steps alike at every run
+	const float dt = again || !ran_ ? 0.0f : static_cast<float>(std::clamp(frame_s_, 0.0, 0.1));
+	ran_ = true;
 	static const bool lean = std::getenv("LAB_LEAN") == nullptr || std::string(std::getenv("LAB_LEAN")) != "0";
 	if (lean) {
 		// (Stage 201) the lean pass's lists empty: no groups, one and one, nothing in them

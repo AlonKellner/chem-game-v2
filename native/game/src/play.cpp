@@ -287,7 +287,9 @@ bool Play::next(Ui &ui) {
 		// (Stage 187) the view still moving: a frame given, unmarked, before the step begins
 		++waited_;
 		mark_.clear();
-		ui.pointer(x_, y_, down_);
+		if (pointing_) {
+			ui.pointer(x_, y_, down_);
+		}
 		return true;
 	}
 	waited_ = 0;
@@ -337,6 +339,7 @@ bool Play::next(Ui &ui) {
 			refused_ = step.command + ": " + why;
 		}
 	}
+	pointing_ = pointing_ || !step.to.empty() || step.placed || step.button != Keep; // (Stage 278)
 	if (frame_ == 0) {
 		// where the step goes is looked up as it starts: the thing may have just come onto the screen
 		from_x_ = to_x_ = x_;
@@ -361,7 +364,9 @@ bool Play::next(Ui &ui) {
 		ui.zoom(x_, y_, step.zoom);
 	}
 	if (frame_ < step.frames) {
-		ui.pointer(x_, y_, down_);
+		if (pointing_) {
+			ui.pointer(x_, y_, down_);
+		}
 		return true;
 	}
 	shot_ = step.shot;
@@ -383,7 +388,9 @@ bool Play::next(Ui &ui) {
 		ui.pointer(x_, y_, false);
 		break;
 	default:
-		ui.pointer(x_, y_, down_);
+		if (pointing_) {
+			ui.pointer(x_, y_, down_);
+		}
 	}
 	for (const char c : step.typed) {
 		// (Stage 220) a line's end Enter, a backspace Backspace, an escape Escape; the rest the text typed

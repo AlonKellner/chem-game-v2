@@ -142,6 +142,11 @@ int verify(int argc, char **argv) {
 				std::ofstream(readings) << lab::golden_text(r.readings);
 				std::printf("recorded   %s: %zu lines to %s%s\n", v.id.c_str(), r.digests.size(), digests.string().c_str(),
 						!d ? " (new)" : status == 0 ? " (the same)" : status == 3 ? " (its readings within resolution)" : " (approved)");
+				if (d && status != 0) {
+					// (Stage 284) which readings moved and by how much of their resolution, for the stage's TDD (2026-12-07:
+					// a session wrote its own script over the readings to fill its table)
+					std::printf("%s", report.c_str());
+				}
 				continue;
 			}
 			if (!d || !g) {

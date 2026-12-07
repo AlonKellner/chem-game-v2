@@ -150,16 +150,32 @@ auto Ui::Impl::mouth_px(int index) const -> float {
 
 auto Ui::Impl::item_at(float x, float y, int except, bool on_bench) const -> int {
 	// (Stage 79) what stands in another vessel first: it is drawn in front of it, whatever their order
+	int as_drawn = -1;
 	for (const bool in_front : { true, false }) {
-		const int at = item_at(x, y, except, on_bench, in_front);
-		if (at >= 0) {
-			return at;
+		if (as_drawn < 0) {
+			as_drawn = item_at(x, y, except, on_bench, in_front);
 		}
 	}
-	return -1;
+	// (Stage 278, GAME_SPEC §13.18) what is held by its area grown to 24 px takes the press where its centre is nearer
+	// than what is drawn there (a stopper in a flask's mouth), or where nothing is
+	int near = -1;
+	for (const bool in_front : { true, false }) {
+		if (near < 0) {
+			near = item_at(x, y, except, on_bench, in_front, true);
+		}
+	}
+	if (as_drawn < 0 || near < 0 || near == as_drawn) {
+		return as_drawn >= 0 ? as_drawn : near;
+	}
+	const Rect a = rect(as_drawn), b = rect(near);
+	const float da = (a.cx() - x) * (a.cx() - x) + (a.cy() - y) * (a.cy() - y), db = (b.cx() - x) * (b.cx() - x) + (b.cy() - y) * (b.cy() - y);
+	const bool small = b.w < at_least(b).w || b.h < at_least(b).h; // (only what is smaller than 24 px is grown)
+	return small && db < da ? near : as_drawn;
 }
 
-auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_front) const -> int {
+auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_front, bool grown) const -> int {
+	int nearest = -1;
+	float nearest_d = 0.0f;
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const std::string &place = view.items[static_cast<size_t>(i)].place;
 		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && place != "bench" && place != "on" && place != "under" && place != "in" && place != "circuit") ||
@@ -186,6 +202,17 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 		r.y -= m;
 		r.w += 2 * m;
 		r.h += 2 * m;
+		if (grown) {
+			const Rect body = rect(i), least = at_least(body); // (the 24 px about its body's centre, whatever its margin holds: a thermometer's stem)
+			if (at_least(r).has(x, y) || least.has(x, y)) {
+				const float d = (body.cx() - x) * (body.cx() - x) + (body.cy() - y) * (body.cy() - y);
+				if (nearest < 0 || d < nearest_d) {
+					nearest = i;
+					nearest_d = d;
+				}
+			}
+			continue;
+		}
 		if (r.has(x, y)) {
 			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
 			// balance's rectangle, is the burner
@@ -203,7 +230,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			return i;
 		}
 	}
-	return -1;
+	return grown ? nearest : -1;
 }
 
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
@@ -274,8 +301,8 @@ auto Ui::Impl::supply_rects(int index, Rect &volts, Rect &amps) const -> bool {
 auto Ui::Impl::type_supply(Ui::Key key, uint32_t codepoint) -> bool {
 	// (Stage 151) a number typed while a supply is selected: its voltage or its current, set by a button
 	Rect v, a;
-	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || !supply_rects(selected, v, a) || panel) {
-		return false;
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || !(supply_rects(selected, v, a) || hold_rects(selected, v, a)) || panel) {
+		return false; // (Stage 278: a syringe's volume to hold its plunger at, too)
 	}
 	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || (codepoint == '.' && supply_text.find('.') == std::string::npos)) && supply_text.size() < 7 &&
 			allowed_text(supply_text + static_cast<char>(codepoint))) {
@@ -325,6 +352,17 @@ auto Ui::Impl::lock_rect(int index, Rect &r) const -> bool {
 		return false;
 	}
 	r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };
+	return true;
+}
+
+// (Stage 278, GAME_SPEC §13.18) a chosen syringe's plunger held at a typed volume, and let go: the row under its lock
+auto Ui::Impl::hold_rects(int index, Rect &hold, Rect &free) const -> bool {
+	Rect lock;
+	if (!lock_rect(index, lock)) {
+		return false;
+	}
+	hold = Rect{ READOUT.x + 16, readout_top() + 132, 200, 30 };
+	free = Rect{ READOUT.x + 226, readout_top() + 132, 110, 30 };
 	return true;
 }
 

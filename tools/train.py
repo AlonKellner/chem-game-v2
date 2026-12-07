@@ -60,6 +60,7 @@ class Queue:
             self.items = json.load(open(queue_path()))
         except (OSError, ValueError):
             self.items = []
+        self.before = [(it["branch"], it.get("tip")) for it in self.items]
         return self
 
     def __exit__(self, *exc):
@@ -67,7 +68,25 @@ class Queue:
         with open(tmp, "w") as f:
             json.dump(self.items, f, indent=1)
         os.replace(tmp, queue_path())
+        after = [(it["branch"], it.get("tip")) for it in self.items]
+        if after != self.before:
+            note_write(self.before, after)
         self.lock.close()
+
+
+def note_write(before, after):
+    """(Stage 285) Every change of the queue, who made it and what it was, in queue.log (a week kept): Stage 278 once
+    left the queue while on its way, and nothing said who took it out."""
+    path = os.path.join(L.cache_dir(), "queue.log")
+    try:
+        if os.path.getmtime(path) < time.time() - 7 * 86400:
+            os.replace(path, path + ".old")
+    except OSError:
+        pass
+    with open(path, "a") as f:
+        f.write(json.dumps({"at": int(time.time()), "pid": os.getpid(), "argv": sys.argv[1:], "cwd": os.getcwd(),
+                            "before": [b for b, _ in before], "after": [f"{b}@{(t or '')[:9]}" for b, t in after]})
+                + "\n")
 
 
 def enqueued(items, entry):
@@ -465,7 +484,7 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     what, at = s.get("train"), s.get("train_at", 0)
     now = time.time() if now is None else now
     if what not in ("landed", "conflict", "records", "failed") or at < now - 3 * 86400:
-        return 0
+        return pre_banner(branch, s, head, now)
     when = time.strftime("%H:%M", time.localtime(at))
     if what == "landed":
         if s.get("train_said"):
@@ -484,6 +503,21 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     return 0
 
 
+def pre_banner(branch, s, head, now):
+    """(Stage 284) A failed pre-land said at every make while the branch stands where it was tested (2026-12-07: a
+    failed CI gate read as passed, the branch merged on; 37 minutes lost): its verdict line (tools/land.py)."""
+    result, ended = s.get("result"), s.get("ended", 0)
+    if result in (None, "ok", "running") or ended < now - 3 * 86400 or s.get("train") in ("queued", "on its way"):
+        return 0
+    if head is None:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if head != s.get("branch_tip"):
+        return 0
+    print(f"!! {L.verdict_line(branch, s, 1)} at {time.strftime('%H:%M', time.localtime(ended))}: fix it on the "
+          "branch, then make pre-land", file=sys.stderr)
+    return 0
+
+
 def self_test():
     items = enqueued([], {"branch": "stage-1", "tip": "a", "at": 1})
     items = enqueued(items, {"branch": "stage-2", "tip": "b", "at": 2})
@@ -491,6 +525,26 @@ def self_test():
     assert [(i["branch"], i["tip"], i["at"]) for i in items] == [("stage-1", "c", 1), ("stage-2", "b", 2)], items
     assert [i["branch"] for i in dequeued(items, {"stage-1"})] == ["stage-2"]
     assert [halves(n) for n in (1, 2, 3, 4, 5, 8)] == [1, 1, 1, 2, 2, 4]
+    # (Stage 285) each change of the queue noted in queue.log, who made it; a write that changes nothing is not
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved_dir = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            with Queue() as q:
+                q.items = enqueued(q.items, {"branch": "stage-1", "tip": "abcdef1234", "at": 1})
+            with Queue() as q:
+                pass
+            with Queue() as q:
+                q.items = dequeued(q.items, {"stage-1"})
+            notes = [json.loads(l) for l in open(os.path.join(d, "queue.log"))]
+            assert [(n["before"], n["after"]) for n in notes] == [([], ["stage-1@abcdef123"]), (["stage-1"], [])], notes
+            assert all(n["pid"] == os.getpid() for n in notes)
+        finally:
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR")
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
     # a passed run on the same tree but the versions' lines stands; one that changed code does not
     saved = L.load_state
     L.load_state = lambda b: {"ci_shas": ["m1", "m2"]}
@@ -519,6 +573,16 @@ def self_test():
         with contextlib.redirect_stderr(err):
             banner(branch="stage-1", head=head, state=st, now=now)
         assert bool(err.getvalue()) == said, (st, head, err.getvalue())
+    # (Stage 284) a failed pre-land: said while the branch stands at the tip it tested; not a passed or running one
+    for st, head, said in ((dict(result="ci-failed", ended=100, branch_tip="t", ci_url="u"), "t", True),
+                           (dict(result="ci-failed", ended=100, branch_tip="t"), "u", False),
+                           (dict(result="fail", ended=100, branch_tip="t", log="/nonexistent"), "t", True),
+                           (dict(result="ok", ended=100, branch_tip="t"), "t", False),
+                           (dict(result="running", ended=100, branch_tip="t"), "t", False)):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            banner(branch="stage-1", head=head, state=st, now=100)
+        assert bool(err.getvalue()) == said and (not said or "PRE-LAND FAILED" in err.getvalue()), (st, err.getvalue())
     print("train: self-test ok")
     return 0
 

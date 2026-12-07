@@ -454,24 +454,10 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				m.making = -1;
 				m.making_carried = false;
 				m.drop_making(kind, x, y);
-			} else if ((m.wiring >= 0 || m.sensing >= 0 || m.draining >= 0) && std::fabs(x - m.press_x) <= 4 && std::fabs(y - m.press_y) <= 4 &&
-					m.item_at(x, y, -1, true) >= 0 && !m.guided()) {
-				// a handle pressed and let go where it was (Stage 134): a click on the item under it, as a part's click
-				// areas cover most of it on a small bench; only a drag draws a line from a handle
-				m.wiring = m.sensing = m.draining = -1;
-				m.grab(m.item_at(x, y, -1, true), x, y);
-				if (mods & ModRight) {
-					m.choose_only(m.drag); // the right button chooses it, not picking it up (Stage 27)
-					m.drag = -1;
-				} else if (mods & ModAny) {
-					m.toggle(m.drag);
-					m.drag = -1;
-				} else {
-					if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
-						m.choose_only(m.drag);
-					}
-					m.carrying = true;
-				}
+			} else if ((m.wiring >= 0 || m.sensing >= 0 || m.draining >= 0) && !m.line_in_hand && std::fabs(x - m.press_x) <= 4 && std::fabs(y - m.press_y) <= 4) {
+				// (Stage 278, GAME_SPEC §13.18; Stage 134 a click on the item until then) a handle pressed and let go where
+				// it was: its line in hand, drawn to the pointer, until the next press ends it there
+				m.line_in_hand = true;
 			} else if (m.wiring >= 0) {
 				const int from = m.wiring;
 				m.wiring = -1;
@@ -2098,6 +2084,12 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		const int i = index_of(rest);
 		Rect r;
 		return i >= 0 && m.pump_rect(i, r) && centre(r);
+	}
+	if (after("hold:", rest) || after("free:", rest)) { // (Stage 278) a syringe's plunger held at a typed volume, let go
+		const bool holds = what.substr(0, 5) == "hold:";
+		const int i = index_of(rest);
+		Rect h, f;
+		return i >= 0 && m.hold_rects(i, h, f) && (holds || m.view.items[static_cast<size_t>(i)].plunger_held) && centre(holds ? h : f);
 	}
 	if (after("volts:", rest) || after("amps:", rest)) { // (Stage 151) a supply's set buttons
 		const bool volts = what.substr(0, 6) == "volts:";

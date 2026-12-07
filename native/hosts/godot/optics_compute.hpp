@@ -54,6 +54,9 @@ public:
 	void close() { release(); }
 	// (Stage 187) the rays' budget for the frames after (the governor's); its ceiling, what it was opened with
 	void set_ray_points(double points) { ray_points_ = static_cast<float>(points); }
+	// (Stage 280) the seconds the next frame stands for, for the exposure's step: the host's frame's (a play's
+	// 1/120 s whatever the machine makes of it), not the machine's clock between two runs
+	void set_frame_seconds(double seconds) { frame_s_ = seconds; }
 	double ray_ceiling() const { return ray_ceiling_; }
 	double ray_points() const { return ray_points_; }
 	// The scene's buffers, when its revision has moved; its wall's table and its shapes, when theirs have.
@@ -150,7 +153,8 @@ private:
 	Buffer scene_, rows_, lines_, lights_, wall_, shapes_, images_;
 	godot::RID asked_;
 	godot::RID exposure_; // (Stage 90) the display's exposure: e, as shown, a reshow flag, the target; the meter's 16 x 9 block sums
-	double last_frame_s_ = -1.0; // (Stage 90) when the last frame ran, for its seconds
+	double frame_s_ = 0.0; // (Stage 90; Stage 280: the host's) the frame's seconds
+	bool ran_ = false; // a frame has run: the first steps no exposure
 	float room_level_ = 1.0f;
 	float phase_ = -1.0f; // (Stage 233)
 	int32_t phase_moved_ = 0;

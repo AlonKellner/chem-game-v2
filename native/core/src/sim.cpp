@@ -624,10 +624,11 @@ void Simulation::react(bool again) {
 	}
 	bubbling_.resize(cells, 0.0);
 	std::vector<double> &bubbles = bubbles_next_;
-	for (size_t c = 0; c < cells; ++c) {
-		const CellId cell{ static_cast<int32_t>(c) };
+	for (const int32_t matter : world_.cells_of(CellRole::Matter)) { // (GAME_SPEC §4.9, Stage 268: no reservoir's)
+		const auto c = static_cast<size_t>(matter);
+		const CellId cell{ matter };
 		double gas_made = 0.0; // (Stage 92) mol of gas the rated reactions make in it this step
-		if (world_.meta(cell).reservoir || world_.meta(cell).frozen || world_.held_off(Process::Reaction, cell)) {
+		if (world_.meta(cell).frozen || world_.held_off(Process::Reaction, cell)) {
 			continue; // (Stage 61: a frozen cell takes part in nothing; Stage 266: nor in a part held off in it)
 		}
 		const CellState &state = world_.snapshot_cell(cell);
@@ -1796,19 +1797,16 @@ PistonMove piston_move(const Piston &p, double volume, double pressure, double d
 // An open vessel's plunger: moved first in the step, at the room's pressure (what it displaces runs out, or is drawn
 // in, by the step's own processes: every other process this step at its volume).
 void Simulation::move_open_pistons() {
-	const auto cells = static_cast<size_t>(world_.cell_count());
-	bool any = false;
-	for (size_t c = 0; c < cells && !any; ++c) {
-		any = world_.meta(CellId{ static_cast<int32_t>(c) }).piston.area > 0.0;
-	}
-	if (!any) {
+	const std::span<const int32_t> plungers = world_.cells_of(CellRole::Piston); // (GAME_SPEC §4.9, Stage 268)
+	if (plungers.empty()) {
 		return;
 	}
 	world_.rest_pistons(); // (W1: each one's moves this step, none until it moves)
-	for (size_t c = 0; c < cells; ++c) {
-		const CellId cell{ static_cast<int32_t>(c) };
+	for (const int32_t plunger : plungers) {
+		const auto c = static_cast<size_t>(plunger);
+		const CellId cell{ plunger };
 		const CellMeta &m = world_.meta(cell);
-		if (!(m.piston.area > 0.0) || m.frozen || m.sealed || world_.held_off(Process::Work, cell) ||
+		if (m.frozen || m.sealed || world_.held_off(Process::Work, cell) ||
 				(m.piston.work.index >= 0 && world_.held_off(Process::Work, world_.edges()[static_cast<size_t>(m.piston.work.index)]))) {
 			continue;
 		}
@@ -1985,10 +1983,10 @@ void Simulation::overflow() {
 		spilled = true;
 		return fraction * solution;
 	};
-	for (int32_t c = 0; c < world_.cell_count(); ++c) {
+	for (const int32_t c : world_.cells_of(CellRole::Rigid)) { // (GAME_SPEC §4.9, Stage 268)
 		const CellId cell{ c };
 		const CellMeta &meta = world_.meta(cell);
-		if (!meta.rigid || meta.sealed || meta.frozen || world_.held_off(Process::Overflow, cell)) {
+		if (meta.sealed || meta.frozen || world_.held_off(Process::Overflow, cell)) {
 			continue; // a sealed cell lets nothing out (Stage 28); a frozen one does nothing (Stage 61); nor one it is held off in (Stage 266)
 		}
 		const Thermal &at = thermal(cell);
@@ -2197,7 +2195,9 @@ void Simulation::exchange_gases() {
 // what leaks back past it at its least pressure, (P_a - P_least) S dt / R T_a moles of a's gas at its composition,
 // into b, carrying their enthalpy at a's temperature (the gas left behind cools, as a gas let out of a vessel does);
 // its work from the reservoir of work, the isothermal compression from the pressure a is left at to b's over its
-// efficiency, n R T ln(P_b / P_left) / e, heat in b. So the world's entropy does not fall (T2), even at e = 1.
+// efficiency, n R T ln(P_b / P_left) / e, heat in b, at T the warmer of a's and b's (Stage 269): its heat over b's
+// temperature at least the gas's fall in entropy, n R ln(P_b / P_left). So the world's entropy does not fall (T2), even
+// at e = 1 (an ideal pump, the knob W2 off) with the jar's gas colder than b's, as a jar pumped down is.
 void Simulation::pump_gases() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
@@ -2248,13 +2248,14 @@ void Simulation::pump_gases() {
 		// all), and the world's entropy fell by about n R (P_a - P_left) / 2 P_a. From P_left it is paid at least.
 		const Thermal &after = thermal(e.a);
 		const double left_pa = after.defined && after.pressure > 0.0 && after.pressure < ta.pressure ? after.pressure : ta.pressure;
-		const double up = tb.pressure > left_pa ? mol * GAS_CONSTANT * kelvin * chem::log(tb.pressure / left_pa) / e.pump_efficiency : 0.0;
+		const double hot = std::max(kelvin, tb.temperature); // (Stage 269: priced at a's alone, its heat in a warmer b fell short)
+		const double up = tb.pressure > left_pa ? mol * GAS_CONSTANT * hot * chem::log(tb.pressure / left_pa) / e.pump_efficiency : 0.0;
 		const int64_t work = std::llround(up / JOULE_PER_QUANTUM);
 		if (work > 0) {
 			refused = transfer(EdgeId{ e.pump_work }, edges[static_cast<size_t>(e.pump_work)].a, {}, Energy{ work });
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		}
-		pumped_.push_back(Pumped{ EdgeId{ static_cast<int32_t>(i) }, e.a, e.b, ta.pressure, left_pa, tb.pressure, kelvin, mol, carried.quanta, work });
+		pumped_.push_back(Pumped{ EdgeId{ static_cast<int32_t>(i) }, e.a, e.b, ta.pressure, left_pa, tb.pressure, kelvin, mol, tb.temperature, carried.quanta, work });
 	}
 }
 
@@ -3006,9 +3007,9 @@ void Simulation::settle() {
 	// a column's layers (Stage 47), on no gas path: each at its fast equilibria too (a layer that boils makes steam
 	// in it, which the column takes up at the next step). (Stage 88) A sealed vessel's stand at its pressure: theirs
 	// follow its sizing, below
-	for (size_t c = 0; c < cells; ++c) {
-		const CellId cell{ static_cast<int32_t>(c) };
-		if (world_.meta(cell).layer && !world_.meta(cell).pressed && !world_.meta(cell).frozen && thermal(cell).defined) {
+	for (const int32_t layer : world_.cells_of(CellRole::Layer)) { // (GAME_SPEC §4.9, Stage 268)
+		const CellId cell{ layer };
+		if (!world_.meta(cell).pressed && !world_.meta(cell).frozen && thermal(cell).defined) {
 			project(cell);
 		}
 	}
@@ -3049,11 +3050,10 @@ void Simulation::build_tree() {
 	parent_.assign(cells, -1);
 	parent_edge_.assign(cells, -1);
 	order_.clear();
-	for (size_t c = 0; c < cells; ++c) {
-		const CellMeta &m = world_.meta(CellId{ static_cast<int32_t>(c) });
-		if (!m.reservoir && !m.rigid && !m.layer && !m.frozen) { // (a layer is no root of the air: Stage 47; a frozen cell none at all: Stage 61)
-			depth_[c] = 0;
-			order_.push_back(c);
+	for (const int32_t root : world_.cells_of(CellRole::Elastic)) { // (Stage 268: no reservoir, nor rigid, nor a layer: a layer is no root of the air, Stage 47)
+		if (!world_.meta(CellId{ root }).frozen) { // (a frozen cell none at all: Stage 61)
+			depth_[static_cast<size_t>(root)] = 0;
+			order_.push_back(static_cast<size_t>(root));
 		}
 	}
 	for (size_t head = 0; head < order_.size(); ++head) {
@@ -3081,9 +3081,10 @@ void Simulation::build_tree() {
 	// the sealed cells, group by group (Stage 28): none of them was reached
 	sealed_order_.clear();
 	sealed_groups_.clear();
-	for (size_t c = 0; c < cells; ++c) {
-		const CellMeta &m = world_.meta(CellId{ static_cast<int32_t>(c) });
-		if (depth_[c] != -1 || m.reservoir || !m.rigid || m.frozen) {
+	for (const int32_t rigid : world_.cells_of(CellRole::Rigid)) { // (Stage 268)
+		const auto c = static_cast<size_t>(rigid);
+		const CellMeta &m = world_.meta(CellId{ rigid });
+		if (depth_[c] != -1 || m.reservoir || m.frozen) {
 			continue;
 		}
 		const size_t begin = sealed_order_.size();
@@ -3441,9 +3442,9 @@ void Simulation::foretell_hidden() {
 		}
 	}
 	// (by the flows alone, which a save holds: not by which cells this simulation saw write them)
-	for (size_t c = 0; c < cells; ++c) {
-		const auto cell = static_cast<int32_t>(c);
-		if (came[c] == 0.0 || world_.meta(CellId{ cell }).reservoir || !present(CellId{ cell }).matter) { // (a ring of glass hides nothing)
+	for (const int32_t cell : world_.cells_of(CellRole::Matter)) { // (Stage 268: no reservoir's)
+		const auto c = static_cast<size_t>(cell);
+		if (c >= cells || came[c] == 0.0 || !present(CellId{ cell }).matter) { // (a ring of glass hides nothing)
 			continue;
 		}
 		const Thermal &t = kept_thermal(CellId{ cell });

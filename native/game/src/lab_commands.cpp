@@ -85,6 +85,7 @@ const Command COMMANDS[] = {
 	{ "tubing", &Lab::Impl::cmd_tubing, 0 },
 	{ "note", &Lab::Impl::cmd_note, 0 },
 	{ "rules", &Lab::Impl::cmd_rules, 0 },
+	{ "knob", &Lab::Impl::cmd_knob, TRASH_OK },
 	{ "record", &Lab::Impl::cmd_record, 0 },
 	{ "log", &Lab::Impl::cmd_record, 0 },
 	{ "unlog", &Lab::Impl::cmd_record, 0 },

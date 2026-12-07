@@ -17,6 +17,9 @@ CTEST_JOBS ?= $(JOBS)
 SLOT := python3 -I tools/slots.py run
 # (Stage 224) the GPU alone: a windowed run that times or pictures the optical pass holds this machine's one GPU lock
 GPU = python3 -I tools/slots.py gpu --name "$@ ($(notdir $(CURDIR)))" --
+# (Stage 286) a GPU run on a snapshot of the project, taken when it is asked for (tools/gpu_snapshot.py: GPU_PROJECT its
+# path): the tree builds and edits on while it waits for the GPU and plays
+SNAP = python3 -I tools/gpu_snapshot.py run --project $(GODOT_PROJECT) --
 # CTEST_LOAD=n: no ctest entry started while the machine's load is over n (Stage 68). Off unless asked: ctest then
 # starts none at all while another's run keeps the load up (a gate waited out another worktree's whole run)
 CTEST_LOAD ?=
@@ -134,10 +137,10 @@ check_hint = make remote-check $(if $(filter-out all,$(AREA)),AREA=$(AREA),)$(if
 check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
 ifneq ($(TC),)
 	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" -- \
-		$(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
+		tools/doctest_run.sh $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
 else ifneq ($(LTC)$(LSF),)
 	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" -- \
-		$(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
+		tools/doctest_run.sh $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
 else
 	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
 		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'
@@ -276,12 +279,15 @@ core-run:
 ctest:
 	$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure
 
+gate_hint = commit and push: CI's commit gate (stage.yml) gates the commit (tools/ci.py result <sha>; make gate again when the machine is free)
 # Every gate before a merge or a stage close (gates.sh LEVEL=merge), with a timed
 # summary; `make gate` is the commit gate (LEVEL=commit).
 gates:
 	LEVEL=merge $(SLOT) --slots $(JOBS) --kind gate --name gates -- ./gates.sh
+# (Stage 283) documents alone since the gate last passed: nothing to gate, no slots taken (tools/docs_only.py); a gate
+# refused for slots says how CI's commit gate takes it
 gate:
-	LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate -- ./gates.sh
+	@python3 -I tools/docs_only.py || LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate --hint "$(gate_hint)" -- ./gates.sh
 # (Stage 68) every sample of the truth's comparisons and every entry under the sanitizers: before a release, and when
 # a change touches what only the long plays reach (docs/WORKFLOW.md)
 gates-full:
@@ -386,8 +392,8 @@ prism: native
 # Three pictures of it -> build/screenshots/prism_*.png (headless first, then a window, time-limited)
 prism-shots: native
 	mkdir -p build/screenshots
-	perl -e 'alarm 60; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots
-	LAB_COMPILE_WAIT=1 $(GPU) perl -e 'alarm 600; exec @ARGV' $(GODOT) --path $(GODOT_PROJECT) -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots
+	$(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots && \
+		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --path "$$GPU_PROJECT" -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots'
 
 # The game.
 # the game as the sources stand: the extension rebuilt as far as it changed, data/ copied again (a stale copy once
@@ -416,8 +422,8 @@ play-ready: native
 # first (the play alone), then a window, time-limited.
 PLAY ?= data/plays/cost.json
 pass-cost: native
-	perl -e 'alarm 60; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
-	LAB_COMPILE_WAIT=1 $(GPU) perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
+	$(SNAP) sh -c 'perl -e "alarm 60; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(PLAY) && \
+		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/play.gd -- $(CURDIR)/$(PLAY)'
 
 # Fourteen screenshots of the host through the demo -> build/screenshots; at each,
 # the GPU's optical pass against the reference renderer (O4), and the GPU's
@@ -426,5 +432,5 @@ pass-cost: native
 # the engine's thread must never be able to hang a window.
 screenshots gpu-parity: native
 	mkdir -p build/screenshots
-	perl -e 'alarm 120; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots
-	LAB_COMPILE_WAIT=1 $(GPU) perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots
+	$(SNAP) sh -c 'perl -e "alarm 120; exec @ARGV" $(GODOT) --headless --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots && \
+		LAB_COMPILE_WAIT=1 $(GPU) perl -e "alarm 600; exec @ARGV" $(GODOT) --disable-vsync --path "$$GPU_PROJECT" -s tools/screenshot.gd -- $(CURDIR)/build/screenshots'

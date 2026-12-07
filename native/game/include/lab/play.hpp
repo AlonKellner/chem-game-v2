@@ -100,6 +100,7 @@ private:
 	float x_ = 960.0f, y_ = 20.0f; // the pointer
 	float from_x_ = 960.0f, from_y_ = 20.0f, to_x_ = 960.0f, to_y_ = 20.0f; // the step's glide
 	bool down_ = false;
+	bool pointing_ = false; // (Stage 278) a step has used the pointer: until one does, the play sends it nothing (the keys' own)
 	std::string mark_, missed_, shot_, refused_;
 };
 
