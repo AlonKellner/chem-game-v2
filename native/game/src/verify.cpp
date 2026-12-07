@@ -536,7 +536,8 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 		const std::string id = owner_of(g.what);
 		const auto now = [&] { // (its element's name stays as it was: its setting is the item's)
 			if (begins(g.what, "panel:")) { // (the pour's share: said, "8.0 mL of 210.0 mL", or "about 8 mL of about 210 mL")
-				const a11y::Element *e = element_starting(ui->elements(), family);
+				const std::vector<a11y::Element> tree = ui->elements(); // (held: the element points into it)
+				const a11y::Element *e = element_starting(tree, family);
 				if (e == nullptr) {
 					return value;
 				}
@@ -627,7 +628,8 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	if (!reach(g.what, why)) {
 		return false;
 	}
-	if (const a11y::Element *e = element_named(ui->elements(), g.what); !g.drag && e != nullptr && e->role == a11y::Role::TextField) {
+	const std::vector<a11y::Element> tree = ui->elements(); // (held: the element points into it)
+	if (const a11y::Element *e = element_named(tree, g.what); !g.drag && e != nullptr && e->role == a11y::Role::TextField) {
 		return true; // a field: come to by Tab, it is focused as a click focuses it (Enter in it would be its "set")
 	}
 	press(Ui::KeyEnter);
