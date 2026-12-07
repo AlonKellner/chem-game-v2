@@ -40,19 +40,28 @@ After Stage 262 (the tree, the keyboard) and Stage 273 (colour named, sliders by
   calls; Escape cancels (`Impl::key`'s Escape, before the selection's). A press and move draws as before.
 - Under a tutorial: the press is asked of `asks_drag_from` as before; the end of `guided_signal_drop`.
 - The recorder and the journal: the press, the let-go, the moves and the next press are recorded as they are; a
-  replay plays them; `tutorial recorder` names a click's line as the drag it is.
+  replay plays them; the tutorial recorder (`TutorialRecorder::line_`) names a click's line as the drag it is.
 
 ### 3.2 What a press takes (`src/ui_input.cpp`)
 
-- The candidates at a press: the handles (sense, outlet, port) whose areas hold it, and the item under it by its body
-  (`item_at`); the one whose centre is nearest takes it. A part's middle picks the part up.
+- The candidates at a press: the handles (sense, outlet, port) whose areas hold it (`Impl::handle_at`), and the item
+  under it by its body (`item_at`); the one whose centre is nearest takes it. A part's middle picks the part up. Under a
+  tutorial that asks for that handle's line, the handle's.
+- Items: where an item's drawn area (and its margin) holds the press, it is the item as before, unless an item smaller
+  than 24 px whose grown area holds it has the nearer centre (a stopper in a flask's mouth); where none is drawn there,
+  the nearest centre of those whose grown area holds it (`item_at`'s `grown`).
 
 ### 3.3 The plunger (`src/ui_a11y.cpp`, `src/ui_readout.cpp`)
 
 - `plunger:<id>@<mL>` a slider (`slider_at`): its track the handle's travel, its share the volume over its scale's
   most, its stop a graduation (the glassware's scale). A step: the hand holds the handle at the new volume (the
   `plunger` command with `ml`); held while the focus stays; let go (`free`) when it leaves. Said "plunger, 12 mL".
-- A chosen syringe's readout: a field `plunger:<id>:ml` ("plunger to ... mL"); Enter holds it at the typed volume.
+- The arrows' step is pointer events alone (`Impl::plunger_step`): the handle pressed where it is, the pointer moved, held,
+  to where the handle stands at the new volume (`locate("plunger:<id>@<mL>")`); the focus's next move lets the pointer go
+  (`kb_move_to`), the plunger free. So a screen replay, which plays the pointer's events, plays it as it was.
+- A chosen syringe's readout: a row under its lock, "type mL, then hold" (digits typed while it is chosen, as a supply's
+  volts are: `type_supply`), `hold:<id>` ("hold at 60 mL": the `plunger` command at the volume, held) and, while held,
+  `free:<id>` ("let go").
 
 ### 3.4 Into a square by Tab (`src/ui_a11y.cpp`)
 
@@ -77,19 +86,40 @@ After Stage 262 (the tree, the keyboard) and Stage 273 (colour named, sliders by
 - **D30, twins**: a wire, a sensing line and a tube from an outlet drawn by two clicks, and by a drag: the same digest;
   the plunger moved by the arrows to a volume, and by a drag to it: the same digest after the same frames. Self-test:
   the click's line ended a square off, found.
-- **At a person's pace, by keys alone** (`data/plays/keyboard_twins.json`): a circuit wired and a gas syringe's
-  plunger drawn by keys alone.
+- **At a person's pace, by keys alone**: `data/plays/keyboard_twins.json` (the fizz bench: a monitor out of the
+  cabinet's parts tab, Tab from its square to its sensing port, Enter, the arrows to the flask, Enter; a vessel's
+  temperature chosen in its editor, 30 typed, set; an alarm out and down; Tab from the monitor's square to its port,
+  Enter, the arrows to the alarm, Enter: wired, and it rings) and `data/plays/keyboard_plunger.json` (Boyle's syringe:
+  its plunger five graduations in by the left arrow, held at 95 mL, let go by Escape; chosen by the menu key, 60
+  typed, held there).
+- **A play sends the pointer nothing until one of its steps uses it** (`Play::pointing_`): a play of keys alone sent
+  its own pointer each frame, which let go of a handle the keys held.
 
 ## Phases
 
 | Phase | Topic | Status |
 |---|---|---|
-| 278.0 | The spec (GAME_SPEC §13.18's third part, D30), this TDD | In progress |
-| 278.1 | What a press takes, targets of 24 px; D30's targets | |
-| 278.2 | A handle's line by clicks; D30's lines | |
-| 278.3 | Into a square by Tab; D30's keys | |
-| 278.4 | The plunger by keys and by typing; D30's plunger | |
-| 278.5 | A person's pace by keys: a circuit wired, a plunger drawn | |
-| 278.6 | Docs, the gate, the pre-land, the user's sign-off | |
+| 278.0 | The spec (GAME_SPEC §13.18's third part, D30), this TDD | Done (01609832) |
+| 278.1 | What a press takes, targets of 24 px; D30's targets | Done (5980cbe1) |
+| 278.2 | A handle's line by clicks; D30's lines | Done (dd963181) |
+| 278.3 | Into a square by Tab; D30's keys | Done (bcb34745) |
+| 278.4 | The plunger by keys and by typing; D30's plunger | Done (6702df53) |
+| 278.5 | A person's pace by keys: a circuit wired, a plunger drawn | Done (278d1f13) |
+| 278.6 | Docs, the gate, the pre-land, the user's sign-off | In progress |
+
+Every digest, record and session as it was: what changed is which press takes what, where none took it before or a
+handle took a part's middle; and new gestures. The whole lab area on the runners after 278.1 and 278.5.
 
 ## Open
+
+- **Stage 134's click on a part**: a handle pressed and let go was a click on its item; now it starts the handle's line.
+  A part is picked up by its middle (its body's centre is nearer there). A person who clicks a part's port to pick it
+  up now holds a line: Escape, or a press on nothing, lets it go.
+- **A plunger's step is a graduation** (1 mL on the 100 mL gas syringe): 40 mL is forty presses; the typed hold is
+  the way for large moves. Page keys or a held key's repeat are not taught.
+- **A mouse moved while the keys hold a plunger** moves the hand: the pointer is the hand's, the keys' hold its press.
+- **Targets**: D30 holds items and handles on every bench as set out; a frame's and a probe's grabs are grown too but
+  not listed (their shapes are a handle and a disc, held by their own tests); controls in the readout (buttons 30 px
+  tall) and the cabinet's boxes are already larger.
+- **The parts' editor by keys** needs a kind, a quantity and a value chosen before "set" (the play does so); its own
+  order is the editor's, not this stage's.
