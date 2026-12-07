@@ -414,8 +414,8 @@
 			"touches": [
 				"species:copper_ion"
 			],
-			"text": "Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺, no basic copper sulfate",
-			"error": "0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Hot copper sulfate gives up a little hydroxide that turns to oxide (a few percent of the copper boiled down over 20 minutes), where a real one makes a pale basic sulfate"
+			"text": "Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺; one basic copper sulfate, brochantite (Stage 256)",
+			"error": "0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu₄SO₄(OH)₆ (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables"
 		},
 		{
 			"id": "past_ionic_strength",
@@ -423,8 +423,8 @@
 			"touches": [
 				"phase:aqueous"
 			],
-			"text": "Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no fast equilibrium takes a solution past it (Stage 85)",
-			"error": "A solution boiled nearly dry keeps the traces of ions it held there (a percent or two of a salt), dissolved in the last trace of its water; a very soluble salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held"
+			"text": "Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256)",
+			"error": "A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a very soluble salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held"
 		},
 		{
 			"id": "copper_hydroxide_turns",

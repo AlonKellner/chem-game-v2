@@ -1113,7 +1113,23 @@ int band_rows(int body, int rows, vec2 p) {
 	return band_in(body, rows, side_rows(body, rows, p), p);
 }
 
-float liquid_at(int body, int rows, float nm, vec2 p) {
+// (Stage 287, GAME_SPEC §12.2 "A place read once") Where a body's liquid is read at a place of the screen: which band's
+// rows, a split vessel's other side's beside them and its share, how many narrow lines are added. None of it depends
+// on the wavelength: a pixel that reads sixteen bands at a place found its band sixteen times (the split's profile,
+// the search down its column's layers, a tube's length along its path).
+struct Wet {
+	int a; // the band's set there: its own side's
+	int b; // a split vessel's other side's band there (-1: none)
+	float w; // and that side's share of what is read
+	int lines; // the narrow lines added in the visible (the body's)
+};
+
+Wet liquid_place(int body, int rows, vec2 p) {
+	Wet at;
+	at.a = rows;
+	at.b = -1;
+	at.w = 0.0;
+	at.lines = 0;
 	// (Stage 112) a split vessel's gradient across: each side's band at the place's height, mixed by the share of the
 	// right's matter the error-function profile puts there (an absorbance is linear in what absorbs): on the left
 	// a * erfc(-x / l), on the right 1 - b * erfc(x / l), a and b the shares of the difference in each side's liquid (a
@@ -1124,20 +1140,32 @@ float liquid_at(int body, int rows, float nm, vec2 p) {
 		float l = row_value(other); // (its set's liquid row: the profile's scale, then each side's share)
 		if (l > 0.0) {
 			float x = across_cm(body, rows, p);
-			float w = x < 0.0 ? row_value(other + 1) * erfc_of(-x / l) : 1.0 - row_value(other + 2) * erfc_of(x / l);
-			return mix(row_at(band_in(body, rows, rows, p), nm), row_at(band_in(body, rows, other, p), nm), w);
+			at.w = x < 0.0 ? row_value(other + 1) * erfc_of(-x / l) : 1.0 - row_value(other + 2) * erfc_of(x / l);
+			at.a = band_in(body, rows, rows, p);
+			at.b = band_in(body, rows, other, p);
+			return at;
 		}
 	}
-	int band = band_rows(body, rows, p);
-	float depth = row_at(band, nm);
-	if (nm > 7000.0 || band != rows) {
-		return depth; // (narrow lines are the visible's; a layer's band: its narrow lines are not drawn, GAME_SPEC §20)
+	at.a = band_rows(body, rows, p);
+	if (at.a == rows) {
+		// (narrow lines are the visible's; a layer's band: its narrow lines are not drawn, GAME_SPEC §20)
+		at.lines = int(scene_vec(HEADER_VECS + body * BODY_VECS + 4).w);
 	}
-	vec4 ids = scene_vec(HEADER_VECS + body * BODY_VECS + 4);
-	int first = int(ids.z);
-	int count = int(ids.w);
+	return at;
+}
+
+// its optical depth a centimetre there at nm
+float liquid_read(Wet at, int body, float nm) {
+	if (at.b >= 0) {
+		return mix(row_at(at.a, nm), row_at(at.b, nm), at.w);
+	}
+	float depth = row_at(at.a, nm);
+	if (nm > 7000.0 || at.lines <= 0) {
+		return depth;
+	}
+	int first = int(scene_vec(HEADER_VECS + body * BODY_VECS + 4).z);
 	for (int j = 0; j < 256; j++) {
-		if (j >= count) {
+		if (j >= at.lines) {
 			break;
 		}
 		vec4 l = line_vec(first + j);
@@ -1145,6 +1173,10 @@ float liquid_at(int body, int rows, float nm, vec2 p) {
 		depth = depth + l.z * exp(-2.7725887 * u * u);
 	}
 	return depth;
+}
+
+float liquid_at(int body, int rows, float nm, vec2 p) {
+	return liquid_read(liquid_place(body, rows, p), body, nm);
 }
 
 // ---- the room's faces, ruled as the wall is (GAME_SPEC §12.3, Stage 78)
@@ -1521,7 +1553,21 @@ float profile_at(int base, float z) {
 // middles: heat crosses from each to the next, and a temperature has no step there. A body without them emits
 // by its one temperature; in the visible nothing under 500 K emits, so a vessel no part of which is that hot
 // reads nothing more.
-vec2 heat_of(int body, int start, vec2 p, float nm) {
+// (Stage 287, GAME_SPEC §12.2 "A place read once") All of that but the wavelength is the place's: its contents' and
+// its wall's temperatures there, found once (heat_place) and read at each wavelength (heat_read). `kind`: 0 its one
+// temperature; 1 it has lists and no part of it is 500 K, and they were left unread (`long_wave` false: it is asked
+// in the visible alone, where it emits nothing); 2 its lists read; 3 read, and no part of it 500 K.
+struct Warm {
+	int kind;
+	float k_in;
+	float k_wall;
+};
+
+Warm heat_place(int body, int start, vec2 p, bool long_wave) {
+	Warm h;
+	h.kind = 0;
+	h.k_in = body_kelvin(body);
+	h.k_wall = h.k_in;
 	int temps = start + TEMPS_ROW * ROW;
 	float walls = row_value(temps);
 	float held = row_value(temps + TEMPS_CONTENTS);
@@ -1532,27 +1578,118 @@ vec2 heat_of(int body, int start, vec2 p, float nm) {
 		held = row_value(contents);
 	}
 	if (walls < 0.5 && held < 0.5) {
-		float t = theta_of(nm, body_kelvin(body));
-		return vec2(t, t);
+		return h;
 	}
-	if (nm < 7000.0 && row_value(temps + TEMPS_HOTTEST) < 500.0) {
-		return vec2(0.0, 0.0);
+	bool cold = row_value(temps + TEMPS_HOTTEST) < 500.0;
+	h.kind = cold ? (long_wave ? 3 : 1) : 2;
+	if (h.kind == 1) {
+		return h;
 	}
 	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1); // its pivot, the turn's cosine and sine
 	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2); // its rectangle upright
 	float cm = scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
-	float k_in = body_kelvin(body);
 	if (held > 0.5) {
 		float origin = turned.y + (upright.x + 0.5 * upright.z - turned.x) * turned.w + (upright.y + upright.w - turned.y) * turned.z;
-		k_in = profile_at(contents, (origin - p.y) * cm);
+		h.k_in = profile_at(contents, (origin - p.y) * cm);
 	}
-	float k_wall = k_in;
+	h.k_wall = h.k_in;
 	if (walls > 0.5) {
 		float dx = p.x - turned.x;
 		float dy = p.y - turned.y;
-		k_wall = profile_at(temps, (upright.y + upright.w - (turned.y - turned.w * dx + turned.z * dy)) * cm);
+		h.k_wall = profile_at(temps, (upright.y + upright.w - (turned.y - turned.w * dx + turned.z * dy)) * cm);
 	}
-	return vec2(theta_of(nm, k_in), theta_of(nm, k_wall));
+	return h;
+}
+
+vec2 heat_read(Warm h, float nm) {
+	if (h.kind == 0) {
+		float t = theta_of(nm, h.k_in);
+		return vec2(t, t);
+	}
+	if (h.kind == 1 || (h.kind == 3 && nm < 7000.0)) {
+		return vec2(0.0, 0.0);
+	}
+	return vec2(theta_of(nm, h.k_in), theta_of(nm, h.k_wall));
+}
+
+vec2 heat_of(int body, int start, vec2 p, float nm) {
+	return heat_read(heat_place(body, start, p, !(nm < 7000.0)), nm);
+}
+
+// (Stage 287) All of a layer's shading that its place alone decides: its liquid's band, its temperatures, what is
+// stirred up in it (its extinction a centimetre), and `haze`: 1 where a path through it has a haze (a cylinder), 2
+// more where it has bubbles. A body without bubbles is not asked for them: none are its mean and none are drawn, so
+// its haze is its solids' and what its haze turns back is its solids' colour.
+struct Spot {
+	Wet wet;
+	Warm warm;
+	float solids;
+	int haze;
+};
+
+Spot spot_none() {
+	Spot s;
+	s.wet.a = 0;
+	s.wet.b = -1;
+	s.wet.w = 0.0;
+	s.wet.lines = 0;
+	s.warm.kind = 0;
+	s.warm.k_in = 0.0;
+	s.warm.k_wall = 0.0;
+	s.solids = 0.0;
+	s.haze = 0;
+	return s;
+}
+
+Spot spot_at(int body, int start, vec2 p, bool long_wave) {
+	Spot s;
+	s.wet = liquid_place(body, start, p);
+	s.warm = heat_place(body, start, p, long_wave);
+	int at = HEADER_VECS + body * BODY_VECS;
+	vec4 steam = scene_vec(at + 6);
+	bool bubbly = !(steam.x <= 0.0 && steam.w <= 0.0 && scene_vec(at + 8).x <= 0.0);
+	s.solids = scene_vec(at + 2).x;
+	s.haze = (scene_vec(at + 1).x < 0.5 ? 1 : 0) + (bubbly ? 2 : 0);
+	return s;
+}
+
+// haze_along, by a spot
+float spot_haze(Spot s, int body, float chord_cm, float x, float y) {
+	if (s.haze != 1 && s.haze != 3) {
+		return 0.0;
+	}
+	return 1.0 - exp(-(s.solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm) : 0.0)) * max(chord_cm, 0.0));
+}
+
+// a pixel's or a beam's layers' spots: four named fields, as the layers are (an array written at a runtime index lives
+// in a GPU's slow scratch memory)
+struct Spots {
+	Spot s0;
+	Spot s1;
+	Spot s2;
+	Spot s3;
+};
+
+Spots spots_none() {
+	Spots sp;
+	sp.s0 = spot_none();
+	sp.s1 = sp.s0;
+	sp.s2 = sp.s0;
+	sp.s3 = sp.s0;
+	return sp;
+}
+
+Spots spots_put(Spots sp, int k, Spot s) {
+	if (k == 0) {
+		sp.s0 = s;
+	} else if (k == 1) {
+		sp.s1 = s;
+	} else if (k == 2) {
+		sp.s2 = s;
+	} else {
+		sp.s3 = s;
+	}
+	return sp;
 }
 
 // ---- an image a thing emits by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen)
@@ -1657,23 +1794,24 @@ float glow_of(int body, int start, vec2 p, float across, float up, float nm, flo
 	return glow < 0.0 ? image_glow(body, p, across, up, nm, cover) : glow;
 }
 
-Shade shade_layer(Shade s, Path q, Layer l, int k, float nm) {
+// (Stage 287) `spot`: what the layer's place decides of all this, found once for the pixel (path_spots)
+Shade shade_layer(Shade s, Path q, Layer l, Spot spot, int k, float nm) {
 	if (k >= q.layers) {
 		return s;
 	}
 	int start = set_in(l.body);
-	float per_cm = liquid_at(body_of(l.body), start, nm, vec2(q.x, q.y));
+	float per_cm = liquid_read(spot.wet, body_of(l.body), nm);
 	float colour = row_at(start + ROW, nm);
 	float glass = exp(-row_at(start + 2 * ROW, nm) * l.wall);
 	float glow = glow_of(body_of(l.body), start, vec2(q.x, q.y), q.size, q.size, nm, l.solid); // what its solids glow with, a multiple of the room's light
-	vec2 heat = heat_of(body_of(l.body), start, vec2(q.x, q.y), nm);
+	vec2 heat = heat_read(spot.warm, nm);
 	if (body_of(l.body) == q.refractor && !s.own) {
 		s.own = true;
 		s.theta = heat.x;
 		s.theta_wall = heat.y;
 		s.per_cm = per_cm;
 		s.colour = colour;
-		s.scatter = mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm));
+		s.scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)) : colour;
 		s.glow = glow;
 		s.glass = glass;
 		s.haze = l.haze;
@@ -1686,9 +1824,9 @@ Shade shade_layer(Shade s, Path q, Layer l, int k, float nm) {
 	// its wall), as a times what reaches it plus b
 	float depth = per_cm * (l.depth_cm + l.glowing); // (a glowing thing's absorption is per pixel of its path: Stage 46)
 	float through = exp(-depth);
-	float haze = haze_seen(l, q.x, q.y); // (Stage 233: its bubbles as drawn at the frame's phase; its key's, the mean)
+	float haze = spot.haze >= 2 ? haze_seen(l, q.x, q.y) : l.haze; // (Stage 233: its bubbles as drawn at the frame's phase; its key's, the mean)
 	float a = through * (1.0 - haze) * (1.0 - l.solid) * glass;
-	float scatter = mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)); // what its haze turns back
+	float scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body_of(l.body), q.x, q.y, l.depth_cm)) : colour; // what its haze turns back
 	float b = (scatter * exp(-depth * 0.5) * haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * glass;
 	// (Stage 53) what its contents neither pass nor turn back they emit at their temperature, what its wall takes
 	// in at the wall's
@@ -1703,7 +1841,20 @@ Shade shade_layer(Shade s, Path q, Layer l, int k, float nm) {
 	return s;
 }
 
-Shade shade_of(Path q, float nm) {
+// (Stage 287) a pixel's layers' places, each found once for every band it is read for where no vessel bends its view
+Spots path_spots(Path q, bool long_wave) {
+	Spots sp = spots_none();
+	for (int k = 0; k < 4; k++) {
+		if (k >= q.layers) {
+			break;
+		}
+		Layer l = k == 0 ? q.l0 : (k == 1 ? q.l1 : (k == 2 ? q.l2 : q.l3));
+		sp = spots_put(sp, k, spot_at(body_of(l.body), set_in(l.body), vec2(q.x, q.y), long_wave));
+	}
+	return sp;
+}
+
+Shade shade_by(Path q, Spots sp, float nm) {
 	Shade s;
 	s.a_behind = 1.0;
 	s.b_behind = 0.0;
@@ -1721,11 +1872,15 @@ Shade shade_of(Path q, float nm) {
 	s.room = room_front();
 	s.theta = 0.0;
 	s.theta_wall = 0.0;
-	s = shade_layer(s, q, q.l0, 0, nm);
-	s = shade_layer(s, q, q.l1, 1, nm);
-	s = shade_layer(s, q, q.l2, 2, nm);
-	s = shade_layer(s, q, q.l3, 3, nm);
+	s = shade_layer(s, q, q.l0, sp.s0, 0, nm);
+	s = shade_layer(s, q, q.l1, sp.s1, 1, nm);
+	s = shade_layer(s, q, q.l2, sp.s2, 2, nm);
+	s = shade_layer(s, q, q.l3, sp.s3, 3, nm);
 	return s;
+}
+
+Shade shade_of(Path q, float nm) {
+	return shade_by(q, path_spots(q, !(nm < 7000.0)), nm);
 }
 
 // what the rays of a part bring: off the wall (already read), through every body in front of it, the
@@ -1785,12 +1940,21 @@ float share_of(float nm) {
 }
 
 // what reaches the eye where no vessel bends the view: the bodies as they lie, before the backdrop
-float flat_band(Path q, float u0, float u1, float t, float one_nm) {
+// (Stage 287) The wall behind such a pixel and its layers' places are the same at every wavelength: found once for
+// the bands a frame reads (flat_wall, path_spots), each band then read by them (flat_band_by).
+float flat_wall(Path q) {
 	// the wall itself over the pixel's width (Stage 22: a flame and a balloon are seen through, and the bench's
 	// drawing with them)
 	int profile = wall_profile(q.y);
-	float wall = q.edge > 0.5 ? q.back : wall_span(profile, q.x - 0.5 * q.size, q.x + 0.5 * q.size); // at an opaque thing's edge, where it leaves the wall uncovered
-	return along(q, nm_at(mix(u0, u1, t), one_nm), 1.0, 0.0, 0.0, false, wall);
+	return q.edge > 0.5 ? q.back : wall_span(profile, q.x - 0.5 * q.size, q.x + 0.5 * q.size); // at an opaque thing's edge, where it leaves the wall uncovered
+}
+
+float flat_band_by(Path q, Spots sp, float wall, float u0, float u1, float t, float one_nm) {
+	return shaded(shade_by(q, sp, nm_at(mix(u0, u1, t), one_nm)), q, 1.0, 0.0, 0.0, false, wall);
+}
+
+float flat_band(Path q, float u0, float u1, float t, float one_nm) {
+	return flat_band_by(q, path_spots(q, band_range == 1 || one_nm > 0.0), flat_wall(q), u0, u1, t, one_nm);
 }
 
 // The wall over a part's footprint as a step of a band's wavelengths is crossed: its two rays land at a0 and
@@ -2990,12 +3154,37 @@ vec3 group_in(int root, float z_root, int m, vec3 o) {
 	return m == 0 ? o : frame_place(member_frame(root, z_root, m), frame_world(frame_of(root, z_root), o));
 }
 
-vec3 group_way_in(int root, float z_root, int m, vec3 u) {
-	return m == 0 ? u : frame_way(member_frame(root, z_root, m), frame_way(frame_of(root, z_root), u));
+// (Stage 287) A member's two frames, the first's and its own, read once for a place and a way together and for the way
+// back: group_in and group_way_in each read both from the scene (eleven of its vec4s a call), and the group's tracer
+// asked the two of one member one after the other, at every surface it tried. Held no longer than the lines that use
+// them (what the tracer's loop holds, every pixel's pass pays for in its registers); the first member's are not read.
+struct FramePair {
+	Frame first;
+	Frame own;
+};
+
+FramePair group_frames(int root, float z_root, int m) {
+	FramePair f;
+	f.first.a = vec4(0.0);
+	f.first.b = vec4(0.0);
+	f.own = f.first;
+	if (m != 0) {
+		f.first = frame_of(root, z_root);
+		f.own = member_frame(root, z_root, m);
+	}
+	return f;
 }
 
-vec3 group_way_out(int root, float z_root, int m, vec3 v) {
-	return m == 0 ? v : frame_way(frame_of(root, z_root), frame_way(member_frame(root, z_root, m), v));
+vec3 frames_in(FramePair f, int m, vec3 o) {
+	return m == 0 ? o : frame_place(f.own, frame_world(f.first, o));
+}
+
+vec3 frames_way_in(FramePair f, int m, vec3 u) {
+	return m == 0 ? u : frame_way(f.own, frame_way(f.first, u));
+}
+
+vec3 frames_way_out(FramePair f, int m, vec3 v) {
+	return m == 0 ? v : frame_way(f.first, frame_way(f.own, v));
 }
 
 int group_block(int root, int m, int block) {
@@ -3863,8 +4052,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				continue; // (Stage 96) a bridge the ray has met in another layer: the same vessel
 			}
 			float sc = group_scale(root, m);
-			vec3 om = group_in(root, z_root, m, o);
-			vec3 um = group_way_in(root, z_root, m, u);
+			FramePair fm = group_frames(root, z_root, m); // (Stage 287: its frames read once for the two)
+			vec3 om = frames_in(fm, m, o);
+			vec3 um = frames_way_in(fm, m, u);
 			float best_m = best * sc;
 			bool pieced = shape_pieced(sm); // (Stage 96) made from a path: its patches by its pieces
 			int count = pieced ? 0 : int(shape_vec(sm).x);
@@ -3977,18 +4167,22 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		if (passes && e < 0) {
 			break; // it passes every member by
 		}
+		// (Stage 287) the media of the member it is in, read once a step: they were read again at a crossing within it, on
+		// the way to the surface and at the surface (three rows of its spectra each time)
+		vec4 e_media = e < 0 ? vec4(1.0) : (e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm));
 		if (e >= 0 && group_block(root, e, block) >= 0 && (here[e] > 1.5)) {
 			// within the innermost member's core (Stage 30): the nearest place before the glass where what the ray is in
 			// changes
 			int be = group_block(root, e, block);
 			float sc = group_scale(root, e);
-			vec3 oe = group_in(root, z_root, e, o);
-			vec3 ue = group_way_in(root, z_root, e, u);
+			FramePair fe = group_frames(root, z_root, e); // (Stage 287)
+			vec3 oe = frames_in(fe, e, o);
+			vec3 ue = frames_way_in(fe, e, u);
 			vec2 crossing = inside_crossing(be, oe, ue, best * sc);
 			if (crossing.x > 0.0) {
 				int which = int(crossing.y);
 				int medium = int(here[e]);
-				vec4 media = e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm);
+				vec4 media = e_media;
 				float k_e = e == 0 ? k_core : member_k(root + e, trace_core(root + e, row), nm);
 				if (medium == 2) {
 					r.g_chord[e] = r.g_chord[e] + crossing.x;
@@ -4014,7 +4208,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					continue;
 				}
 				cn = vec3(cn.x / cn_length, cn.y / cn_length, cn.z / cn_length);
-				cn = group_way_out(root, z_root, e, cn); // (in the first's frame)
+				cn = frames_way_out(fe, e, cn); // (in the first's frame)
 				if (dot3(cn, u) > 0.0) {
 					cn = vec3(-cn.x, -cn.y, -cn.z);
 				}
@@ -4085,7 +4279,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			if (medium == 2) {
 				r.g_chord[e] = r.g_chord[e] + cm_e;
 			}
-			vec4 media = e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm);
+			vec4 media = e_media;
 			// what the glass takes in along the way (Stage 46: nothing in the visible, where alpha is 0)
 			float alpha = medium == 1 ? media.z : (medium == 2 ? media.w : 0.0);
 			float kept = exp(-alpha * cm_e);
@@ -4117,8 +4311,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		vec4 qa = shape_vec(at);
 		vec4 ql = shape_vec(at + 1);
 		vec4 media = shape_vec(at + 5);
-		vec3 oj = group_in(root, z_root, hit_m, o);
-		vec3 uj = group_way_in(root, z_root, hit_m, u);
+		FramePair fj = group_frames(root, z_root, hit_m); // (Stage 287)
+		vec3 oj = frames_in(fj, hit_m, o);
+		vec3 uj = frames_way_in(fj, hit_m, u);
 		vec3 n = vec3(2.0 * qa.x * oj.x + ql.x, 2.0 * qa.y * oj.y + ql.y, 2.0 * qa.z * oj.z + ql.z);
 		if (ql.w > 0.5) {
 			vec4 ring = shape_vec(at + 4);
@@ -4175,8 +4370,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				int medium = int(here[next]);
 				int bn = group_block(root, next, block);
 				if (bn >= 0 && medium > 1) {
-					vec3 on = group_in(root, z_root, next, o);
-					vec3 un = group_way_in(root, z_root, next, u);
+					FramePair fn = group_frames(root, z_root, next); // (Stage 287)
+					vec3 on = frames_in(fn, next, o);
+					vec3 un = frames_way_in(fn, next, u);
 					medium = inside_medium(bn, ray_point(on, un, TRACE_NUDGE));
 					if (medium == 4) {
 						here[hit_m] = 0.0;
@@ -4192,20 +4388,22 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				after_medium = medium;
 			}
 		}
-		vec4 before_media = e < 0 ? vec4(1.0) : (e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm));
-		vec4 after_media = after < 0 ? vec4(1.0) : (after == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + after, trace_core(root + after, row), nm));
+		vec4 before_media = e_media;
+		vec4 after_media = after < 0 ? vec4(1.0) : (after == e ? e_media : (after == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + after, trace_core(root + after, row), nm)));
 		float k_after = after < 0 || after_medium != 2 ? 0.0 : (after == 0 ? k_core : member_k(root + after, trace_core(root + after, row), nm));
 		n = rising ? vec3(-n.x, -n.y, -n.z) : n; // against the ray
-		n = group_way_out(root, z_root, hit_m, n); // (in the first's frame)
+		n = frames_way_out(fj, hit_m, n); // (in the first's frame)
 		float n1 = e < 0 ? 1.0 : trace_index(int(here[e]), before_media.x, before_media.y);
 		float n2 = after < 0 ? 1.0 : trace_index(after_medium, after_media.x, after_media.y);
 		// (Stage 127: a liquid's index and k are its stratum's, where the ray is and where it goes, each in its member's
 		// frame)
 		if (e >= 0 && int(here[e]) == 2) {
-			n1 = liquid_media(group_block(root, e, block), ray_point(group_in(root, z_root, e, o), group_way_in(root, z_root, e, u), -TRACE_NUDGE), nm, n1, 0.0).x;
+			FramePair fb = group_frames(root, z_root, e); // (Stage 287)
+			n1 = liquid_media(group_block(root, e, block), ray_point(frames_in(fb, e, o), frames_way_in(fb, e, u), -TRACE_NUDGE), nm, n1, 0.0).x;
 		}
 		if (after >= 0 && after_medium == 2) {
-			vec2 lm = liquid_media(group_block(root, after, block), ray_point(group_in(root, z_root, after, o), group_way_in(root, z_root, after, u), TRACE_NUDGE), nm, n2, k_after);
+			FramePair fa = group_frames(root, z_root, after); // (Stage 287)
+			vec2 lm = liquid_media(group_block(root, after, block), ray_point(frames_in(fa, after, o), frames_way_in(fa, after, u), TRACE_NUDGE), nm, n2, k_after);
 			n2 = lm.x;
 			k_after = lm.y;
 		}
@@ -6240,7 +6438,23 @@ bool beam_sweeps(Beam b, float ga, float gb) {
 	return pa == pb && beam_piece_one_way(b, pa);
 }
 
-vec2 beam_shade(Beam b, vec4 wp, float nm) {
+// (Stage 287) What a beam's layers' places decide of their shading, each found once for every band the beam is read
+// for (beam_read: its bands, and its correction's own reading of it)
+Spots beam_spots(Beam b, bool long_wave) {
+	Spots sp = spots_none();
+	for (int k = 0; k < 4; k++) {
+		if (k >= b.layers) {
+			break;
+		}
+		Layer l = k == 0 ? b.l0 : (k == 1 ? b.l1 : (k == 2 ? b.l2 : b.l3));
+		vec4 met = k == 0 ? b.m0 : (k == 1 ? b.m1 : (k == 2 ? b.m2 : b.m3));
+		sp = spots_put(sp, k, spot_at(body_of(l.body), set_in(l.body), vec2(met.z, met.w), long_wave));
+	}
+	return sp;
+}
+
+// `found`: sp holds its layers' spots (beam_spots); else each is found here, as it is read (one band read alone)
+vec2 beam_shade(Beam b, Spots sp, bool found, vec4 wp, float nm) {
 	float room = room_front();
 	float a = 1.0;
 	float sum = 0.0;
@@ -6251,6 +6465,13 @@ vec2 beam_shade(Beam b, vec4 wp, float nm) {
 		Layer l = k == 0 ? b.l0 : (k == 1 ? b.l1 : (k == 2 ? b.l2 : b.l3));
 		int body = body_of(l.body);
 		int start = set_in(l.body);
+		vec4 met = k == 0 ? b.m0 : (k == 1 ? b.m1 : (k == 2 ? b.m2 : b.m3));
+		Spot spot;
+		if (found) {
+			spot = k == 0 ? sp.s0 : (k == 1 ? sp.s1 : (k == 2 ? sp.s2 : sp.s3));
+		} else {
+			spot = spot_at(body, start, vec2(met.z, met.w), band_range == 1 || !(nm < 7000.0));
+		}
 		float record = b.bent[k];
 		float pass = 1.0;
 		float absorbed = 0.0;
@@ -6299,15 +6520,17 @@ vec2 beam_shade(Beam b, vec4 wp, float nm) {
 			mirror = vec2(m_kept, m_raw > 1.0e-12 ? m_lit * m_kept / m_raw : 0.0);
 			depth_cm = sqrt(max(record < 0.5 ? dot(b.chord0, wp) : dot(b.chord1, wp), 0.0));
 		}
-		vec4 met = k == 0 ? b.m0 : (k == 1 ? b.m1 : (k == 2 ? b.m2 : b.m3));
 		vec2 seen_at = bubble_place(body, vec2(met.z, met.w)); // (Stage 233)
+		// (Stage 287: its bubbles asked only of a body that has them; its place's part of all this found once, beam_spots)
 		if (record > -0.5) {
-			l.haze = haze_along(body, depth_cm, seen_at.x, seen_at.y);
-		} else {
+			l.haze = spot_haze(spot, body, depth_cm, seen_at.x, seen_at.y);
+		} else if (spot.haze >= 2) {
 			l.haze = haze_seen(l, seen_at.x, seen_at.y); // (Stage 233: as drawn)
 		}
 		float glow = glow_of(body, start, vec2(met.z, met.w), 1.0e-3, 1.0e-3, nm, l.solid);
-		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, seen_at.x, seen_at.y, depth_cm, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, vec2(met.z, met.w)) * depth_cm, pass, absorbed, room, mirror, heat_of(body, start, vec2(met.z, met.w), nm));
+		float colour = row_at(start + ROW, nm);
+		float scatter = spot.haze >= 2 ? mix(colour, row_at(start + BUBBLE_ROW * ROW, nm), white_at(body, seen_at.x, seen_at.y, depth_cm)) : colour;
+		vec2 does = body_does(l, colour, scatter, glow, row_at(start + 2 * ROW, nm), liquid_read(spot.wet, body, nm) * depth_cm, pass, absorbed, room, mirror, heat_read(spot.warm, nm));
 		sum = sum + a * does.y;
 		a = a * does.x;
 	}
@@ -6564,7 +6787,12 @@ void walls_end(vec2 signature) {
 // A band of the light through a beam, from nm0 to nm1, its point t of the way through (`nm_point`, if it is
 // read in one step): swept in straight steps, as many as keep the sweep within its tolerance of the
 // cubic's landing, each weighed by its share of the band's energy.
-float beam_band(Beam b, float even, float g_lo, float g_hi, float nm0, float nm1, float t, float nm_point, float nm_share) {
+// (Stage 287) What a beam's band read of its layers at its point, where it was read in one step (the point's wavelength,
+// a, b; w: whether): its correction, which follows it, asks the beam the same at the same point (beam_correction_by).
+// Not kept while a pixel's bubbly body is being noted (tap_on): there each asking is counted.
+OPTICS_THREAD vec4 band_said = vec4(0.0);
+
+float beam_band_by(Beam b, Spots sp, bool found, float even, float g_lo, float g_hi, float nm0, float nm1, float t, float nm_point, float nm_share) {
 	float span = max(g_hi - g_lo, 1.0e-9);
 	bool one_way = beam_nodes_one_way(b);
 	int steps = nm1 != nm0 && one_way ? map_steps(b.bend, abs(nm1 - nm0)) : 1; // (a band of nodes that part is read at its point's node)
@@ -6597,7 +6825,8 @@ float beam_band(Beam b, float even, float g_lo, float g_hi, float nm0, float nm1
 		if (even < 0.0) {
 			wall = wall_step(b, wa, wb, wp); // (Stage 201: kept with the beam, where it is)
 		}
-		vec2 ab = beam_shade(b, wp, nm);
+		vec2 ab = beam_shade(b, sp, found, wp, nm);
+		band_said = steps == 1 && !tap_on ? vec4(nm, ab.x, ab.y, 1.0) : vec4(0.0);
 		total = total + weight * (ab.x * wall + ab.y);
 		weights = weights + weight;
 		begin = end;
@@ -6722,7 +6951,7 @@ float wall_point(vec2 at) {
 // not all of the line's light or none of it (the same mean, and far less to average away). Where it goes
 // another way, the wall is read where it lands: the band's point moves through the band with the frames, so
 // the mean over them is the band's.
-float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, float g_lo, float g_hi) {
+float beam_correction_by(Beam b, Spots sp, bool found, Path q, vec2 s, float nm0, float nm1, float nm, float g_lo, float g_hi) {
 	if (lean_pass) {
 		lean_missed = true;
 		return 0.0;
@@ -6746,7 +6975,9 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 	float span = max(g_hi - g_lo, 1.0e-9);
 	bool one_way = beam_nodes_one_way(b);
 	vec4 wm = beam_weights(b, (map_place(nm) - g_lo) / span);
-	vec2 said = beam_shade(b, wm, nm);
+	// (Stage 287: as its band read it just now, where it did, one step at this point; else read here)
+	vec2 said = band_said.w > 0.5 && band_said.x == nm ? vec2(band_said.y, band_said.z) : beam_shade(b, sp, found, wm, nm);
+	band_said = vec4(0.0);
 	// (what the beam says of this place is what its band read: the band's sweep where its nodes go one way,
 	// the point's own node where they part)
 	bool sweeps = !one_way && beam_sweeps(b, (map_place(nm0) - g_lo) / span, (map_place(nm1) - g_lo) / span);
@@ -6763,6 +6994,16 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 	return traced.x * wall_traced + traced.y - (said.x * wall_said + said.y);
 }
 
+// (Stage 287) One band of a beam, and one place's correction to it, read alone (a part read apart, by the pass that
+// takes it; one wavelength): each layer's place found as it is read.
+float beam_band(Beam b, float even, float g_lo, float g_hi, float nm0, float nm1, float t, float nm_point, float nm_share) {
+	return beam_band_by(b, spots_none(), false, even, g_lo, g_hi, nm0, nm1, t, nm_point, nm_share);
+}
+
+float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, float g_lo, float g_hi) {
+	return beam_correction_by(b, spots_none(), false, q, s, nm0, nm1, nm, g_lo, g_hi);
+}
+
 // The bands a beam is read for, as batch() lays them out: n equal shares of the light's energy from u_first
 // to u_last, each cut at the pixel's cuts, its point `offset` of the way through; of each, the part within
 // the beam's own stretch of the spectrum (places v_lo to v_hi). Each band's exact colour times what gets
@@ -6773,6 +7014,10 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 		bool mine = g >= v_lo && (g < v_hi || v_hi >= 1.0);
 		return mine ? vec3(beam_band(b, beam_flat(b), g_lo, g_hi, one_nm, one_nm, 0.0, one_nm, one_nm), 0.0, 0.0) : vec3(0.0);
 	}
+	// (Stage 287) its layers' places, found once for all its bands: at the first band it reads here (a band put apart
+	// is read by the pass that takes it, which finds them for itself)
+	Spots sp = spots_none();
+	bool spotted = false;
 	float s_lo = v_lo <= 0.0 ? 0.0 : share_of(place_nm(v_lo));
 	float s_hi = v_hi >= 1.0 ? 1.0 : share_of(place_nm(v_hi));
 	vec3 sum = vec3(0.0);
@@ -6818,14 +7063,22 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 				}
 				vec3 weight = single ? vec3((to - from) / max(u_last - u_first, 1.0e-12), 0.0, 0.0) : vec3(c.y - a.y, c.z - a.z, c.w - a.w);
 				if (!(correction_beam >= 0 && part_put(correction_beam, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi, offset, share(0.5 * (lo + hi)).x + 380.0, correcting ? float(stride) : 0.0, weight * correction_share))) {
-					float light = beam_band(b, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
+					if (!spotted) {
+						sp = beam_spots(b, band_range == 1);
+						spotted = true;
+					}
+					float light = beam_band_by(b, sp, true, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
 					if (correcting) {
-						light = light + float(stride) * beam_correction(b, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+						light = light + float(stride) * beam_correction_by(b, sp, true, q, place, a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
 					}
 					sum = sum + weight * light;
 				}
 #else
-				float light = beam_band(b, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
+				if (!spotted) {
+					sp = beam_spots(b, band_range == 1);
+					spotted = true;
+				}
+				float light = beam_band_by(b, sp, true, even, g_lo, g_hi, a.x + 380.0, c.x + 380.0, offset, nm_point, share(0.5 * (lo + hi)).x + 380.0);
 				if (rays > 0 && (k + turned) % stride == 0) {
 					// and a traced ray's correction (a pixel as an average over time, below), for one band in
 					// CORRECTION_STRIDE, standing for them all (Stage 33: the bands it has turn with the frames, so
@@ -6839,7 +7092,7 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 					// pixel whose rays go three ways settled on a tint where the truth is grey. Stage 33.)
 					float turn = float(k + 1) + 7.0 * float(r);
 					corrections_taken = corrections_taken + 1;
-					float correction = beam_correction(b, q, vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset))), a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
+					float correction = beam_correction_by(b, sp, true, q, vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset))), a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
 					light = light + float(stride) * correction;
 				}
 				if (single) {
@@ -7848,6 +8101,8 @@ vec3 batch(Path q, int n, float offset, Cuts cuts) {
 	vec4 before = share(0.0);
 	float lo = 0.0;
 	int j = 0;
+	Spots sp = path_spots(q, band_range == 1); // (Stage 287: once for the batch's bands)
+	float wall = flat_wall(q);
 	for (int b = 0; b < 64; b++) {
 		if (b >= n) {
 			break;
@@ -7862,7 +8117,7 @@ vec3 batch(Path q, int n, float offset, Cuts cuts) {
 			}
 			float hi = j < cuts.count && cuts.u[j] < band_hi ? cuts.u[j] : band_hi;
 			vec4 upto = share(hi);
-			sum = sum + vec3(upto.y - before.y, upto.z - before.z, upto.w - before.w) * flat_band(q, lo, hi, offset, 0.0);
+			sum = sum + vec3(upto.y - before.y, upto.z - before.z, upto.w - before.w) * flat_band_by(q, sp, wall, lo, hi, offset, 0.0);
 			before = upto;
 			lo = hi;
 			if (hi >= band_hi) {
@@ -7884,6 +8139,8 @@ vec3 truth(Path q, int shares) {
 	}
 #endif
 	vec3 sum = vec3(0.0);
+	Spots sp = path_spots(q, band_range == 1); // (Stage 287)
+	float wall = flat_wall(q);
 	for (int j = 0; j < 4096; j++) {
 		if (j >= shares) {
 			break;
@@ -7892,7 +8149,7 @@ vec3 truth(Path q, int shares) {
 		vec4 b = share(float(j + 1) / float(shares));
 		float lo = float(j) / float(shares);
 		float hi = float(j + 1) / float(shares);
-		sum = sum + vec3(b.y - a.y, b.z - a.z, b.w - a.w) * flat_band(q, lo, hi, 0.5, 0.0);
+		sum = sum + vec3(b.y - a.y, b.z - a.z, b.w - a.w) * flat_band_by(q, sp, wall, lo, hi, 0.5, 0.0);
 	}
 	return to_linear_srgb(sum);
 }

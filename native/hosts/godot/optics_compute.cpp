@@ -68,7 +68,11 @@ const uint LEFT_MOST = 1920u * 1080u; // (which list a pass's is: LEFT_LIST, in 
 // point of the way, its share's place, its correction's stride or 0), then
 // PENDING_MOST pixels pending, two each (the estimate without the jobs, its points; where it is, its last job)
 layout(set = 0, binding = 26, std430) restrict buffer JobBuffer { uvec4 args[4]; vec4 v[]; } job_buffer;
-const uint JOBS_MOST = 131072u;
+// (Stage 287) A list's room: a part past it is read in place, in its pixel's lane of the full pass, and with bodies
+// close together that pass alone took 80 ms of a frame at 131,072 (the stood tubes: a list is asked for up to 310,000
+// parts a frame at the rays' budget of 300,000, docs/TDD_287_PLACE_ONCE.md §4); three times that holds every frame of
+// the plays but a laid tubing's first after a restart (the buffer 76 MB, from 25)
+const uint JOBS_MOST = 393216u;
 const uint JOB_VECS = 6u;
 const uint PENDING_MOST = 65536u;
 float display_exposure() { return exposure_buffer.shown_e; }

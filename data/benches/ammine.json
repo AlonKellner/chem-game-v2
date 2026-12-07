@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Tetraamminecopper(II) sulfate (GAME_SPEC §9, §10, §13.7, Stage 130; docs/CURRICULUM.md, experiment 51): 2.50 g of copper sulfate pentahydrate dissolved in 6 M ammonia and water, deep blue; ethanol added, which the salt does not dissolve in, brings out [Cu(NH3)4]SO4.H2O; cooled in an ice bath, filtered into a weighed sintered glass crucible on a suction flask, washed with ethanol, dried by the air the suction draws through it and weighed: the percent yield; then its copper (Stage 138): about 0.3 g of it made up to 100 mL in 1 M ammonia and read at 600 nm on a spectrophotometer against four tetrammine standards in the same ammonia: its copper by mass.",
+	"note": "Tetraamminecopper(II) sulfate (GAME_SPEC §9, §10, §13.7, Stage 130; docs/CURRICULUM.md, experiment 51): 2.50 g of copper sulfate pentahydrate dissolved in 6 M ammonia and water, deep blue; ethanol added, which the salt does not dissolve in, brings out [Cu(NH3)4]SO4.H2O; cooled in an ice bath, filtered into a weighed sintered glass crucible on a suction flask, washed with ammonia-ethanol, 1:1, then with ethanol (Stage 256: a lab's procedure, after the liquor; the ammonia keeps the salt its tetrammine as the cake is washed), dried by the air the suction draws through it and weighed: the percent yield; then its copper (Stage 138): about 0.3 g of it made up to 100 mL in 1 M ammonia and read at 600 nm on a spectrophotometer against four tetrammine standards in the same ammonia: its copper by mass.",
 	"readings": "instruments",
 	"seed": 131,
 	"grid": [56, 30],
@@ -116,6 +116,45 @@
 			"contents": {
 				"ethanol": {
 					"g": 200
+				}
+			}
+		},
+		{
+			"id": "wash",
+			"kind": "vessel",
+			"glassware": "bottle",
+			"volume_ml": 500,
+			"wall": "glass",
+			"wall_g": 300,
+			"at": [52, 22],
+			"label": "ammonia-ethanol, 1:1: 25 mL of 15 M ammonia and 25 mL of ethanol",
+			"contents": {
+				"water": {
+					"g": 16.1
+				},
+				"ammonia_aq": {
+					"mol": 0.375
+				},
+				"ethanol": {
+					"g": 19.7
+				}
+			}
+		},
+		{
+			"id": "acetone",
+			"kind": "vessel",
+			"glassware": "bottle",
+			"volume_ml": 500,
+			"wall": "glass",
+			"wall_g": 300,
+			"at": [
+				49,
+				22
+			],
+			"label": "acetone",
+			"contents": {
+				"acetone": {
+					"g": 150
 				}
 			}
 		},
