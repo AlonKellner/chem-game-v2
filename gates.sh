@@ -104,7 +104,8 @@ cached() {
 goldens_unchanged() {
 	local d mark
 	d=$(git diff --stat -- bench)
-	[ -z "$d" ] || { echo "$d"; return 1; }
+	# (Stage 284) the working tree against the index: a re-record meant is staged (git add bench), not a gate failed
+	[ -z "$d" ] || { echo "$d"; echo "!! bench/ changed and not staged: a re-record you meant (make sessions, verify-record): git add bench; else git checkout -- bench"; return 1; }
 	# (Stage 118) a merge that changed a session's record on both sides marked it (tools/merge_golden.sh): the merged
 	# build's own record is owed (make land, or make sessions APPROVED=1)
 	mark="$(git rev-parse --git-dir)/golden_rerecord"

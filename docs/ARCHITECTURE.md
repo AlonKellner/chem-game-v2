@@ -599,6 +599,9 @@ paragraph: a line break inside one reads as a space.
   `LAND_STATE_DIR`.
 - (Stage 277) `tools/train.py`'s re-records on the train (`tools/land.py` `rerecord`'s `main_rev`: the train's tip)
   and `banner` (a worktree's branch's outcome at every make: the Makefile's `_train_banner`); `make land-status`.
+- (Stage 284) `tools/land.py`'s `verdict_line` (a pre-land's last line) and `failed_entries`; `tools/train.py`'s
+  `pre_banner`; `tools/remote.py`'s `early_logs` and `failed_in` (a failed shard's log as it ends);
+  `tools/doctest_run.sh` (a filter matching nothing fails); `chem_tool verify --record` prints a moved record's table.
 - (Stage 283) `tools/slots.py`'s estimates for every run (`typical`, `with_estimates`), a refusal at once naming the
   holders (`held_text`), `GRACE_S`, a build's slots by its objects, backfill (`backfills`); `tools/docs_only.py` (the
   commit gate with documents alone).
