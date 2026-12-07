@@ -104,5 +104,5 @@ Typed links and roles are 267 and 268.
 | 2 | The core: `Process::Circuit` and `None`, `STEP_PARTS`, `LedgerEntry::process`, the masks and each part's skip, K0 and the checks that pass by | done |
 | 3 | The lab: `off` saved and loaded for cells and edges (`state_tables.cpp`, `lab_save.cpp`), `data/schema` | done |
 | 4 | Tests: `test_masks.cpp`, the masked sweep, `test_state.cpp` | done |
-| 5 | Records: every digest, record and session as it was | pending |
+| 5 | Records: every digest, record and session as it was (`make verify-check`, `make sessions-check` on this Mac); `chem_tests` under the sanitizers on Linux's runners, every shard passed | done |
 | 6 | The user's sign-off | pending |
