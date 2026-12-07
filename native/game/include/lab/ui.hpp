@@ -193,6 +193,16 @@ public:
 		const OpticsScene *scene = nullptr;
 	};
 	ColourRead colour_read() const;
+	// (Stage 278, GAME_SPEC §13.18, D30) what a press at (x, y) on the bench takes of the items and their handles
+	// ("item:<id>", "port:<id>", "sense:<id>", "outlet:<id>", "plunger:<id>", "frame:<id>", "probe:<id>"; "" nothing),
+	// each press area at least `least` of the screen's pixels across (the game's 24); and every such target on the
+	// bench now, with its centre
+	std::string press_takes(float x, float y, float least = 24.0f) const;
+	struct PressTarget {
+		std::string name;
+		float x = 0.0f, y = 0.0f;
+	};
+	std::vector<PressTarget> press_targets() const;
 	const Picture *screen(std::string_view viewer) const;
 
 	// The screen's lab. (Stage 164) With the steps on their thread, asked for again after each frame: asking waits

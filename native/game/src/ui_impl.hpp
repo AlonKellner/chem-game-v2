@@ -1547,7 +1547,7 @@ struct Ui::Impl {
 	double plunger_ml_at(int index, float y) const;
 	bool plunger_grab(int index, float x, float y) const {
 		Rect h;
-		return plunger_handle(index, view.items[static_cast<size_t>(index)].plunger_ml, h) && Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }.has(x, y);
+		return plunger_handle(index, view.items[static_cast<size_t>(index)].plunger_ml, h) && at_least(Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }).has(x, y);
 	}
 	void plunge(float y);
 	bool frame_grab(int index, float x, float y) const;
@@ -1634,7 +1634,29 @@ struct Ui::Impl {
 	// the item under a point, the topmost; not the tray, not `except`; with
 	// `on_bench`, only what stands on the bench (what can be joined or poured into)
 	int item_at(float x, float y, int except = -1, bool on_bench = false) const;
-	int item_at(float x, float y, int except, bool on_bench, bool in_front) const;
+	// `grown`: (Stage 278) of the items whose area is held only once it is at least 24 px, the nearest centre's
+	int item_at(float x, float y, int except, bool on_bench, bool in_front, bool grown = false) const;
+	// (Stage 278, GAME_SPEC §13.18, WCAG 2.5.8) a press area at least 24 of the screen's pixels each way, grown about its
+	// centre where it is smaller (in the room's layout, at the view's zoom); what is drawn is unchanged
+	static constexpr float LEAST_PX = 24.0f;
+	mutable float least_px = LEAST_PX; // (D30's self-test asks at another)
+	Rect at_least(const Rect &r) const {
+		const float least = least_px / (vw.scale > 0.0f ? vw.scale : 1.0f);
+		Rect out = r;
+		if (out.w < least) {
+			out.x = r.cx() - least / 2;
+			out.w = least;
+		}
+		if (out.h < least) {
+			out.y = r.cy() - least / 2;
+			out.h = least;
+		}
+		return out;
+	}
+	// (Stage 278) what a press at (x, y) on the bench takes of the handles (a sensing port, an outlet, a signal port):
+	// the one whose area holds it with the nearest centre, unless an item's body under it is nearer; -1 none.
+	// `kind`: 0 sense, 1 outlet, 2 port
+	int handle_at(float x, float y, int &kind) const;
 
 	// An item's controls are not on the bench (GAME_SPEC §13.1, Stage 22): they are in the readout's column, under
 	// the selected item's name, for the item that is selected. Where the readout's rows begin:

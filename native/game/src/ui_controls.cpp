@@ -150,16 +150,32 @@ auto Ui::Impl::mouth_px(int index) const -> float {
 
 auto Ui::Impl::item_at(float x, float y, int except, bool on_bench) const -> int {
 	// (Stage 79) what stands in another vessel first: it is drawn in front of it, whatever their order
+	int as_drawn = -1;
 	for (const bool in_front : { true, false }) {
-		const int at = item_at(x, y, except, on_bench, in_front);
-		if (at >= 0) {
-			return at;
+		if (as_drawn < 0) {
+			as_drawn = item_at(x, y, except, on_bench, in_front);
 		}
 	}
-	return -1;
+	// (Stage 278, GAME_SPEC §13.18) what is held by its area grown to 24 px takes the press where its centre is nearer
+	// than what is drawn there (a stopper in a flask's mouth), or where nothing is
+	int near = -1;
+	for (const bool in_front : { true, false }) {
+		if (near < 0) {
+			near = item_at(x, y, except, on_bench, in_front, true);
+		}
+	}
+	if (as_drawn < 0 || near < 0 || near == as_drawn) {
+		return as_drawn >= 0 ? as_drawn : near;
+	}
+	const Rect a = rect(as_drawn), b = rect(near);
+	const float da = (a.cx() - x) * (a.cx() - x) + (a.cy() - y) * (a.cy() - y), db = (b.cx() - x) * (b.cx() - x) + (b.cy() - y) * (b.cy() - y);
+	const bool small = b.w < at_least(b).w || b.h < at_least(b).h; // (only what is smaller than 24 px is grown)
+	return small && db < da ? near : as_drawn;
 }
 
-auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_front) const -> int {
+auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_front, bool grown) const -> int {
+	int nearest = -1;
+	float nearest_d = 0.0f;
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const std::string &place = view.items[static_cast<size_t>(i)].place;
 		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && place != "bench" && place != "on" && place != "under" && place != "in" && place != "circuit") ||
@@ -186,6 +202,17 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 		r.y -= m;
 		r.w += 2 * m;
 		r.h += 2 * m;
+		if (grown) {
+			const Rect body = rect(i), least = at_least(body); // (the 24 px about its body's centre, whatever its margin holds: a thermometer's stem)
+			if (at_least(r).has(x, y) || least.has(x, y)) {
+				const float d = (body.cx() - x) * (body.cx() - x) + (body.cy() - y) * (body.cy() - y);
+				if (nearest < 0 || d < nearest_d) {
+					nearest = i;
+					nearest_d = d;
+				}
+			}
+			continue;
+		}
 		if (r.has(x, y)) {
 			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
 			// balance's rectangle, is the burner
@@ -203,7 +230,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			return i;
 		}
 	}
-	return -1;
+	return grown ? nearest : -1;
 }
 
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
