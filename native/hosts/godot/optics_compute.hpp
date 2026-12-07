@@ -163,8 +163,9 @@ private:
 	// (Stage 201) the pixels the lean pass left to the full pass, packed: two lists (the passes without groups, from the
 	// front; with them, from the back), each with its dispatch's arguments (groups, 1, 1, how many)
 	static constexpr int LEFT_MOST = WIDTH * HEIGHT;
-	// (Stage 221) the corrections traced apart: a list's jobs, a job's vec4s, the pixels pending (the shader's head says the same)
-	static constexpr int JOBS_MOST = 131072, JOB_VECS = 6, PENDING_MOST = 65536;
+	// (Stage 221) the corrections traced apart: a list's jobs, a job's vec4s, the pixels pending (the shader's head says the same;
+	// Stage 287: a list's room for every part a frame asks at the rays' budget, 131,072 before)
+	static constexpr int JOBS_MOST = 393216, JOB_VECS = 6, PENDING_MOST = 65536;
 	godot::RID left_;
 	godot::RID jobs_; // (Stage 221)
 	godot::RID state_[4];
