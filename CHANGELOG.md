@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)
+## 0.289.2 (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)
 
 - `docs/TDD_286_GPU_SNAPSHOT.md`. Tooling only: every digest, record and session as it was.
   - **Every GPU run plays from a snapshot of the project taken when it is asked** (`tools/gpu_snapshot.py`: an APFS
