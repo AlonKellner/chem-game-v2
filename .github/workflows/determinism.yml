@@ -6,8 +6,7 @@
 name: determinism
 on:
   workflow_dispatch:
-  push:
-    branches: [main]   # (Stage 192) after every land; never a gate
+  workflow_call:   # (Stage 275) from verify-main.yml once main is quiet (it ran after every land: Stage 192); never a gate
 
 concurrency:
   group: determinism-${{ github.ref }}

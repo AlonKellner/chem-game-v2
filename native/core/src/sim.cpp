@@ -716,8 +716,8 @@ void Simulation::react(bool again) {
 	for (size_t c = 0; c < cells; ++c) {
 		const CellId cell{ static_cast<int32_t>(c) };
 		double gas_made = 0.0; // (Stage 92) mol of gas the rated reactions make in it this step
-		if (world_.meta(cell).reservoir || world_.meta(cell).frozen) {
-			continue; // (Stage 61: a frozen cell takes part in nothing)
+		if (world_.meta(cell).reservoir || world_.meta(cell).frozen || world_.held_off(Process::Reaction, cell)) {
+			continue; // (Stage 61: a frozen cell takes part in nothing; Stage 266: nor in a part held off in it)
 		}
 		const CellState &state = world_.snapshot_cell(cell);
 		// (Stage 53) a cell of nothing but wall (a vessel's ring of glass): no reaction has anything there, as the
@@ -1178,7 +1178,7 @@ bool Simulation::conduct_heat_once() {
 	std::vector<Link> links;
 	for (size_t i = 0; i < edges.size(); ++i) {
 		const Edge &edge = edges[i];
-		if (!edge.open || !(edge.conductance > 0.0)) {
+		if (!edge.open || !(edge.conductance > 0.0) || world_.held_off(Process::Heat, edge)) {
 			continue;
 		}
 		const int32_t a = see(edge.a), b = see(edge.b);
@@ -1808,9 +1808,20 @@ bool Simulation::conduct_heat_once() {
 // is under a quantum is carried to the next step.
 void Simulation::do_work() {
 	const std::span<const Edge> edges = world_.edges();
-	for (size_t i = 0; i < edges.size(); ++i) {
+	const std::span<const int32_t> working = world_.links(LinkKind::Work); // (Stage 267: the edges with a power, in order)
+	// what an edge that does no work kept is nought (its power set to nought since)
+	for (size_t i = 0, next = 0; i < work_remainder_.size(); ++i) {
+		while (next < working.size() && static_cast<size_t>(working[next]) < i) {
+			++next;
+		}
+		if (next == working.size() || static_cast<size_t>(working[next]) != i) {
+			work_remainder_[i] = 0.0;
+		}
+	}
+	for (const int32_t at : working) {
+		const auto i = static_cast<size_t>(at);
 		const Edge edge = edges[i];
-		if (!edge.open || edge.power == 0.0) {
+		if (!edge.open || edge.power == 0.0 || world_.held_off(Process::Work, edge)) {
 			if (i < work_remainder_.size()) {
 				work_remainder_[i] = 0.0;
 			}
@@ -1889,7 +1900,8 @@ void Simulation::move_open_pistons() {
 	for (size_t c = 0; c < cells; ++c) {
 		const CellId cell{ static_cast<int32_t>(c) };
 		const CellMeta &m = world_.meta(cell);
-		if (!(m.piston.area > 0.0) || m.frozen || m.sealed) {
+		if (!(m.piston.area > 0.0) || m.frozen || m.sealed || world_.held_off(Process::Work, cell) ||
+				(m.piston.work.index >= 0 && world_.held_off(Process::Work, world_.edges()[static_cast<size_t>(m.piston.work.index)]))) {
 			continue;
 		}
 		const Piston &p = m.piston;
@@ -1918,9 +1930,10 @@ void Simulation::move_open_pistons() {
 void Simulation::drain_liquids() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
-	for (size_t i = 0; i < edges.size(); ++i) {
+	for (const int32_t drain : world_.links(LinkKind::Drain)) { // (Stage 267: the drains, in order)
+		const auto i = static_cast<size_t>(drain);
 		const Edge edge = edges[i];
-		if (!edge.open || !edge.drain || world_.meta(edge.a).reservoir || world_.meta(edge.b).reservoir || world_.meta(edge.a).sealed || world_.meta(edge.b).sealed) {
+		if (!edge.open || !edge.drain || world_.held_off(Process::Drain, edge) || world_.meta(edge.a).reservoir || world_.meta(edge.b).reservoir || world_.meta(edge.a).sealed || world_.meta(edge.b).sealed) {
 			continue;
 		}
 		const CellState &upper = world_.snapshot_cell(edge.a);
@@ -2008,8 +2021,8 @@ void Simulation::drain_liquids() {
 // out all its gas: it is left exactly full of liquid.
 void Simulation::overflow() {
 	const CellId spill = world_.spill();
-	if (spill.index < 0) {
-		return;
+	if (spill.index < 0 || world_.held_off(Process::Overflow, spill)) {
+		return; // (Stage 266: held off where it would land, nothing spills)
 	}
 	const SpeciesTable &table = world_.species();
 	bool spilled = false;
@@ -2047,14 +2060,17 @@ void Simulation::overflow() {
 		}
 		EdgeId edge;
 		const std::span<const Edge> edges = world_.edges();
-		for (size_t i = 0; i < edges.size(); ++i) {
-			const Edge &e = edges[i];
+		for (const int32_t i : world_.edges_of(cell)) { // (Stage 267: the cell's own, in order; the last found)
+			const Edge &e = edges[static_cast<size_t>(i)];
 			if (e.open && !e.drain && e.phases == PHASES_LIQUID && ((e.a == cell && e.b == spill) || (e.a == spill && e.b == cell))) {
-				edge = EdgeId{ static_cast<int32_t>(i) };
+				edge = EdgeId{ i };
 			}
 		}
 		if (edge.index < 0 && world_.connect(cell, spill, PHASES_LIQUID, &edge) != Refusal::None) {
 			return 0.0;
+		}
+		if (world_.held_off(Process::Overflow, world_.edges()[static_cast<size_t>(edge.index)])) {
+			return 0.0; // (Stage 266)
 		}
 		const Refusal refused = transfer(edge, cell, amounts, enthalpy_carried(table, amounts, thermal(cell).temperature));
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
@@ -2064,8 +2080,8 @@ void Simulation::overflow() {
 	for (int32_t c = 0; c < world_.cell_count(); ++c) {
 		const CellId cell{ c };
 		const CellMeta &meta = world_.meta(cell);
-		if (!meta.rigid || meta.sealed || meta.frozen) {
-			continue; // a sealed cell lets nothing out (Stage 28); a frozen one does nothing (Stage 61)
+		if (!meta.rigid || meta.sealed || meta.frozen || world_.held_off(Process::Overflow, cell)) {
+			continue; // a sealed cell lets nothing out (Stage 28); a frozen one does nothing (Stage 61); nor one it is held off in (Stage 266)
 		}
 		const Thermal &at = thermal(cell);
 		const double kelvin = at.defined ? at.temperature : T0; // its liquids grown to its temperature (Stage 67)
@@ -2195,11 +2211,14 @@ void Simulation::exchange_gases() {
 	// (Stage 111) every edge's exchange from the fractions as the process began: two vessels alike on one room's air
 	// exchange alike, whatever their order
 	const auto exchanges = [&](const Edge &e) {
-		return e.open && !e.column && (e.exchange > 0.0 || e.convection > 0.0) && (e.phases & PHASES_GAS) != 0 && !world_.meta(e.a).reservoir && !world_.meta(e.b).reservoir;
+		return e.open && !e.column && (e.exchange > 0.0 || e.convection > 0.0) && (e.phases & PHASES_GAS) != 0 && !world_.meta(e.a).reservoir && !world_.meta(e.b).reservoir &&
+			!world_.held_off(Process::Exchange, e);
 	};
 	std::map<int32_t, CellState> began;
 	std::map<int32_t, double> began_k, began_pa;
-	for (const Edge &e : edges) {
+	const std::span<const int32_t> mouths = world_.links(LinkKind::Mouth); // (Stage 267: the edges that exchange, in order)
+	for (const int32_t at : mouths) {
+		const Edge &e = edges[static_cast<size_t>(at)];
 		if (exchanges(e)) {
 			for (const CellId c : { e.a, e.b }) {
 				if (began.try_emplace(c.index, world_.snapshot_cell(c)).second) {
@@ -2209,7 +2228,8 @@ void Simulation::exchange_gases() {
 			}
 		}
 	}
-	for (size_t i = 0; i < edges.size(); ++i) {
+	for (const int32_t at : mouths) {
+		const auto i = static_cast<size_t>(at);
 		const Edge e = edges[i];
 		if (!exchanges(e)) {
 			continue;
@@ -2273,9 +2293,11 @@ void Simulation::exchange_gases() {
 void Simulation::pump_gases() {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
-	for (size_t i = 0; i < edges.size(); ++i) {
+	for (const int32_t at : world_.links(LinkKind::Pump)) { // (Stage 267: the pumps' edges, in order)
+		const auto i = static_cast<size_t>(at);
 		const Edge e = edges[i];
-		if (!e.open || !e.pumps || !(e.pump > 0.0) || e.pump_work < 0) {
+		if (!e.open || !e.pumps || !(e.pump > 0.0) || e.pump_work < 0 || world_.held_off(Process::Work, e) ||
+				(static_cast<size_t>(e.pump_work) < edges.size() && world_.held_off(Process::Work, edges[static_cast<size_t>(e.pump_work)]))) {
 			continue;
 		}
 		const Thermal ta = thermal(e.a), tb = thermal(e.b); // (copies: a's is derived again once its sweep is gone)
@@ -2334,6 +2356,9 @@ void Simulation::pump_gases() {
 // condensation). At fixed enthalpy: boiling cools the cell, condensing warms
 // it. true when anything changed.
 bool Simulation::project(CellId cell) {
+	if (world_.held_off(Process::Settle, cell)) {
+		return false; // (GAME_SPEC §4.7, Stage 266: its fast equilibria held, whoever asks)
+	}
 	const SpeciesTable &table = world_.species();
 	const CellState &state = world_.snapshot_cell(cell);
 	// (Stage 64) a cell as it was when it was last found at rest is at rest: what follows depends on nothing else
@@ -3170,7 +3195,8 @@ void Simulation::build_tree() {
 	}
 	for (size_t head = 0; head < order_.size(); ++head) {
 		const size_t at = order_[head];
-		for (size_t i = 0; i < edges.size(); ++i) {
+		for (const int32_t x : world_.edges_of(CellId{ static_cast<int32_t>(at) })) { // (Stage 267: its own, in order)
+			const auto i = static_cast<size_t>(x);
 			const Edge &e = edges[i];
 			if (!e.open || (e.phases & PHASES_GAS) == 0 || e.column || e.conduit.count > 0) { // (a column's edge is no gas path; nor a conduit: Stage 89)
 				continue;
@@ -3202,7 +3228,8 @@ void Simulation::build_tree() {
 		sealed_order_.push_back(c);
 		for (size_t head = begin; head < sealed_order_.size(); ++head) {
 			const size_t at = sealed_order_[head];
-			for (size_t i = 0; i < edges.size(); ++i) {
+			for (const int32_t x : world_.edges_of(CellId{ static_cast<int32_t>(at) })) { // (Stage 267)
+				const auto i = static_cast<size_t>(x);
 				const Edge &e = edges[i];
 				// (Stage 89: a conduit holds back what crosses it, each end at its own pressure: the closure's, not at once here.
 				// Stage 88: nor is a column's edge a gas path here, as it is none from the open air: a sealed vessel's
@@ -4251,58 +4278,57 @@ void Simulation::drop_carried() {
 	carrying_.clear();
 }
 
-// (Stage 149) The step's processes, in their order, each from the state the last one left: the one body of step()
-// and advance(), between the step's start and its close. Each part's cost is told where a clock is set (Cost).
+// (GAME_SPEC §4.7, Stage 266) The step's parts, in their order, each from the state the last one left: the process each
+// books its flows under (StepFlows' row), the part its ledger's entries name and whose mask holds it off (CellMeta::off,
+// Edge::off), and where its cost is told (Cost). A part's own body may book some of what it moves under another row (the
+// closure's plungers under Work, its tubes under Column): its entries still name the part
+struct StepPart {
+	Process part; // its entries' (LedgerEntry::process) and its mask's
+	Process books; // StepFlows' row its primitives book under, as it begins
+	void (Simulation::*run)();
+	Cost cost;
+};
+void Simulation::react_first() { react(false); }
+void Simulation::react_again() { // (Stage 178: what stood at its balance before the heat)
+	if (guide_limits_.pinned > 0.0) {
+		react(true);
+	}
+}
+
+// (Stage 149) The step's processes, in their order: the one body of step() and advance(), between the step's start and
+// its close. Each part's cost is told where a clock is set (Cost).
 void Simulation::run_processes() {
+	static constexpr StepPart STEP_PARTS[] = { // (inside: its parts are the simulation's own)
+		// (Stage 79) an open vessel's plunger first: every other process this step at its volume. (Stage 89) A sealed one's
+		// moves with its pressure, in settling (the closure). (Stage 88: a sealed vessel at its one pressure: as it was
+		// built, or as a command left it)
+		{ Process::Work, Process::Work, &Simulation::size_vessels, Cost::Size },
+		{ Process::Work, Process::Work, &Simulation::move_open_pistons, Cost::Pistons },
+		{ Process::Reaction, Process::Reaction, &Simulation::react_first, Cost::React },
+		{ Process::Circuit, Process::Reaction, &Simulation::conduct, Cost::Circuit }, // (Stage 110) each circuit's current
+		{ Process::Heat, Process::Heat, &Simulation::conduct_heat, Cost::Heat },
+		{ Process::Reaction, Process::Reaction, &Simulation::react_again, Cost::React },
+		{ Process::Work, Process::Work, &Simulation::do_work, Cost::Work },
+		{ Process::Work, Process::Work, &Simulation::pump_gases, Cost::Pump }, // (Stage 101)
+		{ Process::Drain, Process::Drain, &Simulation::drain_liquids, Cost::Drain },
+		{ Process::Exchange, Process::Exchange, &Simulation::exchange_gases, Cost::Exchange },
+		{ Process::Column, Process::Column, &Simulation::stratify, Cost::Stratify },
+		{ Process::Column, Process::Column, &Simulation::tend_tubes, Cost::Tubes }, // (Stage 95)
+		{ Process::Column, Process::Column, &Simulation::cross_tubes, Cost::Ports }, // (Stage 110)
+		{ Process::Settle, Process::Settle, &Simulation::settle, Cost::Equilibria }, // (the closure's cost apart, within)
+		{ Process::Overflow, Process::Overflow, &Simulation::overflow, Cost::Overflow },
+		{ Process::Reaction, Process::Reaction, &Simulation::close_rates, Cost::React }, // (Stage 175)
+	};
 	cost_lap(Cost::Begin);
 	if (world_.thermal()) {
-		// (Stage 79) an open vessel's plunger first: every other process this step at its volume. (Stage 89) A sealed
-		// one's moves with its pressure, in settling (the closure)
-		process_ = Process::Work;
-		size_vessels(); // (Stage 88: a sealed vessel at its one pressure: as it was built, or as a command left it)
-		cost_lap(Cost::Size);
-		move_open_pistons();
-		cost_lap(Cost::Pistons);
-		process_ = Process::Reaction;
-		react();
-		cost_lap(Cost::React);
-		conduct(); // (Stage 110) each circuit's current
-		cost_lap(Cost::Circuit);
-		process_ = Process::Heat;
-		conduct_heat();
-		cost_lap(Cost::Heat);
-		if (guide_limits_.pinned > 0.0) {
-			process_ = Process::Reaction;
-			react(true); // (Stage 178: what stood at its balance before the heat)
-			cost_lap(Cost::React);
+		for (const StepPart &part : STEP_PARTS) {
+			process_ = part.books;
+			world_.own(part.part);
+			(this->*part.run)();
+			cost_lap(part.cost);
 		}
-		process_ = Process::Work;
-		do_work();
-		cost_lap(Cost::Work);
-		pump_gases(); // (Stage 101)
-		cost_lap(Cost::Pump);
-		process_ = Process::Drain;
-		drain_liquids();
-		cost_lap(Cost::Drain);
-		process_ = Process::Exchange;
-		exchange_gases();
-		cost_lap(Cost::Exchange);
-		process_ = Process::Column;
-		stratify();
-		cost_lap(Cost::Stratify);
-		tend_tubes(); // (Stage 95)
-		cost_lap(Cost::Tubes);
-		cross_tubes(); // (Stage 110)
-		cost_lap(Cost::Ports);
-		process_ = Process::Settle;
-		settle(); // (the closure's cost apart, within)
-		cost_lap(Cost::Equilibria);
-		process_ = Process::Overflow;
-		overflow();
-		cost_lap(Cost::Overflow);
+		world_.own(Process::None);
 		process_ = Process::Reaction;
-		close_rates(); // (Stage 175)
-		cost_lap(Cost::React);
 	}
 	drop_carried(); // (Stage 116)
 	if (guiding_) {

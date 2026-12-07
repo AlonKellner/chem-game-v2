@@ -286,7 +286,8 @@ void Simulation::find_columns() {
 	// side: Stage 112)
 	std::vector<std::vector<int32_t>> lowers(cells), lower_edges(cells);
 	std::vector<uint8_t> is_lower(cells, 0);
-	for (size_t i = 0; i < edges.size(); ++i) {
+	for (const int32_t x : world_.links(LinkKind::Column)) { // (Stage 267: the columns' edges, in order)
+		const auto i = static_cast<size_t>(x);
 		const Edge &e = edges[i];
 		if (e.open && e.column) {
 			lowers[static_cast<size_t>(e.b.index)].push_back(e.a.index);
@@ -338,7 +339,8 @@ void Simulation::find_columns() {
 			for (size_t j = 1; j < r.cells.size(); ++j) {
 				right_at[static_cast<size_t>(r.cells[j].index)] = static_cast<int32_t>(j);
 			}
-			for (size_t i = 0; i < edges.size(); ++i) {
+			for (const int32_t x : world_.links(LinkKind::Side)) { // (Stage 267: the sides' edges, in order)
+				const auto i = static_cast<size_t>(x);
 				const Edge &e = edges[i];
 				if (!e.open || !e.side) {
 					continue;
@@ -485,6 +487,9 @@ void Simulation::configure_columns() {
 void Simulation::stratify() {
 	find_columns();
 	for (const Sides &sd : sides_) {
+		if (held_off(Process::Column, sd)) {
+			continue; // (Stage 266)
+		}
 		// (Stage 112) a vessel joining: its right into its left; else what came into its top, into its sides
 		if (std::find(joining_.begin(), joining_.end(), sd.top) != joining_.end()) {
 			join_sides(sd);
@@ -493,7 +498,9 @@ void Simulation::stratify() {
 		}
 	}
 	for (const Column &col : columns_) {
-		stratify(col);
+		if (!held_off(Process::Column, col)) { // (Stage 266)
+			stratify(col);
+		}
 	}
 	if (!sides_.empty()) {
 		sideways();
@@ -1260,8 +1267,29 @@ void Simulation::lift_volume(CellId layer, CellId top, double m3) {
 void Simulation::size_vessels() {
 	find_columns();
 	for (const Column &col : columns_) {
-		size_vessel(col);
+		if (!held_off(Process::Work, col)) { // (Stage 266)
+			size_vessel(col);
+		}
 	}
+}
+
+bool Simulation::held_off(Process p, const Column &col) const {
+	const std::span<const Edge> edges = world_.edges();
+	return std::any_of(col.cells.begin(), col.cells.end(), [&](CellId c) { return world_.held_off(p, c); }) ||
+		std::any_of(col.up.begin(), col.up.end(), [&](EdgeId e) { return world_.held_off(p, edges[static_cast<size_t>(e.index)]); });
+}
+
+bool Simulation::held_off(Process p, const Sides &sd) const {
+	const std::span<const Edge> edges = world_.edges();
+	return held_off(p, columns_[sd.left]) || held_off(p, columns_[sd.right]) ||
+		std::any_of(sd.edge.begin(), sd.edge.end(), [&](int32_t e) { return e >= 0 && world_.held_off(p, edges[static_cast<size_t>(e)]); });
+}
+
+bool Simulation::held_off(Process p, const Tube &tube) const {
+	const std::span<const Edge> edges = world_.edges();
+	const auto edge_off = [&](EdgeId e) { return e.index >= 0 && world_.held_off(p, edges[static_cast<size_t>(e.index)]); };
+	return std::any_of(tube.cells.begin(), tube.cells.end(), [&](CellId c) { return world_.held_off(p, c); }) ||
+		std::any_of(tube.runs.begin(), tube.runs.end(), edge_off) || edge_off(tube.end_a) || edge_off(tube.end_b);
 }
 
 // (Stage 88, GAME_SPEC §6, Liquids that give) A sealed vessel sized. Its layers stand at its pressure, each taking the
@@ -1911,6 +1939,9 @@ void Simulation::sideways() {
 	std::vector<char> scaled(species_n);
 	const auto kelvin_of = [this](CellId c) { return column_kelvin(c); };
 	for (const Sides &sd : sides_) {
+		if (held_off(Process::Column, sd)) {
+			continue; // (Stage 266)
+		}
 		const Column &l = columns_[sd.left], &r = columns_[sd.right];
 		const Column *side[2] = { &l, &r };
 		const CellMeta &top = world_.meta(sd.top);
@@ -2284,10 +2315,10 @@ void Simulation::touch_ports() {
 					const CellId layer = wet.cell;
 					EdgeId edge;
 					const auto &edges = world_.edges();
-					for (size_t k = 0; k < edges.size(); ++k) {
-						const Edge &x = edges[k];
+					for (const int32_t k : world_.edges_of(slug)) { // (Stage 267: the slug's own, in order)
+						const Edge &x = edges[static_cast<size_t>(k)];
 						if (x.open && x.phases == phase_bit(Phase::Aqueous) && ((x.a == slug && x.b == layer) || (x.b == slug && x.a == layer))) {
-							edge = EdgeId{ static_cast<int32_t>(k) };
+							edge = EdgeId{ k };
 							break;
 						}
 					}
@@ -2320,6 +2351,9 @@ void Simulation::cross_tubes() {
 	// across `edge` from a to b: each at its liquid's volume, `dz` between their middles through `across`; the edge's
 	// gradient's age
 	const auto cross = [&](EdgeId edge, CellId a, CellId b, double dz, double across) {
+		if (world_.held_off(Process::Column, world_.edges()[static_cast<size_t>(edge.index)])) {
+			return; // (Stage 266)
+		}
 		const double ka = thermal(a).temperature, kb = thermal(b).temperature;
 		const double va = column_m3(a, ka), vb = column_m3(b, kb);
 		if (!(va > 0.0) || !(vb > 0.0) || !(dz > 0.0) || !(across > 0.0)) {

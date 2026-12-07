@@ -7,9 +7,11 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -191,6 +193,52 @@ TEST_CASE("measured: a spirit burner is lit while its zone stands above ethanol'
 		run(*l, 1.0);
 		CHECK(!item(*l, "lamp").lit);
 	}
+}
+
+namespace {
+
+// what its light carried to the room over the last step, W, and what its burning released over it (lab::Lab::debug)
+std::pair<double, double> light_and_burning(const lab::Lab &l) {
+	const lab::ItemDebug d = l.debug("lamp");
+	double radiated = 0.0, burned = 0.0;
+	for (const lab::FlowDebug &f : d.flows) {
+		radiated -= f.with == "room" && f.process == "heat" ? f.watts : 0.0;
+	}
+	for (const lab::ReactionDebug &r : d.reactions) {
+		burned += r.id == "ethanol_combustion" ? r.rate_mol_s : 0.0;
+	}
+	return { radiated, burned * (2.0 * 393.51 + 3.0 * 241.826 - 234.249) * 1e3 };
+}
+
+} // namespace
+
+TEST_CASE("spirit burner: a step's light is its radiant fraction of the burning before it, over that step's own length, steps long and short in turn (Stage 260)") {
+	// its light is set at a step's start from the step before's burning, which was read over the step being taken: a
+	// short step after a long one radiated twice its share, a long one after a short half (TDD 233, Open; TDD 260)
+	auto l = open(bench());
+	must(*l, R"({"do": "light", "burner": "lamp"})");
+	run(*l, 22.0);
+	REQUIRE(item(*l, "lamp").lit);
+	const int64_t was = l->step_ticks();
+	double before = 0.0, least = 1e9, most = 0.0;
+	std::string why;
+	for (int k = 0; k < 40; ++k) {
+		l->set_step_ticks(k % 2 == 0 ? lab::STEP_TICKS : lab::STEP_TICKS / 2);
+		REQUIRE_MESSAGE(l->advance(1, why), why);
+		REQUIRE(!l->failed());
+		const auto [light, burning] = light_and_burning(*l);
+		if (k >= 1) {
+			const double share = light / (lab::flame::spirit().radiant_fraction * before);
+			least = std::min(least, share);
+			most = std::max(most, share);
+		}
+		before = burning;
+	}
+	l->set_step_ticks(was);
+	MESSAGE("a step's light over its share of the burning before it, steps of 1/60 and 1/120 s in turn: " << least << " to " << most);
+	// (within 10 %: the light's edge is set from the zone's temperature at the step's start; the zone moves in the step)
+	CHECK(least > 0.9);
+	CHECK(most < 1.1);
 }
 
 TEST_CASE("measured: Sibulkin's laminar stagnation point, h = 0.763 (beta rho mu)^0.5 Pr^-0.6 cp, beta = U / d, is a spirit burner's heat to what stands over it (Stage 124)") {

@@ -3,6 +3,7 @@
 // them; each element's group the screen's region it lies in; an element under an open panel, or on a layer a press
 // does not reach (the list over the lab, the closing question over everything), left out.
 #include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -216,6 +217,22 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		return s;
 	};
+	// (Stage 273) an item's headline: the line the readout draws under its title ("flask (vessel, bench)"), as shown
+	const auto headline = [&](const ItemView &v) {
+		const std::string title = v.id + " (";
+		bool after = false;
+		for (const DrawCommand &c : drawn.commands) {
+			if (c.type != DrawCommand::Text || c.x < READOUT.x || c.x >= READOUT.x + READOUT.w || c.y < READOUT.y) {
+				continue;
+			}
+			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
+			if (after && !t.empty()) {
+				return t;
+			}
+			after = after || t.rfind(title, 0) == 0;
+		}
+		return std::string();
+	};
 	const auto painted_on = [&](const Rect &r) {
 		for (const DrawCommand &c : drawn.commands) {
 			if (c.type == DrawCommand::Rect && c.color == BUTTON_ON && std::abs(c.x - r.x) < 1 && std::abs(c.y - r.y) < 1 && std::abs(c.w - r.w) < 1 && std::abs(c.h - r.h) < 1) {
@@ -264,11 +281,19 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if ((e.state & a11y::Held) != 0) {
 				e.group = "hand"; // (what the hand carries goes where the focus goes: in no group, no stop of Tab's or the arrows')
 			}
+			e.value = headline(v); // (Stage 273) what the readout's first line under its title says, where it shows this item
+			if (const std::string colour = colour_said(i); !colour.empty() && colour_reader.settled) {
+				e.value += (e.value.empty() ? "colour: " : "; colour: ") + colour; // (its colour as drawn, once read)
+			}
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
 		}
 		if (e.label.empty()) {
 			e.label = a11y::words_of(name);
+		}
+		if (Rect track; e.role == a11y::Role::Slider && !starts(name, "speed:")) {
+			double share = 0.0, stop = 0.0;
+			e.value = slider_at(name, track, share, stop) ? slider_said(name, share) : std::string(); // (Stage 273) its setting
 		}
 		if (starts(name, "speed:")) {
 			char at[32];
@@ -335,6 +360,57 @@ auto Ui::Impl::kb_rect(const std::string &name, Rect &r) const -> bool {
 	return true;
 }
 
+auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, double &stop) const -> bool {
+	stop = 0.05;
+	if (starts(name, "panel:slider@")) {
+		float x = 0.0f, y = 0.0f;
+		if (!locate_area(name, x, y, nullptr)) {
+			return false; // (no pour panel, or nothing in it to pour)
+		}
+		track = pour_slider();
+		share = pour_fraction;
+		return true;
+	}
+	const size_t colon = name.find(':'), at = name.find('@');
+	if (at == std::string::npos || colon == std::string::npos) {
+		return false;
+	}
+	const std::string family = name.substr(0, colon + 1);
+	if (family != "valve:" && family != "cap:" && family != "nm:") {
+		return false;
+	}
+	const int i = item_index(name.substr(colon + 1, at - colon - 1));
+	if (i < 0 || !valve_rect(i, track)) {
+		return false;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	if (v.kind == "burner") {
+		share = v.valve;
+	} else if (slider_kind(v.kind) != nullptr) {
+		share = nm_share(v.nm);
+		stop = 5.0 / (spectro::model().last_nm - spectro::model().first_nm);
+	} else {
+		share = v.cap;
+	}
+	return true;
+}
+
+auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::string {
+	if (starts(name, "panel:slider@")) {
+		return text_of("%.0f%% of its liquid", 100.0 * share);
+	}
+	const size_t colon = name.find(':'), at = name.find('@');
+	const int i = at == std::string::npos ? -1 : item_index(name.substr(colon + 1, at - colon - 1));
+	if (i < 0) {
+		return std::string();
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	if (slider_kind(v.kind) != nullptr) {
+		return text_of("%.0f nm", nm_at(share));
+	}
+	return v.kind == "burner" && !v.lamp.empty() ? text_of("power %.0f%%", 100.0 * share) : text_of("%.0f%% open", 100.0 * share);
+}
+
 auto Ui::Impl::paint_focus() -> void {
 	Rect r;
 	if (!kb_shown || kb_focus.empty() || !kb_rect(kb_focus, r)) {
@@ -383,12 +459,49 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		const std::string under = r.w > 0 ? name_at(r.cx(), r.cy(), "") : std::string();
 		for (const a11y::Element &x : tree) {
 			if (!under.empty() && x.name == under && starts(under, "item:")) {
-				said += ", " + x.label;
+				said += ", " + x.label + (x.value.empty() ? std::string() : ", " + x.value); // (Stage 273: its readings and colour, as an item's own words)
 			}
 		}
 		spoken = said;
 	} else if (e != nullptr) {
 		spoken = a11y::spoken(*e);
+	}
+	const a11y::Element *now = focused_element(tree);
+	value_watched = said_value = now != nullptr ? now->value : std::string(); // (said with the move: said again only once it changes and holds)
+	value_since = said_at = a11y_clock;
+}
+
+auto Ui::Impl::focused_element(const std::vector<a11y::Element> &tree) const -> const a11y::Element * {
+	std::string name = kb_focus;
+	if (starts(name, "square:")) {
+		Rect r;
+		name = kb_rect(name, r) ? name_at(r.cx(), r.cy(), "") : std::string();
+	}
+	for (const a11y::Element &x : tree) {
+		if (!name.empty() && x.name == name) {
+			return &x;
+		}
+	}
+	return nullptr;
+}
+
+auto Ui::Impl::say_settled(double seconds) -> void {
+	a11y_clock += seconds > 0.0 ? seconds : 0.0;
+	if (!kb_shown || kb_focus.empty()) {
+		return;
+	}
+	const std::vector<a11y::Element> tree = elements_now(list); // (the frame last drawn: what the screen shows)
+	const a11y::Element *e = focused_element(tree);
+	const std::string value = e != nullptr ? e->value : std::string();
+	if (value != value_watched) {
+		value_watched = value;
+		value_since = a11y_clock;
+		return;
+	}
+	if (!value.empty() && value != said_value && a11y_clock - value_since >= SETTLED_S && a11y_clock - said_at >= SAID_EVERY_S) {
+		spoken = e->label + ", " + value;
+		said_value = value;
+		said_at = a11y_clock;
 	}
 }
 
@@ -491,8 +604,23 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
 		return true;
 	}
-	if (e.role == a11y::Role::Slider && dx != 0 && starts(e.name, "speed:")) {
-		const uint32_t speed_key = dx < 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
+	if (Rect track; e.role == a11y::Role::Slider && !starts(e.name, "speed:")) {
+		// (Stage 273) a slider a stop on: Right and Up up, Left and Down down; the press a click at that value makes
+		double share = 0.0, stop = 0.0;
+		if (slider_at(e.name, track, share, stop)) {
+			const double next = std::clamp(share + (dx > 0 || dy < 0 ? stop : -stop), 0.0, 1.0);
+			const float x = track.x + track.w * static_cast<float>(next), y = track.cy();
+			kb_pressing = true;
+			ui.pointer(x, y, false);
+			ui.pointer(x, y, true);
+			ui.pointer(x, y, false);
+			kb_pressing = false;
+			spoken = slider_said(e.name, next);
+		}
+		return true;
+	}
+	if (e.role == a11y::Role::Slider && starts(e.name, "speed:")) {
+		const uint32_t speed_key = dx < 0 || dy > 0 ? '-' : '='; // (the speed's own keys: a step slower, a step faster; recorded as they are)
 		recorded("k", { static_cast<double>(Ui::KeyText), static_cast<double>(speed_key) });
 		type(Ui::KeyText, speed_key);
 		char said[48];

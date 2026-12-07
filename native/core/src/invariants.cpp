@@ -1215,6 +1215,7 @@ Violations check_V1(const SpeciesTable &table, const StepTrace &trace) {
 		if (!meta.rigid || meta.sealed) {
 			continue; // a sealed cell is full by definition: its pressure follows (Stage 28)
 		}
+		const bool holds_over = (meta.off & process_bit(Process::Overflow)) != 0; // (Stage 266: it holds what would spill)
 		const Thermal thermal = thermal_state(table, trace.after.cells[c], &meta);
 		if (!thermal.defined || !(thermal.temperature > 0.0)) {
 			continue; // T3 reports it
@@ -1230,7 +1231,7 @@ Violations check_V1(const SpeciesTable &table, const StepTrace &trace) {
 		const double excess = fill.gas + fill.condensed - meta.volume;
 		const double tolerance = static_cast<double>(table.species_count() + 1) * MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / meta.room + 1e-9 * meta.volume;
 		const bool starved = c < trace.starved.size() && trace.starved[c] != 0;
-		if (excess > tolerance || (excess < -tolerance && !starved)) {
+		if ((excess > tolerance && !holds_over) || (excess < -tolerance && !starved)) {
 			char buffer[200];
 			std::snprintf(buffer, sizeof buffer, "V1: step %lld: rigid cell %lld of %.6g m^3 is %s by %.6g m^3", static_cast<long long>(trace.step),
 					static_cast<long long>(c), meta.volume, excess > 0.0 ? "over-full" : "under-full", excess > 0.0 ? excess : -excess);
@@ -1332,8 +1333,8 @@ Violations check_V2(const SpeciesTable &table, const StepTrace &trace) {
 	}
 	for (size_t c = 0; c < trace.after.cells.size() && out.size() < MAX_MESSAGES; ++c) {
 		const CellMeta &meta = trace.meta[c];
-		if (!meta.rigid) {
-			continue;
+		if (!meta.rigid || (!meta.sealed && (meta.off & process_bit(Process::Overflow)) != 0)) {
+			continue; // (Stage 266: an open one the overflow is held off in holds what would spill)
 		}
 		// (Stage 88) a sealed cell's liquids at its own pressure: squeezed, they fit; its solids alone can be too much
 		const Fill fill = fill_of(table, trace.after.cells[c], volume_kelvin(table, trace, c), meta.sealed ? &meta : nullptr);
@@ -1354,8 +1355,9 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 	}
 	const int64_t slack = table.species_count() + 1; // quanta: what moving gas rounds by
 	for (size_t c = 0; c < trace.after.cells.size(); ++c) {
-		if (trace.meta[c].reservoir || trace.meta[c].frozen) {
-			continue; // (Stage 61: a frozen cell's state stands as it was; no process holds it to its equilibria)
+		if (trace.meta[c].reservoir || trace.meta[c].frozen || (trace.meta[c].off & process_bit(Process::Settle)) != 0) {
+			continue; // (Stage 61: a frozen cell's state stands as it was; no process holds it to its equilibria; Stage 266: nor
+					  // one the settling is held off in)
 		}
 		const CellState &cell = trace.after.cells[c];
 		// (Stage 119) the cell's thermal state and its gas worked out once for all its equilibria, not once each (the same
@@ -1477,12 +1479,32 @@ Chains chains_of(const StepTrace &trace) {
 }
 } // namespace
 
+// (Stage 266) a column the column's part is held off in, in any of its cells: what stratifying keeps it to, it is not
+bool column_held_off(const StepTrace &trace, const Chains &chains, size_t top) {
+	const size_t cells = trace.meta.size();
+	const auto off = [&](size_t c) { return c < cells && (trace.meta[c].off & process_bit(Process::Column)) != 0; };
+	if (off(top)) {
+		return true;
+	}
+	for (const int32_t head : chains.lowers[top]) {
+		size_t hops = 0;
+		for (int32_t at = head; at >= 0 && static_cast<size_t>(at) < cells && hops++ < cells;) {
+			if (off(static_cast<size_t>(at))) {
+				return true;
+			}
+			const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
+			at = next.empty() ? -1 : next.front();
+		}
+	}
+	return false;
+}
+
 Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	const size_t cells = trace.after.cells.size();
 	const Chains chains = chains_of(trace);
 	for (size_t top = 0; top < cells && out.size() < MAX_MESSAGES; ++top) {
-		if (chains.lowers[top].empty() || chains.lower[top]) {
+		if (chains.lowers[top].empty() || chains.lower[top] || column_held_off(trace, chains, top)) {
 			continue;
 		}
 		const CellMeta &m = trace.meta[top];
@@ -1531,6 +1553,7 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 			continue;
 		}
 		const bool split = heads.size() == 2;
+		const bool kept = !column_held_off(trace, chains, top); // (Stage 266: what its contents are is stratifying's)
 		if (heads.size() > 2) {
 			out.push_back(text("L2: step %lld: column %lld has %lld sides", static_cast<long long>(trace.step), static_cast<long long>(top), static_cast<long long>(heads.size())));
 			continue;
@@ -1572,7 +1595,7 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 				}
 				return false;
 			}();
-			if (split && other_holds && whole > 0.0 && held > head.share * whole * (1.0 + 1e-9)) {
+			if (kept && split && other_holds && whole > 0.0 && held > head.share * whole * (1.0 + 1e-9)) {
 				char buffer[200];
 				std::snprintf(buffer, sizeof buffer, "L2: step %lld: a side of column %lld holds %.6g m^3, past its share of the vessel", static_cast<long long>(trace.step),
 						static_cast<long long>(top), held);
@@ -2588,6 +2611,56 @@ Violations check_J4(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
+Violations check_K0(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	const auto bit = [](Process p) { return process_bit(p); };
+	const auto cell_off = [&](CellId c, Process p) { return cell_in(trace, c) && (trace.meta[static_cast<size_t>(c.index)].off & bit(p)) != 0; };
+	const auto name = [](Process p) { return std::string("K0: the ") + (static_cast<size_t>(p) < PROCESS_PARTS ? PROCESS_NAMES[static_cast<size_t>(p)] : "none"); };
+	for (const LedgerEntry &entry : trace.ledger) {
+		if (out.size() >= MAX_MESSAGES) {
+			break;
+		}
+		const Process p = entry.process;
+		if (p == Process::None) {
+			continue; // (a command's, between the step's parts)
+		}
+		switch (entry.kind) {
+		case LedgerEntry::Kind::Transfer: {
+			if (p == Process::Settle) {
+				break; // (the settling's mask is its equilibria's)
+			}
+			const auto e = static_cast<size_t>(entry.edge.index);
+			const bool along = entry.edge.index >= 0 && e < trace.edges.size() && (trace.edges[e].off & bit(p)) != 0;
+			if (along || cell_off(entry.from, p) || cell_off(entry.to, p)) {
+				out.push_back(name(p) + text(" held off: step %lld: moved along edge %lld, from cell %lld to %lld", static_cast<long long>(trace.step),
+						static_cast<long long>(entry.edge.index), static_cast<long long>(entry.from.index), static_cast<long long>(entry.to.index)));
+			}
+			break;
+		}
+		case LedgerEntry::Kind::Transform:
+			if (cell_off(entry.from, p)) {
+				out.push_back(name(p) + text(" held off: step %lld: transformed cell %lld", static_cast<long long>(trace.step), static_cast<long long>(entry.from.index)));
+			}
+			break;
+		case LedgerEntry::Kind::Resize:
+			if (p != Process::Settle && cell_off(entry.from, p)) {
+				out.push_back(name(p) + text(" held off: step %lld: resized cell %lld", static_cast<long long>(trace.step), static_cast<long long>(entry.from.index)));
+			}
+			break;
+		case LedgerEntry::Kind::Conduct:
+			for (const Leg &leg : entry.legs) {
+				if (cell_off(leg.a, p) || cell_off(leg.b, p)) {
+					out.push_back(name(p) + text(" held off: step %lld: ran a leg from cell %lld to %lld", static_cast<long long>(trace.step),
+							static_cast<long long>(leg.a.index), static_cast<long long>(leg.b.index)));
+					break;
+				}
+			}
+			break;
+		}
+	}
+	return out;
+}
+
 Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria) {
 	if (!well_formed(table, trace)) {
 		return Violations{ text("SHAPE: step %lld: the trace's cell or species counts disagree", static_cast<long long>(trace.step)) };
@@ -2603,7 +2676,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

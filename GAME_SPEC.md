@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.263.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.279.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -398,6 +398,117 @@ infinite affinity, consuming it is impossible.
 Rates carry an **affinity factor** `f(A)`: `1 − e^(−A/RT)` for `A > 0`, `−(1 − e^(A/RT))` for
 `A < 0`. It lies in [−1, 1], has the sign of `A` and vanishes with it, so a process stops at
 equilibrium and runs backwards past it.
+
+### 4.7 The step's parts, held off (Stage 266)
+
+The step is a list of parts, in the order of §4.5 (`Simulation::run_processes`, its table `STEP_PARTS`):
+
+1. a sealed vessel sized;
+2. an open vessel's plunger;
+3. the rated reactions;
+4. each circuit;
+5. heat;
+6. the rated reactions again, where the heat solve foretells;
+7. work (a stirrer, a pump);
+8. drains;
+9. exchange at mouths;
+10. the column (its stratifying, its tubes, what crosses a tube's ports);
+11. the settling;
+12. the overflow;
+13. the rated reactions closed.
+
+Each part is one of nine processes: reaction, heat, drain, settle, overflow, work, column, exchange and circuit. Each
+entry of the ledger names the process that made it (`LedgerEntry::process`). The first eight are `StepFlows`' rows
+(§13.6); the circuit's legs are booked in its `conduct` entry. An entry made outside the step's parts names none: a
+command's.
+
+**Held off.** A cell (`CellMeta::off`) and an edge (`Edge::off`) each hold a bit for each process. A process held off
+in a cell, or along an edge, moves nothing there. This is the redesign's "a mask by process on cells and links"
+(T-CORE-8); the physics knobs (T-KNOB-1) are made of it. What "nothing" is, process by process:
+
+| Process | Held off in a cell | Held off along an edge |
+|---|---|---|
+| reaction | its rated reactions do not run (its fast equilibria are the settling's) | — |
+| heat | no heat is conducted into or out of it | no heat along it |
+| drain | nothing drains into or out of it | nothing drains along it |
+| settle | its fast equilibria are held (no transform), whoever asks: the settling, the closure, the overflow's spill | — (a vessel's filling and its closure are its mechanics) |
+| overflow | an open rigid cell keeps what would spill; nothing spills into a spill cell held off | nothing spills along it |
+| work | an open vessel's plunger stands; a column with it is not sized | a stirrer's power and a pump (its edge or its work's edge) do nothing |
+| column | its vessel's column is not stratified, its split sides do not exchange; a tube through it is not tended | nothing crosses it between a tube's slugs or at a port |
+| exchange | no gas is exchanged at a mouth it is an end of | no gas exchanged along it |
+| circuit | an electrode's contact with it carries nothing, and the current takes no path through it: a switch open there | the current takes no path along it |
+
+- **An edge's bits and its ends' bits.** A process is held off along an edge when the edge's bit is set or either of
+  its ends' bits is.
+- **Some parts take a whole structure.** A column, a split vessel and a tube are each passed by as a whole where any of
+  their cells or edges holds the bit.
+- **When masks change.** They are set between steps only.
+- **The world's own cells hold none.** These are gravity's and the surface's reservoirs: what falls is weighed,
+  whatever moves it.
+- **Save and digest.** A cell's and an edge's bits are saved and digested only where they are set (`off`). A world with
+  none set steps, saves and digests as before.
+- **What the checks allow.** A check that asks for what a process does passes by where that process is held off:
+  - P1: a cell's fast equilibria;
+  - V1 and V2: an open rigid cell exactly full, its overflow held off;
+  - L1, and L2's shares: a column's layers.
+
+**K0** (§18) holds the rest: no entry a part held off made crosses an edge it is held off along, nor changes a cell it
+is held off in.
+
+### 4.8 Links by kind (Stage 267)
+
+What an edge is a link of follows from its own fields (`link_kinds`). One edge may be several kinds: a tube's run is a
+conduit's too, and a drain may conduct heat.
+
+| Kind | Its fields |
+|---|---|
+| drain | `drain` |
+| work | a stirrer's or a holder's, `power` ≠ 0 |
+| column | `column` |
+| side | `side` |
+| mouth | `exchange` or `convection` > 0 |
+| conduit | `conduit` with pieces |
+| tube | `tube` ≥ 0 |
+| pump | `pumps` |
+
+Heat is no kind of its own: the heat network (§5) takes every edge with a conductance.
+
+**Lists, in index order.**
+- The world keeps each kind's edges in index order (`World::links`), and each cell's own edges in index order
+  (`World::edges_of`).
+- Every call that makes an edge or changes one of these fields keeps both lists. A value set to nought takes the edge
+  off its kind's list.
+- A build makes the same lists from the edges alone (`links_kept`).
+
+**What reads them.** Each process walks its own kind's list, not every edge, and a walk from a cell walks that cell's
+list, in the order the whole scan met them, so every result is as before.
+
+| Reader | Its list |
+|---|---|
+| the stirrer's work | work |
+| the pumps | pump |
+| the drains | drain |
+| the mouths' exchange | mouth |
+| the closure's conduits | conduit |
+| the columns and the sides | column and side |
+| the gas tree | each cell's own |
+| an electrode's contacts and a tube's ports | the rod's and the slug's own |
+| the circuit's liquid paths and its energy tree | each cell's own |
+| the overflow's spill edge | the cell's own |
+| gravity's and the surface's edges | the cell's own |
+
+The work's kept remainders are cleared where an edge does no work, as the scan of every edge did.
+
+**A circuit's elements are links of the graph** (`World::circuit_links`).
+- Each element joins two nodes: an electrode's rod by its terminal, or a junction, which is a terminal that is no
+  electrode's.
+- `World::joined` gives the cells one part of the bench is: those joined by open edges and by the circuit's elements.
+  A reservoir is reached and goes no further, so the room's air bounds each vessel rather than joining them all.
+
+**What stays as it was.**
+- An electrode's contact and a tube's port are still made in the step, where a liquid first wets a rod or a port (their
+  edges' order is the save's and the digest's). The lists find them rather than a scan.
+- The heat network still takes every edge.
 
 **Demo subset:** all of §4 except polynomial `Cp` and `U` cells.
 **Status:** Stage 1 implements §4.1 (formula, phase, charge, derived atoms and molar mass), §4.2
@@ -3525,8 +3636,8 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   a build that has not the global has not its statement. **Every pass compiles off the GPU** (Stage 259): each of
   the host's passes' sources, assembled as the host assembles it, is compiled by the shading language's own
   compiler at every gate (ctest `shader_compiles`), and what a pass holds is counted from its SPIR-V and held
-  (`tools/pass_budget.json`): its instructions, and its `main` with every call written out where it is made, once
-  constants are carried through. What the device takes to compile a pass cold is measured in a window
+  (`tools/pass_budget.json`; Stage 279: within 2 % over the record, on every machine alike): its instructions, and
+  its `main` with every call written out where it is made, once constants are carried through. What the device takes to compile a pass cold is measured in a window
   (`make compile-cost`), and does not follow that count: a change's gain there is measured, not reckoned.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
@@ -6294,6 +6405,28 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
   focus is there; each bounded, and never with a pointer's place, button or text. `data/plays/keyboard.json` plays
   the fizz experiment to its end by keys alone.
 
+**Its second part** (Stage 273, `docs/TDD_273_ACCESSIBILITY_COLOUR.md`; D29): colour is never the only sign, every
+slider answers the arrows, and a reading is said once it settles.
+
+- **A colour named**: what the readout shows of a thing (§13.1: the item under the pointer, chosen or carried) says
+  its colour as drawn, "colour: bluish green, lightness 62":
+  - *what is named*: what reaches the eye from a small disc (the probe's, §12) at the centre of what the thing holds
+    (a vessel's contents; a vessel empty: its body's centre; only vessels so far, the TDD's Open), read by the probe's own sampling
+    through the pass's per-pixel source under the room's light: what the screen shows there, its glass, its depth
+    and what lies behind it included;
+  - *its name*: the nearest of a fixed list of everyday names (about thirty, from a published system: the TDD and
+    `docs/DATA_SOURCES.md`) by the CIEDE2000 difference; *its lightness*: its CIE L* (0 black, 100 the room's
+    white), whole;
+  - read a few rays a frame (a share of the probes' budget), and named once its name and lightness have held over
+    its last reads; until then "colour: reading". It reads again where the thing, its contents or the light change.
+- **Values**: a slider's is its setting in its own unit (a valve "40 % open", a wavelength "520 nm", the clock
+  "10x"); an item's is its headline reading (what its readout's first measured line says) and its colour.
+- **Every slider by the arrows**: on a focused slider Left and Down step it down, Right and Up up, by a stop of its own
+  (a share's twentieth; a wavelength's 5 nm; the clock's stops), each step the click at that value; the value it
+  comes to is said.
+- **Readings said as they settle**: the focused element's value is said once it has held what it shows for a second,
+  and no more often than every two seconds (the focus's own move is said at once, as before).
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6524,6 +6657,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
 | D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
+| D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -6584,6 +6718,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | J2 | A circuit runs downhill (Stage 110): each interface's extent has the sign of its electrochemical affinity, A + nF(V_metal − φ_solution), as the cells were when the step began; each ionic segment's charge goes the way of its potential's fall less its diffusion potential; every passive element (a lead, a meter, a resistor, an LED) takes energy (V Q ≥ 0); only a supply takes work from the mains | exact (Stage 155: a segment's ions against its current past two quanta and the electrons of the circuit's interfaces together, its spanning tree's rounding) | 110 |
 | J3 | A circuit's current is its law's (Stage 110): each interface's the Butler–Volmer law capped by its limiting current (§9) recomputed from its data and its recorded overpotential, each segment's its potential's fall less its diffusion potential over its resistance recomputed from the conductivity and the geometry, each ion's share of a segment's charge its transport number in the cell it leaves, every node's currents summing to nought; within the rounding of whole quanta and the solve's tolerance | tolerance (Stage 155: a monovalent ion within two wholes where a divalent one takes part: it closes the odd unit) | 110 |
 | J4 | A circuit's energy is its work and its heats (Stage 110): the mains gives each supply's V Q (Stage 139: held to it) and the room takes each load's V Q, to a quantum a leg; each liquid cell takes, besides the enthalpy of what it gained and lost, its interfaces' η Q and reversible heat and its share of each segment's I² R dt | tolerance | 110, 139 |
+| K0 | A part held off moves nothing (Stage 266, §4.7): no ledger entry a step's process made (`LedgerEntry::process`) crosses an edge that process is held off along (the edge's bit or either end's), changes a cell it is held off in (a transform, a resize), or runs a circuit's leg through one; the settling's mask holds its equilibria alone. It fires on a heat transfer along an edge, or into a cell, held off for heat, and on a transform in a cell held off for the process that made it; not on another process's bit, nor on an entry made outside the step's parts | exact | 266 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 

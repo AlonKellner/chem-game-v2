@@ -11,6 +11,9 @@
 
 namespace chem {
 
+// (Stage 266) the world's own cells (gravity's, the surface's): what falls is weighed, whatever moves it; none is held off
+static bool own_cell(const CellMeta &m) { return m.reservoir && (m.gravity || m.surface); }
+
 const char *refusal_text(Refusal r) {
 	switch (r) {
 		case Refusal::None:
@@ -268,6 +271,13 @@ World::Builder &World::Builder::set_mixing(CellId cell, double mixing) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_off(CellId cell, uint16_t off) {
+	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
+		meta_[static_cast<size_t>(cell.index)].off = off;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_boundary(CellId cell, bool frozen, bool retired) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
 		meta_[static_cast<size_t>(cell.index)].frozen = frozen || retired;
@@ -387,8 +397,17 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		if (!good_conductance(e.conductance)) {
 			return refuse("a conductance is negative or not finite");
 		}
+		if ((e.off & ~ALL_PROCESSES) != 0 || (e.off != 0 && (own_cell(meta_[static_cast<size_t>(e.a.index)]) || own_cell(meta_[static_cast<size_t>(e.b.index)])))) {
+			return refuse("an edge holds off a part that is none, or one of the world's own cells' edges does"); // (Stage 266)
+		}
+	}
+	for (const CellMeta &m : meta_) {
+		if ((m.off & ~ALL_PROCESSES) != 0 || (m.off != 0 && own_cell(m))) {
+			return refuse("a cell holds off a part that is none, or one of the world's own cells does"); // (Stage 266)
+		}
 	}
 	world.edges_ = edges_;
+	world.link_all(); // (Stage 267)
 	world.refresh_sealed();
 	for (const Set &s : amounts_) {
 		if (!known_cell(s.cell)) {
@@ -603,7 +622,7 @@ Refusal World::resize_column_top(CellId top, double volume) {
 			note_before(top); // (Stage 88: a sealed vessel's top: its state before is read in its volume then)
 			LedgerEntry entry{ LedgerEntry::Kind::Resize, EdgeId{}, top, CellId{}, {}, Energy{}, 0 };
 			entry.volume = volume;
-			ledger_.push_back(std::move(entry));
+			book(std::move(entry));
 		}
 		m.volume = volume;
 		touch(static_cast<size_t>(top.index));
@@ -712,7 +731,7 @@ Refusal World::move_piston(CellId cell, double volume, double force, double pres
 		// replay reads what ran before the move in the volume it then had (T1), as a vessel's sizing is (Stage 88)
 		LedgerEntry entry{ LedgerEntry::Kind::Resize, EdgeId{}, cell, CellId{}, {}, Energy{}, 0 };
 		entry.volume = now.volume;
-		ledger_.push_back(std::move(entry));
+		book(std::move(entry));
 	}
 	return refused;
 }
@@ -760,6 +779,163 @@ Refusal World::set_mixing(CellId cell, double mixing) {
 		touch(static_cast<size_t>(cell.index)); // (Stage 75: set again as it was, it draws none)
 	}
 	return Refusal::None;
+}
+
+// (GAME_SPEC §4.7, Stage 266) the step's parts held off: between steps, as the mixing; the world's own cells hold none
+Refusal World::set_off(CellId cell, uint16_t off) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if ((off & ~ALL_PROCESSES) != 0 || (off != 0 && own_cell(meta_[static_cast<size_t>(cell.index)]))) {
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].off != off) {
+		meta_[static_cast<size_t>(cell.index)].off = off;
+		++topology_version_; // (what the step's parts read their cells and edges by: the gas tree, the columns)
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
+Refusal World::set_edge_off(EdgeId edge, uint16_t off) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if ((off & ~ALL_PROCESSES) != 0 || (off != 0 && (own_cell(meta_[static_cast<size_t>(e.a.index)]) || own_cell(meta_[static_cast<size_t>(e.b.index)])))) {
+		return Refusal::BadValue;
+	}
+	if (e.off != off) {
+		e.off = off;
+		++topology_version_;
+	}
+	return Refusal::None;
+}
+
+// (GAME_SPEC §4.8, Stage 267) the edges by kind and by cell: kept by every call that makes an edge or changes what it is
+void World::adjoin(size_t edge) {
+	const Edge &e = edges_[edge];
+	const size_t most = static_cast<size_t>(std::max(e.a.index, e.b.index)) + 1;
+	if (adjacent_.size() < most) {
+		adjacent_.resize(most);
+	}
+	adjacent_[static_cast<size_t>(e.a.index)].push_back(static_cast<int32_t>(edge));
+	adjacent_[static_cast<size_t>(e.b.index)].push_back(static_cast<int32_t>(edge));
+	if (kinds_.size() <= edge) {
+		kinds_.resize(edge + 1, 0);
+	}
+	relink(edge);
+}
+
+void World::relink(size_t edge) {
+	const uint16_t now = link_kinds(edges_[edge]), was = kinds_[edge];
+	if (now == was) {
+		return;
+	}
+	const auto at = static_cast<int32_t>(edge);
+	for (size_t k = 0; k < LINK_KINDS; ++k) {
+		const auto bit = static_cast<uint16_t>(1u << k);
+		std::vector<int32_t> &list = links_[k];
+		if ((now & bit) != 0 && (was & bit) == 0) {
+			list.insert(std::lower_bound(list.begin(), list.end(), at), at);
+		} else if ((now & bit) == 0 && (was & bit) != 0) {
+			list.erase(std::lower_bound(list.begin(), list.end(), at));
+		}
+	}
+	kinds_[edge] = now;
+}
+
+void World::link_all() {
+	kinds_.assign(edges_.size(), 0);
+	for (std::vector<int32_t> &list : links_) {
+		list.clear();
+	}
+	adjacent_.assign(meta_.size(), {});
+	for (size_t e = 0; e < edges_.size(); ++e) {
+		adjoin(e);
+	}
+}
+
+bool World::links_kept() const {
+	World fresh;
+	fresh.edges_ = edges_;
+	fresh.meta_ = meta_;
+	fresh.link_all();
+	std::vector<std::vector<int32_t>> mine = adjacent_, theirs = fresh.adjacent_;
+	mine.resize(std::max(mine.size(), theirs.size()));
+	theirs.resize(mine.size());
+	return fresh.kinds_ == kinds_ && fresh.links_ == links_ && mine == theirs;
+}
+
+std::vector<World::CircuitLink> World::circuit_links() const {
+	std::vector<CircuitLink> out;
+	const auto rods = static_cast<int32_t>(circuit_.electrodes.size());
+	const auto node = [&](int32_t terminal) {
+		return terminal < 0 ? -1 : terminal < rods ? circuit_.electrodes[static_cast<size_t>(terminal)].cell.index : cell_count() + terminal;
+	};
+	for (size_t k = 0; k < circuit_.elements.size(); ++k) {
+		const Circuit::Element &e = circuit_.elements[k];
+		const int32_t a = node(e.a), b = node(e.b);
+		if (a >= 0 && b >= 0) {
+			out.push_back(CircuitLink{ static_cast<int32_t>(k), a, b });
+		}
+	}
+	return out;
+}
+
+std::vector<CellId> World::joined(CellId cell) const {
+	if (!known(cell)) {
+		return {};
+	}
+	const auto cells = static_cast<size_t>(cell_count());
+	const std::vector<CircuitLink> wires = circuit_links();
+	const size_t nodes = cells + static_cast<size_t>(std::max<int32_t>(circuit_.terminals, 0));
+	std::vector<std::vector<int32_t>> wired(nodes);
+	for (const CircuitLink &w : wires) {
+		if (static_cast<size_t>(w.a) < nodes && static_cast<size_t>(w.b) < nodes) {
+			wired[static_cast<size_t>(w.a)].push_back(w.b);
+			wired[static_cast<size_t>(w.b)].push_back(w.a);
+		}
+	}
+	std::vector<uint8_t> seen(nodes, 0);
+	std::vector<int32_t> order{ cell.index };
+	seen[static_cast<size_t>(cell.index)] = 1;
+	for (size_t k = 0; k < order.size(); ++k) {
+		const auto at = static_cast<size_t>(order[k]);
+		const auto visit = [&](int32_t other) {
+			if (other >= 0 && static_cast<size_t>(other) < nodes && !seen[static_cast<size_t>(other)]) {
+				seen[static_cast<size_t>(other)] = 1;
+				order.push_back(other);
+			}
+		};
+		if (at < cells && k > 0 && meta_[at].reservoir) {
+			continue; // (a reservoir bounds a part: the room's air joins every vessel to it, not each vessel to the others)
+		}
+		if (at < cells) {
+			for (const int32_t x : edges_of(CellId{ static_cast<int32_t>(at) })) {
+				const Edge &e = edges_[static_cast<size_t>(x)];
+				if (e.open) {
+					visit(e.a.index == static_cast<int32_t>(at) ? e.b.index : e.a.index);
+				}
+			}
+		}
+		for (const int32_t other : wired[at]) {
+			visit(other);
+		}
+	}
+	std::vector<CellId> out;
+	for (size_t c = 0; c < cells; ++c) {
+		if (seen[c]) {
+			out.push_back(CellId{ static_cast<int32_t>(c) });
+		}
+	}
+	return out;
 }
 
 Energy World::energy(CellId cell) const {
@@ -939,7 +1115,7 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 	}
 	src.energy -= energy.quanta;
 	dst.energy += energy.quanta;
-	ledger_.push_back(LedgerEntry{ LedgerEntry::Kind::Transfer, edge, from, to, std::move(moved), energy, 0 });
+	book(LedgerEntry{ LedgerEntry::Kind::Transfer, edge, from, to, std::move(moved), energy, 0 });
 	return Refusal::None;
 }
 
@@ -978,7 +1154,7 @@ Refusal World::transform(CellId cell, const Reaction &reaction, int64_t extent) 
 		state.amount[static_cast<size_t>(d.species.index)] += d.amount.quanta;
 		tend_particles(state, d.species);
 	}
-	ledger_.push_back(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(delta), Energy{}, extent });
+	book(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(delta), Energy{}, extent });
 	return Refusal::None;
 }
 
@@ -1035,7 +1211,7 @@ Refusal World::settle(CellId cell, std::span<const SpeciesAmount> delta) {
 			moved.push_back(d);
 		}
 	}
-	ledger_.push_back(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(moved), Energy{}, 0 });
+	book(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(moved), Energy{}, 0 });
 	return Refusal::None;
 }
 
@@ -1208,7 +1384,7 @@ Refusal World::conduct(std::span<const Leg> legs) {
 	}
 	LedgerEntry entry{ LedgerEntry::Kind::Conduct, EdgeId{}, CellId{}, CellId{}, {}, Energy{}, 0 };
 	entry.legs.assign(legs.begin(), legs.end());
-	ledger_.push_back(std::move(entry));
+	book(std::move(entry));
 	return Refusal::None;
 }
 
@@ -1223,6 +1399,7 @@ Refusal World::connect(CellId a, CellId b, PhaseMask phases, EdgeId *made, doubl
 		return Refusal::SameCell;
 	}
 	edges_.push_back(Edge{ a, b, phases, true, conductance });
+	adjoin(edges_.size() - 1);
 	++topology_version_;
 	refresh_sealed();
 	if (made != nullptr) {
@@ -1263,6 +1440,7 @@ CellId World::add_layer_under(CellId lower, Refusal *why) {
 	Edge e{ made, lower, PHASES_ALL, true, 0.0 };
 	e.column = true;
 	edges_.push_back(e);
+	adjoin(edges_.size() - 1);
 	++topology_version_;
 	// (Stage 88) under a sealed vessel's top it stands at the vessel's pressure, as the cell over it does
 	refresh_sealed();
@@ -1296,6 +1474,7 @@ Refusal World::connect_side(CellId a, CellId b, EdgeId *made) {
 	Edge e{ a, b, static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(Phase::Solid)), true, 0.0 };
 	e.side = true;
 	edges_.push_back(e);
+	adjoin(edges_.size() - 1);
 	++topology_version_;
 	if (made != nullptr) {
 		*made = EdgeId{ static_cast<int32_t>(edges_.size() - 1) };
@@ -1537,6 +1716,7 @@ Refusal World::connect_drain(CellId from, CellId to, EdgeId *made) {
 		return refused;
 	}
 	edges_[static_cast<size_t>(edge.index)].drain = true;
+	relink(static_cast<size_t>(edge.index));
 	if (made != nullptr) {
 		*made = edge;
 	}
@@ -1642,6 +1822,7 @@ int World::add_tube(const std::string &name, const Path &path, double bore, int 
 		e.tube = index;
 		e.conduit = tube_conduit(bore);
 		edges_.push_back(e);
+		adjoin(edges_.size() - 1);
 		t.runs.push_back(EdgeId{ static_cast<int32_t>(edges_.size() - 1) });
 	}
 	const std::vector<CellId> row = t.cells;
@@ -1708,6 +1889,7 @@ Refusal World::join_tube(int tube, bool end_b, CellId vessel, double port, EdgeI
 	e.port_a = 0.0;
 	e.port_b = port;
 	edges_.push_back(e);
+	adjoin(edges_.size() - 1);
 	const EdgeId id{ static_cast<int32_t>(edges_.size() - 1) };
 	(end_b ? t.end_b : t.end_a) = id;
 	++topology_version_;
@@ -1734,7 +1916,7 @@ Refusal World::resize_slug(CellId cell, double volume) {
 		// (its volume from here on is in the ledger, as a plunger's move is: Stage 89)
 		LedgerEntry entry{ LedgerEntry::Kind::Resize, EdgeId{}, cell, CellId{}, {}, Energy{}, 0 };
 		entry.volume = volume;
-		ledger_.push_back(std::move(entry));
+		book(std::move(entry));
 	}
 	return Refusal::None;
 }
@@ -1957,10 +2139,12 @@ int World::adopt_tube(const Path &path, double bore, std::span<const CellId> cel
 	}
 	for (const EdgeId run : runs) {
 		edges_[static_cast<size_t>(run.index)].tube = index;
+		relink(static_cast<size_t>(run.index));
 	}
 	for (const EdgeId end : { end_a, end_b }) {
 		if (end.index >= 0) {
 			edges_[static_cast<size_t>(end.index)].tube = index;
+			relink(static_cast<size_t>(end.index));
 		}
 	}
 	tubes_.push_back(std::move(t));
@@ -2015,6 +2199,7 @@ Refusal World::set_pump(EdgeId edge, double sweep, double least, double efficien
 	e.pump_least = least;
 	e.pump_efficiency = efficiency;
 	e.pump_work = work.index;
+	relink(static_cast<size_t>(edge.index));
 	if (!was) {
 		refresh_sealed(); // (no gas path now)
 	}
@@ -2032,6 +2217,7 @@ Refusal World::set_power(EdgeId edge, double power) {
 		return Refusal::BadValue;
 	}
 	edges_[static_cast<size_t>(edge.index)].power = power;
+	relink(static_cast<size_t>(edge.index));
 	return Refusal::None;
 }
 
@@ -2046,6 +2232,7 @@ Refusal World::set_exchange(EdgeId edge, double exchange) {
 		return Refusal::BadValue;
 	}
 	edges_[static_cast<size_t>(edge.index)].exchange = exchange;
+	relink(static_cast<size_t>(edge.index));
 	return Refusal::None;
 }
 
@@ -2060,6 +2247,7 @@ Refusal World::set_convection(EdgeId edge, double convection) {
 		return Refusal::BadValue;
 	}
 	edges_[static_cast<size_t>(edge.index)].convection = convection;
+	relink(static_cast<size_t>(edge.index));
 	return Refusal::None;
 }
 
@@ -2079,6 +2267,7 @@ Refusal World::set_conduit(EdgeId edge, const Conduit &conduit, uint8_t foot) {
 	edges_[at].conduit = conduit;
 	edges_[at].port_a = (foot & 1u) != 0 ? 0.0 : PORT_TOP;
 	edges_[at].port_b = (foot & 2u) != 0 ? 0.0 : PORT_TOP;
+	relink(at);
 	if ((conduit_was.count == 0) != (conduit.count == 0)) { // what is a gas path changed: the seals anew
 		const std::vector<CellMeta> was = meta_;
 		refresh_sealed();
@@ -2086,6 +2275,7 @@ Refusal World::set_conduit(EdgeId edge, const Conduit &conduit, uint8_t foot) {
 			edges_[at].conduit = conduit_was;
 			edges_[at].port_a = a_was;
 			edges_[at].port_b = b_was;
+			relink(at);
 			meta_ = was;
 			touch_all();
 			return Refusal::WouldSeal;
@@ -2141,10 +2331,10 @@ EdgeId World::gravity_edge(CellId cell) const {
 	if (gravity.index < 0) {
 		return EdgeId{};
 	}
-	for (size_t i = 0; i < edges_.size(); ++i) {
-		const Edge &e = edges_[i];
+	for (const int32_t i : edges_of(cell)) { // (Stage 267: the cell's own, in order)
+		const Edge &e = edges_[static_cast<size_t>(i)];
 		if (e.open && ((e.a == gravity && e.b == cell) || (e.b == gravity && e.a == cell))) {
-			return EdgeId{ static_cast<int32_t>(i) };
+			return EdgeId{ i };
 		}
 	}
 	return EdgeId{};
@@ -2184,10 +2374,10 @@ EdgeId World::surface_edge(CellId cell) const {
 	if (surface.index < 0) {
 		return EdgeId{};
 	}
-	for (size_t i = 0; i < edges_.size(); ++i) {
-		const Edge &e = edges_[i];
+	for (const int32_t i : edges_of(cell)) { // (Stage 267: the cell's own, in order)
+		const Edge &e = edges_[static_cast<size_t>(i)];
 		if (e.open && ((e.a == surface && e.b == cell) || (e.b == surface && e.a == cell))) {
-			return EdgeId{ static_cast<int32_t>(i) };
+			return EdgeId{ i };
 		}
 	}
 	return EdgeId{};
@@ -2324,7 +2514,7 @@ Refusal World::press_layer(CellId layer, double over, double volume, double cush
 		entry.volume = volume;
 		entry.over = over;
 		entry.cushion = cushion;
-		ledger_.push_back(std::move(entry));
+		book(std::move(entry));
 	}
 	return Refusal::None;
 }

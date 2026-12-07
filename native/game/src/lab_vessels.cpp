@@ -809,10 +809,10 @@ auto Lab::Impl::set_exchanges() -> void {
 		if (flow > 0.0 && inside > 0.0) {
 			const StepFlows &flows = sim->flows();
 			const size_t slot = static_cast<size_t>(x.mouth.index) * PROCESSES + static_cast<size_t>(Process::Settle);
-			if (slot < flows.grams.size() && sim->step_seconds() > 0.0) {
+			if (slot < flows.grams.size() && sim->flows_seconds() > 0.0) {
 				const Edge &e = world().edges()[static_cast<size_t>(x.mouth.index)];
 				const double out_g = (e.a == x.cell ? 1.0 : -1.0) * flows.grams[slot];
-				flow *= walls::exchange_left(out_g * 1e-3 / sim->step_seconds() / inside, width, inside, outside);
+				flow *= walls::exchange_left(out_g * 1e-3 / sim->flows_seconds() / inside, width, inside, outside);
 			}
 		}
 		// (Stage 130) a drained cake on its suction flask: the pump draws the room's air through it, and the air leaves its

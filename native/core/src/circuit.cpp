@@ -212,10 +212,10 @@ void Simulation::touch_layers() {
 				// its edge: one that joins the rod's cell to the layer and lets nothing through, made once
 				EdgeId edge;
 				const auto &edges = world_.edges();
-				for (size_t k = 0; k < edges.size(); ++k) {
-					const Edge &x = edges[k];
+				for (const int32_t k : world_.edges_of(rod.cell)) { // (Stage 267: the rod's own, in order)
+					const Edge &x = edges[static_cast<size_t>(k)];
 					if (x.open && x.phases == PHASES_NONE && !x.side && ((x.a == rod.cell && x.b == layer) || (x.b == rod.cell && x.a == layer))) {
-						edge = EdgeId{ static_cast<int32_t>(k) };
+						edge = EdgeId{ k };
 						break;
 					}
 				}
@@ -240,7 +240,15 @@ void Simulation::conduct() {
 		return;
 	}
 	touch_layers();
-	if (contacts_.empty()) {
+	// (GAME_SPEC §4.7, Stage 266) an electrode's contact with a layer the circuit is held off in, or along a rod held
+	// off, carries nothing: as a switch open there
+	std::vector<Contact> contacts;
+	for (const Contact &c : contacts_) {
+		if (!world_.held_off(Process::Circuit, c.layer) && !(c.edge.index >= 0 && world_.held_off(Process::Circuit, world_.edges()[static_cast<size_t>(c.edge.index)]))) {
+			contacts.push_back(c);
+		}
+	}
+	if (contacts.empty()) {
 		return;
 	}
 	touch_ports(); // (a tube's ends under liquid: a salt bridge's)
@@ -268,7 +276,7 @@ void Simulation::conduct() {
 		liquid.push_back(c);
 		return liquid_node[c.index] = terminals + liquid.size() - 1;
 	};
-	for (const Contact &c : contacts_) {
+	for (const Contact &c : contacts) {
 		node_of(c.layer);
 	}
 	// the liquid's paths: each layer to the one beside or over it while both hold liquid, breadth first
@@ -278,9 +286,10 @@ void Simulation::conduct() {
 		std::set<int32_t> walked;
 		for (size_t k = 0; k < liquid.size(); ++k) { // (liquid grows as it is walked)
 			const CellId at = liquid[k];
-			for (size_t x = 0; x < edges.size(); ++x) {
+			for (const int32_t xi : world_.edges_of(at)) { // (Stage 267: its own, in order)
+				const auto x = static_cast<size_t>(xi);
 				const Edge &e = edges[x];
-				if (!e.open || !(e.a == at || e.b == at) || (e.phases & PHASES_LIQUID) == 0) {
+				if (!e.open || !(e.a == at || e.b == at) || (e.phases & PHASES_LIQUID) == 0 || world_.held_off(Process::Circuit, e)) {
 					continue;
 				}
 				const CellId other = e.a == at ? e.b : e.a;
@@ -329,7 +338,7 @@ void Simulation::conduct() {
 		kappa_of[k] = kappa;
 	}
 	// each interface: an electrode's surface in a layer, for each couple on its material
-	for (const Contact &c : contacts_) {
+	for (const Contact &c : contacts) {
 		const Circuit::Electrode &rod = circuit.electrodes[c.electrode];
 		const ElectrodeMaterial &material = builtin_materials()[static_cast<size_t>(rod.material)];
 		const size_t lq = liquid_node.at(c.layer.index), k = lq - terminals;
@@ -1095,7 +1104,18 @@ void Simulation::conduct() {
 			}
 			return c == circuit.room ? room : SIZE_MAX;
 		};
-		for (size_t x = 0; x < edges.size(); ++x) {
+		// (Stage 267) the edges among them and the room: each of their own edges (an edge to the room is its other end's), once,
+		// in index order
+		std::vector<int32_t> among;
+		for (const CellId c : cells) {
+			for (const int32_t x : world_.edges_of(c)) {
+				among.push_back(x);
+			}
+		}
+		std::sort(among.begin(), among.end());
+		among.erase(std::unique(among.begin(), among.end()), among.end());
+		for (const int32_t xi : among) {
+			const auto x = static_cast<size_t>(xi);
 			const Edge &e = edges[x];
 			if (!e.open) {
 				continue;
