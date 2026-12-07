@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
+## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
 
 - `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:
   every digest, record and session as it was; the new experiments add their own.
