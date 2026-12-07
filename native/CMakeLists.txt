@@ -220,6 +220,10 @@ configure_file(game/palette_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/palette
 file(READ "${CHEM_DATA_DIR}/about.json" CHEM_ABOUT_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/about.json")
 configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_data.hpp" @ONLY)
+# The colour names' reference colours (data/colour_names.json, GAME_SPEC §13.18, Stage 273; tools/colour_names.py), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/colour_names.json" CHEM_COLOUR_NAMES_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/colour_names.json")
+configure_file(game/colour_names_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/colour_names_data.hpp" @ONLY)
 # The instruments' resolutions and errors (data/instruments.json, GAME_SPEC §13, Readings; Stage 50), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/instruments.json" CHEM_INSTRUMENTS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/instruments.json")
@@ -689,6 +693,12 @@ if(CHEM_BUILD_TESTS)
     # the supplies' pictures from a store every tree shares, by key: none captured twice (Stage 93)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)
     add_test(NAME data_sources COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py)
+    # (Stage 273, GAME_SPEC §13.18) the colour names' reference colours are what Kelly 1958 and the renotation make
+    add_test(NAME colour_names_source COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --check)
+    add_test(NAME colour_names_source_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/colour_names.py --self-test)
+    foreach(t colour_names_source colour_names_source_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/colour_names.py" "reads:data/colour_names.json" "reads:data/colour/kelly_1958.csv" "reads:data/colour/munsell_all.csv")
+    endforeach()
     # (Stage 223) GAME_SPEC §20 is what data/simplifications.json writes (tools/simplifications.py --write)
     add_test(NAME simplifications_drift COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/simplifications.py)
     add_test(NAME simplifications_drift_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/simplifications.py --self-test)

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-colour-names/1",
+  "$ref": "#/$defs/colour_names",
+  "$defs": {
+    "colour_names": {
+      "type": "object",
+      "description": "chem-colour-names/1 (GAME_SPEC §13.18; Stage 273)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-colour-names/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "level2": {
+          "description": "the 29 Level 2 names, in SP 440's order",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blocks": {
+          "description": "the 267 Level 3 blocks",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/iscc_nbs_block"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "level2",
+        "blocks"
+      ],
+      "additionalProperties": false
+    },
+    "iscc_nbs_block": {
+      "type": "object",
+      "description": "an ISCC-NBS block",
+      "properties": {
+        "n": {
+          "description": "its number in the system",
+          "type": "integer"
+        },
+        "name": {
+          "description": "its Level 3 name (Kelly 1958)",
+          "type": "string"
+        },
+        "level2": {
+          "description": "its Level 2 name (NBS SP 440): what a colour nearest it is called",
+          "type": "string"
+        },
+        "xyz": {
+          "description": "its centroid as CIE XYZ under D65, the white's Y 1",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "n",
+        "name",
+        "level2",
+        "xyz"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

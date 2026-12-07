@@ -581,8 +581,10 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   counted after `spirv-opt` has carried constants through the locals (what the device's compiler is left with). A
   stage that adds to a pass re-records them, in the open: `python3 -I tools/pass_compile.py --write`. Both tools
   come with `brew install glslang` (apt: `glslang-tools spirv-tools`; the runners' setup installs them); with
-  neither the entry is skipped on a person's machine and fails on a runner. Other versions of the tools than the
-  budget's are held within 2 %.
+  neither the entry is skipped on a person's machine and fails on a runner. A pass may be up to 2 % over its record on
+  every machine alike (Stage 279: the runners' tools are not the record's, and what lands is decided there; held
+  to the instruction here alone, a few instructions landed and then failed every commit gate); the entry's line
+  says when the counts are no longer the record's.
 - `make shader-profile [PASS=BEAMS_GROUPS] [WITH=1] [TOP=30] [STUB=f,g]`: each pass's counts, and under one pass's
   `main` the functions that come to most (`WITH=1`: by a function with all it calls); `tools/pass_compile.py
   --callers F`: who holds each copy of F, in each pass. `LAB_DUMP_SOURCE=dir` on a GPU run leaves each pass's source

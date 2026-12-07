@@ -24,7 +24,7 @@ auto Lab::Impl::released_w(CellId cell) const -> double {
 		for (const Term &t : sim->rated()[k].terms()) {
 			dh += static_cast<double>(t.nu) * table().species(t.species).hf;
 		}
-		w -= static_cast<double>(flows.extent[slot]) * MOL_PER_QUANTUM * dh / sim->step_seconds();
+		w -= static_cast<double>(flows.extent[slot]) * MOL_PER_QUANTUM * dh / sim->flows_seconds();
 	}
 	return std::max(w, 0.0);
 }

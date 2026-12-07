@@ -701,3 +701,28 @@ TEST_CASE("pictures: a bench's supplies listed with their pictures' keys, and on
 	// no supply of that id: none captured
 	CHECK_FALSE(all->capture_picture("no_such_supply"));
 }
+
+TEST_CASE("pictures: a supply's picture leaves the screen's scene as it was: the next scene is told from the screen's, no body new to it (Stage 253)") {
+	// (a picture's scene was composed into the screen's own: the next one, told from the picture's, had every body new,
+	// so the pass traced every kept beam again, and what changed between the two was lost)
+	static const char *const TWO = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+	{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {"water": {"g": 100}}},
+	{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "contents": {"water": {"g": 50}}}]})";
+	namespace L = lab::optics_layout;
+	std::string why;
+	auto ui = lab::Ui::open(TWO, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	const int beaker = lab::optics_body(ui->optics(), "supply:beaker");
+	REQUIRE(beaker >= 0);
+	const auto content = [&](const lab::OpticsScene &scene, int b, int k) { return scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + static_cast<size_t>(k)]; };
+	REQUIRE(content(ui->optics(), beaker, 2) > 0.5); // (what lies in it is given: its content tag is its)
+	REQUIRE(ui->capture_picture("flask"));
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene &after = ui->optics();
+	const int still = lab::optics_body(after, "supply:beaker");
+	REQUIRE(still >= 0); // (not captured: drawn live)
+	// (the flask now a picture, the scene is told from the screen's last: the beaker in it, as it was; from the picture's,
+	// the beaker was new to it, -1)
+	CHECK(content(after, still, 31) == content(after, still, 30));
+}
