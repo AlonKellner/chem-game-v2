@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.289.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.289.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -86,7 +86,19 @@ solution, then recover pure water and grow copper sulfate crystals.
     the whole gas, a measured rate its driver at both ends). Two keep 2 %: every gas in a vessel a pump draws
     on and in any vessel within it (the pump sweeps at the pressure the step began with), and a vapour where
     its own liquid lies in its cell or in a vessel within it (a fast equilibrium of the two alone: water's
-    steam, ethanol's vapour), whose evaporation carries the heat that liquid's temperature reads) (Stage 175,
+    steam, ethanol's vapour), whose evaporation carries the heat that liquid's temperature reads) (Stage 256,
+    `docs/TDD_256_ROOM_HUMIDITY.md`: **a gas's dissolved form, 1 % a step**. The dissolved species of a fast
+    equilibrium of a gas and it alone (CO₂(aq), NH₃(aq)) may change by 1 % of itself a step, not 2 %: what a
+    mouth's exchange brings in, the solution takes up at the step's start's difference, and a long step lags it
+    (the iodine clock's water in the room's carbon dioxide, ten minutes guided, its conductivity 1.75 resolutions
+    off at 2 %, 0.86 at 1 %; the demo 0.2 % more steps, every other converge session the same) (Stage 256:
+    **a liquid's trace, by its cell's measure**. A liquid under 1 % of its cell's matter (in quanta) changes by
+    2 % of that 1 %, not of itself (a dissolved species keeps its own, as a solution's probes read it by
+    concentration; and a solid its own, its first grains being what its salt grows on): no reading resolves it (a
+    probe needs a drop, a balance a
+    milligram), and held by its own share it took the steps of the whole bench (the room's water as dew on ice
+    cubes, freezing as it forms: the heating curve at 1/240 s while the cubes stood). A rated reaction held short
+    because it used up such a trace shortens no step (Stage 125's rule, `Short::trace`)) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
@@ -878,7 +890,10 @@ through a conductance, integrated implicitly", for sealed vessels, liquid and ga
   step ends. Given the pressures, the nodes are taken from the highest down (what crosses runs down the pressures,
   so the highest only gives):
   - **each conduit's crossing** over the step, by its law at the two end pressures, of what stands at the giver's
-    port; a port that runs dry within the step gives what stands there next for the time that is left;
+    port; a port that runs dry within the step gives what stands there next for the time that is left. (Stage 256)
+    Each species' share is taken to its nearest quantum, so what stays keeps what crosses' composition (a syringe
+    pushed to its last two quanta of water kept an ion of each of water's own, rounded down), and the most plentiful
+    gives back what that rounding took past the share's mass;
   - **what crosses carries its enthalpy at the giver's end state**, `h(T_end, P_end)` (Stage 88): the giver's whole
     content is brought to its end pressure and the share that leaves is pushed out at it. That is an expansion, or a
     compression, against a constant outer pressure, which the second law allows at any step's length; what arrives
@@ -1653,7 +1668,8 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   slope, its amount's inverse, does not make a plentiful species' reaction look like the others' combination; and one
   that left as a combination comes back once one of those it combined leaves (copper hydroxide's dissolving as its
   ammine, once free copper ion is a trace). The joint extents are rounded and applied, each only while it runs down its own
-  affinity (T1); the next round's own projections finish each to its quantum (P1 unchanged).
+  affinity (T1) and (Stage 256) no further than the activity model's range, as each round's own (X3); the next round's
+  own projections finish each to its quantum (P1 unchanged).
 - **The activity model's range** (Stage 63). Past an ionic strength of 20 mol/kg (a 2:2 salt at 5 mol/kg, a 1:1
   at 20; Pitzer's fits hold to about 6 mol/kg of a salt) a fast equilibrium among dissolved species alone
   stands as it was: the game cannot say how such a solution's ions share themselves. A solution boiled
@@ -1667,6 +1683,28 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   entropy fell.) (Stage 130) A rated reaction is bound the same way: none takes a solution past the edge, and none
   strengthens one already past it (a dried crystal of the ammine salt dissolved into the last milligram of its wash,
   its own water of crystallisation keeping the film alive at tens of mol/kg, and lost its ammonia to the air).
+- **A solution dried out** (Stage 256; the user, 2026-12-06: as a solution's last solvent leaves past the range, its
+  ions come out as the most stable solids they can form, never ions without water). A solution the solve leaves at
+  the range's edge (an ionic strength of 0.999 of 20 or more) is solved again with its crystallizations at their
+  balance: the rated reactions that make a solid out of the solution alone (a salt's, a hydrate's, the ammine
+  salt's, copper oxide's from cuprate), with every fast equilibrium that trades with no gas, its solvent as it
+  stands. What can crystallize comes out, and the solve takes the solvent on toward the edge again; up to eight such
+  passes a step, the last the solve's (P1). (One solve of both has its answer at the corner where the liquid
+  vanishes, and its rounds crawl there without arriving.) A film of salt water in dry air leaves its salt as
+  crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
+  salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
+  it grows only on crystals of its own). A cell past the range already (a quantum's rounding) is taken no
+  further by any reaction, fast or rated (X3); what no solid of the tables can take stays at the edge.
+- **A crystal whose ion is taken as it comes** (Stage 256). A rated reaction's step ends where its affinity would
+  pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
+  quantum already passes zero, its balance lies inside its first quantum: the fast equilibria hold that species
+  under one (brochantite into ammonia: its free copper's balance some 1e-14 mol/L, the copper taken as the ammine).
+  Its step is then judged on the cell as the fast equilibria leave it: the rate's step, or the largest of its eighths
+  down to a two-millionth after which they leave the affinity in its direction and the cell's entropy at its energy
+  risen, or nothing. (The affinity alone is no promise: alum's crystals in an alkaline liquor already saturated with
+  them as aluminate read a boundless affinity, the aluminium ion at nought by its rounding, while dissolving them
+  lowered the cell's entropy.) Brochantite dissolves into 1 M ammonia within seconds, and into pure water only to its
+  balance.
 
 **What follows without being written:** water under dry air evaporates until its partial
 pressure is the saturation pressure, and cools doing it. A flask of boiling water sits at the
@@ -2271,11 +2309,26 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
   may explicitly turn it off"): 420 ppm of its air, today's atmosphere's, which every vessel's air takes at the
   bench's opening; a bench's room may name another `co2_ppm`, 0 for none. Water open to it reads 0.8 µS/cm, as
   distilled water does; a base open to it takes it up.
+- **A room's water** (Stage 256; asked for by the user, 2026-12-06, after the demo's blue crystals lost their water in
+  the dry room, "realistic ... university level, average lab requirements"): its air holds water vapour at a relative
+  humidity, 45 % of water's saturation at the room's temperature unless its bench's room names another
+  `humidity_pct` (0 to 100; 0 the dry room of earlier stages). Laboratories without a humidity control of their own
+  are kept at 30 to 60 % (`docs/DATA_SOURCES.md`, "The room's water"). Steam takes `RH p_sat(T) / P` of every cell's
+  air at the bench's opening, its dry gases scaled down in their own proportions. What follows: copper sulfate
+  pentahydrate keeps its water in an open dish (its equilibrium with the trihydrate is 30 % RH at 20 °C, Cotti et al.
+  2024), and does lose it in a room drier than that; water evaporates more slowly (its vapour's gradient smaller); the
+  room's air is lighter (steam's 18 g/mol). A vessel's pH and conductivity are read of a solution of a drop or more
+  (0.05 mL, `least_ml` of `data/instruments.json`; the user's choice): the dew a humid room leaves, and the film a
+  drained vessel keeps, read nothing.
 
 **Demo subset:**
 - Electrolytes by the equations above, with the parameters of 25 °C at every temperature:
   - CuSO₄: Pitzer and Mayorga (1974), without their C^φ: extrapolated, it turns the water's
     activity back up beyond 65 mol/kg.
+  - (Stage 256) The copper ammines with sulfate, Cu(NH₃)ₙ²⁺ (n = 1 to 4): copper sulfate's, as the 2:2 sulfates' are
+    alike; none is measured for an ammine. Without a pair, a concentrated ammine liquor had Debye and Hückel's term
+    alone, and its activities fell far too low past an ionic strength of 5 (a cake's dew dissolved seven times the
+    salt it does, and held its water at an activity of 0.45).
   - H₂SO₄: fitted, as fully dissociated, to Staples' (1981) recommended values.
   - No mixing terms between ions of the same sign.
 - A dissolved species takes a constant volume: its apparent molar volume.
@@ -2795,6 +2848,13 @@ For each light:
    pixel whose light passes two bubbly bodies is drawn in the mean. A vessel's own bubbles are read where the pixel
    looks into it, whatever ray asks; one seen through another vessel, where the ray meets it. Instruments (the
    spectrometer's sample, the thermal camera, the meter) read the mean scene.
+   **A place read once** (Stage 287): of what a band reads of a layer at its point, only the spectra's rows depend
+   on the wavelength. Which band of a layered or split vessel's liquid lies at the place (its side, the split's
+   profile, the search down its column, a tube's length along its path), its contents' and its wall's temperatures
+   there, and whether it has a haze along a path and bubbles at all, are the place's: found once for the bands a
+   pixel or a kept beam is read for there, then each band reads its rows by them. A body that has no bubbles is not
+   asked for them (none are its mean and none are drawn). The same arithmetic in the same order: the pass's digest
+   is as it was.
 5. **The budget: points by need.** A pixel's points are shared among its lights by their
    strength there, at least two each. How many points a pixel takes is its own: from the spread
    of its frames on the eye metric it knows the noise of one point, and asks for as many more as
@@ -3160,7 +3220,10 @@ of every ray through its area, and its colour is their average (a box filter).
     puts each (its light and its correction's ray) in a list, a thread a part reads them (the parts
     pass), and a finishing pass sums each pixel's parts and takes its history. A sensor's display, a
     beam traced in the frame and the lean pass read theirs in place. The same arithmetic in another
-    order (the close-up 57 + 0 ms to 7 + 11). `O37`.
+    order (the close-up 57 + 0 ms to 7 + 11). `O37`. A list has room for every part a frame asks at
+    the rays' budget (Stage 287: 393,216 a list, from 131,072): a part past its room is read in
+    place, on its pixel's lane, as before the lists (the stood tubes seen close asked 239,000 of one
+    list and the full pass took 80 ms of the frame's 126; 2 ms of 73 with the room).
   - **A kept beam whose rays part keeps the rows they pass** (Stage 248,
     `docs/TDD_248_PARTED_ROWS.md`): its corrections came by other ways than its corner rays, so it
     said every row, and a liquid's level falling by a hair anywhere in what the pixel looks through
@@ -5742,7 +5805,11 @@ stand on.
     and I, the user's scope):
     - `alum` and `ammine` (experiment 51, Stage 130): alum from 0.50 g of aluminium foil, and tetraamminecopper(II)
       sulfate from 2.50 g of copper sulfate crystals brought out by ethanol; each filtered on a weighed sintered
-      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield. Then each analysed
+      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield. (Stage 256) The ammine's cake as
+      the sources wash it (Brauer, Biltz and Hall): 1:1 ammonia-ethanol, then ethanol, then acetone, which carries the
+      ethanol off; dried on the suction until it holds under 5 mg of water, and back to the room's temperature before
+      it is weighed. The cake chills as the acetone leaves and takes the humid room's water as dew, which it gives up
+      within half an hour: 79 % collected (the sources' 76 to 96 %). Then each analysed
       (Stage 138): about 1 g of the alum heated in a porcelain crucible to burnt alum and weighed (x in
       KAl(SO₄)₂·xH₂O); about 0.3 g of the ammine made up to 100 mL in 1 M ammonia and read at 600 nm against four
       tetrammine standards (its copper by mass, 25.86 % pure).
@@ -6716,6 +6783,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | V4 | A tube's slugs fill it (Stage 95; `chem/invariants.hpp`): as a step ends, the volumes of a tube's cells come to the volume of its bore along its path, none below nought (a span that holds nothing is a void), each cell marked the tube's own | 1e-9 of the tube's volume | 95 |
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
 | X2 | A cell that holds a dissolved species holds a liquid to hold it | exact | 6 |
+| X3 | (Stage 256) No step carries a solution past the activity model's range (§8): a cell's ionic strength after a step is within 20, or no further past it than before, to a part in a million (`chem/invariants.hpp`). It fires on a film's water halved as a step ends, and not on a film past the range before and after alike | 1e-6 relative | 256 |
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held; (Stage 202) and a lab whose metal fizzes in acid, its bubbles stirring its surface, copied and loaded mid-run goes on as it does, digest for digest (until then the save dropped the stirring and a loaded lab's first step went slower) | exact | 8, 202 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
@@ -6952,8 +7020,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64) | Their colours do not move with temperature; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes |
 | The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables | A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous |
 | Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64) | An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes |
-| Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺, no basic copper sulfate | 0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Hot copper sulfate gives up a little hydroxide that turns to oxide (a few percent of the copper boiled down over 20 minutes), where a real one makes a pale basic sulfate |
-| Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no fast equilibrium takes a solution past it (Stage 85) | A solution boiled nearly dry keeps the traces of ions it held there (a percent or two of a salt), dissolved in the last trace of its water; a very soluble salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held |
+| Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺; one basic copper sulfate, brochantite (Stage 256) | 0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu₄SO₄(OH)₆ (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables |
+| Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256) | A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a very soluble salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held |
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |
 | A solution's pH only to 6 mol/kg of acid or base left over (Stage 44) | Beyond the activity model's fits a boiled-down base reads no pH, where a real one reads about 15 |
 | Sodium hydroxide and sodium sulfate exist only in solution, and take no room (Stage 43) | No solid NaOH to dissolve, no salt crystallising from a boiled-down solution: it stays dissolved at any strength; their volumes are left out (NaOH's is near zero) |
