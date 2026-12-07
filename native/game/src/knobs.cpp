@@ -1,0 +1,57 @@
+// The physics knobs' catalogue (GAME_SPEC §13.19, Stage 269): lab/knobs.hpp.
+#include "lab/knobs.hpp"
+
+#include "lab/knobs_data.hpp"
+
+namespace lab::knobs {
+
+const std::vector<Def> &catalogue() {
+	static const std::vector<Def> made = [] {
+		std::vector<Def> out;
+		const nlohmann::json file = nlohmann::json::parse(knobs_data::KNOBS_JSON); // (kept: a range over a temporary's member dangles)
+		for (const nlohmann::json &e : file.at("knobs")) {
+			out.push_back(Def{ e.at("id").get<std::string>(), e.at("code").get<std::string>(), e.at("kind").get<std::string>(), e.at("when").get<std::string>(),
+				e.at("acts_on").get<std::string>(), e.at("label").get<std::string>(), e.at("off").get<std::string>() });
+		}
+		return out;
+	}();
+	return made;
+}
+
+const Def *find(std::string_view id) {
+	for (const Def &d : catalogue()) {
+		if (d.id == id) {
+			return &d;
+		}
+	}
+	return nullptr;
+}
+
+bool read(const nlohmann::json &j, Settings &out, std::string &why) {
+	if (!j.is_object()) {
+		why = "knobs are {\"id\": true or false, ...} (data/knobs.json's ids)";
+		return false;
+	}
+	for (const auto &[id, on] : j.items()) {
+		if (find(id) == nullptr) {
+			why = "no knob \"" + id + "\" (data/knobs.json)";
+			return false;
+		}
+		if (!on.is_boolean()) {
+			why = "the knob \"" + id + "\" is true or false";
+			return false;
+		}
+		out[id] = on.get<bool>();
+	}
+	return true;
+}
+
+nlohmann::json to_json(const Settings &s) {
+	nlohmann::json out = nlohmann::json::object();
+	for (const auto &[id, on] : s) {
+		out[id] = on;
+	}
+	return out;
+}
+
+} // namespace lab::knobs

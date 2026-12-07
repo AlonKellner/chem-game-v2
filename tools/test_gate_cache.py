@@ -181,6 +181,16 @@ with tempfile.TemporaryDirectory() as home:
         [results("r4.json", ["a", "b", "c", "d"], ["a", "b", "c", "d"]), results("r5.json", ["m"], ["m"])], [plan, plan_mac]) == 0)
     check("merged: two plans, the second's entry never ran: fails", gate_cache.merge_state(
         [results("r6.json", ["a", "b", "c", "d"], ["a", "b", "c", "d"])], [plan, plan_mac]) == 1)
+    # (Stage 285) another run's state joined to this one: its passes added, this one's kept, none taken away
+    other = os.path.join(home, "other.json")
+    json.dump({"merge|ctest:build-core:a": ["k-a2"], "merge|ctest:build-core:e": ["k-e"], "ctest:build-core:c": [],
+               "odd": {"not": "keys"}}, open(other, "w"))
+    check("union: two new passes", gate_cache.union([other, os.path.join(home, "missing.json")]) == 2)
+    cache = gate_cache.load()
+    check("union: an entry's keys theirs then ours", cache.get("merge|ctest:build-core:a") == ["k-a2", "k-a"])
+    check("union: an entry new to us taken", cache.get("merge|ctest:build-core:e") == ["k-e"])
+    check("union: our passes kept where theirs has none", "k-c" in gate_cache.keys_of(cache, "merge|ctest:build-core:c"))
+    check("union: the same again adds nothing", gate_cache.union([other]) == 0)
     gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL = saved
 
 # (Stage 191) a shard refuses a kit that is not its plan's: another binary, another environment, another level

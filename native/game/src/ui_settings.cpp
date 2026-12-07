@@ -3,6 +3,7 @@
 // experiments' list
 #include "ui_impl.hpp"
 
+#include "lab/knobs.hpp"
 #include "lab/schema.hpp"
 
 namespace lab {
@@ -131,7 +132,26 @@ auto Ui::Impl::set_rule(const std::string &key) -> void {
 	if (!act({ { "do", "rules" }, { "limits", l } })) {
 		return;
 	}
-	// the screen's bench takes them: a reset keeps them, and the level these files are is another
+	rules_taken(level);
+}
+
+// (Stage 269, GAME_SPEC §13.19) a knob of the bench's, from the panel: as a rule, open where the rules are, the command
+// the lab's (journalled), the screen's bench and level as a rule leaves them
+auto Ui::Impl::set_knob(const std::string &id) -> void {
+	const LevelView level = level_view();
+	if (!rules_open()) {
+		message = "held while this level is played as published: \"edit a copy\" to change it";
+		return;
+	}
+	const bool on = lab->view().knobs.count(id) == 0;
+	if (!act({ { "do", "knob" }, { "id", id }, { "on", !on } })) {
+		return;
+	}
+	rules_taken(level);
+}
+
+// the screen's bench takes the rules and the knobs: a reset keeps them, and the level these files are is another
+auto Ui::Impl::rules_taken(const LevelView &level) -> void {
 	json b = json::parse(bench, nullptr, false);
 	if (b.is_object()) {
 		const json held = limits_json(lab->view().limits);
@@ -141,6 +161,11 @@ auto Ui::Impl::set_rule(const std::string &key) -> void {
 			b["limits"] = held;
 		}
 		b["readings"] = lab->view().instruments ? "instruments" : "truth";
+		if (lab->view().knobs.empty()) { // (Stage 269)
+			b.erase("knobs");
+		} else {
+			b["knobs"] = lab->view().knobs;
+		}
 		bench = b.dump();
 	}
 	if (level.standing != LevelStanding::Free) {
@@ -209,6 +234,12 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 				return true;
 			}
 		}
+		for (const knobs::Def &d : knobs::catalogue()) { // (Stage 269)
+			if (pressed(("settings:knob:" + d.id).c_str())) {
+				set_knob(d.id);
+				return true;
+			}
+		}
 		if (!menu_rect().has(x, y)) {
 			set_menu(false);
 		}
@@ -254,6 +285,9 @@ auto Ui::Impl::settings_names() const -> std::vector<std::string> {
 	for (const RuleRow &r : rule_rows()) {
 		out.push_back(std::string("settings:rule:") + r.key);
 	}
+	for (const knobs::Def &d : knobs::catalogue()) {
+		out.push_back("settings:knob:" + d.id);
+	}
 	return out;
 }
 
@@ -287,6 +321,14 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	for (size_t i = 0; i < rule_rows().size(); ++i) {
 		if (name == std::string("settings:rule:") + rule_rows()[i].key) {
 			return Rect{ x, row(7.6f + static_cast<float>(i)), w, h };
+		}
+	}
+	// (Stage 269) the knobs under the rules, in two columns: a label, then its button
+	const std::vector<knobs::Def> &all = knobs::catalogue();
+	const size_t per = (all.size() + 1) / 2;
+	for (size_t i = 0; i < all.size(); ++i) {
+		if (name == "settings:knob:" + all[i].id) {
+			return Rect{ r.x + 300 + 500 * static_cast<float>(i / per), row(7.6f + static_cast<float>(rule_rows().size()) + 1.1f + static_cast<float>(i % per)), 170, h };
 		}
 	}
 	return Rect{};
@@ -340,6 +382,20 @@ auto Ui::Impl::paint_settings() -> void {
 		}
 		const std::string shown = i < row.shown.size() ? row.shown[i] : now + "x";
 		button(settings_rect(name), open ? shown : shown + " (held)", open && i > 0, 15);
+	}
+	// (Stage 269, GAME_SPEC §13.19) the bench's knobs: each phenomenon on, or off as its ideal limit
+	const std::vector<knobs::Def> &all = knobs::catalogue();
+	if (!all.empty()) {
+		const Rect first = settings_rect("settings:knob:" + all.front().id);
+		text(r.x + 20, first.y - 22, "this lab's knobs", INK, 18);
+		text(r.x + 200, first.y - 22, "off: a phenomenon at its ideal limit", DIM, 15);
+		for (const knobs::Def &d : all) {
+			const std::string name = "settings:knob:" + d.id;
+			const Rect c = settings_rect(name);
+			const bool off = v.knobs.count(d.id) != 0;
+			text(c.x - 276, c.y + 24, d.label, INK, 15);
+			button(c, std::string(off ? "off: ideal" : "on") + (open ? "" : " (held)"), open && off, 15);
+		}
 	}
 }
 

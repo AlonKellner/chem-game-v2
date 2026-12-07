@@ -5,6 +5,7 @@
 // located.
 #include "ui_impl.hpp"
 
+#include "lab/knobs.hpp"
 #include "lab/search.hpp"
 #include "lab/unknowns.hpp"
 
@@ -118,6 +119,11 @@ const std::vector<Choice> &limit_choices() {
 		{ "debug", "debug panel", { "true", "false" }, { "shown", "hidden" } },
 	};
 	return alts;
+}
+
+// (Stage 269, GAME_SPEC §13.19) a knob as a file sets it: true, false, or none (null)
+json knob_in(const json &spec, const std::string &id) {
+	return spec.contains("knobs") && spec.at("knobs").is_object() && spec.at("knobs").contains(id) && spec.at("knobs").at(id).is_boolean() ? spec.at("knobs").at(id) : json();
 }
 
 std::string limit_value(const json &limits, const Choice &c) {
@@ -261,6 +267,17 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 			text_at(x + 16, y + 22, "speed at most", INK, 16);
 			field("inspect:bench:limit:speed_most", Rect{ x + 200, y, 304, 32 }, v.empty() ? "no limit" : v, v);
 		}
+		// (Stage 269, GAME_SPEC §13.19) its knobs: each phenomenon on, or off as its ideal limit
+		y += 62;
+		text_at(x + 16, y, "knobs: each on, or off as its ideal limit", INK, 16);
+		y += 14;
+		for (const knobs::Def &d : knobs::catalogue()) {
+			const json k = knob_in(file, d.id);
+			const bool on = !k.is_boolean() || k.get<bool>();
+			text_at(x + 16, y + 22, d.label, INK, 15);
+			pressable("inspect:bench:knob:" + d.id, Rect{ x + 330, y, 174, 32 }, on ? "on" : "off: ideal", !on);
+			y += 38;
+		}
 		return out;
 	}
 	const int index = inspected();
@@ -284,6 +301,22 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 		}
 	}
 	float y = TOP + 176;
+	// (Stage 269, GAME_SPEC §13.19) its own knobs, over the bench's, in its contents' place while shown
+	const bool knobs_shown = in.knobs && in.item == v.id;
+	pressable("inspect:knobs", Rect{ x + 250, y - 2, 86, 28 }, "knobs", knobs_shown);
+	if (knobs_shown) {
+		text_at(x + 16, y + 16, "its knobs, over the bench's", INK, 16);
+		y += 34;
+		for (const knobs::Def &d : knobs::catalogue()) {
+			const json own = knob_in(spec, d.id), bench_k = knob_in(author.file, d.id);
+			const bool bench_on = !bench_k.is_boolean() || bench_k.get<bool>();
+			const std::string shown = own.is_boolean() ? (own.get<bool>() ? "on (its own)" : "off: ideal (its own)") : bench_on ? "as the bench: on" : "as the bench: off";
+			text_at(x + 16, y + 22, d.label, INK, 15);
+			pressable("inspect:knob:" + d.id, Rect{ x + 290, y, 214, 32 }, shown, own.is_boolean());
+			y += 38;
+		}
+		return out;
+	}
 	text_at(x + 16, y + 16, "contents", INK, 16);
 	if (spec.contains("layers") || spec.contains("sides")) {
 		text_at(x + 16, y + 46, std::string("its matter is in ") + (spec.contains("layers") ? "layers" : "sides") + ": not edited here", DIM, 14);
@@ -439,6 +472,49 @@ auto Ui::Impl::inspect_button(const std::string &name) -> bool {
 		return file_edit([&](json &file, std::string &) {
 			const uint64_t own = file.contains("seed") && file.at("seed").is_number_unsigned() ? file.at("seed").get<uint64_t>() : 0;
 			file["seed"] = next_seed(own);
+			return true;
+		});
+	}
+	// (Stage 269, GAME_SPEC §13.19) the bench's knob: on (left out) or off; an item's: as the bench's (left out) or its own,
+	// the other way (an item's own on where the bench's is on is none: Lab::open leaves it out)
+	if (name == "inspect:knobs") {
+		author.inspect.knobs = !(author.inspect.knobs && author.inspect.item == item);
+		author.inspect.item = item;
+		return true;
+	}
+	if (part.size() == 4 && part[1] == "bench" && part[2] == "knob") {
+		const std::string id = part[3];
+		return file_edit([&](json &file, std::string &) {
+			json k = file.contains("knobs") && file.at("knobs").is_object() ? file.at("knobs") : json::object();
+			if (knob_in(file, id).is_boolean() && !k.at(id).get<bool>()) {
+				k.erase(id);
+			} else {
+				k[id] = false;
+			}
+			if (k.empty()) {
+				file.erase("knobs");
+			} else {
+				file["knobs"] = k;
+			}
+			return true;
+		});
+	}
+	if (part.size() == 3 && part[1] == "knob") {
+		const std::string id = part[2];
+		const json bench_k = knob_in(author.file, id);
+		const bool bench_on = !bench_k.is_boolean() || bench_k.get<bool>();
+		return inspect_edit([&](json &spec, std::string &) {
+			json k = spec.contains("knobs") && spec.at("knobs").is_object() ? spec.at("knobs") : json::object();
+			if (k.contains(id)) {
+				k.erase(id);
+			} else {
+				k[id] = !bench_on;
+			}
+			if (k.empty()) {
+				spec.erase("knobs");
+			} else {
+				spec["knobs"] = k;
+			}
 			return true;
 		});
 	}
@@ -746,21 +822,22 @@ auto Ui::Impl::inspect_press(float x, float y) -> bool {
 	}
 	const std::string item = inspected() >= 0 ? view.items[static_cast<size_t>(inspected())].id : std::string();
 	const int alt = author.inspect.alt;
+	const bool knobs = author.inspect.knobs && author.inspect.item == item; // (Stage 269: its knobs stay shown)
 	for (const Widget &w : inspector_layout()) {
 		if (w.name.empty() || !w.r.has(x, y)) {
 			continue;
 		}
 		if (w.kind == Widget::Field) {
 			const bool again = w.name == "inspect:add" && author.inspect.field == "inspect:add";
-			author.inspect = Author::Inspect{ item, w.name, again ? author.inspect.typed : w.value, !again && w.name != "inspect:add", alt };
+			author.inspect = Author::Inspect{ item, w.name, again ? author.inspect.typed : w.value, !again && w.name != "inspect:add", alt, knobs };
 			return true;
 		}
-		author.inspect = Author::Inspect{ item, "", "", true, alt };
+		author.inspect = Author::Inspect{ item, "", "", true, alt, knobs };
 		inspect_button(w.name);
 		return true;
 	}
 	// a press elsewhere: the field left, what was typed in it dropped
-	author.inspect = Author::Inspect{ item, "", "", true, alt };
+	author.inspect = Author::Inspect{ item, "", "", true, alt, knobs };
 	return false;
 }
 

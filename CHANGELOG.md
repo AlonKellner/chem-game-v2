@@ -26,6 +26,51 @@
     nanometre for a wavelength, a hundredth for a tap, a millilitre for the pour's share (said in mL); Enter presses
     an element at its own point (the cabinet's).
 
+## 0.289.3 (2026-12-07, Stage 269; the physics knobs, part A)
+
+- `docs/TDD_269_KNOBS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1, R-KNOB-1..3). A lab with no knob set is as it
+  was: every session and golden record the same but bell_jar's and torricelli's, made again within resolution (below).
+- **The physics knobs**: a phenomenon turned off to its ideal limit, never deleted. `data/knobs.json` (chem-knobs/1)
+  holds six: H1 `loss.room` (an adiabatic outside), H7 `stir.heat` (a stirrer that mixes without heat), M4
+  `exchange.diffusion` and M5 `exchange.buoyancy` (a mouth that lets nothing out by diffusion, or by buoyancy), W2
+  `pump.efficiency` (an ideal pump), W3 `safety.burst` (unbreakable glass).
+- **Set at a bench, at an item, or by the command** `knob {id, on, item?}` (journalled): an item's own over its bench's,
+  over on. Saved and digested only when set: every knob set on is a lab with none.
+- **Resolved at the step's head**: H1 and H7 hold the Heat and Work processes off along the edges they name (Stage
+  266's masks), set again only when the world's edges or a knob change; the others set the values the lab sets each
+  step at their limit. A loaded lab goes on as the one saved, through a knob set on again before its step.
+- **On the screen**: the author mode's inspector has the bench's knob rows and an item's own; the settings have the
+  lab's, set as the rules are, held in a published challenge. A sealed vessel whose glass cannot burst says so.
+- **A fix to the pump's work** (GAME_SPEC §13, A bell jar): its compression is priced at the warmer of the jar's gas
+  and the air, not at the jar's alone. A jar pumped down colder than the air had its pump's heat fall short of its
+  gas's fall in entropy, hidden at the glassware's efficiency of a quarter and found by T2 at an ideal pump.
+  bell_jar's and torricelli's records made again: every reading within its resolution, the most the jar's
+  temperature in torricelli by 0.02 of it.
+
+## 0.289.2 (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)
+
+- `docs/TDD_286_GPU_SNAPSHOT.md`. Tooling only: every digest, record and session as it was.
+  - **Every GPU run plays from a snapshot of the project taken when it is asked** (`tools/gpu_snapshot.py`: an APFS
+    clone of `engines/godot`, its extension, data and shaders as built then, removed after): `make screenshots`,
+    `gpu-parity`, `pass-cost`, `prism-shots`, `pass-times` and `compile-cost`. The tree edits and builds (`make
+    native`) while a batch waits for the GPU and plays, and what plays is what was asked.
+  - **`pass-times` and `compile-cost` put their versions' sources into the snapshot's copy**, never the tree's: a
+    build meanwhile no longer writes over a version being timed, and nothing is put back.
+## 0.289.1 (2026-12-07, Stage 285; CI spent once on what lands)
+
+- `docs/TDD_285_CI_ONCE.md`. Tooling only: every digest, record and session as it was. Measured first: the long tier
+  on every push (approved) would raise CI's spend by about half for 3 of 12 failed pre-lands, so the user chose to cut
+  the waste instead: 32 % of CI's runner-hours since the train went on pre-lands whose merge never landed.
+  - **A pre-land under the train runs once**: a main that moved after it is checked by a merge alone (`git
+    merge-tree`: still clean, or the files in conflict), not CI's full gate again.
+  - **A train's CI gate starts from its branches' pre-lands' gate states** (`tools/ci.py train-states`,
+    `tools/gate_cache.py union`: artifacts, as a cache is its branch's alone): it runs only what they did not pass.
+  - **The land queue's every change is noted** in `land/queue.log`; a pre-land keeps the train's outcome in its state.
+## 0.289.0 (2026-12-07, Stage 289; a11y_twins' syringe case holds its view)
+
+- `docs/TDD_289_TWINS_VIEW.md`. A test's fix after Stage 278 (main's sanitizers on Linux): every digest, record and
+  session as it was. `lab_tests.a11y_twins.3` read the syringe's id through a pointer into a temporary view's items,
+  after the view was gone. It now holds the view.
 ## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
 
 - `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:

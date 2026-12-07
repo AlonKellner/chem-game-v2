@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.284.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.289.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4245,7 +4245,9 @@ pressure, boils where its steam's pressure is the jar's, and its gas takes the j
   the jar at the jar's pressure and gives it to the room's air (a displacement pump), down to its least pressure,
   where what leaks back past its vanes is what it sweeps (`World::set_pump`; invariant U1). Its work is the mains',
   the isothermal compression from the pressure it leaves the jar at to the room's over its efficiency (`n R T
-  ln(P_room / P_left) / e`), heat in the room's air, so the world's entropy never falls (T2). Stopped, it holds
+  ln(P_room / P_left) / e`), heat in the room's air, at `T` the warmer of the jar's gas and the air (Stage 269: priced
+  at the jar's alone, a jar pumped down colder than the air, an ideal pump's heat fell short), so the world's entropy
+  never falls (T2), an ideal pump's (`e = 1`, §13.19) included. Stopped, it holds
   what it has drawn. Its sweep, least pressure and efficiency are the jar's data (design: a small rotary vane
   pump's, 0.5 L/s to 10 Pa, a quarter).
 - **Lifting it**: to stand a vessel in it, or take one out, the jar is lifted, only at the room's pressure (the air
@@ -6510,6 +6512,53 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
     the pour's share a millilitre of what the vessel holds (at most a twentieth), said in mL as the panel writes it;
   - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear
     of the supplies its middle is under), not its area's middle.
+
+### 13.19 Physics knobs
+
+(Stage 269, `docs/TDD_269_KNOBS.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
+user, 2026-12-06: after T-CORE-8, rows in the inspector and the settings, held in a published level.) A phenomenon
+may be turned off, to see a law in its ideal form or to isolate one effect: a beaker that loses no heat, a mouth that
+lets no water out, a pump with no losses, glass that never bursts.
+
+- **Off is an ideal limit, never a deletion**: a valid boundary (an adiabatic outside), a rate's limit (no diffusion
+  at a mouth), an ideal model (a pump of efficiency 1). A knob never writes state: off holds a process off along an
+  edge (the kernel's masks, §4.7) or sets a rate or a limit the lab already sets each step. Every change of state is
+  still the primitives' (§4.3), and every invariant holds with any knob off.
+- **The catalogue** (`data/knobs.json`, `chem-knobs/1`, embedded at build; `lab/knobs.hpp`): each knob's id, its code
+  in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. This
+  stage's six, every one a process knob that may change at any time and acts on a vessel:
+
+  | Id | Code | Off |
+  |---|---|---|
+  | `loss.room` | H1 | an adiabatic outside: the Heat process held off along every edge from the vessel's cells (its column and its rings) to the room or its air: its wall's outside, its mouth, a bare cell's loss |
+  | `stir.heat` | H7 | its stirrer's edge held off for Work: the liquid turns (its swirl, its mixing) and none of the stirrer's work warms it |
+  | `exchange.diffusion` | M4 | its mouth's diffusion coefficient nought: nothing evaporates to the room by it (bulk flow, a boil's steam, still leaves) |
+  | `exchange.buoyancy` | M5 | its mouth's buoyant exchange nought (a pump's draw through a cake on its suction flask is no buoyancy, and stays) |
+  | `pump.efficiency` | W2 | a bell jar's pump runs at efficiency 1: its work the gas's compression alone (A bell jar, §13) |
+  | `safety.burst` | W3 | its glass never bursts: a sealed vessel holds any pressure; a stopper still pops at its hold |
+
+- **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
+  bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
+  What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
+  bench's knob set on again takes its items' "on" with it). An unknown id, or a value not true or false, is refused
+  with a reason (`no_such_knob`, `knob_is_on_or_off`, `no_such_item_knob`).
+- **Resolved at the step's head** (`set_knobs`), after every pass that sets the world: the masks each knob makes, on
+  the edges as they stand this step (resolved again only when the world's edges or a knob change), and a running
+  pump's efficiency. The mouth's coefficients and the glass's burst read their knob where they are set. A lab with no
+  knob set, and none set since it was built or loaded, passes by.
+- **Saved and digested only when set** (`chem-save/2`: the bench's `knobs`, an item's `knobs`, and the masks they
+  make, Stage 266's): every knob set on, at the bench, at an item or by the command, is a lab with none, saved and
+  digested as before, so no session or golden record moves for a knob. A knob set on again leaves its masks until the
+  next step's head takes them off, in a loaded lab as in the one saved (D2).
+- **On the screen**: the author mode's inspector (§13.11) shows the bench's knobs under its rules, a row each, "on"
+  or "off: ideal"; a chosen item's "knobs" shows its own in its contents' place ("as the bench", or its own the
+  other way). The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
+  free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
+  level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
+- **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
+  and the report's facts in place of the pressure it gives way past.
+- **Later** (T-KNOB-1's next stages): kinetics and mixing (K2-K5, M1-M3, M7), the wall, the heaters and a thermostat
+  bath (H2-H6, H8, H9), presets; an area of the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
 
 ## 14. C API and hosts
 

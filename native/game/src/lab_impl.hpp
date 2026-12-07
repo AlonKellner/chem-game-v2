@@ -27,6 +27,7 @@
 #include "chem/version.hpp"
 #include "lab/conditions.hpp"
 #include "lab/journal.hpp"
+#include "lab/knobs.hpp"
 #include "lab/sha256.hpp"
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
@@ -36,6 +37,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -401,6 +403,8 @@ struct Item {
 	std::string material;
 	double set_volts = 0.0, set_amps = 0.0; // (Stage 151) a supply's settings: its voltage and its current's limit
 	double ohms = 0.0; // (Stage 140) a resistor's
+	// (Stage 269, GAME_SPEC §13.19) its own knobs, over its bench's (never one on where the bench's is on too)
+	knobs::Settings knobs;
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
@@ -677,6 +681,13 @@ struct Lab::Impl {
 	// misses are drawn from
 	bool instruments = false;
 	uint64_t seed = 0;
+	// (Stage 269, GAME_SPEC §13.19) the bench's knobs: only those off. Not saved: `knobs_were`, what the masks were last
+	// resolved for (the world's topology, its edges, the knobs' revision); `knobbed`, what the knobs set may stand in
+	// the world though none is set now (a knob set on again, a lab loaded or built: its first step resolves them)
+	knobs::Settings knobs;
+	uint64_t knob_revision = 1;
+	std::array<uint64_t, 3> knobs_were{};
+	bool knobbed = true;
 	// (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view: the screen's limits, and
 	// `sensing` (monitors, controllers and goals by instruments: Impl::reading)
 	Limits limits;
@@ -1310,6 +1321,9 @@ struct Lab::Impl {
 	bool sealed(const Item &x) const { return x.cell.index >= 0 && world().meta(x.cell).sealed; }
 	// how far over the room's a vessel's glass holds (Pa); what pushes a stopper out of a vessel's neck: its hold over the bore
 	double glass_burst(const Item &v) const {
+		if (!knob_on(v, knobs::Knob::SafetyBurst)) {
+			return std::numeric_limits<double>::infinity(); // (Stage 269, W3 off) unbreakable glass
+		}
 		const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
 		return g != nullptr ? g->burst : glass::burst_default();
 	}
@@ -1433,6 +1447,12 @@ struct Lab::Impl {
 	bool lay_stem(int item, bool counted, std::string &why);
 	bool fit_glass(const Item &x);
 	void set_stems();
+	// (Stage 269, GAME_SPEC §13.19) the knobs: whether one is on for an item (its own, its bench's, on), whether any is
+	// set; the masks they make, set at the step's head; `knob`'s command
+	bool knob_on(const Item &x, knobs::Knob k) const;
+	bool any_knob() const;
+	void set_knobs();
+	double pump_efficiency(const Item &jar) const;
 	bool follow_stems(std::string &why);
 	bool stems_busy = false; // (a broken thermometer's stem is being taken off: its spill's step does not come back for it)
 	double thermometer_mol(const glass::Vessel &g) const;
@@ -1512,6 +1532,7 @@ struct Lab::Impl {
 	bool cmd_tubing(const json &c, std::string &why);
 	bool cmd_note(const json &c, std::string &why);
 	bool cmd_rules(const json &c, std::string &why); // (Stage 238)
+	bool cmd_knob(const json &c, std::string &why); // (Stage 269)
 	bool cmd_record(const json &c, std::string &why);
 	bool cmd_goal(const json &c, std::string &why);
 	bool cmd_submit(const json &c, std::string &why);
