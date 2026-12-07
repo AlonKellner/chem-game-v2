@@ -15,6 +15,29 @@
   - **A focused reading said once it settles**: held a second, at most every two; an item's value its readout's
     headline; a bench square's words carry what stands on it.
   - `data/plays/keyboard_colour.json`: the fizz experiment by keys, the flask's colour heard.
+## 0.266.2 (2026-12-06, Stage 260; the simulation's rates over their own step)
+
+- `docs/TDD_260_STEP_RATES.md`. **A behaviour change** (the user's decision at Stage 233's look): a spirit burner's
+  light and a vessel's mouth's buoyant exchange read the last step's burning and outflow over that step's own length
+  (`Simulation::flows_seconds()`), not over the length set since: a short step after a long one no longer radiates
+  the long one's burning at the short one's rate, and a cooling flask's long step no longer floods its mouth's
+  exchange in the step after. A cell's report reads its reactions' rates so too.
+- Records: the demo's session re-made (every reading within resolution); 22 golden records made again on macOS, 20
+  within resolution, and hydrate and alum (an open dish over a flame 0.4 and 1.1 °C cooler at 500 °C, its air
+  exchanged at its true rate) with the user's approval.
+## 0.266.1 (2026-12-06, Stage 253; what a re-keyed frame of the close-up costs, and two fixes)
+
+- `docs/TDD_253_REKEYED_FRAMES.md` (the roadmap's T-GPU-4). **Every digest, record, session and picture as it was.**
+  - **`LAB_TWICE=k`** (the source's `OPTICS_TWICE_ASKED`, a study's): a part of the full pass run twice, the second kept
+    only where it never can be. At the close-up's re-keyed frames the full pass's 35 ms is some 6 of tracing and 15 of
+    the fixed estimate's colour, with up to 15 more where its walls are found afresh.
+  - **Measured and not kept**: the fixed estimate across lanes and the step split (the pass is bound by its steps'
+    count); skipping unchanged re-reads (it never fired); the rows a beam's rays meet kept body by body (4 of some 200
+    beams traced at the bath's changes clear: their rays cross the bath's own changed rows).
+  - **A cabinet picture leaves the screen's scene as it was**: a supply's picture was composed into it, and the next
+    scene of the screen, told from the picture's, had every body new (on the GPU every kept beam traced again).
+  - **`lab_tests.rekey.2` on its frames' clock**: the play's `rest` waited on the machine's clock, so the lab met the
+    bath's changes in 1 to 7 of its 40 frames (it failed under load); now 4, at every run.
 ## 0.266.0 (2026-12-06, Stage 266; the step's parts as a list, each entry named by its part, parts held off)
 
 - `docs/TDD_266_PARTS_HELD_OFF.md` (GAME_SPEC §4.7; §18 K0; the redesign's T-CORE-8, its first part; R-CORE-2).
