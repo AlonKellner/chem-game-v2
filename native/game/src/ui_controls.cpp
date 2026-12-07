@@ -1,5 +1,6 @@
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
+#include "chem/math.hpp"
 
 namespace lab {
 
@@ -638,7 +639,7 @@ auto Ui::Impl::stream_reach(int index) const -> float {
 	}
 	size_of(v, w, h);
 	// from its tip (the pivot it turns about) to its lip as it is turned, and on past the lip by its stream's reach
-	const double angle = side_of(index) * v.turn, across = (lx - tx) * std::cos(angle) - (ly - ty) * std::sin(angle);
+	const double angle = side_of(index) * v.turn, across = (lx - tx) * chem::portable::cos(angle) - (ly - ty) * chem::portable::sin(angle);
 	// (Stage 174: the reach of its stream as the lab's model of it has it, lab/stream.hpp; in hand, as the hand follows it)
 	const double reach = index == drag && pouring ? reach_cm : lead_cm(index);
 	return static_cast<float>(across + side_of(index) * reach * w / (2.0 * g->widest()));
@@ -735,7 +736,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	// the lab's moves: toward `target` as a hand follows what it means, critically damped (exact for a target held
 	// over the frame, so as steady at a long frame as at a short one)
 	const auto follow = [&](double target) {
-		const double w = FOLLOW_RATE, c1 = tilt - target, c2 = tilt_v + w * c1, e = std::exp(-w * lab_seconds);
+		const double w = FOLLOW_RATE, c1 = tilt - target, c2 = tilt_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
 		tilt = target + (c1 + c2 * lab_seconds) * e;
 		tilt_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
 	};
@@ -795,7 +796,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 	eased = std::min(1.0, std::max(0.0, eased));
 	if (lab_seconds > 0.0) {
 		// its stream's reach, followed as its tilt is
-		const double w = FOLLOW_RATE, c1 = reach_cm - lead_cm(drag), c2 = reach_v + w * c1, e = std::exp(-w * lab_seconds);
+		const double w = FOLLOW_RATE, c1 = reach_cm - lead_cm(drag), c2 = reach_v + w * c1, e = chem::portable::exp(-w * lab_seconds);
 		reach_cm = lead_cm(drag) + (c1 + c2 * lab_seconds) * e;
 		reach_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
 	}

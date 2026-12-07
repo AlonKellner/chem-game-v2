@@ -1,5 +1,6 @@
 // A thermal camera (GAME_SPEC §13, Stage 48): its palettes, its span and its search.
 #include "lab/thermal.hpp"
+#include "chem/math.hpp"
 #include "lab/thermal_data.hpp"
 
 #include "chem/optics.hpp"
@@ -26,7 +27,7 @@ struct Data {
 
 double linear(double code) {
 	const double v = code / 255.0;
-	return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+	return v <= 0.04045 ? v / 12.92 : chem::portable::pow((v + 0.055) / 1.055, 2.4);
 }
 
 const Data &data() {
@@ -280,7 +281,7 @@ std::string degrees(double c) {
 
 uint8_t code_of(float linear) {
 	const double v = std::clamp(static_cast<double>(linear), 0.0, 1.0);
-	return static_cast<uint8_t>(std::lround(255.0 * (v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055)));
+	return static_cast<uint8_t>(std::lround(255.0 * (v <= 0.0031308 ? 12.92 * v : 1.055 * chem::portable::pow(v, 1.0 / 2.4) - 0.055)));
 }
 
 } // namespace

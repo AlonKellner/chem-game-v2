@@ -5,6 +5,7 @@
 // a screen its picture, a vessel its glass's outline and its contents, each part the colour of the room's light
 // through a chord of it. Everything else the screen draws is as it is over the pass.
 #include "ui_kinds.hpp"
+#include "chem/math.hpp"
 
 #include "lab/colour.hpp"
 
@@ -42,7 +43,7 @@ uint32_t light_code(const char *name) {
 uint32_t through_code(const float *row, double chord_cm, uint32_t alpha) {
 	chem::optics::Spectrum t{};
 	for (int i = 0; i < chem::optics::COUNT; ++i) {
-		t[static_cast<size_t>(i)] = std::exp(-static_cast<double>(row[i]) * chord_cm);
+		t[static_cast<size_t>(i)] = chem::portable::exp(-static_cast<double>(row[i]) * chord_cm);
 	}
 	return flat_code(chem::optics::colour(t), alpha);
 }
@@ -132,8 +133,8 @@ auto Ui::Impl::paint_flat() -> void {
 				std::vector<float> xy;
 				for (int k = 0; k < STEPS; ++k) {
 					const double a = 2.0 * 3.14159265358979 * k / STEPS;
-					xy.push_back(static_cast<float>(body.x + body.w * (0.5 + 0.5 * std::cos(a))));
-					xy.push_back(static_cast<float>(body.y + body.h * (0.5 + 0.5 * std::sin(a))));
+					xy.push_back(static_cast<float>(body.x + body.w * (0.5 + 0.5 * chem::portable::cos(a))));
+					xy.push_back(static_cast<float>(body.y + body.h * (0.5 + 0.5 * chem::portable::sin(a))));
 				}
 				poly(xy, (surface_colour("rubber") & 0xffffff00u) | 0xd0u);
 				break;
@@ -149,7 +150,7 @@ auto Ui::Impl::paint_flat() -> void {
 			// its frame: cm up from its base on its axis, to the screen; upside down, from its rectangle's top; turned
 			// about its pivot by its angle
 			const double s = body.h / g->height, cx = body.x + body.w / 2.0;
-			const double ca = std::cos(body.angle), sa = std::sin(body.angle);
+			const double ca = chem::portable::cos(body.angle), sa = chem::portable::sin(body.angle);
 			const auto at = [&](double r_cm, double y_cm, std::vector<float> &out) {
 				double px = cx + r_cm * s, py = body.flipped ? body.y + y_cm * s : body.y + body.h - y_cm * s;
 				if (body.angle != 0.0f) {
@@ -162,7 +163,7 @@ auto Ui::Impl::paint_flat() -> void {
 			};
 			// a part of its inside between two heights (cm over its base), as a polygon
 			const auto inside = [&](double lo, double hi, uint32_t color) {
-				if (!(hi > lo)) {
+				if (!((hi - lo) * s > 0.25)) { // (Stage 261: a part thinner than a quarter pixel has no area to cut)
 					return;
 				}
 				constexpr int STEPS = 16;
@@ -186,7 +187,10 @@ auto Ui::Impl::paint_flat() -> void {
 			if (band_count > 0) { // its layers, each its own set, from the bottom
 				for (int j = 0; j < band_count && j < MAX_BANDS; ++j) {
 					const int band_set = static_cast<int>(bands[1 + 3 * j]);
-					const double lo = g->floor + bands[2 + 3 * j], hi = g->floor + bands[3 + 3 * j];
+					// (Stage 261) its levels over the base, as the tracer reads them; the lowest's bottom and the top one's
+					// top are no end there (-1e9, 1e9): here the sediment's top and the liquid's
+					const double lo = std::clamp(static_cast<double>(bands[2 + 3 * j]), solid_top, liquid_top);
+					const double hi = std::clamp(static_cast<double>(bands[3 + 3 * j]), solid_top, liquid_top);
 					const float *row = row_of(band_set, LIQUID_ROW);
 					inside(lo, hi, row != nullptr ? through_code(row, 2.0 * g->radius_inside(std::clamp(0.5 * (lo + hi), g->floor, g->height)), 0xe0) : 0xc8dcf0a0);
 				}
@@ -195,8 +199,8 @@ auto Ui::Impl::paint_flat() -> void {
 				inside(solid_top, liquid_top, row != nullptr ? through_code(row, chord, 0xe0) : 0xc8dcf0a0);
 			}
 			// its surface: a line, so a clear liquid reads as one
-			const double surface = band_count > 0 ? g->floor + bands[3 + 3 * (std::min(band_count, MAX_BANDS) - 1)] : liquid_top;
-			if (surface > solid_top || band_count > 0) {
+			const double surface = liquid_top; // (Stage 261: layered too; the top band's top is no end)
+			if (surface > solid_top) {
 				const double r = g->radius_inside(std::clamp(surface, g->floor, g->height));
 				std::vector<float> xy;
 				at(-r, surface, xy);

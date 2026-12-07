@@ -2,6 +2,7 @@
 // place a click; a press carried from one place to another a drag; an item picked up by a click and put down by the
 // next a drag from it to where it went; keys in a row one typing.
 #include "lab/recorder.hpp"
+#include "chem/math.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -48,10 +49,10 @@ void TutorialRecorder::pointer(float x, float y, bool down, bool right) {
 			right_ = right;
 			moved_ = false;
 		}
-	} else if (down && down_ && std::hypot(x - px_, y - py_) > MOVED_PX) {
+	} else if (down && down_ && chem::portable::hypot(x - px_, y - py_) > MOVED_PX) {
 		moved_ = true;
 	} else if (!down && down_) {
-		moved_ = moved_ || std::hypot(x - px_, y - py_) > MOVED_PX;
+		moved_ = moved_ || chem::portable::hypot(x - px_, y - py_) > MOVED_PX;
 		if (!consumed_ && !pressed_.empty() && !own(pressed_) && !starts(pressed_, "tab:")) { // (Stage 241: a tab is the cabinet's view, as its scroll is)
 			if (moved_) {
 				const std::string to = namer_(x, y, pressed_);
@@ -129,7 +130,7 @@ double figures4(double x) {
 	if (x == 0.0 || !std::isfinite(x)) {
 		return 0.0;
 	}
-	const double unit = std::pow(10.0, std::floor(std::log10(std::fabs(x))) - 3.0);
+	const double unit = chem::portable::pow(10.0, std::floor(chem::portable::log10(std::fabs(x))) - 3.0);
 	return std::round(x / unit) * unit;
 }
 

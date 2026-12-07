@@ -35,7 +35,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -87,6 +87,21 @@ pass-coverage:
 		$(CMAKE) --build $(BUILD_COV) -j $(JOBS) --target chem_tool
 	@python3 -I tools/pass_coverage.py --tool $(BUILD_COV)/chem_tool $(if $(TRY),--try $(TRY),) $(if $(TOP),--top $(TOP),)
 
+# (Stage 259) every pass of the optical shader compiled off the GPU (glslang), as the Godot host assembles it: each
+# pass's SPIR-V, its functions and instructions, its main with every call written out where it is made once constants
+# are carried through (spirv-opt: what the device's compiler is left with; a pass's cold compile follows it), and
+# under one pass's main the functions that come to most (tools/pass_compile.py; ctest shader_compiles holds the
+# counts to tools/pass_budget.json)
+#   make shader-profile [PASS=BEAMS_GROUPS] [WITH=1] [TOP=30] [STUB=f,g] [DEFINE=NAME[=V]]
+shader-profile:
+	@python3 -I tools/pass_compile.py --print --table $(or $(PASS),BEAMS_GROUPS) $(if $(filter 1,$(WITH)),--with,) $(if $(TOP),--top $(TOP),) $(if $(STUB),--stub $(STUB),) $(if $(DEFINE),--define $(DEFINE),)
+# (Stage 259) what the device takes to compile each pass cold: the game opened once in a window with a source the
+# device's cache has not, time-limited, alone on the GPU (some five minutes a run); BASE=<commit>: that commit's
+# per-pixel source too; STUB=f,g: the tree's without those functions too (tools/compile_cost.py)
+#   make compile-cost [BASE=main] [STUB=ray_met]
+compile-cost: native
+	@python3 -I tools/compile_cost.py --godot $(GODOT) --project $(CURDIR)/$(GODOT_PROJECT) $(if $(BASE),--base $(BASE),) $(if $(STUB),--stub $(STUB),)
+
 
 
 # The inner loop: core, then the ctest entries of an area, or one doctest filter.
@@ -119,7 +134,7 @@ endif
 
 # (Stage 210) the same on GitHub's runners instead of this machine (tools/remote.py; docs/WORKFLOW.md "Remote runs"):
 # the worktree as it stands, every entry run (no result cache), the outcome and its files fetched to
-# ~/Library/Caches/chem-game-v2/wip/remote/<run>/. OS=linux|macos (by default: Linux, the Mac's digests on macOS),
+# ~/Library/Caches/chem-game-v2/wip/remote/<run>/. On Linux alone (Stage 263: the Mac's digests left to this machine),
 # ASAN=1 the sanitizers' tree, RE= a regex of entries, SPARSE=n, SHARDS=n, WAIT=0 to return once pushed.
 #   make remote-check AREA=lab                 # every lab entry, long ones too
 #   make remote-check LTC="journal*" ASAN=1    # one doctest filter under the sanitizers
@@ -328,7 +343,7 @@ verify-check: core
 # kept until the user approved (APPROVED=1);
 # an experiment with no record yet is recorded
 verify-record: core
-	@mkdir -p bench/verify; $(SLOT) --slots 1 --kind test --name verify-record --hint "make remote CMD='make verify-record' (macOS: it writes records)" -- \
+	@mkdir -p bench/verify; $(SLOT) --slots 1 --kind test --name verify-record --hint "it writes records, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		$(BUILD_CORE)/chem_tool verify --record bench/verify $(if $(filter 1,$(APPROVED)),--approved) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed, or a reading moved beyond its resolution (kept): make verify-record APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi
@@ -336,7 +351,7 @@ verify-record: core
 # (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
 # cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
 times-record: core
-	@$(SLOT) --slots 1 --kind test --name times-record --hint "make remote CMD='make times-record' (macOS: it writes a record)" -- \
+	@$(SLOT) --slots 1 --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		$(BUILD_CORE)/chem_tool verify --times data/times.json > $(BUILD_CORE)/times_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
 times-check: core
