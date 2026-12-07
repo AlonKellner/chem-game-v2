@@ -12,6 +12,8 @@
   - **The body a beam's later branch meets next past its own kept as geometry**, coloured where the beam is read, as
     its own is (Stage 169); what comes from beyond it is kept as light, held by the guard. The tubes' colours moving at
     every step trace again 6 % more rays than main's (the guard alone: 53 %); a kept beam's record is 64 vec4s (59).
+  - **Main's verification on Windows again**: `chem_tests.math.7` held Windows' `expm1` to 2 ulps of ours; it is 3
+    (Stage 257's bound, the C library's own error with ours).
   - **The colours of what stands behind a body out of its beam key**: a change of colour traces again only the beams
     that met it, not every beam of every clear body in front of it on another layer. The history key keeps them.
 ## 0.289.2 (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)
