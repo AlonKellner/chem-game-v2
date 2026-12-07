@@ -18,7 +18,7 @@ func _initialize() -> void:
 		if not lab.playing(): break
 		await process_frame
 	for row in lab.played():
-		print("%-8s %4d frames: a frame %6.2f ms (the worst %6.2f)" % row)
+		print("%-8s %4d frames: a frame %6.2f ms (the worst %6.2f, the mean %6.2f)" % row)
 	lab.set_optics_restarting(true) # the worst frame: every pixel's history starts again
 	for i in 13:
 		if i == 3: view.set_meta("t", Time.get_ticks_usec())

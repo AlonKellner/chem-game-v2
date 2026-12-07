@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.279.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.279.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3593,7 +3593,11 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   compiler at every gate (ctest `shader_compiles`), and what a pass holds is counted from its SPIR-V and held
   (`tools/pass_budget.json`; Stage 279: within 2 % over the record, on every machine alike): its instructions, and
   its `main` with every call written out where it is made, once constants are carried through. What the device takes to compile a pass cold is measured in a window
-  (`make compile-cost`), and does not follow that count: a change's gain there is measured, not reckoned.
+  (`make compile-cost`), and does not follow that count: a change's gain there is measured, not reckoned. **What each pass takes of a frame is measured by a play's mark** (Stage 272, `make pass-times`): the
+  host's list ended after each kind of pass and the device waited for, a base's or a stubbed source's frames turn
+  about with the tree's, a difference kept only where the turns do not meet. Code a frame does not reach costs it
+  nothing there; a waited mark's milliseconds compare versions and passes, and a player's frame is the unwaited
+  one.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to

@@ -135,8 +135,9 @@ public:
 	void set_optics_restarting(bool on);
 	// A play (Stage 33; "chem-play/1"): gestures given to the screen frame by frame, and each of its marks
 	// timed: played() gives, for each mark in the order met, [mark, frames, a frame's median and worst
-	// time (ms, from one _process to the next; the device's own timestamps give nothing on Metal)]. A
-	// display hands frames out in whole refreshes: a frame at its rate reads as its refresh, not less.
+	// time (ms, from one _process to the next; the device's own timestamps give nothing on Metal), and
+	// since Stage 272 its mean]. A display hands frames out in whole refreshes: a frame at its rate reads
+	// as its refresh, not less.
 	bool play(const godot::String &play_json);
 	bool playing() const;
 	godot::Array played() const;
@@ -301,6 +302,7 @@ private:
 	std::vector<Timed> timed_; // a play's marks
 	Timed *timed_for(const godot::String &mark);
 	godot::String mark_; // of the frame given last
+	godot::String mark_said_ = "?"; // (Stage 272) LAB_PASS_TIMES: the mark its last line named
 	uint64_t last_usec_ = 0;
 	bool flat_visible_ = true;
 	bool threaded_ = false; // the lab's steps on a thread of their own (Stage 164)
