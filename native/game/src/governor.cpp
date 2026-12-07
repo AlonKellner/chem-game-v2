@@ -24,8 +24,11 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		--hold_;
 	}
 	if (judging_) {
-		after_[afters_++] = frame_ms;
-		if (afters_ >= PROBE_FRAMES) {
+		// (Stage 293) a probe is judged by what each frame takes past its CPU's part (the composing's spikes, 18 ms one
+		// frame in eleven on the tubes' bench, are the CPU's), a cut by the frame; the first JUDGE_SKIP frames after a
+		// change are the budget's before it (the GPU a frame or two behind), not judged
+		after_[afters_++] = probing_ ? frame_ms - std::min(cpu_ms, frame_ms) : frame_ms;
+		if (afters_ >= JUDGE_SKIP + PROBE_FRAMES) {
 			judge();
 		}
 		return points_;
@@ -41,13 +44,38 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		recent_ms_[recent_at_] = frame_ms;
 		recent_at_ = (recent_at_ + 1) % WINDOW;
 	};
+	// (Stage 293) a frame no cut answers (kept, or a miss held or at the floor): counted toward a raise; where any of them
+	// missed the raise is a probe, judged. A frame the CPU's part and the host's own explain is kept and missed by turns
+	// (the viewer's carry: 11 ms about a CPU's 10), and counting the two apart neither would ever raise
+	const auto calm = [&](bool miss) {
+		++stuck_;
+		stuck_ms_ += frame_ms;
+		stuck_past_ms_ += frame_ms - std::min(cpu_ms, frame_ms);
+		stuck_missed_ += miss ? 1 : 0;
+		if (!rules_.probes || stuck_missed_ == 0 || points_ >= ceiling_ || stuck_ < probe_wait_) {
+			return;
+		}
+		judging_ = probing_ = true;
+		afters_ = 0;
+		before_points_ = points_;
+		before_ms_ = stuck_ms_ / stuck_;
+		before_past_ms_ = stuck_past_ms_ / stuck_;
+		points_ = std::min(ceiling_, points_ * RAISE);
+		calm_reset();
+		kept_ = 0;
+		since_raise_ = 0;
+		forget();
+	};
 	if (!missed) {
 		misses_ = 0;
-		stuck_ = 0;
-		stuck_ms_ = 0.0;
-		probe_wait_ = rules_.raise_after; // (a kept frame: the load the probes waited on is gone)
 		remember(false);
+		calm(false);
+		if (judging_) {
+			return points_; // (a probe's raise, just made)
+		}
 		if (++kept_ >= wait_ && points_ < ceiling_) {
+			calm_reset();
+			probe_wait_ = rules_.raise_after; // (frames kept in a row: the load the probes waited on is gone)
 			if (!cut_since_raise_) {
 				wait_ = std::max(rules_.raise_after, wait_ / 2); // (the last raise held: the load has eased)
 			}
@@ -68,28 +96,27 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		remember(false);
 		return points_;
 	}
+	if (hold_ > 0) {
+		// (Stage 293) a hold is for the load that judged the cut: frames half as long again are another (the zoom's cut
+		// judged on its frames, the tubes seen close after it at five times as long), and end it
+		double last = frame_ms;
+		for (int k = 1; k < 4; ++k) {
+			last += recent_ms_[(recent_at_ - k + WINDOW) % WINDOW];
+		}
+		if (last / 4.0 > HOLD_BROKEN * hold_ms_) {
+			hold_ = 0;
+		}
+	}
 	if (hold_ > 0 || points_ <= FLOOR) {
 		misses_ = 0; // (held: a cut that bought nothing is not tried again yet; at the floor no cut is left)
 		remember(false);
-		// (Stage 293) and a miss no cut answers tries a raise after as many frames as a kept frame waits, judged as a
-		// cut is: the tubes' bench seen whole after the close, at the floor, its frames 13 ms the CPU's and Godot's
-		// whatever the budget, would stay at the floor where only kept frames raise
-		stuck_ms_ += frame_ms;
-		if (rules_.probes && points_ < ceiling_ && ++stuck_ >= probe_wait_) {
-			judging_ = probing_ = true;
-			afters_ = 0;
-			before_points_ = points_;
-			before_ms_ = stuck_ms_ / stuck_;
-			points_ = std::min(ceiling_, points_ * RAISE);
-			stuck_ = 0;
-			stuck_ms_ = 0.0;
-			since_raise_ = 0;
-			forget();
-		}
+		// (Stage 293) and a miss no cut answers counts toward a probe's raise, judged as a cut is: the tubes' bench seen
+		// whole after the close, at the floor, its frames 13 ms the CPU's and the host's whatever the budget, would stay
+		// at the floor where only kept frames raise
+		calm(true);
 		return points_;
 	}
-	stuck_ = 0;
-	stuck_ms_ = 0.0;
+	calm_reset();
 	remember(true);
 	++misses_;
 	// (Stage 216) the misses among the last WINDOW frames (Stage 187's: in a row, which a load that misses every other
@@ -128,6 +155,12 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 	return points_;
 }
 
+void Governor::calm_reset() {
+	stuck_ = 0;
+	stuck_missed_ = 0;
+	stuck_ms_ = stuck_past_ms_ = 0.0;
+}
+
 void Governor::forget() {
 	for (int k = 0; k < WINDOW; ++k) {
 		recent_missed_[k] = false;
@@ -143,15 +176,17 @@ void Governor::judge() {
 		// what it would cost a frame that is all rays (the cut's measure, turned about), the wait before the next doubled
 		probing_ = false;
 		double sum = 0.0;
-		for (int k = 0; k < PROBE_FRAMES; ++k) {
+		for (int k = JUDGE_SKIP; k < JUDGE_SKIP + PROBE_FRAMES; ++k) {
 			sum += after_[k];
 		}
+		// (what it would cost a frame that is all rays; a raise buys only a quicker settling, so it is taken back at half
+		// the cut's measure)
 		const double could = before_ms_ * (points_ / before_points_ - 1.0);
-		if (could > 0.0 && sum / PROBE_FRAMES - before_ms_ >= FUTILE * could) {
+		if (could > 0.0 && sum / PROBE_FRAMES - before_past_ms_ >= 0.5 * FUTILE * could) {
 			points_ = before_points_;
 			probe_wait_ = std::min(2 * probe_wait_, RAISE_AFTER_MOST); // (its own wait: a kept frame's raise not slowed)
 		} else {
-			probe_wait_ = std::max(rules_.raise_after, probe_wait_ / 2);
+			probe_wait_ = std::max(rules_.raise_after, probe_wait_ / 2); // (it held: the load has eased)
 		}
 		return;
 	}
@@ -160,7 +195,7 @@ void Governor::judge() {
 	// target.
 	double sum = 0.0;
 	int missed = 0;
-	for (int k = 0; k < PROBE_FRAMES; ++k) {
+	for (int k = JUDGE_SKIP; k < JUDGE_SKIP + PROBE_FRAMES; ++k) {
 		if (after_[k] > reach_ms_ * SLACK) {
 			sum += after_[k];
 			++missed;
@@ -174,6 +209,8 @@ void Governor::judge() {
 	if (could > 0.0 && (before_ms_ - after) < FUTILE * could) {
 		points_ = before_points_; // (it bought nothing: taken back, and held)
 		hold_ = HOLD;
+		hold_ms_ = after;
+		probe_wait_ = rules_.raise_after; // (Stage 293: the rays cost little here, a raise is worth trying soon)
 		cut_since_raise_ = false;
 	}
 }

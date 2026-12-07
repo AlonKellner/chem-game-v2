@@ -161,6 +161,21 @@ TEST_CASE("governor: O34 where the CPU's part is over the target: the stood tube
 	CHECK(kept < CEILING);
 	CHECK(kept >= 0.6 * (10.0 * lab::Governor::SLACK - 2.0) * 1000.0 / 0.1);
 	CHECK(after(4.0, 0.03, 20.0, 300) == CEILING);
+	// a hold is the load's that judged its cut: the tubes seen close after a bench that no budget shortens (its cut taken
+	// back and held) are cut within a third of a hold, not after it
+	lab::Governor held(CEILING);
+	for (int i = 0; i < 40; ++i) {
+		held.frame(14.0, 3.0);
+	}
+	double points = held.points();
+	int cut_at = -1;
+	for (int i = 0; i < lab::Governor::HOLD && cut_at < 0; ++i) {
+		points = held.frame(std::max(TUBES_BASE + TUBES_PER_K * points / 1000.0, TUBES_CPU), TUBES_CPU);
+		cut_at = points < CEILING ? i : -1;
+	}
+	MESSAGE("the tubes cut after " << cut_at << " frames of them");
+	CHECK(cut_at >= 0);
+	CHECK(cut_at < lab::Governor::HOLD / 3);
 }
 
 namespace {
@@ -182,7 +197,9 @@ TEST_CASE("governor: O34 after the tubes: the bench seen whole again, its frames
 	// (measured, data/plays/tubes.json governed: after the close the bench's frames 12 to 14 ms at the floor's budget and
 	// at the ceiling's alike, the CPU's part 9 to 10 ms, the rest the host's own)
 	const lab::Governor g = after_the_tubes();
-	REQUIRE(g.points() < 2.0 * lab::Governor::FLOOR); // (at the floor, or a probe's raise above it held)
+	// (near the floor: probes' raises held up to where a quarter more rays costs some sixteenth more frame, 28 / (3 x
+	// 0.155) = 60 thousand points)
+	REQUIRE(g.points() < 0.3 * CEILING);
 	struct Load {
 		const char *what;
 		double base_ms, per_k, cpu_ms;
@@ -206,6 +223,15 @@ TEST_CASE("governor: O34 after the tubes: the bench seen whole again, its frames
 	MESSAGE("back at the ceiling after " << back << " frames");
 	CHECK(back > 0);
 	CHECK(back <= 360);
+	// (measured, data/plays/viewer.json: the carry's frames 10.5 and 11.5 ms by turns about a CPU's part of 10, whatever
+	// the budget) a governor a stir left lowered comes back up where the frames keep and miss by turns
+	lab::Governor stirred(CEILING);
+	double points = stirred.points();
+	for (int i = 0; i < 600; ++i) {
+		points = stirred.frame(std::max(4.0 + 0.03 * points / 1000.0, 3.0), 3.0);
+	}
+	REQUIRE(points < 0.8 * CEILING);
+	CHECK(lab::check_governor(stirred, 11.5, 0.0, 10.0, 600, 120, 2, 10.5) == "");
 }
 
 TEST_CASE("governor: O34's self-test: it fires on Stage 187's rule, a CPU's part over the target lowering nothing, under the stood tubes seen close; and on a governor that only raises on kept frames, left at the floor by them (Stage 293)") {

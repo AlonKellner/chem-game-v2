@@ -29,9 +29,12 @@ public:
 	static constexpr int RAISE_AFTER = 8, RAISE_AFTER_MOST = 128; // frames kept before a raise; doubled when a raise misses, halved when one holds
 	// a cut is judged by the frames after it: where they are shorter by less than a quarter of what the cut would buy a
 	// frame that is all rays (a settled bench's re-keying, the CPU's steps), it is taken back and the budget held so
-	static constexpr int PROBE_FRAMES = 4;
+	// (Stage 293: eight, from four, after the first two, which are the budget's before it: the GPU a frame or two behind,
+	// and the tubes seen close 14 to 100 ms a frame by turns, where four took back good cuts by chance)
+	static constexpr int PROBE_FRAMES = 8, JUDGE_SKIP = 2;
 	static constexpr double FUTILE = 0.25;
 	static constexpr int HOLD = 120;
+	static constexpr double HOLD_BROKEN = 1.5; // (Stage 293) the last four frames' mean over the judged ones' by this: a new load
 
 	// The tunables, for the check's self-tests (O34): a governor made wrong on purpose.
 	struct Rules {
@@ -76,10 +79,12 @@ private:
 	// (Stage 293) the raise being judged is a probe's (`judging_` too); the misses no cut answered since the last kept
 	// frame or cut, and their sum
 	bool probing_ = false;
-	int stuck_ = 0, probe_wait_ = RAISE_AFTER;
-	double stuck_ms_ = 0.0;
-	double after_[PROBE_FRAMES] = {};
+	int stuck_ = 0, stuck_missed_ = 0, probe_wait_ = RAISE_AFTER;
+	double stuck_ms_ = 0.0, stuck_past_ms_ = 0.0, before_past_ms_ = 0.0; // (and what each took past its CPU's part)
+	void calm_reset();
+	double after_[JUDGE_SKIP + PROBE_FRAMES] = {};
 	int afters_ = 0, hold_ = 0;
+	double hold_ms_ = 0.0; // (Stage 293) the frames that judged the held cut
 	double miss_ms_ = 0.0; // the missed frames' mean, for the cut's judgement
 	void judge();
 };
