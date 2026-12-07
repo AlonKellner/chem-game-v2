@@ -21,7 +21,6 @@
   load's mean frame within a quarter of the best budget's. Self-tests: Stage 187's rule under the tubes, a governor
   without the judged raise left at the floor.
 
-## Unreleased (2026-12-07, Stage 287; a place read once, and a parts' list's room)
 ## 0.292.0 (2026-12-07, Stage 292; a landed worktree is its branch, files and all)
 
 - `docs/TDD_292_LANDED_TREES.md`. Tooling only: every digest, record and session as it was.
