@@ -33,6 +33,7 @@ TEST_CASE("wall pixels: every pixel of the wall is one colour the host paints th
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "place", "item": "flask", "at": [24, 21]})", why), why);
 	ui->frame(0.0);
 	const lab::DrawList &list = ui->draw();
@@ -69,6 +70,7 @@ TEST_CASE("wall pixels: the renderer's picture is the whole room; around a vesse
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	ui->frame(0.0);
 	const lab::OpticsScene empty = ui->optics(); // the bench with nothing on it
 	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "place", "item": "flask", "at": [24, 21]})", why), why);
@@ -107,6 +109,7 @@ TEST_CASE("wall pixels: signal parts side by side are each seen whole, a sensing
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	for (const char *c : { R"({"do": "part", "kind": "monitor", "at": [16, 17]})", R"({"do": "part", "kind": "monitor", "at": [17, 17]})", R"({"do": "part", "kind": "timer", "at": [16, 18]})",
 				 R"({"do": "part", "kind": "alarm", "at": [18, 17]})", R"({"do": "part", "kind": "monitor", "at": [17, 18]})", R"({"do": "place", "item": "flask", "at": [24, 21]})",
 				 R"({"do": "sense", "part": "monitor2", "item": "flask"})" }) {
@@ -139,6 +142,7 @@ TEST_CASE("wall pixels: through a held vessel every part behind it is seen: two 
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	// two rows of three parts: six faces, with their lamps and ports, behind the flask's width and height
 	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [20, 21]})", R"({"do": "part", "kind": "monitor", "at": [21, 21]})", R"({"do": "part", "kind": "alarm", "at": [22, 21]})",
 				 R"({"do": "part", "kind": "notice", "at": [20, 22]})", R"({"do": "part", "kind": "writer", "at": [21, 22]})", R"({"do": "part", "kind": "controller", "at": [22, 22]})",
@@ -174,6 +178,7 @@ TEST_CASE("wall pixels: a suspension stirred up in a conical flask is in the fla
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	for (const char *c : { R"({"do": "place", "item": "flask", "at": [24, 21]})", R"({"do": "place", "item": "jar", "at": [18, 21]})", R"({"do": "place", "item": "acid", "at": [30, 21]})",
 				 R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})", R"({"do": "pour", "from": "acid", "to": "flask", "all": true})",
 				 R"({"do": "stir", "vessel": "flask", "on": true})" }) {
@@ -185,6 +190,7 @@ TEST_CASE("wall pixels: a suspension stirred up in a conical flask is in the fla
 	// the same bench with no flask: what is behind it
 	std::unique_ptr<lab::Ui> bare = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE(bare != nullptr);
+	bare->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE(bare->lab().command(R"({"do": "place", "item": "jar", "at": [18, 21]})", why));
 	REQUIRE(bare->lab().command(R"({"do": "place", "item": "acid", "at": [30, 21]})", why));
 	bare->frame(0.0);

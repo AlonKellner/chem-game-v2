@@ -390,6 +390,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	for (int c = 0; c < 4; ++c) { // (Stage 290) the view's part of the screen, while zoomed
 		put(9, c, room.view_rect[c]);
 	}
+	put(10, 0, room.panel_wall_px); // (Stage 290) the depths past it
+	put(10, 1, room.panel_gap_px);
 	for (int k = 0; k < 2; ++k) { // (Stage 61) the screen's panels
 		for (int c = 0; c < 4; ++c) {
 			put(6 + k, c, room.panels[k][c]);

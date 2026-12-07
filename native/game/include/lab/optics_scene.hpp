@@ -58,7 +58,9 @@ inline constexpr int MAX_BODIES = 256;
 // its corner: 0 the front, 1 and 2 the left and right, 3 and 4 the top and bottom).
 // The tenth (Stage 290): while zoomed, the view's part of the screen (x, y, w, h; w 0: none, all of it the view's), past
 // which the bench's bodies are not seen, only the panels' own and what is in hand.
-inline constexpr int HEADER_VECS = 10; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
+// The eleventh (Stage 290): while zoomed, the wall's depth and the layers' gap for a ray from past the view (the panels'
+// pixels: as at 1x, at the pass's scale), 0, 0; zero at 1x (every ray the room's).
+inline constexpr int HEADER_VECS = 11; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
@@ -459,6 +461,7 @@ struct OpticsRoom {
 	// bench's bodies are not seen; and the panels' pixels (the screen's own, at the pass's scale; 0: as `pixel`, from 0)
 	float view_rect[4] = {};
 	double panel_pixel = 0.0;
+	double panel_wall_px = 0.0, panel_gap_px = 0.0; // (and the wall's depth and the layers' gap there; 0: as the room's)
 	bool cuts = true; // GAME_SPEC §12.2: a pixel's bands cut where its bent view crosses a drawn edge
 	// Stage 46 (GAME_SPEC §12.4): the room's temperature, which the long-wave range sees it by; and the range the
 	// whole pass is read in (0 the visible; 1 the long-wave, the debug infrared view)

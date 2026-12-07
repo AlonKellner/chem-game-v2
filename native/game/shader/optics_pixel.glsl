@@ -30,7 +30,7 @@
 //                            what it showed (3, linear); or what the room showed at 1x when last seen whole (4,
 //                            linear); x and y clamped to the screen (below: a view's change)
 
-const int HEADER_VECS = 10;
+const int HEADER_VECS = 11;
 const int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
 const int MAX_BODIES = 256;
 const float GRID_SQUARE = 40.0;
@@ -841,6 +841,12 @@ bool hand_over(vec2 p) {
 bool beyond_view(vec2 p) {
 	vec4 r = scene_vec(9);
 	return r.z > 0.0 && !(p.x >= r.x && p.x < r.x + r.z && p.y >= r.y && p.y < r.y + r.w);
+}
+// (Stage 290) the wall's depth and the layers' gap a ray from p walks by: past the view, the panels' (the header's
+// eleventh vec4, while zoomed: as at 1x), within it the room's at the view
+vec2 depths_at(vec2 p) {
+	vec4 d = scene_vec(10);
+	return d.x > 0.0 && beyond_view(p) ? vec2(d.x, d.y) : vec2(scene_vec(2).x, scene_vec(3).x);
 }
 bool of_view(int body) {
 	return !in_panel(body) && scene_vec(HEADER_VECS + body * BODY_VECS + 5).y < 0.5;
@@ -4959,8 +4965,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	OPTICS_RAY_HOOK();
 #endif
 	int count = int(scene_vec(0).x);
-	float wall = scene_vec(2).x;
-	float gap = scene_vec(3).x;
+	vec2 depths = depths_at(p); // (Stage 290: a panel's pixel's, as at 1x)
+	float wall = depths.x;
+	float gap = depths.y;
 	// (Stage 109) the first clear surface the ray met turns a share of it away along the mirror: that share is a ray of
 	// its own, walked (the second leg) as a ray a mercury mirror turns back is, from that surface on, through the same
 	// walk; what it brings is that body's mirror's light. The ray's own walk (the first leg) is as it was.

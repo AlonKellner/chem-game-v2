@@ -40,6 +40,7 @@ TEST_CASE("ghost: salt poured by hand into a bath stirred, its pile lowering slo
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/ghost.json"), play, why), why);

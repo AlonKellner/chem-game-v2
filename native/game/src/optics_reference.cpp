@@ -627,7 +627,8 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 	using shader::scene_vec;
 	ExactRay out;
 	const int count = static_cast<int>(scene_vec(0).x);
-	const double wall = scene_vec(2).x, gap = scene_vec(3).x;
+	const shader::vec2 depths = shader::depths_at(shader::vec2(x, y)); // (Stage 290: a panel's pixel's, as at 1x; the pass's ray_met)
+	const double wall = depths.x, gap = depths.y;
 	const auto vec_of = [](int body, int which) { return scene_vec(optics_layout::HEADER_VECS + body * optics_layout::BODY_VECS + which); };
 	const auto bends = [&](int body) { return vec_of(body, 5).w > 0.5 && (vec_of(body, 1).x < 0.5 || vec_of(body, 1).x > 1.5); };
 	// (Stage 83) where a body's axis stands: its layer's plane, and its own depth from it

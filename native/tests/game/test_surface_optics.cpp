@@ -24,6 +24,7 @@ std::unique_ptr<lab::Ui> open(const char *bench) {
 	std::string why;
 	auto ui = lab::Ui::open(text.str(), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	return ui;
 }
 

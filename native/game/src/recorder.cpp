@@ -39,8 +39,8 @@ void TutorialRecorder::pointer(float x, float y, bool down, bool right) {
 			// where the item in hand goes: the press puts it down there
 			const std::string to = namer_(x, y, "item:" + hand_);
 			consumed_ = true;
-			if (own(to)) {
-				// (the recorder's own bar: the item stays in hand)
+			if (own(to) || starts(to, "view:")) {
+				// (the recorder's own bar, or the view's buttons (Stage 290): the item stays in hand)
 			} else if (dropper_ && !to.empty() && right != dropper_(hand_, to)) {
 				// (a press a play does not make: the right button where nothing is poured, or a pour held by hand)
 			} else {
@@ -61,7 +61,7 @@ void TutorialRecorder::pointer(float x, float y, bool down, bool right) {
 		moved_ = true;
 	} else if (!down && down_) {
 		moved_ = moved_ || chem::portable::hypot(x - px_, y - py_) > MOVED_PX;
-		if (!consumed_ && !pressed_.empty() && !own(pressed_) && !starts(pressed_, "tab:")) { // (Stage 241: a tab is the cabinet's view, as its scroll is)
+		if (!consumed_ && !pressed_.empty() && !own(pressed_) && !starts(pressed_, "tab:") && !starts(pressed_, "view:")) { // (Stage 241: a tab is the cabinet's view, as its scroll is; Stage 290: the view's buttons, as the wheel)
 			if (moved_) {
 				const std::string to = namer_(x, y, pressed_);
 				if (!to.empty() && !own(to) && to != pressed_) {

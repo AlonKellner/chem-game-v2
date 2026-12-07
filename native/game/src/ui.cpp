@@ -1596,6 +1596,16 @@ bool Ui::place_of(std::string_view what, float &x, float &y) const {
 	return impl_->locate(what, x, y);
 }
 
+bool Ui::past_view(std::string_view what) const {
+	impl_->collect();
+	float x = 0.0f, y = 0.0f;
+	if (!impl_->room_name(what) || !impl_->locate(what, x, y) || !Impl::in_view(x, y)) {
+		return false;
+	}
+	impl_->to_screen(x, y);
+	return !Impl::in_view(x, y);
+}
+
 std::string Ui::name_at(float x, float y, std::string_view from) const {
 	impl_->collect();
 	return impl_->name_at(x, y, from);

@@ -10,7 +10,7 @@
   - **An experiment opens fitted to its placed items**: their box with a quarter of its size of margin on each side,
     at most 4x; an empty bench opens on its centre at 2x. Home and Ctrl/Cmd+0 go back to it; "whole" (1x, journal
     input `w`) and "fit" buttons in the view's corner.
-  - **The optical pass clips the bench's bodies at the view's rect** (a tenth header vector), and the resample keeps
+  - **The optical pass clips the bench's bodies at the view's rect** (a tenth header vector; the panels' rays by their own depths, an eleventh), and the resample keeps
     the panels' settled pixels through a zoom.
   - **Plays and pupils press "whole"** to reach a square or an item of the bench past the view.
 ## 0.289.2 (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)

@@ -31,12 +31,12 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 			continue;
 		}
 		const Rect body = rect(i);
-		if (body.w > 0.0f && body.h > 0.0f && in_view(body.cx(), body.cy())) {
+		if (body.w > 0.0f && body.h > 0.0f) {
 			take(body.x, body.y, body.x + body.w, body.y + body.h);
 		}
 		// its handles too (a press on them is the bench's: as Ui::press_targets), a syringe's plunger drawn out among them
 		const auto handle = [&](const Rect &h) {
-			if (h.w > 0.0f && h.h > 0.0f && in_view(h.cx(), h.cy())) {
+			if (h.w > 0.0f && h.h > 0.0f) {
 				take(h.x, h.y, h.x + h.w, h.y + h.h);
 			}
 		};
@@ -58,7 +58,10 @@ auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
 	if (!(r >= l && b >= t)) {
 		return std::nullopt;
 	}
-	return Rect{ l, t, r - l, b - t };
+	// what is placed counts by its place, not its middle (a tall thing may reach past the room's top); the box is the
+	// room's part of it
+	Rect box{ l, t, std::max(r - l, 1.0f), std::max(b - t, 1.0f) };
+	return clip_to_view(box) ? std::optional<Rect>(box) : std::nullopt;
 }
 
 auto Ui::Impl::default_view() const -> View {

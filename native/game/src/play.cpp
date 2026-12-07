@@ -142,19 +142,9 @@ bool scroll_to(Ui &ui, std::string_view what) {
 	if (ui.locate(what, x, y)) {
 		return true;
 	}
-	// (Stage 290) a name of the bench the view does not show: its "whole" pressed, as a hand does (an item only when
-	// it is on the bench, not in the cabinet or the outbox)
-	bool bench = !in_cabinet(what);
-	if (what.substr(0, 5) == "item:") {
-		const std::string_view id = what.substr(5);
-		for (const auto &item : ui.lab().view().items) {
-			if (item.id == id) {
-				bench = item.place != "cabinet" && item.place != "outbox" && item.place != "trash";
-			}
-		}
-	}
+	// (Stage 290) a name of the bench the view does not show: its "whole" pressed, as a hand does
 	float vx = 0.0f, vy = 0.0f;
-	if (bench && ui.locate("view:whole", vx, vy)) {
+	if (ui.past_view(what) && ui.locate("view:whole", vx, vy)) {
 		ui.pointer(vx, vy, false);
 		ui.pointer(vx, vy, true);
 		ui.pointer(vx, vy, false);

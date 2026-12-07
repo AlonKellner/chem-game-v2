@@ -1242,6 +1242,8 @@ auto Ui::Impl::compose() -> void {
 		room.view_rect[2] = s * VIEWED.w;
 		room.view_rect[3] = s * VIEWED.h;
 		room.panel_pixel = s;
+		room.panel_wall_px = OpticsRoom().wall_px * s;
+		room.panel_gap_px = OpticsRoom().gap_px * s;
 	}
 	// (Stage 61) behind glass the panels are the wall as the bench rules it: its grid continued over them
 	{

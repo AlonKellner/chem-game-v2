@@ -19,8 +19,8 @@ note in `TDD_241_CABINET_TABS.md`. Both now point here.
 
 **Bit:** no lab digest, save, session or golden reading moves: the view is the screen's, not the lab's. What moves:
 - the screen's first view;
-- the screenshots' and the pass cost's starting frames (§5);
-- the per-pixel source's header (a tenth vector) and the host's resample pass (§3).
+- the screenshots' and the pass cost's starting frames (§7);
+- the per-pixel source's header (a tenth and an eleventh vector) and the host's resample pass (§3).
 
 ## Phases
 
@@ -31,6 +31,7 @@ note in `TDD_241_CABINET_TABS.md`. Both now point here.
 | 290.3 | The optics: the panels' bodies at identity, the bench's clipped at the view's rect (shader, CPU reference, host resample) | Done |
 | 290.4 | The first view: `view_fit` (25 % margin, at most 4x) of the placed items, or the centre at 2x; Home to it; "whole" and "fit" buttons; journal input `w` | Done |
 | 290.5 | Plays and pupils press "whole" for a name of the bench past the view, as a person would | Done |
+| 290.5b | What the whole lab suite found: clips, jacks and tubing the bench's names; the keys' focus always on the screen; press targets on the screen; the panels' depths for their rays | Done |
 | 290.6 | Records, the GPU's pictures and cost, the user's look | In progress |
 
 ## 1. The view's rect: the bench's alone
@@ -74,17 +75,21 @@ is the same at every scale.
 - **The panels' bodies** (the cabinet's, the trash's, the outbox's) are composed at identity × the pixel scale. Only
   the bench's bodies go through `at_view`, each by where its middle is (`ui_readout.cpp`). The panels' cut-outs and
   the grid seen through their glass are at identity.
-- **A tenth header vector** (`HEADER_VECS` 9 → 10): the view's rect in pixels, zero at 1x. `beyond_view(p)` and
+- **A tenth header vector** (`HEADER_VECS` 9 → 11 with the eleventh, below): the view's rect in pixels, zero at 1x. `beyond_view(p)` and
   `of_view(body)` (a body not in a panel, not a flat layer) make a bench body hidden past the view (`hidden_at`), and
   `ray_met` does not meet one there. The CPU reference (`optics_reference.cpp`) holds the same rule at its three
   sites. A ray from a cabinet jar no longer meets a zoomed beaker drawn over the cabinet's place.
+- **The panels' depths** (Stage 290's eleventh header vector): a ray from a pixel past the view walks by the wall's
+  depth and the layers' gap as at 1x (`depths_at`, in `ray_met` and the reference's `exact_ray`). Before it, a
+  cabinet jar's rays met a wall twice as far behind it at 2x.
 - **The panels' glassware axis snap** (`optics_scene.cpp`) uses the panel's own pixel (`panel_pixel`) and origin, so a
   jar's walls fall on the same pixels at every zoom.
 - **The resample** (the host's `OPTICS_RESAMPLE_PASS` and its CPU twin in `optics_pixel_host.inc`): a pixel outside
   the view's rect is carried from where it is (an identity affine) and counts as covered. The panels keep their
   settled pixels through every zoom and pan.
 - **Budgets.** `tools/shader_budget.json` (7080 code lines, 284 functions) and `tools/pass_budget.json` were written
-  again: the resample pass grows about 3.4 %, by the rect's test.
+  again. The resample pass grows about 3.4 %, by the rect's test. The per-pixel source grows by `beyond_view`,
+  `of_view` and `depths_at`.
 
 ## 4. The first view
 
@@ -93,8 +98,11 @@ is the same at every scale.
   The view is centred on the box, then held within the room (`view_within`): near the bench's edge the fit is not
   centred.
 - **The empty bench.** `view_centred(room, 2)` shows the room's centre at 2x.
-- **The placed items' box** (`placed_bounds`) is the union of each drawn item's rect: place bench, on, under, in or
-  circuit, visible, not on a tray, with its centre in the view. Each tubing's path is added too.
+- **The placed items' box** (`placed_bounds`) is the union of the following, kept to the room (`VIEWED`):
+  - each drawn item's rect: place bench, on, under, in or circuit, visible, not on a tray. An item counts by its
+    place, not its middle: a tall thing may reach past the room's top;
+  - its handles (sense, outlet, port) and a syringe's plunger handle;
+  - each tubing's path.
 - **Where it applies.** The first view is taken:
   - when a lab opens (`Ui::open`, unless a resume point is restored: screen work keeps its own view, held within
     the room);
@@ -114,7 +122,32 @@ is the same at every scale.
   - No `cg_ui_whole`: the host never presses "whole" itself. A person presses it as a button, through the pointer;
     Home goes through `cg_ui_key` as before.
 
-## 5. Plays, pupils and the tests
+## 5. What the whole lab suite found
+
+The first run of every lab test on the fitted start failed some 80 cases. Each cause was fixed in general, not per
+test:
+- **Names drawn with the bench but not counted as the room's.** `clip:`, `jack:`, `tubing:` and `tubing-point:` were
+  never mapped by the view. Since Stage 42 they were wrong under any zoom, unseen at 1x. While laying a tubing,
+  `name_at`'s tubing point now reads the bench's point, not the screen's.
+- **The keyboard's focus is always on the screen.** Moving it to a name of the bench past the view moves the view at
+  its scale to show it (`reveal`), as a page scrolls to what the keys reach. The accessibility tree leaves out what
+  the view does not show, as a list's rows scrolled away.
+  - The bench grid's rectangle is the part the view shows.
+  - The view's buttons are a group of their own ("view"), not the bench grid's one stop.
+  - The order of the groups reads the bench's place as at 1x, so Tab's order is the same at every view.
+- **Press targets on the screen.** `Ui::press_targets` and `press_takes` are the screen's points, through the view;
+  a target past the view is not among them. A square's controls are found at the bench's point.
+- **A play's arrows** go by where things lie as at 1x (`Ui::place_of`), and the view follows the focus.
+- **"whole" pressed only for the bench's names.** `Ui::past_view` says when a name is the bench's and lies past the
+  view. Pressing "whole" for a list's row closed the list.
+- **A person's drag finds where it goes first**, then what it takes, then where it goes again. Finding the target
+  may show the bench whole, which moves what is taken.
+- **The recorder leaves the view's buttons out**, as it leaves the cabinet's tabs. A thing in hand stays in hand
+  over them, as the screen keeps it.
+- **A view jump before the first frame is not a movement.** Nothing is shown yet to carry, so `set_view` stamps no
+  moving time.
+
+## 6. Plays, pupils and the tests
 
 - **Off-view targets.** A play's or a pupil's gesture whose target is a name of the bench past the view
   (`lab::scroll_to`, `play.cpp`) presses "whole" first, as a person who cannot see the square would. An item counts
@@ -128,10 +161,18 @@ is the same at every scale.
   - the optics clip: a flask carried to the outbox, the cabinet's cover at no zoom over its 1x, the strip under the
     view the same. The self-test zeroes the tenth vector, and the clip is gone;
   - the carry across the seam at a person's pace, at 1x and at 3x.
+- **Tests that read the screen as at 1x.** These tests place their things by command on a bench opened empty (now at
+  2x on its centre), then read squares, items or pixels by their 1x places. None of them is about the view, so each
+  starts with the bench whole (`ui->whole_view()` before its first frame):
+  - camera_ui, goals, viewer_ui, notices, pour, rekey, tubing, ui, flat;
+  - stream, cabinet_tabs, clock, vortex, plume_optics, supplies, ghost, flame;
+  - surface_optics, wall_pixels, syringe_lab.
+
+  The C API's smoke presses "whole" through the API.
 - **The Godot host's smoke** (`test_host_smoke.gd`) zooms from the first view, Home goes back to it, and the wheel
   over Supplies keeps the scale.
 
-## 6. Measurements
+## 7. Measurements
 
 **The optical pass on the CPU against main** (`make pass-ab BASE=main WHOLE=1`, 13 plays, 230 marks, double and
 single precision). Two ways:
@@ -155,15 +196,17 @@ single precision). Two ways:
   differences and the same places (3_pour_panel 8, 14_held 5, 6_monitor_editor 3 to 4, 4_boiling 3, and five shots
   with 1 each). They are main's, not this stage's. The demo's shots are taken at 1x, as before.
 
-## 7. Open
+## 8. Open
 
 - **Panel bodies crowd the scene's grid at zoom.** The grid's squares are the pixel's size × `GRID_SQUARE`, and a
   panel's bodies stay at 1x. While the supplies' pictures are not yet captured, more bodies of a jar can fall into
   one square at zoom than at 1x (`GRID_SLOTS` = 15). Nothing was seen to drop, but the grid is the room's, not the
   view's.
-- **The panels' refraction** uses the room-wide wall and gap pixels (`wall_px`, `gap_px`), scaled by the zoom. A
-  panel's jar at 4x takes refraction offsets for walls four times as thick as at 1x. The snap is at the panel's
-  pixel (§3), so the walls stay on their pixels and only the bend through them can differ. This has not yet been
-  judged by eye: the user's look (§6) decides whether it waits.
+- **A panel's live body at a zoom is not quite its 1x self.** The supplies' pictures test compares a cabinet
+  beaker drawn live by the pass at 2x with its picture captured at 1x. The worst difference was 0.118 with the wall's
+  depth at the view's scale, and is 0.042 with the panels' depths (§3); at 1x it is under 1.5/255. The rest is likely
+  the room's box and faces (`cube_x`, `cube_y` at `qx(960)`, the faces' pitch) and the room's rectangle, laid out at
+  the view. What a person sees is the picture: a supply's box shows its picture, captured at 1x, from its first
+  frames. Only a body drawn live in a panel (before its picture, or an item kept there) can differ.
 - **A line across the seam** (a lead, a tube's segment) is mapped by its midpoint's region: one from the bench into a
   panel is drawn either zoomed or not as a whole, then clipped.
