@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 269; the physics knobs, part A)
+## 0.289.3 (2026-12-07, Stage 269; the physics knobs, part A)
 
 - `docs/TDD_269_KNOBS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1, R-KNOB-1..3). A lab with no knob set is as it
   was: every session and golden record the same but bell_jar's and torricelli's, made again within resolution (below).
