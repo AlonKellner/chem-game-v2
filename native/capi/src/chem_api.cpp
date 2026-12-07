@@ -633,6 +633,15 @@ cg_status cg_ui_optics(cg_ui *ui, cg_optics *out) {
 		// (the views as the scene was made, just now)
 		lab::view_affine(ui->ui->scene_view(), lab::Ui::view_room(), out->view);
 		lab::view_affine(ui->ui->view(), lab::Ui::view_room(), out->view_now);
+		// (Stage 255) at the pass's scale: its pixels the screen's times it
+		const float s = ui->ui->pass_scale();
+		for (int k = 0; k < 4; ++k) {
+			out->room[k] *= s;
+			if (k < 3) {
+				out->view[k] *= s;
+				out->view_now[k] *= s;
+			}
+		}
 		out->view_moving = ui->ui->view_moving() ? 1 : 0;
 		return CG_OK;
 	} catch (const std::exception &e) {
@@ -1360,6 +1369,12 @@ cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run) {
 		view->ui.reset(screen);
 	}
 	return view.get();
+}
+
+void cg_ui_set_pass_scale(cg_ui *ui, float scale) {
+	if (ui != nullptr) {
+		ui->ui->set_pass_scale(scale);
+	}
 }
 
 void cg_ui_side_place(int32_t run, float *x, float *y, float *scale) {

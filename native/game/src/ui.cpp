@@ -1514,6 +1514,14 @@ ViewRoom Ui::view_room() {
 	return Impl::VIEW_ROOM;
 }
 
+void Ui::set_pass_scale(float s) {
+	impl_->pass_scale = std::clamp(s, 0.125f, 1.0f); // (the next scene made is at it)
+}
+
+float Ui::pass_scale() const {
+	return impl_->pass_scale;
+}
+
 const std::string &Ui::message() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->message;

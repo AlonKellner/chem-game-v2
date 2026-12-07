@@ -328,7 +328,9 @@ void ChemLab::open_comparison_asked() {
 		const godot::Array one = pair[k];
 		const godot::String name = one[0];
 		levels[k] = static_cast<int32_t>(static_cast<int64_t>(one[1]));
-		texts[k] = godot::FileAccess::get_file_as_string(name.is_absolute_path() ? name : journals_folder_.path_join(name)).utf8();
+		// (Stage 255) a pack's (Stage 245) by its name, as a replay of it opens; else its file
+		texts[k] = name.begins_with("pack:") ? godot::String::utf8(cg_ui_pack_journal(ui_, name.utf8().get_data())).utf8()
+											 : godot::FileAccess::get_file_as_string(name.is_absolute_path() ? name : journals_folder_.path_join(name)).utf8();
 	}
 	godot::String catalogue;
 	const godot::CharString catalogue_text = read_catalogue(catalogue) ? catalogue.utf8() : godot::CharString();
@@ -743,12 +745,17 @@ void ChemLab::_ready() {
 		ask_next_leftover();
 	}
 	// the optical pass: a compute shader over the whole screen, shown under what is painted over it
+	// (Stage 255) LAB_PASS_SCALE=s: the pass at s of the screen's pixels each way, shown one to one at the top left (a
+	// probe of what a side screen's pass is: its pictures held to the truth as any)
+	if (const char *scaled = std::getenv("LAB_PASS_SCALE"); scaled != nullptr) {
+		pass_scale_ = std::clamp(static_cast<float>(std::atof(scaled)), 0.125f, 1.0f);
+	}
 	optics_ = memnew(godot::TextureRect);
-	optics_->set_size(godot::Vector2(1920.0f, 1080.0f));
+	optics_->set_size(godot::Vector2(1920.0f * pass_scale_, 1080.0f * pass_scale_));
 	optics_->set_mouse_filter(godot::Control::MOUSE_FILTER_IGNORE);
 	optics_->set_expand_mode(godot::TextureRect::EXPAND_IGNORE_SIZE);
 	add_child(optics_);
-	if (compute_.open(godot::FileAccess::get_file_as_string("res://shaders/optics_pixel.glslinc"), optics_why_)) {
+	if (compute_.open(godot::FileAccess::get_file_as_string("res://shaders/optics_pixel.glslinc"), optics_why_, static_cast<int>(OpticsCompute::WIDTH * pass_scale_), static_cast<int>(OpticsCompute::HEIGHT * pass_scale_))) {
 		optics_opened_ = true; // (Stage 197: its passes compile meanwhile, poll_optics)
 		optics_->set_texture(compute_.shown());
 		// (Stage 187) the frame's ray budget held to what a frame costs, a refresh at 120 Hz (LAB_GOVERNOR=0: off,
@@ -769,6 +776,17 @@ void ChemLab::_ready() {
 		sides_[k]->set_visible(false);
 		add_child(sides_[k]);
 		sides_[k]->connect("draw", godot::Callable(this, "_paint_side").bind(static_cast<int64_t>(k)));
+		// (Stage 255) its pass (the screen's size in the screen's own pixels: its texture is half, one to one on the
+		// screen), then what is drawn over it
+		side_optics_[k] = memnew(godot::TextureRect);
+		side_optics_[k]->set_size(godot::Vector2(1920.0f, 1080.0f));
+		side_optics_[k]->set_mouse_filter(godot::Control::MOUSE_FILTER_IGNORE);
+		side_optics_[k]->set_expand_mode(godot::TextureRect::EXPAND_IGNORE_SIZE);
+		side_optics_[k]->set_visible(false);
+		sides_[k]->add_child(side_optics_[k]);
+		side_over_[k] = memnew(godot::Node2D);
+		sides_[k]->add_child(side_over_[k]);
+		side_over_[k]->connect("draw", godot::Callable(this, "_paint_side_over").bind(static_cast<int64_t>(k)));
 	}
 	overlay_ = memnew(godot::Node2D);
 	add_child(overlay_);
@@ -786,6 +804,7 @@ void ChemLab::poll_optics() {
 	if (compute_.failed(why)) {
 		optics_why_ = why;
 		godot::UtilityFunctions::push_error("ChemLab: ", why);
+		close_side_passes(); // (Stage 255: theirs are its; no frame of theirs runs before it is ready)
 		compute_.close();
 		optics_opened_ = false;
 		if (ui_ != nullptr) {
@@ -804,6 +823,9 @@ void ChemLab::_process(double delta) {
 	// the room flat and its instruments read without it
 	if (ui_ != nullptr) {
 		cg_ui_set_flat(ui_, compute_.ready() ? 0 : 1);
+		if (pass_scale_ != 1.0f) {
+			cg_ui_set_pass_scale(ui_, pass_scale_); // (Stage 255: LAB_PASS_SCALE's probe)
+		}
 	}
 	if (quitting_) { // (Stage 197: closed while the pass compiled)
 		if (!optics_opened_ || compute_.complete()) {
@@ -942,6 +964,9 @@ void ChemLab::_process(double delta) {
 		show_sides(); // (Stage 250)
 		if (compute_.ready() && !side_shown_) {
 			godot::RenderingServer::get_singleton()->call_on_render_thread(callable_mp(this, &ChemLab::optics_frame));
+		}
+		if (side_shown_ && side_compute_[0] && side_compute_[0]->ready()) { // (Stage 255)
+			godot::RenderingServer::get_singleton()->call_on_render_thread(callable_mp(this, &ChemLab::side_optics_frame));
 		}
 		queue_redraw();
 		overlay_->queue_redraw();
@@ -1404,7 +1429,19 @@ godot::PackedInt32Array ChemLab::optics_parity(const godot::PackedByteArray &rgb
 	cg_optics_parity parity;
 	parity.size = sizeof parity;
 	parity.exposure = compute_.exposure(); // (Stage 90) the truth at the exposure the picture was shown at
-	if (ui_ == nullptr || rgba.size() != 1920 * 1080 * 4 || cg_ui_optics_compare(ui_, rgba.ptr(), 1920, 1080, &parity) != CG_OK) {
+	if (ui_ == nullptr || rgba.size() != 1920 * 1080 * 4) {
+		return out;
+	}
+	// (Stage 255) a pass at fewer pixels: its own, at the top left
+	const int w = compute_.width(), h = compute_.height();
+	godot::PackedByteArray own = rgba;
+	if (w != 1920 || h != 1080) {
+		own.resize(int64_t(w) * h * 4);
+		for (int y = 0; y < h; ++y) {
+			std::memcpy(own.ptrw() + int64_t(y) * w * 4, rgba.ptr() + int64_t(y) * 1920 * 4, size_t(w) * 4);
+		}
+	}
+	if (cg_ui_optics_compare(ui_, own.ptr(), w, h, &parity) != CG_OK) {
 		return out;
 	}
 	out.push_back(static_cast<int32_t>(parity.covered));
@@ -1563,12 +1600,39 @@ void ChemLab::paint_over() {
 	paint(overlay_, true);
 }
 
-// (Stage 250) while two replays are shown side by side: each screen drawn flat (the room composed by the screen: no
-// pass of its own yet), scaled into its place; the lab's own pass hidden, this screen the frame around them
+// (Stage 250) while two replays are shown side by side: each screen scaled into its place; the lab's own pass hidden,
+// this screen the frame around them. (Stage 255) Each with its own pass beside the lab's, at half the pixels each way,
+// once the lab's passes are compiled: drawn flat until then, and where there is no pass
 void ChemLab::show_sides() {
 	const bool shown = ui_ != nullptr && cg_ui_side_screen(ui_, 0) != nullptr;
 	if (shown != side_shown_ && optics_ != nullptr) {
 		optics_->set_visible(!shown);
+	}
+	if (shown && !side_shown_ && optics_opened_ && !side_compute_[0]) {
+		for (int k = 0; k < 2; ++k) {
+			float x = 0, y = 0, scale = 1;
+			cg_ui_side_place(k, &x, &y, &scale);
+			std::unique_ptr<OpticsCompute> pass = std::make_unique<OpticsCompute>();
+			godot::String why;
+			if (!pass->open_beside(compute_, static_cast<int>(OpticsCompute::WIDTH * scale), static_cast<int>(OpticsCompute::HEIGHT * scale), why)) {
+				godot::UtilityFunctions::print("ChemLab: a side screen's pass: ", why, "; drawn flat");
+				break;
+			}
+			side_compute_[k] = std::move(pass);
+			side_anchored_[k] = false;
+			if (side_optics_[k] != nullptr) {
+				side_optics_[k]->set_texture(side_compute_[k]->shown());
+			}
+		}
+	} else if (!shown && side_shown_ && side_compute_[0]) {
+		for (godot::TextureRect *t : side_optics_) {
+			if (t != nullptr) {
+				t->set_visible(false);
+				t->set_texture(godot::Ref<godot::Texture2D>());
+			}
+		}
+		// (freed where its frames run, after the last of them)
+		godot::RenderingServer::get_singleton()->call_on_render_thread(callable_mp(this, &ChemLab::close_side_passes));
 	}
 	side_shown_ = shown;
 	for (int k = 0; k < 2; ++k) {
@@ -1576,26 +1640,84 @@ void ChemLab::show_sides() {
 			continue;
 		}
 		cg_ui *screen = shown ? cg_ui_side_screen(ui_, k) : nullptr;
+		const bool passed = screen != nullptr && side_compute_[k] && side_compute_[k]->ready();
 		if (screen != nullptr) {
-			cg_ui_set_flat(screen, 1);
+			cg_ui_set_flat(screen, passed ? 0 : 1);
+			if (passed) {
+				// (its rays' budget the lab's governor's, by its share of the screen's pixels)
+				side_compute_[k]->set_ray_points(compute_.ray_points() * side_compute_[k]->width() * side_compute_[k]->height() / (double(OpticsCompute::WIDTH) * OpticsCompute::HEIGHT));
+			}
+		}
+		if (side_optics_[k] != nullptr) {
+			side_optics_[k]->set_visible(passed);
 		}
 		sides_[k]->set_visible(screen != nullptr);
 		if (screen != nullptr) {
 			sides_[k]->queue_redraw();
+			side_over_[k]->queue_redraw();
 		}
+	}
+}
+
+// (Stage 255) each side screen's pass: as the lab's own (optics_frame), its scene its screen's at the pass's scale
+void ChemLab::side_optics_frame() {
+	for (int k = 0; k < 2; ++k) {
+		cg_ui *screen = ui_ != nullptr ? cg_ui_side_screen(ui_, k) : nullptr;
+		OpticsCompute *pass = side_compute_[k].get();
+		if (screen == nullptr || pass == nullptr || !pass->ready()) {
+			continue;
+		}
+		cg_optics optics;
+		optics.size = sizeof optics;
+		if (cg_ui_optics(screen, &optics) != CG_OK) {
+			continue;
+		}
+		pass->upload(optics);
+		if (optics.view_moving) {
+			if (!side_anchored_[k]) {
+				pass->anchor();
+				std::copy(optics.view, optics.view + 4, side_anchor_view_[k]);
+				side_anchored_[k] = true;
+			}
+			pass->resample(optics.view_now, side_anchor_view_[k], optics.room, false);
+			continue;
+		}
+		if (side_anchored_[k]) {
+			pass->resample(optics.view, side_anchor_view_[k], optics.room, true);
+			side_anchored_[k] = false;
+		}
+		pass->run(optics_budget_);
+	}
+}
+
+void ChemLab::close_side_passes() {
+	for (std::unique_ptr<OpticsCompute> &pass : side_compute_) {
+		pass.reset();
 	}
 }
 
 void ChemLab::paint_side(int64_t run) {
 	cg_ui *screen = ui_ != nullptr ? cg_ui_side_screen(ui_, static_cast<int32_t>(run)) : nullptr;
-	if (screen == nullptr || sides_[run] == nullptr) {
+	if (screen == nullptr || sides_[run] == nullptr || !flat_visible_) { // (Stage 255: a picture of the passes alone, LAB_SHOT_PARITY's)
 		return;
 	}
 	cg_draw_list list;
 	list.size = sizeof list;
 	if (cg_ui_draw(screen, &list) == CG_OK) {
 		paint_list(sides_[run], list, false, &textures_);
-		paint_list(sides_[run], list, true, &textures_);
+	}
+}
+
+// (Stage 255) what is drawn over a side screen's pass
+void ChemLab::paint_side_over(int64_t run) {
+	cg_ui *screen = ui_ != nullptr ? cg_ui_side_screen(ui_, static_cast<int32_t>(run)) : nullptr;
+	if (screen == nullptr || side_over_[run] == nullptr || !flat_visible_) { // (Stage 255: a picture of the passes alone, LAB_SHOT_PARITY's)
+		return;
+	}
+	cg_draw_list list;
+	list.size = sizeof list;
+	if (cg_ui_draw(screen, &list) == CG_OK) {
+		paint_list(side_over_[run], list, true, &textures_);
 	}
 }
 
@@ -1693,6 +1815,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_frame"), &ChemLab::optics_frame);
 	godot::ClassDB::bind_method(godot::D_METHOD("_paint_over"), &ChemLab::paint_over);
 	godot::ClassDB::bind_method(godot::D_METHOD("_paint_side", "run"), &ChemLab::paint_side);
+	godot::ClassDB::bind_method(godot::D_METHOD("_paint_side_over", "run"), &ChemLab::paint_side_over); // (Stage 255)
 }
 
 void register_host() {

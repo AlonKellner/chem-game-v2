@@ -1,5 +1,6 @@
 // The lab report's document and its writers (Stage 205, GAME_SPEC §13.9, docs/TDD_205_LAB_REPORT.md §2.1)
 #include "lab/report_doc.hpp"
+#include "chem/math.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -191,12 +192,12 @@ std::pair<std::string, std::string> rounded(double value, double u) {
 		return { printed("%.6g", value), {} };
 	}
 	// two significant figures of the uncertainty: its place, and the value to it
-	const int place = static_cast<int>(std::floor(std::log10(u))) - 1;
+	const int place = static_cast<int>(std::floor(chem::portable::log10(u))) - 1;
 	if (place < 0) {
 		const int decimals = std::min(-place, 15);
 		return { printed("%.*f", decimals, value), printed("%.*f", decimals, u) };
 	}
-	const double unit = std::pow(10.0, place);
+	const double unit = chem::portable::pow(10.0, place);
 	return { printed("%.0f", std::round(value / unit) * unit), printed("%.0f", std::round(u / unit) * unit) };
 }
 

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.263.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.263.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3477,7 +3477,12 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   the GPU, and what the last pixel left on the CPU's builds; frames whose corners and pixels each begin with them as
   declared are, bit for bit, the frames that keep them, and a global with no initialiser (garbage on the GPU) does
   not build. A global declared under a condition of the preprocessor is set under the same condition (Stage 247):
-  a build that has not the global has not its statement.
+  a build that has not the global has not its statement. **Every pass compiles off the GPU** (Stage 259): each of
+  the host's passes' sources, assembled as the host assembles it, is compiled by the shading language's own
+  compiler at every gate (ctest `shader_compiles`), and what a pass holds is counted from its SPIR-V and held
+  (`tools/pass_budget.json`): its instructions, and its `main` with every call written out where it is made, once
+  constants are carried through. What the device takes to compile a pass cold is measured in a window
+  (`make compile-cost`), and does not follow that count: a change's gain there is measured, not reckoned.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to
@@ -6185,8 +6190,16 @@ comparison" (or Escape).
   frame's worth of frames a run each frame (a slow machine plays slower, never skips).
 - The screen around them takes every press and key, and records none in the player's journal: a replay of the
   player's own session shows the comparison open under it, as it stayed.
-- Each screen is painted flat (§12, the OFF tier: the screen composes its own room) until its optical pass runs beside
-  the lab's.
+- **Each screen has its own optical pass** (Stage 255, `docs/TDD_255_SIDE_PASSES.md`), beside the lab's: half the
+  pixels each way (960 x 540, one to one with the screen's half size), the two together half of one full pass's pixels.
+  - Its scene is its screen's at the pass's scale: the room, its bodies, the panels and the wall's shapes at half every
+    length of the screen. It is the same room smaller (O18 at 0.5: where the four screen pixels under a pass pixel
+    bring one light, that pixel brings it; an edge finer than the pass's pixels is that pixel's whole).
+  - What is drawn over and under it, the pointer, the probes and a supply's picture stay the screen's own.
+  - Its passes are the lab's, compiled once; every pixel's state, its exposure and its view's anchor are its own. Its
+    rays' budget is the lab's governor's, by its share of the pixels; the lab's own pass waits while they are shown.
+  - Until the lab's passes are compiled, and with no pass at all (the OFF tier), each screen is painted flat (§12: the
+    screen composes its own room).
 
 ### 13.18 Accessibility: the element tree and the keyboard
 
@@ -6486,7 +6499,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O15 | The pass's rays in single precision are its rays in double (Stage 33). The tracer of a shape's surfaces, the same text the GPU runs, compiled with a float's arithmetic and the GPU's tolerances: over every body that bends, rays across it straight in and aslant, fewer than one in two hundred go another way, and of the rest all but one in a hundred leave within a thousandth of a centimetre and of a heading of where they leave in double. It fires on another glass. (Stage 96) Over a shape made from a path: the rays over its box that meet it in either arithmetic (a tube is a twentieth of its box as seen); it fires on a tracer begun a hundredth of a centimetre aside | tolerance | 33 |
 | O16 | The pass in single precision is the pass (Stage 35). The whole per-pixel source, the same text the GPU runs, compiled with a float's arithmetic, the GPU's tolerances and the scene's numbers as the GPU is sent them, and stepped frame by frame beside itself in double until neither asks for more: over the pixels bodies cover, the colours the two come to are a mean of under 1 apart on the eye metric, and fewer than one pixel in two hundred visibly apart (a pixel whose rays are chaotic is another draw in each). It fires on another picture. What it found: `docs/TDD_35_ONE.md` | tolerance | 35 |
 | O17 | A screen emits what its picture says (Stage 42). Over samples of every screen of a scene, from a ray's point to many of its pixels, on it and over its edges, at three wavelengths, what the pass reads of it (from each row's running sums) is what its pixels' subpixels give, read one by one from its weights by the truth, to a float's precision (1e-4); O1 holds its channels no less than nothing, its weights within [0, 1] and its sums its pixels', and O2 bounds it by its channels full. It fires on sums a pixel along, and on two channels swapped | tolerance (float32) | 42 |
-| O18 | The view is a similarity (Stage 42; Stage 109: a point whose first reflection reads the wall past the view's screen is left out, as a ray landing there). At points 0.47 into the layout's pixels about a vessel of liquid, at three wavelengths, a ray through the view's place of a point (at 4×) brings what a ray through the point brings laid out, but for one in a hundred that graze a surface; of the rays the view lands on its own screen (past it, its wall is the far wall's mean: §20). It fires on a view whose wall stands as far behind as at 1× | tolerance (0.002 of a ray's light) | 42 |
+| O18 | The view is a similarity (Stage 42; Stage 109: a point whose first reflection reads the wall past the view's screen is left out, as a ray landing there). At points 0.47 into the layout's pixels about a vessel of liquid, at three wavelengths, a ray through the view's place of a point (at 4×) brings what a ray through the point brings laid out, but for one in a hundred that graze a surface; of the rays the view lands on its own screen (past it, its wall is the far wall's mean: §20). It fires on a view whose wall stands as far behind as at 1×. (Stage 255) At a scale below 1 (a side screen's pass at 0.5): a pass pixel whose n × n pixels of the screen each bring one light (0.47 into each) brings it, an edge finer than the pass's pixels left out; at least half its pixels so whole. It fires on a pass whose wall stands as far behind as at the screen's own pixels | tolerance (0.002 of a ray's light) | 42, 255 |
 | O19 | The probe settles to its disc (Stage 42). A spectral viewer's probe that has read every nanometre N times holds, at each of five, a mean within four standard errors (and 1e-4) of the disc's truth: the uniform integral over the disc by the truth's own tracer, on a polar grid of rings of equal area; across a part's edge, in a flame, through water and at a vessel's rim. It fires on sampling the centre alone, the disc's square, points crowded to its middle (by radius, not its square root), and on a disc moved without starting again | tolerance (statistical) | 42 |
 | O20 | A view's change resamples, then settles once (Stage 42). A tenth closer, carried from the settled anchor: at least 90% of the pixels of bodies keep their history at the first frame; those nothing bends read at most a quarter of a fresh start's points over three frames; at no frame are more of them visibly off the settled picture than a fresh start's; settled it is a fresh start's picture (1 in 200 visibly apart at most); and while the view moves the scene is not made again. It fires on a prior given the scene's whole key, which reads no estimate again (it keeps a tinted picture) | tolerance | 42 |
 | O21 | The thermal radiance theorem (Stage 46): in a room at one temperature, every body and the room at it, every pixel's long-wave reading is the room's signal, 1, at every point, through any geometry (refraction, reflection, absorption, a flame) and through a sensor's mapping: to 1e-12 in double and 1e-5 in single precision. It fires on glass that emits nothing, and on emission `1 − a` that forgets what is reflected | tolerance | 46 |

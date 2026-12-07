@@ -5,6 +5,7 @@
 // second part over that (another child).
 #pragma once
 
+#include <memory>
 #include <string>
 
 #include "chem_api.h"
@@ -168,6 +169,8 @@ private:
 	void paint_side(int64_t run); // (Stage 250) a side-by-side screen's draw signal
 	void show_sides(); // (Stage 250) the side-by-side screens, while shown
 	void optics_frame(); // on the render thread
+	void side_optics_frame(); // (Stage 255) the side-by-side screens' passes, on the render thread
+	void close_side_passes(); // (Stage 255) on the render thread, once they are no longer shown
 	void keep_export(); // the debug panel's export, written to user://saves/
 	godot::String exported_;
 	void keep_exports(); // (Stage 145) the notebook's export set, written where the player says (Stage 205), else user://exports/<time>/
@@ -269,6 +272,16 @@ private:
 	godot::Node2D *sides_[2] = { nullptr, nullptr }; // (Stage 250) two replays side by side, each its screen scaled into its place
 	bool side_shown_ = false;
 	OpticsCompute compute_;
+	// (Stage 255, GAME_SPEC §13.17) each side-by-side screen's own pass, beside the lab's (its passes compiled there),
+	// at half the pixels each way; what it shows between its screen's draw and what is drawn over (after compute_:
+	// gone before it)
+	std::unique_ptr<OpticsCompute> side_compute_[2];
+	godot::TextureRect *side_optics_[2] = { nullptr, nullptr };
+	godot::Node2D *side_over_[2] = { nullptr, nullptr };
+	bool side_anchored_[2] = { false, false };
+	float side_anchor_view_[2][4] = {};
+	void paint_side_over(int64_t run);
+	float pass_scale_ = 1.0f; // (Stage 255) LAB_PASS_SCALE: the lab's own pass at that of the screen's pixels each way (a probe)
 	godot::String optics_why_;
 	bool optics_opened_ = false; // (Stage 197) its passes compiling or compiled
 	bool quitting_ = false; // (Stage 197) closed while they compiled: quits once they have

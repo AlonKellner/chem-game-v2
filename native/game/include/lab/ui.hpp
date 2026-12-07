@@ -102,6 +102,11 @@ public:
 	View scene_view() const;
 	// the room's part of the screen, which the view is of
 	static ViewRoom view_room();
+	// (Stage 255, GAME_SPEC §13.17) the pass's pixels a pixel of the screen: optics() made at it, every length of the
+	// screen `s` of its own (1; a side screen's 0.5: its pass at half the pixels each way). The view is a similarity
+	// (O18) at any; what is drawn, the pointer and the probes stay the screen's own
+	void set_pass_scale(float s);
+	float pass_scale() const;
 	// A frame of real time: the lab advances by it times the speed. One step
 	// of each frame is checked against every invariant; all of them when the
 	// screen's "check every step" is on.

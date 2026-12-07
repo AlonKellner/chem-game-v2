@@ -1,5 +1,6 @@
 // A vessel's wall as rings (GAME_SPEC §6, Stage 53): lab/walls.hpp.
 #include "lab/walls.hpp"
+#include "chem/math.hpp"
 #include "lab/tables.hpp"
 
 #include "chem/species.hpp"
@@ -124,11 +125,11 @@ double inside_between(const glass::Vessel &v, double from, double to) {
 
 double nusselt(double rayleigh, double prandtl) {
 	const double ra = std::max(rayleigh, 0.0);
-	const double shape = 1.0 + std::pow(0.492 / prandtl, 9.0 / 16.0);
+	const double shape = 1.0 + chem::portable::pow(0.492 / prandtl, 9.0 / 16.0);
 	if (ra <= 1e9) {
-		return 0.68 + 0.670 * std::pow(ra, 0.25) * std::pow(shape, -4.0 / 9.0); // (8.13a)
+		return 0.68 + 0.670 * chem::portable::pow(ra, 0.25) * chem::portable::pow(shape, -4.0 / 9.0); // (8.13a)
 	}
-	const double root = 0.825 + 0.387 * std::pow(ra, 1.0 / 6.0) / std::pow(shape, 8.0 / 27.0); // (8.13b)
+	const double root = 0.825 + 0.387 * chem::portable::pow(ra, 1.0 / 6.0) / chem::portable::pow(shape, 8.0 / 27.0); // (8.13b)
 	return root * root;
 }
 
@@ -181,7 +182,7 @@ double under_disc(double diameter_m, double wall_k, double air_k) {
 	const double g = GRAVITY / film * std::fabs(wall_k - air_k) / (a.nu * a.alpha); // (an ideal gas: beta = 1 / T)
 	if (wall_k >= air_k) { // warmer, facing down: stable (8.39)
 		const double ra = g * diameter_m * diameter_m * diameter_m;
-		return 0.82 * std::pow(ra, 0.2) * std::pow(a.pr, 0.034) * a.k / diameter_m;
+		return 0.82 * chem::portable::pow(ra, 0.2) * chem::portable::pow(a.pr, 0.034) * a.k / diameter_m;
 	}
 	const double l = 0.25 * diameter_m, ra = g * l * l * l; // colder, facing down: unstable, over L* = A/P
 	return unstable_plate(ra, a.pr) * a.k / l;
@@ -192,10 +193,10 @@ double unstable_plate(double ra, double pr) {
 		return 0.0;
 	}
 	if (ra >= 1e7) {
-		return 0.14 * std::cbrt(ra) * (1.0 + 0.0107 * pr) / (1.0 + 0.01 * pr); // (8.35)
+		return 0.14 * chem::portable::cbrt(ra) * (1.0 + 0.0107 * pr) / (1.0 + 0.01 * pr); // (8.35)
 	}
-	const double nu = 0.560 * std::pow(ra, 0.25) / std::pow(1.0 + std::pow(0.492 / pr, 9.0 / 16.0), 4.0 / 9.0); // (8.37a)
-	return 1.4 / std::log(1.0 + 1.4 / nu); // (8.37b: the boundary layers' thickness, at every Nu: Stage 73)
+	const double nu = 0.560 * chem::portable::pow(ra, 0.25) / chem::portable::pow(1.0 + chem::portable::pow(0.492 / pr, 9.0 / 16.0), 4.0 / 9.0); // (8.37a)
+	return 1.4 / chem::portable::log(1.0 + 1.4 / nu); // (8.37b: the boundary layers' thickness, at every Nu: Stage 73)
 }
 
 double emittance(std::string_view wall, double kelvin) {
@@ -226,7 +227,7 @@ double radiation(double e, double wall_k, double room_k) {
 double exchange_fr(double depth_over_width) {
 	const double r = std::max(depth_over_width, 0.0), r3 = r * r * r;
 	const double a = 1.0 + 400.0 * r3;
-	return 0.055 * std::pow(a, 1.0 / 6.0) / std::cbrt(1.0 + 0.00527 * std::sqrt(a) * std::pow(r3 * r3 + 117.0 * r * r, 0.75));
+	return 0.055 * chem::portable::pow(a, 1.0 / 6.0) / chem::portable::cbrt(1.0 + 0.00527 * std::sqrt(a) * chem::portable::pow(r3 * r3 + 117.0 * r * r, 0.75));
 }
 
 double exchange_flow(double width_m, double depth_m, double rho_below, double rho_above) {
@@ -246,7 +247,7 @@ double exchange_left(double net_m3_s, double width_m, double rho_below, double r
 		return 0.0;
 	}
 	constexpr double G = 9.80665, CD = 0.61, CS = 0.754;
-	const double flood = CD * CS * std::sqrt(G * (rho_above - rho_below) * std::pow(width_m, 5.0) / rho_below);
+	const double flood = CD * CS * std::sqrt(G * (rho_above - rho_below) * chem::portable::pow(width_m, 5.0) / rho_below);
 	const double share = net_m3_s / flood;
 	return share >= 1.0 ? 0.0 : 1.0 - share * share;
 }
@@ -259,9 +260,9 @@ double bed_conductivity(double fluid, double solid, double porosity, double shap
 		return fluid;
 	}
 	const double lambda = fluid / solid; // the fluid's over the solid's (Kandula's lambda)
-	const double b = shape * std::pow((1.0 - porosity) / porosity, 10.0 / 9.0);
+	const double b = shape * chem::portable::pow((1.0 - porosity) / porosity, 10.0 / 9.0);
 	const double n = 1.0 - lambda * b, root = std::sqrt(1.0 - porosity);
-	const double core = (1.0 - lambda) * b / (n * n) * std::log(1.0 / (lambda * b)) - 0.5 * (b + 1.0) - (b - 1.0) / n;
+	const double core = (1.0 - lambda) * b / (n * n) * chem::portable::log(1.0 / (lambda * b)) - 0.5 * (b + 1.0) - (b - 1.0) / n;
 	return fluid * (1.0 - root + 2.0 * root / n * core);
 }
 
