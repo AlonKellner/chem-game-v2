@@ -1005,6 +1005,23 @@ const Object &simplifications() {
 	return o;
 }
 
+// (Stage 246, GAME_SPEC §13.1 Supplies) what each thing in the cabinet is and how it is used (lab/about.hpp)
+const Object &about() {
+	static const Object entry{ .name = "a thing's description",
+		.keys = {
+			K("of", STRING).req().d("what it describes: kind:<kind> (an item's kind, a signal part's, tubing, condenser, lamp) or glassware:<id>"),
+			K("text", STRING).req().d("what it is and how it is used, for a reader"),
+		} };
+	static const Object o{ .name = "the cabinet's descriptions",
+		.keys = {
+			K("format", STRING).req().words({ "chem-about/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("about", ARRAY).req().el(OBJECT).of_(entry).d("each thing's description"),
+		},
+		.doc = "chem-about/1 (GAME_SPEC §13.1 Supplies; Stage 246)" };
+	return o;
+}
+
 // (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace (lab/times.hpp)
 const Object &times() {
 	static const Object time{ .name = "an experiment's time",
@@ -1316,6 +1333,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-experiments/1", [] { return &experiments(); } },
 		{ "chem-simplifications/1", [] { return &simplifications(); } }, // (Stage 223)
 		{ "chem-times/1", [] { return &times(); } }, // (Stage 229)
+		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },
 		{ "command", [] { return &command(); } },

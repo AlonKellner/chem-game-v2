@@ -26,6 +26,7 @@
 #include "lab/calculator.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
+#include "lab/about.hpp"
 #include "lab/themes.hpp"
 #include "lab/conditions.hpp"
 #include "lab/bent_demo.hpp"
@@ -808,6 +809,10 @@ struct Ui::Impl {
 	unsigned cabinet_tabs = 1;
 	std::vector<int> cabinet_parts;
 	int cabinet_count = 0;
+	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's entry chosen with the right button, whose description the
+	// readout shows (lab/about.hpp) under what it shows of it: item:<supply>, drawer:<part>, tubing:new; none, empty.
+	// Any other press lets it go
+	std::string about_of;
 	// (Stage 61) Supplies (the cabinet's place on the screen) and Storage (the outbox): where the supplies begin among
 	// the screen's items (after the lab's own: each one the cabinet shows, as a copy of it is when taken out); Storage's
 	// first slot on the screen and whether its bar is held; the two searches, and which of them is typed into (0 none,
@@ -1196,8 +1201,25 @@ struct Ui::Impl {
 	// the wall's grey where no body is (as the room's shapes draw it)
 	static double wall_at(const OpticsRoom &room, double x, double y);
 	static Picture capture_box(const OpticsScene &scene, const OpticsRoom &room, Rect box);
-	// a supply alone in the cabinet's first box, composed; its picture captured now (wait), or apart
+	// a supply alone in the cabinet's first box, composed; its picture captured now (wait), or apart. (Stage 246) Or
+	// a part's box: `supply` part:<kind> (a DRAWN kind's, part:tubing the glass tubing's)
 	void capture_one(const std::string &supply, bool wait);
+	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts' pictures: each part's box (a DRAWN kind's index;
+	// DRAWN_KINDS the glass tubing) by its entry's name (part:<kind>), its key, and its part's side in its box, pixels:
+	// the bench's (a part fills its square), as small as fits the box
+	static std::string part_entry(int k) { return std::string("part:") + (k < DRAWN_KINDS ? DRAWN[k] : "tubing"); }
+	static int part_of_entry(std::string_view entry) {
+		for (int k = 0; k <= DRAWN_KINDS; ++k) {
+			if (entry == part_entry(k)) {
+				return k;
+			}
+		}
+		return -1;
+	}
+	std::string part_picture_key(int k) const;
+	// (Stage 246) a cabinet's part drawn as the bench draws one, at the box's size: a bench's own square (20 px on a 56 by 30
+	// bench) would leave its face too small to read
+	static constexpr float part_side() { return CAB_BOX - 36.0f; }
 	// at a frame: a picture captured apart taken in; the next supply with none, begun
 	void follow_pictures();
 	// ---- the searches (Stage 61): a field over Supplies and one over Storage

@@ -13,6 +13,29 @@
   where that process is held off.
 - **Saves:** a cell's and an edge's `off` are saved and digested only where set.
 - **The base of the physics knobs (T-KNOB-1).**
+## 0.263.1 (2026-12-06, Stage 246; a dry supply an acid or a base in the cabinet's tabs; its parts as the bench shows them; what each thing is)
+
+- `docs/TDD_246_DRY_ACIDS.md` (GAME_SPEC §13.1 Supplies: its tabs). **Every digest and session as it was**: the
+  screen's tabs alone.
+  - **A dry supply is an acid or a base** by the pH of 1 g of it in 100 g of water at 25 C (a supplier's sheet's
+    10 g/L), its fast reactions and its crystals' dissolving solved together: KHP under acids, sodium carbonate,
+    chalk and slaked lime under bases; ammonium chloride, sodium acetate, bicarbonate and salt neither.
+  - Worked out once for each supply's template, as the bench is first viewed, never at a frame.
+  - Where the open file withholds pH, no supply is an acid or a base (Stage 241's liquids too): the tabs would tell it.
+  - **A part's box as the bench shows it** (the user's addition): its face, lamp, ports and a timer's strip drawn by the
+    optical pass at the box's size, the glass tubing's a stretch of tubing; pictures like the supplies', built ahead.
+  - **What it is**: the right button on a cabinet's supply, part or tubing shows what it is and how it is used
+    (`data/about.json`, `chem-about/1`: one text for every kind and glassware the cabinet can hold).
+## 0.263.0 (2026-12-06, Stage 263; macOS on CI only as main's smoke)
+
+- `docs/TDD_263_MACOS_CI_MINIMAL.md`. **Tooling only**: every digest, record and session as it was. The user: macOS
+  runs at a bare minimum, the smoke in main's verification and nothing else; anything more by hand.
+  - **The gates** (`gate.yml`) run on Linux alone: no `macos` job in a pre-land, a land's `main` or `verify-main`.
+    The Mac's share (`tools/ci/mac_only.txt`: the records' digests) is this machine's: `make gate` before each commit.
+  - **Remote runs** (`remote.yml`, `tools/remote.py`): Linux alone; `OS=macos` and a command that writes a record are
+    refused; a check says how many Mac entries it left here.
+  - **The smoke** (`smoke.yml`): Windows and Linux after a land; macOS only from `verify-main.yml` (`macos smoke`) or
+    by hand (`-f os=macos`). `impact.yml` no longer nightly: by hand.
 
 ## 0.261.0 (2026-12-06, Stage 261; a vessel's layers painted flat)
 
