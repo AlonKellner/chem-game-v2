@@ -379,6 +379,11 @@ share of the larger value).
 - **The reports**: every answer within 0.04 % of what it was. Alum's "about 1 g" heated is 0.921 → 1.014 g, and its
   water given off moves with it (0.420 → 0.462 g, the same share).
 - **Times**: `make times-check` as they were.
+- **After main was merged** (Stages 278, 282 to 289): `bell_jar` and `torricelli` within resolution (main's own);
+  Stage 282's two experiments, recorded on main without the room's water and re-recorded here, as agreed with its
+  session: `boiling_point` within resolution (its truths 0.96 K and 0.48 as they were); `sulfate` beyond, the most
+  by 969: step 12, the beaker's water 9.77 → 0.08 g between pours. Its answer is the same to the digit (0.0420412
+  mol/L), its truth 0.0420519 → 0.0420494.
 - (With solids held the same way, §2e's first try, 15 moved beyond: ammine's yield 79.2 → 78.1 %, separate's
   funnel keeping 1.74 g of water, quota, yield and others. Not kept.)
 
