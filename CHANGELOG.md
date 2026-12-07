@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 256; the room's water)
+## 0.289.6 (2026-12-06, Stage 256; the room's water)
 
 - `docs/TDD_256_ROOM_HUMIDITY.md` (GAME_SPEC §6, "A room's water"; `docs/DATA_SOURCES.md`, "The room's water"). **A
   behaviour change**: the room's air holds water.
