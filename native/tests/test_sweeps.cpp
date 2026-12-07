@@ -261,9 +261,13 @@ long long exchanges_seen = 0;
 // called with every step's trace when set (Stage 68: check_all against the checks one by one)
 std::function<void(const SpeciesTable &, const StepTrace &, std::span<const Reaction>)> each_trace;
 
+// (Stage 266) with `masked`, the step's parts held off at random in cells and along edges between steps (CellMeta::off,
+// Edge::off), drawn from a stream of their own: every invariant holds with any of them, K0 among them
+long long masks_seen = 0; // steps taken with some part held off
 void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = false, long long *transforms = nullptr, bool volumes = false,
-		long long *gas_moves = nullptr) {
+		long long *gas_moves = nullptr, bool masked = false) {
 	Rng rng(seed);
+	Rng masks(seed ^ 0x2660000000000000ull);
 	RandomChemistry chem;
 	make_chemistry(rng, chem);
 	// give every species thermodynamic data
@@ -453,6 +457,25 @@ void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = fals
 				sim.world().set_conductance(edge, conductance());
 			}
 		}
+		if (masked && masks.chance(30)) {
+			World &w = sim.world();
+			const auto bits = static_cast<uint16_t>(masks.chance(25) ? 0 : masks.range(0, ALL_PROCESSES));
+			if (masks.chance(50) && w.cell_count() > 0) {
+				w.set_off(CellId{ static_cast<int32_t>(masks.range(0, w.cell_count() - 1)) }, bits);
+			} else if (!w.edges().empty()) {
+				w.set_edge_off(EdgeId{ static_cast<int32_t>(masks.range(0, static_cast<int64_t>(w.edges().size()) - 1)) }, bits);
+			}
+		}
+		if (masked) {
+			bool any = false;
+			for (int32_t c = 0; c < sim.world().cell_count(); ++c) {
+				any = any || sim.world().meta(CellId{ c }).off != 0;
+			}
+			for (const Edge &e : sim.world().edges()) {
+				any = any || e.off != 0;
+			}
+			masks_seen += any ? 1 : 0;
+		}
 		double lo_before = 0.0, hi_before = 0.0, lo_after = 0.0, hi_after = 0.0;
 		extremes(lo_before, hi_before);
 		const StepTrace trace = sim.step();
@@ -543,6 +566,21 @@ TEST_CASE("sweeps: rigid cells stay exactly full on every step of every random w
 				   << transfers - gas_moves << " heat transfers, " << exchanges_seen << " gases exchanged by diffusion");
 	CHECK(gas_moves > worlds);
 	CHECK(exchanges_seen > worlds); // (Stage 50) the sweep exchanges gas at its edges
+}
+
+// (Stage 266, GAME_SPEC §4.7) the step's parts held off at random, in cells and along edges, between steps: conservation,
+// the second law and every other check hold with any of them, and K0 finds no part held off moving anything
+TEST_CASE("sweeps: every invariant holds, K0 among them, with the step's parts held off at random in every random world (Stage 266)") {
+	const char *env = std::getenv("CHEM_SWEEP_WORLDS");
+	const long long worlds = env != nullptr ? std::atoll(env) : 2000;
+	long long transfers = 0, transforms = 0, gas_moves = 0;
+	masks_seen = 0;
+	for (long long w = 0; w < worlds; ++w) {
+		run_thermal_world(0x266000000ull + static_cast<uint64_t>(w), transfers, true, &transforms, true, &gas_moves, true);
+	}
+	MESSAGE(worlds << " worlds with parts held off, " << masks_seen << " steps with some held off, " << transforms << " reaction steps, " << transfers << " transfers");
+	CHECK(masks_seen > worlds * 10);
+	CHECK(transforms > worlds);
 }
 
 // (Stage 68) check_all shares its work among the checks (the totals once, a replay's buffers kept): what it reports is

@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.266.0 (2026-12-06, Stage 266; the step's parts as a list, each entry named by its part, parts held off)
+
+- `docs/TDD_266_PARTS_HELD_OFF.md` (GAME_SPEC §4.7; §18 K0; the redesign's T-CORE-8, its first part; R-CORE-2).
+  **Every digest, record and session as it was.**
+- **The step's parts are one table** (`STEP_PARTS`) in §4.5's order. The circuit is a process of its own, the ninth;
+  `StepFlows` keeps its eight rows.
+- **Each ledger entry names the part that made it** (`LedgerEntry::process`).
+- **A process may be held off in a cell or along an edge** (`CellMeta::off`, `Edge::off`, `World::set_off`), and then
+  moves nothing there. The settling's mask holds a cell's fast equilibria.
+- **K0 checks it** on every step. The checks that ask for what a process does (P1, V1, V2, L1, L2's shares) pass by
+  where that process is held off.
+- **Saves:** a cell's and an edge's `off` are saved and digested only where set.
+- **The base of the physics knobs (T-KNOB-1).**
 ## 0.263.5 (2026-12-06, Stage 262; accessibility: the element tree and the keyboard)
 
 - `docs/TDD_262_ACCESSIBILITY.md` (GAME_SPEC §13.18; §18 D28; the roadmap's T-COM-A11Y, its first part; R-TEACH-5).
