@@ -1047,10 +1047,15 @@ void Simulation::stratify(const Column &col) {
 					solvent_there += static_cast<double>(q);
 				}
 			}
+			// (Stage 256) what is dissolved goes as its solvent goes: by the share of the cell's solvent that goes with the
+			// liquid (a molality is per all of a cell's solvent), so what stays of the solvent (its trace in the other
+			// liquid) keeps its share and neither is left more concentrated (T2); all of it where it is all that goes
 			if (solvent > 0.0 && solvent_there >= 0.5 * solvent) {
+				const double share = solvent_there / solvent;
 				for (size_t s = 0; s < whole.amount.size(); ++s) {
 					if (whole.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous) {
-						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ whole.amount[s] } });
+						const int64_t q = share >= 1.0 ? whole.amount[s] : std::llround(share * static_cast<double>(whole.amount[s]));
+						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 					}
 				}
 				neutral_part(table, amounts);
@@ -2353,6 +2358,11 @@ void Simulation::cross_tubes() {
 		const double ka = thermal(a).temperature, kb = thermal(b).temperature;
 		const double va = column_m3(a, ka), vb = column_m3(b, kb);
 		if (!(va > 0.0) || !(vb > 0.0) || !(dz > 0.0) || !(across > 0.0)) {
+			return;
+		}
+		// (Stage 256) what is dissolved moves only between two solutions: a liquid that holds no solvent (mercury's slug
+		// beside a gas's film of water) takes none (X2), as a column's immiscible boundary passes none
+		if (!(mixtures(a).solvent > 0.0) || !(mixtures(b).solvent > 0.0)) {
 			return;
 		}
 		const double age = world_.edges()[static_cast<size_t>(edge.index)].age;

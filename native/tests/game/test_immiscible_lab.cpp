@@ -81,7 +81,8 @@ TEST_CASE("experiment oil_and_water: followed with its own gestures, strict, the
 	}
 	CHECK(water > 79.0);
 	CHECK(copper_in_water > 0.0159);
-	CHECK(copper_elsewhere == 0.0);
+	// (Stage 256) none but the trace the oil's own trace of water holds by its share (a molality is per a cell's water)
+	CHECK(copper_elsewhere < 1e-4 * copper_in_water);
 	MESSAGE("the beaker: " << wet.size() << " layers of liquid; the top " << top.liquid_ml << " mL of dodecane with " << grams(top, "water") * 1000.0 << " mg of water in it, the bottom "
 						   << bottom.liquid_ml << " mL of mercury");
 	p.click("report:0:0"); // over the solution

@@ -21,6 +21,11 @@ namespace lab::search {
 // - its state: hot (over 40 C), cold (under 10 C), boiling, sealed, stoppered, broken.
 std::vector<std::string> keywords(const ItemView &item, std::string_view goal = {});
 
+// (Stage 256) a substance that is the room's air in an item whose gas is `gas_mol`: its nitrogen and oxygen; its carbon
+// dioxide, a thousandth of the gas at most (Stage 65); its water vapour, a tenth at most (the room's water, saturated
+// to 46 C). What holds nothing else is "empty" (keywords), and in the cabinet's glass (themes::of).
+bool room_air(const SubstanceView &substance, double gas_mol);
+
 // (Stage 78) a text's keywords, as a name's are: lowercase, the whole and each of its words apart (an experiment's id,
 // title and summary, for the experiments' list, GAME_SPEC §13.7)
 std::vector<std::string> words(std::string_view text);

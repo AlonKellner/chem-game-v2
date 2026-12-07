@@ -40,6 +40,11 @@ void add_name(std::vector<std::string> &out, std::string_view name) {
 
 } // namespace
 
+bool room_air(const SubstanceView &s, double gas_mol) {
+	return !s.wall && s.phase == 'g' &&
+			(s.species == "nitrogen" || s.species == "oxygen" || (s.species == "carbon_dioxide" && s.mol <= 1e-3 * gas_mol) || (s.species == "steam" && s.mol <= 0.1 * gas_mol));
+}
+
 std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
 	std::vector<std::string> out;
 	add_name(out, v.id);
@@ -67,8 +72,7 @@ std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
 			add_name(out, s.species); // what it is made of
 			continue;
 		}
-		const bool air = s.phase == 'g' && (s.species == "nitrogen" || s.species == "oxygen" || (s.species == "carbon_dioxide" && s.mol <= 1e-3 * gas));
-		holds = holds || !air;
+		holds = holds || !room_air(s, gas);
 		add_name(out, s.species);
 		add_name(out, s.formula);
 		out.push_back(s.phase == 's' ? "solid" : s.phase == 'l' ? "liquid" : s.phase == 'g' ? "gas" : "dissolved");

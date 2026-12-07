@@ -1,38 +1,38 @@
-measured after 13642 s of simulated time (8414 steps)
+measured after 13643 s of simulated time (8191 steps)
   submitted: flask, at 20.00 C, 347.0 mL of gas, 4.40 mL of solids and liquids
-    CO2(g)             0.000257 g    0.04% of the gas
-    H2O(g)             0.003542 g    1.36% of the gas
-    N2(g)              0.314755 g   77.89% of the gas
-    O2(g)              0.095569 g   20.71% of the gas
-    CuSO4.5H2O(s)     10.057801 g  100.000% of the solids and liquids, in 1438 particles of 1801.2 um
-  submitted: balloon, at 20.00 C, 838.2 mL of gas, 0.34 mL of solids and liquids
-    CO2(g)             0.858332 g   55.97% of the gas
-    H2O(l)             0.336904 g   99.902% of the solids and liquids
-    H2O(g)             0.014477 g    2.31% of the gas
-    N2(g)              0.321707 g   32.96% of the gas
-    O2(g)              0.097679 g    8.76% of the gas
+    CO2(g)             0.000254 g    0.04% of the gas
+    H2O(g)             0.004787 g    1.84% of the gas
+    N2(g)              0.313223 g   77.51% of the gas
+    O2(g)              0.095104 g   20.60% of the gas
+    CuSO4.5H2O(s)     10.057627 g  100.000% of the solids and liquids, in 1438 particles of 1801.2 um
+  submitted: balloon, at 20.00 C, 834.4 mL of gas, 0.34 mL of solids and liquids
+    CO2(g)             0.858325 g   56.22% of the gas
+    H2O(l)             0.339688 g   99.901% of the solids and liquids
+    H2O(g)             0.014413 g    2.31% of the gas
+    N2(g)              0.318367 g   32.76% of the gas
+    O2(g)              0.096665 g    8.71% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     HCO3-(aq)          0.000002 g    0.001% of the solids and liquids
-    CO2(aq)            0.000329 g    0.098% of the solids and liquids
-  submitted: beaker, at 19.48 C, 303.7 mL of gas, 26.72 mL of solids and liquids
+    CO2(aq)            0.000333 g    0.098% of the solids and liquids
+  submitted: beaker, at 19.74 C, 303.6 mL of gas, 26.83 mL of solids and liquids
     CO2(g)             0.000229 g    0.04% of the gas
-    H2O(l)            26.678047 g  100.000% of the solids and liquids
-    H2O(g)             0.005091 g    2.23% of the gas
-    N2(g)              0.273502 g   77.20% of the gas
-    O2(g)              0.083041 g   20.52% of the gas
+    H2O(l)            26.780527 g  100.000% of the solids and liquids
+    H2O(g)             0.005166 g    2.27% of the gas
+    N2(g)              0.273067 g   77.17% of the gas
+    O2(g)              0.082910 g   20.51% of the gas
     H+(aq)             0.000000 g    0.000% of the solids and liquids
     OH-(aq)            0.000000 g    0.000% of the solids and liquids
     CO3 2-(aq)         0.000000 g    0.000% of the solids and liquids
     HCO3-(aq)          0.000004 g    0.000% of the solids and liquids
     CO2(aq)            0.000019 g    0.000% of the solids and liquids
   conservation, start (with what crossed its boundary) -> end (integers):
-    C             589441886538 ->           589441886538 quanta of atoms
+    C             585080770603 ->           585080770603 quanta of atoms
     Cu             45225539766 ->            45225539766 quanta of atoms
-    H           27480080857390 ->         27480080857390 quanta of atoms
-    N         1579438667617052 ->       1579438667617052 quanta of atoms
-    O          465112446756851 ->        465112446756851 quanta of atoms
+    H           48247299600964 ->         48247299600964 quanta of atoms
+    N         1563039455372806 ->       1563039455372806 quanta of atoms
+    O          471128049629310 ->        471128049629310 quanta of atoms
     S             250000000000 ->           250000000000 quanta of atoms
     Si          14979278664515 ->         14979278664515 quanta of atoms
-    energy  -18027637380345982 ->     -18027637380345982 quanta (1e-9 J)
-    mass   30030.893104421 g -> 30030.893104421 g
+    energy  -20537185034816340 ->     -20537185034816340 quanta (1e-9 J)
+    mass   29918.313944003 g -> 29918.313944003 g
     every element, the mass, the charge and the energy: unchanged

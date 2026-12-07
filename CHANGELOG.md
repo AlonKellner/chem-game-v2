@@ -1,5 +1,51 @@
 # GAME_SPEC version history
 
+## 0.289.6 (2026-12-06, Stage 256; the room's water)
+
+- `docs/TDD_256_ROOM_HUMIDITY.md` (GAME_SPEC §6, "A room's water"; `docs/DATA_SOURCES.md`, "The room's water"). **A
+  behaviour change**: the room's air holds water.
+  - **Humid air**: steam takes 45 % of water's saturation at the room's temperature, unless a bench's
+    `room.humidity_pct` names another (0 to 100; 0 is the dry room of earlier stages). This is the middle of the
+    30–60 % band that laboratories without humidity control are kept in. Copper sulfate pentahydrate now keeps its
+    water in an open dish: its equilibrium with the trihydrate, about 30 % RH at 20 °C, is held to Cotti et al.
+    2024's measurements. Water evaporates more slowly, and the room's air is lighter.
+  - **What the humid air exposed, fixed in general**:
+    - a trace makes no more gas than it holds (`boil_pressure`'s space);
+    - dissolved matter crosses a tube's boundary only between two solutions (X2);
+    - a parted layer takes its solvent's share of what is dissolved (T2);
+    - the wall's contact memo is keyed by its liquid's matter;
+    - "pour" from a vessel with no liquid tips it, nothing comes, and it is set back (gravimetric's person play).
+  - **A vessel's pH and conductivity need a drop**: a probe reads a solution of 0.05 mL or more (the user's choice); a
+    humid room's dew and a drained vessel's film read nothing.
+  - **A solution dried out** (GAME_SPEC §8; the user's rule): a solution at the activity model's range's edge has its
+    crystallizations at their balance (a second solver, the rated reactions that make a solid of the solution alone),
+    and its solvent then leaves; a few passes a step. No reaction takes a cell past the range, a fast one in the
+    step's own settling included (a leak: an ammine liquor's water boiled to its last quantum with 0.7 mmol of ions
+    in it), nor the equilibria solved together (a drained copper sulfate film at the edge taken to 29.9). Invariant
+    **X3**.
+  - **New solids**: ammonium sulfate (NBS 1982; S° to the CRC Handbook's solubility) and brochantite, the basic copper
+    sulfate (Zittlau et al. 2012's S°, NBS's ΔfG; log K 15.32 against the compilations' 15.22–15.44; it grows only on
+    crystals of its own, which a dried-out solution gives it), each held by a measured test.
+  - **A crystal whose ion is taken as it comes**: a rated reaction whose balance lies inside its first quantum (its
+    product held under a quantum by the fast equilibria: brochantite's copper in ammonia, as the ammine) has its step
+    judged on the cell as they leave it; brochantite dissolves into 1 M ammonia within seconds, into water only to its
+    balance.
+  - **The ammine experiment** is made as the sources make it (Brauer, Biltz and Hall, Horn and Taylor, the teaching
+    manuals): its cake washed with 1:1 ammonia-ethanol, then ethanol, then acetone (a new bottle on the bench), dried
+    on the suction until it holds under 5 mg of water, and warmed back to the room before it is weighed. The chilled
+    cake takes the room's water as dew and gives it up within half an hour: 79 % collected (the sources' 76 to 96 %),
+    its copper 25.92 % (pure 25.86); about 20 minutes at a person's pace.
+  - **The copper ammines' pair with sulfate**: copper sulfate's Pitzer parameters (none measured for an ammine), so a
+    concentrated ammine liquor's activities are a 2:2 salt's, not Debye and Hückel's alone (which let a cake's dew
+    dissolve seven times the salt it does, and held its water); the salt's S° calibrated again to its solubility.
+  - **A conduit's crossing takes each species' share to its nearest quantum**, so what stays keeps what crosses'
+    composition: a syringe pushed to its last two quanta of water no longer keeps an ion of each of water's own in them.
+  - **The guide** holds a gas's dissolved form (CO₂(aq), NH₃(aq)) to 1 % of itself a step: the iodine clock's water
+    in the room's carbon dioxide converges again (0.86 of a resolution; the demo 0.2 % more steps).
+  - **The guide holds a liquid's trace by its cell's measure**: a liquid under 1 % of its cell's matter changes by
+    2 % of that 1 % a step, and a rate that uses such a trace up shortens no step. The room's dew freezing on ice cubes held the heating curve at 1/240 s (24,962
+    steps to its 2,775); now 2,614.
+  - The search, the cabinet's themes and the trust page count steam as room air.
 ## 0.289.5 (2026-12-07, Stage 287; a place read once, and a parts' list's room)
 
 - `docs/TDD_287_PLACE_ONCE.md` (GAME_SPEC §12.2 A place read once, §12.3 A kept beam's parts are read apart; the
