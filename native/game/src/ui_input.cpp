@@ -322,6 +322,11 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			step_speed(codepoint == '[' || codepoint == '-' ? -1 : 1);
 			return;
 		}
+		if (key == Ui::KeyEscape && line_in_hand) {
+			wiring = sensing = draining = -1; // (Stage 278) a handle's line in hand let go: none drawn
+			line_in_hand = false;
+			return;
+		}
 		if (key == Ui::KeyEscape && probing >= 0) {
 			probing = -1; // a probe in hand goes back where it was (Stage 42)
 			probe_in_hand = false;

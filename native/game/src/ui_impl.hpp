@@ -1142,6 +1142,8 @@ struct Ui::Impl {
 	int making = -1; // a part's kind, taken out of the cabinet (Stage 241; the drawer until then)
 	bool making_carried = false; // and in hand, no button held (Stage 34): the next press puts it down
 	int wiring = -1; // the part whose port a wire is drawn from
+	bool line_in_hand = false; // (Stage 278) a handle's line begun by a click: the next press ends it
+	void end_line(float x, float y);
 	int sensing = -1; // the part whose sensing port a sensing line is drawn from (§13.3, Stage 26)
 	int draining = -1; // the condenser whose outlet a line is drawn from, to the vessel it runs into (Stage 34)
 	std::vector<std::string> rung, chain; // the alarms that rang, and the parts that set them off, until the clock plays

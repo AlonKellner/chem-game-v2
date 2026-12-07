@@ -85,3 +85,97 @@ TEST_CASE("a11y twins: D30: on every bench, a press anywhere in the 24-pixel squ
 	ui->frame(1.0 / 60.0);
 	CHECK(!target_faults(*ui, 12.0f).empty());
 }
+
+namespace {
+
+// a bench played to where a line is drawn: the lab's bench, its clock held; a monitor and an alarm out of the drawer,
+// the flask set out; or the demo's bench, its condenser's outlet
+struct Bench {
+	lab::Pupil p;
+	explicit Bench(const std::string &bench) {
+		std::string why;
+		p.ui = lab::Ui::open(pupil::read(bench), why);
+		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		p.frames(2);
+	}
+	void click(const std::string &what) {
+		std::string why;
+		REQUIRE_MESSAGE(p.click(what, why), why);
+		p.frames(2);
+	}
+	void drag(const std::string &what, const std::string &to) {
+		std::string why;
+		REQUIRE_MESSAGE(p.drag(what, to, why), why);
+		p.frames(2);
+	}
+	// two clicks where a drag would press and let go; `off`: the second three squares to the right of where it should be
+	void clicks(const std::string &what, const std::string &to, bool off = false) {
+		click(what);
+		float x = 0, y = 0;
+		REQUIRE(p.ui->locate(to, x, y));
+		x += off ? 60.0f : 0.0f; // (three squares: past a flask's side)
+		p.ui->pointer(x, y, false);
+		p.ui->pointer(x, y, true);
+		p.ui->pointer(x, y, false);
+		p.frames(2);
+	}
+};
+
+Bench parts() {
+	Bench b("data/benches/lab.json");
+	b.click("pause");
+	b.drag("item:flask", "square:25,27");
+	b.drag("drawer:monitor", "square:15,16");
+	b.drag("drawer:alarm", "square:19,16");
+	return b;
+}
+
+// D30's lines: each drawn by a drag and by two clicks; the digests after, compared; "" alike
+std::string lines_faults(bool off) {
+	std::string out;
+	const auto compare = [&](const std::string &what, Bench a, Bench b, const std::string &from, const std::string &to) {
+		a.drag(from, to);
+		b.clicks(from, to, off);
+		if (a.p.ui->lab().digest() != b.p.ui->lab().digest()) {
+			out += what + ": not as its drag; ";
+		}
+	};
+	compare("a sensing line", parts(), parts(), "sense:monitor1", "item:flask");
+	compare("a wire", parts(), parts(), "port:monitor1", "item:alarm1");
+	const auto demo = [] {
+		Bench b("data/benches/demo.json");
+		b.click("pause");
+		return b;
+	};
+	compare("a condenser's line", demo(), demo(), "outlet:condenser", "item:beaker");
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("a11y twins: D30: a sensing line, a wire and a condenser's line drawn by two clicks leave the lab as the drag does, digest for digest; Escape lets a line in hand go; a recorder names it the drag it is; its self-test: the second click three squares off is found (Stage 278)") {
+	CHECK(lines_faults(false).empty());
+	const std::string off = lines_faults(true);
+	CHECK(off.find("a sensing line") != std::string::npos);
+	CHECK(off.find("a wire") != std::string::npos);
+	CHECK(off.find("a condenser's line") != std::string::npos);
+	// Escape: the line in hand let go, none drawn
+	Bench b = parts();
+	b.click("sense:monitor1");
+	b.p.ui->key(lab::Ui::KeyEscape);
+	b.click("item:flask");
+	bool sensed = false;
+	for (const lab::ItemView &v : b.p.ui->lab().view().items) {
+		sensed = sensed || (v.id == "monitor1" && !v.part.quantity.item.empty());
+	}
+	CHECK_FALSE(sensed);
+	// recorded as the drag it is: a tutorial recorder names a click's line by where it begins and ends
+	Bench r = parts();
+	r.p.ui->record_tutorial(true);
+	r.clicks("sense:monitor1", "item:flask");
+	const std::vector<lab::TutorialGesture> got = r.p.ui->tutorial_recorded();
+	REQUIRE(got.size() == 1);
+	CHECK(got[0].drag);
+	CHECK(got[0].what == "sense:monitor1");
+	CHECK(got[0].to == "item:flask");
+}

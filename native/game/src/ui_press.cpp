@@ -174,6 +174,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
 		return;
 	}
+	if (line_in_hand) {
+		end_line(x, y); // (Stage 278) a handle's line in hand: this press is where it ends
+		return;
+	}
 	if (press_lead(x, y)) {
 		return; // (Stage 110) a multimeter's jack, or the electrode a begun lead ends on
 	}
@@ -630,6 +634,20 @@ auto Ui::Impl::grab(int hit, float x, float y, std::optional<Rect> held_by) -> v
 		anchor_r = std::clamp(static_cast<int>((y - BENCH.y) / square()) - v.row, 0, v.h - 1);
 	} else { // held by its body, which lands under the pointer
 		body_square(hit, anchor_c, anchor_r);
+	}
+}
+
+// (Stage 278) a handle's line in hand ended at (x, y), as a drag let go there ends it
+auto Ui::Impl::end_line(float x, float y) -> void {
+	const int w = wiring, s = sensing, d = draining;
+	wiring = sensing = draining = -1;
+	line_in_hand = false;
+	if (w >= 0) {
+		drop_wiring(w, x, y);
+	} else if (s >= 0) {
+		drop_sensing(s, x, y);
+	} else if (d >= 0) {
+		drop_draining(d, x, y);
 	}
 }
 
