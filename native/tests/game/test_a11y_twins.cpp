@@ -286,3 +286,78 @@ TEST_CASE("a11y twins: D30: on every bench, Tab from an item's square goes throu
 	// the self-test: a control expected that no Tab reaches
 	CHECK(!unreached(*ui, "lock:nowhere").empty());
 }
+
+namespace {
+
+// a plunger's handle held and moved to `steps` graduations in (each a frame apart), held `hold` frames, let go: by the
+// keys (`keys`) or by the pointer's own events where the keys' would be (`extra`: the pointer's a graduation further);
+// the lab's digest after, and its plunger's volume while held
+std::string plunged(bool keys, int steps, int hold, double &held_ml, bool extra = false) {
+	Bench b("data/benches/boyle.json");
+	lab::Ui &ui = *b.p.ui;
+	float x0 = 0, y0 = 0;
+	REQUIRE(ui.locate("plunger:s", x0, y0));
+	if (keys) {
+		ui.focus("plunger:s");
+		for (int k = 0; k < steps; ++k) {
+			ui.key(lab::Ui::KeyLeft);
+			b.p.frames(1);
+		}
+	} else {
+		ui.pointer(x0, y0, false);
+		ui.pointer(x0, y0, true);
+		for (int k = 1; k <= steps; ++k) {
+			float x = 0, y = 0;
+			REQUIRE(ui.locate("plunger:s@" + std::to_string(100 - k - (extra && k == steps ? 1 : 0)), x, y));
+			ui.pointer(x0, y, true);
+			b.p.frames(1);
+		}
+	}
+	b.p.frames(hold);
+	held_ml = b.p.item("s")->plunger_ml;
+	if (keys) {
+		ui.focus("pause");
+	} else {
+		float x = 0, y = 0;
+		REQUIRE(ui.locate("plunger:s@" + std::to_string(100 - steps - (extra ? 1 : 0)), x, y));
+		ui.pointer(x0, y, false);
+		float px = 0, py = 0;
+		REQUIRE(ui.locate("pause", px, py));
+		ui.pointer(px, py, false);
+	}
+	b.p.frames(2);
+	return ui.lab().digest();
+}
+
+} // namespace
+
+TEST_CASE("a11y twins: D30: a syringe's plunger by the arrows: each a graduation in, the hand holding its handle there at the hand's pace, let go when the focus leaves, as the pointer's hold does, digest for digest; held at a typed volume and let go from its readout; its self-test: a hold a graduation further is found (Stage 278)") {
+	double by_keys = 0, by_hand = 0, further = 0;
+	const std::string keys = plunged(true, 10, 240, by_keys), hand = plunged(false, 10, 240, by_hand), off = plunged(false, 10, 240, further, true);
+	CHECK(keys == hand);
+	CHECK(by_keys == doctest::Approx(90.0).epsilon(0.02)); // (ten graduations in: held at 90 mL)
+	CHECK(off != keys); // (the self-test)
+	// said, and its value in the tree
+	Bench b("data/benches/boyle.json");
+	lab::Ui &ui = *b.p.ui;
+	ui.focus("plunger:s");
+	(void)ui.take_spoken();
+	ui.key(lab::Ui::KeyLeft);
+	CHECK(ui.take_spoken() == "99 mL");
+	b.p.frames(120);
+	CHECK(b.p.item("s")->plunger_held);
+	ui.focus("pause");
+	b.p.frames(2);
+	CHECK_FALSE(b.p.item("s")->plunger_held); // (let go as the focus left)
+	// typed: the syringe chosen, a volume typed, held there; let go
+	b.click("item:s");
+	for (const char c : std::string("80")) {
+		ui.key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+	}
+	b.click("hold:s");
+	b.p.frames(600);
+	CHECK(b.p.item("s")->plunger_held);
+	CHECK(b.p.item("s")->plunger_ml == doctest::Approx(80.0).epsilon(0.02));
+	b.click("free:s");
+	CHECK_FALSE(b.p.item("s")->plunger_held);
+}

@@ -45,7 +45,7 @@ a11y::Role role_of(std::string_view name) {
 	if (starts(name, "tab:") || (starts(name, "notebook:") && (name == "notebook:notes" || name == "notebook:calc" || name == "notebook:ref" || name == "notebook:plan" || name == "notebook:export"))) {
 		return Role::Tab;
 	}
-	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || name == "replay:track" || name == "side:track") {
+	if (name.find('@') != std::string_view::npos || starts(name, "speed:") || starts(name, "plunger:") || name == "replay:track" || name == "side:track") {
 		return Role::Slider;
 	}
 	for (const char *f : { "search:", "experiments:search", "packs:name", "author:name", "panel:amount", "notebook:write:", "notebook:calc:field:", "notebook:plan:target",
@@ -392,6 +392,17 @@ auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, do
 		share = pour_fraction;
 		return true;
 	}
+	if (starts(name, "plunger:")) { // (Stage 278) a syringe's plunger: its volume, a graduation a stop
+		const int i = item_index(name.substr(8, name.find('@') == std::string::npos ? std::string::npos : name.find('@') - 8));
+		if (i < 0 || !plunger_handle(i, view.items[static_cast<size_t>(i)].plunger_ml, track)) {
+			return false;
+		}
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const double most = std::max(v.nominal_ml, 1.0);
+		share = v.plunger_ml / most;
+		stop = plunger_graduation(i) / most;
+		return true;
+	}
 	const size_t colon = name.find(':'), at = name.find('@');
 	if (at == std::string::npos || colon == std::string::npos) {
 		return false;
@@ -419,6 +430,10 @@ auto Ui::Impl::slider_at(const std::string &name, Rect &track, double &share, do
 auto Ui::Impl::slider_said(const std::string &name, double share) const -> std::string {
 	if (starts(name, "panel:slider@")) {
 		return text_of("%.0f%% of its liquid", 100.0 * share);
+	}
+	if (starts(name, "plunger:")) {
+		const int i = item_index(name.substr(8, name.find('@') == std::string::npos ? std::string::npos : name.find('@') - 8));
+		return i < 0 ? std::string() : text_of("%.0f mL", share * std::max(view.items[static_cast<size_t>(i)].nominal_ml, 1.0));
 	}
 	const size_t colon = name.find(':'), at = name.find('@');
 	const int i = at == std::string::npos ? -1 : item_index(name.substr(colon + 1, at - colon - 1));
@@ -453,6 +468,12 @@ auto Ui::Impl::kb_press(Ui &ui, bool menu_press) -> void {
 }
 
 auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name) -> void {
+	if (kb_plunging && name != kb_focus) {
+		kb_pressing = true;
+		ui.pointer(kb_plunge_x, kb_plunge_y, false); // (Stage 278) the plunger's handle let go where the keys held it: free
+		kb_pressing = false;
+		kb_plunging = false;
+	}
 	kb_focus = name;
 	kb_shown = true;
 	const bool square = starts(name, "square:");
@@ -682,6 +703,10 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
 		return true;
 	}
+	if (starts(e.name, "plunger:")) {
+		plunger_step(ui, e.name, dx > 0 || dy < 0 ? 1 : -1);
+		return true;
+	}
 	if (Rect track; e.role == a11y::Role::Slider && !starts(e.name, "speed:")) {
 		// (Stage 273) a slider a stop on: Right and Up up, Left and Down down; the press a click at that value makes
 		double share = 0.0, stop = 0.0;
@@ -775,6 +800,44 @@ std::string Ui::take_spoken() {
 std::vector<a11y::Element> Ui::elements() {
 	const DrawList &drawn = draw();
 	return impl_->elements_now(drawn);
+}
+
+// (Stage 278, GAME_SPEC §13.18) a syringe's plunger a graduation on (`dir` 1 out, -1 in): its handle held by the
+// pointer, as a hand holds it, and moved to the volume's place; the hand there until the focus leaves (its pointer let
+// go: the plunger free). Pointer events alone, so a replay plays it as it was
+auto Ui::Impl::plunger_step(Ui &ui, const std::string &name, int dir) -> void {
+	const int i = item_index(name.substr(8, name.find('@') == std::string::npos ? std::string::npos : name.find('@') - 8));
+	if (i < 0) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const double grad = plunger_graduation(i), most = std::max(v.nominal_ml, 1.0);
+	const bool held = plunging == i && down && kb_plunging;
+	const double was = held ? kb_plunge_ml : std::round(v.plunger_ml / grad) * grad;
+	const double next = std::clamp(was + dir * grad, 0.0, most);
+	const std::string handle = "plunger:" + v.id;
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	if (!ui.locate(handle, x0, y0) || !ui.locate(handle + "@" + text_of("%g", next), x1, y1)) {
+		return; // (the screen's points, at the view: what a hand presses)
+	}
+	kb_pressing = true;
+	if (!held) {
+		ui.pointer(x0, y0, false);
+		ui.pointer(x0, y0, true); // (its handle taken where it is)
+	}
+	ui.pointer(held ? kb_plunge_x : x0, y1, true); // (where the handle stands at the volume)
+	kb_pressing = false;
+	kb_plunging = plunging == i;
+	kb_plunge_ml = next;
+	kb_plunge_x = held ? kb_plunge_x : x0;
+	kb_plunge_y = y1;
+	spoken = text_of("%.0f mL", next);
+}
+
+auto Ui::Impl::plunger_graduation(int index) const -> double {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	return g != nullptr && g->graduation_ml > 0.0 ? g->graduation_ml : 1.0;
 }
 
 } // namespace lab

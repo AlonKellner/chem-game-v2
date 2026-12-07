@@ -2085,6 +2085,12 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		Rect r;
 		return i >= 0 && m.pump_rect(i, r) && centre(r);
 	}
+	if (after("hold:", rest) || after("free:", rest)) { // (Stage 278) a syringe's plunger held at a typed volume, let go
+		const bool holds = what.substr(0, 5) == "hold:";
+		const int i = index_of(rest);
+		Rect h, f;
+		return i >= 0 && m.hold_rects(i, h, f) && (holds || m.view.items[static_cast<size_t>(i)].plunger_held) && centre(holds ? h : f);
+	}
 	if (after("volts:", rest) || after("amps:", rest)) { // (Stage 151) a supply's set buttons
 		const bool volts = what.substr(0, 6) == "volts:";
 		const int i = index_of(rest);

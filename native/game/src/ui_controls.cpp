@@ -301,8 +301,8 @@ auto Ui::Impl::supply_rects(int index, Rect &volts, Rect &amps) const -> bool {
 auto Ui::Impl::type_supply(Ui::Key key, uint32_t codepoint) -> bool {
 	// (Stage 151) a number typed while a supply is selected: its voltage or its current, set by a button
 	Rect v, a;
-	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || !supply_rects(selected, v, a) || panel) {
-		return false;
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || !(supply_rects(selected, v, a) || hold_rects(selected, v, a)) || panel) {
+		return false; // (Stage 278: a syringe's volume to hold its plunger at, too)
 	}
 	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || (codepoint == '.' && supply_text.find('.') == std::string::npos)) && supply_text.size() < 7 &&
 			allowed_text(supply_text + static_cast<char>(codepoint))) {
@@ -352,6 +352,17 @@ auto Ui::Impl::lock_rect(int index, Rect &r) const -> bool {
 		return false;
 	}
 	r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };
+	return true;
+}
+
+// (Stage 278, GAME_SPEC §13.18) a chosen syringe's plunger held at a typed volume, and let go: the row under its lock
+auto Ui::Impl::hold_rects(int index, Rect &hold, Rect &free) const -> bool {
+	Rect lock;
+	if (!lock_rect(index, lock)) {
+		return false;
+	}
+	hold = Rect{ READOUT.x + 16, readout_top() + 132, 200, 30 };
+	free = Rect{ READOUT.x + 226, readout_top() + 132, 110, 30 };
 	return true;
 }
 

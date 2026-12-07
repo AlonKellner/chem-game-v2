@@ -1068,6 +1068,11 @@ struct Ui::Impl {
 	static bool a11y_grid(std::string_view group);
 	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
 	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
+	bool kb_plunging = false; // (Stage 278) a plunger's handle held by the keys, at kb_plunge_ml
+	double kb_plunge_ml = 0.0;
+	float kb_plunge_x = 0.0f, kb_plunge_y = 0.0f; // (the screen's point the keys hold it at)
+	void plunger_step(Ui &ui, const std::string &name, int dir);
+	double plunger_graduation(int index) const;
 	std::string kb_square; // (Stage 278) the square whose item's controls Tab entered: Escape and Shift+Tab come back to it
 	bool kb_shown = false, kb_pressing = false;
 	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
@@ -1480,7 +1485,8 @@ struct Ui::Impl {
 		}
 		return false;
 	}
-	std::string supply_text; // (Stage 151) what is typed for a supply's voltage or current
+	std::string supply_text; // (Stage 151) what is typed for a supply's voltage or current; (Stage 278) a syringe's volume
+	bool hold_rects(int index, Rect &hold, Rect &free) const;
 	bool supply_rects(int index, Rect &volts, Rect &amps) const; // its two set buttons, while it is selected on the bench
 	bool type_supply(Ui::Key key, uint32_t codepoint);
 	static constexpr float INVERTED_GAP = 24; // an upside-down vessel's mouth above the mouth it pours into

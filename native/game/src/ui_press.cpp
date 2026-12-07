@@ -515,6 +515,25 @@ auto Ui::Impl::press(float x, float y) -> void {
 			act({ { "do", "plunger" }, { "item", id(i) }, { "lock", !view.items[static_cast<size_t>(i)].plunger_locked } });
 			return;
 		}
+		if (Rect hold, free; hold_rects(i, hold, free) && (hold.has(x, y) || (free.has(x, y) && view.items[static_cast<size_t>(i)].plunger_held))) {
+			// (Stage 278) the plunger held at the volume typed, as a hand would; or let go
+			const bool holds = hold.has(x, y);
+			if (!allowed_click((holds ? "hold:" : "free:") + id(i))) {
+				return;
+			}
+			if (!holds) {
+				act({ { "do", "plunger" }, { "item", id(i) }, { "free", true } });
+				return;
+			}
+			char *end = nullptr;
+			const double ml = std::strtod(supply_text.c_str(), &end);
+			if (supply_text.empty() || end == supply_text.c_str()) {
+				message = "type a volume first, in mL";
+			} else if (act({ { "do", "plunger" }, { "item", id(i) }, { "ml", ml } })) {
+				supply_text.clear();
+			}
+			return;
+		}
 	}
 	for (const auto &[what, r] : record_buttons()) {
 		if (r.has(x, y) && !carrying) {
