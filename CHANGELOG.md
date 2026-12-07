@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 257; the lab off the C library's math: the same bits everywhere)
+## 0.263.2 (2026-12-06, Stage 257; the lab off the C library's math: the same bits everywhere)
 
 - `docs/TDD_257_PORTABLE_MATH.md` (R-CORE-3, met). **A change of behaviour in the last bits**: every session, golden
   record and pinned digest made again; every reading within its instrument's resolution but alum's and ammine's,
