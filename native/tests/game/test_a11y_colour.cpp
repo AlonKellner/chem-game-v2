@@ -85,3 +85,39 @@ TEST_CASE("a11y colour: every slider stepped by the arrows does what a click at 
 	// the self-test
 	CHECK(!stepped_alike("data/benches/flames.json", "data/tutorials/flames.json", "burner", 3, true, said, true).empty());
 }
+
+TEST_CASE("a11y colour: a focused reading is said once it has held a second, not while it moves, and not again within two seconds; an item's value is its readout's headline (Stage 273)") {
+	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json", false);
+	p.frames(2);
+	p.ui->focus("speed:1");
+	CHECK(p.ui->take_spoken().find("1x") != std::string::npos); // (the move: said at once, with its value)
+	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('=')); // (the clock's own key: 10x, not by the focus)
+	p.frames(30);
+	CHECK(p.ui->take_spoken().empty()); // (half a second: not yet)
+	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('=')); // (moved again: 60x)
+	std::string said;
+	int at = 0;
+	for (int f = 0; f < 240 && said.empty(); ++f) {
+		p.frames(1);
+		said = p.ui->take_spoken();
+		at = f;
+	}
+	CHECK(said.find("60x") != std::string::npos); // (what it settled on, never the 10x it passed)
+	CHECK(at >= 59); // (a second after it last moved, two after the focus's own words)
+	p.frames(300);
+	CHECK(p.ui->take_spoken().empty()); // (said once)
+	// an item's value: the readout's line under its title, as the screen shows it
+	float x = 0, y = 0;
+	REQUIRE(p.ui->locate("item:flask", x, y));
+	p.ui->pointer(x, y, false);
+	p.frames(2);
+	bool found = false;
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		if (e.name == "item:flask") {
+			found = true;
+			CHECK(e.value.find(" C, ") != std::string::npos);
+			CHECK(e.value.find("kPa") != std::string::npos);
+		}
+	}
+	CHECK(found);
+}

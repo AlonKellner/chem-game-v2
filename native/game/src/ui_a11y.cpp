@@ -217,6 +217,22 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		return s;
 	};
+	// (Stage 273) an item's headline: the line the readout draws under its title ("flask (vessel, bench)"), as shown
+	const auto headline = [&](const ItemView &v) {
+		const std::string title = v.id + " (";
+		bool after = false;
+		for (const DrawCommand &c : drawn.commands) {
+			if (c.type != DrawCommand::Text || c.x < READOUT.x || c.x >= READOUT.x + READOUT.w || c.y < READOUT.y) {
+				continue;
+			}
+			const std::string t(drawn.text.data() + c.first, static_cast<size_t>(c.count));
+			if (after && !t.empty()) {
+				return t;
+			}
+			after = after || t.rfind(title, 0) == 0;
+		}
+		return std::string();
+	};
 	const auto painted_on = [&](const Rect &r) {
 		for (const DrawCommand &c : drawn.commands) {
 			if (c.type == DrawCommand::Rect && c.color == BUTTON_ON && std::abs(c.x - r.x) < 1 && std::abs(c.y - r.y) < 1 && std::abs(c.w - r.w) < 1 && std::abs(c.h - r.h) < 1) {
@@ -265,6 +281,7 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 			if ((e.state & a11y::Held) != 0) {
 				e.group = "hand"; // (what the hand carries goes where the focus goes: in no group, no stop of Tab's or the arrows')
 			}
+			e.value = headline(v); // (Stage 273) what the readout's first line under its title says, where it shows this item
 		} else if (e.role != a11y::Role::Region) {
 			e.label = drawn_in(r);
 		}
@@ -445,6 +462,43 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		spoken = said;
 	} else if (e != nullptr) {
 		spoken = a11y::spoken(*e);
+	}
+	const a11y::Element *now = focused_element(tree);
+	value_watched = said_value = now != nullptr ? now->value : std::string(); // (said with the move: said again only once it changes and holds)
+	value_since = said_at = a11y_clock;
+}
+
+auto Ui::Impl::focused_element(const std::vector<a11y::Element> &tree) const -> const a11y::Element * {
+	std::string name = kb_focus;
+	if (starts(name, "square:")) {
+		Rect r;
+		name = kb_rect(name, r) ? name_at(r.cx(), r.cy(), "") : std::string();
+	}
+	for (const a11y::Element &x : tree) {
+		if (!name.empty() && x.name == name) {
+			return &x;
+		}
+	}
+	return nullptr;
+}
+
+auto Ui::Impl::say_settled(double seconds) -> void {
+	a11y_clock += seconds > 0.0 ? seconds : 0.0;
+	if (!kb_shown || kb_focus.empty()) {
+		return;
+	}
+	const std::vector<a11y::Element> tree = elements_now(list); // (the frame last drawn: what the screen shows)
+	const a11y::Element *e = focused_element(tree);
+	const std::string value = e != nullptr ? e->value : std::string();
+	if (value != value_watched) {
+		value_watched = value;
+		value_since = a11y_clock;
+		return;
+	}
+	if (!value.empty() && value != said_value && a11y_clock - value_since >= SETTLED_S && a11y_clock - said_at >= SAID_EVERY_S) {
+		spoken = e->label + ", " + value;
+		said_value = value;
+		said_at = a11y_clock;
 	}
 }
 

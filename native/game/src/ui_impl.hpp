@@ -1052,6 +1052,13 @@ struct Ui::Impl {
 	bool kb_shown = false, kb_pressing = false;
 	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
 	std::string spoken;
+	// (Stage 273, §13.18) a reading said as it settles: the screen's own seconds (every frame's, paused or not); the
+	// focused element's value watched, since when it has shown it, and what was said of it last, and when
+	double a11y_clock = 0.0, value_since = 0.0, said_at = -1.0e9;
+	std::string value_watched, said_value;
+	static constexpr double SETTLED_S = 1.0, SAID_EVERY_S = 2.0;
+	const a11y::Element *focused_element(const std::vector<a11y::Element> &tree) const; // (a square's: what stands on it)
+	void say_settled(double seconds);
 	bool a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint);
 	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
 	void kb_press(Ui &ui, bool menu);
