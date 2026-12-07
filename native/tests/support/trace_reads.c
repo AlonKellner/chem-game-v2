@@ -6,6 +6,7 @@
 // each passing on to libc's by dlsym(RTLD_NEXT). Only the coverage tree builds it; no game code knows it.
 #if defined(__linux__)
 #define _GNU_SOURCE
+#undef _FORTIFY_SOURCE // (glibc's fortified open is an inline wrapper of its own: ours must be the plain definition)
 #include <dlfcn.h>
 #endif
 #include <fcntl.h>
@@ -71,10 +72,19 @@ static int mode_of(int flags, va_list ap) {
 	return (flags & O_CREAT) || (flags & O_TMPFILE) == O_TMPFILE ? va_arg(ap, int) : 0;
 }
 
-#define CHEM_NEXT(name, type) static type next_##name = NULL; if (next_##name == NULL) next_##name = (type)dlsym(RTLD_NEXT, #name)
+typedef int (*open_fn)(const char *, int, ...);
+typedef int (*openat_fn)(int, const char *, int, ...);
+typedef int (*open2_fn)(const char *, int);
+typedef FILE *(*fopen_fn)(const char *, const char *);
+
+// (libc's own, found once: the next definition after this library's)
+#define CHEM_NEXT(name, type) \
+	static type next_##name = NULL; \
+	if (next_##name == NULL) \
+		next_##name = (type)dlsym(RTLD_NEXT, #name)
 
 int open(const char *path, int flags, ...) {
-	CHEM_NEXT(open, int (*)(const char *, int, ...));
+	CHEM_NEXT(open, open_fn);
 	va_list ap;
 	va_start(ap, flags);
 	const int mode = mode_of(flags, ap);
@@ -84,7 +94,7 @@ int open(const char *path, int flags, ...) {
 }
 
 int open64(const char *path, int flags, ...) {
-	CHEM_NEXT(open64, int (*)(const char *, int, ...));
+	CHEM_NEXT(open64, open_fn);
 	va_list ap;
 	va_start(ap, flags);
 	const int mode = mode_of(flags, ap);
@@ -94,7 +104,7 @@ int open64(const char *path, int flags, ...) {
 }
 
 int openat(int dir, const char *path, int flags, ...) {
-	CHEM_NEXT(openat, int (*)(int, const char *, int, ...));
+	CHEM_NEXT(openat, openat_fn);
 	va_list ap;
 	va_start(ap, flags);
 	const int mode = mode_of(flags, ap);
@@ -104,7 +114,7 @@ int openat(int dir, const char *path, int flags, ...) {
 }
 
 int __open_2(const char *path, int flags) {
-	CHEM_NEXT(__open_2, int (*)(const char *, int));
+	CHEM_NEXT(__open_2, open2_fn);
 	note(path, flags);
 	return next___open_2(path, flags);
 }
@@ -114,13 +124,13 @@ static int flags_of(const char *mode) {
 }
 
 FILE *fopen(const char *path, const char *mode) {
-	CHEM_NEXT(fopen, FILE *(*)(const char *, const char *));
+	CHEM_NEXT(fopen, fopen_fn);
 	note(path, flags_of(mode));
 	return next_fopen(path, mode);
 }
 
 FILE *fopen64(const char *path, const char *mode) {
-	CHEM_NEXT(fopen64, FILE *(*)(const char *, const char *));
+	CHEM_NEXT(fopen64, fopen_fn);
 	note(path, flags_of(mode));
 	return next_fopen64(path, mode);
 }
