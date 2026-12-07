@@ -1,5 +1,6 @@
 // A liquid's surface as a shape (GAME_SPEC §11, Stage 165): lab/surface.hpp.
 #include "lab/surface.hpp"
+#include "chem/math.hpp"
 
 #include "lab/surface_data.hpp"
 
@@ -35,7 +36,7 @@ const std::map<std::string, double, std::less<>> &dry() {
 		std::map<std::string, double, std::less<>> out;
 		const nlohmann::json j = nlohmann::json::parse(SURFACE_JSON);
 		for (const auto &[name, degrees] : j.at("dry_glass_deg").items()) {
-			out[name] = std::cos(degrees.get<double>() * PI / 180.0);
+			out[name] = chem::portable::cos(degrees.get<double>() * PI / 180.0);
 		}
 		return out;
 	}();
@@ -74,8 +75,8 @@ Liquid of(const chem::SpeciesTable &table, const chem::CellState &cell, double k
 }
 
 double edge_height(double length, double slope, double contact_cos) {
-	const double psi = slope - std::acos(std::min(std::max(contact_cos, -1.0), 1.0));
-	const double high = length * std::sqrt(std::max(2.0 * (1.0 - std::cos(psi)), 0.0));
+	const double psi = slope - chem::portable::acos(std::min(std::max(contact_cos, -1.0), 1.0));
+	const double high = length * std::sqrt(std::max(2.0 * (1.0 - chem::portable::cos(psi)), 0.0));
 	return psi < 0.0 ? -high : high;
 }
 
@@ -109,8 +110,8 @@ double Arc::area() const {
 		return 0.0;
 	}
 	const double r = radius(), w = width;
-	const double b = std::asin(std::min(w / r, 1.0));
-	const double a = b < SMALL_TURN ? r * r * (b * b * b / 6.0 - 7.0 * b * b * b * b * b / 120.0) : r * r * (std::sin(b) - 0.25 * std::sin(2.0 * b) - 0.5 * b);
+	const double b = chem::portable::asin(std::min(w / r, 1.0));
+	const double a = b < SMALL_TURN ? r * r * (b * b * b / 6.0 - 7.0 * b * b * b * b * b / 120.0) : r * r * (chem::portable::sin(b) - 0.25 * chem::portable::sin(2.0 * b) - 0.5 * b);
 	return height < 0.0 ? -a : a;
 }
 
@@ -133,7 +134,7 @@ double Arc::moment() const {
 
 Arc arc(double length, double slope, double contact_cos, double room) {
 	Arc out;
-	const double psi = slope - std::acos(std::min(std::max(contact_cos, -1.0), 1.0));
+	const double psi = slope - chem::portable::acos(std::min(std::max(contact_cos, -1.0), 1.0));
 	const double drawn = std::min(std::fabs(psi), 0.5 * PI);
 	if (!(length > 0.0) || !(room > 0.0)) {
 		return out;
@@ -145,13 +146,13 @@ Arc arc(double length, double slope, double contact_cos, double room) {
 		return out;
 	}
 	const double high = std::fabs(edge_height(length, slope, contact_cos));
-	const double versed = 1.0 - std::cos(drawn);
+	const double versed = 1.0 - chem::portable::cos(drawn);
 	double r = high / versed;
-	out.width = r * std::sin(drawn);
+	out.width = r * chem::portable::sin(drawn);
 	out.height = high;
 	if (out.width > room) {
 		out.width = room;
-		r = room / std::sin(drawn);
+		r = room / chem::portable::sin(drawn);
 		out.height = r * versed;
 	}
 	if (psi < 0.0) {
@@ -178,7 +179,7 @@ double band(const Arc &lo, const Arc &hi, double across, double deep) {
 	for (int k = 0; k < STRETCHES; ++k) {
 		for (int g = 0; g < 4; ++g) {
 			const double phi = PI * (k + 0.5 + 0.5 * GX[g]) / STRETCHES;
-			const Arc at = between(lo, hi, 0.5 * (1.0 + std::cos(phi)));
+			const Arc at = between(lo, hi, 0.5 * (1.0 + chem::portable::cos(phi)));
 			sum += GW[g] * 0.5 * PI / STRETCHES * (at.area() - at.moment() / across);
 		}
 	}
@@ -186,7 +187,7 @@ double band(const Arc &lo, const Arc &hi, double across, double deep) {
 }
 
 double over(const Arc &lo, const Arc &hi, double across, double along, double into) {
-	const double q = std::hypot(along, into);
+	const double q = chem::portable::hypot(along, into);
 	if (q <= 0.0) {
 		return between(lo, hi, 0.5).over(across);
 	}

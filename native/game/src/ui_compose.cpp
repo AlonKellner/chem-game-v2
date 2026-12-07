@@ -1,5 +1,6 @@
 // compose (the room as bodies) (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "lab/drops.hpp"
+#include "chem/math.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 
@@ -143,7 +144,7 @@ auto Ui::Impl::compose() -> void {
 				bodies[k].tube = true;
 				bodies[k].kelvin = 0.0; // (its gas no hotter than the room's for the long-wave: a discharge, not a flame)
 				std::array<double, 401> &g = flame_glows[v.id];
-				g = lamps::glow(v.lamp, std::exp(std::round(std::log(v.valve) / 0.05) * 0.05));
+				g = lamps::glow(v.lamp, chem::portable::exp(std::round(chem::portable::log(v.valve) / 0.05) * 0.05));
 				bodies[k].glow_add = &g;
 				std::vector<std::pair<double, double>> &cut = flame_spikes[v.id];
 				cut = lamps::spikes(v.lamp, 11); // (Stage 90: eleven, as near the pass's 24 cuts as a pixel through one tube allows: a dimmed room shows a neon tube's many lines the brighter)
@@ -183,7 +184,7 @@ auto Ui::Impl::compose() -> void {
 					// while what fades in it moves by less)
 					std::vector<std::pair<std::string, double>> load;
 					for (const auto &[el, mol] : v.flame_load) {
-						load.emplace_back(el, std::exp(std::round(std::log(mol) / 0.05) * 0.05));
+						load.emplace_back(el, chem::portable::exp(std::round(chem::portable::log(mol) / 0.05) * 0.05));
 					}
 					std::array<double, 401> &g = flame_glows[v.id];
 					g = flame::glow(load, v.celsius + 273.15);
@@ -332,12 +333,12 @@ auto Ui::Impl::compose() -> void {
 		const float ring = static_cast<float>(PROBE_RADIUS_PX) + 1.5f;
 		for (int k = 0; k < 6; ++k) {
 			const float a0 = 6.2831853f * static_cast<float>(k) / 6.0f, a1 = 6.2831853f * static_cast<float>(k + 1) / 6.0f;
-			bar(v.id, k == 0 ? "probe ring 0" : k == 1 ? "probe ring 1" : k == 2 ? "probe ring 2" : k == 3 ? "probe ring 3" : k == 4 ? "probe ring 4" : "probe ring 5", hx + ring * std::cos(a0), hy + ring * std::sin(a0),
-					hx + ring * std::cos(a1), hy + ring * std::sin(a1), 1.5f, "probe_head", held);
+			bar(v.id, k == 0 ? "probe ring 0" : k == 1 ? "probe ring 1" : k == 2 ? "probe ring 2" : k == 3 ? "probe ring 3" : k == 4 ? "probe ring 4" : "probe ring 5", hx + ring * static_cast<float>(chem::portable::cos(a0)), hy + ring * static_cast<float>(chem::portable::sin(a0)),
+					hx + ring * static_cast<float>(chem::portable::cos(a1)), hy + ring * static_cast<float>(chem::portable::sin(a1)), 1.5f, "probe_head", held);
 		}
 		const float ex = hx + ring + 12.0f, ey = hy - ring - 12.0f;
 		bar(v.id, "probe handle", hx + ring * 0.7f, hy - ring * 0.7f, ex, ey, 4.0f, "probe_head", held);
-		const float sag = 10.0f + 0.25f * std::hypot(ox - ex, oy - ey);
+		const float sag = 10.0f + 0.25f * static_cast<float>(chem::portable::hypot(ox - ex, oy - ey));
 		static const char *const CABLE[] = { "probe cable 0", "probe cable 1", "probe cable 2", "probe cable 3", "probe cable 4", "probe cable 5" };
 		for (int k = 0; k < 6; ++k) {
 			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
@@ -382,7 +383,7 @@ auto Ui::Impl::compose() -> void {
 		if (!lead_end(a, ox, oy, red) || !lead_end(b, ex, ey, red)) {
 			continue;
 		}
-		const float sag = (6.0f + 0.06f * std::hypot(ox - ex, oy - ey)) * px_scale();
+		const float sag = (6.0f + 0.06f * static_cast<float>(chem::portable::hypot(ox - ex, oy - ey))) * px_scale();
 		static const char *const LEAD[] = { "lead 0", "lead 1", "lead 2", "lead 3", "lead 4", "lead 5" };
 		for (int k = 0; k < 6; ++k) {
 			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
@@ -710,7 +711,7 @@ auto Ui::Impl::compose() -> void {
 			tip_row = from_r.y + from_r.h;
 			axis = from_r.cx();
 		}
-		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(std::sin(side * turn)) + lip_dy * static_cast<float>(std::cos(side * turn)) : tip_row; };
+		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(chem::portable::sin(side * turn)) + lip_dy * static_cast<float>(chem::portable::cos(side * turn)) : tip_row; };
 		const double axis_x = bench_cm_x(axis);
 		const double tip_bore = v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;
 		const double least = 0.55 / ppc;
@@ -734,11 +735,11 @@ auto Ui::Impl::compose() -> void {
 				return w;
 			}
 			constexpr double QUARTER = 1.5707963267948966;
-			const double way_x = side * std::cos(e.dip), way_z = -std::sin(e.dip);
+			const double way_x = side * chem::portable::cos(e.dip), way_z = -chem::portable::sin(e.dip);
 			// its centre-line over the lip where this stream leaves so as to come down on the axis; where its way out meets
 			// the axis it turns down
-			const double over_x = axis_x - side * (e.reach - e.b0 * std::sin(e.dip)), over_z = exit_z + e.rise;
-			const double turn_z = over_z - std::tan(e.dip) * std::fabs(axis_x - over_x), tangent = e.bend * std::tan(0.5 * (QUARTER - e.dip));
+			const double over_x = axis_x - side * (e.reach - e.b0 * chem::portable::sin(e.dip)), over_z = exit_z + e.rise;
+			const double turn_z = over_z - chem::portable::tan(e.dip) * std::fabs(axis_x - over_x), tangent = e.bend * chem::portable::tan(0.5 * (QUARTER - e.dip));
 			// (down to the surface, with room for its shoulder whatever is under it: it is drawn no further than it has come)
 			const double low_z = std::min(bench_cm_z(land), turn_z - tangent - 0.3);
 			const tubing::Point points[3] = { tubing::Point{ over_x - e.back * way_x, over_z - e.back * way_z }, tubing::Point{ axis_x, turn_z }, tubing::Point{ axis_x, low_z } };
@@ -784,7 +785,7 @@ auto Ui::Impl::compose() -> void {
 				const double out = v.hangs_ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				run_of(v, v.id + "~stream", w.path, form_of(e, w), 0.0, w.back + out, layer, false, leaving);
 			} else {
-				const double radius = std::cbrt(0.75 * v.hangs_ml / STREAM_PI);
+				const double radius = chem::portable::cbrt(0.75 * v.hangs_ml / STREAM_PI);
 				blob(v, v.id + "~drop", axis_x, bench_cm_z(tip_row) - std::max(radius, least), 0.0, -1.0, radius, radius, radius, layer, leaving);
 			}
 		}
@@ -809,7 +810,7 @@ auto Ui::Impl::compose() -> void {
 					continue;
 				}
 				const std::string id = v.id + "~drop" + std::to_string(++drops_seen);
-				const double whole = std::cbrt(0.75 * a.ml / STREAM_PI);
+				const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI);
 				if (!lip) {
 					// a tip's: the ball that hung, falling from where it hung
 					const stream::Exit e = stream::tip(tip_bore, 0.0);
@@ -827,7 +828,7 @@ auto Ui::Impl::compose() -> void {
 				const double out = a.ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				const double round_s = v.capillary_cm > 0.0 ? 2.0 * std::sqrt(whole * whole * whole / (contents::GRAVITY * v.capillary_cm * v.capillary_cm)) : 0.02;
 				const double rounded = std::min((a.began_s + ahead) / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
-				const auto toward = [&](double from, double to) { return from * std::pow(to / from, u); };
+				const auto toward = [&](double from, double to) { return from * chem::portable::pow(to / from, u); };
 				const double half = toward(0.5 * out, whole), deep = toward(e.a0, whole), thick = toward(e.b0, whole);
 				const double s = std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, (a.began_s + ahead), a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm));
 				const chem::Point3 at = w.path.point(std::min(s / 100.0, w.path.length())), heads = w.path.tangent(std::min(s / 100.0, w.path.length()));
@@ -1135,22 +1136,25 @@ auto Ui::Impl::compose() -> void {
 	}
 	// what is drawn on the wall behind them (GAME_SPEC §12.3): the draw list's first part, as flat greys
 	// (at the view: the room laid out anew, its depths with it, so the view is the same room larger: Stage 42)
-	const auto room_now = [&]() {
+	// (Stage 255: at the pass's scale `s`, every length of the screen s of its own: a side screen's pass, 0.5)
+	const auto room_now = [&](float s) {
 	OpticsRoom room;
 	room.table = view.table; // (Stage 148: the lab's, which its view names; the probes' room is this one: ui_readout.cpp)
-	const float scale = vw.scale;
-	room.x = sx(ROOM.x);
-	room.y = sy(ROOM.y);
+	const float scale = vw.scale * s;
+	const auto qx = [&](float x) { return s * sx(x); };
+	const auto qy = [&](float y) { return s * sy(y); };
+	room.x = qx(ROOM.x);
+	room.y = qy(ROOM.y);
 	room.w = ROOM.w * scale;
 	room.h = ROOM.h * scale;
 	room.wall_px *= scale;
 	room.gap_px *= scale;
 	room.px_per_cm = glass_px_per_cm() * scale; // (Stage 97: a tubing at the glassware's scale; Stage 102: the bench's)
-	room.cube_x = sx(960.0f);
-	room.cube_y = sy(540.0f);
+	room.cube_x = qx(960.0f);
+	room.cube_y = qy(540.0f);
 	room.pixel = scale;
-	room.pixel_x0 = sx(0.0f);
-	room.pixel_y0 = sy(0.0f);
+	room.pixel_x0 = qx(0.0f);
+	room.pixel_y0 = qy(0.0f);
 	room.bench = WALL_RADIANCE;
 	room.level = room_level; // (Stage 90) the room's lights
 	room.elsewhere = DARK_RADIANCE;
@@ -1160,7 +1164,7 @@ auto Ui::Impl::compose() -> void {
 	// Stage 33). Beyond the screen and in front they are seen only far off or turned about, so as one
 	// radiance: the wall's, less what its ruling takes (a line a pixel wide each way in every square).
 	{
-		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : chem::portable::pow((v + 0.055) / 1.055, 2.4); };
 		const double ruled = lin(((WALL_GRID >> 24) & 0xff) / 255.0), sq = std::max(static_cast<double>(square()), 2.0); // (the layout's: its ruling is as much larger as its squares)
 		const double share = 2.0 / sq - 1.0 / (sq * sq);
 		room.beyond = WALL_RADIANCE - share * (WALL_RADIANCE - ruled);
@@ -1182,13 +1186,17 @@ auto Ui::Impl::compose() -> void {
 	}
 	paint();
 	const auto radiance = [](uint32_t c) {
-		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : chem::portable::pow((v + 0.055) / 1.055, 2.4); };
 		return 0.2126 * lin(((c >> 24) & 0xff) / 255.0) + 0.7152 * lin(((c >> 16) & 0xff) / 255.0) + 0.0722 * lin(((c >> 8) & 0xff) / 255.0);
 	};
 	// each shape on the pixels the host paints it on: those whose centres it covers (a GPU's rule, without
 	// antialiasing), an outline's stroke centred on its edges; so the wall seen through a vessel is the wall
 	// drawn beside it, pixel for pixel (a line one pixel wide on a whole coordinate is one row, not two halves)
 	const auto shape = [&](double x0, double y0, double x1, double y1, double r) {
+		x0 *= s;
+		y0 *= s;
+		x1 *= s;
+		y1 *= s;
 		const double left = std::ceil(x0 - 0.5), right = std::ceil(x1 - 0.5), top = std::ceil(y0 - 0.5), bottom = std::ceil(y1 - 0.5);
 		if (right > left && bottom > top) {
 			room.shapes.push_back(OpticsShape{ static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left), static_cast<float>(bottom - top), r });
@@ -1219,11 +1227,11 @@ auto Ui::Impl::compose() -> void {
 	{
 		int k = 0;
 		for (const Rect &box : { CABINET, OUTBOX }) { // (where the pass leaves the wall to the screen's drawing)
-			const Rect s = on_screen(box);
-			room.panels[k][0] = s.x;
-			room.panels[k][1] = s.y;
-			room.panels[k][2] = s.w;
-			room.panels[k][3] = s.h;
+			const Rect on = on_screen(box);
+			room.panels[k][0] = s * on.x;
+			room.panels[k][1] = s * on.y;
+			room.panels[k][2] = s * on.w;
+			room.panels[k][3] = s * on.h;
 			++k;
 		}
 	}
@@ -1232,6 +1240,10 @@ auto Ui::Impl::compose() -> void {
 		const double ruled_r = radiance(WALL_GRID);
 		// (drawn behind glass only: bare, the panels are as the screen paints them)
 		const auto glass = [&](double x0, double y0, double x1, double y1, double r) {
+			x0 *= s;
+			y0 *= s;
+			x1 *= s;
+			y1 *= s;
 			const double left = std::ceil(x0 - 0.5), right = std::ceil(x1 - 0.5), top = std::ceil(y0 - 0.5), bottom = std::ceil(y1 - 0.5);
 			if (right > left && bottom > top) {
 				room.glass_shapes.push_back(OpticsShape{ static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left), static_cast<float>(bottom - top), r });
@@ -1262,25 +1274,31 @@ auto Ui::Impl::compose() -> void {
 	if (zoomed()) {
 		const View seen = vw;
 		vw = view_whole(VIEW_ROOM);
-		whole = room_now();
+		whole = room_now(1.0f);
 		vw = seen;
 	}
-	OpticsRoom room = room_now(); // (and the draw list, at the view)
+	OpticsRoom room = room_now(pass_scale); // (and the draw list, at the view; Stage 255: the room at the pass's scale)
 	if (!zoomed()) {
-		whole = room;
+		whole = pass_scale == 1.0f ? room : room_now(1.0f); // (the probes read the screen's own pixels)
 	}
 	room_was = room; // (Stage 61: the wall a supply's picture is captured against)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
 	if (flat || !view_moving() || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
-		if (!zoomed()) {
+		if (!scene_scaled()) {
 			optics_compose(scene, room, bodies);
 			if (flat) {
 				flat_bodies = bodies;
 			}
-		} else {
+		} else if (pass_scale == 1.0f) {
 			flat_bodies = at_view(bodies);
 			optics_compose(scene, room, flat_bodies);
 			clip_rectangles();
+		} else { // (Stage 255) the pass's at its scale; what is drawn flat, the screen's own
+			optics_compose(scene, room, at_view(bodies, pass_scale));
+			clip_rectangles();
+			if (flat) {
+				flat_bodies = zoomed() ? at_view(bodies) : bodies;
+			}
 		}
 		composed_at = vw;
 	}

@@ -1,5 +1,6 @@
 // A flame's light from what is in it (GAME_SPEC §12, Stage 82).
 #include "lab/flame.hpp"
+#include "chem/math.hpp"
 #include "lab/walls.hpp"
 
 #include "lab/flame_data.hpp"
@@ -86,7 +87,7 @@ double atom_sum(const std::string &el, double kelvin) {
 	const Data &d = data();
 	double sum = 0.0;
 	for (const auto &l : d.lines.at(el)) {
-		sum += l[2] * l[1] * std::exp(-HC_K * l[3] / kelvin) / l[0];
+		sum += l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0];
 	}
 	return sum / d.ground_g.at(el);
 }
@@ -120,7 +121,7 @@ std::vector<double> band_lights(const std::string &el, double kelvin) {
 		sum += b[1];
 	}
 	for (const auto &b : bands) {
-		out.push_back(light->second * b[1] / sum * std::exp(-HC_K * (1.0e7 / b[0]) * (1.0 / kelvin - 1.0 / REFERENCE_K)));
+		out.push_back(light->second * b[1] / sum * chem::portable::exp(-HC_K * (1.0e7 / b[0]) * (1.0 / kelvin - 1.0 / REFERENCE_K)));
 	}
 	return out;
 }
@@ -133,7 +134,7 @@ std::vector<Part> parts(const std::string &el, double kelvin) {
 	}
 	const double total = brightness(el, kelvin), sodium = atom_sum("Na", REFERENCE_K);
 	for (const auto &l : d.lines.at(el)) {
-		out.push_back(Part{ l[0], 0.0, l[2] * l[1] * std::exp(-HC_K * l[3] / kelvin) / l[0] / d.ground_g.at(el) / sodium / total });
+		out.push_back(Part{ l[0], 0.0, l[2] * l[1] * chem::portable::exp(-HC_K * l[3] / kelvin) / l[0] / d.ground_g.at(el) / sodium / total });
 	}
 	const std::vector<double> lights = band_lights(el, kelvin);
 	for (size_t i = 0; i < lights.size(); ++i) {
@@ -172,7 +173,7 @@ std::array<double, NM> glow(const std::vector<std::pair<std::string, double>> &e
 				std::array<double, NM> g{};
 				for (int k = 0; k < NM; ++k) {
 					const double u = (380.0 + k - p.nm) / p.fwhm;
-					g[static_cast<size_t>(k)] = std::exp(-4.0 * std::log(2.0) * u * u);
+					g[static_cast<size_t>(k)] = chem::portable::exp(-4.0 * chem::portable::log(2.0) * u * u);
 					sum += g[static_cast<size_t>(k)];
 				}
 				for (int k = 0; sum > 0.0 && k < NM; ++k) {
@@ -243,7 +244,7 @@ const Spirit &spirit() {
 }
 
 double wick_kg_s(const Spirit &s) {
-	return 4.0 * 3.14159265358979323846 * s.wick_radius * s.film_k_over_cp * std::log(1.0 + s.b_number);
+	return 4.0 * 3.14159265358979323846 * s.wick_radius * s.film_k_over_cp * chem::portable::log(1.0 + s.b_number);
 }
 
 double to_floor_w_k(const Spirit &s, double flame_k, double floor_k) {
@@ -256,7 +257,7 @@ double to_floor_w_k(const Spirit &s, double flame_k, double floor_k) {
 	const double rho = P * AIR_KG_MOL / (R * film), mu = rho * a.nu, cp = a.k / (rho * a.alpha);
 	const double speed = std::sqrt(2.0 * G * s.gap * (flame_k - ROOM_K) / ROOM_K);
 	const double beta = speed / s.flame_diameter;
-	const double h = s.sibulkin * std::sqrt(beta * rho * mu) * std::pow(a.pr, -0.6) * cp;
+	const double h = s.sibulkin * std::sqrt(beta * rho * mu) * chem::portable::pow(a.pr, -0.6) * cp;
 	return h * 3.14159265358979323846 * s.flame_diameter * s.flame_diameter;
 }
 

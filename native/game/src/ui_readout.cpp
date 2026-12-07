@@ -3,22 +3,24 @@
 
 namespace lab {
 
-auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies) const -> std::vector<OpticsBody> {
+auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> std::vector<OpticsBody> {
 	relays_at_view.clear();
 	std::vector<OpticsBody> out;
 	out.reserve(bodies.size());
-	const float scale = vw.scale;
+	const float scale = vw.scale * s;
+	const auto qx = [&](float x) { return s * sx(x); };
+	const auto qy = [&](float y) { return s * sy(y); };
 	for (OpticsBody b : bodies) {
-		b.x = sx(b.x);
-		b.y = sy(b.y);
+		b.x = qx(b.x);
+		b.y = qy(b.y);
 		b.w *= scale;
 		b.h *= scale;
-		b.x0 = sx(b.x0);
-		b.y0 = sy(b.y0);
-		b.x1 = sx(b.x1);
-		b.y1 = sy(b.y1);
-		b.pivot_x = sx(b.pivot_x);
-		b.pivot_y = sy(b.pivot_y);
+		b.x0 = qx(b.x0);
+		b.y0 = qy(b.y0);
+		b.x1 = qx(b.x1);
+		b.y1 = qy(b.y1);
+		b.pivot_x = qx(b.pivot_x);
+		b.pivot_y = qy(b.pivot_y);
 		if (b.shape != OpticsBody::Grating) {
 			b.size *= scale; // (a grating's is its ruling's pitch, in nanometres)
 		}
@@ -27,8 +29,8 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies) const -> std::vect
 		if (b.relay != nullptr) {
 			// a sensor's display (Stage 48): its frame where the view puts it
 			relays_at_view.push_back(*b.relay);
-			relays_at_view.back().frame_x = sx(b.relay->frame_x);
-			relays_at_view.back().frame_y = sy(b.relay->frame_y);
+			relays_at_view.back().frame_x = qx(b.relay->frame_x);
+			relays_at_view.back().frame_y = qy(b.relay->frame_y);
 			b.relay = &relays_at_view.back();
 		}
 		out.push_back(b); // (Stage 46: every body, on the screen or off it: a sensor's frame may be anywhere in the room)
@@ -40,9 +42,10 @@ auto Ui::Impl::clip_rectangles() -> void {
 	std::vector<float> kept;
 	std::vector<int> bodies_kept;
 	std::vector<int32_t> groups_kept;
+	const float s = pass_scale; // (Stage 255)
 	for (size_t k = 0; k + 3 < scene.rectangles.size(); k += 4) {
-		const float l = std::max(scene.rectangles[k], std::floor(ROOM.x)), t = std::max(scene.rectangles[k + 1], std::floor(ROOM.y));
-		const float r = std::min(scene.rectangles[k + 2], std::ceil(ROOM.x + ROOM.w)), b = std::min(scene.rectangles[k + 3], std::ceil(ROOM.y + ROOM.h));
+		const float l = std::max(scene.rectangles[k], std::floor(s * ROOM.x)), t = std::max(scene.rectangles[k + 1], std::floor(s * ROOM.y));
+		const float r = std::min(scene.rectangles[k + 2], std::ceil(s * (ROOM.x + ROOM.w))), b = std::min(scene.rectangles[k + 3], std::ceil(s * (ROOM.y + ROOM.h)));
 		if (r > l && b > t) {
 			kept.insert(kept.end(), { l, t, r, b });
 			bodies_kept.push_back(scene.rectangle_bodies[k / 4]);

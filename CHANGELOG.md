@@ -13,6 +13,69 @@
   where that process is held off.
 - **Saves:** a cell's and an edge's `off` are saved and digested only where set.
 - **The base of the physics knobs (T-KNOB-1).**
+## 0.263.5 (2026-12-06, Stage 262; accessibility: the element tree and the keyboard)
+
+- `docs/TDD_262_ACCESSIBILITY.md` (GAME_SPEC §13.18; §18 D28; the roadmap's T-COM-A11Y, its first part; R-TEACH-5).
+  **Every digest, record and session as it was**: a press by key is the press a click makes.
+  - **The element tree** (`lab/a11y.hpp`, `Ui::elements`, `cg_ui_elements`): every element of the screen now, in
+    reading order by group, each with its name (the screen's own), role, label (what is drawn within it), value,
+    state, actions and rectangle; the bench one grid of squares. Only the top layer's (the closing question, side by
+    side, the replay bar, the list, the lab); what an open panel covers left out.
+  - **The keyboard**: Tab and Shift+Tab between the groups and controls (a grid group one stop); the arrows square by
+    square on the bench, box to box in the cabinet and Storage, row to row in the lists, the clock's speed a stop at a
+    time; Enter or Space presses, Shift+Enter (or the menu key) the right button; a ring at the focus, gone at a
+    pointer's press.
+  - **Speech**: what the focus comes to is said (`Ui::take_spoken`); the settings' "read aloud" says it through the
+    platform's text-to-speech; the host publishes the tree as AccessKit nodes, so a screen reader reads it and
+    presses through it.
+  - **Plays by keys**: chem-play/1's `key`, `until`, `arrows_to`; `data/plays/keyboard.json` plays the fizz
+    experiment to its end by keys alone.
+## 0.263.4 (2026-12-06, Stage 255; each side-by-side screen its own optical pass)
+
+- `docs/TDD_255_SIDE_PASSES.md` (GAME_SPEC §13.17; §18 O18 below 1; the roadmap's T-COM-4, R-COM-4). **Every digest,
+  record and session as it was**: what a screen's pass is made at is not the lab's.
+  - **Side by side, each screen is lit by its own optical pass** at half the pixels each way, beside the lab's (its
+    passes compiled once): glass, liquids and flames as on the lab's own screen. Flat until the lab's passes are
+    compiled, and with no pass at all.
+  - The scene of a screen at its pass's scale (`Ui::set_pass_scale`, `cg_ui_set_pass_scale`): the same room smaller
+    (O18 at 0.5). `LAB_PASS_SCALE=0.5`: the lab's own pass so, a probe held to the truth on its pixels.
+  - **A level pack's replays** (Stage 245) can be compared and watched side by side, as a folder's.
+
+## 0.263.3 (2026-12-06, Stage 259; every pass of the optical shader compiled off the GPU, and its cold compile measured)
+
+- `docs/TDD_259_PASS_COMPILED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, fourth part).
+  **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
+  - **ctest `shader_compiles`** (`tools/pass_compile.py`): each of the Godot host's thirteen passes' sources,
+    assembled as the host assembles it, compiled by `glslang` at every gate and on the runners; before, the shading
+    language's compiler saw the shader in a window alone. A compiler's line is said in the file a person edits. Held
+    to the host on a GPU: `LAB_DUMP_SOURCE` and `--against` (the same text, thirteen passes), and the host's own
+    SPIR-V (the same counts).
+  - **What a pass holds, held** (`tools/pass_budget.json`; `make shader-profile`): its SPIR-V's functions and
+    instructions, and its `main` with every call written out where it is made, counted after `spirv-opt` has carried
+    constants through (what the device's compiler is left with). `--table`, `--callers F`, `--stub f,g`.
+  - **`make compile-cost`** (`tools/compile_cost.py`): each pass's cold compile on the device, a base's per-pixel
+    source and the tree's with functions stubbed beside it.
+  - **Found**: a first opening compiles its thirteen passes in 4 to 5 minutes on an M3 Pro, the two full beams
+    passes 85 % of it; about two thirds of those two is the corrections' tracing they carry for themselves beside
+    the correction passes (said to Stage 253's session); the drawn bubbles cost no compile seconds; a pass's seconds
+    do not follow its size, so a change's gain is measured with a stub. glslang already leaves out of a pass what
+    its `main` does not call (the meter's pass: 17 functions of 280): the split into modules brings no compile time.
+  - New build tools: `glslang` and `spirv-opt` (`brew install glslang`; apt `glslang-tools spirv-tools`).
+
+## 0.263.2 (2026-12-06, Stage 257; the lab off the C library's math: the same bits everywhere)
+
+- `docs/TDD_257_PORTABLE_MATH.md` (R-CORE-3, met). **A change of behaviour in the last bits**: every session, golden
+  record and pinned digest made again; every reading within its instrument's resolution but alum's and ammine's,
+  re-recorded with the user's approval.
+  - **`chem::portable`** (`chem/math.hpp`): the C library's functions built from the core's own kernels; the lab
+    calls them, never libm (ctest `lab_no_libm`; the renderer's files apart), and so does `chem_glassgen`.
+  - **The same bits** on the Mac, Linux x64 and wasm32, with one thread and four: the determinism probe is strict,
+    and every entry runs on Linux's runners (`tools/ci/mac_only.txt` empty).
+  - `hypot` is correctly rounded: one ulp of a vessel's diagonal moved ammine's ethanol pour by 1.2 g.
+  - **Open**: alum's and ammine's outcomes amplify any last bit by percents (crystals, heating until dry, pouring
+    to the mark); reproducible now, not yet robust.
+  - The step's cost: demo +4.3 %, pressure +1.8 % (instructions).
+
 ## 0.263.1 (2026-12-06, Stage 246; a dry supply an acid or a base in the cabinet's tabs; its parts as the bench shows them; what each thing is)
 
 - `docs/TDD_246_DRY_ACIDS.md` (GAME_SPEC §13.1 Supplies: its tabs). **Every digest and session as it was**: the

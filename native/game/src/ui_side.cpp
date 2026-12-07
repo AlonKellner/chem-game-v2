@@ -13,6 +13,7 @@ namespace lab {
 namespace {
 
 constexpr float STRIP_Y = 790;
+static_assert(SIDE_PASS_SCALE == Ui::Impl::SIDE_SCALE, "(Stage 255) each screen's pass at the size it is shown");
 
 } // namespace
 

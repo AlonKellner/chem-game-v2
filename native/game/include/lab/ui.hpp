@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lab/a11y.hpp"
 #include "lab/export.hpp"
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
@@ -77,7 +78,12 @@ public:
 	// character, by its code point), backspace, enter (set), escape (cancel; with
 	// no editor open, let go of the selection).
 	// (KeyView, Stage 42: the room seen whole again, at 1x)
-	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5 };
+	// (Stage 262, GAME_SPEC §13.18) the keyboard's focus: Tab and Shift+Tab (KeyBackTab) between the screen's stops, the
+	// arrows within a grid's group, KeyMenu (Shift+Enter, the menu key) a right-click at the focus; Enter and a space
+	// press the focus (a field focused takes them as typed). A press so is the press a click at the focus makes, and
+	// recorded as the pointer's.
+	enum Key : int32_t { KeyText = 0, KeyBackspace = 1, KeyEnter = 2, KeyEscape = 3, KeyUndo = 4, KeyView = 5, KeyTab = 6, KeyBackTab = 7, KeyUp = 8, KeyDown = 9, KeyLeft = 10,
+		KeyRight = 11, KeyMenu = 12 };
 	void key(Key key, uint32_t codepoint = 0);
 	// The view of the room (GAME_SPEC §13.1, Stage 42): a camera on the lit room (the cabinet, the bench, the outbox),
 	// from 1x (all of it) to 16x; the top bar, the readout's column and the panels stay as they are. Zoomed by
@@ -96,6 +102,11 @@ public:
 	View scene_view() const;
 	// the room's part of the screen, which the view is of
 	static ViewRoom view_room();
+	// (Stage 255, GAME_SPEC §13.17) the pass's pixels a pixel of the screen: optics() made at it, every length of the
+	// screen `s` of its own (1; a side screen's 0.5: its pass at half the pixels each way). The view is a similarity
+	// (O18) at any; what is drawn, the pointer and the probes stay the screen's own
+	void set_pass_scale(float s);
+	float pass_scale() const;
 	// A frame of real time: the lab advances by it times the speed. One step
 	// of each frame is checked against every invariant; all of them when the
 	// screen's "check every step" is on.
@@ -233,6 +244,20 @@ public:
 	// take_replay_asked() says when it is chosen): its journal's text ("": no such), the screen's while the pack is
 	// listed
 	std::string_view pack_journal(std::string_view name) const;
+	// (Stage 262, GAME_SPEC §13.18; lab/a11y.hpp) The element tree: every element on the screen now, as a screen reader
+	// and the keyboard see it (its name, Ui::locate's; its role, label, value, state, actions, rectangle and group), in
+	// reading order. The screen is painted for it (its labels are what is drawn).
+	std::vector<a11y::Element> elements();
+	// the keyboard's focus: an element's name ("" none; a bench's square "square:c,r"), set as Tab would (an element a
+	// screen reader's focus moved to), and what to say of where it moved, once ("" nothing new)
+	void focus(std::string_view name);
+	std::string focused() const;
+	std::string take_spoken();
+	// the settings' "read aloud" (chem-settings/1 `speak`): the host says what take_spoken gives through the platform's
+	// text-to-speech; and an element pressed by its name, as Enter on it does (a screen reader's click; `menu`: as
+	// Shift+Enter): false where it is not on the screen
+	bool speak() const;
+	bool press(std::string_view name, bool menu = false);
 	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
 	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
 	bool author(std::string_view id, std::string &why);

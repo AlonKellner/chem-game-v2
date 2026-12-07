@@ -231,8 +231,9 @@ if(EMSCRIPTEN)
     add_executable(chem_glassgen IMPORTED)
     set_target_properties(chem_glassgen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_glassgen")
 else()
-    add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp)
-    target_include_directories(chem_glassgen PRIVATE game/include "${CHEM_GEN_DIR}/lab_include")
+    # (Stage 257) with the core's math: the shapes through chem::portable, the same bits on every machine that builds
+    add_executable(chem_glassgen datagen/glassgen.cpp game/src/glassware.cpp core/src/math.cpp)
+    target_include_directories(chem_glassgen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
     target_include_directories(chem_glassgen SYSTEM PRIVATE extern)
     target_compile_definitions(chem_glassgen PRIVATE CHEM_GLASSGEN=1)
     set_target_properties(chem_glassgen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
@@ -628,6 +629,11 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME core_no_libm
         COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/core
                 -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
+    # (Stage 257, R-CORE-3) the lab's too, but for the renderer's files (pixels alone): chem::portable, the same bits on
+    # the Mac, Linux and wasm
+    add_test(NAME lab_no_libm
+        COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/game "-DCHEM_EXCLUDE=/(optics_[a-z_]*|colour|prism_demo)\\.(cpp|hpp)$"
+                -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
     # the renderer's key is its files' names and contents, nothing else (Stage 86)
     add_test(NAME renderer_key_moves
         COMMAND "${CMAKE_COMMAND}" -DSCRIPT=${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake
@@ -661,6 +667,19 @@ if(CHEM_BUILD_TESTS)
     # (Stage 252) what of the source the study's plays run: the reading of the coverage's lines, on a made-up source
     add_test(NAME pass_coverage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_coverage.py --self-test)
     set_property(TEST pass_coverage_self_test APPEND PROPERTY LABELS "reads:tools/pass_coverage.py" "reads:tools/check_shader_budget.py" "reads:native/game/shader")
+    # (Stage 259) every pass of the optical shader compiled off the GPU by glslang, as the Godot host assembles it, and
+    # its SPIR-V's size held (tools/pass_budget.json); with no glslang or spirv-opt: skipped on a person's machine,
+    # failed on a runner
+    add_test(NAME shader_compiles COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_compile.py)
+    set_property(TEST shader_compiles PROPERTY SKIP_RETURN_CODE 77)
+    add_test(NAME pass_compile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_compile.py --self-test)
+    # (the device's cold compile of each pass, read from the host's lines: make compile-cost, on a GPU)
+    add_test(NAME compile_cost_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/compile_cost.py --self-test)
+    set_property(TEST compile_cost_self_test APPEND PROPERTY LABELS "reads:tools/compile_cost.py")
+    foreach(t shader_compiles pass_compile_self_test compile_cost_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/pass_compile.py" "reads:tools/pass_budget.json" "reads:native/game/shader"
+            "reads:native/hosts/godot/optics_compute.cpp" "reads:native/hosts/godot/optics_compute.hpp")
+    endforeach()
     # (Stage 242) the pass at two commits held to each other: the verdict's rules, on made-up runs
     # (Stage 254) two builds' saves compared field by field
     add_test(NAME save_diff_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/save_diff.py --self-test)

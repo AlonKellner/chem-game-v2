@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.263.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.263.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3533,7 +3533,12 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   the GPU, and what the last pixel left on the CPU's builds; frames whose corners and pixels each begin with them as
   declared are, bit for bit, the frames that keep them, and a global with no initialiser (garbage on the GPU) does
   not build. A global declared under a condition of the preprocessor is set under the same condition (Stage 247):
-  a build that has not the global has not its statement.
+  a build that has not the global has not its statement. **Every pass compiles off the GPU** (Stage 259): each of
+  the host's passes' sources, assembled as the host assembles it, is compiled by the shading language's own
+  compiler at every gate (ctest `shader_compiles`), and what a pass holds is counted from its SPIR-V and held
+  (`tools/pass_budget.json`): its instructions, and its `main` with every call written out where it is made, once
+  constants are carried through. What the device takes to compile a pass cold is measured in a window
+  (`make compile-cost`), and does not follow that count: a change's gain there is measured, not reckoned.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to
@@ -6241,8 +6246,60 @@ comparison" (or Escape).
   frame's worth of frames a run each frame (a slow machine plays slower, never skips).
 - The screen around them takes every press and key, and records none in the player's journal: a replay of the
   player's own session shows the comparison open under it, as it stayed.
-- Each screen is painted flat (§12, the OFF tier: the screen composes its own room) until its optical pass runs beside
-  the lab's.
+- **Each screen has its own optical pass** (Stage 255, `docs/TDD_255_SIDE_PASSES.md`), beside the lab's: half the
+  pixels each way (960 x 540, one to one with the screen's half size), the two together half of one full pass's pixels.
+  - Its scene is its screen's at the pass's scale: the room, its bodies, the panels and the wall's shapes at half every
+    length of the screen. It is the same room smaller (O18 at 0.5: where the four screen pixels under a pass pixel
+    bring one light, that pixel brings it; an edge finer than the pass's pixels is that pixel's whole).
+  - What is drawn over and under it, the pointer, the probes and a supply's picture stay the screen's own.
+  - Its passes are the lab's, compiled once; every pixel's state, its exposure and its view's anchor are its own. Its
+    rays' budget is the lab's governor's, by its share of the pixels; the lab's own pass waits while they are shown.
+  - Until the lab's passes are compiled, and with no pass at all (the OFF tier), each screen is painted flat (§12: the
+    screen composes its own room).
+
+### 13.18 Accessibility: the element tree and the keyboard
+
+(Stage 262, `docs/TDD_262_ACCESSIBILITY.md`; the roadmap's T-COM-A11Y, R-TEACH-5, `docs/roadmap/TEACHING.md` §6; its
+first part: colour named, the drags' remaining twins and larger targets are later stages.) Whatever a pointer does on
+the screen, a keyboard and a screen reader do too, and from the same place: the screen's own names (§13.11, D18).
+
+- **The element tree** (`lab/a11y.hpp`, `Ui::elements`): every element on the screen now, in reading order, each with
+  - its *name*, the one `Ui::locate` finds (`item:flask`, `menu:packs`, `square:12,7`...);
+  - its *role* (button, toggle, tab, text field, slider, list row, item, grid cell, region), from its name's family;
+  - its *label*, what the screen draws within it (a button's text; an item's title) or, where it draws none, its name
+    in words; its *value* (a field's text, a slider's setting, an item's readout line); its *state* (on, focused,
+    held, disabled);
+  - its *actions*: "press" (what a click at its centre does) and, where a right-click does something, "menu";
+  - its *rectangle* on the screen, and its *group* (the top bar, the cabinet, the bench, Storage, the readout, the
+    notebook, an open panel, the list).
+  Nothing is declared twice: names come from the screen's names (`names_now`, now with the list's, the panels' and the
+  library's), rectangles from `locate`, labels and states from what is painted.
+- **The keyboard** (with no text field typed into):
+  - *Tab* and *Shift+Tab* move the focus through the groups and the controls in reading order; a grid group (the
+    bench, the cabinet's boxes, Storage, the list's rows, the library's rows) is one stop.
+  - *The arrows* within a grid group: on the bench a cursor moves square by square (an item under it is said); in
+    the others from row to row and box to box by their places. On the clock's speed, Left and Right step it a stop
+    (the speed's own `-` and `=`; the other sliders' steps are a later part's, Enter pressing their centre).
+  - *Enter* (or *Space*) presses the focused element, as a click at its centre does: on the bench it picks up what is
+    under the cursor and, with something in hand, puts it down there. *Shift+Enter* (or the menu key) is a
+    right-click: the item's menu, the pour panel over a vessel.
+  - A text field focused by Tab takes typed keys as one clicked does; Tab or Escape leaves it.
+  - The focus is drawn as a ring over the screen (an overlay, not the room's); an element that goes away leaves Tab to
+    begin again at the first stop. What the hand carries is in the tree, held, but no stop: it goes where the focus
+    goes.
+  - Layers as presses take them: the closing question, side by side's transport (§13.17), the replay bar, the list,
+    the lab; the tree is the top one's.
+- **Speech**: what to say as the focus moves (its label, role, value and state; on the bench, the square and what
+  stands on it) and as the speed is stepped (`Ui::take_spoken`; a focused reading said as it changes is a later part's). The settings' "speak" (§13.13: off, on) has the game say it through the platform's
+  text-to-speech; with it off, nothing is said.
+- **Screen readers**: the host publishes the tree as the platform's accessibility nodes (Godot's AccessKit: a node an
+  element, its role, label, value, state and bounds; its actions call back as presses), so a screen reader reads
+  and works the screen. Logic stays native: the host maps roles and forwards actions.
+- The lab, its digest and its journal see nothing of this: a press by key is the press a click makes (D28).
+- **Plays by keys** (chem-play/1, §13.8): a step's `key` presses one; with `until` it presses it until the focus is on
+  a name, in a group, or on a square the name stands on; `arrows_to` presses the arrow towards a name until the
+  focus is there; each bounded, and never with a pointer's place, button or text. `data/plays/keyboard.json` plays
+  the fizz experiment to its end by keys alone.
 
 ## 14. C API and hosts
 
@@ -6472,6 +6529,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D24 | (Stage 245) A pack is its levels (§13.15): a pack made of levels reads back as those levels, each with the identity it was made from (its bench and tutorial the same files) and its `from`; made twice from the same files, the same bytes; every level a pack lists opens; a pack with a path outside it, an entry it lacks, a compressed entry or a level that does not open is refused whole, saying why; a pack's ids, named by it, meet none of the game's or another pack's (`lab_tests.packs`: every level of the game made into one pack and read back; `data/plays/packs.json`). Its self-test: a pack whose bench is changed after it was made reads back with another identity, and one missing a tutorial is refused | exact | 245 |
 | D25 | (Stage 249) A run read for a comparison is its journal's (§13.16): each moment it kept is the lab a replay played straight from the journal's start to that moment's frame holds (its digest and its clock), the moments are in the order played, and each step's moment is at the frame its chapter begins (`lab_tests.compare`: the dilution played twice, one with a step of its own, each read from the checkpoint before its level and its copies thinned). Its self-test: a moment given another's lab, its clock moved by a tick, a step's moment a frame late, two moments out of order: each found | exact | 249 |
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
+| D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -6497,7 +6555,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O15 | The pass's rays in single precision are its rays in double (Stage 33). The tracer of a shape's surfaces, the same text the GPU runs, compiled with a float's arithmetic and the GPU's tolerances: over every body that bends, rays across it straight in and aslant, fewer than one in two hundred go another way, and of the rest all but one in a hundred leave within a thousandth of a centimetre and of a heading of where they leave in double. It fires on another glass. (Stage 96) Over a shape made from a path: the rays over its box that meet it in either arithmetic (a tube is a twentieth of its box as seen); it fires on a tracer begun a hundredth of a centimetre aside | tolerance | 33 |
 | O16 | The pass in single precision is the pass (Stage 35). The whole per-pixel source, the same text the GPU runs, compiled with a float's arithmetic, the GPU's tolerances and the scene's numbers as the GPU is sent them, and stepped frame by frame beside itself in double until neither asks for more: over the pixels bodies cover, the colours the two come to are a mean of under 1 apart on the eye metric, and fewer than one pixel in two hundred visibly apart (a pixel whose rays are chaotic is another draw in each). It fires on another picture. What it found: `docs/TDD_35_ONE.md` | tolerance | 35 |
 | O17 | A screen emits what its picture says (Stage 42). Over samples of every screen of a scene, from a ray's point to many of its pixels, on it and over its edges, at three wavelengths, what the pass reads of it (from each row's running sums) is what its pixels' subpixels give, read one by one from its weights by the truth, to a float's precision (1e-4); O1 holds its channels no less than nothing, its weights within [0, 1] and its sums its pixels', and O2 bounds it by its channels full. It fires on sums a pixel along, and on two channels swapped | tolerance (float32) | 42 |
-| O18 | The view is a similarity (Stage 42; Stage 109: a point whose first reflection reads the wall past the view's screen is left out, as a ray landing there). At points 0.47 into the layout's pixels about a vessel of liquid, at three wavelengths, a ray through the view's place of a point (at 4×) brings what a ray through the point brings laid out, but for one in a hundred that graze a surface; of the rays the view lands on its own screen (past it, its wall is the far wall's mean: §20). It fires on a view whose wall stands as far behind as at 1× | tolerance (0.002 of a ray's light) | 42 |
+| O18 | The view is a similarity (Stage 42; Stage 109: a point whose first reflection reads the wall past the view's screen is left out, as a ray landing there). At points 0.47 into the layout's pixels about a vessel of liquid, at three wavelengths, a ray through the view's place of a point (at 4×) brings what a ray through the point brings laid out, but for one in a hundred that graze a surface; of the rays the view lands on its own screen (past it, its wall is the far wall's mean: §20). It fires on a view whose wall stands as far behind as at 1×. (Stage 255) At a scale below 1 (a side screen's pass at 0.5): a pass pixel whose n × n pixels of the screen each bring one light (0.47 into each) brings it, an edge finer than the pass's pixels left out; at least half its pixels so whole. It fires on a pass whose wall stands as far behind as at the screen's own pixels | tolerance (0.002 of a ray's light) | 42, 255 |
 | O19 | The probe settles to its disc (Stage 42). A spectral viewer's probe that has read every nanometre N times holds, at each of five, a mean within four standard errors (and 1e-4) of the disc's truth: the uniform integral over the disc by the truth's own tracer, on a polar grid of rings of equal area; across a part's edge, in a flame, through water and at a vessel's rim. It fires on sampling the centre alone, the disc's square, points crowded to its middle (by radius, not its square root), and on a disc moved without starting again | tolerance (statistical) | 42 |
 | O20 | A view's change resamples, then settles once (Stage 42). A tenth closer, carried from the settled anchor: at least 90% of the pixels of bodies keep their history at the first frame; those nothing bends read at most a quarter of a fresh start's points over three frames; at no frame are more of them visibly off the settled picture than a fresh start's; settled it is a fresh start's picture (1 in 200 visibly apart at most); and while the view moves the scene is not made again. It fires on a prior given the scene's whole key, which reads no estimate again (it keeps a tinted picture) | tolerance | 42 |
 | O21 | The thermal radiance theorem (Stage 46): in a room at one temperature, every body and the room at it, every pixel's long-wave reading is the room's signal, 1, at every point, through any geometry (refraction, reflection, absorption, a flame) and through a sensor's mapping: to 1e-12 in double and 1e-5 in single precision. It fires on glass that emits nothing, and on emission `1 − a` that forgets what is reflected | tolerance | 46 |

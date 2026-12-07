@@ -1,6 +1,7 @@
 // Side-by-side replays (Stage 250, GAME_SPEC §13.17, §18 D26; docs/TDD_250_SIDE_BY_SIDE.md; the roadmap's T-COM-4): two
 // runs on one transport, in step by their steps or by their labs' clocks, each where the transport says (D26); the
 // screen around them at a person's pace.
+#include "lab/optics_scene.hpp"
 #include "lab/side_by_side.hpp"
 #include "lab/ui.hpp"
 #include "fixtures.hpp"
@@ -12,6 +13,7 @@
 
 #include <chem/world.hpp>
 
+#include <set>
 #include <sstream>
 #include <string>
 
@@ -166,6 +168,23 @@ TEST_CASE("side by side: D26's self-test: a run a frame off where the transport 
 }
 
 // ctest: fixture compare
+TEST_CASE("side by side: each screen's scene is made at its pass's half the pixels each way, a seek's new screen too; the digest the screen's own (Stage 255)") {
+	Two t;
+	lab::SideBySide &s = *t.side;
+	REQUIRE(s.seek(s.length() / 2.0));
+	for (int k = 0; k < 2; ++k) {
+		lab::Ui &ui = s.replay(k).ui();
+		CHECK(ui.pass_scale() == lab::SIDE_PASS_SCALE);
+		CHECK(lab::check_O1(ui.optics()) == "");
+	}
+	REQUIRE(s.seek(0.0)); // (back: each replay's screen made again from a save)
+	for (int k = 0; k < 2; ++k) {
+		CHECK(s.replay(k).ui().pass_scale() == lab::SIDE_PASS_SCALE);
+	}
+	REQUIRE(t.holds()); // (D26: a fresh replay at the screen's own pixels stands where each does, digest for digest)
+}
+
+// ctest: fixture compare
 TEST_CASE("side by side at a person's pace: from the comparison, the two screens and their transport; played, the other way, the track dragged, back to the comparison; none of it recorded (Stage 250)") {
 	const std::string a = fixtures::read("compare", "a.jsonl"), b = fixtures::read("compare", "b.jsonl");
 	pupil::Pupil p;
@@ -212,6 +231,17 @@ TEST_CASE("side by side at a person's pace: from the comparison, the two screens
 	CHECK(p.drawn("A: Ada - Diluting an acid"));
 	CHECK(p.drawn("in step: steps"));
 	CHECK(p.ui->side_by_side()->playing());
+	{
+		// (Stage 262, D28) the tree while it is open: its transport's alone, each where the screen finds it
+		std::set<std::string> listed;
+		for (const lab::a11y::Element &e : p.ui->elements()) {
+			listed.insert(e.name);
+			float ex = 0, ey = 0;
+			CHECK((p.ui->locate(e.name, ex, ey) && ex >= e.x && ex <= e.x + e.w && ey >= e.y && ey <= e.y + e.h));
+			CHECK(e.group == "side by side");
+		}
+		CHECK(listed == std::set<std::string>{ "side:back", "side:play", "side:speed", "side:sync", "side:track" });
+	}
 	p.frames(30);
 	CHECK(p.ui->side_by_side()->at() > 0.0);
 	// paused; the other way; the track dragged to its middle

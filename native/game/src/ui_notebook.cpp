@@ -1,5 +1,6 @@
 // the view, the circuit's press, notices, the notebook, pictures (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+#include "chem/math.hpp"
 
 namespace lab {
 
@@ -619,7 +620,7 @@ auto Ui::Impl::capture_box(const OpticsScene &scene, const OpticsRoom &room, Rec
 	p.rgb.assign(static_cast<size_t>(p.w) * static_cast<size_t>(p.h) * 3, 0);
 	const auto encode = [](double v) {
 		v = std::clamp(v, 0.0, 1.0);
-		return v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+		return v <= 0.0031308 ? 12.92 * v : 1.055 * chem::portable::pow(v, 1.0 / 2.4) - 0.055;
 	};
 	uint64_t h = 1469598103934665603ull;
 	for (int y = 0; y < p.h; ++y) {
@@ -652,8 +653,10 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	const std::string key = s != nullptr ? picture_key(*s) : part_picture_key(part);
 	const int scrolled = cabinet_from;
 	const View seen = vw;
+	const float pass_was = pass_scale;
 	const bool long_wave = infrared;
 	vw = view_whole(VIEW_ROOM);
+	pass_scale = 1.0f; // (Stage 255) a picture is the screen's own pixels, whatever a side screen's pass is
 	infrared = false; // (Stage 244) a picture is the visible's, whatever the debug view: it was the long-wave's under its key
 	capture_only = supply;
 	cabinet_from = 0;
@@ -672,6 +675,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	capture_only.clear();
 	cabinet_from = scrolled;
 	vw = seen;
+	pass_scale = pass_was;
 	infrared = long_wave;
 	refresh();
 }
