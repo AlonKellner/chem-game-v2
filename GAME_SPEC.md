@@ -6323,6 +6323,28 @@ slider answers the arrows, and a reading is said once it settles.
 - **Readings said as they settle**: the focused element's value is said once it has held what it shows for a second,
   and no more often than every two seconds (the focus's own move is said at once, as before).
 
+**Its third part** (Stage 278, `docs/TDD_278_ACCESSIBILITY_TWINS.md`; D30): every drag has a twin of single presses,
+every control on the bench is reached by keys, and every target is at least 24 pixels across (WCAG 2.5.7, 2.5.8).
+
+- **A handle's line by clicks**: a handle (a part's signal port, a monitor's sensing port, a condenser's outlet)
+  pressed and let go where it was starts its line, which follows the pointer (and the keyboard's focus, which moves
+  it) until the next press: on a target the line ends there, as a drag let go there does; on nothing it is dropped,
+  as a drag let go on nothing is; Escape cancels it. A drag from a handle draws as before. (Stage 134's rule, that a
+  handle pressed and let go was a click on its item, is replaced: an item is pressed by its body.)
+- **What a press takes**: where press areas overlap, the one whose centre is nearest the pointer: an item's body and
+  its handles alike (a part's middle picks it up; its port's side draws a wire). Under a tutorial, as it asks.
+- **The plunger by keys and by typing**: a syringe's plunger is a slider, "plunger, 12 mL": on its focus the arrows
+  move it a graduation of its scale (Right and Up out, Left and Down in), each step the hand holding its handle at
+  the new volume, at the hand's pace (§13, a hand at work); the hand lets go when the focus leaves it. A chosen
+  syringe's readout has a field, "plunger to ... mL": Enter holds it there, as a hand would.
+- **Into a square by Tab** (the grid pattern of WAI-ARIA): on a bench square whose item has controls of its own (a
+  valve, a cap, a wavelength, a plunger, a stirrer, a lock, its ports and handles), Tab goes through them in reading
+  order and then on past the bench; Shift+Tab goes back through them, to the square before the first; Escape goes back
+  to the square; the arrows on a control other than a slider go back to the grid, a square on from the item's.
+- **Targets of at least 24 pixels**: every item's and handle's press area is at least 24 by 24 of the screen's
+  pixels (its 1920 by 1080, at the view's zoom), centred on what is drawn, wherever what is drawn is smaller; where
+  areas overlap, the nearest centre takes the press (above). What is drawn is unchanged.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6553,6 +6575,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D26 | (Stage 250) Two runs side by side are where their transport says (§13.17): in step by their steps, each at the frame its stretch maps the transport's time to (where they begin a step together, each at that step's frame); by their labs' clocks, each at the first frame from its level's start where its clock reaches the transport's, or where its level was left; and each screen's lab is the one a replay of its journal sought there holds (their digests), however it got there: sought ahead or back, played a frame at a time, the other way of keeping in step taken (`lab_tests.side_by_side`: the comparison's two runs of the dilution, one with a step of its own). Its self-test: a run a frame off where the transport says, in step and by clock, each found | exact | 250 |
 | D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
+| D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
