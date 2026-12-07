@@ -231,6 +231,56 @@ TEST_CASE("unknowns: with nothing chosen the bench's own values: its seed typed 
 	screen_is_file(*p.ui, "the bench's values");
 }
 
+TEST_CASE("knobs: the inspector's knobs: the bench's set off and on, an item's own over the bench's, the other way, each left out of the file at its default (Stage 269)") {
+	pupil::Pupil p;
+	author(p, "vinegar");
+	p.ui->key(lab::Ui::KeyEscape);
+	p.frames(2);
+	REQUIRE(on_screen(*p.ui, "inspect:bench:knob:loss.room"));
+	CHECK(p.drawn("heat lost to the room"));
+	p.click("inspect:bench:knob:loss.room");
+	p.frames(3);
+	CHECK(json::parse(p.ui->authored_bench()).at("knobs") == json{ { "loss.room", false } });
+	CHECK(p.ui->lab().view().knobs.count("loss.room") == 1);
+	// an item's: shown in its contents' place, as the bench's until set, then its own the other way
+	p.click("item:flask");
+	p.frames(3);
+	REQUIRE(on_screen(*p.ui, "inspect:knobs"));
+	CHECK(!on_screen(*p.ui, "inspect:knob:loss.room"));
+	p.click("inspect:knobs");
+	p.frames(3);
+	REQUIRE(on_screen(*p.ui, "inspect:knob:loss.room"));
+	CHECK(p.drawn("as the bench: off"));
+	p.click("inspect:knob:loss.room");
+	p.frames(3);
+	const auto flask = [&] {
+		const json file = json::parse(p.ui->authored_bench()); // (kept: a range over a temporary's member dangles)
+		for (const json &i : file.at("items")) {
+			if (i.value("id", "") == "flask") {
+				return i;
+			}
+		}
+		return json();
+	};
+	CHECK(flask().at("knobs") == json{ { "loss.room", true } });
+	CHECK(p.drawn("on (its own)"));
+	p.click("inspect:knob:safety.burst");
+	p.frames(3);
+	CHECK(flask().at("knobs") == json{ { "loss.room", true }, { "safety.burst", false } });
+	p.click("inspect:knob:loss.room");
+	p.click("inspect:knob:safety.burst");
+	p.frames(3);
+	CHECK(!flask().contains("knobs"));
+	// the bench's on again: none left in the file
+	p.ui->key(lab::Ui::KeyEscape);
+	p.frames(2);
+	p.click("inspect:bench:knob:loss.room");
+	p.frames(3);
+	CHECK(!json::parse(p.ui->authored_bench()).contains("knobs"));
+	CHECK(p.ui->lab().view().knobs.empty());
+	screen_is_file(*p.ui, "the knobs");
+}
+
 TEST_CASE("unknowns: as played, the file opened as a player would open it (its rules applied), nothing done in it the file's, and back (Stage 230; as played since Stage 231)") {
 	pupil::Pupil p;
 	author(p, "vinegar");
