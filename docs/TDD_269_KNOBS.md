@@ -126,6 +126,9 @@ W2 off at first broke T2. A bell jar pumped by an ideal pump lowered the world's
 | `test_knobs.cpp`: W2 | A bell jar pumped 10 s: its pump at efficiency 1 (0.25 otherwise), the jar at the same pressure, 15.83 kPa; on again: 0.25 at the next step; stopped: 0.25 |
 | `test_knobs.cpp`: W3 | A capped bottle heated: held to 493 kPa (its glass bursts past 401 kPa); set on again, it bursts at the next step |
 | `test_knobs.cpp`: D2 | Saved mid-run with knobs and masks, loaded: the same digest, through a knob set on again, saved between the command and its step |
+| `chem_tests` under ASan and UBSan (Linux's runners); `test_knobs.cpp` and the inspector's case under ASan | Every shard passed |
+| `make verify-check`, `make sessions-check` (this Mac) | Every golden record (74) and session the same, digest for digest, bell_jar's and torricelli's as made again |
+| `make pre-land` | Main merged, CI's full gate ok |
 | `test_room.cpp`: an ideal pump on a colder jar | Efficiency 1, a jar at 0 C pumped into air at 25 C: every invariant on every step (T2 fired before the fix), the work priced at the air's temperature |
 
 ## Open
@@ -145,4 +148,4 @@ W2 off at first broke T2. A bell jar pumped by an ideal pump lowered the world's
 | 4 | Tests: `test_knobs.cpp`, `test_room.cpp`'s ideal pump | done |
 | 5 | The screen: the inspector's and the settings' rows | done |
 | 6 | Records: bell_jar and torricelli made again within resolution; every other record and session the same | done |
-| 7 | The user's sign-off | |
+| 7 | The user's sign-off | signed off 2026-12-07 ("Approved, land 269"); next, Stage 270: kinetics and mixing |
