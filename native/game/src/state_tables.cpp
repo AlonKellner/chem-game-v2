@@ -509,6 +509,8 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(truth<C>("frozen", META(frozen)).when(bounded).since(61));
 	// (Stage 266, GAME_SPEC §4.7) the step's parts held off in it: a save with none set saves and digests as before
 	f.push_back(whole<C>("off", META(off)).when([](const C &c) { return c.meta.off != 0; }).since(266));
+	// (Stage 270, GAME_SPEC §4.7) the ideal limits its rates are read at (its knobs'): with none, as before
+	f.push_back(whole<C>("ideal", META(ideal)).when([](const C &c) { return c.meta.ideal != 0; }).since(270));
 	f.push_back(truth<C>("retired", META(retired)).when(bounded).since(61));
 	f.push_back(tuple<C>("column", { num<C>("volume", META(column_volume)), num<C>("area", META(column_area)) }).when(column).since(47));
 	f.push_back(custom<C>(

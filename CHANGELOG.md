@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 270; the physics knobs' kinetics and mixing, each off to its ideal limit)
+
+- `docs/TDD_270_KNOBS_B.md` (GAME_SPEC §4.7, §13.19; the roadmap's T-KNOB-1 part B, R-KNOB-1, R-KNOB-2). A lab with
+  no knob set is as it was: every session and golden record the same, digest for digest.
+  - **The kernel's ideal limits** (§4.7): `CellMeta::ideal`, a bit a limit, set between steps, saved only where set:
+    transport (a grain at its surface's rate alone), barrier (a supersaturated solution's excess out at once, a
+    quantum a crystal), secondary (no crystals bred by stirring), bubbling (a cell's gas stirs nothing), mixed (a
+    column's miscible liquids one layer), diffusion (nothing dissolved across its layers or sides by diffusion).
+  - **Nine knobs** (fifteen in all): K2 `kinetics.transport`, K3 `kinetics.nucleation`, K4 `kinetics.secondary`, K5
+    `kinetics.bubbling`, M1 `mixing.column`, M2 `mixing.diffusion`, M3 `mixing.jet` (a pour lands as a layer), M7
+    `mixing.settling` (grains settle at once), M8 `mixing.sides` (a split vessel's sides held apart: `held`).
+  - **The panels a group at a time**: heat, kinetics, mixing, mechanics, a tab each, in the settings and the
+    inspector.
+  - Each knob held to its limit (`test_knobs_rates.cpp`, `test_ideals.cpp`); the kernel's sweep under random ideal
+    limits; guided steps converge under each knob that changes a rate.
+
 ## 0.289.4 (2026-12-07, Stage 281; what a beam's legs bring as light held to the bodies whose light it is)
 
 - `docs/TDD_281_BEYOND_GEOMETRY.md` (GAME_SPEC §12.3, §18 O12; T-REN-3's last part, Stage 169's and 253's Open). The

@@ -450,6 +450,22 @@ in a cell, or along an edge, moves nothing there. This is the redesign's "a mask
 **K0** (§18) holds the rest: no entry a part held off made crosses an edge it is held off along, nor changes a cell it
 is held off in.
 
+**Ideal limits** (Stage 270). A part held off moves nothing; some phenomena are no part of their own but a rate inside
+one, and their ideal is that rate's limit. A cell holds a bit for each (`CellMeta::ideal`, `World::set_ideal`, between
+steps, as its stirring; a layer grown under a cell takes that cell's), read where the rate is:
+
+| Limit | Where it is read | At its limit |
+|---|---|---|
+| transport | a surface law's steps (`surface_steps`) | transport infinitely fast: the surface's own rate alone, stirred or not (a crystal dissolving at its surface's detachment, §7) |
+| barrier | a crystal's nucleation (§9) | nucleation at its limit: each quantum of a supersaturated solution's excess over what its crystals grow a crystal of its own; the excess out at once, as the finest grains the world holds (a quantum each), held at its affinity's end as every rated reaction is |
+| secondary | a crystal's nucleation | stirring breeds none (§9, Stage 66) |
+| bubbling | what stirs a surface (§7, Stage 92) | the gas a cell's reactions make stirs nothing as it rises |
+| mixed | a column's layers (its top's bit, §6) | its miscible liquids one layer: two layers merge wherever their liquids mix, whatever their contrast, and none is split by one; liquids that do not mix still part |
+| diffusion | a column's layers and a split vessel's sides (its top's bit) | nothing dissolved crosses between them by diffusion (they still merge, and mix by work) |
+
+A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). A cell's
+bits are saved and digested only where they are set (`ideal`).
+
 ### 4.8 Links by kind (Stage 267)
 
 What an edge is a link of follows from its own fields (`link_kinds`). One edge may be several kinds: a tube's run is a
@@ -6469,7 +6485,7 @@ every control on the bench is reached by keys, and every target is at least 24 p
 
 ### 13.19 Physics knobs
 
-(Stage 269, `docs/TDD_269_KNOBS.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
+(Stages 269, 270, `docs/TDD_269_KNOBS.md`, `docs/TDD_270_KNOBS_B.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
 user, 2026-12-06: after T-CORE-8, rows in the inspector and the settings, held in a published level.) A phenomenon
 may be turned off, to see a law in its ideal form or to isolate one effect: a beaker that loses no heat, a mouth that
 lets no water out, a pump with no losses, glass that never bursts.
@@ -6479,8 +6495,8 @@ lets no water out, a pump with no losses, glass that never bursts.
   edge (the kernel's masks, §4.7) or sets a rate or a limit the lab already sets each step. Every change of state is
   still the primitives' (§4.3), and every invariant holds with any knob off.
 - **The catalogue** (`data/knobs.json`, `chem-knobs/1`, embedded at build; `lab/knobs.hpp`): each knob's id, its code
-  in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. This
-  stage's six, every one a process knob that may change at any time and acts on a vessel:
+  in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. Stage 269's
+  six and Stage 270's nine, every one a process knob that may change at any time and acts on a vessel:
 
   | Id | Code | Off |
   |---|---|---|
@@ -6490,6 +6506,15 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `exchange.buoyancy` | M5 | its mouth's buoyant exchange nought (a pump's draw through a cake on its suction flask is no buoyancy, and stays) |
   | `pump.efficiency` | W2 | a bell jar's pump runs at efficiency 1: its work the gas's compression alone (A bell jar, §13) |
   | `safety.burst` | W3 | its glass never bursts: a sealed vessel holds any pressure; a stopper still pops at its hold |
+  | `kinetics.transport` | K2 | transport to a grain infinitely fast: a grain grows or dissolves at its surface's rate alone, stirred or not (the limit `transport`, §4.7) |
+  | `kinetics.nucleation` | K3 | no barrier: a supersaturated solution's excess comes out at once, a quantum a crystal (`barrier`): no supersaturation, no supercooling |
+  | `kinetics.secondary` | K4 | stirring breeds no crystals: what grows, grows on the crystals there (`secondary`) |
+  | `kinetics.bubbling` | K5 | the gas its reactions make stirs nothing as it rises (`bubbling`) |
+  | `mixing.column` | M1 | well mixed: its liquids that mix are one layer at one temperature (`mixed`); liquids that do not mix still part |
+  | `mixing.diffusion` | M2 | nothing dissolved crosses between its layers, nor its sides, by diffusion (`diffusion`) |
+  | `mixing.jet` | M3 | a pour lands on it as a layer, its stream entraining nothing (the speed it lands at nought, as a gentle pour's) |
+  | `mixing.settling` | M7 | grains settle at once: what the turning does not hold up lies on its floor |
+  | `mixing.sides` | M8 | a vessel split by its rods keeps its sides apart, alike or not, its rods taken out (a divider holds its own) |
 
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
@@ -6498,21 +6523,24 @@ lets no water out, a pump with no losses, glass that never bursts.
   with a reason (`no_such_knob`, `knob_is_on_or_off`, `no_such_item_knob`).
 - **Resolved at the step's head** (`set_knobs`), after every pass that sets the world: the masks each knob makes, on
   the edges as they stand this step (resolved again only when the world's edges or a knob change), and a running
-  pump's efficiency. The mouth's coefficients and the glass's burst read their knob where they are set. A lab with no
-  knob set, and none set since it was built or loaded, passes by.
+  pump's efficiency; (Stage 270) each vessel's ideal limits, in its cell and its layers (§4.7), and a split vessel's
+  sides held where its knob says. The mouth's coefficients, the glass's burst, a pour's landing and the grains held up
+  read their knob where they are set. A lab with no knob set, and none set since it was built or loaded, passes by.
 - **Saved and digested only when set** (`chem-save/2`: the bench's `knobs`, an item's `knobs`, and the masks they
   make, Stage 266's): every knob set on, at the bench, at an item or by the command, is a lab with none, saved and
   digested as before, so no session or golden record moves for a knob. A knob set on again leaves its masks until the
   next step's head takes them off, in a loaded lab as in the one saved (D2).
 - **On the screen**: the author mode's inspector (§13.11) shows the bench's knobs under its rules, a row each, "on"
   or "off: ideal"; a chosen item's "knobs" shows its own in its contents' place ("as the bench", or its own the
-  other way). The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
+  other way). (Stage 270) Each panel shows one group at a time, by a tab a group, the group by its code's letter: heat
+  (H), kinetics (K), mixing (M), mechanics (W); the settings' tab says how many of its group are off. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
-- **Later** (T-KNOB-1's next stages): kinetics and mixing (K2-K5, M1-M3, M7), the wall, the heaters and a thermostat
-  bath (H2-H6, H8, H9), presets; an area of the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
+- **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
+- **Later** (T-KNOB-1's next stage): the wall, the heaters and a thermostat bath (H2-H6, H8, H9), presets; an area of
+  the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
 
 ## 14. C API and hosts
 

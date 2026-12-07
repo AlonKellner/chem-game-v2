@@ -124,15 +124,25 @@ uint8_t Lab::Impl::stand_side(int index) const {
 	return before == 0 ? 0 : 1;
 }
 
+int Lab::Impl::rods_in(int vessel) const {
+	int rods = 0;
+	for (const Item &x : items) {
+		rods += is_rod(x) && !x.retired && x.place == Place::In && x.stands_in == vessel ? 1 : 0;
+	}
+	return rods;
+}
+
+// (Stage 270, M8) a split vessel's sides held apart by two rods in it, or its knob off; by a divider, always
+bool Lab::Impl::sides_held(int vessel) const {
+	return rods_in(vessel) >= 2 || !knob_on(items[static_cast<size_t>(vessel)], knobs::Knob::Sides);
+}
+
 void Lab::Impl::split_for_rods(int vessel) {
 	if (vessel < 0) {
 		return;
 	}
 	const Item &v = items[static_cast<size_t>(vessel)];
-	int rods = 0;
-	for (const Item &x : items) {
-		rods += is_rod(x) && !x.retired && x.place == Place::In && x.stands_in == vessel ? 1 : 0;
-	}
+	const int rods = rods_in(vessel);
 	const bool split = split_share(v) > 0.0;
 	const bool divided = split && !chains_of(v).empty() && world().meta(chains_of(v).front().front()).divider.thickness > 0.0;
 	if (divided) {
@@ -144,7 +154,8 @@ void Lab::Impl::split_for_rods(int vessel) {
 			mid_step = true;
 		}
 	} else if (split) {
-		sim->hold_sides(v.cell, rods >= 2);
+		// (Stage 270, M8 off) its sides held apart, its rods out or in
+		sim->hold_sides(v.cell, sides_held(vessel));
 	}
 }
 

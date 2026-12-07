@@ -359,6 +359,9 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	}
 	steps.transport = HUGE_VAL;
 	steps.both = steps.surface;
+	if (meta != nullptr && (meta->ideal & ideal_bit(Ideal::Transport)) != 0) {
+		return steps; // (Stage 270, K2 off) transport infinitely fast: the surface sets the pace alone
+	}
 	// by transport: the driver, or else the reaction's dissolved species, carried to the surface or away from it; an
 	// ion with the reaction's other ions on its side, in their proportion (Stage 63: an electrolyte moves whole, at
 	// Nernst and Hartley's diffusion, sum nu / sum (nu / D))
@@ -584,7 +587,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	} else {
 		const double per = static_cast<double>(nu < 0 ? -nu : nu);
 		const bool consumed = forward == (nu < 0);
-		const double dissipation = dissipation_per_kg(table, state, world_.meta(cell).stirring) + (c < bubbling_.size() ? bubbling_[c] : 0.0);
+		const double dissipation = dissipation_per_kg(table, state, world_.meta(cell).stirring) + (c < bubbling_.size() ? bubbles_stir(cell, bubbling_[c]) : 0.0);
 		const double pressure = th.pressure > 0.0 ? th.pressure : world_.room_pressure();
 		driver = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure).both * per;
 		if (!consumed && (kinetics.nucleation > 0.0 || kinetics.secondary > 0.0) && nu == 1) {
@@ -597,7 +600,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 			const double excess = a / rt < 700.0 ? exp(a / rt) - 1.0 : 1e300;
 			const double mol = static_cast<double>(state.amount[in]) * MOL_PER_QUANTUM;
 			nuclei = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * 0.018015 * primary_nucleation(kinetics, a / rt) : 0.0;
-			if (kinetics.secondary > 0.0 && dissipation > 0.0 && state.amount[in] > 0) {
+			if (kinetics.secondary > 0.0 && dissipation > 0.0 && state.amount[in] > 0 && !world_.ideal(Ideal::Secondary, cell)) {
 				nuclei += kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order);
 			}
 		}
@@ -744,7 +747,7 @@ void Simulation::react(bool again) {
 				const SpeciesDef &solid = table.species(kinetics.in);
 				// mol/m^2/s of the solid: at its surface and by transport, in series (GAME_SPEC §7), as they are at the step's start
 				// W/kg of its liquid: a stirrer's, and (Stage 92) the bubbles' the cell's reactions gave off last step
-				const double dissipation = dissipation_per_kg(table, rs, world_.meta(cell).stirring) + bubbling_[c];
+				const double dissipation = dissipation_per_kg(table, rs, world_.meta(cell).stirring) + bubbles_stir(cell, bubbling_[c]);
 				const double pressure = rth.pressure > 0.0 ? rth.pressure : world_.room_pressure(); // (Stage 111: a gas driver's)
 				const double flux = surface_steps(table, rs, reaction, rp.temperature(), ra, dissipation, &world_.meta(cell), pressure).both * per;
 				// N equal spheres of n mol: area = (36 pi)^(1/3) N^(1/3) (n v)^(2/3), so
@@ -768,12 +771,23 @@ void Simulation::react(bool again) {
 					// from the solution (primary), and (Stage 66) bred from the crystals there by the stirring (secondary:
 					// fragments its turning chips off them, each grown from one quantum)
 					const double primary = kinetics.nucleation > 0.0 ? kinetics.nucleation * liquid * MOL_PER_QUANTUM * 0.018015 * primary_nucleation(kinetics, ra / rt) : 0.0;
-					const double bred = kinetics.secondary > 0.0 && dissipation > 0.0 && rhave > 0
+					// (Stage 270, K4 off) stirring breeds none
+					const double bred = kinetics.secondary > 0.0 && dissipation > 0.0 && rhave > 0 && !world_.ideal(Ideal::Secondary, cell)
 							? kinetics.secondary * dissipation * mol * static_cast<double>(table.molar_mass_ug(kinetics.in)) * 1e-9 * pow(excess, kinetics.secondary_order)
 							: 0.0;
 					const double nuclei = (primary + bred) * step_seconds_ + nucleation_remainder;
 					born = nuclei < 1e15 ? static_cast<int64_t>(nuclei) : 1000000000000000;
 					nucleation_remainder = nuclei < 1e15 ? nuclei - static_cast<double>(born) : 0.0;
+					// (Stage 270, K3 off) no barrier: nucleation at its limit, each quantum of the excess over what its crystals
+					// grow a crystal of its own; the excess out at once, as the finest grains the world holds (a quantum each)
+					if (ra > 0.0 && kinetics.nucleation > 0.0 && world_.ideal(Ideal::Barrier, cell)) {
+						const int64_t over = reach(probe, forward, most);
+						if (static_cast<double>(over) > wanted) {
+							born += over - static_cast<int64_t>(wanted);
+							wanted = static_cast<double>(over);
+							nucleation_remainder = 0.0;
+						}
+					}
 				} else {
 					nucleation_remainder = 0.0;
 				}
@@ -915,6 +929,8 @@ void Simulation::react(bool again) {
 			if (surface) {
 				if (born > 0 && state.amount[in] > 0) {
 					world_.set_particles(cell, kinetics.in, grains + born);
+				} else if (born > 1 && world_.ideal(Ideal::Barrier, cell)) {
+					world_.set_particles(cell, kinetics.in, born); // (Stage 270, K3 off: its first crystals, each its own grain)
 				}
 				// (Stage 71) a solid with a grain grows as a mush of crystals no larger than it (ice's dendrites in a
 				// supercooled liquid): what it grows into is its grains
