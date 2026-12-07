@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.279.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.279.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -449,6 +449,61 @@ in a cell, or along an edge, moves nothing there. This is the redesign's "a mask
 
 **K0** (§18) holds the rest: no entry a part held off made crosses an edge it is held off along, nor changes a cell it
 is held off in.
+
+### 4.8 Links by kind (Stage 267)
+
+What an edge is a link of follows from its own fields (`link_kinds`). One edge may be several kinds: a tube's run is a
+conduit's too, and a drain may conduct heat.
+
+| Kind | Its fields |
+|---|---|
+| drain | `drain` |
+| work | a stirrer's or a holder's, `power` ≠ 0 |
+| column | `column` |
+| side | `side` |
+| mouth | `exchange` or `convection` > 0 |
+| conduit | `conduit` with pieces |
+| tube | `tube` ≥ 0 |
+| pump | `pumps` |
+
+Heat is no kind of its own: the heat network (§5) takes every edge with a conductance.
+
+**Lists, in index order.**
+- The world keeps each kind's edges in index order (`World::links`), and each cell's own edges in index order
+  (`World::edges_of`).
+- Every call that makes an edge or changes one of these fields keeps both lists. A value set to nought takes the edge
+  off its kind's list.
+- A build makes the same lists from the edges alone (`links_kept`).
+
+**What reads them.** Each process walks its own kind's list, not every edge, and a walk from a cell walks that cell's
+list, in the order the whole scan met them, so every result is as before.
+
+| Reader | Its list |
+|---|---|
+| the stirrer's work | work |
+| the pumps | pump |
+| the drains | drain |
+| the mouths' exchange | mouth |
+| the closure's conduits | conduit |
+| the columns and the sides | column and side |
+| the gas tree | each cell's own |
+| an electrode's contacts and a tube's ports | the rod's and the slug's own |
+| the circuit's liquid paths and its energy tree | each cell's own |
+| the overflow's spill edge | the cell's own |
+| gravity's and the surface's edges | the cell's own |
+
+The work's kept remainders are cleared where an edge does no work, as the scan of every edge did.
+
+**A circuit's elements are links of the graph** (`World::circuit_links`).
+- Each element joins two nodes: an electrode's rod by its terminal, or a junction, which is a terminal that is no
+  electrode's.
+- `World::joined` gives the cells one part of the bench is: those joined by open edges and by the circuit's elements.
+  A reservoir is reached and goes no further, so the room's air bounds each vessel rather than joining them all.
+
+**What stays as it was.**
+- An electrode's contact and a tube's port are still made in the step, where a liquid first wets a rod or a port (their
+  edges' order is the save's and the digest's). The lists find them rather than a scan.
+- The heat network still takes every edge.
 
 **Demo subset:** all of §4 except polynomial `Cp` and `U` cells.
 **Status:** Stage 1 implements §4.1 (formula, phase, charge, derived atoms and molar mass), §4.2

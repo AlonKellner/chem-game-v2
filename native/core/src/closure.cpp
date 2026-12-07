@@ -212,7 +212,8 @@ bool Simulation::close_vessels() {
 			any = any || world_.meta(CellId{ static_cast<int32_t>(c) }).piston.area > 0.0;
 		}
 	}
-	for (size_t i = 0; i < edges.size(); ++i) {
+	for (const int32_t x : world_.links(LinkKind::Conduit)) { // (Stage 267: the conduits' edges, in order)
+		const auto i = static_cast<size_t>(x);
 		const Edge &e = edges[i];
 		if (!e.open || e.frozen || e.column || e.drain || e.conduit.count <= 0 || (e.phases & (PHASES_GAS | phase_bit(Phase::Liquid))) == 0 || e.tube >= 0) {
 			continue; // (a tube's edges: below)
