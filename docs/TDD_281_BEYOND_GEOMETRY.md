@@ -49,7 +49,7 @@ Left out without a fix, the stale light moved 2 pixels by 5 at most (bench) and 
 **The hand-made case** (`test_kept.cpp`, Stage 281): the tubes at the `zoom` mark, every liquid eight times as dark and
 nothing else: no beam is traced again, and 19 of the 341 pixels that hold kept beams keep them as they were.
 
-## 3. Design (to choose)
+## 3. Design (the user chose (b), 2026-12-07)
 
 A later branch meets no body past its own in all but 1 % of them, and in 14 % where tubes stand in a bath (Stage 169's
 §2); one to three then. Two ways:
@@ -64,7 +64,7 @@ A later branch meets no body past its own in all but 1 % of them, and in 14 % wh
   is traced again only where a body its rays met changed colour, not every beam of a body at a change of any body
   behind it. O12 holds by construction; the cost falls where (a) saves it all.
 
-**Recommended: (b).** It holds O12 for every body (the same layer's too, which no key had) and costs one float. It
+**Chosen: (b)** (the user, 2026-12-07: "go with (b)"). It holds O12 for every body (the same layer's too, which no key had) and costs one float. It
 traces fewer beams than main where a body on another layer changes colour (§2: what the key's colours cost), and more
 where one of the same layer does, whose beams main keeps as they were: not yet measured, the first thing 281.1
 measures. (a)'s saving over it is those re-traces, at the cost of every beam's record half as large again.
@@ -80,8 +80,8 @@ The stage adds O12 through the tubes play (§2's run: the long tier) and its sel
 
 | Phase | Topic | Status |
 |---|---|---|
-| 281.0 | The study (§2), the case (§4), the design to choose (§3) | done |
-| 281.1 | The kept record's guard (or geometry), `ray_met`, `keep_beam`/`kept_beam`, `beam_trace`; after Stage 287 | |
+| 281.0 | The study (§2), the case (§4), the design (§3: (b), the user's) | done |
+| 281.1 | The kept record's guard: `ray_met`, `keep_beam`/`kept_beam`, `beam_trace`; after Stage 287. First measured: the beams it traces again where a body of the same layer changes colour | |
 | 281.2 | The colours out of the beam key (`optics_scene.cpp`), the history key as it is | |
 | 281.3 | O12 through the tubes play; the GPU: O4, the frames' cost | |
 
