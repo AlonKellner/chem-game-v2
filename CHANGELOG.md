@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 260; the simulation's rates over their own step)
+## 0.266.2 (2026-12-06, Stage 260; the simulation's rates over their own step)
 
 - `docs/TDD_260_STEP_RATES.md`. **A behaviour change** (the user's decision at Stage 233's look): a spirit burner's
   light and a vessel's mouth's buoyant exchange read the last step's burning and outflow over that step's own length
