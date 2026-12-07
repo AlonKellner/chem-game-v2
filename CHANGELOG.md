@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 259; every pass of the optical shader compiled off the GPU, and its cold compile measured)
+## 0.263.3 (2026-12-06, Stage 259; every pass of the optical shader compiled off the GPU, and its cold compile measured)
 
 - `docs/TDD_259_PASS_COMPILED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, fourth part).
   **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
