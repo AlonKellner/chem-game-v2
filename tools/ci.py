@@ -26,6 +26,12 @@
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
       brought up to date, its table printed; a disagreement is what Stage 193's switch waits on
 
+  ci.py usage [--since DATE] [--json FILE]
+      (Stage 275) what CI spent since DATE (default: two days ago): each workflow's runs and runner-minutes (its jobs'
+      own minutes, a macOS job's apart), and the minutes spent on what nothing used: a run cancelled, a pre-land
+      superseded (a newer one on its branch before it landed, or its branch never landed); per land. Finished runs'
+      jobs kept in ~/Library/Caches/chem-game-v2/ci_usage/ (read once)
+
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import json
@@ -110,7 +116,8 @@ def landed_candidates(sha):
     """The commits a merge to main may have been gated at: its branch's tip (HEAD^2) and the few commits before it
     on the branch's first parent (the pre-land's merge, under the version's commit)."""
     tip = git_out("rev-parse", "-q", "--verify", f"{sha}^2")
-    return git_out("rev-list", "--first-parent", "--max-count=4", tip).split() if tip else []
+    # (Stage 276) a train's tip is gated itself (land/train): main's commit is the first candidate
+    return [sha] + (git_out("rev-list", "--first-parent", "--max-count=4", tip).split() if tip else [])
 
 
 def version_only(changed):
@@ -157,6 +164,118 @@ def minutes_of(run_id):
 
 
 FINAL = ("ok", "failed")
+
+
+# ------------------------------------------------------------------------------------------------ (Stage 275) usage
+
+def usage_dir():
+    base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+    return os.path.join(base, "chem-game-v2", "ci_usage")
+
+
+def runs_since(since):
+    """Every workflow run created since SINCE (YYYY-MM-DD), newest first."""
+    out, page = [], 1
+    while True:
+        got = json.loads(gh("api", f"repos/{repo()}/actions/runs?per_page=100&page={page}&created=>={since}"))
+        runs = got.get("workflow_runs", [])
+        out += runs
+        if len(runs) < 100 or page >= 50:
+            return out
+        page += 1
+
+
+def jobs_of(run):
+    """A run's jobs as (name, minutes, mac): a finished run's read once and kept."""
+    path = os.path.join(usage_dir(), f"{run['id']}.json")
+    try:
+        return [tuple(j) for j in json.load(open(path))]
+    except (OSError, ValueError):
+        pass
+    jobs, page = [], 1
+    while True:
+        got = json.loads(gh("api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100&page={page}&filter=all"))
+        for j in got.get("jobs", []):
+            if j.get("started_at") and j.get("completed_at"):
+                m = max(0.0, minutes_between(j["started_at"], j["completed_at"]))
+                jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", []))))
+        if len(got.get("jobs", [])) < 100:
+            break
+        page += 1
+    if run.get("status") == "completed":
+        os.makedirs(usage_dir(), exist_ok=True)
+        json.dump(jobs, open(path, "w"))
+    return jobs
+
+
+def lands_since(since):
+    """{branch: the time it landed} from main's first-parent merges since SINCE ("Merge Stage N": stage-N)."""
+    out = {}
+    log = git_out("log", "--first-parent", f"--since={since}", "--format=%ct %s", "origin/main")
+    for line in log.splitlines():
+        t, _, subject = line.partition(" ")
+        m = re.match(r"Merge Stage (\d+)", subject)
+        if m:
+            out.setdefault(f"stage-{m.group(1)}", int(t))
+    return out
+
+
+def classify(runs, lands):
+    """Each run's use: 'used', 'cancelled', or 'superseded' (a pre-land passed on a merge that never landed: a newer
+    pre-land on its branch before the land, or a branch not landed). RUNS: dicts with name, head_branch, conclusion,
+    created_at (ISO), id. LANDS: {branch: epoch}. -> {run id: use}"""
+    def t(r):
+        return time.mktime(time.strptime(r["created_at"], "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+    out = {}
+    last_ok = {}
+    for r in sorted(runs, key=t):
+        if r.get("conclusion") == "cancelled":
+            out[r["id"]] = "cancelled"
+            continue
+        out[r["id"]] = "used"
+        if r.get("name") == "preland" and r.get("conclusion") == "success":
+            branch = (r.get("head_branch") or "").removeprefix("land/")
+            landed_at = lands.get(branch)
+            if landed_at is None or t(r) > landed_at:
+                out[r["id"]] = "superseded"  # (its branch not landed, or landed before: a refresh after the land)
+                continue
+            if branch in last_ok:
+                out[last_ok[branch]] = "superseded"
+            last_ok[branch] = r["id"]
+    return out
+
+
+def usage(since, json_out=None):
+    runs = [r for r in runs_since(since) if r.get("status") == "completed"]
+    lands = lands_since(since)
+    use = classify(runs, lands)
+    table = {}
+    for i, r in enumerate(runs):
+        jobs = jobs_of(r)
+        row = table.setdefault(r["name"], {"runs": 0, "minutes": 0.0, "mac": 0.0, "cancelled": 0.0, "superseded": 0.0})
+        m = sum(j[1] for j in jobs)
+        row["runs"] += 1
+        row["minutes"] += m
+        row["mac"] += sum(j[1] for j in jobs if j[2])
+        if use[r["id"]] != "used":
+            row[use[r["id"]]] += m
+        if i % 50 == 49:
+            print(f"ci: usage: {i + 1} of {len(runs)} runs read", file=sys.stderr, flush=True)
+    total = {k: sum(row[k] for row in table.values()) for k in ("runs", "minutes", "mac", "cancelled", "superseded")}
+    n = max(1, len(lands))
+    print(f"CI since {since}: {len(lands)} lands, {total['runs']} runs, {total['minutes'] / 60:.0f} runner-hours "
+          f"({total['mac'] / 60:.1f} on macOS)")
+    print(f"{'workflow':16} {'runs':>5} {'runner-h':>9} {'per land':>9} {'cancelled-h':>12} {'superseded-h':>13}")
+    for name, row in sorted(table.items(), key=lambda kv: -kv[1]["minutes"]):
+        print(f"{name:16} {row['runs']:5d} {row['minutes'] / 60:9.1f} {row['minutes'] / n:8.0f}m "
+              f"{row['cancelled'] / 60:12.1f} {row['superseded'] / 60:13.1f}")
+    waste = total["cancelled"] + total["superseded"]
+    print(f"spent on nothing used: {waste / 60:.1f} runner-hours ({100 * waste / max(1, total['minutes']):.0f} %), "
+          f"{waste / n:.0f} runner-minutes a land")
+    if json_out:
+        json.dump({"since": since, "lands": len(lands), "workflows": table, "total": total}, open(json_out, "w"), indent=1)
+    return 0
 
 
 def agree(entry):
@@ -273,6 +392,19 @@ def self_test():
     assert len(folded) == 3 and folded[0] == {"sha": "a", "local": "ok", "ci": "failed"}
     assert agree(folded[0]) == "NO" and agree(folded[1]) == "" and agree({"local": "ok", "ci": "ok"}) == "yes"
     assert agree({"local": "fail", "ci": "failed"}) == "yes" and agree({"local": "ok", "ci": "running"}) == ""
+    # (Stage 275) a run's use: the last pre-land that passed before its branch landed used, the earlier superseded,
+    # one after the land or on a branch never landed superseded, a cancelled run cancelled
+    def run(i, name, branch, conclusion, at):
+        return {"id": i, "name": name, "head_branch": branch, "conclusion": conclusion, "created_at": at}
+    land = time.mktime(time.strptime("2026-12-06T12:00:00Z", "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+    use = classify([run(1, "preland", "land/stage-9", "success", "2026-12-06T10:00:00Z"),
+                    run(2, "preland", "land/stage-9", "success", "2026-12-06T11:00:00Z"),
+                    run(3, "preland", "land/stage-9", "failure", "2026-12-06T09:00:00Z"),
+                    run(4, "preland", "land/stage-9", "success", "2026-12-06T13:00:00Z"),
+                    run(5, "preland", "land/stage-8", "success", "2026-12-06T10:00:00Z"),
+                    run(6, "stage", "stage-9", "cancelled", "2026-12-06T10:00:00Z"),
+                    run(7, "main", "main", "success", "2026-12-06T12:01:00Z")], {"stage-9": land})
+    assert use == {1: "superseded", 2: "used", 3: "used", 4: "superseded", 5: "superseded", 6: "cancelled", 7: "used"}, use
     print("ci: self-test ok")
     return 0
 
@@ -320,6 +452,19 @@ def main(argv):
             run = preland_run(argv[1])
             print(f"{state_of(run)} {run.get('html_url', '')}" if run else "none ")
             return 0
+        if argv[0] == "usage":
+            args = argv[1:]
+            since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 2 * 86400))
+            json_out = None
+            while args:
+                if args[0] == "--since":
+                    since, args = args[1], args[2:]
+                elif args[0] == "--json":
+                    json_out, args = args[1], args[2:]
+                else:
+                    print(__doc__)
+                    return 2
+            return usage(since, json_out)
         if argv[0] == "queue" and len(argv) == 1:
             print(queue_depth())
             return 0

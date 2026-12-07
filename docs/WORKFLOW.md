@@ -83,6 +83,11 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
 - **CLAUDE.md** is a map; what each directory holds, stage by stage, is `docs/ARCHITECTURE.md`, a clause a line, so
   two stages add different lines.
+- (Stage 275) **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** by `tools/merge_added.py`: git's own
+  three-way merge, and where both sides added lines at one place (the base had none there), both kept, ours first,
+  a line both added once. Where both changed a line the base had (two stages editing one requirement's row), git's
+  markers, as before. On Stage 253's eight merges of main (2026-12-06/07) it made the hand resolution in all eight,
+  the one git left with three conflicts among them (two stages' lines in another order).
 - **No count of a table in a test**: a test that checks every species, vessel or entry was met compares with what
   the data holds (`test_sources.cpp`'s retired units, `test_lab.cpp`'s vessels), not a number two stages both edit.
 
@@ -131,6 +136,29 @@ repository.
   `LAND_CI=shadow`: Stage 192's (CI beside, the local tier decides); `LAND_CI=0`: the local fast tier alone, nothing
   pushed (GitHub down; the user's call). Run `make pre-land` and `make land` in the background: each may wait half an
   hour.
+- (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
+  time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
+  branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
+  the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
+  conductor takes every branch in the queue at once: on main's tip, in a scratch worktree (`.claude/worktrees/train`),
+  each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
+  that conflicts with main or with one before it is left out with its reason and hint. (Stage 277) Where its merge
+  marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
+  sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
+  instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
+  `make pre-land APPROVED=1` on the branch). The train's fast tier runs here (if the machine's slots are free within a minute,
+  `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
+  (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
+  passed runs nothing again). Passed: main and every branch pushed at once
+  (`--atomic`, `--force-with-lease` on main's tip), the primary checkout fast-forwarded, the verifier told, the others'
+  pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
+  half gated alone next and the rest waiting for the train after it; a branch failing alone has its failed jobs run
+  once more (a runner's failure), then leaves the queue with its log's command. `make land` waits for its branch's
+  outcome and prints it (`LAND_WAIT=0`: returns at once; **`make land-status`** (Stage 277): the queue, the
+  conductor's last lines, the last day's outcomes). (Stage 277) **Every make says a branch's outcome** in its
+  worktree: a land once (`!! land: stage-N landed at ...`), a conflict, a records' move or a failure at every make
+  until the branch moves on from the tip it was queued at. `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
+  changes, or the conductor's trouble).
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
@@ -194,7 +222,8 @@ always run. `make gate-clear-cache` empties it.
 - **An entry by what it reached** (Stage 118, `tools/impact.py`): a binary changes with any change to the code, so
   by its binary a game change ran about 740 entries and an edit to `data/` all of them. The coverage tree
   (`native/build-cov`, `make cov-build`: clang's source-based coverage, each entry by `tools/cov_launcher.sh` with a
-  profile of its own and a log of the files it opened, `tests/support/trace_reads.c`) maps each entry's reach:
+  profile of its own and a log of the files it opened, `tests/support/trace_reads.c`: dyld's interposing on macOS, `LD_PRELOAD` on Linux
+  since Stage 274) maps each entry's reach:
   the sources with a line it ran and the repository's files it read (`make impact-map`; the map
   `~/Library/Caches/chem-game-v2/impact.json`, every worktree's). Its key then hashes, for each source it reached,
   that source and every header its object was compiled from (the gated tree's `ninja -t deps`) and its compile
@@ -264,15 +293,15 @@ CI's twenty).
 
 | When | Workflow | The check | What |
 |---|---|---|---|
-| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate, after 3 minutes without a newer push (a newer one cancels it) |
+| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
 | a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards) |
 | main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 263) the macOS smoke, CI's one macOS run |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
-| after every land | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records |
+| (Stage 275) main quiet 30 min, from `verify-main.yml` | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
-| after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
-| by hand (Stage 263: no longer nightly) | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
+| (Stage 275) main quiet 30 min, from `verify-main.yml`; a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
+| nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`); (Stage 274) on Linux in 8 shards, each shard's map checked whole (`impact.py check-map`: sources ran and files read traced); `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
 - **The pre-land's run**: `make pre-land` pushes its merge to `land/<branch>` (Stage 193: `LAND_CI=1`, the default,
@@ -313,7 +342,7 @@ CI's twenty).
   flags): the engine-free tree, `tools/ci/smoke.txt`'s entries (a few of each layer) and the demo against its record
   (within its instruments' resolution passes); the Godot extension built and the Godot suite headless. Linux x64: the
   extension on libstdc++ (Godot's own; libc++ beside it corrupted the heap) and the Godot suite. A change that builds
-  only on the Mac shows here after the land; to try one before, push it to `smoke/<anything>`. (Stage 224) macOS
+  only on the Mac shows here in main's verification, once main is quiet (Stage 275; after each land before); to try one before, push it to `smoke/<anything>`. (Stage 224) macOS
   arm64: the release tree, the smoke's entries, the demo digest for digest, the Godot extension and its suite; since
   Stage 263 only from main's verification (`verify-main.yml`'s `macos smoke`, `os: macos`), or by hand
   (`gh workflow run smoke.yml -f os=macos`), never after a land.

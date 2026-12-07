@@ -792,6 +792,8 @@ if(CHEM_BUILD_TESTS)
     # (Stage 118) merging main without hand work: the drivers in a scratch repository, and CHANGELOG.md as git's
     # union leaves it (docs/WORKFLOW.md, "Merging main")
     add_test(NAME merge_drivers COMMAND bash ${CHEM_REPO_ROOT}/tools/test_merge_drivers.sh)
+    # (Stage 275) both sides' added lines kept in the documents each stage adds to; an edit by both stays a conflict
+    add_test(NAME merge_added_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_added.py --self-test)
     add_test(NAME changelog_form COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py)
     add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
     # main's full verification, when merges have stopped for ten minutes (the user's rule)
@@ -800,6 +802,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
+    # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome
+    add_test(NAME train_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
     # (Stage 194) tools/converge_survey.py: a remote survey's groups, its shards' rows merged, two surveys compared
@@ -821,6 +825,7 @@ if(CHEM_BUILD_TESTS)
         add_library(trace_reads SHARED tests/support/trace_reads.c)
         set_target_properties(trace_reads PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
         target_compile_options(trace_reads PRIVATE -fno-profile-instr-generate -fno-coverage-mapping)
+        target_link_libraries(trace_reads PRIVATE ${CMAKE_DL_LIBS})  # (Stage 274: Linux's dlsym)
         # (the launcher is the executables' own, TEST_LAUNCHER, and an entry's name is in its environment)
         foreach(exe IN ITEMS chem_tests lab_tests chem_tool)
             set_property(TARGET ${exe} PROPERTY TEST_LAUNCHER ${CHEM_REPO_ROOT}/tools/cov_launcher.sh)
