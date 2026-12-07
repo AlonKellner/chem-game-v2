@@ -73,6 +73,16 @@ All three are theory. No measured height of a liquid over a brim was found, and 
 
 **Notices.** Before, the tray's notice ("spilled into the tray") fired every time the tray gained 0.01 g. A rivulet brings it its liquid over seconds, so in dumas it fired 340 times. Now there is one notice as a vessel runs over ("ran over its brim"), and the tray's notice is silent while a coat runs to it.
 
+**Records** (on main after Stages 257, 260, 262 and 266; every session and 75 golden records the same, digest for
+digest):
+- separate, yield and quota moved within resolution (the most by 3e-5 of one), re-made.
+- **dumas** beyond: its water bath stands at its brim, and now holds some 35 g over it (743.7 to 778.4 g of water) that
+  before spilled at once; its warming lets a trickle over from then on.
+- **ksp** beyond: "Fill it again" fills the burette some 3 mL past its brim. 0.4 mL stands over it; the rest runs
+  down its outside and, the burette over flask B, drips from its tip into the flask. "To 10 mL more" waits on flask
+  B's volume, so it ends 11 s sooner, the burette having given 2.7 mL less.
+- The user approved both re-recorded (2026-12-07).
+
 **L1.** A column's top (a burette's, ksp) may now hold over its column's volume within its brim. L1 had not been told and stopped ksp's strict run. L1 now holds it to `column_volume + brim`, with a self-test.
 
 ## Open

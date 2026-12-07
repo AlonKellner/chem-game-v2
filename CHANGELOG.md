@@ -13,7 +13,9 @@
     spill (`CellMeta::brim`, `spill_to`); V1, V2 and L1 hold it there.
   - **One notice** as a vessel runs over, for as long as some is on its wall; the tray's notice says nothing more of
     what a rivulet brings it.
-  - **Records**: only where a vessel comes to its brim. (filled at the records' close)
+  - **Records**: only where a vessel comes to its brim. separate, yield and quota within resolution; **dumas** (its
+    bath holds 35 g over its brim) and **ksp** (an overfilled burette's outside drips into flask B) beyond, re-recorded
+    with the user's approval; every session as it was.
 ## 0.266.2 (2026-12-06, Stage 260; the simulation's rates over their own step)
 
 - `docs/TDD_260_STEP_RATES.md`. **A behaviour change** (the user's decision at Stage 233's look): a spirit burner's
