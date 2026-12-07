@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.266.1 (2026-12-06, Stage 253; what a re-keyed frame of the close-up costs, and two fixes)
+
+- `docs/TDD_253_REKEYED_FRAMES.md` (the roadmap's T-GPU-4). **Every digest, record, session and picture as it was.**
+  - **`LAB_TWICE=k`** (the source's `OPTICS_TWICE_ASKED`, a study's): a part of the full pass run twice, the second kept
+    only where it never can be. At the close-up's re-keyed frames the full pass's 35 ms is some 6 of tracing and 15 of
+    the fixed estimate's colour, with up to 15 more where its walls are found afresh.
+  - **Measured and not kept**: the fixed estimate across lanes and the step split (the pass is bound by its steps'
+    count); skipping unchanged re-reads (it never fired); the rows a beam's rays meet kept body by body (4 of some 200
+    beams traced at the bath's changes clear: their rays cross the bath's own changed rows).
+  - **A cabinet picture leaves the screen's scene as it was**: a supply's picture was composed into it, and the next
+    scene of the screen, told from the picture's, had every body new (on the GPU every kept beam traced again).
+  - **`lab_tests.rekey.2` on its frames' clock**: the play's `rest` waited on the machine's clock, so the lab met the
+    bath's changes in 1 to 7 of its 40 frames (it failed under load); now 4, at every run.
 ## 0.266.0 (2026-12-06, Stage 266; the step's parts as a list, each entry named by its part, parts held off)
 
 - `docs/TDD_266_PARTS_HELD_OFF.md` (GAME_SPEC §4.7; §18 K0; the redesign's T-CORE-8, its first part; R-CORE-2).
