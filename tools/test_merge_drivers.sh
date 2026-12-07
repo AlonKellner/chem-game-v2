@@ -16,7 +16,7 @@ cd repo
 git config user.email t@t
 git config user.name t
 mkdir -p tools data bench/sessions
-cp "$src/tools/merge_tables.py" "$src/tools/merge_golden.sh" "$src/tools/setup_git.sh" tools/
+cp "$src/tools/merge_tables.py" "$src/tools/merge_golden.sh" "$src/tools/merge_added.py" "$src/tools/setup_git.sh" tools/
 cp "$src/.gitattributes" .
 cat > CHANGELOG.md << 'EOF'
 # Changelog
@@ -105,4 +105,19 @@ import json
 ids = [s['id'] for s in json.load(open('data/species.json'))['species']]
 assert ids == ['water', 'salt', 'lime', 'sand'], ids
 " || fail "the old branch's merged table"
+# (Stage 275) docs/ARCHITECTURE.md: both sides add a line at one place: both kept (tools/merge_added.py)
+git switch -q main
+mkdir -p docs
+printf '# Map\n- (Stage 1) the first\n\n# Next\n' > docs/ARCHITECTURE.md
+git add docs && git commit -qm "the map"
+git switch -q -c stage-5
+printf '# Map\n- (Stage 1) the first\n- (Stage 5) the branch\x27s\n\n# Next\n' > docs/ARCHITECTURE.md
+git commit -qam "Stage 5"
+git switch -q main
+printf '# Map\n- (Stage 1) the first\n- (Stage 4) main\x27s\n\n# Next\n' > docs/ARCHITECTURE.md
+git commit -qam "Stage 4"
+git switch -q stage-5
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "docs/ARCHITECTURE.md: both added at one place, a conflict"; }
+grep -q "(Stage 4) main's" docs/ARCHITECTURE.md && grep -q "(Stage 5) the branch's" docs/ARCHITECTURE.md \
+	|| fail "docs/ARCHITECTURE.md: a side's line lost"
 echo "merge drivers: ok"

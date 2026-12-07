@@ -5,6 +5,10 @@
 # the formats' schemas and the records are compared byte for byte
 * text=auto eol=lf
 CHANGELOG.md merge=union
+# (Stage 275) The documents each stage adds its lines to: where both sides added at one place, both kept; an edit of
+# one line by both stays a conflict (tools/merge_added.py)
+docs/ARCHITECTURE.md merge=added
+docs/roadmap/REQUIREMENTS.md merge=added
 # The data's JSON by value: what both added kept, main's first (a table's order is its ids).
 data/*.json merge=tables
 data/**/*.json merge=tables

@@ -1022,6 +1022,26 @@ const Object &about() {
 	return o;
 }
 
+// (Stage 273, GAME_SPEC §13.18) the colour names' reference colours (lab/colour_names.hpp; tools/colour_names.py writes it)
+const Object &colour_names() {
+	static const Object block{ .name = "an ISCC-NBS block",
+		.keys = {
+			K("n", INTEGER).req().d("its number in the system"),
+			K("name", STRING).req().d("its Level 3 name (Kelly 1958)"),
+			K("level2", STRING).req().d("its Level 2 name (NBS SP 440): what a colour nearest it is called"),
+			K("xyz", ARRAY).req().el(NUMBER).len(3).d("its centroid as CIE XYZ under D65, the white's Y 1"),
+		} };
+	static const Object o{ .name = "the colour names",
+		.keys = {
+			K("format", STRING).req().words({ "chem-colour-names/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("level2", ARRAY).req().el(STRING).d("the 29 Level 2 names, in SP 440's order"),
+			K("blocks", ARRAY).req().el(OBJECT).of_(block).d("the 267 Level 3 blocks"),
+		},
+		.doc = "chem-colour-names/1 (GAME_SPEC §13.18; Stage 273)" };
+	return o;
+}
+
 // (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace (lab/times.hpp)
 const Object &times() {
 	static const Object time{ .name = "an experiment's time",
@@ -1338,6 +1358,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-simplifications/1", [] { return &simplifications(); } }, // (Stage 223)
 		{ "chem-times/1", [] { return &times(); } }, // (Stage 229)
 		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
+		{ "chem-colour-names/1", [] { return &colour_names(); } }, // (Stage 273)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },
 		{ "command", [] { return &command(); } },
