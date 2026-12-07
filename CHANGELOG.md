@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## 0.280.1 (2026-12-07, Stage 278; accessibility: every drag a twin, every control a key, targets of 24 pixels)
+
+- `docs/TDD_278_ACCESSIBILITY_TWINS.md` (GAME_SPEC §13.18, its third part; §18 D30; the roadmap's T-COM-A11Y, its
+  third part; R-TEACH-5). **Every digest, record and session as it was.**
+  - **A handle's line by two clicks**: a part's signal port, a monitor's sensing port or a condenser's outlet clicked
+    holds its line, which follows the pointer (or the keyboard's focus) until the next press ends it there; Escape
+    lets it go. (Stage 134's click on the item is replaced: a part is picked up by its middle.)
+  - **Targets of at least 24 pixels**: every item's and handle's press area, drawing unchanged; where they overlap,
+    the nearest centre takes the press.
+  - **Into a square by Tab**: on a bench square, Tab goes through its item's own controls (a plunger, an outlet, a
+    probe, clips, jacks, a tube's ends), then on; Shift+Tab and Escape back to the square.
+  - **A syringe's plunger by the arrows**, a graduation a step, the hand holding it there until the focus leaves; and
+    held at a typed volume from its readout ("hold at 60 mL", "let go").
+  - `data/plays/keyboard_twins.json` (a monitor sensing the fizz flask, wired to an alarm) and
+    `data/plays/keyboard_plunger.json`, by keys alone. A play sends the pointer nothing until it points.
 ## 0.280.0 (2026-12-07, Stage 280; a play's frames on the screen's clock)
 
 - `docs/TDD_280_FRAME_CLOCK.md` (GAME_SPEC §12.3; Stage 253's Open). Every digest, record, session and picture as it
