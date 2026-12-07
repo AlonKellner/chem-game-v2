@@ -578,6 +578,10 @@ paragraph: a line break inside one reads as a space.
 - (Stage 263) No macOS job in `workflows/gate.yml` or `remote.yml`; `smoke.yml`'s `os` input (its macOS job only when
   asked: `verify-main.yml`'s `macos smoke`); `impact.yml` by hand; `tools/remote.py`'s `left_to_the_mac` (a check's
   Mac entries left to this machine) and its refusals (`--os macos`, a record's command).
+- (Stage 275) `tools/ci.py usage` (CI's runner-minutes by workflow and by land, the share spent on runs cancelled or
+  superseded); `tools/merge_added.py` (the merge driver `added`: ARCHITECTURE's and REQUIREMENTS' lines both sides
+  added kept); `workflows/stage.yml` queued, not cancelled, and none for documents alone; `smoke.yml` and
+  `determinism.yml` from `verify-main.yml` once main is quiet.
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the

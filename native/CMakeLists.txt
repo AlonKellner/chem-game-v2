@@ -778,6 +778,8 @@ if(CHEM_BUILD_TESTS)
     # (Stage 118) merging main without hand work: the drivers in a scratch repository, and CHANGELOG.md as git's
     # union leaves it (docs/WORKFLOW.md, "Merging main")
     add_test(NAME merge_drivers COMMAND bash ${CHEM_REPO_ROOT}/tools/test_merge_drivers.sh)
+    # (Stage 275) both sides' added lines kept in the documents each stage adds to; an edit by both stays a conflict
+    add_test(NAME merge_added_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/merge_added.py --self-test)
     add_test(NAME changelog_form COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py)
     add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
     # main's full verification, when merges have stopped for ten minutes (the user's rule)
