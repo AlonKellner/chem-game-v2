@@ -374,6 +374,12 @@ CI's twenty).
   pass (`make pass-cost`, `screenshots`, `gpu-parity`, `prism-shots`) hold this machine's one GPU lock, one at a time
   across every worktree; a run waits for it (the GPU is the five-minute rule's exception), says who holds it, and says
   when a Godot outside the lock (`make run`) shares the GPU. `tools/slots.py status` names its holder.
+  (Stage 286) Each plays from a **snapshot of the project** taken when it is asked (`tools/gpu_snapshot.py`: an APFS
+  clone of `engines/godot`, its extension, data and shaders as built then, at `~/Library/Caches/chem-game-v2/gpu/`,
+  removed after, any left a day pruned; `GPU_PROJECT` its path), with the tree's own `build/` for its outputs: the
+  tree edits, builds and runs `make native` while a batch waits for the GPU and plays, and what plays is what was asked.
+  `pass-times` and `compile-cost` put their versions' sources into the snapshot's copy, never the tree's. The snapshot
+  keeps the project's name, so Godot's shader cache stays warm across it.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## Packages
@@ -641,8 +647,8 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
 - `make compile-cost [BASE=<commit>] [STUB=f,g]` (`LOCAL=gpu`; `tools/compile_cost.py`): the game opened once in a
   window with a source the device's cache has not, each pass's seconds read from the host's lines; a run more for a
   base's per-pixel source, and for the tree's with the named functions returning at once. Some five minutes a run;
-  **no build in the same tree while it runs** (a build copies the tree's source into the project; the run says so
-  and is to be run again). A pass's seconds do not follow its size (TDD 259 §4): a change's gain is measured with
+  the sources are read, and the project taken as it stands, when it is asked (a snapshot, Stage 286): the tree edits
+  and builds on while it runs. A pass's seconds do not follow its size (TDD 259 §4): a change's gain is measured with
   `STUB=` before it is built.
 - `make pass-times [PLAY=data/plays/cost.json] [BASE=<commit>] [STUB=f,g] [TURNS=3] [WHOLE=1|PLAIN=1|GOVERNED=1] [RAYS=n] [FPS=n]` (Stage 272;
   `LOCAL=gpu`; `tools/pass_times.py`): a play in a window, the governor off, the host's list ended after each kind of
@@ -657,7 +663,7 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   mark's same lists as its frames came): they compare versions played turn about and say which pass a mark's time
   is in; what a change brings a player is its unwaited frames beside the base's. Each run's lines are kept
   (`build/profile/pass_times/`, read again by `--read`). A version's first turn compiles its
-  passes cold; **no build in the same tree while it runs**, as for `compile-cost`. ctest `pass_times_self_test`
+  passes cold; on a snapshot taken when it is asked, as for `compile-cost`: every turn times what was asked. ctest `pass_times_self_test`
   holds the reading to the lines the host and `tools/play.gd` print.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's

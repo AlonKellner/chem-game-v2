@@ -611,6 +611,9 @@ paragraph: a line break inside one reads as a space.
   checked by `git merge-tree`); `tools/ci.py train-states` (`train_stages`, `train_states`) and `tools/gate_cache.py
   union` (a train's gate from its pre-lands' states; gate.yml's step in its plan and verdict jobs); `tools/train.py`'s
   `note_write` (`land/queue.log`).
+- (Stage 286) `tools/gpu_snapshot.py` (ctest `gpu_snapshot_self_test`): a GPU run on a snapshot of `engines/godot`
+  taken when it is asked (an APFS clone, `GPU_PROJECT`; the Makefile's `SNAP` before `screenshots`, `gpu-parity`,
+  `pass-cost`, `prism-shots`; `snapshot()` in `tools/pass_times.py` and `tools/compile_cost.py`), removed after.
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
