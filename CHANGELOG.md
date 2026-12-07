@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 287; a place read once, and a parts' list's room)
+## 0.289.5 (2026-12-07, Stage 287; a place read once, and a parts' list's room)
 
 - `docs/TDD_287_PLACE_ONCE.md` (GAME_SPEC §12.2 A place read once, §12.3 A kept beam's parts are read apart; the
   roadmap's T-REN-LEAN-4, its first part). No behaviour: every digest, record and session as it was; the pass's
