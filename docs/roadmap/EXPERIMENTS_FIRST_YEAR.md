@@ -53,7 +53,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 29 | A volatile liquid's molar mass (Dumas) | Shipped | `dumas` |
 | 30 | Water's vapour pressure (Clausius–Clapeyron) | Shipped | `vapour` |
 | 31 | Graham's law | **Missing** | HCl gas, a tube of cells for diffusion in air, and a Knudsen conductance for effusion (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.7) |
-| 32 | Boiling-point elevation | **Missing** (bench only) | The physics is modelled (§8); no experiment asks for the ebullioscopic constant |
+| 32 | Boiling-point elevation | Shipped | `boiling_point` (Stage 282) |
 | 33 | Freezing-point depression | Shipped | `freezing_point` |
 | 34 | Beer–Lambert | Shipped | `beer` |
 | 35 | Supersaturation and a seed | Shipped | `seed` |
@@ -69,22 +69,23 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 45 | ΔH and ΔS from a solubility's temperature dependence | **Partial** | `solubility` asks for the heat of solution from its curve, not ΔS. Needs a report step. Borax (B) would be the canon's other route |
 | 46 | The activity series | Shipped | `activity_series` |
 | 47 | A redox titration | Shipped | `redox_titration` |
-| 48 | Galvanic cells; Nernst; a concentration cell | **In progress** | Stage 110 (chem-game-v2-8d): `conduct`, Butler–Volmer, the bridge |
-| 49 | Electrolysis; Faraday's constant | **In progress** | Stages 110 and 139 (chem-game-v2-8d); a battery in 140 |
+| 48 | Galvanic cells; Nernst; a concentration cell | **Partial** | `galvanic_cell`, `battery` (Stages 110, 140): a cell's voltage; no experiment asks for Nernst's slope or a concentration cell's voltage |
+| 49 | Electrolysis; Faraday's constant | Shipped | `electroplating` (Faraday's constant), `iodide_electrolysis` (Stage 151) |
 | 50 | Crystals to a quota | Shipped | `quota` |
-| 51 | Alum; the copper–ammonia salt; their analysis | **In progress** | `alum`, `ammine` (Stage 130) ship the preparations; their analyses (alum's water by heating, the ammine's copper by absorbance) are Stage 138, chem-game-v2-67's |
+| 51 | Alum; the copper–ammonia salt; their analysis | Shipped | `alum`, `ammine` (Stage 130); their analyses, alum's water by heating and the ammine's copper by absorbance (Stage 138) |
 | 52 | Water's hardness by EDTA | Shipped | `hardness` |
 | 53 | Aspirin, an ester or a soap | **Missing** | Step J: a solute shared between liquids, a separating funnel, reflux, a melting-point block, and the first organic reactions. Blocked by species identity (`UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §2) |
 | 54 | Atomic spectra | Shipped | `spectra`, `flames` |
 
 **Tally:**
-- 43 shipped;
-- 3 partial (10, 24, 45);
-- 3 in progress (48, 49, 51);
-- 5 missing (1, 31, 32, 41, 53).
+- 46 shipped;
+- 4 partial (10, 24, 45, 48);
+- 4 missing (1, 31, 41, 53).
+
+(Stage 282 refreshed 32, 48, 49 and 51.)
 
 **The canon's curriculum steps:**
-- A to I are complete, except H (in progress) and G's Graham's law.
+- A to I are complete, except H's Nernst slope and concentration cell (48) and G's Graham's law.
 - J (two liquids and a first organic) is partial: layers exist (Stages 99, 127), but no extraction.
 
 ## 2. Experiments the canon did not hold

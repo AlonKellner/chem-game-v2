@@ -5620,6 +5620,11 @@ stand on.
     vessel) and logged: the water supercools to −9.7 °C, jumps back to 0 °C and holds while it freezes; the solution
     jumps back to about −2 °C and falls as its ice concentrates it. A guess first; its report: the solution's
     freezing point, and the cryoscopic constant from it (1.71 against an ideal 1.86).
+  - `boiling_point`, *boiling points* (Stage 282; experiment 32): a beaker of 100 g of water and one of 100 g of water
+    with 0.100 mol of sodium chloride (1.00 mol/kg) heated side by side on quarter-open flames and logged: the water
+    boils and holds near 100 °C; the solution flattens 0.97 K higher (Clarke and Glew: 0.960 K) and climbs as its
+    water boils away (§8: the boiling point lowered by the water's activity, §10). A guess first; its report: how much
+    higher the solution boils, and the ebullioscopic constant from it (0.48 against an ideal 0.512).
   - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by

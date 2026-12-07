@@ -112,7 +112,7 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-Y1-1 | Every first-year canon experiment | U1, C | The 54 shipped, each played in three modes | **Partial: 43 shipped, 3 partial, 3 in progress, 5 missing** (`EXPERIMENTS_FIRST_YEAR.md` §1) |
+| R-Y1-1 | Every first-year canon experiment | U1, C | The 54 shipped, each played in three modes | **Partial: 46 shipped, 4 partial, 4 missing** (Stage 282) (`EXPERIMENTS_FIRST_YEAR.md` §1) |
 | R-Y1-2 | Other reasonable experiments, reverse osmosis among them | U1 | `EXPERIMENTS_FIRST_YEAR.md` §2's list shipped, or cut by the user | Unmet |
 | R-Y2-ORG | Second-year organic labs | U1, U2 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §4 | Unmet. Isomers cannot exist |
 | R-Y2-AN | Second-year analytical labs | U1 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.1–2.4 | Partial. Titrations, EDTA and Beer exist; no statistics or chromatography |
