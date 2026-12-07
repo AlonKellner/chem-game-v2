@@ -21,6 +21,21 @@
     brim to the bench while a hand's pour slows; a drop after a pour runs down as a bead of its own.
   - **ksp's second fill 20 mL, not 30**: 30 overfilled the burette, and what ran down its outside dripped into flask
     B uncounted (the student's [OH-] 17 % low). Re-recorded with the user's approval.
+## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
+
+- `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:
+  every digest, record and session as it was; the new experiments add their own.
+  - **The experiment `boiling_point`** (experiment 32): a beaker of water and one of 1.00 mol/kg sodium chloride
+    heated side by side on quarter-open flames, their temperatures logged. The water holds near 100 C; the solution
+    flattens 0.97 K higher and climbs as its water boils away. Its report: the elevation (guessed first) and the
+    ebullioscopic constant (0.48 against an ideal 0.512). The first bench with two burners.
+  - **Boiling points held to a measurement**: the model's elevation against Clarke and Glew 1985 at 0.5, 1 and
+    2 mol/kg, within 0.7 % (`measured:`, DATA_SOURCES "Boiling points of solutions").
+  - **The experiment `sulfate`** (experiment 10): an unknown sodium sulfate's barium sulfate, brought out by barium
+    chloride in dilute acid, filtered into a weighed crucible, washed, dried to constant mass and weighed (0.04204 M
+    found against 0.04205).
+  - The first year's status refreshed: 10 and 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51
+    shipped.
 ## 0.284.1 (2026-12-07, Stage 268; cells by role, each walk over its role's list)
 
 - `docs/TDD_268_CELLS_BY_ROLE.md` (GAME_SPEC §4.9; the redesign's T-CORE-8, its last part; R-CORE-2).
