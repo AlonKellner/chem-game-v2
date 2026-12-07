@@ -15,6 +15,17 @@
     found against 0.04205).
   - The first year's status refreshed: 10 and 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51
     shipped.
+## 0.284.1 (2026-12-07, Stage 268; cells by role, each walk over its role's list)
+
+- `docs/TDD_268_CELLS_BY_ROLE.md` (GAME_SPEC §4.9; the redesign's T-CORE-8, its last part; R-CORE-2).
+  **Every digest, record and session as it was.**
+- **A cell's roles follow from its fields** (`CellRole`, `cell_roles`): reservoir or matter, rigid, elastic, layer,
+  column, piston, tube, passing, split, the world's own.
+- **The world keeps each role's cells in index order** (`World::cells_of`) at every change, exactly (`roles_kept`,
+  asked by the random sweep).
+- **Each walk over one role walks its list:** the rated reactions, the plungers, the overflow, the gas tree's roots and
+  sealed groups, the closure's tops, the layers' equilibria, the columns' heads, gravity's and the surface's cells.
+- T-CORE-8 is complete: the base of the physics knobs (T-KNOB-1).
 ## 0.284.0 (2026-12-07, Stage 284; outcomes that cannot be misread: the sessions' dev pains, second part)
 
 - `docs/TDD_284_CLEAR_OUTCOMES.md`. **Tooling only**: every digest, record and session as it was.

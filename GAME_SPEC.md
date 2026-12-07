@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.284.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.284.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -504,6 +504,48 @@ The work's kept remainders are cleared where an edge does no work, as the scan o
 - An electrode's contact and a tube's port are still made in the step, where a liquid first wets a rod or a port (their
   edges' order is the save's and the digest's). The lists find them rather than a scan.
 - The heat network still takes every edge.
+
+### 4.9 Cells by role (Stage 268)
+
+What a cell is to the step's processes follows from its own fields (`cell_roles`). One cell may hold several roles: a
+vessel's top is rigid, the head of a column, and perhaps a plunger's.
+
+| Role | Its fields |
+|---|---|
+| reservoir | `reservoir` |
+| matter | not a reservoir |
+| rigid | `rigid` (a vessel's own cell, a tube's) |
+| elastic | neither a reservoir, nor rigid, nor a layer (a balloon, the room's air) |
+| layer | `layer` |
+| column | a column's volume (`column_volume` > 0): a column's head |
+| piston | a plunger's (`piston.area` > 0) |
+| tube | a tube's (`tube` ≥ 0) |
+| passing | `passing` (the air a pour passes through) |
+| split | a split layer's side (`share` > 0) |
+| own | gravity's or the surface's reservoir |
+
+Whether a cell is frozen, sealed or pressed is its state, not its role: a walk still asks.
+
+**Lists, in index order.**
+- The world keeps each role's cells in index order (`World::cells_of`).
+- Every call that makes a cell or changes one of these fields keeps the lists. A role a cell no longer has takes it
+  off that role's list.
+- A build makes the same lists from the cells alone (`roles_kept`).
+
+**What reads them.** Each walk that went over every cell for one role walks that role's list, in the order the whole
+scan met them, so every result is as before.
+
+| Walk | Its list |
+|---|---|
+| the rated reactions, and the heat a cell's equilibria hid | matter |
+| the open plungers, and the closure's plungers | piston |
+| the overflow, the sealed groups, and the closure's tops | rigid |
+| the gas tree's roots | elastic |
+| the layers' equilibria | layer |
+| the columns' heads | column |
+| gravity's and the surface's cells | own |
+
+The guide's walks read every cell's amounts and stay as they are.
 
 **Demo subset:** all of §4 except polynomial `Cp` and `U` cells.
 **Status:** Stage 1 implements §4.1 (formula, phase, charge, derived atoms and molar mass), §4.2
