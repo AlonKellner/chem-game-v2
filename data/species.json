@@ -211,6 +211,8 @@
 		{"id": "porcelain", "formula": "Al6Si2O13", "phase": "s", "wall": true, "conductivity": 5.0, "thermo": {"hf_kj": 0, "cp": 404.7, "s0": 0}},
 		{"id": "potassium_alum", "formula": "KAl(SO4)2.12H2O", "phase": "s", "density": 1.751, "thermo": {"hf_kj": -6061.8, "cp": 651.03, "s0": 687.4}},
 		{"id": "tetraamminecopper_sulfate", "formula": "Cu(NH3)4SO4.H2O", "phase": "s", "density": 1.787, "thermo": {"hf_kj": -1553.4, "cp": 274.24, "s0": 398.28}},
+		{"id": "ammonium_sulfate", "formula": "(NH4)2SO4", "phase": "s", "density": 1.782, "thermo": {"hf_kj": -1180.85, "cp": 187.49, "s0": 224.91}},
+		{"id": "brochantite", "formula": "Cu4SO4(OH)6", "phase": "s", "density": 3.988, "grain_um": 0.3, "thermo": {"hf_kj": -2187.1, "cp": 362.08, "s0": 343.1}},
 		{"id": "alum_trihydrate", "formula": "KAl(SO4)2.3H2O", "phase": "s", "density": 2.226, "thermo": {"hf_kj": -3381.1, "cp": 307.49, "s0": 314.0}},
 		{"id": "burnt_alum", "formula": "KAl(SO4)2", "phase": "s", "density": 2.67, "thermo": {"hf_kj": -2470.2, "cp": 192.97, "s0": 204.6}},
 		{"id": "graphite", "formula": "C", "phase": "s", "density": 2.26, "thermo": {"hf_kj": 0, "cp": 8.517, "s0": 5.740}}

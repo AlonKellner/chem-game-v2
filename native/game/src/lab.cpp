@@ -132,8 +132,22 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			why = "a room's co2_ppm is from 0 to 100000";
 			return nullptr;
 		}
-		// air of its nitrogen, oxygen and carbon dioxide (none: the two alone, as they always were), added to what the
-		// cell holds of each already (`held`: a bench's own carbon dioxide in a vessel, its quanta by species)
+		// (Stage 256, GAME_SPEC §6, The room's water) its air's water vapour, a share of it by moles: the relative
+		// humidity (`humidity_pct`; ROOM_HUMIDITY_PCT unless the bench says, 0: dry) of the table's own saturation at the
+		// room's temperature, under its pressure
+		const double humidity = number(room, "humidity_pct", ROOM_HUMIDITY_PCT) / 100.0;
+		if (!(humidity >= 0.0 && humidity <= 1.0)) {
+			why = "a room's humidity_pct is from 0 to 100";
+			return nullptr;
+		}
+		const double vapour = humidity * bubbles::saturation_pressure(room_kelvin, &table) / room_pa;
+		if (!(vapour < 0.5)) {
+			why = "a room's water vapour would be half its air or more: too hot a room for its pressure";
+			return nullptr;
+		}
+		// air of its nitrogen, oxygen and carbon dioxide (none: the two alone, as they always were) and its water vapour
+		// (Stage 256), added to what the cell holds of each already (`held`: a bench's own carbon dioxide in a vessel,
+		// its quanta by species)
 		const auto air_of = [&](CellId cell, double mol, const std::map<int32_t, int64_t> *held = nullptr) {
 			const auto with = [&](SpeciesId s, double air_mol) {
 				int64_t base = 0;
@@ -143,13 +157,17 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				}
 				b.set_amount(cell, s, Amount{ base + amount(air_mol).quanta });
 			};
+			const double dry = (1.0 - vapour) * mol;
 			if (co2 > 0.0) {
-				with(builtin::nitrogen, 0.79 * (1.0 - co2) * mol);
-				with(builtin::oxygen, 0.21 * (1.0 - co2) * mol);
-				with(builtin::carbon_dioxide, co2 * mol);
+				with(builtin::nitrogen, 0.79 * (1.0 - co2) * dry);
+				with(builtin::oxygen, 0.21 * (1.0 - co2) * dry);
+				with(builtin::carbon_dioxide, co2 * dry);
 			} else {
-				with(builtin::nitrogen, 0.79 * mol);
-				with(builtin::oxygen, 0.21 * mol);
+				with(builtin::nitrogen, 0.79 * dry);
+				with(builtin::oxygen, 0.21 * dry);
+			}
+			if (vapour > 0.0) {
+				with(builtin::steam, vapour * mol);
 			}
 		};
 		air_of(impl->air, air_mol);
@@ -843,7 +861,8 @@ void Lab::set_guide_limits(double kelvin, double hidden, double share, double hi
 	}
 	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share, hidden_joules >= 0.0 ? hidden_joules : chem::GUIDE_HIDDEN_JOULES,
 			apart >= 0.0 ? apart : chem::GUIDE_APART, rate >= 0.0 ? rate : chem::GUIDE_RATE, measured >= 0.0 ? measured : chem::GUIDE_MEASURED,
-			pinned >= 0.0 ? pinned : chem::GUIDE_PINNED, gas >= 0.0 ? gas : share * (chem::GUIDE_GAS / chem::GUIDE_SHARE), gas_of_whole < 0 ? Simulation::GuideLimits{}.gas_of_whole : gas_of_whole != 0 });
+			pinned >= 0.0 ? pinned : chem::GUIDE_PINNED, gas >= 0.0 ? gas : share * (chem::GUIDE_GAS / chem::GUIDE_SHARE), gas_of_whole < 0 ? Simulation::GuideLimits{}.gas_of_whole : gas_of_whole != 0,
+			share * (chem::GUIDE_DISSOLVED_GAS / chem::GUIDE_SHARE) });
 }
 
 bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {

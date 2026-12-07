@@ -72,6 +72,50 @@ TEST_CASE("measured: tetraamminecopper(II) sulfate saturates water at Brauer's 1
 	CHECK(std::abs(si) < 0.02);
 }
 
+TEST_CASE("measured: ammonium sulfate saturates water at the CRC Handbook's 42.9 and 43.3 % by mass at 20 and 25 C (Stage 256)") {
+	// the CRC Handbook, "Aqueous solubility of inorganic compounds at various temperatures" (p. 8-115, after Söhnel and
+	// Novotny 1985), 100 w2: 42.9 at 20 C, 43.3 at 25 C; molality 1000 w2 / (M2 (1 - w2)), 132.139 g/mol
+	using namespace builtin;
+	for (const auto &[celsius, w] : { std::pair<double, double>{ 20.0, 0.429 }, { 25.0, 0.433 } }) {
+		const double m = std::round(1000.0 * w / (132.139 * (1.0 - w)) * 1e12) / 1e12, kelvin = 273.15 + celsius; // (whole quanta: the charge nought)
+		const double si = saturation_index(reaction::ammonium_sulfate_crystallization, settled_with({ { ammonium_ion, 2.0 * m }, { sulfate_ion, m } }, kelvin), kelvin);
+		MESSAGE("ammonium sulfate at " << celsius << " C, " << m << " mol/kg: saturation index " << si);
+		CHECK(std::abs(si) < 0.05);
+	}
+}
+
+TEST_CASE("measured: ammonium sulfate's and brochantite's densities are their crystal cells', COD 1530066 and COD 2006544 (Stage 256)") {
+	// a cell's formula units of the molar mass over Avogadro's number of cells' volume: Hasebe 1981, Pnam, Z 4, 492.492 A^3;
+	// Helliwell and Smith 1997, P21/a, Z 4, 753.3 A^3 (296.2 K)
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	const auto from_cell = [&](SpeciesId s, double z, double cubic_angstrom) {
+		return z * static_cast<double>(table.molar_mass_ug(s)) * 1e-6 / (6.02214076e23 * cubic_angstrom * 1e-24); // g/cm3
+	};
+	const auto density = [&](SpeciesId s) {
+		return static_cast<double>(table.molar_mass_ug(s)) * 1e-6 / (table.species(s).molar_volume * 1e6); // g/cm3
+	};
+	MESSAGE("ammonium sulfate " << density(ammonium_sulfate) << " g/cm3 (its cell " << from_cell(ammonium_sulfate, 4, 492.492) << "); brochantite " << density(brochantite) << " (" << from_cell(brochantite, 4, 753.3) << ")");
+	CHECK(density(ammonium_sulfate) == doctest::Approx(from_cell(ammonium_sulfate, 4, 492.492)).epsilon(1e-3));
+	CHECK(density(brochantite) == doctest::Approx(from_cell(brochantite, 4, 753.3)).epsilon(1e-3));
+}
+
+TEST_CASE("measured: brochantite dissolves in acid at the compilations' log K, 15.22 to 15.44 at 25 C (Stage 256)") {
+	// Cu4SO4(OH)6 + 6 H+ = 4 Cu2+ + SO4 2- + 6 H2O: PHREEQC's minteq.v4.dat 15.222, wateq4f.dat 15.34, llnl.dat 15.4363
+	// (docs/DATA_SOURCES.md, Basic copper sulfate); the table's own standard Gibbs energies at 25 C
+	using namespace builtin;
+	const double kelvin = T0;
+	const auto g = [&](SpeciesId s) {
+		const SpeciesDef &d = builtin_species().species(s);
+		return d.hf - kelvin * d.s0;
+	};
+	const double dg = 4.0 * g(copper_ion) + g(sulfate_ion) + 6.0 * g(water) - g(brochantite) - 6.0 * g(hydrogen_ion);
+	const double log_k = -dg / (GAS_CONSTANT * kelvin * std::log(10.0));
+	MESSAGE("brochantite + 6 H+: log K " << log_k << " (compilations 15.22 to 15.44)");
+	CHECK(log_k > 15.22 - 0.05);
+	CHECK(log_k < 15.44 + 0.05);
+}
+
 TEST_CASE("measured: aluminium foil dissolves in 2 M potassium hydroxide at Porciúncula et al.'s rate and activation energy (Stage 130)") {
 	// Porciúncula, Marcilio, Tessaro and Gerchmann 2012 (Braz. J. Chem. Eng. 29, 337): 35 mg of 0.02 mm foil (13 cm2 both
 	// faces) in 5 mL of 2 M KOH, unstirred: about 5 mL of hydrogen a minute at 295 K (Fig. 7, read off the figure), 1.8e-7
@@ -159,6 +203,67 @@ TEST_CASE("a crystal beside the last milligram of a liquid dissolves no further 
 	MESSAGE("the salt: " << half << " g at 30 s, " << left << " g at a minute, of 1");
 	CHECK(left > 0.995); // the film's few milligrams, at its edge
 	CHECK(half - left < 1e-5); // and no further
+}
+
+TEST_CASE("a solution dried out: a film of salt water in dry air leaves its salt as crystals, not its ions in a quantum of water (Stage 256)") {
+	// 10 mg of water holding 5 mol/kg of sodium chloride (under its 6.1), in five moles of dry nitrogen, at 20 C (its water saturates a fiftieth of the gas: under 1 % humid):
+	// the water evaporates into the gas, and the film stands at the activity model's range, 20 mol/kg, its salt's
+	// crystallizing a rate's. Past that, its crystallization is at its balance with the solvent leaving: the salt comes
+	// out as crystals and the water goes on into the gas (before, the film stood at the edge, its water held there)
+	using namespace builtin;
+	World::Builder b(builtin_species());
+	const CellId cell = b.add_cell("dish");
+	const CellId bath = b.add_reservoir("bath", 293.15);
+	b.add_edge(cell, bath, PHASES_NONE, 1e6);
+	const double kg = 1e-5, salt = 5.0 * kg;
+	b.set_amount(cell, water, Amount{ quanta(kg / 0.018015) });
+	b.set_amount(cell, sodium_ion, Amount{ quanta(salt) }).set_amount(cell, chloride_ion, Amount{ quanta(salt) });
+	b.set_amount(cell, nitrogen, Amount{ quanta(5.0) });
+	b.set_temperature(cell, 293.15);
+	std::string why;
+	auto world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	const auto amount = [&](SpeciesId s) { return static_cast<double>(sim.world().snapshot_cell(cell).amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM; };
+	for (int step = 1; step <= 60; ++step) {
+		const StepTrace trace = sim.step();
+		const Violations v = check_all(builtin_species(), trace, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+		CHECK(ionic_strength(builtin_species(), sim.world().snapshot_cell(cell)) <= MOST_IONIC_STRENGTH * (1.0 + 1e-6));
+	}
+	MESSAGE("after a minute: " << amount(sodium_chloride) / salt * 100.0 << " % of the salt crystals, " << amount(water) * 18.015e6 << " ug of water, " << amount(sodium_ion) * 1e6
+								<< " umol of sodium dissolved");
+	CHECK(amount(sodium_chloride) > 0.999 * salt);
+	CHECK(amount(water) * 18.015 < 1e-8); // (the water gone into the gas, to a hundredth of a microgram)
+	CHECK(amount(sodium_ion) + amount(sodium_chloride) == doctest::Approx(salt));
+}
+
+TEST_CASE("invariants: a step that carries a solution past the activity model's range is detected, and one that leaves it no further past is not: X3 (Stage 256)") {
+	// a film of 10 mg of water with 15 mol/kg of sodium chloride, a step of it honest; then its water halved as the step
+	// ends (30 mol/kg: past the range of 20), and the same film past it before and after alike
+	using namespace builtin;
+	World::Builder b(builtin_species());
+	const CellId cell = b.add_cell("dish");
+	const double kg = 1e-5, salt = 15.0 * kg;
+	b.set_amount(cell, water, Amount{ quanta(kg / 0.018015) });
+	b.set_amount(cell, sodium_ion, Amount{ quanta(salt) }).set_amount(cell, chloride_ion, Amount{ quanta(salt) });
+	b.set_temperature(cell, 293.15);
+	std::string why;
+	auto world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	StepTrace t = sim.step();
+	REQUIRE(t.thermal);
+	CHECK(check_X3(builtin_species(), t).empty());
+	const auto w = static_cast<size_t>(water.index), at = static_cast<size_t>(cell.index);
+	t.after.cells[at].amount[w] /= 2;
+	const Violations v = check_X3(builtin_species(), t);
+	REQUIRE(v.size() == 1);
+	CHECK(v.front().rfind("X3", 0) == 0);
+	CHECK(check_all(builtin_species(), t, sim.equilibria()).size() >= 1);
+	t.before.cells[at].amount[w] = t.after.cells[at].amount[w]; // past it already: no further
+	t.before.cells[at].amount[static_cast<size_t>(nitrogen.index)] += 1; // (a step that changed the cell)
+	CHECK(check_X3(builtin_species(), t).empty());
 }
 
 TEST_CASE("measured: potassium alum heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as Sun et al. measured (Stage 138)") {

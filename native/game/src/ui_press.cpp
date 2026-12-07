@@ -247,6 +247,15 @@ auto Ui::Impl::press(float x, float y) -> void {
 			return;
 		}
 		const bool gently = gentle_button().has(x, y);
+		if ((pour_button().has(x, y) || gently) && !(view.items[static_cast<size_t>(from)].liquid_ml > 0.0)) {
+			// (Stage 256) nothing liquid in it: the hand tips it over the other, nothing comes, and it is set back, as after
+			// a pour (a tutorial's "pour it all first" where a drier or damper room left none)
+			if (allowed_click(gently ? "panel:gentle" : "panel:pour")) {
+				panel = false;
+				put_back();
+			}
+			return;
+		}
 		if ((pour_button().has(x, y) || gently) && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
 			if (!allowed_click(gently ? "panel:gentle" : "panel:pour")) {
 				return;

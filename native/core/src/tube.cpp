@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace chem {
 
@@ -66,7 +67,9 @@ CellState state_of(const SpeciesTable &table, std::span<const SpeciesAmount> amo
 // The pressure under which the cell's fast equilibria would make gas of what it holds, Pa: for each that makes one
 // gas of what is not gas (a liquid's boiling, a dissolved gas's leaving), that gas's pressure at equilibrium with the
 // cell at this temperature, P_atm e^(A / (nu R T)), A its affinity with the gas at the room's pressure; their sum.
-double Simulation::boil_pressure(CellId cell, double kelvin) const {
+// (Stage 256) No more than what it holds can make in `space` (m^3; none: no bound), all of it gone to gas: a trace
+// (a few quanta of water a humid room's film carried into a barometer's mercury) makes no void of its vapour.
+double Simulation::boil_pressure(CellId cell, double kelvin, double space) const {
 	const SpeciesTable &table = world_.species();
 	const CellState &state = world_.snapshot_cell(cell);
 	double sum = 0.0;
@@ -85,9 +88,12 @@ double Simulation::boil_pressure(CellId cell, double kelvin) const {
 			continue;
 		}
 		bool present = true; // what the gas is made of
+		double most = std::numeric_limits<double>::infinity(); // (Stage 256) the most of the gas it can make, mol
 		for (const Term &term : r.terms()) {
 			if (!(term.species == gas) && (term.nu > 0) != (nu > 0)) {
-				present = present && state.amount[static_cast<size_t>(term.species.index)] > 0;
+				const int64_t held = state.amount[static_cast<size_t>(term.species.index)];
+				present = present && held > 0;
+				most = std::min(most, static_cast<double>(held) * MOL_PER_QUANTUM * static_cast<double>(nu < 0 ? -nu : nu) / static_cast<double>(term.nu < 0 ? -term.nu : term.nu));
 			}
 		}
 		if (!present) {
@@ -100,7 +106,8 @@ double Simulation::boil_pressure(CellId cell, double kelvin) const {
 		if (!defined || a - a != 0.0) {
 			continue;
 		}
-		sum += world_.room_pressure() * exp(a / (static_cast<double>(nu) * GAS_CONSTANT * kelvin)); // (Stage 101: the affinity's, of a cell open to the room)
+		const double at = world_.room_pressure() * exp(a / (static_cast<double>(nu) * GAS_CONSTANT * kelvin)); // (Stage 101: the affinity's, of a cell open to the room)
+		sum += space > 0.0 ? std::min(at, most * GAS_CONSTANT * kelvin / space) : at;
 	}
 	return sum;
 }
@@ -438,8 +445,16 @@ void Simulation::tend_tube(int index) {
 		double top_at = middle;
 		const double top = tube.path.highest(from, to, &top_at), z = tube.path.height(middle);
 		// (what its fast equilibria would make gas of it under, less the little its own pressure adds to it, and a pascal)
-		const double limit = std::max(boil_pressure(cell, is.kelvin), LEAST), stands = limit * (1.0 - 2e-3) - 1.0;
 		const int beside = top_at >= to - 1e-9 * length && i + 1 < slugs.size() ? 1 : top_at <= from + 1e-9 * length && i > 0 ? -1 : 0;
+		// (Stage 256) what it holds can make no more gas than fills a bore's length of the tube and the gas or void its
+		// top stands against: a trace (a humid room's film carried into a barometer's mercury) makes no vapour to speak
+		// of in a barometer's void
+		double space = tube.section() * tube.bore;
+		if (beside != 0) {
+			const Info over = info(slugs[static_cast<size_t>(static_cast<int>(i) + beside)]);
+			space += over.is == Is::Gas || over.is == Is::Void ? over.free : 0.0;
+		}
+		const double limit = std::max(boil_pressure(cell, is.kelvin, space), LEAST), stands = limit * (1.0 - 2e-3) - 1.0;
 		if (beside != 0) {
 			const size_t other = slugs[static_cast<size_t>(static_cast<int>(i) + beside)];
 			const Info over = info(other);

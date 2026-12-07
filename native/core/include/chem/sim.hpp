@@ -56,6 +56,11 @@ inline constexpr double GUIDE_PINNED = 0.025;
 // `share` in a vessel a pump draws on and in any within it, and for a vapour whose own liquid lies in its cell or in
 // a vessel within it (its evaporation's heat goes with it)
 inline constexpr double GUIDE_GAS = 0.06;
+// (Stage 256) the share a gas's dissolved form may change by a step (the species a fast equilibrium of two dissolves a
+// gas as: CO2(aq), NH3(aq)): what a mouth's exchange brings in, the solution takes up at the step's start's
+// difference, and a long step lags it (the iodine clock's water in the room's carbon dioxide, ten minutes in guided
+// steps, 1.75 of its conductivity's resolution at `share`; calibrated, docs/TDD_256_ROOM_HUMIDITY.md)
+inline constexpr double GUIDE_DISSOLVED_GAS = 0.01;
 // (Stage 178) the most of a step's conducted heat a cell's transforms are taken to hide of the next step's
 inline constexpr double MOST_HIDDEN_SHARE = 0.999;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
@@ -321,6 +326,8 @@ public:
 		// (Stage 166) a gas by who reads it (Simulation::guide_after): in a vessel open to its parent, its fraction of
 		// the gas; in one no mouth reads, its share of the whole gas. false: of itself everywhere, as until then
 		bool gas_of_whole = true;
+		// (Stage 256) the share of a gas's dissolved form a step: GUIDE_DISSOLVED_GAS (`share` where it is larger)
+		double dissolved_gas = GUIDE_DISSOLVED_GAS;
 	};
 	void set_guiding(bool on) { guiding_ = on; }
 	// (the limits: GUIDE_* as built; `chem_tool converge`'s calibration and invariant M4's self-test set others)
@@ -375,6 +382,7 @@ private:
 	// them (guide_after)
 	std::vector<char> guide_conducted_, guide_rated_, guide_rated_gas_; // (Stage 166: _gas: a rated reaction with a gas in it had a rate there)
 	std::vector<int32_t> guide_gases_; // the table's gases
+	std::vector<char> guide_dissolved_gas_; // (Stage 256) each species: a gas's dissolved form
 	// (Stage 195) per species: its bit as a vapour of a liquid (a fast equilibrium of the two alone), or -1; per bit, the
 	// liquid; per cell, the vapours whose liquid lies in it or in a vessel within it (guide_after's)
 	std::vector<int32_t> guide_vapour_bit_, guide_vapour_liquid_;
@@ -597,7 +605,7 @@ private:
 	// equilibria would make gas of what it holds)
 	void tend_tubes();
 	void tend_tube(int tube);
-	double boil_pressure(CellId cell, double kelvin) const;
+	double boil_pressure(CellId cell, double kelvin, double space = 0.0) const; // (Stage 256: `space`, m^3, what it can fill)
 	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
 	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);
@@ -724,6 +732,12 @@ private:
 	bool checking_;
 	bool solving_ = true; // (Stage 158; Stage 160: on)
 	mutable EquilibriumSolver solver_; // of equilibria_ (what it keeps is of no state: chem/equilibrium.hpp)
+	// (Stage 256, GAME_SPEC §8, A solution dried out) of the equilibria that trade with no gas and the rated reactions that
+	// make a solid of the solution alone (its crystallizations: each its place in reactions_, `dry_rated_`): a solution at
+	// the edge of the activity model's range is solved by it, its crystallizations at their balance, its solvent as it
+	// is. `dry_slot_`: each of its reactions' place among the flows' (the rated, then the equilibria)
+	mutable EquilibriumSolver dry_solver_;
+	std::vector<size_t> dry_rated_, dry_slot_;
 	uint64_t solved_ = 0, unsolved_ = 0;
 };
 

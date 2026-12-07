@@ -400,22 +400,22 @@
 		},
 		{
 			"title": "Washed",
-			"text": "Pick up the ethanol, right-click the crucible, type 10 and click \"pour\".",
-			"why": "The crystals hold the liquid they grew in, with what stays dissolved in it; ethanol, which dissolves neither salt, washes it out, and dries far faster than water.",
+			"text": "Pick up the ammonia-ethanol, right-click the crucible, type 10 and click \"pour\".",
+			"why": "The crystals hold the liquid they grew in, with what stays dissolved in it. Ammonia-ethanol washes it out: its ethanol keeps the salt from dissolving, and its ammonia keeps the copper its tetrammine, which in a liquid of little ammonia gives some up and dissolves.",
 			"checks": [
 				{
 					"text": "washed once",
 					"when": {
-						"item": "ethanol",
+						"item": "wash",
 						"species": "ethanol",
-						"below_g": 179
+						"below_g": 17.5
 					}
 				}
 			],
 			"play": [
 				{
 					"drag": [
-						"item:ethanol",
+						"item:wash",
 						"item:crucible"
 					]
 				},
@@ -446,15 +446,15 @@
 			]
 		},
 		{
-			"title": "Washed again",
+			"title": "Washed with ethanol",
 			"text": "Pick up the ethanol, right-click the crucible, type 10 and click \"pour\".",
 			"checks": [
 				{
-					"text": "washed twice",
+					"text": "washed with ethanol",
 					"when": {
 						"item": "ethanol",
 						"species": "ethanol",
-						"below_g": 172
+						"below_g": 179
 					}
 				}
 			],
@@ -471,7 +471,8 @@
 				{
 					"click": "panel:pour"
 				}
-			]
+			],
+			"why": "Ethanol washes the ammonia-ethanol out, and it dries far faster than water."
 		},
 		{
 			"title": "Until it has run through",

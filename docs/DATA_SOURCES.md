@@ -932,7 +932,7 @@ CODATA 2018: R = 8.314462618 J/mol·K (used: `chem/thermo.hpp`). T0 = 298.15 K. 
 | What | Value | Source | Held by |
 |---|---|---|---|
 | A load's conventional mass | `m_c = (m − ρ_air V) / (1 − ρ_air / ρ_ref)`, `ρ_ref` = 8000 kg/m³ | OIML D 28 (2004), *Conventional value of the result of weighing in air*: the mass of reference weights of 8000 kg/m³ that balance the load in air of 1.2 kg/m³ at 20 °C. A balance is adjusted with such weights, so what it shows is a conventional mass. Its own case: a kilogram of water at 20 °C (998.21 kg/m³, 1001.8 cm³) in air of 1.2 kg/m³ reads 998.95 g | `measured: a balance reads OIML's conventional mass` |
-| The room's air | `ρ_air = P M / (R T)` of the room's own gas | the ideal gas: the room's composition (79 % N₂, 21 % O₂, dry: 28.85 g/mol, where real air's argon makes 28.96), 1 atm and its temperature; 1.199 kg/m³ at 20 °C, 0.4 % under real dry air's 1.204 (a buoyancy 5 µg lighter a mL) | `lab: a balance reads its load's conventional mass` |
+| The room's air | `ρ_air = P M / (R T)` of the room's own gas | the ideal gas: the room's composition (79 % N₂, 21 % O₂, dry: 28.85 g/mol, where real air's argon makes 28.96), 1 atm and its temperature; 1.199 kg/m³ at 20 °C, 0.4 % under real dry air's 1.204 (a buoyancy 5 µg lighter a mL). (Stage 256) With the room's water, 45 % at 20 °C (1.04 % steam, 28.75 g/mol): 1.1950 kg/m³, 0.4 % under real moist air's 1.199 at those conditions, argon again the difference | `lab: a balance reads its load's conventional mass` |
 
 Chosen for the game (`data/instruments.json`, design): a top-loading balance reads 0.01 g to 620 g within
 0.02 g, an analytical one 0.1 mg to 220 g within 0.2 mg; a thermometer 0.1 °C within 0.2 °C; a pH meter 0.01
@@ -2836,3 +2836,100 @@ derived, of the disturbances on a thread ...`: the relation's greatest, searched
 sqrt(σ / ρ a³)); one wavelength of the thread a drop gives its radius, `(3π / 2ka)^(1/3) a = 1.89 a`. Confidence: high
 for a thin liquid; a viscous thread's fastest wavelength is longer (not modelled).
 
+
+## The room's water (Stage 256)
+
+A room's air holds water vapour at a relative humidity: `x_steam = RH p_sat(T) / P`, where p_sat is the table's own
+saturation pressure of water at the room's temperature (`bubbles::saturation_pressure`, from steam's and water's ΔfH°,
+S° and Cp). The dry gases are scaled down by `1 − x_steam` in their own proportions. Every vessel opened into the room
+takes the same air.
+- **A teaching laboratory's humidity** (`ROOM_HUMIDITY_PCT`, `lab_impl.hpp`; a bench's `room.humidity_pct`): 45 %, a
+  **design** value. It sits in the middle of the band that ordinary laboratories are kept in, and well above
+  copper sulfate pentahydrate's threshold (below).
+  - **Consulting-Specifying Engineer** (2014-01-22, "Designing laboratory ventilation systems", section "Lab
+    considerations", read in full): "While a specific relative humidity is not identified in the various codes, it is
+    usually maintained in the 30% to 60% range."
+  - **University of Houston, Laboratory Design Guide** (Campus Design Guidelines and Standards, Section 12.0 A.01,
+    revised 2016-07-27; its text read from the PDF): "ASHRAE also recommends that indoor relative humidity be
+    maintained at or below 65% [ANSI/ASHRAE 2013b]. The EPA recommends maintaining indoor relative humidity between 30
+    and 60% to reduce mold growth [EPA 2012]."
+  - Not used: room data sheets that hold a laboratory to a tight band (ASHRAE's Laboratory Design Guide, NIH's Design
+    Requirements Manual). Their figures could not be read here (compressed PDFs, or over the fetch's size limit), and
+    an average university laboratory has no humidity control of its own.
+- **Copper sulfate's hydrates against the room's water** (measured): Cotti et al. 2024, "Mechanism and Kinetics of
+  Hydration of CuSO₄·H₂O in the Presence of an Intermediate Step", *Cryst. Growth Des.* 24 (24), 10082–10093
+  (doi:10.1021/acs.cgd.4c00589; open access as PMC11660158, read in its text). Equilibrium water vapour pressures read:
+  - at 25 °C, 10 mbar for 3–5 and 6 mbar for 1–3 ("the equilibrium water vapor pressures at 25 °C for the 1–3 (6 mbar)
+    and 3–5 (10 mbar) transitions");
+  - at 30 °C, 14 mbar and 9 mbar ("C1H is the stable phase when p_w < 9 mbar, C3H when 9 < p_w < 14 mbar and C5H when
+    p_w > 14 mbar").
+
+  The table's species give 10.23 and 6.89 mbar at 25 °C, and 14.83 and 10.10 mbar at 30 °C. The 3–5 equilibrium, the
+  one that decides whether a crystal keeps its water, is within 6 %. The 1–3 equilibrium is within 15 %. At 20 °C the
+  3–5 pressure is 7.0 mbar, 30 % of water's 23.4 mbar: the pentahydrate keeps its water in any air over about 30 %
+  RH, and loses it in drier air. At 45 % RH, two grams in an open dish keep their 2.000 g a day; at 20 % RH they turn
+  mostly to the trihydrate; in dry air (the rooms before this stage) to the trihydrate within hours.
+- **Not modelled**: a lower hydrate taking its water back from humid air. The dehydration's rate is proportional to
+  the higher hydrate held, so it stops at equilibrium but runs no further backwards. Also, a room's humidity does not
+  change as the room is used: what a session's vessels give it is diluted into the room, as its carbon dioxide is.
+- Held by `measured: copper sulfate's hydrates hold their water above the measured equilibrium vapour pressures, 10 and
+  6 mbar at 25 C, 14 and 9 at 30 C (Stage 256)` (`native/tests/test_measured.cpp`), and by `room: blue crystals in an
+  open dish keep their water a day ...` (`native/tests/game/test_room_humidity.cpp`).
+
+## Ammonium sulfate (Stage 256)
+
+(NH₄)₂SO₄(s), the white salt that a copper-ammonia liquor's ammonium and sulfate leave as it dries (the ammine
+experiment's cake, `docs/TDD_256_ROOM_HUMIDITY.md` §2b).
+
+- **ΔfH° and Cp** (measured): NBS 1982 (Wagman et al., *J. Phys. Chem. Ref. Data* 11, Suppl. 2), Table 18:N, p. 2-71.
+  The page image was read; the PDF's text has no figures.
+  - The cr row: ΔfH° −1180.85 kJ/mol, ΔfG° −901.67, S° 220.1 J/(mol K), Cp 187.49.
+  - The ai row (the ions at infinite dilution): ΔfH° −1174.28, ΔfG° −903.14, S° 246.9, Cp −133.1.
+- **S°** (calibrated): 224.91 J/(mol K).
+  - NBS's own rows imply 219.93 through the dissolution (its printed 220.1 rounds that).
+  - With 219.93 the model's saturation index at the CRC Handbook's solubility is −0.26. The CRC Handbook (p. 8-115,
+    after Söhnel and Novotny 1985) gives 41.3, 42.1, 42.9, 43.3 and 43.8 % by mass at 0, 10, 20, 25 and 30 °C.
+  - 4.98 J/(mol K) more brings it to saturation at 43.3 % at 25 °C (5.78 mol/kg). That is the convention of the ammine
+    salt's (Stage 130): the solid's S° as the measured solubility needs. 5.78 mol/kg lies a little past Pitzer and
+    Mayorga's 5.5 for the pair (1973; the table's NH₄⁺–SO₄²⁻ parameters).
+  - The model then gives saturation index +0.004 at 42.9 % and 20 °C, and −0.0007 at 43.3 % and 25 °C.
+- **Density** (measured): COD 1530066 (Hasebe 1981, *J. Phys. Soc. Jpn.* 50, 1266), orthorhombic Pnam, a 7.762, b
+  10.612, c 5.979 Å, Z 4, V 492.492 Å³: 1.782 g/cm³ (the CRC Handbook's 1.77).
+- **Its crystallizing** (design): ammonium chloride's rate and nucleation, themselves stand-ins (Stage 64). It
+  dissolves at transport's pace.
+- Held by `measured: ammonium sulfate saturates water at the CRC Handbook's 42.9 and 43.3 % by mass at 20 and 25 C
+  (Stage 256)` (`native/tests/test_alum.cpp`).
+
+## Basic copper sulfate (Stage 256)
+
+Brochantite, Cu₄SO₄(OH)₆(s), the pale green basic sulfate a copper sulfate solution gives as its base or its ammonia
+goes (`brochantite_crystallization`: 4 Cu²⁺ + SO₄²⁻ + 6 OH⁻). Rated, with no nucleation (design: ammonium sulfate's
+growth a stand-in): in a solution it forms as it ages, over days, so it grows only on crystals of its own, which a
+solution dried out at the activity model's range gives it (GAME_SPEC §8).
+
+- **S°** (measured): Zittlau, Majzlan, Woodfield, Shi and Boerio-Goates, EMC 2012 abstract EMC2012-239 (from their
+  heat capacities, 0.5–300 K): 343.1 ± 6.9 J/(mol K).
+  - The same abstract gives ΔfH° −2158.1 ± 7.0 and ΔfG° −1819.2 ± 7.3 kJ/mol. These two are 30 kJ apart through its
+    own S°, so they are not used together. A Goldschmidt 2012 abstract gives ΔfH° −2157.8.
+- **ΔfH°** (measured, derived): NBS 1982, Table 36, p. 2-156, CuSO₄·3Cu(OH)₂ (brochantite) cr: ΔfG° −1817.7 kJ/mol.
+  NBS prints no ΔfH° or S° for it; the same page has antlerite, CuSO₄·2Cu(OH)₂, at −1446.6. With Zittlau et al.'s S°
+  and the elements' (NBS), ΔfH° = ΔfG° + T ΔfS° = -2187.1 kJ/mol. LLNL's thermo.dat has −2198.72.
+- **Cp** (design): a Neumann–Kopp sum, CuSO₄'s 98.531 and three of Cu(OH)₂'s 87.85 J/(mol K): 362.08.
+  Bissengaliyeva et al. 2013 measured it below 55 K only.
+- **Density** (measured): COD 2006544 (Helliwell and Smith 1997, *Acta Cryst.* C 53, 1369; 296.2 K), monoclinic
+  P2₁/a, a 13.0870, b 9.8350, c 6.015 Å, β 103.33°, Z 4, V 753.3 Å³: 3.988 g/cm³.
+- **The check**: Cu₄SO₄(OH)₆ + 6 H⁺ → 4 Cu²⁺ + SO₄²⁻ + 6 H₂O, log K at 25 °C from the table's species: 15.32. The
+  compilations, as PHREEQC's databases give them, are minteq.v4 15.222, wateq4f 15.34 and llnl 15.4363.
+- Held by `measured: brochantite dissolves in acid at the compilations' log K, 15.22 to 15.44 at 25 C (Stage 256)`
+  (`native/tests/test_alum.cpp`).
+
+## The ammine salt's wash (Stage 256)
+
+A design of the bench (`benches/ammine.json`, the "wash" bottle). The cake is washed with 1:1 concentrated ammonia
+and ethanol, then with ethanol. Its ammonia keeps the copper as its tetrammine while the liquor is washed out.
+- A lab procedure (Scribd, "Tetraamminecopper(II) Sulfate Synthesis", Experiment 1): "prepare 20 mL of a solution by
+  combining 10 mL each of concentrated (15.0 M) ammonia and 95% ethanol", chilled, used in small portions to wash the
+  crystals on the funnel.
+- Patent RU2251528C1: the crystals washed with 1:1 ethanol and 25 % ammonia, then with 1:1 ethanol and diethyl ether.
+- The bottle: 25 mL of 15 M ammonia (0.90 g/mL: 22.5 g, of it 0.375 mol NH₃, 28 % by mass, and 16.1 g of water) and
+  25 mL of ethanol (19.7 g). Pure ethanol stands for 95 %, and room temperature for chilled.

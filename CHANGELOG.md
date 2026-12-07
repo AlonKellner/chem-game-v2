@@ -1,5 +1,36 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 256; the room's water)
+
+- `docs/TDD_256_ROOM_HUMIDITY.md` (GAME_SPEC §6, "A room's water"; `docs/DATA_SOURCES.md`, "The room's water"). **A
+  behaviour change**: the room's air holds water.
+  - **Humid air**: steam takes 45 % of water's saturation at the room's temperature, unless a bench's
+    `room.humidity_pct` names another (0 to 100; 0 is the dry room of earlier stages). This is the middle of the
+    30–60 % band that laboratories without humidity control are kept in. Copper sulfate pentahydrate now keeps its
+    water in an open dish: its equilibrium with the trihydrate, about 30 % RH at 20 °C, is held to Cotti et al.
+    2024's measurements. Water evaporates more slowly, and the room's air is lighter.
+  - **What the humid air exposed, fixed in general**:
+    - a trace makes no more gas than it holds (`boil_pressure`'s space);
+    - dissolved matter crosses a tube's boundary only between two solutions (X2);
+    - a parted layer takes its solvent's share of what is dissolved (T2);
+    - the wall's contact memo is keyed by its liquid's matter;
+    - "pour" from a vessel with no liquid tips it, nothing comes, and it is set back (gravimetric's person play).
+  - **A vessel's pH and conductivity need a drop**: a probe reads a solution of 0.05 mL or more (the user's choice); a
+    humid room's dew and a drained vessel's film read nothing.
+  - **A solution dried out** (GAME_SPEC §8; the user's rule): a solution at the activity model's range's edge has its
+    crystallizations at their balance (a second solver, the rated reactions that make a solid of the solution alone),
+    and its solvent then leaves; a few passes a step. No reaction takes a cell past the range, a fast one in the
+    step's own settling included (a leak: an ammine liquor's water boiled to its last quantum with 0.7 mmol of ions
+    in it). Invariant **X3**.
+  - **New solids**: ammonium sulfate (NBS 1982; S° to the CRC Handbook's solubility) and brochantite, the basic copper
+    sulfate (Zittlau et al. 2012's S°, NBS's ΔfG; log K 15.32 against the compilations' 15.22–15.44; it grows only on
+    crystals of its own, which a dried-out solution gives it), each held by a measured test.
+  - **The ammine experiment** washes its cake with 1:1 ammonia-ethanol, then ethanol, as the procedure does: in the
+    humid room it dries, 98.6 % collected, its copper 25.96 %.
+  - **The guide** holds a gas's dissolved form (CO₂(aq), NH₃(aq)) to 1 % of itself a step: the iodine clock's water
+    in the room's carbon dioxide converges again (0.86 of a resolution; the demo 0.2 % more steps).
+  - The search, the cabinet's themes and the trust page count steam as room air.
+
 ## 0.251.2 (2026-12-06, Stage 233; bubbles as a moving texture)
 
 - `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles

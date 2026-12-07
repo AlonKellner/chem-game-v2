@@ -154,6 +154,10 @@ bool facts_of(std::string_view bench, std::string_view tutorial, const Tables &t
 	}
 	const chem::SpeciesTable &table = *tables.species;
 	std::set<std::string> named = { "nitrogen", "oxygen" }; // the room's air
+	// (Stage 256) and its water, unless its room is dry (the lab's ROOM_HUMIDITY_PCT, 45, where it names none)
+	if (const json room = b.value("room", json::object()); !(room.is_object() && room.contains("humidity_pct") && room.at("humidity_pct").is_number() && !(room.at("humidity_pct").get<double>() > 0.0))) {
+		named.insert("steam");
+	}
 	if (b.contains("items")) {
 		for (const json &it : b.at("items")) {
 			const std::string kind = it.value("kind", std::string());
