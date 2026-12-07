@@ -15,9 +15,10 @@ has not (LAB_COMPILE_COLD: a test no invocation passes, a number in it), reads t
   compile_cost.py --self-test
 
 A run is one opening, some five minutes: the runs are one after another, the tree's first. The tables go to
-build/profile/compile_cost.json. A run's per-pixel source is put in the project's copy
-(engines/godot/shaders/optics_pixel.glslinc) and the tree's put back after, whatever happens; a build in the same tree
-while a run waits or compiles writes the tree's source over it, which the run says, and is to be run again.
+build/profile/compile_cost.json. The sources are read when the runs are asked, and the project (its
+extension, its data, its shaders) taken as it stands then, a snapshot (Stage 286, tools/gpu_snapshot.py): each run's
+source goes into the snapshot's copy (shaders/optics_pixel.glslinc), never the tree's, so the tree edits and builds on
+while the runs wait for the GPU and compile.
 """
 import json
 import os
@@ -30,6 +31,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) # (python3 -I: the tools' own directory is not on the path)
 import pass_compile # noqa: E402
+import gpu_snapshot # noqa: E402
 
 ROOT = pass_compile.ROOT
 LINE = re.compile(r"^compile pass ([0-9]+): to SPIR-V ([0-9.]+) s, the device's ([0-9.]+) s, the pipeline ([0-9.]+) s; SPIR-V ([0-9]+) bytes; ([0-9]+) of ([0-9]+) at ([0-9.]+) s")
@@ -127,8 +129,10 @@ def main():
 			print("\n".join(table([{"label": "the log", "passes": passes, "seconds": whole, "counts": counted(host, here)}], names)))
 		return 0 if passes else 1
 	godot = value("--godot") or "godot"
-	project = value("--project") or os.path.join(ROOT, "engines", "godot")
-	copy = os.path.join(project, "shaders", "optics_pixel.glslinc")
+	# (Stage 286) on a snapshot of the project taken now (tools/gpu_snapshot.py): the versions' sources go into its
+	# copy, never the tree's, and the tree builds on while this waits for the GPU and plays
+	tree_project = value("--project") or os.path.join(ROOT, "engines", "godot")
+	project = tree_project
 	# the runs: the tree's, a base's, the tree's without some functions
 	asked = [("the tree", here)]
 	if value("--base"):
@@ -144,6 +148,9 @@ def main():
 			except pass_compile.Misread as why:
 				print("compile_cost: %s" % why)
 				return 1
+	project = gpu_snapshot.snapshot(tree_project)
+	copy = os.path.join(project, "shaders", "optics_pixel.glslinc")
+	print("%s: the project as it stands, in %s: the tree is free while this runs" % ("compile_cost", project), flush=True)
 	cold = int(time.time()) % 1000000 # (a number no earlier run gave the device)
 	runs = []
 	try:
@@ -156,16 +163,14 @@ def main():
 				print(log[-3000:])
 				print("compile_cost: the run of %s did not compile every pass (status %d, %d of %s)" % (label, status, len(passes), count))
 				return 1
-			# (another make in this tree copies the tree's source into the project: a run that waited for the GPU through
-			# one compiled that, not what it was to)
+			# (the snapshot is this run's alone: a copy written over is a fault, not a build in the tree)
 			if open(copy).read() != text:
-				print("compile_cost: the project's copy of the per-pixel source was written over while %s ran (a build in this tree): its seconds are not its own; run again" % label)
+				print("compile_cost: the snapshot's copy of the per-pixel source was written over while %s ran: its seconds are not its own; run again" % label)
 				return 1
 			runs.append({"label": label, "passes": passes, "seconds": whole, "counts": counted(host, text)})
 			print("\n".join(table(runs, names)), flush=True)
 	finally:
-		with open(copy, "w") as out:
-			out.write(here)
+		shutil.rmtree(project, ignore_errors=True)
 	os.makedirs(os.path.join(ROOT, "build", "profile"), exist_ok=True)
 	with open(os.path.join(ROOT, "build", "profile", "compile_cost.json"), "w") as out:
 		json.dump({"cold": cold, "names": {str(n): name for n, name in names.items()},

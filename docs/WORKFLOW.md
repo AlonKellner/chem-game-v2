@@ -107,7 +107,7 @@ repository.
   branch's and main's commits (`tools/land.py status`). (Stage 119) It is the stage's close with the commit gate:
   `make gates` is not asked for (every stage's full gate repeated main's verification, and loaded the machine for
   everyone's lands).
-- **Kept current** (Stage 119): a pre-land that finds main moved while it ran runs again on the new tip; each land
+- **Kept current** (Stage 119; under the train, Stage 285: once, below): a pre-land that finds main moved while it ran runs again on the new tip; each land
   starts `tools/land.py refresh` in the background, which makes every other branch's pre-land again on the new main,
   one at a time and a little below a land (`LAND_NICE`, 5); one pre-land of a branch at a time (a lock: a land or an
   agent's `make pre-land` waits for a refresh's, then takes it). So a sign-off after another stage landed still finds
@@ -161,6 +161,17 @@ repository.
   `PRE-LAND FAILED: stage-N (<result>): <the failed entries, the run, the conflicts>`), never misread for another
   command's exit; a failed one is said at every make while the branch stands at the tip it tested. `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
   changes, or the conductor's trouble).
+- (Stage 285) **CI spent once on what lands** (the user, 2026-12-07: "cut the waste"; measured: since the train, 32 %
+  of CI's runner-hours went on pre-lands whose merge never landed):
+  - **A pre-land under the train runs once.** One that finds main moved while it ran is not made again: the train
+    gates the land on the main it lands on. It only says whether the branch still merges with the new main (`git
+    merge-tree`, no worktree): "still merges cleanly", or the files in conflict.
+  - **A train's CI gate starts from its branches' pre-lands.** On `land/train`, `tools/ci.py train-states` reads the
+    train's stages from its merges since main, takes each one's last passed pre-land run on `land/stage-N`, and joins
+    its gate state (the artifact `gate-state-<tree>-full`; a cache is its branch's alone) to the run's own
+    (`tools/gate_cache.py union`). A pass is of the content an entry reaches, so the train runs only what the
+    pre-lands did not pass on what it reaches. The verdict keeps them too, for main's gate after the land.
+  - **The queue's every change is noted** in `land/queue.log` (who, from where, before and after; a week kept).
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
@@ -363,6 +374,12 @@ CI's twenty).
   pass (`make pass-cost`, `screenshots`, `gpu-parity`, `prism-shots`) hold this machine's one GPU lock, one at a time
   across every worktree; a run waits for it (the GPU is the five-minute rule's exception), says who holds it, and says
   when a Godot outside the lock (`make run`) shares the GPU. `tools/slots.py status` names its holder.
+  (Stage 286) Each plays from a **snapshot of the project** taken when it is asked (`tools/gpu_snapshot.py`: an APFS
+  clone of `engines/godot`, its extension, data and shaders as built then, at `~/Library/Caches/chem-game-v2/gpu/`,
+  removed after, any left a day pruned; `GPU_PROJECT` its path), with the tree's own `build/` for its outputs: the
+  tree edits, builds and runs `make native` while a batch waits for the GPU and plays, and what plays is what was asked.
+  `pass-times` and `compile-cost` put their versions' sources into the snapshot's copy, never the tree's. The snapshot
+  keeps the project's name, so Godot's shader cache stays warm across it.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## Packages
@@ -630,8 +647,8 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
 - `make compile-cost [BASE=<commit>] [STUB=f,g]` (`LOCAL=gpu`; `tools/compile_cost.py`): the game opened once in a
   window with a source the device's cache has not, each pass's seconds read from the host's lines; a run more for a
   base's per-pixel source, and for the tree's with the named functions returning at once. Some five minutes a run;
-  **no build in the same tree while it runs** (a build copies the tree's source into the project; the run says so
-  and is to be run again). A pass's seconds do not follow its size (TDD 259 §4): a change's gain is measured with
+  the sources are read, and the project taken as it stands, when it is asked (a snapshot, Stage 286): the tree edits
+  and builds on while it runs. A pass's seconds do not follow its size (TDD 259 §4): a change's gain is measured with
   `STUB=` before it is built.
 - `make pass-times [PLAY=data/plays/cost.json] [BASE=<commit>] [STUB=f,g] [TURNS=3] [WHOLE=1|PLAIN=1|GOVERNED=1] [RAYS=n] [FPS=n]` (Stage 272;
   `LOCAL=gpu`; `tools/pass_times.py`): a play in a window, the governor off, the host's list ended after each kind of
@@ -646,7 +663,7 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   mark's same lists as its frames came): they compare versions played turn about and say which pass a mark's time
   is in; what a change brings a player is its unwaited frames beside the base's. Each run's lines are kept
   (`build/profile/pass_times/`, read again by `--read`). A version's first turn compiles its
-  passes cold; **no build in the same tree while it runs**, as for `compile-cost`. ctest `pass_times_self_test`
+  passes cold; on a snapshot taken when it is asked, as for `compile-cost`: every turn times what was asked. ctest `pass_times_self_test`
   holds the reading to the lines the host and `tools/play.gd` print.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's

@@ -21,6 +21,30 @@
   bell_jar's and torricelli's records made again: every reading within its resolution, the most the jar's
   temperature in torricelli by 0.02 of it.
 
+## 0.289.2 (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)
+
+- `docs/TDD_286_GPU_SNAPSHOT.md`. Tooling only: every digest, record and session as it was.
+  - **Every GPU run plays from a snapshot of the project taken when it is asked** (`tools/gpu_snapshot.py`: an APFS
+    clone of `engines/godot`, its extension, data and shaders as built then, removed after): `make screenshots`,
+    `gpu-parity`, `pass-cost`, `prism-shots`, `pass-times` and `compile-cost`. The tree edits and builds (`make
+    native`) while a batch waits for the GPU and plays, and what plays is what was asked.
+  - **`pass-times` and `compile-cost` put their versions' sources into the snapshot's copy**, never the tree's: a
+    build meanwhile no longer writes over a version being timed, and nothing is put back.
+## 0.289.1 (2026-12-07, Stage 285; CI spent once on what lands)
+
+- `docs/TDD_285_CI_ONCE.md`. Tooling only: every digest, record and session as it was. Measured first: the long tier
+  on every push (approved) would raise CI's spend by about half for 3 of 12 failed pre-lands, so the user chose to cut
+  the waste instead: 32 % of CI's runner-hours since the train went on pre-lands whose merge never landed.
+  - **A pre-land under the train runs once**: a main that moved after it is checked by a merge alone (`git
+    merge-tree`: still clean, or the files in conflict), not CI's full gate again.
+  - **A train's CI gate starts from its branches' pre-lands' gate states** (`tools/ci.py train-states`,
+    `tools/gate_cache.py union`: artifacts, as a cache is its branch's alone): it runs only what they did not pass.
+  - **The land queue's every change is noted** in `land/queue.log`; a pre-land keeps the train's outcome in its state.
+## 0.289.0 (2026-12-07, Stage 289; a11y_twins' syringe case holds its view)
+
+- `docs/TDD_289_TWINS_VIEW.md`. A test's fix after Stage 278 (main's sanitizers on Linux): every digest, record and
+  session as it was. `lab_tests.a11y_twins.3` read the syringe's id through a pointer into a temporary view's items,
+  after the view was gone. It now holds the view.
 ## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
 
 - `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:

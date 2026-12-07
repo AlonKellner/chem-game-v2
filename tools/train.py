@@ -60,6 +60,7 @@ class Queue:
             self.items = json.load(open(queue_path()))
         except (OSError, ValueError):
             self.items = []
+        self.before = [(it["branch"], it.get("tip")) for it in self.items]
         return self
 
     def __exit__(self, *exc):
@@ -67,7 +68,25 @@ class Queue:
         with open(tmp, "w") as f:
             json.dump(self.items, f, indent=1)
         os.replace(tmp, queue_path())
+        after = [(it["branch"], it.get("tip")) for it in self.items]
+        if after != self.before:
+            note_write(self.before, after)
         self.lock.close()
+
+
+def note_write(before, after):
+    """(Stage 285) Every change of the queue, who made it and what it was, in queue.log (a week kept): Stage 278 once
+    left the queue while on its way, and nothing said who took it out."""
+    path = os.path.join(L.cache_dir(), "queue.log")
+    try:
+        if os.path.getmtime(path) < time.time() - 7 * 86400:
+            os.replace(path, path + ".old")
+    except OSError:
+        pass
+    with open(path, "a") as f:
+        f.write(json.dumps({"at": int(time.time()), "pid": os.getpid(), "argv": sys.argv[1:], "cwd": os.getcwd(),
+                            "before": [b for b, _ in before], "after": [f"{b}@{(t or '')[:9]}" for b, t in after]})
+                + "\n")
 
 
 def enqueued(items, entry):
@@ -506,6 +525,26 @@ def self_test():
     assert [(i["branch"], i["tip"], i["at"]) for i in items] == [("stage-1", "c", 1), ("stage-2", "b", 2)], items
     assert [i["branch"] for i in dequeued(items, {"stage-1"})] == ["stage-2"]
     assert [halves(n) for n in (1, 2, 3, 4, 5, 8)] == [1, 1, 1, 2, 2, 4]
+    # (Stage 285) each change of the queue noted in queue.log, who made it; a write that changes nothing is not
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved_dir = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            with Queue() as q:
+                q.items = enqueued(q.items, {"branch": "stage-1", "tip": "abcdef1234", "at": 1})
+            with Queue() as q:
+                pass
+            with Queue() as q:
+                q.items = dequeued(q.items, {"stage-1"})
+            notes = [json.loads(l) for l in open(os.path.join(d, "queue.log"))]
+            assert [(n["before"], n["after"]) for n in notes] == [([], ["stage-1@abcdef123"]), (["stage-1"], [])], notes
+            assert all(n["pid"] == os.getpid() for n in notes)
+        finally:
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR")
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
     # a passed run on the same tree but the versions' lines stands; one that changed code does not
     saved = L.load_state
     L.load_state = lambda b: {"ci_shas": ["m1", "m2"]}
