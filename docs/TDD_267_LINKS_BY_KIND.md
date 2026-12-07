@@ -89,7 +89,8 @@ This stage makes a link's kind explicit and lists each kind's edges, so a proces
 | `test_links.cpp`: 400 random changes | Each setter at random values, including back to nought, on random edges. `links_kept` holds after each one |
 | `test_sweeps.cpp`: the parts held off at random (2000 worlds, 60 steps each) | `links_kept` after every step. Every check holds |
 | Every `chem_tests` entry | Passed: no digest, flow or result moved |
-| `make verify-check`, `make sessions-check` (this Mac) | See phase 5 |
+| `make verify-check`, `make sessions-check` (this Mac) | Every golden record and session the same, digest for digest |
+| `chem_tests` under ASan and UBSan (Linux's runners) | Every shard passed (39.7 min) |
 
 ## Open
 
@@ -105,5 +106,5 @@ This stage makes a link's kind explicit and lists each kind's edges, so a proces
 | 1 | GAME_SPEC §4.8 | done |
 | 2 | The core: `LinkKind`, `link_kinds`, the lists and their keeping, each process's walk, `circuit_links`, `joined` | done |
 | 3 | Tests: `test_links.cpp`, `links_kept` in the masked sweep | done |
-| 4 | Records: every digest, record and session as it was; `chem_tests` under the sanitizers on Linux | in progress |
-| 5 | The user's sign-off | waiting |
+| 4 | Records: every digest, record and session as it was; `chem_tests` under the sanitizers on Linux | done |
+| 5 | The user's sign-off | signed off 2026-12-07 ("Approved, land 267"); next, Stage 268: cell roles |
