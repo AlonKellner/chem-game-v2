@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-knobs/1",
+  "$ref": "#/$defs/physics_knobs",
+  "$defs": {
+    "physics_knobs": {
+      "type": "object",
+      "description": "chem-knobs/1 (GAME_SPEC §13.19; Stage 269)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-knobs/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "knobs": {
+          "description": "each knob, in the lab's order",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/knob"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "knobs"
+      ],
+      "additionalProperties": false
+    },
+    "knob": {
+      "type": "object",
+      "description": "a knob",
+      "properties": {
+        "id": {
+          "description": "its id, as a bench's knobs name it",
+          "type": "string"
+        },
+        "code": {
+          "description": "its code in the design's catalogue (docs/roadmap/FEATURE_KNOBS.md)",
+          "type": "string"
+        },
+        "kind": {
+          "description": "what it changes: a rate, what a state means, what is read",
+          "type": "string",
+          "enum": [
+            "process",
+            "model",
+            "observation"
+          ]
+        },
+        "when": {
+          "description": "when it may change: any time, while no vessel is sealed, as a bench is built",
+          "type": "string",
+          "enum": [
+            "anytime",
+            "open",
+            "build"
+          ]
+        },
+        "acts_on": {
+          "description": "the kind of item it acts on",
+          "type": "string"
+        },
+        "label": {
+          "description": "its name on the screen",
+          "type": "string"
+        },
+        "off": {
+          "description": "what off means: its ideal limit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "kind",
+        "when",
+        "acts_on",
+        "label",
+        "off"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
