@@ -170,6 +170,7 @@ private:
 	// (Stage 221) the corrections traced apart: a list's jobs, a job's vec4s, the pixels pending (the shader's head says the same;
 	// Stage 287: a list's room for every part a frame asks at the rays' budget, 131,072 before)
 	static constexpr int JOBS_MOST = 393216, JOB_VECS = 6, PENDING_MOST = 65536;
+	static_assert(JOBS_MOST >= CG_OPTICS_RAY_POINTS, "a parts' list has room for the rays' budget (Stage 287)");
 	godot::RID left_;
 	godot::RID jobs_; // (Stage 221)
 	godot::RID state_[4];

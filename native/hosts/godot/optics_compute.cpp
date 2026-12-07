@@ -71,7 +71,7 @@ layout(set = 0, binding = 26, std430) restrict buffer JobBuffer { uvec4 args[4];
 // (Stage 287) A list's room: a part past it is read in place, in its pixel's lane of the full pass, and with bodies
 // close together that pass alone took 80 ms of a frame at 131,072 (the stood tubes: a list is asked for up to 310,000
 // parts a frame at the rays' budget of 300,000, docs/TDD_287_PLACE_ONCE.md §4); three times that holds every frame of
-// the plays (the buffer 76 MB, from 25)
+// the plays but a laid tubing's first after a restart (the buffer 76 MB, from 25)
 const uint JOBS_MOST = 393216u;
 const uint JOB_VECS = 6u;
 const uint PENDING_MOST = 65536u;
