@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
+
+- `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:
+  every digest, record and session as it was; the new experiments add their own.
+  - **The experiment `boiling_point`** (experiment 32): a beaker of water and one of 1.00 mol/kg sodium chloride
+    heated side by side on quarter-open flames, their temperatures logged. The water holds near 100 C; the solution
+    flattens 0.97 K higher and climbs as its water boils away. Its report: the elevation (guessed first) and the
+    ebullioscopic constant (0.48 against an ideal 0.512). The first bench with two burners.
+  - **Boiling points held to a measurement**: the model's elevation against Clarke and Glew 1985 at 0.5, 1 and
+    2 mol/kg, within 0.7 % (`measured:`, DATA_SOURCES "Boiling points of solutions").
+  - The first year's status refreshed: 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51 shipped.
 ## 0.280.0 (2026-12-07, Stage 280; a play's frames on the screen's clock)
 
 - `docs/TDD_280_FRAME_CLOCK.md` (GAME_SPEC §12.3; Stage 253's Open). Every digest, record, session and picture as it
