@@ -32,7 +32,7 @@ note in `TDD_241_CABINET_TABS.md`. Both now point here.
 | 290.4 | The first view: `view_fit` (25 % margin, at most 4x) of the placed items, or the centre at 2x; Home to it; "whole" and "fit" buttons; journal input `w` | Done |
 | 290.5 | Plays and pupils press "whole" for a name of the bench past the view, as a person would | Done |
 | 290.5b | What the whole lab suite found: clips, jacks and tubing the bench's names; the keys' focus always on the screen; press targets on the screen; the panels' depths for their rays | Done |
-| 290.6 | Records, the GPU's pictures and cost, the user's look | Records done; the user's look next |
+| 290.6 | Records, the GPU's pictures and cost, the user's look | Done: signed off by the user 2026-12-07 |
 
 ## 1. The view's rect: the bench's alone
 
