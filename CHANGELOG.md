@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
+## 0.279.5 (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
 
 - `docs/TDD_277_TRAIN_RECORDS.md`. **Tooling only**: every digest, record and session as it was.
   - **A train re-makes the sessions' records** where a branch's merge marks them: played on the train's build and
