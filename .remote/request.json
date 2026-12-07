@@ -1,0 +1,14 @@
+{
+ "area": "lab",
+ "asan": true,
+ "branch": "stage-288",
+ "kind": "check",
+ "lsf": "test_a11y_spectra.cpp",
+ "made": 1796671492,
+ "os_split": {
+  "linux": null
+ },
+ "version": 1,
+ "what": "check asan=True area=lab lsf=test_a11y_spectra.cpp",
+ "worktree": "stage-288"
+}
