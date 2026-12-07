@@ -75,7 +75,7 @@ they bring a frame is to be shown by T-REN-LEAN-0.
 | T-REN-LEAN-1 | The source in modules, each pass compiling what it uses (T-REN-2's "the shader in modules"); the same bits | M | LEAN-0; Stages 221 and 233 landed | R-GPU-5 |
 | T-REN-LEAN-2 | One copy of each large body, by the inlined-copies table; each merge timed before it is kept | L | LEAN-1 | R-GPU-5 |
 | T-REN-LEAN-3 | A pixel's state made small: the beam, the ray's record, the kept record's copies; the same bits | M | LEAN-1 | R-GPU-5 |
-| T-REN-LEAN-4 | Work done once a pixel, not once a wavelength; one "what a body does at a wavelength"; the same picture | L | LEAN-2 | R-GPU-5 |
+| T-REN-LEAN-4 | Work done once a pixel, not once a wavelength; one "what a body does at a wavelength"; the same picture. **Stage 287** (its first part, the same bits): a layer's place found once for the bands read there (the CPU's work 0.963 of what it was; the room's view's frames 8 to 14 % shorter on the GPU, the heavy marks as they were: a part read apart is one band), and a parts' list given room for what a frame asks (the stood tubes close 126 ms to 73). Left: one "what a body does", a pixel's path once a frame | L | LEAN-2 | R-GPU-5 |
 | T-REN-LEAN-5 | The passes and their builds decided again by what they cost | S | LEAN-2, LEAN-3 | R-GPU-5 |
 
 ### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)

@@ -15,6 +15,83 @@
     inspector.
   - Each knob held to its limit (`test_knobs_rates.cpp`, `test_ideals.cpp`); the kernel's sweep under random ideal
     limits; guided steps converge under each knob that changes a rate.
+## 0.292.0 (2026-12-07, Stage 292; a landed worktree is its branch, files and all)
+
+- `docs/TDD_292_LANDED_TREES.md`. Tooling only: every digest, record and session as it was.
+  - **The train brings a landed branch's worktree along with it**, by a fast-forward in the tree, not by moving the
+    ref alone. A ref moved alone left the files at the sign-off, so `git status` showed main's changes as the
+    session's own (40 files in some), and `git commit -a` there would have undone main's version lines. Where the
+    session's own changes are in the way, the branch stays put and the banner says how to bring it along.
+  - **A landed branch's pre-land tree is removed at its land**, and `tools/worktrees.py prune` removes every landed
+    tree. It never touches the train's or the verifier's tree, a session's tree outside `.claude/worktrees/`, or one
+    made in the last three hours that is not a landed stage's (2026-12-07: 171 worktrees, 381 GB, removed by hand).
+  - **A worktree on old shared tools is told at every make** to merge main, an hour after main changed them.
+## 0.289.6 (2026-12-06, Stage 256; the room's water)
+
+- `docs/TDD_256_ROOM_HUMIDITY.md` (GAME_SPEC §6, "A room's water"; `docs/DATA_SOURCES.md`, "The room's water"). **A
+  behaviour change**: the room's air holds water.
+  - **Humid air**: steam takes 45 % of water's saturation at the room's temperature, unless a bench's
+    `room.humidity_pct` names another (0 to 100; 0 is the dry room of earlier stages). This is the middle of the
+    30–60 % band that laboratories without humidity control are kept in. Copper sulfate pentahydrate now keeps its
+    water in an open dish: its equilibrium with the trihydrate, about 30 % RH at 20 °C, is held to Cotti et al.
+    2024's measurements. Water evaporates more slowly, and the room's air is lighter.
+  - **What the humid air exposed, fixed in general**:
+    - a trace makes no more gas than it holds (`boil_pressure`'s space);
+    - dissolved matter crosses a tube's boundary only between two solutions (X2);
+    - a parted layer takes its solvent's share of what is dissolved (T2);
+    - the wall's contact memo is keyed by its liquid's matter;
+    - "pour" from a vessel with no liquid tips it, nothing comes, and it is set back (gravimetric's person play).
+  - **A vessel's pH and conductivity need a drop**: a probe reads a solution of 0.05 mL or more (the user's choice); a
+    humid room's dew and a drained vessel's film read nothing.
+  - **A solution dried out** (GAME_SPEC §8; the user's rule): a solution at the activity model's range's edge has its
+    crystallizations at their balance (a second solver, the rated reactions that make a solid of the solution alone),
+    and its solvent then leaves; a few passes a step. No reaction takes a cell past the range, a fast one in the
+    step's own settling included (a leak: an ammine liquor's water boiled to its last quantum with 0.7 mmol of ions
+    in it), nor the equilibria solved together (a drained copper sulfate film at the edge taken to 29.9). Invariant
+    **X3**.
+  - **New solids**: ammonium sulfate (NBS 1982; S° to the CRC Handbook's solubility) and brochantite, the basic copper
+    sulfate (Zittlau et al. 2012's S°, NBS's ΔfG; log K 15.32 against the compilations' 15.22–15.44; it grows only on
+    crystals of its own, which a dried-out solution gives it), each held by a measured test.
+  - **A crystal whose ion is taken as it comes**: a rated reaction whose balance lies inside its first quantum (its
+    product held under a quantum by the fast equilibria: brochantite's copper in ammonia, as the ammine) has its step
+    judged on the cell as they leave it; brochantite dissolves into 1 M ammonia within seconds, into water only to its
+    balance.
+  - **The ammine experiment** is made as the sources make it (Brauer, Biltz and Hall, Horn and Taylor, the teaching
+    manuals): its cake washed with 1:1 ammonia-ethanol, then ethanol, then acetone (a new bottle on the bench), dried
+    on the suction until it holds under 5 mg of water, and warmed back to the room before it is weighed. The chilled
+    cake takes the room's water as dew and gives it up within half an hour: 79 % collected (the sources' 76 to 96 %),
+    its copper 25.92 % (pure 25.86); about 20 minutes at a person's pace.
+  - **The copper ammines' pair with sulfate**: copper sulfate's Pitzer parameters (none measured for an ammine), so a
+    concentrated ammine liquor's activities are a 2:2 salt's, not Debye and Hückel's alone (which let a cake's dew
+    dissolve seven times the salt it does, and held its water); the salt's S° calibrated again to its solubility.
+  - **A conduit's crossing takes each species' share to its nearest quantum**, so what stays keeps what crosses'
+    composition: a syringe pushed to its last two quanta of water no longer keeps an ion of each of water's own in them.
+  - **The guide** holds a gas's dissolved form (CO₂(aq), NH₃(aq)) to 1 % of itself a step: the iodine clock's water
+    in the room's carbon dioxide converges again (0.86 of a resolution; the demo 0.2 % more steps).
+  - **The guide holds a liquid's trace by its cell's measure**: a liquid under 1 % of its cell's matter changes by
+    2 % of that 1 % a step, and a rate that uses such a trace up shortens no step. The room's dew freezing on ice cubes held the heating curve at 1/240 s (24,962
+    steps to its 2,775); now 2,614.
+  - The search, the cabinet's themes and the trust page count steam as room air.
+## 0.289.5 (2026-12-07, Stage 287; a place read once, and a parts' list's room)
+
+- `docs/TDD_287_PLACE_ONCE.md` (GAME_SPEC §12.2 A place read once, §12.3 A kept beam's parts are read apart; the
+  roadmap's T-REN-LEAN-4, its first part). No behaviour: every digest, record and session as it was; the pass's
+  digest the same bits as main's at 230 marks of 13 plays, in double and in single precision (`make pass-ab`).
+- **A place read once, not once a wavelength** (`native/game/shader/optics_pixel.glsl`): of what a band reads of a
+  layer at its point only the spectra's rows are the wavelength's. Which band of a layered or split vessel's liquid
+  lies there, its temperatures there, whether it has a haze and bubbles at all, the wall behind a flat pixel, a
+  group's member's frames and media at a step: each found once for the bands read there. A body with no bubbles is
+  not asked for them. A band read alone (a part read apart) finds its places as it reads them, and its correction
+  takes what the band just read of the beam. On the CPU the pass's work is 0.963 of main's (the room's view 0.895);
+  on the GPU the room's view's frames at rest and at a restart are 8 to 14 % shorter, the bench's and a tubing's as
+  they were, the stood tubes' close frame 3 % longer.
+- **A parts' list has room for what a frame asks** (the Godot host): 393,216 parts a list, from 131,072. With
+  bodies close together a frame asked up to 281,000 of one list, and the parts past its room were read in place on
+  their pixels' lanes, the cost Stage 221 made the lists to end. The stood tubes seen close: the passes 126 ms a
+  frame to 73 (the full pass 80 to 2); their restart 59 to 34; a tubing settling 46 to 34, its restart 89 to 54.
+  The parts' buffer is 76 MB on the GPU, from 25.
+- The source's ratchet (`tools/shader_budget.json`) rises in lines (7,072 to 7,266) and functions (282 to 300) and
+  one per-thread global, said in the TDD; its written-out sizes fall.
 
 ## 0.289.4 (2026-12-07, Stage 281; what a beam's legs bring as light held to the bodies whose light it is)
 

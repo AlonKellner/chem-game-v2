@@ -602,7 +602,7 @@ TEST_CASE("sweeps: check_all reports exactly what the checks report one by one, 
 		Violations out = check_P1(table, trace, equilibria);
 		const auto add = [&](const Violations &v) { out.insert(out.end(), v.begin(), v.end()); };
 		add(check_V2(table, trace));
-		for (const auto check : { check_C1, check_C2, check_C3, check_C4, check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2,
+		for (const auto check : { check_C1, check_C2, check_C3, check_C4, check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3,
 					 check_S1, check_V1, check_V3, check_L1, check_E1, check_N1 }) {
 			add(check(table, trace));
 		}

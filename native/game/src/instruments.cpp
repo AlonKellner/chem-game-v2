@@ -41,8 +41,10 @@ const Data &data() {
 		}
 		o.thermometer = Meter{ j.at("thermometer").at("resolution_c").get<double>(), j.at("thermometer").at("accuracy_c").get<double>(), j.at("thermometer").value("time_constant_s", 0.0) };
 		o.ph = Meter{ j.at("ph_meter").at("resolution").get<double>(), j.at("ph_meter").at("accuracy").get<double>() };
+		o.ph.least_ml = j.at("ph_meter").at("least_ml").get<double>(); // (Stage 256)
 		const json &c = j.at("conductivity_meter");
 		o.conductivity.accuracy = c.at("accuracy").get<double>();
+		o.conductivity.least_ml = c.at("least_ml").get<double>(); // (Stage 256)
 		for (const json &r : c.at("ranges_us_cm")) {
 			o.conductivity.ranges.emplace_back(r.at(0).get<double>(), r.at(1).get<double>());
 		}
