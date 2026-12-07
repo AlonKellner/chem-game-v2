@@ -247,7 +247,7 @@ tubing settling 50.58 and, held to 10 a second, 49.18). Why is not found (§9). 
 | 272.2 | `WHOLE=1` (`LAB_PASS_TIMES=frame`), `PLAIN=1`, `GOVERNED=1`, `RAYS=`, `FPS=`; a play's rows with each mark's mean; each run's lines kept | built |
 | 272.3 | Measured: four plays by pass and four ways; code no frame reaches stubbed; three functions the frames reach stubbed; the stir at three rates, the study at three; the pour sampled | done (§2 to §5) |
 | 272.4 | Beside: `shader_compiles` without its tools fails on the gates' Linux runners alone; the Mac runners' `brew install glslang` gone (macOS on CI is main's smoke, Stage 263); `tools/slots.py` takes a Godot by its program, not by a path with "godot" in it | built |
-| 272.5 | The user's look | waiting |
+| 272.5 | The user's look | signed off (2026-12-07) |
 
 ## 8. Tests
 
