@@ -99,6 +99,48 @@ def worktrees():
     return trees, primary
 
 
+def in_use(path):
+    """A process works in PATH (its current directory inside it): a live session's, a running gate's (lsof)."""
+    try:
+        r = subprocess.run(["lsof", "-a", "-d", "cwd", "-Fn"], capture_output=True, text=True)
+    except OSError:  # (no lsof: a runner's; nothing there is a session's)
+        return False
+    path = path.rstrip("/")
+    return any(l[1:] == path or l[1:].startswith(path + "/") for l in r.stdout.splitlines() if l.startswith("n"))
+
+
+def advance(b, new, old, trees=None, cwd=ROOT):
+    """(Stage 292) Branch B moved from OLD to NEW by a land (main merged into it and its version, on the train), and
+    its worktree with it: the files brought along by a fast-forward, not the ref alone. A ref moved alone left the
+    landed tree's files at the sign-off, so it showed main's changes as its own (`commit -a` there undid main's
+    version lines, or worse). Where the move would overwrite the tree's own changes, git refuses and the branch stays
+    at OLD (the remote has NEW). Returns 'tree', 'ref' (no worktree has B), 'moved on' (B is no longer at OLD) or
+    'kept: ...' (why it stayed)."""
+    r = git("rev-parse", "-q", "--verify", f"refs/heads/{b}", cwd=cwd, check=False)
+    if r.stdout.strip() != old:
+        return "moved on"
+    path = (worktrees()[0] if trees is None else trees).get(b)
+    if not path:
+        git("update-ref", f"refs/heads/{b}", new, old, cwd=cwd, check=False)
+        return "ref"
+    r = git("merge", "--ff-only", "-q", new, cwd=path, check=False)
+    if r.returncode == 0:
+        return "tree"
+    return "kept: " + (r.stderr.strip() or r.stdout.strip()).splitlines()[-1][-200:]
+
+
+def drop_scratch(b, s=None, cwd=ROOT):
+    """(Stage 292) A landed branch's pre-land tree (<worktree>.land, Stage 119) removed: it is never used again, and a
+    hundred of them were left (2026-12-07: 431 GB of worktrees). Not one a process works in. Returns its path, or None."""
+    s = load_state(b) if s is None else s
+    scratch = s.get("scratch") or ""
+    if not scratch.endswith(".land") or not os.path.isdir(scratch) or in_use(scratch):
+        return None
+    if git("worktree", "remove", "--force", scratch, cwd=cwd, check=False).returncode != 0:
+        return None
+    return scratch
+
+
 def state_path(b):
     return os.path.join(cache_dir(), re.sub(r"[^\w.-]", "_", b) + ".json")
 
@@ -676,8 +718,9 @@ def land(args):
         line = ci_tool("compare")
         if line:
             print("land: " + line.splitlines()[-1])
-    print(f"land: the worktree can go: git worktree remove {trees.get(b, ROOT)} "
-          f"(and {s.get('scratch', '')}); tools/worktrees.py prune lists every merged one")
+    dropped = drop_scratch(b, s)
+    print(f"land: the worktree can go: git worktree remove {trees.get(b, ROOT)}"
+          + (f" (its pre-land's {dropped} removed)" if dropped else "") + "; tools/worktrees.py prune removes every landed one")
     return 0
 
 
@@ -830,6 +873,35 @@ def self_test(args):
         assert merge_conflicts("x", "m", cwd=d) == []
         open(os.path.join(d, "a"), "w").write("3\n"); g("commit", "-qam", "clash")
         assert merge_conflicts("x", "m", cwd=d) == ["a"], merge_conflicts("x", "m", cwd=d)
+        # (Stage 292) a landed branch's worktree brought along with it; one whose changes are in the way kept, and
+        # the branch with it; a branch no worktree has moved by its ref; a pre-land's tree removed once landed
+        def landed_on(b, f):  # a commit past B's tip, as the train makes it (main merged, the version)
+            scr = os.path.join(d, b + ".land")
+            g("worktree", "add", "-q", "--detach", scr, b)
+            open(os.path.join(scr, f), "w").write("landed\n")
+            subprocess.run(["git", "add", f], cwd=scr, env=env, check=True)
+            subprocess.run(["git", "commit", "-qm", "landed"], cwd=scr, env=env, check=True)
+            return subprocess.run(["git", "rev-parse", "HEAD"], cwd=scr, capture_output=True, text=True).stdout.strip(), scr
+        trees = {}
+        for b in ("s", "k", "r"):
+            g("branch", b, "x")
+            if b != "r":
+                trees[b] = os.path.join(d, "wt-" + b)
+                g("worktree", "add", "-q", trees[b], b)
+        tip = g("rev-parse", "x")
+        new, scr = landed_on("s", "v")
+        assert advance("s", new, tip, trees, cwd=d) == "tree"
+        assert g("rev-parse", "s") == new and open(os.path.join(trees["s"], "v")).read() == "landed\n"
+        assert subprocess.run(["git", "status", "--porcelain"], cwd=trees["s"], capture_output=True, text=True).stdout == ""
+        assert advance("s", new, tip, trees, cwd=d) == "moved on"
+        new_k, _ = landed_on("k", "a")
+        open(os.path.join(trees["k"], "a"), "w").write("the session's own\n")
+        said = advance("k", new_k, tip, trees, cwd=d)
+        assert said.startswith("kept") and g("rev-parse", "k") == tip and open(os.path.join(trees["k"], "a")).read() == "the session's own\n", said
+        new_r, _ = landed_on("r", "v")
+        assert advance("r", new_r, tip, trees, cwd=d) == "ref" and g("rev-parse", "r") == new_r
+        assert drop_scratch("s", {"scratch": scr}, cwd=d) == scr and not os.path.exists(scr)
+        assert drop_scratch("s", {"scratch": trees["s"]}, cwd=d) is None and os.path.isdir(trees["s"])
     print("land: self-test ok")
     return 0
 

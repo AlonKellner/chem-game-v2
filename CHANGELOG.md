@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 292; a landed worktree is its branch, files and all)
+
+- `docs/TDD_292_LANDED_TREES.md`. Tooling only: every digest, record and session as it was.
+  - **The train brings a landed branch's worktree along with it**, by a fast-forward in the tree, not by moving the
+    ref alone. A ref moved alone left the files at the sign-off, so `git status` showed main's changes as the
+    session's own (40 files in some), and `git commit -a` there would have undone main's version lines. Where the
+    session's own changes are in the way, the branch stays put and the banner says how to bring it along.
+  - **A landed branch's pre-land tree is removed at its land**, and `tools/worktrees.py prune` removes every landed
+    tree. It never touches the train's or the verifier's tree, a session's tree outside `.claude/worktrees/`, or one
+    made in the last three hours that is not a landed stage's (2026-12-07: 171 worktrees, 381 GB, removed by hand).
+  - **A worktree on old shared tools is told at every make** to merge main, an hour after main changed them.
 ## 0.289.4 (2026-12-07, Stage 281; what a beam's legs bring as light held to the bodies whose light it is)
 
 - `docs/TDD_281_BEYOND_GEOMETRY.md` (GAME_SPEC §12.3, §18 O12; T-REN-3's last part, Stage 169's and 253's Open). The
