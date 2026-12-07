@@ -32,7 +32,7 @@ note in `TDD_241_CABINET_TABS.md`. Both now point here.
 | 290.4 | The first view: `view_fit` (25 % margin, at most 4x) of the placed items, or the centre at 2x; Home to it; "whole" and "fit" buttons; journal input `w` | Done |
 | 290.5 | Plays and pupils press "whole" for a name of the bench past the view, as a person would | Done |
 | 290.5b | What the whole lab suite found: clips, jacks and tubing the bench's names; the keys' focus always on the screen; press targets on the screen; the panels' depths for their rays | Done |
-| 290.6 | Records, the GPU's pictures and cost, the user's look | In progress |
+| 290.6 | Records, the GPU's pictures and cost, the user's look | Records done; the user's look next |
 
 ## 1. The view's rect: the bench's alone
 
@@ -186,7 +186,12 @@ single precision). Two ways:
   under glass at the fit) to layers at 2.32 and lamps at 1.25 (their vessels fill more of the screen when fitted).
   The GPU's cost at the fit is measured by `make pass-cost` (below).
 
-**Records.** `make sessions-check`: every session's digest as its record's.
+**Records and gates** (2026-12-07):
+- `make sessions-check`: every session's digest as its record's.
+- `make verify-check` on the runners: all 71 golden records the same, digest for digest.
+- `make times-check` on the runners: every experiment's person-paced time within `data/times.json`.
+- Every lab test (`make remote-check AREA=lab`, seven shards), `test_view.cpp` under ASan and UBSan, `make gate`
+  (the Godot suite included), and the pre-land (main merged, CI's full gate): all pass.
 
 **The GPU.**
 - `make pass-cost` (the cost play, a window, the M3 Pro), by mark: settled 6.97 ms a frame, carry 7.00, pour 19.95,
