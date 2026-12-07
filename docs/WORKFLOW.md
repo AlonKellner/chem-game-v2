@@ -252,6 +252,16 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   A build is not refused on its estimate (ninja's dry run with each object's last real compile on the machine: the
   compiler cache's hits make it a guess), only on its wait. `LOCAL=gpu`: never refused (the Makefile's GPU targets
   set it); `LOCAL=only REASON='...'`: never refused, the reason logged (a profiler, a reading of this CPU).
+- (Stage 283; the sessions, 2026-12-07: 39 refusals a day, most after the whole five minutes' wait) **Told at once**:
+  the wait is estimated from every holder's and every queued run's length (its own estimate, else its name's past
+  runs, else its kind's usual: `with_estimates`), and a run whose wait (with its own length, but for a build) would
+  pass `LOCAL_MOST_S` is refused before it waits, naming the holders and their time left (`held_text`). A wait that
+  runs past the rule anyway is kept while the slots are a minute off (`GRACE_S`), not thrown away. **A build takes no
+  more slots than it has objects to compile** (one target's few objects do not wait for six). **A short run fills
+  slots the runs ahead cannot use yet** where it ends before any of them could start (`backfills`): it delays none.
+  The GPU's lock and `slots.py status` say each holder's time left by its past runs. **`make gate` with documents
+  alone** changed since the gate last passed (`docs/`, `CHANGELOG.md`; `tools/docs_only.py`) takes no slots: nothing
+  to gate; a gate refused for slots says to commit and push, CI's commit gate (`stage.yml`) gating the commit.
 - **`make quick`** runs here what fits `LOCAL_MOST_S` (the cheapest first, `gate_cache.py --local`) and names the
   rest in `native/build-core/Testing/local_rest.txt` with the command that runs them remotely
   (`tools/remote.py check --entries ...`; `LOCAL_REST=remote` starts it at once).

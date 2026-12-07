@@ -40,6 +40,7 @@ MOST_S = float(os.environ.get("LOCAL_MOST_S", "300"))
 # (Stage 276) the longest wait for slots, if shorter (a train's local tier: CI's gate runs it all anyway)
 WAIT_MOST_S = min(MOST_S, float(os.environ.get("SLOTS_WAIT_MOST_S") or MOST_S))
 EXEMPT = ("gpu", "only")
+GRACE_S = 60.0  # (Stage 283) a wait past LOCAL_MOST_S kept while the slots are this near
 POLL_S = 0.5
 
 
@@ -155,6 +156,35 @@ def wait_estimate(holders, free, need, now):
         if free >= need:
             return t
     return float("inf")
+
+
+def typical(history, kind):
+    """(Stage 283) A kind's usual length: the median of its last 50 passed runs (60 s if none): what a run with no
+    estimate of its own is taken to hold its slots for, so the runs behind it are told their wait right."""
+    runs = [h["run_s"] for h in history if h.get("kind") == kind and h.get("rc") == 0 and h.get("run_s")][-50:]
+    return statistics.median(runs) if runs else 60.0
+
+
+def with_estimates(runs, history):
+    """RUNS (holders or queued) each with an estimate: its own, its key's past runs', or its kind's usual."""
+    return [dict(r, estimate=r.get("estimate") or history_estimate(history, r.get("name")) or typical(history, r.get("kind")))
+            for r in runs]
+
+
+def backfills(est, free, need, ahead_waits):
+    """(Stage 283) Whether a run of EST seconds may take NEED of FREE slots before the runs ahead of it: it ends
+    before any of them could start (AHEAD_WAITS: each one's wait for its own slots)."""
+    return est is not None and free >= need and all(est <= w for w in ahead_waits)
+
+
+def held_text(holders, history, now):
+    """Who holds the slots and about how long each has left: 'land 6 (about 40 s left), gate 4 (over its 90 s)'."""
+    out = []
+    for h in with_estimates(holders, history)[:4]:
+        left = h["estimate"] - (now - h.get("started", now))
+        out.append(f"{h.get('name', '?')} {h.get('slots', '?')} " +
+                   (f"(about {left:.0f} s left)" if left > 0 else f"(over its {h['estimate']:.0f} s)"))
+    return ", ".join(out) or "nobody: the queue ahead"
 
 
 def report_rows(history, since):
@@ -299,44 +329,73 @@ def run(argv):
     key = name
     s = Slots()
     est = None
+    hist = history()
     if opts["build"]:
         outs = dry_run_outputs(opts["build"], opts["targets"])
         if outs is not None:
             known = dict(ninja_log(opts["build"]), **(read_json(compile_table_path(), {}) or {}))
+            # (Stage 283) a build takes no more slots than it has objects to compile (and one for nothing): a single
+            # target's few objects do not wait for six
+            need = max(1, min(need, len(outs)))
             est = build_estimate(outs, known, need)
     if est is None:
-        est = history_estimate(history(), key)
+        est = history_estimate(hist, key)
     ticket = f"{time.time():.6f}-{os.getpid()}"
     qpath = os.path.join(s.d, "queue", ticket)
     with open(qpath, "w") as f:
-        json.dump({"pid": os.getpid(), "name": name, "slots": need, "asked": time.time()}, f)
+        json.dump({"pid": os.getpid(), "name": name, "slots": need, "asked": time.time(), "kind": opts["kind"],
+                   "estimate": est}, f)
     t0 = time.time()
     exempt = local in EXEMPT
+    wait0 = 0.0
     try:
         ahead = [q for f, q in s.queue() if f < ticket]
-        wait0 = wait_estimate(s.holders() + [dict(q, started=time.time(), estimate=history_estimate(history(), q["name"]) or 60)
-                                            for q in ahead], s.free_count() - sum(q["slots"] for q in ahead), need, time.time())
-        # (a build is not refused on its estimate: a compiler cache's hits make it a guess; it waits as any run)
-        if not exempt and opts["kind"] != "build" and est is not None and wait0 + est > MOST_S:
+        hs = s.holders()
+        wait0 = wait_estimate(with_estimates(hs, hist) + [dict(q, started=time.time()) for q in with_estimates(ahead, hist)],
+                              s.free_count() - sum(q["slots"] for q in ahead), need, time.time())
+        # (Stage 283) told at once, never after the whole wait: the wait alone (a build's own length a guess: a
+        # compiler cache's hits), or the wait and the run, past LOCAL_MOST_S
+        long_by = wait0 + (est or 0) if opts["kind"] != "build" else wait0
+        if not exempt and long_by > MOST_S and wait0 != float("inf"):  # (unknown: slots held by none it can see)
             log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": 0, "run_s": 0, "rc": 75,
-                 "refused": f"wait {wait0:.0f} s + run {est:.0f} s", "worktree": os.path.basename(ROOT)})
-            return refuse(name, f"would take about {(wait0 + est) / 60:.1f} min here (a wait of {wait0:.0f} s for "
-                                f"{need} slots, then about {est:.0f} s)", opts["hint"])
+                 "refused": f"wait {wait0:.0f} s + run {est or 0:.0f} s", "wait_est": round(min(wait0, 1e6), 1),
+                 "worktree": os.path.basename(ROOT)})
+            return refuse(name, f"would take about {long_by / 60:.1f} min here (a wait of {wait0:.0f} s for "
+                                f"{need} slots" + (f", then about {est:.0f} s" if est and opts["kind"] != "build" else "")
+                                + f"; held: {held_text(hs, hist, time.time())})", opts["hint"])
         said = False
         while True:
-            head = s.queue()
-            if head and head[0][0] == ticket and s.try_take(need):
+            q = s.queue()
+            mine = [i for i, (f, _) in enumerate(q) if f == ticket]
+            at_head = bool(q) and q[0][0] == ticket
+            if at_head and s.try_take(need):
                 break
+            # (Stage 283) a short run takes slots the runs ahead cannot use yet, if it ends before any of them could
+            # start (each one's wait from what holds the slots now): it delays none of them
+            if not at_head and mine and est is not None:
+                hs = with_estimates(s.holders(), hist)
+                free = s.free_count()
+                ahead_waits = [wait_estimate(hs, free, a["slots"], time.time()) for _, a in q[:mine[0]]]
+                if backfills(est, free, need, ahead_waits) and s.try_take(need):
+                    break
             waited = time.time() - t0
             if not said and waited > 5:
                 hs = s.holders()
-                print(f"slots: {name}: waiting for {need} of {SLOTS} slots (held: "
-                      + ", ".join(f"{h['name']} {h['slots']}" for h in hs[:4]) + ")", file=sys.stderr, flush=True)
+                print(f"slots: {name}: waiting for {need} of {SLOTS} slots (held: {held_text(hs, hist, time.time())})",
+                      file=sys.stderr, flush=True)
                 said = True
             if not exempt and waited > WAIT_MOST_S:
+                # (Stage 283) a wait that ran past its estimate is not thrown away when the slots are a minute off
+                hs = with_estimates(s.holders(), hist)
+                left = wait_estimate(hs, s.free_count(), need, time.time())
+                if left <= GRACE_S and waited <= WAIT_MOST_S + 2 * GRACE_S:
+                    time.sleep(POLL_S)
+                    continue
                 log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": waited, "run_s": 0,
-                     "rc": 75, "refused": "waited too long", "worktree": os.path.basename(ROOT)})
-                return refuse(name, f"waited {waited:.0f} s for slots", opts["hint"])
+                     "rc": 75, "refused": "waited too long", "wait_est": round(min(wait0, 1e6), 1),
+                     "worktree": os.path.basename(ROOT)})
+                return refuse(name, f"waited {waited:.0f} s for slots (held: {held_text(hs, hist, time.time())})",
+                              opts["hint"])
             time.sleep(POLL_S)
     finally:
         try:
@@ -346,7 +405,8 @@ def run(argv):
     wait_s = time.time() - t0
     hpath = os.path.join(s.d, "holders", f"{os.getpid()}.json")
     with open(hpath, "w") as f:
-        json.dump({"pid": os.getpid(), "name": name, "slots": need, "started": time.time(), "estimate": est}, f)
+        json.dump({"pid": os.getpid(), "name": name, "slots": need, "started": time.time(), "estimate": est,
+                   "kind": opts["kind"]}, f)
     t1 = time.time()
     try:
         rc = subprocess.run(cmd, env=dict(os.environ, SLOTS_HELD=str(need))).returncode
@@ -369,6 +429,7 @@ def run(argv):
             pass
     log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": round(wait_s, 1),
          "run_s": round(run_s, 1), "rc": rc, "estimate": est and round(est, 1), "local": local or None,
+         "wait_est": round(min(wait0, 1e6), 1),
          "reason": os.environ.get("REASON") if local else None, "worktree": os.path.basename(ROOT)})
     if not exempt and wait_s + run_s > MOST_S:
         print(f"!! slots: {name} took {(wait_s + run_s) / 60:.1f} min here (over LOCAL_MOST_S): next time on GitHub's "
@@ -429,8 +490,13 @@ def gpu(argv):
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         h = read_json(holder, {}) or {}
+        # (Stage 283) with the holder's time left, from its past runs: a batch's end can be planned for
+        est = history_estimate([x for x in history() if x.get("kind") == "gpu"], h.get("name"))
+        left = est - (time.time() - h.get("started", time.time())) if est else None
         print(f"slots: {name}: waiting for the GPU (held by {h.get('name', '?')} in {h.get('worktree', '?')}, "
-              f"pid {h.get('pid', '?')})", file=sys.stderr, flush=True)
+              f"pid {h.get('pid', '?')}" + ("" if left is None else f", about {left / 60:.0f} min left by its past runs"
+                                                if left > 0 else f", over its usual {est / 60:.0f} min") + ")",
+              file=sys.stderr, flush=True)
         fcntl.flock(fd, fcntl.LOCK_EX)
     waited = time.time() - t0
     with open(holder, "w") as f:
@@ -459,9 +525,10 @@ def status():
     s = Slots()
     hs = s.holders()
     print(f"slots: {s.free_count()} of {SLOTS} free")
-    for h in hs:
-        print(f"  holds {h['slots']}: {h['name']} (pid {h['pid']}, for {time.time() - h['started']:.0f} s"
-              + (f", about {h['estimate']:.0f} s" if h.get("estimate") else "") + ")")
+    for h in with_estimates(hs, history()):
+        left = h["estimate"] - (time.time() - h["started"])
+        print(f"  holds {h['slots']}: {h['name']} (pid {h['pid']}, for {time.time() - h['started']:.0f} s, "
+              + (f"about {left:.0f} s left)" if left > 0 else f"over its {h['estimate']:.0f} s)"))
     for _, q in s.queue():
         print(f"  waits for {q['slots']}: {q['name']} (pid {q['pid']}, for {time.time() - q['asked']:.0f} s)")
     g = read_json(os.path.join(s.d, "gpu.json"), None)
@@ -478,7 +545,11 @@ def report(hours=24.0):
         print(f"{kind:28s} {n:5d} {over:5d} {p90:7.0f} {longest:10.0f}")
     refused = [h for h in history() if h.get("rc") == 75 and h.get("at", 0) > time.time() - hours * 3600]
     if refused:
-        print(f"refused (sent to GitHub's runners): {len(refused)}")
+        waited = [h.get("wait_s", 0) for h in refused]
+        late = [w for w in waited if w > 5]
+        # (Stage 283) a refusal costs what was waited first: at once is the rule's aim
+        print(f"refused (sent to GitHub's runners): {len(refused)}, {len(refused) - len(late)} at once, {len(late)} "
+              f"after waiting ({sum(late) / 60:.0f} min waited for nothing)")
     return 0
 
 
@@ -502,6 +573,18 @@ def self_test():
     assert wait_estimate(hs, 0, 9, 50) == float("inf")
     over = [{"slots": 2, "started": 0, "estimate": 10}]
     assert wait_estimate(over, 0, 2, 100) == 25.0   # past its estimate: a quarter of what it ran
+    # (Stage 283) estimates for runs without one: their key's past runs, else their kind's usual, else 60 s
+    hist = [{"key": "gate", "kind": "gate", "run_s": 90, "rc": 0}, {"key": "x", "kind": "test", "run_s": 30, "rc": 0},
+            {"key": "y", "kind": "test", "run_s": 50, "rc": 0}]
+    assert typical(hist, "test") == 40 and typical(hist, "build") == 60.0
+    filled = with_estimates([{"name": "gate", "kind": "gate"}, {"name": "z", "kind": "test"},
+                             {"name": "w", "kind": "test", "estimate": 7}], hist)
+    assert [r["estimate"] for r in filled] == [90, 40, 7], filled
+    # a short run fills slots the runs ahead cannot use yet; a long one, or one without an estimate, does not
+    assert backfills(30, 4, 2, [60, 200]) and not backfills(90, 4, 2, [60]) and not backfills(None, 4, 2, [60])
+    assert not backfills(10, 1, 2, [60]) and backfills(10, 2, 2, [])
+    assert "land 6 (about 40 s left)" in held_text([{"name": "land", "slots": 6, "started": 0, "estimate": 50}], [], 10)
+    assert "(over its 5 s)" in held_text([{"name": "g", "slots": 2, "started": 0, "estimate": 5}], [], 10)
     # the report: by kind, over the rule, the 90th percentile
     rows = report_rows([{"at": 10, "kind": "build", "wait_s": 0, "run_s": 30}, {"at": 10, "kind": "build", "wait_s": 200, "run_s": 200},
                         {"at": 10, "kind": "gpu", "wait_s": 0, "run_s": 900, "local": "gpu"}, {"at": 0, "kind": "old", "run_s": 1}], 5)
