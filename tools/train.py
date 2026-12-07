@@ -29,6 +29,7 @@ Each branch's outcome is in its state (tools/land.py's <branch>.json: "train": q
 records, failed), which `make land` waits on and prints. The conductor's log: land/train.log.
 """
 import fcntl
+import glob
 import json
 import os
 import re
@@ -183,16 +184,19 @@ def versioned(scratch, n):
 
 # ------------------------------------------------------------------------------------------------ the gates
 
-def fast_tier(scratch):
-    env = dict(os.environ, LEVEL="commit", GATE_QUEUE="0", GATE_NICE="0", GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"),
+def fast_tier(scratch, tip):
+    env = dict(os.environ, SLOTS_WAIT_MOST_S=os.environ.get("LAND_TRAIN_SLOTS_WAIT_S", "60"), LEVEL="commit", GATE_QUEUE="0", GATE_NICE="0", GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"),
                GATE_TEST_BUDGET_S=os.environ.get("GATE_TEST_BUDGET_S", "30"))
     env.pop("GATE_QUEUE_HELD", None)
-    logf = os.path.join(L.cache_dir(), "train.gate.log")
+    logf = os.path.join(L.cache_dir(), f"train.gate.{tip[:9]}.log")  # (a train's own: the next's does not hide it)
+    for f in glob.glob(os.path.join(L.cache_dir(), "train.gate.*.log")):  # (a week's kept)
+        if os.path.getmtime(f) < time.time() - 7 * 86400:
+            os.unlink(f)
     slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots",
              os.environ.get("JOBS", str(max(1, (os.cpu_count() or 2) // 2))), "--kind", "gate", "--name", "train", "--"]
     with open(logf, "w") as f:
         rc = subprocess.run(slots + ["./gates.sh"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
-    return "ok" if rc in (0, 75) else "fail", logf  # (75: no slots within LOCAL_MOST_S: left to CI's full gate)
+    return "ok" if rc in (0, 75) else "fail", logf  # (75: no slots within a minute: left to CI's full gate)
 
 
 def passed_before(tip, entries, diff=None, state=None):
@@ -301,7 +305,7 @@ def conduct_once(entries):
     log(f"the train {tip[:9]} on main's {main_tip[:9]}: {', '.join(names)}")
     for e, _ in carried:
         outcome(e["branch"], "on its way", train_with=names)
-    local, logf = fast_tier(scratch)
+    local, logf = fast_tier(scratch, tip)
     state, url = ("failed", logf) if local != "ok" else ci_gate(tip, [e for e, _ in carried])
     log(f"the train {tip[:9]}: {'local tier failed' if local != 'ok' else 'CI ' + state} {url}")
     if state == "ok":
@@ -338,8 +342,8 @@ def conduct_once(entries):
         with Queue() as q:
             q.items = dequeued(q.items, {e["branch"]})
         outcome(e["branch"], "failed", train_url=url, train_rerun=None,
-                train_hint=f"its log: gh run view {run_of(url)} --log-failed; "
-                           "fixed on the branch, make land again")
+                train_hint=(f"its log: gh run view {run_of(url)} --log-failed" if run_of(url) else
+                            f"the train's local tier failed: its log {url}") + "; fixed on the branch, make land again")
         log(f"{e['branch']}: failed alone: out of the queue")
         return []
     first = [e for e, _ in carried][:halves(len(carried))]
@@ -418,6 +422,18 @@ def show_queue(args=None):
         s = L.load_state(it["branch"])
         print(f"  {i}. {it['branch']} at {it['tip'][:9]}, signed off {time.strftime('%H:%M', time.localtime(it['at']))}: "
               f"{s.get('train', 'queued')}")
+    # the outcomes of the last day's trains, the branches out of the queue (landed, left out, failed)
+    queued = {it["branch"] for it in items}
+    done = []
+    for f in glob.glob(os.path.join(L.cache_dir(), "*.json")):
+        b = os.path.basename(f)[:-5]
+        s = L.load_state(b) if b not in queued and b != "queue" else {}
+        if s.get("train") and s.get("train_at", 0) > time.time() - 86400:
+            done.append((s["train_at"], b, s))
+    for at, b, s in sorted(done, reverse=True):
+        print(f"  {time.strftime('%H:%M', time.localtime(at))} {b}: {s['train']}"
+              + (f" ({s['train_url']})" if s.get("train_url") else "")
+              + (f": {s['train_hint']}" if s.get("train_hint") and s["train"] != "landed" else ""))
     return 0
 
 

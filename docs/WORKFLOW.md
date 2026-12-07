@@ -143,7 +143,8 @@ repository.
   conductor takes every branch in the queue at once: on main's tip, in a scratch worktree (`.claude/worktrees/train`),
   each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
   that conflicts with main or with one before it, or whose sessions' records the merge marks for re-recording, is left
-  out with its reason and hint. The train's fast tier runs here, then **one** CI full gate on `land/train` for them all
+  out with its reason and hint. The train's fast tier runs here (if the machine's slots are free within a minute,
+  `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
   (`--atomic`, `--force-with-lease` on main's tip), the primary checkout fast-forwarded, the verifier told, the others'

@@ -63,8 +63,21 @@ On a main of its own (`LAND_MAIN=dry/main` from main's f88fac21f, `LAND_STATE_DI
 
 | train | branches | expected | what happened |
 |---|---|---|---|
-| 1 | 901, 902 (good) | one gate, both landed | |
-| 2 | 903 (a failing self-test), 904 (good), 905 (conflicts with 901) | 905 left out; 903 and 904 halved: 903 fails alone, 904 lands | |
+| 1 | 901, 902 (good) | one gate, both landed | one CI gate (2.5 min: the result cache), both landed at once: `Merge Stage 901`, `Stage 902: main merged (Stages 901)`, `Merge Stage 902` |
+| 2 | 903 (a failing self-test), 904 (good), 905 (conflicts with 901) | 905 left out; 903 and 904 halved: 903 fails alone, 904 lands | 905 left out at once (`conflict`, its file and hint); 903+904 failed on CI (2.5 min), halved; 903 alone failed in the local tier, out of the queue; 904 alone passed CI and landed, 22 min after it was queued |
+
+What the dry run changed:
+
+- **The train waited for CI's queue** (at most 10 min while over 6 runs were queued or running): `ci.py queue`
+  counts the running too, so with a few sessions at work it always waited, and for nothing: GitHub queues the run
+  as it would later, and the train is the run every land waits for. Removed.
+- **The local tier waited 5 minutes for slots** (another session's land held them) before it was left to CI, in
+  each train. A train's local tier now waits at most a minute (`LAND_TRAIN_SLOTS_WAIT_S`, `tools/slots.py`'s
+  `SLOTS_WAIT_MOST_S`): it saves CI a run where a failure shows cheaply, never time where the machine is busy.
+- Each train's local tier has its own log (`land/train.gate.<tip>.log`, a week's kept): the next train's had hidden
+  903's. A branch failing in the local tier is told its log, not a CI run's command.
+- `tools/train.py queue` shows the last day's outcomes beside the queue (landed, left out, failed, with the run or
+  the hint).
 
 ## 4. Open
 
@@ -76,5 +89,5 @@ On a main of its own (`LAND_MAIN=dry/main` from main's f88fac21f, `LAND_STATE_DI
 |---|---|---|
 | 1 | `tools/train.py`: queue, conductor, train, halving, rerun, atomic land; self-test (ctest `train_self_test`) | done |
 | 2 | `tools/land.py`: `make land` queues (`LAND_TRAIN`), a refresh pushes nothing, `LAND_STATE_DIR` | done |
-| 3 | the dry run on `dry/main` with real CI | |
-| 4 | docs: WORKFLOW "Landing", ARCHITECTURE, CHANGELOG | |
+| 3 | the dry run on `dry/main` with real CI; its four fixes | done |
+| 4 | docs: WORKFLOW "Landing", ARCHITECTURE, CHANGELOG | done |
