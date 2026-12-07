@@ -1582,7 +1582,11 @@ bool Ui::locate(std::string_view what, float &x, float &y) const {
 		return false;
 	}
 	if (impl_->room_name(what)) {
+		const bool by_view = Impl::in_view(x, y);
 		impl_->to_screen(x, y); // where the view shows it (Stage 42; Stage 290: a panel's as it is)
+		if (by_view && !Impl::in_view(x, y)) {
+			return false; // (Stage 290) the bench's, past the view's part of the screen: not on the screen
+		}
 	}
 	return true;
 }
