@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 274; the impact map on Linux, nightly again)
+## 0.279.2 (2026-12-07, Stage 274; the impact map on Linux, nightly again)
 
 - `docs/TDD_274_IMPACT_LINUX.md`. **Tooling only**: every digest, record and session as it was.
   - **`impact.yml`** (what each test entry reaches: the result cache's keys, the sanitizers' cover) runs on Linux's
