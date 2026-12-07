@@ -161,14 +161,43 @@ MAIN = os.environ.get("LAND_MAIN", "main")
 
 
 def pre(args, rounds=None):
-    """Main merged into a scratch copy of the branch, and the fast tier on it; again if main moved meanwhile."""
-    rounds = PRE_ROUNDS if rounds is None else rounds
+    """Main merged into a scratch copy of the branch, and the fast tier on it; again if main moved meanwhile (Stage
+    285: not under the train, which gates what lands on the main it lands on: a merge with the new main checked)."""
+    rounds = (PRE_ROUNDS if LAND_TRAIN != "1" else 1) if rounds is None else rounds
     rc = pre_once(args)
     while rc == 0 and rounds > 1 and load_state(branch()).get("main_tip") != out("rev-parse", MAIN):
         rounds -= 1
         print("land pre: main moved while it ran: again on main's new tip")
         rc = pre_once(argparse.Namespace(**{**vars(args), "force": False}))
+    if rc == 0 and LAND_TRAIN == "1":
+        moved_on(branch())
     return rc
+
+
+def merge_conflicts(tip, onto, cwd=ROOT):
+    """(Stage 285) The files a merge of TIP and ONTO would leave in conflict ([] for a clean merge), without a
+    worktree: git merge-tree."""
+    r = git("merge-tree", "--write-tree", "--name-only", "--no-messages", tip, onto, cwd=cwd, check=False)
+    if r.returncode == 0:
+        return []
+    lines = r.stdout.split("\n")[1:]
+    return [l for l in lines if l.strip()] or ["(the merge failed)"]
+
+
+def moved_on(b):
+    """(Stage 285) Main moved after the pre-land's merge: under the train its CI verdict stands (the train's own gate
+    runs on the main it lands on, from this pre-land's results), so no CI again; only whether it still merges."""
+    s = load_state(b)
+    main_tip = out("rev-parse", MAIN)
+    if not s.get("main_tip") or s["main_tip"] == main_tip:
+        return
+    files = merge_conflicts(s.get("branch_tip", "HEAD"), main_tip)
+    if files:
+        print(f"land pre: main moved since (to {main_tip[:9]}) and now conflicts in {', '.join(files[:8])}: merge main "
+              "in by hand, then make pre-land again")
+    else:
+        print(f"land pre: main moved since (to {main_tip[:9]}) and still merges cleanly: the verdict stands; the train "
+              "gates the land on the main it lands on (not run again: Stage 285)")
 
 
 SIGN_OFF_ONLY = re.compile(r"^(CHANGELOG\.md|docs/TDD_\d+_[\w-]+\.md)$")
@@ -331,9 +360,11 @@ def pre_once(args):
     trees, primary = worktrees()
     here = trees.get(b, ROOT)
     scratch = here.rstrip("/") + ".land"
-    # (Stage 193) the merges pushed to CI carried over: a sign-off's pre-land finds its twin among them
+    # (Stage 193) the merges pushed to CI carried over: a sign-off's pre-land finds its twin among them; (Stage 285)
+    # and the train's outcome (tools/train.py: the banner, make land-status), which a pre-land does not change
     save_state(b, {"branch_tip": tip, "main_tip": main_tip, "result": "running", "started": int(time.time()),
-                   "scratch": scratch, "pid": os.getpid(), **{k: s[k] for k in ("ci_sha", "ci_shas") if k in s}})
+                   "scratch": scratch, "pid": os.getpid(),
+                   **{k: v for k, v in s.items() if k in ("ci_sha", "ci_shas") or k.startswith("train")}})
     if not os.path.isdir(scratch):
         git("worktree", "add", "--detach", scratch, tip)
     else:
@@ -785,6 +816,20 @@ def self_test(args):
     assert verdict_line("stage-1", {"result": "ci-failed", "ci_url": "u"}, 1) == "PRE-LAND FAILED: stage-1 (ci-failed) (u)"
     assert verdict_line("stage-1", {"result": "ok"}, 1).startswith("PRE-LAND FAILED")  # (an rc's failure wins)
     assert "conflict" in verdict_line("stage-1", {"result": "conflict", "conflicts": ["a.md"]}, 1)
+    # (Stage 285) whether a branch still merges with a main that moved: git merge-tree, no worktree
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        def g(*a):
+            return subprocess.run(["git", *a], cwd=d, env=env, capture_output=True, text=True, check=True).stdout.strip()
+        g("init", "-q", "-b", "m")
+        open(os.path.join(d, "a"), "w").write("1\n")
+        g("add", "a"); g("commit", "-qm", "base")
+        g("checkout", "-qb", "x"); open(os.path.join(d, "a"), "w").write("2\n"); g("commit", "-qam", "x")
+        g("checkout", "-q", "m"); open(os.path.join(d, "b"), "w").write("b\n"); g("add", "b"); g("commit", "-qm", "clean")
+        assert merge_conflicts("x", "m", cwd=d) == []
+        open(os.path.join(d, "a"), "w").write("3\n"); g("commit", "-qam", "clash")
+        assert merge_conflicts("x", "m", cwd=d) == ["a"], merge_conflicts("x", "m", cwd=d)
     print("land: self-test ok")
     return 0
 
