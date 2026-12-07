@@ -37,6 +37,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NCPU = os.cpu_count() or 4
 SLOTS = int(os.environ.get("LOCAL_SLOTS") or max(2, NCPU - 2))
 MOST_S = float(os.environ.get("LOCAL_MOST_S", "300"))
+# (Stage 276) the longest wait for slots, if shorter (a train's local tier: CI's gate runs it all anyway)
+WAIT_MOST_S = min(MOST_S, float(os.environ.get("SLOTS_WAIT_MOST_S") or MOST_S))
 EXEMPT = ("gpu", "only")
 POLL_S = 0.5
 
@@ -331,7 +333,7 @@ def run(argv):
                 print(f"slots: {name}: waiting for {need} of {SLOTS} slots (held: "
                       + ", ".join(f"{h['name']} {h['slots']}" for h in hs[:4]) + ")", file=sys.stderr, flush=True)
                 said = True
-            if not exempt and waited > MOST_S:
+            if not exempt and waited > WAIT_MOST_S:
                 log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": waited, "run_s": 0,
                      "rc": 75, "refused": "waited too long", "worktree": os.path.basename(ROOT)})
                 return refuse(name, f"waited {waited:.0f} s for slots", opts["hint"])
