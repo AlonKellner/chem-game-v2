@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 290; the panels fixed under the zoom, an experiment opened fitted to its items)
+
+- `docs/TDD_290_FITTED_VIEW.md` (GAME_SPEC §13.1). The view is the screen's: every lab digest, save, session and
+  golden reading as it was.
+  - **Only the bench zooms**: the cabinet with its trash and the outbox stay where they are at every zoom and pan,
+    drawn, named, located, read aloud and lit as at 1x; the wheel over them scrolls them and never zooms; an item is
+    carried across the seam either way.
+  - **An experiment opens fitted to its placed items**: their box with a quarter of its size of margin on each side,
+    at most 4x; an empty bench opens on its centre at 2x. Home and Ctrl/Cmd+0 go back to it; "whole" (1x, journal
+    input `w`) and "fit" buttons in the view's corner.
+  - **The optical pass clips the bench's bodies at the view's rect** (a tenth header vector), and the resample keeps
+    the panels' settled pixels through a zoom.
+  - **Plays and pupils press "whole"** to reach a square or an item of the bench past the view.
 ## 0.289.2 (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)
 
 - `docs/TDD_286_GPU_SNAPSHOT.md`. Tooling only: every digest, record and session as it was.

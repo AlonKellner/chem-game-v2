@@ -13,7 +13,8 @@ wavelength belongs to which color on the visible spectrum."
 
 The user's decisions:
 - **The zoom** is a camera on the room only. The top bar, the readout and the panels stay as they are. It is
-  a real re-layout of the scene, not a magnified picture.
+  a real re-layout of the scene, not a magnified picture. (Stage 290, the user: the cabinet, its trash and the
+  outbox leave the camera too; only the bench and the wall above it zoom. `docs/TDD_290_FITTED_VIEW.md`.)
 - **The primaries** are smooth design Gaussians. There are no narrow emission lines yet.
 - **The reading** is the light that reaches the eye from the probe's point, at 1 nm. The probe's own head
   and cable are not in it.

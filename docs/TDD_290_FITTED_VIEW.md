@@ -1,0 +1,149 @@
+# TDD 290: the panels fixed under the zoom, an experiment opened fitted to its placed items (Stage 290)
+
+GAME_SPEC §13.1 ("The view of the room"), §13 (the input table, the journal's inputs). The user's ask (2026-12-07):
+
+> The zoom should not move the cabinet. Also, the default zoom should not be the full lab, but a centered view which
+> includes all placed lab parts with some reasonable margin (25% or something?) Zooming out until the full lab is in
+> view is fine, but by default, when an experiment starts it should fit to the placed lab items. If there are no
+> placed lab items, the default should be the center of the lab, at 2x zoom.
+
+The user's decisions (asked before the plan):
+- **The outbox is fixed too.** The cabinet with its trash and the outbox stay where they are on the screen. Only the
+  bench and the wall above it zoom.
+- **Home is the fit.** Home and Ctrl/Cmd+0 go to the fit. A "whole" button goes to 1x, and a "fit" button shows
+  whenever the view is not the fit.
+- **The fit is capped at 4x.**
+
+This changes Stage 42's decision (`TDD_42_VIEWER.md`: the cabinet was "a camera on the room", zoomed with it) and the
+note in `TDD_241_CABINET_TABS.md`. Both now point here.
+
+**Bit:** no lab digest, save, session or golden reading moves: the view is the screen's, not the lab's. What moves:
+- the screen's first view;
+- the screenshots' and the pass cost's starting frames (§5);
+- the per-pixel source's header (a tenth vector) and the host's resample pass (§3).
+
+## Phases
+
+| Phase | What | Status |
+|---|---|---|
+| 290.1 | The view's rect is the bench's (`VIEWED`): a piecewise map, the panels at identity; draw list clipped to the view | Done |
+| 290.2 | Names, `locate`, the accessibility tree, the wheel and the carry across the seam, each by its own region | Done |
+| 290.3 | The optics: the panels' bodies at identity, the bench's clipped at the view's rect (shader, CPU reference, host resample) | Done |
+| 290.4 | The first view: `view_fit` (25 % margin, at most 4x) of the placed items, or the centre at 2x; Home to it; "whole" and "fit" buttons; journal input `w` | Done |
+| 290.5 | Plays and pupils press "whole" for a name of the bench past the view, as a person would | Done |
+| 290.6 | Records, the GPU's pictures and cost, the user's look | In progress |
+
+## 1. The view's rect: the bench's alone
+
+`VIEWED = {240, 64, 1150, 696}` (`ui_impl.hpp`): from the cabinet's right edge to the room's, and from the room's top
+to the outbox's. That covers the bench, its labels and the wall above it. `VIEW_ROOM` is that rect, so the `View`
+maths of Stage 42 (`view_within`, `view_zoomed`, `view_panned`) are unchanged. At 1x it maps to itself, and a 1x screen
+is drawn exactly as before.
+
+The map is **piecewise**: a layout point inside `VIEWED` goes through the view; a point outside it (the cabinet,
+x < 240, and the strip under the view, y ≥ 760, where the outbox stands) is drawn where it is. The rect is the same
+in screen and layout coordinates, so one test picks the region either way. The helpers are `Impl::in_view`,
+`to_screen`, `to_layout`, `scale_at`, `on_view` and `on_screen` (a rect by its centre).
+
+**The draw list.** While zoomed, what the room's layer draws for the bench is clipped to the view's rect, so a zoomed
+item never paints over a panel:
+- rectangles are intersected;
+- lines are clipped by Liang–Barsky;
+- polygons are clipped by Sutherland–Hodgman;
+- circles and text are dropped when their anchor is outside.
+
+The wall's own fill is now drawn unzoomed (room_paint 0). The zoomed background fills of Stage 42 are gone: the wall
+is the same at every scale.
+
+## 2. Names, the wheel, the carry
+
+- **Names.** `room_name` still says which names are the room's, but `locate` and `name_at` map each by its own
+  region. The cabinet's names (`item:` in the cabinet, `drawer:`, `tab:`, `tubing:new`, the trash) and the outbox's
+  locate at the same points at 1x and at 4x. A bench name whose point the view does not show is **not on the
+  screen**: `locate` returns false, as for a list's row scrolled away.
+- **The accessibility tree** places the room's elements by `on_screen`.
+- **The wheel** over a panel scrolls it and never zooms. Stage 42's test of `CABINET.has` was in screen coordinates;
+  under a zoom it scrolled the cabinet over a strip of the bench. That was a bug, and it is gone with the map.
+- **The carry across the seam.** The pointer is converted by the region it is in. An item taken from the cabinet is
+  set on a zoomed bench at the square under the pointer; a bench item is let go over the trash, the cabinet or the
+  outbox, and taken back. A person-paced test carries a beaker and a flask across the seam at 1x and at 3x, and the
+  lab's outcomes are the same (`test_view.cpp`, Stage 290).
+
+## 3. The optics
+
+- **The panels' bodies** (the cabinet's, the trash's, the outbox's) are composed at identity × the pixel scale. Only
+  the bench's bodies go through `at_view`, each by where its middle is (`ui_readout.cpp`). The panels' cut-outs and
+  the grid seen through their glass are at identity.
+- **A tenth header vector** (`HEADER_VECS` 9 → 10): the view's rect in pixels, zero at 1x. `beyond_view(p)` and
+  `of_view(body)` (a body not in a panel, not a flat layer) make a bench body hidden past the view (`hidden_at`), and
+  `ray_met` does not meet one there. The CPU reference (`optics_reference.cpp`) holds the same rule at its three
+  sites. A ray from a cabinet jar no longer meets a zoomed beaker drawn over the cabinet's place.
+- **The panels' glassware axis snap** (`optics_scene.cpp`) uses the panel's own pixel (`panel_pixel`) and origin, so a
+  jar's walls fall on the same pixels at every zoom.
+- **The resample** (the host's `OPTICS_RESAMPLE_PASS` and its CPU twin in `optics_pixel_host.inc`): a pixel outside
+  the view's rect is carried from where it is (an identity affine) and counts as covered. The panels keep their
+  settled pixels through every zoom and pan.
+- **Budgets.** `tools/shader_budget.json` (7080 code lines, 284 functions) and `tools/pass_budget.json` were written
+  again: the resample pass grows about 3.4 %, by the rect's test.
+
+## 4. The first view
+
+- **The fit.** `view_fit(room, box, margin = 0.25, most = 4)` (`view.hpp`) grows the box by a quarter of its width
+  and height on each side. Its scale is the least of `most` and the room's width and height over the grown box's.
+  The view is centred on the box, then held within the room (`view_within`): near the bench's edge the fit is not
+  centred.
+- **The empty bench.** `view_centred(room, 2)` shows the room's centre at 2x.
+- **The placed items' box** (`placed_bounds`) is the union of each drawn item's rect: place bench, on, under, in or
+  circuit, visible, not on a tray, with its centre in the view. Each tubing's path is added too.
+- **Where it applies.** The first view is taken:
+  - when a lab opens (`Ui::open`, unless a resume point is restored: screen work keeps its own view, held within
+    the room);
+  - at each experiment's start (`begin`: open, choose, reset, load);
+  - in author mode and the recorder, an empty bench at 2x.
+
+  It is a pure function of the lab's state, so a replay of a reset or an open reaches the same view.
+- **Home and the buttons.** Home and Ctrl/Cmd+0 (`reset_view`, the journal's `o`) go to the first view. Two buttons
+  sit in the view's top-right corner:
+  - "whole", shown whenever the view is not 1x, goes to 1x (the new journal input `w`, `Ui::whole_view`, locate
+    name `view:whole`);
+  - "fit", shown whenever the view is not the first view (`view:fit`).
+
+  The scale is written beside them ("2.5x").
+- **Deviations from the plan.**
+  - The buttons are in the view's corner, not the top bar: the author mode's top bar has no room for two more.
+  - No `cg_ui_whole`: the host never presses "whole" itself. A person presses it as a button, through the pointer;
+    Home goes through `cg_ui_key` as before.
+
+## 5. Plays, pupils and the tests
+
+- **Off-view targets.** A play's or a pupil's gesture whose target is a name of the bench past the view
+  (`lab::scroll_to`, `play.cpp`) presses "whole" first, as a person who cannot see the square would. An item counts
+  when it stands on the bench, not in the cabinet, the outbox or the trash. A drag locates where it goes before it
+  takes anything. `lab_tests.limits.7` (the spectrophotometer set "at the left", past a titration's fit) found this.
+- **The tests (`test_view.cpp`).** Stage 42's cases start whole (`Hand(true)`). The new cases:
+  - `view_fit` and `view_centred` alone;
+  - titration and boiling open fitted, an empty bench at 2x on the centre, and reset and Home back to the fit;
+  - the panels' names, points and texts the same at 4x after a pan, the wheel over them never zooming, and no bench
+    line drawn above or beside the view;
+  - the optics clip: a flask carried to the outbox, the cabinet's cover at no zoom over its 1x, the strip under the
+    view the same. The self-test zeroes the tenth vector, and the clip is gone;
+  - the carry across the seam at a person's pace, at 1x and at 3x.
+- **The Godot host's smoke** (`test_host_smoke.gd`) zooms from the first view, Home goes back to it, and the wheel
+  over Supplies keeps the scale.
+
+## 6. Measurements
+
+(Filled as the stage's runs come back: pass-ab, records, screenshots, pass cost.)
+
+## 7. Open
+
+- **Panel bodies crowd the scene's grid at zoom.** The grid's squares are the pixel's size × `GRID_SQUARE`, and a
+  panel's bodies stay at 1x. While the supplies' pictures are not yet captured, more bodies of a jar can fall into
+  one square at zoom than at 1x (`GRID_SLOTS` = 15). Nothing was seen to drop, but the grid is the room's, not the
+  view's.
+- **The panels' refraction** uses the room-wide wall and gap pixels (`wall_px`, `gap_px`), scaled by the zoom. A
+  panel's jar at 4x takes refraction offsets for walls four times as thick as at 1x. The snap is at the panel's
+  pixel (§3), so the walls stay on their pixels and only the bend through them can differ. This has not yet been
+  judged by eye: the user's look (§6) decides whether it waits.
+- **A line across the seam** (a lead, a tube's segment) is mapped by its midpoint's region: one from the bench into a
+  panel is drawn either zoomed or not as a whole, then clipped.

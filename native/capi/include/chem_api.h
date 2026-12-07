@@ -476,9 +476,10 @@ CG_API const char *cg_ui_take_spoken(cg_ui *ui);
 CG_API int cg_ui_speak(cg_ui *ui);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
 
-/* The view of the room (GAME_SPEC §13.1, Stage 42): zoomed by `factor` about a point of the screen (a wheel's
+/* The view of the room (GAME_SPEC §13.1, Stage 42; Stage 290: the bench's alone, the cabinet and the outbox fixed,
+ * an experiment opened fitted to its placed items): zoomed by `factor` about a point of the screen (a wheel's
  * notch, a pinch; over a panel nothing), moved by a hand's drag of (dx, dy) screen pixels, and what it is: its
- * scale and the layout's point at the room's top-left corner (view[3]). */
+ * scale and the layout's point at the view's top-left corner (view[3]). Home goes to the fit (cg_ui_key). */
 CG_API void cg_ui_zoom(cg_ui *ui, float x, float y, float factor);
 CG_API void cg_ui_pan(cg_ui *ui, float dx, float dy);
 CG_API void cg_ui_view(cg_ui *ui, float view[3]);
