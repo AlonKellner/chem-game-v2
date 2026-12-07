@@ -1,7 +1,10 @@
 # (Stage 192, docs/WORKFLOW.md "CI") A branch's push: the commit gate on GitHub's runners, the check
-# `gate (commit) / verdict`. In shadow (Stage 192) it only informs: the local gates decide. A newer push to the branch
-# cancels the older run; the run waits DEBOUNCE seconds first, so a burst of pushes runs once. A push of a commit that
-# main already holds (make land pushes the landed branch) runs nothing.
+# `gate (commit) / verdict`. In shadow (Stage 192) it only informs: the local gates decide. A push of a commit that
+# main already holds (make land pushes the landed branch) runs nothing; (Stage 275) nor a push of documents alone
+# over a commit whose gate passed. (Stage 275) A newer push replaces a run still waiting, never one running: a burst of
+# pushes runs the first and the last, and the first's passes are in the gate state the last starts from. Before, each
+# push slept 180 s on a runner and cancelled the run before it (2026-12-05 to 07: 16 runner-hours asleep, 42 in
+# gates cancelled part way; tools/ci.py usage).
 name: stage
 on:
   push:
@@ -9,14 +12,14 @@ on:
 
 concurrency:
   group: stage-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
   actions: read
 
 jobs:
-  debounce:
+  decide:
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.wait.outputs.go }}
@@ -24,21 +27,31 @@ jobs:
       - id: wait
         env:
           GH_TOKEN: ${{ github.token }}
-          DEBOUNCE: "180"
         run: |
           s=$(gh api "repos/${{ github.repository }}/compare/main...${{ github.sha }}" --jq .status || echo unknown)
           if [ "$s" = behind ] || [ "$s" = identical ]; then
             echo "main holds ${{ github.sha }} already: nothing to gate"
             echo "go=false" >> "$GITHUB_OUTPUT"
           else
-            sleep "$DEBOUNCE"
-            echo "go=true" >> "$GITHUB_OUTPUT"
+            # (Stage 275) a push of documents alone (docs/, CHANGELOG.md) over a commit whose gate passed: nothing to
+            # gate (its pre-land checks the documents' entries); a gate cancelled or failed below it gates this one
+            before="${{ github.event.before }}"
+            files=$(gh api "repos/${{ github.repository }}/compare/$before...${{ github.sha }}" --jq '.files[].filename' 2> /dev/null || echo "?")
+            passed=$(gh api "repos/${{ github.repository }}/commits/$before/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.name | endswith("gate (commit) / verdict")) | .conclusion] | first // ""' 2> /dev/null || true)
+            if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '^(docs/|CHANGELOG\.md$)' && [ "$passed" = success ]; then
+              echo "documents alone over $before, whose gate passed: nothing to gate"
+              printf '%s\n' "$files"
+              echo "go=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "go=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
   gate:
     name: gate (commit)
-    needs: debounce
-    if: needs.debounce.outputs.go == 'true'
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
     uses: ./.github/workflows/gate.yml
     with:
       level: commit

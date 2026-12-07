@@ -8,6 +8,81 @@
   - The reads' tracer (`tests/support/trace_reads.c`) on Linux by `LD_PRELOAD`; `tools/impact.py` finds llvm's tools
     of clang's version; `impact.py check-map` fails a shard whose map traced no reads or ran no sources.
 
+## 0.279.1 (2026-12-07, Stage 275; CI's waste cut: the merge train's first part)
+
+- `docs/TDD_275_CI_WASTE.md`. **Tooling only**: every digest, record and session as it was. The user: land every
+  session's work as fast as possible, and spend CI on nothing unused. 2026-12-05 to 07: 440 runner-hours for 74 lands,
+  182 of them (41 %) on runs cancelled or superseded (`tools/ci.py usage`).
+  - **The commit gate** (`stage.yml`): a newer push replaces a run still waiting, never one running; no runner asleep
+    for 3 minutes before each gate (16 runner-hours), no gate cancelled part way (42); none for documents alone over
+    a commit whose gate passed.
+  - **The smoke and the determinism probe** run from main's verification once main is quiet, not after every land.
+  - **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** merge by themselves where two stages added lines
+    at one place (`tools/merge_added.py`): a refresh no longer stops on them.
+  - `tools/ci.py usage`: what CI spent, by workflow and by land, and what of it nothing used.
+
+## 0.279.0 (2026-12-07, Stage 279; the passes' budget held alike on every machine)
+
+- `docs/TDD_279_PASS_BUDGET.md` (GAME_SPEC §12.3 The pass's digest). **No behaviour**: a test's rule and its record.
+  ctest `shader_compiles` (Stage 259) failed on this Mac on main's own tree: it held a pass's counts to the
+  instruction where the tools are the record's and within 2 % on the runners, whose tools are others, so Stage 255's
+  six instructions more a pass landed there and then failed every session's commit gate here.
+  - **One allowance on every machine**: a pass may be up to 2 % over `tools/pass_budget.json`, whatever the tools;
+    the entry's line says when the counts are no longer the record's. A stage that adds to a pass still re-records
+    (`tools/pass_compile.py --write`); over 2 % it must.
+  - **The record made again** at main's tip (Stages 255 and 253: eight or nine instructions more in seven passes).
+
+## 0.273.0 (2026-12-07, Stage 273; accessibility: colour named, every slider by the arrows, readings said)
+
+- `docs/TDD_273_ACCESSIBILITY_COLOUR.md` (GAME_SPEC §13.18, its second part; §18 D29; the roadmap's T-COM-A11Y, its
+  second part; R-TEACH-5). **Every digest, record and session as it was**: the reader reads the scene, never the lab.
+  - **A vessel's colour named as drawn**: what the optical pass shows at the middle of what it holds, under the room's
+    light, named by ISCC–NBS's 29 Level 2 names (the nearest of Kelly 1958's 267 centroids by CIEDE2000) with its
+    lightness 0-100 (`lab/colour_names.hpp`; `data/colour_names.json`, made ahead by `tools/colour_names.py` through
+    the 1943 Munsell renotation; ctest `colour_names_source`). In the readout ("colour: blue, lightness 86"), the
+    tree's value and what is said.
+  - **Every slider by the arrows**: a burner's valve, a tap's or cap's share, a wavelength, the pour panel's share,
+    a stop at a time (the press a click at that value makes); its setting the element's value and said. The clock by
+    Up and Down too.
+  - **A focused reading said once it settles**: held a second, at most every two; an item's value its readout's
+    headline; a bench square's words carry what stands on it.
+  - `data/plays/keyboard_colour.json`: the fizz experiment by keys, the flask's colour heard.
+## 0.266.2 (2026-12-06, Stage 260; the simulation's rates over their own step)
+
+- `docs/TDD_260_STEP_RATES.md`. **A behaviour change** (the user's decision at Stage 233's look): a spirit burner's
+  light and a vessel's mouth's buoyant exchange read the last step's burning and outflow over that step's own length
+  (`Simulation::flows_seconds()`), not over the length set since: a short step after a long one no longer radiates
+  the long one's burning at the short one's rate, and a cooling flask's long step no longer floods its mouth's
+  exchange in the step after. A cell's report reads its reactions' rates so too.
+- Records: the demo's session re-made (every reading within resolution); 22 golden records made again on macOS, 20
+  within resolution, and hydrate and alum (an open dish over a flame 0.4 and 1.1 °C cooler at 500 °C, its air
+  exchanged at its true rate) with the user's approval.
+## 0.266.1 (2026-12-06, Stage 253; what a re-keyed frame of the close-up costs, and two fixes)
+
+- `docs/TDD_253_REKEYED_FRAMES.md` (the roadmap's T-GPU-4). **Every digest, record, session and picture as it was.**
+  - **`LAB_TWICE=k`** (the source's `OPTICS_TWICE_ASKED`, a study's): a part of the full pass run twice, the second kept
+    only where it never can be. At the close-up's re-keyed frames the full pass's 35 ms is some 6 of tracing and 15 of
+    the fixed estimate's colour, with up to 15 more where its walls are found afresh.
+  - **Measured and not kept**: the fixed estimate across lanes and the step split (the pass is bound by its steps'
+    count); skipping unchanged re-reads (it never fired); the rows a beam's rays meet kept body by body (4 of some 200
+    beams traced at the bath's changes clear: their rays cross the bath's own changed rows).
+  - **A cabinet picture leaves the screen's scene as it was**: a supply's picture was composed into it, and the next
+    scene of the screen, told from the picture's, had every body new (on the GPU every kept beam traced again).
+  - **`lab_tests.rekey.2` on its frames' clock**: the play's `rest` waited on the machine's clock, so the lab met the
+    bath's changes in 1 to 7 of its 40 frames (it failed under load); now 4, at every run.
+## 0.266.0 (2026-12-06, Stage 266; the step's parts as a list, each entry named by its part, parts held off)
+
+- `docs/TDD_266_PARTS_HELD_OFF.md` (GAME_SPEC §4.7; §18 K0; the redesign's T-CORE-8, its first part; R-CORE-2).
+  **Every digest, record and session as it was.**
+- **The step's parts are one table** (`STEP_PARTS`) in §4.5's order. The circuit is a process of its own, the ninth;
+  `StepFlows` keeps its eight rows.
+- **Each ledger entry names the part that made it** (`LedgerEntry::process`).
+- **A process may be held off in a cell or along an edge** (`CellMeta::off`, `Edge::off`, `World::set_off`), and then
+  moves nothing there. The settling's mask holds a cell's fast equilibria.
+- **K0 checks it** on every step. The checks that ask for what a process does (P1, V1, V2, L1, L2's shares) pass by
+  where that process is held off.
+- **Saves:** a cell's and an edge's `off` are saved and digested only where set.
+- **The base of the physics knobs (T-KNOB-1).**
 ## 0.263.5 (2026-12-06, Stage 262; accessibility: the element tree and the keyboard)
 
 - `docs/TDD_262_ACCESSIBILITY.md` (GAME_SPEC §13.18; §18 D28; the roadmap's T-COM-A11Y, its first part; R-TEACH-5).
