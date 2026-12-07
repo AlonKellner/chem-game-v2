@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 275; CI's waste cut: the merge train's first part)
+## 0.279.1 (2026-12-07, Stage 275; CI's waste cut: the merge train's first part)
 
 - `docs/TDD_275_CI_WASTE.md`. **Tooling only**: every digest, record and session as it was. The user: land every
   session's work as fast as possible, and spend CI on nothing unused. 2026-12-05 to 07: 440 runner-hours for 74 lands,
