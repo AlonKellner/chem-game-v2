@@ -38,4 +38,4 @@ stage next (2026-12-07).
 | Phase | Work | State |
 |-------|------|-------|
 | 274.1 | The tracer's Linux half, the launcher, llvm's tools, `check-map`, `impact.yml` on Linux | done |
-| 274.2 | The commit gate; the pre-land; sign-off; the land | in progress |
+| 274.2 | The commit gate; the pre-land; the land | done: signed off by the user, 2026-12-07 |
