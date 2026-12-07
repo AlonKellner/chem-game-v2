@@ -12,6 +12,32 @@
   - **`make gate` with documents alone** changed takes no slots; a refused gate says CI's commit gate takes it.
   - The GPU's lock says how long its holder has left.
 
+## 0.279.6 (2026-12-07, Stage 272; each pass's milliseconds on the GPU, by a play's mark)
+
+- `docs/TDD_272_PASS_TIMES.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, its fifth part).
+  **No behaviour: every digest, record and session as it was.** The per-pixel source is untouched; the host prints
+  only under `LAB_PASS_TIMES`.
+  - **`make pass-times`** (`tools/pass_times.py`; ctest `pass_times_self_test`): a play in a window, the governor
+    off, the host's list ended after each kind of pass and the device waited for; each mark's median frame by pass
+    (the screen's, the corners', the lean beams', the full beams', the parts apart, the meter), the pixels listed
+    and the corrections put apart. `BASE=<commit>` and `STUB=f,g` play another source turn about with the tree's:
+    a mark is "apart" only where the turns do not meet. `WHOLE=1` one wait a frame, `PLAIN=1` and `GOVERNED=1` the
+    frame's own (a play's rows now give each mark's mean), `RAYS=`, `FPS=`.
+  - **Code a frame does not reach costs it nothing**: the screen's pass at under half its written-out size and the
+    lean passes at two thirds run in the same milliseconds at every mark. A smaller source is for its readers (and,
+    where a stub shows it, the first compile: TDD 259), not for the frame.
+  - **Tracing is 55 to 90 % of a heavy mark's passes**, the corrections a quarter to a third of the moving marks;
+    the drawn bubbles' test costs the stir's lean pass 1.4 ms with no bubble drawn.
+  - **On the bench a player's frame is the CPU's**: with all tracing stubbed no unwaited frame moves. Pour and rest
+    (19 to 20 ms, over the 8.3 ms budget) are the lab's own frame: the hand's pour solved for the hand and again
+    for the view, the scene composed. The pass binds a frame with bodies close together (the tubes close: 117 to
+    128 ms, 82 to 98 governed), a scene settling and a restart.
+  - **A waited mark's milliseconds belong to its run's rate**: the device took 7, 21 and 11 ms for the stir's same
+    lists as its frames came (unwaited, waited, held to 15 a second); why is open. They compare versions and
+    passes; a player's frame is the unwaited one.
+  - Beside: `shader_compiles` without its tools fails on the gates' Linux runners alone, and the Mac runners
+    install no `glslang` (macOS on CI is main's smoke: Stage 263); `tools/slots.py` takes a Godot by its program,
+    not by a line that names the project's folder.
 ## 0.279.5 (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
 
 - `docs/TDD_277_TRAIN_RECORDS.md`. **Tooling only**: every digest, record and session as it was.

@@ -437,6 +437,12 @@ def run(argv):
     return rc
 
 
+def is_godot(cmd):
+    """Whether a process's command is Godot's own, in a window. (Stage 272) By the program it runs, not by any word of
+    its line: a tool given the project's folder (`--project .../engines/godot`) was counted as a Godot sharing the GPU."""
+    return re.match(r"(\S*/)?[Gg]odot[^/ ]*( |$)", cmd) is not None and "--headless" not in cmd
+
+
 def other_godots(own=None):
     """(Stage 224) Godot's processes on this machine outside OWN's tree of processes: what shares the GPU with a run."""
     try:
@@ -456,7 +462,7 @@ def other_godots(own=None):
             pid, seen = procs[pid][0], seen + 1
         return False
     return [(pid, cmd) for pid, (_, cmd) in procs.items()
-            if re.search(r"(^|/)[Gg]odot[^/ ]*( |$)", cmd) and "--headless" not in cmd and not (own and under(pid, own))]
+            if is_godot(cmd) and not (own and under(pid, own))]
 
 
 def gpu(argv):
@@ -608,6 +614,11 @@ def self_test():
         assert not os.path.exists(os.path.join(d, "gpu.json"))
     # Godot outside a run's own processes: a process of its tree is not counted
     assert all(pid != os.getpid() for pid, _ in other_godots(os.getpid()))
+    assert is_godot("godot --disable-vsync --path engines/godot -s tools/play.gd") and is_godot("/Applications/Godot.app/Contents/MacOS/Godot --path x")
+    assert is_godot("Godot") and not is_godot("godot --headless --path engines/godot")
+    # (Stage 272) a tool that names Godot or the project's folder in its line is not one
+    assert not is_godot("python3 -I tools/pass_times.py --godot godot --project /x/engines/godot --play data/plays/cost.json")
+    assert not is_godot("/opt/conda/bin/python3 -I /x/tools/slots.py gpu --name t -- perl -e alarm 9 /Applications/Godot.app/Contents/MacOS/Godot --path x")
     print("slots: self-test ok")
     return 0
 
