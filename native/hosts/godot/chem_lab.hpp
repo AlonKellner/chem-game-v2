@@ -299,6 +299,7 @@ private:
 		std::vector<double> rays; // (Stage 187) the rays' budget it was traced under (the governor's)
 	};
 	double ui_ms_ = 0.0, scene_ms_ = 0.0, pass_ms_ = 0.0, paint_ms_ = 0.0;
+	double frame_seconds_ = 0.0; // (Stage 280) the seconds the frame was given (a play's 1/120 s): the passes' exposure
 	std::vector<Timed> timed_; // a play's marks
 	Timed *timed_for(const godot::String &mark);
 	godot::String mark_; // of the frame given last

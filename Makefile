@@ -276,12 +276,15 @@ core-run:
 ctest:
 	$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure
 
+gate_hint = commit and push: CI's commit gate (stage.yml) gates the commit (tools/ci.py result <sha>; make gate again when the machine is free)
 # Every gate before a merge or a stage close (gates.sh LEVEL=merge), with a timed
 # summary; `make gate` is the commit gate (LEVEL=commit).
 gates:
 	LEVEL=merge $(SLOT) --slots $(JOBS) --kind gate --name gates -- ./gates.sh
+# (Stage 283) documents alone since the gate last passed: nothing to gate, no slots taken (tools/docs_only.py); a gate
+# refused for slots says how CI's commit gate takes it
 gate:
-	LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate -- ./gates.sh
+	@python3 -I tools/docs_only.py || LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate --hint "$(gate_hint)" -- ./gates.sh
 # (Stage 68) every sample of the truth's comparisons and every entry under the sanitizers: before a release, and when
 # a change touches what only the long plays reach (docs/WORKFLOW.md)
 gates-full:

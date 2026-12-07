@@ -555,6 +555,7 @@ def land(args):
     if LAND_TRAIN == "1" and not args.no_push:
         # (Stage 276) the land queue: the branch as signed off, landed by the conductor with the others ready beside it
         # after one full gate for them all (tools/train.py); this waits for its outcome (LAND_WAIT=0: returns at once)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
         tip = out("rev-parse", "HEAD")
         if git("remote", check=False).stdout.strip():

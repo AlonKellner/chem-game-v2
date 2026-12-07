@@ -5,6 +5,7 @@
 
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -103,6 +104,8 @@ TEST_CASE("play: a step at rest begins once the view is: the frames while a zoom
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	// (Stage 280) the machine's clock a second on at every frame, as under a heavy load: the view rests by the screen's
+	// own, its frames' seconds (VIEW_QUIET_MS of 1/120 s frames), whatever the machine's says
 	double now_ms = 0.0;
 	ui->set_clock([&] { return now_ms; });
 	lab::Play play;
@@ -113,7 +116,7 @@ TEST_CASE("play: a step at rest begins once the view is: the frames while a zoom
 		ui->frame(1.0 / 120.0);
 		marks.push_back(play.mark());
 		moving.push_back(ui->view_moving());
-		now_ms += 10.0; // (a frame of 10 ms: the view at rest VIEW_QUIET_MS after its last notch)
+		now_ms += 1000.0;
 	}
 	int zoom = 0, close = 0, between = 0;
 	for (size_t i = 0; i < marks.size(); ++i) {
@@ -126,11 +129,54 @@ TEST_CASE("play: a step at rest begins once the view is: the frames while a zoom
 	}
 	CHECK(zoom == 4);
 	CHECK(close == 5);
-	CHECK(between == static_cast<int>(lab::Ui::VIEW_QUIET_MS / 10.0) - 1); // (the zoom's last notch, then until the view rests)
+	CHECK(between == static_cast<int>(std::ceil(lab::Ui::VIEW_QUIET_MS * 120.0 / 1000.0)) - 1); // (the zoom's last notch, then until the view rests: 14 frames)
 	// a step at rest whose view never moved begins at once
 	lab::Play still;
 	REQUIRE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"rest": true, "frames": 3, "mark": "now"}]})", still, why));
-	now_ms += 1000.0;
 	REQUIRE(still.next(*ui));
 	CHECK(still.mark() == "now");
+}
+
+TEST_CASE("play: a play's frames are the screen's clock's, not the machine's: a zoom, its rest, a carry and a pour give the same marks, the same view at rest and the same scenes whether the machine's clock stands or leaps a second a frame (Stage 280)") {
+	const char *text = R"({"format": "chem-play/1", "steps": [{"to": [900, 500], "frames": 2}, {"frames": 4, "zoom": 1.25, "mark": "zoom"}, {"rest": true, "frames": 10, "mark": "close"},
+		{"to": "item:acid", "button": "click"}, {"to": "item:flask", "frames": 30, "mark": "carry"}, {"button": "down", "mark": "pour"}, {"frames": 60, "mark": "pour"}, {"button": "up"}, {"frames": 20, "mark": "after"}]})";
+	struct Frame {
+		std::string mark;
+		bool moving = false;
+		bool made = false; // (the scene made again at this frame: revisions are the process's count, not a screen's)
+		std::vector<float> table;
+		bool operator==(const Frame &) const = default;
+	};
+	const auto run = [&](double leap_ms) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		double now_ms = 0.0;
+		ui->set_clock([&] { return now_ms; });
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+		std::vector<Frame> frames;
+		uint64_t last = 0;
+		for (int i = 0; i < 400 && play.next(*ui); ++i) {
+			ui->frame(1.0 / 120.0);
+			const lab::OpticsScene &scene = ui->optics();
+			frames.push_back({ play.mark(), ui->view_moving(), scene.revision != last, scene.table });
+			last = scene.revision;
+			now_ms += leap_ms;
+		}
+		return frames;
+	};
+	const std::vector<Frame> standing = run(0.0), leaping = run(1000.0);
+	REQUIRE(standing.size() == leaping.size());
+	int close = 0, pour = 0, moving = 0;
+	for (size_t i = 0; i < standing.size(); ++i) {
+		CHECK_MESSAGE(standing[i] == leaping[i], "frame " << i << " (" << standing[i].mark << ")");
+		close += standing[i].mark == "close" ? 1 : 0;
+		moving += standing[i].moving ? 1 : 0;
+		pour += standing[i].mark == "pour" ? 1 : 0;
+	}
+	CHECK(close == 10);
+	CHECK(pour > 60);
+	const int waited = static_cast<int>(std::ceil(lab::Ui::VIEW_QUIET_MS * 120.0 / 1000.0)) - 1; // (14 frames given unmarked until the view rests)
+	CHECK(moving == 4 + waited - 1); // (the zoom's 4 frames, then those it waited: the last of them at rest once run)
 }
