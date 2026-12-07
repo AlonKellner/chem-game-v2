@@ -3,6 +3,7 @@
 // terminals (an electrode's clip, a multimeter's com or v); before each step the world's circuit is made of them as
 // they stand; a multimeter reads the potentials the step solved across its terminals.
 #include "lab_impl.hpp"
+#include "chem/math.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 
@@ -274,7 +275,7 @@ void Lab::Impl::supply_now(const Item &x, double &volts, double &amps) const {
 	volts = v[p] - v[n];
 	// its current out of its positive, its law's at that voltage (§9)
 	const double r = instruments::supply().output_ohms, x_ = std::clamp((out_v - volts) / (r * limit), -40.0, 40.0);
-	amps = limit * std::tanh(x_);
+	amps = limit * chem::portable::tanh(x_);
 }
 
 std::optional<double> Lab::Impl::element_amps(const Item &x) const {
@@ -441,7 +442,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		std::vector<tubing::Point> points{ { a->x, a->base + a->glass->floor + BRIDGE_END_CM }, { a->x, top }, { b->x, top }, { b->x, b->base + b->glass->floor + BRIDGE_END_CM } };
 		double length = 0.0;
 		for (size_t k = 1; k < points.size(); ++k) {
-			length += std::hypot(points[k].x - points[k - 1].x, points[k].z - points[k - 1].z);
+			length += chem::portable::hypot(points[k].x - points[k - 1].x, points[k].z - points[k - 1].z);
 		}
 		TubingFill fill{ builtin::water, 0.0, length + 1.0 };
 		fill.molal.push_back({ builtin::potassium_nitrate_aq, BRIDGE_MOLAL });

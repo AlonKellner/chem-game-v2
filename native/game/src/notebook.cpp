@@ -1,5 +1,6 @@
 // The notebook (GAME_SPEC §13, Stage 54).
 #include "lab/reasons.hpp"
+#include "chem/math.hpp"
 #include "kinds.hpp"
 #include "lab/notebook.hpp"
 #include "lab/conditions.hpp"
@@ -190,7 +191,7 @@ std::optional<double> transformed(double value, AxisTransform t, bool celsius) {
 	case AxisTransform::Plain:
 		return value;
 	case AxisTransform::Log:
-		return value > 0.0 ? std::optional<double>(std::log(value)) : std::nullopt;
+		return value > 0.0 ? std::optional<double>(chem::portable::log(value)) : std::nullopt;
 	case AxisTransform::Inverse: {
 		const double v = celsius ? value + 273.15 : value;
 		return v != 0.0 ? std::optional<double>(1.0 / v) : std::nullopt;
@@ -568,7 +569,7 @@ struct Parser {
 				why = refuse("not_defined", "{name} of {v}: not defined", { { "name", name }, { "v", std::to_string(v) } });
 				return false;
 			}
-			v = name == "log10" ? std::log10(v) : name == "ln" ? std::log(v) : std::sqrt(v);
+			v = name == "log10" ? chem::portable::log10(v) : name == "ln" ? chem::portable::log(v) : std::sqrt(v);
 			return true;
 		}
 		if (dot == std::string::npos) {

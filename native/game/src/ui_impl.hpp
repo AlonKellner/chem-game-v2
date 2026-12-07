@@ -3,6 +3,7 @@
 #pragma once
 
 #include "lab/drops.hpp"
+#include "chem/math.hpp"
 #include "lab/stream.hpp"
 #include "lab/ui.hpp"
 
@@ -105,7 +106,7 @@ constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60
 constexpr Rect SPEED_TRACK{ 380, 14, 312, 36 };
 constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
 inline double speed_place(double speed) {
-	return (std::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
+	return (chem::portable::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
 }
 inline float speed_x(double speed) {
 	return SPEED_TRACK.x + SPEED_INSET + (SPEED_TRACK.w - 2 * SPEED_INSET) * static_cast<float>(speed_place(speed));
@@ -118,8 +119,8 @@ inline double speed_at(float x) {
 			return stop;
 		}
 	}
-	const double s = std::pow(10.0, 12.0 * u - 6.0);
-	const double unit = std::pow(10.0, std::floor(std::log10(s)) - 1.0); // two figures
+	const double s = chem::portable::pow(10.0, 12.0 * u - 6.0);
+	const double unit = chem::portable::pow(10.0, std::floor(chem::portable::log10(s)) - 1.0); // two figures
 	return std::clamp(std::round(s / unit) * unit, SPEED_LEAST, SPEED_MOST);
 }
 // (Stage 234: the inspector's and the recorder's) a codepoint as UTF-8
@@ -219,7 +220,7 @@ inline std::string clock_text(double seconds) {
 inline std::string clock_shown(double seconds, double speed) {
 	seconds = std::max(0.0, seconds);
 	if (seconds < 3600.0) {
-		const int digits = speed < 0.1 ? std::clamp(static_cast<int>(std::ceil(-std::log10(speed))), 1, 8) : 1;
+		const int digits = speed < 0.1 ? std::clamp(static_cast<int>(std::ceil(-chem::portable::log10(speed))), 1, 8) : 1;
 		const double minutes = std::floor(seconds / 60.0);
 		char buffer[48];
 		std::snprintf(buffer, sizeof buffer, "%02.0f:%0*.*f", minutes, digits + 3, digits, seconds - 60.0 * minutes);
@@ -322,7 +323,7 @@ inline uint32_t surface_colour(const char *name) {
 	const double lin[3] = { 3.2404542 * x - 1.5371385 * y - 0.4985314 * z, -0.9692660 * x + 1.8760108 * y + 0.0415560 * z, 0.0556434 * x - 0.2040259 * y + 1.0572252 * z };
 	uint32_t out = 0xff;
 	for (int c = 0; c < 3; ++c) {
-		const double v = std::min(std::max(lin[c], 0.0), 1.0), e = v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+		const double v = std::min(std::max(lin[c], 0.0), 1.0), e = v <= 0.0031308 ? 12.92 * v : 1.055 * chem::portable::pow(v, 1.0 / 2.4) - 0.055;
 		out |= static_cast<uint32_t>(std::lround(e * 255.0)) << (24 - 8 * c);
 	}
 	return out;

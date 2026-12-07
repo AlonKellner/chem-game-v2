@@ -26,4 +26,26 @@ double cos(double x);
 double atan(double x);
 double atan2(double y, double x);
 
+// (Stage 257, R-CORE-3) The C library's functions with the C library's meaning in every domain (a negative base to
+// an integer power, a cube root of a negative, pow(x, 0) = 1, a sine of any size), from the functions above, +, -, *,
+// / and the exact sqrt, floor and fmod alone: the same bits on every platform. The lab calls these where it called
+// <cmath>'s (ctest lab_no_libm); the core keeps its own above (their x <= 0 is 0, which its laws read).
+namespace portable {
+double exp(double x);
+double expm1(double x);        // e^x - 1, exact near 0 (Kahan's: (u - 1) x / log u)
+double log(double x);
+double log10(double x);        // exact at every power of ten a double holds exactly (1e0 to 1e22)
+double pow(double x, double p);
+double cbrt(double x);
+double hypot(double x, double y);
+double sin(double x);          // past 8e5 rad, x reduced by fmod(x, 2 pi) first
+double cos(double x);
+double tan(double x);
+double asin(double x);         // through atan2
+double acos(double x);
+double atan(double x);
+double atan2(double y, double x);
+double tanh(double x);
+} // namespace portable
+
 } // namespace chem

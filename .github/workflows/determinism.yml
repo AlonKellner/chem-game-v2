@@ -1,7 +1,8 @@
 # (Stage 191, R-CORE-3) The game on another architecture: Linux x64 with clang, the sessions played against their
 # records (made on the Mac, arm64) digest for digest, and the digests' own entries, with one thread and with four.
 # (Stage 254) And wasm32: chem_tool built as the page's extension is (Emscripten, threads, wasm's exceptions, musl's
-# libm) and run by Node, against the same records. It never blocks: what it says is evidence for moving the gates (or the surveys) to Linux's runners, not a gate.
+# libm) and run by Node, against the same records. (Stage 257) Since the lab computes through chem::portable, every
+# build's bits are the Mac's: any difference, a drift within resolution too, turns a job red. It never blocks a land.
 name: determinism
 on:
   workflow_dispatch:
@@ -48,10 +49,9 @@ jobs:
       - name: sessions against the Mac's records
         if: steps.build.outcome == 'success'
         run: tools/ci/sessions_vs_records.sh linux .ci/digests native/build-core/chem_tool
-      # the digests' own entries hold the Mac's digests exactly: reported, not held, while the drift above stands
+      # the digests' own entries hold the Mac's digests exactly (Stage 257: held, as the sessions are)
       - name: the digests' entries
         if: always() && steps.build.outcome == 'success'
-        continue-on-error: true
         run: |
           for threads in 1 4; do
             LAB_THREADS=$threads ctest --test-dir native/build-core -j 4 --output-on-failure \
