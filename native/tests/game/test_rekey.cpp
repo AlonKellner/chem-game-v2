@@ -252,15 +252,24 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	// (Stage 253) the screen's clock the frames' own: when the view is quiet (the play's rest) is then a count of frames, and
+	// the lab's steps fall in the same frames at every run (on the machine's clock, a run under load met the bath's
+	// changes in fewer of its frames)
+	double now_ms = 0.0;
+	ui->set_clock([&] { return now_ms; });
+	const auto frame = [&] {
+		ui->frame(1.0 / 120.0);
+		now_ms += 1000.0 / 120.0;
+	};
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
 	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "close"; ++i) {
-		ui->frame(1.0 / 120.0);
+		frame();
 	}
 	REQUIRE(play.mark() == "close");
 	for (int i = 0; i < 120 && ui->view_moving(); ++i) {
 		play.next(*ui);
-		ui->frame(1.0 / 120.0);
+		frame();
 	}
 	lab::OpticsScene scene = ui->optics();
 	int x0 = 1920, y0 = 1080, x1 = 0, y1 = 0;
@@ -283,7 +292,7 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	int64_t read_at_changes = 0, traced_at_changes = 0, beside = 0;
 	for (int f = 0; f < 40; ++f) {
 		play.next(*ui);
-		ui->frame(1.0 / 120.0);
+		frame();
 		scene = ui->optics();
 		frames.frame(scene);
 		int64_t traced = 0;
