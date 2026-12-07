@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 253; what a re-keyed frame of the close-up costs, and two fixes)
+## 0.266.1 (2026-12-06, Stage 253; what a re-keyed frame of the close-up costs, and two fixes)
 
 - `docs/TDD_253_REKEYED_FRAMES.md` (the roadmap's T-GPU-4). **Every digest, record, session and picture as it was.**
   - **`LAB_TWICE=k`** (the source's `OPTICS_TWICE_ASKED`, a study's): a part of the full pass run twice, the second kept
