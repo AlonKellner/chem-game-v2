@@ -16,6 +16,8 @@
   - **Records**: only where a vessel comes to its brim. separate, yield and quota within resolution; **dumas** (its
     bath holds 35 g over its brim) and **ksp** (an overfilled burette's outside drips into flask B) beyond, re-recorded
     with the user's approval; every session as it was.
+  - **ksp's second fill 20 mL, not 30**: 30 overfilled the burette, and what ran down its outside dripped into flask
+    B uncounted (the student's [OH-] 17 % low). Re-recorded with the user's approval.
 ## 0.279.3 (2026-12-07, Stage 267; links by kind, each process walking its own list)
 
 - `docs/TDD_267_LINKS_BY_KIND.md` (GAME_SPEC §4.8; the redesign's T-CORE-8, its second part; R-CORE-2).

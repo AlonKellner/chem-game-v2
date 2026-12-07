@@ -82,6 +82,13 @@ digest):
   down its outside and, the burette over flask B, drips from its tip into the flask. "To 10 mL more" waits on flask
   B's volume, so it ends 11 s sooner, the burette having given 2.7 mL less.
 - The user approved both re-recorded (2026-12-07).
+- **ksp's tutorial** (found by the pre-land: `lab_tests.experiments_e.1`). "Fill it again" said "type 30" with some
+  35 mL still in the burette. The 4.5 mL past its top ran down its outside and dripped into flask B, acid that the
+  scale never counted: the student's [OH-] in calcium chloride came out 17 % low (13.23 mL titrated for 15.96).
+  Before this stage the tray took that excess, unseen. The step now says "type 20": the burette refills to some
+  55 mL, as at its first fill, nothing runs over, and the titration gives 15.98 mL. ksp re-recorded again with the
+  user's approval (2026-12-07): the refilled burette 53.9 g of water for 62.1, the overflow's notice gone; its
+  person-paced time the same (19 min).
 - **dumas's pace** (`data/pace.json`, ctest `pace_dumas`): 5043 steps for 4525, the most in a sample 473 for 269.
   Without this stage its worst sample, as the flask dries, is 269 steps (75x), bound by the flask held to its own
   share (`pinned`). With it, two samples there are bound instead by the heat its last acetone takes as it boils
