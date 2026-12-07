@@ -82,6 +82,11 @@ digest):
   down its outside and, the burette over flask B, drips from its tip into the flask. "To 10 mL more" waits on flask
   B's volume, so it ends 11 s sooner, the burette having given 2.7 mL less.
 - The user approved both re-recorded (2026-12-07).
+- **dumas's pace** (`data/pace.json`, ctest `pace_dumas`): 5043 steps for 4525, the most in a sample 473 for 269.
+  Without this stage its worst sample, as the flask dries, is 269 steps (75x), bound by the flask held to its own
+  share (`pinned`). With it, two samples there are bound instead by the heat its last acetone takes as it boils
+  (`hidden`), the worst 473 steps (46x). The bath stands 35 g fuller, over its brim, so the flask sits deeper in it;
+  that it is heated faster there is the likely cause, not shown. Re-made from three surveys of it, the slowest kept.
 
 **L1.** A column's top (a burette's, ksp) may now hold over its column's volume within its brim. L1 had not been told and stopped ksp's strict run. L1 now holds it to `column_volume + brim`, with a self-test.
 
