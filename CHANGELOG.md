@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 283; slots told at once: the sessions' dev pains, first part)
+## 0.283.0 (2026-12-07, Stage 283; slots told at once: the sessions' dev pains, first part)
 
 - `docs/TDD_283_SLOTS_AT_ONCE.md`. **Tooling only**: every digest, record and session as it was. Every session put
   first a run that waited five minutes for this machine's slots and was then refused (a day: 18 of them, 90 minutes
