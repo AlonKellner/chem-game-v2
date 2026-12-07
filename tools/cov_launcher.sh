@@ -13,6 +13,9 @@ export LLVM_PROFILE_FILE="$dir/%p.profraw"
 export CHEM_TRACE_READS_FILE="$dir/reads.txt"
 lib="${CHEM_TRACE_READS_LIB:-}"
 if [ -n "$lib" ] && [ -f "$lib" ]; then
-	export DYLD_INSERT_LIBRARIES="$lib"
+	case "$(uname -s)" in
+	Darwin) export DYLD_INSERT_LIBRARIES="$lib" ;;
+	*) export LD_PRELOAD="$lib${LD_PRELOAD:+:$LD_PRELOAD}" ;;  # (Stage 274: Linux's runners make the map)
+	esac
 fi
 exec "$@"

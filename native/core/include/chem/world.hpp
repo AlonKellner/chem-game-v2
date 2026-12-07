@@ -5,6 +5,7 @@
 #include "chem/path.hpp"
 #include "chem/species.hpp"
 
+#include <array>
 #include <cstdint>
 #include <limits>
 #include <optional>
@@ -139,6 +140,19 @@ struct Edge {
 	// held off moves nothing along it. 0: every part on
 	uint16_t off = 0;
 };
+
+// (GAME_SPEC §4.8, Stage 267) What an edge is a link of, from its own fields: a drain's, a stirrer's work, a column's, a
+// split vessel's side, a mouth's exchange, a conduit's, a tube's (its runs and its ends), a pump's. One edge may be several
+// (a tube's run is a conduit's too). Heat is any edge's: the heat network takes every edge with a conductance
+enum class LinkKind : uint8_t { Drain = 0, Work = 1, Column = 2, Side = 3, Mouth = 4, Conduit = 5, Tube = 6, Pump = 7 };
+inline constexpr size_t LINK_KINDS = 8;
+inline constexpr uint16_t link_bit(LinkKind k) { return static_cast<uint16_t>(1u << static_cast<unsigned>(k)); }
+inline constexpr const char *LINK_NAMES[LINK_KINDS] = { "drain", "work", "column", "side", "mouth", "conduit", "tube", "pump" };
+inline uint16_t link_kinds(const Edge &e) {
+	return static_cast<uint16_t>((e.drain ? link_bit(LinkKind::Drain) : 0) | (e.power != 0.0 ? link_bit(LinkKind::Work) : 0) | (e.column ? link_bit(LinkKind::Column) : 0) |
+		(e.side ? link_bit(LinkKind::Side) : 0) | (e.exchange > 0.0 || e.convection > 0.0 ? link_bit(LinkKind::Mouth) : 0) | (e.conduit.count > 0 ? link_bit(LinkKind::Conduit) : 0) |
+		(e.tube >= 0 ? link_bit(LinkKind::Tube) : 0) | (e.pumps ? link_bit(LinkKind::Pump) : 0));
+}
 
 // (Stage 94) A column's heights (Stage 51): the height over its floor under which its inside holds a volume, and its
 // cross-section at a height. By its shape (the inside's volume at heights a rise apart) where it has one; past its
@@ -700,6 +714,29 @@ public:
 	// its state (chem/thermo.hpp). false when it has none.
 	bool temperature(CellId cell, double &kelvin) const;
 	std::span<const Edge> edges() const { return edges_; }
+	// (GAME_SPEC §4.8, Stage 267) the edges of one kind, in index order: each that has been of it since it was made or
+	// built (a value set to nought leaves it there: its process passes it by as it did, and what it kept of the edge is
+	// cleared there as before); and each cell's own edges, in index order
+	std::span<const int32_t> links(LinkKind kind) const { return links_[static_cast<size_t>(kind)]; }
+	std::span<const int32_t> edges_of(CellId cell) const {
+		return cell.index >= 0 && static_cast<size_t>(cell.index) < adjacent_.size() ? std::span<const int32_t>(adjacent_[static_cast<size_t>(cell.index)]) : std::span<const int32_t>();
+	}
+	// the kinds an edge is listed under (its own fields' since it was made or built, link_kinds)
+	uint16_t listed_kinds(EdgeId edge) const { return edge.index >= 0 && static_cast<size_t>(edge.index) < kinds_.size() ? kinds_[static_cast<size_t>(edge.index)] : uint16_t{ 0 }; }
+	// (Stage 267) the lists made again from the edges alone, as a build makes them; true where they are what the world
+	// kept (the tests')
+	bool links_kept() const;
+	// (GAME_SPEC §4.8, Stage 267) a circuit's elements as links of the graph: each joins two nodes, a cell (an
+	// electrode's rod, by its terminal) or a junction (a terminal that is no electrode's: node cell_count() + its index)
+	struct CircuitLink {
+		int32_t element = -1;
+		int32_t a = -1, b = -1; // nodes
+	};
+	std::vector<CircuitLink> circuit_links() const;
+	// the cells joined to `cell` by open edges and by the circuit's elements, `cell` among them, in index order: what
+	// one part of the bench is (the redesign's islands). A reservoir is reached and goes no further (the room's air
+	// bounds each vessel, it does not join them)
+	std::vector<CellId> joined(CellId cell) const;
 	Snapshot snapshot() const { return Snapshot{ cells_ }; }
 	// true when a primitive has been applied since the last step closed
 	bool mid_step() const { return stepping(); }
@@ -953,6 +990,13 @@ private:
 	bool stepping() const { return !ledger_.empty() || resumed_; }
 	std::vector<LedgerEntry> ledger_;
 	Process owner_ = Process::None; // (Stage 266)
+	// (Stage 267) each edge's kinds as listed, each kind's edges and each cell's, in index order (World::links, edges_of)
+	std::vector<uint16_t> kinds_;
+	std::array<std::vector<int32_t>, LINK_KINDS> links_;
+	std::vector<std::vector<int32_t>> adjacent_;
+	void adjoin(size_t edge); // a new edge: to its ends' lists and its kinds'
+	void relink(size_t edge); // an edge's fields changed: listed under any kind it has come to have
+	void link_all(); // every list made again from the edges (a build)
 	void book(LedgerEntry entry) { // (Stage 266: by the part that made it)
 		entry.process = owner_;
 		ledger_.push_back(std::move(entry));

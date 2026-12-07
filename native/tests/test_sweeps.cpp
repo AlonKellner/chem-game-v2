@@ -519,6 +519,9 @@ void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = fals
 			}
 		}
 		REQUIRE_MESSAGE(violations.empty(), "seed " << seed << ", step " << step << ": " << violations[0]);
+		if (masked) { // (Stage 267) each kind's edges and each cell's, as a build of these edges would list them
+			REQUIRE_MESSAGE(sim.world().links_kept(), "seed " << seed << ", step " << step << ": the links' lists");
+		}
 		REQUIRE_MESSAGE(totals(*table, trace.after) == genesis, "seed " << seed << ", step " << step << ": the world's totals moved");
 		if (reactive || volumes) {
 			continue; // a reaction's heat, or gas arriving, may take a cell past the others
