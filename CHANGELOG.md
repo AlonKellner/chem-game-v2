@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.266.2 (2026-12-06, Stage 260; the simulation's rates over their own step)
+
+- `docs/TDD_260_STEP_RATES.md`. **A behaviour change** (the user's decision at Stage 233's look): a spirit burner's
+  light and a vessel's mouth's buoyant exchange read the last step's burning and outflow over that step's own length
+  (`Simulation::flows_seconds()`), not over the length set since: a short step after a long one no longer radiates
+  the long one's burning at the short one's rate, and a cooling flask's long step no longer floods its mouth's
+  exchange in the step after. A cell's report reads its reactions' rates so too.
+- Records: the demo's session re-made (every reading within resolution); 22 golden records made again on macOS, 20
+  within resolution, and hydrate and alum (an open dish over a flame 0.4 and 1.1 °C cooler at 500 °C, its air
+  exchanged at its true rate) with the user's approval.
 ## 0.266.1 (2026-12-06, Stage 253; what a re-keyed frame of the close-up costs, and two fixes)
 
 - `docs/TDD_253_REKEYED_FRAMES.md` (the roadmap's T-GPU-4). **Every digest, record, session and picture as it was.**
