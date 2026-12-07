@@ -56,6 +56,12 @@ cooler at 500 °C. The user
 approved the two re-recorded (2026-12-06); every record was made again on this Mac (`make verify-record APPROVED=1`,
 the user's rule of the day: no records on CI).
 
+**On main after Stage 257** (the lab off libm, landed first): every record made again on this Mac on the merge. 20
+records moved within resolution, and the demo's and the pressure session's. **Alum** moved beyond: its dish over the
+flame, steps 26-27, 500.271 °C to 506.510 °C (62 resolutions); the report's "alum heated" truth 1.0135 to 0.9625 g;
+its bath's ice 31.44 to 31.61 g. 257 moved only the maths' last bits; alum's heating amplifies them to percents (as
+on Linux before 257). The user approved its re-record (2026-12-07).
+
 ## Open
 
 - A spirit burner's burning depends on its steps' lengths when they change from one step to the next (above): its
@@ -67,4 +73,4 @@ the user's rule of the day: no records on CI).
 |-------|------|-------|
 | 260.1 | The two reads and the report's rate over `flows_seconds()`; the tests, each failing on the old reads | done |
 | 260.2 | Digests, sessions and golden records judged by their readings; re-recorded with the user's approval | done (hydrate, alum approved 2026-12-06) |
-| 260.3 | Docs; the commit gate; the pre-land; the user's sign-off; the land | |
+| 260.3 | Docs; the commit gate; the pre-land; the user's sign-off; the land (records re-made on main after 257; alum approved 2026-12-07) | done |
