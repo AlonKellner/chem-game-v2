@@ -254,8 +254,10 @@ and the stage's rises over main's are what they were over main's before:
 | Instructions: BEAMS_GROUPS, BEAMS_GROUPS_LEAN | 50,188, 49,958 | 51,226, 50,996 (+2.1 %) |
 | SCREEN written out | 468,029 | 434,302 (-7.2 %) |
 
-The frames on the GPU (§3, §4) were measured against main before Stage 281 and are not measured again on the
-merge: Stage 281 found its own frames' cost within the shared GPU's noise.
+On the merge the pass's digest is again the same bits as main's (`make pass-ab BASE=origin/main`, main at
+01adc3ec4: 230 marks of 13 plays, in double and in single precision), and the commit gate passes. The frames on the
+GPU (§3, §4) were measured against main before Stage 281 and are not measured again on the merge: Stage 281 found
+its own frames' cost within the shared GPU's noise.
 
 ## 6. Tried and not kept
 
