@@ -147,6 +147,14 @@ single precision). Two ways:
 
 **Records.** `make sessions-check`: every session's digest as its record's.
 
+**The GPU.**
+- `make pass-cost` (the cost play, a window, the M3 Pro), by mark: settled 6.97 ms a frame, carry 7.00, pour 19.95,
+  rest 20.44, stir 8.05, fast 7.38, infrared 8.96, restart 9.69.
+- `make screenshots`: O4 finds the same visible pixels on this branch as on main. They were checked side by side on
+  2026-12-07: main at 599d2360, built and shot in a scratch worktree, gives the same counts, the same largest
+  differences and the same places (3_pour_panel 8, 14_held 5, 6_monitor_editor 3 to 4, 4_boiling 3, and five shots
+  with 1 each). They are main's, not this stage's. The demo's shots are taken at 1x, as before.
+
 ## 7. Open
 
 - **Panel bodies crowd the scene's grid at zoom.** The grid's squares are the pixel's size × `GRID_SQUARE`, and a
