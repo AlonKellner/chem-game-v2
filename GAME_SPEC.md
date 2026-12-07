@@ -5787,10 +5787,12 @@ stand on.
   - **Its files.** The catalogue is opened whole, as a screen opens it. Each experiment's bench must be readable and
     open.
   - **Its tutorial played to its end**, through the screen, by nothing but its own gestures (the pupil the tests
-    play by, §13.2), in each of three ways:
+    play by, §13.2), in each of three ways (Stage 288: four):
     - strict, each step's gestures made at once;
     - at a person's pace (a second and a half to read and reach, the pointer moved across the screen);
-    - free.
+    - free;
+    - (Stage 288) by keys: at a person's pace, each gesture made by its keyboard twin (§13.18, its fourth part) and
+      no pointer, a key a fifth of a second.
 
     Every invariant is checked on every step.
 
@@ -6448,6 +6450,37 @@ every control on the bench is reached by keys, and every target is at least 24 p
   pixels (its 1920 by 1080, at the view's zoom), centred on what is drawn, wherever what is drawn is smaller; where
   areas overlap, the nearest centre takes the press (above). What is drawn is unchanged.
 
+**Its fourth part** (Stage 288, `docs/TDD_288_ACCESSIBILITY_SPECTRA.md`; D31): a colour beyond its name. What a
+liquid absorbs is shown, said and logged, and every tutorial is played to its end by keys alone.
+
+- **A liquid's absorbance**: a vessel holding a liquid is read across its path at the middle of what it holds:
+  - *the path*: the vessel's inside width at that height;
+  - *the liquid*: the layer there, with what it holds dissolved and the grains its stirring holds up;
+  - *the absorbance*: Beer and Lambert at each nanometre from 380 to 780 (the spectrophotometer's own sum, §12, its
+    turbidity included).
+
+  The lab works it out, not the screen. It is the same in a play, a replay and a test, whatever is drawn.
+- **Its curve and its peak in the readout**: what the readout shows of a vessel holding a liquid (§13.1) has, under
+  its colour's name, a small curve of that absorbance from 380 to 780 nm (an overlay, drawn flat) and a line: "absorbs
+  most at 510 nm, absorbance 0.42". Where nothing in it reaches 0.01 the line says "absorbs little". The item's value
+  in the tree, and what is said of it once its colour has settled, end with the same words.
+- **Colour as a quantity**: a vessel holding a liquid reads two quantities more:
+  - *lightness*: the CIE L* of daylight (D65) through its path (0 black, 100 the light itself), to a whole;
+  - *absorbance at a wavelength*: the editor's field sets the wavelength, a whole nanometre from 380 to 780, its first
+    value the liquid's peak; the absorbance is read to 0.001.
+
+  A monitor senses either (§13.3), an alarm rings on it, the notebook records it and a plot draws it: an endpoint
+  where a colour comes or goes is a jump on a curve.
+- **Every tutorial by keys** (verify's fourth way, "keys", below): each gesture is made by its keyboard twin, at a
+  person's pace, with no pointer:
+  - *a click*: the focus moved by keys to the thing, then Enter;
+  - *a drag*: the focus to what is taken, Enter, the focus to where it goes, Enter;
+  - *a plunger*: the arrows to the volume;
+  - *a typed value*: typed.
+
+  The focus is moved as a person moves it: Tab and Shift+Tab between the screen's stops, the arrows within a grid,
+  Tab into a square's controls (§13.18, its third part). A thing the keys cannot reach fails the run, naming it.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6679,6 +6712,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
+| D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
