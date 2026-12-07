@@ -3,6 +3,7 @@
 #pragma once
 
 #include "lab/drops.hpp"
+#include "chem/math.hpp"
 #include "lab/stream.hpp"
 #include "lab/ui.hpp"
 
@@ -16,6 +17,7 @@
 #include "lab/compare.hpp"
 #include "lab/side_by_side.hpp"
 #include "lab/recorder.hpp"
+#include "lab/a11y.hpp"
 #include "lab/pack.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
@@ -26,6 +28,7 @@
 #include "lab/calculator.hpp"
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
+#include "lab/about.hpp"
 #include "lab/themes.hpp"
 #include "lab/conditions.hpp"
 #include "lab/bent_demo.hpp"
@@ -104,7 +107,7 @@ constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60
 constexpr Rect SPEED_TRACK{ 380, 14, 312, 36 };
 constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
 inline double speed_place(double speed) {
-	return (std::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
+	return (chem::portable::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
 }
 inline float speed_x(double speed) {
 	return SPEED_TRACK.x + SPEED_INSET + (SPEED_TRACK.w - 2 * SPEED_INSET) * static_cast<float>(speed_place(speed));
@@ -117,8 +120,8 @@ inline double speed_at(float x) {
 			return stop;
 		}
 	}
-	const double s = std::pow(10.0, 12.0 * u - 6.0);
-	const double unit = std::pow(10.0, std::floor(std::log10(s)) - 1.0); // two figures
+	const double s = chem::portable::pow(10.0, 12.0 * u - 6.0);
+	const double unit = chem::portable::pow(10.0, std::floor(chem::portable::log10(s)) - 1.0); // two figures
 	return std::clamp(std::round(s / unit) * unit, SPEED_LEAST, SPEED_MOST);
 }
 // (Stage 234: the inspector's and the recorder's) a codepoint as UTF-8
@@ -218,7 +221,7 @@ inline std::string clock_text(double seconds) {
 inline std::string clock_shown(double seconds, double speed) {
 	seconds = std::max(0.0, seconds);
 	if (seconds < 3600.0) {
-		const int digits = speed < 0.1 ? std::clamp(static_cast<int>(std::ceil(-std::log10(speed))), 1, 8) : 1;
+		const int digits = speed < 0.1 ? std::clamp(static_cast<int>(std::ceil(-chem::portable::log10(speed))), 1, 8) : 1;
 		const double minutes = std::floor(seconds / 60.0);
 		char buffer[48];
 		std::snprintf(buffer, sizeof buffer, "%02.0f:%0*.*f", minutes, digits + 3, digits, seconds - 60.0 * minutes);
@@ -321,7 +324,7 @@ inline uint32_t surface_colour(const char *name) {
 	const double lin[3] = { 3.2404542 * x - 1.5371385 * y - 0.4985314 * z, -0.9692660 * x + 1.8760108 * y + 0.0415560 * z, 0.0556434 * x - 0.2040259 * y + 1.0572252 * z };
 	uint32_t out = 0xff;
 	for (int c = 0; c < 3; ++c) {
-		const double v = std::min(std::max(lin[c], 0.0), 1.0), e = v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+		const double v = std::min(std::max(lin[c], 0.0), 1.0), e = v <= 0.0031308 ? 12.92 * v : 1.055 * chem::portable::pow(v, 1.0 / 2.4) - 0.055;
 		out |= static_cast<uint32_t>(std::lround(e * 255.0)) << (24 - 8 * c);
 	}
 	return out;
@@ -518,6 +521,7 @@ struct Ui::Impl {
 	std::string settings_typed, player;
 	bool pref_threaded = true, pref_governor = true;
 	std::string pref_journals = "ask"; // ask, always, never
+	bool pref_speak = false; // (Stage 262, §13.18) the game reads aloud where the keyboard's focus comes
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;
@@ -630,6 +634,11 @@ struct Ui::Impl {
 	float sx(float x) const { return screen_x(vw, VIEW_ROOM, x); }
 	float sy(float y) const { return screen_y(vw, VIEW_ROOM, y); }
 	Rect on_screen(const Rect &r) const { return Rect{ sx(r.x), sy(r.y), r.w * vw.scale, r.h * vw.scale }; }
+	// (Stage 255, GAME_SPEC §13.17) the pass's pixels a pixel of the screen: 1, or a side screen's 0.5. The scene is
+	// made at it (the screen as it is, smaller: the view a similarity, O18); what is drawn, the pointer and the probes
+	// are the screen's own
+	float pass_scale = 1.0f;
+	bool scene_scaled() const { return zoomed() || pass_scale != 1.0f; }
 	// whether a point of the screen is the room's (laid out by the view) or a panel's over it
 	bool room_at(float x, float y) const;
 	// whether a name of the screen (Ui::locate) is of the room: what stands in it and its places, not a panel's
@@ -809,6 +818,10 @@ struct Ui::Impl {
 	unsigned cabinet_tabs = 1;
 	std::vector<int> cabinet_parts;
 	int cabinet_count = 0;
+	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's entry chosen with the right button, whose description the
+	// readout shows (lab/about.hpp) under what it shows of it: item:<supply>, drawer:<part>, tubing:new; none, empty.
+	// Any other press lets it go
+	std::string about_of;
 	// (Stage 61) Supplies (the cabinet's place on the screen) and Storage (the outbox): where the supplies begin among
 	// the screen's items (after the lab's own: each one the cabinet shows, as a copy of it is when taken out); Storage's
 	// first slot on the screen and whether its bar is held; the two searches, and which of them is typed into (0 none,
@@ -1027,6 +1040,24 @@ struct Ui::Impl {
 		float size = 16.0f;
 	};
 	std::vector<InspectWidget> packs_layout() const; // (Stage 245, ui_packs.cpp)
+	// ---- (Stage 262, GAME_SPEC §13.18; ui_a11y.cpp) the element tree and the keyboard
+	int a11y_layer() const;
+	std::vector<std::string> screen_names() const; // names_now, and the list's, its panels' and the library's
+	std::vector<std::string> settings_names() const; // (ui_settings.cpp)
+	std::vector<std::string> library_names() const; // (ui_library.cpp)
+	std::vector<std::pair<std::string, Rect>> a11y_regions() const; // the open panels', each covering what is under it
+	std::string a11y_group(std::string_view name, const Rect &r) const;
+	static bool a11y_grid(std::string_view group);
+	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
+	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
+	bool kb_shown = false, kb_pressing = false;
+	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
+	std::string spoken;
+	bool a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint);
+	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
+	void kb_press(Ui &ui, bool menu);
+	bool kb_rect(const std::string &name, Rect &r) const; // where the focus is, on the screen
+	void paint_focus();
 	int inspected() const;
 	bool bench_inspected() const;
 	const nlohmann::json *inspected_spec() const;
@@ -1197,8 +1228,25 @@ struct Ui::Impl {
 	// the wall's grey where no body is (as the room's shapes draw it)
 	static double wall_at(const OpticsRoom &room, double x, double y);
 	static Picture capture_box(const OpticsScene &scene, const OpticsRoom &room, Rect box);
-	// a supply alone in the cabinet's first box, composed; its picture captured now (wait), or apart
+	// a supply alone in the cabinet's first box, composed; its picture captured now (wait), or apart. (Stage 246) Or
+	// a part's box: `supply` part:<kind> (a DRAWN kind's, part:tubing the glass tubing's)
 	void capture_one(const std::string &supply, bool wait);
+	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts' pictures: each part's box (a DRAWN kind's index;
+	// DRAWN_KINDS the glass tubing) by its entry's name (part:<kind>), its key, and its part's side in its box, pixels:
+	// the bench's (a part fills its square), as small as fits the box
+	static std::string part_entry(int k) { return std::string("part:") + (k < DRAWN_KINDS ? DRAWN[k] : "tubing"); }
+	static int part_of_entry(std::string_view entry) {
+		for (int k = 0; k <= DRAWN_KINDS; ++k) {
+			if (entry == part_entry(k)) {
+				return k;
+			}
+		}
+		return -1;
+	}
+	std::string part_picture_key(int k) const;
+	// (Stage 246) a cabinet's part drawn as the bench draws one, at the box's size: a bench's own square (20 px on a 56 by 30
+	// bench) would leave its face too small to read
+	static constexpr float part_side() { return CAB_BOX - 36.0f; }
 	// at a frame: a picture captured apart taken in; the next supply with none, begun
 	void follow_pictures();
 	// ---- the searches (Stage 61): a field over Supplies and one over Storage
@@ -2093,8 +2141,9 @@ struct Ui::Impl {
 
 	// The bodies at the view (Stage 42): placed and sized by it, their depths with them; every one of them, those past
 	// the room's part of the screen too (Stage 46: the scene is the whole room at any view)
-	std::vector<OpticsBody> at_view(const std::vector<OpticsBody> &bodies) const;
-	// the passes that trace rays run over the room's part of the screen alone
+	// (Stage 255: and at the pass's scale, `s`: the screen's pixel at s of the pass's)
+	std::vector<OpticsBody> at_view(const std::vector<OpticsBody> &bodies, float s = 1.0f) const;
+	// the passes that trace rays run over the room's part of the screen alone (at the pass's scale)
 	void clip_rectangles();
 
 

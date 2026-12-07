@@ -5,6 +5,7 @@
 // a screen its picture, a vessel its glass's outline and its contents, each part the colour of the room's light
 // through a chord of it. Everything else the screen draws is as it is over the pass.
 #include "ui_kinds.hpp"
+#include "chem/math.hpp"
 
 #include "lab/colour.hpp"
 
@@ -42,7 +43,7 @@ uint32_t light_code(const char *name) {
 uint32_t through_code(const float *row, double chord_cm, uint32_t alpha) {
 	chem::optics::Spectrum t{};
 	for (int i = 0; i < chem::optics::COUNT; ++i) {
-		t[static_cast<size_t>(i)] = std::exp(-static_cast<double>(row[i]) * chord_cm);
+		t[static_cast<size_t>(i)] = chem::portable::exp(-static_cast<double>(row[i]) * chord_cm);
 	}
 	return flat_code(chem::optics::colour(t), alpha);
 }
@@ -132,8 +133,8 @@ auto Ui::Impl::paint_flat() -> void {
 				std::vector<float> xy;
 				for (int k = 0; k < STEPS; ++k) {
 					const double a = 2.0 * 3.14159265358979 * k / STEPS;
-					xy.push_back(static_cast<float>(body.x + body.w * (0.5 + 0.5 * std::cos(a))));
-					xy.push_back(static_cast<float>(body.y + body.h * (0.5 + 0.5 * std::sin(a))));
+					xy.push_back(static_cast<float>(body.x + body.w * (0.5 + 0.5 * chem::portable::cos(a))));
+					xy.push_back(static_cast<float>(body.y + body.h * (0.5 + 0.5 * chem::portable::sin(a))));
 				}
 				poly(xy, (surface_colour("rubber") & 0xffffff00u) | 0xd0u);
 				break;
@@ -149,7 +150,7 @@ auto Ui::Impl::paint_flat() -> void {
 			// its frame: cm up from its base on its axis, to the screen; upside down, from its rectangle's top; turned
 			// about its pivot by its angle
 			const double s = body.h / g->height, cx = body.x + body.w / 2.0;
-			const double ca = std::cos(body.angle), sa = std::sin(body.angle);
+			const double ca = chem::portable::cos(body.angle), sa = chem::portable::sin(body.angle);
 			const auto at = [&](double r_cm, double y_cm, std::vector<float> &out) {
 				double px = cx + r_cm * s, py = body.flipped ? body.y + y_cm * s : body.y + body.h - y_cm * s;
 				if (body.angle != 0.0f) {

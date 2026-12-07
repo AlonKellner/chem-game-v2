@@ -119,8 +119,8 @@ repository.
   passes on a clean tree writes its commit to `<git dir>/gate_passed`; a pre-land whose main has not moved, at that
   commit or one that changes only the stage's CHANGELOG entry and TDD doc (a sign-off), runs nothing.
 - (Stage 193) **A land waits for CI** (`LAND_CI=1`, the default): after its fast tier, `make pre-land` pushes its merge to
-  `land/<branch>` and waits for CI's full gate there (`gate (full)`: every release entry on Linux, the Mac's records'
-  entries on macOS, the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes); the
+  `land/<branch>` and waits for CI's full gate there (`gate (full)`: every release entry on Linux (Stage 257: the Mac's
+  records' too, the lab's bits the same there), the Godot suite; 15 to 30 minutes since Stage 224), at most `LAND_CI_WAIT_S` (90 minutes); the
   machine's slots are held for the local tier alone, never for the wait; a local tier that cannot have them within
   `LOCAL_MOST_S` is left to CI's full gate. `make land` lands only a merge CI passed, or
   one whose tree differs from such a merge by the stage's CHANGELOG entry and TDD doc alone (the sign-off commit: no
@@ -231,7 +231,7 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 - **Remote runs** (`tools/remote.py`, `.github/workflows/remote.yml`): the worktree as it stands (its commits, its
   edits, its new files under the source directories; a file over 2 MB or named like a secret stays here) pushed as a
   commit of its own to `run/<branch>/<sha>` (the branch does not move; the repository is public, so the work in
-  progress is too), the request in it. One build an OS, the entries planned in shards (`gate_cache.py`'s plans, the
+  progress is too), the request in it. One build on Linux, the entries planned in shards (`gate_cache.py`'s plans, the
   result cache off), each shard a runner, the outcome and every shard's files gathered and fetched into
   `~/Library/Caches/chem-game-v2/wip/remote/<run>/`; the run deletes its ref. Waiting costs this machine nothing: wait
   in the background (`tools/remote.py wait`), or go on working.
@@ -242,15 +242,18 @@ re-recorded). Everything else that is long goes to GitHub's runners.
 | `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests |
 | `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
 | `make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments` | a command for each item, the items dealt to the shards (`@experiments`, `@surveyed`, `@sessions`, or a list); `$OUT` a directory whose files come back; `BUILD=chem_tool,lab_tests\|all\|none` |
-| `python3 -I tools/converge_survey.py --remote linux [ID ...]` | (Stage 194) the convergence survey, a group of experiments a shard, merged into `--out` and its table (13 min on Linux); `--compare A B` two surveys (Linux's against the Mac's: a step count or a reading a stage records is the Mac's, `--remote macos`) |
+| `python3 -I tools/converge_survey.py --remote linux [ID ...]` | (Stage 194) the convergence survey, a group of experiments a shard, merged into `--out` and its table (13 min on Linux); `--compare A B` two surveys (Linux's against the Mac's: a step count or a reading a stage records is the Mac's, run here) |
 | `make remote-wait [RUN=ref\|sha]`, `tools/remote.py list`, `prune` | a run's outcome and files; this machine's runs; refs left by runs that died |
 
-- **Where** (`OS=auto`, the default): Linux x64 (20 runners at once) for what checks; macOS arm64 (5 at once) for what writes a record (sessions, verify's golden records, pace's floors: a record holds the Mac's digests)
-  and for the entries whose digests are the Mac's (`tools/ci/mac_only.txt`: on Linux the lab's readings drift within
-  their instruments' resolution, glibc's libm against Apple's, and a pinned digest with them). A check over both runs
-  each part where it belongs. `OS=linux|macos`: as asked.
+- **Where**: Linux x64 (20 runners at once), alone. (Stage 263, the user, 2026-12-06: macOS's 5 runners are shared
+  by every session and the gates waited behind full runs on them; macOS on CI is the smoke in main's verification
+  and nothing more, anything more extensive by hand.) `OS=macos` is refused, and so is a command that writes a
+  record (sessions, verify's golden records, pace's floors: a record holds the Mac's digests): run it here, under
+  the slots (`LOCAL=only REASON='...'` where it passes `LOCAL_MOST_S`). A check leaves to this machine the entries
+  `tools/ci/mac_only.txt` names, and says how many: none since Stage 257 (the lab off libm: the Mac's digests are
+  Linux's, bit for bit). `OS=linux`: the same.
 - **How long**: a command after an edit, 1.7 minutes from the push to its files here (2026-12-05: the Linux build
-  from main's compiler cache, then the run); what waits for a macOS runner waits behind the gates' (the queue's).
+  from main's compiler cache, then the run).
 
 ## CI (GitHub Actions)
 
@@ -263,13 +266,13 @@ CI's twenty).
 |---|---|---|---|
 | a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate, after 3 minutes without a newer push (a newer one cancels it) |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
-| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards, the Mac share on macOS) |
-| main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict` | every entry under the sanitizers (Stage 235: on Linux, 10 shards, the Mac share on macOS) |
+| a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards) |
+| main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 263) the macOS smoke, CI's one macOS run |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
 | after every land | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
-| after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below |
-| nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer |
+| after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
+| by hand (Stage 263: no longer nightly) | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
 - **The pre-land's run**: `make pre-land` pushes its merge to `land/<branch>` (Stage 193: `LAND_CI=1`, the default,
@@ -287,20 +290,21 @@ CI's twenty).
   macOS): one Linux build, its share of the entries (every one but the Mac's: `tools/remote.py share`, the closure of
   `tools/ci/mac_only.txt`'s and the fixtures they set up) planned in shards (`tools/gate_cache.py ctest BUILD --regex
   @SHARE --plan-out PLAN --shards N`: the result cache's skips, whole fixture groups, the longest first), each shard
-  a runner on a kit of the build (`--plan PLAN --index I`: the kit checked against the plan first); the Mac's share
-  (the records' digests, 109 entries) built and run in one macOS job at the `full` level (a land's; a push's
-  `commit` gate is Linux's alone, its Mac entries the local `make gate`'s); the Godot host's suite on Linux; a verdict
-  that merges both OSes' results (`merge-state --plan` each) into the gate state the next run starts from. `commit`:
+  a runner on a kit of the build (`--plan PLAN --index I`: the kit checked against the plan first); the Godot host's
+  suite on Linux; a verdict that merges the results (`merge-state --plan`) into the gate state the next run starts
+  from. (Stage 263) No macOS job; (Stage 257) the Mac's share (`tools/ci/mac_only.txt`) empty, so every entry is
+  Linux's: the records' digests are the same bits there. `commit`:
   the fast tier; `full`: every release entry. (Stage 235) The sanitizers' tree (main's) the same way: built and
-  sharded on Linux (`ASAN_OPTIONS=detect_leaks=0`, as the Mac's find none; its own compiler cache, `ccache-asan-linux-`),
-  its Mac share in the one macOS job at every level (no local gate runs the sanitizers before a land).
+  sharded on Linux (`ASAN_OPTIONS=detect_leaks=0`, as the Mac's find none; its own compiler cache, `ccache-asan-linux-`);
+  every entry on Linux (Stage 257).
 - **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
   (`gate-state-*`), apart from this machine's; an entry's cost where a runner has measured none is
   `tools/ci/costs_seed.json`'s (this machine's quiet costs, by case).
 - **What reads the machine**: `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the Mac's, a note on a runner);
   `CHEM_CI_IMAGE` (the runner's image) in every key.
 - **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session
-  against its record with one thread and four; never a gate. (Stage 254) Its `wasm` job does the same with `chem_tool`
+  against its record with one thread and four; never a gate. (Stage 257) Strict: a digest off the Mac's record is an
+  error, as the lab is off libm (`chem::portable`). (Stage 254) Its `wasm` job does the same with `chem_tool`
   built for wasm32 as the page's extension is, run by Node. Each keeps every session's save as opened and its digests
   command by command (the artifact): `tools/save_diff.py MAC_SAVE CI_SAVE` names the fields that differ (a Mac save:
   `chem_tool run SESSION --save-at -1 FILE`).
@@ -310,8 +314,9 @@ CI's twenty).
   (within its instruments' resolution passes); the Godot extension built and the Godot suite headless. Linux x64: the
   extension on libstdc++ (Godot's own; libc++ beside it corrupted the heap) and the Godot suite. A change that builds
   only on the Mac shows here after the land; to try one before, push it to `smoke/<anything>`. (Stage 224) macOS
-  arm64, now that the gates run on Linux: the release tree, the smoke's entries, the demo digest for digest, the Godot
-  extension and its suite.
+  arm64: the release tree, the smoke's entries, the demo digest for digest, the Godot extension and its suite; since
+  Stage 263 only from main's verification (`verify-main.yml`'s `macos smoke`, `os: macos`), or by hand
+  (`gh workflow run smoke.yml -f os=macos`), never after a land.
 - **The GPU alone** (Stage 224, `tools/slots.py gpu -- COMMAND`): the windowed runs that time or picture the optical
   pass (`make pass-cost`, `screenshots`, `gpu-parity`, `prism-shots`) hold this machine's one GPU lock, one at a time
   across every worktree; a run waits for it (the GPU is the five-minute rule's exception), says who holds it, and says
@@ -564,6 +569,25 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   `tube_normal` run by no play. A stage that rewrites a function looks at its unrun lines first.
 - `pass_ab.py WHOLE=1` with a base whose study has other plays holds the two on the plays both have and says the
   rest.
+- **Every pass compiled off the GPU** (Stage 259): ctest `shader_compiles` (`tools/pass_compile.py`) assembles each
+  of the host's passes' sources as `native/hosts/godot/optics_compute.cpp` does (it reads that file as text, and
+  stops on a piece it does not recognise), compiles it with `glslang`, and holds two counts a pass to
+  `tools/pass_budget.json`: its SPIR-V's instructions, and its `main` with every call written out where it is made,
+  counted after `spirv-opt` has carried constants through the locals (what the device's compiler is left with). A
+  stage that adds to a pass re-records them, in the open: `python3 -I tools/pass_compile.py --write`. Both tools
+  come with `brew install glslang` (apt: `glslang-tools spirv-tools`; the runners' setup installs them); with
+  neither the entry is skipped on a person's machine and fails on a runner. Other versions of the tools than the
+  budget's are held within 2 %.
+- `make shader-profile [PASS=BEAMS_GROUPS] [WITH=1] [TOP=30] [STUB=f,g]`: each pass's counts, and under one pass's
+  `main` the functions that come to most (`WITH=1`: by a function with all it calls); `tools/pass_compile.py
+  --callers F`: who holds each copy of F, in each pass. `LAB_DUMP_SOURCE=dir` on a GPU run leaves each pass's source
+  as the device is given it, and `pass_compile.py --against dir` holds the tool's text to it.
+- `make compile-cost [BASE=<commit>] [STUB=f,g]` (`LOCAL=gpu`; `tools/compile_cost.py`): the game opened once in a
+  window with a source the device's cache has not, each pass's seconds read from the host's lines; a run more for a
+  base's per-pixel source, and for the tree's with the named functions returning at once. Some five minutes a run;
+  **no build in the same tree while it runs** (a build copies the tree's source into the project; the run says so
+  and is to be run again). A pass's seconds do not follow its size (TDD 259 §4): a change's gain is measured with
+  `STUB=` before it is built.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
   (`make screenshots`), after any change of the source or of the Godot host.

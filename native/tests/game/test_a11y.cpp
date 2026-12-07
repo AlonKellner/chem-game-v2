@@ -1,0 +1,452 @@
+// Accessibility (Stage 262, GAME_SPEC §13.18; §18 D28; the roadmap's T-COM-A11Y): the element tree is the screen's.
+// Every element it lists is found by Ui::locate under its name within its rectangle, with a label; every name the
+// screen shows (Ui::name_at over the screen) is in it.
+#include "authoring.hpp"
+#include "lab/a11y.hpp"
+#include "lab/play.hpp"
+#include "lab/schema.hpp"
+#include "lab/ui.hpp"
+#include "pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <nlohmann/json.hpp>
+
+#include <map>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+using lab::a11y::Element;
+using lab::a11y::Role;
+
+bool inside(const Element &e, float x, float y) {
+	return x >= e.x - 1 && x <= e.x + e.w + 1 && y >= e.y - 1 && y <= e.y + e.h + 1;
+}
+
+// D28's tree half: what is wrong with a tree of this screen ("" nothing). `everything`: and every name the screen
+// shows is in it (where nothing covers the lab: name_at knows no panel over it)
+std::string faults(lab::Ui &ui, const std::vector<Element> &tree, bool everything, int step = 12) {
+	std::ostringstream out;
+	std::set<std::string> names;
+	bool grid = false;
+	for (const Element &e : tree) {
+		names.insert(e.name);
+		if (e.label.empty()) {
+			out << e.name << ": no label; ";
+		}
+		if (e.role == Role::Grid) {
+			grid = true;
+			float x = 0, y = 0;
+			if (!ui.locate("square:0,0", x, y) || !inside(e, x, y) || !ui.locate("square:" + std::to_string(e.cols - 1) + "," + std::to_string(e.rows - 1), x, y) ||
+					!inside(e, x, y)) {
+				out << e.name << ": its cells are not within it; ";
+			}
+			continue;
+		}
+		float x = 0, y = 0;
+		if (!ui.locate(e.name, x, y)) {
+			out << e.name << ": not located; ";
+		} else if (!inside(e, x, y)) {
+			out << e.name << ": located at " << x << "," << y << ", not within its rectangle; ";
+		}
+	}
+	for (int y = 4; everything && y < 1080; y += step) {
+		for (int x = 4; x < 1920; x += step) {
+			std::string n = ui.name_at(static_cast<float>(x), static_cast<float>(y));
+			if (n.empty() || n.rfind("tubing-point:", 0) == 0 || n.rfind("inner:", 0) == 0) {
+				continue;
+			}
+			if (n.rfind("square:", 0) == 0) {
+				if (!grid) {
+					out << "the bench's squares: no grid; ";
+					return out.str();
+				}
+				continue;
+			}
+			if ((n.find('@') != std::string::npos || n.rfind("speed:", 0) == 0) && names.count(n) == 0) {
+				const std::string base = n.rfind("speed:", 0) == 0 ? std::string("speed") : n.substr(0, n.find('@'));
+				bool found = false;
+				for (const std::string &m : names) {
+					found = found || m.rfind(base + "@", 0) == 0 || m.rfind(base + ":", 0) == 0 || m == base;
+				}
+				if (found) {
+					continue;
+				}
+			}
+			if (names.count(n) == 0) {
+				out << n << " (at " << x << "," << y << "): not in the tree; ";
+				names.insert(n); // (once)
+			}
+		}
+	}
+	return out.str();
+}
+
+std::set<std::string> groups_of(const std::vector<Element> &tree) {
+	std::set<std::string> out;
+	for (const Element &e : tree) {
+		out.insert(e.group);
+	}
+	return out;
+}
+
+bool has(const std::vector<Element> &tree, const std::string &name) {
+	return std::any_of(tree.begin(), tree.end(), [&](const Element &e) { return e.name == name; });
+}
+
+const Element *find(const std::vector<Element> &tree, const std::string &name) {
+	for (const Element &e : tree) {
+		if (e.name == name) {
+			return &e;
+		}
+	}
+	return nullptr;
+}
+
+void listed(pupil::Pupil &p) {
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+}
+
+} // namespace
+
+TEST_CASE("a11y: the demo's screen as a tree: every element located within its rectangle and labelled, every name the screen shows in it; grouped by the screen's regions, the bench one grid (D28) (Stage 262)") {
+	pupil::Pupil p;
+	p.frames(2);
+	const std::vector<Element> tree = p.ui->elements();
+	REQUIRE(tree.size() > 20);
+	if (std::getenv("A11Y_PRINT")) {
+		for (const Element &e : tree) {
+			MESSAGE(e.group << " | " << e.name << " | " << e.label << " | " << e.x << "," << e.y << " " << e.w << "x" << e.h);
+		}
+	}
+	const std::string wrong = faults(*p.ui, tree, true);
+	CHECK_MESSAGE(wrong.empty(), wrong);
+	const std::set<std::string> groups = groups_of(tree);
+	for (const char *g : { "top", "cabinet", "cabinet tabs", "bench", "storage", "tutorial" }) {
+		CHECK_MESSAGE(groups.count(g) == 1, std::string(g));
+	}
+	const Element *pause = find(tree, "pause");
+	REQUIRE(pause != nullptr);
+	CHECK(pause->role == Role::Button);
+	CHECK(pause->group == "top");
+	const Element *bench = find(tree, "square:");
+	REQUIRE(bench != nullptr);
+	CHECK(bench->role == Role::Grid);
+	CHECK(bench->cols == 56);
+	CHECK(bench->rows == 30);
+	// an item: its id and kind in words
+	const Element *flask = find(tree, "item:flask");
+	REQUIRE(flask != nullptr);
+	CHECK(flask->role == Role::Item);
+	CHECK(flask->label == "flask, vessel");
+	CHECK(flask->group == "cabinet");
+	const Element *speed = find(tree, "speed:1");
+	REQUIRE(speed != nullptr);
+	CHECK(speed->role == Role::Slider);
+	// the JSON the C API gives: one entry an element
+	const nlohmann::json j = nlohmann::json::parse(lab::a11y::to_json(tree));
+	CHECK(j.size() == tree.size());
+	CHECK(j.at(0).contains("rect"));
+}
+
+TEST_CASE("a11y: the tree follows the layer a press reaches: the list over the lab (its rows, its packs, its settings, the library) and none of the lab's; an open notebook covers what lies under it (D28) (Stage 262)") {
+	pupil::Pupil p;
+	listed(p);
+	p.click("menu:experiments");
+	p.frames(2);
+	std::vector<Element> tree = p.ui->elements();
+	CHECK_MESSAGE(faults(*p.ui, tree, false).empty(), faults(*p.ui, tree, false));
+	CHECK(has(tree, "experiments:search"));
+	CHECK(has(tree, "menu:packs"));
+	CHECK_FALSE(has(tree, "pause"));
+	CHECK_FALSE(has(tree, "square:"));
+	CHECK(std::any_of(tree.begin(), tree.end(), [](const Element &e) { return e.name.rfind("experiment:", 0) == 0 && e.group == "list rows" && e.role == Role::Row; }));
+	const Element *search = find(tree, "experiments:search");
+	REQUIRE(search != nullptr);
+	CHECK(search->role == Role::TextField);
+	for (const char *panel : { "menu:packs", "menu:settings", "menu:replays" }) {
+		p.click(panel);
+		p.frames(2);
+		tree = p.ui->elements();
+		const std::string wrong = faults(*p.ui, tree, false);
+		CHECK_MESSAGE(wrong.empty(), panel << ": " << wrong);
+		p.click(panel); // (closed again, or the list again)
+		p.frames(2);
+	}
+	p.click("menu:settings");
+	p.frames(2);
+	tree = p.ui->elements();
+	CHECK(has(tree, "settings:name"));
+	CHECK(has(tree, "settings:journals"));
+	p.click("menu:experiments"); // (the list closed: the lab again)
+	p.frames(2);
+	tree = p.ui->elements();
+	CHECK(has(tree, "pause"));
+	CHECK_FALSE(has(tree, "experiments:search"));
+	// the notebook open: what it covers of the bench left out, its own in it
+	p.click("notebook");
+	p.frames(2);
+	tree = p.ui->elements();
+	CHECK(groups_of(tree).count("notebook") == 1);
+	for (const Element &e : tree) {
+		if (e.group != "notebook" && e.group != "top") {
+			CHECK_MESSAGE(!(e.x + e.w / 2 > 860 && e.x + e.w / 2 < 1390 && e.y + e.h / 2 > 64), e.name << " (" << e.group << ") is under the notebook");
+		}
+	}
+}
+
+TEST_CASE("a11y: the author's screen, its palette every kind in the cabinet: every element located and labelled (D28) (Stage 262)") {
+	pupil::Pupil p;
+	listed(p);
+	p.click("menu:experiments");
+	p.frames(2);
+	p.click("menu:author:new");
+	p.frames(3);
+	const std::vector<Element> tree = p.ui->elements();
+	REQUIRE(tree.size() > 40);
+	const std::string wrong = faults(*p.ui, tree, true, 20);
+	CHECK_MESSAGE(wrong.empty(), wrong);
+}
+
+TEST_CASE("a11y: D28's self-test: a tree with an element's rectangle moved, a name left out, a label emptied, each found (Stage 262)") {
+	pupil::Pupil p;
+	p.frames(2);
+	const std::vector<Element> tree = p.ui->elements();
+	REQUIRE(faults(*p.ui, tree, true, 20).empty());
+	std::vector<Element> moved = tree;
+	for (Element &e : moved) {
+		if (e.name == "pause") {
+			e.x += 300;
+		}
+	}
+	CHECK(faults(*p.ui, moved, false).find("pause: located at") != std::string::npos);
+	std::vector<Element> short_of = tree;
+	std::erase_if(short_of, [](const Element &e) { return e.name == "pause"; });
+	CHECK(faults(*p.ui, short_of, true, 20).find("pause (at") != std::string::npos);
+	std::vector<Element> unlabelled = tree;
+	unlabelled[0].label.clear();
+	CHECK(faults(*p.ui, unlabelled, false).find("no label") != std::string::npos);
+}
+
+namespace {
+
+// what the screen says: every text it draws, in order
+std::string screen_text(lab::Ui &ui) {
+	const lab::DrawList &d = ui.draw();
+	std::string out;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text) {
+			out.append(d.text.data() + c.first, static_cast<size_t>(c.count));
+			out += '|';
+		}
+	}
+	return out;
+}
+
+// D28's keys half: an element pressed by the keyboard (focused, then Enter; a field focused) against a click at its
+// centre, each on a screen of its own made the same way: "" the same lab and screen after, else what differs
+std::string pressed_alike(const std::string &by_key, const std::string &by_click, const std::function<void(pupil::Pupil &)> &made) {
+	pupil::Pupil a, b;
+	made(a);
+	made(b);
+	a.ui->focus(by_key);
+	if (a.ui->focused() == by_key && b.ui->elements().size() > 0) {
+		const std::vector<Element> tree = a.ui->elements();
+		const Element *e = find(tree, by_key);
+		if (e != nullptr && e->role != Role::TextField) {
+			a.ui->key(lab::Ui::KeyEnter);
+		}
+	}
+	float x = 0, y = 0;
+	if (!b.ui->locate(by_click, x, y)) {
+		return by_click + ": not located";
+	}
+	b.ui->pointer(x, y, false);
+	b.ui->pointer(x, y, true);
+	b.ui->pointer(x, y, false);
+	a.frames(2);
+	b.frames(2);
+	if (a.ui->lab().digest() != b.ui->lab().digest()) {
+		return by_key + ": another lab";
+	}
+	return screen_text(*a.ui) == screen_text(*b.ui) ? std::string() : by_key + ": another screen";
+}
+
+const std::function<void(pupil::Pupil &)> demo = [](pupil::Pupil &p) { p.frames(2); };
+
+} // namespace
+
+TEST_CASE("a11y: Tab and Shift+Tab reach every control and each grid's group once, round to where they began; the arrows within a group; the ring drawn at the focus, gone at a pointer's press (D28) (Stage 262)") {
+	pupil::Pupil p;
+	p.frames(2);
+	const std::vector<Element> tree = p.ui->elements();
+	std::set<std::string> controls, grids;
+	for (const Element &e : tree) {
+		(e.group == "bench" || e.group == "cabinet" || e.group == "storage" || e.group == "cabinet tabs" ? grids : controls).insert(e.group == "bench" || e.group == "cabinet" || e.group == "storage" || e.group == "cabinet tabs" ? e.group : e.name);
+	}
+	std::vector<std::string> path;
+	std::set<std::string> reached_groups, reached;
+	for (size_t k = 0; k < controls.size() + grids.size(); ++k) {
+		p.ui->key(lab::Ui::KeyTab);
+		path.push_back(p.ui->focused());
+		reached.insert(p.ui->focused());
+		for (const Element &e : p.ui->elements()) {
+			if (e.name == p.ui->focused() || (e.name == "square:" && p.ui->focused().rfind("square:", 0) == 0)) {
+				reached_groups.insert(e.group);
+			}
+		}
+	}
+	for (const std::string &c : controls) {
+		CHECK_MESSAGE(reached.count(c) == 1, c << " not reached by Tab");
+	}
+	for (const std::string &g : grids) {
+		CHECK_MESSAGE(reached_groups.count(g) == 1, g << " not reached by Tab");
+	}
+	p.ui->key(lab::Ui::KeyTab);
+	CHECK(p.ui->focused() == path.front()); // (round)
+	p.ui->key(lab::Ui::KeyBackTab);
+	CHECK(p.ui->focused() == path.back());
+	// said as it moved
+	CHECK_FALSE(p.ui->take_spoken().empty());
+	CHECK(p.ui->take_spoken().empty());
+	// the bench: square by square
+	p.ui->focus("square:5,5");
+	p.ui->key(lab::Ui::KeyRight);
+	p.ui->key(lab::Ui::KeyRight);
+	p.ui->key(lab::Ui::KeyDown);
+	CHECK(p.ui->focused() == "square:7,6");
+	CHECK(p.ui->take_spoken() == "square 7 6");
+	// the cabinet: from box to box
+	p.ui->focus("item:flask");
+	p.ui->key(lab::Ui::KeyDown);
+	CHECK(p.ui->focused().rfind("item:", 0) == 0);
+	CHECK(p.ui->focused() != "item:flask");
+	// the ring: drawn at the focus, over everything; a pointer's press takes it away
+	const auto ring = [&] {
+		const lab::DrawList &d = p.ui->draw();
+		return std::any_of(d.commands.begin(), d.commands.end(), [](const lab::DrawCommand &c) { return c.type == lab::DrawCommand::Outline && c.width == 3.5f; });
+	};
+	CHECK(ring());
+	p.ui->pointer(1700, 900, true);
+	p.ui->pointer(1700, 900, false);
+	CHECK_FALSE(ring());
+}
+
+TEST_CASE("a11y: the flask taken from the cabinet and set on the bench by keys alone, as two clicks set it (D28) (Stage 262)") {
+	pupil::Pupil a("data/benches/lab.json", "data/tutorials/demo.json", false), b("data/benches/lab.json", "data/tutorials/demo.json", false); // (not strict: any gesture)
+	a.frames(2);
+	b.frames(2);
+	a.ui->focus("item:flask");
+	a.frames(1);
+	a.ui->key(lab::Ui::KeyEnter); // (picked up)
+	a.frames(1);
+	a.ui->focus("square:20,10");
+	a.ui->key(lab::Ui::KeyLeft);
+	a.frames(1);
+	a.ui->key(lab::Ui::KeyText, ' '); // (put down, a space as Enter)
+	a.frames(1);
+	a.frames(2); // (as many frames as the hand's)
+	// (by hand: the pointer moved there, pressed and let go, at each)
+	for (const char *at : { "item:flask", "square:19,10" }) {
+		float x = 0, y = 0;
+		REQUIRE(b.ui->locate(at, x, y));
+		b.ui->pointer(x, y, false);
+		b.frames(1);
+		b.ui->pointer(x, y, true);
+		b.ui->pointer(x, y, false);
+		b.frames(1);
+	}
+	b.frames(2);
+	CHECK(a.item("flask").place == "bench");
+	CHECK(a.item("flask").col == b.item("flask").col);
+	CHECK(a.item("flask").row == b.item("flask").row);
+	CHECK(a.ui->lab().digest() == b.ui->lab().digest());
+}
+
+TEST_CASE("a11y: every element of the demo's screen pressed by the keyboard does what a click at its centre does, lab and screen; D28's self-test: a press sent elsewhere is found (Stage 262)") {
+	pupil::Pupil p;
+	p.frames(2);
+	int pressed = 0;
+	for (const Element &e : p.ui->elements()) {
+		if (e.role == Role::Grid || e.role == Role::Region) {
+			continue;
+		}
+		const std::string differs = pressed_alike(e.name, e.name, demo);
+		CHECK_MESSAGE(differs.empty(), differs);
+		++pressed;
+	}
+	CHECK(pressed > 30);
+	CHECK_FALSE(pressed_alike("pause", "notices", demo).empty());
+}
+
+TEST_CASE("a11y: \"read aloud\" in the settings, kept (chem-settings/1 speak); what is said as the focus moves; an element pressed by its name as a screen reader presses it (Stage 262)") {
+	pupil::Pupil p;
+	listed(p);
+	std::string why;
+	CHECK_FALSE(p.ui->speak());
+	p.click("menu:experiments");
+	p.click("menu:settings");
+	p.frames(2);
+	CHECK(p.drawn("read aloud: off"));
+	p.ui->take_settings_changed();
+	p.click("settings:speak");
+	p.frames(2);
+	CHECK(p.ui->speak());
+	CHECK(p.drawn("read aloud: on"));
+	CHECK(p.ui->take_settings_changed());
+	const nlohmann::json kept = nlohmann::json::parse(p.ui->settings());
+	CHECK_MESSAGE(lab::schema::check(kept.dump(), "chem-settings/1", why), why);
+	CHECK(kept.at("speak") == true);
+	pupil::Pupil q;
+	REQUIRE_MESSAGE(q.ui->set_settings(kept.dump(), why), why);
+	CHECK(q.ui->speak());
+	// said as the focus comes: its label and role, and its state
+	q.ui->focus("pause");
+	CHECK(q.ui->take_spoken() == "pause, button");
+	q.ui->focus("tab:all");
+	CHECK(q.ui->take_spoken() == "all, tab, selected");
+	// pressed by name: as a click
+	const std::string before = screen_text(*q.ui);
+	CHECK(q.ui->press("notebook"));
+	q.frames(2);
+	CHECK(screen_text(*q.ui) != before);
+	CHECK(q.ui->focused() == "notebook");
+	CHECK_FALSE(q.ui->press("menu:packs")); // (the list closed: not on the screen)
+}
+
+TEST_CASE("a11y: the fizz experiment played to its end by the keyboard alone at a person's pace, strict (data/plays/keyboard.json): Tab, the arrows, Enter and Shift+Enter; a held thing no stop of Tab's; a play's keys refused where they mix with a pointer's (D28) (Stage 262)") {
+	pupil::Pupil p("data/benches/fizz.json", "data/tutorials/fizz.json");
+	lab::Play play;
+	std::string why;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/keyboard.json"), play, why), why);
+	std::map<std::string, std::string> focus_at; // the focus at each mark's end
+	std::string spoken_faster;
+	for (int i = 0; i < 4000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		focus_at[play.mark()] = p.ui->focused();
+		const std::string said = p.ui->take_spoken();
+		if (play.mark() == "ten times as fast" && !said.empty()) {
+			spoken_faster = said;
+		}
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not reached: " << play.missed());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	CHECK(p.ui->tutorial()->view().state == lab::TutorialView::Complete);
+	CHECK(p.grams("balloon", "carbon_dioxide") > 0.05);
+	CHECK(focus_at["to tip it in"] == "panel:tip:malachite");
+	CHECK(focus_at["the balloon to the bench"].rfind("square:", 0) == 0); // (the bench reached with the balloon in hand)
+	CHECK(spoken_faster == "speed, 10x");
+	CHECK(p.ui->speed() == doctest::Approx(10.0));
+	// the format's own refusals: a key not pressed, keys with a pointer's place, "until" without a key
+	for (const char *bad : { R"({"format":"chem-play/1","steps":[{"key":"f13"}]})", R"({"format":"chem-play/1","steps":[{"key":"tab","to":"pause"}]})",
+		     R"({"format":"chem-play/1","steps":[{"until":"bench"}]})", R"({"format":"chem-play/1","steps":[{"arrows_to":"item:jar","button":"click"}]})" }) {
+		lab::Play refused;
+		CHECK_MESSAGE(!lab::Play::read(bad, refused, why), bad);
+	}
+}

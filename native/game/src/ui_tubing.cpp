@@ -1,5 +1,6 @@
 // the tubing gesture (Stage 97): laying a tube, its menu, its paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+#include "chem/math.hpp"
 
 namespace lab {
 
@@ -108,7 +109,7 @@ auto Ui::Impl::tubing_at(float x, float y) const -> std::string {
 		const chem::Path path = tubing::plane_path(points, 0.1 * t.bend_mm);
 		for (double s = 0.0; path.good() && s <= path.length(); s += 0.002) {
 			const chem::Point3 at = path.point(s);
-			if (std::hypot(bench_px_x(at.x * 100.0) - x, bench_px_y(at.z * 100.0) - y) < 6.0f) {
+			if (chem::portable::hypot(bench_px_x(at.x * 100.0) - x, bench_px_y(at.z * 100.0) - y) < 6.0f) {
 				return t.id;
 			}
 		}

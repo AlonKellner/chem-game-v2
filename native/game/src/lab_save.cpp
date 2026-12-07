@@ -341,6 +341,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		b.set_energy(id, Energy{ cell.state.energy });
 		b.set_mixing(id, meta.mixing);
 		b.set_boundary(id, meta.frozen, meta.retired); // (Stage 61)
+		if (meta.off != 0) {
+			b.set_off(id, meta.off); // (Stage 266)
+		}
 	}
 	for (const Edge &e : saved.edges) {
 		b.add_edge_as(e);

@@ -169,6 +169,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 }
 
 auto Ui::Impl::press(float x, float y) -> void {
+	about_of.clear(); // (Stage 246) any press lets the cabinet's description go; the right button on an entry shows one
 	if (framing >= 0 && frame_in_hand) {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
 		return;
@@ -207,6 +208,18 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (author_press(x, y)) {
 		return; // (Stage 220) the author's bar, in the clock's place
+	}
+	if ((mods & Ui::ModRight) && !laying && making < 0 && drag < 0 && draft.edit == Draft::None && !panel) {
+		if (const std::optional<Rect> b = tubing_button(); b && b->has(x, y)) {
+			choose_only(-1);
+			about_of = "tubing:new";
+			return;
+		}
+		if (const int k = drawn_at(x, y); k >= 0 && k < DRAWN_KINDS) {
+			choose_only(-1);
+			about_of = std::string("drawer:") + DRAWN[k];
+			return;
+		}
 	}
 	if (draft.edit == Draft::None && !panel && tubing_press(x, y)) {
 		return; // glass tubing (Stage 97): being laid, its button, a chosen one's
@@ -553,6 +566,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 		const int chose = item_at(x, y);
 		if (chose >= 0) {
 			choose_only(chose); // as a click chose it before: it changes nothing in the lab, under a tutorial too
+			if (chose >= supply_base) {
+				about_of = "item:" + id(chose); // (Stage 246) a supply: what it is, under what it holds
+			}
 		}
 		return;
 	}

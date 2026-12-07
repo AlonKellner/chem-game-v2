@@ -1,6 +1,7 @@
 // Over the brim (GAME_SPEC §11, Stage 264): a vessel's brim's hold, its coat, and its rivulet's run down its outside
 // to where it ends.
 #include "lab_impl.hpp"
+#include "chem/math.hpp"
 
 #include "lab/drops.hpp"
 #include "lab/rivulet.hpp"
@@ -78,7 +79,7 @@ auto Lab::Impl::set_brims() -> void {
 		double hold = 0.0;
 		if (open) {
 			const surface::Liquid liquid = surface::of(table(), layered(x) ? whole(x) : world().snapshot_cell(x.cell), kelvin(x));
-			const double c = std::cos(std::min(turn_of(x), 0.5 * PI));
+			const double c = chem::portable::cos(std::min(turn_of(x), 0.5 * PI));
 			hold = surface::brim(liquid, g->outside.back().b.r).volume * 1e-6 * c * c;
 		}
 		if (meta.brim != hold) {

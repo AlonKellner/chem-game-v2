@@ -633,6 +633,15 @@ cg_status cg_ui_optics(cg_ui *ui, cg_optics *out) {
 		// (the views as the scene was made, just now)
 		lab::view_affine(ui->ui->scene_view(), lab::Ui::view_room(), out->view);
 		lab::view_affine(ui->ui->view(), lab::Ui::view_room(), out->view_now);
+		// (Stage 255) at the pass's scale: its pixels the screen's times it
+		const float s = ui->ui->pass_scale();
+		for (int k = 0; k < 4; ++k) {
+			out->room[k] *= s;
+			if (k < 3) {
+				out->view[k] *= s;
+				out->view_now[k] *= s;
+			}
+		}
 		out->view_moving = ui->ui->view_moving() ? 1 : 0;
 		return CG_OK;
 	} catch (const std::exception &e) {
@@ -687,7 +696,7 @@ void cg_ui_view(cg_ui *ui, float view[3]) {
 }
 
 void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint) {
-	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_VIEW) {
+	if (ui == nullptr || key < CG_KEY_TEXT || key > CG_KEY_MENU) {
 		return;
 	}
 	try {
@@ -978,6 +987,42 @@ cg_status cg_ui_author(cg_ui *ui, const char *id) {
 	} catch (const std::exception &e) {
 		return fail(CG_ERR_INTERNAL, e.what());
 	}
+}
+
+// (Stage 262, GAME_SPEC §13.18) accessibility
+const char *cg_ui_elements(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "[]";
+	}
+	try {
+		ui->text = lab::a11y::to_json(ui->ui->elements());
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return "[]";
+	}
+	return ui->text.c_str();
+}
+
+void cg_ui_focus(cg_ui *ui, const char *name) {
+	if (ui != nullptr && name != nullptr) {
+		ui->ui->focus(name);
+	}
+}
+
+int cg_ui_press_element(cg_ui *ui, const char *name, int menu) {
+	return ui != nullptr && name != nullptr && ui->ui->press(name, menu != 0) ? 1 : 0;
+}
+
+const char *cg_ui_take_spoken(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->take_spoken();
+	return ui->text.c_str();
+}
+
+int cg_ui_speak(cg_ui *ui) {
+	return ui != nullptr && ui->ui->speak() ? 1 : 0;
 }
 
 const char *cg_ui_authored_bench(cg_ui *ui) {
@@ -1324,6 +1369,12 @@ cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run) {
 		view->ui.reset(screen);
 	}
 	return view.get();
+}
+
+void cg_ui_set_pass_scale(cg_ui *ui, float scale) {
+	if (ui != nullptr) {
+		ui->ui->set_pass_scale(scale);
+	}
 }
 
 void cg_ui_side_place(int32_t run, float *x, float *y, float *scale) {

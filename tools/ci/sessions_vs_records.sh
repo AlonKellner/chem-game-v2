@@ -3,7 +3,8 @@
 # arm64), with one thread and with four: each verdict a line, a row of the step's summary and a digests file.
 #   tools/ci/sessions_vs_records.sh LABEL OUT_DIR CHEM_TOOL...   (CHEM_TOOL: the command, `node chem_tool.js` too)
 # chem_tool run --check ends 0 digest for digest, 3 every reading within its instrument's resolution of the record's,
-# else beyond. This ends 1 only beyond, or when one thread and four differ; drift is a warning. Each session's lab as
+# else beyond. (Stage 257: the lab through chem::portable, every build's bits the Mac's) This ends 1 at any
+# difference: beyond, a drift within resolution, or one thread against four. Each session's lab as
 # opened is kept too (its save: tools/save_diff.py against the Mac's names what differs).
 set -u
 label=$1
@@ -26,8 +27,9 @@ for threads in 1 4; do
 		case $c in
 		0) v="the same, digest for digest" ;;
 		3)
-			v="drift: $(grep -m1 'every reading within' "$out/$n.$threads.txt")"
-			echo "::warning::$label $n ($threads): $v"
+			v="DRIFT: $(grep -m1 'every reading within' "$out/$n.$threads.txt")"
+			echo "::error::$label $n ($threads): $v (the bits are no longer the Mac's: tools/save_diff.py names the fields)"
+			rc=1
 			;;
 		*)
 			v="BEYOND a resolution (exit $c)"

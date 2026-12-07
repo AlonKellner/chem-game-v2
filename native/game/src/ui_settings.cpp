@@ -60,6 +60,9 @@ const char *journals_shown(const std::string &w) {
 
 auto Ui::Impl::settings_json() const -> json {
 	json out{ { "format", "chem-settings/1" }, { "threaded", pref_threaded }, { "governor", pref_governor }, { "journals", pref_journals } };
+	if (pref_speak) {
+		out["speak"] = true; // (Stage 262)
+	}
 	if (!player.empty()) {
 		out["player"] = player;
 	}
@@ -175,6 +178,9 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 	} else if (pressed("settings:governor")) {
 		pref_governor = !pref_governor;
 		settings_changed = true;
+	} else if (pressed("settings:speak")) {
+		pref_speak = !pref_speak; // (Stage 262, §13.18: the game reads aloud what the keyboard's focus comes to)
+		settings_changed = true;
 	} else if (pressed("settings:journals")) {
 		pref_journals = pref_journals == "ask" ? "always" : pref_journals == "always" ? "never" : "ask";
 		settings_changed = true;
@@ -239,6 +245,18 @@ auto Ui::Impl::type_settings(Ui::Key key, uint32_t codepoint) -> bool {
 }
 
 // where each of the panel's controls is ("menu:settings", "settings:*"; an empty rect: none such)
+// (Stage 262) every name settings_rect knows (the element tree's: those it finds a rectangle for are on the screen)
+auto Ui::Impl::settings_names() const -> std::vector<std::string> {
+	std::vector<std::string> out{ "settings:name", "settings:threaded", "settings:governor", "settings:journals", "settings:speak", "settings:edit_copy" };
+	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
+		out.push_back(std::string("settings:format:") + EXPORT_FORMATS[k]);
+	}
+	for (const RuleRow &r : rule_rows()) {
+		out.push_back(std::string("settings:rule:") + r.key);
+	}
+	return out;
+}
+
 auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	const Rect r = menu_rect();
 	const float x = r.x + 470, w = 300, h = 34;
@@ -254,6 +272,9 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	if (name == "settings:journals") {
 		return Rect{ x, row(3), w, h };
+	}
+	if (name == "settings:speak") {
+		return Rect{ x + w + 20, row(1), 170, h }; // (Stage 262)
 	}
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		if (name == std::string("settings:format:") + EXPORT_FORMATS[k]) {
@@ -288,6 +309,7 @@ auto Ui::Impl::paint_settings() -> void {
 	button(settings_rect("settings:threaded"), pref_threaded ? "on" : "off", pref_threaded, 15);
 	label("settings:governor", "the rays held to the frame's time");
 	button(settings_rect("settings:governor"), pref_governor ? "on" : "off", pref_governor, 15);
+	button(settings_rect("settings:speak"), pref_speak ? "read aloud: on" : "read aloud: off", pref_speak, 15);
 	label("settings:journals", "a session's journal, as the game closes");
 	button(settings_rect("settings:journals"), journals_shown(pref_journals), pref_journals != "ask", 15);
 	text(r.x + 24, settings_rect("settings:format:docx").y - 8, "the notebook's export writes", INK, 16);
@@ -338,6 +360,7 @@ bool Ui::set_settings(std::string_view settings_json, std::string &why) {
 	m.pref_threaded = s.value("threaded", true);
 	m.pref_governor = s.value("governor", true);
 	m.pref_journals = s.value("journals", "ask");
+	m.pref_speak = s.value("speak", false); // (Stage 262)
 	m.replay_folders = s.value("replay_folders", std::vector<std::string>{}); // (Stage 243)
 	const std::vector<std::string> off = s.value("export_formats_off", std::vector<std::string>{});
 	for (int k = 0; k < Impl::EXPORT_FORMAT_COUNT; ++k) {

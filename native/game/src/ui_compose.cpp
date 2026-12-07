@@ -1,5 +1,6 @@
 // compose (the room as bodies) (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "lab/drops.hpp"
+#include "chem/math.hpp"
 #include "lab/rivulet.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
@@ -38,6 +39,28 @@ auto Ui::Impl::compose() -> void {
 		bodies[k].y0 = y0;
 		bodies[k].x1 = x1;
 		bodies[k].y1 = y1;
+	};
+	// a signal part's bodies (Stage 22): its face (its kind's colour), a timer's strip of the time left (`left`, a share; under
+	// nought: none), its lamp, its signal port and its sensing port where it has them; (Stage 246) the bench's and the
+	// cabinet's boxes alike
+	const auto part_bodies = [&](const std::string &who, const std::string &kind, const Rect &r, float ks, bool ringing, bool lit, double left, const Rect *port, const Rect *sense,
+									 bool in_hand) {
+		thing(who, "face", OpticsBody::Slab, r, 4.0f * ks, face_of(kind), nullptr, in_hand);
+		if (left >= 0.0) {
+			// its time left: a strip of light along its foot, as long as the share of its time that is left
+			const Rect strip{ r.x + 5 * ks, r.y + r.h - 9 * ks, r.w - 10 * ks, 4 * ks };
+			thing(who, "strip", OpticsBody::Slab, strip, 2.0f * ks, "lamp_glass", nullptr, in_hand);
+			if (left > 0.0) {
+				thing(who, "time", OpticsBody::Slab, Rect{ strip.x, strip.y, strip.w * static_cast<float>(std::min(left, 1.0)), strip.h }, 2.0f * ks, "lamp_glass", "lamp_green", in_hand);
+			}
+		}
+		thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 12 * ks, r.y + 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "lamp_glass", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
+		if (port != nullptr) {
+			thing(who, "port", OpticsBody::Slab, Rect{ port->cx() - 5 * ks, port->cy() - 5 * ks, 10 * ks, 10 * ks }, 5.0f * ks, "wire", nullptr, in_hand);
+		}
+		if (sense != nullptr) {
+			thing(who, "sense port", OpticsBody::Slab, Rect{ sense->cx() - 4 * ks, sense->cy() - 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "sense", nullptr, in_hand);
+		}
 	};
 	const KindBody::Thing thing_of = thing; // (Stage 183) what a kind's entry makes its body with
 	const KindBody::Bar bar_of = bar;
@@ -122,7 +145,7 @@ auto Ui::Impl::compose() -> void {
 				bodies[k].tube = true;
 				bodies[k].kelvin = 0.0; // (its gas no hotter than the room's for the long-wave: a discharge, not a flame)
 				std::array<double, 401> &g = flame_glows[v.id];
-				g = lamps::glow(v.lamp, std::exp(std::round(std::log(v.valve) / 0.05) * 0.05));
+				g = lamps::glow(v.lamp, chem::portable::exp(std::round(chem::portable::log(v.valve) / 0.05) * 0.05));
 				bodies[k].glow_add = &g;
 				std::vector<std::pair<double, double>> &cut = flame_spikes[v.id];
 				cut = lamps::spikes(v.lamp, 11); // (Stage 90: eleven, as near the pass's 24 cuts as a pixel through one tube allows: a dimmed room shows a neon tube's many lines the brighter)
@@ -162,7 +185,7 @@ auto Ui::Impl::compose() -> void {
 					// while what fades in it moves by less)
 					std::vector<std::pair<std::string, double>> load;
 					for (const auto &[el, mol] : v.flame_load) {
-						load.emplace_back(el, std::exp(std::round(std::log(mol) / 0.05) * 0.05));
+						load.emplace_back(el, chem::portable::exp(std::round(chem::portable::log(mol) / 0.05) * 0.05));
 					}
 					std::array<double, 401> &g = flame_glows[v.id];
 					g = flame::glow(load, v.celsius + 273.15);
@@ -181,24 +204,10 @@ auto Ui::Impl::compose() -> void {
 					ringing = ringing || (o.kind == "alarm" && o.part.ringing && holds(v.id, o.id));
 				}
 			}
-			thing(who, "face", OpticsBody::Slab, r, 4.0f * ks, face_of(v.kind), nullptr, in_hand);
-			if (v.kind == "timer") {
-				// its time left: a strip of light along its foot, as long as the share of its time that is left
-				const Rect strip{ r.x + 5 * ks, r.y + r.h - 9 * ks, r.w - 10 * ks, 4 * ks };
-				thing(who, "strip", OpticsBody::Slab, strip, 2.0f * ks, "lamp_glass", nullptr, in_hand);
-				const double left = v.part.preset > 0 ? static_cast<double>(v.part.left) / static_cast<double>(v.part.preset) : 0.0;
-				if (left > 0.0) {
-					thing(who, "time", OpticsBody::Slab, Rect{ strip.x, strip.y, strip.w * static_cast<float>(std::min(left, 1.0)), strip.h }, 2.0f * ks, "lamp_glass", "lamp_green", in_hand);
-				}
-			}
-			thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 12 * ks, r.y + 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "lamp_glass", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
-			Rect port;
-			if (port_rect(i, port)) {
-				thing(who, "port", OpticsBody::Slab, Rect{ port.cx() - 5 * ks, port.cy() - 5 * ks, 10 * ks, 10 * ks }, 5.0f * ks, "wire", nullptr, in_hand);
-			}
-			if (sense_rect(i, port)) {
-				thing(who, "sense port", OpticsBody::Slab, Rect{ port.cx() - 4 * ks, port.cy() - 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "sense", nullptr, in_hand);
-			}
+			Rect port, sense;
+			const bool sends_out = port_rect(i, port), senses_in = sense_rect(i, sense);
+			const double left = v.kind == "timer" ? (v.part.preset > 0 ? static_cast<double>(v.part.left) / static_cast<double>(v.part.preset) : 0.0) : -1.0;
+			part_bodies(who, v.kind, r, ks, ringing, lit, left, sends_out ? &port : nullptr, senses_in ? &sense : nullptr, in_hand);
 		}
 	};
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -217,6 +226,43 @@ auto Ui::Impl::compose() -> void {
 			for (size_t k = first; (place == "cabinet" || place == "outbox" || place == "trash" || i >= supply_base) && k < bodies.size(); ++k) {
 				bodies[k].hidden |= PANEL_BIT; // (Stage 61: the panels' own: what is in hand over them does not see them)
 			}
+		}
+	}
+	// (Stage 246, GAME_SPEC §13.1 Supplies) the cabinet's parts as the bench shows them: each a fresh part (its lamp out, a
+	// timer's whole time left) at the bench's size (as small as fits its box), standing on its box's floor, a panel's
+	// own; as a supply's box, drawn by the pass only until its picture is captured (alone in the first box), then that
+	std::vector<std::pair<int, Rect>> boxed; // (each a DRAWN kind's index, DRAWN_KINDS the tubing's; its box)
+	if (const int capturing_part = part_of_entry(capture_only); capturing_part >= 0) {
+		if (const std::optional<Rect> first = cabinet_box(0)) {
+			boxed.emplace_back(capturing_part, *first);
+		}
+	} else if (capture_only.empty()) {
+		for (size_t j = 0; j < cabinet_parts.size(); ++j) {
+			const std::optional<Rect> box = part_box(static_cast<int>(j));
+			if (box && pictures.find(part_picture_key(cabinet_parts[j])) == pictures.end()) {
+				boxed.emplace_back(cabinet_parts[j], *box);
+			}
+		}
+	}
+	std::optional<Rect> tubing_boxed; // (the tubing's: a stretch of it, with the laid ones below)
+	for (const auto &[k, box] : boxed) {
+		PartKind pk = PartKind::Timer;
+		if (k == DRAWN_KINDS) {
+			tubing_boxed = box;
+			continue;
+		}
+		if (!part_kind_of(DRAWN[k], pk)) {
+			continue;
+		}
+		const float side = part_side(), ks = px_scale() * side / (square() - 6.0f);
+		const float over = 7 * ks; // (a port's overhang right of the face, the sense port's below it: kept in the box, every part placed alike)
+		const Rect r{ box.cx() - (side + over) / 2, box.y + box.h - 4 - over - side, side, side };
+		const Rect port{ r.x + r.w - 5 * ks, r.cy() - 6 * ks, 12 * ks, 12 * ks }, sense{ r.cx() - 6 * ks, r.y + r.h - 5 * ks, 12 * ks, 12 * ks }; // (port_rect, sense_rect)
+		const size_t first = bodies.size();
+		part_bodies(std::string("cabinet/") + DRAWN[k], DRAWN[k], r, ks, false, false, pk == PartKind::Timer ? 1.0 : -1.0, sends(pk) ? &port : nullptr, senses(pk) ? &sense : nullptr,
+				false);
+		for (size_t b = first; b < bodies.size(); ++b) {
+			bodies[b].hidden |= PANEL_BIT;
 		}
 	}
 	if (drag >= 0) {
@@ -288,12 +334,12 @@ auto Ui::Impl::compose() -> void {
 		const float ring = static_cast<float>(PROBE_RADIUS_PX) + 1.5f;
 		for (int k = 0; k < 6; ++k) {
 			const float a0 = 6.2831853f * static_cast<float>(k) / 6.0f, a1 = 6.2831853f * static_cast<float>(k + 1) / 6.0f;
-			bar(v.id, k == 0 ? "probe ring 0" : k == 1 ? "probe ring 1" : k == 2 ? "probe ring 2" : k == 3 ? "probe ring 3" : k == 4 ? "probe ring 4" : "probe ring 5", hx + ring * std::cos(a0), hy + ring * std::sin(a0),
-					hx + ring * std::cos(a1), hy + ring * std::sin(a1), 1.5f, "probe_head", held);
+			bar(v.id, k == 0 ? "probe ring 0" : k == 1 ? "probe ring 1" : k == 2 ? "probe ring 2" : k == 3 ? "probe ring 3" : k == 4 ? "probe ring 4" : "probe ring 5", hx + ring * static_cast<float>(chem::portable::cos(a0)), hy + ring * static_cast<float>(chem::portable::sin(a0)),
+					hx + ring * static_cast<float>(chem::portable::cos(a1)), hy + ring * static_cast<float>(chem::portable::sin(a1)), 1.5f, "probe_head", held);
 		}
 		const float ex = hx + ring + 12.0f, ey = hy - ring - 12.0f;
 		bar(v.id, "probe handle", hx + ring * 0.7f, hy - ring * 0.7f, ex, ey, 4.0f, "probe_head", held);
-		const float sag = 10.0f + 0.25f * std::hypot(ox - ex, oy - ey);
+		const float sag = 10.0f + 0.25f * static_cast<float>(chem::portable::hypot(ox - ex, oy - ey));
 		static const char *const CABLE[] = { "probe cable 0", "probe cable 1", "probe cable 2", "probe cable 3", "probe cable 4", "probe cable 5" };
 		for (int k = 0; k < 6; ++k) {
 			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
@@ -338,7 +384,7 @@ auto Ui::Impl::compose() -> void {
 		if (!lead_end(a, ox, oy, red) || !lead_end(b, ex, ey, red)) {
 			continue;
 		}
-		const float sag = (6.0f + 0.06f * std::hypot(ox - ex, oy - ey)) * px_scale();
+		const float sag = (6.0f + 0.06f * static_cast<float>(chem::portable::hypot(ox - ex, oy - ey))) * px_scale();
 		static const char *const LEAD[] = { "lead 0", "lead 1", "lead 2", "lead 3", "lead 4", "lead 5" };
 		for (int k = 0; k < 6; ++k) {
 			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
@@ -667,7 +713,7 @@ auto Ui::Impl::compose() -> void {
 			tip_row = from_r.y + from_r.h;
 			axis = from_r.cx();
 		}
-		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(std::sin(side * turn)) + lip_dy * static_cast<float>(std::cos(side * turn)) : tip_row; };
+		const auto row_at = [&](double turn) { return turn > 0.0 ? tip_row + lip_dx * static_cast<float>(chem::portable::sin(side * turn)) + lip_dy * static_cast<float>(chem::portable::cos(side * turn)) : tip_row; };
 		const double axis_x = bench_cm_x(axis);
 		const double tip_bore = v.inverted ? made->cap_bore * std::sqrt(std::max(v.cap, 1.0e-6) * 0.61) : made->tip_bore > 0.0 ? made->tip_bore : 0.3;
 		const double least = 0.55 / ppc;
@@ -691,11 +737,11 @@ auto Ui::Impl::compose() -> void {
 				return w;
 			}
 			constexpr double QUARTER = 1.5707963267948966;
-			const double way_x = side * std::cos(e.dip), way_z = -std::sin(e.dip);
+			const double way_x = side * chem::portable::cos(e.dip), way_z = -chem::portable::sin(e.dip);
 			// its centre-line over the lip where this stream leaves so as to come down on the axis; where its way out meets
 			// the axis it turns down
-			const double over_x = axis_x - side * (e.reach - e.b0 * std::sin(e.dip)), over_z = exit_z + e.rise;
-			const double turn_z = over_z - std::tan(e.dip) * std::fabs(axis_x - over_x), tangent = e.bend * std::tan(0.5 * (QUARTER - e.dip));
+			const double over_x = axis_x - side * (e.reach - e.b0 * chem::portable::sin(e.dip)), over_z = exit_z + e.rise;
+			const double turn_z = over_z - chem::portable::tan(e.dip) * std::fabs(axis_x - over_x), tangent = e.bend * chem::portable::tan(0.5 * (QUARTER - e.dip));
 			// (down to the surface, with room for its shoulder whatever is under it: it is drawn no further than it has come)
 			const double low_z = std::min(bench_cm_z(land), turn_z - tangent - 0.3);
 			const tubing::Point points[3] = { tubing::Point{ over_x - e.back * way_x, over_z - e.back * way_z }, tubing::Point{ axis_x, turn_z }, tubing::Point{ axis_x, low_z } };
@@ -741,7 +787,7 @@ auto Ui::Impl::compose() -> void {
 				const double out = v.hangs_ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				run_of(v, v.id + "~stream", w.path, form_of(e, w), 0.0, w.back + out, layer, false, leaving);
 			} else {
-				const double radius = std::cbrt(0.75 * v.hangs_ml / STREAM_PI);
+				const double radius = chem::portable::cbrt(0.75 * v.hangs_ml / STREAM_PI);
 				blob(v, v.id + "~drop", axis_x, bench_cm_z(tip_row) - std::max(radius, least), 0.0, -1.0, radius, radius, radius, layer, leaving);
 			}
 		}
@@ -766,7 +812,7 @@ auto Ui::Impl::compose() -> void {
 					continue;
 				}
 				const std::string id = v.id + "~drop" + std::to_string(++drops_seen);
-				const double whole = std::cbrt(0.75 * a.ml / STREAM_PI);
+				const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI);
 				if (!lip) {
 					// a tip's: the ball that hung, falling from where it hung
 					const stream::Exit e = stream::tip(tip_bore, 0.0);
@@ -784,7 +830,7 @@ auto Ui::Impl::compose() -> void {
 				const double out = a.ml / (2.0 / 3.0 * STREAM_PI * e.a0 * e.b0);
 				const double round_s = v.capillary_cm > 0.0 ? 2.0 * std::sqrt(whole * whole * whole / (contents::GRAVITY * v.capillary_cm * v.capillary_cm)) : 0.02;
 				const double rounded = std::min((a.began_s + ahead) / round_s, 1.0), u = rounded * rounded * (3.0 - 2.0 * rounded);
-				const auto toward = [&](double from, double to) { return from * std::pow(to / from, u); };
+				const auto toward = [&](double from, double to) { return from * chem::portable::pow(to / from, u); };
 				const double half = toward(0.5 * out, whole), deep = toward(e.a0, whole), thick = toward(e.b0, whole);
 				const double s = std::min(w.back + 0.5 * out + drawn_along(e, e, under_cm, (a.began_s + ahead), a.falls_s, a.cm_s), w.back + stream::along_to(e, under_cm));
 				const chem::Point3 at = w.path.point(std::min(s / 100.0, w.path.length())), heads = w.path.tangent(std::min(s / 100.0, w.path.length()));
@@ -917,11 +963,11 @@ auto Ui::Impl::compose() -> void {
 		while (!spans.empty()) {
 			const auto [a, b] = spans.back();
 			spans.pop_back();
-			const double dx = line[b].x - line[a].x, dz = line[b].z - line[a].z, length = std::hypot(dx, dz);
+			const double dx = line[b].x - line[a].x, dz = line[b].z - line[a].z, length = chem::portable::hypot(dx, dz);
 			double most = -1.0;
 			size_t at = a;
 			for (size_t n = a + 1; n < b; ++n) {
-				const double off = length > 0.0 ? std::fabs(dx * (line[n].z - line[a].z) - dz * (line[n].x - line[a].x)) / length : std::hypot(line[n].x - line[a].x, line[n].z - line[a].z);
+				const double off = length > 0.0 ? std::fabs(dx * (line[n].z - line[a].z) - dz * (line[n].x - line[a].x)) / length : chem::portable::hypot(line[n].x - line[a].x, line[n].z - line[a].z);
 				if (off > most) {
 					most = off;
 					at = n;
@@ -963,8 +1009,8 @@ auto Ui::Impl::compose() -> void {
 		std::vector<tubing::Point> points;
 		for (size_t n = 0; n < places.size(); ++n) {
 			const tubing::Point at{ x_of(places[n].r), z_of(places[n].y) };
-			if (points.empty() || n + 1 == places.size() || std::hypot(at.x - points.back().x, at.z - points.back().z) >= 0.2) {
-				if (n + 1 == places.size() && points.size() > 1 && std::hypot(at.x - points.back().x, at.z - points.back().z) < 0.2) {
+			if (points.empty() || n + 1 == places.size() || chem::portable::hypot(at.x - points.back().x, at.z - points.back().z) >= 0.2) {
+				if (n + 1 == places.size() && points.size() > 1 && chem::portable::hypot(at.x - points.back().x, at.z - points.back().z) < 0.2) {
 					points.back() = at;
 				} else {
 					points.push_back(at);
@@ -1039,7 +1085,7 @@ auto Ui::Impl::compose() -> void {
 		const double foot_x = places.empty() ? x_of(0.0) : x_of(places.back().r) + std::max(0.5 * least, 0.0), foot_z = places.empty() ? z_of(0.0) : z_of(places.back().y);
 		for (size_t k = v.foot_aloft.size(); k-- > 0 && foot_drops < DROPS_MOST && v.foot_lift_cm > 0.0;) {
 			const ItemView::Aloft &a = v.foot_aloft[k];
-			const double whole = std::cbrt(0.75 * a.ml / STREAM_PI), t = std::max(a.began_s + ahead, 0.0);
+			const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI), t = std::max(a.began_s + ahead, 0.0);
 			const double fallen = std::min(a.cm_s * t + 0.5 * contents::GRAVITY * t * t, std::max(v.foot_lift_cm - 2.0 * whole, 0.0));
 			blob(v, v.id + "~footdrop" + std::to_string(++foot_drops), foot_x, foot_z - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer);
 		}
@@ -1076,9 +1122,28 @@ auto Ui::Impl::compose() -> void {
 	// eye and the rest in that layer, in front of what stands on the bench; else all of it in the placed layer
 	tubing_glass.clear();
 	tubing_tubes.clear();
-	tubing_glass.reserve(view.tubings.size());
-	tubing_tubes.reserve(view.tubings.size());
+	// (Stage 246) and the cabinet's glass tubing, while its box has no picture: a straight stretch of the stock across
+	// it, a panel's own
+	std::vector<const TubingView *> laid;
 	for (const TubingView &t : view.tubings) {
+		laid.push_back(&t);
+	}
+	TubingView stock;
+	if (const std::optional<Rect> box = tubing_boxed) {
+		const double bore = glass::glass_tubing().bore; // (the stock's: being laid, its box says the bore chosen)
+		const float at = box->y + box->h * 0.55f;
+		stock.id = "cabinet/tubing";
+		stock.path = { { bench_cm_x(box->x + 14), bench_cm_z(at) }, { bench_cm_x(box->x + box->w - 14), bench_cm_z(at) } };
+		stock.bore_mm = 10.0 * bore;
+		stock.wall_mm = 10.0 * glass::tubing_of(bore).wall;
+		laid.push_back(&stock);
+	}
+	tubing_glass.reserve(laid.size());
+	tubing_tubes.reserve(laid.size());
+	for (const TubingView *of : laid) {
+		const TubingView &t = *of;
+		const size_t first = bodies.size();
+		const bool cabinet = of == &stock;
 		const double gap_px = OpticsRoom().gap_px, gap_cm = gap_px / glass_px_per_cm(); // (Stage 102: at the bench's scale)
 		tubing::End a{ t.a.item, t.a.port_cm, t.a.rim_cm }, b{ t.b.item, t.b.port_cm, t.b.rim_cm };
 		std::vector<tubing::Point> points;
@@ -1183,6 +1248,9 @@ auto Ui::Impl::compose() -> void {
 			bridge->layer_to = layer;
 		}
 		stretch(p.cuts[3], p.path.length(), b.item);
+		for (size_t k = first; cabinet && k < bodies.size(); ++k) {
+			bodies[k].hidden |= PANEL_BIT; // (Stage 246: the cabinet's, as a supply's box)
+		}
 	}
 	// the wires and the rigs between things on the bench
 	for (const Wire &w : view.wires) {
@@ -1214,22 +1282,25 @@ auto Ui::Impl::compose() -> void {
 	}
 	// what is drawn on the wall behind them (GAME_SPEC §12.3): the draw list's first part, as flat greys
 	// (at the view: the room laid out anew, its depths with it, so the view is the same room larger: Stage 42)
-	const auto room_now = [&]() {
+	// (Stage 255: at the pass's scale `s`, every length of the screen s of its own: a side screen's pass, 0.5)
+	const auto room_now = [&](float s) {
 	OpticsRoom room;
 	room.table = view.table; // (Stage 148: the lab's, which its view names; the probes' room is this one: ui_readout.cpp)
-	const float scale = vw.scale;
-	room.x = sx(ROOM.x);
-	room.y = sy(ROOM.y);
+	const float scale = vw.scale * s;
+	const auto qx = [&](float x) { return s * sx(x); };
+	const auto qy = [&](float y) { return s * sy(y); };
+	room.x = qx(ROOM.x);
+	room.y = qy(ROOM.y);
 	room.w = ROOM.w * scale;
 	room.h = ROOM.h * scale;
 	room.wall_px *= scale;
 	room.gap_px *= scale;
 	room.px_per_cm = glass_px_per_cm() * scale; // (Stage 97: a tubing at the glassware's scale; Stage 102: the bench's)
-	room.cube_x = sx(960.0f);
-	room.cube_y = sy(540.0f);
+	room.cube_x = qx(960.0f);
+	room.cube_y = qy(540.0f);
 	room.pixel = scale;
-	room.pixel_x0 = sx(0.0f);
-	room.pixel_y0 = sy(0.0f);
+	room.pixel_x0 = qx(0.0f);
+	room.pixel_y0 = qy(0.0f);
 	room.bench = WALL_RADIANCE;
 	room.level = room_level; // (Stage 90) the room's lights
 	room.elsewhere = DARK_RADIANCE;
@@ -1239,7 +1310,7 @@ auto Ui::Impl::compose() -> void {
 	// Stage 33). Beyond the screen and in front they are seen only far off or turned about, so as one
 	// radiance: the wall's, less what its ruling takes (a line a pixel wide each way in every square).
 	{
-		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : chem::portable::pow((v + 0.055) / 1.055, 2.4); };
 		const double ruled = lin(((WALL_GRID >> 24) & 0xff) / 255.0), sq = std::max(static_cast<double>(square()), 2.0); // (the layout's: its ruling is as much larger as its squares)
 		const double share = 2.0 / sq - 1.0 / (sq * sq);
 		room.beyond = WALL_RADIANCE - share * (WALL_RADIANCE - ruled);
@@ -1261,13 +1332,17 @@ auto Ui::Impl::compose() -> void {
 	}
 	paint();
 	const auto radiance = [](uint32_t c) {
-		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+		const auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : chem::portable::pow((v + 0.055) / 1.055, 2.4); };
 		return 0.2126 * lin(((c >> 24) & 0xff) / 255.0) + 0.7152 * lin(((c >> 16) & 0xff) / 255.0) + 0.0722 * lin(((c >> 8) & 0xff) / 255.0);
 	};
 	// each shape on the pixels the host paints it on: those whose centres it covers (a GPU's rule, without
 	// antialiasing), an outline's stroke centred on its edges; so the wall seen through a vessel is the wall
 	// drawn beside it, pixel for pixel (a line one pixel wide on a whole coordinate is one row, not two halves)
 	const auto shape = [&](double x0, double y0, double x1, double y1, double r) {
+		x0 *= s;
+		y0 *= s;
+		x1 *= s;
+		y1 *= s;
 		const double left = std::ceil(x0 - 0.5), right = std::ceil(x1 - 0.5), top = std::ceil(y0 - 0.5), bottom = std::ceil(y1 - 0.5);
 		if (right > left && bottom > top) {
 			room.shapes.push_back(OpticsShape{ static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left), static_cast<float>(bottom - top), r });
@@ -1298,11 +1373,11 @@ auto Ui::Impl::compose() -> void {
 	{
 		int k = 0;
 		for (const Rect &box : { CABINET, OUTBOX }) { // (where the pass leaves the wall to the screen's drawing)
-			const Rect s = on_screen(box);
-			room.panels[k][0] = s.x;
-			room.panels[k][1] = s.y;
-			room.panels[k][2] = s.w;
-			room.panels[k][3] = s.h;
+			const Rect on = on_screen(box);
+			room.panels[k][0] = s * on.x;
+			room.panels[k][1] = s * on.y;
+			room.panels[k][2] = s * on.w;
+			room.panels[k][3] = s * on.h;
 			++k;
 		}
 	}
@@ -1311,6 +1386,10 @@ auto Ui::Impl::compose() -> void {
 		const double ruled_r = radiance(WALL_GRID);
 		// (drawn behind glass only: bare, the panels are as the screen paints them)
 		const auto glass = [&](double x0, double y0, double x1, double y1, double r) {
+			x0 *= s;
+			y0 *= s;
+			x1 *= s;
+			y1 *= s;
 			const double left = std::ceil(x0 - 0.5), right = std::ceil(x1 - 0.5), top = std::ceil(y0 - 0.5), bottom = std::ceil(y1 - 0.5);
 			if (right > left && bottom > top) {
 				room.glass_shapes.push_back(OpticsShape{ static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left), static_cast<float>(bottom - top), r });
@@ -1341,25 +1420,31 @@ auto Ui::Impl::compose() -> void {
 	if (zoomed()) {
 		const View seen = vw;
 		vw = view_whole(VIEW_ROOM);
-		whole = room_now();
+		whole = room_now(1.0f);
 		vw = seen;
 	}
-	OpticsRoom room = room_now(); // (and the draw list, at the view)
+	OpticsRoom room = room_now(pass_scale); // (and the draw list, at the view; Stage 255: the room at the pass's scale)
 	if (!zoomed()) {
-		whole = room;
+		whole = pass_scale == 1.0f ? room : room_now(1.0f); // (the probes read the screen's own pixels)
 	}
 	room_was = room; // (Stage 61: the wall a supply's picture is captured against)
 	// while the view moves, the scene stands as it was made: the host carries its pixels to the view now
 	if (flat || !view_moving() || scene.table.empty()) { // (Stage 244: flat, nothing carries the scene's pixels)
-		if (!zoomed()) {
+		if (!scene_scaled()) {
 			optics_compose(scene, room, bodies);
 			if (flat) {
 				flat_bodies = bodies;
 			}
-		} else {
+		} else if (pass_scale == 1.0f) {
 			flat_bodies = at_view(bodies);
 			optics_compose(scene, room, flat_bodies);
 			clip_rectangles();
+		} else { // (Stage 255) the pass's at its scale; what is drawn flat, the screen's own
+			optics_compose(scene, room, at_view(bodies, pass_scale));
+			clip_rectangles();
+			if (flat) {
+				flat_bodies = zoomed() ? at_view(bodies) : bodies;
+			}
 		}
 		composed_at = vw;
 	}

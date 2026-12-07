@@ -1,5 +1,6 @@
 // squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
+#include "chem/math.hpp"
 
 namespace lab {
 
@@ -35,7 +36,7 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 		w = 24;
 		h = 16;
 	} else if (v.kind == "balloon") {
-		const double r = v.burst ? 10.0 : std::fmin(90.0, 14.0 + 6.0 * std::cbrt(v.gas_ml + v.condensed_ml));
+		const double r = v.burst ? 10.0 : std::fmin(90.0, 14.0 + 6.0 * chem::portable::cbrt(v.gas_ml + v.condensed_ml));
 		w = h = static_cast<float>(2.0 * r);
 	} else if (v.condenser) {
 		w = 44;
@@ -51,7 +52,7 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 			h = TALL_MOST;
 		}
 	} else {
-		w = static_cast<float>(40.0 + 8.0 * std::cbrt(v.volume_ml));
+		w = static_cast<float>(40.0 + 8.0 * chem::portable::cbrt(v.volume_ml));
 		h = w * 1.25f;
 	}
 	// (Stage 102) at the bench's scale (1 on the lab's bench of 15 rows)
@@ -69,7 +70,7 @@ auto Ui::Impl::place_on(int index, double u, double v, float &x, float &y) const
 	}
 	float angle = 0, pvx = 0, pvy = 0;
 	if (turned(index, r, angle, pvx, pvy)) {
-		const double c = std::cos(angle), sn = std::sin(angle), dx = ax - pvx, dy = ay - pvy;
+		const double c = chem::portable::cos(angle), sn = chem::portable::sin(angle), dx = ax - pvx, dy = ay - pvy;
 		ax = pvx + dx * c - dy * sn;
 		ay = pvy + dx * sn + dy * c;
 	}
@@ -83,7 +84,7 @@ auto Ui::Impl::frame_of(int index, float x, float y, double &u, double &v) const
 	double ax = x, ay = y;
 	float angle = 0, pvx = 0, pvy = 0;
 	if (turned(index, r, angle, pvx, pvy)) {
-		const double c = std::cos(angle), sn = std::sin(angle), dx = ax - pvx, dy = ay - pvy;
+		const double c = chem::portable::cos(angle), sn = chem::portable::sin(angle), dx = ax - pvx, dy = ay - pvy;
 		ax = pvx + dx * c + dy * sn;
 		ay = pvy - dx * sn + dy * c;
 	}
@@ -124,7 +125,7 @@ auto Ui::Impl::probe_grab(int index, float x, float y) const -> bool {
 	}
 	float hx = 0, hy = 0;
 	probe_point(index, hx, hy);
-	return std::hypot(x - hx, y - hy) < 10.0f || std::hypot(x - (hx + 13.0f), y - (hy - 13.0f)) < 8.0f;
+	return chem::portable::hypot(x - hx, y - hy) < 10.0f || chem::portable::hypot(x - (hx + 13.0f), y - (hy - 13.0f)) < 8.0f;
 }
 
 auto Ui::Impl::probe_home_rect(int index, Rect &r) const -> bool {

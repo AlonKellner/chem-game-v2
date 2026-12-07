@@ -1005,6 +1005,23 @@ const Object &simplifications() {
 	return o;
 }
 
+// (Stage 246, GAME_SPEC §13.1 Supplies) what each thing in the cabinet is and how it is used (lab/about.hpp)
+const Object &about() {
+	static const Object entry{ .name = "a thing's description",
+		.keys = {
+			K("of", STRING).req().d("what it describes: kind:<kind> (an item's kind, a signal part's, tubing, condenser, lamp) or glassware:<id>"),
+			K("text", STRING).req().d("what it is and how it is used, for a reader"),
+		} };
+	static const Object o{ .name = "the cabinet's descriptions",
+		.keys = {
+			K("format", STRING).req().words({ "chem-about/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("about", ARRAY).req().el(OBJECT).of_(entry).d("each thing's description"),
+		},
+		.doc = "chem-about/1 (GAME_SPEC §13.1 Supplies; Stage 246)" };
+	return o;
+}
+
 // (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace (lab/times.hpp)
 const Object &times() {
 	static const Object time{ .name = "an experiment's time",
@@ -1036,6 +1053,9 @@ const Object &play() {
 			K("rest", BOOL).d("(Stage 187) its frames begin once the view is at rest, the frames before unmarked"),
 			K("shot", STRING).d("a picture's name, at its end"),
 			K("type", STRING).d("(Stage 58) text typed at its end"),
+			K("key", STRING).words({ "tab", "backtab", "up", "down", "left", "right", "enter", "space", "menu", "escape", "backspace" }).d("(Stage 262) a key pressed at its end"),
+			K("until", STRING).d("(Stage 262) the key pressed until the focus is on this name, in this group, or on a square it stands on"),
+			K("arrows_to", STRING).d("(Stage 262) the arrows towards this name pressed until the focus is on it"),
 		} };
 	static const Object o{ .name = "a play",
 		.keys = {
@@ -1301,6 +1321,7 @@ const Object &settings() {
 			K("threaded", BOOL).d("the lab's steps on a thread of their own"),
 			K("governor", BOOL).d("the frame's ray budget held to its time"),
 			K("journals", STRING).words({ "ask", "always", "never" }).d("a session's journal as the game closes: asked, always kept, never kept"),
+			K("speak", BOOL).d("(Stage 262) the game reads aloud where the keyboard's focus comes, through the platform's text-to-speech"),
 			K("export_formats_off", ARRAY).el(STRING).d("the export's formats turned off (a format added later is on)"),
 			K("folder", STRING).d("the host's: the folder last saved to"),
 			K("replay_folders", ARRAY).el(STRING).d("(Stage 243) the folders of others' replays the library lists"),
@@ -1316,6 +1337,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-experiments/1", [] { return &experiments(); } },
 		{ "chem-simplifications/1", [] { return &simplifications(); } }, // (Stage 223)
 		{ "chem-times/1", [] { return &times(); } }, // (Stage 229)
+		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },
 		{ "command", [] { return &command(); } },

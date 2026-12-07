@@ -11,6 +11,9 @@
 
 namespace chem {
 
+// (Stage 266) the world's own cells (gravity's, the surface's): what falls is weighed, whatever moves it; none is held off
+static bool own_cell(const CellMeta &m) { return m.reservoir && (m.gravity || m.surface); }
+
 const char *refusal_text(Refusal r) {
 	switch (r) {
 		case Refusal::None:
@@ -268,6 +271,13 @@ World::Builder &World::Builder::set_mixing(CellId cell, double mixing) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_off(CellId cell, uint16_t off) {
+	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
+		meta_[static_cast<size_t>(cell.index)].off = off;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_boundary(CellId cell, bool frozen, bool retired) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
 		meta_[static_cast<size_t>(cell.index)].frozen = frozen || retired;
@@ -393,6 +403,14 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		}
 		if (!good_conductance(e.conductance)) {
 			return refuse("a conductance is negative or not finite");
+		}
+		if ((e.off & ~ALL_PROCESSES) != 0 || (e.off != 0 && (own_cell(meta_[static_cast<size_t>(e.a.index)]) || own_cell(meta_[static_cast<size_t>(e.b.index)])))) {
+			return refuse("an edge holds off a part that is none, or one of the world's own cells' edges does"); // (Stage 266)
+		}
+	}
+	for (const CellMeta &m : meta_) {
+		if ((m.off & ~ALL_PROCESSES) != 0 || (m.off != 0 && own_cell(m))) {
+			return refuse("a cell holds off a part that is none, or one of the world's own cells does"); // (Stage 266)
 		}
 	}
 	world.edges_ = edges_;
@@ -616,7 +634,7 @@ Refusal World::resize_column_top(CellId top, double volume) {
 			note_before(top); // (Stage 88: a sealed vessel's top: its state before is read in its volume then)
 			LedgerEntry entry{ LedgerEntry::Kind::Resize, EdgeId{}, top, CellId{}, {}, Energy{}, 0 };
 			entry.volume = volume;
-			ledger_.push_back(std::move(entry));
+			book(std::move(entry));
 		}
 		m.volume = volume;
 		touch(static_cast<size_t>(top.index));
@@ -725,7 +743,7 @@ Refusal World::move_piston(CellId cell, double volume, double force, double pres
 		// replay reads what ran before the move in the volume it then had (T1), as a vessel's sizing is (Stage 88)
 		LedgerEntry entry{ LedgerEntry::Kind::Resize, EdgeId{}, cell, CellId{}, {}, Energy{}, 0 };
 		entry.volume = now.volume;
-		ledger_.push_back(std::move(entry));
+		book(std::move(entry));
 	}
 	return refused;
 }
@@ -800,6 +818,43 @@ Refusal World::set_mixing(CellId cell, double mixing) {
 	if (meta_[static_cast<size_t>(cell.index)].mixing != mixing) {
 		meta_[static_cast<size_t>(cell.index)].mixing = mixing;
 		touch(static_cast<size_t>(cell.index)); // (Stage 75: set again as it was, it draws none)
+	}
+	return Refusal::None;
+}
+
+// (GAME_SPEC §4.7, Stage 266) the step's parts held off: between steps, as the mixing; the world's own cells hold none
+Refusal World::set_off(CellId cell, uint16_t off) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if ((off & ~ALL_PROCESSES) != 0 || (off != 0 && own_cell(meta_[static_cast<size_t>(cell.index)]))) {
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].off != off) {
+		meta_[static_cast<size_t>(cell.index)].off = off;
+		++topology_version_; // (what the step's parts read their cells and edges by: the gas tree, the columns)
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
+Refusal World::set_edge_off(EdgeId edge, uint16_t off) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if ((off & ~ALL_PROCESSES) != 0 || (off != 0 && (own_cell(meta_[static_cast<size_t>(e.a.index)]) || own_cell(meta_[static_cast<size_t>(e.b.index)])))) {
+		return Refusal::BadValue;
+	}
+	if (e.off != off) {
+		e.off = off;
+		++topology_version_;
 	}
 	return Refusal::None;
 }
@@ -981,7 +1036,7 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 	}
 	src.energy -= energy.quanta;
 	dst.energy += energy.quanta;
-	ledger_.push_back(LedgerEntry{ LedgerEntry::Kind::Transfer, edge, from, to, std::move(moved), energy, 0 });
+	book(LedgerEntry{ LedgerEntry::Kind::Transfer, edge, from, to, std::move(moved), energy, 0 });
 	return Refusal::None;
 }
 
@@ -1020,7 +1075,7 @@ Refusal World::transform(CellId cell, const Reaction &reaction, int64_t extent) 
 		state.amount[static_cast<size_t>(d.species.index)] += d.amount.quanta;
 		tend_particles(state, d.species);
 	}
-	ledger_.push_back(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(delta), Energy{}, extent });
+	book(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(delta), Energy{}, extent });
 	return Refusal::None;
 }
 
@@ -1077,7 +1132,7 @@ Refusal World::settle(CellId cell, std::span<const SpeciesAmount> delta) {
 			moved.push_back(d);
 		}
 	}
-	ledger_.push_back(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(moved), Energy{}, 0 });
+	book(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(moved), Energy{}, 0 });
 	return Refusal::None;
 }
 
@@ -1250,7 +1305,7 @@ Refusal World::conduct(std::span<const Leg> legs) {
 	}
 	LedgerEntry entry{ LedgerEntry::Kind::Conduct, EdgeId{}, CellId{}, CellId{}, {}, Energy{}, 0 };
 	entry.legs.assign(legs.begin(), legs.end());
-	ledger_.push_back(std::move(entry));
+	book(std::move(entry));
 	return Refusal::None;
 }
 
@@ -1776,7 +1831,7 @@ Refusal World::resize_slug(CellId cell, double volume) {
 		// (its volume from here on is in the ledger, as a plunger's move is: Stage 89)
 		LedgerEntry entry{ LedgerEntry::Kind::Resize, EdgeId{}, cell, CellId{}, {}, Energy{}, 0 };
 		entry.volume = volume;
-		ledger_.push_back(std::move(entry));
+		book(std::move(entry));
 	}
 	return Refusal::None;
 }
@@ -2366,7 +2421,7 @@ Refusal World::press_layer(CellId layer, double over, double volume, double cush
 		entry.volume = volume;
 		entry.over = over;
 		entry.cushion = cushion;
-		ledger_.push_back(std::move(entry));
+		book(std::move(entry));
 	}
 	return Refusal::None;
 }

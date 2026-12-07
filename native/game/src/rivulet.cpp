@@ -1,5 +1,6 @@
 // A rivulet down a vessel's outside (GAME_SPEC §11 Over the brim, Stage 264): lab/rivulet.hpp.
 #include "lab/rivulet.hpp"
+#include "chem/math.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +18,7 @@ Liquid of(double density, double viscosity, double dry_cos) {
 	Liquid out;
 	out.density = density;
 	out.viscosity = viscosity;
-	out.beta = std::clamp(std::acos(std::clamp(dry_cos, -1.0, 1.0)), LEAST_BETA, 0.5 * PI);
+	out.beta = std::clamp(chem::portable::acos(std::clamp(dry_cos, -1.0, 1.0)), LEAST_BETA, 0.5 * PI);
 	return out;
 }
 
@@ -46,18 +47,18 @@ double speed(const Liquid &liquid, double q, double sin_alpha, double most) {
 		// as wide as its wall: a sheet, no wider, so thicker; its depth's then a falling film's: q / (2 most) a metre of
 		// its width, Nusselt's mean speed g sin(alpha) h^2 / 3 nu at h = (3 nu q' / g sin(alpha))^(1/3)
 		const double per = q / (2.0 * most), nu = liquid.viscosity / liquid.density;
-		const double h = std::cbrt(3.0 * nu * per / (G * s));
+		const double h = chem::portable::cbrt(3.0 * nu * per / (G * s));
 		return per / h;
 	}
 	return free;
 }
 
 double flux_full(const Liquid &liquid, double tension, double a, double alpha) {
-	const double m = std::sqrt(liquid.density * G * std::cos(alpha) / tension), ma = m * a;
-	const double coth = 1.0 / std::tanh(ma);
+	const double m = std::sqrt(liquid.density * G * chem::portable::cos(alpha) / tension), ma = m * a;
+	const double coth = 1.0 / chem::portable::tanh(ma);
 	const double f = 15.0 * ma * coth * coth * coth - 15.0 * coth * coth - 9.0 * ma * coth + 4.0;
 	const double b = liquid.beta;
-	return b * b * b * liquid.density * G * std::sin(alpha) * f / (9.0 * liquid.viscosity * m * m * m * m);
+	return b * b * b * liquid.density * G * chem::portable::sin(alpha) * f / (9.0 * liquid.viscosity * m * m * m * m);
 }
 
 std::vector<Place> down(const glass::Vessel &g, double stop) {
@@ -83,7 +84,7 @@ std::vector<Place> down(const glass::Vessel &g, double stop) {
 		if (b.y > a.y + 1e-9 || a.y <= lowest[i] + 1e-9) {
 			break; // the outside rises again, or goes no lower: its foot was the last
 		}
-		const double len = std::hypot(b.r - a.r, b.y - a.y);
+		const double len = chem::portable::hypot(b.r - a.r, b.y - a.y);
 		const double sine = len > 0.0 ? (a.y - b.y) / len : 1.0;
 		if (stop >= 0.0 && b.y <= stop) {
 			const double t = a.y > b.y ? (a.y - stop) / (a.y - b.y) : 1.0;
@@ -98,7 +99,7 @@ std::vector<Place> down(const glass::Vessel &g, double stop) {
 double seconds(const Liquid &liquid, const std::vector<Place> &way, double q) {
 	double t = 0.0;
 	for (size_t i = 1; i < way.size(); ++i) {
-		const double len = 0.01 * std::hypot(way[i].r - way[i - 1].r, way[i].y - way[i - 1].y);
+		const double len = 0.01 * chem::portable::hypot(way[i].r - way[i - 1].r, way[i].y - way[i - 1].y);
 		const double most = PI * 0.01 * 0.5 * (way[i].r + way[i - 1].r); // half its wall's round
 		// no faster than it could have fallen there from the brim, over which it came at COMES_OVER (the law above has
 		// no inertia: a great flow would run down faster than a fall)

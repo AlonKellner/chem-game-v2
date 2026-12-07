@@ -1,0 +1,22 @@
+{
+	"format": "chem-play/1",
+	"note": "(Stage 262, GAME_SPEC §13.18, D28) The fizz experiment (data/tutorials/fizz.json) played to its end by the keyboard alone, at a person's pace: Tab to the bench, the arrows to the jar, Enter takes it up, the arrows to the flask, Shift+Enter its menu, Tab to \"tip in the malachite\", Enter; Tab to the cabinet, the arrows to the balloon, Enter, Tab to the bench, the arrows to the flask, Enter; Tab to the clock's speed, the right arrow to hurry it; then watched. lab_tests.a11y plays it.",
+	"steps": [
+		{ "key": "tab", "until": "bench", "frames": 15, "mark": "to the bench" },
+		{ "arrows_to": "item:jar", "frames": 10, "mark": "to the jar" },
+		{ "key": "enter", "frames": 20, "mark": "the jar taken up" },
+		{ "arrows_to": "item:flask", "frames": 10, "mark": "the jar to the flask" },
+		{ "key": "menu", "frames": 20, "mark": "the flask's menu" },
+		{ "key": "tab", "until": "panel:tip:malachite", "frames": 15, "mark": "to tip it in" },
+		{ "key": "enter", "frames": 20, "mark": "tipped in" },
+		{ "key": "tab", "until": "cabinet", "frames": 15, "mark": "to the cabinet" },
+		{ "arrows_to": "item:balloon", "frames": 10, "mark": "to the balloon" },
+		{ "key": "enter", "frames": 20, "mark": "the balloon taken up" },
+		{ "key": "tab", "until": "bench", "frames": 15, "mark": "the balloon to the bench" },
+		{ "arrows_to": "item:flask", "frames": 10, "mark": "the balloon to the flask" },
+		{ "key": "enter", "frames": 20, "mark": "the balloon on the flask" },
+		{ "key": "tab", "until": "speed:1", "frames": 15, "mark": "to the clock" },
+		{ "key": "right", "frames": 20, "mark": "ten times as fast" },
+		{ "frames": 1500, "mark": "watched" }
+	]
+}

@@ -1,5 +1,6 @@
 // amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/math.hpp"
 
 #include <cstdlib>
 #include "lab/reasons.hpp"
@@ -158,11 +159,11 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 		x.share_for = x.swirl_for;
 		x.share_held_up = x.suspended;
 	}
-	return x.share < 1.0 ? std::min(1.0, x.share * std::cbrt(x.swirl / x.share_energy)) : 1.0;
+	return x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
 }
 
 auto Lab::Impl::set_stirring() -> void {
-	const double keeps = std::exp(-sim->step_seconds() / SWIRL_SECONDS); // (Stage 115: over the step's own length)
+	const double keeps = chem::portable::exp(-sim->step_seconds() / SWIRL_SECONDS); // (Stage 115: over the step's own length)
 	for (Item &x : items) {
 		// (most vessels, most steps: not stirred, at rest, nothing to do)
 		const bool working = x.stirs.index >= 0 && world().edges()[static_cast<size_t>(x.stirs.index)].power != 0.0;
@@ -190,7 +191,7 @@ auto Lab::Impl::set_stirring() -> void {
 		// a part in a thousand), and when it is tilted
 		// (a signature of the three: each part in two hundred of its volume, each fiftieth of its solids, each
 		// thousandth of a radian is another)
-		const double holds = 1.0 + std::floor(200.0 * std::log(std::max(condensed, 1e-9))) + 1e4 * std::floor(50.0 * std::log(std::max(solid, 1e-9))) + 1e9 * std::floor(1000.0 * turn_of(x));
+		const double holds = 1.0 + std::floor(200.0 * chem::portable::log(std::max(condensed, 1e-9))) + 1e4 * std::floor(50.0 * chem::portable::log(std::max(solid, 1e-9))) + 1e9 * std::floor(1000.0 * turn_of(x));
 		if (holds != x.swirl_for) {
 			x.swirl_for = holds;
 			const double mass = liquid_g(x), density = mass / std::max(condensed - solid, 1e-9); // g/cm^3
@@ -200,7 +201,7 @@ auto Lab::Impl::set_stirring() -> void {
 				x.swirl_most = most.most;
 				depth = most.depth;
 			} else {
-				depth = std::cbrt(condensed); // a vessel made to no shape: as deep as it is wide
+				depth = chem::portable::cbrt(condensed); // a vessel made to no shape: as deep as it is wide
 				x.swirl_most = mass * 1e-3 * GRAVITY * depth * 1e-2 / 3.0;
 			}
 			// its solids: the power that holds them up (their weight in the liquid times the speed they fall at),
@@ -903,7 +904,7 @@ auto Lab::Impl::push_surface(Item &t) -> void {
 }
 
 auto Lab::Impl::fade_flames() -> void {
-	const double keep = std::exp(-sim->step_seconds() / flame::fade_s());
+	const double keep = chem::portable::exp(-sim->step_seconds() / flame::fade_s());
 	for (Item &item : items) {
 		for (auto &[el, mol] : item.flame_load) {
 			mol *= keep;

@@ -15,6 +15,7 @@
 #include <array>
 #include <cmath>
 #include <fstream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -354,7 +355,9 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	const lab::DrawList &list = ui->draw();
 	const lab::DrawCommand *painted = nullptr;
 	for (int k = 0; k < list.above; ++k) {
-		painted = list.commands[static_cast<size_t>(k)].type == lab::DrawCommand::Image ? &list.commands[static_cast<size_t>(k)] : painted;
+		const lab::DrawCommand &c = list.commands[static_cast<size_t>(k)];
+		// (Stage 246: the beaker's box's, not a part's after it)
+		painted = c.type == lab::DrawCommand::Image && c.x <= 60.0f && c.x + c.w >= 60.0f && c.y <= 212.0f && c.y + c.h >= 212.0f ? &c : painted;
 	}
 	REQUIRE(painted != nullptr); // under the pass
 	const lab::DrawImage &picture = list.images[static_cast<size_t>(painted->first)];
@@ -597,10 +600,24 @@ std::vector<double> glass_colours(lab::Ui &ui) {
 TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly what it sees with nothing in Supplies there, its rims too (Stage 61)") {
 	// (the user: its rims pixelated over Supplies, not over the bench: a ray seen through what is in hand met the
 	// panel's boxes beside it, bent far at a rim, or passing its glass where its outline still covers the pixel)
-	const auto held_at = [](const std::string &bench, float x, float y) {
+	const auto held_at = [](const std::string &bench, float x, float y, bool emptied) {
 		std::string why;
 		auto ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		if (emptied) { // (Stage 246: the cabinet's parts are boxes of every bench; a search that finds nothing leaves it empty)
+			ui->frame(1.0 / 60.0);
+			const float bodies = ui->optics().table[0];
+			float sx = 0, sy = 0;
+			REQUIRE(ui->locate("search:supplies", sx, sy));
+			ui->pointer(sx, sy, true);
+			ui->pointer(sx, sy, false);
+			for (const char c : std::string("qqqqqqqq")) {
+				ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+			}
+			ui->key(lab::Ui::KeyEnter);
+			ui->frame(1.0 / 60.0);
+			CHECK(ui->optics().table[0] < bodies);
+		}
 		REQUIRE(ui->lab().command(R"({"do": "take", "supply": "flask", "at": [34, 16]})", why));
 		ui->frame(1.0 / 60.0);
 		float fx = 0, fy = 0;
@@ -610,11 +627,12 @@ TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly w
 		ui->pointer(x, y, false);
 		return glass_colours(*ui);
 	};
-	// the free lab, its boxes under the flask; and a lab whose only supply is the flask (nothing in Supplies there)
+	// the free lab, its boxes under the flask; and a lab whose only supply is the flask, its parts searched away (nothing
+	// in Supplies there)
 	const char *const ALONE = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100}]})";
 	for (const float y : { 564.0f, 684.0f }) { // (Stage 241: as far into the boxes as before the tabs moved them down)
-		const std::vector<double> over_boxes = held_at(read("data/benches/lab.json"), 60.0f, y), over_nothing = held_at(ALONE, 60.0f, y);
+		const std::vector<double> over_boxes = held_at(read("data/benches/lab.json"), 60.0f, y, false), over_nothing = held_at(ALONE, 60.0f, y, true);
 		REQUIRE(over_boxes.size() > 1000);
 		REQUIRE(over_boxes.size() == over_nothing.size());
 		size_t differ = 0;
@@ -648,19 +666,25 @@ TEST_CASE("pictures: a bench's supplies listed with their pictures' keys, and on
 	const nlohmann::json keys = nlohmann::json::parse(all->picture_keys());
 	CHECK(keys.at("format") == "chem-picture-keys/1");
 	CHECK(keys.at("renderer") == lab::RENDERER_KEY);
-	REQUIRE(keys.at("supplies").size() == 2);
+	// (Stage 246: after the supplies, the cabinet's parts' boxes and the tubing's, pictures too)
+	REQUIRE(keys.at("supplies").size() == 2 + 7);
 	CHECK(keys.at("supplies")[0].at("id") == "beaker");
 	CHECK(keys.at("supplies")[1].at("id") == "flask");
-	CHECK(keys.at("supplies")[0].at("key") != keys.at("supplies")[1].at("key"));
+	std::set<std::string> listed;
+	for (size_t i = 0; i < keys.at("supplies").size(); ++i) {
+		CHECK((i < 2 || keys.at("supplies")[i].at("id").get<std::string>().rfind("part:", 0) == 0));
+		listed.insert(keys.at("supplies")[i].at("key").get<std::string>());
+	}
+	CHECK(listed.size() == 2 + 7);
 	all->capture_pictures();
 	const nlohmann::json together = nlohmann::json::parse(all->pictures());
-	REQUIRE(together.at("pictures").size() == 2);
+	REQUIRE(together.at("pictures").size() == 2 + 7);
 	// the keys listed are the pictures' own
 	for (const nlohmann::json &p : together.at("pictures")) {
-		CHECK((p.at("key") == keys.at("supplies")[0].at("key") || p.at("key") == keys.at("supplies")[1].at("key")));
+		CHECK(listed.count(p.at("key").get<std::string>()) == 1);
 	}
-	// each alone: that one picture, the same pixels, and nothing else
-	for (const nlohmann::json &s : keys.at("supplies")) {
+	// each alone (the two supplies, a part): that one picture, the same pixels, and nothing else
+	for (const nlohmann::json &s : { keys.at("supplies")[0], keys.at("supplies")[1], keys.at("supplies")[3] }) {
 		auto one = lab::Ui::open(TWO, why);
 		REQUIRE(one != nullptr);
 		one->frame(1.0 / 60.0);
@@ -676,4 +700,29 @@ TEST_CASE("pictures: a bench's supplies listed with their pictures' keys, and on
 	}
 	// no supply of that id: none captured
 	CHECK_FALSE(all->capture_picture("no_such_supply"));
+}
+
+TEST_CASE("pictures: a supply's picture leaves the screen's scene as it was: the next scene is told from the screen's, no body new to it (Stage 253)") {
+	// (a picture's scene was composed into the screen's own: the next one, told from the picture's, had every body new,
+	// so the pass traced every kept beam again, and what changed between the two was lost)
+	static const char *const TWO = R"({"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": [
+	{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "contents": {"water": {"g": 100}}},
+	{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "contents": {"water": {"g": 50}}}]})";
+	namespace L = lab::optics_layout;
+	std::string why;
+	auto ui = lab::Ui::open(TWO, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(1.0 / 60.0);
+	const int beaker = lab::optics_body(ui->optics(), "supply:beaker");
+	REQUIRE(beaker >= 0);
+	const auto content = [&](const lab::OpticsScene &scene, int b, int k) { return scene.lies[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4 + static_cast<size_t>(k)]; };
+	REQUIRE(content(ui->optics(), beaker, 2) > 0.5); // (what lies in it is given: its content tag is its)
+	REQUIRE(ui->capture_picture("flask"));
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene &after = ui->optics();
+	const int still = lab::optics_body(after, "supply:beaker");
+	REQUIRE(still >= 0); // (not captured: drawn live)
+	// (the flask now a picture, the scene is told from the screen's last: the beaker in it, as it was; from the picture's,
+	// the beaker was new to it, -1)
+	CHECK(content(after, still, 31) == content(after, still, 30));
 }

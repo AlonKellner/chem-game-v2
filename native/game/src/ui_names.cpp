@@ -3,6 +3,7 @@
 // first tier (a control before an item, an item before the bench's squares and the cabinet), a valued name's value read
 // back from the place.
 #include "ui_impl.hpp"
+#include "chem/math.hpp"
 
 #include "lab/conditions.hpp"
 #include "lab/signals.hpp"
@@ -252,7 +253,7 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 			if (!plunger_handle(i, ml, h)) {
 				continue;
 			}
-			const double d = std::hypot(static_cast<double>(sx(h.cx()) - x), static_cast<double>(sy(h.cy()) - y));
+			const double d = chem::portable::hypot(static_cast<double>(sx(h.cx()) - x), static_cast<double>(sy(h.cy()) - y));
 			if (d < best_d) {
 				best_d = d;
 				best_ml = ml;
@@ -343,7 +344,7 @@ auto Ui::Impl::name_at(float x, float y, std::string_view begun) const -> std::s
 					const double u = std::clamp(u0 + a * step, 0.0, 1.0), v = std::clamp(v0 + b * step, 0.0, 1.0);
 					float lx = 0.0f, ly = 0.0f;
 					place_on(i, u, v, lx, ly);
-					const double d = std::hypot(static_cast<double>(sx(lx) - x), static_cast<double>(sy(ly) - y));
+					const double d = chem::portable::hypot(static_cast<double>(sx(lx) - x), static_cast<double>(sy(ly) - y));
 					if (d < bd) {
 						bd = d;
 						bu = u;

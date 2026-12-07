@@ -54,7 +54,7 @@ unsigned of_kind(std::string_view kind) {
 	return out;
 }
 
-unsigned of(const ItemView &v) {
+unsigned of(const ItemView &v, bool shown) {
 	if (v.kind == "burner" && !v.lamp.empty()) {
 		return bit(All) | bit(Instruments); // a discharge lamp: a light's source, no heat
 	}
@@ -64,15 +64,20 @@ unsigned of(const ItemView &v) {
 			return out | bit(Glass);
 		}
 		out |= bit(Materials);
-		if (v.ph && *v.ph <= ACID_PH) {
+		if (!shown) {
+			return out; // (Stage 246: the file withholds pH)
+		}
+		// a liquid's own pH; a dry supply's, of 1 g of it in 100 g of water (Stage 246: ItemView::ph_in_water)
+		const std::optional<double> ph = v.ph ? v.ph : v.ph_in_water;
+		if (ph && *ph <= ACID_PH) {
 			out |= bit(Acids);
 		}
-		if (v.ph && *v.ph >= BASE_PH) {
+		if (ph && *ph >= BASE_PH) {
 			out |= bit(Bases);
 		}
-		if (!v.ph) {
+		if (!ph) {
 			// no pH where its excess of acid or base is past the activity model's range (chem::ph, PH_MOST_EXCESS): the
-			// free hydrogen and hydroxide ions say which (a dry powder holds neither)
+			// free hydrogen and hydroxide ions say which
 			double h = 0.0, oh = 0.0;
 			for (const SubstanceView &s : v.contents) {
 				h += s.species == "hydrogen_ion" ? s.mol : 0.0;

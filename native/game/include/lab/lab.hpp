@@ -171,6 +171,9 @@ struct ItemView {
 	double celsius = 0.0;
 	// its liquid's pH (GAME_SPEC §9, Stage 43): -log10 a(H+); none without a liquid
 	std::optional<double> ph;
+	// (Stage 246) a dry supply's (in the cabinet, no liquid): the pH of 1 g of it in 100 g of water at 25 C (a supplier's
+	// sheet's 10 g/L), what its cabinet's tab is of (lab/themes.hpp); none for any other, or where nothing dissolves
+	std::optional<double> ph_in_water;
 	// its liquid's conductivity (GAME_SPEC §10, Stage 65), uS/cm at its temperature; none without a liquid
 	std::optional<double> us_cm;
 	// boiling's bubbles (GAME_SPEC §11, Stage 45), derived from the last step, not state: its floor's boundary
@@ -625,5 +628,8 @@ private:
 // (Stage 188) how many supplies' templates were built since the process began: each is built once and shared by every
 // lab of the process that holds the same supply on the same tables, while one does (a test reads it)
 uint64_t supply_templates_built();
+// (Stage 246) how many times a dry supply's pH in water was worked out since the process began (ItemView::ph_in_water):
+// once for each supply's template, kept with it while its cell stands as it is (a test reads it)
+uint64_t dry_ph_solves();
 
 } // namespace lab

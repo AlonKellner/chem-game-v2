@@ -1,5 +1,6 @@
 // Lab::debug, report, last_taken, digest (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/math.hpp"
 #include "kinds.hpp"
 
 namespace lab {
@@ -37,7 +38,7 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 	if (k.law == Kinetics::Law::Equilibrium) {
 		return "fast: held at its equilibrium every step";
 	}
-	const double s_ratio = a / rt < 700.0 ? std::exp(a / rt) : HUGE_VAL; // the supersaturation, for crystals
+	const double s_ratio = a / rt < 700.0 ? chem::portable::exp(a / rt) : HUGE_VAL; // the supersaturation, for crystals
 	if (grows) {
 		const auto in = static_cast<size_t>(k.in.index);
 		if (!forward) {
@@ -56,19 +57,19 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 		const double dissipation = dissipation_per_kg(table, state, world.meta(cell).stirring);
 		if (k.secondary > 0.0 && dissipation > 0.0) {
 			const double kg = static_cast<double>(state.amount[in]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(k.in)) * 1e-9;
-			growing += text_of(", the stirring breeding %.3g more a second", k.secondary * dissipation * kg * std::pow(s_ratio - 1.0, k.secondary_order));
+			growing += text_of(", the stirring breeding %.3g more a second", k.secondary * dissipation * kg * chem::portable::pow(s_ratio - 1.0, k.secondary_order));
 		}
 		return growing;
 	}
 	if (!forward) {
 		return text_of("running backwards: %.3g mol/s", -rate);
 	}
-	const double f = 1.0 - std::exp(-a / rt);
-	const double rate_constant = k.prefactor * std::exp(-k.activation / rt);
+	const double f = 1.0 - chem::portable::exp(-a / rt);
+	const double rate_constant = k.prefactor * chem::portable::exp(-k.activation / rt);
 	if (k.law == Kinetics::Law::FirstOrder) {
 		const double tau = 1.0 / (rate_constant * f);
 		if (tau > 60.0 && k.activation > 0.0) {
-			const double ln = std::log(k.prefactor * 60.0);
+			const double ln = chem::portable::log(k.prefactor * 60.0);
 			return ln > 0.0 ? text_of("too cold: %.3g mol/s at %.0f C", rate, kelvin - 273.15) + text_of(", fast from about %.0f C", k.activation / (GAS_CONSTANT * ln) - 273.15)
 							: text_of("too slow: %.3g mol/s, at any temperature", rate);
 		}
@@ -97,7 +98,7 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 	const SpeciesDef &solid = table.species(k.in);
 	const auto in = static_cast<size_t>(k.in.index);
 	const double mol = static_cast<double>(state.amount[in]) * MOL_PER_QUANTUM;
-	const double area = 4.835975862049409 * std::cbrt(static_cast<double>(state.particles[in])) * std::pow(mol * solid.molar_volume, 2.0 / 3.0); // m^2
+	const double area = 4.835975862049409 * chem::portable::cbrt(static_cast<double>(state.particles[in])) * chem::portable::pow(mol * solid.molar_volume, 2.0 / 3.0); // m^2
 	// which of its two steps holds it back (GAME_SPEC §7): the reaction at the surface, or transport to it
 	// (Stage 57: transport by the stirring's own dissipation, Sano's)
 	const double dissipation = chem::dissipation_per_kg(table, state, world.meta(cell).stirring);
@@ -304,7 +305,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 		}
 		const size_t slot = static_cast<size_t>(cell.index) * f.reactions + at;
 		if (at != SIZE_MAX && slot < f.extent.size()) {
-			d.rate_mol_s = static_cast<double>(f.extent[slot]) * MOL_PER_QUANTUM / m.sim->step_seconds();
+			d.rate_mol_s = static_cast<double>(f.extent[slot]) * MOL_PER_QUANTUM / m.sim->flows_seconds();
 		}
 		if (!thermal.defined) {
 			d.limit = "no temperature to weigh it at";

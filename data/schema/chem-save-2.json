@@ -153,6 +153,9 @@
         "frozen": {
           "type": "boolean"
         },
+        "off": {
+          "type": "integer"
+        },
         "retired": {
           "type": "boolean"
         },
@@ -234,6 +237,9 @@
         },
         "frozen": {
           "type": "boolean"
+        },
+        "off": {
+          "type": "integer"
         },
         "foot": {
           "type": "integer"

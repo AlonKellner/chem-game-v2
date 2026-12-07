@@ -1,5 +1,6 @@
 // A vessel in its whole shape (GAME_SPEC §12.3, Stage 24): profiles of straight pieces and arcs.
 #include "lab/glassware.hpp"
+#include "chem/math.hpp"
 
 #include "lab/glassware_data.hpp"
 
@@ -69,8 +70,8 @@ double swept(const Piece &p, double s1) {
 	for (int i = 0; i < 20; ++i) {
 		const double u = 0.5 * s1 * (1.0 + (i < 10 ? -x[i] : x[i - 10]));
 		const double t = p.t0 + (p.t1 - p.t0) * u;
-		const double r = p.centre.r + p.radius * std::cos(t);
-		sum += w[i % 10] * r * r * p.radius * std::cos(t);
+		const double r = p.centre.r + p.radius * chem::portable::cos(t);
+		sum += w[i % 10] * r * r * p.radius * chem::portable::cos(t);
 	}
 	return pi * sum * 0.5 * dt;
 }
@@ -194,8 +195,8 @@ double base_corner(double R, double fillet, Point toward) {
 	double v = R;
 	for (int i = 0; i < 60; ++i) {
 		const Point d2 = unit(sub(toward, Point{ v, 0.0 }));
-		const double turn = std::acos(std::clamp(d2.r, -1.0, 1.0));
-		v = R - fillet + fillet * std::tan(0.5 * turn);
+		const double turn = chem::portable::acos(std::clamp(d2.r, -1.0, 1.0));
+		v = R - fillet + fillet * chem::portable::tan(0.5 * turn);
 	}
 	return v;
 }
@@ -216,7 +217,7 @@ Point Piece::at(double s) const {
 		return add(a, mul(sub(b, a), s));
 	}
 	const double t = t0 + (t1 - t0) * s;
-	return { centre.r + radius * std::cos(t), centre.y + radius * std::sin(t) };
+	return { centre.r + radius * chem::portable::cos(t), centre.y + radius * chem::portable::sin(t) };
 }
 
 Chain rounded(const std::vector<Corner> &corners) {
@@ -229,10 +230,10 @@ Chain rounded(const std::vector<Corner> &corners) {
 	std::vector<double> reach_of(n, 0.0), turn(n, 0.0), side(n, 0.0);
 	for (size_t k = 1; k + 1 < n; ++k) {
 		const Point d1 = unit(sub(corners[k].p, corners[k - 1].p)), d2 = unit(sub(corners[k + 1].p, corners[k].p));
-		turn[k] = std::acos(std::clamp(dot(d1, d2), -1.0, 1.0));
+		turn[k] = chem::portable::acos(std::clamp(dot(d1, d2), -1.0, 1.0));
 		side[k] = cross(d1, d2) >= 0.0 ? 1.0 : -1.0;
 		if (corners[k].fillet > 0.0 && turn[k] > 1e-12) {
-			reach_of[k] = corners[k].fillet * std::tan(0.5 * turn[k]);
+			reach_of[k] = corners[k].fillet * chem::portable::tan(0.5 * turn[k]);
 		}
 	}
 	for (size_t i = 0; i + 1 < n; ++i) {
@@ -256,15 +257,15 @@ Chain rounded(const std::vector<Corner> &corners) {
 		from = to;
 		if (k + 1 < n && reach_of[k] > 0.0) {
 			const Point d2 = unit(sub(corners[k + 1].p, corners[k].p));
-			const double radius = reach_of[k] / std::tan(0.5 * turn[k]);
+			const double radius = reach_of[k] / chem::portable::tan(0.5 * turn[k]);
 			Piece arc;
 			arc.arc = true;
 			arc.a = to;
 			arc.b = add(corners[k].p, mul(d2, reach_of[k]));
 			arc.centre = add(to, mul(left(d1), side[k] * radius));
 			arc.radius = radius;
-			arc.t0 = std::atan2(arc.a.y - arc.centre.y, arc.a.r - arc.centre.r);
-			arc.t1 = std::atan2(arc.b.y - arc.centre.y, arc.b.r - arc.centre.r);
+			arc.t0 = chem::portable::atan2(arc.a.y - arc.centre.y, arc.a.r - arc.centre.r);
+			arc.t1 = chem::portable::atan2(arc.b.y - arc.centre.y, arc.b.r - arc.centre.r);
 			while (side[k] > 0.0 && arc.t1 < arc.t0) {
 				arc.t1 += 2.0 * pi;
 			}
@@ -600,8 +601,8 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 		const double rise = k->at("flare_rise").get<double>() * widening;
 		const double under = (rise * rise - widening * widening) / (2.0 * rise); // the polyline's corner under the brim
 		const double run = std::sqrt(widening * widening + under * under);
-		const double turn = std::atan2(widening, under);
-		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H - under }, run / std::tan(0.5 * turn), t },
+		const double turn = chem::portable::atan2(widening, under);
+		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H - under }, run / chem::portable::tan(0.5 * turn), t },
 			{ { R + widening, H }, 0.0, t } };
 	} else if (kind == "conical_flask") {
 		// ISO 1773: widest at the base's corner, a cone to the neck, the neck with a bead on its top
@@ -632,7 +633,7 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 			p.centre = { 0.0, R };
 			p.radius = radius;
 			p.t0 = -0.5 * pi;
-			p.t1 = std::acos(std::clamp(r_to / radius, -1.0, 1.0));
+			p.t1 = chem::portable::acos(std::clamp(r_to / radius, -1.0, 1.0));
 			p.a = { 0.0, R - radius }; // (on the axis exactly: cos(-pi/2) is not quite 0)
 			p.b = p.at(1.0);
 			return p;
@@ -716,8 +717,8 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 				p.arc = true;
 				p.centre = { 0.0, yc };
 				p.radius = rr;
-				p.t0 = -std::acos(std::clamp(y_from_r / rr, -1.0, 1.0));
-				p.t1 = std::acos(std::clamp(r_to / rr, -1.0, 1.0));
+				p.t0 = -chem::portable::acos(std::clamp(y_from_r / rr, -1.0, 1.0));
+				p.t1 = chem::portable::acos(std::clamp(r_to / rr, -1.0, 1.0));
 				p.a = p.at(0.0);
 				p.b = p.at(1.0);
 				return p;
@@ -776,7 +777,7 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 		c = { { { 0.0, 0.0 }, 0.0, v.floor }, { { rs, 0.0 }, 0.0, std::min(t, 0.8 * rs) }, { { rs, stem }, 0.2, std::min(t, 0.8 * rs) }, { { R, H }, 0.0, t } };
 		const nlohmann::json &paper = k->at("paper");
 		v.paper_herzberg_s = paper.at("herzberg_s").get<double>();
-		v.paper_height = paper.at("diameter_mm").get<double>() / 20.0 * std::cos(v.cone_half_angle); // a quarter-folded circle: its radius the cone's slant
+		v.paper_height = paper.at("diameter_mm").get<double>() / 20.0 * chem::portable::cos(v.cone_half_angle); // a quarter-folded circle: its radius the cone's slant
 		v.tip_bore = 2.0 * (rs - std::min(t, 0.8 * rs));
 	} else if (kind == "filter_crucible") {
 		// (Stage 85) a sintered glass filter crucible: a flat floor of frit, a straight wall to a plain rim; on a suction
