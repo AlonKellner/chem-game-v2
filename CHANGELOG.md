@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 290; the panels fixed under the zoom, an experiment opened fitted to its items)
+## 0.292.1 (2026-12-07, Stage 290; the panels fixed under the zoom, an experiment opened fitted to its items)
 
 - `docs/TDD_290_FITTED_VIEW.md` (GAME_SPEC §13.1). The view is the screen's: every lab digest, save, session and
   golden reading as it was.
