@@ -9,7 +9,7 @@ glslang, and reads the SPIR-V: the functions the pass holds (the compiler leaves
 instructions, and its main's instructions with every call written out where it is made. That last is counted as the
 device's compiler meets it: after constants are carried through the locals (SPIRV-Tools' spirv-opt, no inlining) and
 over what can then be reached; a pass's cold compile on the device follows it (docs/TDD_259). tools/pass_budget.json
-holds each pass's two counts, and a pass may be SLACK over them (Stage 272: on every machine alike; held to the
+holds each pass's two counts, and a pass may be SLACK over them (Stage 279: on every machine alike; held to the
 instruction on the record's own tools alone, a few instructions more passed the runners, whose tools are others, and
 then failed every gate on the machine that has the record's): a stage that adds more to a pass raises them there
 (--write), and the entry's line says where the counts are no longer the record's.
@@ -27,7 +27,8 @@ then failed every gate on the machine that has the record's): a stage that adds 
   pass_compile.py --glslang PATH     # the compiler (default: glslang or glslangValidator on the PATH)
   pass_compile.py --self-test        # the readers on made-up texts and SPIR-V, and on the repository's host file
 
-With no glslang or no spirv-opt: 77 (ctest: skipped) on a person's machine, a failure on a runner (GITHUB_ACTIONS).
+With no glslang or no spirv-opt: 77 (ctest: skipped) on a person's machine, a failure on a Linux runner (GITHUB_ACTIONS,
+RUNNER_OS: the gates' runners, whose setup installs them; Stage 272: a macOS runner, the smoke's alone, has neither).
 """
 import json
 import os
@@ -499,8 +500,8 @@ def main():
 		return 1 if differ else 0
 	glslang, opt, version, missing = tools_of(value("--glslang"))
 	if missing:
-		on_runner = os.environ.get("GITHUB_ACTIONS") is not None
-		print("pass_compile: no %s on the PATH (brew install glslang; apt: glslang-tools spirv-tools): %s" % (" and no ".join(missing), "a runner has them" if on_runner else "the passes are not compiled here"))
+		on_runner = os.environ.get("GITHUB_ACTIONS") is not None and os.environ.get("RUNNER_OS", "Linux") == "Linux"
+		print("pass_compile: no %s on the PATH (brew install glslang; apt: glslang-tools spirv-tools): %s" % (" and no ".join(missing), "a Linux runner has them" if on_runner else "the passes are not compiled here"))
 		return 1 if on_runner else SKIPPED
 	keep = value("--dump")
 	work = keep if keep else tempfile.mkdtemp(prefix="pass_compile.")

@@ -605,7 +605,8 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   counted after `spirv-opt` has carried constants through the locals (what the device's compiler is left with). A
   stage that adds to a pass re-records them, in the open: `python3 -I tools/pass_compile.py --write`. Both tools
   come with `brew install glslang` (apt: `glslang-tools spirv-tools`; the runners' setup installs them); with
-  neither the entry is skipped on a person's machine and fails on a runner. A pass may be up to 2 % over its record on
+  neither the entry is skipped on a person's machine and fails on a Linux runner (Stage 272: the gates' runners; a
+  macOS runner, the smoke's alone since Stage 263, installs neither). A pass may be up to 2 % over its record on
   every machine alike (Stage 279: the runners' tools are not the record's, and what lands is decided there; held
   to the instruction here alone, a few instructions landed and then failed every commit gate); the entry's line
   says when the counts are no longer the record's.
@@ -619,6 +620,21 @@ make pass-ab BASE=<commit> WHOLE=1    # BASE built whole as its commit has it (S
   **no build in the same tree while it runs** (a build copies the tree's source into the project; the run says so
   and is to be run again). A pass's seconds do not follow its size (TDD 259 §4): a change's gain is measured with
   `STUB=` before it is built.
+- `make pass-times [PLAY=data/plays/cost.json] [BASE=<commit>] [STUB=f,g] [TURNS=3] [WHOLE=1|PLAIN=1|GOVERNED=1] [RAYS=n] [FPS=n]` (Stage 272;
+  `LOCAL=gpu`; `tools/pass_times.py`): a play in a window, the governor off, the host's list ended after each kind of
+  pass and the device waited for (`LAB_PASS_TIMES`: a `PT` line a frame, a `PM` line where the play's mark changes);
+  each mark's median frame by pass (the screen's, the corners', the lean pass, the full pass, the parts apart, the
+  meter), the pixels the lean pass listed, the play's own frame. With `BASE=` or `STUB=` the versions are played turn
+  about, and a mark is "apart" only where the turns' ranges do not meet and it is 0.1 ms or more. The waits cost (a frame so timed is longer
+  than a player's): `WHOLE=1` waits once a frame (`LAB_PASS_TIMES=frame`: the list's own milliseconds, the passes
+  together), `PLAIN=1` times the frame alone, nothing waited for (a mark's median, mean and worst), and `GOVERNED=1` that
+  with the governor on, the frame a player has; `FPS=n` holds the frames to a rate (the engine's `--max-fps`).
+  **A waited mark's milliseconds belong to its run's rate** (TDD 272 §5: the device took 7, 21 and 11 ms for one
+  mark's same lists as its frames came): they compare versions played turn about and say which pass a mark's time
+  is in; what a change brings a player is its unwaited frames beside the base's. Each run's lines are kept
+  (`build/profile/pass_times/`, read again by `--read`). A version's first turn compiles its
+  passes cold; **no build in the same tree while it runs**, as for `compile-cost`. ctest `pass_times_self_test`
+  holds the reading to the lines the host and `tools/play.gd` print.
 - The digests are not kept in the repository: both sides are made on one machine, so a machine's own sine and a
   scene composed otherwise are on both sides alike. Nothing here says the GPU's picture stands: that is O4's
   (`make screenshots`), after any change of the source or of the Godot host.

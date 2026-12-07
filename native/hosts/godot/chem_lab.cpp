@@ -922,6 +922,13 @@ void ChemLab::_process(double delta) {
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
+		// (Stage 272) LAB_PASS_TIMES: the mark the frames from here are under, a line where it changes ("-": none), so
+		// each pass's line a frame (PT, OpticsCompute::run) is given to its mark (tools/pass_times.py)
+		static const bool pass_times = std::getenv("LAB_PASS_TIMES") != nullptr;
+		if (pass_times && mark_ != mark_said_) {
+			mark_said_ = mark_;
+			std::printf("PM %s\n", mark_.is_empty() ? "-" : mark_.utf8().get_data());
+		}
 		if (smoke_frames_ > 0 && --smoke_frames_ == 0) {
 			// (Stage 251) and a refusal the lab catches (a bench that is not JSON): where exceptions are not caught (a
 			// web build's), the game ends here, with no line
@@ -1543,6 +1550,13 @@ godot::Array ChemLab::played() const {
 		row.push_back(static_cast<int64_t>(t.frame_ms.size()));
 		row.push_back(of(t.frame_ms, false));
 		row.push_back(of(t.frame_ms, true));
+		// (Stage 272) and the mean: where the device is behind, a frame in many waits for it and the rest do not, and the
+		// median says the rest's
+		double sum = 0.0;
+		for (const double ms : t.frame_ms) {
+			sum += ms;
+		}
+		row.push_back(t.frame_ms.empty() ? -1.0 : sum / static_cast<double>(t.frame_ms.size()));
 		out.push_back(row);
 	}
 	return out;
