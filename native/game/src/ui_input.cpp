@@ -49,25 +49,8 @@ auto Ui::Impl::begin_signal_drag(float x, float y) -> bool {
 		making = k;
 		return true;
 	}
-	// a sensing port, an outlet, a signal port: their click areas may overlap on a small bench (a part is one
-	// square; Stage 134, the user's "big clicks"), so the press takes the handle whose area's centre is nearest
-	int best = -1, best_kind = 0;
-	float best_d = 0;
-	for (int kind = 0; kind < 3; ++kind) {
-		for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
-			Rect r;
-			const bool has = kind == 0 ? sense_rect(i, r) : kind == 1 ? outlet_rect(i, r) : port_rect(i, r);
-			if (!has || (carrying && i == drag) || !Rect{ r.x - 4, r.y - 4, r.w + 8, r.h + 8 }.has(x, y)) { // (not what is in hand)
-				continue;
-			}
-			const float d = (r.cx() - x) * (r.cx() - x) + (r.cy() - y) * (r.cy() - y);
-			if (best < 0 || d < best_d) {
-				best = i;
-				best_kind = kind;
-				best_d = d;
-			}
-		}
-	}
+	int best_kind = 0;
+	const int best = handle_at(x, y, best_kind);
 	if (best < 0) {
 		return false;
 	}
@@ -78,6 +61,44 @@ auto Ui::Impl::begin_signal_drag(float x, float y) -> bool {
 	}
 	(best_kind == 0 ? sensing : best_kind == 1 ? draining : wiring) = best;
 	return true;
+}
+
+auto Ui::Impl::handle_at(float x, float y, int &kind) const -> int {
+	// a sensing port, an outlet, a signal port: their click areas may overlap on a small bench (a part is one
+	// square; Stage 134, the user's "big clicks"), so the press takes the handle whose area's centre is nearest
+	int best = -1;
+	float best_d = 0;
+	for (int k = 0; k < 3; ++k) {
+		for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
+			Rect r;
+			const bool has = k == 0 ? sense_rect(i, r) : k == 1 ? outlet_rect(i, r) : port_rect(i, r);
+			if (!has || (carrying && i == drag) || !at_least(Rect{ r.x - 4, r.y - 4, r.w + 8, r.h + 8 }).has(x, y)) { // (not what is in hand; Stage 278: 24 px)
+				continue;
+			}
+			const float d = (r.cx() - x) * (r.cx() - x) + (r.cy() - y) * (r.cy() - y);
+			if (best < 0 || d < best_d) {
+				best = i;
+				kind = k;
+				best_d = d;
+			}
+		}
+	}
+	if (best < 0) {
+		return -1;
+	}
+	// (Stage 278, GAME_SPEC §13.18) an item's body competes: where its centre is nearer, the press is the item's (a
+	// part's middle picks it up); under a tutorial that asks for this handle's line, the handle's
+	static const char *const HANDLE[] = { "sense:", "outlet:", "port:" };
+	if (guided() && asks_drag_from(HANDLE[kind] + id(best))) {
+		return best;
+	}
+	if (const int body = item_at(x, y, carrying ? drag : -1, true); body >= 0) {
+		const Rect b = rect(body);
+		if ((b.cx() - x) * (b.cx() - x) + (b.cy() - y) * (b.cy() - y) < best_d) {
+			return -1;
+		}
+	}
+	return best;
 }
 
 auto Ui::Impl::asks_drag_from(const std::string &what) const -> bool {
@@ -299,6 +320,11 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			// the clock's speed to the slider's next stop: ] or + faster, [ or - slower; the player's at any time, as
 			// the slider is (a hand at work still runs at real time at the most)
 			step_speed(codepoint == '[' || codepoint == '-' ? -1 : 1);
+			return;
+		}
+		if (key == Ui::KeyEscape && line_in_hand) {
+			wiring = sensing = draining = -1; // (Stage 278) a handle's line in hand let go: none drawn
+			line_in_hand = false;
 			return;
 		}
 		if (key == Ui::KeyEscape && probing >= 0) {
@@ -525,6 +551,66 @@ auto Ui::Impl::text(float x, float y, const std::string &s, uint32_t color, floa
 		y = sy(y);
 	}
 	list.commands.push_back(DrawCommand{ DrawCommand::Text, color, 1, offset, static_cast<int32_t>(s.size()), x, y, 0, size });
+}
+
+// (Stage 278, D30) what a press takes on the bench, in the press's own order: a plunger's handle, a frame's, a probe,
+// a handle (or the body nearer), an item
+std::string Ui::press_takes(float x, float y, float least) const {
+	const Impl &m = *impl_;
+	const float was = m.least_px;
+	m.least_px = least;
+	std::string out;
+	const int n = static_cast<int>(m.view.items.size());
+	for (int i = n - 1; i >= 0 && out.empty(); --i) {
+		if (m.plunger_grab(i, x, y)) {
+			out = "plunger:" + m.id(i);
+		}
+	}
+	for (int i = n - 1; i >= 0 && out.empty(); --i) {
+		if (m.frame_grab(i, x, y)) {
+			out = "frame:" + m.id(i);
+		} else if (m.probe_grab(i, x, y)) {
+			out = "probe:" + m.id(i);
+		}
+	}
+	if (int kind = 0; out.empty()) {
+		if (const int h = m.handle_at(x, y, kind); h >= 0) {
+			static const char *const HANDLE[] = { "sense:", "outlet:", "port:" };
+			out = HANDLE[kind] + m.id(h);
+		}
+	}
+	if (out.empty()) {
+		if (const int i = m.item_at(x, y, -1, true); i >= 0) {
+			out = "item:" + m.id(i);
+		}
+	}
+	m.least_px = was;
+	return out;
+}
+
+std::vector<Ui::PressTarget> Ui::press_targets() const {
+	const Impl &m = *impl_;
+	std::vector<PressTarget> out;
+	for (int i = 0; i < static_cast<int>(m.view.items.size()); ++i) {
+		const ItemView &v = m.view.items[static_cast<size_t>(i)];
+		const bool on_bench = v.place == "bench" || v.place == "on" || v.place == "under" || v.place == "in" || v.place == "circuit";
+		if (!on_bench || !m.visible(i) || v.kind == "tray") {
+			continue;
+		}
+		const Rect body = m.rect(i);
+		out.push_back({ "item:" + v.id, body.cx(), body.cy() });
+		static const char *const HANDLE[] = { "sense:", "outlet:", "port:" };
+		for (int k = 0; k < 3; ++k) {
+			Rect r;
+			if (k == 0 ? m.sense_rect(i, r) : k == 1 ? m.outlet_rect(i, r) : m.port_rect(i, r)) {
+				out.push_back({ HANDLE[k] + v.id, r.cx(), r.cy() });
+			}
+		}
+		if (Rect h; m.plunger_handle(i, v.plunger_ml, h)) {
+			out.push_back({ "plunger:" + v.id, h.cx(), h.cy() });
+		}
+	}
+	return out;
 }
 
 } // namespace lab

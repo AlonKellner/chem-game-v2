@@ -49,6 +49,7 @@ private:
 	std::string pressed_; // the name pressed
 	std::string clicked_; // an item clicked with the left button: picked up, or a click (told by held)
 	std::string hand_; // the item in hand, picked up: the next press is where it goes
+	std::string line_; // (Stage 278) a handle's line begun by a click: the next press is where it ends, a drag's
 };
 
 // A step's checks proposed from what changed over it (§3.3): conditions (a tutorial's `when`) in order: an item's

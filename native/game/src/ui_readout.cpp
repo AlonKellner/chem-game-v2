@@ -72,7 +72,7 @@ auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_
 		colour_reader.item = -1;
 		return;
 	}
-	const double now = clock_ms();
+	const double now = screen_ms(); // (Stage 280: the scene made again by the screen's time; the rays below by the machine's)
 	bool moved_any = false;
 	std::vector<std::pair<float, float>> at;
 	for (const int i : showing) {
@@ -379,6 +379,13 @@ auto Ui::Impl::paint_readout() -> void {
 			button(lock, v.plunger_locked ? "plunger locked" : "lock plunger", v.plunger_locked, 15);
 			Rect other;
 			if (!stir_rect(showing, other) && !screw_rect(showing, other)) {
+				y += 42;
+			}
+			if (Rect hold, free; hold_rects(showing, hold, free)) { // (Stage 278) its plunger held at a typed volume
+				button(hold, supply_text.empty() ? std::string("type mL, then hold") : "hold at " + supply_text + " mL", false, 15);
+				if (v.plunger_held) {
+					button(free, "let go", false, 15);
+				}
 				y += 42;
 			}
 		}
