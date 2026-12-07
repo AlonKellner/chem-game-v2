@@ -49,7 +49,7 @@ from a run and written here by hand at every shader stage; the 2 % does the same
 | Phase | What | State |
 |---|---|---|
 | 279.1 | The allowance alike on every machine; the entry's line where the counts moved; the record at main's tip | done |
-| 279.2 | The user's sign-off | open |
+| 279.2 | The user's sign-off | signed off 2026-12-07 ("Sign off and land 279"), after the pre-land: the local fast tier and CI's full gate on the merge with 04bc9a1ef (run 47784747571, 10.8 min) |
 
 ## 4. Tests
 
