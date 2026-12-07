@@ -48,21 +48,32 @@ gave the frame (`OpticsCompute::set_frame_seconds`, from `ChemLab::frame_seconds
 |---|---|---|
 | 1 | The view's rest and the probes' scene on the screen's clock; tests | done |
 | 2 | The host's exposure by the frame's seconds | done |
-| 3 | The cost play on the GPU, run to run | Open (§4) |
+| 3 | The cost play on the GPU, run to run: its work counted (§4) | done |
 | 4 | Docs | done |
 
 ## 4. Open
 
-- **The host's cost play, run to run.** Peer 69 found the cost play's `rest` mark on the GPU at 15, 22 and 36 ms of
-  passes over three runs of the same source (governor off). That mark is at 1x, after a pour, with no view moving, so
-  of this stage's changes only the exposure step reaches it. Here, three runs gave one windowed run (the headless
-  warm-up hit its time limit twice on a loaded machine; a warning that the GPU was shared was the slots check's
-  mistake, fixed by Stage 272): `rest` 38.5 ms a frame, against 43.3 in the one other whole run.
-  69's runs give the same 8,975 listed pixels and no jobs at `rest` on every run, while the corners and the full
-  pass take 15 to 53 ms. So the work that varies is not the listed count. Next to read: rays and band steps per frame
-  (`LAB_COUNT`), run to run.
+- **The host's cost play, run to run: the same work, not the same time.** Peer 69 found the cost play's `rest` mark
+  on the GPU at 15 to 53 ms of passes over runs of the same source (governor off), with the same listed pixels in each.
+  Two runs here on `stage-280` (`LAB_PASS_TIMES=1 LAB_COUNT=1 LAB_GOVERNOR=0`, the play's window alone under the GPU's
+  lock, 2,076 frames each, lined up from the end):
+
+  | | run 1 | run 2 |
+  |---|---|---|
+  | `rest`: frames doing the same work as the other run | 90 of 90 | 90 of 90 |
+  | `rest`: band steps, summed | 9,997,193 | 9,997,193 |
+  | `rest`: corners + full pass, mean a frame | 41.96 ms | 36.10 ms |
+  | `rest`: the most of a frame | 61.73 ms | 55.06 ms |
+  | frames whose band parts or steps (summed) differ | 0 of 2,076 | |
+  | frames whose most steps of one pixel differ (by 1 or 2) | 33 of 2,076 | |
+  | the lab's step at the play's end | 1,295 | 1,296 |
+
+  So the spread at `rest` is the device's, not the work's: no clock of the screen's reaches it. The most steps of one
+  pixel differing by 1 or 2 in 33 frames, with the sums equal, is not explained here; most likely it is how that
+  maximum is gathered across pixels on the GPU, since what was traced sums the same. The lab's step at the end differing by one is the next item.
 - **What a frame's work costs, in a play.** In a host the lab's step budget and the probes' rays still go by the
   machine's time. At 1x the budget seldom binds, but the cost play clicks 600x (`fast`), and from there how far the
   lab gets each frame depends on the machine. Taking a play's frames' steps whole, as a replay does (Stage 200), would
   make the host's plays repeatable at speed. But `make pass-cost`'s frame times at that mark would then include every
-  step. Not done; to measure, then for the user.
+  step. Measured above: two runs of the cost play end one lab step apart (1,295 and 1,296), the frames' optical work
+  the same. Not done here: the user's to decide.
