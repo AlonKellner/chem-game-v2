@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 281; what a beam's legs bring as light held to the bodies whose light it is)
+## 0.289.4 (2026-12-07, Stage 281; what a beam's legs bring as light held to the bodies whose light it is)
 
 - `docs/TDD_281_BEYOND_GEOMETRY.md` (GAME_SPEC §12.3, §18 O12; T-REN-3's last part, Stage 169's and 253's Open). The
   user chose the guard, then the hybrid (2026-12-07): the guard alone traced 53 % more rays in the tubes.
