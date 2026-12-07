@@ -1,12 +1,14 @@
 // Accessibility's second part (Stage 273, GAME_SPEC §13.18; §18 D29; the roadmap's T-COM-A11Y): colour named as it is
 // drawn, every slider stepped by the arrows, a reading said once it settles.
 #include "lab/a11y.hpp"
+#include "lab/colour_names.hpp"
 #include "lab/ui.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
 
 #include <cstdio>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -120,4 +122,24 @@ TEST_CASE("a11y colour: a focused reading is said once it has held a second, not
 		}
 	}
 	CHECK(found);
+}
+
+TEST_CASE("measured: every ISCC-NBS block's centroid (Kelly 1958, through the 1943 renotation) is named by its own Level 2 name, its lightness its L*; the 29 names of SP 440 each held by a block (Stage 273)") {
+	const std::vector<lab::ColourBlock> &blocks = lab::colour_blocks();
+	REQUIRE(blocks.size() == 267);
+	REQUIRE(lab::colour_names().size() == 29);
+	std::set<std::string> held;
+	for (const lab::ColourBlock &b : blocks) {
+		const lab::ColourName named = lab::colour_name(b.lab);
+		CHECK_MESSAGE(named.block == b.n, b.name);
+		CHECK(named.name == (b.level2 == "gray" ? std::string("grey") : b.level2));
+		CHECK(named.lightness == static_cast<int>(b.lab.l + 0.5));
+		held.insert(b.level2);
+	}
+	CHECK(held == std::set<std::string>(lab::colour_names().begin(), lab::colour_names().end()));
+	// the system's ends: white and black (Kelly's 263 and 267), the renotation's lightness
+	CHECK(blocks[262].name == "white");
+	CHECK(blocks[262].lab.l == doctest::Approx(92.6).epsilon(0.005));
+	CHECK(blocks[266].name == "black");
+	CHECK(lab::colour_words(lab::colour_name(blocks[266].lab)) == "black, lightness 13");
 }
