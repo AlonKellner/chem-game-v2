@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.280.0 (2026-12-07, Stage 280; a play's frames on the screen's clock)
+
+- `docs/TDD_280_FRAME_CLOCK.md` (GAME_SPEC §12.3; Stage 253's Open). Every digest, record, session and picture as it
+  was (`make pass-ab`: the same bits, 230 marks of 13 plays).
+  - **The view's rest and the probes' scene go by the screen's clock**, its frames' seconds summed, not the machine's
+    (`Impl::screen_ms`). Live play is as it was. A play's view rests after the same frames on every run, under any load,
+    with no tool setting a clock. `Ui::set_clock` now sets only what a frame's work costs (the steps' budget, the
+    probes' rays).
+  - **The host's exposure steps by the frame's seconds** (`OpticsCompute::set_frame_seconds`: 1/120 s in a play), not
+    the machine's time between two runs.
+  - A test runs a play under a machine clock that stands and one that leaps a second a frame, frame for frame alike.
+    Stage 42's O20 and Stage 187's play at rest give frames instead of moving a clock.
 ## 0.279.6 (2026-12-07, Stage 272; each pass's milliseconds on the GPU, by a play's mark)
 
 - `docs/TDD_272_PASS_TIMES.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, its fifth part).

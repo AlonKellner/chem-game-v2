@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.279.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.280.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2580,7 +2580,8 @@ revolution seen from the side.
   luminance, in shares of the room's white) over 16 x 9 blocks of 120 x 120 pixels, a group's in shared memory and once
   into its block; a one-thread step takes the brightest block's mean light B and moves the exposure toward
   min(1 / B, 1), held between level / 64 and 8 level (the room's lights' level), in its logarithm, closing with a time
-  constant of 0.1 s and opening with 0.7 s (most of the way in 0.3 s and 2 s: the user's "pupil-like"). The screen
+  constant of 0.1 s and opening with 0.7 s (most of the way in 0.3 s and 2 s: the user's "pupil-like"), stepped by the
+  seconds the host gave the frame (Stage 280: a play's 1/120 s, whatever the machine makes of it). The screen
   multiplies the pass's light by it before the gamut, the wall's too; where it has moved by more than half a per cent
   every pixel is shown again at it, a settled one and a bare wall's too. It is exactly 1 in the room at its full light
   with nothing brighter than its white (every colour judged so far shown as it was); a flame's block darkens the room
@@ -3453,7 +3454,8 @@ vessel's axis stands on a whole pixel of the layout, so 1× is unchanged and eve
 geometry scaled. **A view's change resamples the settled pixels** (the user's word: pixels start
 from the settled ones, a small change settles almost at once, nothing is traced while the view
 moves, and each pixel is computed once after it stops). While the view moves (it changed within the
-last 120 ms) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
+last 120 ms of the screen's clock: its frames' seconds summed, not the machine's, so a play's view rests after the
+same frames at every run, Stage 280) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
 closer, the mean over a pixel's span further out; beyond what the anchor holds, the room as last seen
 whole at 1×), tracing nothing. At rest the scene is made once at the view and each pixel starts from

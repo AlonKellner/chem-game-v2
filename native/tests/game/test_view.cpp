@@ -365,9 +365,7 @@ int settle(lab::OpticsFrames &f, const lab::OpticsScene &scene, double &points, 
 } // namespace
 
 TEST_CASE("view: O20, a zoom resamples, then settles once: a tenth closer, most pixels keep their history, those nothing bends read little more than their estimate, and the picture is a fresh start's (Stage 42)") {
-	Hand h;
-	double now_ms = 0.0;
-	h.ui->set_clock([&] { return now_ms; });
+	Hand h; // (Stage 280: the view rests by the screen's clock, its frames' seconds: a frame of a length moves it)
 	set_up(h);
 	h.must(R"({"do":"part","kind":"timer","id":"clock","at":[19, 17]})");
 	h.must(R"({"do":"part","kind":"alarm","id":"bell","at":[18, 18]})");
@@ -377,7 +375,7 @@ TEST_CASE("view: O20, a zoom resamples, then settles once: a tenth closer, most 
 	h.point("item:clock", ax, ay);
 	h.ui->zoom(ax, ay, 3.2f); // (Stage 134: 1.6 at the old scale; the bench at half of it, its parts seen as they were)
 	CHECK(h.ui->view_moving());
-	now_ms += 200.0; // at rest
+	h.ui->frame(0.2); // at rest
 	CHECK(!h.ui->view_moving());
 	const lab::OpticsScene a = h.ui->optics();
 	const lab::View va = h.ui->scene_view();
@@ -395,9 +393,9 @@ TEST_CASE("view: O20, a zoom resamples, then settles once: a tenth closer, most 
 	const uint64_t standing = h.ui->optics().revision;
 	CHECK(h.ui->view_moving());
 	CHECK(h.ui->scene_view() == va);
-	now_ms += 50.0;
+	h.ui->frame(0.05);
 	CHECK(h.ui->optics().revision == standing);
-	now_ms += 200.0;
+	h.ui->frame(0.2);
 	const lab::OpticsScene b = h.ui->optics();
 	const lab::View vb = h.ui->scene_view();
 	REQUIRE(vb == h.ui->view());

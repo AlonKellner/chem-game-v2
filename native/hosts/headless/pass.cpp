@@ -108,8 +108,9 @@ bool played(const Sample &sample, const Asked &asked) {
 		std::fprintf(stderr, "pass: the experiments: %s\n", why.c_str());
 		return false;
 	}
-	// the screen's clock is the play's frames (a 120 Hz display's), not the machine's: a view's rest after a zoom and a
-	// hand's move take the same frames at every run, so a run is the run before it, line for line
+	// a run is the run before it, line for line: the view's rest after a zoom goes by the screen's clock, the play's
+	// frames (Stage 280); this clock, the machine's in a host, is what a frame's work costs: it stands within a frame,
+	// so each probe reads its rays' most, not what this machine's time allows
 	double clock_ms = 0.0;
 	ui->set_clock([&clock_ms] { return clock_ms; });
 	lab::Play play;
