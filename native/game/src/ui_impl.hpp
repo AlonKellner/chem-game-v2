@@ -632,6 +632,11 @@ struct Ui::Impl {
 	float sx(float x) const { return screen_x(vw, VIEW_ROOM, x); }
 	float sy(float y) const { return screen_y(vw, VIEW_ROOM, y); }
 	Rect on_screen(const Rect &r) const { return Rect{ sx(r.x), sy(r.y), r.w * vw.scale, r.h * vw.scale }; }
+	// (Stage 255, GAME_SPEC §13.17) the pass's pixels a pixel of the screen: 1, or a side screen's 0.5. The scene is
+	// made at it (the screen as it is, smaller: the view a similarity, O18); what is drawn, the pointer and the probes
+	// are the screen's own
+	float pass_scale = 1.0f;
+	bool scene_scaled() const { return zoomed() || pass_scale != 1.0f; }
 	// whether a point of the screen is the room's (laid out by the view) or a panel's over it
 	bool room_at(float x, float y) const;
 	// whether a name of the screen (Ui::locate) is of the room: what stands in it and its places, not a panel's
@@ -2115,8 +2120,9 @@ struct Ui::Impl {
 
 	// The bodies at the view (Stage 42): placed and sized by it, their depths with them; every one of them, those past
 	// the room's part of the screen too (Stage 46: the scene is the whole room at any view)
-	std::vector<OpticsBody> at_view(const std::vector<OpticsBody> &bodies) const;
-	// the passes that trace rays run over the room's part of the screen alone
+	// (Stage 255: and at the pass's scale, `s`: the screen's pixel at s of the pass's)
+	std::vector<OpticsBody> at_view(const std::vector<OpticsBody> &bodies, float s = 1.0f) const;
+	// the passes that trace rays run over the room's part of the screen alone (at the pass's scale)
 	void clip_rectangles();
 
 
