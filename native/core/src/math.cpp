@@ -270,4 +270,249 @@ double atan2(double y, double x) {
 	return y < 0.0 ? -r : r;
 }
 
+// (Stage 257) The C library's meaning, chem's bits
+namespace portable {
+
+namespace {
+constexpr double TWO_PI = 6.28318530717958647692;
+constexpr double INV_LN10 = 0.43429448190325182765;
+constexpr double NAN_ = std::numeric_limits<double>::quiet_NaN();
+constexpr double INF = std::numeric_limits<double>::infinity();
+// a turn's worth of x past where the reduction by pi/2 holds
+double turned(double x) {
+	return std::fabs(x) <= TRIG_MOST ? x : std::fmod(x, TWO_PI);
+}
+bool is_integer(double p) {
+	return std::floor(p) == p;
+}
+bool is_odd(double p) {
+	return std::fabs(p) < 9007199254740992.0 && std::fmod(std::fabs(p), 2.0) == 1.0; // (2^53: every larger double even)
+}
+} // namespace
+
+double exp(double x) {
+	return chem::exp(x);
+}
+
+double expm1(double x) {
+	if (x != x || x == 0.0) {
+		return x;
+	}
+	if (x > 7.09782712893383973096e+02) {
+		return INF;
+	}
+	if (x < -40.0) {
+		return -1.0;
+	}
+	const double u = chem::exp(x);
+	if (u == 1.0) {
+		return x;
+	}
+	const double um1 = u - 1.0;
+	if (um1 == -1.0) {
+		return -1.0;
+	}
+	return std::fabs(x) < 1.0 ? um1 * x / chem::log(u) : um1;
+}
+
+double log(double x) {
+	return chem::log(x);
+}
+
+double log10(double x) {
+	const double r = chem::log(x) * INV_LN10;
+	if (!(x > 0.0) || x != x || x == INF) {
+		return r;
+	}
+	// a power of ten held exactly: its exponent, exactly
+	const double n = std::floor(r + 0.5);
+	if (std::fabs(r - n) < 1e-9 && std::fabs(n) <= 22.0) {
+		double ten = 1.0;
+		for (int i = 0; i < static_cast<int>(std::fabs(n)); ++i) {
+			ten *= 10.0;
+		}
+		if ((n >= 0.0 ? ten : 1.0 / ten) == x || (n < 0.0 && x * ten == 1.0)) {
+			return n;
+		}
+	}
+	return r;
+}
+
+double pow(double x, double p) {
+	if (p == 0.0 || x == 1.0) {
+		return 1.0; // (C: even for a NaN)
+	}
+	if (x != x || p != p) {
+		return NAN_;
+	}
+	if (p == 1.0) {
+		return x;
+	}
+	if (x == 0.0) {
+		const bool odd = is_odd(p);
+		if (p > 0.0) {
+			return odd ? x : 0.0;
+		}
+		return odd && std::signbit(x) ? -INF : INF;
+	}
+	if (std::fabs(x) == INF || std::fabs(p) == INF) {
+		if (std::fabs(p) == INF) {
+			const double a = std::fabs(x);
+			if (a == 1.0) {
+				return 1.0;
+			}
+			return (a > 1.0) == (p > 0.0) ? INF : 0.0;
+		}
+		if (x > 0.0) {
+			return p > 0.0 ? INF : 0.0;
+		}
+		const bool odd = is_odd(p);
+		return p > 0.0 ? (odd ? -INF : INF) : (odd ? -0.0 : 0.0);
+	}
+	if (x < 0.0 && !is_integer(p)) {
+		return NAN_;
+	}
+	if (is_integer(p) && std::fabs(p) <= 64.0) {
+		// a whole power by squaring (a few roundings, near the C library's correctly rounded one, as exp(p log x)
+		// is not for a large p log x); a negative power the reciprocal's
+		const double base = std::fabs(x);
+		double result = 1.0, square = base;
+		for (int n = static_cast<int>(std::fabs(p)); n > 0; n >>= 1) {
+			if ((n & 1) != 0) {
+				result *= square;
+			}
+			square *= square;
+		}
+		if (p < 0.0) {
+			result = 1.0 / result;
+		}
+		return x < 0.0 && is_odd(p) ? -result : result;
+	}
+	if (p == 0.5) {
+		return std::sqrt(x);
+	}
+	const double m = chem::exp(p * chem::log(std::fabs(x))); // (an error of a few ulps times p ln x, as the core's own)
+	return x < 0.0 && is_odd(p) ? -m : m;
+}
+
+double cbrt(double x) {
+	if (x == 0.0 || x != x || std::fabs(x) == INF) {
+		return x;
+	}
+	const double a = std::fabs(x);
+	double y = chem::exp(chem::log(a) / 3.0);
+	y -= (y * y * y - a) / (3.0 * y * y); // (one Newton step: under an ulp or two, 27 to 3 exactly)
+	return x < 0.0 ? -y : y;
+}
+
+// a * b exactly, as hi + lo (Dekker's product: no fused multiply-add)
+static void two_product(double a, double b, double &hi, double &lo) {
+	constexpr double SPLIT = 134217729.0; // 2^27 + 1
+	const double ca = SPLIT * a, cb = SPLIT * b;
+	const double ah = ca - (ca - a), al = a - ah, bh = cb - (cb - b), bl = b - bh;
+	hi = a * b;
+	lo = ((ah * bh - hi) + ah * bl + al * bh) + al * bl;
+}
+
+double hypot(double x, double y) {
+	double a = std::fabs(x), b = std::fabs(y);
+	if (a == INF || b == INF) {
+		return INF;
+	}
+	if (a != a || b != b) {
+		return NAN_;
+	}
+	if (a < b) {
+		const double t = a;
+		a = b;
+		b = t;
+	}
+	if (b == 0.0) {
+		return a;
+	}
+	// scaled by a power of two into where the squares neither overflow nor underflow (exact)
+	double k = 1.0;
+	if (a > 0x1p+500) {
+		a *= 0x1p-600;
+		b *= 0x1p-600;
+		k = 0x1p+600;
+	} else if (b < 0x1p-500) {
+		a *= 0x1p+600;
+		b *= 0x1p+600;
+		k = 0x1p-600;
+	}
+	// a^2 + b^2 as a double-double, its root corrected once by the residual: within a hair of half an ulp, the
+	// correctly rounded value but for a near-tie (the C libraries' are within an ulp, Apple's and glibc's near it)
+	double aa, aal, bb, bbl;
+	two_product(a, a, aa, aal);
+	two_product(b, b, bb, bbl);
+	const double sh = aa + bb;
+	const double sl = ((aa - sh) + bb) + aal + bbl;
+	const double h = std::sqrt(sh + sl);
+	double hh, hhl;
+	two_product(h, h, hh, hhl);
+	const double residual = ((sh - hh) - hhl) + sl;
+	return (h + residual / (2.0 * h)) * k;
+}
+
+double sin(double x) {
+	if (x == 0.0) {
+		return x; // (the sign of a zero kept)
+	}
+	return x != x || std::fabs(x) == INF ? NAN_ : chem::sin(turned(x));
+}
+
+double cos(double x) {
+	return x != x || std::fabs(x) == INF ? NAN_ : chem::cos(turned(x));
+}
+
+double tan(double x) {
+	if (x != x || std::fabs(x) == INF) {
+		return NAN_;
+	}
+	const double t = turned(x);
+	return t == 0.0 ? t : chem::sin(t) / chem::cos(t);
+}
+
+double asin(double x) {
+	if (!(std::fabs(x) <= 1.0)) {
+		return NAN_;
+	}
+	return x == 0.0 ? x : chem::atan2(x, std::sqrt((1.0 - x) * (1.0 + x)));
+}
+
+double acos(double x) {
+	if (!(std::fabs(x) <= 1.0)) {
+		return NAN_;
+	}
+	return chem::atan2(std::sqrt((1.0 - x) * (1.0 + x)), x);
+}
+
+double atan(double x) {
+	return chem::atan(x);
+}
+
+double atan2(double y, double x) {
+	if (std::fabs(x) == INF && std::fabs(y) == INF) {
+		const double a = x > 0.0 ? 7.85398163397448278999e-01 : 2.35619449019234492885e+00; // (pi/4, 3 pi/4)
+		return y > 0.0 ? a : -a;
+	}
+	return chem::atan2(y, x);
+}
+
+double tanh(double x) {
+	if (x != x || x == 0.0) {
+		return x;
+	}
+	const double a = std::fabs(x);
+	if (a > 22.0) {
+		return x > 0.0 ? 1.0 : -1.0;
+	}
+	const double e = expm1(2.0 * a);
+	const double t = e / (e + 2.0);
+	return x > 0.0 ? t : -t;
+}
+
+} // namespace portable
+
 } // namespace chem

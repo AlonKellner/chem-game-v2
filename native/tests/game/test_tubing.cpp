@@ -476,6 +476,17 @@ TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the plac
 	const auto layer = [](const OpticsScene &scene, int b) { return static_cast<int>(scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1]); };
 	const auto first_of = [&](const OpticsScene &scene, int b) { return lie(scene, b, WITHIN_LIE) > 0.5 ? static_cast<int>(lie(scene, b, WITHIN_LIE) - 1.0 + 0.5) % 1024 : b; };
 	const auto rect_of = [](const OpticsScene &scene, int b) { return &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4]; };
+	// (Stage 246) the bench's sections: not the cabinet's glass tubing, a stretch across its box, left of the bench
+	const auto benched = [&](const OpticsScene &scene) {
+		std::vector<OpticsSection> out;
+		for (const OpticsSection &section : scene.sections) {
+			const float *r = rect_of(scene, section.body);
+			if (r[0] + r[2] > 255.0f) {
+				out.push_back(section);
+			}
+		}
+		return out;
+	};
 	const auto held_over = [&](const OpticsScene &scene, int b, int step) {
 		const float *rect = rect_of(scene, b);
 		return check_O9(scene, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) - 30, static_cast<int>(rect[0] + rect[2]) + 3, static_cast<int>(rect[1] + rect[3]) + 3, step);
@@ -487,9 +498,10 @@ TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the plac
 		REQUIRE(high >= 0);
 		REQUIRE(low >= 0);
 		REQUIRE(laid(l, "siphon").layer == 0);
-		REQUIRE(scene.sections.size() == 3);
+		const std::vector<OpticsSection> sections = benched(scene);
+		REQUIRE(sections.size() == 3);
 		const OpticsSection *first = nullptr, *rest = nullptr, *last = nullptr;
-		for (const OpticsSection &section : scene.sections) {
+		for (const OpticsSection &section : sections) {
 			(section.from == 0.0 ? first : section.to == doctest::Approx(section.path.length()) ? last : rest) = &section;
 		}
 		REQUIRE(first != nullptr);
@@ -502,7 +514,7 @@ TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the plac
 		CHECK(lie(scene, first->body, WITHIN_LIE) > 1024.0);
 		CHECK(first_of(scene, last->body) == first_of(scene, low));
 		CHECK(first_of(scene, rest->body) == rest->body); // by itself
-		for (const OpticsSection &section : scene.sections) {
+		for (const OpticsSection &section : sections) {
 			CHECK(layer(scene, section.body) == 0);
 			CHECK(section.bore == doctest::Approx(0.004));
 			CHECK(section.wall == doctest::Approx(0.001));
@@ -533,10 +545,11 @@ TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the plac
 		CHECK(laid(l, "siphon").layer == 2);
 		CHECK(laid(l, "bar").layer == 3);
 		// the siphon: its two tubes, its rest, each bridge in layers 0, 1 and 2; the bar, one stretch
-		REQUIRE(scene.sections.size() == 10);
+		const std::vector<OpticsSection> sections = benched(scene);
+		REQUIRE(sections.size() == 10);
 		int bridges = 0, rests = 0, tubes = 0;
 		const OpticsSection *rest = nullptr;
-		for (const OpticsSection &section : scene.sections) {
+		for (const OpticsSection &section : sections) {
 			const bool bridge = lie(scene, section.body, 20) >= 1.0;
 			bridges += bridge ? 1 : 0;
 			if (!bridge && layer(scene, section.body) >= 2) {

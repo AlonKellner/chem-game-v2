@@ -27,6 +27,14 @@
 //   "shot":   (Stage 42) a name for a picture of the screen a host takes after the step's last frame
 //   "type":   (Stage 58) text typed on the step's last frame, after its button, a key a character ((Stage 220) "\n"
 //             Enter, "\b" Backspace, "\u001b" Escape)
+//   "key":    (Stage 262, GAME_SPEC §13.18) a key pressed on the step's last frame, after its text: "tab", "backtab",
+//             "up", "down", "left", "right", "enter", "space", "menu" (Shift+Enter: the menu), "escape", "backspace"
+//   "until":  (Stage 262) with "key": the key pressed a press every `frames` frames until the keyboard's focus is on
+//             this name (Ui::focused), in this group (a11y::Element::group: "bench", "cabinet", ...), or on a square
+//             with it standing there; no more than KEYS_MOST presses (then `missed` is it)
+//   "arrows_to": (Stage 262) the arrow towards this name pressed a press every `frames` frames until the focus is on it
+//             (or on a square it stands on), the arrow along the farther of the two directions; no more than KEYS_MOST
+// The keys' steps take no "to", "button" or "type": a person at the keyboard alone (data/plays/keyboard.json).
 namespace lab {
 
 // (Stage 78) A named thing a scrolled list holds out of sight (the experiments' list: "experiment:<id>", GAME_SPEC
@@ -54,6 +62,7 @@ bool carried_onto_vessel(const LabView &view, const std::string &id, const std::
 class Play {
 public:
 	static constexpr int WAIT_MOST = 2000; // (Stage 187) frames a step waits for the view's rest, at most
+	static constexpr int KEYS_MOST = 200; // (Stage 262) presses a step's "until" or "arrows_to" takes, at most
 	static bool read(std::string_view json, Play &out, std::string &why);
 	// The next frame's gestures, given to the screen before its frame(). false once the play is over.
 	bool next(Ui &ui);
@@ -78,7 +87,12 @@ private:
 		std::string command, shot, typed;
 		float zoom = 0.0f;
 		bool rest = false;
+		int key = -1; // (Stage 262) a Ui::Key, -1 for none; with `space` a space typed
+		bool space = false;
+		std::string until, arrows_to;
 	};
+	bool reached(Ui &ui, const Step &step) const;
+	int presses_ = 0; // (Stage 262) of the step's "until" or "arrows_to"
 	int waited_ = 0; // (Stage 187) frames given for the view's rest before the step's first
 	std::vector<Step> steps_;
 	size_t at_ = 0;

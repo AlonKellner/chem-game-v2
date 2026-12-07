@@ -38,10 +38,17 @@ public:
 	// window opens at once: ready() once the passes over the whole screen are compiled (a frame runs), complete() once
 	// every one is; a rectangle whose own passes are not yet compiled shows what the screen's pass gives it, and each
 	// pass compiled starts every pixel's history again. LAB_COMPILE_THREADS: how many compile at once (2).
-	bool open(const godot::String &pixel_source, godot::String &why);
+	// (Stage 255: its pixels width x height, at most the screen's; LAB_PASS_SCALE's probe)
+	bool open(const godot::String &pixel_source, godot::String &why, int width = WIDTH, int height = HEIGHT);
+	// (Stage 255, GAME_SPEC §13.17) a pass of its own beside `programs` (opened, outliving it): its passes are those
+	// (compiled once, there), its pixels width x height (at most the screen's), every pixel's state its own; ready and
+	// complete as they are. A side-by-side screen's, at half the pixels each way.
+	bool open_beside(const OpticsCompute &programs, int width, int height, godot::String &why);
 	bool ready() const;
 	bool complete() const;
-	int compiled() const { return built_count_.load(std::memory_order_acquire); }
+	int compiled() const { return programs_ != nullptr ? programs_->compiled() : built_count_.load(std::memory_order_acquire); }
+	int width() const { return width_; }
+	int height() const { return height_; }
 	// (Stage 197) a pass that did not compile, and why (the host then closes it)
 	bool failed(godot::String &why) const;
 	void close() { release(); }
@@ -116,7 +123,13 @@ private:
 	double opened_at_ = 0.0;
 	bool timed_ = false;
 	void compile(int pass);
-	bool built(int pass) const { return built_[pass].load(std::memory_order_acquire); }
+	bool built(int pass) const { return programs_ != nullptr ? programs_->built(pass) : built_[pass].load(std::memory_order_acquire); }
+	// (Stage 255) a pass's shader and pipeline: its own, or those of the pass it stands beside (read once built)
+	const godot::RID &shader(int pass) const { return programs_ != nullptr ? programs_->shader_[pass] : shader_[pass]; }
+	const godot::RID &pipeline(int pass) const { return programs_ != nullptr ? programs_->pipeline_[pass] : pipeline_[pass]; }
+	const OpticsCompute *programs_ = nullptr;
+	int width_ = WIDTH, height_ = HEIGHT;
+	void make_images(); // (each pixel's state, what it shows, the anchor's: width_ x height_)
 	godot::RID corners_; // the lattice of pixel corners: three vec4s a corner (Stage 33)
 	// each pixel's kept beams (Stage 33): a record for every pixel of the rectangles, one rectangle after another;
 	// where each begins, in records (-1: there was no room for it, and its beams are traced at every read)

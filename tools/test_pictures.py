@@ -52,10 +52,11 @@ def main(argv):
         with open(b, "w") as f:
             json.dump(bench([BEAKER, FLASK]), f)
         counts, renderer, cold, _ = run(tool, store, os.path.join(tmp, "tree1", "supplies.json"), [a, b])
-        good &= check(f"cold: 3 supplies in 2 benches, 2 pictures, both captured ({counts})", counts == [3, 2, 2, 2])
+        # (Stage 246: each bench lists the cabinet's 7 parts' boxes after its supplies, the same 7 pictures in both)
+        good &= check(f"cold: 3 supplies and 7 parts a bench in 2 benches, 2 + 7 pictures, all captured ({counts})", counts == [3 + 2 * 7, 2, 2 + 7, 2 + 7])
         j = json.loads(cold)
-        good &= check("the file: this renderer's, its 2 pictures sorted by key",
-                      j.get("renderer") == renderer and [p["key"] for p in j["pictures"]] == sorted(p["key"] for p in j["pictures"]) and len(j["pictures"]) == 2)
+        good &= check("the file: this renderer's, its 2 + 7 pictures sorted by key",
+                      j.get("renderer") == renderer and [p["key"] for p in j["pictures"]] == sorted(p["key"] for p in j["pictures"]) and len(j["pictures"]) == 2 + 7)
         good &= check("the store: a picture a file, under the renderer", sorted(os.listdir(os.path.join(store, renderer))) == sorted(f"{p['key']}.json" for p in j["pictures"]))
         counts, _, warm, _ = run(tool, store, os.path.join(tmp, "tree1", "supplies.json"), [a, b])
         good &= check(f"again: none captured, the same file ({counts})", counts[3] == 0 and warm == cold)

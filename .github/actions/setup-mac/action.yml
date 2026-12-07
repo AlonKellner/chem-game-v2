@@ -21,6 +21,8 @@ runs:
       run: |
         brew list ccache > /dev/null 2>&1 || brew install ccache
         brew list ninja > /dev/null 2>&1 || brew install ninja
+        # (Stage 259) the shading language's compiler, and with it SPIR-V's optimizer (spirv-tools): ctest shader_compiles
+        brew list glslang > /dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install glslang > /dev/null
         echo "CHEM_CI_IMAGE=${ImageOS:-mac}-${ImageVersion:-0}" >> "$GITHUB_ENV"
         echo "CI_CLANG=$(clang --version | head -1 | tr -c 'A-Za-z0-9.\n' '_')" >> "$GITHUB_ENV"
         clang --version | head -1

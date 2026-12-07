@@ -1,5 +1,6 @@
 // outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "chem/math.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 
@@ -44,7 +45,7 @@ auto Lab::Impl::set_outlets() -> void {
 				const double kelvin_now = kelvin(x.cell);
 				const double k = 100.0 / (g->paper_herzberg_s * 10.0 * 10.0) * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), kelvin_now); // cm/s per cm (Stage 108: its own liquid's viscosity)
 				const double a = g->cone_half_angle;
-				rate = x.cap * k * 2.0 * PI * std::tan(a) / std::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6;
+				rate = x.cap * k * 2.0 * PI * chem::portable::tan(a) / chem::portable::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6;
 			}
 		}
 		// (Stage 174, GAME_SPEC §11 Drops) from its tip: in drops while its law passes less than a stream's rate. Its
@@ -404,7 +405,7 @@ auto Lab::Impl::set_walls() -> void {
 			floor_share[lowest.index] = 1.0;
 		} else {
 			const double left = world().meta(chains[0].front()).share;
-			const double u = chem::split_offset(left), left_arc = std::acos(-u) / 3.14159265358979323846;
+			const double u = chem::split_offset(left), left_arc = chem::portable::acos(-u) / 3.14159265358979323846;
 			for (size_t side = 0; side < 2; ++side) {
 				const double share = side == 0 ? left : 1.0 - left;
 				double under = 0.0;

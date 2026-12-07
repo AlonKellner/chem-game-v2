@@ -5,6 +5,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cmath>
+
 namespace lab {
 
 namespace {
@@ -236,10 +238,37 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 				step.shot = value.get<std::string>();
 			} else if (key == "type" && value.is_string()) {
 				step.typed = value.get<std::string>(); // (Stage 58)
+			} else if (key == "key" && value.is_string()) {
+				// (Stage 262) a key by its name
+				static const std::pair<const char *, Ui::Key> keys[] = { { "tab", Ui::KeyTab }, { "backtab", Ui::KeyBackTab }, { "up", Ui::KeyUp },
+					{ "down", Ui::KeyDown }, { "left", Ui::KeyLeft }, { "right", Ui::KeyRight }, { "enter", Ui::KeyEnter }, { "space", Ui::KeyText },
+					{ "menu", Ui::KeyMenu }, { "escape", Ui::KeyEscape }, { "backspace", Ui::KeyBackspace } };
+				for (const auto &[name, k] : keys) {
+					if (value.get<std::string>() == name) {
+						step.key = k;
+						step.space = k == Ui::KeyText;
+					}
+				}
+				if (step.key < 0) {
+					why = "a step's key is \"" + value.get<std::string>() + "\": not a key the play presses";
+					return false;
+				}
+			} else if (key == "until" && value.is_string()) {
+				step.until = value.get<std::string>();
+			} else if (key == "arrows_to" && value.is_string()) {
+				step.arrows_to = value.get<std::string>();
 			} else {
 				why = "a step's \"" + key + "\" is not read";
 				return false;
 			}
+		}
+		if ((!step.until.empty() && step.key < 0) || (!step.until.empty() && !step.arrows_to.empty())) {
+			why = "a step's \"until\" is with a \"key\" and without \"arrows_to\"";
+			return false;
+		}
+		if ((step.key >= 0 || !step.arrows_to.empty()) && (!step.to.empty() || step.placed || step.button != Keep || !step.typed.empty())) {
+			why = "a step of keys has no \"to\", \"button\" or \"type\"";
+			return false;
 		}
 		play.steps_.push_back(std::move(step));
 	}
@@ -262,6 +291,46 @@ bool Play::next(Ui &ui) {
 		return true;
 	}
 	waited_ = 0;
+	if (!step.until.empty() || !step.arrows_to.empty()) {
+		// (Stage 262) a key pressed a press every `frames` frames until the focus is where the step says
+		if (frame_ == 0 && presses_ == 0 && !step.command.empty()) {
+			std::string why;
+			if (!ui.lab().command(step.command, why) && refused_.empty()) {
+				refused_ = step.command + ": " + why;
+			}
+		}
+		const std::string &target = step.until.empty() ? step.arrows_to : step.until;
+		if (frame_ == 0 && (reached(ui, step) || presses_ >= KEYS_MOST)) {
+			if (presses_ >= KEYS_MOST && !reached(ui, step) && missed_.empty()) {
+				missed_ = target;
+			}
+			presses_ = 0;
+			++at_;
+			return next(ui);
+		}
+		mark_ = step.mark;
+		if (++frame_ < step.frames) {
+			return true;
+		}
+		frame_ = 0;
+		++presses_;
+		int key = step.key;
+		if (!step.arrows_to.empty()) {
+			// the arrow along the farther direction from the focus to the thing
+			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
+			if (!ui.locate(ui.focused(), fx, fy) || !ui.locate(target, tx, ty)) {
+				if (missed_.empty()) {
+					missed_ = target;
+				}
+				presses_ = KEYS_MOST;
+				return true;
+			}
+			const float dx = tx - fx, dy = ty - fy;
+			key = std::abs(dx) >= std::abs(dy) ? (dx < 0 ? Ui::KeyLeft : Ui::KeyRight) : (dy < 0 ? Ui::KeyUp : Ui::KeyDown);
+		}
+		ui.key(static_cast<Ui::Key>(key), step.space ? static_cast<uint32_t>(' ') : 0u);
+		return true;
+	}
 	if (frame_ == 0 && !step.command.empty()) {
 		std::string why;
 		if (!ui.lab().command(step.command, why) && refused_.empty()) {
@@ -328,9 +397,38 @@ bool Play::next(Ui &ui) {
 			ui.key(Ui::KeyText, static_cast<uint32_t>(static_cast<unsigned char>(c)));
 		}
 	}
+	if (step.key >= 0) {
+		ui.key(static_cast<Ui::Key>(step.key), step.space ? static_cast<uint32_t>(' ') : 0u); // (Stage 262)
+	}
 	frame_ = 0;
 	++at_;
 	return true;
+}
+
+// (Stage 262) whether the focus is where a step of keys goes: on the name, in the group, or on a square the thing stands on
+bool Play::reached(Ui &ui, const Step &step) const {
+	const std::string &target = step.until.empty() ? step.arrows_to : step.until;
+	const std::string focus = ui.focused();
+	if (focus.empty()) {
+		return false;
+	}
+	if (focus == target) {
+		return true;
+	}
+	if (focus.rfind("square:", 0) == 0) {
+		float x = 0.0f, y = 0.0f;
+		if (ui.locate(focus, x, y) && ui.name_at(x, y) == target) {
+			return true;
+		}
+	}
+	if (!step.until.empty()) {
+		for (const a11y::Element &e : ui.elements()) {
+			if ((e.state & a11y::Focused) != 0 && e.group == target) {
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 } // namespace lab

@@ -1,5 +1,6 @@
 // a stream as it leaves a lip or a tip, and how its liquid moves from there (GAME_SPEC §11, The air between; Stage 174)
 #include "lab/stream.hpp"
+#include "chem/math.hpp"
 
 #include "lab/contents.hpp"
 #include "lab/glassware.hpp"
@@ -45,9 +46,9 @@ Exit lip(const glass::Vessel &vessel, int side, double turn, double head_cm, dou
 	e.dip = std::max(turn - QUARTER, 0.0);
 	// the mouth's opening under the liquid's level: a segment of its circle, as high up the mouth's plane as the head
 	// reaches along it, and as wide as the circle is there
-	const double up = std::min(head / std::max(std::sin(turn), 0.2), wide);
+	const double up = std::min(head / std::max(chem::portable::sin(turn), 0.2), wide);
 	e.a0 = std::max(std::sqrt(std::max(up * (2.0 * wide - up), 0.0)), 0.02);
-	e.b0 = 0.49 * head * std::cos(e.dip);
+	e.b0 = 0.49 * head * chem::portable::cos(e.dip);
 	// its speed there, what runs over its section; no more than the head gives it
 	const double fast = ml_s > 0.0 ? std::min(ml_s / (PI * e.a0 * e.b0), std::sqrt(2.0 * GRAVITY * std::max(head, 0.05))) : 0.0;
 	e.head = std::max(fast * fast / (2.0 * GRAVITY), 0.02);
@@ -58,8 +59,8 @@ Exit lip(const glass::Vessel &vessel, int side, double turn, double head_cm, dou
 	e.lead = 0.05;
 	// its shoulder: its speed's own (v^2 / g, twice the head of that speed); no tighter than the stream is thick
 	e.bend = std::max({ 2.0 * e.head, 1.15 * std::sqrt(e.a0 * e.b0), 1.2 * e.b0 });
-	e.rise = e.b0 * std::cos(e.dip);
-	e.reach = e.b0 * std::sin(e.dip) + std::cos(e.dip) * (e.bend * std::tan(0.5 * (QUARTER - e.dip)) + e.lead);
+	e.rise = e.b0 * chem::portable::cos(e.dip);
+	e.reach = e.b0 * chem::portable::sin(e.dip) + chem::portable::cos(e.dip) * (e.bend * chem::portable::tan(0.5 * (QUARTER - e.dip)) + e.lead);
 	return e;
 }
 
@@ -81,17 +82,17 @@ double foot(const Exit &exit) {
 }
 
 double foot_fallen(const Exit &exit) {
-	return exit.lead * std::sin(exit.dip) + exit.bend * std::cos(exit.dip);
+	return exit.lead * chem::portable::sin(exit.dip) + exit.bend * chem::portable::cos(exit.dip);
 }
 
 double fallen(const Exit &exit, double along_cm) {
 	const double s = std::max(along_cm, 0.0);
 	if (s <= exit.lead) {
-		return s * std::sin(exit.dip);
+		return s * chem::portable::sin(exit.dip);
 	}
 	const double at_foot = foot(exit);
 	if (s <= at_foot && exit.bend > 0.0) {
-		return exit.lead * std::sin(exit.dip) + exit.bend * (std::cos(exit.dip) - std::cos(exit.dip + (s - exit.lead) / exit.bend));
+		return exit.lead * chem::portable::sin(exit.dip) + exit.bend * (chem::portable::cos(exit.dip) - chem::portable::cos(exit.dip + (s - exit.lead) / exit.bend));
 	}
 	return foot_fallen(exit) + (s - at_foot);
 }
@@ -100,7 +101,7 @@ double seconds_to(const Exit &exit, double along_cm, double from_cm_s) {
 	const double from = from_speed(exit, from_cm_s), s = std::max(along_cm, 0.0), at_foot = foot(exit);
 	double seconds = 0.0;
 	// its lead: straight, down the slope it leaves at
-	const double led = std::min(s, exit.lead), slope = GRAVITY * std::sin(exit.dip);
+	const double led = std::min(s, exit.lead), slope = GRAVITY * chem::portable::sin(exit.dip);
 	if (led > 0.0) {
 		seconds += slope > 1.0e-9 ? (std::sqrt(from * from + 2.0 * slope * led) - from) / slope : led / from;
 	}
@@ -121,7 +122,7 @@ double along(const Exit &exit, double seconds, double from_cm_s) {
 	const double from = from_speed(exit, from_cm_s), at_foot = foot(exit);
 	const double to_lead = seconds_to(exit, exit.lead, from_cm_s);
 	if (seconds <= to_lead) {
-		return std::min(from * seconds + 0.5 * GRAVITY * std::sin(exit.dip) * seconds * seconds, exit.lead);
+		return std::min(from * seconds + 0.5 * GRAVITY * chem::portable::sin(exit.dip) * seconds * seconds, exit.lead);
 	}
 	const double to_foot = to_lead + shoulder_seconds(exit, at_foot, from);
 	if (seconds <= to_foot) {
@@ -142,13 +143,13 @@ double along_to(const Exit &exit, double under_cm) {
 	if (!(to > 0.0)) {
 		return 0.0;
 	}
-	const double led = exit.lead * std::sin(exit.dip);
+	const double led = exit.lead * chem::portable::sin(exit.dip);
 	if (to <= led) {
-		return to / std::sin(exit.dip);
+		return to / chem::portable::sin(exit.dip);
 	}
 	if (to <= foot_fallen(exit) && exit.bend > 0.0) {
-		const double c = std::min(std::max(std::cos(exit.dip) - (to - led) / exit.bend, -1.0), 1.0);
-		return exit.lead + exit.bend * (std::acos(c) - exit.dip);
+		const double c = std::min(std::max(chem::portable::cos(exit.dip) - (to - led) / exit.bend, -1.0), 1.0);
+		return exit.lead + exit.bend * (chem::portable::acos(c) - exit.dip);
 	}
 	return foot(exit) + (to - foot_fallen(exit));
 }
