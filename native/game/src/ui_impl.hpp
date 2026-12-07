@@ -627,7 +627,11 @@ struct Ui::Impl {
 	View vw = view_whole(VIEW_ROOM);
 	View composed_at = view_whole(VIEW_ROOM); // the view the scene was last made at
 	double view_changed_ms = -1.0e30;
-	bool view_moving() const { return clock_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
+	// (Stage 280) the screen's own time: its frames' seconds summed (`clock`), not the machine's. What the view's rest
+	// and the probes' scene are told by, so a play's frames are the same at every run, on any machine and under any
+	// load; clock_ms stays the machine's, for what a frame's work costs (the steps' budget, the probes' rays)
+	double screen_ms() const { return clock * 1000.0; }
+	bool view_moving() const { return screen_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
 	void set_view(const View &v);
 	int room_paint = 0;
 	static constexpr ViewRoom VIEW_ROOM{ ROOM.x, ROOM.y, ROOM.w, ROOM.h };
