@@ -3,39 +3,51 @@
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 
+#include "lab/colour.hpp"
 #include "lab/surface.hpp"
+#include "chem/math.hpp"
 
 #include <atomic>
 
 namespace lab {
 
 auto Lab::Impl::spectro_sample(const Item &x) const -> spectro::Sample {
-	spectro::Sample out;
 	if (x.under < 0) {
-		return out;
+		return spectro::Sample{};
 	}
 	const Item &cuvette = items[static_cast<size_t>(x.under)];
 	const glass::Vessel *g = glass::find(cuvette.glassware, cuvette.nominal_ml);
 	if (g == nullptr || cuvette.pours_into >= 0) {
-		return out;
+		return spectro::Sample{};
 	}
 	const double y = g->floor + spectro::model().beam_mm / 10.0;
+	double at = 0.0;
+	spectro::Sample out = sample_up_to(cuvette, g->volume_below(y) * 1e-6, false, at);
 	out.path_cm = 2.0 * g->radius_inside(y);
-	const double below = g->volume_below(y) * 1e-6; // m^3 under the beam
-	std::vector<CellId> cells{ cuvette.cell }; // from the top down
-	for (const CellId c : layers_of(cuvette)) {
+	return out;
+}
+
+auto Lab::Impl::sample_up_to(const Item &vessel, double below, bool middle, double &at) const -> spectro::Sample {
+	spectro::Sample out;
+	at = below;
+	std::vector<CellId> cells{ vessel.cell }; // from the top down
+	for (const CellId c : layers_of(vessel)) {
 		if (layered_cell(c)) {
 			cells.push_back(c);
 		}
 	}
 	double filled = 0.0;
-	const double held = std::clamp(cuvette.suspended, 0.0, 1.0); // the share of its solids its stirring holds up (Stage 56)
+	const double held = std::clamp(vessel.suspended, 0.0, 1.0); // the share of its solids its stirring holds up (Stage 56)
 	for (auto c = cells.rbegin(); c != cells.rend(); ++c) {
 		const CellState &state = world().snapshot_cell(*c);
 		const double liquid = liquid_m3(state, volume_kelvin(*c)), solid = solid_m3(state);
 		if (filled + solid * (1.0 - held) > below) {
-			out.opaque = true; // its settled solids stand at the beam
-			return out;
+			if (!middle || !(liquid > 0.0)) {
+				out.opaque = true; // its settled solids stand at the beam
+				return out;
+			}
+			at = filled + solid * (1.0 - held) + 0.5 * (liquid + solid * held); // (Stage 288) the liquid over them, at its middle
+			below = at;
 		}
 		filled += liquid + solid;
 		if (filled > below && liquid > 0.0) {
@@ -55,6 +67,64 @@ auto Lab::Impl::spectro_sample(const Item &x) const -> spectro::Sample {
 		}
 	}
 	return out;
+}
+
+auto Lab::Impl::liquid_light(const Item &vessel) const -> std::optional<LiquidLight> {
+	// (Stage 288, GAME_SPEC §13.18) a vessel's liquid as light crosses it at the middle of what it holds
+	const glass::Vessel *g = glass::find(vessel.glassware, vessel.nominal_ml);
+	if (g == nullptr || vessel.kind != Kind::Vessel) {
+		return std::nullopt;
+	}
+	std::vector<CellId> cells{ vessel.cell }; // what it holds, as sample_up_to walks it
+	for (const CellId c : layers_of(vessel)) {
+		if (layered_cell(c)) {
+			cells.push_back(c);
+		}
+	}
+	double held = 0.0, liquid = 0.0;
+	for (const CellId c : cells) {
+		const CellState &state = world().snapshot_cell(c);
+		const double l = liquid_m3(state, volume_kelvin(c));
+		held += l + solid_m3(state);
+		liquid += l;
+	}
+	if (!(liquid > 0.0)) {
+		return std::nullopt;
+	}
+	double at = 0.0;
+	LiquidLight out;
+	out.sample = sample_up_to(vessel, 0.5 * held, true, at);
+	if (out.sample.opaque) {
+		return std::nullopt;
+	}
+	out.y_cm = g->level(at * 1e6);
+	out.sample.path_cm = 2.0 * g->radius_inside(out.y_cm);
+	if (!(out.sample.path_cm > 0.0)) {
+		return std::nullopt;
+	}
+	return out;
+}
+
+auto Lab::Impl::light_into(const Item &vessel, ItemView &v) const -> void {
+	const std::optional<LiquidLight> light = liquid_light(vessel);
+	if (!light) {
+		return;
+	}
+	namespace optics = chem::optics;
+	const optics::Spectrum a = spectro::absorbance(light->sample);
+	optics::Spectrum through{};
+	v.spectrum.resize(static_cast<size_t>(optics::COUNT));
+	for (int i = 0; i < optics::COUNT; ++i) {
+		const double at = spectro::absorbance_at(light->sample, a, static_cast<double>(optics::FIRST_NM + i));
+		v.spectrum[static_cast<size_t>(i)] = at;
+		through[static_cast<size_t>(i)] = chem::portable::pow(10.0, -at);
+		if (i == 0 || at > v.peak_a) {
+			v.peak_a = at;
+			v.peak_nm = optics::FIRST_NM + i;
+		}
+	}
+	v.path_cm = light->sample.path_cm;
+	v.lightness = to_lab(optics::colour(through)).l;
 }
 
 auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from, const Item &to) const -> double {
@@ -363,6 +433,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			if (double kappa = 0.0; chem::conductivity(table, real, kelvin, kappa)) {
 				v.us_cm = kappa * 1e4; // (Stage 65: S/m to uS/cm)
 			}
+		}
+		if (item.kind == Kind::Vessel) {
+			m.light_into(item, v); // (Stage 288)
 		}
 		if (item.kind == Kind::Vessel && (shaped || bubbling)) {
 			m.bubbles_into(item, kelvin, v);
