@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 276; lands by a queue and a train: the merge train's second part)
+## 0.279.4 (2026-12-07, Stage 276; lands by a queue and a train: the merge train's second part)
 
 - `docs/TDD_276_LAND_TRAIN.md`. **Tooling only**: every digest, record and session as it was. The user: no session's
   time spent waiting its turn to land, and no CI spent on what is not used; a failed train halved.
