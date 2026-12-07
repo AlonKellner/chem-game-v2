@@ -105,4 +105,4 @@ Typed links and roles are 267 and 268.
 | 3 | The lab: `off` saved and loaded for cells and edges (`state_tables.cpp`, `lab_save.cpp`), `data/schema` | done |
 | 4 | Tests: `test_masks.cpp`, the masked sweep, `test_state.cpp` | done |
 | 5 | Records: every digest, record and session as it was (`make verify-check`, `make sessions-check` on this Mac); `chem_tests` under the sanitizers on Linux's runners, every shard passed | done |
-| 6 | The user's sign-off | pending |
+| 6 | The user's sign-off | signed off 2026-12-07 ("Approved, land 266"); Stage 267: kinds and their lists, Edge's fields kept (the user's choice) |
