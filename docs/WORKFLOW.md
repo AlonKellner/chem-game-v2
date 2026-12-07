@@ -194,7 +194,8 @@ always run. `make gate-clear-cache` empties it.
 - **An entry by what it reached** (Stage 118, `tools/impact.py`): a binary changes with any change to the code, so
   by its binary a game change ran about 740 entries and an edit to `data/` all of them. The coverage tree
   (`native/build-cov`, `make cov-build`: clang's source-based coverage, each entry by `tools/cov_launcher.sh` with a
-  profile of its own and a log of the files it opened, `tests/support/trace_reads.c`) maps each entry's reach:
+  profile of its own and a log of the files it opened, `tests/support/trace_reads.c`: dyld's interposing on macOS, `LD_PRELOAD` on Linux
+  since Stage 274) maps each entry's reach:
   the sources with a line it ran and the repository's files it read (`make impact-map`; the map
   `~/Library/Caches/chem-game-v2/impact.json`, every worktree's). Its key then hashes, for each source it reached,
   that source and every header its object was compiled from (the gated tree's `ninja -t deps`) and its compile
@@ -272,7 +273,7 @@ CI's twenty).
 | after every land | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
 | after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
-| by hand (Stage 263: no longer nightly) | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
+| nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`); (Stage 274) on Linux in 8 shards, each shard's map checked whole (`impact.py check-map`: sources ran and files read traced); `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
 - **The pre-land's run**: `make pre-land` pushes its merge to `land/<branch>` (Stage 193: `LAND_CI=1`, the default,
