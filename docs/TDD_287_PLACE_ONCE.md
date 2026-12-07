@@ -236,6 +236,10 @@ The instructions are each function once (the places' functions beside the entrie
 pass is a fourteenth smaller (a flat pixel's wall and places once a batch) and the passes with groups a hundredth.
 The parts' passes without groups are 0.5 % larger written out: the one place the stage's source is slower (§9).
 
+The first compile on the device (`make compile-cost BASE=main`, cold, two runs): this source 219 and 192 s on the
+clock, main's 193 and 196 (the two full beams' passes 148 and 117 s against 112 and 115; with groups 180 and 156
+against 157 and 160). As it was, within the fifth of noise a shared machine gives a run (Stage 259).
+
 ## 6. Tried and not kept
 
 - **A beam's four spots built for one band.** The stage's first cut had every reading of a beam take its spots:
