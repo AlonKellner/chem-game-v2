@@ -32,8 +32,9 @@ func _supplied(id: String) -> bool: # (Stage 61) a supply of the bench's, whethe
 	return false
 
 func _drag(what: String, to: String) -> void:
+	var b := _lab.reveal(to) # (Stage 290: where it goes first: a square past the fitted view, "whole" pressed, as a hand does)
 	var a := _lab.reveal(what) # (Stage 241: a part's box in the cabinet's parts tab, pressed first, as a hand does)
-	var b := _lab.locate(to)
+	b = _lab.locate(to)
 	assert_ne(a, Vector2(-1, -1), what + " is on the screen")
 	assert_ne(b, Vector2(-1, -1), to + " is on the screen")
 	_lab.pointer(a.x, a.y, true)
@@ -150,8 +151,9 @@ func _clear(folder: String) -> void:
 		DirAccess.remove_absolute(folder)
 
 func _done_something(lab: ChemLab) -> void: # a flask out on the bench: a command in the journal
+	var b := lab.reveal("square:25,27") # (Stage 290: past the fitted view, "whole" pressed first, as a hand does)
 	var a := lab.locate("item:flask")
-	var b := lab.locate("square:25,27")
+	b = lab.locate("square:25,27")
 	lab.pointer(a.x, a.y, true)
 	lab.pointer(a.x, a.y, false)
 	lab.pointer(b.x, b.y, true)
