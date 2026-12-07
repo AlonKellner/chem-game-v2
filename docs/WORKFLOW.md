@@ -157,7 +157,9 @@ repository.
   outcome and prints it (`LAND_WAIT=0`: returns at once; **`make land-status`** (Stage 277): the queue, the
   conductor's last lines, the last day's outcomes). (Stage 277) **Every make says a branch's outcome** in its
   worktree: a land once (`!! land: stage-N landed at ...`), a conflict, a records' move or a failure at every make
-  until the branch moves on from the tip it was queued at. `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
+  until the branch moves on from the tip it was queued at. (Stage 284) **A pre-land ends with its verdict** (`PRE-LAND OK: ...` or
+  `PRE-LAND FAILED: stage-N (<result>): <the failed entries, the run, the conflicts>`), never misread for another
+  command's exit; a failed one is said at every make while the branch stands at the tip it tested. `LAND_TRAIN=0`: the land below, one at a time (a train's own tooling
   changes, or the conductor's trouble).
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
@@ -263,7 +265,8 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   progress is too), the request in it. One build on Linux, the entries planned in shards (`gate_cache.py`'s plans, the
   result cache off), each shard a runner, the outcome and every shard's files gathered and fetched into
   `~/Library/Caches/chem-game-v2/wip/remote/<run>/`; the run deletes its ref. Waiting costs this machine nothing: wait
-  in the background (`tools/remote.py wait`), or go on working.
+  in the background (`tools/remote.py wait`), or go on working. (Stage 284) A shard that fails has its log fetched as soon as it ends, into the
+  run's `early/`, and its failed entries said, while the others run on.
 
 | Command | What runs remotely |
 |---|---|

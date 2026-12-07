@@ -370,14 +370,54 @@ def progress(run_id):
         (f", failed: {', '.join(failed[:4])}" if failed else "")
 
 
+FAILED_LINE = re.compile(r"^\S*\s*\d+ - (\S+) \((?:Failed|Timeout|SEGFAULT|Subprocess aborted|Exception|Not Run)")
+
+
+def failed_in(log_text):
+    """The entries a shard's log names failed (ctest's summary; each line after the runner's timestamp)."""
+    out = []
+    for line in log_text.splitlines():
+        m = FAILED_LINE.match(re.sub(r"^\S+Z\s", "", line).strip())
+        if m and m.group(1) not in out:
+            out.append(m.group(1))
+    return out
+
+
+def early_logs(run_id, out, fetched):
+    """(Stage 284) Each job that failed, its log fetched as soon as it ends, not when the run does (2026-12-07: shards
+    failed at 18 min of a run of 40, their logs closed till its end): into OUT/early/, the failed entries said."""
+    try:
+        jobs = json.loads(gh("api", f"repos/{repo()}/actions/runs/{run_id}/jobs?per_page=100"))["jobs"]
+    except (subprocess.CalledProcessError, ValueError, KeyError):
+        return
+    for j in jobs:
+        if j.get("conclusion") != "failure" or j["id"] in fetched:
+            continue
+        fetched.add(j["id"])
+        r = subprocess.run(["gh", "api", "--allow-escape-sequences", f"repos/{repo()}/actions/jobs/{j['id']}/logs"], cwd=ROOT,
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            continue
+        os.makedirs(os.path.join(out, "early"), exist_ok=True)
+        path = os.path.join(out, "early", re.sub(r"[^\w.-]+", "_", j["name"]) + ".log")
+        open(path, "w").write(r.stdout)
+        names = failed_in(r.stdout)
+        print(f"remote: {time.strftime('%H:%M:%S')} {j['name']} failed: "
+              + (", ".join(names[:10]) + (f" and {len(names) - 10} more" if len(names) > 10 else "") if names else
+                 "(no entry named: its step failed)") + f"; its log {path}", flush=True)
+
+
 def wait(what=None, most=float(os.environ.get("REMOTE_WAIT_S", "10800"))):
     n = find(what)
     if not n:
         print(f"remote: no run {what or 'of this worktree'} noted here (tools/remote.py list)")
         return 2
-    end, said, run = time.time() + most, "", None
+    end, said, run, fetched = time.time() + most, "", None, set()
+    out = os.path.join(cache_dir(), "wip", "remote", n["ref"].replace("/", "_"))
     while time.time() < end:
         run = run_of(n["sha"])
+        if run is not None and run["status"] != "completed":
+            early_logs(run["id"], out, fetched)
         line = "waiting for the run to start" if run is None else (
             f"{run['status']}: {progress(run['id'])}" if run["status"] != "completed" else "")
         if run is not None and run["status"] == "completed":
@@ -389,7 +429,6 @@ def wait(what=None, most=float(os.environ.get("REMOTE_WAIT_S", "10800"))):
     if run is None or run["status"] != "completed":
         print(f"remote: not done after {most:.0f} s: {run['html_url'] if run else n['ref']}")
         return 4
-    out = os.path.join(cache_dir(), "wip", "remote", n["ref"].replace("/", "_"))
     os.makedirs(out, exist_ok=True)
     got = subprocess.run(["gh", "run", "download", str(run["id"]), "-n", "remote", "-D", out], cwd=ROOT,
                          capture_output=True, text=True)
@@ -726,6 +765,11 @@ def self_test():
         assert open(out).read() == entries_regex(lin)
         write_share(out, [])
         assert open(out).read() == "^$"
+    # (Stage 284) a shard's failed entries from its log (the runner's timestamps before each line)
+    log_ = ("2026-12-07T10:40:41.92Z The following tests FAILED:\n"
+            "2026-12-07T10:40:41.92Z \t809 - lab_tests.demo_record.1 (Failed)       case:a6b1\n"
+            "2026-12-07T10:40:41.92Z \t1351 - lab_tests.record.1 (Timeout)\n2026-12-07T10:40:41.92Z Errors while running CTest\n")
+    assert failed_in(log_) == ["lab_tests.demo_record.1", "lab_tests.record.1"], failed_in(log_)
     print("remote: self-test ok")
     return 0
 

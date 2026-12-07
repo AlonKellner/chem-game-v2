@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 284; outcomes that cannot be misread: the sessions' dev pains, second part)
+
+- `docs/TDD_284_CLEAR_OUTCOMES.md`. **Tooling only**: every digest, record and session as it was.
+  - **A pre-land ends with its verdict**, `PRE-LAND OK` or `PRE-LAND FAILED` with what failed, and every make says a
+    failed one until the branch moves on (a failed CI gate read as a pass cost a session 37 minutes).
+  - **A remote run's failed shard** has its log fetched and its failed tests said as soon as it ends, not when the
+    whole run does.
+  - **`make verify-record` names the readings that moved** and by how much of their resolution, for the TDD's table.
+  - **A test filter that matches nothing fails** (a comma in it, which the test runner splits at), and the goldens
+    step says to stage a re-record that was meant.
+
 ## 0.279.6 (2026-12-07, Stage 272; each pass's milliseconds on the GPU, by a play's mark)
 
 - `docs/TDD_272_PASS_TIMES.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, its fifth part).
