@@ -17,6 +17,7 @@
 #include "lab/compare.hpp"
 #include "lab/side_by_side.hpp"
 #include "lab/recorder.hpp"
+#include "lab/a11y.hpp"
 #include "lab/pack.hpp"
 #include "lab/verify.hpp"
 #include "lab/notebook.hpp"
@@ -520,6 +521,7 @@ struct Ui::Impl {
 	std::string settings_typed, player;
 	bool pref_threaded = true, pref_governor = true;
 	std::string pref_journals = "ask"; // ask, always, never
+	bool pref_speak = false; // (Stage 262, §13.18) the game reads aloud where the keyboard's focus comes
 	static Rect settings_button() { return Rect{ menu_rect().x + 300, menu_rect().y + 14, 160, 34 }; }
 	nlohmann::json settings_json() const;
 	bool rules_open() const; bool open_bench() const;
@@ -632,6 +634,11 @@ struct Ui::Impl {
 	float sx(float x) const { return screen_x(vw, VIEW_ROOM, x); }
 	float sy(float y) const { return screen_y(vw, VIEW_ROOM, y); }
 	Rect on_screen(const Rect &r) const { return Rect{ sx(r.x), sy(r.y), r.w * vw.scale, r.h * vw.scale }; }
+	// (Stage 255, GAME_SPEC §13.17) the pass's pixels a pixel of the screen: 1, or a side screen's 0.5. The scene is
+	// made at it (the screen as it is, smaller: the view a similarity, O18); what is drawn, the pointer and the probes
+	// are the screen's own
+	float pass_scale = 1.0f;
+	bool scene_scaled() const { return zoomed() || pass_scale != 1.0f; }
 	// whether a point of the screen is the room's (laid out by the view) or a panel's over it
 	bool room_at(float x, float y) const;
 	// whether a name of the screen (Ui::locate) is of the room: what stands in it and its places, not a panel's
@@ -1032,6 +1039,24 @@ struct Ui::Impl {
 		float size = 16.0f;
 	};
 	std::vector<InspectWidget> packs_layout() const; // (Stage 245, ui_packs.cpp)
+	// ---- (Stage 262, GAME_SPEC §13.18; ui_a11y.cpp) the element tree and the keyboard
+	int a11y_layer() const;
+	std::vector<std::string> screen_names() const; // names_now, and the list's, its panels' and the library's
+	std::vector<std::string> settings_names() const; // (ui_settings.cpp)
+	std::vector<std::string> library_names() const; // (ui_library.cpp)
+	std::vector<std::pair<std::string, Rect>> a11y_regions() const; // the open panels', each covering what is under it
+	std::string a11y_group(std::string_view name, const Rect &r) const;
+	static bool a11y_grid(std::string_view group);
+	std::vector<a11y::Element> elements_now(const DrawList &drawn) const;
+	std::string kb_focus; // (an element's name; the bench's: "square:c,r")
+	bool kb_shown = false, kb_pressing = false;
+	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
+	std::string spoken;
+	bool a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint);
+	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
+	void kb_press(Ui &ui, bool menu);
+	bool kb_rect(const std::string &name, Rect &r) const; // where the focus is, on the screen
+	void paint_focus();
 	int inspected() const;
 	bool bench_inspected() const;
 	const nlohmann::json *inspected_spec() const;
@@ -2115,8 +2140,9 @@ struct Ui::Impl {
 
 	// The bodies at the view (Stage 42): placed and sized by it, their depths with them; every one of them, those past
 	// the room's part of the screen too (Stage 46: the scene is the whole room at any view)
-	std::vector<OpticsBody> at_view(const std::vector<OpticsBody> &bodies) const;
-	// the passes that trace rays run over the room's part of the screen alone
+	// (Stage 255: and at the pass's scale, `s`: the screen's pixel at s of the pass's)
+	std::vector<OpticsBody> at_view(const std::vector<OpticsBody> &bodies, float s = 1.0f) const;
+	// the passes that trace rays run over the room's part of the screen alone (at the pass's scale)
 	void clip_rectangles();
 
 

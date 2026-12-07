@@ -35,6 +35,10 @@
             "never"
           ]
         },
+        "speak": {
+          "description": "(Stage 262) the game reads aloud where the keyboard's focus comes, through the platform's text-to-speech",
+          "type": "boolean"
+        },
         "export_formats_off": {
           "description": "the export's formats turned off (a format added later is on)",
           "type": "array",

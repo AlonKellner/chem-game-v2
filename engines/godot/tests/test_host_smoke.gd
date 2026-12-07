@@ -92,8 +92,10 @@ func test_the_lab_journal_is_written_as_it_is_played() -> void:
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute("user://journals-test")
 
-func _journalling(folder: String, settings := "", experiments := "") -> ChemLab:
+func _journalling(folder: String, settings := "", experiments := "", packs := "") -> ChemLab:
 	var lab := ChemLab.new()
+	if packs != "":
+		lab.packs_folder = packs # (Stage 255: read as it is readied)
 	lab.settings_path = settings # (Stage 205: read as it is readied)
 	lab.dialogs = false
 	lab.tutorial_path = ""
@@ -110,6 +112,36 @@ func _click_on(lab: ChemLab, what: String) -> void:
 	assert_ne(at, Vector2(-1, -1), what + " is on the screen")
 	lab.pointer(at.x, at.y, true)
 	lab.pointer(at.x, at.y, false)
+
+func _crc32(bytes: PackedByteArray) -> int:
+	var c := 0xFFFFFFFF
+	for b in bytes:
+		c ^= b
+		for i in 8:
+			c = (c >> 1) ^ (0xEDB88320 if c & 1 else 0)
+	return c ^ 0xFFFFFFFF
+
+func _stored_zip(path: String, entries: Dictionary) -> void: # (a pack is zipped stored: ZIPPacker deflates even at level 0)
+	var body := StreamPeerBuffer.new()
+	var central := StreamPeerBuffer.new()
+	for name in entries:
+		var data: PackedByteArray = entries[name]
+		var crc := _crc32(data)
+		var offset := body.get_position()
+		var bytes: PackedByteArray = name.to_utf8_buffer()
+		body.put_u32(0x04034b50); body.put_u16(20); body.put_u16(0); body.put_u16(0); body.put_u16(0); body.put_u16(0x21)
+		body.put_u32(crc); body.put_u32(data.size()); body.put_u32(data.size()); body.put_u16(bytes.size()); body.put_u16(0)
+		body.put_data(bytes); body.put_data(data)
+		central.put_u32(0x02014b50); central.put_u16(20); central.put_u16(20); central.put_u16(0); central.put_u16(0); central.put_u16(0); central.put_u16(0x21)
+		central.put_u32(crc); central.put_u32(data.size()); central.put_u32(data.size()); central.put_u16(bytes.size()); central.put_u16(0); central.put_u16(0)
+		central.put_u16(0); central.put_u16(0); central.put_u32(0); central.put_u32(offset); central.put_data(bytes)
+	var at := body.get_position()
+	body.put_data(central.data_array)
+	body.put_u32(0x06054b50); body.put_u16(0); body.put_u16(0); body.put_u16(entries.size()); body.put_u16(entries.size())
+	body.put_u32(central.data_array.size()); body.put_u32(at); body.put_u16(0)
+	var out := FileAccess.open(path, FileAccess.WRITE)
+	out.store_buffer(body.data_array)
+	out.close()
 
 func _clear(folder: String) -> void:
 	if DirAccess.dir_exists_absolute(folder):
@@ -305,6 +337,60 @@ func test_two_replays_of_a_friends_folder_are_compared_and_watched_side_by_side(
 	remove_child(other)
 	other.free()
 	for f in [mine, friends, theirs]:
+		_clear(f)
+	DirAccess.remove_absolute(settings)
+
+func test_two_replays_of_a_level_pack_are_compared_and_watched_side_by_side() -> void:
+	# (Stage 255) a pack's replays (Stage 245: rows named "pack:<pack>/replays/<file>") compared as a folder's are: their
+	# journals the pack's, as a replay of one opens
+	var mine := "user://journals-pack-compare-test"
+	var packs := "user://packs-compare-test"
+	var theirs := "user://journals-pack-compare-test-2"
+	var settings := "user://settings-pack-compare-test.json"
+	for f in [mine, packs, theirs]:
+		_clear(f)
+	DirAccess.remove_absolute(settings)
+	var lab := _journalling(mine)
+	await wait_process_frames(2)
+	_done_something(lab)
+	lab.close_asked()
+	_click_on(lab, "journal:keep")
+	await wait_process_frames(2)
+	var kept := FileAccess.get_file_as_string(lab.journal_path())
+	remove_child(lab)
+	lab.free()
+	DirAccess.make_dir_recursive_absolute(packs)
+	var sample := ZIPReader.new()
+	assert_eq(sample.open("res://tests/fixtures/sample.zip"), OK)
+	var entries := {}
+	for name in sample.get_files():
+		entries[name] = sample.read_file(name)
+	sample.close()
+	for name in ["replays/first.jsonl", "replays/second.jsonl"]:
+		entries[name] = kept.to_utf8_buffer()
+	_stored_zip(packs.path_join("sample.zip"), entries)
+	var other := _journalling(theirs, settings, "res://data/experiments.json", packs)
+	await wait_process_frames(2)
+	_click_on(other, "menu:experiments")
+	if other.locate("library:filter") == Vector2(-1, -1):
+		_click_on(other, "menu:replays")
+	other.frame(1.0 / 60.0)
+	_click_on(other, "library:compare:0")
+	other.frame(1.0 / 60.0)
+	_click_on(other, "library:compare:1")
+	other.frame(1.0 / 60.0)
+	for i in 600:
+		if other.locate("compare:clock") != Vector2(-1, -1):
+			break
+		other.frame(1.0 / 60.0)
+	assert_ne(other.locate("compare:clock"), Vector2(-1, -1), "both of the pack's replays read")
+	_click_on(other, "compare:side")
+	for i in 10:
+		other.frame(1.0 / 60.0)
+	assert_ne(other.locate("side:play"), Vector2(-1, -1), "side by side")
+	remove_child(other)
+	other.free()
+	for f in [mine, packs, theirs]:
 		_clear(f)
 	DirAccess.remove_absolute(settings)
 
@@ -660,3 +746,22 @@ func test_a_level_pack_in_its_folder_is_listed_named_by_it() -> void: # (Stage 2
 	assert_eq(_lab.experiment(), "sample/dilution")
 	assert_false(_lab.choose("sample/kettle"))
 	DirAccess.remove_absolute(folder.path_join("sample.zip"))
+
+func test_tab_moves_the_keyboards_focus_and_the_tree_is_published() -> void: # (Stage 262, GAME_SPEC §13.18)
+	var tree: Array = _lab.elements()
+	assert_gt(tree.size(), 10, "the screen's elements")
+	var tab := InputEventKey.new()
+	tab.pressed = true
+	tab.keycode = KEY_TAB
+	get_viewport().push_input(tab, true)
+	await wait_process_frames(2)
+	var focused := 0
+	for e in _lab.elements():
+		if (e["state"] as Array).has("focused"):
+			focused += 1
+	assert_eq(focused, 1, "Tab: one element focused")
+	_lab.publish_always = true
+	await wait_process_frames(30)
+	if _lab.get_accessibility_element().is_valid():
+		assert_gt(_lab.published(), 10, "the tree as the platform's accessibility nodes")
+	_lab.publish_always = false

@@ -653,8 +653,10 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	const std::string key = s != nullptr ? picture_key(*s) : part_picture_key(part);
 	const int scrolled = cabinet_from;
 	const View seen = vw;
+	const float pass_was = pass_scale;
 	const bool long_wave = infrared;
 	vw = view_whole(VIEW_ROOM);
+	pass_scale = 1.0f; // (Stage 255) a picture is the screen's own pixels, whatever a side screen's pass is
 	infrared = false; // (Stage 244) a picture is the visible's, whatever the debug view: it was the long-wave's under its key
 	capture_only = supply;
 	cabinet_from = 0;
@@ -673,6 +675,7 @@ auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
 	capture_only.clear();
 	cabinet_from = scrolled;
 	vw = seen;
+	pass_scale = pass_was;
 	infrared = long_wave;
 	refresh();
 }
