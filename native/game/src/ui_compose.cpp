@@ -402,9 +402,11 @@ auto Ui::Impl::compose() -> void {
 	streams.clear();
 	stream_tubes.clear();
 	// (a body keeps the place of its item and of its path: neither list grows past what is kept for it here)
-	// (Stage 264: and what ran over its brim: its rivulet's stretches, its foot's drops, its bulge)
-	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST + COATS_MOST + DROPS_MOST + 1));
-	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COATS_MOST + DROPS_MOST + 1) + 8);
+	// (Stage 264: and what ran over its brim: its rivulet's stretches and beads, what hangs over its brim, its foot's
+	// drops and streams)
+	constexpr int COAT_BODIES = COATS_MOST + DROPS_MOST + 1 + DROPS_MOST + COATS_MOST;
+	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST + COAT_BODIES));
+	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COAT_BODIES) + 8);
 	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none)
 	const auto lands_at = [&](int target, const Rect &to_r) {
 		const ItemView &t = view.items[static_cast<size_t>(target)];
@@ -421,6 +423,9 @@ auto Ui::Impl::compose() -> void {
 			if (l.solid) {
 				top = std::max(top, l.solid_level + l.pile.height);
 			}
+			// (Stage 264) no higher than its brim: what stands over it is not drawn (TDD_264 Open), and a stream lands on
+			// the surface that is
+			top = std::min(top, g->height);
 			land -= static_cast<float>(top * to_r.w / (2.0 * g->widest()));
 		}
 		return land;
@@ -951,12 +956,15 @@ auto Ui::Impl::compose() -> void {
 			k = first; // (those are drawn)
 		}
 	}
-	// (Stage 264, GAME_SPEC §11 Over the brim; §12) What ran over a vessel's brim: its rivulet down its outside, on the
-	// screen's right, from the brim's outer edge to where it ends (its foot, or a bath's surface), each stretch that
-	// came over with no time between one body, as wide along it as what came over when (its width the rivulet's law's
-	// at its rate, on an upright wall); under a raised foot, its drops falling as far as it is raised. Where each bit
-	// is on the way is the lab's account of its run (the share of its run's time since it came over, of the way's
-	// length). Upright vessels alone: a turned one's coat is not drawn (TDD_264 Open).
+	// (Stage 264, GAME_SPEC §11 Over the brim; §12) What ran over a vessel's brim, as a lip's liquid goes (the user,
+	// 2026-12-07): on the screen's right, from under its surface over the brim's top and down its outside's contour to
+	// where it ends (its foot, the lowest the outside comes to, or a bath's surface), one body for each stretch that came
+	// over with no time between, at one width and one speed all its way; what came over slowly, beads, each a drop on the
+	// wall; what gathers over the brim toward the next, a drop hanging there; under a raised foot, what falls from it, a
+	// tip's stream thinning as it speeds, or drops. Where each bit is on the way is the lab's account of its run (the
+	// share of its run's time since it came over, of the way's length). At the vessel's right edge a rivulet's width is
+	// into the picture: it is drawn across it, by its width, so that it is seen. Upright vessels alone: a turned one's
+	// coat is not drawn (TDD_264 Open).
 	// a line's places, thinned to those it needs to stay within `tolerance` (cm) of them all (Douglas and Peucker's)
 	const auto thinned = [](const std::vector<tubing::Point> &line, double tolerance) {
 		if (line.size() <= 2) {
@@ -995,7 +1003,7 @@ auto Ui::Impl::compose() -> void {
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
-		if (made == nullptr || hidden(i) || (v.coat.empty() && v.foot_aloft.empty())) {
+		if (made == nullptr || hidden(i) || (v.coat.empty() && v.foot_aloft.empty() && !(v.coat_hangs_ml > 0.0))) {
 			continue;
 		}
 		const Rect r = drawn(i);
@@ -1009,90 +1017,188 @@ auto Ui::Impl::compose() -> void {
 		const auto x_of = [&](double radius) { return bench_cm_x(r.cx() + static_cast<float>(radius) * px_glass); };
 		const auto z_of = [&](double height) { return bench_cm_z(base_row - static_cast<float>(height) * px_glass); };
 		const double least = 0.55 / ppc;
-		// its way, cm along it from the brim: the outside's places a fifth of a centimetre apart or more, its ends kept
+		// its way down its outside, cm along it from the brim's outer edge: the outside's places a fifth of a centimetre
+		// apart or more, its ends kept
 		const std::vector<rivulet::Place> places = rivulet::down(*made, v.coat_stop_cm);
-		std::vector<tubing::Point> points;
+		std::vector<tubing::Point> wall;
 		for (size_t n = 0; n < places.size(); ++n) {
 			const tubing::Point at{ x_of(places[n].r), z_of(places[n].y) };
-			if (points.empty() || n + 1 == places.size() || chem::portable::hypot(at.x - points.back().x, at.z - points.back().z) >= 0.2) {
-				if (n + 1 == places.size() && points.size() > 1 && chem::portable::hypot(at.x - points.back().x, at.z - points.back().z) < 0.2) {
-					points.back() = at;
+			if (wall.empty() || n + 1 == places.size() || chem::portable::hypot(at.x - wall.back().x, at.z - wall.back().z) >= 0.2) {
+				if (n + 1 == places.size() && wall.size() > 1 && chem::portable::hypot(at.x - wall.back().x, at.z - wall.back().z) < 0.2) {
+					wall.back() = at;
 				} else {
-					points.push_back(at);
+					wall.push_back(at);
 				}
 			}
 		}
-		const chem::Path way = points.size() >= 2 ? tubing::plane_path(points, 0.05) : chem::Path{};
+		const chem::Path way = wall.size() >= 2 ? tubing::plane_path(wall, 0.05) : chem::Path{};
 		const double way_cm = way.good() ? 100.0 * way.length() : 0.0;
+		// where a bit is on it that came over `seconds` ago: its share of its run's time, of the way (one speed all the way)
 		const auto along = [&](const ItemView::Coat &c, double seconds) { return c.falls_s > 0.0 ? way_cm * std::min(std::max(seconds + ahead, 0.0) / c.falls_s, 1.0) : way_cm; };
-		int stretches = 0;
-		for (size_t k = v.coat.size(); way_cm > 0.0 && k-- > 0 && stretches < COATS_MOST;) {
+		// the brim: its top from the inside's edge to the outside's, its outside's edge where the way begins
+		const double brim_y = made->height, r_out = places.empty() ? made->widest() : places.front().r;
+		const double r_in = std::min(made->radius_inside(made->height - 1.0e-6), r_out);
+		// the wall's outward way at a place along the way (cm): the way's tangent turned a quarter, away from the axis
+		const auto outward = [&](double s, double &nx, double &nz) {
+			const chem::Point3 t = way.tangent(std::min(std::max(s / 100.0, 0.0), way.length()));
+			nx = -t.z;
+			nz = t.x;
+			if (nx < 0.0) {
+				nx = -nx;
+				nz = -nz;
+			}
+		};
+		int stretches = 0, beads = 0;
+		for (size_t k = v.coat.size(); way_cm > 0.0 && k-- > 0;) {
+			const ItemView::Coat &newest = v.coat[k];
+			if (newest.drop) {
+				// a bead: what gathered over the brim let go, a drop on the wall, its middle as far down it as its run has
+				// brought it, as thick off the glass as a drop on glass stands
+				if (beads >= DROPS_MOST) {
+					continue;
+				}
+				const double radius = chem::portable::cbrt(0.75 * newest.ml / STREAM_PI);
+				const double s = std::min(along(newest, newest.began_s), std::max(way_cm - radius, 0.0));
+				const chem::Point3 at = way.point(s / 100.0), heads = way.tangent(s / 100.0);
+				double nx = 0.0, nz = 0.0;
+				outward(s, nx, nz);
+				const double thick = 0.6 * radius;
+				blob(v, v.id + "~bead" + std::to_string(beads++), 100.0 * at.x + nx * thick, 100.0 * at.z + nz * thick, heads.x, heads.z, 1.2 * radius, radius, thick, layer);
+				continue;
+			}
 			// a stretch: this and those that came over before it with no time between
 			size_t first = k;
-			while (first > 0 && std::fabs(v.coat[first - 1].ended_s - v.coat[first].began_s) <= 1.0e-9) {
+			while (first > 0 && !v.coat[first - 1].drop && std::fabs(v.coat[first - 1].ended_s - v.coat[first].began_s) <= 1.0e-9) {
 				--first;
 			}
-			const ItemView::Coat &newest = v.coat[k];
-			const double top = along(newest, newest.ended_s), front = along(v.coat[first], v.coat[first].began_s);
-			if (front > top + 1.0e-3) {
-				// (its section a half-ellipse's area of its own: as wide as the rivulet, as thick as half its middle's depth,
-				// its centre-line that far off the glass; along it each bit's own, between their middles straight)
-				const double half = std::max(newest.half_cm, least), thick = std::max(0.5 * newest.deep_cm, least);
-				trace::Stream form;
-				form.a0 = half;
-				form.b0 = thick;
-				form.head = 1.0e9; // (it runs at its own speed: no section that falls with the height)
-				form.draws = 1.0e9;
-				form.leaves = 0.0;
-				form.least = least;
-				std::vector<std::array<double, 2>> bits; // where, its section over the newest's: the last to come over first
-				for (size_t j = k + 1; j-- > first;) {
-					const ItemView::Coat &bit = v.coat[j];
-					const double mine = std::max(bit.half_cm, least) * std::max(0.5 * bit.deep_cm, least);
-					bits.push_back({ 0.5 * (along(bit, bit.ended_s) + along(bit, bit.began_s)), mine / (half * thick) });
+			const size_t last_k = k;
+			k = first;
+			if (stretches >= COATS_MOST) {
+				continue;
+			}
+			// (one width all the way: the rivulet's, drawn across the picture; its depth what carries its section's area,
+			// a parabola's (4/3) half-width x middle depth in an ellipse's pi a b)
+			const double half = std::max(newest.half_cm, least), deep = std::max(4.0 / 3.0 / STREAM_PI * newest.deep_cm, least);
+			// its centre-line: from under its vessel's surface (one body with it, as a lip's stream), up over the brim's top
+			// as high as it is thick, round the brim's outer edge and down the outside as far off it as it is thick
+			const double bend = 1.1 * half + 0.005;
+			std::vector<tubing::Point> line;
+			line.push_back(tubing::Point{ x_of(r_in) - 3.0 * half - bend, z_of(brim_y) - half });
+			line.push_back(tubing::Point{ x_of(0.5 * (r_in + r_out)), z_of(brim_y) + half });
+			const double over_cm = chem::portable::hypot(line[1].x - line[0].x, line[1].z - line[0].z);
+			// (the outside's places moved out from it along its outward way, as far as it is thick; those within two bends
+			// under the brim's top left to the bend round its edge)
+			std::vector<tubing::Point> off;
+			for (size_t n = 0; n < wall.size(); ++n) {
+				const tubing::Point &a = wall[n > 0 ? n - 1 : n], &b = wall[n + 1 < wall.size() ? n + 1 : n];
+				const double tx = b.x - a.x, tz = b.z - a.z, length = chem::portable::hypot(tx, tz);
+				double nx = length > 0.0 ? -tz / length : 1.0, nz = length > 0.0 ? tx / length : 0.0;
+				if (nx < 0.0) {
+					nx = -nx;
+					nz = -nz;
 				}
-				for (int n = 0; n < trace::STREAM_NODES; ++n) {
-					const double place = top + (front - top) * n / (trace::STREAM_NODES - 1);
-					double share = bits.front()[1];
-					for (size_t j = 1; j < bits.size(); ++j) {
-						if (place <= bits[j][0]) {
-							const double t = bits[j][0] > bits[j - 1][0] ? std::min(std::max((place - bits[j - 1][0]) / (bits[j][0] - bits[j - 1][0]), 0.0), 1.0) : 1.0;
-							share = bits[j - 1][1] + (bits[j][1] - bits[j - 1][1]) * t;
-							break;
-						}
-						share = bits[j][1];
-					}
-					form.profile[n] = std::min(std::max(share, 0.02), 50.0);
-				}
-				// (off the glass by its thickness: the outside's places, moved out along the level. Its bends no tighter than
-				// it is thick across, at its thickest (glass does not fold: trace::stream), its places thinned as far as those
-				// bends need: the fewest within a tolerance that grows until they fit)
-				double thickest = 1.0;
-				for (const double share : form.profile) {
-					thickest = std::max(thickest, share);
-				}
-				const double bend = 1.1 * thick * std::sqrt(thickest) + 0.005;
-				std::vector<tubing::Point> off = points;
-				for (tubing::Point &pt : off) {
-					pt.x += thick;
-				}
-				for (const double tolerance : { 0.01, 0.03, 0.1, 0.3 }) {
-					if (run_of(v, v.id + "~coat" + std::to_string(stretches), tubing::plane_path(thinned(off, tolerance), bend), form, top, front, layer, false)) {
-						++stretches;
-						break;
-					}
+				const tubing::Point pt{ wall[n].x + half * nx, wall[n].z + half * nz };
+				// (nothing under what its vessel stands on: where its way comes down to the bench, it is on the bench)
+				if (pt.z < line[1].z - 2.0 * bend && pt.z >= z_of(0.0) + half) {
+					off.push_back(pt);
 				}
 			}
-			k = first;
+			if (off.empty()) {
+				continue;
+			}
+			// along the body: where the outside's way begins (its brim's edge), and each bit's place
+			const double on_wall = over_cm + 1.5 * half;
+			const bool leaves_still = newest.ended_s + ahead <= 0.05;
+			const double top = leaves_still ? 0.0 : on_wall + along(newest, newest.ended_s), front = on_wall + along(v.coat[first], v.coat[first].began_s);
+			if (!(front > top + 1.0e-3)) {
+				continue;
+			}
+			trace::Stream form;
+			form.a0 = deep;
+			form.b0 = half;
+			form.head = 1.0e9; // (it runs at its own speed: no section that falls with the height)
+			form.draws = 1.0e9;
+			form.leaves = 0.0;
+			form.least = least;
+			std::vector<std::array<double, 2>> bits; // where, its section over the newest's: the last to come over first
+			for (size_t j = last_k + 1; j-- > first;) {
+				const ItemView::Coat &bit = v.coat[j];
+				const double mine = std::max(bit.half_cm, least) * std::max(4.0 / 3.0 / STREAM_PI * bit.deep_cm, least);
+				bits.push_back({ on_wall + 0.5 * (along(bit, bit.ended_s) + along(bit, bit.began_s)), mine / (half * deep) });
+			}
+			for (int n = 0; n < trace::STREAM_NODES; ++n) {
+				const double place = top + (front - top) * n / (trace::STREAM_NODES - 1);
+				double share = bits.front()[1];
+				for (size_t j = 1; j < bits.size(); ++j) {
+					if (place <= bits[j][0]) {
+						const double t = bits[j][0] > bits[j - 1][0] ? std::min(std::max((place - bits[j - 1][0]) / (bits[j][0] - bits[j - 1][0]), 0.0), 1.0) : 1.0;
+						share = bits[j - 1][1] + (bits[j][1] - bits[j - 1][1]) * t;
+						break;
+					}
+					share = bits[j][1];
+				}
+				form.profile[n] = std::min(std::max(share, 0.02), 50.0);
+			}
+			// (its places thinned as far as its bends need: the fewest within a tolerance that grows until they fit)
+			for (const double tolerance : { 0.01, 0.03, 0.1, 0.3 }) {
+				std::vector<tubing::Point> all = line;
+				for (const tubing::Point &pt : thinned(off, tolerance)) {
+					all.push_back(pt);
+				}
+				if (run_of(v, v.id + "~coat" + std::to_string(stretches), tubing::plane_path(all, bend), form, top, front, layer, false)) {
+					++stretches;
+					break;
+				}
+			}
 		}
-		// --- under a raised foot: its drops (what hangs leaves as any lip's: a ball falling from the foot's middle)
-		int foot_drops = 0;
-		const double foot_x = places.empty() ? x_of(0.0) : x_of(places.back().r) + std::max(0.5 * least, 0.0), foot_z = places.empty() ? z_of(0.0) : z_of(places.back().y);
-		for (size_t k = v.foot_aloft.size(); k-- > 0 && foot_drops < DROPS_MOST && v.foot_lift_cm > 0.0;) {
+		// --- what gathers over the brim toward its next bead: a drop hanging on the brim's outer edge
+		if (v.coat_hangs_ml > 0.0) {
+			const double radius = chem::portable::cbrt(0.75 * v.coat_hangs_ml / STREAM_PI);
+			blob(v, v.id + "~hangs", x_of(r_out) + 0.6 * radius, z_of(brim_y) - 0.2 * radius, 0.0, -1.0, radius, radius, 0.6 * radius, layer);
+		}
+		// --- under a raised foot: what leaves it falls as from a tip, a stream thinning as it speeds, or drops
+		if (!(v.foot_lift_cm > 0.0) || places.empty()) {
+			continue;
+		}
+		int foot_drops = 0, foot_streams = 0;
+		const double foot_x = x_of(places.back().r) + 0.5 * least, foot_z = z_of(places.back().y), neck = v.capillary_cm > 0.0 ? v.capillary_cm : 0.27;
+		for (size_t k = v.foot_aloft.size(); k-- > 0;) {
 			const ItemView::Aloft &a = v.foot_aloft[k];
-			const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI), t = std::max(a.began_s + ahead, 0.0);
-			const double fallen = std::min(a.cm_s * t + 0.5 * contents::GRAVITY * t * t, std::max(v.foot_lift_cm - 2.0 * whole, 0.0));
-			blob(v, v.id + "~footdrop" + std::to_string(++foot_drops), foot_x, foot_z - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer);
+			if (a.drop) {
+				if (foot_drops >= DROPS_MOST) {
+					continue;
+				}
+				const double whole = chem::portable::cbrt(0.75 * a.ml / STREAM_PI), t = std::max(a.began_s + ahead, 0.0);
+				const double fallen = std::min(a.cm_s * t + 0.5 * contents::GRAVITY * t * t, std::max(v.foot_lift_cm - 2.0 * whole, 0.0));
+				blob(v, v.id + "~footdrop" + std::to_string(++foot_drops), foot_x, foot_z - std::max(whole, least) - fallen, 0.0, -1.0, whole, whole, whole, layer);
+				continue;
+			}
+			// a stream's stretch: this and those that left before it with no time between, from where its last bit is to
+			// where its first is, its fall's own (lab/stream.hpp: a tip's, as wide as the foot's neck)
+			size_t first = k;
+			while (first > 0 && !v.foot_aloft[first - 1].drop && std::fabs(v.foot_aloft[first - 1].ended_s - v.foot_aloft[first].began_s) <= 1.0e-9) {
+				--first;
+			}
+			const ItemView::Aloft &oldest = v.foot_aloft[first];
+			k = first;
+			if (foot_streams >= COATS_MOST) {
+				continue;
+			}
+			const double seconds = a.began_s - a.ended_s, ml_s = seconds > 0.0 ? a.ml / seconds : 0.0;
+			const stream::Exit e = stream::tip(std::min(2.0 * neck, 0.6), ml_s);
+			const tubing::Point points[2] = { tubing::Point{ foot_x, foot_z }, tubing::Point{ foot_x, foot_z - v.foot_lift_cm } };
+			const auto where = [&](double s) { return std::min(stream::along(e, std::max(s + ahead, 0.0)), v.foot_lift_cm); };
+			const double top = a.open && a.ended_s + ahead <= 0.05 ? 0.0 : where(a.ended_s), front = where(oldest.began_s);
+			trace::Stream form;
+			form.a0 = e.a0;
+			form.b0 = e.b0;
+			form.head = e.head;
+			form.draws = e.draws;
+			form.leaves = 0.0;
+			form.least = least;
+			if (front > top + 1.0e-3 && run_of(v, v.id + "~footstream" + std::to_string(foot_streams), tubing::plane_path(points, 0.0), form, top, front, layer, true)) {
+				++foot_streams;
+			}
 		}
 	}
 	// (Stage 79) a tube between two syringes' nozzles, hanging between them

@@ -336,8 +336,14 @@ struct Item : Air {
 	// own cell's spill: made when first its liquid comes to its brim), what of it is on its wall (`coat_runs`: each
 	// step's arrivals a length, `falls` its run down the wall, `cm_s` its rate, m^3/s), the drain from its coat to where
 	// its rivulet ends (`coat_lands`) and, held up, its foot's account of the air (`foot`). Saved and digested.
+	// What goes over its brim goes as a lip's liquid does (the user, 2026-12-07): slower than a lip's drops become a
+	// stream at, it gathers over the brim (`coat_owed_m3`, in its coat's cell) and leaves it a drop at a time, each a
+	// bead down its wall (a run with `drop`); faster, a rivulet. Its rate (`coat_rate`, m^3/s): what went over, a mean
+	// over the last COAT_RATE_S (each step's weighed down by exp(-t / COAT_RATE_S)), as drops landing in it bring it over
+	// one at a time, each within a step
 	CellId coat{};
 	std::vector<Air::Aloft> coat_runs;
+	double coat_owed_m3 = 0.0, coat_rate = 0.0;
 	EdgeId coat_lands{};
 	Air foot;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
@@ -1046,6 +1052,7 @@ struct Lab::Impl {
 	bool film_holds(const Item &x, double runs_ml_s) const;
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
+	static constexpr double COAT_RATE_S = 0.25; // (Stage 264) what a brim's rate is a mean over, s (a design number)
 	// Whether anything can run over a held vessel's lip at its tilt: not while all that is in it is less than
 	// the vessel holds below its lip there (Stage 33). The lab asks at every step, 300 of them a frame at 600
 	// times the clock's speed, and how the contents lie is a search of sixty volumes: a vessel held turned and

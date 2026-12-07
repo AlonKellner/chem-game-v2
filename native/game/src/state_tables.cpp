@@ -322,6 +322,7 @@ Record<Item> make_item_record() {
 	// (Stage 264, GAME_SPEC §11 Over the brim) what ran over its brim: its coat, what is on its wall, its drain to where it
 	// ends, and, held up, its foot's air: a lab in which nothing came to a brim saves as before
 	f.push_back(some<Item>("coat", { ref<Item>("cell", ITEM(coat)).always().req(), list<Item>("runs", ITEM(coat_runs), aloft_record).always().req(),
+										 num<Item>("owed", ITEM(coat_owed_m3)).always().req(), num<Item>("rate", ITEM(coat_rate)).always().req(),
 										 ref<Item>("lands", ITEM(coat_lands)).always().req(), num<Item>("foot_owed", IN(foot.owed_m3)).always().req(),
 										 list<Item>("foot_aloft", IN(foot.aloft), aloft_record).always().req(), ref<Item>("foot_cell", IN(foot.aloft_cell)).always().req(),
 										 ref<Item>("foot_exits", IN(foot.exits)).always().req(), ref<Item>("foot_lands", IN(foot.lands)).always().req(),

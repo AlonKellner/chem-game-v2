@@ -116,7 +116,56 @@ by hand (the bottle carried over the dish and held there), not by the rated pour
   the rivulet from the brim (0.06 px) to the bench all 228 frames it pours over. dumas re-made (its readings within
   resolution, 0.0027 of one at most); ksp, separate, yield and quota the same, digest for digest.
 
+**The user's second look (2026-12-07): four points.**
+> - The overflow should behave exactly like a pour in the geometrical sense, the surface and the overflowing rivulet
+>   should be contiguous like the surface and stream when pouring, and the liquid should behave in the same manner as
+>   well, beading into droplets when the flow is low enough, or increasing in size when the stream is stronger
+> - The overflow should not follow the path a pour would take. Instead, it should follow the contour of the vessel,
+>   until it reaches a point from which there is no getting any lower (a local minimum). When it reaches there, it
+>   should just go straight down, as if it was a regular pouring stream
+> - The rivulet should have a constant velocity and width, while the regular falling pouring stream should have the
+>   thinning, accelerating and beading effects of gravity
+> - Currently pouring streams don't seem to work correctly. First of all, they don't always reach the actual surface
+>   they are being poured onto. Secondly, when pouring a large quantity it's obvious that the water goes through some
+>   kind of "queueing" or buffering, where the stream exists a couple of moments before the liquid is actually added to
+>   the liquid below, it has an unrealistic feel to it
+
+Asked, the user chose the beads at the brim, as at a lip, and named the queueing "the level rises late".
+
+- **Beads at the brim, as at a lip** (`follow_coats`). The brim is a lip at no tilt (Stage 174): its neck the liquid's
+  capillary length, its drop Tate's with Harkins and Brown's factor at that rim (water: 0.0786 mL), and the rate its
+  drops become a stream at, Clanet and Lasheras' at a tip twice the rim across (water: 1.71 mL/s). The rate is a mean
+  over the last quarter second (`Item::coat_rate`, `COAT_RATE_S`), since a drop dripped into a full vessel comes over
+  within one step. Below that rate, what comes over gathers on the brim's outer edge (`Item::coat_owed_m3`, drawn as a
+  drop hanging there, `~hangs`) and leaves it a whole drop at a time, a bead (`Air::Aloft::drop`) down the wall. Above
+  it, a rivulet, which takes with it what had gathered. Both are saved (`owed`, `rate`) and digested.
+- **One speed, one width.** A rivulet's length runs down at one speed all the way (`rivulet::run_speed`: the law at
+  its way's mean slope, no faster than a fall's mean over the way's height) and is drawn at one width (its section does
+  not fall with the height). A bead runs at the speed of the slowest rivulet, so nothing jumps as one becomes the
+  other: 0.097 s down a 50 mL beaker's outside. What leaves a raised foot is the stream or drops of a lip (Stage 174's
+  `aired`, `stream::tip`), thinning and speeding as it falls, drawn from the foot straight down.
+- **One body with the surface.** A rivulet's body begins under its vessel's surface, rises over the brim's top as
+  high as it is thick, rounds its outer edge and runs down the outside as far off it as it is thick, to the foot
+  (`rivulet::down`: the outside's lowest place) or a bath's level. In the picture's plane, at the vessel's right
+  silhouette: the pass draws a stream's run along a path in that plane, so a rivulet on the front face is not drawn.
+  At 27 mL/s it is 9 mm wide, as the law gives.
+- **A stream into a full vessel stopped short of it**: its foot was put at the liquid's level over the brim, the
+  bulge, which is not drawn. It now lands at the brim's height at most (`lands_at`), on the surface as drawn.
+- **The level rising late** was not found on the CPU: a pour by hand into the layers bench's beaker at 4x, its kept
+  frames' level within 1 to 3 px of fresh frames' every frame, the stream's arrivals in the lab as its front lands. The
+  GPU's history is not ruled out (Open).
+- Tests: `over the brim: a full dish dripped into lets what comes over go a drop at a time, ...` (water's beads, each
+  a whole drop, at one speed, drawn on 438 of 480 frames, a drop hanging on all of them; the tray gets what was dripped
+  within 3 %); the drawn-as-it-runs test holds the body's start inside the brim and its front's steps down the straight
+  of the wall within a quarter of each other; the held-up test holds the foot's stream drawn; the hand's test holds the
+  stream's foot within 2 px of the brim.
+
 ## Open
+
+- **The level rising late** (the user's second look): not reproduced in the per-pixel source on the CPU. If it is
+  still seen, a recording of it on the user's screen, to find whether it is the GPU's history.
+- **A bead's speed.** A bead runs at the slowest rivulet's speed, about a fall's. A real drop on clean glass is pinned
+  and slides slower, leaving a trail; not modelled.
 
 - **The bulge is not drawn.** What stands over the brim is in the cell, but the pass draws a vessel's liquid inside its glass: `trace::Inside` is cut by the inside's profile up to the brim. A body over the mouth needs:
   - an edge piece pinned at the brim's outer edge, at the law's arc;
@@ -136,4 +185,5 @@ by hand (the bottle carried over the dish and held there), not by the rated pour
 | 264.1 | The kernel: `brim`, `spill_to`, `overflow()`, V1, V2, L1 (a column's top), save; `chem_tests` (and under the sanitizers) | done (the sanitizers' run at the close) |
 | 264.2 | The lab: the hold's law, `set_brims`, the coat, the rivulet's run (no faster than a fall) and where it ends (the outside's lowest place); one notice as a vessel runs over; data rows and gate tests | done |
 | 264.3 | The screen: the rivulet and the foot's drops; a person-paced test (a hand's pour past the brim, frame by frame). The bulge: Open | done |
-| 264.4 | Records; docs; the commit gate; play-ready; the pre-land; the user's look | |
+| 264.4 | Records; docs; the commit gate; play-ready; the pre-land; the user's first look (failed: fixed) | done |
+| 264.5 | The user's second look: beads at the brim, one speed and width, one body with the surface, a stream to a full vessel's brim; tests; records; the user's look | |

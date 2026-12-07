@@ -96,18 +96,38 @@ std::vector<Place> down(const glass::Vessel &g, double stop) {
 	return out;
 }
 
-double seconds(const Liquid &liquid, const std::vector<Place> &way, double q) {
-	double t = 0.0;
+Along along(const std::vector<Place> &way) {
+	Along out;
+	double r = 0.0, s = 0.0;
 	for (size_t i = 1; i < way.size(); ++i) {
 		const double len = 0.01 * chem::portable::hypot(way[i].r - way[i - 1].r, way[i].y - way[i - 1].y);
-		const double most = PI * 0.01 * 0.5 * (way[i].r + way[i - 1].r); // half its wall's round
-		// no faster than it could have fallen there from the brim, over which it came at COMES_OVER (the law above has
-		// no inertia: a great flow would run down faster than a fall)
-		const double fallen = 0.01 * (way.front().y - 0.5 * (way[i].y + way[i - 1].y));
-		const double v = std::min(speed(liquid, q, way[i].sin_alpha, most), std::sqrt(COMES_OVER * COMES_OVER + 2.0 * G * std::max(fallen, 0.0)));
-		t += v > 0.0 ? len / v : 0.0;
+		out.length += len;
+		s += len * way[i].sin_alpha;
+		r += len * 0.01 * 0.5 * (way[i].r + way[i - 1].r);
 	}
-	return t;
+	if (out.length > 0.0) {
+		out.sin_alpha = s / out.length;
+		out.most = PI * r / out.length; // half its wall's round, its mean
+	}
+	out.height = way.size() >= 2 ? 0.01 * std::max(way.front().y - way.back().y, 0.0) : 0.0;
+	return out;
+}
+
+double run_speed(const Liquid &liquid, const std::vector<Place> &way, double q) {
+	const Along a = along(way);
+	if (!(a.length > 0.0)) {
+		return 0.0;
+	}
+	// no faster than it could have fallen that far from the brim, over which it came at COMES_OVER, on average over its
+	// way (the law has no inertia: a great flow would run down faster than a fall)
+	const double fall_s = (std::sqrt(COMES_OVER * COMES_OVER + 2.0 * G * a.height) - COMES_OVER) / G;
+	const double fastest = fall_s > 0.0 ? a.length / fall_s : COMES_OVER;
+	return std::min(speed(liquid, q, a.sin_alpha, a.most), fastest);
+}
+
+double seconds(const Liquid &liquid, const std::vector<Place> &way, double q) {
+	const double v = run_speed(liquid, way, q);
+	return v > 0.0 ? along(way).length / v : 0.0;
 }
 
 } // namespace lab::rivulet

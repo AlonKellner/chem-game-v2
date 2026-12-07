@@ -41,11 +41,19 @@ struct Place {
 	double r = 0.0, y = 0.0, sin_alpha = 1.0;
 };
 std::vector<Place> down(const glass::Vessel &g, double stop = -1.0);
-// How long it takes to run down that way carrying `q`, s: at the law's speed, but no faster than a fall from the brim
-// would bring it, coming over at COMES_OVER (m/s: a fall of a millimetre's speed, about what a bulge's few millimetres
-// over its edge give; a design number)
+// The way's length (m), its height from the brim to its end (m), its mean sine of slope and its wall's mean half round
+// (m), each by its length.
+struct Along {
+	double length = 0.0, height = 0.0, sin_alpha = 1.0, most = 0.0;
+};
+Along along(const std::vector<Place> &way);
+// Its speed down that way carrying `q`, m/s, the same all the way, as its width is (the user, 2026-12-07: a rivulet
+// runs at one speed and one width; a fall thins and speeds): the law's at the way's mean slope, but no faster on
+// average than a fall from the brim down the way's height would bring it, coming over at COMES_OVER (m/s: a fall of a
+// millimetre's speed, about what a bulge's few millimetres over its edge give; a design number)
 inline constexpr double COMES_OVER = 0.14;
-// How long it takes to run down that way carrying `q`, s
+double run_speed(const Liquid &liquid, const std::vector<Place> &way, double q);
+// How long it takes to run down that way carrying `q`, s: its length at that speed
 double seconds(const Liquid &liquid, const std::vector<Place> &way, double q);
 
 } // namespace lab::rivulet

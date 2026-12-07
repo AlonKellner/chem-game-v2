@@ -842,11 +842,11 @@
         "air": {
           "$ref": "#/$defs/item_s_air"
         },
-        "knobs": {
-          "type": "object"
-        },
         "coat": {
           "$ref": "#/$defs/item_s_coat"
+        },
+        "knobs": {
+          "type": "object"
         }
       },
       "required": [
@@ -1203,6 +1203,12 @@
             "$ref": "#/$defs/liquid_in_the_air"
           }
         },
+        "owed": {
+          "type": "string"
+        },
+        "rate": {
+          "type": "string"
+        },
         "lands": {
           "type": "integer",
           "minimum": -1.0
@@ -1235,6 +1241,8 @@
       "required": [
         "cell",
         "runs",
+        "owed",
+        "rate",
         "lands",
         "foot_owed",
         "foot_aloft",

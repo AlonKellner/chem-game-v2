@@ -262,18 +262,25 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 		const CellState &coat = world().snapshot_cell(item.coat);
 		const drops::Liquid of = drops::of(table, coat, kelvin(item.coat));
 		const rivulet::Liquid riv = rivulet::of(of.density, of.viscosity, surface::of(table, coat, kelvin(item.coat)).dry_cos);
+		const CoatEnd end = coat_end(static_cast<size_t>(&item - items.data()));
+		const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
+		const std::vector<rivulet::Place> way = g != nullptr ? rivulet::down(*g, end.stop_cm) : std::vector<rivulet::Place>{};
+		const rivulet::Along along = rivulet::along(way);
 		for (const Item::Aloft &a : item.coat_runs) {
 			ItemView::Coat c;
 			c.ml = a.all_m3 * 1e6;
 			c.began_s = static_cast<double>(world().ticks() - a.began) / TICKS_PER_SECOND;
 			c.ended_s = static_cast<double>(world().ticks() - a.ended) / TICKS_PER_SECOND;
 			c.falls_s = static_cast<double>(a.falls) / TICKS_PER_SECOND;
-			const double half = rivulet::half_width(riv, a.cm_s, 1.0, 0.0);
+			c.drop = a.drop;
+			// its width the law's at the way's mean slope, and its middle's depth what carries its rate at the speed it
+			// runs at (a parabola's section, (4/3) half-width x middle depth)
+			const double half = rivulet::half_width(riv, a.cm_s, along.sin_alpha, along.most), fast = rivulet::run_speed(riv, way, a.cm_s);
 			c.half_cm = 100.0 * half;
-			c.deep_cm = 100.0 * 0.5 * riv.beta * half;
+			c.deep_cm = half > 0.0 && fast > 0.0 ? 100.0 * 0.75 * a.cm_s / (half * fast) : 0.0;
 			v.coat.push_back(c);
 		}
-		const CoatEnd end = coat_end(static_cast<size_t>(&item - items.data()));
+		v.coat_hangs_ml = item.coat_owed_m3 * 1e6;
 		v.coat_stop_cm = end.stop_cm;
 		v.foot_lift_cm = end.lift_cm;
 		for (const Item::Aloft &a : item.foot.aloft) {

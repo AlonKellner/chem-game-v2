@@ -2,6 +2,7 @@
 // tension holds over it; the rest runs down its outside as a rivulet, onto the bench (the tray), into the bath it
 // stands in, or, held up, off its foot to the bench; every quantum held to account all the way.
 #include "chem/world.hpp"
+#include "lab/drops.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
@@ -10,11 +11,13 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -109,11 +112,17 @@ TEST_CASE("over the brim: a dish held up over a burner and filled past its brim 
 	ui->frame(1.0 / 60.0);
 	const double tray0 = item(ui->lab(), "tray").liquid_ml, all0 = water_everywhere(ui->lab());
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 80})");
+	// (drawn: what leaves its foot falls from it, a stream or drops)
+	int streams = 0, drops = 0;
 	for (int f = 0; f < 60 * 10; ++f) {
 		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene scene = ui->optics();
+		streams += lab::optics_body(scene, "dish~footstream0") >= 0 ? 1 : 0;
+		drops += lab::optics_body(scene, "dish~footdrop1") >= 0 ? 1 : 0;
 	}
 	const double dish = item(ui->lab(), "dish").liquid_ml, tray = item(ui->lab(), "tray").liquid_ml - tray0;
-	MESSAGE("held up: the dish " << dish << " mL, the tray " << tray << " mL more");
+	MESSAGE("held up: the dish " << dish << " mL, the tray " << tray << " mL more; a stream from its foot drawn " << streams << " frames, a drop " << drops);
+	CHECK(streams + drops > 10);
 	CHECK(tray > 10.0);
 	CHECK(dish + tray == doctest::Approx(80.0).epsilon(2e-3));
 	CHECK(water_everywhere(ui->lab()) == doctest::Approx(all0).epsilon(2e-3));
@@ -163,7 +172,8 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 		return out;
 	};
 	float front = -1.0f, top = -1.0f, most_front = 0.0f, most_top = 0.0f, widest = 0.0f;
-	int drawn = 0;
+	int drawn = 0, within = 0;
+	std::vector<float> steps;
 	for (int f = 0; f < 60 * 16; ++f) {
 		const bool pouring = f < 60 * 6;
 		if (f == 60 * 6) {
@@ -175,16 +185,23 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 			continue;
 		}
 		++drawn;
-		// on the dish's right, along its outside: from its brim down to its foot
-		CHECK(coat.x > dish.x + 0.5f * dish.w);
-		CHECK(coat.x < dish.x + dish.w + 2.0f);
-		CHECK(coat.y >= dish.y - 2.0f);
+		// on the dish's right, along its outside: from under its surface (one body with its liquid, as a lip's stream is,
+		// the user 2026-12-07), over its brim, down to its foot, no wider out than itself
+		CHECK(coat.x > dish.x + 0.2f * dish.w);
+		CHECK(coat.x + coat.w > dish.x + dish.w - 2.0f);
+		CHECK(coat.x + coat.w < dish.x + 1.3f * dish.w);
+		CHECK(coat.y >= dish.y - 0.25f * dish.h);
 		CHECK(coat.foot() <= dish.foot() + 2.0f);
 		widest = std::max(widest, coat.w);
+		within += coat.x < dish.x + 0.8f * dish.w ? 1 : 0;
 		if (pouring) {
 			if (front >= 0.0f) {
 				CHECK_MESSAGE(coat.foot() >= front - 0.5f, "frame " << f << ": its front went back up, " << front << " to " << coat.foot());
 				most_front = std::max(most_front, coat.foot() - front);
+				// (down the straight of its wall, at one speed: no faster as it goes, as a fall would be)
+				if (front > dish.y + 0.25f * dish.h && coat.foot() < dish.foot() - 0.15f * dish.h) {
+					steps.push_back(coat.foot() - front);
+				}
 			}
 			front = coat.foot();
 		} else if (f >= 60 * 6 + 30 && coat.h > 0.1f * dish.h) {
@@ -199,7 +216,15 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 		}
 	}
 	MESSAGE("the dish " << dish.w << " by " << dish.h << " px; its rivulet drawn " << drawn << " frames, at most " << widest << " px wide; its front's most in a frame " << most_front << " px, its top's " << most_top);
+	std::ostringstream said;
+	for (const float s : steps) {
+		said << " " << s;
+	}
+	MESSAGE("its front's steps down the straight of its wall, px a frame:" << said.str() << "; drawn from within its brim " << within << " frames");
 	CHECK(drawn > 60);
+	CHECK(within > 0.5 * drawn);
+	REQUIRE(steps.size() >= 2);
+	CHECK(*std::max_element(steps.begin(), steps.end()) < 1.25f * *std::min_element(steps.begin(), steps.end()) + 0.05f);
 	CHECK(front > dish.foot() - 3.0f); // (it came down to the bench)
 	CHECK(most_front < 0.25f * dish.h);
 	CHECK(most_top < 0.25f * dish.h);
@@ -271,8 +296,81 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 			most_top = std::max(most_top, std::fabs(coat.y - top));
 		}
 	}
-	MESSAGE("the stream's foot moved " << most_foot << " px at most in a frame; the rivulet ran " << ran << " frames, its top " << most_top << " px from the brim's at most");
+	MESSAGE("the stream's foot moved " << most_foot << " px at most in a frame; the rivulet ran " << ran << " frames, its top " << most_top << " px from the brim's at most; the stream's foot at " << foot << ", the dish's brim at " << dish.y);
 	CHECK(most_foot < 3.0f);
+	// (the user's look: a stream into a full vessel stopped short of it; it reaches its surface, at its brim)
+	CHECK(std::fabs(foot - dish.y) < 2.0f);
 	CHECK(ran > 200);
-	CHECK(most_top < 2.0f);
+	// (its top: where it comes over the brim, as high over it as it is thick, so a little higher as the hand's rate grows;
+	// never begun again down the wall)
+	CHECK(most_top < 0.1f * dish.h);
+}
+
+// (the user, 2026-12-07: "beading into droplets when the flow is low enough") A full dish dripped into: what comes over
+// its brim slower than its drops become a stream gathers on its brim's outer edge and leaves it a drop at a time, each
+// a bead down its outside at one speed, the next gathering as it goes; every drop of it to the bench
+TEST_CASE("over the brim: a full dish dripped into lets what comes over go a drop at a time, each a bead down its outside at one speed, drawn as it goes and as it gathers on the brim (Stage 264)") {
+	auto ui = open("data/benches/specific_heat.json");
+	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 72})");
+	for (int f = 0; f < 600; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	must(*ui, R"({"do": "hold", "item": "cold", "over": "dish"})");
+	// (tipped until it drips, and no further)
+	double rate = 0.6;
+	for (; rate < 1.0; rate += 0.001) {
+		must(*ui, R"({"do": "pour", "from": "cold", "rate": )" + std::to_string(rate) + "}");
+		ui->frame(1.0 / 60.0);
+		const lab::ItemView c = item(ui->lab(), "cold");
+		if (c.drips_ml_s > 0.0 || c.pours_ml_s > 0.0) {
+			break;
+		}
+	}
+	REQUIRE(item(ui->lab(), "cold").drips_ml_s > 0.0);
+	// water's drop at a brim (its rim the liquid's own length's)
+	lab::drops::Liquid water;
+	water.tension = 0.0728;
+	water.density = 998.2;
+	water.viscosity = 1.0e-3;
+	const double neck = 100.0 * std::sqrt(water.tension / (water.density * 9.80665));
+	const double drop = lab::drops::drop_cm3(water, lab::drops::rim_cm(water, neck));
+	const double tray0 = item(ui->lab(), "tray").liquid_ml;
+	int beads = 0, drawn_beads = 0, drawn_hangs = 0;
+	double falls = -1.0, most_hang = 0.0, poured = 0.0;
+	const double cold0 = item(ui->lab(), "cold").liquid_ml;
+	for (int f = 0; f < 60 * 8; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::ItemView d = item(ui->lab(), "dish");
+		for (const lab::ItemView::Coat &q : d.coat) {
+			if (!q.drop) {
+				// (what the pour that filled it let over, and the trickles of its warming: lengths as before)
+				continue;
+			}
+			++beads;
+			// a whole number of drops, mostly one; each at the one speed of its regime
+			const double n = q.ml / drop;
+			CHECK(std::fabs(n - std::round(n)) < 0.02);
+			CHECK(n >= 0.98);
+			if (falls < 0.0) {
+				falls = q.falls_s;
+			}
+			CHECK(q.falls_s == doctest::Approx(falls).epsilon(1e-6));
+		}
+		most_hang = std::max(most_hang, d.coat_hangs_ml);
+		const lab::OpticsScene scene = ui->optics();
+		drawn_beads += lab::optics_body(scene, "dish~bead0") >= 0 ? 1 : 0;
+		drawn_hangs += lab::optics_body(scene, "dish~hangs") >= 0 ? 1 : 0;
+	}
+	poured = cold0 - item(ui->lab(), "cold").liquid_ml;
+	const double tray = item(ui->lab(), "tray").liquid_ml - tray0;
+	MESSAGE("water's drop at a brim " << drop << " mL; dripped " << poured << " mL in 8 s, the tray " << tray << " mL more; beads seen " << beads << " (frames x beads), each down the wall in " << falls << " s; drawn on " << drawn_beads << " frames, hanging drawn on " << drawn_hangs << ", the most hanging " << most_hang << " mL");
+	CHECK(poured > 1.0);
+	CHECK(beads > 10);
+	CHECK(drawn_beads > 10);
+	CHECK(drawn_hangs > 60 * 4);
+	CHECK(most_hang < drop * 1.001);
+	CHECK(falls > 0.0);
+	// (every drop over, gone down the wall in time: the tray has what was dripped, but a drop gathering and the beads on
+	// the wall)
+	CHECK(tray == doctest::Approx(poured).epsilon(0.05));
 }

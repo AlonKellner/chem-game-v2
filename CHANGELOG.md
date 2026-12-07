@@ -21,6 +21,11 @@
     brim to the bench while a hand's pour slows; a drop after a pour runs down as a bead of its own.
   - **ksp's second fill 20 mL, not 30**: 30 overfilled the burette, and what ran down its outside dripped into flask
     B uncounted (the student's [OH-] 17 % low). Re-recorded with the user's approval.
+  - **Over the brim as over a lip** (the user's second look): slower than its drops become a stream (water: 1.7 mL/s),
+    what comes over gathers on the brim's edge and leaves it a drop at a time (water: 0.079 mL), a bead down the wall;
+    faster, a rivulet, one body with the vessel's surface, over the brim and down the outside at one speed and one
+    width; from a raised foot, straight down as a lip's stream or drops. A stream into a full vessel reaches its brim.
+
 ## 0.289.4 (2026-12-07, Stage 281; what a beam's legs bring as light held to the bodies whose light it is)
 
 - `docs/TDD_281_BEYOND_GEOMETRY.md` (GAME_SPEC §12.3, §18 O12; T-REN-3's last part, Stage 169's and 253's Open). The

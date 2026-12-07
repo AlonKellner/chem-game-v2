@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 namespace lab {
 
@@ -153,8 +155,10 @@ auto Lab::Impl::set_brims() -> void {
 			const Refusal joined = world().connect_drain(x.coat, end.into, &x.coat_lands);
 			CHEM_ASSERT(joined == Refusal::None, refusal_text(joined));
 		}
-		// its last arrived: all its coat holds, to the last of it (nothing left there by rounding)
-		world().set_drain(x.coat_lands, had && x.coat_runs.empty() ? -1.0 : due / dt, 1.0, had && x.coat_runs.empty() ? 1.0e9 : 0.0);
+		// its last arrived: all its coat holds, to the last of it (nothing left there by rounding), but what gathers over
+		// its brim toward a bead
+		const bool last = had && x.coat_runs.empty() && !(x.coat_owed_m3 > 0.0);
+		world().set_drain(x.coat_lands, last ? -1.0 : due / dt, 1.0, last ? 1.0e9 : 0.0);
 	}
 }
 
@@ -166,19 +170,78 @@ auto Lab::Impl::follow_coats() -> void {
 		if (x.coat.index < 0 || x.retired) {
 			continue;
 		}
-		// what went over its brim in the step: its coat's liquid, less what is on its wall still and what hangs at its foot
+		// what went over its brim in the step: its coat's liquid, less what is on its wall still, what gathers over its brim
+		// and what hangs at its foot
 		double on_wall = 0.0;
 		for (const Air::Aloft &a : x.coat_runs) {
 			on_wall += a.m3;
 		}
-		const double over = liquid_m3(x.coat) - on_wall - x.foot.owed_m3;
-		if (!(over > 1e-15) || !(dt > 0.0)) {
+		double over = liquid_m3(x.coat) - on_wall - x.coat_owed_m3 - x.foot.owed_m3;
+		if (!(dt > 0.0)) {
+			continue;
+		}
+		// its rate: a mean over the last COAT_RATE_S, each step's weighed down as it goes by (drops landing in it bring it
+		// over one at a time, each within a step)
+		x.coat_rate = x.coat_rate * chem::portable::exp(-dt / COAT_RATE_S) + std::max(over, 0.0) / COAT_RATE_S;
+		if (!(over > 1e-15)) {
 			continue;
 		}
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		if (g == nullptr) {
 			continue;
 		}
+		const CoatEnd end = coat_end(k);
+		const std::vector<rivulet::Place> way = rivulet::down(*g, end.stop_cm);
+		const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat));
+		const rivulet::Liquid riv = rivulet::of(of.density, of.viscosity, surface::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat)).dry_cos);
+		const auto dry_wall = [&]() {
+			if (x.coat_runs.empty() && x.foot.aloft.empty()) {
+				// (its wall was dry: it begins to run over; one notice for as long as some is on its wall)
+				note(Notice::Warning, x.id, x.id + " ran over its brim: what is past it runs down its outside");
+			}
+		};
+		const auto make_room = [&]() {
+			if (x.coat_runs.size() >= static_cast<size_t>(ALOFT_MOST)) {
+				// (more lengths than are kept: its first two are one from here on)
+				Air::Aloft &a = x.coat_runs[0], &b = x.coat_runs[1];
+				a.m3 += b.m3;
+				a.all_m3 += b.all_m3;
+				a.ended = b.ended;
+				a.drop = a.drop && b.drop;
+				x.coat_runs.erase(x.coat_runs.begin() + 1);
+			}
+		};
+		// (the user, 2026-12-07) Over its brim as over a lip: its liquid's drop there (its neck the liquid's own length,
+		// as a lip's: Stage 174) and the rate its drops become a stream at. Slower, what comes over gathers there and
+		// leaves a drop at a time, each a bead down its wall at the speed the rivulet of that rate runs at (so a bead is as
+		// fast as the slowest rivulet: nothing steps as one becomes the other); faster, a rivulet, and with it what
+		// gathered
+		double drop = 0.0, jets = 0.0;
+		if (of.tension > 0.0 && of.density > 0.0) {
+			const double rim = drops::rim_cm(of, 100.0 * std::sqrt(of.tension / (of.density * 9.80665)));
+			drop = drops::drop_cm3(of, rim) * 1.0e-6;
+			jets = drops::jets_ml_s(of, 2.0 * rim, 2.0 * rim) * 1.0e-6;
+		}
+		if (drop > 0.0 && x.coat_rate < jets) {
+			x.coat_owed_m3 += over;
+			if (x.coat_owed_m3 < drop) {
+				continue;
+			}
+			const double left = std::floor(x.coat_owed_m3 / drop) * drop;
+			x.coat_owed_m3 -= left;
+			make_room();
+			dry_wall();
+			Air::Aloft a;
+			a.m3 = a.all_m3 = left;
+			a.began = a.ended = now;
+			a.drop = true;
+			a.cm_s = jets;
+			a.falls = std::max<int64_t>(std::llround(rivulet::seconds(riv, way, jets) * TICKS_PER_SECOND), 0);
+			x.coat_runs.push_back(a);
+			continue;
+		}
+		over += x.coat_owed_m3;
+		x.coat_owed_m3 = 0.0;
 		const double q = over / dt;
 		Air::Aloft *last = x.coat_runs.empty() ? nullptr : &x.coat_runs.back();
 		// (one length with the last while it comes over within a few steps of it and as wide, within a tenth, at its rate
@@ -189,35 +252,23 @@ auto Lab::Impl::follow_coats() -> void {
 		const double mean = last != nullptr && now > last->began ? (last->all_m3 + over) / (static_cast<double>(now - last->began) / TICKS_PER_SECOND) : q;
 		const double lately = since > 0 ? over / (static_cast<double>(since) / TICKS_PER_SECOND) : q;
 		// (a quarter second's gap at most: what a pour lands by, in bursts, leaves)
-		if (last != nullptr && since >= step && since <= std::max<int64_t>(4 * step, static_cast<int64_t>(TICKS_PER_SECOND / 4.0)) && last->cm_s > 0.0 && std::fabs(std::sqrt(std::sqrt(lately / last->cm_s)) - 1.0) <= 0.1) {
+		if (last != nullptr && !last->drop && since >= step && since <= std::max<int64_t>(4 * step, static_cast<int64_t>(TICKS_PER_SECOND / 4.0)) && last->cm_s > 0.0 &&
+				std::fabs(std::sqrt(std::sqrt(lately / last->cm_s)) - 1.0) <= 0.1) {
 			last->m3 += over;
 			last->all_m3 += over;
 			last->ended = now;
 			last->cm_s = mean;
 			continue;
 		}
-		if (x.coat_runs.size() >= static_cast<size_t>(ALOFT_MOST)) {
-			// (more lengths than are kept: its first two are one from here on)
-			Air::Aloft &a = x.coat_runs[0], &b = x.coat_runs[1];
-			a.m3 += b.m3;
-			a.all_m3 += b.all_m3;
-			a.ended = b.ended;
-			x.coat_runs.erase(x.coat_runs.begin() + 1);
-		}
-		if (x.coat_runs.empty() && x.foot.aloft.empty()) {
-			// (its wall was dry: it begins to run over; one notice for as long as some is on its wall)
-			note(Notice::Warning, x.id, x.id + " ran over its brim: what is past it runs down its outside");
-		}
-		const CoatEnd end = coat_end(k);
-		const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat));
-		const rivulet::Liquid riv = rivulet::of(of.density, of.viscosity, surface::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat)).dry_cos);
+		make_room();
+		dry_wall();
 		Air::Aloft a;
 		a.m3 = a.all_m3 = over;
 		a.began = now - step;
 		a.ended = now;
 		a.cm_s = q;
 		a.open = true;
-		a.falls = std::max<int64_t>(std::llround(rivulet::seconds(riv, rivulet::down(*g, end.stop_cm), q) * TICKS_PER_SECOND), 0);
+		a.falls = std::max<int64_t>(std::llround(rivulet::seconds(riv, way, q) * TICKS_PER_SECOND), 0);
 		x.coat_runs.push_back(a);
 	}
 }
