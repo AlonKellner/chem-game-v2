@@ -188,7 +188,7 @@ TEST_CASE("knobs: with bubbles stirring off, a lump of magnesium in acid dissolv
 										   << left(*surface, "still") << " mol");
 	CHECK(left(*on, "still") > left(*on, "fizzes"));
 	CHECK(left(*surface, "still") == left(*surface, "fizzes"));
-	CHECK(item(*surface, "still").celsius == item(*surface, "fizzes").celsius);
+	CHECK(std::fabs(item(*surface, "still").celsius - item(*surface, "fizzes").celsius) < 1e-9); // (two beakers: their temperatures read alike to rounding)
 }
 
 TEST_CASE("knobs: with layers in a vessel off, the layers bench's two solutions are one at its first step and stay one, heated from below; liquids that do not mix still part (Stage 270)") {
