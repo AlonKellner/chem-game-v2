@@ -32,7 +32,7 @@ struct Old {
 };
 const Old OLD[] = {
 	{ "native/tests/data/saves/chem-save-1/demo_1.json", "053ad509ce9d25cfc4de04ddd1b584d6acffeec43b3370d61947979d4a44b690" }, // the demo saved after its first command
-	{ "native/tests/data/saves/chem-save-1/demo_25.json", "8e1e06b70e7cd9bd37d7dc4410bd99f88fd10ff8882882aa32f745c327e19fca" }, // the demo near its end
+	{ "native/tests/data/saves/chem-save-1/demo_25.json", "df1b9a12f9cbe00d0650a8ef3d9529354fa02fd4841a68873f6f30a9d2c54c63" }, // the demo near its end (Stage 256: 8e1e06b7... before; the room's water)
 	{ "bench/states/t1_expulsion_rounding.json", "b598631629c9a8eef679100c858f6a84ad588567f0285d2a8bc5a6e62661d023" }, // (Stage 12) a save of fifteen species
 };
 

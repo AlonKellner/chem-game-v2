@@ -1162,6 +1162,30 @@ Violations check_X2(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
+Violations check_X3(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	if (!trace.thermal) {
+		return out;
+	}
+	for (size_t c = 0; c < trace.after.cells.size() && out.size() < MAX_MESSAGES; ++c) {
+		if (trace.before.cells[c] == trace.after.cells[c]) {
+			continue;
+		}
+		const double after = ionic_strength(table, trace.after.cells[c]);
+		if (!(after > MOST_IONIC_STRENGTH * (1.0 + 1e-6))) {
+			continue;
+		}
+		const double before = ionic_strength(table, trace.before.cells[c]);
+		if (after > std::max(before, MOST_IONIC_STRENGTH) * (1.0 + 1e-6)) {
+			char buffer[200];
+			std::snprintf(buffer, sizeof buffer, "X3: step %lld: cell %lld's solution is carried past the activity model's range: ionic strength %.6g after, %.6g before (at most %.6g)",
+					static_cast<long long>(trace.step), static_cast<long long>(c), after, before, MOST_IONIC_STRENGTH);
+			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
 Violations check_S1(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	if (!trace.thermal) {
@@ -1380,6 +1404,11 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			const int64_t feasible = feasible_extent(cell, reaction.terms(), forward);
 			if (feasible <= 0) {
 				continue; // nothing left to go that way: dry, or no vapour
+			}
+			// (Stage 256) a cell past the range already: what would strengthen it further is held (the step's settling, as
+			// a rated reaction's, Stage 130)
+			if (mixtures->ionic > MOST_IONIC_STRENGTH && strengthens(table, reaction.terms(), forward)) {
+				continue;
 			}
 			// (Stage 85) no further than the activity model's range (thermo.hpp, within_range): held at its edge, within
 			// the slack of it, the equilibrium has gone as far as it may
@@ -2653,7 +2682,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4, check_K0 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

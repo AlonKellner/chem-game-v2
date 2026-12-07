@@ -402,12 +402,15 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			v.wall_c.push_back(m.kelvin(item.rings[r]) - 273.15);
 		}
 		// (Stage 161) of its speciation: its species in real numbers, where a few quanta of an ion are no whole number
-		if (item.kind == Kind::Vessel) {
+		// (Stage 256) a probe reads a solution of a drop or more: a film (a humid room's dew, a trace; on mercury, the
+		// solvent's share of the liquid) reads nothing
+		const chem::CellMixtures mixed = item.kind == Kind::Vessel ? chem::cell_mixtures(table, cell) : chem::CellMixtures{};
+		if (const double ml = mixed.liquid > 0.0 ? m.liquid_m3(cell, kelvin) * 1e6 * mixed.solvent / mixed.liquid : 0.0; ml > 0.0) {
 			const std::vector<double> &real = m.speciation(item, cell);
-			if (double p = 0.0; chem::ph(table, real, kelvin, p)) {
+			if (double p = 0.0; ml >= instruments::ph_meter().least_ml && chem::ph(table, real, kelvin, p)) {
 				v.ph = p;
 			}
-			if (double kappa = 0.0; chem::conductivity(table, real, kelvin, kappa)) {
+			if (double kappa = 0.0; ml >= instruments::conductivity_meter().least_ml && chem::conductivity(table, real, kelvin, kappa)) {
 				v.us_cm = kappa * 1e4; // (Stage 65: S/m to uS/cm)
 			}
 		}

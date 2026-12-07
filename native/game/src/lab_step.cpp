@@ -316,7 +316,9 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 		// a step and more; a dried cake's last film, asking a million and taking three as the air's damp refilled it,
 		// held alum's and the ammine's crucibles at 1/240 s for a third of their plays)
 		for (const Simulation::Short &x : sim->held()) {
-			if (x.used_up && x.took >= chem::GUIDE_QUANTA && x.asked > 2 * x.took) {
+			// (Stage 256) nor where what it used up is a liquid's trace of its cell: the room's dew, freezing on
+			// ice cubes as it formed, held their bench at 1/240 s for the whole of their warming
+			if (x.used_up && !x.trace && x.took >= chem::GUIDE_QUANTA && x.asked > 2 * x.took) {
 				const double share = static_cast<double>(x.took) / static_cast<double>(x.asked);
 				guide = std::min(guide, std::max(GUIDE_LEAST, static_cast<int64_t>(static_cast<double>(h) * share / GUIDE_AIM)));
 			}
