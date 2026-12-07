@@ -3150,12 +3150,15 @@ of every ray through its area, and its colour is their average (a box filter).
     fewer rays bring a frame to it and no further; Stage 187 lowered nothing then, and the stood
     tubes seen close, their scene composed in 10 ms, kept the whole budget at 60 to 100 ms a frame);
     a frame its CPU's part explains lowers nothing. The cut is judged by the frames after it that
-    still miss; raised by a quarter after
+    still miss (eight, after the two that are still the budget's before it: Stage 293), taken back
+    and held where it bought under a quarter of what it would buy a frame that is all rays; a hold
+    ends where the frames grow half again (a new load). Raised by a quarter after
     eight frames that keep it, the wait doubled when a raise is soon missed and halved when one
-    holds. Misses no cut answers (at the floor, or held after a cut that bought nothing) try a raise
-    after as many frames, judged as a cut is and taken back where the frames grow by a quarter of
-    what it would cost a frame that is all rays (Stage 293: the tubes' bench seen whole after the
-    close, 13 ms a frame at any budget, stayed at the floor where only a kept frame raised); a frame over a second (a shader's first compile) tells it nothing. What the rays find is
+    holds. Frames no cut answers (kept, or missed at the floor or held) count toward a raise as
+    well; where any of them missed, the raise is judged by what frames take past their CPU's part
+    and taken back where they grow by an eighth of what it would cost a frame that is all rays
+    (Stage 293: the tubes' bench seen whole after the close, 13 ms a frame at any budget, stayed at
+    the floor where only a kept frame raised); a frame over a second (a shader's first compile) tells it nothing. What the rays find is
     the same, over more frames: a vessel seen close settles more slowly, at some 50 ms a frame on
     the M3 Pro where the whole budget took 170. `O34`.
   - **A kept beam keeps the wall under it** (Stage 201, `docs/TDD_201_LEAN_PASS.md`): its fixed
