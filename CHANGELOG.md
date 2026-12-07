@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 279; the passes' budget held alike on every machine)
+## 0.279.0 (2026-12-07, Stage 279; the passes' budget held alike on every machine)
 
 - `docs/TDD_279_PASS_BUDGET.md` (GAME_SPEC §12.3 The pass's digest). **No behaviour**: a test's rule and its record.
   ctest `shader_compiles` (Stage 259) failed on this Mac on main's own tree: it held a pass's counts to the
