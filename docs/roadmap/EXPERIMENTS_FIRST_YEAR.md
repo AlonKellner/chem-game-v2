@@ -31,7 +31,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 7 | A carbonate decomposed | Shipped | `carbonate` |
 | 8 | Limiting reagent and percent yield | Shipped | `yield` |
 | 9 | The empirical formula of magnesium oxide | Shipped | `magnesium_oxide` (Stage 111) |
-| 10 | Gravimetric sulfate or chloride | **Partial** | `gravimetric` is chloride (AgCl). Sulfate as BaSO₄ needs a bench and tutorial; BaSO₄ and BaCl₂ exist |
+| 10 | Gravimetric sulfate or chloride | Shipped | `gravimetric` (chloride as AgCl), `sulfate` (sulfate as BaSO₄, Stage 282) |
 | 11 | The copper cycle | Shipped | `copper_cycle` |
 | 12 | Kinds of reaction; qualitative analysis; flame tests | Shipped | `qualitative`, `flames`, `precipitate`, `fizz` |
 | 13 | A strong acid's titration curve | Shipped | `titration`, `titration_curve` |
@@ -78,11 +78,11 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 54 | Atomic spectra | Shipped | `spectra`, `flames` |
 
 **Tally:**
-- 46 shipped;
-- 4 partial (10, 24, 45, 48);
+- 47 shipped;
+- 3 partial (24, 45, 48);
 - 4 missing (1, 31, 41, 53).
 
-(Stage 282 refreshed 32, 48, 49 and 51.)
+(Stage 282 shipped 10 and 32, and refreshed 48, 49 and 51.)
 
 **The canon's curriculum steps:**
 - A to I are complete, except H's Nernst slope and concentration cell (48) and G's Graham's law.

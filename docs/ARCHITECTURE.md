@@ -537,7 +537,7 @@ paragraph: a line break inside one reads as a space.
   Stage 236: `schema/` with chem-screen/1's `level` and an entry's `from` (chem-experiments/1).
   Stage 238: `schema/chem-settings-1.json`; the command `rules`; chem-journal/1's `player`.
   Stage 243: chem-settings/1's `replay_folders`.
-  Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`.
+  Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).

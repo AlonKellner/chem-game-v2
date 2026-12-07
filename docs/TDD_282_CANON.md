@@ -61,7 +61,25 @@ at 0 °C they are 3 % off at 1 mol/kg (Stage 71).
 
 ## 2. Sulfate by weight (experiment 10)
 
-(Next.)
+**The experiment `sulfate`** (`data/benches/sulfate.json`, `data/tutorials/sulfate.json`) is `gravimetric`'s
+(Stage 85) with sulfate for chloride:
+- **The unknown:** 25.00 mL of sodium sulfate, 0.040 to 0.060 M, drawn by the seed. It gives 0.23 to 0.35 g of
+  barium sulfate.
+- **The reagent:** 40 mL of 0.1 M barium chloride in 0.1 M hydrochloric acid, 4 mmol of barium against at most
+  1.5 mmol of sulfate. The acid keeps carbonate from coming down with it.
+- **The procedure:** the same weighed sintered crucible, suction flask, two washes and oven at 110 °C to constant
+  mass.
+- **The answer:** m(BaSO₄) / 233.39 g/mol / 25.00 mL.
+- **The strict run:** the crucible 24.9903 g empty, 25.2356 g dried, 25.2356 g again. 0.04204 M found against a truth
+  of 0.04205 M. The frit kept every crystal.
+- **Its time at a person's pace:** about 11 minutes.
+
+**What the model leaves out, kept as it is** (`data/simplifications.json`):
+- A frit keeps every solid whatever its grain, so barium sulfate's fine crystals (`grain_um` 1) need no digestion,
+  the hot hour a real procedure gives them to grow before they will stay on a filter.
+- Nothing comes down with the precipitate: no chloride or barium chloride is occluded in it.
+
+The tutorial says neither. A later stage that models a filter's pores would add digestion.
 
 ## 3. Tests
 
@@ -69,7 +87,10 @@ at 0 °C they are 3 % off at 1 mol/kg (Stage 71).
   2 mol/kg (Stage 282)` (chem_tests).
 - `experiment boiling_point:` followed strict, its notebook's gap where the solution first flattens 0.96 K within
   15 %, the report checked within tolerance; played as a person; followed free (lab_tests).
-- `verify_golden.boiling_point` (`bench/verify/boiling_point.jsonl`), `times` (its entry in `data/times.json`).
+- `experiment sulfate:` followed strict, three weighings, constant mass, found within 1 % of the truth, none through the
+  frit, the report checked; played as a person; followed free (lab_tests).
+- `verify_golden.boiling_point`, `verify_golden.sulfate` (`bench/verify/`), `times` (their entries in
+  `data/times.json`).
 
 ## 4. Phases
 
@@ -77,8 +98,8 @@ at 0 °C they are 3 % off at 1 mol/kg (Stage 71).
 |---|---|---|
 | 1 | Clarke and Glew's elevation as a gate test | done |
 | 2 | `boiling_point`: bench, tutorial, tests, records | done |
-| 3 | The first year's status refreshed: 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51 shipped | done |
-| 4 | Sulfate by weight (10) | next |
+| 3 | The first year's status refreshed: 10 and 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51 shipped | done |
+| 4 | Sulfate by weight (10): `sulfate`, tests, records | done |
 | 5 | Records again on main after Stage 256 (the humid room) lands | waiting on 256 |
 
 ## 5. Open

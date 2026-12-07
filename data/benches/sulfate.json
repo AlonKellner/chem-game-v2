@@ -1,0 +1,153 @@
+{
+	"format": "chem-bench/2",
+	"note": "Gravimetric sulfate (GAME_SPEC §13.7, Stage 282; docs/CURRICULUM.md, experiment 10): 25.00 mL of an unknown sulfate solution (sodium sulfate, 0.040 to 0.060 M, drawn by the seed), barium sulfate brought out by barium chloride in excess in dilute hydrochloric acid, filtered into a weighed sintered glass crucible on a suction flask, washed, dried in an oven at 110 C to constant mass and weighed: [SO4 2-] = m(BaSO4) / 233.39 g/mol / 25.00 mL. The acid keeps carbonate from coming down with it; barium sulfate dissolves in none. The crucible keeps its cake wet until it is dried.",
+	"readings": "instruments",
+	"seed": 10,
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "analytical",
+			"at": [
+				36,
+				27
+			]
+		},
+		{
+			"id": "sample",
+			"kind": "vessel",
+			"glassware": "bottle",
+			"volume_ml": 500,
+			"wall": "glass",
+			"wall_g": 300,
+			"at": [
+				14,
+				22
+			],
+			"label": "a sulfate solution, unknown",
+			"contents": {
+				"water": {
+					"g": 250
+				},
+				"sodium_sulfate_aq": {
+					"mol": [
+						0.01,
+						0.015
+					]
+				}
+			}
+		},
+		{
+			"id": "beaker",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				17,
+				22
+			],
+			"label": "precipitation beaker"
+		},
+		{
+			"id": "pipette",
+			"kind": "vessel",
+			"glassware": "pipette",
+			"volume_ml": 25,
+			"wall": "glass",
+			"wall_g": 20,
+			"at": [
+				20,
+				15
+			],
+			"label": "25 mL pipette"
+		},
+		{
+			"id": "barium",
+			"kind": "vessel",
+			"glassware": "bottle",
+			"volume_ml": 500,
+			"wall": "glass",
+			"wall_g": 300,
+			"at": [
+				22,
+				22
+			],
+			"label": "barium chloride, 0.1 M, in 0.1 M hydrochloric acid",
+			"contents": {
+				"water": {
+					"g": 250
+				},
+				"barium_chloride_aq": {
+					"mol": 0.025
+				},
+				"hydrochloric_acid_aq": {
+					"mol": 0.025
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "bottle",
+			"volume_ml": 500,
+			"wall": "glass",
+			"wall_g": 300,
+			"at": [
+				25,
+				22
+			],
+			"label": "wash water",
+			"contents": {
+				"water": {
+					"g": 400
+				}
+			}
+		},
+		{
+			"id": "crucible",
+			"kind": "vessel",
+			"glassware": "filter_crucible",
+			"volume_ml": 30,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				28,
+				16
+			],
+			"label": "filter crucible, P16, dried"
+		},
+		{
+			"id": "flask",
+			"kind": "vessel",
+			"glassware": "conical_flask",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [
+				28,
+				23
+			],
+			"label": "suction flask"
+		},
+		{
+			"id": "oven",
+			"kind": "oven",
+			"celsius": 110,
+			"conductance": 0.3,
+			"at": [
+				32,
+				24
+			]
+		}
+	]
+}

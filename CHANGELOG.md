@@ -10,7 +10,11 @@
     ebullioscopic constant (0.48 against an ideal 0.512). The first bench with two burners.
   - **Boiling points held to a measurement**: the model's elevation against Clarke and Glew 1985 at 0.5, 1 and
     2 mol/kg, within 0.7 % (`measured:`, DATA_SOURCES "Boiling points of solutions").
-  - The first year's status refreshed: 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51 shipped.
+  - **The experiment `sulfate`** (experiment 10): an unknown sodium sulfate's barium sulfate, brought out by barium
+    chloride in dilute acid, filtered into a weighed crucible, washed, dried to constant mass and weighed (0.04204 M
+    found against 0.04205).
+  - The first year's status refreshed: 10 and 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51
+    shipped.
 ## 0.280.0 (2026-12-07, Stage 280; a play's frames on the screen's clock)
 
 - `docs/TDD_280_FRAME_CLOCK.md` (GAME_SPEC §12.3; Stage 253's Open). Every digest, record, session and picture as it

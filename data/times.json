@@ -322,6 +322,11 @@
 			"reading_s": 196.0,
 			"minutes": 5
 		},
+		"sulfate": {
+			"screen_s": 373.3,
+			"reading_s": 298.5,
+			"minutes": 11
+		},
 		"syringes": {
 			"screen_s": 20.9,
 			"reading_s": 221.5,

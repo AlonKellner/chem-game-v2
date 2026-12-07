@@ -423,6 +423,13 @@
 			"tutorial": "tutorials/gravimetric.json"
 		},
 		{
+			"id": "sulfate",
+			"title": "Sulfate by weight",
+			"summary": "An unknown sulfate solution's barium sulfate, brought out by barium chloride in dilute acid, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its sulfate's concentration.",
+			"bench": "benches/sulfate.json",
+			"tutorial": "tutorials/sulfate.json"
+		},
+		{
 			"id": "crystal_violet",
 			"title": "Crystal violet: a first-order decay",
 			"summary": "Measured and written down: crystal violet fading in a thousandfold excess of hydroxide, read by two spectrophotometers at 590 nm; ln A falls in a straight line, its slope k', at 0.030 and 0.015 M hydroxide held at one ionic strength: the order in hydroxide, and k2. A guess first.",
