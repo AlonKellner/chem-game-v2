@@ -76,14 +76,32 @@ alone of the bodies a kept beam's later branch meets beyond its own, the kept be
 and none is traced again (Stage 281)", marked `should_fail` until the stage makes it hold (it fails on main: 19 pixels).
 The stage adds O12 through the tubes play (§2's run: the long tier) and its self-test.
 
+## 5. The guard, built (commit e43f0ce3), and what it costs
+
+- **Built**: `RayMet`'s and `Beam`'s `gset` (the bodies whose light a beam's legs brought as light, up to four; Stage 169's
+  one body met again folded in), kept in the record's vec4s 20 y, 21 w, 22 w (no larger: its layers and ways now share 20
+  x); each body's light's tag made by the scene's composing (`BUBBLES_DRAWN` w: its rows exactly, its temperatures, its
+  glow and bubbles); the colours behind a body out of its beam key. `kept_fresh` (O12) takes a record whose guard has
+  moved as not kept (a pixel not read at a frame keeps its record until its next read, which traces it).
+- **O12 holds**: the hand-made case (34 beams of 341 pixels traced again, none stale; its self-test, the tags left as
+  they were, fires) and the tubes played on (82 checks, 70,280 pixels holding kept beams).
+- **What it costs** (`chem_tool study pass --build double`, against main): the bench 0.45 % fewer rays (the pour), the
+  nested bench 1.7 % more, **Le Chatelier's tubes 53 % more** (beams traced 20,339 to 70,503; at `close`, zoomed on the
+  bath, 15,258 to 62,457): the tubes' colours move at every step of the lab, and an exact tag moves with them, so every
+  beam of the bath whose branch meets a tube is traced at nearly every read. And each such pixel's history starts again
+  (a beam traced again counts as its rays having moved): at `close` 21 to 25 pixels of 32,400 are visibly apart from
+  main's (the worst 20 on the eye metric), against 1.8 at most for the light main kept stale.
+- **Tried, not kept**: a beam traced again for its guard alone held as a held one is for its history (`beam_relit`):
+  33 pixels went 160 apart on the eye metric (`wip/stage-281/relit.patch`; not understood).
+
 ## Phases
 
 | Phase | Topic | Status |
 |---|---|---|
 | 281.0 | The study (§2), the case (§4), the design (§3: (b), the user's) | done |
-| 281.1 | The kept record's guard: `ray_met`, `keep_beam`/`kept_beam`, `beam_trace`; after Stage 287. First measured: the beams it traces again where a body of the same layer changes colour | |
-| 281.2 | The colours out of the beam key (`optics_scene.cpp`), the history key as it is | |
-| 281.3 | O12 through the tubes play; the GPU: O4, the frames' cost | |
+| 281.1 | The kept record's guard: `ray_met`, `keep_beam`/`kept_beam`, `beam_trace` (69: none of it in 287's diff) | built (§5) |
+| 281.2 | The colours out of the beam key (`optics_scene.cpp`), the history key as it is | built (§5) |
+| 281.3 | O12 through the tubes play (done); its cost in the tubes (§5: to decide); the GPU: O4, the frames' cost | |
 
 The study's switches (the colours left out of the beam key, the beams counted at each mark, the field apart in O12) are
 not in the tree: `~/Library/Caches/chem-game-v2/wip/stage-281/study.patch`.
