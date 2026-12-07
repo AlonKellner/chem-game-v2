@@ -32,7 +32,9 @@ auto Lab::Impl::detect(bool quiet) -> void {
 				const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(k) });
 				held += !def.wall ? grams(x.cell, SpeciesId{ static_cast<int32_t>(k) }) : 0.0;
 			}
-			if (!quiet && held > tray_g + 0.01) {
+			// (Stage 264: what runs down a vessel's outside to it is told once, as it runs over: lab_brim.cpp)
+			const bool coats = std::any_of(items.begin(), items.end(), [](const Item &y) { return y.coat.index >= 0 && (!y.coat_runs.empty() || !y.foot.aloft.empty()); });
+			if (!quiet && !coats && held > tray_g + 0.01) {
 				note(Notice::Warning, "tray", text_of("%.2f g spilled into the tray: a vessel overflowed, or broke", held - tray_g));
 			}
 			tray_g = held;

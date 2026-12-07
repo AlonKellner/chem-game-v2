@@ -71,11 +71,17 @@ std::vector<Place> down(const glass::Vessel &g, double stop) {
 	if (up.size() < 2) {
 		return out;
 	}
+	// (the lowest the outside comes to from each place down to the axis: where the way reaches it, it is at its foot, and
+	// it leaves the glass there: a flat base's edge, not across under it)
+	std::vector<double> lowest(up.size());
+	for (size_t i = 0; i < up.size(); ++i) {
+		lowest[i] = i > 0 ? std::min(lowest[i - 1], up[i].y) : up[i].y;
+	}
 	out.push_back(Place{ up.back().r, up.back().y, 1.0 });
 	for (size_t i = up.size() - 1; i-- > 0;) {
 		const glass::Point &a = up[i + 1], &b = up[i];
-		if (b.y > a.y + 1e-9) {
-			break; // the outside rises again: its foot was the last
+		if (b.y > a.y + 1e-9 || a.y <= lowest[i] + 1e-9) {
+			break; // the outside rises again, or goes no lower: its foot was the last
 		}
 		const double len = std::hypot(b.r - a.r, b.y - a.y);
 		const double sine = len > 0.0 ? (a.y - b.y) / len : 1.0;
@@ -94,7 +100,10 @@ double seconds(const Liquid &liquid, const std::vector<Place> &way, double q) {
 	for (size_t i = 1; i < way.size(); ++i) {
 		const double len = 0.01 * std::hypot(way[i].r - way[i - 1].r, way[i].y - way[i - 1].y);
 		const double most = PI * 0.01 * 0.5 * (way[i].r + way[i - 1].r); // half its wall's round
-		const double v = speed(liquid, q, way[i].sin_alpha, most);
+		// no faster than it could have fallen there from the brim, over which it came at COMES_OVER (the law above has
+		// no inertia: a great flow would run down faster than a fall)
+		const double fallen = 0.01 * (way.front().y - 0.5 * (way[i].y + way[i - 1].y));
+		const double v = std::min(speed(liquid, q, way[i].sin_alpha, most), std::sqrt(COMES_OVER * COMES_OVER + 2.0 * G * std::max(fallen, 0.0)));
 		t += v > 0.0 ? len / v : 0.0;
 	}
 	return t;

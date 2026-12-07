@@ -2836,3 +2836,35 @@ derived, of the disturbances on a thread ...`: the relation's greatest, searched
 sqrt(σ / ρ a³)); one wavelength of the thread a drop gives its radius, `(3π / 2ka)^(1/3) a = 1.89 a`. Confidence: high
 for a thin liquid; a viscous thread's fastest wavelength is longer (not modelled).
 
+
+## Over the brim (Stage 264)
+
+GAME_SPEC §11, Over the brim. Read 2026-12-06. `lab/surface.hpp` (`brim`), `lab/rivulet.hpp`. No number of this
+stage is in `data/`: the laws are theory, and the two choices below are numbers in the code.
+
+**The brim's hold (theory).** A liquid's edge stays pinned at a sharp edge while its surface leaves it at no more than
+`θ + 90°` past the wetted face, θ its angle with the glass (Gibbs' inequality; J. F. Oliver, C. Huh and S. G. Mason,
+"Resistance to spreading of liquids by sharp edges", J. Colloid Interface Sci. 59 (1977) 568–581, the abstract read:
+their measured edges hold to the inequality within some degrees). With Laplace's first integral (Stage 165) the middle
+of a wide mouth then stands `l sqrt(2 (1 + sin θ))` over the brim, `l` the capillary length: water on clean glass
+3.86 mm. No measured height of a liquid over a brim was read (Towell and Rothfeld's and Ataki and Bart's tables were
+not readable). Held by `brim: the middle stands l sqrt(2 (1 + sin theta)) ...` and `brim: a wide mouth holds its level
+less its edge's ...` (`test_rivulet.cpp`). Confidence: medium; a real brim is not a perfect edge, and a dusty or
+chipped one lets go sooner (not modelled).
+
+**A rivulet's width and speed (theory).** A thin rivulet on a wall at α from the level, meeting the dry glass at β,
+is a section of a parabola in the small-flux limit: `Q = 4 ρ g sin α β³ a⁴ / (105 μ)` (D. R. Duffy and H. K.
+Moffatt, Chem. Eng. J. 60 (1995) 141–146, not read; S. K. Wilson and B. R. Duffy, J. Eng. Math. 42 (2002) 359–372,
+eqs. 55–60, read, whose full form `F(ma)` is the law at any width on a wall under π/2). Held by `rivulet: its flux
+is Duffy and Moffatt's small-flux limit ...`: the limit against the full form at `ma` 0.02 to 0.1 (within half a
+percent). One as wide as its wall is round is that wall's falling film (Nusselt; R. B. Bird, W. E. Stewart and E. N.
+Lightfoot, Transport Phenomena §2.2): its mean speed `g sin α h² / 3ν`. Confidence: medium for water on glass at a
+few millilitres a second; nothing measured of a rivulet down a beaker was read.
+
+**Two choices (design; no source).**
+- `LEAST_BETA`, 5°: a liquid that wets glass wholly keeps no angle with it; its rivulet's angle with the dry glass
+  (the lab's own, Stage 165) is taken at 5° at least. A smaller angle makes a wider, thinner, slower rivulet.
+- `COMES_OVER`, 0.14 m/s: the law above has no inertia, so a great flow would run down faster than a fall. A
+  rivulet's speed is held to what a fall from the brim would give, coming over at the speed of a millimetre's fall
+  (about what a bulge some millimetres over its edge gives). At a few millilitres a second it binds; at a trickle it
+  does not.

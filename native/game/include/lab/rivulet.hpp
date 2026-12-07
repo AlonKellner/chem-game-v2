@@ -41,6 +41,10 @@ struct Place {
 	double r = 0.0, y = 0.0, sin_alpha = 1.0;
 };
 std::vector<Place> down(const glass::Vessel &g, double stop = -1.0);
+// How long it takes to run down that way carrying `q`, s: at the law's speed, but no faster than a fall from the brim
+// would bring it, coming over at COMES_OVER (m/s: a fall of a millimetre's speed, about what a bulge's few millimetres
+// over its edge give; a design number)
+inline constexpr double COMES_OVER = 0.14;
 // How long it takes to run down that way carrying `q`, s
 double seconds(const Liquid &liquid, const std::vector<Place> &way, double q);
 

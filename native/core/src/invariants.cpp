@@ -1482,7 +1482,9 @@ Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 				at = next.empty() ? -1 : next.front();
 			}
 		}
-		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > m.column_volume * (1.0 + 1e-9))) {
+		// (Stage 264: an open top holds its brim's over the column's volume, as overflow() lets it)
+		const double holds = m.column_volume + (m.sealed ? 0.0 : m.brim);
+		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > holds * (1.0 + 1e-9))) {
 			char buffer[240];
 			std::snprintf(buffer, sizeof buffer, "L1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 and holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
 					static_cast<long long>(top), m.column_volume, m.volume, held);

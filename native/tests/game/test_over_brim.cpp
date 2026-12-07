@@ -4,6 +4,7 @@
 #include "chem/world.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/surface.hpp"
 #include "lab/ui.hpp"
 
@@ -116,6 +117,94 @@ TEST_CASE("over the brim: a dish held up over a burner and filled past its brim 
 	CHECK(tray > 10.0);
 	CHECK(dish + tray == doctest::Approx(80.0).epsilon(2e-3));
 	CHECK(water_everywhere(ui->lab()) == doctest::Approx(all0).epsilon(2e-3));
+}
+
+namespace {
+
+struct Box {
+	int body = -1;
+	float x = 0, y = 0, w = 0, h = 0;
+	float foot() const { return y + h; }
+};
+
+Box box(const lab::OpticsScene &scene, const std::string &id) {
+	namespace L = lab::optics_layout;
+	Box out;
+	out.body = lab::optics_body(scene, id);
+	if (out.body >= 0) {
+		const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + out.body * L::BODY_VECS + L::RECT) * 4];
+		out.x = rect[0];
+		out.y = rect[1];
+		out.w = rect[2];
+		out.h = rect[3];
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past its brim is drawn as it runs, on its right, from its brim down to the bench: its front goes down a little each frame and never back; the pour stopped, its top runs down after it, and it is gone when the last of it has run off (Stage 264)") {
+	auto ui = open("data/benches/specific_heat.json");
+	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const Box dish = box(ui->optics(), "dish");
+	REQUIRE(dish.body >= 0);
+	must(*ui, R"({"do": "hold", "item": "cold", "over": "dish"})");
+	must(*ui, R"({"do": "pour", "from": "cold", "rate": 0.86})");
+	// the longest stretch drawn (what the dish's water's warming lets over, a few nanolitres a step, is a dot)
+	const auto longest = [&]() {
+		Box out;
+		for (int k = 0; k < 4; ++k) {
+			const Box b = box(ui->optics(), "dish~coat" + std::to_string(k));
+			out = b.body >= 0 && b.h > out.h ? b : out;
+		}
+		return out;
+	};
+	float front = -1.0f, top = -1.0f, most_front = 0.0f, most_top = 0.0f, widest = 0.0f;
+	int drawn = 0;
+	for (int f = 0; f < 60 * 16; ++f) {
+		const bool pouring = f < 60 * 6;
+		if (f == 60 * 6) {
+			must(*ui, R"({"do": "unpour", "item": "cold"})");
+		}
+		ui->frame(1.0 / 60.0);
+		const Box coat = longest();
+		if (coat.body < 0 || coat.h < 1.0f) {
+			continue;
+		}
+		++drawn;
+		// on the dish's right, along its outside: from its brim down to its foot
+		CHECK(coat.x > dish.x + 0.5f * dish.w);
+		CHECK(coat.x < dish.x + dish.w + 2.0f);
+		CHECK(coat.y >= dish.y - 2.0f);
+		CHECK(coat.foot() <= dish.foot() + 2.0f);
+		widest = std::max(widest, coat.w);
+		if (pouring) {
+			if (front >= 0.0f) {
+				CHECK_MESSAGE(coat.foot() >= front - 0.5f, "frame " << f << ": its front went back up, " << front << " to " << coat.foot());
+				most_front = std::max(most_front, coat.foot() - front);
+			}
+			front = coat.foot();
+		} else if (f >= 60 * 6 + 30 && coat.h > 0.1f * dish.h) {
+			// (the pour's, once what was in the air of its stream as it stopped has landed and run over too; what the dish's
+			// water lets over as it warms after, a few nanolitres a step, creeps down at its own pace from the brim, as thin
+			// as anything is drawn)
+			if (top >= 0.0f) {
+				CHECK_MESSAGE(coat.y >= top - 0.5f, "frame " << f << ": its top went back up, " << top << " to " << coat.y);
+				most_top = std::max(most_top, coat.y - top);
+			}
+			top = coat.y;
+		}
+	}
+	MESSAGE("the dish " << dish.w << " by " << dish.h << " px; its rivulet drawn " << drawn << " frames, at most " << widest << " px wide; its front's most in a frame " << most_front << " px, its top's " << most_top);
+	CHECK(drawn > 60);
+	CHECK(front > dish.foot() - 3.0f); // (it came down to the bench)
+	CHECK(most_front < 0.25f * dish.h);
+	CHECK(most_top < 0.25f * dish.h);
+	const Box last = longest();
+	CHECK_MESSAGE((last.body < 0 || last.h < 0.1f * dish.h), "ten seconds after the pour, a stretch " << last.h << " px long");
 }
 
 TEST_CASE("over the brim: a lab saved with liquid on a wall loads and goes on as it would (Stage 264)") {

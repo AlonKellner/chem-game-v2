@@ -54,17 +54,45 @@ All three are theory. No measured height of a liquid over a brim was found, and 
 
 ## 3. What was measured
 
-(filled as the phases close)
+**The hold.**
+- Water stands 3.86 mm over a wide brim.
+- A 50 mL beaker (the specific heat bench's dish) holds 6.02 mL over its 74.55 mL to the brim. That 74.55 mL counts its glass, which is in its cell: 11.1 mL.
+- `over the brim: a dish filled past its brim ...`: 100 mL poured into it at once leaves 80.57 mL in the cell, its capacity and its hold. The other 30.5 mL runs onto the bench within ten seconds, every quantum accounted for.
+
+**The rivulet's run.** Down a 250 mL beaker's outside it takes 0.54 s at 0.1 mL/s and 0.14 s at 10 mL/s.
+- Without the fall's bound, 30 mL/s ran down a 50 mL beaker's 8 cm way in 0.02 s, faster than a fall. With it, the same takes 0.10 s.
+- The way first ran across the flat base to the axis. It now ends at the base's edge, the outside's lowest place.
+
+**On the screen** (`over the brim: what runs down a dish's outside as a hand pours past its brim ...`): a bottle held over the dish pours at up to 180 mL/s, falling to 8 mL/s by the sixth second.
+- The rivulet is drawn in 842 of 960 frames, 4.9 px wide at the bench's scale, from the dish's brim to its foot.
+- Its front moves at most 6.0 px a frame and never goes back up.
+- After the pour stops, the pour's stretch runs off in 0.1 s.
+- Two findings along the way:
+  - A pour lands by bursts, leaving a few steps with nothing over the brim. A length now takes in what comes within a quarter second, so the rivulet is not cut into stretches.
+  - The dish's water, warming, lets a few nanolitres over every other step. That is one length, about 50 µm wide, drawn at the least width anything is drawn at (§12.3), creeping down over some 170 s.
+
+**Notices.** Before, the tray's notice ("spilled into the tray") fired every time the tray gained 0.01 g. A rivulet brings it its liquid over seconds, so in dumas it fired 340 times. Now there is one notice as a vessel runs over ("ran over its brim"), and the tray's notice is silent while a coat runs to it.
+
+**L1.** A column's top (a burette's, ksp) may now hold over its column's volume within its brim. L1 had not been told and stopped ksp's strict run. L1 now holds it to `column_volume + brim`, with a self-test.
 
 ## Open
 
-(filled as the phases close)
+- **The bulge is not drawn.** What stands over the brim is in the cell, but the pass draws a vessel's liquid inside its glass: `trace::Inside` is cut by the inside's profile up to the brim. A body over the mouth needs:
+  - an edge piece pinned at the brim's outer edge, at the law's arc;
+  - its join with the inside's surface.
+
+  For a later stage.
+- **Where it lets go.** It always lets go on the screen's right. A beaker's spout, and a turned vessel's low side, where a real one lets go first, are not modelled. A turned vessel's coat is not drawn.
+- **A balance's pan.** A vessel standing on a balance lets its coat go to the tray, not the pan, so the balance does not read what runs down.
+- **A bulged vessel sealed.** Its hold is then nothing, and what stood over it spills at the step's end.
+- **The sheet and the rivulet.** A rivulet as wide as half its wall's round becomes that wall's sheet (Nusselt), and their speeds do not meet at the width where they change over. Only flows of tens of millilitres a second reach it, and the fall's bound binds there first.
+- **A trickle drawn at the least width.** A nanolitre-a-step trickle is drawn as thick as anything is (half a pixel and a little, Stage 172), not at its own tenth of a pixel.
 
 ## What was done
 
 | Phase | Work | State |
 |-------|------|-------|
-| 264.1 | The kernel: `brim`, `spill_to`, `overflow()`, V2, save; `chem_tests` (and under the sanitizers) | |
-| 264.2 | The lab: the hold's law, `set_brims`, the coat, the rivulet's run and where it ends; data rows and gate tests | |
-| 264.3 | The screen: the bulge, the rivulet, the foot's drops; the smoothness sweep's rows | |
+| 264.1 | The kernel: `brim`, `spill_to`, `overflow()`, V1, V2, L1 (a column's top), save; `chem_tests` (and under the sanitizers) | done (the sanitizers' run at the close) |
+| 264.2 | The lab: the hold's law, `set_brims`, the coat, the rivulet's run (no faster than a fall) and where it ends (the outside's lowest place); one notice as a vessel runs over; data rows and gate tests | done |
+| 264.3 | The screen: the rivulet and the foot's drops; a person-paced test (a hand's pour past the brim, frame by frame). The bulge: Open | done |
 | 264.4 | Records; docs; the commit gate; play-ready; the pre-land; the user's look | |

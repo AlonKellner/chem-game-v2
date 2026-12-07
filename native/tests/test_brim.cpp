@@ -146,3 +146,53 @@ TEST_CASE("brim: V2 holds an open cell to its volume and its brim; V1 to no gas 
 	t.after.cells[beaker].amount[static_cast<size_t>(builtin::nitrogen.index)] += 1000000000; // a millimole of air in it
 	CHECK(!check_V1(x->sim.world().species(), t).empty());
 }
+
+TEST_CASE("brim: a column's top holds its column's volume and its brim; L1 holds it there (Stage 264)") {
+	// a 250 mL beaker of three layers, 245 mL of water in it, 20 mL more poured in; its brim 10 mL, its coat its spill
+	World::Builder b(builtin_species());
+	const CellId air = b.add_cell("air");
+	const CellId top = b.add_rigid_cell("beaker", 250e-6);
+	const CellId jug = b.add_cell("jug");
+	const CellId coat = b.add_cell("coat");
+	const SpeciesDef &water = builtin_species().species(builtin::water);
+	b.set_amount(air, builtin::nitrogen, mol(10.0)).set_temperature(air, 298.15);
+	b.add_edge(top, air, PHASES_GAS);
+	b.set_amount(top, builtin::water, mol(245e-6 / water.molar_volume)).set_temperature(top, 298.15);
+	b.set_amount(jug, builtin::water, mol(20e-6 / water.molar_volume)).set_temperature(jug, 298.15);
+	CellId over = top;
+	for (int i = 0; i < 3; ++i) {
+		const CellId layer = b.add_layer_cell("beaker layer " + std::to_string(i + 1));
+		b.add_column_edge(layer, over);
+		over = layer;
+	}
+	b.set_column(top, 3.14159265358979 * 0.033 * 0.033);
+	b.set_spill(air);
+	b.set_spill_to(top, coat);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Simulation sim(std::move(*built), {});
+	EdgeId pour;
+	REQUIRE(sim.world().connect_drain(jug, top, &pour) == Refusal::None);
+	REQUIRE(sim.world().set_drain(pour, 10e-6, 1.0) == Refusal::None);
+	REQUIRE(sim.world().set_brim(top, 10e-6) == Refusal::None);
+	StepTrace last;
+	for (int i = 0; i < 60 * 3; ++i) {
+		last = sim.step();
+		const Violations v = check_all(sim.world().species(), last, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+	}
+	const World &w = sim.world();
+	// (the column: every cell but the room's air, the jug and the coat; it grows its layers as it needs)
+	double held = 0.0;
+	for (size_t c = 0; c < last.after.cells.size(); ++c) {
+		const CellId id{ static_cast<int32_t>(c) };
+		held += id == air || id == jug || id == coat ? 0.0 : water_ml(w, id);
+	}
+	MESSAGE("245 + 20 mL into a 250 mL column with a 10 mL brim: the column " << held << " mL, its coat " << water_ml(w, coat));
+	CHECK(held == doctest::Approx(260.0).epsilon(1e-6));
+	CHECK(water_ml(w, coat) == doctest::Approx(5.0).epsilon(1e-5));
+	// L1's self-test: its brim less than what stands over the column's volume
+	last.meta[static_cast<size_t>(top.index)].brim = 5e-6;
+	CHECK(!check_L1(w.species(), last).empty());
+}

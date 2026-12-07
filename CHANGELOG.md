@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-06, Stage 264; over the brim and down the wall)
+
+- `docs/TDD_264_OVER_THE_BRIM.md` (GAME_SPEC §6 Overflow, §11 Over the brim; the roadmap's T-LIQ-4, R-LIQ-4).
+  - **The brim holds** what its liquid's tension holds over it (Gibbs' edge with Laplace's first integral): water
+    stands 3.9 mm over a wide brim, a 50 mL beaker some 6 mL, less as a vessel turns (cos² of its turn).
+  - **What is past it runs down the outside** as one rivulet on the screen's right, at its width and speed (Duffy and
+    Moffatt's law, no faster than a fall from the brim): into a bath the vessel stands in, onto the bench (the tray),
+    into the vessel it stands on, or, held up, off its foot as drops or a stream onto what is under it. Its liquid is
+    on the wall meanwhile (`<vessel>~coat`), saved and digested.
+  - **In the kernel**: an open cell, or a column's top, holds its brim over its volume and spills the rest to its own
+    spill (`CellMeta::brim`, `spill_to`); V1, V2 and L1 hold it there.
+  - **One notice** as a vessel runs over, for as long as some is on its wall; the tray's notice says nothing more of
+    what a rivulet brings it.
+  - **Records**: only where a vessel comes to its brim. (filled at the records' close)
+
 ## 0.261.0 (2026-12-06, Stage 261; a vessel's layers painted flat)
 
 - `docs/TDD_261_FLAT_LAYERS.md`. **Every digest, record and session as it was**: the room drawn flat alone (before the

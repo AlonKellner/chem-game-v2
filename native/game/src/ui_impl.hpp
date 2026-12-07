@@ -780,6 +780,7 @@ struct Ui::Impl {
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
 	static constexpr int DROPS_MOST = 6; // (Stage 174) so many of a tip's drops in the air are drawn, the first that left first
 	static constexpr int TAILS_MOST = 6; // (Stage 174) and so many stretches of its streams in the air at once
+	static constexpr int COATS_MOST = 4; // (Stage 264) and so many stretches of its rivulet down its outside
 	static constexpr int BROKEN_MOST = 16; // and so many of the drops a stream has broken into, from where it breaks
 	// (Stage 208) two bits of a stream are one liquid on the screen where no concentration differs by more than this
 	// share of the greater (a fiftieth: under what the eye tells in a thin stream)

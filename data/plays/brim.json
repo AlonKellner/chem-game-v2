@@ -1,0 +1,23 @@
+{
+	"format": "chem-play/1",
+	"steps": [
+		{"to": "menu:experiments", "frames": 10, "button": "click"},
+		{"to": "experiment:specific_heat", "frames": 10, "button": "click"},
+		{"to": "tutorial:strict", "frames": 10, "button": "click"},
+		{"do": {"do": "pour", "from": "cold", "to": "dish", "ml": 55}},
+		{"do": {"do": "hold", "item": "cold", "over": "dish"}},
+		{"to": "item:dish@0.5,0.5", "frames": 10},
+		{"frames": 6, "zoom": 1.25},
+		{"frames": 6, "zoom": 1.25},
+		{"frames": 6, "zoom": 1.25},
+		{"frames": 6, "zoom": 1.25},
+		{"frames": 6, "zoom": 1.25},
+		{"rest": true, "frames": 120, "mark": "settled", "shot": "brim-before"},
+		{"do": {"do": "pour", "from": "cold", "rate": 0.86}},
+		{"frames": 90, "mark": "running", "shot": "brim-running"},
+		{"frames": 120, "mark": "running", "shot": "brim-slower"},
+		{"do": {"do": "unpour", "item": "cold"}},
+		{"frames": 60, "mark": "held", "shot": "brim-held"},
+		{"frames": 10, "mark": "held"}
+	]
+}

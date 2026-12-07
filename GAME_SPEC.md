@@ -2383,13 +2383,14 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   m³, set by the lab before each step: the hold of the liquid it has); a column, its column's volume and its top's.
   What is past that spills to the cell's own **spill** (`CellMeta::spill_to`: its vessel's coat), or the world's
   where it has none. V2 holds a rigid cell to its volume and its brim.
-- **Where it lets go.** What passes the hold runs over the brim where it is lowest: a beaker's spout, a turned
-  vessel's low side, an upright vessel's side away from the viewer's left (the screen's right, a design choice).
-  From there it runs down the outside as **one rivulet**, along the glass's outside profile.
+- **Where it lets go.** What passes the hold runs over an upright vessel's brim on the screen's right (a design
+  choice; a beaker's spout and a turned vessel's low side, where a real one lets go first, are planned). From there
+  it runs down the outside as **one rivulet**, along the glass's outside profile, to the outside's lowest place.
 - **The rivulet** (`lab/rivulet.hpp`). A thin stream on a wall at `α` from the level is a section of a parabola,
   half as wide as `a`, as deep in the middle as `β a / 2`, `β` its angle with the dry glass: it carries `Q = 4 ρ g
   sin α β³ a⁴ / (105 μ)` (Duffy and Moffatt's, the small-flux limit at any slope; Wilson and Duffy's restatement). So its width at each place is the flow's, its liquid's and the wall's slope's; its
-  mean speed `Q / A`, `A = (2/3) β a²`; the time down the wall the sum of each part's length over that speed.
+  mean speed `Q / A`, `A = (2/3) β a²`, but no faster than a fall from the brim would bring it (the law has no
+  inertia), coming over at 0.14 m/s (a design number); the time down the wall the sum of each part's length over that speed.
   A liquid that wets glass wholly has no `β`: its rivulet is taken at `β` no less than 5° (a design number); one as
   wide as the wall is round is the wall's sheet (it is no wider). What runs down is **on the wall**: its matter in
   the vessel's coat (`<vessel>~coat`, made the first time it lets go; a cell its liquid passes through, like the air
@@ -2400,13 +2401,15 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   stand, a balance's pan raised over the bench): it gathers at its foot, the lowest of its outside, and leaves it as
   a lip's liquid leaves (the drops and streams above, from a rim the liquid's own length), onto what is under it, or
   the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it.
-- **Seen** (§12): the liquid over the brim as the surface's shape over the mouth, its middle level and its edge
-  the law's arc down to the brim's outer edge; the rivulet on the outside wall at its width, from the brim to where
-  it ends; at a raised foot, the drops or stream under it as any lip's. It comes and goes at width nothing: the
-  first liquid over the brim widens it from zero, and the last that runs down narrows it to zero (R-LIQ-8).
+- **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), from
+  the brim to where it ends, each stretch that came over with no gap one body, as wide along it as what came over
+  when; at a raised foot, the drops under it as any lip's. It comes and goes at width nothing: the first liquid over
+  the brim widens it from zero, and the last that runs down narrows it to zero (R-LIQ-8). Planned: the liquid over
+  the brim as the surface's shape over the mouth, its middle level and its edge the law's arc down to the brim's
+  outer edge (the pass draws a vessel's liquid inside its glass alone: TDD_264 Open); a turned vessel's rivulet.
 - **Kept.** Every quantum is in the vessel, on its wall, in the air or where it landed (M1, E1); the vessel holds
-  its own and its brim's (V2); the bulge drawn holds what stands over the brim (H1); nothing jumps as a vessel fills
-  past its brim or turns (H3). Saved (the cell's `brim` and `spill_to`, the vessel's `coat`) and digested; a lab
+  its own and its brim's (V2), a column's top too (L1); nothing jumps as a vessel fills past its brim or turns
+  (H3). Saved (the cell's `brim` and `spill_to`, the vessel's `coat`) and digested; a lab
   in which nothing ever went over a brim saves and digests as before.
 
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).

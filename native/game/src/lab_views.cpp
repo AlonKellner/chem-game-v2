@@ -3,6 +3,8 @@
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 
+#include "lab/drops.hpp"
+#include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
 
 namespace lab {
@@ -188,6 +190,43 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 		v.leaving = cell_layer(item.pours_into >= 0 && !item.inverted ? item.cell : lowest_cell(item));
 	}
 	v.lands_into = item.lands_into;
+	// (Stage 264) what ran over its brim: on its wall, over its brim, under its foot
+	if (item.coat.index >= 0) {
+		const CellState &coat = world().snapshot_cell(item.coat);
+		const drops::Liquid of = drops::of(table, coat, kelvin(item.coat));
+		const rivulet::Liquid riv = rivulet::of(of.density, of.viscosity, surface::of(table, coat, kelvin(item.coat)).dry_cos);
+		for (const Item::Aloft &a : item.coat_runs) {
+			ItemView::Coat c;
+			c.ml = a.all_m3 * 1e6;
+			c.began_s = static_cast<double>(world().ticks() - a.began) / TICKS_PER_SECOND;
+			c.ended_s = static_cast<double>(world().ticks() - a.ended) / TICKS_PER_SECOND;
+			c.falls_s = static_cast<double>(a.falls) / TICKS_PER_SECOND;
+			const double half = rivulet::half_width(riv, a.cm_s, 1.0, 0.0);
+			c.half_cm = 100.0 * half;
+			c.deep_cm = 100.0 * 0.5 * riv.beta * half;
+			v.coat.push_back(c);
+		}
+		const CoatEnd end = coat_end(static_cast<size_t>(&item - items.data()));
+		v.coat_stop_cm = end.stop_cm;
+		v.foot_lift_cm = end.lift_cm;
+		for (const Item::Aloft &a : item.foot.aloft) {
+			ItemView::Aloft out;
+			out.ml = a.all_m3 * 1e6;
+			out.began_s = static_cast<double>(world().ticks() - a.began) / TICKS_PER_SECOND;
+			out.ended_s = static_cast<double>(world().ticks() - a.ended) / TICKS_PER_SECOND;
+			out.falls_s = static_cast<double>(a.falls) / TICKS_PER_SECOND;
+			out.open = a.open;
+			out.drop = a.drop;
+			out.cm_s = a.cm_s;
+			out.made.liquid_ml = a.m3 * 1e6;
+			v.foot_aloft.push_back(out);
+		}
+	}
+	if (item.kind == Kind::Vessel && item.cell.index >= 0 && world().meta(item.cell).brim > 0.0) {
+		const CellMeta &meta = world().meta(item.cell);
+		const Fill f = fill(item);
+		v.liquid_over_ml = f.defined ? std::max(f.condensed - (meta.column_volume > 0.0 ? meta.column_volume : meta.volume), 0.0) * 1e6 : 0.0;
+	}
 	if (item.pours_into >= 0 && item.inverted) {
 		v.pours_ml_s = item.streams_m3_s * 1e6; // (what its mouth let go as a stream in the last step)
 	}

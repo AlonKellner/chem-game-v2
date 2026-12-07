@@ -124,6 +124,18 @@ struct ItemView {
 	};
 	std::vector<Aloft> aloft;
 	int lands_into = -1;
+	// (Stage 264, GAME_SPEC §11 Over the brim) What ran over its brim and is on its outside: each length as the air's are
+	// (`began_s`, `ended_s` since its first and last bit went over, `falls_s` its run down the wall) with its rivulet's
+	// half-width and its middle's depth on an upright wall (cm); `coat_stop_cm` where its rivulet ends over its base (a
+	// bath's liquid; below 0: its foot); `liquid_over_ml` what stands over its brim; held up, its foot's fall to the bench
+	// (`foot_lift_cm`, below 0: none) and what is in the air under it (`foot_aloft`).
+	struct Coat {
+		double ml = 0.0, began_s = 0.0, ended_s = 0.0, falls_s = 0.0;
+		double half_cm = 0.0, deep_cm = 0.0;
+	};
+	std::vector<Coat> coat;
+	double coat_stop_cm = -1.0, liquid_over_ml = 0.0, foot_lift_cm = -1.0;
+	std::vector<Aloft> foot_aloft;
 	bool condenser = false; // a vessel with a coolant
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): its kinetic energy and the most it can hold, J; its

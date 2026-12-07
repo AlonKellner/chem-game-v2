@@ -176,10 +176,17 @@ auto Lab::Impl::follow_coats() -> void {
 		}
 		const double q = over / dt;
 		Air::Aloft *last = x.coat_runs.empty() ? nullptr : &x.coat_runs.back();
-		if (last != nullptr && last->ended == now - step && std::fabs(q - last->cm_s) <= 0.1 * last->cm_s) {
+		// (one length with the last while it comes over within a few steps of it and as wide, within a tenth, at its rate
+		// over them all, gaps and all: a trickle that comes over every other step, as a liquid warming in it lets it, is
+		// one length, not one a step; its rate the length's mean)
+		const int64_t since = last != nullptr ? now - last->ended : 0;
+		const double mean = last != nullptr && now > last->began ? (last->all_m3 + over) / (static_cast<double>(now - last->began) / TICKS_PER_SECOND) : q;
+		// (a quarter second's gap at most: what a pour lands by, in bursts, leaves)
+		if (last != nullptr && since >= step && since <= std::max<int64_t>(4 * step, static_cast<int64_t>(TICKS_PER_SECOND / 4.0)) && last->cm_s > 0.0 && std::fabs(std::sqrt(std::sqrt(mean / last->cm_s)) - 1.0) <= 0.1) {
 			last->m3 += over;
 			last->all_m3 += over;
 			last->ended = now;
+			last->cm_s = mean;
 			continue;
 		}
 		if (x.coat_runs.size() >= static_cast<size_t>(ALOFT_MOST)) {
@@ -189,6 +196,10 @@ auto Lab::Impl::follow_coats() -> void {
 			a.all_m3 += b.all_m3;
 			a.ended = b.ended;
 			x.coat_runs.erase(x.coat_runs.begin() + 1);
+		}
+		if (x.coat_runs.empty() && x.foot.aloft.empty()) {
+			// (its wall was dry: it begins to run over; one notice for as long as some is on its wall)
+			note(Notice::Warning, x.id, x.id + " ran over its brim: what is past it runs down its outside");
 		}
 		const CoatEnd end = coat_end(k);
 		const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat));
