@@ -1,7 +1,9 @@
 # (Stage 192, docs/WORKFLOW.md "CI") Main's verification on GitHub's runners (beside tools/verify_main.py's in
 # shadow): every entry under the sanitizers once main has been quiet QUIET_S, on main's newest commit not yet
 # verified; every week every entry with the result cache off (what a cache could miss). The check
-# `asan (full) / verdict`. (Stage 263) Beside it, macOS's one automated run: its smoke (`macos smoke`).
+# `asan (full) / verdict`. (Stage 263) Beside it, macOS's one automated run: its smoke (`macos smoke`). (Stage 275)
+# And the smoke on Windows and Linux and the determinism probe, once main is quiet, no longer after every land (a land
+# minutes after another made both twice; CI's usage, tools/ci.py usage).
 name: verify-main
 on:
   schedule:
@@ -72,3 +74,19 @@ jobs:
     uses: ./.github/workflows/smoke.yml
     with:
       os: macos
+
+  # (Stage 275) once a quiet main is verified: Windows' and Linux's smoke, the determinism probe (never red: its jobs
+  # continue on error, as before)
+  smoke:
+    name: smoke
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    uses: ./.github/workflows/smoke.yml
+    with:
+      os: windows-linux
+
+  determinism:
+    name: determinism
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    uses: ./.github/workflows/determinism.yml
