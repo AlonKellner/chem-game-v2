@@ -6305,9 +6305,9 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
 slider answers the arrows, and a reading is said once it settles.
 
 - **A colour named**: what the readout shows of a thing (§13.1: the item under the pointer, chosen or carried) says
-  its colour as drawn, "colour: blue-green, lightness 62":
+  its colour as drawn, "colour: bluish green, lightness 62":
   - *what is named*: what reaches the eye from a small disc (the probe's, §12) at the centre of what the thing holds
-    (a vessel's contents; a vessel empty, a solid or a part: its body's centre), read by the probe's own sampling
+    (a vessel's contents; a vessel empty: its body's centre; only vessels so far, the TDD's Open), read by the probe's own sampling
     through the pass's per-pixel source under the room's light: what the screen shows there, its glass, its depth
     and what lies behind it included;
   - *its name*: the nearest of a fixed list of everyday names (about thirty, from a published system: the TDD and
