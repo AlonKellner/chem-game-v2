@@ -317,11 +317,16 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	return std::unique_ptr<Ui>(new Ui(std::move(impl)));
 }
 
+int64_t Ui::pointer_presses() const {
+	return impl_->pointer_presses;
+}
+
 void Ui::pointer(float x, float y, bool down, int mods) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	if (down && !m.down && !m.kb_pressing) {
 		m.kb_shown = false; // (Stage 262: a pointer's press: the keyboard's ring away until a key moves it)
+		++m.pointer_presses; // (Stage 288)
 	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it

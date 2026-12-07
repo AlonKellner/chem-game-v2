@@ -8,6 +8,7 @@
 #include "lab/lab.hpp"
 #include "lab/spectro.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
 
 #include "chem/math.hpp"
 #include "chem/optics.hpp"
@@ -293,4 +294,23 @@ TEST_CASE("D31's readout: a liquid's curve and its peak's words drawn under its 
 	}
 	CHECK_MESSAGE(faults.empty(), faults);
 	CHECK(read >= 3);
+}
+
+TEST_CASE("D31's keys way: the fizz experiment played to its end by keys alone at a person's pace; its self-test: a pointer pressed in it is found (Stage 288)") {
+	const std::string bench = read(std::string(CHEM_REPO_ROOT) + "/data/benches/fizz.json"), tutorial = read(std::string(CHEM_REPO_ROOT) + "/data/tutorials/fizz.json");
+	std::string why;
+	std::unique_ptr<lab::Pupil> p = lab::Pupil::open(bench, tutorial, true, why);
+	REQUIRE_MESSAGE(p != nullptr, why);
+	int played = 0;
+	CHECK_MESSAGE(lab::play_by_keys(*p, 21600.0, why, &played), why);
+	CHECK(p->tutorial().state == lab::TutorialView::Complete);
+	CHECK(played == 3);
+	CHECK(p->ui->pointer_presses() == 0);
+	// its self-test: a press of the pointer's, as a twin that clicked would make
+	std::unique_ptr<lab::Pupil> q = lab::Pupil::open(bench, tutorial, true, why);
+	REQUIRE(q != nullptr);
+	q->ui->pointer(5.0f, 5.0f, true);
+	q->ui->pointer(5.0f, 5.0f, false);
+	CHECK_FALSE(lab::play_by_keys(*q, 21600.0, why));
+	CHECK(why.find("a pointer pressed in the keys way") != std::string::npos);
 }

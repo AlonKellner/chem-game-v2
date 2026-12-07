@@ -6461,7 +6461,8 @@ every control on the bench is reached by keys, and every target is at least 24 p
 **Its fourth part** (Stage 288, `docs/TDD_288_ACCESSIBILITY_SPECTRA.md`; D31): a colour beyond its name. What a
 liquid absorbs is shown, said and logged, and every tutorial is played to its end by keys alone.
 
-- **A liquid's absorbance**: a vessel holding a liquid is read across its path at the middle of what it holds:
+- **A liquid's absorbance**: a vessel holding a liquid is read across its path at the middle of what it holds (where
+  that is in its settled solids, at the middle of the liquid over them):
   - *the path*: the vessel's inside width at that height;
   - *the liquid*: the layer there, with what it holds dissolved and the grains its stirring holds up;
   - *the absorbance*: Beer and Lambert at each nanometre from 380 to 780 (the spectrophotometer's own sum, §12, its
@@ -6474,8 +6475,8 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
   in the tree, and what is said of it once its colour has settled, end with the same words.
 - **Colour as a quantity**: a vessel holding a liquid reads two quantities more:
   - *lightness*: the CIE L* of daylight (D65) through its path (0 black, 100 the light itself), to a whole;
-  - *absorbance at a wavelength*: the editor's field sets the wavelength, a whole nanometre from 380 to 780, its first
-    value the liquid's peak; the absorbance is read to 0.001.
+  - *absorbance at a wavelength*: a whole nanometre from 380 to 780 (the editor offers the liquid's peak, its first,
+    and every 50 nm from 450 to 650; a command or a level any); the absorbance is read to 0.001.
 
   A monitor senses either (§13.3), an alarm rings on it, the notebook records it and a plot draws it: an endpoint
   where a colour comes or goes is a jump on a curve.

@@ -371,6 +371,53 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 // one) and by the arrows within a group (the bench square by square); Enter, a space and the menu key press there as a
 // click does, through the pointer (so recorded as its press, and the tutorial recorder names it so)
 
+auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, int &item) const -> bool {
+	Rect r;
+	item = -1;
+	if (!starts(square, "square:") || !kb_rect(square, r)) {
+		return false;
+	}
+	x = r.cx();
+	y = r.cy();
+	item = item_at(x, y, -1, true);
+	if (laying && kb_point_on && square == kb_focus) {
+		x = sx(kb_point_x); // (Stage 288) the fine point the arrows moved
+		y = sy(kb_point_y);
+		return true;
+	}
+	if (hand_full()) {
+		if (square == kb_took) {
+			x = kb_took_x; // (where it was taken from: put back, as it was)
+			y = kb_took_y;
+		}
+		return true; // (what is in hand goes down on the square itself)
+	}
+	if (item >= 0) {
+		float ix = 0.0f, iy = 0.0f; // its item's own point (a handle near the square's middle is a stop of its own)
+		if (locate_area("item:" + id(item), ix, iy, nullptr) && item_at(ix, iy, -1, true) == item) {
+			x = ix;
+			y = iy;
+		}
+		return true;
+	}
+	const int c = std::atoi(square.c_str() + 7), row = std::atoi(square.c_str() + square.find(',') + 1);
+	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) { // (the frontmost)
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.place == "bench" && v.col >= 0 && c >= v.col && c < v.col + v.w && row >= v.row && row < v.row + v.h) {
+			const Rect b = rect(i);
+			x = b.cx();
+			y = std::clamp(r.cy(), b.y, b.y + b.h); // (at the square's height, on its body)
+			item = item_at(x, y, -1, true) == i ? i : -1;
+			if (item < 0) {
+				x = r.cx();
+				y = r.cy();
+			}
+			return true;
+		}
+	}
+	return true;
+}
+
 auto Ui::Impl::kb_rect(const std::string &name, Rect &r) const -> bool {
 	float x = 0.0f, y = 0.0f;
 	Rect a{};
@@ -464,10 +511,21 @@ auto Ui::Impl::kb_press(Ui &ui, bool menu_press) -> void {
 		return;
 	}
 	const int buttons = menu_press ? Ui::ModRight : 0;
+	float x = r.cx(), y = r.cy();
+	int item = -1;
+	kb_square_point(kb_focus, x, y, item); // (a square: what stands on it)
+	const bool empty = !hand_full();
 	kb_pressing = true;
-	ui.pointer(r.cx(), r.cy(), true, buttons);
-	ui.pointer(r.cx(), r.cy(), false, buttons);
+	ui.pointer(x, y, true, buttons);
+	ui.pointer(x, y, false, buttons);
 	kb_pressing = false;
+	if (empty && hand_full() && starts(kb_focus, "square:")) {
+		kb_took = kb_focus;
+		kb_took_x = x;
+		kb_took_y = y;
+	} else if (!hand_full()) {
+		kb_took.clear();
+	}
 }
 
 auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name) -> void {
@@ -479,6 +537,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 	}
 	kb_focus = name;
 	kb_shown = true;
+	kb_point_on = false; // (Stage 288: a fine point's, moved again from the square's middle)
 	const bool square = starts(name, "square:");
 	const a11y::Element *e = nullptr;
 	for (const a11y::Element &x : tree) {
@@ -486,8 +545,8 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 			e = &x;
 		}
 	}
-	if (e != nullptr && a11y_grid(e->group)) {
-		kb_in_group[e->group] = name;
+	if (e != nullptr && a11y_grid(e->group) && (e->group != "bench" || square || starts(name, "item:"))) {
+		kb_in_group[e->group] = name; // (Stage 288: the bench's square, not a control of its item's: Tab comes back to the grid)
 	}
 	Rect r;
 	if (kb_rect(name, r)) {
@@ -501,7 +560,9 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 		for (size_t k = 0; k < said.size(); ++k) {
 			said[k] = said[k] == ',' ? ' ' : said[k];
 		}
-		const std::string under = r.w > 0 ? name_at(r.cx(), r.cy(), "") : std::string();
+		float ux = 0.0f, uy = 0.0f;
+		int on = -1;
+		const std::string under = kb_square_point(name, ux, uy, on) ? (on >= 0 ? "item:" + id(on) : name_at(ux, uy, "")) : std::string();
 		for (const a11y::Element &x : tree) {
 			if (!under.empty() && x.name == under && starts(under, "item:")) {
 				said += ", " + x.label + (x.value.empty() ? std::string() : ", " + x.value); // (Stage 273: its readings and colour, as an item's own words)
@@ -519,8 +580,9 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 auto Ui::Impl::focused_element(const std::vector<a11y::Element> &tree) const -> const a11y::Element * {
 	std::string name = kb_focus;
 	if (starts(name, "square:")) {
-		Rect r;
-		name = kb_rect(name, r) ? name_at(r.cx(), r.cy(), "") : std::string();
+		float ux = 0.0f, uy = 0.0f;
+		int on = -1;
+		name = kb_square_point(name, ux, uy, on) ? (on >= 0 ? "item:" + id(on) : name_at(ux, uy, "")) : std::string();
 	}
 	for (const a11y::Element &x : tree) {
 		if (!name.empty() && x.name == name) {
@@ -556,8 +618,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const bool act = (key == Ui::KeyEnter || (key == Ui::KeyText && codepoint == ' ')) && kb_shown && !kb_focus.empty();
 	if (key == Ui::KeyEscape && kb_shown && !kb_square.empty() && !starts(kb_focus, "square:") && !line_in_hand && !carrying && !panel) {
 		// (Stage 278) a square's control: Escape back to its square (a line or a thing in hand, a panel: theirs first)
-		Rect r;
-		const int item = kb_rect(kb_square, r) ? item_at(r.cx(), r.cy(), -1, true) : -1;
+		float ux = 0.0f, uy = 0.0f;
+		int item = -1;
+		kb_square_point(kb_square, ux, uy, item);
 		if (item >= 0 && control_of(kb_focus, id(item))) {
 			kb_move_to(ui, elements_now(ui.draw()), kb_square);
 			return true;
@@ -628,8 +691,10 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			}
 		}
 		kb_move_to(ui, tree, target);
-		if (role_of(target) == a11y::Role::TextField) {
-			kb_press(ui, false); // (a field come to by Tab is focused as a click focuses it)
+		if (role_of(target) == a11y::Role::TextField && !hand_full() && (!guided() || asks_click(target))) {
+			// (a field come to by Tab is focused as a click focuses it; Stage 288: not while a hand holds what that click
+			// would put down, nor, under a tutorial, one its step does not ask for: passed over, not refused)
+			kb_press(ui, false);
 		}
 	};
 	const int n = static_cast<int>(stops.size());
@@ -637,12 +702,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	// (Stage 278, GAME_SPEC §13.18: the grid pattern) a square's controls: its item's own on the bench, in reading order
 	const auto controls_of = [&](const std::string &square) {
 		std::vector<int> out;
-		Rect r;
-		if (!starts(square, "square:") || !kb_rect(square, r)) {
-			return out;
-		}
-		const int item = item_at(r.cx(), r.cy(), -1, true);
-		if (item < 0) {
+		float ux = 0.0f, uy = 0.0f;
+		int item = -1;
+		if (!kb_square_point(square, ux, uy, item) || item < 0) {
 			return out;
 		}
 		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
@@ -688,6 +750,27 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	const a11y::Element &e = tree[static_cast<size_t>(at)];
 	const int dx = key == Ui::KeyLeft ? -1 : key == Ui::KeyRight ? 1 : 0, dy = key == Ui::KeyUp ? -1 : key == Ui::KeyDown ? 1 : 0;
 	const bool from_control = in_place >= 0 && e.role != a11y::Role::Slider; // (Stage 278: back to its square, a square on)
+	if (laying && e.role == a11y::Role::Grid && e.group == "bench") {
+		// (Stage 288) glass tubing being laid: a fine point, a quarter of a square a press, from the square's middle
+		const float step = square() / 4.0f;
+		if (!kb_point_on) {
+			const int c0 = std::atoi(kb_focus.c_str() + 7), r0 = std::atoi(kb_focus.c_str() + kb_focus.find(',') + 1);
+			kb_point_x = square_rect(c0, r0).cx();
+			kb_point_y = square_rect(c0, r0).cy();
+		}
+		kb_point_x = std::clamp(kb_point_x + static_cast<float>(dx) * step, BENCH.x + 1.0f, BENCH.x + BENCH.w - 1.0f);
+		kb_point_y = std::clamp(kb_point_y + static_cast<float>(dy) * step, BENCH.y + 1.0f, BENCH.y + BENCH.h - 1.0f);
+		const int c = static_cast<int>((kb_point_x - BENCH.x) / square()), r = static_cast<int>((kb_point_y - BENCH.y) / square());
+		kb_move_to(ui, tree, "square:" + std::to_string(c) + "," + std::to_string(r));
+		kb_point_on = true;
+		kb_pressing = true;
+		ui.pointer(sx(kb_point_x), sy(kb_point_y), false, 0); // (the tubing's next stretch drawn to it)
+		kb_pressing = false;
+		const std::string under = name_at(sx(kb_point_x), sy(kb_point_y), "");
+		spoken = text_of("%.1f cm across, %.1f cm up", bench_cm_x(kb_point_x), bench_cm_z(kb_point_y)) +
+				(starts(under, "item:") ? ", in " + a11y::words_of(under.substr(5)) : std::string());
+		return true;
+	}
 	if (e.role == a11y::Role::Grid || from_control) {
 		// the bench: a square on
 		const std::string &square = from_control ? kb_square : kb_focus;
@@ -743,6 +826,9 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 			if (i == at || o.group != e.group || (o.state & a11y::Held) != 0) {
 				continue;
 			}
+			if (o.x <= e.x && o.y <= e.y && o.x + o.w >= e.x + e.w && o.y + o.h >= e.y + e.h) {
+				continue; // (Stage 288) what holds it (the cabinet's region round its parts) is no neighbour of it
+			}
 			const float ox = o.x + o.w / 2 - (e.x + e.w / 2), oy = o.y + o.h / 2 - (e.y + e.h / 2);
 			const float along = static_cast<float>(dx) * ox + static_cast<float>(dy) * oy, across = std::abs(static_cast<float>(dx) * oy) + std::abs(static_cast<float>(dy) * ox);
 			if (along <= 2.0f) {
@@ -756,6 +842,11 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		}
 		if (best >= 0) {
 			kb_move_to(ui, tree, tree[static_cast<size_t>(best)].name);
+		} else if (e.group == "cabinet" && dy != 0 && cabinet_most_from() > 0) {
+			// (Stage 288) past the cabinet's last row in sight (or its first): it scrolls a row, as the wheel does
+			const int was = cabinet_from;
+			cabinet_scroll(dy);
+			spoken = cabinet_from == was ? std::string(dy > 0 ? "the cabinet's end" : "the cabinet's start") : std::string(dy > 0 ? "scrolled down" : "scrolled up");
 		}
 		return true;
 	}
@@ -792,6 +883,18 @@ bool Ui::press(std::string_view name, bool menu) {
 
 std::string Ui::focused() const {
 	return impl_->kb_focus;
+}
+
+std::string Ui::focus_means() const {
+	if (impl_->laying && impl_->kb_point_on) { // (the fine point glass tubing is laid at, cm: "tubing-point:x,z")
+		return text_of("tubing-point:%.2f,", impl_->bench_cm_x(impl_->kb_point_x)) + text_of("%.2f", impl_->bench_cm_z(impl_->kb_point_y));
+	}
+	float x = 0.0f, y = 0.0f;
+	int item = -1;
+	if (!impl_->kb_square_point(impl_->kb_focus, x, y, item)) {
+		return impl_->kb_focus;
+	}
+	return item >= 0 ? "item:" + impl_->id(item) : std::string();
 }
 
 std::string Ui::take_spoken() {

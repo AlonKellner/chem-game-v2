@@ -277,6 +277,12 @@ public:
 	// screen reader's focus moved to), and what to say of where it moved, once ("" nothing new)
 	void focus(std::string_view name);
 	std::string focused() const;
+	// (Stage 288) what the focus stands for: a square's, the item standing on it ("item:<id>"; "" none); glass tubing's
+	// fine point while it is laid ("tubing-point:x,z", cm); else the focus
+	std::string focus_means() const;
+	// (Stage 288) the presses the pointer has made, not the keys (a key's press is a click at the focus): the keys way
+	// (lab/verify.hpp) holds it at none
+	int64_t pointer_presses() const;
 	std::string take_spoken();
 	// the settings' "read aloud" (chem-settings/1 `speak`): the host says what take_spoken gives through the platform's
 	// text-to-speech; and an element pressed by its name, as Enter on it does (a screen reader's click; `menu`: as

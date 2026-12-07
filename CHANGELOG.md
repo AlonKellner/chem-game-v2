@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 288; accessibility, its fourth part: a colour beyond its name, every tutorial by keys)
+
+- `docs/TDD_288_ACCESSIBILITY_SPECTRA.md` (GAME_SPEC §13.18, its fourth part; §13.7, verify's fourth way; §18 D31; the
+  roadmap's T-COM-A11Y, its fourth part; R-TEACH-5). Every digest, record and session as it was: the new quantities
+  and the view's curve are read only where asked.
+  - **A liquid's absorbance**: a vessel holding a liquid is read across its path at the middle of what it holds (the
+    spectrophotometer's own sum, Stage 55, its walk through the layers shared): its absorbance at each nanometre from
+    380 to 780, its peak and the L* of daylight through it, the lab's (`ItemView::spectrum`, `peak_nm`, `lightness`).
+  - **In the readout**: a small curve under the colour's name and "absorbs most at 510 nm, absorbance 0.42" ("absorbs
+    little" under 0.01); the tree's value and speech end with the same words.
+  - **Colour as a quantity**: `lightness` and `absorbance_at` (its wavelength the measure, "510") for a vessel with a
+    liquid: a monitor senses them, an alarm rings on them, the notebook records them (a colorimeter: to a whole and to
+    0.001); the editor offers the liquid's peak and 450 to 650 nm.
+  - **Every tutorial by keys**: verify's fourth way, `keys` (`chem_tool verify --modes keys`, `cg_verify`): each
+    gesture by its keyboard twin at a person's pace, a key a fifth of a second, no pointer (a pointer's press fails
+    it); ctest `verify_keys.<experiment>` (the long tier).
+
 ## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
 
 - `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:

@@ -291,7 +291,7 @@ std::string owner_of(const std::string &name) {
 // a slider's family and the value a click on it names: "valve:burner@0.4" -> ("valve:burner@", 0.4)
 bool slider_value(const std::string &name, std::string &family, double &value) {
 	const size_t at = name.find('@');
-	if (at == std::string::npos || !(begins(name, "valve:") || begins(name, "cap:") || begins(name, "nm:"))) {
+	if (at == std::string::npos || !(begins(name, "valve:") || begins(name, "cap:") || begins(name, "nm:") || begins(name, "panel:slider@"))) {
 		return false;
 	}
 	family = name.substr(0, at + 1);
@@ -318,6 +318,11 @@ const a11y::Element *element_starting(const std::vector<a11y::Element> &tree, co
 	return nullptr;
 }
 
+// (Stage 241) a name the cabinet may hold out of sight (lab::scroll_to's)
+bool in_cabinet(const std::string &what) {
+	return begins(what, "item:") || begins(what, "drawer:") || what == "tubing:new";
+}
+
 // a group the arrows move within (Ui's a11y_grid: one stop of Tab)
 bool grid_group(const std::string &group) {
 	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
@@ -329,6 +334,9 @@ bool grid_group(const std::string &group) {
 void Pupil::press(Ui::Key key, uint32_t codepoint) {
 	ui->key(key, codepoint);
 	frames(12); // a fifth of a second a key
+	if (std::getenv("CHEM_KEYS_TRACE") != nullptr && key == Ui::KeyEnter) {
+		std::fprintf(stderr, "keys: Enter at %s (%s): '%s'\n", ui->focused().c_str(), ui->focus_means().c_str(), ui->message().c_str());
+	}
 }
 
 bool Pupil::focused_on(const std::string &what) const {
@@ -339,8 +347,7 @@ bool Pupil::focused_on(const std::string &what) const {
 	if (focus == what) {
 		return true;
 	}
-	float x = 0.0f, y = 0.0f;
-	return begins(focus, "square:") && begins(what, "item:") && ui->locate(focus, x, y) && ui->name_at(x, y) == what;
+	return begins(focus, "square:") && begins(what, "item:") && ui->focus_means() == what;
 }
 
 bool Pupil::reach(const std::string &what, std::string &why) {
@@ -372,6 +379,12 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 			press(Ui::KeyEnter); // and put down where it was: chosen
 			continue;
 		}
+		if (t == nullptr && n == 0 && in_cabinet(target)) {
+			if (!find_in_cabinet(target, why)) {
+				return false;
+			}
+			continue;
+		}
 		if (t == nullptr) {
 			why = "keys: not on the screen: " + target + where();
 			return false;
@@ -381,7 +394,8 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 		Ui::Key key = Ui::KeyTab;
 		const bool control = t->group == "bench" && !begins(target, "item:") && !begins(target, "square:");
 		const std::string near = control ? "item:" + owner_of(target) : target; // a square's control: its item's square first
-		if (f != nullptr && f->group == t->group && grid_group(t->group) && !(control && focused_on(near))) {
+		const bool among = control && f != nullptr && f->group == "bench" && !begins(focus, "item:") && !begins(focus, "square:") && owner_of(focus) == owner_of(target);
+		if (f != nullptr && f->group == t->group && grid_group(t->group) && !(control && focused_on(near)) && !among) { // (among its item's controls: Tab)
 			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
 			if (ui->locate(focus, fx, fy) && ui->locate(near, tx, ty)) {
 				const float dx = tx - fx, dy = ty - fy;
@@ -389,7 +403,10 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 			}
 		}
 		if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
-			std::fprintf(stderr, "keys: %s (%s): focus %s (%s) key %d\n", target.c_str(), t->group.c_str(), focus.c_str(), f != nullptr ? f->group.c_str() : "-", static_cast<int>(key));
+			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
+			ui->locate(focus, fx, fy);
+			ui->locate(near, tx, ty);
+			std::fprintf(stderr, "keys: %s (%s) at %.0f,%.0f: focus %s (%s) at %.0f,%.0f key %d\n", target.c_str(), t->group.c_str(), tx, ty, focus.c_str(), f != nullptr ? f->group.c_str() : "-", fx, fy, static_cast<int>(key));
 		}
 		press(key);
 	}
@@ -397,8 +414,52 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 	return false;
 }
 
+// (Stage 288) a supply, an item or a part's box out of the cabinet's sight: the arrows down its column and up again
+// (past its last row in sight, it scrolls), and in the tab that holds it (every supply's, or the parts') if not there
+bool Pupil::find_in_cabinet(const std::string &what, std::string &why) {
+	const auto shown = [&] { return element_named(ui->elements(), what) != nullptr; };
+	const auto sweep = [&] {
+		for (const Ui::Key way : { Ui::KeyDown, Ui::KeyUp }) {
+			std::string was;
+			for (int n = 0, still = 0; n < 200 && still < 3; ++n) {
+				if (shown()) {
+					return true;
+				}
+				std::string seen = ui->focused();
+				for (const a11y::Element &e : ui->elements()) {
+					seen += e.group == "cabinet" ? "|" + e.name : std::string();
+				}
+				still = seen == was ? still + 1 : 0;
+				was = seen;
+				press(way);
+			}
+		}
+		return shown();
+	};
+	if (!reach("trash", why)) { // (the cabinet's, under its rows)
+		return false;
+	}
+	if (sweep()) {
+		return true;
+	}
+	if (!reach(begins(what, "item:") ? "tab:all" : "tab:parts", why)) {
+		return false;
+	}
+	press(Ui::KeyEnter);
+	if (!reach("trash", why)) {
+		return false;
+	}
+	if (sweep()) {
+		return true;
+	}
+	why = "keys: not in the cabinet: " + what + where();
+	return false;
+}
+
 bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	frames(90); // reading the card, finding the thing
+	const int step = tutorial().step;
+	const auto done = [&] { return tutorial().step != step || tutorial().state != TutorialView::Running; }; // (the step passed: no further press)
 	if (!g.type.empty()) {
 		for (const char c : g.type) {
 			press(Ui::KeyText, static_cast<uint32_t>(static_cast<unsigned char>(c)));
@@ -407,22 +468,44 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	}
 	std::string family;
 	double value = 0.0;
+	if (!g.drag && begins(g.what, "speed:")) {
+		// the clock's speed: its slider (one element, its value the speed) a stop a press, to the stop named
+		const double speed = std::atof(g.what.c_str() + 6);
+		if (!reach("speed:1", why)) {
+			return false;
+		}
+		for (int n = 0; n < 40 && std::fabs(ui->speed() / speed - 1.0) > 1e-9 && !done(); ++n) {
+			const double was = ui->speed();
+			press(was < speed ? Ui::KeyRight : Ui::KeyLeft);
+			if (ui->speed() == was) {
+				break; // (no faster than the file allows)
+			}
+		}
+		return true;
+	}
 	if (!g.drag && slider_value(g.what, family, value)) {
 		// a slider clicked at a value: its arrows to it, a stop a press, until the next would pass it
 		if (!reach(family, why)) {
 			return false;
 		}
-		const auto now = [&] {
-			std::string f;
-			double v = 0.0;
-			return slider_value(ui->focused(), f, v) ? v : value;
+		const std::string id = owner_of(g.what);
+		const auto now = [&] { // (its element's name stays as it was: its setting is the item's)
+			if (begins(g.what, "panel:")) { // (the pour's share: said, "60% of its liquid")
+				const a11y::Element *e = element_starting(ui->elements(), family);
+				return e == nullptr ? value : std::atof(e->value.c_str()) / 100.0;
+			}
+			const std::optional<ItemView> v = item(id);
+			return !v ? value : begins(g.what, "valve:") ? v->valve : begins(g.what, "nm:") ? v->nm : v->cap;
 		};
 		double was = now();
-		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12; ++n) {
+		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12 && !done(); ++n) {
 			press(was < value ? Ui::KeyRight : Ui::KeyLeft);
 			const double is = now();
+			if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
+				std::fprintf(stderr, "keys: slider %s: %g -> %g (focus %s)\n", g.what.c_str(), was, is, ui->focused().c_str());
+			}
 			if (is == was || (is - value) * (was - value) <= 0.0) {
-				if (std::fabs(is - value) > std::fabs(was - value)) {
+				if (std::fabs(is - value) > std::fabs(was - value) && !done()) {
 					press(is < value ? Ui::KeyRight : Ui::KeyLeft); // (past it: back to the nearer stop)
 				}
 				break;
@@ -440,16 +523,66 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 		}
 		for (int n = 0; n < 400; ++n) {
 			const std::optional<ItemView> v = item(id);
-			if (!v || std::fabs(v->plunger_ml - ml) < 0.5) {
+			if (!v || std::fabs(v->plunger_ml - ml) < 0.5 || done()) {
 				break;
 			}
 			press(v->plunger_ml < ml ? Ui::KeyRight : Ui::KeyLeft);
 		}
 		frames(120); // what crosses its nozzle takes its time
+		press(Ui::KeyEscape); // and the hand let go: the focus back to its square
+		if (ui->focused() == g.what) {
+			press(Ui::KeyTab);
+		}
+		return true;
+	}
+	if (!g.drag && begins(g.what, "tubing-point:")) {
+		// (Stage 97) a point of glass tubing being laid: the bench's square it lies in, then the fine point the arrows move
+		// (a quarter of a square a press) to it, across and then up, until a press more would pass it; Enter lays it
+		float x = 0.0f, y = 0.0f, sx = 0.0f, sy = 0.0f, s1x = 0.0f, s1y = 0.0f;
+		if (!ui->locate(g.what, x, y) || !ui->locate("square:0,0", sx, sy) || !ui->locate("square:1,1", s1x, s1y)) {
+			why = "keys: not on the screen: " + g.what + where();
+			return false;
+		}
+		const float side = s1x - sx;
+		const int c = static_cast<int>(std::floor((x - sx) / side + 0.5f)), r = static_cast<int>(std::floor((y - sy) / side + 0.5f));
+		if (!reach("square:" + std::to_string(c) + "," + std::to_string(r), why)) {
+			return false;
+		}
+		const std::string named = g.what.substr(13);
+		const double want[2] = { std::atof(named.c_str()), std::atof(named.c_str() + named.find(',') + 1) };
+		const auto point = [&](int axis) {
+			const std::string m = ui->focus_means();
+			if (!begins(m, "tubing-point:")) {
+				return want[axis] + 1e9; // (no fine point yet)
+			}
+			const std::string at = m.substr(13);
+			return axis == 0 ? std::atof(at.c_str()) : std::atof(at.c_str() + at.find(',') + 1);
+		};
+		for (int axis = 0; axis < 2; ++axis) {
+			if (point(axis) > want[axis] + 1e8) {
+				press(axis == 0 ? Ui::KeyLeft : Ui::KeyUp); // (the fine point begun, from the square's middle)
+			}
+			for (int n = 0; n < 200; ++n) {
+				const double was = point(axis);
+				const bool more = was < want[axis];
+				press(axis == 0 ? (more ? Ui::KeyRight : Ui::KeyLeft) : (more ? Ui::KeyUp : Ui::KeyDown));
+				const double is = point(axis);
+				if ((is - want[axis]) * (was - want[axis]) <= 0.0 || is == was) {
+					if (std::fabs(is - want[axis]) > std::fabs(was - want[axis])) {
+						press(axis == 0 ? (more ? Ui::KeyLeft : Ui::KeyRight) : (more ? Ui::KeyDown : Ui::KeyUp)); // (past it: back)
+					}
+					break;
+				}
+			}
+		}
+		press(Ui::KeyEnter);
 		return true;
 	}
 	if (!reach(g.what, why)) {
 		return false;
+	}
+	if (const a11y::Element *e = element_named(ui->elements(), g.what); !g.drag && e != nullptr && e->role == a11y::Role::TextField) {
+		return true; // a field: come to by Tab, it is focused as a click focuses it (Enter in it would be its "set")
 	}
 	press(Ui::KeyEnter);
 	if (!g.drag) {
@@ -460,6 +593,9 @@ bool Pupil::keys(const TutorialGesture &g, std::string &why) {
 	}
 	if (!reach(g.to, why)) {
 		return false;
+	}
+	if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
+		std::fprintf(stderr, "keys: drop %s on %s (focus %s) message '%s'\n", g.what.c_str(), g.to.c_str(), ui->focused().c_str(), ui->message().c_str());
 	}
 	const bool onto = begins(g.what, "item:") && carried_onto_vessel(g.what.substr(5), g.to);
 	press(onto ? Ui::KeyMenu : Ui::KeyEnter); // onto a vessel it pours into: the menu
@@ -579,6 +715,10 @@ bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played, const 
 			if (!p.keys(g, why)) {
 				return false;
 			}
+			if (p.ui->pointer_presses() != 0) {
+				why = at + ": a pointer pressed in the keys way"; // (its self-test's)
+				return false;
+			}
 			if (played != nullptr) {
 				*played = ++made;
 			}
@@ -602,6 +742,9 @@ bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played, const 
 				return false;
 			}
 			p.frame(0.75);
+			if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
+				std::fprintf(stderr, "keys: waiting on %s: %lld ticks, step %lld, speed %g, paused %d%s\n", at.c_str(), static_cast<long long>(p.ui->lab().ticks()), static_cast<long long>(p.ui->lab().step()), p.ui->speed(), p.ui->paused() ? 1 : 0, p.open_checks().c_str());
+			}
 			if (p.ui->paused()) { // a paused clock (a timer fired) played on, by keys
 				if (!p.reach("pause", why)) {
 					return false;
