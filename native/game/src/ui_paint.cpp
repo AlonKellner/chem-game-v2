@@ -1,5 +1,6 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
+#include "chem/math.hpp"
 
 namespace lab {
 
@@ -147,7 +148,7 @@ auto Ui::Impl::rig_ends(const Rig &r, float &x0, float &y0, float &x1, float &y1
 }
 
 auto Ui::Impl::paint_signals() -> void {
-	const double pulse = 0.5 + 0.5 * std::sin(clock * 5.0);
+	const double pulse = 0.5 + 0.5 * chem::portable::sin(clock * 5.0);
 	const uint32_t alarm_colour = (WARN & 0xffffff00u) | static_cast<uint32_t>(140.0 + 115.0 * pulse);
 	const auto on = [&](const std::string &part) {
 		const int i = item_index(part);
@@ -483,7 +484,7 @@ auto Ui::Impl::paint_speed() -> void {
 	const float mid = r.cy();
 	rect_fill(Rect{ r.x, mid - 3, r.w, 6 }, BUTTON);
 	for (int k = -6; k <= 6; ++k) {
-		const float at = speed_x(std::pow(10.0, k));
+		const float at = speed_x(chem::portable::pow(10.0, k));
 		rect_fill(Rect{ at - 1, mid - (k == 0 ? 9.0f : 6.0f), 2, k == 0 ? 18.0f : 12.0f }, k == 0 ? INK : DIM);
 	}
 	const double most = lab_view.limits.speed_most; // (Stage 214) the open file's most: the track past it shut
@@ -1099,7 +1100,7 @@ auto Ui::Impl::done_in_editor(const std::vector<TutorialGesture> &gestures, size
 
 auto Ui::Impl::paint_guide() -> void {
 	const std::vector<TutorialGesture> &gestures = tutorial->gestures();
-	const double pulse = 0.5 + 0.5 * std::sin(clock * 5.0);
+	const double pulse = 0.5 + 0.5 * chem::portable::sin(clock * 5.0);
 	const uint32_t colour = (GUIDE & 0xffffff00u) | static_cast<uint32_t>(140.0 + 115.0 * pulse);
 	// in the part editor: the first of the step's gestures it does not show done yet
 	if (draft.edit != Draft::None) {

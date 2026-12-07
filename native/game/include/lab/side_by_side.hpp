@@ -15,6 +15,9 @@
 // their labs' clocks (each where its clock reaches the transport's).
 namespace lab {
 
+// (Stage 255) each screen's pass: half its pixels each way (Ui::set_pass_scale), as it is shown (Ui::side_place)
+inline constexpr float SIDE_PASS_SCALE = 0.5f;
+
 class SideBySide {
 public:
 	enum class Sync { Step, Clock };

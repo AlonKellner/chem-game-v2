@@ -96,7 +96,7 @@ void relay_put(int i, vec4 v) { relay_buffer.v[i] = v; }
 // the pixels as they were at the view before it moved (Stage 42): hist, prox, aux, and what they showed (linear)
 float anchor_linear(float v) { return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4); }
 vec4 anchor_vec(int which, int x, int y) {
-	ivec2 at = ivec2(clamp(x, 0, 1919), clamp(y, 0, 1079));
+	ivec2 at = clamp(ivec2(x, y), ivec2(0), imageSize(anchor_hist) - ivec2(1)); // (Stage 255: a pass's own size)
 	if (which == 0) { return imageLoad(anchor_hist, at); }
 	if (which == 1) { return imageLoad(anchor_prox, at); }
 	if (which == 2) { return imageLoad(anchor_aux, at); }
@@ -195,7 +195,7 @@ void main() {
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy);
 	uint me = gl_LocalInvocationIndex;
 	float y = 0.0;
-	if (at.x < 1920 && at.y < 1080) {
+	if (at.x < imageSize(shown_image).x && at.y < imageSize(shown_image).y) { // (Stage 255: a pass's own size)
 		vec2 p = vec2(float(at.x) + 0.5, float(at.y) + 0.5);
 		if (!in_panels(p)) {
 			vec4 k = imageLoad(key_image, at);
@@ -259,7 +259,7 @@ void main() {
 	}
 #endif
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top);
-	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x >= 1920 || at.y >= 1080) {
+	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x >= imageSize(shown_image).x || at.y >= imageSize(shown_image).y) {
 		return;
 	}
 	vec2 p = vec2(float(at.x) + 0.5, float(at.y) + 0.5);
@@ -481,7 +481,7 @@ void main() {
 		rect_now = int(e.w);
 	} else
 #endif
-	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x >= 1920 || at.y >= 1080) {
+	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x >= imageSize(shown_image).x || at.y >= imageSize(shown_image).y) {
 		return;
 	}
 	vec2 p = vec2(float(at.x) + 0.5, float(at.y) + 0.5);
@@ -689,14 +689,17 @@ void OpticsCompute::release() {
 		}
 	}
 	rd_ = nullptr;
+	programs_ = nullptr; // (Stage 255)
+	have_scene_ = false;
+	uploaded_ = uploaded_wall_ = uploaded_shapes_ = uploaded_images_ = 0;
 }
 
 godot::RID OpticsCompute::image(RenderingDevice::DataFormat format) {
 	godot::Ref<godot::RDTextureFormat> f;
 	f.instantiate();
 	f->set_format(format);
-	f->set_width(WIDTH);
-	f->set_height(HEIGHT);
+	f->set_width(width_);
+	f->set_height(height_);
 	f->set_usage_bits(RenderingDevice::TEXTURE_USAGE_STORAGE_BIT | RenderingDevice::TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice::TEXTURE_USAGE_CAN_UPDATE_BIT |
 			RenderingDevice::TEXTURE_USAGE_CAN_COPY_TO_BIT | RenderingDevice::TEXTURE_USAGE_CAN_COPY_FROM_BIT);
 	godot::Ref<godot::RDTextureView> view;
@@ -704,7 +707,55 @@ godot::RID OpticsCompute::image(RenderingDevice::DataFormat format) {
 	return rd_->texture_create(f, view);
 }
 
-bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) {
+void OpticsCompute::make_images() {
+	for (godot::RID &s : state_) {
+		s = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);
+	}
+	// a content key matches nothing at first: every pixel's history starts with its first frame
+	rd_->texture_clear(state_[1], godot::Color(-1, -1, -1, -1), 0, 1, 0, 1);
+	for (const int i : { 0, 2, 3 }) {
+		rd_->texture_clear(state_[i], godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
+	}
+	for (godot::RID &b : bubbles_) { // (Stage 233: none at first)
+		b = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);
+		rd_->texture_clear(b, godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
+	}
+	shown_ = image(RenderingDevice::DATA_FORMAT_R8G8B8A8_UNORM);
+	rd_->texture_clear(shown_, godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
+	// the pixels as they were at the view before it moved (Stage 42): their history, estimate and noise, and what
+	// they showed
+	for (int i = 0; i < 3; ++i) {
+		anchor_[i] = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);
+		rd_->texture_clear(anchor_[i], godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
+	}
+	anchor_[3] = image(RenderingDevice::DATA_FORMAT_R8G8B8A8_UNORM);
+	rd_->texture_clear(anchor_[3], godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
+	whole_ = image(RenderingDevice::DATA_FORMAT_R8G8B8A8_UNORM);
+	rd_->texture_clear(whole_, godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
+	shown_texture_.instantiate();
+	shown_texture_->set_texture_rd_rid(shown_);
+}
+
+bool OpticsCompute::open_beside(const OpticsCompute &programs, int width, int height, godot::String &why) {
+	if (programs.rd_ == nullptr) {
+		why = "the pass it stands beside is not open";
+		return false;
+	}
+	rd_ = programs.rd_;
+	programs_ = &programs;
+	width_ = std::clamp(width, 1, static_cast<int>(WIDTH));
+	height_ = std::clamp(height, 1, static_cast<int>(HEIGHT));
+	ray_points_ = programs.ray_points_;
+	ray_ceiling_ = programs.ray_ceiling_;
+	timed_ = false;
+	make_images();
+	opened_at_ = clock_s();
+	return true;
+}
+
+bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, int width, int height) {
+	width_ = std::clamp(width, 1, static_cast<int>(WIDTH));
+	height_ = std::clamp(height, 1, static_cast<int>(HEIGHT));
 	godot::RenderingServer *rs = godot::RenderingServer::get_singleton();
 	RenderingDevice *rd = rs != nullptr ? rs->get_rendering_device() : nullptr;
 	if (rd == nullptr) {
@@ -758,32 +809,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 						godot::String::num_int64(pass == METER ? 8 : pass == EXPOSE ? 1 : GROUP_Y) + "\n" + pixel_source + godot::String(WRAPPER_TAIL) +
 						godot::String());
 	}
-	for (godot::RID &s : state_) {
-		s = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);
-	}
-	// a content key matches nothing at first: every pixel's history starts with its first frame
-	rd_->texture_clear(state_[1], godot::Color(-1, -1, -1, -1), 0, 1, 0, 1);
-	for (const int i : { 0, 2, 3 }) {
-		rd_->texture_clear(state_[i], godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
-	}
-	for (godot::RID &b : bubbles_) { // (Stage 233: none at first)
-		b = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);
-		rd_->texture_clear(b, godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
-	}
-	shown_ = image(RenderingDevice::DATA_FORMAT_R8G8B8A8_UNORM);
-	rd_->texture_clear(shown_, godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
-	// the pixels as they were at the view before it moved (Stage 42): their history, estimate and noise, and what
-	// they showed
-	for (int i = 0; i < 3; ++i) {
-		anchor_[i] = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);
-		rd_->texture_clear(anchor_[i], godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
-	}
-	anchor_[3] = image(RenderingDevice::DATA_FORMAT_R8G8B8A8_UNORM);
-	rd_->texture_clear(anchor_[3], godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
-	whole_ = image(RenderingDevice::DATA_FORMAT_R8G8B8A8_UNORM);
-	rd_->texture_clear(whole_, godot::Color(0, 0, 0, 0), 0, 1, 0, 1);
-	shown_texture_.instantiate();
-	shown_texture_->set_texture_rd_rid(shown_);
+	make_images();
 	// (Stage 197) the passes compiled off the main thread, two at a time (LAB_COMPILE_THREADS): the screen's first (a
 	// frame runs once they are), then the corners' and the beams' (Stage 201: the lean, then the full), then their
 	// groups' (a body standing in another; the longest); Godot compiles to SPIR-V and makes the pipeline outside its
@@ -820,6 +846,15 @@ void OpticsCompute::compile(int pass) {
 	const double t0 = clock_s();
 	const godot::Ref<godot::RDShaderSPIRV> spirv = rd_->shader_compile_spirv_from_source(sources_[pass]);
 	const double t1 = clock_s();
+	// (Stage 259) LAB_DUMP_SOURCE=dir: each pass's source as the device is given it, as pass<N>.comp (what
+	// tools/pass_compile.py assembles off the GPU is held to it: --against)
+	if (const char *dump = std::getenv("LAB_DUMP_SOURCE"); dump != nullptr) {
+		const godot::CharString text = sources_[pass]->get_stage_source(RenderingDevice::SHADER_STAGE_COMPUTE).utf8();
+		if (FILE *out = std::fopen((std::string(dump) + "/pass" + std::to_string(pass) + ".comp").c_str(), "wb")) {
+			std::fwrite(text.get_data(), 1, static_cast<size_t>(text.length()), out);
+			std::fclose(out);
+		}
+	}
 	// (Stage 221) LAB_DUMP_SPIRV=dir: each pass's SPIR-V written there as pass<N>.spv, for reading what the device makes of it
 	if (const char *dump = std::getenv("LAB_DUMP_SPIRV"); dump != nullptr && spirv.is_valid()) {
 		const godot::PackedByteArray code = spirv->get_stage_bytecode(RenderingDevice::SHADER_STAGE_COMPUTE);
@@ -862,6 +897,9 @@ bool OpticsCompute::complete() const {
 }
 
 bool OpticsCompute::failed(godot::String &why) const {
+	if (programs_ != nullptr) {
+		return programs_->failed(why); // (Stage 255)
+	}
 	const std::lock_guard<std::mutex> hold(failed_mutex_);
 	why = failed_;
 	return !failed_.is_empty();
@@ -960,8 +998,8 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		for (size_t i = 0; i + 3 < rectangles_.size() && i / 4 < static_cast<size_t>(RECTS_MOST); i += 4) {
 			to[i] = std::max(0, static_cast<int32_t>(rectangles_[i]));
 			to[i + 1] = std::max(0, static_cast<int32_t>(rectangles_[i + 1]));
-			to[i + 2] = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2]));
-			to[i + 3] = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
+			to[i + 2] = std::min(width_, static_cast<int32_t>(rectangles_[i + 2]));
+			to[i + 3] = std::min(height_, static_cast<int32_t>(rectangles_[i + 3]));
 		}
 		if (!left_.is_valid()) {
 			// (Stage 201) the lean pass's lists: their arguments, then a pixel's entry for every pixel of the screen
@@ -979,7 +1017,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	}
 	if (!corners_.is_valid()) {
 		// the lattice of pixel corners (Stage 33), over the whole screen: nothing traced at first
-		const uint32_t bytes = 1921u * 1081u * 4u * 16u;
+		const uint32_t bytes = 1921u * static_cast<uint32_t>(height_ + 1) * 4u * 16u; // (Stage 255: its rows, a row 1921 corners)
 		corners_ = rd_->storage_buffer_create(bytes);
 		rd_->buffer_clear(corners_, 0, bytes);
 	}
@@ -992,7 +1030,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		int64_t records = 0;
 		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
 			const int64_t left = std::max(0, static_cast<int32_t>(rectangles_[i])), top = std::max(0, static_cast<int32_t>(rectangles_[i + 1]));
-			const int64_t right = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
+			const int64_t right = std::min(width_, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(height_, static_cast<int32_t>(rectangles_[i + 3]));
 			const int64_t area = std::max<int64_t>(right - left, 0) * std::max<int64_t>(bottom - top, 0);
 			const bool room = records + area <= MOST;
 			kept_base_.push_back(room ? static_cast<int32_t>(records) : -1);
@@ -1079,7 +1117,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 				uniforms_[pass] = godot::RID();
 			}
 			if (built(pass)) {
-				uniforms_[pass] = rd_->uniform_set_create(uniforms, shader_[pass], 0);
+				uniforms_[pass] = rd_->uniform_set_create(uniforms, shader(pass), 0);
 			}
 		}
 	}
@@ -1182,18 +1220,18 @@ void OpticsCompute::run(double budget, bool again) {
 		}
 	};
 	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed, int32_t apart_now) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, 0, apart_now, phase_, phase_moved_ };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed, 0, apart_now, phase_, phase_moved_ };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
 		return push;
 	};
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, pass == BEAMS ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ };
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(width_ * height_), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0, pass == SCREEN && plain ? 1 : 0, pass == BEAMS ? int32_t(apart_list[0]) : pass == BEAMS_GROUPS ? int32_t(apart_list[1]) : 0, phase_, phase_moved_ };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
-		rd_->compute_list_bind_compute_pipeline(list, pipeline_[pass]);
+		rd_->compute_list_bind_compute_pipeline(list, pipeline(pass));
 		rd_->compute_list_bind_uniform_set(list, uniforms_[pass], 0);
 		rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
 		// groups two pixels wide and thirty-two tall: a vessel's pixels in one column are read in the same
@@ -1205,7 +1243,7 @@ void OpticsCompute::run(double budget, bool again) {
 	// the whole screen, with nothing of the reading by a pixel's own rays: what a pass costs follows what its shader
 	// could do (measured, Stage 21: with the other readings in it, a settled pass 0.58 ms and a restarting one 2.15;
 	// without, nothing and 1.56)
-	pass_over(SCREEN, 0, 0, WIDTH, HEIGHT);
+	pass_over(SCREEN, 0, 0, width_, height_);
 	cut(0);
 	// then, over the rectangles where pixels can be read by their own rays: the corners of their pixels first (Stage
 	// 33), then the pixels (Stage 29).
@@ -1234,16 +1272,16 @@ void OpticsCompute::run(double budget, bool again) {
 				if (!built(pass)) {
 					continue; // (Stage 233: still compiling, and no rectangle asked for it: its lists are empty, its pipeline not yet made)
 				}
-				rd_->compute_list_bind_compute_pipeline(list, pipeline_[pass]);
+				rd_->compute_list_bind_compute_pipeline(list, pipeline(pass));
 				rd_->compute_list_bind_uniform_set(list, uniforms_[pass], 0);
-				const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1, int32_t(apart_list[k]));
+				const godot::PackedByteArray push = params_of(0, 0, width_, height_, -1, 0, 1, int32_t(apart_list[k]));
 				rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
 				rd_->compute_list_dispatch_indirect(list, left_, static_cast<uint32_t>(16 * k));
 			}
 		}
 		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
 			const int32_t left = std::max(0, static_cast<int32_t>(rectangles_[i])), top = std::max(0, static_cast<int32_t>(rectangles_[i + 1]));
-			const int32_t right = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
+			const int32_t right = std::min(width_, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(height_, static_cast<int32_t>(rectangles_[i + 3]));
 			if (right <= left || bottom <= top) {
 				continue;
 			}
@@ -1272,16 +1310,16 @@ void OpticsCompute::run(double budget, bool again) {
 					continue;
 				}
 				const int pass = k == 0 ? CORRECT : CORRECT_GROUPS;
-				rd_->compute_list_bind_compute_pipeline(list, pipeline_[pass]);
+				rd_->compute_list_bind_compute_pipeline(list, pipeline(pass));
 				rd_->compute_list_bind_uniform_set(list, uniforms_[pass], 0);
-				const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1, 0);
+				const godot::PackedByteArray push = params_of(0, 0, width_, height_, -1, 0, 1, 0);
 				rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
 				rd_->compute_list_dispatch_indirect(list, jobs_, static_cast<uint32_t>(16 * k));
 			}
 			rd_->compute_list_add_barrier(list);
-			rd_->compute_list_bind_compute_pipeline(list, pipeline_[FINISH]);
+			rd_->compute_list_bind_compute_pipeline(list, pipeline(FINISH));
 			rd_->compute_list_bind_uniform_set(list, uniforms_[FINISH], 0);
-			const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1, 0);
+			const godot::PackedByteArray push = params_of(0, 0, width_, height_, -1, 0, 1, 0);
 			rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
 			rd_->compute_list_dispatch_indirect(list, jobs_, 32);
 			cut(5);
@@ -1290,7 +1328,7 @@ void OpticsCompute::run(double budget, bool again) {
 	}
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels
 	rd_->compute_list_add_barrier(list);
-	pass_over(METER, 0, 0, WIDTH, HEIGHT);
+	pass_over(METER, 0, 0, width_, height_);
 	rd_->compute_list_add_barrier(list);
 	pass_over(EXPOSE, 0, 0, 1, 1);
 	rd_->compute_list_end();
@@ -1307,8 +1345,8 @@ void OpticsCompute::run(double budget, bool again) {
 		int rects = 0, past = 0;
 		long area = 0, past_area = 0;
 		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
-			const long a = static_cast<long>(std::max(0.0f, std::min(static_cast<float>(WIDTH), rectangles_[i + 2]) - std::max(0.0f, rectangles_[i]))) *
-					static_cast<long>(std::max(0.0f, std::min(static_cast<float>(HEIGHT), rectangles_[i + 3]) - std::max(0.0f, rectangles_[i + 1])));
+			const long a = static_cast<long>(std::max(0.0f, std::min(static_cast<float>(width_), rectangles_[i + 2]) - std::max(0.0f, rectangles_[i]))) *
+					static_cast<long>(std::max(0.0f, std::min(static_cast<float>(height_), rectangles_[i + 3]) - std::max(0.0f, rectangles_[i + 1])));
 			++rects;
 			area += a;
 			if (i / 4 >= static_cast<size_t>(RECTS_MOST)) {
@@ -1339,7 +1377,7 @@ void OpticsCompute::anchor() {
 	if (rd_ == nullptr) {
 		return;
 	}
-	const godot::Vector3 origin(0, 0, 0), size(WIDTH, HEIGHT, 1);
+	const godot::Vector3 origin(0, 0, 0), size(width_, height_, 1);
 	const godot::RID from[4] = { state_[0], state_[2], state_[3], shown_ };
 	for (int i = 0; i < 4; ++i) {
 		rd_->texture_copy(from[i], anchor_[i], origin, origin, size, 0, 0, 0, 0);
@@ -1348,7 +1386,7 @@ void OpticsCompute::anchor() {
 
 void OpticsCompute::keep_whole() {
 	if (rd_ != nullptr) {
-		rd_->texture_copy(shown_, whole_, godot::Vector3(0, 0, 0), godot::Vector3(0, 0, 0), godot::Vector3(WIDTH, HEIGHT, 1), 0, 0, 0, 0);
+		rd_->texture_copy(shown_, whole_, godot::Vector3(0, 0, 0), godot::Vector3(0, 0, 0), godot::Vector3(width_, height_, 1), 0, 0, 0, 0);
 	}
 }
 
@@ -1356,7 +1394,7 @@ void OpticsCompute::resample(const float now[4], const float from[4], const floa
 	if (rd_ == nullptr || !have_scene_ || !uniforms_[RESAMPLE].is_valid()) {
 		return;
 	}
-	Params params{ frame_, parity_, 0.0f, static_cast<float>(WIDTH * HEIGHT), 0, 0, WIDTH, HEIGHT, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, rest ? 1 : 0, room_level_, 0, 0, 0, 0, phase_, 0 };
+	Params params{ frame_, parity_, 0.0f, static_cast<float>(width_ * height_), 0, 0, width_, height_, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, rest ? 1 : 0, room_level_, 0, 0, 0, 0, phase_, 0 };
 	std::copy(now, now + 4, params.view_now);
 	std::copy(from, from + 4, params.view_from);
 	std::copy(room, room + 4, params.room);
@@ -1364,17 +1402,17 @@ void OpticsCompute::resample(const float now[4], const float from[4], const floa
 	push.resize(sizeof params);
 	std::memcpy(push.ptrw(), &params, sizeof params);
 	const int64_t list = rd_->compute_list_begin();
-	rd_->compute_list_bind_compute_pipeline(list, pipeline_[RESAMPLE]);
+	rd_->compute_list_bind_compute_pipeline(list, pipeline(RESAMPLE));
 	rd_->compute_list_bind_uniform_set(list, uniforms_[RESAMPLE], 0);
 	rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
-	rd_->compute_list_dispatch(list, static_cast<uint32_t>((WIDTH + GROUP_X - 1) / GROUP_X), static_cast<uint32_t>((HEIGHT + GROUP_Y - 1) / GROUP_Y), 1);
+	rd_->compute_list_dispatch(list, static_cast<uint32_t>((width_ + GROUP_X - 1) / GROUP_X), static_cast<uint32_t>((height_ + GROUP_Y - 1) / GROUP_Y), 1);
 	rd_->compute_list_end();
 	if (rest) {
 		// The first frame at the view reads its budget's scale from the last frame's asks, which were a still
 		// picture's: as though every pixel asks a fresh start's points, so that frame's batches keep to the budget
 		// too. (Each pixel whose history starts again still reads its estimate whole: where a screen fills the room's
 		// part of the screen, that first frame takes 250 ms on the machine measured; docs/TDD_42_VIEWER.md, Open.)
-		const uint32_t fresh = static_cast<uint32_t>(WIDTH * HEIGHT) * 64u;
+		const uint32_t fresh = static_cast<uint32_t>(width_ * height_) * 64u;
 		godot::PackedByteArray total;
 		total.resize(4);
 		std::memcpy(total.ptrw(), &fresh, 4);

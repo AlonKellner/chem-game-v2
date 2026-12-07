@@ -459,7 +459,21 @@ CG_API const char *cg_ui_pack_journal(cg_ui *ui, const char *name);
 /* CG_KEY_UNDO (Stage 34): the host's undo chord (Ctrl+Z, Cmd+Z); it brings back what was last put in the
  * trash. Backspace, with nothing being typed, puts what is chosen in the trash; a host sends Delete as it. */
 /* CG_KEY_VIEW (Stage 42): the host's key for the whole room again, at 1x. */
-enum { CG_KEY_TEXT = 0, CG_KEY_BACKSPACE = 1, CG_KEY_ENTER = 2, CG_KEY_ESCAPE = 3, CG_KEY_UNDO = 4, CG_KEY_VIEW = 5 };
+/* (Stage 262, GAME_SPEC §13.18) the keyboard's focus: Tab, Shift+Tab, the arrows, the menu key (Shift+Enter); a space is
+ * CG_KEY_TEXT ' ' (it presses the focus where no field is typed into). */
+enum { CG_KEY_TEXT = 0, CG_KEY_BACKSPACE = 1, CG_KEY_ENTER = 2, CG_KEY_ESCAPE = 3, CG_KEY_UNDO = 4, CG_KEY_VIEW = 5, CG_KEY_TAB = 6, CG_KEY_BACKTAB = 7, CG_KEY_UP = 8,
+	CG_KEY_DOWN = 9, CG_KEY_LEFT = 10, CG_KEY_RIGHT = 11, CG_KEY_MENU = 12 };
+/* (Stage 262) Accessibility (lab/a11y.hpp). cg_ui_elements: the screen's element tree as JSON ([{name, role, label,
+ * value, state, actions, rect: [x, y, w, h], group}], in reading order; borrowed until the next call that hands out
+ * text). cg_ui_focus: the keyboard's focus to an element by its name (a screen reader's focus moved there).
+ * cg_ui_press_element: an element pressed by its name as Enter on it presses it (`menu` 1: as Shift+Enter); 0 where it
+ * is not on the screen. cg_ui_take_spoken: what to say of where the focus moved, once ("" nothing new; borrowed).
+ * cg_ui_speak: 1 where the settings' "read aloud" is on (the host says what cg_ui_take_spoken gives). */
+CG_API const char *cg_ui_elements(cg_ui *ui);
+CG_API void cg_ui_focus(cg_ui *ui, const char *name);
+CG_API int cg_ui_press_element(cg_ui *ui, const char *name, int menu);
+CG_API const char *cg_ui_take_spoken(cg_ui *ui);
+CG_API int cg_ui_speak(cg_ui *ui);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
 
 /* The view of the room (GAME_SPEC §13.1, Stage 42): zoomed by `factor` about a point of the screen (a wheel's
@@ -556,6 +570,10 @@ CG_API const char *cg_ui_take_compare_asked(cg_ui *ui);
  * empty. */
 CG_API cg_ui *cg_ui_side_screen(cg_ui *ui, int32_t run);
 CG_API void cg_ui_side_place(int32_t run, float *x, float *y, float *scale);
+/* (Stage 255) The pass's pixels a pixel of the screen (1; a side screen's 0.5):
+ * cg_ui_optics made at it, its views and room with it; what is drawn and the
+ * pointer the screen's own. */
+CG_API void cg_ui_set_pass_scale(cg_ui *ui, float scale);
 CG_API cg_status cg_ui_open_comparison(cg_ui *ui, const char *journal_a, int32_t level_a, const char *journal_b, int32_t level_b, const char *catalogue_json, cg_read_file read, void *user);
 
 /* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,
