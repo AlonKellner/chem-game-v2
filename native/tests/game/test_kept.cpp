@@ -11,6 +11,7 @@
 
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -331,3 +332,64 @@ TEST_CASE("kept: a change of colour alone traces no beam, and a kept beam's late
 	CHECK(worst < 1.0e-6);
 }
 
+
+// (Stage 281's ground: it fails on main, 19 of 341 pixels that hold kept beams keep them as they were; Stage 281 takes
+// `should_fail` off)
+TEST_CASE("kept: after a change of colour alone of the bodies a kept beam's later branch meets beyond its own, the kept beams are the beams traced afresh (O12), and none is traced again (Stage 281)" * doctest::should_fail()) {
+	// Le Chatelier's tubes standing in their bath (Stage 169: there a later branch meets one to three bodies past its
+	// own in 14 % of them). Every body's liquid eight times as dark, and nothing else: no shape moved, so no beam is
+	// traced again. A later branch keeps what it brings from beyond its own body as light (Stage 169's bbeyond), so a
+	// beam whose branch met another body keeps that body's colour as it was. Stage 281 makes every kept beam the beam
+	// traced afresh here.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	// (the experiments' catalogue, as a host opens it: the play chooses its bench from it)
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "zoom"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(play.mark() == "zoom");
+	const lab::OpticsScene scene = ui->optics();
+	namespace L = lab::optics_layout;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), afresh(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	afresh.keep(false);
+	afresh.share(false);
+	for (int f = 0; f < 6; ++f) {
+		kept.frame(scene);
+		afresh.frame(scene);
+	}
+	lab::OpticsScene dark = scene;
+	const size_t row = static_cast<size_t>(L::ROW), set_rows = static_cast<size_t>(L::ROWS_PER_SET) * row;
+	const int count = static_cast<int>(dark.table[0]);
+	int dyed = 0;
+	for (int b = 0; b < count; ++b) {
+		const double *lie = &dark.shapes_exact[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+		const size_t set = static_cast<size_t>(dark.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]);
+		if (!(lie[0] >= 0.0 && lie[14] > 0.5) || (set + 1) * set_rows > dark.rows.size()) {
+			continue;
+		}
+		for (size_t i = 0; i < row; ++i) {
+			dark.rows[set * set_rows + i] *= 8.0f;
+		}
+		dark.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4 + 1] += 1.0f;
+		++dyed;
+	}
+	REQUIRE(dyed >= 4); // (the bath and the three tubes in it, at least)
+	kept.frame(dark);
+	afresh.frame(dark);
+	int64_t holds = 0, stale = 0;
+	for (int y = STEP / 2; y < 1080; y += STEP) {
+		for (int x = STEP / 2; x < 1920; x += STEP) {
+			bool held = false;
+			stale += kept.kept_fresh(dark, x, y, held) ? 0 : 1;
+			holds += held ? 1 : 0;
+		}
+	}
+	MESSAGE("bodies dyed " << dyed << ", beams traced again " << kept.beams_traced() << ", pixels holding kept beams " << holds << ", of them kept as they were (not the beams traced afresh) " << stale);
+	REQUIRE(holds > 100);
+	CHECK(kept.beams_traced() == 0.0);
+	CHECK(stale == 0);
+}
