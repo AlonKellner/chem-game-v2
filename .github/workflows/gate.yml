@@ -83,6 +83,13 @@ jobs:
           run-id: ${{ inputs.state-run }}
           github-token: ${{ github.token }}
           path: .ci/gate-state
+      # (Stage 285) a train's full gate starts from its branches' pre-lands too (their states are artifacts: a cache is
+      # its branch's alone): it runs only what they did not pass on what the train reaches
+      - name: the train's pre-lands' states
+        if: startsWith(github.ref, 'refs/heads/land/train') && inputs.level == 'full'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
       - name: build
         run: |
           if [ "${{ inputs.tree }}" = asan ]; then
@@ -263,6 +270,13 @@ jobs:
           run-id: ${{ inputs.state-run }}
           github-token: ${{ github.token }}
           path: .ci/gate-state
+      # (Stage 285) a train's full gate starts from its branches' pre-lands too (their states are artifacts: a cache is
+      # its branch's alone): it runs only what they did not pass on what the train reaches
+      - name: the train's pre-lands' states
+        if: startsWith(github.ref, 'refs/heads/land/train') && inputs.level == 'full'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
       - uses: actions/download-artifact@v4
         with:
           pattern: results-${{ inputs.tree }}-${{ inputs.level }}-*
