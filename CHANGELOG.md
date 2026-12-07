@@ -15,6 +15,16 @@
     held at a typed volume from its readout ("hold at 60 mL", "let go").
   - `data/plays/keyboard_twins.json` (a monitor sensing the fizz flask, wired to an alarm) and
     `data/plays/keyboard_plunger.json`, by keys alone. A play sends the pointer nothing until it points.
+## 0.279.5 (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
+
+- `docs/TDD_277_TRAIN_RECORDS.md`. **Tooling only**: every digest, record and session as it was.
+  - **A train re-makes the sessions' records** where a branch's merge marks them: played on the train's build and
+    re-recorded where every reading is one side's or within its instrument's resolution, the branch landing in the
+    same train; a reading beyond leaves it out for the user's approval, as before.
+  - **Every make says its branch's land outcome**: a land once, a conflict, a records' move or a failure until the
+    branch moves on.
+  - **`make land-status`**: the land queue, the train on its way, the last day's outcomes.
+
 ## 0.279.4 (2026-12-07, Stage 276; lands by a queue and a train: the merge train's second part)
 
 - `docs/TDD_276_LAND_TRAIN.md`. **Tooling only**: every digest, record and session as it was. The user: no session's
