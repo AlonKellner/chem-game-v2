@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## 0.263.3 (2026-12-06, Stage 259; every pass of the optical shader compiled off the GPU, and its cold compile measured)
+
+- `docs/TDD_259_PASS_COMPILED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, fourth part).
+  **Every digest, record, session and picture as it was**: the per-pixel source and the renderer's key are untouched.
+  - **ctest `shader_compiles`** (`tools/pass_compile.py`): each of the Godot host's thirteen passes' sources,
+    assembled as the host assembles it, compiled by `glslang` at every gate and on the runners; before, the shading
+    language's compiler saw the shader in a window alone. A compiler's line is said in the file a person edits. Held
+    to the host on a GPU: `LAB_DUMP_SOURCE` and `--against` (the same text, thirteen passes), and the host's own
+    SPIR-V (the same counts).
+  - **What a pass holds, held** (`tools/pass_budget.json`; `make shader-profile`): its SPIR-V's functions and
+    instructions, and its `main` with every call written out where it is made, counted after `spirv-opt` has carried
+    constants through (what the device's compiler is left with). `--table`, `--callers F`, `--stub f,g`.
+  - **`make compile-cost`** (`tools/compile_cost.py`): each pass's cold compile on the device, a base's per-pixel
+    source and the tree's with functions stubbed beside it.
+  - **Found**: a first opening compiles its thirteen passes in 4 to 5 minutes on an M3 Pro, the two full beams
+    passes 85 % of it; about two thirds of those two is the corrections' tracing they carry for themselves beside
+    the correction passes (said to Stage 253's session); the drawn bubbles cost no compile seconds; a pass's seconds
+    do not follow its size, so a change's gain is measured with a stub. glslang already leaves out of a pass what
+    its `main` does not call (the meter's pass: 17 functions of 280): the split into modules brings no compile time.
+  - New build tools: `glslang` and `spirv-opt` (`brew install glslang`; apt `glslang-tools spirv-tools`).
+
 ## 0.263.2 (2026-12-06, Stage 257; the lab off the C library's math: the same bits everywhere)
 
 - `docs/TDD_257_PORTABLE_MATH.md` (R-CORE-3, met). **A change of behaviour in the last bits**: every session, golden

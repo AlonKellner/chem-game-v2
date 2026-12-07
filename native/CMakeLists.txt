@@ -667,6 +667,19 @@ if(CHEM_BUILD_TESTS)
     # (Stage 252) what of the source the study's plays run: the reading of the coverage's lines, on a made-up source
     add_test(NAME pass_coverage_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_coverage.py --self-test)
     set_property(TEST pass_coverage_self_test APPEND PROPERTY LABELS "reads:tools/pass_coverage.py" "reads:tools/check_shader_budget.py" "reads:native/game/shader")
+    # (Stage 259) every pass of the optical shader compiled off the GPU by glslang, as the Godot host assembles it, and
+    # its SPIR-V's size held (tools/pass_budget.json); with no glslang or spirv-opt: skipped on a person's machine,
+    # failed on a runner
+    add_test(NAME shader_compiles COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_compile.py)
+    set_property(TEST shader_compiles PROPERTY SKIP_RETURN_CODE 77)
+    add_test(NAME pass_compile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_compile.py --self-test)
+    # (the device's cold compile of each pass, read from the host's lines: make compile-cost, on a GPU)
+    add_test(NAME compile_cost_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/compile_cost.py --self-test)
+    set_property(TEST compile_cost_self_test APPEND PROPERTY LABELS "reads:tools/compile_cost.py")
+    foreach(t shader_compiles pass_compile_self_test compile_cost_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/pass_compile.py" "reads:tools/pass_budget.json" "reads:native/game/shader"
+            "reads:native/hosts/godot/optics_compute.cpp" "reads:native/hosts/godot/optics_compute.hpp")
+    endforeach()
     # (Stage 242) the pass at two commits held to each other: the verdict's rules, on made-up runs
     # (Stage 254) two builds' saves compared field by field
     add_test(NAME save_diff_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/save_diff.py --self-test)

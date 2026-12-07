@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.263.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.263.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3477,7 +3477,12 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   the GPU, and what the last pixel left on the CPU's builds; frames whose corners and pixels each begin with them as
   declared are, bit for bit, the frames that keep them, and a global with no initialiser (garbage on the GPU) does
   not build. A global declared under a condition of the preprocessor is set under the same condition (Stage 247):
-  a build that has not the global has not its statement.
+  a build that has not the global has not its statement. **Every pass compiles off the GPU** (Stage 259): each of
+  the host's passes' sources, assembled as the host assembles it, is compiled by the shading language's own
+  compiler at every gate (ctest `shader_compiles`), and what a pass holds is counted from its SPIR-V and held
+  (`tools/pass_budget.json`): its instructions, and its `main` with every call written out where it is made, once
+  constants are carried through. What the device takes to compile a pass cold is measured in a window
+  (`make compile-cost`), and does not follow that count: a change's gain there is measured, not reckoned.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to
