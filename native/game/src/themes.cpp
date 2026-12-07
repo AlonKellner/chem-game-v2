@@ -1,6 +1,7 @@
 // The cabinet's tabs (GAME_SPEC §13.1 Supplies, Stage 241): lab/themes.hpp.
 #include "lab/themes.hpp"
 
+#include "lab/search.hpp"
 #include "lab/signals.hpp"
 
 #include "kinds.hpp"
@@ -23,8 +24,7 @@ bool holds_matter(const ItemView &v) {
 		gas += !s.wall && s.phase == 'g' ? s.mol : 0.0;
 	}
 	for (const SubstanceView &s : v.contents) {
-		const bool air = s.phase == 'g' && (s.species == "nitrogen" || s.species == "oxygen" || (s.species == "carbon_dioxide" && s.mol <= 1e-3 * gas));
-		if (!s.wall && !air) {
+		if (!s.wall && !search::room_air(s, gas)) {
 			return true;
 		}
 	}

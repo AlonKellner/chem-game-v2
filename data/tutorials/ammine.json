@@ -400,22 +400,22 @@
 		},
 		{
 			"title": "Washed",
-			"text": "Pick up the ethanol, right-click the crucible, type 10 and click \"pour\".",
-			"why": "The crystals hold the liquid they grew in, with what stays dissolved in it; ethanol, which dissolves neither salt, washes it out, and dries far faster than water.",
+			"text": "Pick up the ammonia-ethanol, right-click the crucible, type 10 and click \"pour\".",
+			"why": "The crystals hold the liquid they grew in, with what stays dissolved in it. Ammonia-ethanol washes it out: its ethanol keeps the salt from dissolving, and its ammonia keeps the copper its tetrammine, which in a liquid of little ammonia gives some up and dissolves.",
 			"checks": [
 				{
 					"text": "washed once",
 					"when": {
-						"item": "ethanol",
+						"item": "wash",
 						"species": "ethanol",
-						"below_g": 179
+						"below_g": 17.5
 					}
 				}
 			],
 			"play": [
 				{
 					"drag": [
-						"item:ethanol",
+						"item:wash",
 						"item:crucible"
 					]
 				},
@@ -446,15 +446,15 @@
 			]
 		},
 		{
-			"title": "Washed again",
+			"title": "Washed with ethanol",
 			"text": "Pick up the ethanol, right-click the crucible, type 10 and click \"pour\".",
 			"checks": [
 				{
-					"text": "washed twice",
+					"text": "washed with ethanol",
 					"when": {
 						"item": "ethanol",
 						"species": "ethanol",
-						"below_g": 172
+						"below_g": 179
 					}
 				}
 			],
@@ -471,7 +471,55 @@
 				{
 					"click": "panel:pour"
 				}
+			],
+			"why": "Ethanol washes the ammonia-ethanol out, and it dries far faster than water."
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait until no more runs through: the crystals keep only the liquid in their pores.",
+			"checks": [
+				{
+					"text": "drained",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "crucible",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 3.8
+					}
+				}
 			]
+		},
+		{
+			"title": "Washed with acetone",
+			"text": "Pick up the acetone, right-click the crucible, type 10 and click \"pour\".",
+			"checks": [
+				{
+					"text": "washed with acetone",
+					"when": {
+						"item": "acetone",
+						"species": "acetone",
+						"below_g": 144
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:acetone",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			],
+			"why": "Acetone washes the ethanol and the last of the water out, and it evaporates in minutes: it does the work the ether of the older procedures (Biltz, Brauer) does. Drawn slowly through the cake, ethanol chills it below the dew point of the room's humid air, and water condenses into it."
 		},
 		{
 			"title": "Until it has run through",
@@ -494,8 +542,8 @@
 		{
 			"part": "4: Weighing",
 			"title": "Dry on the suction",
-			"text": "Leave the crucible on the suction flask: the pump draws the room's air through the crystals and carries the ethanol off. Wait until they are dry.",
-			"why": "The air leaves the cake's pores at its liquid's vapour pressure: ethanol's, 5.8 kPa at 20 C, is two and a half times water's, which is why the crystals are washed with it. The cake cools as it dries.",
+			"text": "Leave the crucible on the suction flask: the pump draws the room's air through the crystals and carries the acetone off. Wait until they are dry.",
+			"why": "The air leaves the cake's pores at its liquid's vapour pressure: acetone's, 24.6 kPa at 20 C, is ten times water's, so the cake dries in minutes. It cools as it dries.",
 			"checks": [
 				{
 					"text": "dry",
@@ -505,12 +553,12 @@
 							{
 								"item": "crucible",
 								"species": "water",
-								"below_g": 0.001
+								"below_g": 0.005
 							},
 							{
 								"item": "crucible",
 								"species": "ethanol",
-								"below_g": 0.001
+								"below_g": 0.005
 							}
 						]
 					}

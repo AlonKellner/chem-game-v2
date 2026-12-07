@@ -592,10 +592,16 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 	REQUIRE(honest.after.cells[0].amount[acid] < 3 * slack); // (its dissolution's extent left: within the slack)
 	CHECK_FALSE(has(check_all(table, honest, equilibria), "P1"));
 	{
-		StepTrace t = honest; // far more acid than the slack, out of its bisulfate: the dissolution has a thousand quanta to go, and is named
+		// far more acid than the slack, out of its bisulfate: the dissolution has a thousand quanta to go, and is named.
+		// (Stage 256) With a hundredth more water, so that the film has room within the activity model's range: the acid
+		// alone carried it past, to 20.04, where nothing that would strengthen it is asked of it
+		StepTrace t = honest;
 		t.after.cells[0].amount[acid] += 3000 * slack;
 		t.after.cells[0].amount[bisulfate] -= 3000 * slack;
 		t.after.cells[0].amount[sulfate] += 3000 * slack;
+		const auto water = static_cast<size_t>(table.find("water").index);
+		t.after.cells[0].amount[water] += t.after.cells[0].amount[water] / 100;
+		REQUIRE(ionic_strength(table, t.after.cells[0]) < MOST_IONIC_STRENGTH);
 		const Violations v = check_P1(table, t, equilibria);
 		CHECK(has(v, "P1"));
 		CHECK(std::any_of(v.begin(), v.end(), [](const std::string &m) { return m.find("aluminium_hydroxide_dissolution") != std::string::npos; }));

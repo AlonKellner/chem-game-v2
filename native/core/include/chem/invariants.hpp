@@ -103,6 +103,10 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace);
 Violations check_X1(const SpeciesTable &table, const StepTrace &trace);
 // X2. A cell that holds a dissolved species holds a liquid to hold it.
 Violations check_X2(const SpeciesTable &table, const StepTrace &trace);
+// X3 (Stage 256). No step carries a solution past the activity model's range (thermo.hpp, MOST_IONIC_STRENGTH): a
+// cell's ionic strength after a step is within it, or no further past it than before, to a part in a million (a
+// quantum's rounding at its edge).
+Violations check_X3(const SpeciesTable &table, const StepTrace &trace);
 // S1. No NaN or infinity: every temperature and entropy of the trace is finite.
 Violations check_S1(const SpeciesTable &table, const StepTrace &trace);
 

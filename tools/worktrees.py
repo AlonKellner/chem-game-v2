@@ -8,17 +8,27 @@ ones removed on a yes.
 A worktree is merged when its HEAD is in main's history and it holds no change not committed (tracked or not, the
 build trees aside). An open one, one with uncommitted work, or one a process works in (lsof: a live session's, a
 running gate's) is never touched. The main checkout, and the verifier's and a pre-land's own trees in use, are never touched either.
+
+(Stage 292) Also merged: a landed branch's tree whose files are a commit of its own history and nothing more (a land
+before Stage 292 moved the branch, not its files: 2026-12-07, 40 files "changed" in some), and a pre-land's tree
+(<worktree>.land) whose branch is on main. Never touched: the train's tree, and one made or moved in the last three
+hours that is not a landed stage's (a session's fresh tree from main, a comparison's base).
 """
+import glob
 import os
 import subprocess
 import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (python3 -I: the tools' own directory is not on the path)
+import land as L  # noqa: E402  (its states: which branch a pre-land's tree was for)
+
+FRESH_S = 3 * 3600  # a tree made or moved this recently, and not a landed stage's, is someone's at work
 
 
-def git(*args, cwd=ROOT):
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+def git(*args, cwd=None):
+    return subprocess.run(["git", *args], cwd=cwd or ROOT, capture_output=True, text=True)
 
 
 def trees():
@@ -61,20 +71,79 @@ def in_use():
     return {line[1:] for line in r.stdout.splitlines() if line.startswith("n")}
 
 
-def describe(t, primary, used=()):
+def on_main(ref):
+    return bool(ref) and git("merge-base", "--is-ancestor", ref, "main").returncode == 0
+
+
+def landed(branch):
+    """A stage's branch that landed: main has its stage's merge, and the branch (where it is still here) is on main
+    (not a fresh branch from main, nor one gone on past its land)."""
+    n = L.stage_of(branch) if branch and branch != "(detached)" else None
+    if not n or not git("log", "-1", "--format=%h", "main", "--grep", f"^Merge Stage {n}:").stdout.strip():
+        return False
+    here = git("rev-parse", "-q", "--verify", f"refs/heads/{branch}").returncode == 0
+    return on_main(branch) if here else True
+
+
+def scratch_of(path, states=None):
+    """The branch whose pre-land tree PATH is (land.py's state 'scratch'), or None."""
+    if states is None:
+        states = {}
+        for f in glob.glob(os.path.join(L.cache_dir(), "*.json")):
+            b = os.path.basename(f)[:-5]
+            if b not in ("queue",):
+                states[b] = L.load_state(b)
+    return next((b for b, s in states.items() if isinstance(s, dict) and s.get("scratch") == path), None)
+
+
+def moved_at(path):
+    """When the tree was made or its HEAD last moved (its HEAD's reflog)."""
+    d = git("rev-parse", "--absolute-git-dir", cwd=path).stdout.strip()
+    for f in (os.path.join(d, "logs", "HEAD"), d):
+        if d and os.path.exists(f):
+            return os.path.getmtime(f)
+    return 0
+
+
+def own_commit(path, head, depth=50):
+    """The commit of HEAD's history whose files the tree's are, nothing untracked beside: what a land before Stage
+    292 left (the files at the sign-off, the branch past it). None where the tree holds anything else."""
+    if git("ls-files", "--others", "--exclude-standard", cwd=path).stdout.strip():
+        return None
+    for c in git("rev-list", "-n", str(depth), head, cwd=path).stdout.split():
+        if git("diff", "--quiet", c, "--", cwd=path).returncode == 0:
+            return c
+    return None
+
+
+def describe(t, primary, used=(), now=None, states=None, branches=None):
     path = t["path"]
     if path == primary:
         return "main checkout"
     if path.endswith("/verify-main"):
         return "verifier"
+    if path.endswith("/train") or path.endswith("/train-dry"):
+        return "the train's"
     if not os.path.isdir(path):
         return "missing"
     if any(u == path or u.startswith(path.rstrip("/") + "/") for u in used):
         return "in use"
-    merged = git("merge-base", "--is-ancestor", t["head"], "main").returncode == 0
-    dirty = git("status", "--porcelain", "--ignore-submodules", cwd=path).stdout.strip()
-    if dirty:
-        return "uncommitted work"
+    branch = t.get("branch", "")
+    if not path.startswith(os.path.join(primary, ".claude", "worktrees") + "/"):
+        return "elsewhere"  # (a session's own, in its scratch: never another's to remove)
+    if path.endswith(".land"):
+        # whose pre-land it was: its state's (a land forgets the state), else the branch of the tree it was made from,
+        # else its name's
+        b = scratch_of(path, states) or (branches or {}).get(path[:-len(".land")]) or os.path.basename(path)[:-len(".land")]
+        if b and (landed(b) or L.load_state(b).get("train") == "landed"):
+            return "merged"  # (a landed branch's pre-land tree: its own merge was never main's, and is not needed)
+    merged = on_main(t["head"])
+    is_landed = landed(branch)
+    now = time.time() if now is None else now
+    if not is_landed and now - moved_at(path) < FRESH_S:
+        return "fresh"
+    if git("status", "--porcelain", "--ignore-submodules", cwd=path).stdout.strip():
+        return "merged" if merged and is_landed and own_commit(path, t["head"]) else "uncommitted work"
     return "merged" if merged else "open"
 
 
@@ -83,16 +152,93 @@ def listing(sizes=True):
     primary = ts[0]["path"] if ts else ROOT
     used = in_use()
     rows = []
+    branches = {t["path"]: t.get("branch", "") for t in ts}
     for t in ts:
-        state = describe(t, primary, used)
+        state = describe(t, primary, used, branches=branches)
         age = git("log", "-1", "--format=%ct", t["head"]).stdout.strip()
         rows.append((t, state, size_of(t["path"]) if sizes and os.path.isdir(t["path"]) else 0,
                      (time.time() - int(age)) / 86400 if age else 0))
     return rows
 
 
+def self_test():
+    """(Stage 292) describe() on a repository of its own: each kind of tree, what prune makes of it."""
+    import tempfile
+    global ROOT
+    saved = ROOT
+    with tempfile.TemporaryDirectory() as d:
+        d = os.path.realpath(d)
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        def g(*a, cwd=d):
+            return subprocess.run(["git", *a], cwd=cwd, env=env, capture_output=True, text=True, check=True).stdout.strip()
+        def write(path, text):
+            with open(path, "w") as f:
+                f.write(text)
+        ROOT = d
+        try:
+            g("init", "-q", "-b", "main")
+            write(os.path.join(d, "a"), "1\n")
+            write(os.path.join(d, "v"), "0.6.0\n")
+            g("add", "a", "v"); g("commit", "-qm", "base")
+            # stage-7: signed off at `signed`, landed as the train lands it (its version past it, main's merge of it)
+            g("checkout", "-qb", "stage-7"); write(os.path.join(d, "a"), "7\n"); g("commit", "-qam", "Stage 7: work")
+            signed = g("rev-parse", "HEAD")
+            write(os.path.join(d, "v"), "0.7.0\n"); g("commit", "-qam", "Stage 7: GAME_SPEC 0.7.0")
+            g("checkout", "-q", "main"); g("merge", "--no-ff", "-qm", "Merge Stage 7: x", "stage-7")
+            old = time.time() - 2 * FRESH_S
+            def tree(name, *add):
+                path = os.path.join(d, ".claude", "worktrees", name)
+                g("worktree", "add", "-q", *add[:-1], path, add[-1]) if add else None
+                return path
+            trees = {}
+            # a landed tree left at its sign-off's files (the land before Stage 292): merged
+            trees["landed"] = tree("stage-7", "stage-7")
+            g("checkout", "-q", signed, "--", ".", cwd=trees["landed"])
+            assert g("status", "--porcelain", cwd=trees["landed"]).split() == ["M", "v"]  # (the version's line, "changed")
+            # the same, with a file of the session's own: kept
+            g("branch", "stage-8", "stage-7")
+            g("commit", "--allow-empty", "-qm", "Merge Stage 8: y")
+            trees["own"] = tree("stage-8", "stage-8")
+            write(os.path.join(trees["own"], "a"), "the session's\n")
+            # a fresh tree from main (a session's new stage, no commit yet): left alone; the same three hours on: merged
+            trees["fresh"] = tree("stage-9", "-b", "stage-9", "main")
+            trees["old"] = tree("base-x", "--detach", "main")
+            # a pre-land's tree of a landed branch: merged, though its own merge never reached main
+            trees["scratch"] = tree("stage-7.land", "--detach", "stage-7")
+            g("commit", "--allow-empty", "-qm", "the pre-land's merge", cwd=trees["scratch"])
+            trees["train"] = tree("train", "--detach", "main")
+            # a landed stage's pre-land tree whose state was forgotten and whose branch is gone: its name says; one of
+            # a branch not landed: not touched; one made from a tree whose branch is another stage's: that stage's
+            g("branch", "stage-6", "stage-7"); g("commit", "--allow-empty", "-qm", "Merge Stage 6: z")
+            trees["forgotten"] = tree("stage-6.land", "--detach", "stage-6"); g("branch", "-D", "stage-6")
+            g("commit", "--allow-empty", "-qm", "the pre-land's merge", cwd=trees["forgotten"])
+            g("branch", "stage-5", "stage-7"); g("commit", "--allow-empty", "-qm", "Merge Stage 5: w")
+            g("checkout", "-qb", "stage-11", "main"); g("commit", "--allow-empty", "-qm", "Stage 11: open"); g("checkout", "-q", "main")
+            trees["renamed"] = tree("stage-5", "stage-11")  # (the stage-5 tree now holds stage 11, not landed)
+            trees["renamed.land"] = tree("stage-5.land", "--detach", "stage-11")
+            trees["elsewhere"] = os.path.join(d, "scratch", "base")
+            g("worktree", "add", "-q", "--detach", trees["elsewhere"], "main")
+            for name in ("old", "landed", "own", "scratch", "forgotten", "renamed", "renamed.land", "elsewhere"):
+                gd = g("rev-parse", "--absolute-git-dir", cwd=trees[name])
+                os.utime(os.path.join(gd, "logs", "HEAD"), (old, old))
+            states = {"stage-7": {"scratch": trees["scratch"]}}
+            heads = {t["path"]: t for t in globals()["trees"]()}
+            branches = {p: t.get("branch", "") for p, t in heads.items()}
+            said = {k: describe(heads[p], d, (), states=states, branches=branches) for k, p in trees.items()}
+            assert said == {"landed": "merged", "own": "uncommitted work", "fresh": "fresh", "old": "merged",
+                            "scratch": "merged", "train": "the train's", "forgotten": "merged", "renamed": "open",
+                            "renamed.land": "open", "elsewhere": "elsewhere"}, said
+            assert describe(heads[trees["old"]], d, (trees["old"] + "/sub",), states=states) == "in use"
+        finally:
+            ROOT = saved
+    print("worktrees: self-test ok")
+    return 0
+
+
 def main(argv):
     cmd = argv[0] if argv else "list"
+    if cmd == "--self-test":
+        return self_test()
     rows = listing()
     if cmd == "list":
         for t, state, size, days in rows:

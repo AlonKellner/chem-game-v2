@@ -172,6 +172,20 @@ repository.
     (`tools/gate_cache.py union`). A pass is of the content an entry reaches, so the train runs only what the
     pre-lands did not pass on what it reaches. The verdict keeps them too, for main's gate after the land.
   - **The queue's every change is noted** in `land/queue.log` (who, from where, before and after; a week kept).
+- (Stage 292) **A landed worktree is its branch, files and all.** The train moves each landed branch to its merge (main
+  merged into it, its version) by a fast-forward in the branch's own worktree (`land.advance`), not by its ref alone:
+  a ref moved alone left the tree's files at the sign-off, so `git status` showed main's changes as the session's own
+  (40 files in some) and `git commit -a` there would have undone main's version lines. Where the move would overwrite
+  the session's own changes, git refuses: the branch stays where it was, and the banner says how to bring it along.
+  The landed branch's pre-land tree (`<worktree>.land`) is removed at the land (`land.drop_scratch`, not one a process
+  works in). **`tools/worktrees.py prune`** removes every landed tree: one whose files are a commit of its own history
+  (what a land before 292 left), and a pre-land tree whose stage landed (its state, else its tree's branch, else its
+  name). It never touches the train's tree, the verifier's, one outside `.claude/worktrees/` (a session's scratch:
+  "elsewhere"), or one made or moved in the last three hours that is not a landed stage's ("fresh": a session's new
+  tree from main, a comparison's base); `list` says each. **A worktree on old shared tools is told**: at every make on
+  a branch, main's changes to the tools every worktree shares a state with (`slots.py`, `land.py`, `train.py`,
+  `gate_queue.sh`, `gate_cache.py`, `verify_main.py`, `gpu_snapshot.py`, `worktrees.py`), an hour after the first:
+  `!! the shared tools on main changed since this branch's (...): merge main`.
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`

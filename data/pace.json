@@ -18,15 +18,15 @@
 			}
 		},
 		"alum": {
-			"all_steps": 24439,
-			"most_steps": 1844,
-			"samples": 305,
-			"worst": 18.0,
+			"all_steps": 42539,
+			"most_steps": 2040,
+			"samples": 338,
+			"worst": 3.0,
 			"x100": {
-				"all_steps": 10322,
-				"most_steps": 1844,
-				"samples": 305,
-				"worst": 19.5
+				"all_steps": 31259,
+				"most_steps": 2040,
+				"samples": 338,
+				"worst": 3.2
 			}
 		},
 		"ammine": {
@@ -174,15 +174,15 @@
 			}
 		},
 		"charles": {
-			"all_steps": 509,
-			"most_steps": 66,
+			"all_steps": 567,
+			"most_steps": 96,
 			"samples": 8,
-			"worst": 338.1,
+			"worst": 241.2,
 			"x100": {
-				"all_steps": 189,
-				"most_steps": 41,
+				"all_steps": 187,
+				"most_steps": 59,
 				"samples": 8,
-				"worst": 1431.0
+				"worst": 670.2
 			}
 		},
 		"combustion": {
@@ -498,15 +498,15 @@
 			}
 		},
 		"molar_volume": {
-			"all_steps": 916,
-			"most_steps": 280,
+			"all_steps": 1260,
+			"most_steps": 452,
 			"samples": 6,
-			"worst": 123.2,
+			"worst": 92.5,
 			"x100": {
-				"all_steps": 809,
-				"most_steps": 280,
+				"all_steps": 1154,
+				"most_steps": 452,
 				"samples": 6,
-				"worst": 126.3
+				"worst": 106.8
 			}
 		},
 		"mountain": {
@@ -654,15 +654,15 @@
 			}
 		},
 		"seed": {
-			"all_steps": 2226,
-			"most_steps": 87,
-			"samples": 36,
-			"worst": 250.1,
+			"all_steps": 2598,
+			"most_steps": 63,
+			"samples": 43,
+			"worst": 284.8,
 			"x100": {
-				"all_steps": 398,
-				"most_steps": 70,
-				"samples": 36,
-				"worst": 584.2
+				"all_steps": 331,
+				"most_steps": 12,
+				"samples": 43,
+				"worst": 1682.1
 			}
 		},
 		"separate": {
@@ -810,15 +810,15 @@
 			}
 		},
 		"torricelli": {
-			"all_steps": 471,
-			"most_steps": 212,
+			"all_steps": 566,
+			"most_steps": 275,
 			"samples": 3,
-			"worst": 41.5,
+			"worst": 19.7,
 			"x100": {
-				"all_steps": 421,
-				"most_steps": 211,
+				"all_steps": 507,
+				"most_steps": 275,
 				"samples": 3,
-				"worst": 40.9
+				"worst": 20.2
 			}
 		},
 		"vacuum": {
