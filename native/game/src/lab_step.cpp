@@ -412,6 +412,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
+	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
 	const bool traceable = !(untraced && mid_step);
 	mid_step = false;
 	const double before = now();

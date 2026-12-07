@@ -171,6 +171,18 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			impl->seed = bench.at("seed").get<uint64_t>();
 		}
+		if (bench.contains("knobs")) { // (Stage 269, GAME_SPEC §13.19) only those off are kept: on is every knob's default
+			knobs::Settings set;
+			if (!knobs::read(bench.at("knobs"), set, why)) {
+				why = "the bench's " + why;
+				return nullptr;
+			}
+			for (const auto &[id, on] : set) {
+				if (!on) {
+					impl->knobs[id] = false;
+				}
+			}
+		}
 		if (bench.contains("limits")) { // (Stage 214, GAME_SPEC §13.10) what the files it is opened from keep from view
 			if (!limits_from(bench.at("limits"), impl->limits, why)) {
 				return nullptr;
@@ -225,6 +237,18 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				if (!impl->on_grid(item.col, item.row, item.w, item.h) || impl->standing_in(item.col, item.row, item.w, item.h) >= 0) {
 					why = "item \"" + item.id + "\" stands off the bench's grid, or where something else stands";
 					return nullptr;
+				}
+			}
+			if (j.contains("knobs")) { // (Stage 269, GAME_SPEC §13.19) its own, over its bench's: one on where the bench's is too, left out
+				knobs::Settings set;
+				if (!knobs::read(j.at("knobs"), set, why)) {
+					why = "item \"" + item.id + "\": " + why;
+					return nullptr;
+				}
+				for (const auto &[id, on] : set) {
+					if (!on || impl->knobs.count(id) != 0) {
+						item.knobs[id] = on;
+					}
 				}
 			}
 			// (Stage 71) a vessel brought at a temperature of its own (a jar of ice from the freezer): its contents and its
@@ -1041,6 +1065,7 @@ LabView Lab::view() const {
 	out.loggers = m.loggers;
 	out.seed = m.seed;
 	out.limits = m.limits; // (Stage 214)
+	out.knobs = std::map<std::string, bool>(m.knobs.begin(), m.knobs.end()); // (Stage 269)
 	out.air_kg_m3 = m.air_density();
 	out.mass_g = now.mass.grams();
 	out.energy_j = static_cast<double>(now.energy) * JOULE_PER_QUANTUM;

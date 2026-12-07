@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 269; the physics knobs, part A)
+
+- `docs/TDD_269_KNOBS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1, R-KNOB-1..3). A lab with no knob set is as it
+  was: every session and golden record the same but bell_jar's and torricelli's, made again within resolution (below).
+- **The physics knobs**: a phenomenon turned off to its ideal limit, never deleted. `data/knobs.json` (chem-knobs/1)
+  holds six: H1 `loss.room` (an adiabatic outside), H7 `stir.heat` (a stirrer that mixes without heat), M4
+  `exchange.diffusion` and M5 `exchange.buoyancy` (a mouth that lets nothing out by diffusion, or by buoyancy), W2
+  `pump.efficiency` (an ideal pump), W3 `safety.burst` (unbreakable glass).
+- **Set at a bench, at an item, or by the command** `knob {id, on, item?}` (journalled): an item's own over its bench's,
+  over on. Saved and digested only when set: every knob set on is a lab with none.
+- **Resolved at the step's head**: H1 and H7 hold the Heat and Work processes off along the edges they name (Stage
+  266's masks), set again only when the world's edges or a knob change; the others set the values the lab sets each
+  step at their limit. A loaded lab goes on as the one saved, through a knob set on again before its step.
+- **On the screen**: the author mode's inspector has the bench's knob rows and an item's own; the settings have the
+  lab's, set as the rules are, held in a published challenge. A sealed vessel whose glass cannot burst says so.
+- **A fix to the pump's work** (GAME_SPEC §13, A bell jar): its compression is priced at the warmer of the jar's gas
+  and the air, not at the jar's alone. A jar pumped down colder than the air had its pump's heat fall short of its
+  gas's fall in entropy, hidden at the glassware's efficiency of a quarter and found by T2 at an ideal pump.
+  bell_jar's and torricelli's records made again: every reading within its resolution, the most the jar's
+  temperature in torricelli by 0.02 of it.
+
 ## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
 
 - `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:

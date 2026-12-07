@@ -220,6 +220,10 @@ configure_file(game/palette_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/palette
 file(READ "${CHEM_DATA_DIR}/about.json" CHEM_ABOUT_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/about.json")
 configure_file(game/about_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/about_data.hpp" @ONLY)
+# The physics knobs' catalogue (data/knobs.json, GAME_SPEC §13.19, Stage 269), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/knobs.json" CHEM_KNOBS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/knobs.json")
+configure_file(game/knobs_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/knobs_data.hpp" @ONLY)
 # The colour names' reference colours (data/colour_names.json, GAME_SPEC §13.18, Stage 273; tools/colour_names.py), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/colour_names.json" CHEM_COLOUR_NAMES_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/colour_names.json")
