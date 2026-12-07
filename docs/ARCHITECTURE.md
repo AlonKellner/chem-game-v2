@@ -16,6 +16,7 @@ paragraph: a line break inside one reads as a space.
   (Stage 168) `sim.hpp`: `Simulation::present` (`KeptPresent`: a cell's species that are not nought and whether it holds matter, by its matter revision), `flowed_` (the cells a step's reaction extents were told of), `react_idle_`; `conduct_heat`'s elimination over a row's entries as bits (`Factors::has`); `thermo.hpp`: `Thermal::plain`, `Thermal::formation` (a cell neither sealed nor pressed, and the sum its temperature's line is made with).
   (Stage 166) `sim.hpp`: `GuideLimits::gas_of_whole` (a gas held by who reads it, `Simulation::guide_after`: its fraction of the gas in a vessel open to its parent; its share of the whole gas in one no mouth exchanges with, `guide_mouthed_`; of itself where a rated reaction with a gas had a rate, `guide_rated_gas_`); `Lab::set_guide_limits`' last argument.
   (Stage 266) `world.hpp`: `Process` (from `sim.hpp`; `Circuit` and `None` added), `PROCESS_PARTS`, `process_bit`, `ALL_PROCESSES`, `PROCESS_NAMES`; `CellMeta::off`, `Edge::off` (a process held off, GAME_SPEC §4.7), `World::set_off`, `set_edge_off`, `held_off`, `Builder::set_off`; `LedgerEntry::process` (`World::own`, `book`). `src/sim.cpp`: `run_processes` from its table `STEP_PARTS` (`react_first`, `react_again`); each part's skip (`Simulation::held_off` of a column, a split vessel, a tube; `project` for the settling). `invariants.hpp`: `check_K0`; P1, V1, V2, L1 and L2's shares pass by where their process is held off.
+  (Stage 267) `world.hpp`: `LinkKind`, `LINK_KINDS`, `link_bit`, `LINK_NAMES`, `link_kinds` (an edge's kinds from its fields, GAME_SPEC §4.8); `World::links` (each kind's edges, index order), `edges_of` (a cell's), `listed_kinds`, `links_kept`, `circuit_links` (`CircuitLink`), `joined`; kept by `adjoin` and `relink` at every edge made and field set. `src/sim.cpp`, `closure.cpp`, `circuit.cpp`, `strata.cpp`: each process walks its kind's list or a cell's own edges.
   (Stage 213) `sim.hpp`: `Simulation::rate_driver`'s cell as given (`at`, its `Thermal` and mixtures): `react` keeps the cell as the step began once a reaction of it moves it, and reads the later reactions' rates, nuclei and the drivers the step's end is read against from it (what each may take from the cell as it stands); the guide's note of a foretold cell's warming, `pinned` (species -3, the trace's and the reason's word).
   (Stage 195) `sim.hpp`: `GUIDE_GAS`, `GuideLimits::gas` (a gas's share a step, 6 %; `share` in a vessel a pump draws on and within it, and for a vapour over its own liquid: `guide_vapour_bit_`, `guide_liquid_under_`); `Lab::set_guide_limits`' `gas`, the journal's `guide` record's `gas`.
   (Stage 178) `sim.hpp`: `Simulation::foretell_hidden` and `hides_` (each cell's share of the last step's conducted heat its fast equilibria hid, from that step's flows: the heat solve's capacity `C / (1 - share)`), `react(again)` (the rated reactions that took nothing before the step's heat, or were cut at their end, asked once more after it), `GuideLimits::pinned` (`GUIDE_PINNED`: a foretold cell's warming a step; 0: nothing foretold, no second pass), `MOST_HIDDEN_SHARE`.
@@ -584,10 +585,19 @@ paragraph: a line break inside one reads as a space.
 - (Stage 263) No macOS job in `workflows/gate.yml` or `remote.yml`; `smoke.yml`'s `os` input (its macOS job only when
   asked: `verify-main.yml`'s `macos smoke`); `impact.yml` by hand; `tools/remote.py`'s `left_to_the_mac` (a check's
   Mac entries left to this machine) and its refusals (`--os macos`, a record's command).
+- (Stage 274) `workflows/impact.yml` on Linux, nightly (`ccache-cov-linux`); `tests/support/trace_reads.c`'s Linux
+  half (`open`, `open64`, `openat`, `__open_2`, `fopen`, `fopen64` before libc's, by `LD_PRELOAD`); `tools/impact.py`'s
+  `llvm_tool` (llvm's tools of clang's version), `LIB_SUFFIX` and `check-map`.
 - (Stage 275) `tools/ci.py usage` (CI's runner-minutes by workflow and by land, the share spent on runs cancelled or
   superseded); `tools/merge_added.py` (the merge driver `added`: ARCHITECTURE's and REQUIREMENTS' lines both sides
   added kept); `workflows/stage.yml` queued, not cancelled, and none for documents alone; `smoke.yml` and
   `determinism.yml` from `verify-main.yml` once main is quiet.
+- (Stage 276) `tools/train.py` (the land queue, `queue.json`; the conductor: a train of every queued branch merged on
+  main's tip in `.claude/worktrees/train`, one fast tier and one CI full gate on `land/train`, landed at once by an
+  atomic push, halved on a failure); `tools/land.py`'s `make land` queues (`LAND_TRAIN`), a refresh pushes nothing,
+  `LAND_STATE_DIR`.
+- (Stage 277) `tools/train.py`'s re-records on the train (`tools/land.py` `rerecord`'s `main_rev`: the train's tip)
+  and `banner` (a worktree's branch's outcome at every make: the Makefile's `_train_banner`); `make land-status`.
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the

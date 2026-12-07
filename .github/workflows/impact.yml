@@ -3,11 +3,14 @@
 # verification made it there after every verification (an hour and more at every core, 2026-12-05). Nightly, when main
 # moved since the last map: the coverage tree built once, its entries mapped in shards (each a share by name), each
 # shard's map an artifact; `tools/impact.py fetch` (make quick, make gate) takes it into a machine's map where newer.
-# (Stage 263, the user's rule, 2026-12-06: macOS on CI only as main's full verification's smoke) By hand alone: the map
-# is made on macOS runners (the coverage tree's reads are traced through DYLD_INSERT_LIBRARIES), so no schedule. Until
-# it moves to Linux, run it when the map has aged (gh workflow run impact.yml), or `make impact-map` here.
+# (Stage 274) On Linux x64 (Stage 263 took it off macOS's runners, the user's rule: macOS on CI only as main's smoke):
+# clang with libc++ as the gates', the reads traced by LD_PRELOAD (tests/support/trace_reads.c), llvm's tools of
+# clang's version. The map is of paths, the same on either OS since Stage 257 (no entry the Mac's alone); a machine
+# keys them by its own contents and compile commands.
 name: impact
 on:
+  schedule:
+    - cron: "17 2 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -20,7 +23,7 @@ permissions:
 
 env:
   GATE_QUEUE: "0"
-  SHARDS: "4"
+  SHARDS: "8"
 
 jobs:
   decide:
@@ -43,25 +46,21 @@ jobs:
   build:
     needs: decide
     if: needs.decide.outputs.go == 'true'
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4  # (the dispatching ref; the schedule's is main: tools/impact.py fetch reads main's runs alone)
+      - uses: ./.github/actions/setup-linux
         with:
-          ref: main
-      - uses: ./.github/actions/setup-mac
-        with:
-          tree: cov
-          save: "true"
+          cache: ccache-cov-linux
       - run: |
           cmake -S native -B native/build-cov -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
             -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
-          cmake --build native/build-cov -j 3
+          cmake --build native/build-cov -j 4
       - uses: actions/cache/save@v4
-        if: env.CI_CCACHE_KEY != ''
         with:
-          path: ~/Library/Caches/chem-game-v2/ccache
-          key: ${{ env.CI_CCACHE_KEY }}
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-cov-linux-${{ github.run_id }}-${{ github.run_attempt }}
       - run: |
           mkdir -p .ci
           tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
@@ -75,28 +74,32 @@ jobs:
 
   map:
     needs: build
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
-        index: [0, 1, 2, 3]
+        index: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
           submodules: true
-      - uses: maxim-lobanov/setup-xcode@v1
+      - uses: ./.github/actions/setup-linux
         with:
-          xcode-version: latest-stable
+          ccache: "false"
+      - run: |
+          v=$(clang++ --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
+          command -v "llvm-cov-$v" > /dev/null || sudo apt-get install -y -q "llvm-$v" > /dev/null
+          command -v "llvm-cov-$v" "llvm-profdata-$v"
       - uses: actions/download-artifact@v4
         with:
           name: kit-cov
           path: .ci
       - run: tar -xzf .ci/kit.tgz
       - run: |
-          export IMPACT_FILE="$PWD/.ci/impact/impact.json"
-          python3 -I tools/impact.py map native/build-cov --jobs 3 --shard "${{ matrix.index }}/$SHARDS"
+          export IMPACT_FILE="$PWD/.ci/impact/impact.json" CHEM_PACE_CPU=off
+          python3 -I tools/impact.py map native/build-cov --jobs 4 --shard "${{ matrix.index }}/$SHARDS"
+          python3 -I tools/impact.py check-map .ci/impact/impact.json
       - uses: actions/upload-artifact@v4
         with:
           name: impact-${{ matrix.index }}

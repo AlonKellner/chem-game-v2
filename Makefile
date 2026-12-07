@@ -30,12 +30,14 @@ gen = $(if $(wildcard $(1)/CMakeCache.txt),,$(if $(NINJA),-G Ninja,))
 _setup_git := $(shell tools/setup_git.sh 1>&2)
 # (Stage 118) main's verification failed: said at every make, until a fix lands (tools/verify_main.py)
 _verify_banner := $(shell python3 -I tools/verify_main.py banner)
+# (Stage 277) this worktree's branch's land outcome, from the train (tools/train.py): said without being asked
+_train_banner := $(shell python3 -I tools/train.py banner)
 
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -293,6 +295,9 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 277) the land queue, the train on its way, the last day's outcomes
+land-status:
+	@python3 -I tools/train.py queue
 # (Stage 193) the slots are taken by land.py around its local tier alone: the wait for CI's full gate holds none
 pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre

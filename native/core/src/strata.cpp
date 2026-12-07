@@ -286,7 +286,8 @@ void Simulation::find_columns() {
 	// side: Stage 112)
 	std::vector<std::vector<int32_t>> lowers(cells), lower_edges(cells);
 	std::vector<uint8_t> is_lower(cells, 0);
-	for (size_t i = 0; i < edges.size(); ++i) {
+	for (const int32_t x : world_.links(LinkKind::Column)) { // (Stage 267: the columns' edges, in order)
+		const auto i = static_cast<size_t>(x);
 		const Edge &e = edges[i];
 		if (e.open && e.column) {
 			lowers[static_cast<size_t>(e.b.index)].push_back(e.a.index);
@@ -338,7 +339,8 @@ void Simulation::find_columns() {
 			for (size_t j = 1; j < r.cells.size(); ++j) {
 				right_at[static_cast<size_t>(r.cells[j].index)] = static_cast<int32_t>(j);
 			}
-			for (size_t i = 0; i < edges.size(); ++i) {
+			for (const int32_t x : world_.links(LinkKind::Side)) { // (Stage 267: the sides' edges, in order)
+				const auto i = static_cast<size_t>(x);
 				const Edge &e = edges[i];
 				if (!e.open || !e.side) {
 					continue;
@@ -2308,10 +2310,10 @@ void Simulation::touch_ports() {
 					const CellId layer = wet.cell;
 					EdgeId edge;
 					const auto &edges = world_.edges();
-					for (size_t k = 0; k < edges.size(); ++k) {
-						const Edge &x = edges[k];
+					for (const int32_t k : world_.edges_of(slug)) { // (Stage 267: the slug's own, in order)
+						const Edge &x = edges[static_cast<size_t>(k)];
 						if (x.open && x.phases == phase_bit(Phase::Aqueous) && ((x.a == slug && x.b == layer) || (x.b == slug && x.a == layer))) {
-							edge = EdgeId{ static_cast<int32_t>(k) };
+							edge = EdgeId{ k };
 							break;
 						}
 					}

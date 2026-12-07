@@ -12,6 +12,46 @@
     the machine's time between two runs.
   - A test runs a play under a machine clock that stands and one that leaps a second a frame, frame for frame alike.
     Stage 42's O20 and Stage 187's play at rest give frames instead of moving a clock.
+## 0.279.5 (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
+
+- `docs/TDD_277_TRAIN_RECORDS.md`. **Tooling only**: every digest, record and session as it was.
+  - **A train re-makes the sessions' records** where a branch's merge marks them: played on the train's build and
+    re-recorded where every reading is one side's or within its instrument's resolution, the branch landing in the
+    same train; a reading beyond leaves it out for the user's approval, as before.
+  - **Every make says its branch's land outcome**: a land once, a conflict, a records' move or a failure until the
+    branch moves on.
+  - **`make land-status`**: the land queue, the train on its way, the last day's outcomes.
+
+## 0.279.4 (2026-12-07, Stage 276; lands by a queue and a train: the merge train's second part)
+
+- `docs/TDD_276_LAND_TRAIN.md`. **Tooling only**: every digest, record and session as it was. The user: no session's
+  time spent waiting its turn to land, and no CI spent on what is not used; a failed train halved.
+  - **`make land` queues the branch** (`tools/train.py`), and a conductor lands every queued branch together: merged
+    on main's tip one after another, one fast tier and **one CI full gate** for them all, then main and the branches
+    pushed at once. A branch that conflicts, or whose records the merge would move, is left out with its reason.
+  - **A failed train is halved**: the first half is gated alone next, the rest after it; a branch failing alone has
+    its failed jobs run once more, then leaves the queue with its log.
+  - **A refresh after a land pushes nothing to CI**: the train's gate is the one a land waits for.
+  - `LAND_TRAIN=0`: one land at a time, as before.
+## 0.279.3 (2026-12-07, Stage 267; links by kind, each process walking its own list)
+
+- `docs/TDD_267_LINKS_BY_KIND.md` (GAME_SPEC §4.8; the redesign's T-CORE-8, its second part; R-CORE-2).
+  **Every digest, record and session as it was.**
+- **An edge's kinds follow from its fields** (`LinkKind`, `link_kinds`): drain, work, column, side, mouth, conduit,
+  tube, pump.
+- **The world keeps each kind's edges, and each cell's own, in index order** (`World::links`, `World::edges_of`) at
+  every change, exactly: a kind set back to nought leaves its list (`links_kept`, asked by the random sweep).
+- **Each process walks its own list**, and a walk from a cell its own edges: the work, pumps, drains, mouths, conduits,
+  columns and sides; an electrode's contacts, a tube's ports, the gas tree, the circuit's paths and energy tree.
+- **A circuit's elements are links of the graph** (`World::circuit_links`); `World::joined` gives the cells one part
+  of the bench is.
+## 0.279.2 (2026-12-07, Stage 274; the impact map on Linux, nightly again)
+
+- `docs/TDD_274_IMPACT_LINUX.md`. **Tooling only**: every digest, record and session as it was.
+  - **`impact.yml`** (what each test entry reaches: the result cache's keys, the sanitizers' cover) runs on Linux's
+    runners, nightly when main moved, in 8 shards. Stage 263 had left it by hand alone (macOS's runners).
+  - The reads' tracer (`tests/support/trace_reads.c`) on Linux by `LD_PRELOAD`; `tools/impact.py` finds llvm's tools
+    of clang's version; `impact.py check-map` fails a shard whose map traced no reads or ran no sources.
 
 ## 0.279.1 (2026-12-07, Stage 275; CI's waste cut: the merge train's first part)
 
