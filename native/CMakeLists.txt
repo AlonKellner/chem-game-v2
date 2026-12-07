@@ -679,12 +679,15 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME pass_compile_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_compile.py --self-test)
     # (the device's cold compile of each pass, read from the host's lines: make compile-cost, on a GPU)
     add_test(NAME compile_cost_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/compile_cost.py --self-test)
-    set_property(TEST compile_cost_self_test APPEND PROPERTY LABELS "reads:tools/compile_cost.py")
+    set_property(TEST compile_cost_self_test APPEND PROPERTY LABELS "reads:tools/compile_cost.py" "reads:tools/gpu_snapshot.py")
+    # (Stage 286) a GPU run's snapshot of the project: taken, its path given, removed after, old ones pruned
+    add_test(NAME gpu_snapshot_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gpu_snapshot.py --self-test)
+    set_property(TEST gpu_snapshot_self_test APPEND PROPERTY LABELS "reads:tools/gpu_snapshot.py")
     # (Stage 272) each pass's milliseconds by a play's mark (make pass-times, on a GPU): the reading of the host's lines,
     # and those lines as the host and the play's script print them
     add_test(NAME pass_times_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/pass_times.py --self-test)
-    set_property(TEST pass_times_self_test APPEND PROPERTY LABELS "reads:tools/pass_times.py" "reads:native/hosts/godot/chem_lab.cpp" "reads:engines/godot/tools/play.gd")
-    foreach(t shader_compiles pass_compile_self_test compile_cost_self_test pass_times_self_test)
+    set_property(TEST pass_times_self_test APPEND PROPERTY LABELS "reads:tools/pass_times.py" "reads:tools/gpu_snapshot.py" "reads:native/hosts/godot/chem_lab.cpp" "reads:engines/godot/tools/play.gd")
+    foreach(t shader_compiles pass_compile_self_test compile_cost_self_test pass_times_self_test gpu_snapshot_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/pass_compile.py" "reads:tools/pass_budget.json" "reads:native/game/shader"
             "reads:native/hosts/godot/optics_compute.cpp" "reads:native/hosts/godot/optics_compute.hpp")
     endforeach()

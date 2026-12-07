@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 286; a GPU run on a snapshot: the tree free while it waits and plays)
+
+- `docs/TDD_286_GPU_SNAPSHOT.md`. Tooling only: every digest, record and session as it was.
+  - **Every GPU run plays from a snapshot of the project taken when it is asked** (`tools/gpu_snapshot.py`: an APFS
+    clone of `engines/godot`, its extension, data and shaders as built then, removed after): `make screenshots`,
+    `gpu-parity`, `pass-cost`, `prism-shots`, `pass-times` and `compile-cost`. The tree edits and builds (`make
+    native`) while a batch waits for the GPU and plays, and what plays is what was asked.
+  - **`pass-times` and `compile-cost` put their versions' sources into the snapshot's copy**, never the tree's: a
+    build meanwhile no longer writes over a version being timed, and nothing is put back.
 ## 0.289.1 (2026-12-07, Stage 285; CI spent once on what lands)
 
 - `docs/TDD_285_CI_ONCE.md`. Tooling only: every digest, record and session as it was. Measured first: the long tier
