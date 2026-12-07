@@ -3536,8 +3536,8 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   a build that has not the global has not its statement. **Every pass compiles off the GPU** (Stage 259): each of
   the host's passes' sources, assembled as the host assembles it, is compiled by the shading language's own
   compiler at every gate (ctest `shader_compiles`), and what a pass holds is counted from its SPIR-V and held
-  (`tools/pass_budget.json`): its instructions, and its `main` with every call written out where it is made, once
-  constants are carried through. What the device takes to compile a pass cold is measured in a window
+  (`tools/pass_budget.json`; Stage 279: within 2 % over the record, on every machine alike): its instructions, and
+  its `main` with every call written out where it is made, once constants are carried through. What the device takes to compile a pass cold is measured in a window
   (`make compile-cost`), and does not follow that count: a change's gain there is measured, not reckoned.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;

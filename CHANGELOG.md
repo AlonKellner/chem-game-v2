@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-07, Stage 279; the passes' budget held alike on every machine)
+
+- `docs/TDD_279_PASS_BUDGET.md` (GAME_SPEC §12.3 The pass's digest). **No behaviour**: a test's rule and its record.
+  ctest `shader_compiles` (Stage 259) failed on this Mac on main's own tree: it held a pass's counts to the
+  instruction where the tools are the record's and within 2 % on the runners, whose tools are others, so Stage 255's
+  six instructions more a pass landed there and then failed every session's commit gate here.
+  - **One allowance on every machine**: a pass may be up to 2 % over `tools/pass_budget.json`, whatever the tools;
+    the entry's line says when the counts are no longer the record's. A stage that adds to a pass still re-records
+    (`tools/pass_compile.py --write`); over 2 % it must.
+  - **The record made again** at main's tip (Stages 255 and 253: eight or nine instructions more in seven passes).
+
 ## 0.266.2 (2026-12-06, Stage 260; the simulation's rates over their own step)
 
 - `docs/TDD_260_STEP_RATES.md`. **A behaviour change** (the user's decision at Stage 233's look): a spirit burner's
