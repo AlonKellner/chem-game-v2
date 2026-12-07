@@ -16,6 +16,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 namespace lab {
 
@@ -264,6 +265,207 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 	return true;
 }
 
+// ---- (Stage 288, GAME_SPEC §13.18, its fourth part) by keys: each gesture's keyboard twin, no pointer
+
+namespace {
+
+bool begins(const std::string &s, const char *with) {
+	return s.rfind(with, 0) == 0;
+}
+
+// a control's item: "sense:monitor1" -> "monitor1", "valve:burner@0.4" -> "burner", "jack:meter.a" -> "meter"
+std::string owner_of(const std::string &name) {
+	const size_t colon = name.find(':');
+	if (colon == std::string::npos) {
+		return std::string();
+	}
+	std::string id = name.substr(colon + 1);
+	for (const char end : { '@', ':', '.' }) {
+		if (const size_t at = id.find(end); at != std::string::npos) {
+			id = id.substr(0, at);
+		}
+	}
+	return id;
+}
+
+// a slider's family and the value a click on it names: "valve:burner@0.4" -> ("valve:burner@", 0.4)
+bool slider_value(const std::string &name, std::string &family, double &value) {
+	const size_t at = name.find('@');
+	if (at == std::string::npos || !(begins(name, "valve:") || begins(name, "cap:") || begins(name, "nm:"))) {
+		return false;
+	}
+	family = name.substr(0, at + 1);
+	value = std::atof(name.c_str() + at + 1);
+	return true;
+}
+
+const a11y::Element *element_named(const std::vector<a11y::Element> &tree, const std::string &name) {
+	const std::string looked = begins(name, "square:") ? std::string("square:") : name;
+	for (const a11y::Element &e : tree) {
+		if (e.name == looked) {
+			return &e;
+		}
+	}
+	return nullptr;
+}
+
+const a11y::Element *element_starting(const std::vector<a11y::Element> &tree, const std::string &family) {
+	for (const a11y::Element &e : tree) {
+		if (begins(e.name, family.c_str())) {
+			return &e;
+		}
+	}
+	return nullptr;
+}
+
+// a group the arrows move within (Ui's a11y_grid: one stop of Tab)
+bool grid_group(const std::string &group) {
+	return group == "bench" || group == "cabinet" || group == "storage" || group == "list rows" || group == "library rows" || group == "comparison rows" ||
+			group == "cabinet tabs";
+}
+
+} // namespace
+
+void Pupil::press(Ui::Key key, uint32_t codepoint) {
+	ui->key(key, codepoint);
+	frames(12); // a fifth of a second a key
+}
+
+bool Pupil::focused_on(const std::string &what) const {
+	const std::string focus = ui->focused();
+	if (focus.empty()) {
+		return false;
+	}
+	if (focus == what) {
+		return true;
+	}
+	float x = 0.0f, y = 0.0f;
+	return begins(focus, "square:") && begins(what, "item:") && ui->locate(focus, x, y) && ui->name_at(x, y) == what;
+}
+
+bool Pupil::reach(const std::string &what, std::string &why) {
+	std::string target = what;
+	for (int n = 0; n < 800; ++n) {
+		if (stop != nullptr && stop->load()) {
+			why = "stopped";
+			return false;
+		}
+		if (focused_on(target)) {
+			return true;
+		}
+		const std::vector<a11y::Element> tree = ui->elements();
+		const a11y::Element *t = element_named(tree, target);
+		if (t == nullptr && target.find('@') != std::string::npos) {
+			t = element_starting(tree, target.substr(0, target.find('@') + 1)); // a slider, named by its value now
+			if (t != nullptr) {
+				target = t->name;
+				continue;
+			}
+		}
+		if (t == nullptr && n == 0 && (begins(target, "valve:") || begins(target, "stir:") || begins(target, "cap:") || begins(target, "nm:"))) {
+			// an item's controls are shown for the item chosen (Stage 22): it is chosen first, by keys
+			const std::string item = "item:" + owner_of(target);
+			if (!reach(item, why)) {
+				return false;
+			}
+			press(Ui::KeyEnter); // taken up,
+			press(Ui::KeyEnter); // and put down where it was: chosen
+			continue;
+		}
+		if (t == nullptr) {
+			why = "keys: not on the screen: " + target + where();
+			return false;
+		}
+		const std::string focus = ui->focused();
+		const a11y::Element *f = focus.empty() ? nullptr : element_named(tree, focus);
+		Ui::Key key = Ui::KeyTab;
+		const bool control = t->group == "bench" && !begins(target, "item:") && !begins(target, "square:");
+		const std::string near = control ? "item:" + owner_of(target) : target; // a square's control: its item's square first
+		if (f != nullptr && f->group == t->group && grid_group(t->group) && !(control && focused_on(near))) {
+			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
+			if (ui->locate(focus, fx, fy) && ui->locate(near, tx, ty)) {
+				const float dx = tx - fx, dy = ty - fy;
+				key = std::abs(dx) >= std::abs(dy) ? (dx < 0 ? Ui::KeyLeft : Ui::KeyRight) : (dy < 0 ? Ui::KeyUp : Ui::KeyDown);
+			}
+		}
+		if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
+			std::fprintf(stderr, "keys: %s (%s): focus %s (%s) key %d\n", target.c_str(), t->group.c_str(), focus.c_str(), f != nullptr ? f->group.c_str() : "-", static_cast<int>(key));
+		}
+		press(key);
+	}
+	why = "keys: the focus never came to " + target + " (it is on " + ui->focused() + ")" + where();
+	return false;
+}
+
+bool Pupil::keys(const TutorialGesture &g, std::string &why) {
+	frames(90); // reading the card, finding the thing
+	if (!g.type.empty()) {
+		for (const char c : g.type) {
+			press(Ui::KeyText, static_cast<uint32_t>(static_cast<unsigned char>(c)));
+		}
+		return true;
+	}
+	std::string family;
+	double value = 0.0;
+	if (!g.drag && slider_value(g.what, family, value)) {
+		// a slider clicked at a value: its arrows to it, a stop a press, until the next would pass it
+		if (!reach(family, why)) {
+			return false;
+		}
+		const auto now = [&] {
+			std::string f;
+			double v = 0.0;
+			return slider_value(ui->focused(), f, v) ? v : value;
+		};
+		double was = now();
+		for (int n = 0; n < 400 && std::fabs(was - value) > 1e-12; ++n) {
+			press(was < value ? Ui::KeyRight : Ui::KeyLeft);
+			const double is = now();
+			if (is == was || (is - value) * (was - value) <= 0.0) {
+				if (std::fabs(is - value) > std::fabs(was - value)) {
+					press(is < value ? Ui::KeyRight : Ui::KeyLeft); // (past it: back to the nearer stop)
+				}
+				break;
+			}
+			was = is;
+		}
+		return true;
+	}
+	if (g.drag && begins(g.what, "plunger:") && begins(g.to, "plunger:")) {
+		// (Stage 278) a plunger by its arrows, a graduation a press, held where the keys leave it
+		const std::string id = g.what.substr(8);
+		const double ml = std::atof(g.to.c_str() + g.to.find('@') + 1);
+		if (!reach(g.what, why)) {
+			return false;
+		}
+		for (int n = 0; n < 400; ++n) {
+			const std::optional<ItemView> v = item(id);
+			if (!v || std::fabs(v->plunger_ml - ml) < 0.5) {
+				break;
+			}
+			press(v->plunger_ml < ml ? Ui::KeyRight : Ui::KeyLeft);
+		}
+		frames(120); // what crosses its nozzle takes its time
+		return true;
+	}
+	if (!reach(g.what, why)) {
+		return false;
+	}
+	press(Ui::KeyEnter);
+	if (!g.drag) {
+		if (begins(g.what, "item:")) {
+			press(Ui::KeyEnter); // an item taken up is put down where it was: chosen
+		}
+		return true;
+	}
+	if (!reach(g.to, why)) {
+		return false;
+	}
+	const bool onto = begins(g.what, "item:") && carried_onto_vessel(g.what.substr(5), g.to);
+	press(onto ? Ui::KeyMenu : Ui::KeyEnter); // onto a vessel it pours into: the menu
+	return true;
+}
+
 bool Pupil::drawn(const std::string &text) {
 	return ui->draw().text.find(text) != std::string::npos;
 }
@@ -366,6 +568,68 @@ bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played, cons
 	return true;
 }
 
+bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played, const std::function<void(int step, const std::string &title)> &passed) {
+	const int steps = p.tutorial().steps;
+	int made = 0;
+	while (p.tutorial().state == TutorialView::Running && p.tutorial().step < steps) {
+		const int step = p.tutorial().step;
+		const std::string title = p.tutorial().title;
+		const std::string at = "step " + std::to_string(step + 1) + " (" + title + ")";
+		for (const TutorialGesture &g : std::vector<TutorialGesture>(p.ui->tutorial()->gestures())) {
+			if (!p.keys(g, why)) {
+				return false;
+			}
+			if (played != nullptr) {
+				*played = ++made;
+			}
+			const std::string gesture = !g.type.empty() ? "type \"" + g.type + "\"" : std::string(g.drag ? "drag " : "click ") + g.what + (g.drag ? " to " + g.to : std::string());
+			if (p.ui->lab().failed() || !p.ui->message().empty()) {
+				why = at + ", keys for " + gesture + ": " + p.ui->message();
+				return false;
+			}
+			if (p.tutorial().state != TutorialView::Running) {
+				break;
+			}
+		}
+		const int64_t limit = p.ui->lab().ticks() + static_cast<int64_t>(wait_s * TICKS_PER_SECOND);
+		while (p.tutorial().step == step && p.tutorial().state == TutorialView::Running) {
+			if (p.stop != nullptr && p.stop->load()) {
+				why = "stopped";
+				return false;
+			}
+			if (p.ui->lab().ticks() >= limit) {
+				why = "waited too long on " + at;
+				return false;
+			}
+			p.frame(0.75);
+			if (p.ui->paused()) { // a paused clock (a timer fired) played on, by keys
+				if (!p.reach("pause", why)) {
+					return false;
+				}
+				p.press(Ui::KeyEnter);
+			}
+			const int64_t before = p.ui->lab().step();
+			p.frame(0.5);
+			if (p.ui->lab().failed()) {
+				why = at + ": " + p.ui->message();
+				return false;
+			}
+			if (p.ui->lab().step() == before && p.tutorial().step == step) {
+				why = at + ": the clock stands, waiting for a gesture its gestures did not make; " + p.ui->message();
+				return false;
+			}
+		}
+		if (p.tutorial().state == TutorialView::Failed) {
+			why = at + ": " + p.tutorial().failure;
+			return false;
+		}
+		if (passed) {
+			passed(step, title);
+		}
+	}
+	return true;
+}
+
 // ------------------------------------------------------------- verified
 
 const char *verify_mode_name(VerifyMode mode) {
@@ -373,6 +637,7 @@ const char *verify_mode_name(VerifyMode mode) {
 	case VerifyMode::Strict: return "strict";
 	case VerifyMode::Person: return "person";
 	case VerifyMode::Free: return "free";
+	case VerifyMode::Keys: return "keys";
 	}
 	return "";
 }
@@ -505,7 +770,9 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 	if (options.progress) {
 		options.progress(std::string(verify_mode_name(mode)) + ": playing");
 	}
-	const bool played = mode == VerifyMode::Person ? play_as_person(*p, options.wait_s, run.why, &run.gestures, passed) : follow_through(*p, options.wait_s, run.why, &run.gestures, passed);
+	const bool played = mode == VerifyMode::Person ? play_as_person(*p, options.wait_s, run.why, &run.gestures, passed)
+			: mode == VerifyMode::Keys			   ? play_by_keys(*p, options.wait_s, run.why, &run.gestures, passed)
+												   : follow_through(*p, options.wait_s, run.why, &run.gestures, passed);
 	run.seconds = seconds_of_ticks(p->ui->lab().ticks());
 	run.screen_s = p->screen_s; // (Stage 229)
 	run.reading_s = reading_seconds(tutorial);
