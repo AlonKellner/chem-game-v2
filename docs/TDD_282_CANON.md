@@ -100,7 +100,7 @@ The tutorial says neither. A later stage that models a filter's pores would add 
 | 2 | `boiling_point`: bench, tutorial, tests, records | done |
 | 3 | The first year's status refreshed: 10 and 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51 shipped | done |
 | 4 | Sulfate by weight (10): `sulfate`, tests, records | done |
-| 5 | Records again on main after Stage 256 (the humid room) lands | waiting on 256 |
+| 5 | The two experiments' records under Stage 256 (the humid room, which moves 41 records): 256's session (55) re-records them with its own, under its approval; 282 lands first | 256's |
 
 ## 5. Open
 
