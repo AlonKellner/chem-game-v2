@@ -11,6 +11,17 @@
 - **Each walk over one role walks its list:** the rated reactions, the plungers, the overflow, the gas tree's roots and
   sealed groups, the closure's tops, the layers' equilibria, the columns' heads, gravity's and the surface's cells.
 - T-CORE-8 is complete: the base of the physics knobs (T-KNOB-1).
+## 0.279.4 (2026-12-07, Stage 276; lands by a queue and a train: the merge train's second part)
+
+- `docs/TDD_276_LAND_TRAIN.md`. **Tooling only**: every digest, record and session as it was. The user: no session's
+  time spent waiting its turn to land, and no CI spent on what is not used; a failed train halved.
+  - **`make land` queues the branch** (`tools/train.py`), and a conductor lands every queued branch together: merged
+    on main's tip one after another, one fast tier and **one CI full gate** for them all, then main and the branches
+    pushed at once. A branch that conflicts, or whose records the merge would move, is left out with its reason.
+  - **A failed train is halved**: the first half is gated alone next, the rest after it; a branch failing alone has
+    its failed jobs run once more, then leaves the queue with its log.
+  - **A refresh after a land pushes nothing to CI**: the train's gate is the one a land waits for.
+  - `LAND_TRAIN=0`: one land at a time, as before.
 ## 0.279.3 (2026-12-07, Stage 267; links by kind, each process walking its own list)
 
 - `docs/TDD_267_LINKS_BY_KIND.md` (GAME_SPEC §4.8; the redesign's T-CORE-8, its second part; R-CORE-2).
