@@ -82,4 +82,15 @@ struct Pool {
 double pool_volume(const Liquid &liquid, double radius);
 Pool pool(const Liquid &liquid, double cm3);
 
+// (Stage 264, GAME_SPEC §11 Over the brim) The most an upright vessel's liquid stands over its brim, `radius` the brim's
+// outer edge's: the edge is pinned where the glass turns down through a right angle and holds while the surface leaves
+// it at no more than theta + 90 degrees (Gibbs' inequality at an edge), theta its angle with the wetted glass. What
+// that holds is a puddle's shape on the mouth's disc with that angle at its edge: its middle `height` over the brim
+// (l sqrt(2 (1 + sin theta)) where the mouth is wide), its `volume` the pool's of that radius (a narrow mouth's a cap).
+// cm, cm^3. A liquid with no length: none.
+struct Brim {
+	double height = 0.0, volume = 0.0;
+};
+Brim brim(const Liquid &liquid, double radius);
+
 } // namespace lab::surface

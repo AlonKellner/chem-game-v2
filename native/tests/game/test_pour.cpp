@@ -298,11 +298,15 @@ TEST_CASE("pour: upside down, its cap is an orifice under the head of liquid ove
 	CHECK(why.find("no cap") != std::string::npos);
 }
 
-TEST_CASE("pour: poured past its brim, a solution spills into the tray and leaves its vessel full to the brim (Stage 27)") {
+TEST_CASE("pour: poured past its brim, a solution spills into the tray and leaves its vessel full to the brim and what its tension holds over it (Stage 27; Stage 264)") {
 	auto l = demo();
 	ok(*l, R"({"do": "pour", "from": "acid", "to": "jar", "ml": 200})"); // the 50 mL jar
 	const lab::ItemView jar = item(l->view(), "jar");
-	CHECK(jar.condensed_ml == doctest::Approx(jar.volume_ml).epsilon(1e-6));
+	// (Stage 264) a bulge stands over its brim, a few millilitres; the rest runs down its outside to the tray
+	CHECK(jar.condensed_ml > jar.volume_ml);
+	CHECK(jar.condensed_ml < jar.volume_ml + 10.0);
+	std::string why;
+	REQUIRE(l->advance(300, why));
 	CHECK(item(l->view(), "tray").liquid_ml > 100.0);
 	CHECK_FALSE(l->failed()); // V1: full, not under-full
 }

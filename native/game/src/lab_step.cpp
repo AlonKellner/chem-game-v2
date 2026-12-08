@@ -32,7 +32,9 @@ auto Lab::Impl::detect(bool quiet) -> void {
 				const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(k) });
 				held += !def.wall ? grams(x.cell, SpeciesId{ static_cast<int32_t>(k) }) : 0.0;
 			}
-			if (!quiet && held > tray_g + 0.01) {
+			// (Stage 264: what runs down a vessel's outside to it is told once, as it runs over: lab_brim.cpp)
+			const bool coats = std::any_of(items.begin(), items.end(), [](const Item &y) { return y.coat.index >= 0 && (!y.coat_runs.empty() || !y.foot.aloft.empty()); });
+			if (!quiet && !coats && held > tray_g + 0.01) {
 				note(Notice::Warning, "tray", text_of("%.2f g spilled into the tray: a vessel overflowed, or broke", held - tray_g));
 			}
 			tray_g = held;
@@ -411,6 +413,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_outlets();
 	set_exchanges();
 	set_spirits(); // (Stage 124)
+	set_brims(); // (Stage 264: after the pours and outlets, whose rates come into it)
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
@@ -437,6 +440,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			return false;
 		}
 	}
+	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
 	if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
 		return false;
 	}

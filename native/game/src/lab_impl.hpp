@@ -213,7 +213,53 @@ enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, 
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
 enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In }; // (Stage 71) In: standing in another vessel
 
-struct Item {
+// (Stage 174, GAME_SPEC §11 Drops and The air between; Stage 264: a struct of its own, a vessel's and its coat's foot's)
+struct Air {
+	// (Stage 174, GAME_SPEC §11 Drops and The air between) What leaves its outlet's tip or its pouring lip goes
+	// through the air: one account of it, whatever it is. `owed_m3`: what its law has passed toward a drop that has
+	// not left (it hangs at a tip, or stands out over a lip: this vessel's still). `aloft`: what has left and not
+	// landed, in the order it left: each what left from `began` to `ended` on the clock (a drop: at once), its volume
+	// (`m3` of the liquid itself, as a drain's rate is; `all_m3` with what it carries; a powder's: of its own
+	// volume), how long each bit of it takes to land (`falls`), and how it left (a lip's head and turn as its first
+	// bit left; `cm_s` a drop's speed, a stream's length's rate as it began, m^3/s: its path is by these). `open`: it leaves still (its last is at the tip). What leaves is in the cell
+	// `aloft_cell` from the step it leaves in (down the drain `exits`) to the step it lands in (down the drain
+	// `lands`, into the vessel `lands_into`): the vessel it left holds it no more, and the one under it not yet. Made
+	// when first something leaves so (a vessel that never pours through the air has none). Saved and digested.
+	// And what its tip does as of the last step, for the screen: `drips_m3_s` its law's rate while it drips,
+	// `streams_m3_s` while it streams; with what a drop of it is, and at what rate it becomes a stream, kept for the
+	// liquid they were worked out for (`drop_for`).
+	double owed_m3 = 0.0;
+	// (Stage 264, the user 2026-12-08) at a lip, the clock as the drop gathering there began (-1: none, or a tip's): a
+	// lip's drop leaves once whole or RIM_DROP_S after it began, whatever it is then
+	int64_t owed_began = -1;
+	struct Aloft {
+		double m3 = 0.0, all_m3 = 0.0;
+		int64_t began = 0, ended = 0, falls = 0;
+		bool open = false, drop = false, solid = false;
+		double head_cm = 0.0, turn = 0.0, cm_s = 0.0;
+		// (Stage 208, GAME_SPEC §11 The air between) what it is made of: each liquid or dissolved species that left with
+		// it, mol: of the cell it left from (a layered vessel's layer at its lip or its tip), by the share of that
+		// cell's liquid that left, as the drain takes it. For the screen alone (the air cell holds the matter): saved,
+		// not digested
+		struct Part {
+			std::string species;
+			double mol = 0.0;
+		};
+		std::vector<Part> made;
+	};
+	std::vector<Aloft> aloft;
+	CellId aloft_cell{};
+	EdgeId exits{}, lands{};
+	int lands_into = -1;
+	int64_t aired = -1; // (the step it was last seen to at: not saved)
+	double drips_m3_s = 0.0, streams_m3_s = 0.0;
+	double drop_for[4] = { 0.0, 0.0, 0.0, 0.0 }, drop_m3 = 0.0, jets_m3_s = 0.0, drop_rim_cm = 0.0;
+	// (a drain's rate, and so what is owed and what is aloft, is of the liquid itself: what is dissolved goes with it.
+	// `drop_share`: the liquid's share of a drop's volume, as of the last step)
+	double drop_share = 1.0;
+};
+
+struct Item : Air {
 	std::string id;
 	Kind kind = Kind::Vessel;
 	CellId cell; // a vessel's or a bag's contents; a burner's flame
@@ -298,45 +344,26 @@ struct Item {
 	// (Stage 172, GAME_SPEC §13, A lip holds) a held pour's lip has let go: its liquid runs over it until none stands
 	// over it. A dry lip holds its liquid back until it stands a puddle's thickness over it (lab/surface.hpp).
 	bool runs = false;
-	// (Stage 174, GAME_SPEC §11 Drops and The air between) What leaves its outlet's tip or its pouring lip goes
-	// through the air: one account of it, whatever it is. `owed_m3`: what its law has passed toward a drop that has
-	// not left (it hangs at a tip, or stands out over a lip: this vessel's still). `aloft`: what has left and not
-	// landed, in the order it left: each what left from `began` to `ended` on the clock (a drop: at once), its volume
-	// (`m3` of the liquid itself, as a drain's rate is; `all_m3` with what it carries; a powder's: of its own
-	// volume), how long each bit of it takes to land (`falls`), and how it left (a lip's head and turn as its first
-	// bit left; `cm_s` a drop's speed, a stream's length's rate as it began, m^3/s: its path is by these). `open`: it leaves still (its last is at the tip). What leaves is in the cell
-	// `aloft_cell` from the step it leaves in (down the drain `exits`) to the step it lands in (down the drain
-	// `lands`, into the vessel `lands_into`): the vessel it left holds it no more, and the one under it not yet. Made
-	// when first something leaves so (a vessel that never pours through the air has none). Saved and digested.
-	// And what its tip does as of the last step, for the screen: `drips_m3_s` its law's rate while it drips,
-	// `streams_m3_s` while it streams; with what a drop of it is, and at what rate it becomes a stream, kept for the
-	// liquid they were worked out for (`drop_for`).
-	double owed_m3 = 0.0;
-	struct Aloft {
-		double m3 = 0.0, all_m3 = 0.0;
-		int64_t began = 0, ended = 0, falls = 0;
-		bool open = false, drop = false, solid = false;
-		double head_cm = 0.0, turn = 0.0, cm_s = 0.0;
-		// (Stage 208, GAME_SPEC §11 The air between) what it is made of: each liquid or dissolved species that left with
-		// it, mol: of the cell it left from (a layered vessel's layer at its lip or its tip), by the share of that
-		// cell's liquid that left, as the drain takes it. For the screen alone (the air cell holds the matter): saved,
-		// not digested
-		struct Part {
-			std::string species;
-			double mol = 0.0;
-		};
-		std::vector<Part> made;
-	};
-	std::vector<Aloft> aloft;
-	CellId aloft_cell{};
-	EdgeId exits{}, lands{};
-	int lands_into = -1;
-	int64_t aired = -1; // (the step it was last seen to at: not saved)
-	double drips_m3_s = 0.0, streams_m3_s = 0.0;
-	double drop_for[4] = { 0.0, 0.0, 0.0, 0.0 }, drop_m3 = 0.0, jets_m3_s = 0.0, drop_rim_cm = 0.0;
-	// (a drain's rate, and so what is owed and what is aloft, is of the liquid itself: what is dissolved goes with it.
-	// `drop_share`: the liquid's share of a drop's volume, as of the last step)
-	double drop_share = 1.0;
+	// (Stage 174) what leaves its tip or its lip through the air: its `Air` (above)
+	// (Stage 264, GAME_SPEC §11 Over the brim) What ran over its brim: its `coat` (a cell its liquid passes through, its
+	// own cell's spill: made when first its liquid comes to its brim), what of it is on its wall (`coat_runs`: each
+	// step's arrivals a length, `falls` its run down the wall, `cm_s` its rate, m^3/s), the drain from its coat to where
+	// its rivulet ends (`coat_lands`) and, held up, its foot's account of the air (`foot`). Saved and digested.
+	// What goes over its brim goes as a lip's liquid does (the user, 2026-12-07): slower than a lip's drops become a
+	// stream at, it gathers over the brim (`coat_owed_m3`, in its coat's cell) and leaves it a drop at a time, each a
+	// bead down its wall (a run with `drop`); faster, a rivulet. Its rate (`coat_rate`, m^3/s): what went over, a mean
+	// over the last COAT_RATE_S (each step's weighed down by exp(-t / COAT_RATE_S)), as drops landing in it bring it over
+	// one at a time, each within a step. (The user, 2026-12-08) A drop on a rim moves round it toward where it leaves
+	// (the rivulet's way), gathering what comes over as it goes: it leaves once it is a whole drop, or once it has been
+	// RIM_DROP_S on the way, whatever it is then (`coat_owed_began`: the clock as it began; -1: none gathers); never
+	// hangs. `coat_hangs_along`: its way round, 0 to 1 (derived at each step: the more of its time and its drop)
+	CellId coat{};
+	std::vector<Air::Aloft> coat_runs;
+	double coat_owed_m3 = 0.0, coat_rate = 0.0;
+	int64_t coat_owed_began = -1;
+	double coat_hangs_along = 0.0;
+	EdgeId coat_lands{};
+	Air foot;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
@@ -1034,6 +1061,21 @@ struct Lab::Impl {
 		const glass::Vessel *lip = nullptr;
 	};
 	bool aired(Item &x, const Outflow &out, CellId from, int under);
+	// (Stage 264) the same of any account of the air (a coat's foot's): `name` its cell's, `liquid` the cell whose
+	// liquid its drops are of, `into` where it lands (none: nowhere yet), `under` the vessel there (its level the fall's
+	// end) or, with `drop_cm` at least nought, that fall itself, cm
+	bool aired(Air &x, const std::string &name, CellId liquid, const Outflow &out, CellId from, CellId into, int under, double drop_cm);
+	// (Stage 264, GAME_SPEC §11 Over the brim) Before a step: each open vessel's brim (what its liquid may stand over
+	// it), its coat made where its liquid comes to its brim in it, and what of its coat reaches where its rivulet ends
+	// in it. After it: what ran over its brim in it, a length on its wall.
+	struct CoatEnd {
+		CellId into; // where it ends (none: nowhere)
+		double stop_cm = -1.0; // over its base, where it meets a liquid (a bath's); below 0: its foot
+		double lift_cm = -1.0; // held up: its foot's fall to the bench, cm; below 0: it runs onto what is there
+	};
+	CoatEnd coat_end(size_t index) const;
+	void set_brims();
+	void follow_coats();
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
@@ -1043,6 +1085,10 @@ struct Lab::Impl {
 	bool film_holds(const Item &x, double runs_ml_s) const;
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
+	static constexpr double COAT_RATE_S = 0.25; // (Stage 264) what a brim's rate is a mean over, s (a design number)
+	// (Stage 264, the user 2026-12-08) the longest a drop is on a rim (a brim's, a lip's) before it leaves, whatever it
+	// is then: at most so long between drops, whatever the flow (a design number, the user's)
+	static constexpr double RIM_DROP_S = 10.0;
 	// Whether anything can run over a held vessel's lip at its tilt: not while all that is in it is less than
 	// the vessel holds below its lip there (Stage 33). The lab asks at every step, 300 of them a frame at 600
 	// times the clock's speed, and how the contents lie is a search of sixty volumes: a vessel held turned and
