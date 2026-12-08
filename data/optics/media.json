@@ -390,6 +390,9 @@
 		"burner_metal": {
 			"base": 0.12
 		},
+		"bench_plate": {
+			"base": 0.3
+		},
 		"outlet_glass": {
 			"base": 0.07,
 			"bands": [
@@ -544,6 +547,7 @@
 			"rubber": 0.95,
 			"ground_glass": 0.9,
 			"burner_metal": 0.8,
+			"bench_plate": 0.93,
 			"outlet_glass": 0.85,
 			"lamp_glass": 0.85,
 			"lcd_black": 0.85,

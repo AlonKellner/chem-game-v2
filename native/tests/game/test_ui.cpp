@@ -191,9 +191,9 @@ TEST_CASE("ui: equipment is dragged from the cabinet onto the bench, along it, a
 	CHECK(p.item("flask").row == 23);
 	CHECK(p.item("flask").w == 3);
 	CHECK(p.item("flask").h == 7);
-	p.drag("item:flask", "square:33,19"); // held by its body's square, (1, 4) of its footprint
+	p.drag("item:flask", "square:33,19"); // held by its body's square, (1, 3) of its footprint (Stage 265: (1, 4) before the floor's plate raised it by 3 px)
 	CHECK(p.item("flask").col == 32);
-	CHECK(p.item("flask").row == 15);
+	CHECK(p.item("flask").row == 16);
 	p.drag("item:beaker", "square:31,16"); // a footprint over the flask's
 	CHECK(p.supplied("beaker")); // (Stage 61: refused, no copy is taken out)
 	CHECK(p.ui->message().find("stands there") != std::string::npos);
@@ -307,7 +307,7 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 	}
 	CHECK(vessels == 6 + 1); // the flask, and the vessels in the cabinet, as they always were; (Stage 61) and the flask's own box in Supplies, which never runs out
 	CHECK(cones == 1); // the burner's flame
-	CHECK(slabs == 1 + 2 * 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces and two lamps; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
+	CHECK(slabs == 1 + 1 + 2 * 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 265: the first, the floor's plate) (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces and two lamps; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
 	CHECK(bars == 3 + 2 + 6 + 1 + 6); // the wire and the rig; the condenser's outlet, in the cabinet; the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
 	// the flame's light is the burner's valve's: half way to blue at 0.7, between the sooty and the blue
 	MESSAGE("bodies: " << vessels << " vessel, " << slabs << " slabs, " << bars << " bars, " << cones << " cone");

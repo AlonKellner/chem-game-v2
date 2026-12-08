@@ -788,6 +788,7 @@ values for common materials* (non-metals) and *Emissivity of metals*, the 8–14
 | Rubber (a stopper, a tube) | 0.95 | Rubber: 0.95 |
 | The outlet's glass, a lamp's glass, the viewer's screen | 0.85 | Glass, plate: 0.85 |
 | The burner's metal | 0.8 | Steel, oxidised: 0.7–0.9 (the middle) |
+| The bench's floor, a painted steel plate (Stage 265) | 0.93 | Paint: 0.93 (the Fluke 64 Max user manual's nominal surface emissivities; the thermometer reads 8–14 µm) |
 | Water (the gate's bound) | 0.93 | Water: 0.93 (the model's own, from Hale and Querry: 0.985 at normal incidence) |
 
 Also read (unused): stainless steel 0.1–0.8, iron oxidised 0.5–0.9, aluminium oxidised 0.2–0.4, copper

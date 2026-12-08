@@ -131,7 +131,7 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	float lift = STAND; // (Stage 102: at the bench's scale, below)
 	for (const ItemView &other : view.items) {
 		if (other.kind == "burner" && other.under == index) {
-			lift = 34 + 94; // the burner, and its flame, under it
+			lift = STAND + 94; // the burner, and its flame, under it
 		}
 		if (const UiKind *on = stand_kind(other.kind); on != nullptr && other.under == index) {
 			lift = STAND + on->h; // on a balance's pan (Stage 50), in a spectrophotometer's well (Stage 55; Stage 185: its entry's height)
