@@ -54,9 +54,26 @@ affect.
 ## 4. Measured
 
 - The fetch on this machine: the newest run's artifacts (before the split, 64 MB) in 29 s; its map 1,922 entries,
-  made 2026-12-08 02:27.
+  made 2026-12-08 02:27. On CI, the map alone in 5 s at the plan.
+- **CI's commit gate on stage-305's pushes** (2026-12-08; the map of 1,922 entries, 1,691-1,698 keyed by reach):
+
+  | push | what changed since the last run | entries run | shards | the run |
+  |---|---|---|---|---|
+  | first (keys by binary before) | everything, once | 1,728 | 2, ~7 min each | 10 min |
+  | main merged (Stage 300's lab) | the shadow lab's sources; the branch's state evicted (section 1) | 1,723 | 2 | 13 min |
+  | `branch-states` | `tools/ci.py`, `gate.yml` | 30 | 1, 41 s | 6.8 min |
+  | the probe | a comment in one lab source (`report_docx.cpp`) | 48 | 1 | |
+
+  Before, a change to any lab source ran every `lab_tests` case: some 1,200 of a gate's entries. The run's floor is
+  now its build (2.4 min) and the jobs around it; the verdict's download of the shards' results took 3 min once
+  (GitHub's artifacts), Stage 308's to look at.
+- This machine's commit gate on the merge with Stage 300: 178 run, 1,573 unchanged, 1,710 keyed by reach (915 before
+  the map was fetched again); 67 s.
 
 ## Open
+
+- **The verdict's artifact download** (3 min of a 6.8-minute run, once) and **the build** are now most of a small
+  change's run: Stage 308.
 
 - **ccache's saves on main** fill most of the 10 GB (two of each tree: one keyed by commit, one by run). Fewer would
   keep other caches longer; Stage 308 (CI's shape) takes it.
