@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.303.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.303.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6723,6 +6723,45 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Later**: a bath's set point of its own (H6 at another temperature); an area of the bench as a knob's scope; model
   knobs and shadow labs (T-KNOB-2, -3).
 
+### 13.20 The shadow lab: theory beside reality
+
+(Stage 300, `docs/TDD_300_SHADOW_LAB.md`; the roadmap's T-KNOB-3, R-KNOB-3; the user, 2026-12-08: "a live shadow lab
+... two modes: toggle, and side by side, the two views in perfect sync".) The same bench run twice at once: the lab as
+it is (the real lab) and the same lab with a preset's knobs off (the ideal lab, §13.19), so that what a calculation
+assumes and what happens are seen apart on one experiment, gesture for gesture.
+
+- **A pair, one lab**: the ideal lab is the real lab's own (`Lab::ideal`), made by the command
+  `shadow {preset?, knobs?}` (journalled) as a copy of the real lab where it stands, the preset's knobs and the knobs
+  given set on it as `preset` and `knob` set them; made again by another `shadow` (the ideal from here), ended by
+  `shadow {off: true}`. A bench may begin as a pair: its `"shadow": {"preset": ..., "knobs": ...}`, made after its
+  setup. A preset or a knob unknown is refused (`no_such_preset`, `shadow_knobs`). An ideal lab has no ideal lab
+  of its own (`shadow` is never given to it).
+- **One input**: every command the real lab is given, the ideal lab is given after it, the same text, whatever the
+  real lab made of it: each lab its own verdict, and the screen says a refusal on its own lab's screen
+  (`Lab::ideal_refusal`). Not given it: a wait (`wait`, `wait_until`: each lab's own clock follows the pair's, below),
+  `shadow` itself, and a command addressed to one lab by its `"lab": "real"` or `"ideal"` (the `knob` and `preset`
+  commands take one: a knob is a lab's own; given to the ideal lab without it, refused with `no_ideal_lab` where
+  there is none).
+- **One clock**: after every command and every run, the lab behind runs to the other's clock, its last step cut to
+  end there: the real lab's run is the frame's (its steps, its rings, its budget, §13.1), and the ideal lab follows it
+  tick for tick; a command that took one lab to a step boundary (§13, at most a step) takes the other to the same
+  tick. Each lab chooses its own steps (§3): the same time, not the same steps.
+- **Saved, copied and digested as one**: a pair's save holds the ideal lab's save and how it was made (its bench's
+  `shadow`, since 300); its copy copies both; its digest reads the ideal lab's digest. A lab that never had an ideal
+  lab is saved and digested as before. So the journal, a replay, a resume point and a screen replay (§13.9) carry the
+  pair with nothing of their own: each command the journal gives is given to the pair, each run run by it.
+- **Toggle** (on the screen): while the lab is a pair, the room's corner shows "real | ideal"; the one pressed is the
+  one drawn (`screen:real`, `screen:ideal`; the keyboard's as any button's, §13.18). The other runs on unseen. What is
+  drawn, read, poured by hand and said in the readout is the shown lab's; a gesture's command goes to both. The
+  tutorial, the notebook's records and the report read the real lab. The choice is the screen's work (a resume point
+  holds it). In the settings' presets tab, each preset's "as ideal" makes the pair; "no ideal" ends it; while a pair
+  stands, the knobs' rows set the shown lab's.
+- **D32** (§18): a pair's clocks are one and its input one: after every command and every run, the ideal lab's clock
+  is the real lab's, tick for tick, and it was given every command the real lab was that is not a wait, `shadow` or
+  addressed to one lab.
+- **Later**: side by side, the two drawn at once with one pointer (Stage 301); experiments that compare them, with
+  "where the heat went" read from the ledger (Stage 302).
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6955,6 +6994,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
+| D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
