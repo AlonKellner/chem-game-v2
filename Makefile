@@ -376,6 +376,11 @@ times-record: core
 	@$(SLOT) --slots 1 --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		$(BUILD_CORE)/chem_tool verify --times data/times.json > $(BUILD_CORE)/times_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
+# (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
+# recorded in data/pace.json (after make verify-record: a record made again makes its points again)
+pace-parts: core
+	@$(SLOT) --slots 4 --kind test --name pace-parts --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
+		python3 -I tools/check_pace.py --make-parts $(BUILD_CORE)/chem_tool
 times-check: core
 	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
 		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \

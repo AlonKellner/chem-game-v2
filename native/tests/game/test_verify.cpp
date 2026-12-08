@@ -282,3 +282,121 @@ TEST_CASE("verify: the golden record: a step a line, the report's last; held to 
 		CHECK(r2.digests.empty());
 	}
 }
+
+TEST_CASE("verify: a strict run in parts: each part from the point its step passed at goes on digest for digest, its lines the record's own; the last part's report and end checks the whole run's (Stage 299)") {
+	for (const std::string id : { "dilution", "kc" }) {
+		CAPTURE(id);
+		lab::VerifyOptions o;
+		o.modes = { lab::VerifyMode::Strict };
+		o.record = true;
+		std::vector<std::string> points; // after each step, where the play stood
+		o.on_point = [&](const std::string &, int step, int lines, const std::string &point) {
+			CHECK(lines == step + 1);
+			CHECK(static_cast<int>(points.size()) == step);
+			points.push_back(nlohmann::json{ { "step", step }, { "lines", lines }, { "point", nlohmann::json::parse(point) } }.dump());
+		};
+		const std::vector<lab::Verified> whole = verified(text("experiments.json"), o, { id });
+		REQUIRE(whole[0].runs.size() == 1);
+		const lab::VerifyRun &all = whole[0].runs[0];
+		REQUIRE(all.ok);
+		const int steps = static_cast<int>(points.size());
+		REQUIRE(steps >= 3);
+		REQUIRE(static_cast<int>(all.digests.size()) == steps + 1); // a line a step, the report's last
+		const std::string digests = lab::golden_text(all.digests), readings = lab::golden_text(all.readings);
+		// three parts: the first from the start, the middle from a point, the last from a point to the end
+		const int a = steps / 3, b = 2 * steps / 3;
+		const std::vector<std::pair<int, int>> parts = { { -1, a }, { a, b }, { b, -1 } };
+		std::vector<std::string> joined;
+		for (const auto &[from, last] : parts) {
+			CAPTURE(from);
+			lab::VerifyOptions p;
+			p.modes = { lab::VerifyMode::Strict };
+			p.record = true;
+			p.from = from < 0 ? std::string() : points[static_cast<size_t>(from)];
+			p.last_step = last;
+			const std::vector<lab::Verified> v = verified(text("experiments.json"), p, { id });
+			REQUIRE(v[0].runs.size() == 1);
+			const lab::VerifyRun &run = v[0].runs[0];
+			CHECK_MESSAGE(run.ok, run.why);
+			CHECK(run.part);
+			CHECK(run.first_line == from + 1);
+			std::string report;
+			CHECK_MESSAGE(lab::golden_compare(run, digests, readings, report) == 0, report);
+			joined.insert(joined.end(), run.digests.begin(), run.digests.end());
+		}
+		CHECK(joined == all.digests); // the parts together: the whole run's record, line for line
+		// a part from a point the record does not hold: a digest moved
+		lab::VerifyOptions q;
+		q.modes = { lab::VerifyMode::Strict };
+		q.record = true;
+		q.from = points[static_cast<size_t>(b)];
+		nlohmann::json shifted = nlohmann::json::parse(q.from);
+		shifted["lines"] = a + 1; // its lines read against the record's middle
+		q.from = shifted.dump();
+		q.last_step = steps - 2;
+		const std::vector<lab::Verified> wrong = verified(text("experiments.json"), q, { id });
+		std::string report;
+		CHECK(lab::golden_compare(wrong[0].runs[0], digests, readings, report) != 0);
+	}
+}
+
+TEST_CASE("verify: a strict run's points in a step's wait: taken where the run first stands there (a second run, the same), each part from one ending at the next goes on digest for digest, its gestures not made again (Stage 299)") {
+	const std::string id = "rates";
+	lab::VerifyOptions o;
+	o.modes = { lab::VerifyMode::Strict };
+	o.record = true;
+	std::vector<lab::VerifyOptions::At> stood;
+	o.on_at = [&](const std::string &, const lab::VerifyOptions::At &at) {
+		if (stood.empty() || !(stood.back() == at)) {
+			stood.push_back(at);
+		}
+	};
+	const std::vector<lab::Verified> whole = verified(text("experiments.json"), o, { id });
+	REQUIRE(whole[0].runs.size() == 1);
+	const lab::VerifyRun &all = whole[0].runs[0];
+	REQUIRE(all.ok);
+	const std::string digests = lab::golden_text(all.digests), readings = lab::golden_text(all.readings);
+	// two places in waits, a third and two thirds of the way through
+	std::vector<size_t> mids;
+	for (size_t k = 0; k < stood.size(); ++k) {
+		if (stood[k].mid) {
+			mids.push_back(k);
+		}
+	}
+	REQUIRE(mids.size() > 10);
+	const lab::VerifyOptions::At a = stood[mids[mids.size() / 3]], b = stood[mids[2 * mids.size() / 3]];
+	REQUIRE(a.step < b.step);
+	lab::VerifyOptions take;
+	take.modes = { lab::VerifyMode::Strict };
+	take.take_at = { a, b };
+	std::vector<std::string> points;
+	take.on_point = [&](const std::string &, int step, int lines, const std::string &point) {
+		CHECK(lines == step); // (in a wait: the steps before it passed)
+		points.push_back(nlohmann::json{ { "lines", lines }, { "point", nlohmann::json::parse(point) } }.dump());
+	};
+	REQUIRE(verified(text("experiments.json"), take, { id })[0].ok);
+	REQUIRE(points.size() == 2);
+	CHECK(nlohmann::json::parse(points[0]).at("point").at("mid") == true);
+	std::vector<std::string> joined;
+	const std::vector<std::pair<std::string, lab::VerifyOptions::At>> parts = { { "", a }, { points[0], b }, { points[1], lab::VerifyOptions::At{} } };
+	for (size_t k = 0; k < parts.size(); ++k) {
+		const auto &[from, end] = parts[k];
+		lab::VerifyOptions p;
+		p.modes = { lab::VerifyMode::Strict };
+		p.record = true;
+		p.from = from;
+		p.end_at = end;
+		const std::vector<lab::Verified> v = verified(text("experiments.json"), p, { id });
+		REQUIRE(v[0].runs.size() == 1);
+		const lab::VerifyRun &run = v[0].runs[0];
+		CHECK_MESSAGE(run.ok, run.why);
+		std::string report;
+		CHECK_MESSAGE(lab::golden_compare(run, digests, readings, report) == 0, report);
+		joined.insert(joined.end(), run.digests.begin(), run.digests.end());
+		if (k < points.size()) { // it ends where the next begins: the lab there the point's
+			CHECK(!run.end_digest.empty());
+			CHECK(run.end_digest == nlohmann::json::parse(points[k]).at("point").at("digest").get<std::string>());
+		}
+	}
+	CHECK(joined == all.digests); // a step split between two parts: its line the second's
+}

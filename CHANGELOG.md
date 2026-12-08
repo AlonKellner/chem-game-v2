@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.303.2 (2026-12-08, Stage 299; a land's gate without its long tail)
+
+- `docs/TDD_299_LAND_TAIL.md`. Tooling and tests: every digest, record and session as it was (alum's golden record
+  made again with its points: the same, digest for digest).
+  - **A long play in parts.** Alum's strict run, its slowest shard's tail (pace 969 s, alum_lab.3 868 s, the
+    recorder's leg 709 s on CI), is split at points its golden record's run stood at, three of them in the long wait of
+    its step 19 at a quarter, a half and three quarters of its CPU. Each part is held to the record and ends at the next
+    point digest for digest: `verify_golden.alum.0`-`3`, `pace_alum.0`-`3`, the recorder's alum leg from the wait's
+    last point, alum_lab.3 from the last point. `make verify-record` makes the points again; `make pace-parts` then.
+  - **The rest left to main.** A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate, which runs
+    them after the land.
 ## 0.303.1 (2026-12-08, Stage 300; the shadow lab, part 1: the pair and the toggle)
 
 - `docs/TDD_300_SHADOW_LAB.md` (GAME_SPEC §13.20, §18 D32; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). A lab may be a
