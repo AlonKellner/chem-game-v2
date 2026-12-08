@@ -6,6 +6,49 @@
 
 namespace lab {
 
+auto Ui::Impl::room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsRoom screen) const -> void {
+	// (Stage 294, the user: in any zoom a bent ray comes to the same background, as bright; what lies past the view's part
+	// of the screen is no darker for being off it) the view's part of the screen, and the wall's table's own (past it, the
+	// endless plane: a shape there is never read)
+	const float s = pass_scale;
+	const float vx0 = s * VIEWED.x, vy0 = s * VIEWED.y, vx1 = s * (VIEWED.x + VIEWED.w), vy1 = s * (VIEWED.y + VIEWED.h);
+	const float tx1 = static_cast<float>(optics_layout::WALL_COLUMNS), ty1 = static_cast<float>(optics_layout::WALL_ROWS);
+	const auto put = [](std::vector<OpticsShape> &out, const OpticsShape &like, float x0, float y0, float x1, float y1) {
+		if (x1 > x0 && y1 > y0) {
+			OpticsShape sh = like;
+			sh.x = x0;
+			sh.y = y0;
+			sh.w = x1 - x0;
+			sh.h = y1 - y0;
+			out.push_back(sh);
+		}
+	};
+	// within the view: what the screen paints there (the bench at the view, the panels' paint left out)
+	std::vector<OpticsShape> within;
+	for (const OpticsShape &sh : room.shapes) {
+		put(within, sh, std::max(sh.x, vx0), std::max(sh.y, vy0), std::min(sh.x + sh.w, vx1), std::min(sh.y + sh.h, vy1));
+	}
+	// past it: the whole room's at 1x, laid out by the view (each edge on the pixel the view puts it on, as the screen's
+	// own drawing places a shape: whole pixels by their centres), the part of it past the view's part of the screen
+	const auto past = [&](const std::vector<OpticsShape> &shapes, std::vector<OpticsShape> &out) {
+		for (const OpticsShape &sh : shapes) {
+			const float x0 = std::ceil(s * sx(sh.x) - 0.5f), x1 = std::ceil(s * sx(sh.x + sh.w) - 0.5f);
+			const float y0 = std::ceil(s * sy(sh.y) - 0.5f), y1 = std::ceil(s * sy(sh.y + sh.h) - 0.5f);
+			const float l = std::max(x0, 0.0f), t = std::max(y0, 0.0f), r = std::min(x1, tx1), b = std::min(y1, ty1);
+			put(out, sh, l, t, r, std::min(b, vy0)); // over the view
+			put(out, sh, l, std::max(t, vy1), r, b); // under it
+			put(out, sh, l, std::max(t, vy0), std::min(r, vx0), std::min(b, vy1)); // left of it
+			put(out, sh, std::max(l, vx1), std::max(t, vy0), r, std::min(b, vy1)); // right of it
+		}
+	};
+	past(whole.shapes, within);
+	room.shapes = std::move(within);
+	std::vector<OpticsShape> glass;
+	past(whole.glass_shapes, glass);
+	room.glass_shapes = std::move(glass);
+	room.screen = std::make_shared<const OpticsRoom>(std::move(screen));
+}
+
 auto Ui::Impl::compose() -> void {
 	// What is in hand is a layer of its own, nearer the eye (GAME_SPEC §12.3): the item being carried, and
 	// those of a selection carried with it. What stands behind it is seen through it. An item pressed and
@@ -1280,14 +1323,18 @@ auto Ui::Impl::compose() -> void {
 	return room;
 	};
 	// The probes read the room as it is laid out, whatever the view (Stage 42); the screen shows it at the view
-	OpticsRoom whole;
+	OpticsRoom whole, screen;
 	if (zoomed()) {
 		const View seen = vw;
 		vw = view_whole(VIEW_ROOM);
 		whole = room_now(1.0f);
+		screen = pass_scale == 1.0f ? whole : room_now(pass_scale); // (Stage 294: the screen's own wall, at the pass's scale)
 		vw = seen;
 	}
 	OpticsRoom room = room_now(pass_scale); // (and the draw list, at the view; Stage 255: the room at the pass's scale)
+	if (zoomed()) {
+		room_continued(room, whole, std::move(screen));
+	}
 	if (!zoomed()) {
 		whole = pass_scale == 1.0f ? room : room_now(1.0f); // (the probes read the screen's own pixels)
 	}

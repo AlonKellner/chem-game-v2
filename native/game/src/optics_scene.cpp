@@ -417,6 +417,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		wall_key = fnv(&sh.x, 4 * sizeof(float), wall_key ^ 0x9e3779b97f4a7c15ull);
 		wall_key = fnv(&sh.radiance, sizeof(double), wall_key);
 	}
+	if (room.screen) { // (Stage 294) and the screen's own wall, a ray from past the view's
+		const OpticsRoom &sc = *room.screen;
+		wall_key = fnv(&sc.x, 4 * sizeof(float), wall_key ^ 0x51ed27f3a1c4b6d9ull);
+		for (const std::vector<OpticsShape> *list : { &sc.shapes, &sc.glass_shapes }) {
+			for (const OpticsShape &sh : *list) {
+				wall_key = fnv(&sh.x, 4 * sizeof(float), wall_key);
+				wall_key = fnv(&sh.radiance, sizeof(double), wall_key);
+			}
+			wall_key = fnv(&wall_key, sizeof wall_key, wall_key ^ 0x2545f4914f6cdd1dull); // (where one list ends)
+		}
+	}
 	wall_key |= 1u; // never 0: a scene with no table yet
 	// (Stage 83) a body standing in another is on that one's layer, at its depth: by the chain of what it stands in
 	std::vector<OpticsBody> resolved = bodies;
@@ -1695,27 +1706,51 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	}
 	// the wall's table (GAME_SPEC §12.3): made again only when what is drawn on it changes
 	if (scene.wall_key != wall_key || scene.wall.empty()) {
-		// (Stage 61) the wall as drawn, then (with anything drawn behind glass only) the wall behind glass after it
-		scene.drawn_glass.clear();
-		if (!room.glass_shapes.empty()) {
-			OpticsRoom behind = room;
-			behind.shapes.insert(behind.shapes.end(), room.glass_shapes.begin(), room.glass_shapes.end());
+		// (Stage 61) a room's wall as drawn, then (with anything drawn behind glass only) the wall behind glass after it:
+		// in scene.wall and scene.drawn, what is drawn behind glass in `glass_drawn`; where the second begins (0: none)
+		const auto tables = [&](const OpticsRoom &r, std::vector<float> &glass_drawn) {
+			glass_drawn.clear();
+			if (r.glass_shapes.empty()) {
+				optics_wall(scene, r);
+				return 0;
+			}
+			OpticsRoom behind = r;
+			behind.shapes.insert(behind.shapes.end(), r.glass_shapes.begin(), r.glass_shapes.end());
 			optics_wall(scene, behind);
 			const std::vector<float> glass = scene.wall;
-			for (const OpticsShape &sh : room.glass_shapes) {
-				scene.drawn_glass.insert(scene.drawn_glass.end(), { sh.x, sh.y, sh.w, sh.h, static_cast<float>(sh.radiance) });
+			for (const OpticsShape &sh : r.glass_shapes) {
+				glass_drawn.insert(glass_drawn.end(), { sh.x, sh.y, sh.w, sh.h, static_cast<float>(sh.radiance) });
 			}
-			optics_wall(scene, room);
-			scene.wall_glass_base = static_cast<int>(scene.wall.size() / 4);
+			optics_wall(scene, r);
+			const int base = static_cast<int>(scene.wall.size() / 4);
 			scene.wall.insert(scene.wall.end(), glass.begin(), glass.end());
+			return base;
+		};
+		// (Stage 294) while zoomed, the screen's own wall after the room's: a ray from past the view reads it
+		std::vector<float> screen_wall;
+		int screen_glass = 0;
+		if (room.screen) {
+			screen_glass = tables(*room.screen, scene.screen_drawn_glass);
+			screen_wall = std::move(scene.wall);
+			scene.screen_drawn = scene.drawn;
+			for (int c = 0; c < 4; ++c) {
+				scene.screen_bench[c] = (&room.screen->x)[c];
+			}
 		} else {
-			optics_wall(scene, room);
-			scene.wall_glass_base = 0;
+			scene.screen_drawn.clear();
+			scene.screen_drawn_glass.clear();
+			std::fill(std::begin(scene.screen_bench), std::end(scene.screen_bench), 0.0f);
 		}
+		scene.wall_glass_base = tables(room, scene.drawn_glass); // (last: the room's own in scene.drawn)
+		scene.screen_wall_base = room.screen ? static_cast<int>(scene.wall.size() / 4) : 0;
+		scene.screen_glass_base = room.screen ? scene.screen_wall_base + screen_glass : 0;
+		scene.wall.insert(scene.wall.end(), screen_wall.begin(), screen_wall.end());
 		scene.wall_key = wall_key;
 		scene.wall[2] = tag(wall_key); // the pixels that show the wall alone follow it
 	}
 	put(5, 3, scene.wall_glass_base); // (Stage 61)
+	put(10, 2, scene.screen_wall_base); // (Stage 294)
+	put(10, 3, scene.screen_glass_base);
 	put(3, 1, nearest);
 	// The rectangles the passes over the pixels read by their own rays run over (Stage 29): one for every body that
 	// bends, and every grating; with the table, so the scene's revision covers them

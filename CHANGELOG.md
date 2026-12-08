@@ -11,6 +11,16 @@
     running, the waiter says the train was lost and returns 1, so the land can be made again (Stage 288's train was
     lost, 2026-12-07).
 
+## 0.294.0 (2026-12-08, Stage 294; a ray bent past the zoomed view comes to the room's wall)
+
+- `docs/TDD_294_ROOM_CONTINUED.md` (GAME_SPEC §13.1). Every lab digest, save, session and golden reading as it was; at
+  1x the pass is main's, bit for bit.
+  - **A ray bent through the bench comes to the same background at any zoom** (the user's report: zoomed on a vessel
+    of liquid, parts of it went darker where its rays were bent past the view's part of the screen). Since Stage 290
+    they read the screen's own wall there, the cabinet's and the outbox's paint at 1x; now a ray from within the view
+    reads the room at the view continued past it, as the view lays the whole room out, and one from a panel's pixel
+    the screen's own wall, as at 1x (the scene's wall tables, the screen's after the room's).
+  - **O18 at the view's edge**: a vessel at the view's right edge, at 2x and 4x, its rays landing past the view.
 ## 0.293.1 (2026-12-07, Stage 270; the physics knobs' kinetics and mixing, each off to its ideal limit)
 
 - `docs/TDD_270_KNOBS_B.md` (GAME_SPEC §4.7, §13.19; the roadmap's T-KNOB-1 part B, R-KNOB-1, R-KNOB-2). A lab with
