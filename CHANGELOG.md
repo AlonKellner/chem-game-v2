@@ -8,6 +8,10 @@
     lab's own pass's flag, which stands still while the side screens are shown, so their moving pictures counted
     as at rest. It now reads the side screens' own.
   - `data/plays/shadow_pan.json`: the shadow pair side by side, fitted, panned.
+  - A picture taken while the view moves with none at rest before it is said (`UNHELD`): nothing holds it. A picture
+    is taken three frames after its step, within the next step, so a still step after a picture at rest keeps it
+    at rest.
+
 ## 0.330.2 (2026-12-08, Stage 308; CI's gates cut, queued and cached for what they run)
 
 - `docs/TDD_308_CI_SHAPE.md`. Tooling only: every digest, record and session as it was.
