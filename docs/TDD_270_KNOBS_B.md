@@ -96,5 +96,5 @@ digested only where set; every session and golden record is the same, digest for
 | 3 | The lab: the nine knobs, the resolver's bits, M3, M7, M8, the report's lines | done |
 | 4 | Tests: `test_ideals.cpp`, the masked sweep, `test_knobs_rates.cpp`, the converge cases | done |
 | 5 | The screen: a group at a time in the settings and the inspector | done |
-| 6 | Records: every session and golden record the same | |
-| 7 | The user's sign-off | |
+| 6 | Records: every session and golden record the same (`make verify-check`, `make sessions-check`); `chem_tests` and the knobs' cases under ASan on Linux's runners; the pre-land's CI full gate | done |
+| 7 | The user's sign-off | signed off 2026-12-08 ("Approved, land 270"); next, Stage 271: walls, heaters, presets |
