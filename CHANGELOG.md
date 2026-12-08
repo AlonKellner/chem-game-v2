@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 295; the rest of the lean pass's L4, measured and not built)
+## 0.298.2 (2026-12-08, Stage 295; the rest of the lean pass's L4, measured and not built)
 
 - `docs/TDD_295_LEAN_REST.md` (the roadmap's T-REN-LEAN-4, its last part). Findings only: no code changes; every
   digest, record, session and budget as it was.
