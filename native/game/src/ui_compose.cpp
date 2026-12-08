@@ -51,7 +51,56 @@ auto Ui::Impl::room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsR
 	room.screen = std::make_shared<const OpticsRoom>(std::move(screen));
 }
 
+// (Stage 265, GAME_SPEC §12.3 Drawn at the frame's time) each vessel's liquid as its steps change it: the change over the
+// last step and the one before, a lab second's
+auto Ui::Impl::note_flows() -> void {
+	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.kind != "vessel") {
+			continue;
+		}
+		Flowing &f = flowing[v.id];
+		if (f.ticks == view.ticks) {
+			continue;
+		}
+		const double dt = seconds_of_ticks(view.ticks - f.ticks);
+		const bool on = f.ticks >= 0 && dt > 0.0;
+		f.was = on ? f.rate : 0.0;
+		f.rate = on ? (v.liquid_ml - f.ml) / dt : 0.0; // (a clock set back, a load: none, until two steps have run)
+		f.ml = v.liquid_ml;
+		f.ticks = view.ticks;
+	}
+}
+
+auto Ui::Impl::flows_ml(const ItemView &v) const -> double {
+	const auto f = flowing.find(v.id);
+	if (f == flowing.end() || f->second.ticks != view.ticks || f->second.rate * f->second.was <= 0.0) {
+		return 0.0;
+	}
+	const double rate = std::fabs(f->second.rate) < std::fabs(f->second.was) ? f->second.rate : f->second.was;
+	return std::max(rate * ahead_s(), -v.liquid_ml);
+}
+
+auto Ui::Impl::drawn_item(const ItemView &v) -> const ItemView & {
+	const double more = flows_ml(v);
+	if (more == 0.0) {
+		return v;
+	}
+	ItemView &at = drawn_items.emplace_back(v);
+	at.liquid_ml += more;
+	at.condensed_ml += more;
+	if (!at.layers.empty()) {
+		at.layers.front().liquid_ml = std::max(at.layers.front().liquid_ml + more, 0.0); // (what runs is its top layer's)
+	}
+	return at;
+}
+
 auto Ui::Impl::compose() -> void {
+	note_flows();
+	if (drawn_frame != frames_made) { // (once a frame: a frame composes more than once, and keeps the screen's bodies between)
+		drawn_items.clear();
+		drawn_frame = frames_made;
+	}
 	// What is in hand is a layer of its own, nearer the eye (GAME_SPEC §12.3): the item being carried, and
 	// those of a selection carried with it. What stands behind it is seen through it. An item pressed and
 	// not yet moved still stands.
@@ -167,7 +216,7 @@ auto Ui::Impl::compose() -> void {
 		if (v.kind == "stopper") { // rubber (Stage 28), opaque, lit by the room; (Stage 111) a lid, white porcelain
 			thing(who, "body", OpticsBody::Slab, r, (v.lid_mm > 0.0 ? 2.0f : 4.0f) * ks, v.lid_mm > 0.0 ? "ground_glass" : "rubber", nullptr, in_hand);
 		} else if (v.kind == "vessel" || v.kind == "balloon") {
-			OpticsBody body{ &v, r.x, r.y, r.w, r.h };
+			OpticsBody body{ i < supply_base ? &drawn_item(v) : &v, r.x, r.y, r.w, r.h }; // (Stage 265: what it holds at the frame's time)
 			body.layer = in_hand ? 1 : 0; // (Stage 83: standing in a vessel, in it: on its layer, linked below)
 			vessel_body[static_cast<size_t>(i)] = static_cast<int>(bodies.size());
 			body.named = i >= supply_base ? supply_name(v.id) : nullptr; // (Stage 61: a supply's box is not its first copy)
@@ -496,7 +545,7 @@ auto Ui::Impl::compose() -> void {
 	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST + COAT_BODIES) + 8);
 	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none)
 	const auto lands_at = [&](int target, const Rect &to_r) {
-		const ItemView &t = view.items[static_cast<size_t>(target)];
+		const ItemView &t = target < supply_base ? drawn_item(view.items[static_cast<size_t>(target)]) : view.items[static_cast<size_t>(target)]; // (Stage 265: its surface as drawn, at the frame's time)
 		float land = to_r.y + to_r.h;
 		if (const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml); g != nullptr) {
 			const double sediment = (1.0 - (t.liquid_ml > 0.0 ? std::min(std::max(t.suspended, 0.0), 1.0) : 0.0)) * t.solid_ml;

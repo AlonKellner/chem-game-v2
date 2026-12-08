@@ -20,8 +20,15 @@
   - **A pour by hand no longer flickers** on a fast screen's uneven frames: the pourer, its stream and where it stands
     are drawn at the frame's time (its head and rate less what has run since the lab's step), not the step's volume
     against the frame's turn.
-  - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made; every other session as it
-    was.
+  - **The floor's top is the grid line's top**, so the wall is white right over its edge and a puddle's colour shows
+    against it; every foot stands a line's width higher, on its line's top.
+  - **What lies in a vessel is drawn at the frame's time**: its liquid on from its step by the flow its last two steps
+    made. A bottle turned by a hand no longer has its surface go toward its lip and back between steps.
+  - **A hand-poured stream's and a running rivulet's edges still flicker**: the renderer starts again the history of a
+    pixel whose body's shape changes at every frame, and shows five rays' estimate there. Found and filed (T-REN-4).
+  - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made, again after merging main;
+    every other session as it was.
+
 ## 0.330.0 (2026-12-08, Stage 330; no black while the view moves)
 
 - `docs/TDD_330_PAN_BLACK.md` (GAME_SPEC §12.3, "A view's change resamples the settled pixels"). Every digest,

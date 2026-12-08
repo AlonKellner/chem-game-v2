@@ -2671,7 +2671,9 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   bottom row is the plate's), the lowest place of the lab. Everything standing on the bench stands on it; nothing is
   placed under it (a footprint's bottom row is the plate's, as the stand's room under a vessel's foot always was).
   Seen: a solid of its own (a grey metal plate, darker than the walls and unruled), in the optical pass as any
-  opaque body.
+  opaque body. Its top is the top of the grid's line there (a line is a pixel's strip over its square's edge), so the
+  wall is white right over the floor's edge and a puddle's colour is seen against it (the user's third look); every
+  foot stands on its line's top so, a pixel of the layout over its square's edge.
 - **A puddle is a cell of its own**, made where liquid first lands on the floor (a vessel's coat cell's way, Stage
   264): its own matter, its temperature, its reactions, its heat to the plate under it (100 W/m²K over its area, a
   design number). It does not yet evaporate (TDD_265 Open: an elastic cell cannot meet the room's air through an
@@ -3590,7 +3592,10 @@ of every ray through its area, and its colour is their average (a box filter).
       behind it by what the frame owes it, up to a step: at 45 frames a second it moves a step one frame and two the
       next. What is in the air is drawn where the frame's time has it (each bit's time since it left, and a breaking
       stream's drops' clock, moved by what is owed), so it falls as smoothly as the hand over it turns, whatever
-      steps the lab takes.
+      steps the lab takes. (Stage 265) And what lies in a vessel: its liquid, drawn on from its step by the change its
+      last two steps both made (the lesser, and none where they differ in sign: a flow, not a liquid poured in at once
+      by a command), times what the frame owes. A hand turns its vessel at every frame; at its step's liquid, its surface
+      went up toward its lip and back at every step. What the screen reads to the person is the step's.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.

@@ -772,6 +772,23 @@ struct Ui::Impl {
 	// when last drawn so (the lab lets go of a length on its wall once it has reached its foot, and with it when the
 	// stream began: what has fallen so far is not drawn back up to its foot and down again)
 	std::map<std::string, std::array<double, 2>> runs_on;
+	// (Stage 265, GAME_SPEC §12.3 Drawn at the frame's time; the user: the rivulet and the stream flickered as a hand
+	// poured) What a vessel holds, drawn at the frame's time, not at its last step's: the lab takes its steps whole, the
+	// hand turns it at every frame, and what lies in it went up toward its lip and back at every step. Each vessel's
+	// liquid as its last two steps left it changing (mL a lab second): the frame's is the step's on by the lesser of the
+	// two where they go the same way, and none where they do not (a liquid poured in at once by a command is not drawn
+	// running on: a flow is what has run so for two steps). What the screen reads to the person (a balance, a readout)
+	// is the step's.
+	struct Flowing {
+		int64_t ticks = -1;
+		double ml = 0.0, rate = 0.0, was = 0.0;
+	};
+	std::map<std::string, Flowing> flowing;
+	void note_flows(); // a step's changes, once a step (compose)
+	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
+	std::deque<ItemView> drawn_items; // (each frame's: a vessel as drawn at the frame's time, where that is not its step's)
+	uint64_t drawn_frame = ~0ull;
+	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
 	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)

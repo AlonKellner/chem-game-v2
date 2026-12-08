@@ -6,6 +6,7 @@
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
+#include "lab/signals.hpp"
 #include "lab/surface.hpp"
 #include "lab/ui.hpp"
 
@@ -736,6 +737,83 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 	CHECK(to_and_fro == 0);
 }
 
+TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast screen's uneven frames: what lies in each is drawn at the frame's time, its surface never going toward the lip and back between the lab's steps (Stage 265)") {
+	namespace L = lab::optics_layout;
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/dilution.json");
+	std::ostringstream read;
+	read << in.rdbuf();
+	std::string text = read.str(), why;
+	const size_t at = text.find("\"volume_ml\": 250"); // (the first beaker, "tenth", made 50 mL: the bottle runs it over)
+	REQUIRE(at != std::string::npos);
+	text.replace(at, 16, "\"volume_ml\": 50 ");
+	auto ui = lab::Ui::open(text, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:acid", x, y));
+	REQUIRE(ui->locate("item:tenth", tx, ty));
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(tx, ty, true);
+	// each frame, each vessel's surface as drawn: how far it stands over its lowest lip in the room (its level, cm along
+	// the room's up in its own frame, less its lower lip's; the bottle turns about its lip, so what is seen is this)
+	struct Lie {
+		double level = 0.0;
+		bool pours = false;
+	};
+	std::vector<Lie> bottle, beaker;
+	for (int f = 0; f < 700; ++f) {
+		ui->frame((f % 3 == 0 ? 1.4 : 0.8) / 144.0);
+		const lab::OpticsScene &scene = ui->optics();
+		for (const auto &[id, into] : { std::pair<const char *, std::vector<Lie> *>{ "acid", &bottle }, { "tenth", &beaker } }) {
+			const lab::ItemView v = item(ui->lab(), id);
+			const lab::glass::Vessel *g = lab::glass::find(v.glassware, v.nominal_ml);
+			REQUIRE(g != nullptr);
+			const int b = lab::optics_body(scene, id);
+			REQUIRE(b >= 0);
+			const size_t s = static_cast<size_t>(b) * L::SHAPE_BLOCK * 4;
+			const double up_x = scene.shapes_exact[s + 12], up_y = scene.shapes_exact[s + 13];
+			const double lip = std::min(up_x * g->mouth() + up_y * g->height, -up_x * g->mouth() + up_y * g->height);
+			into->push_back(Lie{ scene.shapes_exact[s + 15] - lip, item(ui->lab(), "acid").pours_ml_s > 5.0 });
+		}
+	}
+	// a level that goes one way a frame and back the next by more than a tenth of a pixel each way (at the glass's
+	// 11.75 px a cm, at 1x)
+	constexpr double TENTH_PX_CM = 0.1 / 11.75;
+	const auto to_and_fro = [](const std::vector<Lie> &l, double &most) {
+		int n = 0;
+		most = 0.0;
+		for (size_t k = 2; k < l.size(); ++k) {
+			if (!l[k].pours || !l[k - 2].pours) {
+				continue;
+			}
+			const double d1 = l[k - 1].level - l[k - 2].level, d2 = l[k].level - l[k - 1].level;
+			if (d1 * d2 < 0.0) {
+				const double by = std::min(std::fabs(d1), std::fabs(d2));
+				most = std::max(most, by);
+				n += by > TENTH_PX_CM ? 1 : 0;
+			}
+		}
+		return n;
+	};
+	double bottle_most = 0.0, beaker_most = 0.0;
+	const int bottle_n = to_and_fro(bottle, bottle_most), beaker_n = to_and_fro(beaker, beaker_most);
+	int pouring = 0;
+	for (const Lie &l : bottle) {
+		pouring += l.pours ? 1 : 0;
+	}
+	MESSAGE("over " << pouring << " frames poured: the bottle's level to and fro " << bottle_n << " times (at most " << bottle_most << " cm), the beaker's " << beaker_n << " (at most " << beaker_most << " cm)");
+	CHECK(pouring > 400);
+	CHECK(bottle_n <= 2); // (drawn at the lab's steps: 20 times, up to 0.011 cm; at the frame's time, once at 0.0085)
+	CHECK(beaker_n == 0);
+}
+
 TEST_CASE("over the brim: probe, a bottle poured by hand into a beaker past its brim (Stage 265)") {
 	if (std::getenv("PROBE_RUN") == nullptr) {
 		return; // (a probe of the flicker, by hand: PROBE_RUN=1, PROBE_FROM, PROBE_N, PROBE_Y, PROBE_H, PROBE_T, PROBE_CSV)
@@ -789,7 +867,7 @@ TEST_CASE("over the brim: probe, a bottle poured by hand into a beaker past its 
 		return yy > 0.008856 ? 116.0 * std::cbrt(yy) - 16.0 : 903.3 * yy;
 	};
 	for (int f = 0; f < 2400; ++f) {
-		ui->frame((f % 3 == 0 ? 1.4 : 0.8) / 144.0);
+		ui->frame(std::getenv("PROBE_EVEN") ? 1.0 / 60.0 : (f % 3 == 0 ? 1.4 : 0.8) / 144.0); // (PROBE_EVEN: a step a frame)
 		if (f >= from && f < from + n) {
 			const lab::OpticsScene &scene = ui->optics();
 			std::vector<lab::OpticsPixelWork> work;
@@ -828,6 +906,24 @@ TEST_CASE("over the brim: probe, a bottle poured by hand into a beaker past its 
 		seen.push_back(s);
 		const lab::ItemView t = item(ui->lab(), "tenth"), a = item(ui->lab(), "acid");
 		poured.push_back(a.pours_ml_s);
+		// (PROBE_STEPS: a row a step of the lab's, as the frame finds it: what pours, what is in each, what stands over the
+		// beaker's brim, the newest length's rate down its outside)
+		static int64_t last_ticks = -1;
+		if (const char *steps = std::getenv("PROBE_STEPS"); steps != nullptr && ui->lab().view().ticks != last_ticks) {
+			static std::ofstream out(steps);
+			if (last_ticks < 0) {
+				out << "frame,seconds,pours,bottle_ml,beaker_ml,over_ml,coat_ml_s,coat_n\n";
+			}
+			last_ticks = ui->lab().view().ticks;
+			double newest = 0.0, ended = 1e9;
+			for (const lab::ItemView::Coat &c : t.coat) {
+				if (c.ended_s < ended && c.began_s > c.ended_s) {
+					ended = c.ended_s;
+					newest = c.ml / (c.began_s - c.ended_s);
+				}
+			}
+			out << f << "," << lab::seconds_of_ticks(last_ticks) << "," << a.pours_ml_s << "," << a.liquid_ml << "," << t.liquid_ml << "," << t.liquid_over_ml << "," << newest << "," << t.coat.size() << "\n";
+		}
 		if (f % 120 == 0) {
 			MESSAGE("frame " << f << ": tenth " << t.liquid_ml << " mL, coat " << t.coat.size() << " lengths, acid pours " << a.pours_ml_s << " mL/s");
 		}

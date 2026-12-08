@@ -100,6 +100,34 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
   hand pour (its front never back up, down to the floor), the burner's (a fall drawn 12 frames: its pour runs over
   within the command), the high-flow probe (no reversal).
 
+### The user's third look (2026-12-08): the floor's line, and a flicker as a bottle is poured by hand
+- "The floor level aligns with the bottom of the grid line, but I want it to align with the top of the grid line,
+  such that the background is white directly on the floor edge." A grid line is a pixel's strip over its square's
+  edge (`ui_paint.cpp` `ruled`); the plate, the bench's zero and every foot stood on the edge, under the line. Now
+  each stands a line's width higher (`Ui::Impl::LINE_PX`, `stand_px()`): the plate's top is the line's top, and a
+  vessel on a higher row stands on its line's top too. `test_puddles.cpp` 1 holds both to the painted grid.
+- "When overflowing a beaker with a bottle the rivulet and stream flicker visually ... I think the issue might depend on
+  hand pouring, where the flow changes over time." Found by a probe (`test_over_brim.cpp`, the last case, run by hand:
+  `PROBE_RUN=1`, `PROBE_FROM`, `PROBE_N`, `PROBE_Y`, `PROBE_H`, `PROBE_T`, `PROBE_EVEN`, `PROBE_CSV`, `PROBE_STEPS`):
+  the dilution bench's bottle poured by hand into its first beaker made 50 mL, at a person's pace, its frames drawn
+  by the renderer's own frames on the CPU (`OpticsFrames`) and by the truth.
+  - Only pixels at edges flicker: the bottle's stream by its lip and as it falls, the rivulet as it runs. Over 20
+    frames of the pour, 93 to-and-fros (over 3 L* each way) in 42 of 4000 pixels; the truth at them moves by 1 L*.
+  - **The renderer**: a body whose shape changes at every frame has its pixels' histories started again at every
+    frame (`step_pixel`, keep reason 1: its shape key), no points kept; it shows its fixed estimate alone, five rays.
+    Where they meet a refracting edge, a change far under a pixel turns them: 79 to 86 L* and back at the lip, 58
+    to 87 at the stream's side. At even frames, a lab step each, the stream still flickers (79 in 43 pixels): a smooth
+    motion alone is enough. This is filed as T-REN-4 (`docs/roadmap/ROADMAP.md`; the user: "file B for later").
+  - **The scene's own wiggle**: the lab takes its steps whole (1/60 s) and the hand turns the bottle at every frame;
+    at its step's liquid the bottle's surface went toward its lip between steps and back at each, by up to 0.011 cm
+    (a tenth of a pixel), 20 times in 592 frames. Now what lies in each vessel is drawn at the frame's time
+    (`Ui::Impl::flowing`, `drawn_item`; GAME_SPEC §12.3): once, at 0.0085 cm. `test_over_brim.cpp` holds it.
+  - **The lab's flows are smooth** (measured a step at a time, the user asking whether to damp them): the beaker's
+    run over its brim rises 83 to 89 mL/s with no reversal, what stands over its brim drifts 5.889 to 5.864 mL. The
+    bottle's own rate zigzags by about 0.5 mL/s (0.5 %), at the beat of its steps and the frames (five steps); its
+    hand's catch-up at the frame's liquid did not change it (19 reversals to 29), so it was left as it was. At 0.5 %
+    it moves the stream's width by 0.05 px, far under what the renderer turns into a flicker.
+
 ## 2. Sources
 
 - The puddle's thickness and rim: Stage 165's law (`lab/surface.hpp`, `docs/DATA_SOURCES.md`).
@@ -136,6 +164,11 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 - **A boiling-over bath tells two warnings a drop** (Stage 264's notices: a wall dry between drops is a new run over the
   brim, and the floor's 0.01 g more once nothing runs). Dumas's tells 684. One warning for as long as a vessel keeps
   running over, in runs or drops, would be the better rule; the notices' design is the lab's, not this stage's.
+- **A moving edge flickers** (the user's third look): the renderer's, T-REN-4. A hand's pour, a running rivulet and
+  a falling stream change their shape at every frame, and their edges show five rays' estimate, which swings by up
+  to 40 L* where the truth moves by 1.
+- **A hand's pour zigzags by 0.5 %** at the beat of the lab's steps and the frames (its tilt is the frame's for every
+  step the frame runs). Too small to be seen; a tilt for each step's own time would end it.
 
 ## What was done
 
@@ -147,4 +180,5 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 | 265.4 | The rivulet's flicker at a high flow: found, fixed, tested | Done: the pourer at the frame's time; `test_over_brim.cpp` 12 |
 | 265.5 | The user's first look: the rivulet falls from a foot over the floor; a foot's drop timed; the puddle a flat pancake | Done (e11e94a4; `test_puddles.cpp` 4, `test_over_brim.cpp`'s trickle) |
 | 265.6 | The user's second look: the rivulet and its fall one body from the foot, straight down, no seam | Done (7050203c) |
-| 265.7 | Records (dumas's warnings: the user's approval); docs; the commit gate; play-ready; the pre-land; the user's look | |
+| 265.7 | The user's third look: the floor on its line's top; the hand-poured bottle's flicker found (the renderer's, T-REN-4 filed), what lies in a vessel drawn at the frame's time | Done (780d40a2 the floor; `test_puddles.cpp` 1, `test_over_brim.cpp`'s frame's time) |
+| 265.8 | Records (dumas's warnings: the user's approval); docs; the commit gate; play-ready; the user's look | |
