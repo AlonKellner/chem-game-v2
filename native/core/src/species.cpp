@@ -265,6 +265,20 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 			return std::nullopt;
 		}
 	}
+	// (Stage 321) a theta two different ions of one sign; a psi those and one of the other sign
+	const auto charge_of = [&](int32_t i) { return i >= 0 && i < ion_count ? solution.ions[static_cast<size_t>(i)].charge : 0; };
+	for (const ThetaDef &t : solution.thetas) {
+		if (t.a == t.b || charge_of(t.a) == 0 || charge_of(t.a) * charge_of(t.b) <= 0 || !finite(t.theta)) {
+			set_why(why, "a theta of the solution model is not two different ions of one sign, or not finite");
+			return std::nullopt;
+		}
+	}
+	for (const PsiDef &p : solution.psis) {
+		if (p.a == p.b || charge_of(p.a) == 0 || charge_of(p.a) * charge_of(p.b) <= 0 || charge_of(p.a) * charge_of(p.c) >= 0 || !finite(p.psi)) {
+			set_why(why, "a psi of the solution model is not two different ions of one sign and one of the other, or not finite");
+			return std::nullopt;
+		}
+	}
 	table.elements_ = std::move(elements);
 	// (Stage 108) each liquid of its own (water is liquid 0): a liquid species, named once, its density's range and its
 	// tables by rising temperature; and each pair of liquids two different liquid species, its alpha positive
