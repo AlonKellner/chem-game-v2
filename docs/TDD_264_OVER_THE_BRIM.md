@@ -208,6 +208,10 @@ Asked, the user chose the beads at the brim, as at a lip, and named the queueing
     (to nothing as it is a quarter second old): a pour's start, which the mean lags, is drawn as wide as it comes.
     Test: `as a hand's pour into a layered beaker runs over and slows, ...` (the layers bench's bottle by hand: under
     1.25 px a frame, 46 frames).
+  - *Records*: every session digest for digest. Golden records: syringes, siphon and boyle within resolution (0.011 of
+    one at most), re-made; **dumas** beyond: its bath's trickle over its brim, 681 notices as before and a 682nd at
+    1580.8 s, the trickle's last drop, which hung on the brim for good, leaving after 10 s. Re-made on the user's
+    approval (2026-12-08).
 
 ## Open
 
