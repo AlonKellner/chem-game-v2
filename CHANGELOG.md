@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.335.0 (2026-12-08, Stage 335; O2 reads a flame's field only from a cone)
+
+- `docs/TDD_335_O2_FLAME_READ.md`. A check's fix after Stage 313 (main's sanitizers on Linux): every digest, record and
+  session as it was. O2's bound read a flame's field from any body whose `MORE.y` passed 2.5, and a bar keeps its ends
+  there, so a bar's column was read past the images' end. It now reads a cone's alone, as the pass does. A scene
+  file's empty vector no longer calls `memcpy` with null.
+
 ## 0.334.0 (2026-12-08, Stage 334; the land train's conductor starts again on main's tools when a land changes them)
 
 - `docs/TDD_334_CONDUCTOR_RELOADS.md`. Tooling alone: every digest, record and session as it was.
