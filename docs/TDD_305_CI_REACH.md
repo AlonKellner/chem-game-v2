@@ -18,6 +18,12 @@ affect.
   fetched". Since it stamped only a success, it was tried again at every `make quick`. The map it kept was three
   days old: a key by reach on it can miss a source an entry has come to reach since.
 
+- **A branch's gate state did not last an hour.** The repo's caches hold 10 GB; on 2026-12-08 they held 8.4 GB, some
+  1.4 GB a ccache save (main kept two of each tree, one keyed by commit and one by run). A stage branch's gate state
+  (120 KB) was evicted within the hour: stage-305's first run saved `gate-state-core-commit-48077334499-1` at 14:15,
+  and its next push at 15:21 found only main's, so it ran 1,723 of 1,728 entries again. Keyed by reach or not, a
+  stage's every push ran nearly all of it.
+
 ## 2. The design
 
 - **The map at CI's plan.** `gate.yml`'s build job fetches the newest map before its plan (`impact map` step:
@@ -30,6 +36,11 @@ affect.
   each entry ran, the sanitizers' cover alone reads them). `impact.py fetch` takes the map alone (`--cover`: both).
 - **A failed fetch is said.** It returns 1, is stamped, and is tried again after `FETCH_RETRY_S` (ten minutes), not
   at every make. Its line says the map's age where it is over two days (`MAP_OLD_S`).
+- **A branch's gate starts from its own last state** (`ci.py branch-states`, in `gate.yml`'s build and verdict jobs on
+  every branch but main and `land/train`): the newest of the branch's finished runs (`BRANCH_RUNS`, three, looked in)
+  that left the artifact `gate-state-TREE-LEVEL`, joined to the cache's (`gate_cache.py union`); a pre-land
+  (`land/stage-N`) takes its stage's newest commit gate's too (CI samples alike at both levels, `LAB_SPARSE=3`: a
+  pass's key is the same). GitHub's cache alone did not keep it (section 1).
 - **The first gate after this runs everything once.** Every pass the gate states hold is keyed by binary; a key by
   reach matches none of them. From then on, a pass of a key by reach is a pass of what that entry reaches, in
   any run: the trains' and pre-lands' states joined (Stages 285, 298) carry them.
@@ -47,3 +58,6 @@ affect.
   made 2026-12-08 02:27.
 
 ## Open
+
+- **ccache's saves on main** fill most of the 10 GB (two of each tree: one keyed by commit, one by run). Fewer would
+  keep other caches longer; Stage 308 (CI's shape) takes it.
