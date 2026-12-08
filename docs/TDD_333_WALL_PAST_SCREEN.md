@@ -72,6 +72,8 @@ held it reaches that edge, and the ruling stopped there.
   moving picture holds 0 black pixels, as in Stage 330. In `pan-moving-left` and `pan-moving-past` the wall's ruling runs
   on past where the anchor held the room. Where no view has been it is sharp (these tables), and where the room's picture
   at 1x holds it, softer. The lines meet.
+- `data/plays/shadow_pan.json` (Stage 331, the side screens: made by the same compose, they carry the tables too): every
+  moving picture 0 black pixels, the ruling run on in both halves.
 - `tools/pass_compile.py --write`: the resample pass grew from 6,798 to 6,871 instructions (written out 15,001 to 15,073).
   Every other pass is at its record's counts.
 - `scene_file.hpp` (the fixtures' scenes) writes and reads the new members (`chem2sce7`).
@@ -88,5 +90,3 @@ held it reaches that edge, and the ruling stopped there.
   and columns, or the endless plane). At 4x a pan reaches it only after more than a screen's width in one move.
 - **The room's picture at 1x is soft** zoomed in (Stage 330's Open). Where a view has shown the room the moving view
   shows that picture, not these tables, so the ruling there is fainter than the ruling the tables give beside it.
-- The side screens (Stage 255, 301) are made by the same compose, so they carry the tables too. Their play
-  (`data/plays/shadow_pan.json`, Stage 331) is not on this branch until Stage 331 lands.
