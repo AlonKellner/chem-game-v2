@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUDGET_MS = 1000.0 / 120.0
@@ -129,12 +130,21 @@ def row(name, p):
 
 
 HEADER = "%-22s %7s %7s %7s %7s   %s   %s" % ("experiment", "frames", "mean ms", "over", "cpu over", "CPU parts (game/composed/sent/painted ms)", "of the frames over")
+FRAME_S = 1.0 / 120.0 # a frame's seconds under a play (the host's, Stage 280)
+
+
+def expected_s(eid, cap):
+	"""What a person plays of it: its person run's seconds (data/times.json), or the cap, the less."""
+	times = json.load(open(os.path.join(ROOT, "data", "times.json")))["experiments"]
+	return min(times[eid]["screen_s"], cap) if eid in times else cap
 
 
 def tables(results):
 	lines = [HEADER]
 	for eid, r in sorted(results.items()):
-		lines.append(row(eid, merged([r["phases"]])) + ("" if r.get("done") else "   (no end read)"))
+		person = sum(p["frames"] for k, p in r["phases"].items() if k != "opening") * FRAME_S
+		short = "" if person >= 0.9 * r["expected_s"] - 1.0 else "   (played %.0f s of %.0f: the person stopped short)" % (person, r["expected_s"])
+		lines.append(row(eid, merged([r["phases"]])) + short + ("" if r.get("done") else "   (no end read)"))
 	lines.append("")
 	for phase in ("opening", "acting", "waiting"):
 		lines.append(row("all: " + phase, merged([{phase: r["phases"][phase]} for r in results.values() if phase in r["phases"]])))
@@ -152,10 +162,32 @@ def read_kept(eid):
 		return None
 	text = open(path).read()
 	done = DONE.search(text)
-	return {"phases": counted(marks(text)), "done": done.group(1) if done else None}
+	play = os.path.join(PLAYS, "census_%s.json" % eid)
+	cap = next((s["person"] for s in json.load(open(play))["steps"] if "person" in s), SECONDS) if os.path.exists(play) else SECONDS
+	return {"phases": counted(marks(text)), "done": done.group(1) if done else None, "expected_s": expected_s(eid, cap)}
+
+
+WINDOW_WAIT_S = 3 * 3600 # the longest a census waits for another's game window, before each experiment
+
+
+def windows():
+	"""Game windows open that are not a timed run's: a person playing (make run) shares the GPU, and its frames would
+	be the census's (a timed run plays a snapshot under the caches' gpu/, tools/gpu_snapshot.py; a headless one draws none)."""
+	listed = subprocess.run(["pgrep", "-fl", "godot"], capture_output=True, text=True).stdout.splitlines()
+	return [l for l in listed if " --path " in l and "chem-game-v2/gpu/" not in l and "--headless" not in l]
+
+
+def wait_for_windows():
+	waited = 0
+	while windows() and waited < WINDOW_WAIT_S:
+		if waited == 0:
+			print("census: a game window is open (%s): waiting for it to close" % windows()[0][:80], flush=True)
+		time.sleep(30)
+		waited += 30
 
 
 def run(eid, seconds, godot):
+	wait_for_windows()
 	os.makedirs(PLAYS, exist_ok=True)
 	path = os.path.join(PLAYS, "census_%s.json" % eid)
 	json.dump(play_of(eid, seconds), open(path, "w"), indent="\t")
@@ -206,6 +238,9 @@ play.gd: done, at step 3
 	for form in SERIES:
 		assert form in host, "the host no longer prints " + form
 	assert "lechatelier" in experiments() and all(e for e in experiments())
+	assert expected_s("capillary", 120) == 9.7 and expected_s("alum", 120) == 120
+	short = tables({"x": {"phases": phases, "done": "3", "expected_s": 60.0}})
+	assert "stopped short" in short[1], short
 	print("census: self-test ok")
 	return 0
 
