@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## 0.318.6 (2026-12-08, Stage 301; a pair's two labs side by side, one pointer)
+
+- `docs/TDD_301_SHADOW_SIDES.md` (GAME_SPEC §13.20 Side by side; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). The
+  screen's alone: every command, save, digest, session and golden record as it was.
+  - **"both"**, the toggle's third button: the real lab and its ideal lab at once, each as the whole screen at half its
+    size, each with its own optical pass at half the pixels (Stage 255's side screens). "both" again: one screen.
+  - **One screen, two faces.** One selection, hand, view and set of panels; each half draws its own lab (its view,
+    scene, readout, instruments' displays, refusal). The toggle is now a swap of faces.
+  - **One pointer.** Over either half it is the pointer of both, at the same point of each screen, a ghost of it in the
+    other half. A gesture is made in the half it is over and its command goes to both labs; a drag keeps its half.
+    The keys act on the half last pointed at, or chosen by "real" and "ideal".
+  - **Where they differ**, under the halves: the readings a resolution or more apart, the farthest first, both values.
+  - **Both curves**: while a pair stands, the notebook's plot shows both labs' points, each in its colour.
+  - Side by side is the screen's work (`sides_shown`: resume, reset); a journal of it replays to its records.
+  - Measured on the GPU, the governor on: 11.9 ms a frame side by side, 7.7 ms on one screen
+    (`data/plays/shadow_sides.json`).
+
 ## 0.318.5 (2026-12-08, Stage 313; a flame's fields)
 
 - `docs/TDD_313_FLAME_FIELDS.md` (GAME_SPEC §12.5 A flame's fields, §20; the roadmap's T-LIQ-6, R-LIQ-6). A flame's

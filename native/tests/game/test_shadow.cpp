@@ -1,8 +1,11 @@
 // The shadow lab (GAME_SPEC §13.20, §18 D32, Stage 300; docs/TDD_300_SHADOW_LAB.md): a pair of labs, the real one and
 // its ideal one (a preset's knobs off), one input and one clock; saved, copied, digested and journalled as one.
+// (Stage 301) And side by side: the two at once, each half a face of one screen.
 #include "lab/a11y.hpp"
 #include "lab/journal.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/screen_replay.hpp"
 #include "lab/shadow.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
@@ -386,4 +389,257 @@ TEST_CASE("shadow: a pair's toggle is the keyboard's as any button's: its two in
 	p.ui->key(lab::Ui::KeyEnter);
 	p.frames(2);
 	CHECK_FALSE(json::parse(p.ui->screen_work()).value("ideal_shown", false));
+}
+
+// ---- (Stage 301, GAME_SPEC §13.20 Side by side; docs/TDD_301_SHADOW_SIDES.md) the pair's two labs at once
+
+namespace {
+
+const lab::DrawList &half_list(lab::Pupil &p, int k) {
+	lab::Ui *half = p.ui->side_screen(k);
+	REQUIRE(half != nullptr);
+	return half->draw();
+}
+
+bool half_drawn(lab::Pupil &p, int k, const std::string &text) {
+	return half_list(p, k).text.find(text) != std::string::npos;
+}
+
+bool half_reads(lab::Pupil &p, int k, double celsius) {
+	char t[32];
+	std::snprintf(t, sizeof t, "%.1f", celsius);
+	return half_drawn(p, k, t);
+}
+
+// the pointer over a point of a half's screen, as the window has it
+void over(lab::Pupil &p, int k, float x, float y) {
+	float ox = 0, oy = 0, s = 1;
+	lab::Ui::side_place(k, ox, oy, s);
+	p.ui->pointer(ox + x * s, oy + y * s, false);
+	p.frames(1);
+}
+
+// what a draw list paints of a kind and colour (a polygon's, a rectangle `w` wide)
+int painted(const lab::DrawList &list, int32_t type, uint32_t colour, float w = -1.0f) {
+	int n = 0;
+	for (const lab::DrawCommand &c : list.commands) {
+		n += c.type == type && c.color == colour && (w < 0.0f || c.w == w) ? 1 : 0;
+	}
+	return n;
+}
+
+constexpr uint32_t GHOST = 0xffffffcc, REAL_RUN = 0xe0a040ff, IDEAL_RUN = 0x64a8f0ff;
+
+bool same_scene(const lab::OpticsScene &a, const lab::OpticsScene &b) {
+	return a.table == b.table && a.rows == b.rows && a.lines == b.lines && a.wall == b.wall && a.drawn == b.drawn && a.drawn_glass == b.drawn_glass;
+}
+
+} // namespace
+
+TEST_CASE("shadow sides: \"both\" shows the pair's two labs at once, each half a face of the screen drawing its own lab with its own pass at half the pixels; the frame says where they differ; \"both\" again shows one (Stage 301)") {
+	lab::Pupil p = screen_on(bench(R"("shadow": {"preset": "no_losses"},)"));
+	ok(p.ui->lab(), R"({"do": "wait", "seconds": 300})");
+	p.frames(30);
+	const lab::Lab &l = p.ui->lab();
+	CHECK(p.ui->side_screen(0) == nullptr);
+	std::string why;
+	REQUIRE_MESSAGE(p.click("item:hot", why), why);
+	p.frames(2);
+	REQUIRE_MESSAGE(p.click("shadow:both", why), why);
+	p.frames(2);
+	lab::Ui *real = p.ui->side_screen(0), *ideal = p.ui->side_screen(1);
+	REQUIRE(real != nullptr);
+	REQUIRE(ideal != nullptr);
+	CHECK(real != ideal);
+	CHECK(p.ui->optics().table.empty()); // (the halves' passes are theirs)
+	CHECK(real->pass_scale() == doctest::Approx(0.5));
+	CHECK(ideal->pass_scale() == doctest::Approx(0.5));
+	CHECK_FALSE(real->optics().table.empty());
+	CHECK_FALSE(ideal->optics().table.empty());
+	CHECK_FALSE(same_scene(real->optics(), ideal->optics())); // (a cooler beaker of water, and a hot one)
+	// each half reads its own lab's beaker, chosen in both
+	const double tr = item(l, "hot").celsius, ti = item(*l.ideal(), "hot").celsius;
+	MESSAGE("the real beaker at " << tr << " C, the ideal one at " << ti << " C");
+	CHECK(half_reads(p, 0, tr));
+	CHECK_FALSE(half_reads(p, 0, ti));
+	CHECK(half_reads(p, 1, ti));
+	CHECK_FALSE(half_reads(p, 1, tr));
+	CHECK(half_drawn(p, 0, "both"));
+	// the frame: each half named, and where they differ, both values
+	CHECK(p.drawn("ideal: no losses"));
+	CHECK(p.drawn("where they differ"));
+	CHECK(p.drawn("hot: temperature"));
+	char t[32];
+	std::snprintf(t, sizeof t, "%.1f °C", ti);
+	CHECK(p.drawn(t));
+	std::snprintf(t, sizeof t, "%.1f °C", tr);
+	CHECK(p.drawn(t));
+	CHECK(json::parse(p.ui->screen_work()).value("sides_shown", false));
+	// the pair runs on as one, side by side
+	p.frames(60);
+	CHECK(l.ideal()->ticks() == l.ticks());
+	// a resume point opens side by side
+	auto again = lab::Ui::open(p.ui->resume_point(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->side_screen(1) != nullptr);
+	// a reset: the pair again, side by side again
+	REQUIRE_MESSAGE(p.click("reset", why), why);
+	p.frames(2);
+	REQUIRE(p.ui->lab().ideal() != nullptr);
+	CHECK(p.ui->side_screen(0) != nullptr);
+	// "both" again: one screen, its own pass at its own pixels
+	REQUIRE_MESSAGE(p.click("shadow:both", why), why);
+	p.frames(2);
+	CHECK(p.ui->side_screen(0) == nullptr);
+	CHECK(p.ui->pass_scale() == doctest::Approx(1.0));
+	CHECK_FALSE(p.ui->optics().table.empty());
+	CHECK_FALSE(json::parse(p.ui->screen_work()).contains("sides_shown"));
+}
+
+TEST_CASE("shadow sides: a half draws what one screen draws of its lab at the same pass's scale, its scene and its readout, however the halves are drawn in turn (Stage 301)") {
+	const std::string text = bench(R"("shadow": {"preset": "no_losses"},)");
+	lab::Pupil both = screen_on(text), real = screen_on(text), ideal = screen_on(text);
+	std::string why;
+	REQUIRE_MESSAGE(both.click("shadow:both", why), why);
+	REQUIRE_MESSAGE(real.click("shadow:real", why), why);
+	REQUIRE_MESSAGE(ideal.click("shadow:ideal", why), why);
+	real.ui->set_pass_scale(0.5f);
+	ideal.ui->set_pass_scale(0.5f);
+	for (lab::Pupil *p : { &both, &real, &ideal }) {
+		ok(p->ui->lab(), R"({"do": "heat", "burner": "burner", "vessel": "cold"})");
+		ok(p->ui->lab(), R"({"do": "valve", "burner": "burner", "to": 1})");
+	}
+	for (int f = 0; f < 4; ++f) {
+		for (lab::Pupil *p : { &both, &real, &ideal }) {
+			ok(p->ui->lab(), R"({"do": "wait", "seconds": 60})");
+			p->frames(3);
+		}
+		// the halves drawn in either order, each as its one screen is
+		const int first = f % 2;
+		for (const int k : { first, 1 - first }) {
+			lab::Pupil &one = k == 0 ? real : ideal;
+			CHECK(same_scene(both.ui->side_screen(k)->optics(), one.ui->optics()));
+			std::string a = both.ui->side_screen(k)->draw().text, b = one.ui->draw().text;
+			std::replace(a.begin(), a.end(), '\0', '|');
+			std::replace(b.begin(), b.end(), '\0', '|');
+			if (const size_t named = b.find("|ideal: no losses|"); named != std::string::npos) {
+				b.erase(named, std::string("|ideal: no losses").size()); // (side by side, the frame names the half)
+			}
+			size_t at = 0;
+			while (at < a.size() && at < b.size() && a[at] == b[at]) {
+				++at;
+			}
+			CHECK_MESSAGE(a == b, "half " << k << " from " << at << ": " << a.substr(at > 40 ? at - 40 : 0, 160) << "\n  one screen: " << b.substr(at > 40 ? at - 40 : 0, 160));
+		}
+	}
+	CHECK_FALSE(same_scene(real.ui->optics(), ideal.ui->optics()));
+}
+
+TEST_CASE("shadow sides: one pointer: over either half it is the pointer of both, a ghost of it in the other; a gesture made in a half goes to both labs; a drag keeps its half; the frame takes nothing (Stage 301)") {
+	lab::Pupil p = screen_on(bench(R"("shadow": {"preset": "no_losses"},)"));
+	const lab::Lab &l = p.ui->lab();
+	std::string why;
+	REQUIRE_MESSAGE(p.click("shadow:both", why), why);
+	p.frames(2);
+	// over the ideal lab's half: its lab the one shown, the real lab's half drawing a ghost of the pointer
+	over(p, 1, 1200, 600);
+	CHECK(json::parse(p.ui->screen_work()).value("ideal_shown", false));
+	CHECK(painted(half_list(p, 0), lab::DrawCommand::Polygon, GHOST) == 1);
+	CHECK(painted(half_list(p, 1), lab::DrawCommand::Polygon, GHOST) == 0);
+	// a drag made in the ideal lab's half: the beaker moved in both labs
+	REQUIRE_MESSAGE(p.drag("item:cold", "square:12,7", why), why);
+	p.frames(2);
+	CHECK(item(l, "cold").col != 10);
+	CHECK(item(*l.ideal(), "cold").col == item(l, "cold").col);
+	// over the real lab's half: the ghost in the ideal lab's
+	over(p, 0, 1200, 600);
+	CHECK_FALSE(json::parse(p.ui->screen_work()).value("ideal_shown", false));
+	CHECK(painted(half_list(p, 1), lab::DrawCommand::Polygon, GHOST) == 1);
+	CHECK(painted(half_list(p, 0), lab::DrawCommand::Polygon, GHOST) == 0);
+	// a drag begun in the real lab's half keeps it while it crosses into the other
+	float x0 = 0, y0 = 0;
+	REQUIRE(p.ui->locate("item:hot", x0, y0));
+	p.ui->pointer(x0, y0, false);
+	p.ui->pointer(x0, y0, true);
+	p.frames(1);
+	p.ui->pointer(x0 + 700, y0, true); // (past the half's right edge: the real lab's half still)
+	p.frames(1);
+	CHECK_FALSE(json::parse(p.ui->screen_work()).value("ideal_shown", false));
+	p.ui->pointer(x0, y0, true);
+	p.ui->pointer(x0, y0, false);
+	p.frames(2);
+	// over the frame: neither half's, no ghost; a click there chooses nothing and lets go of nothing
+	REQUIRE_MESSAGE(p.click("item:hot", why), why);
+	p.frames(1);
+	const std::string chosen = p.ui->screen_work();
+	p.ui->pointer(960, 1050, false);
+	p.ui->pointer(960, 1050, true);
+	p.ui->pointer(960, 1050, false);
+	p.frames(2);
+	CHECK(painted(half_list(p, 0), lab::DrawCommand::Polygon, GHOST) == 0);
+	CHECK(painted(half_list(p, 1), lab::DrawCommand::Polygon, GHOST) == 0);
+	CHECK(json::parse(p.ui->screen_work()).value("selection", json::array()) == json::parse(chosen).value("selection", json::array()));
+	CHECK(l.ideal()->ticks() == l.ticks());
+}
+
+TEST_CASE("shadow sides: the notebook's plot shows both labs' points of its columns while a pair stands, each lab's in its colour (Stage 301)") {
+	lab::Pupil p = screen_on(bench(R"("shadow": {"preset": "no_losses"},)"));
+	ok(p.ui->lab(), R"({"do": "log", "item": "hot", "what": "celsius", "every": 1, "label": "T"})");
+	ok(p.ui->lab(), R"({"do": "wait", "seconds": 5})");
+	p.frames(2);
+	REQUIRE(p.ui->lab().view().notebook.size() >= 3);
+	REQUIRE(p.ui->lab().ideal()->view().notebook.size() == p.ui->lab().view().notebook.size());
+	std::string why;
+	REQUIRE_MESSAGE(p.click("notebook", why), why);
+	p.frames(2);
+	REQUIRE_MESSAGE(p.click("notebook:y", why), why);
+	p.frames(2);
+	const size_t n = p.ui->lab().view().notebook.size();
+	CHECK(painted(p.ui->draw(), lab::DrawCommand::Rect, REAL_RUN, 6.0f) == static_cast<int>(n));
+	CHECK(painted(p.ui->draw(), lab::DrawCommand::Rect, IDEAL_RUN, 6.0f) == static_cast<int>(n));
+	// side by side, each half's plot shows both
+	REQUIRE_MESSAGE(p.click("shadow:both", why), why);
+	p.frames(2);
+	for (const int k : { 0, 1 }) {
+		CHECK(painted(half_list(p, k), lab::DrawCommand::Rect, REAL_RUN, 6.0f) == static_cast<int>(n));
+		CHECK(painted(half_list(p, k), lab::DrawCommand::Rect, IDEAL_RUN, 6.0f) == static_cast<int>(n));
+	}
+}
+
+TEST_CASE("shadow sides: the keys act on the half last pointed at, or chosen by the toggle; the element tree is its half's on the window; a journal of it replays to its records (D28, D9) (Stage 301)") {
+	lab::Pupil p = screen_on(bench(R"("shadow": {"preset": "no_losses"},)"));
+	p.ui->record("test");
+	std::string why;
+	REQUIRE_MESSAGE(p.click("shadow:both", why), why);
+	p.frames(2);
+	over(p, 1, 1200, 600);
+	// the tree: the ideal lab's half, on the window
+	bool seen = false;
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		if (e.name == "shadow:both") {
+			seen = true;
+			CHECK(e.x >= 960.0f);
+			CHECK(e.y >= 150.0f);
+		}
+	}
+	CHECK(seen);
+	// a gesture in the ideal lab's half, then the keys: "real" chosen, the cold beaker carried by them
+	REQUIRE_MESSAGE(p.drag("item:cold", "square:12,7", why), why);
+	p.frames(2);
+	p.ui->focus("shadow:real");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+	CHECK_FALSE(json::parse(p.ui->screen_work()).value("ideal_shown", false));
+	p.ui->focus("shadow:both");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+	CHECK(p.ui->side_screen(0) == nullptr);
+	p.frames(30);
+	p.ui->mark_journal();
+	const std::string journal = p.ui->take_journal();
+	auto replay = lab::ScreenReplay::open(journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), replay->difference());
+	CHECK(item(replay->ui().lab(), "cold").col != 10);
+	CHECK(item(*replay->ui().lab().ideal(), "cold").col == item(replay->ui().lab(), "cold").col);
 }
