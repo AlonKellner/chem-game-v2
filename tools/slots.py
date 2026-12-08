@@ -15,7 +15,10 @@ whose estimate was short but whose wait for slots passes LOCAL_MOST_S gives up w
 LOCAL=gpu (Godot, the pictures and timings of the optical pass, the extension they need) and LOCAL=only with a
 REASON (a profiler, a reading of this machine's own CPU): they wait as long as they must, and are logged.
 
-  slots.py run [--slots N] [--kind K] [--name NAME] [--build DIR [--targets T ...]] [--hint TEXT] -- COMMAND...
+  slots.py run [--slots N] [--kind K] [--name NAME] [--build DIR [--targets T ...]] [--hint TEXT]
+               [--estimate S] [--most S] -- COMMAND...
+      (Stage 307: --estimate, the run's length if its caller knows it; --most, its bound if under LOCAL_MOST_S: its
+      wait and run past it refused at once, its wait given up past it less the run, no grace)
   slots.py gpu [--name NAME] -- COMMAND...   # (Stage 224) the GPU alone: one run at a time times or pictures it
   slots.py status            # who holds slots, who waits, who holds the GPU
   slots.py report [HOURS]    # every run's wait and length by kind (24 h): those over LOCAL_MOST_S, the 90th percentile
@@ -303,7 +306,8 @@ def refuse(what, why, hint):
 
 
 def run(argv):
-    opts, i = {"slots": None, "kind": "run", "name": None, "build": None, "targets": [], "hint": ""}, 0
+    opts, i = {"slots": None, "kind": "run", "name": None, "build": None, "targets": [], "hint": "", "estimate": None,
+               "most": None}, 0
     while i < len(argv) and argv[i] != "--":
         k = argv[i][2:]
         if k == "targets":
@@ -338,8 +342,13 @@ def run(argv):
             # target's few objects do not wait for six
             need = max(1, min(need, len(outs)))
             est = build_estimate(outs, known, need)
+    if est is None and opts["estimate"] is not None:  # (Stage 307) the caller's own (a train's run, from its plan)
+        est = float(opts["estimate"])
     if est is None:
         est = history_estimate(hist, key)
+    # (Stage 307) --most S: this run's bound, if shorter than LOCAL_MOST_S (a train's local gate: CI's expected finish)
+    most = min(MOST_S, float(opts["most"])) if opts["most"] is not None else MOST_S
+    wait_most = min(WAIT_MOST_S, max(0.0, most - (est or 0))) if opts["most"] is not None else WAIT_MOST_S
     ticket = f"{time.time():.6f}-{os.getpid()}"
     qpath = os.path.join(s.d, "queue", ticket)
     with open(qpath, "w") as f:
@@ -356,7 +365,7 @@ def run(argv):
         # (Stage 283) told at once, never after the whole wait: the wait alone (a build's own length a guess: a
         # compiler cache's hits), or the wait and the run, past LOCAL_MOST_S
         long_by = wait0 + (est or 0) if opts["kind"] != "build" else wait0
-        if not exempt and long_by > MOST_S and wait0 != float("inf"):  # (unknown: slots held by none it can see)
+        if not exempt and long_by > most and wait0 != float("inf"):  # (unknown: slots held by none it can see)
             log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": 0, "run_s": 0, "rc": 75,
                  "refused": f"wait {wait0:.0f} s + run {est or 0:.0f} s", "wait_est": round(min(wait0, 1e6), 1),
                  "worktree": os.path.basename(ROOT)})
@@ -384,11 +393,11 @@ def run(argv):
                 print(f"slots: {name}: waiting for {need} of {SLOTS} slots (held: {held_text(hs, hist, time.time())})",
                       file=sys.stderr, flush=True)
                 said = True
-            if not exempt and waited > WAIT_MOST_S:
+            if not exempt and waited > wait_most:
                 # (Stage 283) a wait that ran past its estimate is not thrown away when the slots are a minute off
                 hs = with_estimates(s.holders(), hist)
                 left = wait_estimate(hs, s.free_count(), need, time.time())
-                if left <= GRACE_S and waited <= WAIT_MOST_S + 2 * GRACE_S:
+                if left <= GRACE_S and waited <= wait_most + 2 * GRACE_S and opts["most"] is None:
                     time.sleep(POLL_S)
                     continue
                 log({"at": int(t0), "key": key, "kind": opts["kind"], "slots": need, "wait_s": waited, "run_s": 0,
@@ -600,6 +609,28 @@ def self_test():
         a.release()
         assert b.free_count() == SLOTS - 1
         b.release()
+    # (Stage 307) a run with its own bound (--most) and estimate: every slot held, a known long wait refused at once; a
+    # wait of unknown length given up once it passes the bound less the run, with no grace
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "queue"))
+        os.makedirs(os.path.join(d, "holders"))
+        env = dict(os.environ, SLOTS_DIR=d)
+        for k in ("SLOTS_HELD", "LOCAL", "SLOTS_WAIT_MOST_S"):
+            env.pop(k, None)
+        held = Slots(d)
+        assert held.try_take(SLOTS)
+        me = [sys.executable, "-I", os.path.abspath(__file__), "run", "--slots", "1", "--name", "t", "--estimate", "1"]
+        t0 = time.time()
+        r = subprocess.run(me + ["--most", "3", "--", "true"], env=env, capture_output=True)
+        assert r.returncode == 75 and 1.5 < time.time() - t0 < 20, (r.returncode, time.time() - t0)
+        json.dump({"pid": os.getpid(), "name": "big", "slots": SLOTS, "started": time.time(), "estimate": 100},
+                  open(os.path.join(d, "holders", f"{os.getpid()}.json"), "w"))
+        t0 = time.time()
+        r = subprocess.run(me + ["--most", "50", "--", "true"], env=env, capture_output=True)
+        assert r.returncode == 75 and time.time() - t0 < 5 and b"would take" in r.stderr + r.stdout, r
+        held.release()
+        os.unlink(os.path.join(d, "holders", f"{os.getpid()}.json"))
+        assert subprocess.run(me + ["--most", "50", "--", "true"], env=env, capture_output=True).returncode == 0
     # (Stage 224) the GPU: two runs never hold it at once (each writes when it starts and ends; the spans do not cross)
     with tempfile.TemporaryDirectory() as d:
         marks = os.path.join(d, "marks")

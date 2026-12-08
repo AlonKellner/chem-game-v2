@@ -147,6 +147,18 @@ check("shards for the work: 131.7 s at 60 s a shard is 3", gate_cache.shards_nee
 check("shards for the work: never more than asked", gate_cache.shards_needed(groups, cost, {"c": 3}, 2, 3, 60) == 2)
 check("shards for the work: a little work one shard", gate_cache.shards_needed(groups, cost, {"c": 3}, 8, 3, 240) == 1)
 check("shards for the work: nothing to run one (empty) shard", gate_cache.shards_needed([], cost, {}, 4, 3, 240) == 1)
+# (Stage 307) a run's estimate, nothing run: its makespan here on its cores (fixture groups whole), its longest group,
+# its longest shard as CI's plan cuts it
+import types
+chosen = types.SimpleNamespace(build="/x/build-core", listing=listing, run=names, ident={}, costs_for=lambda kind: cost)
+got = gate_cache.estimate(chosen, 4, 8, 4)
+check("estimate: every entry, their seconds summed", got["entries"] == 8 and got["cost_s"] == sum(cost.values()))
+check("estimate: here, the work over the cores, never under its longest group (a: 100 s)",
+      got["here_s"] == max(100.0, sum(cost.values()) / 4) and got["longest_s"] == 100.0)
+check("estimate: CI's longest shard at least the longest group", got["ci_shard_s"] >= 100.0 / 4 and got["ci_shards"] >= 1)
+none = gate_cache.estimate(types.SimpleNamespace(build="/x/build-core", listing=listing, run=[], ident={},
+                                                 costs_for=lambda kind: cost), 4, 8, 4)
+check("estimate: nothing to run, nothing to wait for", none["entries"] == 0 and none["here_s"] == 0 and none["ci_shards"] == 0)
 
 with tempfile.TemporaryDirectory() as home:
     saved = gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL
