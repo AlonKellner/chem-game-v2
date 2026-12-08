@@ -66,6 +66,7 @@ import hashlib
 import json
 import os
 import re
+import statistics
 import subprocess
 import sys
 
@@ -202,8 +203,15 @@ def keys_of(cache, entry):
     return [v] if isinstance(v, str) else v
 
 
+# (Stage 308) a merge run takes a commit-level pass too where both run alike (CI: the same sampling and image, so the
+# same key; gate.yml sets it): a stage's pushes' gates pay its land's ahead
+ANY_LEVEL = os.environ.get("GATE_ANY_LEVEL") == "1"
+
+
 def passed(cache, entry, key):
-    """Passed at this run's level: a merge run takes only a merge-level pass."""
+    """Passed at this run's level: a merge run takes only a merge-level pass (GATE_ANY_LEVEL: either)."""
+    if LEVEL == "merge" and ANY_LEVEL and key in keys_of(cache, entry):
+        return True
     return key in keys_of(cache, ("merge|" if LEVEL == "merge" else "") + entry)
 
 
@@ -332,6 +340,15 @@ def record_history(build, times):
         with open(tmp, "w") as f:
             json.dump(hist, f, sort_keys=True)
         os.replace(tmp, history_path(kind))
+
+
+def median_costs(kind):
+    """(Stage 308) An entry's median of its recent runs (record_history), by name: CI's plan (GATE_PLAN_COST=median),
+    where a runner's load is the rule and the quietest run underrated a shard."""
+    try:
+        return {k: statistics.median(v) for k, v in json.load(open(history_path(kind))).items() if v}
+    except (OSError, ValueError):
+        return {}
 
 
 def quiet_costs(kind):
@@ -663,6 +680,9 @@ def plan_costs(chosen, kind):
     """Each entry's seconds for a plan: its quietest measured (this machine's history and costs), else the seed's
     (tools/ci/costs_seed.json, by its case), else the median of its binary's entries, else UNMEASURED_S."""
     measured = chosen.costs_for(kind)
+    if os.environ.get("GATE_PLAN_COST") == "median":  # (Stage 308) by case, as costs_for's quiet ones
+        typical = median_costs(kind)
+        measured = dict(measured, **{n: typical[i] for n, i in chosen.ident.items() if i in typical})
     seed = seed_of(kind)
     binary = {t["name"]: os.path.basename((t.get("command") or ["?"])[0]) for t in chosen.listing["tests"]}
     cost = {}
