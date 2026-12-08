@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
+
+- `docs/TDD_337_TRAIN_FAILURES.md`. Tooling alone: every digest, record and session as it was.
+  - **Main's known failures are not a train's.** An entry main's own verification fails (`tools/ci.py known`: the
+    newest run of main's gate and sanitizers, traced back to where it began, with the stages landed between) no longer
+    fails a train, in CI's gate or the local ones, for a day from main's first failing it (`LAND_KNOWN_MOST_H`); a
+    build's, the Godot suite's or any other failure still does. `make land-status` lists them.
+  - **A failed train's culprit is found, not halved.** The entries new to main run here on the train's merges,
+    bisected; the branch whose merge first fails them leaves the queue with them, and the rest are made a train again
+    at once. Halved as before where they pass here, would take past 15 minutes, or more than entries failed.
+  - **A busy machine is not moved readings.** The records' merged build waits for the slots (`LOCAL=only`); a failure
+    of it is told as the build's, never with the approval's hint (321 and 333 were left out so on 2026-12-08).
+
 ## 0.334.0 (2026-12-08, Stage 334; the land train's conductor starts again on main's tools when a land changes them)
 
 - `docs/TDD_334_CONDUCTOR_RELOADS.md`. Tooling alone: every digest, record and session as it was.
