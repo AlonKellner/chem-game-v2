@@ -6,6 +6,8 @@ well formed. Two stages each add their entry at the top and the union keeps both
 - no stage heads two entries (a union of one entry edited on both sides keeps both copies);
 - no conflict markers;
 - the newest version is GAME_SPEC.md's (its Version line), unless an Unreleased entry waits above it.
+- (Stage 318) an Unreleased entry stands above every versioned one: the train gives it the next version, which must be
+  the newest (2026-12-08: Stage 299's entry, put by hand below two newer versions, stopped the train for every stage).
 
   lint_changelog.py [CHANGELOG.md [GAME_SPEC.md]]
   lint_changelog.py --self-test
@@ -22,6 +24,7 @@ def lint(changelog, spec_version=None):
     errors = []
     seen = {}
     newest = None
+    released = None  # (Stage 318) the first versioned entry's line
     for n, line in enumerate(changelog.splitlines(), 1):
         if re.match(r"^(<<<<<<<|=======$|>>>>>>>|\|\|\|\|\|\|\|)", line):
             errors.append(f"line {n}: a conflict marker")
@@ -49,6 +52,11 @@ def lint(changelog, spec_version=None):
                           "edited on both sides of a merge, kept twice by the union (a stage landed in parts names "
                           "each: 'part 2')")
         seen[key] = n
+        if m.group("version") and released is None:
+            released = n
+        if m.group("unreleased") and released is not None:
+            errors.append(f"line {n}: an Unreleased entry below a released one (line {released}): it goes first, above "
+                          "every version (the train gives it the newest)")
         if newest is None and (m.group("version") or m.group("unreleased")):
             newest = m.group("version") or "Unreleased"
     if spec_version and newest not in (None, "Unreleased") and newest != spec_version:
@@ -74,6 +82,10 @@ def self_test():
     assert any("conflict marker" in e for e in lint(good + "<<<<<<< ours\n"))
     assert any("a heading is" in e for e in lint(good + "## Notes\n"))
     assert any("GAME_SPEC" in e for e in lint(good.replace("Unreleased", "0.118.0"), "0.114.0"))
+    # (Stage 318) an Unreleased entry below a released one
+    below = "# h\n\n## 0.119.0 (2026-11-29, Stage 119; z)\n\n- c\n\n" + good[4:]
+    assert any("below a released one" in e for e in lint(below, "0.119.0")), lint(below, "0.119.0")
+    assert lint(good + "\n## Stage 113 (2026; GAME_SPEC stays)\n", "0.114.0") == []
     print("lint_changelog: self-test ok")
     return 0
 

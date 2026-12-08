@@ -635,6 +635,18 @@ paragraph: a line break inside one reads as a space.
 - (Stage 305, `docs/TDD_305_CI_REACH.md`) `.github/workflows/gate.yml`'s input `impact` (`GATE_IMPACT` from it) and
   its "impact map" step; `verify-main.yml`'s `impact: false`; `impact.yml`'s artifacts `impact-N` (the map) and
   `cover-N`; `tools/impact.py`'s `fetch(force, cover)` (`FETCH_RETRY_S`, `FETCH_DOWNLOAD_S`, `MAP_OLD_S`, `age_said`).
+- (Stage 318, `docs/TDD_318_TRAIN_STOPS.md`) `tools/land.py`'s `versioned_texts`, `versioning_errors` and `version_ok`
+  (the pre-land's "version" result); `tools/train.py`'s `versioned` -> (version, errors), `make_train`'s "version",
+  `FINAL`, `stopped` and `STOP_RETRY_S` (the conductor's errors), `wait_for`'s `start` and `RESTARTS_MOST`,
+  `last_lines`, `stalled_banner` (`STALL_GRACE_S`); `tools/lint_changelog.py`'s Unreleased-first rule.
+- (Stage 299, `docs/TDD_299_LAND_TAIL.md`) `verify.hpp`: a point (`chem-verify-point/1`: `Pupil::point`,
+  `from_point`; `Pupil::at_wait`, `mid`, `ended`, `last_step`), `VerifyOptions::from`, `last_step`, `on_point`, `on_at`,
+  `take_at`, `end_at` (`VerifyOptions::At`), `VerifyRun::part`, `first_line`, `end_digest`; `golden_compare` on a
+  part's slice. `chem_tool verify --part K` and its points recorded (two runs: `chosen`, the CPU's shares), `chem_tool
+  pace --part K`; `bench/verify/parts.json`, `ID.points.jsonl`; `tools/check_pace.py`'s `part_record`,
+  `record_parts`, `make_parts` (`make pace-parts`); `native/CMakeLists.txt`'s `verify_golden.ID.K`, `.person`,
+  `pace_ID.K`; `tests/support/legs.hpp` (a tutorial's legs, `wait_from`; `balanced`). `tools/remote.py`'s
+  `left_to_main` (`share --leave`) and `tools/ci/main_only.txt`: a land's gate leaves its entries to main's.
 - (Stage 298) `tools/ci.py`'s `classify` (a train's run used when its commit landed, `on_main_of`; an open branch's
   newest pre-land "open") and `train_states` (`RECENT_TRAINS`: the newest passed trains' gate states joined to every
   land's full gate, `.github/workflows/gate.yml`).

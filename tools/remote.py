@@ -33,7 +33,9 @@ verify's golden records, pace's floors: the Mac's, written on this Mac by hand).
 digests are the Mac's (tools/ci/mac_only.txt, and what needs their fixtures): it names how many, for a local check.
 
 In the runner (remote.yml):  remote.py plan | build OS | shard OS INDEX | collect DIR   (the request: .remote/request.json)
-In the CI gate (gate.yml, Stage 224):  remote.py share linux|macos BUILD_DIR OUT   (the OS's share of every entry, a regex)
+In the CI gate (gate.yml, Stage 224):  remote.py share linux|macos BUILD_DIR OUT [--leave FILE]   (the OS's share of every
+entry, a regex; Stage 299: --leave, a land's gate, leaves FILE's entries and what needs their fixtures to main's gate:
+tools/ci/main_only.txt)
 """
 import json
 import os
@@ -49,6 +51,7 @@ import ci  # noqa: E402 (gh, offline)
 
 REQUEST = os.path.join(".remote", "request.json")
 MAC_ONLY = os.path.join(ROOT, "tools", "ci", "mac_only.txt")
+MAIN_ONLY = os.path.join(ROOT, "tools", "ci", "main_only.txt")  # (Stage 299) a land's gate leaves these to main's
 # the directories a new (untracked) file is taken from; elsewhere only what git already tracks
 SOURCE_DIRS = ("native", "data", "bench", "tools", "engines", "docs", ".github", "Makefile", "gates.sh",
                "run_tests_parallel.sh", "CMakeLists.txt")
@@ -583,16 +586,29 @@ def write_share(out, share):
         f.write(entries_regex(share) if share else "^$")
 
 
-def gate_share(os_, build, out):
+def left_to_main(share, listing, patterns):
+    """(Stage 299) A land's share: SHARE but the entries PATTERNS name and every entry that needs a fixture one of them
+    sets up (mac_closure's rule), main's full gate running them after the land (it starts from the land's gate state:
+    what the land did not pass, it runs). Returns (kept, left)."""
+    main = mac_closure(listing, patterns)
+    return [n for n in share if n not in main], [n for n in share if n in main]
+
+
+def gate_share(os_, build, out, leave=None):
     """(Stage 224) The CI gate's share of a tree's every entry on OS_ (linux: all but the Mac's closure; macos: the
-    closure), as gate_cache.py's --regex @OUT; prints how many."""
+    closure), as gate_cache.py's --regex @OUT; prints how many. (Stage 299) LEAVE: a file of the entries a land's gate
+    leaves to main's (tools/ci/main_only.txt)."""
     if os_ not in ("linux", "macos"):
         raise SystemExit(f"remote: share needs linux or macos, not {os_}")
     listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], cwd=ROOT,
                                         capture_output=True, text=True, check=True).stdout)
     share = share_of({"kind": "check"}, os_, listing)
+    left = []
+    if leave:
+        share, left = left_to_main(share, listing, mac_patterns(leave))
     write_share(out, share)
-    print(f"remote: the gate's {os_} share: {len(share)} of {len(listing.get('tests', []))} entries", flush=True)
+    print(f"remote: the gate's {os_} share: {len(share)} of {len(listing.get('tests', []))} entries"
+          + (f"; {len(left)} left to main's gate ({os.path.relpath(leave, ROOT)}): {', '.join(left)}" if leave else ""), flush=True)
     return 0
 
 
@@ -757,6 +773,11 @@ def self_test():
     assert ok and "every shard passed" in text
     # the Mac's list parses (a pattern a line, comments after #)
     assert all(re.compile(p) for p in mac_patterns())
+    # (Stage 299) a land's share: the entries named left to main's gate, and what needs their fixtures with them
+    kept, left = left_to_main(names, listing, [r"^demo_record$", r"lab_tests\.ui\.2"])
+    assert left == ["demo_record", "lab_tests.lab.14.0", "lab_tests.ui.2"], left
+    assert kept == ["chem_tests.acidity.1", "lab_tests.state.3"], kept
+    assert left_to_main(names, listing, []) == (names, [])
     # (Stage 258) a share written where its directory is not yet (a runner whose gate state the cache did not bring
     # back): made, and read back as the regex; an empty share matches nothing
     with tempfile.TemporaryDirectory() as tmp:
@@ -811,6 +832,8 @@ def main(argv):
         return runner_collect(args[0])
     if cmd == "share" and len(args) == 3:
         return gate_share(*args)
+    if cmd == "share" and len(args) == 5 and args[3] == "--leave":
+        return gate_share(*args[:3], leave=args[4])
     try:
         if cmd == "check":
             o = parse(args, {"os": str, "asan": bool, "area": str, "regex": str, "tc": str, "ltc": str, "lsf": str,
