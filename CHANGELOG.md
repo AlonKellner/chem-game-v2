@@ -25,6 +25,14 @@
     to the grid; glass tubing being laid by a fine point, a quarter of a square a press, said in cm; the stops a
     nanometre for a wavelength, a hundredth for a tap, a millilitre for the pour's share (said in mL); Enter presses
     an element at its own point (the cabinet's).
+  - **At Stage 290's view** (main merged after the sign-off): the arrows go by where things lie, as at 1x; a thing
+    past the view is reached by its square, the view following; a square's focus brings what it stands for into
+    the view (a body behind the cabinet's panel); an item drawn over a square is followed by its own controls among
+    the square's stops (a zinc strip's clip); Enter on the cabinet at its own point, a panel's as it is.
+  - **The readout's graduated reading** ("reads 12.3 mL", a syringe's, a cylinder's) gave its places through
+    `%.*f` to a formatter of doubles: on the Mac it read 0 places ("reads 12 mL"), on x86-64 Linux at times millions
+    (one frame of minutes). Its places are now in its format; ctest `text_of_doubles` holds every `text_of` format
+    to doubles. `verify_keys.*` each held to 900 s.
 ## 0.298.3 (2026-12-06, Stage 264; over the brim and down the wall)
 
 - `docs/TDD_264_OVER_THE_BRIM.md` (GAME_SPEC §6 Overflow, §11 Over the brim; the roadmap's T-LIQ-4, R-LIQ-4).

@@ -115,6 +115,8 @@ then ran to their end by keys. Each was the keys way's or the screen's own meeti
 | a thing past the view: its own point at its footprint's edge, the square there not its | solution_heat | the keys way | the first square on the way that stands for it |
 | Enter on the cabinet: its own point mapped by the view's (the cabinet a room's name since 290), so its area's middle pressed, the new tubing's box there now | hydrate, carbonate | the screen | the point mapped as `Ui::locate` maps it: a panel's as it is |
 | no time limit on a `verify_keys.*` entry: a runner held two hours | the runners | the gate | 900 s each |
+| a square at the view's edge, its item behind the cabinet's panel: Enter on the square pressed nothing | kc, beer | the screen | a square's focus brings what it stands for into the view; Enter where the screen names it |
+| the readout's graduated reading, `text_of("reads %.*f mL", places, ...)`: text_of's values are doubles, so `%.*` read its precision from what a register held (on x86-64 Linux at times in the millions: one frame of minutes, the hang above; on the Mac 0, "reads 12 mL") | peroxide (on Linux, one run in four) | the screen | its places in its format ("reads 12.3 mL"); ctest `text_of_doubles` refuses a `text_of` format with `%d`, `%s` or `*`, with a self-test |
 
 After: all 74 to their end by keys again (on the runners).
 
