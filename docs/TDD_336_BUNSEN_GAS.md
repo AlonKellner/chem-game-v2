@@ -79,4 +79,4 @@ floor cannot be tried. "Add a stronger Bunsen stage." GAME_SPEC §12.5; the road
 |---|---|---|
 | 1 | The gas and the bore, the ladders solved again, the generator's time (294 s); what puffs | done |
 | 2 | Tests; docs (GAME_SPEC §12.5, §20, DATA_SOURCES, sources.json, CHANGELOG; the burners' ideas, `docs/roadmap/BURNERS.md`) | done |
-| 3 | The commit gate (passed); the GPU's pictures; the user's look (with Stage 320's) | |
+| 3 | The commit gate (passed); the GPU's pictures; the user's look (with Stage 320's) | done: signed off 2026-12-08 |
