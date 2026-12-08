@@ -41,10 +41,16 @@ on:
       cache:
         type: boolean
         default: true
+      # (Stage 305) an entry keyed by what it reaches (tools/impact.py's map, impact.yml's newest, fetched at the plan):
+      # it runs again only where something it reached changed; false: by its binary (verify-main's full sanitizer run,
+      # the backstop)
+      impact:
+        type: boolean
+        default: true
 
 env:
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
-  GATE_IMPACT: "0"
+  GATE_IMPACT: ${{ inputs.impact && '1' || '0' }}
   GATE_QUEUE: "0"
   LAB_SPARSE: "3"
   # the pace entries' CPU floors are the Mac's (data/pace.json): on a runner the steps alone are held
@@ -108,6 +114,13 @@ jobs:
         with:
           path: ~/.cache/chem-game-v2/ccache
           key: ${{ inputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: impact map
+        # (Stage 305) the map of what each entry reaches, the newest impact.yml made on main (~/.cache/chem-game-v2/
+        # impact.json, where the plan's gate_cache.py reads it); not fetched: every entry keyed by its binary, as before
+        if: inputs.impact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/impact.py fetch --force || true
       - name: plan
         id: plan
         run: |

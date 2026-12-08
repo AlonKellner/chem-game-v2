@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 305; CI's gates run what a change reaches)
+
+- `docs/TDD_305_CI_REACH.md`. Tooling only: every digest, record and session as it was.
+  - **CI keys an entry by what it reaches.** Since Stage 191 CI's gates keyed every entry by its binary
+    (`GATE_IMPACT=0`): a change to the lab ran every lab_tests case again, some 1,200, in every pre-land and train.
+    `gate.yml`'s plan now fetches the newest map of what each entry reaches (`impact.yml`, nightly on main), as this
+    machine's gates have keyed since Stage 118. `verify-main`'s full sanitizer run stays by binary: the backstop.
+  - **The map is fetched again.** `impact.yml` uploads the map apart from the cover (a few MB against 64); `make
+    quick`'s fetch had timed out on both together since 2026-12-05, every time, unsaid. A failure is said now, and
+    tried again in ten minutes; a map over two days old is said.
+
 ## 0.303.0 (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
 
 - `docs/TDD_303_GOVERNOR_FALL.md` (GAME_SPEC §12.2, `O34`; the roadmap's T-GPU-4). The governor alone: every digest,

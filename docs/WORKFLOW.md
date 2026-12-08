@@ -269,6 +269,12 @@ always run. `make gate-clear-cache` empties it.
   entry is its case's place in the file), or with no map, is keyed by its binary as before. Main's verification
   maps everything again after its full run; `GATE_IMPACT=0`: by binary only. ctest `impact_keys`
   (`tools/test_impact.py`) holds the key to moving exactly when something reached moved.
+  (Stage 305) **CI's gates key by reach too**: `gate.yml`'s plan fetches the newest map `impact.yml` made on main
+  (the map alone, a few MB; `impact.py fetch --cover` the sanitizers' cover too). A pre-land, a train and main's
+  gate after a land run what their change reaches; **`verify-main`'s full sanitizer run stays keyed by binary**
+  (`impact: false`), the backstop for what a map a day old misses. `make quick`'s fetch, which timed out on the
+  map and the cover together (64 MB in 20 s) from 2026-12-05 on, takes the map alone; a failure is said and tried
+  again in ten minutes, a map over two days old said.
 
 ## Local runs and remote runs
 

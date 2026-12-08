@@ -630,6 +630,9 @@ paragraph: a line break inside one reads as a space.
   checked by `git merge-tree`); `tools/ci.py train-states` (`train_stages`, `train_states`) and `tools/gate_cache.py
   union` (a train's gate from its pre-lands' states; gate.yml's step in its plan and verdict jobs); `tools/train.py`'s
   `note_write` (`land/queue.log`).
+- (Stage 305, `docs/TDD_305_CI_REACH.md`) `.github/workflows/gate.yml`'s input `impact` (`GATE_IMPACT` from it) and
+  its "impact map" step; `verify-main.yml`'s `impact: false`; `impact.yml`'s artifacts `impact-N` (the map) and
+  `cover-N`; `tools/impact.py`'s `fetch(force, cover)` (`FETCH_RETRY_S`, `FETCH_DOWNLOAD_S`, `MAP_OLD_S`, `age_said`).
 - (Stage 298) `tools/ci.py`'s `classify` (a train's run used when its commit landed, `on_main_of`; an open branch's
   newest pre-land "open") and `train_states` (`RECENT_TRAINS`: the newest passed trains' gate states joined to every
   land's full gate, `.github/workflows/gate.yml`).
