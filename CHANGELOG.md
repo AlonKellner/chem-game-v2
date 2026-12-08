@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 314; a flame moves)
+## 0.330.6 (2026-12-08, Stage 314; a flame moves)
 
 - `docs/TDD_314_FLAME_FLICKER.md` (GAME_SPEC §12.5 A flame moves, §20; the roadmap's T-LIQ-6, R-LIQ-6, R-LIQ-8). A
   Bunsen's flame puffs. The lab is as it was: every digest, record and session.
@@ -15,6 +15,7 @@
     its lightness to a hundredth. The flat tier's outline puffs too.
   - **Hosts**: `cg_optics.phase_span`; the Godot host's push constant carries the span in its word for whether the
     phase moved.
+
 ## 0.330.5 (2026-12-08, Stage 309; a land queued while a train runs is gated at once, stacked on it)
 
 - `docs/TDD_309_STACKED_TRAINS.md`. Tooling alone: every digest, record and session as it was.
