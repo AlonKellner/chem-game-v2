@@ -1533,11 +1533,11 @@ godot::Array ChemLab::played() const {
 		if (std::getenv("LAB_PLAY_SERIES") != nullptr) { // every frame of the mark, in order (ms)
 			std::printf("%s:", t.mark.utf8().get_data());
 			for (size_t i = 0; i < t.frame_ms.size(); ++i) {
-				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.frame_ms[i]);
+				std::printf("%s%.1f", i % 30 == 0 ? "\n  " : " ", t.frame_ms[i]); // (Stage 311: tenths, for a census against 8.3 ms)
 			}
 			std::printf("\n the game's frame, the scene composed, the pass sent, the list painted (CPU):");
 			for (size_t i = 0; i < t.frame_ms.size(); ++i) {
-				std::printf("%s%.0f/%.0f/%.0f/%.0f", i % 20 == 0 ? "\n  " : " ", t.ui_ms[i], t.scene_ms[i], t.pass_ms[i], t.paint_ms[i]);
+				std::printf("%s%.1f/%.1f/%.1f/%.1f", i % 20 == 0 ? "\n  " : " ", t.ui_ms[i], t.scene_ms[i], t.pass_ms[i], t.paint_ms[i]);
 			}
 			std::printf("\n the rays' budget (the governor's, thousands of points):");
 			for (size_t i = 0; i < t.rays.size(); ++i) {

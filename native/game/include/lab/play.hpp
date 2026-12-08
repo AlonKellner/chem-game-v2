@@ -2,6 +2,7 @@
 
 #include "lab/ui.hpp"
 
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,6 +35,12 @@
 //             with it standing there; no more than KEYS_MOST presses (then `missed` is it)
 //   "arrows_to": (Stage 262) the arrow towards this name pressed a press every `frames` frames until the focus is on it
 //             (or on a square it stands on), the arrow along the farther of the two directions; no more than KEYS_MOST
+//   "person": (Stage 311) the tutorial open played to its end as a person plays it (lab::play_as_person: a second
+//             and a half to read and reach before each gesture, the pointer moved across the screen, the lab waited
+//             on), for at most this many seconds of the screen: the same pupil `chem_tool verify` plays, on a thread
+//             of its own taking turns with the frames (it acts only while a frame waits for it, before the frame), each
+//             frame it asks for paid by the frames' own seconds. Its frames are marked the step's mark (or "person")
+//             and ": acting" or ": waiting" (a wait on the lab: a frame it asked for of more than a sixtieth)
 // The keys' steps take no "to", "button" or "type": a person at the keyboard alone (data/plays/keyboard.json).
 namespace lab {
 
@@ -65,7 +72,8 @@ public:
 	static constexpr int KEYS_MOST = 200; // (Stage 262) presses a step's "until" or "arrows_to" takes, at most
 	static bool read(std::string_view json, Play &out, std::string &why);
 	// The next frame's gestures, given to the screen before its frame(). false once the play is over.
-	bool next(Ui &ui);
+	// (Stage 311) `seconds`: the frame's, as the screen is about to be given it (what a person step's frames pay)
+	bool next(Ui &ui, double seconds = 1.0 / 60.0);
 	bool over() const { return at_ >= steps_.size(); }
 	// the mark of the frame last given ("" for none, or when the play is over)
 	const std::string &mark() const { return mark_; }
@@ -74,6 +82,9 @@ public:
 	// the picture to take after the frame last given ("" for none), and a command that was refused ("" for none)
 	const std::string &shot() const { return shot_; }
 	const std::string &refused() const { return refused_; }
+	// (Stage 311) how the last person step's run ended: "" played to its end, "stopped" at its seconds, else why it
+	// failed (a gesture missed or refused, a wait too long, the lab failed)
+	const std::string &person_ended() const { return person_ended_; }
 
 private:
 	enum Button : int { Keep = 0, Click = 1, Right = 2, Down = 3, Up = 4 };
@@ -90,7 +101,12 @@ private:
 		int key = -1; // (Stage 262) a Ui::Key, -1 for none; with `space` a space typed
 		bool space = false;
 		std::string until, arrows_to;
+		double person = 0.0; // (Stage 311) seconds of the screen, 0 for none
 	};
+	struct PersonRun; // (Stage 311) play.cpp
+	bool person_frame(Ui &ui, const Step &step, double seconds);
+	std::shared_ptr<PersonRun> person_;
+	std::string person_ended_;
 	bool reached(Ui &ui, const Step &step) const;
 	int presses_ = 0; // (Stage 262) of the step's "until" or "arrows_to"
 	int waited_ = 0; // (Stage 187) frames given for the view's rest before the step's first

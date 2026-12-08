@@ -457,7 +457,7 @@ void cg_ui_frame(cg_ui *ui, double seconds) {
 		return;
 	}
 	try {
-		if (ui->playing && !ui->play.next(*ui->ui)) {
+		if (ui->playing && !ui->play.next(*ui->ui, seconds)) { // (Stage 311: the frame's seconds, what a person step pays)
 			ui->playing = false;
 		}
 		ui->ui->frame(seconds);
