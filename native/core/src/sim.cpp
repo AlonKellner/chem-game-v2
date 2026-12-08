@@ -2331,7 +2331,8 @@ void Simulation::exchange_gases() {
 			}
 			const CellId from = down ? e.a : e.b;
 			const SpeciesAmount moved[] = { SpeciesAmount{ id, Amount{ q } } };
-			const Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, from, moved, enthalpy_carried(table, moved, down ? ta : tb));
+			const Energy carried = exhaust(EdgeId{ static_cast<int32_t>(i) }, from, moved, enthalpy_carried(table, moved, down ? ta : tb), down ? ta : tb); // (Stage 302)
+			const Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, from, moved, carried);
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 			exchanged_.push_back(Exchanged{ EdgeId{ static_cast<int32_t>(i) }, from, down ? e.b : e.a, id, down ? xa : xb, down ? xb : xa, down ? na : nb, down ? nb : na, q });
 		}
@@ -3370,9 +3371,39 @@ bool Simulation::equalize(CellId cell, CellId up, EdgeId edge) {
 	if (amounts.empty()) {
 		return false;
 	}
-	const Refusal refused = transfer(edge, giver, amounts, enthalpy_carried(table, amounts, t_giver));
+	const Refusal refused = transfer(edge, giver, amounts, exhaust(edge, giver, amounts, enthalpy_carried(table, amounts, t_giver), t_giver)); // (Stage 302)
 	CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 	return true;
+}
+
+// (Stage 302, the knob H10 off) a gas leaving a along an edge with an exhaust gives its heat first, along that edge, to the
+// colder cell it joins a to, down to that cell's temperature: what its enthalpy carries over the colder cell's is
+// conducted there, hot to cold, and the gas leaves with the rest (the same energy out of a as ever). Not where the
+// exhaust is held off for the process at work, or its colder cell is none (a reservoir), or not colder
+Energy Simulation::exhaust(EdgeId edge, CellId from, std::span<const SpeciesAmount> moved, Energy carried, double kelvin) {
+	const std::span<const Edge> edges = world_.edges();
+	const Edge &e = edges[static_cast<size_t>(edge.index)];
+	if (e.exhaust < 0 || static_cast<size_t>(e.exhaust) >= edges.size() || from != e.a) {
+		return carried;
+	}
+	const Edge &x = edges[static_cast<size_t>(e.exhaust)];
+	const CellId cold = x.a == e.a ? x.b : x.a;
+	if (!x.open || (x.a != e.a && x.b != e.a) || cold == e.a || world_.meta(cold).reservoir || world_.held_off(process_, x)) {
+		return carried;
+	}
+	const Thermal hot_t = thermal(e.a);
+	const Thermal cold_t = thermal(cold);
+	if (!hot_t.defined || !cold_t.defined || !(cold_t.temperature > 0.0) || !(cold_t.temperature < hot_t.temperature) || !(cold_t.temperature < kelvin)) {
+		return carried;
+	}
+	const Energy left = enthalpy_carried(world_.species(), moved, cold_t.temperature);
+	const Energy given{ carried.quanta - left.quanta };
+	if (given.quanta <= 0) {
+		return carried;
+	}
+	const Refusal r = transfer(EdgeId{ e.exhaust }, e.a, {}, given);
+	CHEM_ASSERT(r == Refusal::None, refusal_text(r));
+	return left;
 }
 
 void Simulation::settle_cells() {

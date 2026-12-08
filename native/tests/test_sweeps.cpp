@@ -264,11 +264,13 @@ std::function<void(const SpeciesTable &, const StepTrace &, std::span<const Reac
 // (Stage 266) with `masked`, the step's parts held off at random in cells and along edges between steps (CellMeta::off,
 // Edge::off), drawn from a stream of their own: every invariant holds with any of them, K0 among them
 long long masks_seen = 0; // steps taken with some part held off
+long long exhausts_seen = 0; // (Stage 302) heat an exhaust gave along its edge
 void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = false, long long *transforms = nullptr, bool volumes = false,
 		long long *gas_moves = nullptr, bool masked = false) {
 	Rng rng(seed);
 	Rng masks(seed ^ 0x2660000000000000ull);
 	Rng ideals(seed ^ 0x2700000000000000ull); // (Stage 270: the ideal limits a cell's rates are read at, drawn apart)
+	Rng exhausts(seed ^ 0x3020000000000000ull); // (Stage 302: a mouth's exhaust, drawn apart)
 	RandomChemistry chem;
 	make_chemistry(rng, chem);
 	// give every species thermodynamic data
@@ -467,6 +469,21 @@ void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = fals
 				w.set_edge_off(EdgeId{ static_cast<int32_t>(masks.range(0, static_cast<int64_t>(w.edges().size()) - 1)) }, bits);
 			}
 		}
+		// (Stage 302, H10) a mouth's exhaust along an edge that meets its a, or none: what leaves it gives its heat there first
+		if (masked && exhausts.chance(20) && !sim.world().edges().empty()) {
+			World &w = sim.world();
+			const auto at = static_cast<int32_t>(exhausts.range(0, static_cast<int64_t>(w.edges().size()) - 1));
+			const Edge &mouth = w.edges()[static_cast<size_t>(at)];
+			if (mouth.open && mouth.exchange > 0.0) {
+				EdgeId along{};
+				for (const int32_t e : w.edges_of(mouth.a)) {
+					if (e != at && w.edges()[static_cast<size_t>(e)].open && exhausts.chance(50)) {
+						along = EdgeId{ e };
+					}
+				}
+				CHECK(w.set_exhaust(EdgeId{ at }, along) == Refusal::None);
+			}
+		}
 		if (masked && ideals.chance(30) && sim.world().cell_count() > 0) {
 			World &w = sim.world();
 			const auto bits = static_cast<uint16_t>(ideals.chance(25) ? 0 : ideals.range(0, ALL_IDEALS));
@@ -488,6 +505,9 @@ void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = fals
 		exchanges_seen += static_cast<long long>(trace.exchanged.size());
 		extremes(lo_after, hi_after, true);
 		for (const LedgerEntry &entry : trace.ledger) {
+			if (entry.kind == LedgerEntry::Kind::Transfer && entry.process == Process::Exchange && entry.delta.empty()) {
+				++exhausts_seen; // (Stage 302: heat alone in the exchange, an exhaust's)
+			}
 			if (entry.kind == LedgerEntry::Kind::Transfer) {
 				++transfers;
 				if (!entry.delta.empty() && gas_moves != nullptr) {
@@ -586,11 +606,13 @@ TEST_CASE("sweeps: every invariant holds, K0 among them, with the step's parts h
 	const long long worlds = env != nullptr ? std::atoll(env) : 2000;
 	long long transfers = 0, transforms = 0, gas_moves = 0;
 	masks_seen = 0;
+	exhausts_seen = 0;
 	for (long long w = 0; w < worlds; ++w) {
 		run_thermal_world(0x266000000ull + static_cast<uint64_t>(w), transfers, true, &transforms, true, &gas_moves, true);
 	}
-	MESSAGE(worlds << " worlds with parts held off, " << masks_seen << " steps with some held off, " << transforms << " reaction steps, " << transfers << " transfers");
+	MESSAGE(worlds << " worlds with parts held off, " << masks_seen << " steps with some held off, " << transforms << " reaction steps, " << transfers << " transfers, " << exhausts_seen << " exhausts' heat");
 	CHECK(masks_seen > worlds * 10);
+	CHECK(exhausts_seen > worlds / 20); // (Stage 302: the exhausts drawn give heat along their edges)
 	CHECK(transforms > worlds);
 }
 

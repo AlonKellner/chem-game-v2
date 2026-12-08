@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## 0.330.4 (2026-12-08, Stage 302; experiments that compare a pair: where a flame's heat goes, supercooling, a thermometer's lag)
+
+- `docs/TDD_302_SHADOW_EXPERIMENTS.md` (GAME_SPEC §6, §13.19, §13.20; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). Every
+  session, golden record and digest as it was: nothing changes unless H10 is off or a bench says `show`.
+  - **The exhaust knob H10 `burner.exhaust`** (in `no_losses` and `textbook`). Off, a spirit burner's gases give the
+    vessel over it their heat, cooled to what it heats, before they leave. A kernel edge `Edge::exhaust` does this,
+    hot to cold, for gas leaving by the exchange or the gas tree. With no losses the flask takes 91 % of what the
+    burner releases; the steam's heat of vaporisation still leaves.
+  - **A spirit burner's account**: what it released, and what went to the vessel, its plume and its light
+    (`lamp.released_kj`, `vessel_kj`, `plume_kj`, `light_kj`). It is saved but not digested.
+  - **Reports read both labs**: `ideal.flask.celsius`, and `least(ideal.water.celsius)` from the ideal lab's
+    notebook.
+  - **A bench's pair opens as it says**: `"shadow": {..., "show": "both"}`.
+  - **Three experiments**, each a pair side by side from the start, played by keys alone:
+    - `combustion_ideal`: real 24 % to the flask, 32 % its plume, 22 % its light; ideal 91 %, its water 84 % of the
+      table's.
+    - `freezing_ideal`: the real water supercools; the ideal water freezes at 0 C.
+    - `thermometer_ideal`: 10 s in 60 C water, 49 C real against 59.8 C ideal.
+
 ## 0.330.3 (2026-12-08, Stage 310; a parted experiment's points made again on the train where a merge moved them)
 
 - `docs/TDD_310_POINTS_ON_THE_TRAIN.md`. Tooling alone: every digest, record and session as it was.
