@@ -2430,6 +2430,23 @@ step 1.5 cells of its fastest flow, settled 0.3 s, averaged 0.4 s. The Bunsen: a
 wide open (a fifth of it at its least), primary air 0.85 of the stoichiometric wide open, its inner cone's shell
 0.3 mm, drawn at its true size. Each ladder's rungs.
 
+
+## A flame moves (Stage 314)
+
+**Its frequency (measured, the gate).** A flame is drawn puffing at its bore's frequency, f = 1.5 / D^0.5 (Hz, D the
+port's diameter in m; `flame.json` `field/puff_hz_sqrt_m`): B. M. Cetegen and T. A. Ahmed, Combust. Flame 93 (1993) 157,
+the source Stage 313 already holds the solver's puffs to (its row above). The value is taken to a 64th of a hertz, so a
+whole number of cycles fits the pass's 64 s phase. That gives 15 Hz for the Bunsen's 10 mm bore and 19.36 Hz for the
+spirit burner's wick. One frequency for each burner, whatever its flow: the correlation's frequency depends on the bore
+alone, so a turn of the valve never shifts the phase. The solver's own cycle (11.3 to 12.9 Hz, within 30 % of it) gives
+the shape of a puff, resampled to one cycle. Confidence: medium (the correlation's scatter is some 20 %). Held by
+`flame moves: a Bunsen's puffs are its cycle (its first three harmonics hold nineteen twentieths of its fluctuation and
+more), a flame with no cycle stands still, and it puffs at its bore's frequency to a 64th of a hertz`.
+
+**What counts as a cycle (design).** A rung is drawn puffing only where its first three harmonics hold at least
+`field/cycle_least` (0.8) of its fluctuation. Every Bunsen rung below the rich limit holds 0.95 to 0.98. The spirit
+burner's rungs hold 0.04 to 0.61: their fluctuation is the solver's noise, not a cycle (TDD 313, Open), so they are
+drawn still. Held by the same test.
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.

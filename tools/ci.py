@@ -451,7 +451,10 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:
         api = {"compare": {"commits": [{"commit": {"message": "Merge Stage 7: a"}}, {"commit": {"message": "Merge Stage 8: b"}}]},
                "land/stage-7": {"workflow_runs": [{"id": 70}]}, "land/stage-8": {"workflow_runs": []},
-               "land/train": {"workflow_runs": [{"id": 90}, {"id": 91}]}}
+               "branch=land/train&": {"workflow_runs": [{"id": 90, "created_at": "2026-12-08T10:00:00Z"},
+                                                        {"id": 91, "created_at": "2026-12-08T08:00:00Z"}]},
+               # (Stage 309) a stacked train's run, between the two
+               "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]}}
 
         def lookup(path):
             return next(v for k, v in api.items() if k in path)
@@ -463,11 +466,11 @@ def self_test():
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("t", "release", d, lookup, fetch, joined.append)
-        assert got == ([7, 8], [(7, 70), ("train", 90), ("train", 91)]), got
-        assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, 90, 91)]], joined
+        assert got == ([7, 8], [(7, 70), ("train", 90), ("train", 95)]), got
+        assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, 90, 95)]], joined
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
-               "land/train": {"workflow_runs": [{"id": 92}]}}
+               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -507,6 +510,7 @@ def train_stages(messages):
 
 
 RECENT_TRAINS = 2  # (Stage 298) the newest passed trains whose states a land's gate starts from
+TRAIN_REFS = ("land/train", "land/train2")  # (Stage 309) a train, and one stacked on it
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS):
@@ -543,8 +547,13 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
         if os.path.exists(path):
             found.append((n, run))
             files.append(path)
-    trains = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch=land/train&status=success&per_page={recent}")
-    for run in [w.get("id") for w in (trains.get("workflow_runs") or [])[:recent] if w.get("id")]:
+    # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
+    runs = []
+    for ref in TRAIN_REFS:
+        got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status=success&per_page={recent}")
+        runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+    runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
+    for run in [w["id"] for w in runs[:recent]]:
         d = os.path.join(outdir, str(run))
         try:
             fetch(run, f"gate-state-{tree}-full", d)

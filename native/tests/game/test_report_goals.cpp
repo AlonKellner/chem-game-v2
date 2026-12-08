@@ -55,7 +55,8 @@ bool offered(const lab::LabView &view, const chem::SpeciesTable &table, const st
 TEST_CASE("report and goals: every quantity the game's tutorials name in a truth or a results line is one the picker offers on its bench (D21's reach) (Stage 240)") {
 	const json catalogue = json::parse(pupil::read("data/experiments.json"));
 	const chem::SpeciesTable &table = *lab::builtin_tables().species;
-	const std::regex name(R"(\b([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)(?:\.([a-z_][a-z0-9_]*))?\b)");
+	// (Stage 302: "ideal.flask.celsius", a pair's ideal lab's, its item "ideal.flask")
+	const std::regex name(R"(\b([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)(?:\.([a-z_][a-z0-9_]*))?(?:\.([a-z_][a-z0-9_]*))?\b)");
 	std::ostringstream missed;
 	int names = 0, misses = 0;
 	for (const json &e : catalogue.at("experiments")) {
@@ -84,7 +85,11 @@ TEST_CASE("report and goals: every quantity the game's tutorials name in a truth
 		}
 		for (const std::string &t : truths) {
 			for (std::sregex_iterator m(t.begin(), t.end(), name), end; m != end; ++m) {
-				check((*m)[1], (*m)[2], (*m)[3], "truth \"" + t + "\"");
+				if ((*m)[1] == "ideal") {
+					check("ideal." + (*m)[2].str(), (*m)[3], (*m)[4], "truth \"" + t + "\"");
+				} else {
+					check((*m)[1], (*m)[2], (*m)[3], "truth \"" + t + "\"");
+				}
 			}
 		}
 		for (const json &r : tutorial.value("results", json::array())) {

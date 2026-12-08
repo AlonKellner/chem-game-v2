@@ -2090,6 +2090,15 @@
               "description": "its knobs, after the preset's",
               "$ref": "#/$defs/knobs"
             },
+            "show": {
+              "description": "(Stage 302) what the screen shows as a lab opens a pair: the real lab (none), the ideal lab, or both side by side",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal",
+                "both"
+              ]
+            },
             "off": {
               "description": "the pair ended: no ideal lab",
               "type": "boolean"

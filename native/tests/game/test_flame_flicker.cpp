@@ -1,0 +1,311 @@
+// A flame moves (GAME_SPEC §12.5 "A flame moves", Stage 314): its cycle solved at build time as harmonics over its mean
+// (chem_flamegen), read at the frame's phase as a closed form of the time (a frame's span averaged: sinc), smooth in the
+// valve and in the time, and drawn by the pass from a pixel's two colours (Stage 233's cache): the truth at the phase.
+#include "lab/colour.hpp"
+#include "lab/flame_field.hpp"
+#include "lab/optics_scene.hpp"
+
+#include "chem/optics.hpp"
+
+#include "approx.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <vector>
+
+namespace ff = lab::flame_field;
+
+namespace {
+
+// a channel's light over its box (its columns' total times the box's area)
+double light_of(const ff::Field &f, int c) {
+	return f.total(c) * f.half_width_m * f.height_m;
+}
+
+// the biggest change of any cell of a channel between two fields on the same grid, over the most of either
+double apart_cells(const ff::Field &a, const ff::Field &b, int c, double most) {
+	double d = 0.0;
+	for (int z = 0; z < ff::GRID_Z; ++z) {
+		for (int x = 0; x < ff::GRID_X; ++x) {
+			d = std::max(d, std::abs(static_cast<double>(a.at(x, z, c)) - b.at(x, z, c)));
+		}
+	}
+	return d / std::max(most, 1e-30);
+}
+
+double most_cell(const ff::Field &f, int c) {
+	double m = 0.0;
+	for (int z = 0; z < ff::GRID_Z; ++z) {
+		for (int x = 0; x < ff::GRID_X; ++x) {
+			m = std::max(m, static_cast<double>(f.at(x, z, c)));
+		}
+	}
+	return m;
+}
+
+lab::CieLab lab_of(const double rgb[3]) {
+	return lab::to_lab(chem::optics::Xyz{ 0.4124564 * rgb[0] + 0.3575761 * rgb[1] + 0.1804375 * rgb[2], 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2],
+		0.0193339 * rgb[0] + 0.1191920 * rgb[1] + 0.9503041 * rgb[2] });
+}
+
+// A Bunsen's flame at a valve, its bodies as the screen makes them (ui_compose.cpp's flame_bodies): its mantle, its
+// soot, its inner cone where it has one; drawn `wide` pixels across, its burner's top at (x, base)
+struct Flame {
+	ff::Field field;
+	std::vector<lab::OpticsBody> bodies;
+	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+};
+Flame bunsen_at(double valve, float cx, float base, float wide) {
+	Flame f;
+	f.field = ff::at(*ff::kind("bunsen"), valve);
+	const ff::Look &look = ff::look("bunsen");
+	const double px_m = wide / (2.0 * f.field.half_width_m);
+	f.w = wide;
+	f.h = static_cast<float>(f.field.height_m * px_m);
+	f.x = cx - 0.5f * wide;
+	f.y = base - f.h;
+	bool moving = false;
+	for (const auto &g : f.field.wave) {
+		moving = moving || std::any_of(g.begin(), g.end(), [](float v) { return v != 0.0f; });
+	}
+	const auto body = [&](int channel, int lwir, const char *row, int id) {
+		lab::OpticsBody b;
+		b.shape = lab::OpticsBody::Cone;
+		b.x = f.x;
+		b.y = f.y;
+		b.w = f.w;
+		b.h = f.h;
+		b.id = id;
+		b.kelvin = 2200.0;
+		b.light = channel == ff::SOOT ? nullptr : look.emitter[static_cast<size_t>(channel)];
+		b.thermal = channel == ff::SOOT ? look.emitter[static_cast<size_t>(channel)] : nullptr;
+		b.field = &f.field.grid;
+		b.field_wave = moving ? &f.field.wave : nullptr;
+		b.field_hz = ff::flicker_hz("bunsen");
+		b.field_hash = 7;
+		b.field_channel = channel;
+		b.field_lwir = lwir;
+		b.field_scale = look.light[static_cast<size_t>(channel)] * px_m;
+		b.field_lwir_row = row;
+		b.field_lwir_factor = lwir >= 0 ? look.light[static_cast<size_t>(lwir)] / look.light[static_cast<size_t>(channel)] : 1.0;
+		for (int c = 0; c < ff::CHANNELS; ++c) {
+			b.field_weights[static_cast<size_t>(c)] = static_cast<float>(look.light[static_cast<size_t>(c)] * look.luminance[static_cast<size_t>(c)]);
+		}
+		f.bodies.push_back(b);
+	};
+	body(ff::MANTLE, ff::HOT, "flame_blue", 3);
+	if (f.field.total(ff::SOOT) > 0.0) {
+		body(ff::SOOT, ff::SOOT, "flame_soot", 4);
+	}
+	if (look.light[ff::INNER] > 0.0 && f.field.total(ff::INNER) > 0.0) {
+		body(ff::INNER, -1, nullptr, 5);
+	}
+	return f;
+}
+
+lab::OpticsScene scene_of(const Flame &f) {
+	lab::OpticsRoom room;
+	room.w = room.h = 400;
+	room.bench = 0.7305;
+	room.elsewhere = 0.02;
+	lab::OpticsScene scene;
+	lab::optics_compose(scene, room, f.bodies);
+	return scene;
+}
+
+// frames over a rectangle with the phase moving a sixtieth of a second a frame (that span the frame's), then every
+// `step`-th pixel as shown against the truth at that phase: the most apart (eye), the truth's L* spread over the
+// phases asked (the flame's flicker) against the mean's at one phase
+struct Against {
+	double most = 0.0, most_mean = 0.0, spread = 0.0;
+	int restarted = 0;
+};
+Against frames_against_truth(lab::OpticsScene scene, int x0, int y0, int w, int h, int frames_n, int step) {
+	lab::OpticsFrames frames(x0, y0, w, h);
+	Against r;
+	std::vector<double> lo, hi;
+	for (int k = 0; k < frames_n; ++k) {
+		scene.phase = static_cast<float>(5.0 + k / 60.0);
+		scene.phase_moved = k > 0;
+		scene.phase_span = k > 0 ? 1.0f / 60.0f : 0.0f;
+		frames.frame(scene);
+		if (k >= frames_n / 2) {
+			for (int y = y0; y < y0 + h; ++y) {
+				for (int x = x0; x < x0 + w; ++x) {
+					r.restarted += frames.restarted(x, y) ? 1 : 0;
+				}
+			}
+		}
+		if (k < frames_n - 8 || k % 2 != 0) {
+			continue;
+		}
+		// the last few frames: each sampled pixel as shown against the truth at its phase
+		lab::OpticsScene mean = scene;
+		mean.phase = -1.0f;
+		size_t n = 0;
+		for (int y = y0 + 1; y < y0 + h - 1; y += step) {
+			for (int x = x0 + 1; x < x0 + w - 1; x += step, ++n) {
+				double rgb[3], truth[3], flat[3], flat_shown[3];
+				frames.colour(scene, x, y, rgb);
+				lab::optics_truth(scene, x, y, truth);
+				const lab::CieLab b = lab_of(truth);
+				if (lab::eye_difference(lab_of(rgb), b) > r.most && std::getenv("FLAME_WHY") != nullptr) {
+					double m[3];
+					lab::optics_truth(mean, x, y, m);
+					MESSAGE("(" << x << ", " << y << ") frame " << k << ": shown L* " << lab_of(rgb).l << " a " << lab_of(rgb).a << " b " << lab_of(rgb).b << ", truth " << b.l << " " << b.a << " " << b.b << ", mean's truth " << lab_of(m).l << " " << lab_of(m).a << " " << lab_of(m).b);
+				}
+				r.most = std::max(r.most, lab::eye_difference(lab_of(rgb), b));
+				if (k == frames_n - 2) {
+					frames.colour(mean, x, y, flat_shown);
+					lab::optics_truth(mean, x, y, flat);
+					r.most_mean = std::max(r.most_mean, lab::eye_difference(lab_of(flat_shown), lab_of(flat)));
+				}
+				if (lo.size() <= n) {
+					lo.push_back(b.l);
+					hi.push_back(b.l);
+				}
+				lo[n] = std::min(lo[n], b.l);
+				hi[n] = std::max(hi[n], b.l);
+			}
+		}
+	}
+	for (size_t n = 0; n < lo.size(); ++n) {
+		r.spread = std::max(r.spread, hi[n] - lo[n]);
+	}
+	return r;
+}
+
+} // namespace
+
+TEST_CASE("flame moves: a Bunsen's puffs are its cycle (its first three harmonics hold nineteen twentieths of its fluctuation and more), a flame with no cycle stands still, and it puffs at its bore's frequency to a 64th of a hertz (Stage 314)") {
+	for (const ff::Kind &k : ff::table()) {
+		for (const ff::Rung &r : k.rungs) {
+			bool still = true;
+			for (const auto &g : r.wave) {
+				still = still && std::all_of(g.begin(), g.end(), [](float v) { return v == 0.0f; });
+			}
+			const double held = r.captured.size() >= static_cast<size_t>(ff::HARMONICS) ? r.captured[ff::HARMONICS - 1] : 0.0;
+			MESSAGE(k.name << " " << r.param << ": " << r.flicker_hz << " Hz, its first " << ff::HARMONICS << " harmonics hold " << held << (still ? " (it stands still)" : ""));
+			// (a fluctuation its harmonics hold less than four fifths of is the solver's noise: drawn still)
+			CHECK(still == !(held >= 0.8));
+			if (k.name == "bunsen" && r.flicker_hz > 0.0) {
+				CHECK(held >= 0.95);
+			}
+		}
+	}
+	// the Bunsen's puff (a diffusion flame with its air near closed) has a cycle; its stiff blue cone none
+	CHECK(ff::at(*ff::kind("bunsen"), 0.3).wave[0] != ff::at(*ff::kind("bunsen"), 1.0).wave[0]);
+	for (const char *name : { "bunsen", "spirit" }) {
+		const double hz = ff::flicker_hz(name);
+		MESSAGE(name << " puffs at " << hz << " Hz");
+		CHECK(hz * 64.0 == std::round(hz * 64.0)); // (a whole number of cycles in the pass's 64 s: its wrap no step)
+	}
+	CHECK(ff::flicker_hz("bunsen") == doctest::Approx(1.5 / std::sqrt(0.01)).epsilon(0.01));
+}
+
+TEST_CASE("flame moves: a closed form of the time: over a whole cycle (or a frame that spans one) it is its mean, at a moment it moves about its mean, and it is never under nought (Stage 314)") {
+	const ff::Field f = ff::at(*ff::kind("bunsen"), 0.3);
+	ff::Field at_rest = f; // (its mean, none of it under nought: the solver's soot dips a hair under in places)
+	for (float &v : at_rest.grid) {
+		v = std::max(v, 0.0f);
+	}
+	for (int c : { ff::MANTLE, ff::SOOT, ff::HOT }) {
+		const double most = most_cell(f, c);
+		// a frame whose span is a whole cycle: its mean, whatever its phase
+		for (double at : { 0.0, 0.3, 0.71 }) {
+			CHECK(apart_cells(f.at_phase(at, 1.0), at_rest, c, most) < 1e-5);
+		}
+		// the mean over 64 moments of a cycle: its mean (but where a moment's would be under nought)
+		ff::Field sum = f;
+		sum.grid.fill(0.0f);
+		double moved = 0.0;
+		for (int k = 0; k < 64; ++k) {
+			const ff::Field g = f.at_phase(k / 64.0, 0.0);
+			moved = std::max(moved, apart_cells(g, f, c, most));
+			for (size_t i = 0; i < sum.grid.size(); ++i) {
+				sum.grid[i] += g.grid[i] / 64.0f;
+				CHECK(g.grid[i] >= 0.0f);
+			}
+		}
+		MESSAGE("channel " << c << ": a moment moves a cell by up to " << moved << " of its most; the moments' mean is within " << apart_cells(sum, f, c, most) << " of the mean");
+		CHECK(moved > 0.1); // (it moves)
+		// (its harmonics' sum dips under nought where its soot's puff is sharp, and is cut there: its mean the more by that)
+		CHECK(apart_cells(sum, f, c, most) < (c == ff::SOOT ? 0.1 : 0.01));
+	}
+}
+
+TEST_CASE("flame moves: a smooth change of its valve or of the time is a smooth change of each channel at every phase, with no snap where its cycle fades to its stiff blue cone (R-LIQ-8's row for flames) (Stage 314)") {
+	const ff::Kind &k = *ff::kind("bunsen");
+	const double lo = k.rungs.front().param, hi = k.rungs.back().param;
+	for (double phase : { 0.0, 0.25, 0.5, 0.75 }) {
+		for (int c = 0; c < ff::CHANNELS; ++c) {
+			double was = -1.0, most = 0.0, biggest = 0.0;
+			for (int i = 0; i <= 400; ++i) {
+				const double light = light_of(ff::at(k, lo + (hi - lo) * i / 400.0).at_phase(phase, 0.0), c);
+				most = std::max(most, light);
+				biggest = was >= 0.0 ? std::max(biggest, std::abs(light - was)) : biggest;
+				was = light;
+			}
+			MESSAGE("phase " << phase << ", channel " << c << ": the biggest step of the valve's " << biggest / std::max(most, 1e-30) << " of its most");
+			CHECK(biggest <= 0.02 * most);
+		}
+	}
+	// the time: a 200th of a cycle a step moves no cell by more than a twentieth of its most (its soot, which puffs up to
+	// one and a half times its mean, a tenth)
+	const ff::Field f = ff::at(k, 0.3);
+	for (int c : { ff::MANTLE, ff::SOOT }) {
+		const double most = most_cell(f, c);
+		double biggest = 0.0;
+		for (int i = 0; i < 200; ++i) {
+			biggest = std::max(biggest, apart_cells(f.at_phase(i / 200.0, 0.0), f.at_phase((i + 1) / 200.0, 0.0), c, most));
+		}
+		MESSAGE("channel " << c << ": a 200th of a cycle moves a cell by up to " << biggest << " of its most");
+		CHECK(biggest < (c == ff::SOOT ? 0.1 : 0.05));
+	}
+}
+
+// ctest: threads 4
+TEST_CASE("flame moves: a Bunsen's flame flickering is drawn from each pixel's two colours as the truth at the frame's phase, its pixels settled and kept while the phase moves, and an instrument reads its mean (Stage 314)") {
+	const Flame f = bunsen_at(0.3, 200.0f, 300.0f, 40.0f);
+	const lab::OpticsScene scene = scene_of(f);
+	REQUIRE(lab::check_O1(scene) == "");
+	const int x0 = static_cast<int>(f.x), y0 = static_cast<int>(f.y), w = static_cast<int>(f.w), h = static_cast<int>(f.h);
+	const Against r = frames_against_truth(scene, x0, y0, w, h, 48, 3);
+	MESSAGE("a Bunsen at 0.3 open (" << w << " x " << h << " px): at most " << r.most << " from the truth at its phase (the mean's frames from its truth: " << r.most_mean << "); a pixel's L* spread over the last frames " << r.spread << "; restarted " << r.restarted);
+	// (measured 2.9: its lightness the truth's to a hundredth; its hue apart by up to 4 in b* where its yellow soot and
+	// blue mantle mix and puff unlike, which one ratio of the two does not part: docs/TDD_314_FLAME_FLICKER.md, Open)
+	CHECK(r.most < 4.0);
+	CHECK(r.restarted == 0);
+	CHECK(r.spread > 10.0);
+	// a frame that stands for a whole cycle (or many: a speed-up) shows its mean, whatever its phase
+	{
+		lab::OpticsFrames frames(x0, y0, w, h);
+		lab::OpticsScene fast = scene, mean = scene;
+		for (int k = 0; k < 24; ++k) {
+			fast.phase = static_cast<float>(5.0 + k * 0.37);
+			fast.phase_moved = k > 0;
+			fast.phase_span = k > 0 ? static_cast<float>(1.0 / ff::flicker_hz("bunsen")) : 0.0f;
+			frames.frame(fast);
+		}
+		mean.phase = -1.0f;
+		double most = 0.0;
+		for (int y = y0 + 1; y < y0 + h - 1; y += 3) {
+			for (int x = x0 + 1; x < x0 + w - 1; x += 3) {
+				double a[3], b[3];
+				frames.colour(fast, x, y, a);
+				frames.colour(mean, x, y, b);
+				most = std::max(most, lab::eye_difference(lab_of(a), lab_of(b)));
+			}
+		}
+		MESSAGE("a frame a whole cycle long: at most " << most << " from its mean");
+		CHECK(most < 0.05);
+	}
+	// an instrument reads the mean, whatever the phase
+	lab::OpticsScene at = scene, mean = scene;
+	at.phase = 7.3f;
+	mean.phase = -1.0f;
+	CHECK(lab::optics_point(at, f.x + 0.5 * f.w, f.y + 0.6 * f.h, 550.0) == lab::optics_point(mean, f.x + 0.5 * f.w, f.y + 0.6 * f.h, 550.0));
+}

@@ -122,13 +122,25 @@ auto Ui::Impl::paint_flat() -> void {
 				// (Stage 313) a flame's field: the outline where its channel's column passes a sixth of its most (each
 				// row's reach across, linear between the grid's cells), its emitter's colour with its metals' light
 				using namespace flame_field;
-				const auto col = [&](int x, int z) { return (*body.field)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + body.field_channel)]; };
+				const auto mean = [&](int x, int z) { return (*body.field)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + body.field_channel)]; };
 				float most = 0.0f;
 				for (int z = 0; z < GRID_Z; ++z) {
 					for (int x = 0; x < GRID_X; ++x) {
-						most = std::max(most, col(x, z));
+						most = std::max(most, mean(x, z));
 					}
 				}
+				// (Stage 314, GAME_SPEC §12.5 "A flame moves") at the frame's phase, as the pass draws it: its outline
+				// moves with its puffs, its level the mean's
+				Field at_phase_now;
+				const std::array<float, flame_field::GRID> *grid = body.field;
+				if (body.field_wave != nullptr && scene.phase >= 0.0f && body.field_hz > 0.0) {
+					Field f;
+					f.grid = *body.field;
+					f.wave = *body.field_wave;
+					at_phase_now = f.at_phase(scene.phase * body.field_hz, scene.phase_span * body.field_hz);
+					grid = &at_phase_now.grid;
+				}
+				const auto col = [&](int x, int z) { return (*grid)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + body.field_channel)]; };
 				std::vector<float> right, left;
 				for (int z = 0; z < GRID_Z && most > 0.0f; ++z) {
 					int x = GRID_X - 1;

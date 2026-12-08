@@ -315,6 +315,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	}
 	impl->refresh();
 	if (!resumed) {
+		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->default_view(); // (Stage 290) what is placed, in view from the first frame
 	}
 	return std::unique_ptr<Ui>(new Ui(std::move(impl)));

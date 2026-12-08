@@ -4,6 +4,7 @@
 #include "lab/rivulet.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
+#include <algorithm>
 #include <cstring>
 
 namespace lab {
@@ -103,6 +104,10 @@ auto Ui::Impl::compose() -> void {
 				h = (h ^ c) * 1099511628211ULL;
 			}
 			held.hash = h | 1u; // (never nought: nought is none)
+			held.moving = false;
+			for (const auto &g : held.field.wave) {
+				held.moving = held.moving || std::any_of(g.begin(), g.end(), [](float x) { return x != 0.0f; });
+			}
 		}
 		const Rect box = flame_rect(r, v);
 		const double px_m = flame_px_m(r, v), kelvin = v.celsius + 273.15;
@@ -118,6 +123,12 @@ auto Ui::Impl::compose() -> void {
 			b.field_scale = light;
 			b.field_lwir_row = row;
 			b.field_lwir_factor = lwir >= 0 && light > 0.0 ? look.light[static_cast<size_t>(lwir)] * px_m / light : 1.0;
+			// (Stage 314, GAME_SPEC §12.5 "A flame moves") its cycle, and each channel's luminance a unit of its column
+			b.field_wave = held.moving ? &held.field.wave : nullptr;
+			b.field_hz = flame_field::flicker_hz(flame_kind(v));
+			for (int c = 0; c < flame_field::CHANNELS; ++c) {
+				b.field_weights[static_cast<size_t>(c)] = static_cast<float>(look.light[static_cast<size_t>(c)] * look.luminance[static_cast<size_t>(c)]);
+			}
 			if (channel == flame_field::SOOT) {
 				b.thermal = look.emitter[static_cast<size_t>(channel)];
 			}
@@ -1681,6 +1692,8 @@ auto Ui::Impl::compose() -> void {
 	static const bool still = std::getenv("LAB_BUBBLES_STILL") != nullptr;
 	scene.phase = still ? -1.0f : static_cast<float>(std::fmod(seconds_of_ticks(view.ticks) + ahead, OpticsScene::PERIOD_S));
 	scene.phase_moved = scene.phase != phase_was;
+	// (Stage 314) the simulated seconds since the frame before, which this frame stands for: a flame its mean over them
+	scene.phase_span = scene.phase >= 0.0f && phase_was >= 0.0f ? static_cast<float>(std::fmod(static_cast<double>(scene.phase) - phase_was + OpticsScene::PERIOD_S, OpticsScene::PERIOD_S)) : 0.0f;
 	phase_was = scene.phase;
 	read_probes(bodies, before_probes, after_probes, whole);
 }
