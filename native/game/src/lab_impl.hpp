@@ -254,6 +254,9 @@ struct Item {
 	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
 	// them out again)
 	uint32_t walls_knobs = 0;
+	// (Stage 271, H2 off) the edges its massless wall made from its column's cells to what is outside it, each from the
+	// column's cell (saved)
+	std::vector<EdgeId> bypass;
 	// (Stage 71) a vessel standing in another (GAME_SPEC §6, a vessel in a vessel): that one; and the edges between each
 	// of its rings and each cell of that one's column, set each step by what of the ring faces what of the cell
 	int stands_in = -1;

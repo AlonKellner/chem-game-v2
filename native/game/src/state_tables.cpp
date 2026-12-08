@@ -95,6 +95,32 @@ Field<Item> rings() {
 		.since(53);
 }
 
+// (Stage 271, H2 off) the edges a massless wall made, by their indices: written where it made any
+Field<Item> bypass() {
+	return custom<Item>(
+		"bypass", { "bypass" }, schema::ARRAY, [](const Item &x) { return !x.bypass.empty(); },
+		[](const Item &x, const Ctx &) {
+			json out = json::array();
+			for (const EdgeId e : x.bypass) {
+				out.push_back(e.index);
+			}
+			return out;
+		},
+		[](const json &j, Item &x, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			for (const json &e : j) {
+				if (!e.is_number_integer()) {
+					return false;
+				}
+				x.bypass.push_back(EdgeId{ e.get<int32_t>() });
+			}
+			return true;
+		})
+		.since(271);
+}
+
 // a thermal camera's reflected temperature (Stage 48): its bits, or null where the camera takes the room's
 Field<Item> reflected() {
 	return custom<Item>(
@@ -226,6 +252,7 @@ Record<Item> make_item_record() {
 	f.push_back(whole<Item>("landed", ITEM(landed)).since(47));
 	f.push_back(whole<Item>("stands_in", ITEM(stands_in)).since(71));
 	f.push_back(rings());
+	f.push_back(bypass());
 	f.push_back(truth<Item>("nucleating", ITEM(floor_nucleating)).when([](const Item &x) { return !x.rings.empty() && x.floor_nucleating; }).since(53));
 
 	// a stirrer (Stage 32); a bell jar's pump (Stage 101); a syringe's plunger and tube (Stage 79)

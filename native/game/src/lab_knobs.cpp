@@ -123,22 +123,7 @@ EdgeId heat_edge(const World &w, CellId a, CellId b) {
 // nothing. Its rings' own edges are held off by set_knobs' masks: the glass keeps the temperature it had
 auto Lab::Impl::set_bypass() -> void {
 	World &w = world();
-	std::vector<char> outside(static_cast<size_t>(w.cell_count()), 0); // what a vessel's wall joins its column to
-	outside[static_cast<size_t>(room.index)] = 1;
-	outside[static_cast<size_t>(air.index)] = 1;
-	for (const Item &o : items) {
-		if (o.retired || o.cell.index < 0) {
-			continue;
-		}
-		if (o.kind == Kind::Burner) {
-			outside[static_cast<size_t>(o.cell.index)] = 1;
-		} else if (o.kind == Kind::Vessel) {
-			for (const CellId c : column_cells(o.cell, layers_of(o))) {
-				outside[static_cast<size_t>(c.index)] = 1;
-			}
-		}
-	}
-	for (const Item &x : items) {
+	for (Item &x : items) {
 		if (x.kind != Kind::Vessel || x.retired || x.cell.index < 0 || x.rings.empty() || w.meta(x.cell).frozen) {
 			continue;
 		}
@@ -167,29 +152,25 @@ auto Lab::Impl::set_bypass() -> void {
 				}
 			}
 		}
-		// the edges that join them: each found and set (one wanted no longer: nothing), one wanted and missing made
-		for (const CellId c : column) {
-			const std::vector<int32_t> its(w.edges_of(c).begin(), w.edges_of(c).end());
-			for (const int32_t e : its) {
-				const Edge &edge = w.edges()[static_cast<size_t>(e)];
-				const CellId other = edge.a == c ? edge.b : edge.a;
-				if (edge.phases != PHASES_NONE || edge.column || edge.drain || in_column(other) || other.index >= static_cast<int32_t>(outside.size()) ||
-					!outside[static_cast<size_t>(other.index)]) {
-					continue;
-				}
-				const auto wanted = want.find({ c.index, other.index });
-				const double g = wanted == want.end() ? 0.0 : wanted->second;
-				if (wanted != want.end()) {
-					want.erase(wanted);
-				}
-				if (edge.conductance != g && edge.open) {
-					w.set_conductance(EdgeId{ e }, g);
-				}
+		// the edges it made (saved: `bypass`), each set (one wanted no longer: nothing); one wanted and missing made
+		for (const EdgeId e : x.bypass) {
+			if (e.index < 0 || static_cast<size_t>(e.index) >= w.edges().size()) {
+				continue; // (a save's that names no edge of its world)
+			}
+			const Edge &edge = w.edges()[static_cast<size_t>(e.index)];
+			const auto wanted = want.find({ edge.a.index, edge.b.index });
+			const double g = wanted == want.end() ? 0.0 : wanted->second;
+			if (wanted != want.end()) {
+				want.erase(wanted);
+			}
+			if (edge.conductance != g && edge.open) {
+				w.set_conductance(e, g);
 			}
 		}
 		for (const auto &[pair, g] : want) {
-			if (g > 0.0) {
-				w.connect(CellId{ pair.first }, CellId{ pair.second }, PHASES_NONE, nullptr, g);
+			EdgeId joint;
+			if (g > 0.0 && w.connect(CellId{ pair.first }, CellId{ pair.second }, PHASES_NONE, &joint, g) == Refusal::None) {
+				x.bypass.push_back(joint);
 			}
 		}
 	}
