@@ -30,6 +30,16 @@
     hangs as before.
   - **The rivulet no longer flickers** as a pour's rate changes or slows to drips: its way and width follow the brim's
     rate a little a frame, and a length that stops coming over runs on from the surface over the brim and down.
+## 0.298.0 (2026-12-08, Stage 298; CI's land gates counted right and started from the last land)
+
+- `docs/TDD_298_PRELAND_WASTE.md`. Tooling only: every digest, record and session as it was.
+  - **`tools/ci.py usage` counts a land's gates right.** A train's run is used when its commit landed. It had been
+    counted as waste because its branch, `land/train`, never lands by name. An open branch's newest pre-land is
+    reported apart, as "open". Since Stage 285: 3 % of CI's runner-hours went to nothing used, not 18 %.
+  - **Every land's full gate starts from the newest trains' passes** (`ci.train_states`, a pre-land's too). A train
+    right after another land had run that land's work again before main's cache was saved: the 296 train, tools
+    alone, ran 95 runner-minutes on 294's code.
+
 ## 0.296.0 (2026-12-08, Stage 296; a land's waiter hears its outcome)
 
 - `docs/TDD_296_LAND_WAITER.md`. Tooling only: every digest, record and session as it was.
