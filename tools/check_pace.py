@@ -4,6 +4,9 @@
     python3 tools/check_pace.py TOOL EXPERIMENT        a ctest entry each: `TOOL pace EXPERIMENT`, held to data/pace.json
     python3 tools/check_pace.py --record SURVEY...     data/pace.json from tools/pace_survey.py's JSON (a behaviour change)
     python3 tools/check_pace.py --self-test            the rule fires on a slower run
+    python3 tools/check_pace.py TOOL EXPERIMENT --part K   (Stage 299) its play's part K, held to the record's part
+    python3 tools/check_pace.py --record-parts RUN...      (Stage 299) the parts' steps into the record, from their
+                                                       own runs (`chem_tool pace EXPERIMENT --part K`'s JSON)
 
 What is held: the steps the guide takes in the experiment's samples, the run's own and the same on every machine (all
 of them, and the most in one sample: ten of the lab's seconds at the 10x step's cap), no more than a tenth over the
@@ -20,6 +23,12 @@ bug).
 
 (Stage 191) CHEM_PACE_CPU=off (a CI runner's: another machine than the record's, its CPU not the M3 Pro's): the steps
 held as ever, the CPU's misses printed as notes and failing nothing. A CHEM_ variable: in the result cache's key.
+
+(Stage 299) An experiment whose golden record is played in parts (bench/verify/parts.json: the strict play from its
+record's points, which this play is too, digest for digest) is held part by part: each part's steps to the record's
+own (its "parts", recorded from the parts' own runs: a part begun in a step's wait samples from where it begins), its
+CPU to the whole's floor (each part's worst sample is no worse than the whole's). A part played from other points
+than its record's (the golden record made again) fails until its parts are recorded again; --record drops them.
 """
 import json
 import os
@@ -51,6 +60,9 @@ def misses(run, record, rules):
 	pairs; [] when none."""
 	if run.get('ended') != 'complete':
 		return [('ended', f"the tutorial did not complete: {run.get('ended')}")]
+	if record.get('points') and run.get('points') != record['points']:  # (Stage 299)
+		return [('ended', f"played from other points than its record's ({run.get('points')}, recorded from "
+			f"{record['points']}): the golden record was made again; check_pace.py --record-parts")]
 	out = held(run, record, rules, TEN_X, '')
 	if 'x100' in record:  # (Stage 157) the same points at 100x's cap, held alike (the CPU to half of 277.8 at most)
 		if 'x100' not in run:
@@ -92,24 +104,42 @@ def judged(runs, record, rules):
 	return second, misses(second, record, rules)
 
 
-def check(tool, experiment):
+def part_record(record, k):
+	"""(Stage 299) The record a part is held to: its own steps (the record's "parts"), the whole's CPU floor."""
+	parts = record.get('parts') or []
+	if k < 0 or k >= len(parts):
+		return None
+	out = {**{key: parts[k][key] for key in STEPS}, 'worst': record['worst'], 'points': parts[k].get('points')}
+	if 'x100' in record and 'x100' in parts[k]:
+		out['x100'] = {**{key: parts[k]['x100'][key] for key in STEPS}, 'worst': record['x100']['worst']}
+	return out
+
+
+def check(tool, experiment, part=None):
 	pace = json.load(open(PACE))
 	if experiment not in pace['experiments']:
 		print(f'check_pace: no record of "{experiment}" in {PACE}')
 		return 1
+	held_to = pace['experiments'][experiment]
+	if part is not None:
+		held_to = part_record(held_to, part)
+		if held_to is None:
+			print(f'check_pace: {experiment}: no part {part} in its record ({PACE}: check_pace.py --record-parts)')
+			return 1
 
 	def runs():
-		done = subprocess.run([tool, 'pace', experiment], capture_output=True, text=True)
+		done = subprocess.run([tool, 'pace', experiment] + ([] if part is None else ['--part', str(part)]),
+			capture_output=True, text=True)
 		lines = [l for l in done.stdout.splitlines() if l.startswith('{')]
 		if not lines:
 			print(f'check_pace: {experiment}: no result\n{done.stdout[-2000:]}\n{done.stderr[-2000:]}')
 			return None
 		return json.loads(lines[-1])
 
-	run, found = judged(runs, pace['experiments'][experiment], pace['rules'])
+	run, found = judged(runs, held_to, pace['rules'])
 	found = cpu_noted(found, os.environ.get('CHEM_PACE_CPU', 'on'))
 	if run is not None:
-		print(f"{experiment}: {run.get('all_steps')} steps in {run.get('samples')} samples (the most "
+		print(f"{experiment}{'' if part is None else f' part {part}'}: {run.get('all_steps')} steps in {run.get('samples')} samples (the most "
 			f"{run.get('most_steps')}), the worst {run.get('worst', 0):.1f} lab s a CPU second "
 			f"({run.get('worst_speed', 0):.1f}x) at {run.get('at')}")
 	for _, m in found:
@@ -155,6 +185,42 @@ def recorded(surveys):
 	return out, refused
 
 
+def record_parts(run_paths):
+	"""(Stage 299) Each experiment's parts' steps into data/pace.json, from its parts' own runs (every part, each once;
+	their CPU is held to the whole's), with the points they were played from."""
+	pace = json.load(open(PACE))
+	runs = {}
+	for path in run_paths:
+		for line in open(path):
+			if line.startswith('{'):
+				run = json.loads(line)
+				if 'part' in run:
+					runs.setdefault(run.get('id'), {})[run['part']] = run
+	bad = 0
+	for i, got in sorted(runs.items()):
+		kept = pace['experiments'].get(i)
+		n = next(iter(got.values())).get('parts_of', 0)
+		if kept is None or sorted(got) != list(range(n)) or any(r.get('ended') != 'complete' for r in got.values()):
+			print(f"check_pace: !! {i}: no record, or not every part of {n} complete: {sorted(got)}")
+			bad += 1
+			continue
+		parts = []
+		for k in range(n):
+			r = got[k]
+			q = {key: r[key] for key in STEPS}
+			if 'x100' in r:
+				q['x100'] = {key: r['x100'][key] for key in STEPS}
+			q['points'] = r.get('points')
+			parts.append(q)
+		kept['parts'] = parts
+		print(f"check_pace: {i}: {n} parts recorded, their steps {[p['all_steps'] for p in parts]} (the whole's {kept['all_steps']})")
+	if bad:
+		return 1
+	json.dump(pace, open(PACE, 'w'), indent='\t')
+	open(PACE, 'a').write('\n')
+	return 0
+
+
 def record(survey_paths):
 	surveys = [json.load(open(p)) for p in survey_paths]
 	experiments, refused = recorded(surveys)
@@ -164,6 +230,9 @@ def record(survey_paths):
 		print(f'check_pace: nothing recorded: the steps are the run\'s own and must be the same in every survey')
 		return 1
 	pace = json.load(open(PACE)) if os_exists(PACE) else {}
+	for i, row in pace.get('experiments', {}).items():  # (Stage 299)
+		if row.get('parts') and i in experiments:
+			print(f"check_pace: {i}: its parts' record dropped (their steps the old record's): check_pace.py --record-parts")
 	out = {
 		'about': pace.get('about', "Stage 132: each experiment's pace, held by tools/check_pace.py (a ctest entry each)"),
 		'rules': pace.get('rules', {'steps_over': 0.10, 'cpu_share': 0.5}),
@@ -260,6 +329,22 @@ def self_test():
 	if recorded([[a]]) != ({'e': {k: a[k] for k in ('all_steps', 'most_steps', 'samples', 'worst', 'x100')}}, []):
 		print('check_pace --self-test: one survey not recorded as itself')
 		bad += 1
+	# (Stage 299) a part held to its own steps and the whole's CPU floor; parts carried through the surveys alike
+	whole = {'all_steps': 10, 'most_steps': 3, 'samples': 2, 'worst': 31.0, 'x100': {'all_steps': 5, 'most_steps': 2, 'samples': 2, 'worst': 300.0},
+		'parts': [{'all_steps': 4, 'most_steps': 3, 'samples': 1, 'x100': {'all_steps': 2, 'most_steps': 2, 'samples': 1}},
+			{'all_steps': 6, 'most_steps': 3, 'samples': 1, 'x100': {'all_steps': 3, 'most_steps': 2, 'samples': 1}}]}
+	whole['parts'][1]['points'] = 'abc'
+	p1 = part_record(whole, 1)
+	if p1 != {'all_steps': 6, 'most_steps': 3, 'samples': 1, 'worst': 31.0, 'points': 'abc', 'x100': {'all_steps': 3, 'most_steps': 2, 'samples': 1, 'worst': 300.0}} or part_record(whole, 2) is not None:
+		print(f'check_pace --self-test: a part\'s record: {p1}')
+		bad += 1
+	run_p = {'ended': 'complete', 'points': 'abc', 'all_steps': 7, 'most_steps': 3, 'worst': 20.0, 'x100': {'all_steps': 3, 'most_steps': 2, 'worst': 200.0}}
+	if misses(run_p, p1, rules) != [('steps', "all_steps 7, the record's 6 and a 10% margin")]:
+		print(f'check_pace --self-test: a part over its own steps: {misses(run_p, p1, rules)}')
+		bad += 1
+	if [k for k, _ in misses({**run_p, 'all_steps': 6, 'points': 'abd'}, p1, rules)] != ['ended']:
+		print('check_pace --self-test: a part played from other points than its record\'s not refused')
+		bad += 1
 	# (Stage 191) CHEM_PACE_CPU=off: the CPU's misses notes, the steps' still misses
 	mixed = [('cpu', 'slow'), ('steps', 'over')]
 	if cpu_noted(mixed, 'off') != [('steps', 'over')] or cpu_noted(mixed, 'on') != mixed or cpu_noted([('cpu', 'x')], 'off'):
@@ -275,7 +360,11 @@ if __name__ == '__main__':
 		sys.exit(self_test())
 	if len(a) >= 2 and a[0] == '--record':
 		sys.exit(record(a[1:]))
+	if len(a) >= 2 and a[0] == '--record-parts':
+		sys.exit(record_parts(a[1:]))
 	if len(a) == 2:
 		sys.exit(check(a[0], a[1]))
+	if len(a) == 4 and a[2] == '--part':
+		sys.exit(check(a[0], a[1], int(a[3])))
 	print(__doc__)
 	sys.exit(2)
