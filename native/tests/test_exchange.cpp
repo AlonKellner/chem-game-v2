@@ -169,3 +169,89 @@ TEST_CASE("invariants: E1 fires on a gas moved against its fraction, past equal,
 	CHECK(world->set_exchange(e, std::nan("")) == Refusal::BadValue);
 	CHECK(world->set_exchange(EdgeId{ 9 }, 1.0) == Refusal::UnknownEdge);
 }
+
+// (Stage 302, GAME_SPEC §6, the knob H10 off) A hot zone's gas leaving through a mouth with an exhaust gives the heat it
+// carries over a colder cell's temperature to that cell first, along the exhaust's edge (which conducts nothing of its
+// own): what the cold cell gains is, gas by gas, the enthalpy each carried at the zone's temperature less at its own
+struct Zone {
+	CellId zone, air, floor;
+	EdgeId mouth, under;
+	Simulation sim;
+};
+Zone hot_zone(double zone_k, double floor_k, bool exhausted) {
+	World::Builder b(builtin_species());
+	const CellId zone = b.add_rigid_cell("zone", FLASK);
+	const CellId air = b.add_cell("air");
+	const CellId floor = b.add_rigid_cell("floor", 1e-4);
+	const EdgeId mouth = b.add_edge(zone, air, PHASES_GAS);
+	const EdgeId under = b.add_edge(zone, floor, PHASES_NONE, 0.0); // conducts nothing of its own
+	const double gas = fills(FLASK, zone_k);
+	b.set_amount(zone, builtin::nitrogen, mol(0.70 * gas)).set_amount(zone, builtin::carbon_dioxide, mol(0.12 * gas)).set_amount(zone, builtin::steam, mol(0.18 * gas)).set_temperature(zone, zone_k);
+	b.set_amount(air, builtin::nitrogen, mol(79.0)).set_amount(air, builtin::oxygen, mol(21.0)).set_temperature(air, 293.15);
+	b.set_amount(floor, builtin::water, mol(5.0)).set_amount(floor, builtin::glass, mol(1.0)).set_temperature(floor, floor_k);
+	std::string why;
+	auto world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	REQUIRE(world->set_exchange(mouth, MOUTH) == Refusal::None);
+	if (exhausted) {
+		REQUIRE(world->set_exhaust(mouth, under) == Refusal::None);
+	}
+	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	sim.set_checking(true);
+	return Zone{ zone, air, floor, mouth, under, std::move(sim) };
+}
+
+TEST_CASE("exchange: a mouth's exhaust gives the gas's heat over a colder cell's temperature to that cell, along its edge, before the gas leaves; none from a colder zone (Stage 302)") {
+	Zone z = hot_zone(700.0, 300.0, true);
+	Zone plain = hot_zone(700.0, 300.0, false);
+	const World &w = z.sim.world();
+	const int64_t floor0 = w.snapshot_cell(z.floor).energy, air0 = w.snapshot_cell(z.air).energy;
+	const StepTrace t = z.sim.step();
+	const StepTrace p = plain.sim.step();
+	CHECK(check_all(builtin_species(), t, z.sim.equilibria()).empty());
+	REQUIRE(!t.exchanged.empty());
+	// what crossed the exhaust's edge, all of it the exchange's, all of it into the floor
+	int64_t along = 0;
+	for (const LedgerEntry &e : t.ledger) {
+		if (e.edge == z.under) {
+			CHECK(e.process == Process::Exchange);
+			CHECK(e.delta.empty());
+			along += e.from == z.zone ? e.energy.quanta : -e.energy.quanta;
+		}
+	}
+	const int64_t gained = w.snapshot_cell(z.floor).energy - floor0;
+	CHECK(gained == along);
+	// the closed form: each gas that left the zone, its enthalpy at the zone's temperature less at the floor's
+	double expected = 0.0;
+	for (const Exchanged &x : t.exchanged) {
+		if (x.from == z.zone) {
+			const SpeciesAmount moved[] = { SpeciesAmount{ x.species, Amount{ x.moved } } };
+			expected += static_cast<double>(enthalpy_carried(builtin_species(), moved, 700.0).quanta - enthalpy_carried(builtin_species(), moved, 300.0).quanta);
+		}
+	}
+	MESSAGE("the exhaust gave the floor " << gained * JOULE_PER_QUANTUM << " J in a step (the closed form " << expected * JOULE_PER_QUANTUM << " J)");
+	CHECK(gained > 0);
+	CHECK(static_cast<double>(gained) == doctest::Approx(expected).epsilon(2e-3)); // (the floor warms as each gas gives)
+	// the zone gives what it gave without an exhaust; the air takes the rest of it
+	CHECK(w.snapshot_cell(z.zone).energy == plain.sim.world().snapshot_cell(plain.zone).energy);
+	CHECK(w.snapshot_cell(z.air).energy - air0 + gained == plain.sim.world().snapshot_cell(plain.air).energy - air0);
+	CHECK(plain.sim.world().snapshot_cell(plain.floor).energy == floor0);
+	(void)p;
+	// a zone colder than the floor: its gas leaves at its own temperature, nothing along the edge
+	Zone cold = hot_zone(300.0, 350.0, true);
+	const int64_t warm0 = cold.sim.world().snapshot_cell(cold.floor).energy;
+	cold.sim.step();
+	CHECK(cold.sim.world().snapshot_cell(cold.floor).energy == warm0);
+	// refused: an exhaust along an edge that does not meet the mouth's a, along the mouth itself, mid-step
+	World::Builder b(builtin_species());
+	const CellId a = b.add_cell("a"), c = b.add_cell("c"), d = b.add_cell("d");
+	const EdgeId mouth = b.add_edge(a, c, PHASES_GAS), apart = b.add_edge(c, d, PHASES_NONE, 1.0), meets = b.add_edge(d, a, PHASES_NONE, 1.0);
+	auto world = b.build();
+	REQUIRE(world.has_value());
+	CHECK(world->set_exhaust(mouth, apart) == Refusal::UnknownEdge);
+	CHECK(world->set_exhaust(mouth, mouth) == Refusal::BadValue);
+	CHECK(world->set_exhaust(mouth, meets) == Refusal::None);
+	CHECK(world->edges()[static_cast<size_t>(mouth.index)].exhaust == meets.index);
+	CHECK(world->set_exhaust(mouth, EdgeId{}) == Refusal::None);
+	CHECK(world->edges()[static_cast<size_t>(mouth.index)].exhaust == -1);
+}

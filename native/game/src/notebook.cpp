@@ -268,6 +268,10 @@ struct Parser {
 	const LabView &view;
 	std::string why;
 	std::vector<size_t> *used = nullptr; // (Stage 203) the notebook's entries it read, by index
+	// (Stage 302, GAME_SPEC §13.20) the notebook a function reads: its first quantity's lab's (a pair's ideal lab's, by
+	// "ideal."), every quantity of it of that lab; null: none read yet in this call
+	const LabView *book = nullptr;
+	const std::vector<NoteEntry> &notes() const { return (book != nullptr ? *book : view).notebook; }
 	void space() {
 		while (at < s.size() && std::isspace(static_cast<unsigned char>(s[at]))) {
 			++at;
@@ -333,22 +337,40 @@ struct Parser {
 			why = refuse("not_item_what", "\"{name}\" is not item.what", { { "name", name } });
 			return false;
 		}
+		// (Stage 302) "ideal.water.celsius": a pair's ideal lab's notebook
+		const bool of_ideal = name.compare(0, 6, "ideal.") == 0 && find_item(view, "ideal") == nullptr;
+		if (of_ideal && view.ideal == nullptr) {
+			why = refuse("has_none_now", "\"{name}\" has none now", { { "name", name } });
+			return false;
+		}
+		const LabView &lab_of = of_ideal ? *view.ideal : view;
+		if (book != nullptr && book != &lab_of) {
+			why = refuse("one_notebook", "\"{name}\": one function reads one lab's notebook", { { "name", name } });
+			return false;
+		}
+		book = &lab_of;
+		const std::string named = of_ideal ? name.substr(6) : name;
+		const size_t at_dot = named.find('.');
+		if (at_dot == std::string::npos || at_dot == 0 || at_dot + 1 >= named.size()) {
+			why = refuse("not_item_what", "\"{name}\" is not item.what", { { "name", name } });
+			return false;
+		}
 		Quantity q;
-		q.item = name.substr(0, dot);
-		const std::string rest = name.substr(dot + 1);
+		q.item = named.substr(0, at_dot);
+		const std::string rest = named.substr(at_dot + 1);
 		const size_t second = rest.find('.');
 		q.what = second == std::string::npos ? rest : rest.substr(0, second);
 		q.measure = second == std::string::npos ? "g" : rest.substr(second + 1);
 		entries.clear();
-		for (size_t i = 0; i < view.notebook.size(); ++i) {
-			const Quantity &e = view.notebook[i].quantity;
+		for (size_t i = 0; i < lab_of.notebook.size(); ++i) {
+			const Quantity &e = lab_of.notebook[i].quantity;
 			if (e.item == q.item && e.what == q.what && e.measure == q.measure) {
 				entries.push_back(i);
 			}
 		}
 		// (an item on the bench, or a supply to be taken out: the notebook may hold it by the end)
-		const bool supplied = std::any_of(view.supplies.begin(), view.supplies.end(), [&](const ItemView &v) { return v.id == q.item; });
-		if (std::string invalid; entries.empty() && ((find_item(view, q.item) == nullptr && !supplied) || !valid(table_of(view.table), q, invalid))) {
+		const bool supplied = std::any_of(lab_of.supplies.begin(), lab_of.supplies.end(), [&](const ItemView &v) { return v.id == q.item; });
+		if (std::string invalid; entries.empty() && ((find_item(lab_of, q.item) == nullptr && !supplied) || !valid(table_of(lab_of.table), q, invalid))) {
 			why = refuse("not", "\"{name}\" is not there", { { "name", name } });
 			return false;
 		}
@@ -380,7 +402,7 @@ struct Parser {
 		if (used != nullptr) {
 			used->push_back(i);
 		}
-		return view.notebook[i].value;
+		return notes()[i].value;
 	}
 	// a curve as the notebook's plot pairs it (Stage 55): each y entry with the x recorded at the same moment (its step),
 	// or else the last x recorded before it; in x's order
@@ -390,10 +412,10 @@ struct Parser {
 	std::vector<Point> curve(const std::vector<size_t> &xs, const std::vector<size_t> &ys) {
 		std::vector<Point> out;
 		for (const size_t iy : ys) {
-			const int64_t step = view.notebook[iy].step;
+			const int64_t step = notes()[iy].step;
 			std::optional<size_t> paired;
 			for (const size_t ix : xs) {
-				if (ix > iy && view.notebook[ix].step != step) {
+				if (ix > iy && notes()[ix].step != step) {
 					break;
 				}
 				paired = ix;
@@ -406,6 +428,12 @@ struct Parser {
 		return out;
 	}
 	bool notebook_call(const std::string &f, double &v) {
+		// (Stage 302) each call its own lab's notebook; a call inside another's argument gives the outer one its own back
+		struct Kept {
+			const LabView *&at, *was;
+			~Kept() { at = was; }
+		} kept{ book, book };
+		book = nullptr;
 		std::string qname, xname;
 		std::vector<size_t> q, x;
 		if (f == "endpoint" || f == "at" || f == "x_at_least" || f == "x_at_most") {
@@ -510,7 +538,7 @@ struct Parser {
 		}
 		size_t best = q.front();
 		for (const size_t i : q) {
-			const double a = view.notebook[i].value, b = view.notebook[best].value;
+			const double a = notes()[i].value, b = notes()[best].value;
 			best = (f == "least" ? a < b : a > b) ? i : best;
 		}
 		v = noted_value(best);
@@ -585,20 +613,33 @@ struct Parser {
 			why = refuse("not_item_what", "\"{name}\" is not item.what", { { "name", name } });
 			return false;
 		}
+		// (Stage 302, GAME_SPEC §13.20) "ideal.flask.celsius": a pair's ideal lab's quantity, as the real lab's is read
+		const bool of_ideal = name.compare(0, 6, "ideal.") == 0 && find_item(view, "ideal") == nullptr;
+		if (of_ideal && view.ideal == nullptr) {
+			why = refuse("has_none_now", "\"{name}\" has none now", { { "name", name } }); // (no ideal lab now: as a quantity not there yet)
+			return false;
+		}
+		const LabView &read = of_ideal ? *view.ideal : view;
+		const std::string named = of_ideal ? name.substr(6) : name;
+		const size_t at_dot = named.find('.');
+		if (at_dot == std::string::npos) {
+			why = refuse("not_item_what", "\"{name}\" is not item.what", { { "name", name } });
+			return false;
+		}
 		Quantity q;
-		q.item = name.substr(0, dot);
-		const std::string rest = name.substr(dot + 1);
+		q.item = named.substr(0, at_dot);
+		const std::string rest = named.substr(at_dot + 1);
 		const size_t second = rest.find('.');
 		q.what = second == std::string::npos ? rest : rest.substr(0, second);
 		q.measure = second == std::string::npos ? "g" : rest.substr(second + 1);
-		const std::optional<double> got = measure(view, q);
+		const std::optional<double> got = measure(read, q);
 		if (!got) {
 			// (Stage 65) an item on the bench whose quantity has no value yet (a vessel's pH before it holds a liquid)
 			// is not one the bench lacks
 			// (Stage 240) and a tubing's, by its name, before its liquid stands in it
 			std::string invalid;
-			const bool tubing = std::any_of(view.tubings.begin(), view.tubings.end(), [&](const TubingView &t) { return t.id == q.item; }) && (q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm");
-			why = tubing || (find_item(view, q.item) != nullptr && valid(table_of(view.table), q, invalid)) ? refuse("has_none_now", "\"{name}\" has none now", { { "name", name } }) : refuse("not", "\"{name}\" is not there", { { "name", name } });
+			const bool tubing = std::any_of(read.tubings.begin(), read.tubings.end(), [&](const TubingView &t) { return t.id == q.item; }) && (q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm");
+			why = tubing || (find_item(read, q.item) != nullptr && valid(table_of(read.table), q, invalid)) ? refuse("has_none_now", "\"{name}\" has none now", { { "name", name } }) : refuse("not", "\"{name}\" is not there", { { "name", name } });
 			return false;
 		}
 		v = *got;

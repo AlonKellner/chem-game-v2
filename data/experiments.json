@@ -573,6 +573,27 @@
 			"summary": "A spirit burner of ethanol weighed, then heating 100 g of water 20 degrees, and weighed again: the heat the water took over the moles burned, against the table's 1367 kJ/mol, and where the rest went.",
 			"bench": "benches/combustion.json",
 			"tutorial": "tutorials/combustion.json"
+		},
+		{
+			"id": "combustion_ideal",
+			"title": "Where a flame's heat goes: real and ideal",
+			"summary": "The spirit burner under a flask of water, run twice side by side: as it is, and in its ideal lab, where nothing is lost but what must be. Each burner's own account of where its heat went: the real flame's to the flask, its plume and its light; the ideal's all but the tenth its steam carries away.",
+			"bench": "benches/combustion_ideal.json",
+			"tutorial": "tutorials/combustion_ideal.json"
+		},
+		{
+			"id": "freezing_ideal",
+			"title": "Supercooling: real and ideal",
+			"summary": "A tube of water in a freezing mixture, run twice side by side: as it is, and in its ideal lab, where ice needs no first crystal. The real water supercools several degrees before it freezes and jumps back; the ideal water freezes at 0 C. Both curves in one notebook.",
+			"bench": "benches/freezing_ideal.json",
+			"tutorial": "tutorials/freezing_ideal.json"
+		},
+		{
+			"id": "thermometer_ideal",
+			"title": "A thermometer's lag: real and ideal",
+			"summary": "A mercury thermometer stood in hot water, run twice side by side: as it is, and in its ideal lab, where the thermometer holds no heat. The real one climbs over a minute; the ideal one reads the water at once.",
+			"bench": "benches/thermometer_ideal.json",
+			"tutorial": "tutorials/thermometer_ideal.json"
 		}
 	]
 }

@@ -71,6 +71,12 @@ inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubbl
 // pass's shading reads, which a kept beam that brought its light as light is held to; its vec4 10: a reaction's gas's bubbles' number a cubic
 // centimetre, their radius and rise, and the plume's number (its bubbles the gas's). 0 for any other body.
 inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
+// (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's field's Cone: FLAME_CYCLE (BUBBLES_DRAWN's x, y, z) its flame's
+// first body (the one a pixel's cache names for all of them), how fast it puffs (Hz), and 0; FLAME_WEIGHTS (GAS_DRAWN)
+// each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by.
+// Its field's block in the images: its mean grid, then its harmonics' (FIELD_BLOCKS grids of 16 x 48 vec4s)
+inline constexpr int FLAME_CYCLE = BUBBLES_DRAWN, FLAME_WEIGHTS = GAS_DRAWN;
+inline constexpr int FIELD_BLOCKS = 7;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
 // at any view, on the screen or off it): each lists the bodies whose rectangles (and a pixel
 // round them) reach into it, in painting order, the nearest the eye last: its count and up to GRID_SLOTS
@@ -218,6 +224,9 @@ struct OpticsScene {
 	static constexpr double PERIOD_S = 64.0; // (the per-pixel source's BUBBLE_PERIOD_S)
 	// and whether it moved since the frame before: a pixel that looks through bubbles is stepped while it does
 	bool phase_moved = false;
+	// (Stage 314, GAME_SPEC §12.5 "A flame moves") the simulated seconds the frame stands for, up to its phase: a flame
+	// is drawn as its mean over them (0: at its phase alone; a frame's setting, as the phase)
+	float phase_span = 0.0f;
 	std::vector<float> table; // SIZE_VECS * 4
 	std::vector<float> rows; // ROWS_PER_SET * ROW a set, as many sets as there are; then their long-wave rows (Stage 46)
 	// (Stage 244) each body given, its slot in the table (-1: not placed): the flat painter finds a vessel's set by it.
@@ -412,6 +421,9 @@ struct OpticsBody {
 	// long-wave rows, `field_lwir_row`'s in data/optics/media.json "flames", times `field_lwir_factor` more). Bodies of
 	// one flame share one field.
 	const std::array<float, 3072> *field = nullptr;
+	const std::array<std::array<float, 3072>, 6> *field_wave = nullptr; // (Stage 314) its cycle's harmonics
+	double field_hz = 0.0; // (Stage 314) how fast it puffs
+	std::array<float, 4> field_weights{}; // (Stage 314) each channel's luminance a unit of its column
 	uint64_t field_hash = 0;
 	int field_channel = 0, field_lwir = -1;
 	double field_scale = 0.0, field_lwir_factor = 1.0;

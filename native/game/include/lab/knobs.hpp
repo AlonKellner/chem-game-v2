@@ -38,12 +38,14 @@ enum class Knob : uint8_t {
 	ReactionHeat = 19, // H6: isothermal (a bath at the room's temperature)
 	ProbeCapacity = 20, // H8: a massless thermometer
 	BurnerLosses = 21, // H9: a burner's whole heat to the vessel over it
+	// (Stage 302)
+	BurnerExhaust = 22, // H10: a burner's gases leave at the temperature of the vessel's floor over it
 };
-inline constexpr size_t KNOBS = 22;
+inline constexpr size_t KNOBS = 23;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
-	"burner.losses" };
+	"burner.losses", "burner.exhaust" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue

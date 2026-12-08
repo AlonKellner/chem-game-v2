@@ -35,6 +35,7 @@ struct Data {
 	double soot_form = 40, soot_burn = 300, soot_from = 1350, soot_over = 300;
 	Fuel methane, ethanol;
 	double bore_mm = 10, gas_ml_min = 600, least = 0.2, primary_air = 0.85, cone_mm = 0.3;
+	double puff_hz_sqrt_m = 1.5, cycle_least = 0.8; // (Stage 314) Cetegen and Ahmed's; what a cycle holds at least
 	double wick_kg_s = 0.0, wick_radius = 0.0;
 };
 
@@ -52,6 +53,8 @@ const Data &data() {
 		o.sponge = f.at("sponge").get<double>();
 		o.settle = f.at("settle_s").get<double>();
 		o.average = f.at("average_s").get<double>();
+		o.puff_hz_sqrt_m = f.at("puff_hz_sqrt_m").get<double>();
+		o.cycle_least = f.at("cycle_least").get<double>();
 		const nlohmann::json &a = f.at("air");
 		o.air_k = a.at("kelvin").get<double>();
 		o.air_m = a.at("molar_mass").get<double>();
@@ -598,6 +601,15 @@ Rung solve(const Stream &s, double param) {
 	out.param = param;
 	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
 	std::vector<double> times, signal;
+	// (Stage 314) its frames: each channel's field averaged over each FRAME_S of the time it is averaged over
+	constexpr double FRAME_S = 0.002;
+	struct Frame {
+		double t = 0.0; // its middle
+		std::vector<float> m, s, h;
+	};
+	std::vector<Frame> frames;
+	std::vector<double> bin_m(sv.Z.size(), 0.0), bin_s = bin_m, bin_h = bin_m;
+	double bin_from = d.settle, bin_time = 0.0;
 	double t = 0.0;
 	int means = 0, steps = 0;
 	while (t < d.settle + d.average) {
@@ -614,7 +626,29 @@ Rung solve(const Stream &s, double param) {
 			sum_m[k] += mantle[k];
 			sum_s[k] += soot[k];
 			sum_h[k] += hot[k];
+			bin_m[k] += mantle[k] * dt;
+			bin_s[k] += soot[k] * dt;
+			bin_h[k] += hot[k] * dt;
 			light += (mantle[k] + soot[k]) * sv.rc[k / static_cast<size_t>(sv.Nz)];
+		}
+		bin_time += dt;
+		if (t >= bin_from + FRAME_S) {
+			Frame f;
+			f.t = bin_from + 0.5 * bin_time;
+			f.m.resize(bin_m.size());
+			f.s.resize(bin_m.size());
+			f.h.resize(bin_m.size());
+			for (size_t k = 0; k < bin_m.size(); ++k) {
+				f.m[k] = static_cast<float>(bin_m[k] / bin_time);
+				f.s[k] = static_cast<float>(bin_s[k] / bin_time);
+				f.h[k] = static_cast<float>(bin_h[k] / bin_time);
+			}
+			frames.push_back(std::move(f));
+			std::fill(bin_m.begin(), bin_m.end(), 0.0);
+			std::fill(bin_s.begin(), bin_s.end(), 0.0);
+			std::fill(bin_h.begin(), bin_h.end(), 0.0);
+			bin_from = t;
+			bin_time = 0.0;
 		}
 		for (int j = 0; j < sv.Nz; ++j) {
 			axis_z[static_cast<size_t>(j)] += sv.Z[static_cast<size_t>(j)];
@@ -630,6 +664,7 @@ Rung solve(const Stream &s, double param) {
 		sum_h[k] /= means;
 	}
 	// its flicker: the light's crossings of its mean, smoothed over 4 ms
+	std::vector<double> cycle_ups;
 	{
 		std::vector<double> smoothed(signal.size());
 		size_t lo = 0, hi = 0;
@@ -659,13 +694,86 @@ Rung solve(const Stream &s, double param) {
 			}
 		}
 		out.flicker_hz = ups.size() > 2 && spread > 0.02 * mean ? static_cast<double>(ups.size() - 1) / (ups.back() - ups.front()) : 0.0;
+		cycle_ups = ups;
 	}
+	// (Stage 314) its cycle's harmonics: each frame's phase its share of the way from the rise before it to the next
+	// (each cycle 0 to 1, however long), each harmonic the integral over its whole cycles of the field times its cosine
+	// and sine, by each frame's share of its cycle, over the cycles; each corrected for the frame's own averaging
+	// (sinc(pi n FRAME_S / its cycle))
+	constexpr int MOST = 8; // (the study's: what the first n of these hold)
+	std::vector<std::vector<double>> wave_m(2 * MOST), wave_s(2 * MOST), wave_h(2 * MOST);
+	std::vector<double> frame_phase(frames.size(), -1.0), frame_weight(frames.size(), 0.0);
+	if (out.flicker_hz > 0.0) {
+		for (size_t f = 0; f < frames.size(); ++f) {
+			const double ft = frames[f].t;
+			const auto after = std::upper_bound(cycle_ups.begin(), cycle_ups.end(), ft);
+			if (after == cycle_ups.begin() || after == cycle_ups.end()) {
+				continue;
+			}
+			const double from = *(after - 1), to = *after;
+			frame_phase[f] = (ft - from) / (to - from);
+			frame_weight[f] = FRAME_S / (to - from);
+		}
+		const double cycles = static_cast<double>(cycle_ups.size() - 1);
+		for (int n = 0; n < MOST; ++n) {
+			for (int part = 0; part < 2; ++part) {
+				std::vector<double> &wm = wave_m[static_cast<size_t>(2 * n + part)], &ws = wave_s[static_cast<size_t>(2 * n + part)], &wh = wave_h[static_cast<size_t>(2 * n + part)];
+				wm.assign(sum_m.size(), 0.0);
+				ws.assign(sum_m.size(), 0.0);
+				wh.assign(sum_m.size(), 0.0);
+				for (size_t f = 0; f < frames.size(); ++f) {
+					if (frame_phase[f] < 0.0) {
+						continue;
+					}
+					const double angle = 2.0 * PI * (n + 1) * frame_phase[f];
+					const double w = 2.0 * frame_weight[f] / cycles / std::max(sinc_pi((n + 1) * frame_weight[f]), 0.5) * (part == 0 ? pm::cos(angle) : pm::sin(angle));
+					for (size_t k = 0; k < wm.size(); ++k) {
+						wm[k] += w * frames[f].m[k];
+						ws[k] += w * frames[f].s[k];
+						wh[k] += w * frames[f].h[k];
+					}
+				}
+			}
+		}
+		// what the first n hold of its light's fluctuation (its mantle's and soot's, by the cells' rings) over its cycles
+		double whole = 0.0;
+		std::vector<double> left(MOST, 0.0);
+		for (size_t f = 0; f < frames.size(); ++f) {
+			if (frame_phase[f] < 0.0) {
+				continue;
+			}
+			std::vector<double> c(static_cast<size_t>(MOST), 0.0), sn(static_cast<size_t>(MOST), 0.0);
+			for (int n = 0; n < MOST; ++n) {
+				c[static_cast<size_t>(n)] = pm::cos(2.0 * PI * (n + 1) * frame_phase[f]);
+				sn[static_cast<size_t>(n)] = pm::sin(2.0 * PI * (n + 1) * frame_phase[f]);
+			}
+			for (size_t k = 0; k < sum_m.size(); ++k) {
+				const double ring = sv.rc[k / static_cast<size_t>(sv.Nz)];
+				double v = frames[f].m[k] + frames[f].s[k] - sum_m[k] - sum_s[k];
+				whole += v * v * ring * frame_weight[f];
+				for (int n = 0; n < MOST; ++n) {
+					v -= c[static_cast<size_t>(n)] * (wave_m[static_cast<size_t>(2 * n)][k] + wave_s[static_cast<size_t>(2 * n)][k]) + sn[static_cast<size_t>(n)] * (wave_m[static_cast<size_t>(2 * n + 1)][k] + wave_s[static_cast<size_t>(2 * n + 1)][k]);
+					left[static_cast<size_t>(n)] += v * v * ring * frame_weight[f];
+				}
+			}
+		}
+		for (int n = 0; n < MOST; ++n) {
+			out.captured.push_back(whole > 0.0 ? 1.0 - left[static_cast<size_t>(n)] / whole : 1.0);
+		}
+	}
+	// a fluctuation its harmonics hold too little of is no cycle (the solver's noise): it is drawn standing still
+	const bool cycle = out.flicker_hz > 0.0 && out.captured.size() >= static_cast<size_t>(HARMONICS) && out.captured[static_cast<size_t>(HARMONICS - 1)] >= d.cycle_least;
+	frames.clear();
 	for (int j = 0; j < sv.Nz; ++j) {
 		if (axis_z[static_cast<size_t>(j)] / means > sv.zst) {
 			out.stoichiometric_m = (j + 1) * sv.h;
 		}
 	}
 	const std::vector<double> pm_ = projected(sv, sum_m), ps = projected(sv, sum_s), ph = projected(sv, sum_h);
+	std::vector<std::array<std::vector<double>, 3>> pw(static_cast<size_t>(WAVES)); // (Stage 314) each harmonic's columns
+	for (int w = 0; w < WAVES && cycle; ++w) {
+		pw[static_cast<size_t>(w)] = { projected(sv, wave_m[static_cast<size_t>(w)]), projected(sv, wave_s[static_cast<size_t>(w)]), projected(sv, wave_h[static_cast<size_t>(w)]) };
+	}
 	// the inner cone: where Poiseuille's profile's speed normal to the front is the flame's speed, from the rim in
 	const int cone_n = 400;
 	std::vector<double> front(static_cast<size_t>(cone_n + 1), 0.0); // its height at r = R0 (1 - k / n)
@@ -738,6 +846,22 @@ Rung solve(const Stream &s, double param) {
 			}
 			for (int ch = 0; ch < CHANNELS; ++ch) {
 				out.mean[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + ch)] = static_cast<float>(acc[ch] / 16.0);
+			}
+			for (int w = 0; w < WAVES && cycle; ++w) {
+				// (Stage 314) its harmonics on the same grid (the inner cone stands still: none)
+				double wacc[3] = { 0.0, 0.0, 0.0 };
+				for (int a = 0; a < 4; ++a) {
+					for (int b = 0; b < 4; ++b) {
+						const double x = (gx + (a + 0.5) / 4.0) / GRID_X * out.half_width_m, z = (gz + (b + 0.5) / 4.0) / GRID_Z * out.height_m;
+						for (int c = 0; c < 3; ++c) {
+							wacc[c] += sample(pw[static_cast<size_t>(w)][static_cast<size_t>(c)], x, z);
+						}
+					}
+				}
+				std::array<float, GRID> &g = out.wave[static_cast<size_t>(w)];
+				g[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + MANTLE)] = static_cast<float>(wacc[0] / 16.0);
+				g[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + SOOT)] = static_cast<float>(wacc[1] / 16.0);
+				g[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + HOT)] = static_cast<float>(wacc[2] / 16.0);
 			}
 		}
 	}
@@ -812,6 +936,9 @@ Field at(const Kind &k, double param) {
 		f.height_m = e.height_m * scale;
 		for (size_t i = 0; i < f.grid.size(); ++i) {
 			f.grid[i] = static_cast<float>(e.mean[i] * scale);
+			for (int w = 0; w < WAVES; ++w) {
+				f.wave[static_cast<size_t>(w)][i] = static_cast<float>(e.wave[static_cast<size_t>(w)][i] * scale);
+			}
 		}
 		return f;
 	}
@@ -821,8 +948,42 @@ Field at(const Kind &k, double param) {
 	f.height_m = a.height_m + t * (b.height_m - a.height_m);
 	for (size_t i = 0; i < f.grid.size(); ++i) {
 		f.grid[i] = static_cast<float>(a.mean[i] + t * (b.mean[i] - a.mean[i]));
+		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
+			f.wave[w][i] = static_cast<float>(a.wave[w][i] + t * (b.wave[w][i] - a.wave[w][i]));
+		}
 	}
 	return f;
+}
+
+double sinc_pi(double x) {
+	const double a = PI * x;
+	return std::abs(a) < 1e-4 ? 1.0 - a * a / 6.0 : pm::sin(a) / a;
+}
+
+Field Field::at_phase(double cycles, double span) const {
+	Field f = *this;
+	const double middle = cycles - 0.5 * span;
+	std::array<double, WAVES> by{};
+	for (int n = 0; n < HARMONICS; ++n) {
+		const double damp = sinc_pi((n + 1) * span), angle = 2.0 * PI * (n + 1) * (middle - std::floor(middle));
+		by[static_cast<size_t>(2 * n)] = damp * pm::cos(angle);
+		by[static_cast<size_t>(2 * n + 1)] = damp * pm::sin(angle);
+	}
+	for (size_t i = 0; i < f.grid.size(); ++i) {
+		double v = grid[i];
+		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
+			v += by[w] * wave[w][i];
+		}
+		f.grid[i] = static_cast<float>(std::max(v, 0.0));
+	}
+	f.wave = {};
+	return f;
+}
+
+double flicker_hz(const std::string &kind) {
+	const Data &d = data();
+	const double bore_m = kind == "spirit" ? 2.0 * d.wick_radius : d.bore_mm * 1e-3;
+	return std::round(d.puff_hz_sqrt_m / std::sqrt(bore_m) * 64.0) / 64.0;
 }
 
 // ---- how it is drawn
@@ -890,6 +1051,7 @@ const Look &look(const std::string &name) {
 	l.emitter = { names[0].c_str(), names[1].c_str(), names[2].c_str(), nullptr };
 	const Kind *k = kind(name);
 	if (k != nullptr && !k->rungs.empty()) {
+		l.luminance = { luminance(names[0].c_str()), luminance(names[1].c_str()), luminance(names[2].c_str()), 0.0 }; // (Stage 314)
 		// what is bright of each channel's columns (m times its unit, a line of sight's), at the size it is drawn
 		// (a 95th percentile of the grid's columns: what is bright of it, not one cell)
 		const auto bright = [](std::vector<double> v) {

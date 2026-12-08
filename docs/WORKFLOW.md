@@ -146,7 +146,12 @@ repository.
   marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
   sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
   instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
-  `make pre-land APPROVED=1` on the branch). The train's fast tier runs here (if the machine's slots are free within a minute,
+  `make pre-land APPROVED=1` on the branch). (Stage 310) **An experiment played in parts** (`bench/verify/parts.json`)
+  has its points checked on the train's build where its merge put them in doubt (no side has both the merged points
+  and the merged lab: `land.parts_in_doubt`): its parts side by side (about 100 s); where one does not hold, its
+  golden record and points are made again and its pace parts (`Stage N: alum's points and pace parts made again on
+  the merged build`), the record held within its readings' resolutions, else the branch is left out (`records`). A
+  pre-land does the same. The train's fast tier runs here (if the machine's slots are free within a minute,
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
@@ -214,6 +219,10 @@ repository.
   --most`): a wait that would pass CI's finish is refused, at once or as it grows, and the train goes to CI (the user:
   the local queue never longer than CI's run). Main's full gate runs after the land on CI, as for every land.
   `LAND_HERE=0`: CI always.
+- (Stage 309) **A second train stacks on the first.** While a train is gated, the branches queued since are made a
+  train on its tip (`.claude/worktrees/train2`, `land/train2`) and gated at once; it lands after the first, on its
+  tip. Where the first does not land, the stacked train's wait ends, its CI run is cancelled and its branches are
+  queued again (a hint in their records). One stacked train at most, gated on CI alone (never Stage 307's gate here beside the first's); `LAND_STACK=0` one at a time.
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
   a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's

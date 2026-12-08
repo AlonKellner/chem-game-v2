@@ -1,5 +1,61 @@
 # GAME_SPEC version history
 
+## 0.330.6 (2026-12-08, Stage 314; a flame moves)
+
+- `docs/TDD_314_FLAME_FLICKER.md` (GAME_SPEC §12.5 A flame moves, §20; the roadmap's T-LIQ-6, R-LIQ-6, R-LIQ-8). A
+  Bunsen's flame puffs. The lab is as it was: every digest, record and session.
+  - **Solved ahead**: the flame solver keeps its fields every 2 ms. Each burner's ladder keeps each rung's cycle as its
+    first three harmonics over its mean, phase nought where its light rises, so the cycle morphs as the valve turns.
+    These harmonics hold 95 to 98 % of a Bunsen's puffing. The spirit burner's flame has no cycle in its solve and
+    stands still.
+  - **A closed form of the time**: the flame puffs at its bore's frequency (Cetegen and Ahmed, 15 Hz for the Bunsen).
+    Each frame shows its mean over the simulated time it stands for. At any speed, either way, the same moment draws
+    the same flame; a frame a whole cycle long (a speed-up) shows the mean, with no strobing; paused, it stands.
+  - **Drawn** from each pixel's two colours, as bubbles are (Stage 233): within 2.9 of the truth on the eye metric,
+    its lightness to a hundredth. The flat tier's outline puffs too.
+  - **Hosts**: `cg_optics.phase_span`; the Godot host's push constant carries the span in its word for whether the
+    phase moved.
+
+## 0.330.5 (2026-12-08, Stage 309; a land queued while a train runs is gated at once, stacked on it)
+
+- `docs/TDD_309_STACKED_TRAINS.md`. Tooling alone: every digest, record and session as it was.
+  - **Stacked trains.** While a train is gated, the branches queued since are made a second train on its tip and
+    gated at once (`land/train2`, its own scratch worktree); it lands after the first, on its tip. Where the first does
+    not land, the second's wait ends, its CI run is cancelled and its branches are queued again. One stacked train at
+    most; `LAND_STACK=0` one train at a time.
+  - Measured: 22 of 33 lands of 2026-12-07 and 08 were queued behind a running train and waited 0 to 65 min (mean 21)
+    for it; 1 train of 31 failed.
+  - A land's CI gate starts from the newest passed runs of both train branches.
+
+## 0.330.4 (2026-12-08, Stage 302; experiments that compare a pair: where a flame's heat goes, supercooling, a thermometer's lag)
+
+- `docs/TDD_302_SHADOW_EXPERIMENTS.md` (GAME_SPEC §6, §13.19, §13.20; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). Every
+  session, golden record and digest as it was: nothing changes unless H10 is off or a bench says `show`.
+  - **The exhaust knob H10 `burner.exhaust`** (in `no_losses` and `textbook`). Off, a spirit burner's gases give the
+    vessel over it their heat, cooled to what it heats, before they leave. A kernel edge `Edge::exhaust` does this,
+    hot to cold, for gas leaving by the exchange or the gas tree. With no losses the flask takes 91 % of what the
+    burner releases; the steam's heat of vaporisation still leaves.
+  - **A spirit burner's account**: what it released, and what went to the vessel, its plume and its light
+    (`lamp.released_kj`, `vessel_kj`, `plume_kj`, `light_kj`). It is saved but not digested.
+  - **Reports read both labs**: `ideal.flask.celsius`, and `least(ideal.water.celsius)` from the ideal lab's
+    notebook.
+  - **A bench's pair opens as it says**: `"shadow": {..., "show": "both"}`.
+  - **Three experiments**, each a pair side by side from the start, played by keys alone:
+    - `combustion_ideal`: real 24 % to the flask, 32 % its plume, 22 % its light; ideal 91 %, its water 84 % of the
+      table's.
+    - `freezing_ideal`: the real water supercools; the ideal water freezes at 0 C.
+    - `thermometer_ideal`: 10 s in 60 C water, 49 C real against 59.8 C ideal.
+
+## 0.330.3 (2026-12-08, Stage 310; a parted experiment's points made again on the train where a merge moved them)
+
+- `docs/TDD_310_POINTS_ON_THE_TRAIN.md`. Tooling alone: every digest, record and session as it was.
+  - **Points on the train.** After a branch's merge on the train (and in a pre-land), an experiment played in parts
+    whose points no side holds with the merged lab is checked by its parts on the train's build, side by side (alum:
+    103 s); where a part does not hold, its golden record and points are made again (within its readings'
+    resolutions; else the branch is left out, "records") and its pace parts, committed on the branch's merge.
+  - Measured: the one failed train of 2026-12-08 (Stages 300, 299, 297) failed on 299's alum points made before
+    297's tables; of the 9 merges since the points landed, 5 would have been checked, that one made again.
+
 ## 0.330.2 (2026-12-08, Stage 308; CI's gates cut, queued and cached for what they run)
 
 - `docs/TDD_308_CI_SHAPE.md`. Tooling only: every digest, record and session as it was.

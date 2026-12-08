@@ -73,7 +73,7 @@ bool Lab::Impl::cmd_shadow(const json &c, std::string &why) {
 		return true;
 	}
 	json how = json::object();
-	for (const char *k : { "preset", "knobs" }) {
+	for (const char *k : { "preset", "knobs", "show" }) { // (Stage 302: "show", the screen's as the lab opens)
 		if (c.contains(k)) {
 			how[k] = c.at(k);
 		}
