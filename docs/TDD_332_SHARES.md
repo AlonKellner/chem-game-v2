@@ -112,8 +112,8 @@ What the measures say:
 | 2 | GAME_SPEC §13.7 (Each reason's share), §13.20, §18 D34 | done |
 | 3 | `lab::shares`, `chem_tool shares`, the tests | done |
 | 4 | The trust page, the report's Discussion, the schema, the sources | done |
-| 5 | Recorded on the runners, merged; the gate | open |
-| 6 | The user's look | open |
+| 5 | Recorded on the runners, merged; the gate | done |
+| 6 | The user's look: signed off (2026-12-08) | done |
 
 ## 5. Open
 
