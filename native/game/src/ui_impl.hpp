@@ -2310,6 +2310,10 @@ struct Ui::Impl {
 
 	// the bodies the optical pass shows, as the screen places them: in painting order
 	void compose();
+	// (Stage 294) while zoomed, the walls the pass's rays read: a ray from within the view the room at the view, continued
+	// past the view's part of the screen as the view lays out the whole room (`whole`, at 1x) wherever it lands; one from
+	// past the view the screen's own wall (`screen`: the room at 1x, at the pass's scale)
+	void room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsRoom screen) const;
 
 	// The bodies at the view (Stage 42): placed and sized by it, their depths with them; every one of them, those past
 	// the room's part of the screen too (Stage 46: the scene is the whole room at any view)

@@ -848,6 +848,15 @@ vec2 depths_at(vec2 p) {
 	vec4 d = scene_vec(10);
 	return d.x > 0.0 && beyond_view(p) ? vec2(d.x, d.y) : vec2(scene_vec(2).x, scene_vec(3).x);
 }
+// (Stage 294) the wall a ray from p reads, as drawn or behind glass: past the view (while zoomed) the screen's own, as at
+// 1x (the header's eleventh vec4's z and w); within it the room's at the view, continued past it wherever the ray lands
+int wall_from(vec2 p, bool glass) {
+	vec4 d = scene_vec(10);
+	if (d.z > 0.0 && beyond_view(p)) {
+		return int(glass ? d.w : d.z);
+	}
+	return glass ? int(scene_vec(5).w) : 0;
+}
 bool of_view(int body) {
 	return !in_panel(body) && scene_vec(HEADER_VECS + body * BODY_VECS + 5).y < 0.5;
 }
@@ -985,7 +994,7 @@ Path path_of(vec2 p, float size) {
 		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
 	}
 	// (Stage 61) within a body's outline: every wall it reads, the wall behind glass
-	wall_base = q.layers > 0 ? int(scene_vec(5).w) : 0;
+	wall_base = wall_from(p, q.layers > 0); // (Stage 294: a pixel's past the view, the screen's own)
 	return q;
 }
 
@@ -8952,7 +8961,7 @@ float exposure_step(float e, float target, float dt) {
 }
 
 vec4 wall_shown(vec2 p, float size) {
-	wall_base = 0; // (bare: the wall as drawn)
+	wall_base = wall_from(p, false); // (bare: the wall as drawn; Stage 294: past the view, the screen's)
 	if (in_panels(p)) {
 		return vec4(0.0); // (the panel as the screen paints it: its background, its pictures)
 	}
