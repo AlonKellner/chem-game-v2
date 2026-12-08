@@ -20,7 +20,6 @@
   - The sessions re-made within resolution (the tables' two new species); alum's golden record re-made with the
     user's approval.
 
-## Unreleased (2026-12-08, Stage 299; a land's gate without its long tail)
 ## 0.318.0 (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
 
 - `docs/TDD_318_TRAIN_STOPS.md`. Tooling only: every digest, record and session as it was.
