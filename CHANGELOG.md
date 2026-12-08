@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 332; each reason's share)
+
+- `docs/TDD_332_SHARES.md` (GAME_SPEC §13.7 Each reason's share, §13.20, §18 D34; the roadmap's T-KNOB-4, R-KNOB-5).
+  How far an experiment's result is off, and why, measured. The lab is as it was: every digest, record and session.
+  - **Measured by playing**: each report item that is a number of the real lab is read off the strict run. For an
+    answer that is the student's error, the answer less the truth; otherwise it is the truth's value. Each is read
+    with the experiment's reasons off in every combination. The reasons are the `textbook` preset's knobs, or a pair
+    experiment's own.
+  - **The shares**: each reason's share is its Shapley value. The shares and the method's own (what is left with
+    every reason off) add up to the value as it is (D34). A reason that stops the tutorial playing is the experiment's
+    subject, left on (nucleation in freezing point). A reason that moves nothing is left out.
+  - **Kept ahead**: `data/shares.json` (`chem-shares/1`), measured by `chem_tool shares` on GitHub's runners
+    (`make shares-record`, at most 64 runs an experiment) and held by ctest `shares_drift` to the golden records.
+  - **Shown**: the trust page's "Where it differs from the textbook" and the lab report's Discussion get a table for
+    each item: each reason's share, in its unit and of the whole, and the method's own.
+  - Measured where a report works out an answer or reads the lab: 34 experiments. Worked answers for the other
+    quantitative tutorials come next.
+
 ## 0.330.6 (2026-12-08, Stage 314; a flame moves)
 
 - `docs/TDD_314_FLAME_FLICKER.md` (GAME_SPEC §12.5 A flame moves, §20; the roadmap's T-LIQ-6, R-LIQ-6, R-LIQ-8). A
