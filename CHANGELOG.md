@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-06, Stage 264; over the brim and down the wall)
+## 0.298.3 (2026-12-06, Stage 264; over the brim and down the wall)
 
 - `docs/TDD_264_OVER_THE_BRIM.md` (GAME_SPEC §6 Overflow, §11 Over the brim; the roadmap's T-LIQ-4, R-LIQ-4).
   - **The brim holds** what its liquid's tension holds over it (Gibbs' edge with Laplace's first integral): water
