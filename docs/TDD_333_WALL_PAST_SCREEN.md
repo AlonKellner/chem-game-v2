@@ -16,7 +16,7 @@ pass but the resample are main's. What is new is read only while the view moves,
 | 333.1 | The room past the screen as eight wall tables (`OpticsScene::wall_tiles`), made as the scene is | Done |
 | 333.2 | `cg_optics::wall_tiles`; the Godot host's buffer and the resample pass's `wall_seen` | Done |
 | 333.3 | The native case: each table read as the room at 1x laid out by the view; its self-test | Done |
-| 333.4 | The GPU's play (`data/plays/pan.json`), the user's look | Done: built; awaiting the user's look |
+| 333.4 | The GPU's play (`data/plays/pan.json`), the user's look | Done: signed off by the user 2026-12-08 ("Approved, land it") |
 
 ## 1. What the resample pass read
 
