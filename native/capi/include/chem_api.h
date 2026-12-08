@@ -418,7 +418,7 @@ typedef const char *(*cg_read_file)(void *user, const char *path);
 CG_API cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
 /* (Stage 199, GAME_SPEC §13.7, Verified by playing) The catalogue's experiments verified by playing them: the
  * catalogue opened whole, then the experiment `id` (NULL: every one) checked, opened and its tutorial played to its
- * end in each of `modes` ("strict,person,free"; NULL: all three), files inlined or read by `read` as
+ * end in each of `modes` ("strict,person,free"; (Stage 288) "keys" too; NULL: the first three), files inlined or read by `read` as
  * cg_ui_experiments takes them. What was found as JSON ({"ok", "experiments": [{"id", "ok", "problems", "runs"}]}),
  * borrowed until the next call of it on this thread; NULL, with cg_last_error, for a catalogue refused or no such
  * experiment. It plays each run to its end: on a thread of the host's, not the screen's. */

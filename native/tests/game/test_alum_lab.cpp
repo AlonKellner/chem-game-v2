@@ -122,12 +122,12 @@ TEST_CASE("experiment alum: followed with its own gestures, strict, the foil mak
 	MESSAGE("alum collected: " << alum << " g (the crystals " << held << " g), " << 100.0 * alum / 8.791 << " % of 8.791 g");
 	CHECK(held > 0.8 * 8.791);
 	CHECK(alum > held - 0.01); // dry: the balance weighs the alum, and the liquor's salts dried on it
-	CHECK(alum < held + 0.15);
+	CHECK(alum < held + 0.3); // (Stage 297: and the potassium sulfate the ethanol wash brings out of the liquor, some 0.12 g)
 	const double x = (water / 18.015) / (burnt / 258.2067);
 	MESSAGE("heated " << heated << " g, burnt alum " << burnt << " g, water " << water << " g: x = " << x << " (the dish's burnt alum " << p.grams("dish", "burnt_alum") << " g)");
 	CHECK(p.grams("dish", "potassium_alum") + p.grams("dish", "alum_trihydrate") < 0.001);
 	CHECK(std::abs(heated - 1.0) < 0.1); // the grams typed, from a drained cake (Stage 138: a damp powder is tipped by mass)
-	CHECK(std::abs(x - 12.0) < 0.3);
+	CHECK(std::abs(x - 12.0) < 0.4); // (Stage 297: that potassium sulfate, weighed as alum, takes x to some 11.7)
 	type_report(p, { alum, 100.0 * alum / 8.791, heated, water, x });
 }
 

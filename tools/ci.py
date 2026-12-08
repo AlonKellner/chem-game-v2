@@ -25,6 +25,10 @@
       (Stage 285; gate.yml on land/train) the train's stages (its merges since main: "Merge Stage N"), each one's last
       passed pre-land run on land/stage-N, its gate state (the artifact gate-state-TREE-full) into DIR/<run>/, then
       joined to this run's (tools/gate_cache.py union): the train runs only what its pre-lands did not pass
+  ci.py branch-states REF TREE LEVEL DIR
+      (Stage 305; gate.yml on a stage's branch or its pre-land) the branch's newest runs' gate states (the artifact
+      gate-state-TREE-LEVEL; a pre-land's land/stage-N also its stage-N's commit gate's) joined to this run's: the
+      cache keeps a branch's small state an hour at most (GitHub's 10 GB, ccache's saves), an artifact a week
   ci.py compare
       (Stage 192, shadow) every pre-land's local verdict beside CI's on the same merge (tools/land.py pushes it to
       land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
@@ -469,6 +473,25 @@ def self_test():
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                joined.append)
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
+    with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
+        api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
+               "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
+               "runs/41/artifacts": {"artifacts": [{"name": "kit-core-full"}]},
+               "runs/40/artifacts": {"artifacts": [{"name": "gate-state-core-full"}]},
+               "runs/30/artifacts": {"artifacts": [{"name": "gate-state-core-commit"}]}}
+        fetched = []
+
+        def bfetch(run, name, out):
+            fetched.append((run, name))
+            os.makedirs(out)
+            open(os.path.join(out, "gate_cache.json"), "w").write("{}")
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = branch_states("land/stage-9", "core", "full", d, lambda path: next(v for k, v in api.items() if k in path),
+                                bfetch, joined.append, own=50)
+        assert got == [("land/stage-9", 40), ("stage-9", 30)], got       # its own run and one without a state passed
+        assert fetched == [(40, "gate-state-core-full"), (30, "gate-state-core-commit")], fetched
+        assert joined == [[os.path.join(d, n, "gate_cache.json") for n in ("40", "30")]], joined
     print("ci: self-test ok")
     return 0
 
@@ -539,6 +562,55 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     return stages, found
 
 
+BRANCH_RUNS = 3  # (Stage 305) a branch's newest finished runs looked in for its gate state
+
+
+def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, own=None):
+    """(Stage 305) REF's newest gate state, and its stage's for a pre-land (land/stage-N: stage-N's, at the commit
+    level), joined to this run's: [(branch, run)]. Read from the runs' artifacts: GitHub's cache evicted a branch's
+    state within the hour (10 GB, mostly ccache's saves), so a stage's next push ran every entry its first had passed
+    (2026-12-08, stage-305: 1,723 entries run again of 1,728). LOOKUP, FETCH, JOIN as train_states'; OWN this run."""
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+    fetch = fetch or (lambda run, name, d: gh("run", "download", str(run), "-R", r, "-n", name, "-D", d))
+    own = str(own if own is not None else os.environ.get("GITHUB_RUN_ID", ""))
+
+    def join_default(files):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import gate_cache
+        return gate_cache.union(files)
+    join = join or join_default
+    wanted = [(ref, f"gate-state-{tree}-{level}")]
+    stage = re.match(r"land/(stage-\d+)$", ref)
+    if stage:
+        wanted.append((stage.group(1), f"gate-state-{tree}-commit"))
+    found, files = [], []
+    for branch, name in wanted:
+        runs = lookup(f"repos/{r}/actions/runs?branch={branch}&status=completed&per_page={BRANCH_RUNS + 1}")
+        for run in [w.get("id") for w in (runs.get("workflow_runs") or []) if w.get("id")]:
+            if str(run) == own:
+                continue
+            names = [a.get("name") for a in lookup(f"repos/{r}/actions/runs/{run}/artifacts").get("artifacts", [])
+                     if not a.get("expired")]
+            if name not in names:
+                continue
+            d = os.path.join(outdir, str(run))
+            try:
+                fetch(run, name, d)
+            except Offline as e:
+                print(f"ci: branch-states: {branch}: run {run}'s state not had ({e})", flush=True)
+                break
+            path = os.path.join(d, "gate_cache.json")
+            if os.path.exists(path):
+                found.append((branch, run))
+                files.append(path)
+            break
+    print(f"ci: branch-states: {len(found)} states: " + ", ".join(f"{b} (run {run})" for b, run in found), flush=True)
+    if files:
+        join(files)
+    return found
+
+
 def queue_depth():
     out = 0
     for status in ("queued", "in_progress"):
@@ -558,6 +630,9 @@ def main(argv):
             return 0
         if argv[0] == "train-states" and len(argv) == 4:
             train_states(*argv[1:])
+            return 0
+        if argv[0] == "branch-states" and len(argv) == 5:
+            branch_states(*argv[1:])
             return 0
         if argv[0] == "compare" and len(argv) == 1:
             return compare()

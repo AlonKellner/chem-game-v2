@@ -48,7 +48,7 @@ work in before changing it.
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
   golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
-  entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate on its pre-land's merge.
+  entries in shards, the Godot suite, one verdict), the Linux determinism probe; since Stage 193 a land waits for CI's full gate (Stage 306: the train's, the one full gate a stage has).
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
   verified.
 
@@ -65,10 +65,10 @@ make lab-tests                  # one binary built (chem-tests, chem-tool too), 
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate
-make gates                      # optional (the stage's close is the commit gate and the pre-land; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
+make gates                      # optional (the stage's close is the commit gate; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
-make pre-land                   # (in the background, while the user tests) main merged into a scratch copy, its fast tier, then CI's full gate on it (Stage 193: 15-30 min, waited for)
-make land                       # at the user's sign-off: the branch queued (Stage 276); a conductor lands every queued branch together, merged on main, on one CI full gate (none again where the pre-land's merge passed), halved on a failure; the sessions' records re-made on the train within resolution (Stage 277); LAND_TRAIN=0: one land alone, LAND_CI=0, GitHub down: the local fast tier alone
+make pre-land                   # optional (Stage 306): main merged into a scratch copy, its fast tier, then CI's full gate on it, before the sign-off (15-30 min); for a stage whose merge with main is in doubt
+make land                       # at the user's sign-off: the branch queued (Stage 276); a conductor lands every queued branch together, merged on main, on one CI full gate, the stage's only one (Stage 306; none again where a pre-land's merge passed), halved on a failure; the sessions' records re-made on the train within resolution (Stage 277); LAND_TRAIN=0: one land alone, LAND_CI=0, GitHub down: the local fast tier alone
 make land-status                # (Stage 277) the land queue, the train on its way, the last day's outcomes (every make says its branch's)
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make remote-check AREA=lab      # (Stage 210) the same on GitHub's runners (LTC=, TC=, RE=, ASAN=1; Linux): what would take this machine past 5 min
@@ -117,10 +117,13 @@ make sessions-check             # the sessions against their records, digest for
 4. Records: a stage that says it changes no behaviour leaves every digest as it is. Where a digest moves, the record's readings judge it (`chem_tool bench SESSION --check RECORD`): every reading within its instrument's resolution, the record is made again and the readings that moved go in the stage's TDD; a reading beyond it, or any other golden changed, is a behaviour change: bring the evidence and get the user's approval before re-recording
 5. Docs: the stage's TDD doc (`docs/TDD_NN_<TOPIC>.md`, phase table), its CHANGELOG entry headed `## Unreleased
    (DATE, Stage N; ...)` (not GAME_SPEC's Version line: landing sets both), its lines in `docs/ARCHITECTURE.md`;
-   the commit gate and the pre-land close the stage (Stage 119: the full run is main's verification's, after the land;
+   the commit gate closes the stage (Stage 119: the full run is main's verification's, after the land;
    `make gates` only when the stage wants the long tier or the sanitizers before it lands)
 6. The user tests interactively (or reviews the headless report) and gives pass/fail feedback. Before asking, start
-   `make play-ready` and `make pre-land` in the background and ask once they are done: the user never waits on a build
+   `make play-ready` in the background and ask once it is done: the user never waits on a build. At the sign-off,
+   `make land` (in the background) queues the stage: the train's CI full gate is its one full gate (Stage 306; `make
+   pre-land` is optional). Trust it and go on: a train's failure is fixed on the branch and queued again, no new
+   sign-off; a failure found on main after a land is fixed forward by a new stage, never by a revert
 7. Failing interactive tests become automated tests; fix and re-run until all pass
 
 **No stage is complete without the user's sign-off.**

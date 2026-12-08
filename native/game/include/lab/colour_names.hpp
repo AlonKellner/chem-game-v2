@@ -28,5 +28,8 @@ struct ColourName {
 ColourName colour_name(const CieLab &colour);
 // what the readout says of it: "bluish green, lightness 62"
 std::string colour_words(const ColourName &named);
+// (Stage 288, GAME_SPEC §13.18) what the readout says of a liquid's absorbance: "absorbs most at 510 nm, absorbance
+// 0.42"; "absorbs little" where it reaches 0.01 nowhere from 380 to 780 nm
+std::string peak_words(int peak_nm, double peak_a);
 
 } // namespace lab
