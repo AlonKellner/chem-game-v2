@@ -84,9 +84,10 @@ jobs:
           github-token: ${{ github.token }}
           path: .ci/gate-state
       # (Stage 285) a train's full gate starts from its branches' pre-lands too (their states are artifacts: a cache is
-      # its branch's alone): it runs only what they did not pass on what the train reaches
+      # its branch's alone): it runs only what they did not pass on what the train reaches; (Stage 298) every land's
+      # full gate, a pre-land's too, from the newest passed trains' states as well (main's cache comes later)
       - name: the train's pre-lands' states
-        if: startsWith(github.ref, 'refs/heads/land/train') && inputs.level == 'full'
+        if: startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
@@ -271,9 +272,10 @@ jobs:
           github-token: ${{ github.token }}
           path: .ci/gate-state
       # (Stage 285) a train's full gate starts from its branches' pre-lands too (their states are artifacts: a cache is
-      # its branch's alone): it runs only what they did not pass on what the train reaches
+      # its branch's alone): it runs only what they did not pass on what the train reaches; (Stage 298) every land's
+      # full gate, a pre-land's too, from the newest passed trains' states as well (main's cache comes later)
       - name: the train's pre-lands' states
-        if: startsWith(github.ref, 'refs/heads/land/train') && inputs.level == 'full'
+        if: startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true

@@ -624,6 +624,9 @@ paragraph: a line break inside one reads as a space.
   checked by `git merge-tree`); `tools/ci.py train-states` (`train_stages`, `train_states`) and `tools/gate_cache.py
   union` (a train's gate from its pre-lands' states; gate.yml's step in its plan and verdict jobs); `tools/train.py`'s
   `note_write` (`land/queue.log`).
+- (Stage 298) `tools/ci.py`'s `classify` (a train's run used when its commit landed, `on_main_of`; an open branch's
+  newest pre-land "open") and `train_states` (`RECENT_TRAINS`: the newest passed trains' gate states joined to every
+  land's full gate, `.github/workflows/gate.yml`).
 - (Stage 296) `tools/land.py`'s `recent_outcome` (`OUTCOME_KEEP_S`: a train's outcome kept a day through the
   refresh); `tools/train.py`'s `wait_for(b, since, tip)` with `landed_tip`, `in_queue` and `conductor_runs` (a tip in
   main is a land; a train lost is said).
