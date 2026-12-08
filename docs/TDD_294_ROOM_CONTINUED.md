@@ -17,7 +17,7 @@ bit for bit (§4). What moves is the zoomed picture where a bench's ray lands pa
 | 294.1 | The cause: since Stage 290 the scene's wall is the screen as painted, the panels at 1x beside the zoomed bench | Done |
 | 294.2 | Two walls while zoomed: the room at the view continued past it (a ray from within the view), the screen's own (one from past it); shader, reference, scene | Done |
 | 294.3 | O18 at the view's edge (2x, 4x), its self-test the Stage 290 reading | Done |
-| 294.4 | Records, pass-ab, the GPU, the user's look | In progress |
+| 294.4 | Records, pass-ab, the GPU, the user's look | Gates done; the user's look next |
 
 ## 1. The cause
 
@@ -94,6 +94,12 @@ What the test was not built on, and why:
 
   The worst (0.517 at 2x, 0.507 at 4x) is the same in both: not the wall, but Stage 290's Open item (the room's box
   and faces laid out at the view). What a person sees there is the jar's picture, captured at 1x.
+- **The GPU** (`make screenshots`): O4 fails as on main, the same shots (3_pour_panel 8 visible, 6_monitor_editor 8,
+  14_held 5, 5_crystals, 10_notices and 13_debug 4, 4_boiling 2, 4_infrared and 7_chosen 1). The demo's shots are
+  at 1x, where this stage's scene is main's (no screen's wall, the eleventh vec4's z and w 0 as before): main's
+  failure, as Stage 290 found it (its counts moved with Stages 281, 287, 256 and 293 since).
+- **Gates**: `make gate` ok; the whole lab suite on the runners (`make remote-check AREA=lab`, 7 shards) ok;
+  `test_view.cpp`, `test_supplies.cpp`, `test_walls.cpp` here ok.
 - The shader's budget: 7 lines and one function more (`wall_from`); written out, corner_step +7, relay_step +14
   (`tools/shader_budget.json`, `tools/pass_budget.json` written again).
 
