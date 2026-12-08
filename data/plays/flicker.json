@@ -1,0 +1,98 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 314: a Bunsen's flame puffing in the free lab: at 0.3 open, pictured frames apart (its puffs), near closed, and wide open (its stiff cone, still); pictures (LAB_SHOTS). A picture is taken three frames after it is asked for (chem_lab.cpp): shots four frames apart or more (its puffs five: at 120 Hz four are half a cycle of 15 Hz, a and c the same picture), and four frames before the valve turns.",
+	"steps": [
+		{
+			"to": "menu:experiments",
+			"button": "click"
+		},
+		{
+			"to": "experiment:free_lab",
+			"button": "click"
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "burner",
+				"at": [
+					26,
+					24
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.3
+			}
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "view:fit",
+			"button": "click"
+		},
+		{
+			"frames": 120,
+			"mark": "settled",
+			"shot": "flicker-a"
+		},
+		{
+			"frames": 5,
+			"mark": "puff",
+			"shot": "flicker-b"
+		},
+		{
+			"frames": 5,
+			"mark": "puff",
+			"shot": "flicker-c"
+		},
+		{
+			"frames": 5,
+			"mark": "puff",
+			"shot": "flicker-d"
+		},
+		{
+			"frames": 4
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.05
+			}
+		},
+		{
+			"frames": 90,
+			"mark": "closed",
+			"shot": "flicker-closed-a"
+		},
+		{
+			"frames": 4,
+			"mark": "closed",
+			"shot": "flicker-closed-b"
+		},
+		{
+			"frames": 4
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 1.0
+			}
+		},
+		{
+			"frames": 90,
+			"mark": "open",
+			"shot": "flicker-open-a"
+		},
+		{
+			"frames": 4,
+			"mark": "open",
+			"shot": "flicker-open-b"
+		}
+	]
+}

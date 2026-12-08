@@ -777,6 +777,7 @@ struct Ui::Impl {
 		double param = -1.0;
 		uint64_t hash = 0;
 		flame_field::Field field;
+		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
 	};
 	std::map<std::string, FlameField> flame_fields;
 	std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes; // (Stage 82) and where it spikes
