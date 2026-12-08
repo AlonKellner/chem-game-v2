@@ -25,6 +25,11 @@ inline constexpr int CHANNELS = 4;
 inline constexpr int GRID_X = 16; // across: half its width, from its axis out
 inline constexpr int GRID_Z = 48; // up: its height, from its burner
 inline constexpr int GRID = GRID_X * GRID_Z * CHANNELS; // [z][x][channel]
+// (Stage 314) a flame's cycle (its puffs) as its harmonics over its mean: the n-th's cosine and sine grids at 2 (n - 1)
+// and 2 (n - 1) + 1, its phase nought where its light rises through its mean (so every rung's puff leaves at the same
+// phase, and a shape morphs into the next as the parameter moves)
+inline constexpr int HARMONICS = 3;
+inline constexpr int WAVES = 2 * HARMONICS;
 
 // one rung of a ladder: its parameter, its box (m), its columns over the box (each channel's emission per volume
 // times the path, its own units: a flame's light reads them by its calibration), and what was measured of it
@@ -35,6 +40,10 @@ struct Rung {
 	double stoichiometric_m = 0.0; // the mean height on its axis where its mixture is stoichiometric (Roper's flame height)
 	double steps = 0.0; // the solver's steps
 	std::array<float, GRID> mean{};
+	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics (none where it stands still)
+	// (Stage 314) the share of its fluctuation the first n harmonics hold, n = 1, 2, ... (none: it did not flicker)
+	// (what no harmonic holds: its truncation and its cycles' differences from one another)
+	std::vector<double> captured;
 	float at(int x, int z, int c) const { return mean[static_cast<size_t>((z * GRID_X + x) * CHANNELS + c)]; }
 };
 
@@ -52,13 +61,23 @@ const Kind *kind(const std::string &name);
 struct Field {
 	double half_width_m = 0.0, height_m = 0.0;
 	std::array<float, GRID> grid{};
+	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics, as a rung's
 	float at(int x, int z, int c) const { return grid[static_cast<size_t>((z * GRID_X + x) * CHANNELS + c)]; }
 	// a channel's column at (across, up), shares of the box's half width and height: bilinear between cell centres
 	double read(int c, double across, double up) const;
 	// a channel's columns summed over the box (its share of a cell each), times the cell's area in shares
 	double total(int c) const;
+	// (Stage 314) its grid as it is at `cycles` of its cycle, averaged over the `span` (in cycles) up to it: each
+	// harmonic's turned to its phase at the span's middle and times sinc(pi n span), a closed form of the time
+	// (a span of a whole cycle its mean); no column under nought. Its harmonics none: its mean.
+	Field at_phase(double cycles, double span) const;
 };
 Field at(const Kind &k, double param);
+// (Stage 314) how fast a burner's flame puffs (Hz): its bore's (Cetegen and Ahmed, 1.5 / sqrt(D)), to a 64th of a
+// hertz, so a whole number of cycles fits the pass's 64 s of phase and its wrap is no step
+double flicker_hz(const std::string &kind);
+// a factor sinc(pi x), exact near nought
+double sinc_pi(double x);
 
 // How a burner's flame is drawn (data/flame.json "field"): at `drawn` of its true size, each channel's light an
 // emitter's (`emitter`, none for the hot gas) times `light` pixels of path a unit of its column a metre (its column's
@@ -69,6 +88,7 @@ struct Look {
 	double drawn = 1.0;
 	std::array<double, CHANNELS> light{};
 	std::array<const char *, CHANNELS> emitter{};
+	std::array<double, CHANNELS> luminance{}; // (Stage 314) each emitter's luminance (none for the hot gas)
 };
 const Look &look(const std::string &kind);
 // the cone a flame was before (Stage 82): its volume (m^3) at a parameter, and its light's share that was soot's

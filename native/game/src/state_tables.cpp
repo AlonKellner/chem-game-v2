@@ -273,6 +273,12 @@ Record<Item> make_item_record() {
 		};
 		f.push_back(std::move(spirit));
 	}
+	// (Stage 302) a spirit burner's account of its heat, J: written where any is
+	f.push_back(tuple<Item>("spirit_heat", { num<Item>("released", IN(spirit.released_j)), num<Item>("vessel", IN(spirit.vessel_j)), num<Item>("plume", IN(spirit.plume_j)),
+										   num<Item>("light", IN(spirit.light_j)) })
+			.when([](const Item &x) { return x.spirit.released_j != 0.0 || x.spirit.vessel_j != 0.0 || x.spirit.plume_j != 0.0 || x.spirit.light_j != 0.0; })
+			.since(302)
+			.not_digested());
 	f.push_back(flame_load());
 
 	// out of the world (Stage 61); poured (Stage 47); standing in a vessel (Stage 71); its wall (Stage 53)
@@ -701,6 +707,7 @@ Record<chem::Edge> make_edge_record() {
 			.checked([](const E &e, std::string &why) { return e.age >= 0.0 || (why = "the save holds a gradient's age that is none", false); }));
 	f.push_back(truth<E>("frozen", EDGE(frozen)).since(61));
 	f.push_back(whole<E>("off", EDGE(off)).when([](const E &e) { return e.off != 0; }).since(266)); // (Stage 266, as a cell's)
+	f.push_back(whole<E>("exhaust", EDGE(exhaust)).when([](const E &e) { return e.exhaust >= 0; }).since(302)); // (Stage 302: a burner's, H10 off)
 	// (Stage 79's bits, read only: a save from before Stage 94) its ends at a foot; with none, at the top
 	f.push_back(custom<E>(
 		"foot", {}, schema::INTEGER, [](const E &) { return false; }, [](const E &, const Ctx &) { return json(0); },

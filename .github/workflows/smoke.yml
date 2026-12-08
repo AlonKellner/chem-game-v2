@@ -248,10 +248,6 @@ jobs:
           set +o pipefail
           cmake --build native/build -j 4 -- -k 0 2>&1 | grep -E ' error|FAILED' | head -200; [ "${PIPESTATUS[0]}" = 0 ]
           make native PICTURES=0 JOBS_EXT=4
-      - uses: actions/cache/save@v4
-        if: always()
-        with:
-          path: ~/.cache/chem-game-v2/ccache
-          key: ccache-ext-linux-${{ github.sha }}
+      # (Stage 308) not saved: main's gate saves the extension's cache (gate.yml's godot job)
       - name: suite
         run: SKIP_BUILD=1 ./run_tests_parallel.sh || { cat /tmp/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }

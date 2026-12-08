@@ -559,6 +559,7 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	owed = 0.0;
 	message.clear();
 	refresh();
+	show_as_made(); // (Stage 302)
 	choose_only(-1);
 	draft = Draft{};
 	rung.clear();

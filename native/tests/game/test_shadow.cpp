@@ -4,6 +4,7 @@
 #include "lab/a11y.hpp"
 #include "lab/journal.hpp"
 #include "lab/lab.hpp"
+#include "lab/notebook.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/screen_replay.hpp"
 #include "lab/shadow.hpp"
@@ -642,4 +643,54 @@ TEST_CASE("shadow sides: the keys act on the half last pointed at, or chosen by 
 	CHECK_MESSAGE(replay->verify(), replay->difference());
 	CHECK(item(replay->ui().lab(), "cold").col != 10);
 	CHECK(item(*replay->ui().lab().ideal(), "cold").col == item(replay->ui().lab(), "cold").col);
+}
+
+TEST_CASE("shadow reports: an expression reads the pair's ideal lab by \"ideal.\", a notebook function the ideal lab's notebook (one lab's a call); with no pair it has none now; a bench's shadow \"show\" opens the screen on the ideal lab, or both side by side (Stage 302)") {
+	auto l = open(bench(R"("shadow": {"preset": "no_losses"},)"));
+	ok(*l, R"({"do": "record", "item": "hot", "what": "celsius"})");
+	ok(*l, R"({"do": "wait", "seconds": 300})");
+	ok(*l, R"({"do": "record", "item": "hot", "what": "celsius"})");
+	const lab::LabView view = l->view();
+	REQUIRE(view.ideal != nullptr);
+	const double real = item(*l, "hot").celsius, ideal = item(*l->ideal(), "hot").celsius;
+	double v = 0.0;
+	std::string why;
+	REQUIRE_MESSAGE(lab::evaluate("ideal.hot.celsius", view, v, why), why);
+	CHECK(v == ideal);
+	REQUIRE_MESSAGE(lab::evaluate("ideal.hot.celsius - hot.celsius", view, v, why), why);
+	MESSAGE("five minutes: the real beaker at " << real << " C, the ideal one at " << ideal << " C");
+	CHECK(v == doctest::Approx(ideal - real));
+	CHECK(v > 1.0);
+	// the notebooks: each lab's own records (every record given to both)
+	REQUIRE_MESSAGE(lab::evaluate("least(hot.celsius)", view, v, why), why);
+	CHECK(v == doctest::Approx(real));
+	REQUIRE_MESSAGE(lab::evaluate("least(ideal.hot.celsius)", view, v, why), why);
+	CHECK(v == doctest::Approx(ideal));
+	REQUIRE_MESSAGE(lab::evaluate("last(ideal.hot.celsius) - last(hot.celsius) + count(ideal.hot.celsius)", view, v, why), why);
+	CHECK(v == doctest::Approx(ideal - real + 2.0));
+	CHECK_FALSE(lab::evaluate("at(hot.celsius, ideal.hot.celsius, 50)", view, v, why));
+	CHECK(why.find("one lab's notebook") != std::string::npos);
+	// no pair: the ideal lab has none now
+	auto alone = lab::Lab::open(bench(), why);
+	REQUIRE(alone != nullptr);
+	CHECK_FALSE(lab::evaluate("ideal.hot.celsius", alone->view(), v, why));
+	CHECK(why.find("has none now") != std::string::npos);
+	CHECK(alone->view().ideal == nullptr);
+	// "show": the screen opens on it
+	lab::Pupil both = screen_on(bench(R"("shadow": {"preset": "no_losses", "show": "both"},)"));
+	CHECK(both.ui->side_screen(0) != nullptr);
+	CHECK(json::parse(both.ui->screen_work()).value("sides_shown", false));
+	std::string no;
+	REQUIRE_MESSAGE(both.click("shadow:both", no), no); // (one screen again: a reset keeps it so)
+	both.frames(2);
+	REQUIRE_MESSAGE(both.click("reset", no), no);
+	both.frames(2);
+	CHECK(both.ui->side_screen(0) == nullptr);
+	lab::Pupil shown = screen_on(bench(R"("shadow": {"preset": "no_losses", "show": "ideal"},)"));
+	CHECK(shown.ui->side_screen(0) == nullptr);
+	CHECK(json::parse(shown.ui->screen_work()).value("ideal_shown", false));
+	lab::Pupil plain = screen_on(bench(R"("shadow": {"preset": "no_losses"},)"));
+	CHECK(plain.ui->side_screen(0) == nullptr);
+	CHECK_FALSE(json::parse(plain.ui->screen_work()).value("ideal_shown", false));
+	CHECK_FALSE(lab::Lab::open(bench(R"("shadow": {"preset": "no_losses", "show": "sideways"},)"), why));
 }

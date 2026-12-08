@@ -406,7 +406,7 @@ TEST_CASE("settings: the presets' tab: each preset a row inside the panel; one p
 	CHECK(p.drawn("set: all off"));
 	p.click("settings:knobs:heat");
 	p.frames(2);
-	CHECK(p.drawn("heat (5)"));
+	CHECK(p.drawn("heat (6)")); // (Stage 302: H10 joins no_losses)
 	p.click(std::string("settings:knobs:") + lab::knobs::PRESETS_TAB);
 	p.frames(2);
 	p.click("settings:preset:no_losses");

@@ -1121,6 +1121,9 @@ LabView Lab::view() const {
 	for (ItemView &v : out.supplies) {
 		v.table = &table;
 	}
+	if (const Lab *i = ideal(); i != nullptr) { // (Stage 302) a pair's ideal lab, as a report reads it
+		out.ideal = std::make_shared<const LabView>(i->view());
+	}
 	return out;
 }
 

@@ -259,3 +259,72 @@ TEST_CASE("knobs: a lab with a massless wall and an isothermal vessel, saved mid
 	}
 	CHECK(loaded->digest() == l->digest());
 }
+
+namespace {
+
+// (Stage 302) a spirit burner's account of its heat, kJ: released, into the vessel, its plume's, its light's
+struct Account {
+	double released = 0.0, vessel = 0.0, plume = 0.0, light = 0.0;
+};
+Account account(const lab::Lab &l) {
+	const lab::LabView v = l.view();
+	const auto at = std::find_if(v.items.begin(), v.items.end(), [](const lab::ItemView &x) { return x.id == "lamp"; });
+	REQUIRE(at != v.items.end());
+	return Account{ at->released_kj, at->vessel_kj, at->plume_kj, at->light_kj };
+}
+
+} // namespace
+
+TEST_CASE("knobs: with a burner's hot exhaust off too, its gases give the flask their heat before they leave: with no losses the flask takes all but a tenth of what its burning released; the burner's account adds up and is saved (Stage 302)") {
+	const json bench_json = json::parse(read("data/benches/combustion.json"));
+	json ideal_json = bench_json, losses_json = bench_json;
+	ideal_json["knobs"] = { { "burner.losses", false }, { "burner.exhaust", false }, { "loss.room", false }, { "wall.capacity", false } };
+	losses_json["knobs"] = { { "burner.losses", false }, { "loss.room", false }, { "wall.capacity", false } };
+	auto ideal = open(ideal_json.dump());
+	auto losses = open(losses_json.dump());
+	auto as_is = open(bench_json.dump());
+	for (lab::Lab *l : { ideal.get(), losses.get(), as_is.get() }) {
+		ok(*l, R"({"do": "heat", "burner": "lamp", "vessel": "flask"})");
+		ok(*l, R"({"do": "light", "burner": "lamp"})");
+		wait(*l, 120.0);
+		CHECK_FALSE(l->failed());
+	}
+	const Account i = account(*ideal), h = account(*losses), r = account(*as_is);
+	MESSAGE("two minutes: the flask took " << 100.0 * i.vessel / i.released << " % of what the ideal burner released (exhaust cooled), " << 100.0 * h.vessel / h.released
+										   << " % with its exhaust hot, " << 100.0 * r.vessel / r.released << " % as it is (plume " << 100.0 * r.plume / r.released << " %, light "
+										   << 100.0 * r.light / r.released << " %)");
+	for (const Account &a : { i, h, r }) {
+		CHECK(a.released > 1.0);
+		CHECK(a.vessel > 0.0);
+		CHECK(a.vessel + a.plume + a.light < a.released); // (its gases and its own parts take the rest)
+	}
+	CHECK(i.vessel / i.released > 0.85);
+	CHECK(i.vessel / i.released > h.vessel / h.released + 0.1); // (the exhaust's heat, kept)
+	CHECK(item(*ideal, "flask").celsius > item(*losses, "flask").celsius + 1.0);
+	CHECK(i.plume == 0.0);
+	CHECK(i.light == 0.0);
+	CHECK(r.plume > 0.0);
+	CHECK(r.light > 0.0);
+	// saved mid-burn and loaded: the same lab, its account with it
+	std::string why;
+	auto loaded = lab::Lab::load(ideal->save(), why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	CHECK(loaded->digest() == ideal->digest());
+	for (lab::Lab *l : { ideal.get(), loaded.get() }) {
+		wait(*l, 10.0);
+	}
+	CHECK(loaded->digest() == ideal->digest());
+	CHECK(account(*loaded).vessel == account(*ideal).vessel);
+	CHECK(account(*loaded).released == account(*ideal).released);
+	// the exhaust's knob set on at the bench is a lab with none, digest for digest
+	json on_json = bench_json;
+	on_json["knobs"] = { { "burner.exhaust", true } };
+	auto on = open(on_json.dump());
+	auto none = open(bench_json.dump());
+	for (lab::Lab *l : { on.get(), none.get() }) {
+		ok(*l, R"({"do": "heat", "burner": "lamp", "vessel": "flask"})");
+		ok(*l, R"({"do": "light", "burner": "lamp"})");
+		wait(*l, 30.0);
+	}
+	CHECK(on->digest() == none->digest());
+}

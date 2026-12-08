@@ -677,6 +677,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.lit = m.spirit_lit(item);
 		v.capped = item.spirit.capped;
 		v.striking = item.spirit.struck > 0;
+		v.released_kj = item.spirit.released_j * 1e-3; // (Stage 302)
+		v.vessel_kj = item.spirit.vessel_j * 1e-3;
+		v.plume_kj = item.spirit.plume_j * 1e-3;
+		v.light_kj = item.spirit.light_j * 1e-3;
 		if (v.lit) {
 			// (Stage 313) what it burns, a share of what its wick gives: its flame's size
 			const double kg_mol = static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-9;

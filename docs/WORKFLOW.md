@@ -146,7 +146,12 @@ repository.
   marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
   sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
   instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
-  `make pre-land APPROVED=1` on the branch). The train's fast tier runs here (if the machine's slots are free within a minute,
+  `make pre-land APPROVED=1` on the branch). (Stage 310) **An experiment played in parts** (`bench/verify/parts.json`)
+  has its points checked on the train's build where its merge put them in doubt (no side has both the merged points
+  and the merged lab: `land.parts_in_doubt`): its parts side by side (about 100 s); where one does not hold, its
+  golden record and points are made again and its pace parts (`Stage N: alum's points and pace parts made again on
+  the merged build`), the record held within its readings' resolutions, else the branch is left out (`records`). A
+  pre-land does the same. The train's fast tier runs here (if the machine's slots are free within a minute,
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
@@ -191,6 +196,10 @@ repository.
   land forgot that record before the land's waiter had read it, and the waiter slept for ever. The waiter also takes
   a queued tip that is already in main as landed. If the branch is out of the queue, no conductor runs and no outcome
   has been written, two polls running, it says the train was lost and returns 1: make land again.
+- (Stage 334) **The conductor runs main's newest tools.** After each train it compares its own modules
+  (`tools/train.py`, `tools/land.py`, `OWN_TOOLS`) in the main checkout with those it started on; where a land changed
+  one, it lets its lock go and starts again on them in its own process (`os.execv`: its log and session kept). Before,
+  it ran the tools it started with for as long as the queue held a branch.
 - (Stage 318) **No branch stops the train, and a stopped train is said.** A branch whose CHANGELOG the lint refuses
   once its version is given leaves the train with "version" (its waiter says so); the pre-land gives its merge that
   version first, so it fails there. The conductor tries an error once more, and ends the train's waits ("stopped")
@@ -214,10 +223,20 @@ repository.
   --most`): a wait that would pass CI's finish is refused, at once or as it grows, and the train goes to CI (the user:
   the local queue never longer than CI's run). Main's full gate runs after the land on CI, as for every land.
   `LAND_HERE=0`: CI always.
+- (Stage 309) **A second train stacks on the first.** While a train is gated, the branches queued since are made a
+  train on its tip (`.claude/worktrees/train2`, `land/train2`) and gated at once; it lands after the first, on its
+  tip. Where the first does not land, the stacked train's wait ends, its CI run is cancelled and its branches are
+  queued again (a hint in their records). One stacked train at most, gated on CI alone (never Stage 307's gate here beside the first's); `LAND_STACK=0` one at a time.
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
   a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
   run as used when its commit landed, and reports an open branch's newest pre-land apart ("open").
+- (Stage 308) **CI's shape.** `main.yml`'s full gate and sanitizers' tier queue apart (`main-full`, `main-asan`): a
+  land's full gate never waits for the sanitizers of the land before it. Main's compiler caches are saved once in four
+  hours a tree (the probe and the smoke restore only): a branch's gate state is no longer evicted within the hour. On
+  CI a full gate takes a commit gate's pass (`GATE_ANY_LEVEL`: the same key), so a stage's pushes pay its land's gate
+  ahead. CI's plan cuts by each entry's median seconds there (`GATE_PLAN_COST=median`), three cores a runner, up to
+  twelve shards of 300 s.
 - (Stage 299) **A long play in parts, the rest left to main.** An experiment in `bench/verify/parts.json` (alum: 4) has
   its strict run split at points its golden record's run stood at (`bench/verify/ID.points.jsonl`, taken in a step's
   wait where one step is most of the CPU), its parts run side by side: `verify_golden.ID.K`, `pace_ID.K`, the

@@ -639,6 +639,7 @@ struct Ui::Impl {
 	std::array<std::unique_ptr<Ui>, 2> face_ui;
 	Ui *face_screen(int k);
 	void show_sides(bool on);
+	void show_as_made(); // (Stage 302) a pair as its bench's "shadow" says it opens
 	const DrawList &draw_face(int k, bool flat_asked);
 	const OpticsScene &optics_face(int k, bool flat_asked);
 	void draw_lab(); // what draw() paints of the lab (Ui::draw: a screen not side by side, or a half's face)
@@ -794,6 +795,7 @@ struct Ui::Impl {
 		double param = -1.0;
 		uint64_t hash = 0;
 		flame_field::Field field;
+		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
 	};
 	std::map<std::string, FlameField> flame_fields;
 	std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes; // (Stage 82) and where it spikes

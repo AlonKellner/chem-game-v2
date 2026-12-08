@@ -421,6 +421,8 @@ auto Ui::Impl::press(float x, float y) -> void {
 				json c = json::parse(paired);
 				c["do"] = "shadow";
 				act(c);
+			}
+			if (lab->ideal() != nullptr) { // (Stage 302: a bench's pair too, whatever its "show" opened it on)
 				show_ideal(were_ideal);
 				show_sides(were_sides);
 			}

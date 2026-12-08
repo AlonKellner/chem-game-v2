@@ -1,0 +1,53 @@
+{
+	"format": "chem-bench/2",
+	"note": "A thermometer's lag, the real lab beside its ideal lab (GAME_SPEC §13.20, Stage 302): data/benches/thermometer.json's mercury thermometer and its beaker of 220 g of water at 60 C, made a pair at once with the knob probe.capacity off in the ideal lab (a massless thermometer: it takes no heat and reads at once what its bulb touches) and shown side by side. Stood in the hot water, the real thermometer climbs over a minute and more; the ideal one reads the water at once.",
+	"seed": 302,
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "thermo",
+			"kind": "vessel",
+			"glassware": "thermometer",
+			"volume_ml": 0.6,
+			"wall": "glass",
+			"wall_g": 0.5,
+			"at": [
+				20,
+				18
+			],
+			"label": "a mercury thermometer"
+		},
+		{
+			"id": "hot",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"celsius": 60,
+			"at": [
+				32,
+				23
+			],
+			"label": "hot water",
+			"contents": {
+				"water": {
+					"g": 220
+				}
+			}
+		}
+	],
+	"shadow": {
+		"knobs": {
+			"probe.capacity": false
+		},
+		"show": "both"
+	}
+}
