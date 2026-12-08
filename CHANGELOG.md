@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 298; CI's land gates counted right and started from the last land)
+## 0.298.0 (2026-12-08, Stage 298; CI's land gates counted right and started from the last land)
 
 - `docs/TDD_298_PRELAND_WASTE.md`. Tooling only: every digest, record and session as it was.
   - **`tools/ci.py usage` counts a land's gates right.** A train's run is used when its commit landed. It had been
