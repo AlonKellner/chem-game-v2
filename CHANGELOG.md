@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 297; potassium sulfate and its acid salt: alum's film dries)
+## 0.318.2 (2026-12-08, Stage 297; potassium sulfate and its acid salt: alum's film dries)
 
 - `docs/TDD_297_POTASSIUM_SULFATE.md` (GAME_SPEC §8, "A solution dried out", "One solver a simulation"; §9;
   docs/DATA_SOURCES.md, "Potassium sulfate and potassium hydrogen sulfate"). A behaviour change, approved by the user.
