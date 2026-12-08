@@ -2652,6 +2652,38 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   (H3). Saved (the cell's `brim` and `spill_to`, the vessel's `coat`) and digested; a lab
   in which nothing ever went over a brim saves and digests as before.
 
+**The floor and its puddles** (Stage 265; `docs/TDD_265_PUDDLES.md`; R-LIQ-4; asked for by the user, 2026-12-08:
+"The puddles should appear at lab 'floor' ... one grid square above [the bottom of the screen] ... Items may not be
+placed below that point, it's the lowest point of the lab. The floor itself should be a solid thing ... distinct from
+the walls"; puddles "as if they are ... vessels of their own ... They should still merge upon contact").
+- **The floor** is the bench's top: a solid plate across the bench, its top one square over the grid's bottom (the
+  bottom row is the plate's), the lowest place of the lab. Everything standing on the bench stands on it; nothing is
+  placed under it (a footprint's bottom row is the plate's, as the stand's room under a vessel's foot always was).
+  Seen: a solid of its own (a grey metal plate, darker than the walls and unruled), in the optical pass as any
+  opaque body.
+- **A puddle is a cell of its own**, made where liquid first lands on the floor (a vessel's coat cell's way, Stage
+  264): its own matter, its temperature, its reactions, its vapour given to the room's air through its own surface.
+  What lands on the floor lands in the puddle under the place it lands at, or makes one there: a rivulet's end at a
+  vessel's foot (at its right silhouette), what falls from a raised vessel's foot, what was in the air when the
+  vessel under it was taken away (under where it was), and a cell's spill with no place of its own (the floor's
+  middle). The world's spill (the tray, §6) is what is left when there is no floor to land on.
+- **Its shape: a pancake** (§11 Surface, Stage 165's pool): as thick as its liquid's puddle, `2 l sin(θ/2)` (water:
+  1.7 mm), its rim the law's arc, round, its volume what it holds; the floor wets as dry glass does (its angle the
+  liquid's on dry glass: a design choice, TDD_265 Open). At its true size (decision 2 of the liquids' track): a water
+  puddle is a pixel thick at the bench's zoom, four at 4x.
+- **Two puddles that touch merge at once**: all of one moves into the other (one `transfer`), at the centre their
+  volumes weigh to, and the emptied cell is free for the next puddle. Their matter meets as it would (a reaction runs
+  from that step). A bench holds at most 16 puddles (a design number); one more joins the nearest instead.
+- **A merge is drawn as it happens** (the user, 2026-12-08: "the merger should animate them from two separate puddle
+  shapes into one puddle shapes, interpolating their colors"): the lab keeps what each was (its centre, its size,
+  what it was made of) and when they merged; for 0.5 s of the lab's time (a design number) each is drawn moving from
+  its own place and size to the merged one's, made of a share of its own matter and of the merged puddle's that goes
+  over to the merged one's (so its colour goes over as its concentrations do), a closed form of the time since the
+  merge; at its end, one puddle. Nothing jumps at any speed of the clock (R-LIQ-8).
+- **Kept.** Every quantum is in a vessel, on its wall, in the air, in a puddle or in the tray (M1, E1); a merge moves
+  every quantum and no energy is made (M1, E1). Saved (each puddle's cell, place, and recent merges) and digested; a
+  lab in which nothing ever reached the floor saves and digests as before.
+
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a
 little of one temperature (one cell, §5). What is not uniform is a thin boundary layer against the hot floor,
