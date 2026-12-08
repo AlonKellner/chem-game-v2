@@ -623,6 +623,14 @@ public:
 	std::optional<Reason> refusal() const;
 	// the id of the last copy taken out of Supplies (Stage 61; none: empty)
 	std::string last_taken() const;
+	// (Stage 300, GAME_SPEC §13.20) a pair's ideal lab: this lab with a preset's knobs off, given every command this one
+	// is given and run to its clock (the command `shadow` makes it); null where this lab is no pair's
+	const Lab *ideal() const;
+	// (Stage 300) the ideal lab's reason for refusing the last command; none where it took it, was not given it, or there
+	// is no ideal lab
+	std::optional<Reason> ideal_refusal() const;
+	// (Stage 300) how the ideal lab was made: its `shadow` command's "preset" and "knobs", as JSON; "" where there is none
+	std::string shadow_made() const;
 
 	// the lab's state, opaque outside it (Stage 177: named, not complete, so the lab's own records can name it)
 	struct Impl;

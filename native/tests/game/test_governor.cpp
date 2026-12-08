@@ -247,6 +247,91 @@ TEST_CASE("governor: O34's self-test: it fires on Stage 187's rule, a CPU's part
 	MESSAGE(b);
 }
 
+// (measured, data/plays/viewer.json governed after Stage 293: the view come to rest, its frames 34, 30, 28, 26, 44 ms,
+// then 13 whatever the budget, the CPU's part 10 throughout; the budget halved at the third, held at a half to four
+// fifths for 64 frames, the pixels settled some 17 frames later than at the ceiling)
+TEST_CASE("governor: O34 after a heavy spell that ends by itself: the room's view come to rest is back at its ceiling, not held at the spell's cut; a cut that buys its frames kept (Stage 303)") {
+	struct Load {
+		const char *what;
+		double base_ms, per_k, cpu_ms, heavy_ms;
+	};
+	const Load loads[] = {
+		{ "the room's view come to rest: 32 ms, then 13 whatever the budget, the CPU's 10", 13.0, 0.0, 10.0, 32.0 },
+		{ "the same, a little in its rays", 13.0, 0.003, 10.0, 32.0 },
+		{ "a bench come to rest after a pour: 30 ms, then 4 + 0.01 a thousand points, the CPU's 3", 4.0, 0.01, 3.0, 30.0 },
+		{ "a spell, then a stir whose rays cost: 4 + 0.03, the CPU's 3", 4.0, 0.03, 3.0, 30.0 },
+		{ "a spell, then the stood tubes seen close", 28.0, 0.155, 10.0, 90.0 },
+	};
+	for (const Load &l : loads) {
+		CAPTURE(l.what);
+		CHECK(lab::check_governor(lab::Governor(CEILING), l.base_ms, l.per_k, l.cpu_ms, 600, 120, 1, 0.0, 5, l.heavy_ms) == "");
+	}
+	// the view's rest itself, its frames as measured: back at the ceiling within a tenth of a second of the cut (the
+	// GPU's run under Stage 293's rules: not within the 70 frames of the mark); without the retry, not within half a
+	// second
+	const double rest[] = { 34.0, 30.0, 28.0, 26.0, 44.0 };
+	const auto back = [&](lab::Governor::Rules rules) {
+		lab::Governor g(CEILING, lab::Governor::TARGET_MS, rules);
+		bool cut = false;
+		for (int i = 0; i < 240; ++i) {
+			g.frame(i < 5 ? rest[i] : 13.0, 10.0);
+			cut = cut || g.points() < CEILING;
+			if (cut && g.points() >= CEILING) {
+				return i + 1;
+			}
+		}
+		return -1;
+	};
+	// (found on the GPU) a retry is not a raise: after rests retried one after another, a real load's cut and the load
+	// gone, its kept frames raise it as before (a retry counted as a raise doubled the wait at each cut after it, and the
+	// room's view stayed at 245,000 through 150 frames that kept the target)
+	lab::Governor::Rules credits;
+	credits.falls = false;
+	const auto light_after = [&](lab::Governor::Rules rules, int rests) {
+		lab::Governor r(CEILING, lab::Governor::TARGET_MS, rules);
+		for (int c = 0; c < rests; ++c) {
+			for (int i = 0; i < 45; ++i) {
+				r.frame(i < 5 ? rest[i] : 13.0, 10.0);
+			}
+		}
+		double points = r.points();
+		for (int i = 0; i < 120; ++i) {
+			points = r.frame(std::max(2.0 + 0.1 * points / 1000.0, 3.0), 3.0);
+		}
+		REQUIRE(points < 0.5 * CEILING);
+		int up = -1;
+		for (int i = 0; i < 1000 && up < 0; ++i) {
+			up = r.frame(5.0, 3.0) >= CEILING ? i + 1 : -1;
+		}
+		return up;
+	};
+	const int fresh = light_after({}, 0), rested = light_after({}, 6);
+	MESSAGE("a real load's cut, the load gone: back at the ceiling in " << fresh << " light frames; after six rests retried, " << rested);
+	CHECK(fresh > 0);
+	CHECK(rested > 0);
+	CHECK(rested <= 1.2 * fresh); // (a retry counted as a raise: 301 against 208)
+	const int now = back({}), then = back(credits);
+	MESSAGE("after the view came to rest, back at the ceiling at frame " << now << " (crediting the cut with the fall: " << then << ")");
+	CHECK(now > 0);
+	CHECK(now <= 14);
+	CHECK((then < 0 || then > 60));
+	// a steady load whose rays cost: its cut kept (its frames fell by what the cut buys, no more)
+	lab::Governor s(CEILING);
+	double points = s.points();
+	for (int i = 0; i < 240; ++i) {
+		points = s.frame(std::max(4.0 + 0.1 * points / 1000.0, 3.0), 3.0);
+	}
+	CHECK(points < 0.5 * CEILING);
+}
+
+TEST_CASE("governor: O34's self-test: it fires on a governor that credits a cut with the frames' own fall, after the room's view came to rest (Stage 303)") {
+	lab::Governor::Rules credits;
+	credits.falls = false;
+	const std::string a = lab::check_governor(lab::Governor(CEILING, lab::Governor::TARGET_MS, credits), 13.0, 0.0, 10.0, 600, 120, 1, 0.0, 5, 32.0);
+	CHECK(a.rfind("O34", 0) == 0);
+	MESSAGE(a);
+}
+
 TEST_CASE("governor: O34 under a load that misses every other frame: a zoomed bath re-coloured at each lab step and at rest between is lowered, as a steady load is (Stage 216)") {
 	// (measured on the M3 Pro after Stage 201, Le Chatelier's bath seen close: a lab step's frame some 60 ms at 150k
 	// points and 25 at 38k, the frame between some 5 ms whatever the budget)

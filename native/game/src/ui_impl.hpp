@@ -615,6 +615,20 @@ struct Ui::Impl {
 	OpticsScene scene;
 	float phase_was = -1.0f; // (Stage 233) the phase the last frame drew at
 	std::string message;
+	// (Stage 300, GAME_SPEC §13.20) a pair's toggle: the ideal lab drawn (where the lab has one), and what the lab not shown
+	// last refused (said when it is shown)
+	bool ideal_shown = false;
+	std::string message_hidden;
+	// the lab drawn: the ideal lab where it is shown, else the lab
+	const Lab &seen() const {
+		const Lab &l = *lab;
+		return ideal_shown && l.ideal() != nullptr ? *l.ideal() : l;
+	}
+	bool showing_ideal() const { return ideal_shown && lab && lab->ideal() != nullptr; }
+	void show_ideal(bool on); // the toggle: the lab drawn, its refusal said
+	static Rect shadow_rect(int k) { return Rect{ VIEWED.x + 6 + 90 * static_cast<float>(k), VIEWED.y + 6, 84, 28 }; } // "real", "ideal"
+	void set_ideal(const std::string &preset); // (the settings' presets: the pair made, or ended where it is this one's)
+	void paint_shadow();
 	double speed = 1.0;
 	bool paused = false;
 	bool check_every_step = false;
@@ -1790,7 +1804,10 @@ struct Ui::Impl {
 	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128, VIEWED.y + 6, 52, 28 }; }
 	bool view_button_shown() const { return zoomed(); }
 	bool fit_button_shown() const { return vw != default_view(); }
-	bool view_buttons_at(float x, float y) const { return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)); }
+	bool view_buttons_at(float x, float y) const {
+		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||
+				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y))); // (Stage 300: a pair's toggle)
+	}
 	static Rect empty_rect() { return Rect{ TRASH.x + TRASH.w - 70, TRASH.y + 4, 64, 24 }; } // the trash's "empty" (Stage 38)
 	static Rect pour_slider() { return Rect{ PANEL.x + 30, PANEL.y + 84, PANEL.w - 60, 18 }; }
 	static Rect pour_button() { return Rect{ PANEL.x + 30, PANEL.y + 118, 180, 36 }; }

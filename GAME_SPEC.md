@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.298.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.318.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3290,7 +3290,13 @@ of every ray through its area, and its colour is their average (a box filter).
     a frame its CPU's part explains lowers nothing. The cut is judged by the frames after it that
     still miss (eight, after the two that are still the budget's before it: Stage 293), taken back
     and held where it bought under a quarter of what it would buy a frame that is all rays; a hold
-    ends where the frames grow half again (a new load). Raised by a quarter after
+    ends where the frames grow half again (a new load). Where the frames after a cut fell by all it
+    could buy a frame that is all rays, down to their CPU's part (their median past it under a
+    quarter of what the frames before the cut took past theirs), the GPU hides under the CPU and
+    they cannot tell whether the cut or the load's own fall brought them there: the budget before
+    the cut is tried again at once, judged as a probe (Stage 303, `docs/TDD_303_GOVERNOR_FALL.md`:
+    the room's view come to rest, its frames 26 to 44 ms and then 13 at a CPU's 10 whatever the
+    budget, was held at a half to four fifths for 64 frames while its pixels settled). Raised by a quarter after
     eight frames that keep it, the wait doubled when a raise is soon missed and halved when one
     holds. Frames no cut answers (kept, or missed at the floor or held) count toward a raise as
     well; where any of them missed, the raise is judged by what frames take past their CPU's part
@@ -6749,6 +6755,45 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Later**: a bath's set point of its own (H6 at another temperature); an area of the bench as a knob's scope; model
   knobs and shadow labs (T-KNOB-2, -3).
 
+### 13.20 The shadow lab: theory beside reality
+
+(Stage 300, `docs/TDD_300_SHADOW_LAB.md`; the roadmap's T-KNOB-3, R-KNOB-3; the user, 2026-12-08: "a live shadow lab
+... two modes: toggle, and side by side, the two views in perfect sync".) The same bench run twice at once: the lab as
+it is (the real lab) and the same lab with a preset's knobs off (the ideal lab, §13.19), so that what a calculation
+assumes and what happens are seen apart on one experiment, gesture for gesture.
+
+- **A pair, one lab**: the ideal lab is the real lab's own (`Lab::ideal`), made by the command
+  `shadow {preset?, knobs?}` (journalled) as a copy of the real lab where it stands, the preset's knobs and the knobs
+  given set on it as `preset` and `knob` set them; made again by another `shadow` (the ideal from here), ended by
+  `shadow {off: true}`. A bench may begin as a pair: its `"shadow": {"preset": ..., "knobs": ...}`, made after its
+  setup. A preset or a knob unknown is refused (`no_such_preset`, `shadow_knobs`). An ideal lab has no ideal lab
+  of its own (`shadow` is never given to it).
+- **One input**: every command the real lab is given, the ideal lab is given after it, the same text, whatever the
+  real lab made of it: each lab its own verdict, and the screen says a refusal on its own lab's screen
+  (`Lab::ideal_refusal`). Not given it: a wait (`wait`, `wait_until`: each lab's own clock follows the pair's, below),
+  `shadow` itself, and a command addressed to one lab by its `"lab": "real"` or `"ideal"` (the `knob` and `preset`
+  commands take one: a knob is a lab's own; given to the ideal lab without it, refused with `no_ideal_lab` where
+  there is none).
+- **One clock**: after every command and every run, the lab behind runs to the other's clock, its last step cut to
+  end there: the real lab's run is the frame's (its steps, its rings, its budget, §13.1), and the ideal lab follows it
+  tick for tick; a command that took one lab to a step boundary (§13, at most a step) takes the other to the same
+  tick. Each lab chooses its own steps (§3): the same time, not the same steps.
+- **Saved, copied and digested as one**: a pair's save holds the ideal lab's save and how it was made (its bench's
+  `shadow`, since 300); its copy copies both; its digest reads the ideal lab's digest. A lab that never had an ideal
+  lab is saved and digested as before. So the journal, a replay, a resume point and a screen replay (§13.9) carry the
+  pair with nothing of their own: each command the journal gives is given to the pair, each run run by it.
+- **Toggle** (on the screen): while the lab is a pair, the room's corner shows "real | ideal"; the one pressed is the
+  one drawn (`screen:real`, `screen:ideal`; the keyboard's as any button's, §13.18). The other runs on unseen. What is
+  drawn, read, poured by hand and said in the readout is the shown lab's; a gesture's command goes to both. The
+  tutorial, the notebook's records and the report read the real lab. The choice is the screen's work (a resume point
+  holds it). In the settings' presets tab, each preset's "as ideal" makes the pair; "no ideal" ends it; while a pair
+  stands, the knobs' rows set the shown lab's.
+- **D32** (§18): a pair's clocks are one and its input one: after every command and every run, the ideal lab's clock
+  is the real lab's, tick for tick, and it was given every command the real lab was that is not a wait, `shadow` or
+  addressed to one lab.
+- **Later**: side by side, the two drawn at once with one pointer (Stage 301); experiments that compare them, with
+  "where the heat went" read from the ledger (Stage 302).
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
@@ -6981,6 +7026,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
+| D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -7022,7 +7068,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O31 | A path's shape is closed (Stage 96; `trace::tube`). Along any ray through a tube made from any path (random runs and fillets, in space), no surface is met from a medium it does not bound, and none with one medium on both its sides (rays bent by real indices, from every side, each aimed at a place taken evenly along the tube's centre-line); and what straight rays across its box go through of its inside comes to the bore's section times the path's length, of its glass to the wall's section times it (Pappus). It fires on a piece turned a degree off its neighbour's tangent (a gap between them), on an arc swept short, and on a bore that is not its surfaces' | exact (the media), three standard errors of the rays' mean (the volumes) | 96 |
 | O32 | A vessel's strata, each its own medium (Stage 127), in the truth's tracer and the pass's. (a) A boundary bends: a ray going down a beaker of dodecane over water, aslant, leaves the boundary at Snell's angle by the two liquids' indices and has passed what Fresnel leaves by them. (b) A stratum's own lens: a ray across the beaker a distance b from its axis keeps `n r sin i = b` (Bouguer) with the index of the stratum at its height, so its chord in the liquid is `2 sqrt(r² - (b / n)²)`, another over the boundary than under it. (c) A mirror under a liquid: a ray going down through water onto mercury under it is turned back with `((n1 - n2)² + k²) / ((n1 + n2)² + k²)` head on, n1 water's, its chord in the water twice its depth; and a ray across the beaker at the mercury's height is turned back at the glass by glass against mercury, its chord in the liquid nought. It fires on strata read with their mean index (the layers not said to stand apart); the reflectance it holds both tracers to is 0.05 under the one from air | 1e-9 (truth), 1e-5 (pass) | 127 |
 | O33 | (Reserved for Stage 170's routes, re-colouring from stored geometry: built on branch `stage-170`, not landed.) | | 170 |
-| O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame its CPU's part explains (that part over the target, the GPU's under it) lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). (Stage 293) Where the CPU's part is over the target, the target in (a) and (b) is that part; and (d) a steady load whose rays cost something and whose ceiling misses: its mean frame within a quarter of the frame at the most budget that keeps the target, the floor's where none does (the stood tubes seen close, measured: 28 ms + 0.155 ms a thousand points, the scene 10 ms). It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, on one that counts misses only in a row under a load that misses every other frame, and on Stage 187's rule (a CPU's part over the target lowers nothing) under the tubes | exact (the budget's bounds), a tenth of the frames (the target), a quarter (the mean frame) | 187, 216, 293 |
+| O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame its CPU's part explains (that part over the target, the GPU's under it) lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). (Stage 293) Where the CPU's part is over the target, the target in (a) and (b) is that part; and (d) a steady load whose rays cost something and whose ceiling misses: its mean frame within a quarter of the frame at the most budget that keeps the target, the floor's where none does (the stood tubes seen close, measured: 28 ms + 0.155 ms a thousand points, the scene 10 ms). (Stage 303) (e) After a heavy spell whatever the budget that ends by itself (the room's view come to rest, measured: five frames of 26 to 44 ms, then 13 at a CPU's 10), its mean budget over the next 60 frames is at least eight tenths of the most that keeps the load that follows. It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, on one that counts misses only in a row under a load that misses every other frame, on Stage 187's rule (a CPU's part over the target lowers nothing) under the tubes, and on one that credits a cut with the frames' own fall after the view's rest | exact (the budget's bounds), a tenth of the frames (the target), a quarter (the mean frame), two tenths (after a spell) | 187, 216, 293, 303 |
 | O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
 | O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
 | O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays | 1e-12 relative | 221 |

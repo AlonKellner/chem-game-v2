@@ -70,8 +70,8 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 | R-KNOB-2 | Any phenomenon can be simulated in isolation | U1 | Each knob's isolation test passes, and the invariants hold under the sampled combinations | Partly met (Stages 269-271): each of the twenty-two knobs held to its closed form or its limit (`test_knobs.cpp`, `test_knobs_rates.cpp`, `test_knobs_heat.cpp`), every invariant on its steps; the kernel's sweep under random masks and random ideal limits; the lab's covering array of combinations later |
 | R-KNOB-3 | Some knobs are set per vessel | U1 | Process knobs on an item's cells | Met (Stage 269): an item's own knobs over its bench's, the masks on its cells' edges; an area of the bench later |
 | R-KNOB-4 | Some knobs are set per area on screen | U1 | Areas of bench squares resolve knobs per item; a model knob in an area is a shadow lab | Unmet |
-| R-KNOB-5 | A theory-against-reality view | U1, U2 | A shadow lab under a preset, its readings beside the real ones; each reason's share measured in the report | Unmet. The report's `ideal` and `why` are typed by hand |
-| R-KNOB-6 | Side-by-side runs | U1, U2 | Two labs in lockstep by the clock, identical when no knob differs | Unmet. Controller trials are the precedent |
+| R-KNOB-5 | A theory-against-reality view | U1, U2 | A shadow lab under a preset, its readings beside the real ones; each reason's share measured in the report | Partly met (Stage 300): a lab's ideal lab under a preset, one input and one clock, toggled on the screen (`docs/TDD_300_SHADOW_LAB.md`). Its readings beside the real ones are Stage 301's; the report reading both, Stage 302's |
+| R-KNOB-6 | Side-by-side runs | U1, U2 | Two labs in lockstep by the clock, identical when no knob differs | Partly met (Stage 300): the pair in lockstep by the clock (D32); a pair ended is the lab never paired, save for save. Drawn side by side: Stage 301 |
 
 ## The editor (`EDITOR.md`): a strict requirement
 

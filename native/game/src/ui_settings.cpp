@@ -139,8 +139,15 @@ auto Ui::Impl::set_rule(const std::string &key) -> void {
 // the lab's (journalled), the screen's bench and level as a rule leaves them
 auto Ui::Impl::set_knob(const std::string &id) -> void {
 	const LevelView level = level_view();
-	if (!rules_open()) {
+	if (!rules_open() && !showing_ideal()) {
 		message = "held while this level is played as published: \"edit a copy\" to change it";
+		return;
+	}
+	if (lab->ideal() != nullptr) { // (Stage 300, §13.20) a pair's: the lab drawn's knob, its alone (the ideal lab's no rule)
+		const bool on = seen().view().knobs.count(id) == 0;
+		if (act({ { "do", "knob" }, { "id", id }, { "on", !on }, { "lab", showing_ideal() ? "ideal" : "real" } }) && !showing_ideal()) {
+			rules_taken(level);
+		}
 		return;
 	}
 	const bool on = lab->view().knobs.count(id) == 0;
@@ -158,15 +165,19 @@ auto Ui::Impl::set_preset(const std::string &id) -> void {
 		return;
 	}
 	const LevelView level = level_view();
-	if (!rules_open()) {
+	if (!rules_open() && !showing_ideal()) { // (Stage 300: the ideal lab's knobs no rule)
 		message = "held while this level is played as published: \"edit a copy\" to change it";
 		return;
 	}
 	bool all_off = true;
 	for (const std::string &k : p->off) {
-		all_off = all_off && lab->view().knobs.count(k) != 0;
+		all_off = all_off && seen().view().knobs.count(k) != 0;
 	}
-	if (!act({ { "do", "preset" }, { "id", id }, { "on", all_off } })) {
+	json c{ { "do", "preset" }, { "id", id }, { "on", all_off } };
+	if (lab->ideal() != nullptr) {
+		c["lab"] = showing_ideal() ? "ideal" : "real"; // (Stage 300) a pair's: the lab drawn's
+	}
+	if (!act(c) || showing_ideal()) {
 		return;
 	}
 	rules_taken(level);
@@ -277,6 +288,10 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 				set_preset(p.id);
 				return true;
 			}
+			if (knob_group == knobs::PRESETS_TAB && pressed(("settings:ideal:" + p.id).c_str())) { // (Stage 300)
+				set_ideal(p.id);
+				return true;
+			}
 		}
 		if (!menu_rect().has(x, y)) {
 			set_menu(false);
@@ -335,6 +350,7 @@ auto Ui::Impl::settings_names() const -> std::vector<std::string> {
 	for (const knobs::Preset &p : knobs::presets()) {
 		if (knob_group == knobs::PRESETS_TAB) {
 			out.push_back("settings:preset:" + p.id);
+			out.push_back("settings:ideal:" + p.id); // (Stage 300)
 		}
 	}
 	return out;
@@ -384,8 +400,13 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 		const std::vector<knobs::Preset> &all = knobs::presets();
 		const size_t per = (all.size() + 1) / 2;
 		for (size_t i = 0; i < all.size(); ++i) {
+			// (Stage 300) its "set", then its "ideal": the pair made with it
+			const Rect set{ r.x + 300 + 500 * static_cast<float>(i / per), knobs_at + 36 * static_cast<float>(i % per), 110, 30 };
 			if (name == "settings:preset:" + all[i].id) {
-				return Rect{ r.x + 300 + 500 * static_cast<float>(i / per), knobs_at + 36 * static_cast<float>(i % per), 170, 30 };
+				return set;
+			}
+			if (name == "settings:ideal:" + all[i].id) {
+				return Rect{ set.x + 116, set.y, 110, 30 };
 			}
 		}
 	}
@@ -442,6 +463,7 @@ auto Ui::Impl::paint_settings() -> void {
 		button(settings_rect("settings:edit_copy"), "edit a copy", false, 14);
 	}
 	const LabView &v = lab->view();
+	const LabView &kv = seen().view(); // (Stage 300: a pair's knobs, the lab drawn's)
 	for (const RuleRow &row : rule_rows()) {
 		const std::string name = std::string("settings:rule:") + row.key;
 		label(name.c_str(), row.label);
@@ -456,12 +478,12 @@ auto Ui::Impl::paint_settings() -> void {
 	// (Stage 269, GAME_SPEC §13.19) the bench's knobs: each phenomenon on, or off as its ideal limit
 	{
 		const Rect tab = settings_rect(std::string("settings:knobs:") + knobs::GROUP_IDS[0]);
-		text(r.x + 20, tab.y + 22, "this lab's knobs", INK, 18);
+		text(r.x + 20, tab.y + 22, showing_ideal() ? "the ideal lab's knobs" : "this lab's knobs", INK, 18);
 		text(r.x + 170, tab.y + 22, "off: at its ideal limit", DIM, 15);
 		for (const char *g : knobs::GROUP_IDS) {
 			size_t off = 0; // (how many of the group's are off, on its tab)
 			for (const knobs::Def &d : knobs::catalogue()) {
-				off += knobs::group_of(d) == g && v.knobs.count(d.id) != 0 ? 1 : 0;
+				off += knobs::group_of(d) == g && kv.knobs.count(d.id) != 0 ? 1 : 0;
 			}
 			button(settings_rect(std::string("settings:knobs:") + g), off > 0 ? std::string(g) + " (" + std::to_string(off) + ")" : std::string(g), g == knob_group, 15);
 		}
@@ -473,19 +495,24 @@ auto Ui::Impl::paint_settings() -> void {
 			}
 			bool all_off = true;
 			for (const std::string &k : p.off) {
-				all_off = all_off && v.knobs.count(k) != 0;
+				all_off = all_off && kv.knobs.count(k) != 0;
 			}
-			text(c.x - 276, c.y + 21, p.label, INK, 15);
-			button(c, std::string(all_off ? "set: all off" : "set") + (open ? "" : " (held)"), open && all_off, 15);
+			text(c.x - 200, c.y + 21, p.label, INK, 15);
+			const bool here = open || showing_ideal(); // (Stage 300: the ideal lab's knobs no rule)
+			button(c, std::string(all_off ? "set: all off" : "set") + (here ? "" : " (held)"), here && all_off, 15);
+			const json made = json::parse(lab->shadow_made().empty() ? std::string("null") : lab->shadow_made());
+			const bool paired = made.is_object() && made.value("preset", "") == p.id && !made.contains("knobs");
+			button(settings_rect("settings:ideal:" + p.id), paired ? "ideal: on" : "ideal", paired, 15);
 		}
 		for (const knobs::Def &d : knobs::catalogue()) {
 			if (!knob_shown(d)) {
 				continue;
 			}
 			const Rect c = settings_rect("settings:knob:" + d.id);
-			const bool off = v.knobs.count(d.id) != 0;
+			const bool off = kv.knobs.count(d.id) != 0;
 			text(c.x - 276, c.y + 21, d.label, INK, 15);
-			button(c, std::string(off ? "off: ideal" : "on") + (open ? "" : " (held)"), open && off, 15);
+			const bool here = open || showing_ideal();
+			button(c, std::string(off ? "off: ideal" : "on") + (here ? "" : " (held)"), here && off, 15);
 		}
 	}
 }

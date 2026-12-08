@@ -194,8 +194,8 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (starts(name, "tab:") || starts(name, "search:supplies")) {
 		return "cabinet tabs";
 	}
-	if (starts(name, "view:")) {
-		return "view"; // (Stage 290) the view's buttons, in its corner: stops of their own, not the bench's grid
+	if (starts(name, "view:") || starts(name, "shadow:")) {
+		return "view"; // (Stage 290) the view's buttons, in its corner: stops of their own, not the bench's grid; (Stage 300) a pair's toggle in the other
 	}
 	if (tutorial && TUTOR.has(x, y)) {
 		return "tutorial";
