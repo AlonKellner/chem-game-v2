@@ -39,6 +39,8 @@ const int GRID_ROWS = 27;
 const int GRID_SLOTS = 15; // a square's bodies, at most
 const int GRID_VECS = 4; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
+const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
+const int FIELD_Z = 48; // and up its height (GRID_Z)
 const int ROW = 401;
 const int LWIR_ROW = 301; // a row's long-wave segment (Stage 46): at 20 nm from 8000 nm, after every set's visible rows
 const int ROWS_PER_SET = 10;
@@ -259,6 +261,34 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 	// a cone, its apex at the top's centre: its round section there, seen from the side; (Stage 85) a tube (form.w
 	// over a half: a discharge lamp's) as wide at every height
 	float from_axis = p.x - (rect.x + rect.z * 0.5);
+	if (more.y > 2.5) {
+		// (Stage 313, GAME_SPEC §12.5 A flame's fields) a flame's field: its columns over its rectangle, a grid of
+		// FIELD_X across its half width by FIELD_Z up from its bottom at more.x in the images (each vec4 its four
+		// channels), read between the cells' centres; its channel more.z's (in the long-wave its fourth part's, less
+		// one: none under nought), times more.w (pixels of path a unit)
+		float half_w = max(rect.z * 0.5, 1.0e-3);
+		float up = (rect.y + rect.w - p.y) / max(rect.w, 1.0e-3);
+		float in_box = min(half_w - abs(from_axis), min(p.y - rect.y, rect.y + rect.w - p.y));
+		int code = int(more.z + 0.5);
+		int channel = band_range == 1 ? code / 4 - 1 : code - 4 * (code / 4);
+		if (channel < 0 || in_box < 0.0) {
+			return vec2(in_box, 0.0);
+		}
+		float fx = clamp(abs(from_axis) / half_w * float(FIELD_X) - 0.5, 0.0, float(FIELD_X - 1));
+		float fz = clamp(up * float(FIELD_Z) - 0.5, 0.0, float(FIELD_Z - 1));
+		int i = min(int(fx), FIELD_X - 2);
+		int j = min(int(fz), FIELD_Z - 2);
+		float ax = fx - float(i);
+		float az = fz - float(j);
+		int at = int(more.x + 0.5) + j * FIELD_X + i;
+		vec4 pick = vec4(channel == 0 ? 1.0 : 0.0, channel == 1 ? 1.0 : 0.0, channel == 2 ? 1.0 : 0.0, channel == 3 ? 1.0 : 0.0);
+		float v00 = dot(image_vec(at), pick);
+		float v10 = dot(image_vec(at + 1), pick);
+		float v01 = dot(image_vec(at + FIELD_X), pick);
+		float v11 = dot(image_vec(at + FIELD_X + 1), pick);
+		float column = (1.0 - ax) * ((1.0 - az) * v00 + az * v01) + ax * ((1.0 - az) * v10 + az * v11);
+		return vec2(in_box, max(column, 0.0) * more.w);
+	}
 	float reach = rect.z * 0.5 * (form.w > 0.5 ? 1.0 : clamp((p.y - rect.y) / max(rect.w, 1.0e-3), 0.0, 1.0));
 	float inside = min(reach - abs(from_axis), min(p.y - rect.y, rect.y + rect.w - p.y));
 	return vec2(inside, 2.0 * sqrt(max(reach * reach - from_axis * from_axis, 0.0)));

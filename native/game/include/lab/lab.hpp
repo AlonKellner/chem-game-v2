@@ -176,6 +176,7 @@ struct ItemView {
 	// burning at its wick; its contents its bottle's and its wick's; `celsius` its flame's zone's
 	bool spirit = false, lit = false, capped = false, striking = false;
 	double celsius = 0.0;
+	double burning = 0.0; // (Stage 313) a spirit burner: what it burnt over the last step, a share of its wick's rate (its flame's size)
 	// its liquid's pH (GAME_SPEC §9, Stage 43): -log10 a(H+); none without a liquid
 	std::optional<double> ph;
 	// (Stage 246) a dry supply's (in the cabinet, no liquid): the pH of 1 g of it in 100 g of water at 25 C (a supplier's
@@ -286,6 +287,12 @@ struct ItemView {
 	std::optional<double> absorbance;
 	std::optional<double> holder_c; // its cell holder's set temperature, C (Stage 56); none: off
 	bool overload = false;
+	// (Stage 288, GAME_SPEC §13.18) a vessel's liquid as light crosses it at the middle of what it holds: the absorbance
+	// at each nanometre from 380 to 780 (empty: no liquid there); the path, cm; its peak (the first nanometre of the
+	// most) and the absorbance there; the CIE L* of daylight through it. Derived: no save or digest holds it.
+	std::vector<double> spectrum;
+	double path_cm = 0.0, peak_a = 0.0, lightness = 0.0;
+	int peak_nm = 0;
 	// (Stage 148) the species table of the lab that made it (lab/tables.hpp); none: made by hand, read by the built-in
 	// one. Not state: no save, digest or export holds it.
 	const chem::SpeciesTable *table = nullptr;

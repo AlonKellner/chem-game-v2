@@ -15,8 +15,8 @@ train) makes the train: for each in order, main's tip so far merged into it ("St
 (CHANGELOG.md's heading, GAME_SPEC.md's Version line: "Stage N: GAME_SPEC x.y.z"), and its merge ("Merge Stage N:
 ..."): the history a land made one at a time. A branch that conflicts, or whose sessions' records the merge marks for
 re-recording, leaves the queue with what to do (its outcome). Then the fast tier on the train's tip (the local
-commit gate, as a pre-land's), and CI's full gate on it (pushed to land/train; preland.yml): one run for every
-branch in it. A tip whose tree a passed run has already met (a pre-land's merge, the version's lines apart) is not
+commit gate, as a pre-land's) and CI's full gate on it (pushed to land/train; preland.yml), side by side (Stage 306:
+a local failure cancels CI's run): one run for every branch in it. A tip whose tree a passed run has already met (a pre-land's merge, the version's lines apart) is not
 run again.
 
 Passed: main, and every branch at its merge, pushed at once (--atomic, main leased at the tip it was made on), the
@@ -39,6 +39,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -209,6 +210,9 @@ def versioned(scratch, n):
     nothing committed), not the conductor's end: it stopped every stage's train once (2026-12-08, Stage 299's)."""
     path, spec_path = os.path.join(scratch, "CHANGELOG.md"), os.path.join(scratch, "GAME_SPEC.md")
     changelog, spec = open(path, encoding="utf-8").read(), open(spec_path, encoding="utf-8").read()
+    changelog, settled = L.settled_changelog(changelog, n)  # (Stage 306) a merge's copies and placing settled, said
+    for note in settled:
+        log(f"Stage {n}: CHANGELOG.md settled: {note}")
     errors = L.versioning_errors(changelog, spec, n)
     if errors:
         return None, errors
@@ -253,8 +257,9 @@ def passed_before(tip, entries, diff=None, state=None):
     return None
 
 
-def ci_gate(tip, entries):
-    """CI's full gate on TIP (pushed to land/train), or a passed run on the same tree: (state, url)."""
+def ci_gate(tip, entries, stop=None):
+    """CI's full gate on TIP (pushed to land/train), or a passed run on the same tree: (state, url). (Stage 306) STOP()
+    true ends the wait: ("stopped", url), the run left to the caller."""
     if L.LAND_CI == "0" or not L.git("remote", check=False).stdout.strip():
         return "ok", "(LAND_CI=0: the local fast tier alone)"
     before = passed_before(tip, entries)
@@ -273,10 +278,42 @@ def ci_gate(tip, entries):
         misses = misses + 1 if state == "offline" else 0
         if state in ("ok", "failed", "cancelled") or misses >= L.CI_MISSES or time.time() >= end:
             return state, url
+        if stop and stop():
+            return "stopped", url
         if state != said:
             log(f"CI's full gate on {tip[:9]}: {state} {url}")
             said = state
         time.sleep(L.CI_POLL_S)
+
+
+def cancel_run(url):
+    run = run_of(url)
+    if run:
+        subprocess.run(["gh", "run", "cancel", str(run)], cwd=ROOT, capture_output=True)
+
+
+def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None):
+    """(Stage 306) The train's local fast tier and CI's full gate side by side, not one after the other (the local
+    tier took some two minutes a train before CI's run was pushed): (local, state, url). A local failure cancels CI's
+    run (at most its build spent) and is the train's verdict: ("fail", "failed", its log)."""
+    local_tier, ci, cancel = local_tier or fast_tier, ci or ci_gate, cancel or cancel_run
+    box = {}
+
+    def run_local():
+        try:
+            box["local"] = local_tier(scratch, tip)
+        except Exception as e:  # (a tier that cannot run is a failed one, said)
+            box["local"] = ("fail", f"the local tier: {e}")
+    t = threading.Thread(target=run_local, daemon=True)
+    t.start()
+    state, url = ci(tip, entries, stop=lambda: "local" in box and box["local"][0] != "ok")
+    t.join()
+    local, logf = box["local"]
+    if local != "ok":
+        if state not in ("ok", "failed", "cancelled"):
+            cancel(url)
+        return local, "failed", logf
+    return local, state, url
 
 
 def run_of(url):
@@ -351,8 +388,7 @@ def conduct_once(entries):
     log(f"the train {tip[:9]} on main's {main_tip[:9]}: {', '.join(names)}")
     for e, _ in carried:
         outcome(e["branch"], "on its way", train_with=names)
-    local, logf = fast_tier(scratch, tip)
-    state, url = ("failed", logf) if local != "ok" else ci_gate(tip, [e for e, _ in carried])
+    local, state, url = gates(scratch, tip, [e for e, _ in carried])
     log(f"the train {tip[:9]}: {'local tier failed' if local != 'ok' else 'CI ' + state} {url}")
     if state == "ok":
         if L.out("rev-parse", L.MAIN) != main_tip:
@@ -759,6 +795,21 @@ def self_test():
                                 conducting=lambda: False) == 1
     finally:
         L.load_state = saved
+    # (Stage 306) the local tier beside CI's gate: both passed, CI's verdict; the local tier failed while CI ran, CI's
+    # wait ended and its run cancelled; failed after CI passed, failed and nothing cancelled
+    def ci_waits(tip, entries, stop):
+        while not stop():
+            time.sleep(0.01)
+        return "stopped", "https://x/actions/runs/77"
+    cancelled = []
+    assert gates("s", "t", [], lambda s, t: ("ok", "log"), lambda t, e, stop: ("ok", "u"), cancelled.append) == ("ok", "ok", "u")
+    assert gates("s", "t", [], lambda s, t: ("fail", "log"), ci_waits, cancelled.append) == ("fail", "failed", "log")
+    assert cancelled == ["https://x/actions/runs/77"], cancelled
+    assert gates("s", "t", [], lambda s, t: (time.sleep(0.05), ("fail", "log"))[1], lambda t, e, stop: ("ok", "u"),
+                 cancelled.append) == ("fail", "failed", "log") and len(cancelled) == 1
+    def broken(s, t):
+        raise OSError("no gates.sh")
+    assert gates("s", "t", [], broken, ci_waits, cancelled.append)[:2] == ("fail", "failed")
     # (Stage 318) a stopped train said at every make: an old queue with no conductor; not a young one, not one conducted
     with contextlib.redirect_stderr(io.StringIO()):
         q = [{"branch": "stage-299", "at": 1000}]
@@ -770,11 +821,13 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "scratch"))
         open(os.path.join(d, "scratch", "CHANGELOG.md"), "w").write(
-            "# h\n\n## 0.303.0 (2026-12-08, Stage 303; g)\n\n- b\n\n## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n")
-        open(os.path.join(d, "scratch", "GAME_SPEC.md"), "w").write("# s\n\nVersion 0.303.0\n")
-        version, refused = versioned(os.path.join(d, "scratch"), 299)
-        assert version is None and refused and "newest entry" in refused[0], (version, refused)
-        assert "## Unreleased (2026-12-08, Stage 299" in open(os.path.join(d, "scratch", "CHANGELOG.md")).read()
+            "# h\n\n## Unreleased (2026-12-08, Stage 297; k)\n\n- k\n\n## 0.303.1 (2026-12-08, Stage 299; t)\n\n- a\n\n"
+            "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited after 297 merged it\n")
+        open(os.path.join(d, "scratch", "GAME_SPEC.md"), "w").write("# s\n\nVersion 0.303.1\n")
+        # (Stage 306: a copy, or the stage's own entry put low, is settled; a second entry not a copy is refused)
+        version, refused = versioned(os.path.join(d, "scratch"), 297)
+        assert version is None and refused and any("Stage 299" in r for r in refused), (version, refused)
+        assert "## Unreleased (2026-12-08, Stage 297" in open(os.path.join(d, "scratch", "CHANGELOG.md")).read()
         saved_dir, saved_once, saved_retry = os.environ.get("LAND_STATE_DIR"), globals()["conduct_once"], globals()["STOP_RETRY_S"]
         os.environ["LAND_STATE_DIR"] = d
         try:

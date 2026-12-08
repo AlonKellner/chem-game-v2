@@ -320,6 +320,10 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	return std::unique_ptr<Ui>(new Ui(std::move(impl)));
 }
 
+int64_t Ui::pointer_presses() const {
+	return impl_->pointer_presses;
+}
+
 void Ui::pointer(float x, float y, bool down, int mods) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
@@ -347,6 +351,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	}
 	if (down && !m.down && !m.kb_pressing) {
 		m.kb_shown = false; // (Stage 262: a pointer's press: the keyboard's ring away until a key moves it)
+		++m.pointer_presses; // (Stage 288)
 	}
 	if (m.tutor_rec) {
 		m.tutor_rec->pointer(x, y, down, (mods & ModRight) != 0); // (Stage 234) named before the screen takes it
@@ -1974,7 +1979,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		if (b == nullptr || b->kind != "burner" || !(b->valve > 0.0 || b->lit) || !m.visible(i)) {
 			return false;
 		}
-		const Rect f = b->spirit ? Impl::spirit_flame_rect(m.drawn(i)) : Impl::flame_rect(m.drawn(i), b->valve); // (Stage 124: a spirit burner's)
+		const Rect f = m.flame_open(i); // (Stage 124: a spirit burner's too; Stage 313: below what stands over it)
+		if (!(f.h > 0.0f)) {
+			return false;
+		}
 		x = f.cx();
 		y = f.y + 0.6f * f.h;
 		covers(f);

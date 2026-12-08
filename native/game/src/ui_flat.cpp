@@ -8,6 +8,7 @@
 #include "chem/math.hpp"
 
 #include "lab/colour.hpp"
+#include "lab/flame_field.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -23,20 +24,25 @@ uint32_t flat_code(const chem::optics::Xyz &xyz, uint32_t alpha = 0xff) {
 	return static_cast<uint32_t>(c[0]) << 24 | static_cast<uint32_t>(c[1]) << 16 | static_cast<uint32_t>(c[2]) << 8 | alpha;
 }
 
-// a light's colour, at its brightest channel's full (a flame, a lit lamp: what it is, not how bright)
-uint32_t light_code(const char *name) {
+// a light's colour, at its brightest channel's full (a flame, a lit lamp: what it is, not how bright); (Stage 313)
+// with what is added to it (a flame's metals')
+uint32_t light_code(const char *name, const std::array<double, 401> *added = nullptr, uint32_t alpha = 0xff) {
 	const chem::optics::Spectrum *e = name != nullptr ? chem::optics::emitter(name) : nullptr;
 	if (e == nullptr) {
 		return 0xfff0c0ff;
 	}
-	chem::optics::Xyz xyz = chem::optics::colour_emitted(*e);
+	chem::optics::Spectrum sum = *e;
+	for (size_t i = 0; added != nullptr && i < sum.size(); ++i) {
+		sum[i] += (*added)[i];
+	}
+	chem::optics::Xyz xyz = chem::optics::colour_emitted(sum);
 	double rgb[3];
 	to_linear_srgb(xyz, rgb);
 	const double most = std::max({ rgb[0], rgb[1], rgb[2], 1e-9 });
 	xyz.x /= most;
 	xyz.y /= most;
 	xyz.z /= most;
-	return flat_code(xyz);
+	return flat_code(xyz, alpha);
 }
 
 // the room's light through `chord_cm` of a set's row (1/cm, natural, 1 nm from 380): the colour of what is behind it
@@ -112,6 +118,36 @@ auto Ui::Impl::paint_flat() -> void {
 			line(body.x0, body.y0, body.x1, body.y1, surface_colour(body.surface), std::max(body.size, 1.0f));
 			break;
 		case OpticsBody::Cone: // a flame: its apex at the top's middle, its base the bottom
+			if (body.field != nullptr) {
+				// (Stage 313) a flame's field: the outline where its channel's column passes a sixth of its most (each
+				// row's reach across, linear between the grid's cells), its emitter's colour with its metals' light
+				using namespace flame_field;
+				const auto col = [&](int x, int z) { return (*body.field)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + body.field_channel)]; };
+				float most = 0.0f;
+				for (int z = 0; z < GRID_Z; ++z) {
+					for (int x = 0; x < GRID_X; ++x) {
+						most = std::max(most, col(x, z));
+					}
+				}
+				std::vector<float> right, left;
+				for (int z = 0; z < GRID_Z && most > 0.0f; ++z) {
+					int x = GRID_X - 1;
+					while (x >= 0 && col(x, z) < most / 6.0f) {
+						--x;
+					}
+					if (x < 0) {
+						continue;
+					}
+					const float past = x + 1 < GRID_X ? (col(x, z) - most / 6.0f) / std::max(col(x, z) - col(x + 1, z), 1e-12f) : 0.5f;
+					const float reach = (static_cast<float>(x) + 0.5f + std::clamp(past, 0.0f, 1.0f)) / GRID_X * body.w * 0.5f;
+					const float y = body.y + body.h - (static_cast<float>(z) + 0.5f) / GRID_Z * body.h;
+					right.insert(right.end(), { body.x + body.w * 0.5f + reach, y });
+					left.insert(left.begin(), { body.x + body.w * 0.5f - reach, y });
+				}
+				right.insert(right.end(), left.begin(), left.end());
+				poly(right, light_code(body.light != nullptr ? body.light : body.thermal, body.glow_add, body.field_channel == MANTLE ? 0xa0u : 0xffu));
+				break;
+			}
 			poly({ body.x, body.y + body.h, body.x + body.w, body.y + body.h, body.x + body.w / 2, body.y }, light_code(body.light));
 			break;
 		case OpticsBody::Screen:

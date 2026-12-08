@@ -820,7 +820,7 @@ struct Lab::Impl {
 		bool valid = false;
 		uint64_t step = 0;
 		int item = -1;
-		bool bubbling = false;
+		bool bubbling = false, lit = false;
 		LabView view;
 	};
 	mutable ReadView read_view;
@@ -1341,6 +1341,18 @@ struct Lab::Impl {
 	// What a spectrophotometer's beam passes through (GAME_SPEC §13, Stage 55): its cuvette's liquid at the beam's
 	// height over its floor, the layer there if it is layered; air if the liquid stands lower or nothing is in its well
 	spectro::Sample spectro_sample(const Item &x) const;
+	// (Stage 288) the walk up a vessel's cells to `below` m^3 of what it holds: the liquid there (and its held-up
+	// grains); `middle`: settled solids there read the liquid over them, at its middle, `at` the volume below it, m^3
+	spectro::Sample sample_up_to(const Item &vessel, double below, bool middle, double &at) const;
+	// (Stage 288, GAME_SPEC §13.18) a vessel's liquid as light crosses it at the middle of what it holds: its sample
+	// (the path across the glass there) and that height over its base, cm; none without a liquid there
+	struct LiquidLight {
+		spectro::Sample sample;
+		double y_cm = 0.0;
+	};
+	std::optional<LiquidLight> liquid_light(const Item &vessel) const;
+	// its curve, peak and lightness into its view (ItemView::spectrum)
+	void light_into(const Item &vessel, ItemView &v) const;
 	// its detector's signal now: at its true wavelength, the one set plus its error drawn from the seed
 	double spectro_signal(const Item &x) const {
 		const spectro::Model &model = spectro::model();
@@ -1368,7 +1380,9 @@ struct Lab::Impl {
 	// (`shaped`: with how what is in it lies, a pour by hand's and a vortex's searches; a reading of a quantity,
 	// which reads none of them, leaves them out: at every step, for every monitor, at 600 times the clock's speed,
 	// they were most of the frame. Stage 36; and its bubbles, `bubbling`, which only a reading of them needs, Stage 45)
-	ItemView item_view(const Item &item, bool shaped = true, bool bubbling = true) const;
+	// (Stage 288) and its liquid's light (ItemView::spectrum), `lit`: a full view's, or a reading of its colour's
+	ItemView item_view(const Item &item, bool shaped, bool bubbling, bool lit) const;
+	ItemView item_view(const Item &item, bool shaped = true, bool bubbling = true) const { return item_view(item, shaped, bubbling, shaped); }
 
 	// Boiling's bubbles (GAME_SPEC §11, Stage 45): from the heat its floor took from a burner in the last step,
 	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a
