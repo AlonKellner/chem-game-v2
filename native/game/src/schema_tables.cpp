@@ -112,6 +112,7 @@ const Object &shadow_made() {
 		.keys = {
 			K("preset", STRING).d("(Stage 300, §13.20) the preset whose knobs are off in the ideal lab (data/knobs.json's presets' id)"),
 			K("knobs", OBJECT).of_(knob_settings()).d("its knobs, after the preset's"),
+			K("show", STRING).words({ "real", "ideal", "both" }).d("(Stage 302, §13.20) what the screen shows as the lab opens: the real lab (none), the ideal lab, or both side by side"),
 		} };
 	return o;
 }
@@ -624,6 +625,7 @@ const Object &command() {
 		.keys = {
 			K("preset", STRING).d("(Stage 300, §13.20) the ideal lab made from this one as it stands, this preset's knobs off"),
 			K("knobs", OBJECT).of_(knob_settings()).d("its knobs, after the preset's"),
+			K("show", STRING).words({ "real", "ideal", "both" }).d("(Stage 302) what the screen shows as a lab opens a pair: the real lab (none), the ideal lab, or both side by side"),
 			K("off", BOOL).d("the pair ended: no ideal lab"),
 		} };
 	static const Object record{ .name = "record",

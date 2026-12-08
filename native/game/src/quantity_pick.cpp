@@ -11,7 +11,17 @@ namespace lab {
 
 namespace {
 
-const TubingView *tubing_of(const LabView &view, const std::string &name) {
+// (Stage 302, GAME_SPEC §13.20) "ideal.flask": a pair's ideal lab's item, as an expression reads it; the lab it is of
+// and its own id
+const LabView &lab_of(const LabView &view, const std::string &name, std::string &id) {
+	const bool of_ideal = view.ideal != nullptr && name.compare(0, 6, "ideal.") == 0 && item_of(view, "ideal") == nullptr;
+	id = of_ideal ? name.substr(6) : name;
+	return of_ideal ? *view.ideal : view;
+}
+
+const TubingView *tubing_of(const LabView &whole, const std::string &named) {
+	std::string name;
+	const LabView &view = lab_of(whole, named, name);
 	for (const TubingView &t : view.tubings) {
 		if (t.id == name) {
 			return &t;
@@ -21,7 +31,9 @@ const TubingView *tubing_of(const LabView &view, const std::string &name) {
 }
 
 // an item on the bench by its id, or a supply by the id its first copy takes (Stage 61)
-const ItemView *picked(const LabView &view, const std::string &name) {
+const ItemView *picked(const LabView &whole, const std::string &named) {
+	std::string name;
+	const LabView &view = lab_of(whole, named, name);
 	if (const ItemView *v = item_of(view, name); v != nullptr) {
 		return v;
 	}
@@ -75,6 +87,12 @@ std::vector<std::string> pick_items(const LabView &view) {
 	}
 	for (const TubingView &t : view.tubings) {
 		add(t.id);
+	}
+	// (Stage 302) a pair's ideal lab's, after this lab's: "ideal.flask"
+	if (view.ideal != nullptr && item_of(view, "ideal") == nullptr) {
+		for (const std::string &id : pick_items(*view.ideal)) {
+			out.push_back("ideal." + id);
+		}
 	}
 	return out;
 }

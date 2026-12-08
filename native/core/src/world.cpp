@@ -2356,6 +2356,29 @@ Refusal World::set_exchange(EdgeId edge, double exchange) {
 	return Refusal::None;
 }
 
+Refusal World::set_exhaust(EdgeId edge, EdgeId along) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (along.index < 0) {
+		e.exhaust = -1;
+		return Refusal::None;
+	}
+	if (static_cast<size_t>(along.index) >= edges_.size() || !edges_[static_cast<size_t>(along.index)].open ||
+			(edges_[static_cast<size_t>(along.index)].a != e.a && edges_[static_cast<size_t>(along.index)].b != e.a)) {
+		return Refusal::UnknownEdge;
+	}
+	if (along.index == edge.index) {
+		return Refusal::BadValue;
+	}
+	e.exhaust = along.index;
+	return Refusal::None;
+}
+
 Refusal World::set_convection(EdgeId edge, double convection) {
 	if (stepping()) {
 		return Refusal::MidStep;

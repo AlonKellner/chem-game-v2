@@ -1,0 +1,215 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.20, Stage 302) on data/benches/combustion_ideal.json: a spirit burner heating water, the real lab beside its ideal lab (no_losses), and where each flame's heat went, from each burner's account.",
+	"title": "Experiment: where a flame's heat goes, real and ideal",
+	"bench": "../benches/combustion_ideal.json",
+	"steps": [
+		{
+			"part": "Two labs",
+			"title": "The flask over the burner",
+			"text": "Two labs side by side: on the left the real one, on the right its ideal one, where nothing of the flame's heat is lost but what it must lose. What you do in one is done in both. Drag the flask of water onto the burner.",
+			"why": "The ideal lab is the real one with the preset \"no losses\" set: no heat to the room, glass and thermometer that hold none, a flame that loses nothing by its plume or its light, and gases that give the flask their heat before they leave.",
+			"checks": [
+				{
+					"text": "the flask over the burner",
+					"when": {
+						"item": "lamp",
+						"under": "flask"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:flask",
+						"item:lamp"
+					]
+				}
+			]
+		},
+		{
+			"title": "Light it",
+			"text": "Click the burner and strike a match at its wick (\"light\"). Both burners light.",
+			"checks": [
+				{
+					"text": "a match struck at its wick",
+					"when": {
+						"item": "lamp",
+						"lit": true
+					}
+				},
+				{
+					"text": "its flame burning",
+					"wait": true,
+					"when": {
+						"item": "lamp",
+						"above_c": 363
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:lamp"
+				},
+				{
+					"click": "light:lamp"
+				}
+			]
+		},
+		{
+			"title": "Speed up time",
+			"text": "Speed the clock up ten times.",
+			"checks": [
+				{
+					"text": "time runs at least 10 times faster",
+					"when": {
+						"speed_at_least": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"part": "Burning",
+			"title": "Five degrees warmer",
+			"text": "Wait until the real water is 5 degrees warmer, at 25 C, and watch the ideal water beside it.",
+			"why": "The two flames burn the same ethanol at the same rate: what differs is where its heat goes.",
+			"checks": [
+				{
+					"text": "the real water at 25 C",
+					"wait": true,
+					"when": {
+						"item": "flask",
+						"above_c": 25
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "Cap it",
+			"text": "Slow the clock to its own pace, click the burner and put its cap on (\"cap\"): both flames go out.",
+			"checks": [
+				{
+					"text": "its cap on",
+					"when": {
+						"item": "lamp",
+						"lit": false
+					}
+				},
+				{
+					"text": "its flame out",
+					"wait": true,
+					"when": {
+						"item": "lamp",
+						"below_c": 100
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "item:lamp"
+				},
+				{
+					"click": "snuff:lamp"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the real flame: of the heat its burning gave, the share that went into the flask",
+			"unit": "%",
+			"truth": "100 * lamp.vessel_kj / lamp.released_kj",
+			"tolerance": 0.25,
+			"relative": true,
+			"why": "The burner's own account: what crossed from its flame to the flask's floor, over what its burning released (the table's heat to steam). Right-click the burner to read both."
+		},
+		{
+			"label": "the real flame: the share its plume took to the air",
+			"unit": "%",
+			"truth": "100 * lamp.plume_kj / lamp.released_kj",
+			"tolerance": 0.25,
+			"relative": true,
+			"why": "The air the flame draws in and heats rises past the flask: its heat goes up with it."
+		},
+		{
+			"label": "the real flame: the share its light took to the room",
+			"unit": "%",
+			"truth": "100 * lamp.light_kj / lamp.released_kj",
+			"tolerance": 0.25,
+			"relative": true,
+			"why": "Some fifth of a small flame's heat leaves it as light, mostly infrared."
+		},
+		{
+			"label": "the real flame: what is left, carried away by its hot gases and warming the burner itself",
+			"unit": "%",
+			"truth": "100 - 100 * (lamp.vessel_kj + lamp.plume_kj + lamp.light_kj) / lamp.released_kj",
+			"tolerance": 0.25,
+			"relative": true,
+			"why": "What its burning released and did not leave along the burner's three ways out (the flask, the plume, the light): the burnt gases leave hot, the wick boils its fuel, the burner warms."
+		},
+		{
+			"label": "the ideal flame: the share that went into the flask",
+			"unit": "%",
+			"truth": "100 * ideal.lamp.vessel_kj / ideal.lamp.released_kj",
+			"tolerance": 0.1,
+			"relative": true,
+			"why": "No plume, no light, and its gases leave only once they are as cool as the flask's water: all but a tenth of its heat reaches the flask. That tenth boils the fuel at its wick and warms the burner."
+		},
+		{
+			"label": "the heat the real water took",
+			"unit": "kJ",
+			"truth": "0.4184 * (flask.celsius - 20)",
+			"tolerance": 0.15,
+			"relative": true,
+			"why": "q = m c dT: 100 g of water, 4.184 J/g K."
+		},
+		{
+			"label": "the heat the ideal water took",
+			"unit": "kJ",
+			"truth": "0.4184 * (ideal.flask.celsius - 20)",
+			"tolerance": 0.15,
+			"relative": true,
+			"why": "The same flame for the same time: several times the heat."
+		},
+		{
+			"label": "the ideal water's share of the table's -1367 kJ/mol",
+			"unit": "%",
+			"truth": "100 * 0.4184 * (ideal.flask.celsius - 20) / ((30 - ideal.lamp.ethanol.g) / 46.068) / 1367",
+			"tolerance": 0.15,
+			"relative": true,
+			"why": "Even the ideal flame falls short of the table, by some sixth."
+		},
+		{
+			"label": "the largest part of what the ideal water lacks of the table's",
+			"single": true,
+			"choices": [
+				{
+					"label": "the heat its steam carries away as vapour: what would turn it back to liquid water",
+					"truth": "1"
+				},
+				{
+					"label": "into the flask's glass",
+					"truth": "0"
+				},
+				{
+					"label": "out as the flame's light",
+					"truth": "0"
+				},
+				{
+					"label": "up past the flask in hot gas",
+					"truth": "0"
+				}
+			],
+			"why": "The table's 1367 kJ/mol burns ethanol to liquid water. A flame's water leaves as steam, even once its gases are as cool as the flask: 3 x 44 kJ of every 1367, a tenth, leaves with it as its heat of vaporisation (1235 kJ/mol to steam). Boiling the fuel at its wick and warming the burner take the rest."
+		}
+	]
+}
