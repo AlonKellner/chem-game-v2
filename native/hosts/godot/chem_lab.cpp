@@ -960,13 +960,21 @@ void ChemLab::_process(double delta) {
 						black += px[i] == 0 && px[i + 1] == 0 && px[i + 2] == 0 ? 1 : 0;
 					}
 					const int64_t slack = px.size() / 4 / 1000; // (a thousandth of the screen: a resampled edge's)
-					if (!anchored_) {
+					// (Stage 331) whose view moves: the side screens' passes while they are shown (the lab's own pass
+					// runs no frame then, its flag as it was left), else the lab's
+					const bool moving = side_shown_ ? side_anchored_[0] || side_anchored_[1] : anchored_;
+					if (!moving) {
 						shot_black_ = black;
 						godot::UtilityFunctions::print("play: black ", shot_, ": ", black, " pixels, at rest");
 					} else {
-						const bool more = shot_black_ >= 0 && black > shot_black_ + slack;
+						// (Stage 331) with no picture at rest before it there is nothing to hold it to: said, so a play meant to
+						// hold it shows its mistake (a picture is taken three frames after its step, in the next one: a still step
+						// after a picture at rest keeps that picture at rest)
+						const bool unheld = shot_black_ < 0;
+						const bool more = !unheld && black > shot_black_ + slack;
 						shots_black_ += more ? 1 : 0;
-						godot::UtilityFunctions::print("play: black ", shot_, ": ", black, " pixels, the view moving (at rest before: ", shot_black_, ")", more ? " MORE" : "");
+						godot::UtilityFunctions::print("play: black ", shot_, ": ", black, " pixels, the view moving (at rest before: ", shot_black_, ")", more ? " MORE" : "",
+								unheld ? " UNHELD: no picture at rest before it" : "");
 						if (more) {
 							godot::UtilityFunctions::push_error("play: ", shot_, ": the moving view shows black where the view at rest did not (Stage 330)");
 						}
