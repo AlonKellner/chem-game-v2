@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
+
+- `docs/TDD_346_FLAKES_AND_LIMITS.md`. Tooling alone: every digest, record and session as it was.
+  - **A failed entry runs once more before it counts** (CI's release tree, the train's gates; never the sanitizers'):
+    one that passes then is a flake, said against the stage that last changed its test (`make land-status`), passes
+    the run and is never cached as passed.
+  - **Each entry has its own time limit**, ten times its planned seconds, 5 to 15 minutes: a stuck entry fails named
+    in minutes, not when its shard's job ends two hours on (a train's shard ran over half an hour past its eleven
+    others on 2026-12-08).
+  - **A stage's new entries are planned by their own times**, from its branch's commit gate, not by their binary's
+    median (that shard held a new entry planned at 0.6 s).
+
 ## Unreleased (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
 
 - `docs/TDD_337_TRAIN_FAILURES.md`. Tooling alone: every digest, record and session as it was.
