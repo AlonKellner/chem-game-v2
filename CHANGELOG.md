@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 306; one gate per stage)
+## 0.318.4 (2026-12-08, Stage 306; one gate per stage)
 
 - `docs/TDD_306_ONE_GATE.md`. Tooling and the workflow's text: every digest, record and session as it was.
   - **A stage's one full gate is the train's.** The user looks once `make play-ready` is done and signs off; `make
