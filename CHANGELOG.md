@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 310; a parted experiment's points made again on the train where a merge moved them)
+
+- `docs/TDD_310_POINTS_ON_THE_TRAIN.md`. Tooling alone: every digest, record and session as it was.
+  - **Points on the train.** After a branch's merge on the train (and in a pre-land), an experiment played in parts
+    whose points no side holds with the merged lab is checked by its parts on the train's build, side by side (alum:
+    103 s); where a part does not hold, its golden record and points are made again (within its readings'
+    resolutions; else the branch is left out, "records") and its pace parts, committed on the branch's merge.
+  - Measured: the one failed train of 2026-12-08 (Stages 300, 299, 297) failed on 299's alum points made before
+    297's tables; of the 9 merges since the points landed, 5 would have been checked, that one made again.
+
 ## 0.318.7 (2026-12-08, Stage 304; the stood tubes seen close: a closer view since Stage 290, not a slower pass)
 
 - `docs/TDD_304_TUBES_FITTED.md` (the roadmap's T-GPU-4). Findings only: no code changes; every digest, record,
