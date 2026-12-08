@@ -251,6 +251,9 @@ struct Item {
 	std::vector<std::array<double, 3>> outside_read;
 	// its floor's cavities hold nuclei (Stage 53): it boiled and has not cooled under its boiling point since
 	bool floor_nucleating = false;
+	// (Stage 271) its wall's knobs off (WallIdeal) as its walls were last worked out at (not saved: a lab loaded works
+	// them out again)
+	uint32_t walls_knobs = 0;
 	// (Stage 71) a vessel standing in another (GAME_SPEC §6, a vessel in a vessel): that one; and the edges between each
 	// of its rings and each cell of that one's column, set each step by what of the ring faces what of the cell
 	int stands_in = -1;
@@ -512,12 +515,27 @@ inline double gridded(double v, double step) {
 	return std::round(v / step) * step;
 }
 
-inline double outside_of(const walls::Ring &r, const glass::Vessel &v, const SpeciesDef &wall, double wall_k, double room_k) {
-	const double half = half_glass(r, wall), rad = walls::radiation(walls::emittance(wall.id, wall_k), wall_k, room_k);
+// (Stage 271, H3 off: `glass` false) the glass of no resistance, its film outside alone
+inline double outside_of(const walls::Ring &r, const glass::Vessel &v, const SpeciesDef &wall, double wall_k, double room_k, bool glass = true) {
+	const double half = glass ? half_glass(r, wall) : 0.0, rad = walls::radiation(walls::emittance(wall.id, wall_k), wall_k, room_k);
 	const auto across = [&](double area_cm2, double h) { return area_cm2 > 0.0 && h > 0.0 ? area_cm2 * 1e-4 / (half + 1.0 / h) : 0.0; };
 	const double base_m = 2.0 * std::sqrt(r.base_cm2 / PI) * 1e-2;
 	return across(r.outside_cm2 - r.base_cm2, walls::into_air(v.height * 1e-2, wall_k, room_k) + rad) + across(r.base_cm2, walls::under_disc(base_m, wall_k, room_k) + rad);
 }
+
+// (Stage 53) the conductance along a vessel's glass between ring k-1's middle and ring k's, W/K
+inline double ring_link_w_k(const std::vector<walls::Ring> &rings, size_t k, double conductivity) {
+	const double dz = 0.5 * ((rings[k].to - rings[k].from) + (rings[k - 1].to - rings[k - 1].from)) * 1e-2;
+	return conductivity * rings[k - 1].across_cm2 * 1e-4 / dz;
+}
+
+// (Stage 271, GAME_SPEC §13.19) a conductance no step's length tells from an infinite one, W/K: what an ideal limit
+// joins by (a wall of no resistance, a bath that holds what it touches at its temperature). The network's solve is
+// exact at any conductance (sim.cpp, conduct_heat)
+constexpr double IDEAL_W_K = 1e6;
+// (Stage 271) a vessel's wall's knobs off, as bits (H2 its capacity, H3 its glass's conduction, H4 its film, H5 its
+// floor's boiling): what its walls are worked out at
+enum WallIdeal : uint32_t { WALL_MASSLESS = 1, WALL_GLASS = 2, WALL_FILM = 4, WALL_NO_BOIL = 8 };
 
 inline double number(const json &j, const char *key, double fallback) {
 	return j.contains(key) && j.at(key).is_number() ? j.at(key).get<double>() : fallback;
@@ -1443,6 +1461,17 @@ struct Lab::Impl {
 	bool any_knob() const;
 	void set_knobs();
 	double pump_efficiency(const Item &jar) const;
+	// (Stage 271) a vessel's wall's knobs off (WallIdeal); a massless ring's temperature, steady between what it
+	// touches by the conductances it has (its own where it touches nothing); the lab's bath (H6 off: a reservoir at the
+	// room's temperature, made at its first need, found by its name in a lab loaded); a massless thermometer's
+	// reading, K: what its bulb's glass touches, by its conductances (none: nullopt)
+	uint32_t wall_knobs(const Item &x) const;
+	double massless_k(const Item &x, size_t ring) const;
+	CellId bath_cell(bool make);
+	CellId bath{};
+	void set_bypass();
+	void set_bath();
+	std::optional<double> probe_k(const Item &x) const;
 	bool follow_stems(std::string &why);
 	bool stems_busy = false; // (a broken thermometer's stem is being taken off: its spill's step does not come back for it)
 	double thermometer_mol(const glass::Vessel &g) const;

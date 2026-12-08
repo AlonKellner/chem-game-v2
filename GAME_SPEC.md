@@ -6575,7 +6575,7 @@ every control on the bench is reached by keys, and every target is at least 24 p
 
 ### 13.19 Physics knobs
 
-(Stages 269, 270, `docs/TDD_269_KNOBS.md`, `docs/TDD_270_KNOBS_B.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
+(Stages 269-271, `docs/TDD_269_KNOBS.md`, `docs/TDD_270_KNOBS_B.md`, `docs/TDD_271_KNOBS_C.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
 user, 2026-12-06: after T-CORE-8, rows in the inspector and the settings, held in a published level.) A phenomenon
 may be turned off, to see a law in its ideal form or to isolate one effect: a beaker that loses no heat, a mouth that
 lets no water out, a pump with no losses, glass that never bursts.
@@ -6586,7 +6586,8 @@ lets no water out, a pump with no losses, glass that never bursts.
   still the primitives' (§4.3), and every invariant holds with any knob off.
 - **The catalogue** (`data/knobs.json`, `chem-knobs/1`, embedded at build; `lab/knobs.hpp`): each knob's id, its code
   in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. Stage 269's
-  six and Stage 270's nine, every one a process knob that may change at any time and acts on a vessel:
+  six, Stage 270's nine and Stage 271's seven, every one a process knob that may change at any time, on a vessel (a
+  thermometer's, a burner's where said):
 
   | Id | Code | Off |
   |---|---|---|
@@ -6605,6 +6606,13 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `mixing.jet` | M3 | a pour lands on it as a layer, its stream entraining nothing (the speed it lands at nought, as a gentle pour's) |
   | `mixing.settling` | M7 | grains settle at once: what the turning does not hold up lies on its floor |
   | `mixing.sides` | M8 | a vessel split by its rods keeps its sides apart, alike or not, its rods taken out (a divider holds its own) |
+  | `wall.capacity` | H2 | a massless wall: its rings held off for Heat (the glass keeps the temperature it had), each taken out of the network as a star is: an edge from each cell of its column it touches to each cell outside it touches (the room, the vessel it stands in, a flame) of `g_c g_x / G_ring`, made at its first need, nought when on again; the films read at the ring's steady temperature between them |
+  | `wall.conduction` | H3 | glass of no resistance: half its glass nought in every film's series, and along it `IDEAL_W_K` (10^6 W/K, a joint no step tells from an infinite one) between rings; on again, as built |
+  | `wall.film` | H4 | nothing between its glass and what it touches, inside or in a vessel it stands in (a powder's bed too): the glass's half alone, or with H3, `IDEAL_W_K` |
+  | `boil.floor` | H5 | a hot floor passes heat to its liquid by convection alone (`into_water`), however hot: no nucleate boiling at it |
+  | `reaction.heat` | H6 | isothermal: every cell of its column joined by `IDEAL_W_K` to the lab's bath, a reservoir at the room's temperature (a cell "(thermostat)", made at its first need), which takes or gives its reactions' heat and its heating's, booked |
+  | `probe.capacity` | H8 | a massless thermometer: every cell of it (bulb, glass, stem) held off for Heat; it reads what its bulb and its glass touch outside it, by their conductances, its thread where all its mercury at that temperature puts it |
+  | `burner.losses` | H9 | a spirit burner's whole heat to the vessel over it: its plume's and its light's conductances added to its edge to the vessel's floor, their own edges held off for Heat (alone, it loses as it does) |
 
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
@@ -6626,11 +6634,15 @@ lets no water out, a pump with no losses, glass that never bursts.
   (H), kinetics (K), mixing (M), mechanics (W); the settings' tab says how many of its group are off. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
+- **Presets** (Stage 271; `data/knobs.json`'s `presets`, R5 §5): a named set of knobs, set off together, or on again
+  where every one is off, by the command `preset {id, on, item?}` (journalled once) and on the screen by its own tab
+  beside the groups' ("presets"), in the settings and the inspector. A preset sets knobs and is not one: its members'
+  rows say what is off. Each holds the knobs that exist; its note names what the design adds later.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later** (T-KNOB-1's next stage): the wall, the heaters and a thermostat bath (H2-H6, H8, H9), presets; an area of
-  the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
+- **Later**: a bath's set point of its own (H6 at another temperature); an area of the bench as a knob's scope; model
+  knobs and shadow labs (T-KNOB-2, -3).
 
 ## 14. C API and hosts
 

@@ -1,6 +1,6 @@
 {
 	"format": "chem-knobs/1",
-	"note": "The physics knobs (GAME_SPEC §13.19, Stages 269, 270; docs/roadmap/FEATURE_KNOBS.md): each phenomenon on, or off as an ideal limit, never a deletion. A bench's \"knobs\" and an item's set one off ({\"loss.room\": false}); an item's own over its bench's, the bench's over on. Each entry: its id, its code in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. Text for a reader: no number here is data.",
+	"note": "The physics knobs (GAME_SPEC §13.19, Stages 269-271; docs/roadmap/FEATURE_KNOBS.md): each phenomenon on, or off as an ideal limit, never a deletion. A bench's \"knobs\" and an item's set one off ({\"loss.room\": false}); an item's own over its bench's, the bench's over on. Each entry: its id, its code in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. Text for a reader: no number here is data.",
 	"knobs": [
 		{"id": "loss.room", "code": "H1", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "heat lost to the room", "off": "an adiabatic outside: nothing of a vessel's heat crosses to the room or its air, by its wall, its mouth or its contents"},
 		{"id": "stir.heat", "code": "H7", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a stirrer's heat", "off": "mixing without heat: a stirrer turns its liquid, and none of its work warms it"},
@@ -16,6 +16,13 @@
 		{"id": "mixing.diffusion", "code": "M2", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "diffusion between layers", "off": "nothing dissolved crosses between a vessel's layers, nor its sides, by diffusion (they still merge, and mix by stirring)"},
 		{"id": "mixing.jet", "code": "M3", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a pour's stream", "off": "a pour lands as a layer on the surface, its stream entraining nothing"},
 		{"id": "mixing.settling", "code": "M7", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "grains settling", "off": "grains settle at once: what the stirring does not hold up lies on the floor"},
-		{"id": "mixing.sides", "code": "M8", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a split vessel's sides rejoining", "off": "a vessel split by its rods or a divider keeps its sides apart, alike or not, its rods taken out"}
+		{"id": "mixing.sides", "code": "M8", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a split vessel's sides rejoining", "off": "a vessel split by its rods or a divider keeps its sides apart, alike or not, its rods taken out"},
+		{"id": "wall.capacity", "code": "H2", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "the glass's heat capacity", "off": "a massless wall: its glass holds no heat and passes on what crosses it, from its contents to what is outside it (the room, a bath, a flame); the glass keeps the temperature it had"},
+		{"id": "wall.conduction", "code": "H3", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "the glass's own conduction", "off": "glass of no resistance to heat: across it and along it"},
+		{"id": "wall.film", "code": "H4", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "the film between glass and contents", "off": "the wall at its contents' temperature: nothing slows heat between the glass and what touches it inside, liquid, gas or a powder's bed"},
+		{"id": "boil.floor", "code": "H5", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "boiling at a hot floor", "off": "a hot floor passes heat to its liquid by convection alone, however far past its boiling point"},
+		{"id": "reaction.heat", "code": "H6", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a reaction's heat warming its vessel", "off": "isothermal: a bath at the room's temperature holds every layer of the vessel there, and takes or gives what its reactions and its heating give or take"},
+		{"id": "probe.capacity", "code": "H8", "kind": "process", "when": "anytime", "acts_on": "thermometer", "label": "a thermometer's own heat", "off": "a massless thermometer: it takes no heat from what it stands in, and reads at once what its bulb touches"},
+		{"id": "burner.losses", "code": "H9", "kind": "process", "when": "anytime", "acts_on": "burner", "label": "a burner's losses", "off": "the whole of a spirit burner's heat into the vessel over it: none by its plume to the air, none by its light to the room"}
 	]
 }

@@ -30,11 +30,20 @@ enum class Knob : uint8_t {
 	Jet = 12, // M3: a pour lands as a layer
 	Settling = 13, // M7: grains settle at once
 	Sides = 14, // M8: a split vessel's sides held apart
+	// (Stage 271) walls, a bath, a probe and a burner
+	WallCapacity = 15, // H2: a massless wall
+	WallConduction = 16, // H3: glass of no resistance
+	WallFilm = 17, // H4: the wall at its contents' temperature
+	BoilFloor = 18, // H5: a floor's heat by convection alone
+	ReactionHeat = 19, // H6: isothermal (a bath at the room's temperature)
+	ProbeCapacity = 20, // H8: a massless thermometer
+	BurnerLosses = 21, // H9: a burner's whole heat to the vessel over it
 };
-inline constexpr size_t KNOBS = 15;
+inline constexpr size_t KNOBS = 22;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
-	"mixing.settling", "mixing.sides" };
+	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
+	"burner.losses" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue
