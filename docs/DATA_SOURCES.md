@@ -2925,6 +2925,62 @@ solution dried out at the activity model's range gives it (GAME_SPEC §8).
 - Held by `measured: brochantite dissolves in acid at the compilations' log K, 15.22 to 15.44 at 25 C (Stage 256)`
   (`native/tests/test_alum.cpp`).
 
+## Potassium sulfate and potassium hydrogen sulfate (Stage 297)
+
+K₂SO₄(s) (arcanite) and KHSO₄(s) (mercallite): what alum's liquor leaves as it dries
+(`docs/TDD_297_POTASSIUM_SULFATE.md`). The liquor's film on its beaker holds potassium, sulfate and hydrogen sulfate
+ions. Without a solid to crystallize, it stood at the activity model's range in the room's humid air (Stage 256).
+
+- **K₂SO₄: ΔfH° and Cp** (measured): NBS 1982 (Wagman et al., *J. Phys. Chem. Ref. Data* 11, Suppl. 2), Table 100:K,
+  p. 2-335. The page image was read; the PDF's text has no figures.
+  - The cr row: ΔfH° −1437.79 kJ/mol, ΔfG° −1321.37, S° 175.56 J/(mol K), Cp 131.46.
+  - The ai row (the ions at infinite dilution): ΔfH° −1414.02, ΔfG° −1311.07, S° 225.1. The table's K⁺ and SO₄²⁻ rows
+    sum to −1414.03 and 225.1: the heat of solution, 23.76 kJ/mol, is NBS's.
+  - NIST-JANAF (Chase 1998), table K-017, the α phase at 298.15 K: ΔfH° −1437.706, S° 175.544, Cp 131.319. The two
+    evaluations agree to 0.1 kJ/mol and 0.2 J/(mol K).
+- **K₂SO₄: S°** (calibrated): 179.46 J/(mol K), 3.90 over NBS's.
+  - Linke (*Solubilities*, 4th ed., vol. II, 1965, p. 296), g in 100 g of saturated solution, the solid K₂SO₄: 6.9
+    (metastable) at 0 °C, 8.5 at 10, 10.0 at 20, 10.75 at 25, 11.5 at 30, 12.9 at 40, 14.2 at 50. Below 9.7 °C the
+    monohydrate is stable (7.20 % at 0 °C); the tables do not hold it.
+  - p. 297: Akerlof and Turck (1935), 0.6905 mol per kg of water at 25 °C (10.74 %).
+  - The CRC Handbook (p. 8-113, after Söhnel and Novotny 1985): 7.11, 8.46, 9.95, 10.7, 11.4, 12.9, 14.2 % at 0, 10,
+    20, 25, 30, 40, 50 °C. Read from an unofficial copy of a 2005 edition; Linke is the source used.
+  - With NBS's S° the model's saturation index is −0.20 to −0.21 from 20 to 50 °C, −0.17 at 10 °C. The pair's Pitzer
+    parameters (Pitzer and Mayorga 1973, K⁺–SO₄²⁻) are measured to 0.7 mol/kg, and the saturated solution is 0.69.
+  - The calibration brings it to saturation at Akerlof and Turck's 0.6905 at 25 °C, as ammonium sulfate's and the
+    ammine salt's (Stages 256, 130). Then: +0.066 at 0 °C (metastable; Linke's and the CRC's figures are 0.04 apart in
+    the index), +0.038 at 10, +0.009 at 20, +0.001 at 25, −0.003 at 30, −0.005 at 40, +0.005 at 50.
+- **K₂SO₄: density** (measured): COD 2101318 (Ojima et al. 1995, *Acta Cryst.* B 51, 287; 296 K), orthorhombic Pmcn,
+  a 5.7704, b 10.0712, c 7.4776 Å, Z 4, V 434.56 Å³: 2.664 g/cm³ (Handbook of Mineralogy, arcanite: 2.66).
+- **KHSO₄: ΔfH°** (measured): NBS 1982, Table 100:K, p. 2-337, the cr row: ΔfH° −1160.6 kJ/mol, ΔfG° −1031.3,
+  S° 138.1, no Cp. The ai row: ΔfH° −1139.72, S° 234.3.
+- **KHSO₄: what it is in water.** It dissolves incongruently (Linke pp. 297–298, after D'Ans 1909 and 1913,
+  Stortenbecker 1902). At 25 °C the system K₂SO₄–H₂SO₄–H₂O has, as acid rises, the fields of K₂SO₄, K₃H(SO₄)₂, an
+  acid salt Ky of undetermined composition, and KHSO₄. D'Ans's invariant points, in mol of K₂SO₄ and of H₂SO₄ in 1000 g
+  of saturated solution: K₂SO₄ + K₃H(SO₄)₂ at 1.27 and 1.31; K₃H(SO₄)₂ + Ky at 1.33 and 1.99; Ky + KHSO₄ at 1.04 and
+  2.35. KHSO₄ itself stands only where the acid is some 2.3 times the potassium sulfate or more; its tabulated
+  solubility in water (Linke p. 299, 34.0 % at 25 °C) is not its own equilibrium. Neither K₃H(SO₄)₂ nor Ky has a
+  standard ΔfH° or S° that was found; KHSO₄ stands for the acid salts.
+- **KHSO₄: S°** (calibrated): 148.07 J/(mol K), 9.97 over NBS's, so that it saturates at D'Ans's Ky + KHSO₄ point
+  (ionic strength 6.2), where NBS's S° gives −0.52.
+- **KHSO₄: Cp** (measured, low confidence): Tahoon et al. 1994 (*Acta Phys. Pol.* A 86, 349, Fig. 2), a flash
+  method: some 1000 J/(kg K), nearly constant from 30 to 90 °C, read from the figure: 136 J/(mol K), ±15 %. A
+  Neumann–Kopp sum (K₂SO₄'s 131.46 and H₂SO₄(l)'s 138.91, halved) gives 135.2. NBS, JANAF and the WebBook give none.
+- **KHSO₄: density** (measured): COD 4306604 (Swain and Guru Row 2008, *Inorg. Chem.* 47, 8613; 294 K), orthorhombic
+  Pbca, a 8.4150, b 9.7960, c 18.9668 Å, Z 16, V 1563.5 Å³: 2.314 g/cm³ (Handbook of Mineralogy, mercallite: 2.31).
+- **In the acid** (a limit, Open): at D'Ans's K₂SO₄ + K₃H(SO₄)₂ point (ionic strength 5) potassium sulfate's index
+  is +0.30 where it is saturated. The activity model holds no mixing terms (Pitzer's θ and ψ), and its K⁺–SO₄²⁻ pair
+  is measured to 0.7 mol/kg. Each point still lies in its own salt's field: potassium hydrogen sulfate is at −0.44
+  at the first, potassium sulfate at −0.35 at the second.
+- **Their crystallizing** (design): ammonium sulfate's growth and nucleation (themselves stand-ins). They dissolve at
+  transport's pace.
+- Held by `measured: potassium sulfate saturates water at Linke's 6.9 to 14.2 % by mass from 0 to 50 C, Akerlof and
+  Turck's 0.6905 mol/kg at 25 C (Stage 297)`, `measured: in sulfuric acid at 25 C potassium sulfate saturates at
+  D'Ans's K2SO4 + K3H(SO4)2 point, potassium hydrogen sulfate at his KHSO4 + Ky point (Stage 297)`, `measured:
+  potassium sulfate's and potassium hydrogen sulfate's densities are their crystal cells', COD 2101318 and 4306604,
+  and potassium sulfate's heat of solution NBS's (Stage 297)` and `a solution dried out: the film alum's liquor leaves
+  on its beaker ... (Stage 297)` (`native/tests/test_alum.cpp`).
+
 ## The ammine salt's wash (Stage 256)
 
 A design of the bench (`benches/ammine.json`, the "wash" bottle). The cake is washed with 1:1 concentrated ammonia
