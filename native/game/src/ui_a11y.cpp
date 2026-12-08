@@ -413,10 +413,23 @@ auto Ui::Impl::kb_square_point(const std::string &square, float &x, float &y, in
 		return true; // (what is in hand goes down on the square itself)
 	}
 	if (item >= 0) {
-		float ix = 0.0f, iy = 0.0f; // its item's own point (a handle near the square's middle is a stop of its own)
-		if (locate_area("item:" + id(item), ix, iy, nullptr) && (to_screen(ix, iy), item_shown_at(ix, iy) == item)) {
-			x = ix;
-			y = iy;
+		// where a press takes the item itself, as the screen names it there: its own point (a handle near the square's
+		// middle is a stop of its own), its body at the square's height, the square's middle (a square of its footprint
+		// may lie on none of its body)
+		const std::string named = "item:" + id(item);
+		float ix = 0.0f, iy = 0.0f;
+		const bool own = locate_area(named, ix, iy, nullptr);
+		if (own) {
+			to_screen(ix, iy);
+		}
+		const Rect b = on_screen(rect(item));
+		const std::pair<float, float> at[] = { { ix, iy }, { b.cx(), std::clamp(r.cy(), b.y, b.y + b.h) }, { r.cx(), r.cy() } };
+		for (size_t k = own ? 0 : 1; k < std::size(at); ++k) {
+			if (name_at(at[k].first, at[k].second, "") == named) {
+				x = at[k].first;
+				y = at[k].second;
+				return true;
+			}
 		}
 		return true;
 	}
@@ -594,6 +607,11 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 	kb_point_on = false; // (Stage 288: a fine point's, moved again from the square's middle)
 	reveal(name); // (Stage 290) the focus always on the screen: a name of the bench past the view brought into it
 	const bool square = starts(name, "square:");
+	if (Rect r; square && kb_rect(name, r)) {
+		if (const int it = item_shown_at(r.cx(), r.cy()); it >= 0) {
+			reveal("item:" + id(it)); // (Stage 288) and what a square stands for, its middle past the view (behind a panel)
+		}
+	}
 	const a11y::Element *e = nullptr;
 	for (const a11y::Element &x : tree) {
 		if (x.name == (square ? std::string("square:") : name)) {
