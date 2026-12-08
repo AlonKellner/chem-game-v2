@@ -107,8 +107,8 @@ TEST_CASE("lab: the demo's bench opens with every vessel full of the room's air 
 	CHECK(grams(item(report, "jar"), "malachite") == doctest::Approx(5.0).epsilon(1e-9));
 	CHECK(item(report, "balloon").at("gas_ml").get<double>() == 0.0);
 	// (Stage 64: the bench opens at its fast equilibria, a few milligrams of the acid's water already its vapour)
-	CHECK(grams(item(report, "acid"), "water") + grams(item(report, "acid"), "steam") == doctest::Approx(240.5).epsilon(2e-6)); // (0.27 mg of its vapour put out to the
-	// room as the bottle is made exactly full)
+	CHECK(grams(item(report, "acid"), "water") + grams(item(report, "acid"), "steam") == doctest::Approx(240.5).epsilon(2e-5)); // (0.27 mg of its vapour put out to the
+	// room as the bottle is made exactly full; Stage 256: its air the room's, 3 mg of its water with it, 7.8 mg a litre)
 	CHECK(report.at("conserved").at("unchanged").get<bool>());
 	// Left alone it is not quite at rest: the acid's water wets the air above
 	// it and the condenser cools to its coolant. Nothing is lost doing so.
@@ -202,8 +202,9 @@ TEST_CASE("lab: a refused command says why and changes nothing (Stage 7)") {
 	// only the timed-out wait moved the clock; nothing else changed anything
 	const json report = json::parse(lab->report());
 	CHECK(lab->ticks() == 30 * lab::STEP_TICKS); // (Stage 117: its half second, in guided steps)
-	// none poured: what is missing is the steam the bottle's settling gas took out (its solution takes room: Stage 19)
-	CHECK(grams(item(report, "acid"), "water") + grams(item(report, "acid"), "steam") == doctest::Approx(240.5).epsilon(1e-5));
+	// none poured: what is missing is the steam the bottle's settling gas took out (its solution takes room: Stage 19);
+	// (Stage 256) what is over is the room's water its air opened with, 3 mg
+	CHECK(grams(item(report, "acid"), "water") + grams(item(report, "acid"), "steam") == doctest::Approx(240.5).epsilon(2e-5));
 	CHECK(grams(item(report, "flask"), "water") == 0.0);
 	CHECK(grams(item(report, "jar"), "malachite") == doctest::Approx(5.0).epsilon(1e-9));
 	CHECK(report.at("conserved").at("unchanged").get<bool>());

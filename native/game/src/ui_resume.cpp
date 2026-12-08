@@ -149,7 +149,8 @@ auto Ui::Impl::set_screen_work(const json &w, std::unique_ptr<Lab> placed, std::
 	speed = w.at("speed").get<double>();
 	paused = w.at("paused").get<bool>();
 	check_every_step = w.at("check_every_step").get<bool>();
-	set_view(View{ w.at("view").at("scale").get<float>(), w.at("view").at("x").get<float>(), w.at("view").at("y").get<float>() });
+	// (Stage 290: within the view's part of the screen; one saved when the view was the whole room's, its nearest)
+	set_view(view_within(View{ w.at("view").at("scale").get<float>(), w.at("view").at("x").get<float>(), w.at("view").at("y").get<float>() }, VIEW_ROOM));
 	const json &panels = w.at("panels");
 	notebook_open = panels.at("notebook").get<bool>();
 	notebook_tab = panels.at("tab").get<int>();

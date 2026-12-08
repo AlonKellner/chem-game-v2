@@ -245,6 +245,7 @@ const Object &room() {
 			K("kpa", NUMBER).in(1, 1000).u("kPa").d("(Stage 101) its pressure, fixed (one atmosphere unless given)"),
 			K("air_mol", NUMBER).u("mol").d("its air"),
 			K("co2_ppm", NUMBER).in(0, 100000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
+			K("humidity_pct", NUMBER).in(0, 100).u("%").d("(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry)"),
 		} };
 	return o;
 }
@@ -1214,7 +1215,8 @@ const Object &journal_record() {
 			K("k", ARRAY).el(NUMBER).len(2).d("a key (Ui::Key) and its code point"),
 			K("z", ARRAY).el(NUMBER).len(3).d("the view zoomed: about x, y, by a factor"),
 			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),
-			K("o", ARRAY).el(NUMBER).d("the view seen whole again (no numbers)"),
+			K("o", ARRAY).el(NUMBER).d("the view back to the experiment's first view: what is placed, fitted (no numbers; Stage 290: until then, the room whole)"),
+			K("w", ARRAY).el(NUMBER).d("(Stage 290) the view seen whole again (no numbers)"),
 		} };
 	static const Object f{ .name = "f",
 		.keys = { K("s", ARRAY).req().el(NUMBER).d("frames, three numbers a run of equal ones: the length in seconds, how many, the ticks a frame cut short ran (-1: not cut)") } };

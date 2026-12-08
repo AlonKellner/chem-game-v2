@@ -25,6 +25,7 @@ struct Balance {
 struct Meter {
 	double resolution = 0.1, accuracy = 0.2;
 	double time_constant_s = 0.0; // its response, first order (Stage 52: a thermometer's); 0: at once
+	double least_ml = 0.0; // (Stage 256) a probe's: the least liquid it reads (mL), a drop; less, a film, reads nothing
 };
 // A first-order instrument's reading a step on (Stage 52): toward `truth` by 1 - e^(-dt / tau)
 double lagged(double reading, double truth, double dt, double tau);
@@ -38,6 +39,7 @@ Meter ph_meter();
 struct ConductivityMeter {
 	double accuracy = 0.005;
 	std::vector<std::pair<double, double>> ranges;
+	double least_ml = 0.0; // (Stage 256) as a pH meter's
 };
 ConductivityMeter conductivity_meter();
 // what it reads of a truth (uS/cm), its offset drawn as `share`: the truth times 1 + accuracy x share, to the

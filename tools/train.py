@@ -284,8 +284,9 @@ def rerun_failed(url):
 
 # ------------------------------------------------------------------------------------------------ landed
 
-def land_train(tip, main_tip, carried):
-    """Main and every branch at its merge, at once; the main checkout brought to TIP."""
+def land_train(tip, main_tip, carried, moved=None):
+    """Main and every branch at its merge, at once; the main checkout brought to TIP, and each branch's worktree to
+    its merge (Stage 292: MOVED, {branch: what land.advance did})."""
     # (a dry run's branches stay here: pushed, each would start a commit gate of its own)
     refs = [f"{tip}:refs/heads/{L.MAIN}"] + ([] if DRY else [f"{c}:refs/heads/{e['branch']}" for e, c in carried])
     if L.git("remote", check=False).stdout.strip():
@@ -302,9 +303,11 @@ def land_train(tip, main_tip, carried):
             return f"the main checkout not brought to {tip[:9]}: {r.stderr.strip()[-200:]}"
     else:
         L.git("update-ref", f"refs/heads/{L.MAIN}", tip, main_tip, check=False)
-    for e, c in carried:  # (the branch's own ref here, where its worktree has not moved on)
-        if L.out("rev-parse", e["branch"]) == e["tip"]:
-            L.git("update-ref", f"refs/heads/{e['branch']}", c, e["tip"], check=False)
+    trees, _ = L.worktrees()
+    for e, c in carried:  # (the branch here, and its worktree's files with it, where it has not moved on)
+        did = L.advance(e["branch"], c, e["tip"], trees)
+        if moved is not None:
+            moved[e["branch"]] = did
     return ""
 
 
@@ -342,7 +345,8 @@ def conduct_once(entries):
         if L.out("rev-parse", L.MAIN) != main_tip:
             log("main moved while the train was gated: made again on it")
             return None
-        err = land_train(tip, main_tip, carried)
+        moved = {}
+        err = land_train(tip, main_tip, carried, moved)
         if err:
             log(f"not landed: {err}")
             for e, _ in carried:
@@ -351,7 +355,9 @@ def conduct_once(entries):
         with Queue() as q:
             q.items = dequeued(q.items, set(names))
         for e, c in carried:
-            outcome(e["branch"], "landed", train_main=tip, train_url=url, train_commit=c)
+            # (Stage 292) the worktree brought to its branch, the pre-land's tree removed
+            outcome(e["branch"], "landed", train_main=tip, train_url=url, train_commit=c,
+                    train_tree=moved.get(e["branch"], ""), train_scratch=L.drop_scratch(e["branch"]))
         log(f"landed {', '.join(names)}: main at {tip[:9]}")
         if L.MAIN == "main":
             _, primary = L.worktrees()
@@ -480,6 +486,7 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
         branch = r.stdout.strip()
         if not branch or branch == "main":
             return 0
+        tools_banner()
     s = L.load_state(branch) if state is None else state
     what, at = s.get("train"), s.get("train_at", 0)
     now = time.time() if now is None else now
@@ -489,8 +496,12 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     if what == "landed":
         if s.get("train_said"):
             return 0
+        kept = str(s.get("train_tree", "")).startswith("kept")
         print(f"!! land: {branch} landed at {when} (main at {s.get('train_main', '')[:9]}, with "
-              f"{', '.join(s.get('train_with') or [branch])}): the worktree can go", file=sys.stderr)
+              f"{', '.join(s.get('train_with') or [branch])}): the worktree can go"
+              + (f"; its files were not brought to the landed branch, as its own changes were in the way: commit or "
+                 f"set them aside, then git merge --ff-only {str(s.get('train_commit', ''))[:9]} "
+                 f"({s['train_tree'][6:]})" if kept else ""), file=sys.stderr)
         if state is None:
             L.save_state(branch, dict(s, train_said=int(now)))
         return 0
@@ -500,6 +511,31 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
         return 0  # (the branch moved on: its fix is under way)
     print(f"!! land: {branch} not landed ({what}, {when}): {s.get('train_hint', '')}"
           + (f" [{', '.join(s.get('train_files') or [])[:160]}]" if s.get("train_files") else ""), file=sys.stderr)
+    return 0
+
+
+# (Stage 292) the tools every worktree shares a state with (the slots, the queues, the lands, the gate cache, the
+# verifier, the GPU's snapshots): a worktree on older ones plays by older rules beside the others (2026-12-07: two
+# worktrees on tools from before Stage 283 waited five minutes for each refusal, 12 times in three hours)
+SHARED_TOOLS = ("tools/slots.py", "tools/land.py", "tools/train.py", "tools/gate_queue.sh", "tools/gate_cache.py",
+                "tools/verify_main.py", "tools/gpu_snapshot.py", "tools/worktrees.py")
+TOOLS_GRACE_S = 3600  # (a change on main an hour old: a session merging main often never sees the line)
+
+
+def tools_banner(now=None, changes=None):
+    """(Stage 292) At every make on a branch: main's changes to the shared tools that the branch lacks, an hour after
+    the first; merge main. CHANGES: [(commit time, subject)], newest first (git log HEAD..main)."""
+    if changes is None:
+        r = subprocess.run(["git", "log", "--format=%ct %s", f"HEAD..{L.MAIN}", "--", *SHARED_TOOLS], cwd=ROOT,
+                           capture_output=True, text=True)
+        changes = [(int(t), sub) for t, _, sub in (line.partition(" ") for line in r.stdout.splitlines()) if t.isdigit()]
+    now = time.time() if now is None else now
+    if not changes or now - changes[-1][0] < TOOLS_GRACE_S:
+        return 0
+    stages = sorted({int(m) for _, sub in changes for m in re.findall(r"^Stage (\d+)", sub)})
+    print(f"!! the shared tools on main changed since this branch's ({len(changes)} commits"
+          + (f", Stages {', '.join(map(str, stages[-4:]))}" if stages else "") + "): merge main, so this worktree's "
+          "slots, gates and lands play by the others' rules", file=sys.stderr)
     return 0
 
 
@@ -583,6 +619,15 @@ def self_test():
         with contextlib.redirect_stderr(err):
             banner(branch="stage-1", head=head, state=st, now=100)
         assert bool(err.getvalue()) == said and (not said or "PRE-LAND FAILED" in err.getvalue()), (st, err.getvalue())
+    # (Stage 292) main's shared tools ahead of the branch: said an hour after the first change, not before
+    hour = 3600
+    for changes, now, said in (([], 10 * hour, False), ([(9 * hour, "Stage 283: slots at once")], 10 * hour, True), ([(9 * hour, "Stage 283: z")], 10 * hour - 1, False),
+                               ([(10 * hour - 60, "Stage 292: x")], 10 * hour, False),
+                               ([(10 * hour - 60, "Stage 292: x"), (8 * hour, "Stage 283: y")], 10 * hour, True)):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            tools_banner(now=now, changes=changes)
+        assert bool(err.getvalue()) == said and (not said or "Stages 283" in err.getvalue() and "merge main" in err.getvalue()), (changes, err.getvalue())
     print("train: self-test ok")
     return 0
 

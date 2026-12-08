@@ -23,8 +23,9 @@ std::string read(const std::string &relative) {
 }
 
 // one vessel holding `contents`, and a burner beside it
-std::unique_ptr<lab::Lab> one(const std::string &contents) {
-	const std::string bench = R"({"format": "chem-bench/2", "room": {"celsius": 20}, "items": [
+// (Stage 256: `room`, the bench's room's fields: its humidity)
+std::unique_ptr<lab::Lab> one(const std::string &contents, const std::string &room = R"("celsius": 20)") {
+	const std::string bench = R"({"format": "chem-bench/2", "room": {)" + room + R"(}, "items": [
 		{"id": "flask", "at": [0, 0], "kind": "vessel", "volume_ml": 250, "wall": "glass", "wall_g": 100, "loss": 0.9, "contents": )" +
 			contents + R"(},
 		{"id": "burner", "at": [5, 0], "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
@@ -144,12 +145,19 @@ TEST_CASE("debug: each reaction says why it happens and what limits it: too cold
 		CHECK((r.limit.find("growing on ") != std::string::npos || r.limit == "at equilibrium"));
 		CHECK(r.rate_mol_s >= 0.0);
 	}
-	SUBCASE("dry crystals: the first dehydration too cold, fast from about 94 C (Stage 19)") {
-		auto l = one(R"({"copper_sulfate_pentahydrate": {"g": 5, "particles": 1000}})");
+	SUBCASE("dry crystals: the first dehydration too cold, fast from about 94 C (Stage 19); in a dry room (Stage 256)") {
+		auto l = one(R"({"copper_sulfate_pentahydrate": {"g": 5, "particles": 1000}})", R"("celsius": 20, "humidity_pct": 0)");
 		const lab::ReactionDebug c = reaction(l->debug("flask"), "pentahydrate_dehydration");
 		INFO(c.limit);
 		CHECK(begins(c.limit, "too cold: "));
 		CHECK(c.limit.find("fast from about 9") != std::string::npos); // about 94 C
+	}
+	SUBCASE("dry crystals in the room's water: the pentahydrate the stable one, its dehydration would run backwards (Stage 256)") {
+		auto l = one(R"({"copper_sulfate_pentahydrate": {"g": 5, "particles": 1000}})");
+		const lab::ReactionDebug c = reaction(l->debug("flask"), "pentahydrate_dehydration");
+		INFO(c.limit);
+		CHECK(begins(c.limit, "would run backwards"));
+		CHECK(c.rate_mol_s == 0.0);
 	}
 }
 

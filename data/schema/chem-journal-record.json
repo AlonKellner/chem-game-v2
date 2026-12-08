@@ -310,7 +310,14 @@
               "maxItems": 2
             },
             "o": {
-              "description": "the view seen whole again (no numbers)",
+              "description": "the view back to the experiment's first view: what is placed, fitted (no numbers; Stage 290: until then, the room whole)",
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "w": {
+              "description": "(Stage 290) the view seen whole again (no numbers)",
               "type": "array",
               "items": {
                 "type": "number"

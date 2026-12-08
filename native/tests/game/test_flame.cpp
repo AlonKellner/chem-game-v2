@@ -256,6 +256,7 @@ TEST_CASE("flame: on the screen, a vessel of a solution carried onto a lit burne
 	std::string why;
 	auto ui = lab::Ui::open(BENCH, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	const auto drop = [&](const std::string &what, const std::string &onto) {
 		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
 		REQUIRE(ui->locate("item:" + what, x0, y0));

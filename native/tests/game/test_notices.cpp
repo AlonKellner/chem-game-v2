@@ -162,6 +162,7 @@ TEST_CASE("notices: on the screen: the newest heard by the clock, the panel with
 	std::string why;
 	auto ui = lab::Ui::open(read("data/benches/demo.json"), why);
 	REQUIRE(ui != nullptr);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), what); };
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
@@ -285,6 +286,7 @@ TEST_CASE("notices: a writer and a notice part on the screen: parts like the oth
 	std::string why;
 	auto ui = lab::Ui::open(read("data/benches/demo.json"), why);
 	REQUIRE(ui != nullptr);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), what); };
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;
@@ -406,6 +408,7 @@ TEST_CASE("notices: on the screen, a notice part's text and seconds typed, and a
 	std::string why;
 	auto ui = lab::Ui::open(read("data/benches/demo.json"), why);
 	REQUIRE(ui != nullptr);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), what); };
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;

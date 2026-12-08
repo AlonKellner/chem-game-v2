@@ -194,10 +194,13 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (starts(name, "tab:") || starts(name, "search:supplies")) {
 		return "cabinet tabs";
 	}
+	if (starts(name, "view:")) {
+		return "view"; // (Stage 290) the view's buttons, in its corner: stops of their own, not the bench's grid
+	}
 	if (tutorial && TUTOR.has(x, y)) {
 		return "tutorial";
 	}
-	const auto in_room = [&](const Rect &room) { return Rect{ sx(room.x), sy(room.y), sx(room.x + room.w) - sx(room.x), sy(room.y + room.h) - sy(room.y) }.has(x, y); };
+	const auto in_room = [&](const Rect &room) { return on_screen(room).has(x, y); }; // (Stage 290: the panels as they are)
 	if (READOUT.has(x, y)) {
 		return "readout";
 	}
@@ -207,7 +210,8 @@ auto Ui::Impl::a11y_group(std::string_view name, const Rect &r) const -> std::st
 	if (in_room(OUTBOX)) {
 		return "storage";
 	}
-	return in_room(BENCH) ? "bench" : "screen";
+	Rect shown = on_view(BENCH);
+	return clip_to_view(shown) && shown.has(x, y) ? "bench" : "screen"; // (Stage 290: as the view shows it)
 }
 
 // whether an element of a group is a grid's (one stop of Tab, the arrows within it)
@@ -280,7 +284,10 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		}
 		Rect r = a;
 		if (room_name(name)) {
-			r = Rect{ sx(a.x), sy(a.y), sx(a.x + a.w) - sx(a.x), sy(a.y + a.h) - sy(a.y) };
+			r = on_screen(a); // (Stage 290: a panel's as it is)
+			if (in_view(a.cx(), a.cy()) && !in_view(r.cx(), r.cy())) {
+				continue; // (Stage 290) the bench's, past the view: not on the screen, as a list's row scrolled away
+			}
 		}
 		a11y::Element e;
 		e.name = name;
@@ -338,21 +345,34 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 		g.group = "bench";
 		g.cols = view.cols;
 		g.rows = view.rows;
-		g.x = sx(BENCH.x);
-		g.y = sy(BENCH.y);
-		g.w = sx(BENCH.x + square() * static_cast<float>(view.cols)) - g.x;
-		g.h = sy(BENCH.y + square() * static_cast<float>(view.rows)) - g.y;
+		Rect shown{ sx(BENCH.x), sy(BENCH.y), 0.0f, 0.0f };
+		shown.w = sx(BENCH.x + square() * static_cast<float>(view.cols)) - shown.x;
+		shown.h = sy(BENCH.y + square() * static_cast<float>(view.rows)) - shown.y;
+		clip_to_view(shown); // (Stage 290) the part the view shows; its cells past it brought into view by the keys
+		g.x = shown.x;
+		g.y = shown.y;
+		g.w = shown.w;
+		g.h = shown.h;
 		g.actions = { "press" };
 		g.state = kb_shown && starts(kb_focus, "square:") ? a11y::Focused : a11y::None;
 		g.value = starts(kb_focus, "square:") ? kb_focus.substr(7) : std::string(); // (the cursor's square)
 		out.push_back(std::move(g));
 	}
 	// in reading order: by group, as each first appears from the top left, then within it from the top left
+	// (Stage 290) the bench's group by where its elements lie in the layout (the grid's at BENCH), as at 1x: the order of
+	// the groups is the same at every view
 	std::map<std::string, std::pair<float, float>> first;
 	for (const a11y::Element &e : out) {
-		auto [it, made] = first.emplace(e.group, std::pair{ e.y, e.x });
-		if (!made && std::pair{ e.y, e.x } < it->second) {
-			it->second = { e.y, e.x };
+		float x = e.x, y = e.y;
+		if (e.role == a11y::Role::Grid && e.group == "bench") {
+			x = BENCH.x;
+			y = BENCH.y;
+		} else if (e.group == "bench") {
+			to_layout(x, y);
+		}
+		auto [it, made] = first.emplace(e.group, std::pair{ y, x });
+		if (!made && std::pair{ y, x } < it->second) {
+			it->second = { y, x };
 		}
 	}
 	std::stable_sort(out.begin(), out.end(), [&](const a11y::Element &a, const a11y::Element &b) {
@@ -368,6 +388,21 @@ auto Ui::Impl::elements_now(const DrawList &drawn) const -> std::vector<a11y::El
 // one) and by the arrows within a group (the bench square by square); Enter, a space and the menu key press there as a
 // click does, through the pointer (so recorded as its press, and the tutorial recorder names it so)
 
+// (Stage 290, GAME_SPEC §13.1) a name of the bench the view does not show: the view moved, at its scale, so that it is
+// in the middle of the view's part of the screen (held within the room), as a page scrolls to what the keys move to
+auto Ui::Impl::reveal(const std::string &name) -> void {
+	float x = 0.0f, y = 0.0f;
+	if (!room_name(name) || !locate_area(name, x, y, nullptr) || !std::isfinite(x) || !std::isfinite(y) || !in_view(x, y)) {
+		return;
+	}
+	float sx0 = x, sy0 = y;
+	to_screen(sx0, sy0);
+	if (in_view(sx0, sy0)) {
+		return;
+	}
+	set_view(view_within(view_centred_on(VIEW_ROOM, x, y, vw.scale), VIEW_ROOM));
+}
+
 auto Ui::Impl::kb_rect(const std::string &name, Rect &r) const -> bool {
 	float x = 0.0f, y = 0.0f;
 	Rect a{};
@@ -377,7 +412,7 @@ auto Ui::Impl::kb_rect(const std::string &name, Rect &r) const -> bool {
 	if (!(a.w > 0.0f && a.h > 0.0f)) {
 		a = Rect{ x - 12, y - 12, 24, 24 };
 	}
-	r = room_name(name) ? Rect{ sx(a.x), sy(a.y), sx(a.x + a.w) - sx(a.x), sy(a.y + a.h) - sy(a.y) } : a;
+	r = room_name(name) ? on_screen(a) : a; // (Stage 290: a panel's as it is)
 	return true;
 }
 
@@ -476,6 +511,7 @@ auto Ui::Impl::kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const 
 	}
 	kb_focus = name;
 	kb_shown = true;
+	reveal(name); // (Stage 290) the focus always on the screen: a name of the bench past the view brought into it
 	const bool square = starts(name, "square:");
 	const a11y::Element *e = nullptr;
 	for (const a11y::Element &x : tree) {
@@ -554,7 +590,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	if (key == Ui::KeyEscape && kb_shown && !kb_square.empty() && !starts(kb_focus, "square:") && !line_in_hand && !carrying && !panel) {
 		// (Stage 278) a square's control: Escape back to its square (a line or a thing in hand, a panel: theirs first)
 		Rect r;
-		const int item = kb_rect(kb_square, r) ? item_at(r.cx(), r.cy(), -1, true) : -1;
+		const int item = kb_rect(kb_square, r) ? item_shown_at(r.cx(), r.cy()) : -1;
 		if (item >= 0 && control_of(kb_focus, id(item))) {
 			kb_move_to(ui, elements_now(ui.draw()), kb_square);
 			return true;
@@ -638,7 +674,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		if (!starts(square, "square:") || !kb_rect(square, r)) {
 			return out;
 		}
-		const int item = item_at(r.cx(), r.cy(), -1, true);
+		const int item = item_shown_at(r.cx(), r.cy());
 		if (item < 0) {
 			return out;
 		}

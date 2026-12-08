@@ -2,17 +2,75 @@
 #include "ui_impl.hpp"
 #include "chem/math.hpp"
 
+#include <limits>
+
 namespace lab {
 
 auto Ui::Impl::set_view(const View &v) -> void {
 	if (v != vw) {
 		vw = v;
-		view_changed_ms = screen_ms(); // (Stage 280: the screen's time)
+		if (frames_made > 0) {
+			view_changed_ms = screen_ms(); // (Stage 280: the screen's time; Stage 290: once a frame has been shown, as
+			// before one nothing is on the screen to carry)
+		}
 	}
 }
 
+auto Ui::Impl::placed_bounds() const -> std::optional<Rect> {
+	float l = std::numeric_limits<float>::infinity(), t = l, r = -l, b = -l;
+	const auto take = [&](float x0, float y0, float x1, float y1) {
+		l = std::min(l, x0);
+		t = std::min(t, y0);
+		r = std::max(r, x1);
+		b = std::max(b, y1);
+	};
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const bool placed = v.place == "bench" || v.place == "on" || v.place == "under" || v.place == "in" || v.place == "circuit";
+		if (!placed || !visible(i) || v.kind == "tray") { // (as Ui::press_targets: what a press on the bench may take)
+			continue;
+		}
+		const Rect body = rect(i);
+		if (body.w > 0.0f && body.h > 0.0f) {
+			take(body.x, body.y, body.x + body.w, body.y + body.h);
+		}
+		// its handles too (a press on them is the bench's: as Ui::press_targets), a syringe's plunger drawn out among them
+		const auto handle = [&](const Rect &h) {
+			if (h.w > 0.0f && h.h > 0.0f) {
+				take(h.x, h.y, h.x + h.w, h.y + h.h);
+			}
+		};
+		for (int k = 0; k < 3; ++k) {
+			if (Rect h; k == 0 ? sense_rect(i, h) : k == 1 ? outlet_rect(i, h) : port_rect(i, h)) {
+				handle(h);
+			}
+		}
+		if (Rect h; plunger_handle(i, v.plunger_ml, h)) {
+			handle(h);
+		}
+	}
+	for (const TubingView &tube : view.tubings) {
+		for (const std::array<double, 2> &p : tube.path) {
+			const float x = bench_px_x(p[0]), y = bench_px_y(p[1]);
+			take(x, y, x, y);
+		}
+	}
+	if (!(r >= l && b >= t)) {
+		return std::nullopt;
+	}
+	// what is placed counts by its place, not its middle (a tall thing may reach past the room's top); the box is the
+	// room's part of it
+	Rect box{ l, t, std::max(r - l, 1.0f), std::max(b - t, 1.0f) };
+	return clip_to_view(box) ? std::optional<Rect>(box) : std::nullopt;
+}
+
+auto Ui::Impl::default_view() const -> View {
+	const std::optional<Rect> placed = placed_bounds();
+	return placed ? view_fit(VIEW_ROOM, ViewRoom{ placed->x, placed->y, placed->w, placed->h }) : view_centred(VIEW_ROOM);
+}
+
 auto Ui::Impl::room_at(float x, float y) const -> bool {
-	if (!ROOM.has(x, y) || draft.edit != Draft::None || panel || (!opened.empty() && circuit_panel().has(x, y))) {
+	if (!VIEWED.has(x, y) || view_buttons_at(x, y) || draft.edit != Draft::None || panel || (!opened.empty() && circuit_panel().has(x, y))) {
 		return false;
 	}
 	return !(notices_open && NOTICES.has(x, y)) && !(debug_open && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !menu;
@@ -22,7 +80,8 @@ auto Ui::Impl::room_name(std::string_view what) const -> bool {
 	if (what == "tubing:new" || what == "circuit:create") {
 		return true; // (Stage 241) the glass tubing's box, in the cabinet; "create circuit", on Storage's top
 	}
-	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "tab:", "drawer:", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:" };
+	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "tab:", "drawer:", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:",
+		"clip:", "jack:", "tubing:", "tubing-point:" }; // (Stage 290: an electrode's clip, a jack, a laid tubing and its points, drawn with the bench)
 	for (const char *prefix : ROOMS) {
 		const std::string_view p(prefix);
 		if (what.substr(0, p.size()) != p) {

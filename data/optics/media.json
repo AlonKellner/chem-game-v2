@@ -20,6 +20,8 @@
 		"sodium_chloride": {"kind": "reflect", "base": 0.85, "bands": []},
 		"potassium_chloride": {"kind": "reflect", "base": 0.85, "bands": []},
 		"ammonium_chloride": {"kind": "reflect", "base": 0.85, "bands": []},
+		"ammonium_sulfate": {"kind": "reflect", "base": 0.85, "bands": []},
+		"brochantite": {"kind": "reflect", "base": 0.2, "bands": [{"centre_nm": 520, "width_nm": 80, "peak": 0.55}]},
 		"sodium_bicarbonate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"sodium_carbonate": {"kind": "reflect", "base": 0.85, "bands": []},
 		"sodium_carbonate_decahydrate": {"kind": "reflect", "base": 0.85, "bands": []},

@@ -56,7 +56,11 @@ inline constexpr int MAX_BODIES = 256;
 // width and their pitch (pixels at the view; a pitch of 0: the faces plain, each its mean). A ray that comes to a
 // face off its black edge cells is put at FACE_X + face * FACE_STRIDE + u, FACE_Y + v (the face's own place, from
 // its corner: 0 the front, 1 and 2 the left and right, 3 and 4 the top and bottom).
-inline constexpr int HEADER_VECS = 9; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
+// The tenth (Stage 290): while zoomed, the view's part of the screen (x, y, w, h; w 0: none, all of it the view's), past
+// which the bench's bodies are not seen, only the panels' own and what is in hand.
+// The eleventh (Stage 290): while zoomed, the wall's depth and the layers' gap for a ray from past the view (the panels'
+// pixels: as at 1x, at the pass's scale), 0, 0; zero at 1x (every ray the room's).
+inline constexpr int HEADER_VECS = 11; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
@@ -454,6 +458,11 @@ struct OpticsRoom {
 	// the layout's pixels on the screen (Stage 42: a view of the room): how wide one is, and where its x = 0 is. A
 	// vessel made as glassware stands with its axis on a whole one of them.
 	double pixel = 1.0, pixel_x0 = 0.0, pixel_y0 = 0.0;
+	// (Stage 290) while zoomed: the view's part of the screen (x, y, w, h; w 0: none, all of it the view's), past which the
+	// bench's bodies are not seen; and the panels' pixels (the screen's own, at the pass's scale; 0: as `pixel`, from 0)
+	float view_rect[4] = {};
+	double panel_pixel = 0.0;
+	double panel_wall_px = 0.0, panel_gap_px = 0.0; // (and the wall's depth and the layers' gap there; 0: as the room's)
 	bool cuts = true; // GAME_SPEC §12.2: a pixel's bands cut where its bent view crosses a drawn edge
 	// Stage 46 (GAME_SPEC §12.4): the room's temperature, which the long-wave range sees it by; and the range the
 	// whole pass is read in (0 the visible; 1 the long-wave, the debug infrared view)
@@ -769,8 +778,10 @@ public:
 	// A view's change (Stage 42; GAME_SPEC §12.3): every pixel's state carried from `anchor`'s, made at the view
 	// `from`, to this one's at the view `now` (each (scale, x, y): a point l of the layout at l * scale + (x, y) on the
 	// screen), as the GPU's pass carries it when the view comes to rest; `full_key`: each given the scene's whole
-	// content key, its estimate not read again (O20's self-test).
-	void resample(const OpticsFrames &anchor, const OpticsScene &scene, const double now[3], const double from[3], bool full_key = false);
+	// content key, its estimate not read again (O20's self-test). (Stage 290) `view`: the view's part of the screen (left,
+	// top, right, bottom; Ui::view_room), past which a pixel is carried from where it is (the panels stay as they are),
+	// as the GPU's; none: every pixel by the view.
+	void resample(const OpticsFrames &anchor, const OpticsScene &scene, const double now[3], const double from[3], bool full_key = false, const double *view = nullptr);
 	// Whether a pixel's beams are kept from frame to frame (Stage 33; as the GPU keeps them), or traced at every
 	// read: the same picture, for holding one to the other.
 	void keep(bool on) { keeping_ = on; }

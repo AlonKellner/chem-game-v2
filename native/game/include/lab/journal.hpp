@@ -47,7 +47,8 @@ public:
 	void checkpoint(const Lab &lab, std::string_view screen = {}, std::string_view frame = {});
 
 	// (Stage 200, the screen's layer: a screen that records tells of these; the lab's replay passes them by)
-	// one input: its kind ("p" pointer, "k" key, "z" zoom, "v" pan, "o" the view reset) and its numbers
+	// one input: its kind ("p" pointer, "k" key, "z" zoom, "v" pan, "o" the view reset to the first view, "w" the view
+	// whole: Stage 290) and its numbers
 	void input(std::string_view kind, const std::vector<double> &values);
 	// a frame of the screen: its length, and the ticks it ran where something cut it short of what it owed (-1: not)
 	void framed(double seconds, int64_t cut);

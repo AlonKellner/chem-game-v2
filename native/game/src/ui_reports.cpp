@@ -564,6 +564,9 @@ auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
 	rung.clear();
 	chain.clear();
 	opened.clear();
+	// (Stage 290, the user's word) an experiment begins with what is placed in view: fitted, or the bench's middle at
+	// 2x (a resume point's own view, where it has one, set after)
+	set_view(default_view());
 }
 
 } // namespace lab
