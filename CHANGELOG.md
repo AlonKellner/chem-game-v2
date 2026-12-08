@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 301; a pair's two labs side by side, one pointer)
+## 0.318.6 (2026-12-08, Stage 301; a pair's two labs side by side, one pointer)
 
 - `docs/TDD_301_SHADOW_SIDES.md` (GAME_SPEC §13.20 Side by side; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). The
   screen's alone: every command, save, digest, session and golden record as it was.
