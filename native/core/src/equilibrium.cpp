@@ -826,7 +826,12 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 					largest = std::max(largest, std::fabs(step[r]));
 				}
 			}
-			if (first > 0.0 && along > 0.05 * first && along < 0.9 * first && along * along > 0.9 * first * second) {
+			// (Stage 297) Or a series that turns back each round, along the last but against it: where the coefficients
+			// turn faster than the slope says (a film at the range's edge crystallizing an acid salt), a full step
+			// overshoots by more than it gains and the rounds swing ever wider. The same sum, the second over one less
+			// the share (a share less than nought: under one, a part of the step), takes it to where the swing turns
+			const bool series = along > 0.05 * first && along < 0.9 * first, swing = along < -0.05 * first && along > -4.0 * first;
+			if (first > 0.0 && (series || swing) && along * along > 0.9 * first * second) {
 				const double all = 1.0 / (1.0 - along / first);
 				for (size_t r = 0; r < reacting; ++r) {
 					fits = fits && !(solid[r] && active[r] && m[r] + all * step[r] <= 0.0);
