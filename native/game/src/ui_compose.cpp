@@ -1108,8 +1108,14 @@ auto Ui::Impl::compose() -> void {
 			}
 			// along the body: where the outside's way begins (its brim's edge), and each bit's place
 			const double on_wall = over_cm + 1.5 * half;
-			const bool leaves_still = newest.ended_s + ahead <= 0.05;
-			const double top = leaves_still ? 0.0 : on_wall + along(newest, newest.ended_s), front = on_wall + along(v.coat[first], v.coat[first].began_s);
+			// (its top: under the surface while it comes over still, a step or two's gaps and all; once it has stopped, its
+			// last bit leaves from there and runs on at its own speed, over the brim and down after the rest, so its top
+			// moves on from where it was drawn, never jumps down its wall: the user's look, 2026-12-08, a rivulet that
+			// flickered as a drip's length was drawn joined to the surface and then, in one frame, far down its wall)
+			const double gone = newest.ended_s + ahead - LEAVES_STILL_S;
+			const double runs_cm_s = newest.falls_s > 0.0 ? way_cm / newest.falls_s : 0.0;
+			const double top = !(gone > 0.0) ? 0.0 : (runs_cm_s > 0.0 ? std::min(gone * runs_cm_s, on_wall) + along(newest, gone - ahead) : on_wall + way_cm);
+			const double front = on_wall + along(v.coat[first], v.coat[first].began_s);
 			if (!(front > top + 1.0e-3)) {
 				continue;
 			}

@@ -170,10 +170,29 @@ Asked, the user chose the beads at the brim, as at a lip, and named the queueing
   on that approval. The beads move dumas's trickle's readings (its notices) and nothing else. `pace_dumas` passes on
   the pace re-made before; the person-paced times as kept (ksp 17 min for 18, dumas 33). Both sessions the same.
 
+- **The user's third look (2026-12-08)**: "Things look generally better", and two points.
+  - *"Rivulets sometimes flicker."* Found: a length that stopped coming over (a pour slowing to drips, each drip's
+    length its own) was drawn joined to the surface for 0.05 s after its last bit, then in one frame from where that bit
+    had run to: its part over the brim and its top third of the wall gone at once, 32 to 37 px at the bench's zoom, and
+    the next drip's length drawn joined again. Now its top leaves the surface then and runs on over the brim and down at
+    the run's speed (twice it while it is over the brim, so it is where its bit is once past it): 16 px a frame at most,
+    within twice a front's 8.8. Test: `over the brim: what comes over as a hand's pour slows to drips is drawn joined to
+    the surface while it comes, ...`. The GPU's frames of a hand's pour past a 50 mL beaker's brim (every fourth frame,
+    `make pass-cost` with shots) show clear water's rivulet faintly, with single coloured pixels about it and the stream
+    that change frame to frame: the pass's fresh estimate of a thin body that moves every frame (Open).
+  - *"When pouring into a multi layered vessel the delay I was talking about happens."* Not found in the layers bench:
+    by hand, into its layered beaker and into its empty one, the lab adds the liquid as the stream lands (0.65 s after
+    the tilt in both), the lab's frames cost the same (12 to 25 ms on the CPU), the GPU's frames the same (23 ms by
+    `make pass-times` GOVERNED=1, a play of both pours), and the GPU's frames every 33 ms of the lab's time show the
+    stream on the layered surface 0.13 s after it leaves the lip and its bands mixing from 0.17 s after. Asked of the
+    user: which vessel, and a recording.
+
 ## Open
 
-- **The level rising late** (the user's second look): not reproduced in the per-pixel source on the CPU. If it is
-  still seen, a recording of it on the user's screen, to find whether it is the GPU's history.
+- **The level rising late** (the user's second and third looks): not reproduced on the CPU or the GPU in the layers
+  bench (above). A recording of it on the user's screen, and the vessel it was seen in.
+- **Speckle on a moving rivulet.** Its pixels are traced afresh every frame it moves, a few rays each; single
+  coloured pixels about it change frame to frame (as about a falling stream). The pass's, not this stage's.
 - **A bead's speed.** A bead runs at the slowest rivulet's speed, about a fall's. A real drop on clean glass is pinned
   and slides slower, leaving a trail; not modelled.
 
@@ -196,4 +215,5 @@ Asked, the user chose the beads at the brim, as at a lip, and named the queueing
 | 264.2 | The lab: the hold's law, `set_brims`, the coat, the rivulet's run (no faster than a fall) and where it ends (the outside's lowest place); one notice as a vessel runs over; data rows and gate tests | done |
 | 264.3 | The screen: the rivulet and the foot's drops; a person-paced test (a hand's pour past the brim, frame by frame). The bulge: Open | done |
 | 264.4 | Records; docs; the commit gate; play-ready; the pre-land; the user's first look (failed: fixed) | done |
-| 264.5 | The user's second look: beads at the brim, one speed and width, one body with the surface, a stream to a full vessel's brim; tests; records; the user's look | |
+| 264.5 | The user's second look: beads at the brim, one speed and width, one body with the surface, a stream to a full vessel's brim; tests; records; the user's look | done ("generally better") |
+| 264.6 | The user's third look: a stopped length's top runs on from the surface (no jump); the layered delay looked for on the CPU and the GPU; the user's look | |

@@ -374,3 +374,68 @@ TEST_CASE("over the brim: a full dish dripped into lets what comes over go a dro
 	// the wall)
 	CHECK(tray == doctest::Approx(poured).epsilon(0.05));
 }
+
+// (the user's look, 2026-12-08: "Rivulets sometimes flicker") A hand let go over a full dish: its pour slows to drips, and
+// each length that comes over is drawn joined to its surface while it comes; when it has stopped, its top runs on from
+// there over the brim and down after the rest, a little a frame, as its front does: never, in one frame, from the brim
+// to far down its wall
+TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is drawn joined to the surface while it comes, and its top, once it has stopped, runs down from the brim as its front does, never jumping down the wall (Stage 264)") {
+	auto ui = open("data/benches/specific_heat.json");
+	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const Box dish = box(ui->optics(), "dish");
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:cold", x, y));
+	REQUIRE(ui->locate("item:dish", tx, ty));
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(tx, ty, true);
+	std::vector<Box> was;
+	float most_front = 0.0f, most_top = 0.0f;
+	int detached = 0;
+	for (int f = 0; f < 420; ++f) {
+		if (f == 300) {
+			ui->pointer(tx, ty, false); // (let go: its pour slows to drips, then stops)
+		}
+		ui->frame(1.0 / 60.0);
+		std::vector<Box> now;
+		for (int k = 0; k < 4; ++k) {
+			const Box b = box(ui->optics(), "dish~coat" + std::to_string(k));
+			if (b.body >= 0 && b.h >= 1.0f) {
+				now.push_back(b);
+			}
+		}
+		for (const Box &b : now) {
+			// (the stretch it was a frame before: the nearest above it)
+			float step_top = 1e9f, step_front = 1e9f;
+			for (const Box &a : was) {
+				if (a.y <= b.y + 0.5f) {
+					step_top = std::min(step_top, b.y - a.y);
+				}
+				if (a.foot() <= b.foot() + 0.5f) {
+					step_front = std::min(step_front, b.foot() - a.foot());
+				}
+			}
+			if (f < 300 && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
+				most_front = std::max(most_front, step_front);
+			}
+			if (f > 300 && b.y > dish.y + 3.0f && step_top < 1e8f) {
+				++detached;
+				most_top = std::max(most_top, step_top);
+			}
+		}
+		was = now;
+	}
+	MESSAGE("the dish " << dish.h << " px tall; a front's most down a frame as it poured " << most_front << " px; a top's once it stopped " << most_top << " px, over " << detached << " stretches' frames");
+	CHECK(detached > 5);
+	// (a top runs over its brim and down at its run's speed, twice that while it is over the brim: a frame's going at most,
+	// as a front's down the wall; it was drawn from the brim to far down in one frame, 32 to 37 px, before)
+	REQUIRE(most_front > 0.0f);
+	CHECK(most_top < 2.2f * most_front);
+}
