@@ -93,20 +93,28 @@ struct SolventPoint {
 };
 
 // Pitzer's parameters of one cation and one anion (GAME_SPEC §10).
+// (Stage 341, GAME_SPEC §10) a parameter's change with temperature from its 25 °C value, as PHREEQC's pitzer.dat
+// writes it: A1 (1/T - 1/Tr) + A2 ln(T/Tr) + A3 (T - Tr) + A4 (T^2 - Tr^2) + A5 (1/T^2 - 1/Tr^2), Tr 298.15 K; a slope
+// alone is A3. All nought: none
+using Tempered = std::array<double, 5>;
+
 struct PairDef {
 	int32_t cation = -1, anion = -1; // ions
 	double beta0 = 0.0, beta1 = 0.0, beta2 = 0.0, c_phi = 0.0;
 	double alpha1 = 2.0, alpha2 = 12.0;
+	Tempered t_beta0{}, t_beta1{}, t_beta2{}, t_c_phi{}; // (Stage 341)
 };
 
 // (Stage 321, GAME_SPEC §10, Mixed electrolytes) theta: two ions of one sign; psi: those two and one of the other sign
 struct ThetaDef {
 	int32_t a = -1, b = -1; // ions
 	double theta = 0.0;
+	Tempered t{}; // (Stage 341)
 };
 struct PsiDef {
 	int32_t a = -1, b = -1, c = -1; // a and b of one sign, c of the other
 	double psi = 0.0;
+	Tempered t{}; // (Stage 341)
 };
 
 // (Stage 108) The liquids a table knows apart from water (GAME_SPEC §10, Each liquid's own): water is liquid 0 (its

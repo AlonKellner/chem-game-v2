@@ -21,10 +21,10 @@ struct Totals {
 // Each species' ln activity in a composition (`quanta[s]`, real, a species of the table each; walls and what is not
 // over nought are in no mixture) at the cell's pressure over the standard's: `ln_activity[s]` and `presence[s]` for
 // every species that is no wall, as the step's affinities read them (log_activity). The mixture's sums are returned.
-Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, std::span<double> ln_activity, std::span<Presence> presence);
+Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, double kelvin, std::span<double> ln_activity, std::span<Presence> presence);
 // The same, to the bit, of a composition known to hold nothing but `held` (species' indices, ascending), for the
 // species `wanted` alone: the others' `ln_activity` and `presence` are left as they were.
-Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, std::span<double> ln_activity, std::span<Presence> presence,
+Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, double kelvin, std::span<double> ln_activity, std::span<Presence> presence,
 		std::span<const size_t> held, std::span<const size_t> wanted);
 
 } // namespace chem::detail

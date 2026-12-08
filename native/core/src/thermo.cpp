@@ -587,6 +587,7 @@ struct Mix {
 	std::array<double, MAX_PARTICLES> ln_gamma;
 	double solvent_excess = 0.0; // the excess part of ln a of the solvent
 	double pressure_ratio = P_ATMOSPHERE / P_STANDARD; // the cell's pressure over the standard's (Stage 28: a sealed cell's own)
+	double kelvin = T0; // (Stage 341) the liquid's temperature, which the excess is of (GAME_SPEC §10)
 	// (Stage 108) each liquid species it holds (MAX_LIQUIDS at most: what more there are mixes ideally), its quanta, and
 	// its ln gamma among them by NRTL (GAME_SPEC §10), set by complete() where two or more mix otherwise than ideally
 	int liquid_kinds = 0;
@@ -1054,6 +1055,49 @@ struct Subset {
 	size_t pair_count = 0;
 };
 
+// (Stage 341, GAME_SPEC §10) Debye and Hückel's slope A_phi at a temperature: (1/3) (2 pi N_A rho_w)^1/2 (e^2 /
+// (4 pi eps0 eps_r k T))^3/2, of water's density (Kell's) and dielectric constant (Malmberg and Maryott's) at T, taken
+// as a share of its value at 25 °C, so that the data's a_phi, the one every pair was fitted with, is held there.
+// Archer and Wang's (1990) table within 0.3 % at 0 °C and 0.6 % at 100 °C (docs/DATA_SOURCES.md).
+// (Stage 341) a parameter at T: its 25 °C value and its change, as pitzer.dat writes it, on the basis of T's functions
+struct TemperatureBasis {
+	std::array<double, 5> f{};
+	bool reference = true; // at 25 °C: the values as they are, to the bit
+	explicit TemperatureBasis(double kelvin) {
+		if (kelvin == T0 || !(kelvin > 0.0)) {
+			return;
+		}
+		reference = false;
+		f = { 1.0 / kelvin - 1.0 / T0, log(kelvin / T0), kelvin - T0, kelvin * kelvin - T0 * T0, 1.0 / (kelvin * kelvin) - 1.0 / (T0 * T0) };
+	}
+	double at(double value, const Tempered &t) const {
+		if (reference) {
+			return value;
+		}
+		return value + (t[0] * f[0] + t[1] * f[1] + t[2] * f[2] + t[3] * f[3] + t[4] * f[4]);
+	}
+};
+
+double debye_physical(const SpeciesTable &table, double kelvin) {
+	constexpr double N_A = 6.02214076e23, CHARGE = 1.602176634e-19, EPS0 = 8.8541878128e-12, BOLTZMANN = 1.380649e-23; // CODATA 2018
+	constexpr double PI = 3.14159265358979323846;
+	const double rho = liquid_density_at(table, 0, kelvin), eps = solvent_dielectric(table, kelvin);
+	if (!(rho > 0.0) || !(eps > 0.0)) {
+		return 0.0;
+	}
+	const double bjerrum = CHARGE * CHARGE / (4.0 * PI * EPS0 * eps * BOLTZMANN * kelvin); // m
+	return std::sqrt(2.0 * PI * N_A * rho) * bjerrum * std::sqrt(bjerrum) / 3.0;
+}
+
+double debye_slope(const SpeciesTable &table, double kelvin) {
+	const SolutionDef &model = table.solution();
+	if (kelvin == T0) {
+		return model.a_phi;
+	}
+	const double at = debye_physical(table, kelvin), at25 = debye_physical(table, T0);
+	return at > 0.0 && at25 > 0.0 ? model.a_phi * at / at25 : model.a_phi;
+}
+
 void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double a_phi) {
 	const size_t n = subset ? subset->ion_count : model.ions.size();
 	const auto ion = [&](size_t k) { return subset ? static_cast<size_t>(subset->ions[k]) : k; };
@@ -1121,6 +1165,7 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 			known[kept++] = Known{ alpha, g, h };
 		}
 	};
+	const TemperatureBasis basis(mix.kelvin); // (Stage 341)
 	const size_t pair_count = subset ? subset->pair_count : model.pairs.size();
 	for (size_t k = 0; k < pair_count; ++k) {
 		const PairDef &p = model.pairs[subset ? static_cast<size_t>(subset->pairs[k]) : k];
@@ -1132,10 +1177,11 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		double g1 = 0.0, h1 = 0.0, g2 = 0.0, h2 = 0.0;
 		of(p.alpha1, g1, h1);
 		of(p.alpha2, g2, h2);
-		const double b_ca = p.beta0 + p.beta1 * g1 + p.beta2 * g2;
-		const double b_ionic = (p.beta1 * h1 + p.beta2 * h2) / ionic; // dB/dI
+		const double beta0 = basis.at(p.beta0, p.t_beta0), beta1 = basis.at(p.beta1, p.t_beta1), beta2 = basis.at(p.beta2, p.t_beta2); // (Stage 341)
+		const double b_ca = beta0 + beta1 * g1 + beta2 * g2;
+		const double b_ionic = (beta1 * h1 + beta2 * h2) / ionic; // dB/dI
 		const double zc = static_cast<double>(model.ions[c].charge), za = static_cast<double>(-model.ions[a].charge);
-		const double c_ca = p.c_phi / (2.0 * std::sqrt(zc * za));
+		const double c_ca = basis.at(p.c_phi, p.t_c_phi) / (2.0 * std::sqrt(zc * za));
 		// m_c m_a (2 B + Z C), Z the sum over every ion of m |z| (Pitzer 1991; until Stage 47 this read 2 m_c m_a (B + Z C),
 		// which counts C twice: no pair with a C^phi was gated where it shows, 2:2 salts above 0.5 mol/kg)
 		f += mm * (2.0 * b_ca + z_sum * c_ca);
@@ -1152,9 +1198,10 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		if (!(mm > 0.0)) {
 			continue;
 		}
-		f += 2.0 * mm * t.theta;
-		d[a] += 2.0 * m[b] * t.theta;
-		d[b] += 2.0 * m[a] * t.theta;
+		const double theta = basis.at(t.theta, t.t); // (Stage 341)
+		f += 2.0 * mm * theta;
+		d[a] += 2.0 * m[b] * theta;
+		d[b] += 2.0 * m[a] * theta;
 	}
 	for (const PsiDef &p : model.psis) {
 		const auto a = static_cast<size_t>(p.a), b = static_cast<size_t>(p.b), c = static_cast<size_t>(p.c);
@@ -1162,10 +1209,11 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		if (!(mmm > 0.0)) {
 			continue;
 		}
-		f += mmm * p.psi;
-		d[a] += m[b] * m[c] * p.psi;
-		d[b] += m[a] * m[c] * p.psi;
-		d[c] += m[a] * m[b] * p.psi;
+		const double psi = basis.at(p.psi, p.t); // (Stage 341)
+		f += mmm * psi;
+		d[a] += m[b] * m[c] * psi;
+		d[b] += m[a] * m[c] * psi;
+		d[c] += m[a] * m[b] * psi;
 	}
 	// and, for ions of one sign and unlike charges, E-theta (Pitzer 1991, Appendix B): what Debye and Hückel's
 	// screening gives them apart from like charges, 2 m_i m_j E-theta(z_i, z_j, I), summed by charge
@@ -1359,7 +1407,7 @@ void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullpt
 	const double eps = mixed ? mixture_dielectric(table, mix, &slopes) : 0.0;
 	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
 		const SolutionDef &model = table.solution();
-		excess_of(model, mix, subset, model.a_phi);
+		excess_of(model, mix, subset, debye_slope(table, mix.kelvin));
 	}
 	if (mix.liquid_kinds >= 2) {
 		nrtl(table, mix); // (Stage 108) liquids that mix otherwise than ideally
@@ -1371,9 +1419,13 @@ void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullpt
 
 // The cell's mixtures; with `excess`, the solution's excess too (GAME_SPEC §10)
 // (Stage 161: of amounts whole, a cell's, or real, a solve's answer: the same sums in the same order)
+// (Stage 341: the excess at a temperature, `kelvin`; NO_EXCESS, none)
+constexpr double NO_EXCESS = 0.0;
+
 template <typename Amounts>
-Mix mix_from(const SpeciesTable &table, const Amounts &amount, bool excess = true) {
+Mix mix_from(const SpeciesTable &table, const Amounts &amount, double kelvin) {
 	Mix mix(table.solution().ions.size());
+	mix.kelvin = kelvin > 0.0 ? kelvin : T0;
 	for (size_t s = 0; s < amount.size(); ++s) {
 		if (amount[s] <= 0) {
 			continue;
@@ -1395,14 +1447,14 @@ Mix mix_from(const SpeciesTable &table, const Amounts &amount, bool excess = tru
 			add_particles(def, quanta, mix);
 		}
 	}
-	if (excess) {
+	if (kelvin > 0.0) {
 		complete(table, mix);
 	}
 	return mix;
 }
 
-Mix mix_of(const SpeciesTable &table, const CellState &cell, bool excess = true) {
-	return mix_from(table, cell.amount, excess);
+Mix mix_of(const SpeciesTable &table, const CellState &cell, double kelvin) {
+	return mix_from(table, cell.amount, kelvin);
 }
 
 } // namespace
@@ -1413,7 +1465,7 @@ void unsymmetrical_mixing(double x, double &j, double &x_derivative) {
 
 Liquids liquids_of(const SpeciesTable &table, const CellState &cell) {
 	Liquids out;
-	const Mix mix = mix_of(table, cell, false);
+	const Mix mix = mix_of(table, cell, NO_EXCESS);
 	out.kinds = mix.liquid_kinds;
 	out.species = mix.liquid_species;
 	const int n = mix.liquid_kinds;
@@ -1523,8 +1575,9 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 // equilibrium reads, so that it and the step's affinities are of one model.
 namespace detail {
 
-Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, std::span<double> ln_activity, std::span<Presence> presence) {
+Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, double kelvin, std::span<double> ln_activity, std::span<Presence> presence) {
 	Mix mix(table.solution().ions.size());
+	mix.kelvin = kelvin;
 	for (size_t s = 0; s < quanta.size(); ++s) {
 		const double q = quanta[s];
 		if (!(q > 0.0)) {
@@ -1561,9 +1614,10 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
 
-Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, std::span<double> ln_activity, std::span<Presence> presence,
+Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, double kelvin, std::span<double> ln_activity, std::span<Presence> presence,
 		std::span<const size_t> held, std::span<const size_t> wanted) {
 	Mix mix(table.solution().ions.size());
+	mix.kelvin = kelvin;
 	for (const size_t s : held) {
 		const double q = quanta[s];
 		if (!(q > 0.0)) {
@@ -2183,7 +2237,7 @@ double ion_diffusion(const SpeciesTable &table, size_t ion, double temperature) 
 }
 
 bool dry_solute(const SpeciesTable &table, const CellState &cell) {
-	const Mix mix = mix_of(table, cell);
+	const Mix mix = mix_of(table, cell, NO_EXCESS);
 	return mix.dissolved > 0.0 && !(mix.solvent > 0.0);
 }
 
@@ -2238,7 +2292,8 @@ double potential_over(const SpeciesTable &table, const SpeciesDef &def, double t
 
 double activity(const SpeciesTable &table, const CellState &cell, SpeciesId species, const CellMeta *meta) {
 	double ln = 0.0;
-	Mix mix = mix_of(table, cell);
+	// (Stage 341) at its temperature where its cell is known; a state alone, at 25 °C
+	Mix mix = mix_of(table, cell, meta != nullptr ? thermal_state(table, cell, meta).temperature : T0);
 	if (is_sealed(meta)) {
 		mix.pressure_ratio = thermal_state(table, cell, meta).pressure / P_STANDARD;
 	} else if (is_pressed(meta)) {
@@ -2307,11 +2362,11 @@ bool ph_of(const SpeciesTable &table, const Mix &mix, double temperature, double
 } // namespace
 
 bool ph(const SpeciesTable &table, const CellState &cell, double temperature, double &out) {
-	return ph_of(table, mix_of(table, cell), temperature, out);
+	return ph_of(table, mix_of(table, cell, temperature), temperature, out);
 }
 
 bool ph(const SpeciesTable &table, std::span<const double> quanta, double temperature, double &out) {
-	return ph_of(table, mix_from(table, quanta), temperature, out);
+	return ph_of(table, mix_from(table, quanta, temperature), temperature, out);
 }
 
 namespace {
@@ -2347,6 +2402,10 @@ double solvent_dielectric(const SpeciesTable &table, double temperature) {
 	return points.back().epsilon;
 }
 
+double debye_huckel_slope(const SpeciesTable &table, double temperature) {
+	return debye_slope(table, temperature);
+}
+
 bool onsager_constants(const SpeciesTable &table, double temperature, double &b1, double &b2, double &b) {
 	const double epsilon = solvent_dielectric(table, temperature), eta = solvent_viscosity(table, temperature);
 	if (!(epsilon > 0.0) || !(eta > 0.0) || !(temperature > 0.0)) {
@@ -2375,7 +2434,7 @@ bool ion_terms_of(const SpeciesTable &table, const Amounts &amount, double tempe
 	if (!(solution.ion_size > 0.0) || !onsager_constants(table, temperature, b1, b2, b)) {
 		return false;
 	}
-	const Mix mix = mix_from(table, amount);
+	const Mix mix = mix_from(table, amount, temperature);
 	if (!(mix.liquid > 0.0)) {
 		return false;
 	}
@@ -2474,7 +2533,7 @@ bool conductivity(const SpeciesTable &table, std::span<const double> quanta, dou
 }
 
 CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell) {
-	const Mix mix = mix_of(table, cell, false);
+	const Mix mix = mix_of(table, cell, NO_EXCESS);
 	CellMixtures out;
 	out.gas = mix.gas;
 	out.liquid = mix.liquid;
@@ -2586,8 +2645,8 @@ int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, st
 	return x < static_cast<double>(most) ? static_cast<int64_t>(x) : most;
 }
 
-double rate_activity(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics) {
-	Mix mix = mix_of(table, cell);
+double rate_activity(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double kelvin) {
+	Mix mix = mix_of(table, cell, kelvin);
 	if (!(mix.solvent > 0.0) || !(mix.dissolved > 0.0)) {
 		return 0.0;
 	}
@@ -2613,14 +2672,14 @@ double rate_activity(const SpeciesTable &table, const CellState &cell, const Kin
 	}
 	if (ionic > 0.0 && charge != 0.0) {
 		const double root = std::sqrt(ionic);
-		const double f_ionic = -model.a_phi * (4.0 / model.b * log(1.0 + model.b * root) + 2.0 * root / (1.0 + model.b * root));
+		const double f_ionic = -debye_slope(table, kelvin) * (4.0 / model.b * log(1.0 + model.b * root) + 2.0 * root / (1.0 + model.b * root));
 		ln -= 0.5 * charge * charge * f_ionic;
 	}
 	return ln;
 }
 
 double molality(const SpeciesTable &table, const CellState &cell, SpeciesId species) {
-	const Mix mix = mix_of(table, cell, false); // (Stage 75: the liquid's amount alone; the excess was worked out unread)
+	const Mix mix = mix_of(table, cell, NO_EXCESS); // (Stage 75: the liquid's amount alone; the excess was worked out unread)
 	return mix.solvent > 0.0 ? static_cast<double>(cell.amount[static_cast<size_t>(species.index)]) / mix.solvent * SOLVENT_MOL_PER_UNIT : 0.0;
 }
 
@@ -2799,7 +2858,7 @@ double enthalpy_over(const SpeciesTable &table, std::span<const SpeciesAmount> a
 
 double entropy(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {
 	const double ln_t = log(temperature / T0);
-	Mix mix = mix_of(table, cell);
+	Mix mix = mix_of(table, cell, temperature);
 	if (is_sealed(meta)) {
 		mix.pressure_ratio = sealed_ratio(table, cell, *meta, temperature, mix.gas);
 	} else if (is_pressed(meta)) {
@@ -2884,7 +2943,7 @@ double affinity_in(const SpeciesTable &table, const CellState &cell, std::span<c
 }
 
 Mix mix_at(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {
-	Mix mix = mix_of(table, cell);
+	Mix mix = mix_of(table, cell, temperature);
 	if (is_sealed(meta)) {
 		mix.pressure_ratio = sealed_ratio(table, cell, *meta, temperature, mix.gas);
 	} else if (is_pressed(meta)) {
@@ -3115,6 +3174,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 	const auto clamp = [](double v) { return v > 0.0 ? v : 0.0; };
 	// (Stage 64) the listed particles alone: every other is nought before and after, and adds nought
 	Mix mix(ions_.data(), ion_count_);
+	mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
 	mix.gas = clamp(gas_ + extent * gas_step_);
 	mix.liquid = clamp(liquid_ + extent * liquid_step_);
 	mix.solvent = clamp(solvent_ + extent * solvent_step_);
@@ -3133,6 +3193,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 	if (all_pairs_) {
 		// (more pairs than a probe lists: every pair, each of an absent particle adding nought; their m read as nought)
 		Mix full(table_->solution().ions.size());
+		full.kelvin = mix.kelvin;
 		full.gas = mix.gas;
 		full.liquid = mix.liquid;
 		full.solvent = mix.solvent;

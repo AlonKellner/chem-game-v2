@@ -574,7 +574,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			return out;
 		}
 		out.temperature = kelvin;
-		const detail::Totals sums = detail::activities(table, out.quanta, room_pressure / P_STANDARD, ln_activity, presence, maybe, at);
+		const detail::Totals sums = detail::activities(table, out.quanta, room_pressure / P_STANDARD, kelvin, ln_activity, presence, maybe, at);
 		const double rt = GAS_CONSTANT * kelvin;
 		const std::array<double, SUMS> total = { sums.gas * MOL_PER_QUANTUM, sums.solvent * MOL_PER_QUANTUM, sums.liquid * MOL_PER_QUANTUM, sums.dissolved * MOL_PER_QUANTUM };
 		double matter = 0.0; // the reacting mixtures' matter, mol

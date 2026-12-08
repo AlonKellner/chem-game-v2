@@ -226,6 +226,9 @@ bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperat
 		std::array<double, MAX_PARTICLES> *limiting = nullptr);
 // The solvent's dielectric constant at T (Stage 65), read between the table's rows, held beyond its ends; 0: none.
 double solvent_dielectric(const SpeciesTable &table, double temperature);
+// (Stage 341) Pitzer's Debye-Hückel slope A_phi at T: the table's a_phi at 25 °C, scaled by water's density and
+// dielectric constant at T as Debye and Hückel's own slope is (GAME_SPEC §10)
+double debye_huckel_slope(const SpeciesTable &table, double temperature);
 // Debye, Hückel and Onsager's constants for a 1:1 electrolyte at T (Stage 65): B1 (relaxation, (L/mol)^1/2), B2
 // (electrophoresis, S m^2/mol (L/mol)^1/2) and B (the ions' size term, 1/m (L/mol)^1/2); false without a dielectric
 // constant or a viscosity.
@@ -367,7 +370,7 @@ bool strengthens(const SpeciesTable &table, std::span<const Term> terms, bool fo
 // (Stage 87, GAME_SPEC §7) A solution law's activity factor, as its ln: prod_j gamma_j^n_j over its ordered species,
 // over gamma of the activated complex (a particle of their charge, sum_j n_j z_j, with Debye and Hückel's part of the
 // activity model alone): Brønsted and Bjerrum's primary salt effect. 0 with no liquid or nothing dissolved.
-double rate_activity(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics);
+double rate_activity(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double kelvin); // (Stage 341: at the liquid's temperature)
 
 // A dissolved species' molality: its amount per 55.51 mol of the cell's
 // liquid (per kg of water). 0 when the cell has no liquid.

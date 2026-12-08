@@ -624,3 +624,25 @@ TEST_CASE("solution: malformed surface laws, particle counts and stirring are re
 	CHECK(world.set_mixing(CellId{ 7 }, 1.0) == Refusal::UnknownCell);
 }
 
+
+TEST_CASE("solution: Debye and Hückel's slope follows water's density and dielectric constant with temperature (Stage 341)") {
+	// Archer and Wang 1990 (J. Phys. Chem. Ref. Data 19, 371), Table 5, 0.1 MPa: A_phi, (kg/mol)^1/2, natural logarithm
+	struct Row {
+		double celsius, a_phi;
+	};
+	const Row rows[] = { { 0, 0.37642 }, { 10, 0.38207 }, { 20, 0.38819 }, { 25, 0.39148 }, { 30, 0.39492 }, { 40, 0.40228 }, { 50, 0.41028 },
+		{ 60, 0.41892 }, { 70, 0.42819 }, { 80, 0.43810 }, { 90, 0.44866 }, { 100, 0.45989 } };
+	const SpeciesTable &table = builtin_species();
+	// at 25 °C, the data's own (Pitzer and Mayorga's 0.392, every pair fitted with it)
+	CHECK(debye_huckel_slope(table, T0) == table.solution().a_phi);
+	double before = 0.0;
+	for (const Row &r : rows) {
+		const double a = debye_huckel_slope(table, 273.15 + r.celsius);
+		INFO(r.celsius, " °C: ", a, " against ", r.a_phi);
+		// Malmberg and Maryott's dielectric constant runs 0.2 % over the one behind Archer and Wang's table near 0 °C and
+		// 0.4 % under it near 100 °C: A_phi goes as its -3/2 power
+		CHECK(std::abs(a / r.a_phi - 1.0) < 0.006);
+		CHECK(a > before); // it rises with temperature
+		before = a;
+	}
+}

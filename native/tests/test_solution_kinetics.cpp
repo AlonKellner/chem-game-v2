@@ -72,7 +72,7 @@ TEST_CASE("solution kinetics: the rate is k(T) times each species' molality to i
 	const double cu = molality(table, cell, builtin::copper_ion), nh3 = molality(table, cell, builtin::ammonia_aq), na = molality(table, cell, builtin::sodium_ion);
 	CHECK(cu == doctest::Approx(0.01).epsilon(1e-3));
 	const double k = 2.0 * std::exp(-50e3 / (GAS_CONSTANT * 298.15));
-	const auto activity = [&](const Kinetics &kinetics) { return std::exp(rate_activity(table, cell, kinetics)); };
+	const auto activity = [&](const Kinetics &kinetics) { return std::exp(rate_activity(table, cell, kinetics, T0)); };
 	const Kinetics first = solution(builtin::copper_ion, 2.0, 50e3, { { builtin::copper_ion, 1.0 }, { builtin::ammonia_aq, 1.0 } });
 	CHECK(solution_rate(table, cell, first, 298.15) == doctest::Approx(k * cu * nh3 * activity(first)).epsilon(1e-12));
 	const Kinetics second = solution(builtin::copper_ion, 2.0, 50e3, { { builtin::copper_ion, 2.0 }, { builtin::ammonia_aq, 0.5 } });
@@ -91,7 +91,7 @@ TEST_CASE("solution kinetics: a step's extent is the decay's own solution in its
 	const double cu = molality(table, cell, builtin::copper_ion), nh3 = molality(table, cell, builtin::ammonia_aq);
 	const double per = static_cast<double>(cell.amount[static_cast<size_t>(builtin::copper_ion.index)]) / cu; // quanta per mol/kg
 	const double rt = GAS_CONSTANT * 298.15, h = 1.0 / 60.0;
-	const auto activity = [&](const Kinetics &kinetics) { return std::exp(rate_activity(table, cell, kinetics)); };
+	const auto activity = [&](const Kinetics &kinetics) { return std::exp(rate_activity(table, cell, kinetics, T0)); };
 	// order 1 in copper: m (1 - e^(-k' h)), k' = k [NH3] f (and the activities, held over the step)
 	const Kinetics first = solution(builtin::copper_ion, 3.0, 0.0, { { builtin::copper_ion, 1.0 }, { builtin::ammonia_aq, 1.0 } });
 	const double g1 = activity(first);
@@ -116,7 +116,7 @@ TEST_CASE("solution kinetics: far from its equilibrium, copper in excess ammonia
 	Simulation sim(std::move(b.world), { ammine_with(k0, 0.0, { { builtin::copper_ion, 1.0 }, { builtin::ammonia_aq, 1.0 } }) });
 	const double m0 = molality_of(sim.world(), b.cell, builtin::copper_ion), nh3 = molality_of(sim.world(), b.cell, builtin::ammonia_aq);
 	// the activities as they are (the ionic strength hardly moves: CuNH3 2+ takes copper's charge)
-	const double k = k0 * std::exp(rate_activity(builtin_species(), sim.world().snapshot_cell(b.cell), sim.rated()[0].kinetics()));
+	const double k = k0 * std::exp(rate_activity(builtin_species(), sim.world().snapshot_cell(b.cell), sim.rated()[0].kinetics(), T0));
 	double worst = 0.0;
 	StepTrace trace;
 	for (int step = 1; step <= 6000; ++step) { // 100 s: two time constants of k [NH3]
@@ -211,7 +211,7 @@ TEST_CASE("solution kinetics: the primary salt effect is Brønsted and Bjerrum's
 	REQUIRE_MESSAGE(world.has_value(), why);
 	const CellState &state = world->snapshot_cell(cell);
 	const double root = 0.01, slope = 6.0 * builtin_species().solution().a_phi;
-	const auto ln_factor = [&](std::initializer_list<RateOrder> orders) { return rate_activity(builtin_species(), state, solution(builtin::copper_ion, 1.0, 0.0, orders)); };
+	const auto ln_factor = [&](std::initializer_list<RateOrder> orders) { return rate_activity(builtin_species(), state, solution(builtin::copper_ion, 1.0, 0.0, orders), T0); };
 	// +1 with -1: slower, as -2.352 sqrt(I)
 	CHECK(ln_factor({ { builtin::sodium_ion, 1.0 }, { builtin::chloride_ion, 1.0 } }) / root == doctest::Approx(-slope).epsilon(0.03));
 	// +2 with +2 (order 2 in copper): faster, as 4 times 2.352 sqrt(I)
