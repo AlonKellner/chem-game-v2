@@ -1,6 +1,7 @@
 // The reference renderer: the per-pixel source compiled as C++, in float64 (GAME_SPEC §12, §12.2).
 #include "lab/optics_scene.hpp"
 #include "lab/optics_trace.hpp"
+#include "lab/flame_field.hpp"
 #include "chem/optics.hpp"
 
 #include "lab/colour.hpp"
@@ -2961,7 +2962,17 @@ std::string check_O2(const OpticsScene &scene, int x, int y) {
 		double sum = 0.0;
 		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 			const size_t at = static_cast<size_t>(optics_layout::HEADER_VECS + b * optics_layout::BODY_VECS);
-			const double path = scene.table[(at + optics_layout::FORM) * 4] > 4.5f ? static_cast<double>(scene.table[(at + optics_layout::RECT) * 4 + 2]) : 0.0;
+			double path = scene.table[(at + optics_layout::FORM) * 4] > 4.5f ? static_cast<double>(scene.table[(at + optics_layout::RECT) * 4 + 2]) : 0.0;
+			if (scene.table[(at + optics_layout::MORE) * 4 + 1] > 2.5f) {
+				// (Stage 313) a flame's field: its longest path its visible channel's most over its grid times its
+				// scale (its columns' 95th percentile is the cone's chord, the most may pass its width)
+				const int start = static_cast<int>(scene.table[(at + optics_layout::MORE) * 4] + 0.5f), channel = static_cast<int>(scene.table[(at + optics_layout::MORE) * 4 + 2] + 0.5f) % 4;
+				double most_column = 0.0;
+				for (int c = 0; c < flame_field::GRID_X * flame_field::GRID_Z; ++c) {
+					most_column = std::max(most_column, static_cast<double>(scene.images[static_cast<size_t>(start + c) * 4 + static_cast<size_t>(channel)]));
+				}
+				path = std::max(path, most_column * static_cast<double>(scene.table[(at + optics_layout::MORE) * 4 + 3]));
+			}
 			const double glow = shader::row_at(shader::set_of(b) * optics_layout::ROWS_PER_SET * optics_layout::ROW + optics_layout::GLOW_ROW * optics_layout::ROW, nm);
 			if (glow < 0.0) {
 				// a screen (Stage 42): no more than all three of its channels full
@@ -2972,6 +2983,14 @@ std::string check_O2(const OpticsScene &scene, int x, int y) {
 				continue;
 			}
 			sum += glow * (1.0 + path);
+			// (Stage 313) and what it gives off by heat (the pass's heat_place, heat_read): no more than Planck's law at
+			// its one temperature, or its parts' hottest (1 - e^(-a L) no more than 1); nothing under 500 K
+			const int temps = shader::set_of(b) * optics_layout::ROWS_PER_SET * optics_layout::ROW + optics_layout::TEMPS_ROW * optics_layout::ROW;
+			double kelvin = shader::body_kelvin(b);
+			if (shader::row_value(temps) > 0.5f || shader::row_value(temps + optics_layout::TEMPS_CONTENTS) > 0.5f) {
+				kelvin = std::max(kelvin, static_cast<double>(shader::row_value(temps + optics_layout::TEMPS_HOTTEST)));
+			}
+			sum += shader::theta_of(static_cast<float>(nm), static_cast<float>(kelvin));
 		}
 		return sum;
 	};

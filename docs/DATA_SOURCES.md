@@ -2358,6 +2358,67 @@ diffusion, an area over a length of 1 m (enough that air never limits it: the fl
 bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
 share).
 
+## A flame's fields (Stage 313)
+
+`data/flame.json`'s `field`; the solver in `native/game/src/flame_field.cpp` (run at build time by `chem_flamegen`,
+`native/datagen/flamegen.cpp`); gates in `native/tests/game/test_flame_field.cpp`; `docs/TDD_313_FLAME_FIELDS.md`.
+A flame's shape is solved, not drawn: an axisymmetric buoyant jet at low Mach number whose gas burns as Burke and
+Schumann's sheet would burn it. What it is held to is what was measured of whole flames: their height, their puffing,
+and the inner cone's flame speed.
+
+**Methane's laminar flame speed (measured).** 15.6, 36.0 and 24.7 cm/s at equivalence ratios 0.7, 1.0 and 1.3, in air
+at 298 K and 1 atm: the targets FFCM-1 was fitted to (G. P. Smith, Y. Tao and H. Wang, Foundational Fuel Chemistry
+Model Version 1.0, Stanford 2016, its methane flame-speed targets). Between them, ln S_L is the parabola through the
+three. It is nothing past the rich limit, phi 1.68: methane's upper flammability limit in air, 15 % by volume (H. F.
+Coward and G. W. Jones, US Bureau of Mines Bulletin 503, 1952), so (0.15 / 0.85) / (1 / 9.52) = 1.68. The inner cone
+stands where Poiseuille's profile's speed normal to it is that speed; its light is ramped to nothing over `cone_fade`
+(0.15 of phi, design) short of the limit. Held by `measured: methane's laminar flame speed through its measured points,
+none past the rich limit; the spirit's stream is its wick's rate`.
+
+**Roper's flame height (measured, the gate).** L = 1330 Q (T_room / T_fuel) / ln(1 + 1/S) for a round port, Q in m^3/s
+and S the moles of air a mole of the stream needs: F. G. Roper, Combust. Flame 29 (1977) 219, and Roper, Smith and
+Cunningham, Combust. Flame 29 (1977) 227 (the correlation, which holds for buoyant flames). The solver's stoichiometric
+height on its axis is held within 30 % of it for a Bunsen with its air below the rich limit (0.75 to 0.88 of it), and
+within 40 % for the spirit burner (0.62 to 1.0). The grid is not converged: 4 cells a bore's radius gave 0.6, and 6 give
+these (TDD 313, Open). Held by `measured: a flame's field is as high as Roper's laminar flame, and puffs at Cetegen and
+Ahmed's frequency for its bore`.
+
+**The puffing frequency (measured, the gate).** f = 1.5 / D^0.5 (Hz, D the port's diameter in m): B. M. Cetegen and
+T. A. Ahmed, "Experiments on the periodic instability of buoyant plumes and pool fires", Combust. Flame 93 (1993) 157.
+A review gives 1.68 / D^0.5 for jet flames (the Loughborough review read for this stage). For the Bunsen's 10 mm bore
+that is 15 Hz; the solver's flames puff at 11.3 to 12.9 Hz, held within 30 % of it. The spirit burner's small flames
+puff faster than the correlation (15 to 44 Hz; TDD 313, Open). Held by the same test.
+
+**Properties (measured, standard tables; not fetched for this stage).** Methane: 16.04 g/mol, 3.99 g of oxygen a gram
+(2 O2 a CH4), 9.52 mol of air a mol, adiabatic flame temperature 2226 K stoichiometric in air (equilibrium, as tables
+give it); its diffusivity in air at 300 K, 2.2e-5 m^2/s. Ethanol: 46.07 g/mol, 2.084 g of oxygen a gram (3 O2 a
+C2H5OH), adiabatic 2196 K (Stage 124's), boiling point 351.4 K (NIST WebBook); its diffusivity in air, 1.2e-5 m^2/s.
+Air at 300 K: 28.97 g/mol, oxygen 0.233 by mass, kinematic viscosity 1.6e-5 m^2/s, viscosity and diffusivities as
+T^1.7 (rho D as T^0.7). Confidence: medium. The diffusivities are the tables' to some 10 %, and they set the heights
+the gate reads.
+
+**The flame's sheet and its soot (calibrated).** The mantle's light where its mixture is stoichiometric,
+exp(-(ln phi / 0.25)^2), times its scalar dissipation. Soot forms at 40 a second where the mixture is past the fuel's
+`soot_phi` (methane 1.8, ethanol 2.5) and hot (ramped from 1100 K over 300 K); it burns at 300 a second where the
+mixture is lean and hot. These are set by eye so that a Bunsen is yellow with its air closed, yellow-tipped at a third
+open and blue from half open, as a Bunsen is. They are not a soot model: TDD 313, Open.
+
+**Its light (calibrated).** Each channel's light a unit of its column is calibrated to the cone it replaced (Stage 82:
+12 px wide by 12 + 30 valve px tall at 11.75 px/cm, a spirit burner's 7 by 34; `match`), by luminance against that
+cone's emitters and by what is bright of each: the 95th percentile of its columns on the grid against the cone's
+chords on the same grid. At the reference (wide open; a spirit burner's full burning), its mantle is as bright as the
+cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is as bright as the cone's soot at its
+sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
+The 95th percentile, not the most: the mantle's brightest cell, at the bore's rim, would leave the rest of it unseen.
+The emitters `flame_mantle` and `flame_soot` (`data/optics/media.json`) are calibrated as the other flame emitters are.
+Held by `flame: each channel's light is the cone's it replaced: ...`.
+
+**Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
+of Burke and Schumann's temperature 0.01 of its rise, a coflow of 0.02 m/s, the expansion off in its top fifth, a
+step 1.5 cells of its fastest flow, settled 0.3 s, averaged 0.4 s. The Bunsen: a 10 mm bore, 600 mL/min of methane
+wide open (a fifth of it at its least), primary air 0.85 of the stoichiometric wide open, its inner cone's shell
+0.3 mm, drawn at its true size. Each ladder's rungs.
+
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.

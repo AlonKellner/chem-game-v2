@@ -141,6 +141,7 @@ paragraph: a line break inside one reads as a space.
 
 - `chem_datagen`: embeds `data/elements.json`, `species.json` (with each dissolved species' ions), `reactions.json`, `solutions.json` (Pitzer's parameters), `flow.json` (Stage 89: a conduit's law) and `data/optics/` in the core at build time, deriving atoms from formulas (`formula.hpp`) and refusing an unbalanced reaction (ctest `datagen_refuses_*`).
   Generated: `chem/builtin_ids.hpp` (species and reactions by name).
+- (Stage 313) `chem_flamegen` (`flamegen.cpp`): each burner's ladder of flame fields solved from `data/flame.json` "field" on threads (`flame_field::solve`), written as `lab/flame_field_built.inc` (hex floats); `FLAMEGEN_PREVIEW=path` a picture of its rungs. Under Emscripten an imported host tool (`CHEM_HOST_TOOLS`, as `chem_glassgen`).
 
 ## `native/game/include/lab/`
 
@@ -276,6 +277,7 @@ paragraph: a line break inside one reads as a space.
   Stage 81: complexes (ammines, hydroxo complexes, thiocyanates, CoCl4 2-, chromate and dichromate, EDTA and Eriochrome Black T), their colours, their reagents in the free lab's supplies.
   Stage 82: a flame's light (`flame.hpp`, `data/flame.json`: NIST's atomic lines by Boltzmann's populations, the monohydroxides' bands;
   `flame::glow` a cone's `OpticsBody::glow_add`, its lines' band cuts `glow_spikes`), the `flame_test` command (a loop's drop in a lit burner's flame, its `flame_load` fading), lithium and strontium;
+  Stage 313 (a flame's fields): `flame_field.hpp` (`Rung`, `Kind`, `table`, `kind`, `Field`, `at`; `Look`, `look`, `cone_volume_m3`, `cone_soot_share`: the light calibrated to Stage 82's cone; the solver `Stream`, `bunsen`, `spirit`, `solve`, `flame_speed`), `src/flame_field.cpp`; `OpticsBody::field`, `field_hash`, `field_channel`, `field_lwir`, `field_scale`, `field_lwir_factor`, `field_lwir_row`, `thermal` (soot by heat: Kirchhoff's visible row in `optics_scene.cpp`; the field's grid in the images' buffer, `FieldAt`); `optics_pixel.glsl`'s `FIELD_X`, `FIELD_Z` and `thing_at`'s field read (`MORE.y` 3); `ui_compose.cpp`'s `flame_bodies`, `Ui::Impl::flame_fields`, `flame_kind`, `flame_param`, `flame_px_m`, `flame_rect(r, v)` (`ui_geometry.cpp`); `ui_flat.cpp`'s field outlines; `ItemView::burning` (`lab_views.cpp`); `media.json`'s `flame_mantle`, `flame_soot`.
   light brighter than the display keeps its hue.
   Stage 91: redox in solution (manganese, iodine's forms, the sulfur oxyanions;
   triiodide, iodine with thiosulfate and permanganate with iron(II) fast equilibria, persulfate oxidising iodide the solution law;
