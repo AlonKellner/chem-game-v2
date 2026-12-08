@@ -196,6 +196,10 @@ repository.
   land forgot that record before the land's waiter had read it, and the waiter slept for ever. The waiter also takes
   a queued tip that is already in main as landed. If the branch is out of the queue, no conductor runs and no outcome
   has been written, two polls running, it says the train was lost and returns 1: make land again.
+- (Stage 334) **The conductor runs main's newest tools.** After each train it compares its own modules
+  (`tools/train.py`, `tools/land.py`, `OWN_TOOLS`) in the main checkout with those it started on; where a land changed
+  one, it lets its lock go and starts again on them in its own process (`os.execv`: its log and session kept). Before,
+  it ran the tools it started with for as long as the queue held a branch.
 - (Stage 318) **No branch stops the train, and a stopped train is said.** A branch whose CHANGELOG the lint refuses
   once its version is given leaves the train with "version" (its waiter says so); the pre-land gives its merge that
   version first, so it fails there. The conductor tries an error once more, and ends the train's waits ("stopped")
