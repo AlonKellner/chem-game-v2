@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 333; the wall's ruling past the screen's edge while the view moves)
+
+- `docs/TDD_333_WALL_PAST_SCREEN.md` (GAME_SPEC §12.3, §13; Stage 330's first Open item). The lab is as it was: every
+  digest, record and session. On the screen at rest every pass is as before.
+  - **The room past the screen**: zoomed, the scene now also holds eight wall tables, one for each place about the
+    screen, laid out by the view from the whole room at 1x (`OpticsScene::wall_tiles`). They have their own revision,
+    so they restart no pixel's history, and are made only when the view rests somewhere new (0.5 to 0.7 ms).
+  - **Read while the view moves**: past the screen's edge the resample pass reads its place's table, so the wall's
+    ruling runs on instead of stopping at the edge. `cg_optics::wall_tiles`; the Godot host puts them after the wall's
+    own table in its buffer.
+
 ## 0.330.6 (2026-12-08, Stage 314; a flame moves)
 
 - `docs/TDD_314_FLAME_FLICKER.md` (GAME_SPEC §12.5 A flame moves, §20; the roadmap's T-LIQ-6, R-LIQ-6, R-LIQ-8). A

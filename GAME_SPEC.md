@@ -3676,7 +3676,8 @@ same frames at every run, Stage 280) the scene stands at the view it was made at
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
 closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
 1× where some view has shown it, every anchor folded into it as the view starts to move, and the bare
-wall where none has, Stage 330), tracing nothing. The screen past the view (the panels, the top bar)
+wall where none has, Stage 330; zoomed, past the screen's edge too, the room there as the view lays it out,
+its ruling continued, Stage 333), tracing nothing. The screen past the view (the panels, the top bar)
 is left as it is: a panel's pixel the pass leaves clear stays clear (Stage 330: written opaque, it
 showed black while the view moved). At rest the scene is made once at the view and each pixel starts from
 its anchor's state carried to it (its estimate and corrections, the fewest of its points, its noise),
