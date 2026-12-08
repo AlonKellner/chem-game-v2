@@ -433,6 +433,10 @@
           "description": "(Stage 300, §13.20) a pair's ideal lab drawn (none: the real lab)",
           "type": "boolean"
         },
+        "sides_shown": {
+          "description": "(Stage 301, §13.20) a pair's two labs side by side (none: one, the lab drawn)",
+          "type": "boolean"
+        },
         "view": {
           "description": "the room's view",
           "$ref": "#/$defs/room_s_view"

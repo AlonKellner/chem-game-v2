@@ -6751,7 +6751,7 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
   lab is saved and digested as before. So the journal, a replay, a resume point and a screen replay (§13.9) carry the
   pair with nothing of their own: each command the journal gives is given to the pair, each run run by it.
 - **Toggle** (on the screen): while the lab is a pair, the room's corner shows "real | ideal"; the one pressed is the
-  one drawn (`screen:real`, `screen:ideal`; the keyboard's as any button's, §13.18). The other runs on unseen. What is
+  one drawn (`shadow:real`, `shadow:ideal`; Stage 301 `shadow:both`; the keyboard's as any button's, §13.18). The other runs on unseen. What is
   drawn, read, poured by hand and said in the readout is the shown lab's; a gesture's command goes to both. The
   tutorial, the notebook's records and the report read the real lab. The choice is the screen's work (a resume point
   holds it). In the settings' presets tab, each preset's "as ideal" makes the pair; "no ideal" ends it; while a pair
@@ -6759,8 +6759,25 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
 - **D32** (§18): a pair's clocks are one and its input one: after every command and every run, the ideal lab's clock
   is the real lab's, tick for tick, and it was given every command the real lab was that is not a wait, `shadow` or
   addressed to one lab.
-- **Later**: side by side, the two drawn at once with one pointer (Stage 301); experiments that compare them, with
-  "where the heat went" read from the ledger (Stage 302).
+- **Side by side** (Stage 301, `docs/TDD_301_SHADOW_SIDES.md`): the toggle's third button, "both", shows the two labs
+  at once, each as a whole screen at half its size across the screen (§13.17's places: the real lab on the left, the
+  ideal lab on the right), each with its own optical pass at half the pixels each way (§13.17, O18). They are one
+  screen with two faces, not two screens: one selection, one hand, one view (its zoom and its pan), one set of panels;
+  each face draws its own lab (its view, its scene, its instruments' displays, its refusal). The pointer over either
+  half is the pointer of both: at the same point of each screen, the half it is over drawn with it and the other with
+  a ghost of it. A gesture is made in the half the pointer is over (what it takes is read in that half's lab, as the
+  toggle's shown lab), and its command goes to both (one input, above); a drag keeps the half it began in. The keys
+  act on the half last pointed at, or chosen by the toggle's "real" and "ideal" (each half's corner shows the toggle);
+  "both" again shows the one screen, of the half last pointed at. Under the halves, **where they differ**: the readings
+  of what the two labs hold (each vessel's temperature, pressure, pH, conductivity and, where the level shows what
+  vessels hold, each substance's mass by phase: §13's record readings) that stand a resolution or more apart, the
+  farthest first, each with both values; a level's withheld quantities are not shown. While a pair stands, the
+  notebook's plot shows both labs' points of its columns, the real lab's and the ideal lab's in their colours (both
+  labs keep a notebook: every command to it is given to both). Side by side is the screen's work (a resume point holds
+  it); the pass's rays are the governor's by each half's share of the pixels, as §13.17's. The C API and hosts: the
+  same as §13.17's (`cg_ui_side_screen`: each half's face; this screen's own draw the frame around them, its optics
+  empty).
+- **Later**: experiments that compare them, with "where the heat went" read from the ledger (Stage 302).
 
 ## 14. C API and hosts
 
