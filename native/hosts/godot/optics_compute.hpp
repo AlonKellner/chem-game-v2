@@ -107,8 +107,9 @@ private:
 		int32_t listed; // (Stage 201) the beams' full pass over the pixels the lean pass left (1), not a rectangle (0)
 		int32_t plain; // (Stage 197) the screen's pass takes the beams' pixels too (their passes still compiling)
 		int32_t apart; // (Stage 221) the full pass puts its corrections to kept beams apart, for the correction pass (1)
-		float phase; // (Stage 233) the animation's phase (cg_optics.phase), and whether it moved since the frame before
-		int32_t phase_moved; // (eight scalars after the vectors: the push constant's size a multiple of 16 bytes)
+		float phase; // (Stage 233) the animation's phase (cg_optics.phase), and whether it moved since the frame before:
+		float phase_step; // (Stage 314) -1 not; else the simulated seconds the frame stands for (cg_optics.phase_span; the
+		// push constant is at its 128 bytes: eight scalars after the vectors)
 	};
 	godot::RID anchor_[4];
 	godot::RID whole_; // what the room showed at 1x, when last seen whole (Stage 42)
@@ -158,6 +159,7 @@ private:
 	float room_level_ = 1.0f;
 	float phase_ = -1.0f; // (Stage 233)
 	int32_t phase_moved_ = 0;
+	float phase_span_ = 0.0f; // (Stage 314)
 	bool groups_ = false; // (Stage 114) whether a body stands in another: the passes compiled with OPTICS_GROUPS
 	std::vector<int32_t> rectangle_groups_; // (Stage 114) each rectangle's: whether its passes run with OPTICS_GROUPS
 	// (Stage 96) the frame's rectangles as the beams' pass reads them (left, top, right, bottom, on the screen), the

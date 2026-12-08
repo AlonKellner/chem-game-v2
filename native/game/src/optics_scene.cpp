@@ -595,11 +595,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// (Stage 313) the flames' fields, and where each begins in the images' buffer
 	struct FieldAt {
 		const std::array<float, 3072> *grid;
+		const std::array<std::array<float, 3072>, 6> *wave;
 		uint64_t hash;
-		int start;
+		int start, body;
 	};
 	std::vector<FieldAt> fields;
-	constexpr int FIELD_VECS = 16 * 48;
+	constexpr int FIELD_VECS = 16 * 48 * FIELD_BLOCKS; // (Stage 314: its mean and its harmonics)
 	for (const OpticsBody *each : ordered) {
 		const OpticsBody &body = *each;
 		const bool thing = body.shape != OpticsBody::Item;
@@ -697,21 +698,28 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			if (body.shape == OpticsBody::Cone && body.field != nullptr) {
 				// (Stage 313) a flame's field: where its grid begins in the images' buffer (one for the bodies that share it)
-				int start = -1;
+				int start = -1, first = count;
 				for (const FieldAt &f : fields) {
 					if (f.grid == body.field) {
 						start = f.start;
+						first = f.body;
 					}
 				}
 				if (start < 0) {
 					start = image_next;
-					fields.push_back(FieldAt{ body.field, body.field_hash, start });
+					fields.push_back(FieldAt{ body.field, body.field_wave, body.field_hash, start, count });
 					image_next += FIELD_VECS;
 				}
 				put(at + MORE, 0, start);
 				put(at + MORE, 1, 3.0);
 				put(at + MORE, 2, body.field_channel + 4 * (body.field_lwir + 1));
 				put(at + MORE, 3, body.field_scale);
+				// (Stage 314) its cycle: its flame's first body, how fast it puffs (none: it stands still); each channel's weight
+				put(at + FLAME_CYCLE, 0, first);
+				put(at + FLAME_CYCLE, 1, body.field_wave != nullptr ? body.field_hz : 0.0);
+				for (int c = 0; c < 4; ++c) {
+					put(at + FLAME_WEIGHTS, c, body.field_weights[static_cast<size_t>(c)]);
+				}
 			}
 			put(at + RECT, 0, x);
 			put(at + RECT, 1, y);
@@ -1599,6 +1607,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			for (const FieldAt &f : fields) {
 				std::copy(f.grid->begin(), f.grid->end(), scene.images.begin() + static_cast<std::ptrdiff_t>(f.start) * 4);
+				for (size_t w = 0; f.wave != nullptr && w < f.wave->size(); ++w) {
+					std::copy((*f.wave)[w].begin(), (*f.wave)[w].end(), scene.images.begin() + (static_cast<std::ptrdiff_t>(f.start) + static_cast<std::ptrdiff_t>(w + 1) * 16 * 48) * 4);
+				}
 			}
 			scene.images_key = key;
 			scene.images_revision = next_revision();

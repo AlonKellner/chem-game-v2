@@ -309,6 +309,7 @@ struct Use {
 		bubble_phase = mean ? -1.0 : s.phase;
 		display_phase = mean ? -1.0 : s.phase;
 		bubble_moved = !mean && s.phase >= 0.0f && s.phase_moved;
+		bubble_span = mean ? 0.0 : s.phase_span; // (Stage 314)
 		bubbles_forget();
 		tap_on = false;
 		force_body = -1;
@@ -319,6 +320,7 @@ struct Use {
 	~Use() {
 		current = nullptr;
 		bubble_phase = -1.0;
+		bubble_span = 0.0;
 		display_phase = -1.0;
 		bubble_moved = false;
 	}

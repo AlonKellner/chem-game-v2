@@ -83,9 +83,28 @@ int main(int argc, char **argv) {
 		for (size_t i = 0; i < r.mean.size(); ++i) {
 			o << (i % 8 == 0 ? "\n\t\t\t" : " ") << hexf(r.mean[i]) << ",";
 		}
-		o << "\n\t\t};\n\t\tkinds.back().rungs.push_back(r);\n\t}\n";
-		std::fprintf(stderr, "chem_flamegen: %s %.2f: %.1f x %.1f mm, %.1f Hz, stoichiometric %.1f mm, %.0f steps\n", j.kind.c_str(), j.param, 2e3 * r.half_width_m, 1e3 * r.height_m,
-				r.flicker_hz, 1e3 * r.stoichiometric_m, r.steps);
+		o << "\n\t\t};\n";
+		bool still = true;
+		for (const auto &g : r.wave) {
+			still = still && std::all_of(g.begin(), g.end(), [](float v) { return v == 0.0f; });
+		}
+		for (int w = 0; w < ff::WAVES && !still; ++w) {
+			// (Stage 314) its cycle's harmonics (none where it stands still)
+			o << "\t\tr.wave[" << w << "] = {";
+			for (size_t i = 0; i < r.wave[static_cast<size_t>(w)].size(); ++i) {
+				o << (i % 8 == 0 ? "\n\t\t\t" : " ") << hexf(r.wave[static_cast<size_t>(w)][i]) << ",";
+			}
+			o << "\n\t\t};\n";
+		}
+		o << "\t\tkinds.back().rungs.push_back(r);\n\t}\n";
+		std::string held;
+		for (size_t n = 0; n < r.captured.size(); ++n) {
+			char b[16];
+			std::snprintf(b, sizeof b, "%s%.3f", n == 0 ? "" : " ", r.captured[n]);
+			held += b;
+		}
+		std::fprintf(stderr, "chem_flamegen: %s %.2f: %.1f x %.1f mm, %.1f Hz, stoichiometric %.1f mm, %.0f steps; its first harmonics hold %s\n", j.kind.c_str(), j.param, 2e3 * r.half_width_m,
+				1e3 * r.height_m, r.flicker_hz, 1e3 * r.stoichiometric_m, r.steps, held.empty() ? "(steady)" : held.c_str());
 	}
 	o << "}\n";
 	if (const char *preview = std::getenv("FLAMEGEN_PREVIEW")) {

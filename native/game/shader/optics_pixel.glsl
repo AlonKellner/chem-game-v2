@@ -41,6 +41,9 @@ const int GRID_VECS = 4; // a square's vec4s: its count, then its bodies
 const int GRID_BASE = HEADER_VECS + MAX_BODIES * BODY_VECS;
 const int FIELD_X = 16; // (Stage 313) a flame's field's grid: across its half width (lab/flame_field.hpp GRID_X)
 const int FIELD_Z = 48; // and up its height (GRID_Z)
+const int FIELD_HARMONICS = 3; // (Stage 314) its cycle's harmonics, their cosine's and sine's grids after its mean (HARMONICS)
+const int FLAME_CYCLE = 9; // (Stage 314) a flame's Cone's vec4s (lab/optics_scene.hpp): its flame's first body, how fast it puffs;
+const int FLAME_WEIGHTS = 10; // each channel's light a unit of its column
 const int ROW = 401;
 const int LWIR_ROW = 301; // a row's long-wave segment (Stage 46): at 20 nm from 8000 nm, after every set's visible rows
 const int ROWS_PER_SET = 10;
@@ -224,6 +227,52 @@ bool flipped(int body) {
 	return scene_vec(HEADER_VECS + body * BODY_VECS + 7).w > 0.5;
 }
 
+// (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's field read at a phase: its mean and its harmonics, each turned
+// to its phase at the middle of the span the frame stands for and damped by sinc(pi n span) (the field's mean over that
+// span, a closed form of the time: a span of a whole cycle its mean). Set where a layer's field is read at a phase.
+OPTICS_THREAD bool field_moving = false;
+OPTICS_THREAD vec4 field_cos = vec4(0.0);
+OPTICS_THREAD vec4 field_sin = vec4(0.0);
+
+// sin(pi x) / (pi x), exact near nought
+float sinc_pi(float x) {
+	float a = 3.14159265 * x;
+	return abs(a) < 1.0e-3 ? 1.0 - a * a / 6.0 : sin(a) / a;
+}
+
+// its factors at `cycles` of its cycle, averaged over `span` cycles up to it
+void field_factors(float cycles, float span) {
+	float middle = cycles - 0.5 * span;
+	middle = middle - floor(middle);
+	for (int n = 0; n < FIELD_HARMONICS; n++) {
+		float damp = sinc_pi(float(n + 1) * span);
+		float angle = 6.28318531 * float(n + 1) * middle;
+		field_cos[n] = damp * cos(angle);
+		field_sin[n] = damp * sin(angle);
+	}
+}
+
+// a field's four channels at a place of its grid (cell i, j, the shares ax, az past its centre), block b of it (0 its
+// mean; 1 + 2 (n - 1) the n-th harmonic's cosine, then its sine)
+vec4 field_quad(int start, int b, int i, int j, float ax, float az) {
+	int at = start + b * FIELD_X * FIELD_Z + j * FIELD_X + i;
+	return image_vec(at) * ((1.0 - ax) * (1.0 - az)) + image_vec(at + FIELD_X) * ((1.0 - ax) * az) + image_vec(at + 1) * (ax * (1.0 - az)) + image_vec(at + FIELD_X + 1) * (ax * az);
+}
+
+// its harmonics' part at that place, at the phase field_factors set
+vec4 field_waves(int start, int i, int j, float ax, float az) {
+	vec4 sum = vec4(0.0);
+	for (int n = 0; n < FIELD_HARMONICS; n++) {
+		sum = sum + field_quad(start, 1 + 2 * n, i, j, ax, az) * field_cos[n] + field_quad(start, 2 + 2 * n, i, j, ax, az) * field_sin[n];
+	}
+	return sum;
+}
+
+// none of a field's channels under nought
+vec4 none_under(vec4 v) {
+	return vec4(max(v.x, 0.0), max(v.y, 0.0), max(v.z, 0.0), max(v.w, 0.0));
+}
+
 // What body i is at the place p of the screen, for a sample `across` wide and `up` high (pixels): how much
 // of the sample it covers (its outlines blend by that), and what the sample looks through there.
 // A thing of the lab at the place p (Stage 22): how far inside its outline p is (pixels; negative outside),
@@ -287,6 +336,9 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 		float v01 = dot(image_vec(at + FIELD_X), pick);
 		float v11 = dot(image_vec(at + FIELD_X + 1), pick);
 		float column = (1.0 - ax) * ((1.0 - az) * v00 + az * v01) + ax * ((1.0 - az) * v10 + az * v11);
+		if (field_moving) {
+			column = column + dot(field_waves(int(more.x + 0.5), i, j, ax, az), pick); // (Stage 314: at a phase)
+		}
 		return vec2(in_box, max(column, 0.0) * more.w);
 	}
 	float reach = rect.z * 0.5 * (form.w > 0.5 ? 1.0 : clamp((p.y - rect.y) / max(rect.w, 1.0e-3), 0.0, 1.0));
@@ -332,6 +384,8 @@ float bubbles_at(int body, float x, float y, float chord_cm) {
 // The animation's phase: the lab's simulated seconds at the frame's clock, wrapped at BUBBLE_PERIOD_S (a frame's own
 // setting, never state); negative, nothing is animated and every bubble is the haze it was (Stage 45).
 OPTICS_THREAD float bubble_phase = -1.0;
+// (Stage 314) the simulated seconds the frame stands for, up to its phase (what a flame's field is averaged over)
+OPTICS_THREAD float bubble_span = 0.0;
 // A lattice fixed in the vessel: lanes BUBBLE_LANE_CM wide across it from its axis, and on each slots of birth time
 // BUBBLE_SLOT_S long, each with up to BUBBLE_EACH bubbles. Nothing in it depends on what the state gives: a rate, a
 // size or a rise enters only the closed form below, so a smooth change of it is a smooth change of the picture.
@@ -677,6 +731,14 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 		float covered = 0.0;
 		float glowing = 0.0;
 		float fine = max(across, up) * 0.25;
+		// (Stage 314) a flame's field: read at the phase where one is drawn; its flame (its first body) noted where its
+		// light is cached, forced to none where its second colour is read
+		bool field = more.y > 2.5 && form.x > 4.5;
+		vec4 cycle = field ? scene_vec(at + FLAME_CYCLE) : vec4(0.0);
+		if (field && bubble_phase >= 0.0 && cycle.y > 0.0) {
+			field_factors(bubble_phase * cycle.y, bubble_span * cycle.y);
+			field_moving = true;
+		}
 		for (int j = 0; j < 4; j++) {
 			for (int k = 0; k < 4; k++) {
 				vec2 at_k = vec2(p.x + (float(k) - 1.5) * 0.25 * across, p.y + (float(j) - 1.5) * 0.25 * up);
@@ -686,9 +748,18 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 				glowing = glowing + seen.y * share_k;
 			}
 		}
+		field_moving = false;
 		l.cover = covered / 16.0;
 		l.solid = form.x < 4.5 ? l.cover : 0.0;
 		l.glowing = glowing / 16.0;
+		if (field && cycle.y > 0.0) {
+			int flame = int(cycle.x + 0.5);
+			if (flame == force_body) {
+				l.glowing = 0.0;
+			} else if (tap_on && bubble_phase < 0.0 && l.glowing > 0.0) {
+				tap_note(flame, p.x, p.y, 1.0);
+			}
+		}
 		return l;
 	}
 	if (form.x > 1.5) {
@@ -8382,11 +8453,50 @@ float exp_less_one(float a) {
 
 // what a pixel's bubbles add to it at the display's phase: X = exp(-(drawn - mean) chord), the extra light its layer
 // lets through; 1 in the mean, exp(mean chord) with none; its light a straight line in X between the two it keeps
+// (Stage 314, GAME_SPEC §12.5 "A flame moves") what a pixel's flame adds at the display's phase: its light a straight
+// line between its two colours (none of the flame, and its mean) in R, its flame's columns at the phase where it sees
+// it over their mean, each channel weighed by its light (the visible's luminance; the long-wave its hot gas alone). Its
+// light is a sum of what each channel adds, so R is exact where one channel is all it sees, and holds its brightness
+// where they mix
+vec3 flame_shown(PixelState s, int body) {
+	int at = HEADER_VECS + body * BODY_VECS;
+	vec4 cycle = scene_vec(at + FLAME_CYCLE);
+	if (!(cycle.y > 0.0)) {
+		return vec3(0.0);
+	}
+	vec4 rect = scene_vec(at);
+	vec4 more = scene_vec(at + 2);
+	vec4 weights = scene_vec(4).w > 0.5 ? vec4(0.0, 0.0, 0.0, 1.0) : scene_vec(at + FLAME_WEIGHTS); // (the debug infrared view: the long-wave)
+	float half_w = max(rect.z * 0.5, 1.0e-3);
+	float from_axis = s.tap.x - (rect.x + rect.z * 0.5);
+	float up = (rect.y + rect.w - s.tap.y) / max(rect.w, 1.0e-3);
+	if (abs(from_axis) > half_w || up < 0.0 || up > 1.0) {
+		return vec3(0.0);
+	}
+	float fx = clamp(abs(from_axis) / half_w * float(FIELD_X) - 0.5, 0.0, float(FIELD_X - 1));
+	float fz = clamp(up * float(FIELD_Z) - 0.5, 0.0, float(FIELD_Z - 1));
+	int i = min(int(fx), FIELD_X - 2);
+	int j = min(int(fz), FIELD_Z - 2);
+	int start = int(more.x + 0.5);
+	vec4 mean = field_quad(start, 0, i, j, fx - float(i), fz - float(j));
+	float m = dot(weights, none_under(mean));
+	if (!(m > 0.0)) {
+		return vec3(0.0);
+	}
+	field_factors(display_phase * cycle.y, bubble_span * cycle.y);
+	vec4 now = none_under(mean + field_waves(start, i, j, fx - float(i), fz - float(j)));
+	float r = dot(weights, now) / m;
+	return vec3(s.anim.x, s.anim.y, s.anim.z) * (1.0 - r);
+}
+
 vec3 bubbles_shown(PixelState s) {
 	if (display_phase < 0.0 || s.anim.w < 0.5 || !(s.tap.w > 0.0)) {
 		return vec3(0.0);
 	}
 	int body = int(s.anim.w + 0.5) - 1;
+	if (scene_vec(HEADER_VECS + body * BODY_VECS + 2).y > 2.5 && scene_vec(HEADER_VECS + body * BODY_VECS + 1).x > 4.5) {
+		return flame_shown(s, body); // (Stage 314)
+	}
 	float chord = s.tap.w;
 	float mean = bubbles_at(body, s.tap.x, s.tap.y, chord);
 	if (!(mean * chord > 0.0)) {
