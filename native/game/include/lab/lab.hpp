@@ -610,6 +610,8 @@ public:
 	// (Stage 300) the ideal lab's reason for refusing the last command; none where it took it, was not given it, or there
 	// is no ideal lab
 	std::optional<Reason> ideal_refusal() const;
+	// (Stage 300) how the ideal lab was made: its `shadow` command's "preset" and "knobs", as JSON; "" where there is none
+	std::string shadow_made() const;
 
 	// the lab's state, opaque outside it (Stage 177: named, not complete, so the lab's own records can name it)
 	struct Impl;

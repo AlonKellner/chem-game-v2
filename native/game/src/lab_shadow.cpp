@@ -31,6 +31,10 @@ std::optional<Reason> Lab::ideal_refusal() const {
 	return impl_->ideal_refused;
 }
 
+std::string Lab::shadow_made() const {
+	return impl_->shadow.lab ? impl_->shadow.made.dump() : std::string();
+}
+
 // the ideal lab: this lab copied as it stands, no pair of its own, its knobs as `made` says, each as `preset` and `knob`
 // set them (every knob may change at any time, §13.19)
 std::unique_ptr<Lab> Lab::Impl::make_ideal(const json &how, std::string &why) const {

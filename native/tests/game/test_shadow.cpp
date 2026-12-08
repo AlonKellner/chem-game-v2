@@ -3,11 +3,15 @@
 #include "lab/journal.hpp"
 #include "lab/lab.hpp"
 #include "lab/shadow.hpp"
+#include "lab/ui.hpp"
+#include "lab/verify.hpp"
+#include "pupil.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -103,9 +107,9 @@ TEST_CASE("shadow: every command goes to both labs (a copy taken, a vessel moved
 	CHECK(item(*l, "hot").celsius < 75.01);
 	CHECK(item(*l->ideal(), "hot").celsius > 79.0);
 	// a knob addressed: the ideal lab's alone, or the real lab's alone
-	ok(*l, R"({"do": "knob", "id": "stir.heat", "on": false, "lab": "ideal"})");
-	CHECK(l->ideal()->view().knobs.count("stir.heat") == 1);
-	CHECK(l->view().knobs.count("stir.heat") == 0);
+	ok(*l, R"({"do": "knob", "id": "kinetics.nucleation", "on": false, "lab": "ideal"})");
+	CHECK(l->ideal()->view().knobs.count("kinetics.nucleation") == 1);
+	CHECK(l->view().knobs.count("kinetics.nucleation") == 0);
 	ok(*l, R"({"do": "knob", "id": "loss.room", "on": false, "lab": "real"})");
 	CHECK(l->view().knobs.count("loss.room") == 1);
 	// addressed to an ideal lab where there is none: refused
@@ -211,4 +215,153 @@ TEST_CASE("shadow: a journal of a pair replays to its marks: the pair made, comm
 	REQUIRE(r->lab() != nullptr);
 	CHECK(r->lab()->digest() == digest);
 	REQUIRE(r->lab()->ideal() != nullptr);
+}
+
+namespace {
+
+// a screen on a bench, with no tutorial
+lab::Pupil screen_on(const std::string &text) {
+	lab::Pupil p;
+	std::string why;
+	p.ui = lab::Ui::open(text, why);
+	REQUIRE_MESSAGE(p.ui != nullptr, why);
+	p.frames(2);
+	return p;
+}
+
+// the readout's temperature of a vessel, as the screen draws it ("79.9 C"), found among what it drew
+bool reads(lab::Pupil &p, double celsius) {
+	char t[32];
+	std::snprintf(t, sizeof t, "%.1f", celsius);
+	return p.drawn(t);
+}
+
+} // namespace
+
+TEST_CASE("shadow: on a pair's screen the room's corner shows real | ideal; the one pressed is the one drawn, the other running on in step; the screen's work holds the choice (Stage 300)") {
+	lab::Pupil p = screen_on(bench(R"("shadow": {"preset": "no_losses"},)"));
+	float x = 0.0f, y = 0.0f;
+	CHECK(p.ui->locate("shadow:real", x, y));
+	CHECK(p.ui->locate("shadow:ideal", x, y));
+	ok(p.ui->lab(), R"({"do": "wait", "seconds": 300})");
+	p.frames(30);
+	const lab::Lab &l = p.ui->lab();
+	REQUIRE(l.ideal() != nullptr);
+	CHECK(l.ideal()->ticks() == l.ticks());
+	std::string why;
+	REQUIRE_MESSAGE(p.click("item:hot", why), why);
+	p.frames(2);
+	const double real = item(l, "hot").celsius, ideal = item(*l.ideal(), "hot").celsius;
+	MESSAGE("the real beaker at " << real << " C, the ideal one at " << ideal << " C");
+	CHECK(reads(p, real));
+	CHECK_FALSE(reads(p, ideal));
+	REQUIRE_MESSAGE(p.click("shadow:ideal", why), why);
+	p.frames(2);
+	CHECK(p.drawn("ideal: no losses"));
+	CHECK(reads(p, item(*l.ideal(), "hot").celsius));
+	CHECK(json::parse(p.ui->screen_work()).value("ideal_shown", false));
+	// the pair runs on as one, the ideal lab drawn
+	p.frames(60);
+	CHECK(l.ideal()->ticks() == l.ticks());
+	// a resume point opens on the ideal lab drawn
+	auto again = lab::Ui::open(p.ui->resume_point(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(json::parse(again->screen_work()).value("ideal_shown", false));
+	REQUIRE_MESSAGE(p.click("shadow:real", why), why);
+	p.frames(2);
+	CHECK_FALSE(p.drawn("ideal: no losses"));
+	CHECK(reads(p, item(l, "hot").celsius));
+	CHECK_FALSE(json::parse(p.ui->screen_work()).contains("ideal_shown"));
+}
+
+TEST_CASE("shadow: the settings' presets make the pair (\"ideal\") and end it; a reset keeps it; a knob set while the ideal lab is drawn is its alone (Stage 300)") {
+	lab::Pupil p = screen_on(bench());
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(p.ui->locate("shadow:ideal", x, y));
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(R"({"format":"chem-experiments/1","experiments":[{"id":"tubes","title":"Glass tubing","summary":"optics","scene":"tubes"}]})", why,
+				[](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }),
+			why);
+	REQUIRE_MESSAGE(p.click("menu:experiments", why), why);
+	p.frames(5);
+	REQUIRE_MESSAGE(p.click("menu:settings", why), why);
+	p.frames(5);
+	REQUIRE_MESSAGE(p.click("settings:knobs:presets", why), why);
+	p.frames(2);
+	REQUIRE_MESSAGE(p.click("settings:ideal:no_losses", why), why);
+	p.frames(2);
+	REQUIRE(p.ui->lab().ideal() != nullptr);
+	CHECK(p.ui->lab().ideal()->view().knobs.count("loss.room") == 1);
+	CHECK(p.ui->lab().view().knobs.empty());
+	CHECK(p.drawn("ideal: on"));
+	p.ui->key(lab::Ui::KeyEscape);
+	p.frames(3);
+	REQUIRE_MESSAGE(p.click("shadow:ideal", why), why);
+	p.frames(2);
+	// a knob from the settings, the ideal lab drawn: its alone
+	REQUIRE_MESSAGE(p.click("menu:experiments", why), why);
+	p.frames(5);
+	REQUIRE_MESSAGE(p.click("menu:settings", why), why);
+	p.frames(5);
+	CHECK(p.drawn("the ideal lab's knobs"));
+	REQUIRE_MESSAGE(p.click("settings:knobs:kinetics", why), why);
+	p.frames(2);
+	REQUIRE_MESSAGE(p.click("settings:knob:kinetics.nucleation", why), why);
+	p.frames(2);
+	CHECK(p.ui->lab().ideal()->view().knobs.count("kinetics.nucleation") == 1);
+	CHECK(p.ui->lab().view().knobs.count("kinetics.nucleation") == 0);
+	p.ui->key(lab::Ui::KeyEscape);
+	p.frames(3);
+	// a reset: the pair again, from the bench
+	REQUIRE_MESSAGE(p.click("reset", why), why);
+	p.frames(2);
+	REQUIRE(p.ui->lab().ideal() != nullptr);
+	CHECK(p.ui->lab().ideal()->ticks() == p.ui->lab().ticks());
+	CHECK(p.ui->lab().ticks() < 10'000'000); // (the bench again: a few frames' time)
+	CHECK(p.ui->lab().ideal()->view().knobs.count("loss.room") == 1);
+	// pressed again, the pair's own preset ends it
+	REQUIRE_MESSAGE(p.click("menu:experiments", why), why);
+	p.frames(5);
+	REQUIRE_MESSAGE(p.click("menu:settings", why), why);
+	p.frames(5);
+	REQUIRE_MESSAGE(p.click("settings:knobs:presets", why), why);
+	p.frames(2);
+	REQUIRE_MESSAGE(p.click("settings:ideal:no_losses", why), why);
+	p.frames(2);
+	CHECK(p.ui->lab().ideal() == nullptr);
+	p.ui->key(lab::Ui::KeyEscape);
+	p.frames(3);
+	CHECK_FALSE(p.ui->locate("shadow:ideal", x, y));
+}
+
+TEST_CASE("shadow: where one lab refuses a gesture's command, it is said on that lab's screen alone, the gesture going on as the lab drawn took it (Stage 300)") {
+	lab::Pupil p = screen_on(bench());
+	lab::Lab &l = p.ui->lab();
+	ok(l, R"({"do": "shadow", "knobs": {"safety.burst": false}})");
+	ok(l, R"({"do": "cap", "item": "bottle", "to": 0})");
+	ok(l, R"({"do": "heat", "burner": "burner", "vessel": "bottle"})");
+	ok(l, R"({"do": "valve", "burner": "burner", "to": 1})");
+	for (int s = 0; s < 120 && !item(l, "bottle").burst; ++s) {
+		ok(l, R"({"do": "wait", "seconds": 15})");
+	}
+	REQUIRE(item(l, "bottle").burst);
+	ok(l, R"({"do": "valve", "burner": "burner", "to": 0})");
+	std::string no;
+	CHECK_FALSE(l.command(R"({"do": "unheat", "burner": "burner"})", no)); // (the real lab's burst bottle let it go; the ideal lab's takes it)
+	CHECK_FALSE(l.ideal_refusal());
+	p.frames(2);
+	std::string why;
+	REQUIRE_MESSAGE(p.click("shadow:ideal", why), why);
+	p.frames(2);
+	// the ideal lab's bottle, whole, dragged along the bench: the real lab's, burst, is not on it
+	REQUIRE_MESSAGE(p.drag("item:bottle", "square:20,6", why), why);
+	p.frames(2);
+	MESSAGE("the ideal lab's screen says \"" << p.ui->message() << "\"");
+	CHECK(item(*l.ideal(), "bottle").col != 16);
+	CHECK(p.ui->message().empty());
+	REQUIRE_MESSAGE(p.click("shadow:real", why), why);
+	p.frames(2);
+	MESSAGE("the real lab's screen says \"" << p.ui->message() << "\"");
+	CHECK_FALSE(p.ui->message().empty());
+	CHECK(l.ideal()->ticks() == l.ticks());
 }
