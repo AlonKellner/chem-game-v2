@@ -57,6 +57,12 @@ floor cannot be tried. "Add a stronger Bunsen stage." GAME_SPEC §12.5; the road
   mm: only the wall's cell is faded (to some 0.6), and the mantle, spread along the floor, is brightest just under it.
   Stage 320's test of the grid's top row held where boxes were 2 to 6 cm high; at 5 to 19 cm a row is deeper than the
   layer. The test holds the fade itself (`quench_share`) now. On the screen the layer is 0.6 px at 1x.
+- **On the GPU** (`data/plays/floor.json`, `make pass-cost`). Wide open, the blue cone's tip meets the gauze and the
+  mantle fans out under it; at 0.3 open the yellow flame spreads in a band along the gauze. Free, the flame runs past
+  the top of the view fitted to the burner. Settled, a frame is as before (7 to 10 ms). After the beaker is set over
+  the flame and the view fitted again, the pass takes longer to settle: its first 2 s at 23 ms a frame (19.7 at the
+  mean; Stage 320's 10.2), the next 4 s at 9.6 ms, the same twice over. Every history started again costs 26 to 33 ms
+  a frame (Stage 320's 19): the larger flame is more pixels to trace before they settle.
 - **The free flames' sweeps** stay within 1.4 % a step of the valve and the gap (R-LIQ-8).
 
 ## Open
@@ -73,4 +79,4 @@ floor cannot be tried. "Add a stronger Bunsen stage." GAME_SPEC §12.5; the road
 |---|---|---|
 | 1 | The gas and the bore, the ladders solved again, the generator's time (294 s); what puffs | done |
 | 2 | Tests; docs (GAME_SPEC §12.5, §20, DATA_SOURCES, sources.json, CHANGELOG; the burners' ideas, `docs/roadmap/BURNERS.md`) | done |
-| 3 | The commit gate; the GPU's pictures; the user's look (with Stage 320's) | |
+| 3 | The commit gate (passed); the GPU's pictures; the user's look (with Stage 320's) | |
