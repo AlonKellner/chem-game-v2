@@ -639,7 +639,7 @@ def land(args):
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":
             return 0
-        return train.wait_for(b, since)
+        return train.wait_for(b, since, tip)
     t0 = time.time()
     lock = open(os.path.join(cache_dir(), "landing.lock"), "w")
     for _ in range(PRE_ROUNDS + 1):
@@ -741,15 +741,26 @@ def forget_state(f):
             pass
 
 
+OUTCOME_KEEP_S = 86400  # (Stage 296) a train's outcome kept a day: its make land waits on it, land-status shows it
+
+
+def recent_outcome(s, now=None):
+    """(Stage 296) S holds a train's outcome from the last day: kept though its branch merged, for the make land
+    waiting on it (tools/train.py wait_for), the banner and land-status; forgetting it at once left the waiter blind."""
+    return bool(s.get("train")) and s.get("train_at", 0) > (time.time() if now is None else now) - OUTCOME_KEEP_S
+
+
 def refresh_plan(states, main_tip, exists, merged, alive):
     """(Stage 119) Which pre-lands to make again on main's tip, and which records to forget: STATES {branch: its
     record}; EXISTS(branch) its worktree is there; MERGED(branch) its tip is in main; ALIVE(pid). A record whose
-    branch is gone or merged is forgotten; one running is left to itself (it runs again if main moved: PRE_ROUNDS);
-    one on main's tip already is current; a conflict is made again too (main may have resolved it)."""
+    branch is gone or merged is forgotten, but for a train's outcome of the last day (Stage 296); one running is
+    left to itself (it runs again if main moved: PRE_ROUNDS); one on main's tip already is current; a conflict is
+    made again too (main may have resolved it)."""
     again, forget = [], []
     for b, s in sorted(states.items()):
         if not exists(b) or merged(b):
-            forget.append(b)
+            if not recent_outcome(s):
+                forget.append(b)
         elif s.get("result") == "running" and alive(s.get("pid")):
             continue
         elif s.get("main_tip") != main_tip:
@@ -777,7 +788,7 @@ def refresh(args):
         if b is None:  # (no worktree: forgotten once its branch is merged or gone, or after a week)
             name = os.path.basename(f)[:-5]
             known = git("rev-parse", "-q", "--verify", f"refs/heads/{name}", check=False).returncode == 0
-            if not known or merged(name) or time.time() - os.path.getmtime(f) > 7 * 24 * 3600:
+            if (not known or merged(name) or time.time() - os.path.getmtime(f) > 7 * 24 * 3600) and not recent_outcome(s):
                 forget_state(f)
             continue
         if b != args.exclude:
@@ -808,6 +819,13 @@ def self_test(args):
     assert again == ["a", "d", "e"], again  # stale ones, a dead run's, a conflict's; not b (current), not c (running)
     assert forget == ["f", "g"], forget     # f's worktree gone, g merged
     assert refresh_plan({}, "m", lambda b: True, lambda b: False, lambda p: False) == ([], [])
+    # (Stage 296) a train's outcome of the last day is kept though its branch merged or its tree went; an older one not
+    now = time.time()
+    kept = {"h": {"main_tip": "m1", "train": "landed", "train_at": now - 60}, "i": {"train": "landed", "train_at": now - 60},
+            "j": {"train": "landed", "train_at": now - 2 * OUTCOME_KEEP_S}}
+    again, forget = refresh_plan(kept, "m2", lambda b: b != "i", lambda b: True, lambda pid: False)
+    assert again == [] and forget == ["j"], (again, forget)
+    assert recent_outcome({"train": "failed", "train_at": now}) and not recent_outcome({"train_at": now})
     # (Stage 121) what a sign-off may change and still find its gate's pass
     assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
     assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")

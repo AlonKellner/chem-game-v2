@@ -278,6 +278,13 @@ World::Builder &World::Builder::set_off(CellId cell, uint16_t off) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_ideal(CellId cell, uint16_t ideal) {
+	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
+		meta_[static_cast<size_t>(cell.index)].ideal = ideal;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_boundary(CellId cell, bool frozen, bool retired) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
 		meta_[static_cast<size_t>(cell.index)].frozen = frozen || retired;
@@ -411,6 +418,9 @@ std::optional<World> World::Builder::build(std::string *why) const {
 	for (const CellMeta &m : meta_) {
 		if ((m.off & ~ALL_PROCESSES) != 0 || (m.off != 0 && own_cell(m))) {
 			return refuse("a cell holds off a part that is none, or one of the world's own cells does"); // (Stage 266)
+		}
+		if ((m.ideal & ~ALL_IDEALS) != 0) {
+			return refuse("a cell holds an ideal limit that is none"); // (Stage 270)
 		}
 	}
 	world.edges_ = edges_;
@@ -840,6 +850,25 @@ Refusal World::set_off(CellId cell, uint16_t off) {
 	if (meta_[static_cast<size_t>(cell.index)].off != off) {
 		meta_[static_cast<size_t>(cell.index)].off = off;
 		++topology_version_; // (what the step's parts read their cells and edges by: the gas tree, the columns)
+		touch(static_cast<size_t>(cell.index));
+	}
+	return Refusal::None;
+}
+
+// (GAME_SPEC §4.7, Stage 270) the ideal limits a cell's rates are read at: between steps, as its stirring; a rate, no
+// part of what the step's parts walk
+Refusal World::set_ideal(CellId cell, uint16_t ideal) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if ((ideal & ~ALL_IDEALS) != 0) {
+		return Refusal::BadValue;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].ideal != ideal) {
+		meta_[static_cast<size_t>(cell.index)].ideal = ideal;
 		touch(static_cast<size_t>(cell.index));
 	}
 	return Refusal::None;
@@ -1513,6 +1542,7 @@ CellId World::add_layer_under(CellId lower, Refusal *why) {
 	CellMeta m;
 	m.layer = true;
 	m.room = open_.room;
+	m.ideal = over.ideal; // (Stage 270: its column's limits)
 	meta_.push_back(m);
 	const CellState none{ std::vector<int64_t>(species, 0), 0, std::vector<int64_t>(species, 0) };
 	cells_.push_back(none);

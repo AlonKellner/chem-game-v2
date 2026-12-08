@@ -1,4 +1,4 @@
-// The physics knobs in the lab (GAME_SPEC §13.19, Stage 269; docs/TDD_269_KNOBS.md): an item's knob resolved (its
+// The physics knobs in the lab (GAME_SPEC §13.19, Stages 269, 270; docs/TDD_269_KNOBS.md, docs/TDD_270_KNOBS_B.md): an item's knob resolved (its
 // own, its bench's, on), the masks they make set at the step's head, and the `knob` command. A knob never writes
 // state: off holds a process off along an edge (the kernel's masks, §4.7) or sets a rate or a limit the lab already sets
 #include "lab_impl.hpp"
@@ -73,6 +73,36 @@ auto Lab::Impl::set_knobs() -> void {
 			// (H7 off) its stirrer mixes, and none of its work warms it
 			if (!knob_on(x, Knob::StirHeat) && x.stirs.index >= 0 && static_cast<size_t>(x.stirs.index) < want.size()) {
 				want[static_cast<size_t>(x.stirs.index)] |= work;
+			}
+		}
+		// (Stage 270) the ideal limits each vessel's rates are read at, in its cell and its layers (a layer grown in the
+		// step takes its column's)
+		static constexpr std::pair<Knob, Ideal> LIMITS[] = { { Knob::Transport, Ideal::Transport }, { Knob::Nucleation, Ideal::Barrier },
+			{ Knob::Secondary, Ideal::Secondary }, { Knob::Bubbling, Ideal::Bubbling }, { Knob::Column, Ideal::Mixed }, { Knob::Diffusion, Ideal::Diffusion } };
+		for (const Item &x : items) {
+			if (x.kind != Kind::Vessel || x.retired || x.cell.index < 0) {
+				continue;
+			}
+			uint16_t ideal = 0;
+			for (const auto &[k, i] : LIMITS) {
+				ideal |= knob_on(x, k) ? uint16_t{ 0 } : ideal_bit(i);
+			}
+			std::vector<CellId> cells{ x.cell };
+			for (const CellId c : layers_of(x)) {
+				cells.push_back(c);
+			}
+			for (const CellId c : cells) {
+				if (w.meta(c).ideal != ideal) {
+					w.set_ideal(c, ideal);
+				}
+			}
+			// (M8) a split vessel's sides held as its rods and its knob say, where they are not (a divider holds its own)
+			const std::vector<std::vector<CellId>> chains = split_share(x) > 0.0 ? chains_of(x) : std::vector<std::vector<CellId>>{};
+			if (!chains.empty() && !chains.front().empty() && !(w.meta(chains.front().front()).divider.thickness > 0.0)) {
+				const bool held = sides_held(static_cast<int>(&x - items.data()));
+				if (w.meta(chains.front().front()).held != held) {
+					sim->hold_sides(x.cell, held);
+				}
 			}
 		}
 		for (size_t e = 0; e < want.size(); ++e) {

@@ -954,6 +954,22 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 	return out;
 }
 
+// (Stage 294) the wall the ray being read reads, by the table the shared source chose for its pixel (shader::wall_base):
+// the room's (at the view) or, from past the view while zoomed, the screen's own; as drawn, and behind glass or not
+struct WallRead {
+	const std::vector<float> *drawn, *glass;
+	shader::vec4 bench;
+};
+WallRead wall_read() {
+	const OpticsScene &scene = *shader::current;
+	const int base = shader::wall_base;
+	if (scene.screen_wall_base > 0 && base >= scene.screen_wall_base) {
+		const bool behind = base == scene.screen_glass_base && scene.screen_glass_base != scene.screen_wall_base;
+		return { &scene.screen_drawn, behind ? &scene.screen_drawn_glass : nullptr, shader::vec4(scene.screen_bench[0], scene.screen_bench[1], scene.screen_bench[2], scene.screen_bench[3]) };
+	}
+	return { &scene.drawn, base != 0 ? &scene.drawn_glass : nullptr, shader::scene_vec(1) };
+}
+
 // the wall at a point, from what is drawn on it (not from the renderer's table): the bench or the room,
 // then each shape in painting order
 double drawn_at(double x, double y) {
@@ -979,16 +995,17 @@ double drawn_at(double x, double y) {
 	if (scene.wall_beyond >= 0.0 && (x < 0.0 || x >= optics_layout::WALL_COLUMNS || y < 0.0 || y >= optics_layout::WALL_ROWS)) {
 		return scene.wall_beyond;
 	}
-	const shader::vec4 head = shader::scene_vec(0), bench = shader::scene_vec(1);
+	const WallRead wall = wall_read(); // (Stage 294)
+	const shader::vec4 head = shader::scene_vec(0), bench = wall.bench;
 	double seen = x >= bench.x && x < bench.x + bench.z && y >= bench.y && y < bench.y + bench.w ? head.y : head.z;
-	const std::vector<float> &d = shader::current->drawn;
+	const std::vector<float> &d = *wall.drawn;
 	for (size_t k = 0; k + 4 < d.size(); k += 5) {
 		if (x >= d[k] && x < static_cast<double>(d[k]) + d[k + 2] && y >= d[k + 1] && y < static_cast<double>(d[k + 1]) + d[k + 3]) {
 			seen = d[k + 4];
 		}
 	}
-	if (shader::wall_base != 0) { // (Stage 61) behind glass: what is drawn there only, over it
-		const std::vector<float> &g = shader::current->drawn_glass;
+	if (wall.glass != nullptr) { // (Stage 61) behind glass: what is drawn there only, over it
+		const std::vector<float> &g = *wall.glass;
 		for (size_t k = 0; k + 4 < g.size(); k += 5) {
 			if (x >= g[k] && x < static_cast<double>(g[k]) + g[k + 2] && y >= g[k + 1] && y < static_cast<double>(g[k + 1]) + g[k + 3]) {
 				seen = g[k + 4];
@@ -1005,7 +1022,8 @@ double drawn_over(double x0, double x1, double y0, double y1) {
 	if (shader::band_range == 1) {
 		return 1.0; // the long-wave room is one black body (Stage 46)
 	}
-	const shader::vec4 bench = shader::scene_vec(1);
+	const WallRead wall = wall_read(); // (Stage 294)
+	const shader::vec4 bench = wall.bench;
 	std::vector<double> xs{ x0, x1 }, ys{ y0, y1 };
 	const auto cut = [](std::vector<double> &at, double lo, double hi, double v) {
 		if (v > lo && v < hi) {
@@ -1022,7 +1040,7 @@ double drawn_over(double x0, double x1, double y0, double y1) {
 	for (const double edge : { 0.0, static_cast<double>(optics_layout::WALL_ROWS) }) {
 		cut(ys, y0, y1, edge);
 	}
-	const std::vector<float> &d = shader::current->drawn;
+	const std::vector<float> &d = *wall.drawn;
 	for (size_t k = 0; k + 4 < d.size(); k += 5) {
 		if (d[k] < x1 && d[k] + d[k + 2] > x0 && d[k + 1] < y1 && d[k + 1] + d[k + 3] > y0) {
 			cut(xs, x0, x1, d[k]);
@@ -2931,8 +2949,10 @@ std::string check_O2(const OpticsScene &scene, int x, int y) {
 	}
 	// the brightest of the wall, the room's white, the room in front and what is drawn on the wall
 	double most = std::max({ 1.0, static_cast<double>(scene.table[1]), static_cast<double>(scene.table[2]), static_cast<double>(scene.table[2 * 4 + 1]) });
-	for (size_t k = 4; k < scene.drawn.size(); k += 5) {
-		most = std::max(most, static_cast<double>(scene.drawn[k]));
+	for (const std::vector<float> *d : { &scene.drawn, &scene.screen_drawn, &scene.drawn_glass, &scene.screen_drawn_glass }) { // (Stage 294: the screen's own wall too)
+		for (size_t k = 4; k < d->size(); k += 5) {
+			most = std::max(most, static_cast<double>((*d)[k]));
+		}
 	}
 	// and what the bodies emit at that wavelength (Stage 22): a glowing solid or a lamp its light where it is
 	// seen, glowing gas its light for each pixel of the longest path through it

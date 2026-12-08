@@ -250,6 +250,8 @@ auto Lab::Impl::set_stirring() -> void {
 			if (holds_up - x.suspended < 1e-3) {
 				x.suspended = holds_up; // (the last thousandth: there at once)
 			}
+		} else if (!knob_on(x, knobs::Knob::Settling)) {
+			x.suspended = holds_up; // (Stage 270, M7 off) what the turning does not hold up lies on the floor at once
 		} else {
 			x.suspended = std::max(holds_up, x.suspended - x.settles * sim->step_seconds());
 		}
@@ -853,6 +855,9 @@ auto Lab::Impl::set_landings() -> void {
 		}
 	}
 	for (size_t i = 0; i < items.size(); ++i) {
+		if (items[i].kind == Kind::Vessel && !knob_on(items[i], knobs::Knob::Jet)) {
+			speed[i] = 0.0; // (Stage 270, M3 off) what is poured lands as a layer, its stream entraining nothing
+		}
 		if (items[i].kind == Kind::Vessel && world().meta(items[i].cell).landing != speed[i]) {
 			world().set_landing(items[i].cell, speed[i]);
 		}

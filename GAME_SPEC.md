@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.292.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.296.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -461,6 +461,22 @@ in a cell, or along an edge, moves nothing there. This is the redesign's "a mask
 
 **K0** (§18) holds the rest: no entry a part held off made crosses an edge it is held off along, nor changes a cell it
 is held off in.
+
+**Ideal limits** (Stage 270). A part held off moves nothing; some phenomena are no part of their own but a rate inside
+one, and their ideal is that rate's limit. A cell holds a bit for each (`CellMeta::ideal`, `World::set_ideal`, between
+steps, as its stirring; a layer grown under a cell takes that cell's), read where the rate is:
+
+| Limit | Where it is read | At its limit |
+|---|---|---|
+| transport | a surface law's steps (`surface_steps`) | transport infinitely fast: the surface's own rate alone, stirred or not (a crystal dissolving at its surface's detachment, §7) |
+| barrier | a crystal's nucleation (§9) | nucleation at its limit: each quantum of a supersaturated solution's excess over what its crystals grow a crystal of its own; the excess out at once, as the finest grains the world holds (a quantum each), held at its affinity's end as every rated reaction is |
+| secondary | a crystal's nucleation | stirring breeds none (§9, Stage 66) |
+| bubbling | what stirs a surface (§7, Stage 92) | the gas a cell's reactions make stirs nothing as it rises |
+| mixed | a column's layers (its top's bit, §6) | its miscible liquids one layer: two layers merge wherever their liquids mix, whatever their contrast, and none is split by one; liquids that do not mix still part |
+| diffusion | a column's layers and a split vessel's sides (its top's bit) | nothing dissolved crosses between them by diffusion (they still merge, and mix by work) |
+
+A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). A cell's
+bits are saved and digested only where they are set (`ideal`).
 
 ### 4.8 Links by kind (Stage 267)
 
@@ -3266,11 +3282,21 @@ of every ray through its area, and its colour is their average (a box filter).
     a host times each frame (one to the next: Metal gives the pass no timestamps) and its CPU's part,
     and traces the next frame's rays under what the governor gives: lowered once two of the last ten
     frames miss the target (a refresh at 120 Hz, a tenth over: Stage 216, `docs/TDD_216_GOVERNOR_WINDOW.md`;
-    Stage 187 asked two in a row, which a load that misses every other frame never makes) while the
-    CPU's part keeps it, by what the frames missed by (to a half at most, never under 30,000 points),
-    and the cut judged by the frames after it that still miss; raised by a quarter after
+    Stage 187 asked two in a row, which a load that misses every other frame never makes), by what
+    the frames missed by (to a half at most, never under 30,000 points). Where the frame's CPU's part
+    is itself over the target, the target is that part (Stage 293, `docs/TDD_293_GOVERNOR_CPU.md`:
+    fewer rays bring a frame to it and no further; Stage 187 lowered nothing then, and the stood
+    tubes seen close, their scene composed in 10 ms, kept the whole budget at 60 to 100 ms a frame);
+    a frame its CPU's part explains lowers nothing. The cut is judged by the frames after it that
+    still miss (eight, after the two that are still the budget's before it: Stage 293), taken back
+    and held where it bought under a quarter of what it would buy a frame that is all rays; a hold
+    ends where the frames grow half again (a new load). Raised by a quarter after
     eight frames that keep it, the wait doubled when a raise is soon missed and halved when one
-    holds; a frame over a second (a shader's first compile) tells it nothing. What the rays find is
+    holds. Frames no cut answers (kept, or missed at the floor or held) count toward a raise as
+    well; where any of them missed, the raise is judged by what frames take past their CPU's part
+    and taken back where they grow by an eighth of what it would cost a frame that is all rays
+    (Stage 293: the tubes' bench seen whole after the close, 13 ms a frame at any budget, stayed at
+    the floor where only a kept frame raised); a frame over a second (a shader's first compile) tells it nothing. What the rays find is
     the same, over more frames: a vessel seen close settles more slowly, at some 50 ms a frame on
     the M3 Pro where the whole budget took 170. `O34`.
   - **A kept beam keeps the wall under it** (Stage 201, `docs/TDD_201_LEAN_PASS.md`): its fixed
@@ -5135,7 +5161,11 @@ loading an experiment, and the author's bench, begin there; a resume point keeps
 the view's "fit" (in its top right corner, shown where the view is not the first) come back to it, the view's "whole"
 (shown while zoomed) to 1×; its scale beside them. What of the bench the view puts past its part of the screen
 (over the panels, the top bar) is not shown: not drawn, and not seen by the optical pass (§12.3), but what is in
-hand. The top bar, the readout's column and the panels stay as they are, over the
+hand. A ray bent through the bench comes to the room's wall at any view (Stage 294, the user's word: the refraction
+bends the rays to the same background, as bright, whatever the zoom; the background does not change for being off the
+view's part of the screen): one from a pixel within the view reads the room at the view continued past its part of
+the screen, as the view lays the whole room out (what is drawn on it at 1×, past the screen's edge the far wall's
+mean); one from a panel's pixel the screen's own wall, as at 1×. The top bar, the readout's column and the panels stay as they are, over the
 room. The room is laid out anew at the view (§12.3), names and highlights over it are placed by the
 view at their own size, and the pointer's points over the room are the view's: a gesture is the same
 command at any view. Nothing of it is the lab's: it is not saved.
@@ -6618,7 +6648,7 @@ every control on the bench is reached by keys, and every target is at least 24 p
 
 ### 13.19 Physics knobs
 
-(Stage 269, `docs/TDD_269_KNOBS.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
+(Stages 269, 270, `docs/TDD_269_KNOBS.md`, `docs/TDD_270_KNOBS_B.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
 user, 2026-12-06: after T-CORE-8, rows in the inspector and the settings, held in a published level.) A phenomenon
 may be turned off, to see a law in its ideal form or to isolate one effect: a beaker that loses no heat, a mouth that
 lets no water out, a pump with no losses, glass that never bursts.
@@ -6628,8 +6658,8 @@ lets no water out, a pump with no losses, glass that never bursts.
   edge (the kernel's masks, §4.7) or sets a rate or a limit the lab already sets each step. Every change of state is
   still the primitives' (§4.3), and every invariant holds with any knob off.
 - **The catalogue** (`data/knobs.json`, `chem-knobs/1`, embedded at build; `lab/knobs.hpp`): each knob's id, its code
-  in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. This
-  stage's six, every one a process knob that may change at any time and acts on a vessel:
+  in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. Stage 269's
+  six and Stage 270's nine, every one a process knob that may change at any time and acts on a vessel:
 
   | Id | Code | Off |
   |---|---|---|
@@ -6639,6 +6669,15 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `exchange.buoyancy` | M5 | its mouth's buoyant exchange nought (a pump's draw through a cake on its suction flask is no buoyancy, and stays) |
   | `pump.efficiency` | W2 | a bell jar's pump runs at efficiency 1: its work the gas's compression alone (A bell jar, §13) |
   | `safety.burst` | W3 | its glass never bursts: a sealed vessel holds any pressure; a stopper still pops at its hold |
+  | `kinetics.transport` | K2 | transport to a grain infinitely fast: a grain grows or dissolves at its surface's rate alone, stirred or not (the limit `transport`, §4.7) |
+  | `kinetics.nucleation` | K3 | no barrier: a supersaturated solution's excess comes out at once, a quantum a crystal (`barrier`): no supersaturation, no supercooling |
+  | `kinetics.secondary` | K4 | stirring breeds no crystals: what grows, grows on the crystals there (`secondary`) |
+  | `kinetics.bubbling` | K5 | the gas its reactions make stirs nothing as it rises (`bubbling`) |
+  | `mixing.column` | M1 | well mixed: its liquids that mix are one layer at one temperature (`mixed`); liquids that do not mix still part |
+  | `mixing.diffusion` | M2 | nothing dissolved crosses between its layers, nor its sides, by diffusion (`diffusion`) |
+  | `mixing.jet` | M3 | a pour lands on it as a layer, its stream entraining nothing (the speed it lands at nought, as a gentle pour's) |
+  | `mixing.settling` | M7 | grains settle at once: what the turning does not hold up lies on its floor |
+  | `mixing.sides` | M8 | a vessel split by its rods keeps its sides apart, alike or not, its rods taken out (a divider holds its own) |
 
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
@@ -6647,21 +6686,24 @@ lets no water out, a pump with no losses, glass that never bursts.
   with a reason (`no_such_knob`, `knob_is_on_or_off`, `no_such_item_knob`).
 - **Resolved at the step's head** (`set_knobs`), after every pass that sets the world: the masks each knob makes, on
   the edges as they stand this step (resolved again only when the world's edges or a knob change), and a running
-  pump's efficiency. The mouth's coefficients and the glass's burst read their knob where they are set. A lab with no
-  knob set, and none set since it was built or loaded, passes by.
+  pump's efficiency; (Stage 270) each vessel's ideal limits, in its cell and its layers (§4.7), and a split vessel's
+  sides held where its knob says. The mouth's coefficients, the glass's burst, a pour's landing and the grains held up
+  read their knob where they are set. A lab with no knob set, and none set since it was built or loaded, passes by.
 - **Saved and digested only when set** (`chem-save/2`: the bench's `knobs`, an item's `knobs`, and the masks they
   make, Stage 266's): every knob set on, at the bench, at an item or by the command, is a lab with none, saved and
   digested as before, so no session or golden record moves for a knob. A knob set on again leaves its masks until the
   next step's head takes them off, in a loaded lab as in the one saved (D2).
 - **On the screen**: the author mode's inspector (§13.11) shows the bench's knobs under its rules, a row each, "on"
   or "off: ideal"; a chosen item's "knobs" shows its own in its contents' place ("as the bench", or its own the
-  other way). The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
+  other way). (Stage 270) Each panel shows one group at a time, by a tab a group, the group by its code's letter: heat
+  (H), kinetics (K), mixing (M), mechanics (W); the settings' tab says how many of its group are off. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
-- **Later** (T-KNOB-1's next stages): kinetics and mixing (K2-K5, M1-M3, M7), the wall, the heaters and a thermostat
-  bath (H2-H6, H8, H9), presets; an area of the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
+- **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
+- **Later** (T-KNOB-1's next stage): the wall, the heaters and a thermostat bath (H2-H6, H8, H9), presets; an area of
+  the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
 
 ## 14. C API and hosts
 
@@ -6920,7 +6962,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O15 | The pass's rays in single precision are its rays in double (Stage 33). The tracer of a shape's surfaces, the same text the GPU runs, compiled with a float's arithmetic and the GPU's tolerances: over every body that bends, rays across it straight in and aslant, fewer than one in two hundred go another way, and of the rest all but one in a hundred leave within a thousandth of a centimetre and of a heading of where they leave in double. It fires on another glass. (Stage 96) Over a shape made from a path: the rays over its box that meet it in either arithmetic (a tube is a twentieth of its box as seen); it fires on a tracer begun a hundredth of a centimetre aside | tolerance | 33 |
 | O16 | The pass in single precision is the pass (Stage 35). The whole per-pixel source, the same text the GPU runs, compiled with a float's arithmetic, the GPU's tolerances and the scene's numbers as the GPU is sent them, and stepped frame by frame beside itself in double until neither asks for more: over the pixels bodies cover, the colours the two come to are a mean of under 1 apart on the eye metric, and fewer than one pixel in two hundred visibly apart (a pixel whose rays are chaotic is another draw in each). It fires on another picture. What it found: `docs/TDD_35_ONE.md` | tolerance | 35 |
 | O17 | A screen emits what its picture says (Stage 42). Over samples of every screen of a scene, from a ray's point to many of its pixels, on it and over its edges, at three wavelengths, what the pass reads of it (from each row's running sums) is what its pixels' subpixels give, read one by one from its weights by the truth, to a float's precision (1e-4); O1 holds its channels no less than nothing, its weights within [0, 1] and its sums its pixels', and O2 bounds it by its channels full. It fires on sums a pixel along, and on two channels swapped | tolerance (float32) | 42 |
-| O18 | The view is a similarity (Stage 42; Stage 109: a point whose first reflection reads the wall past the view's screen is left out, as a ray landing there). At points 0.47 into the layout's pixels about a vessel of liquid, at three wavelengths, a ray through the view's place of a point (at 4×) brings what a ray through the point brings laid out, but for one in a hundred that graze a surface; of the rays the view lands on its own screen (past it, its wall is the far wall's mean: §20). It fires on a view whose wall stands as far behind as at 1×. (Stage 255) At a scale below 1 (a side screen's pass at 0.5): a pass pixel whose n × n pixels of the screen each bring one light (0.47 into each) brings it, an edge finer than the pass's pixels left out; at least half its pixels so whole. It fires on a pass whose wall stands as far behind as at the screen's own pixels | tolerance (0.002 of a ray's light) | 42, 255 |
+| O18 | The view is a similarity (Stage 42; Stage 109: a point whose first reflection reads the wall past the view's screen is left out, as a ray landing there). At points 0.47 into the layout's pixels about a vessel of liquid, at three wavelengths, a ray through the view's place of a point (at 4×) brings what a ray through the point brings laid out, but for one in a hundred that graze a surface; of the rays the view lands on its own screen (past it, its wall is the far wall's mean: §20). It fires on a view whose wall stands as far behind as at 1×. (Stage 255) At a scale below 1 (a side screen's pass at 0.5): a pass pixel whose n × n pixels of the screen each bring one light (0.47 into each) brings it, an edge finer than the pass's pixels left out; at least half its pixels so whole. It fires on a pass whose wall stands as far behind as at the screen's own pixels. (Stage 294) At the view's edge: a vessel of liquid there (at 2× and 4×), its rays landing past the view's part of the screen, on the screen, bring what they bring laid out; it fires where they read the screen's own wall | tolerance (0.002 of a ray's light) | 42, 255, 294 |
 | O19 | The probe settles to its disc (Stage 42). A spectral viewer's probe that has read every nanometre N times holds, at each of five, a mean within four standard errors (and 1e-4) of the disc's truth: the uniform integral over the disc by the truth's own tracer, on a polar grid of rings of equal area; across a part's edge, in a flame, through water and at a vessel's rim. It fires on sampling the centre alone, the disc's square, points crowded to its middle (by radius, not its square root), and on a disc moved without starting again | tolerance (statistical) | 42 |
 | O20 | A view's change resamples, then settles once (Stage 42). A tenth closer, carried from the settled anchor: at least 90% of the pixels of bodies keep their history at the first frame; those nothing bends read at most a quarter of a fresh start's points over three frames; at no frame are more of them visibly off the settled picture than a fresh start's; settled it is a fresh start's picture (1 in 200 visibly apart at most); and while the view moves the scene is not made again. It fires on a prior given the scene's whole key, which reads no estimate again (it keeps a tinted picture) | tolerance | 42 |
 | O21 | The thermal radiance theorem (Stage 46): in a room at one temperature, every body and the room at it, every pixel's long-wave reading is the room's signal, 1, at every point, through any geometry (refraction, reflection, absorption, a flame) and through a sensor's mapping: to 1e-12 in double and 1e-5 in single precision. It fires on glass that emits nothing, and on emission `1 − a` that forgets what is reflected | tolerance | 46 |
@@ -6936,7 +6978,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O31 | A path's shape is closed (Stage 96; `trace::tube`). Along any ray through a tube made from any path (random runs and fillets, in space), no surface is met from a medium it does not bound, and none with one medium on both its sides (rays bent by real indices, from every side, each aimed at a place taken evenly along the tube's centre-line); and what straight rays across its box go through of its inside comes to the bore's section times the path's length, of its glass to the wall's section times it (Pappus). It fires on a piece turned a degree off its neighbour's tangent (a gap between them), on an arc swept short, and on a bore that is not its surfaces' | exact (the media), three standard errors of the rays' mean (the volumes) | 96 |
 | O32 | A vessel's strata, each its own medium (Stage 127), in the truth's tracer and the pass's. (a) A boundary bends: a ray going down a beaker of dodecane over water, aslant, leaves the boundary at Snell's angle by the two liquids' indices and has passed what Fresnel leaves by them. (b) A stratum's own lens: a ray across the beaker a distance b from its axis keeps `n r sin i = b` (Bouguer) with the index of the stratum at its height, so its chord in the liquid is `2 sqrt(r² - (b / n)²)`, another over the boundary than under it. (c) A mirror under a liquid: a ray going down through water onto mercury under it is turned back with `((n1 - n2)² + k²) / ((n1 + n2)² + k²)` head on, n1 water's, its chord in the water twice its depth; and a ray across the beaker at the mercury's height is turned back at the glass by glass against mercury, its chord in the liquid nought. It fires on strata read with their mean index (the layers not said to stand apart); the reflectance it holds both tracers to is 0.05 under the one from air | 1e-9 (truth), 1e-5 (pass) | 127 |
 | O33 | (Reserved for Stage 170's routes, re-colouring from stored geometry: built on branch `stage-170`, not landed.) | | 170 |
-| O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame whose CPU's part is over the target lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, and on one that counts misses only in a row under a load that misses every other frame | exact (the budget's bounds), a tenth of the frames (the target) | 187, 216 |
+| O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame its CPU's part explains (that part over the target, the GPU's under it) lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). (Stage 293) Where the CPU's part is over the target, the target in (a) and (b) is that part; and (d) a steady load whose rays cost something and whose ceiling misses: its mean frame within a quarter of the frame at the most budget that keeps the target, the floor's where none does (the stood tubes seen close, measured: 28 ms + 0.155 ms a thousand points, the scene 10 ms). It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, on one that counts misses only in a row under a load that misses every other frame, and on Stage 187's rule (a CPU's part over the target lowers nothing) under the tubes | exact (the budget's bounds), a tenth of the frames (the target), a quarter (the mean frame) | 187, 216, 293 |
 | O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
 | O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
 | O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays | 1e-12 relative | 221 |

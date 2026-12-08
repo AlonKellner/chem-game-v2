@@ -58,12 +58,12 @@ struct Reader {
 
 } // namespace detail
 
-inline constexpr uint64_t MAGIC = 0x3465637332656863ull; // "chem2sce4" (Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass)
+inline constexpr uint64_t MAGIC = 0x3565637332656863ull; // "chem2sce5" (Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall)
 
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 624, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 696, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -90,6 +90,11 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.drawn);
 	put(out, s.drawn_glass);
 	put(out, s.wall_glass_base);
+	put(out, s.screen_drawn); // (Stage 294)
+	put(out, s.screen_drawn_glass);
+	put(out, s.screen_bench);
+	put(out, s.screen_wall_base);
+	put(out, s.screen_glass_base);
 	put(out, s.far_left);
 	put(out, s.far_right);
 	put(out, s.wall_beyond);
@@ -162,6 +167,11 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.drawn);
 	r.get(s.drawn_glass);
 	r.get(s.wall_glass_base);
+	r.get(s.screen_drawn); // (Stage 294)
+	r.get(s.screen_drawn_glass);
+	r.get(s.screen_bench);
+	r.get(s.screen_wall_base);
+	r.get(s.screen_glass_base);
 	r.get(s.far_left);
 	r.get(s.far_right);
 	r.get(s.wall_beyond);

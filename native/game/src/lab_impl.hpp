@@ -1589,6 +1589,8 @@ struct Lab::Impl {
 	// (Stage 139) two electrodes standing in one vessel split it at its middle and hold its sides apart; with fewer
 	// they let it go (its sides one again once alike); a divider's hold stays
 	void split_for_rods(int vessel);
+	int rods_in(int vessel) const;
+	bool sides_held(int vessel) const;
 	bool circuit_command(const std::string &what, const json &c, std::string &why); // stand (an electrode), lead, unlead, bridge
 	std::optional<double> meter_volts(const Item &meter) const; // the truth across its terminals (none: open)
 	std::optional<double> meter_reading(const Item &meter) const; // what it shows

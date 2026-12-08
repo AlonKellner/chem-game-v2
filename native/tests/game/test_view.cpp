@@ -680,6 +680,55 @@ TEST_CASE("view: zoomed, a pixel past the view's part of the screen shows no bod
 	CHECK(apart(open) > 0);
 }
 
+TEST_CASE("view: zoomed, a ray bent past the view's part of the screen comes to the room's wall as at 1x, not the screen's own (O18 at the view's edge; its self-test: the screen's wall behind glass) (Stage 294)") {
+	// (the user: in any zoom the refraction bends the rays to the same background, as bright; the background does not
+	// change for being off the view's part of the screen) the acid at the view's right edge: what its liquid bends right
+	// lands past the view, where the screen at 1x has its own parts
+	for (const float z : { 2.0f, 4.0f }) {
+		CAPTURE(z);
+		Hand h;
+		set_up(h);
+		h.pause(0.2);
+		const lab::OpticsScene whole = h.ui->optics();
+		const int b1 = lab::optics_body(whole, "acid");
+		REQUIRE(b1 >= 0);
+		const float *r1 = &whole.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b1 * lab::optics_layout::BODY_VECS) * 4];
+		float ax = 0, ay = 0;
+		h.point("item:acid", ax, ay);
+		h.ui->zoom(ax, ay, z);
+		h.pause(0.2);
+		// (the view's left edge on a whole pixel of the layout, so the glassware is laid out as at 1x)
+		h.point("item:acid", ax, ay);
+		const lab::View at = h.ui->view();
+		h.ui->pan((at.x - std::round(at.x - (ROOM_X + ROOM_W - 0.5f * z * r1[2] - 6.0f - ax) / z)) * z, 0.0f);
+		h.pause(0.2);
+		const lab::View v = h.ui->view();
+		REQUIRE(v.scale == z);
+		REQUIRE(h.ui->scene_view() == v);
+		const lab::OpticsScene zoomed = h.ui->optics();
+		REQUIRE(zoomed.screen_wall_base > 0); // (zoomed: the screen's own wall, a ray's from past the view)
+		// through its liquid (its glass foot is laid out anew at the view: no part of this)
+		const float x0 = std::max(r1[0] - 10.0f, v.x + 1.0f), x1 = std::min(r1[0] + r1[2] + 10.0f, v.x + ROOM_W / v.scale - 1.0f);
+		const float y0 = std::max(r1[1] + 0.3f * r1[3], v.y + 1.0f), y1 = std::min(r1[1] + 0.85f * r1[3], v.y + ROOM_H / v.scale - 1.0f);
+		REQUIRE(x1 - x0 > 20.0f);
+		REQUIRE(y1 - y0 > 20.0f);
+		// the rays it holds: of the acid's, those landing past the view, on the screen
+		int past = 0;
+		for (double y = std::floor(y0) + 0.47; y < y1; y += 2.0) {
+			for (double x = std::floor(x0) + 0.47; x < x1; x += 2.0) {
+				const lab::OpticsRay r = lab::optics_ray(zoomed, ROOM_X + (x - v.x) * z, ROOM_Y + (y - v.y) * z, 553.0);
+				past += r.bent > 0 && r.lands && r.x >= ROOM_X + ROOM_W && r.x < 1920.0 && r.y >= 0.0 && r.y < 1080.0 ? 1 : 0;
+			}
+		}
+		CHECK(past > 20);
+		CHECK(lab::check_O18(whole, zoomed, v.scale, v.x, v.y, ROOM_X, ROOM_Y, x0, y0, x1, y1, 1.0) == "");
+		// the self-test: rays from within the view behind glass that read the screen's own wall (as Stage 290 had it)
+		lab::OpticsScene screen = zoomed;
+		screen.table[static_cast<size_t>(5 * 4 + 3)] = screen.table[static_cast<size_t>(10 * 4 + 3)];
+		CHECK(lab::check_O18(whole, screen, v.scale, v.x, v.y, ROOM_X, ROOM_Y, x0, y0, x1, y1, 1.0) != "");
+	}
+}
+
 TEST_CASE("view: zoomed, a person carries across the view's edge as at 1x: a supply out of the cabinet onto the bench, to the trash, to the outbox and back (Stage 290)") {
 	std::vector<std::string> outcomes;
 	for (const float zoom : { 1.0f, 3.0f }) {

@@ -2,6 +2,7 @@
 // preferences, chem-settings/1, kept by the host; the player's name in each journal; the rules of a lab that is not a
 // published challenge set from the panel, through the lab's `rules` command, so a replay holds them.
 #include "lab/journal.hpp"
+#include "lab/knobs.hpp"
 #include "lab/lab.hpp"
 #include "lab/level.hpp"
 #include "lab/schema.hpp"
@@ -16,6 +17,16 @@
 #include <sstream>
 #include <string>
 #include <vector>
+
+namespace {
+
+// (Stage 270) whether the screen has `what` where it can be pressed
+bool located(lab::Ui &ui, const std::string &what) {
+	float x = 0.0f, y = 0.0f;
+	return ui.locate(what, x, y);
+}
+
+} // namespace
 
 namespace {
 
@@ -236,9 +247,17 @@ TEST_CASE("settings: a knob set in the free lab is the lab's and its journal's, 
 	p.frames(3);
 	CHECK(p.ui->lab().view().knobs == std::map<std::string, bool>{ { "loss.room", false } });
 	CHECK(p.drawn("off: ideal"));
+	CHECK(p.drawn("heat (1)"));
+	// (Stage 270) a group at a time: the mechanics' tab, its knobs in the heat's place
+	CHECK(located(*p.ui, "settings:knob:loss.room"));
+	CHECK(!located(*p.ui, "settings:knob:safety.burst"));
+	p.click("settings:knobs:mechanics");
+	p.frames(3);
+	CHECK(!located(*p.ui, "settings:knob:loss.room"));
 	p.click("settings:knob:safety.burst");
 	p.frames(3);
 	CHECK(p.ui->lab().view().knobs.size() == 2);
+	CHECK(p.drawn("mechanics (1)"));
 	p.click("settings:knob:safety.burst");
 	p.frames(3);
 	CHECK(p.ui->lab().view().knobs.size() == 1);
@@ -336,4 +355,28 @@ TEST_CASE("settings: an open bench's rules (a published level with no tutorial) 
 	CHECK_FALSE(p.ui->lab().view().limits.report_truth);
 	CHECK(p.ui->level().standing == lab::LevelStanding::Copy);
 	CHECK(p.ui->level().said() == "an edited copy of My lab");
+}
+
+TEST_CASE("settings: the knobs a group at a time: each group's tab shows its knobs and no other's, every row inside the panel; a knob of each group is in one (Stage 270, §13.19)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(R"({"format":"chem-experiments/1","experiments":[{"id":"tubes","title":"Glass tubing","summary":"optics","scene":"tubes"}]})", why, data_file), why);
+	p.frames(10);
+	open_settings(p);
+	size_t seen = 0;
+	for (const char *g : lab::knobs::GROUP_IDS) {
+		p.click(std::string("settings:knobs:") + g);
+		p.frames(2);
+		for (const lab::knobs::Def &d : lab::knobs::catalogue()) {
+			float x = 0.0f, y = 0.0f;
+			const bool shown = p.ui->locate("settings:knob:" + d.id, x, y);
+			CHECK_MESSAGE(shown == (lab::knobs::group_of(d) == g), d.id << " in " << g);
+			if (shown) {
+				++seen;
+				CHECK_MESSAGE(y + 15.0f < 64.0f + 968.0f, d.id << " at " << y); // (the panel's bottom)
+				CHECK(p.drawn(d.label));
+			}
+		}
+	}
+	CHECK(seen == lab::knobs::catalogue().size());
 }
