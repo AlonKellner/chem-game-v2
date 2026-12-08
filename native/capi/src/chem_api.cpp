@@ -872,8 +872,10 @@ const char *cg_verify(const char *catalogue_json, cg_read_file read, void *user,
 					options.modes.push_back(lab::VerifyMode::Person);
 				} else if (mode == "free") {
 					options.modes.push_back(lab::VerifyMode::Free);
+				} else if (mode == "keys") { // (Stage 288)
+					options.modes.push_back(lab::VerifyMode::Keys);
 				} else {
-					fail(CG_ERR_INVALID_ARGUMENT, ("cg_verify: a mode is strict, person or free, not \"" + mode + "\"").c_str());
+					fail(CG_ERR_INVALID_ARGUMENT, ("cg_verify: a mode is strict, person, free or keys, not \"" + mode + "\"").c_str());
 					return nullptr;
 				}
 				at = comma + 1;

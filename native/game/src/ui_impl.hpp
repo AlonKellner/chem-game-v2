@@ -734,6 +734,9 @@ struct Ui::Impl {
 	bool colour_point(int index, float &x, float &y) const;
 	void read_colour(int index);
 	std::string colour_said(int index) const; // "bluish green, lightness 62"; "reading"; "" (not this one's)
+	// (Stage 288) a liquid's absorbance curve in the readout, its top left at (x, y)
+	static constexpr float SPECTRUM_W = 160.0f, SPECTRUM_H = 40.0f;
+	void paint_spectrum(const ItemView &v, float x, float y);
 	std::map<std::string, Picture> balances; // each balance's display as it last showed (Stage 50)
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
@@ -1144,6 +1147,7 @@ struct Ui::Impl {
 	double plunger_graduation(int index) const;
 	std::string kb_square; // (Stage 278) the square whose item's controls Tab entered: Escape and Shift+Tab come back to it
 	bool kb_shown = false, kb_pressing = false;
+	int64_t pointer_presses = 0; // (Stage 288) presses by the pointer, not by keys
 	std::map<std::string, std::string> kb_in_group; // a grid group's element last focused
 	std::string spoken;
 	// (Stage 273, §13.18) a reading said as it settles: the screen's own seconds (every frame's, paused or not); the
@@ -1157,6 +1161,15 @@ struct Ui::Impl {
 	void kb_move_to(Ui &ui, const std::vector<a11y::Element> &tree, const std::string &name);
 	void kb_press(Ui &ui, bool menu);
 	bool kb_rect(const std::string &name, Rect &r) const; // where the focus is, on the screen
+	// (Stage 288) the point a square stands for: its middle, or, where nothing is drawn there and the hand is empty, the
+	// body of the item whose footprint holds it (a burette 3 px wide at its square's edge); -1 its item, if any
+	bool kb_square_point(const std::string &square, float &x, float &y, int &item) const;
+	std::string kb_took; // (Stage 288) the square a key took up what is in hand from, and where: Enter there puts it back
+	// (Stage 288) glass tubing laid by keys: on the bench, the arrows move a point a quarter of a square at a time (the
+	// room's layout, px), the focus the square it is in, and Enter lays the tubing's next point there
+	bool kb_point_on = false;
+	float kb_point_x = 0.0f, kb_point_y = 0.0f;
+	float kb_took_x = 0.0f, kb_took_y = 0.0f;
 	// (Stage 273, §13.18) a slider's track on the screen, its setting as a share of it, and a stop of its own (a share's
 	// twentieth, a wavelength's 5 nm); false for a name that is no slider shown now. Its setting in its own unit:
 	bool slider_at(const std::string &name, Rect &track, double &share, double &stop) const;
@@ -1218,6 +1231,9 @@ struct Ui::Impl {
 	bool making_carried = false; // and in hand, no button held (Stage 34): the next press puts it down
 	int wiring = -1; // the part whose port a wire is drawn from
 	bool line_in_hand = false; // (Stage 278) a handle's line begun by a click: the next press ends it
+	// (Stage 288) something in hand that the next press puts down: no press but the player's own (a field Tab comes to
+	// is not clicked)
+	bool hand_full() const { return (making >= 0 && making_carried) || carrying || line_in_hand || (probing >= 0 && probe_in_hand) || (framing >= 0 && frame_in_hand) || laying; }
 	void end_line(float x, float y);
 	int sensing = -1; // the part whose sensing port a sensing line is drawn from (§13.3, Stage 26)
 	int draining = -1; // the condenser whose outlet a line is drawn from, to the vessel it runs into (Stage 34)
@@ -2088,6 +2104,18 @@ struct Ui::Impl {
 	Rect choice_at(int i) const { return Rect{ EDITOR.x + 20 + static_cast<float>(i % 6) * 116, EDITOR.y + 94 + static_cast<float>(i / 6) * 34, 112, 30 }; }
 	bool material() const { return draft.kind == static_cast<int>(QuantityKind::Material); }
 	std::vector<std::string> measures_now() const {
+		if (draft.quantity.what == "absorbance_at") { // (Stage 288) its wavelength: the liquid's peak, then the visible's
+			std::vector<std::string> out;
+			if (!sensed().spectrum.empty()) {
+				out.push_back(std::to_string(sensed().peak_nm));
+			}
+			for (const char *nm : { "450", "500", "550", "600", "650" }) {
+				if (std::find(out.begin(), out.end(), nm) == out.end() && out.size() < 6) {
+					out.emplace_back(nm);
+				}
+			}
+			return out;
+		}
 		return material() && !draft.quantity.what.empty() ? measures_of(sensed(), draft.quantity.what) : std::vector<std::string>{};
 	}
 	Rect measure_at(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 116, EDITOR.y + 94 + static_cast<float>(choice_rows()) * 34, 112, 30 }; }
@@ -2103,6 +2131,9 @@ struct Ui::Impl {
 		return Rect{ EDITOR.x + 356 + static_cast<float>(at) * 58, lower_y() + 36, 54, 30 };
 	}
 	static std::string measure_name(const std::string &m) {
+		if (!m.empty() && m.find_first_not_of("0123456789") == std::string::npos) {
+			return m + " nm"; // (Stage 288) an absorbance's wavelength
+		}
 		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "count" ? "particles" : m == "size" ? "size" : "purity";
 	}
 	void choose_kind(QuantityKind k);

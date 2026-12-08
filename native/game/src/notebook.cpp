@@ -42,6 +42,12 @@ std::optional<double> reading(const LabView &view, const Quantity &q, bool &inst
 	if (!view.instruments) {
 		return measure(view, q);
 	}
+	if (coloured(q)) { // (Stage 288, GAME_SPEC §13.18) as a colorimeter reads it: lightness to a whole, absorbance to its resolution
+		const std::optional<double> m = measure(view, q);
+		const double r = q.what == "lightness" ? 1.0 : spectro::model().resolution;
+		instrument = m.has_value();
+		return m ? std::optional<double>(std::round(*m / r) * r) : std::nullopt;
+	}
 	const ItemView *v = find_item(view, q.item);
 	if (v == nullptr) {
 		return std::nullopt;
@@ -92,6 +98,9 @@ std::optional<Stated> stated(const LabView &view, const Quantity &q, double read
 	const auto of_truth = [x](double share, double r, double more = 0.0) { return share * (x + more + 0.5 * r) / (1.0 - share); };
 	if (q.what == "absorbance") {
 		return Stated{ "spectrophotometer", 0.0, spectro::model().resolution };
+	}
+	if (coloured(q)) { // (Stage 288)
+		return Stated{ "colorimeter", 0.0, q.what == "lightness" ? 1.0 : spectro::model().resolution };
 	}
 	const ItemView *v = find_item(view, q.item);
 	if (v == nullptr) {

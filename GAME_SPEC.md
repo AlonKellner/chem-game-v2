@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.318.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.318.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5986,10 +5986,12 @@ stand on.
   - **Its files.** The catalogue is opened whole, as a screen opens it. Each experiment's bench must be readable and
     open.
   - **Its tutorial played to its end**, through the screen, by nothing but its own gestures (the pupil the tests
-    play by, §13.2), in each of three ways:
+    play by, §13.2), in each of three ways (Stage 288: four):
     - strict, each step's gestures made at once;
     - at a person's pace (a second and a half to read and reach, the pointer moved across the screen);
-    - free.
+    - free;
+    - (Stage 288) by keys: at a person's pace, each gesture made by its keyboard twin (§13.18, its fourth part) and
+      no pointer, a key a fifth of a second.
 
     Every invariant is checked on every step.
 
@@ -6625,8 +6627,8 @@ slider answers the arrows, and a reading is said once it settles.
 - **Values**: a slider's is its setting in its own unit (a valve "40 % open", a wavelength "520 nm", the clock
   "10x"); an item's is its headline reading (what its readout's first measured line says) and its colour.
 - **Every slider by the arrows**: on a focused slider Left and Down step it down, Right and Up up, by a stop of its own
-  (a share's twentieth; a wavelength's 5 nm; the clock's stops), each step the click at that value; the value it
-  comes to is said.
+  (a share's twentieth; a wavelength's 5 nm, Stage 288: 1 nm; Stage 288: a tap's hundredth, the pour's share a
+  millilitre; the clock's stops), each step the click at that value; the value it comes to is said.
 - **Readings said as they settle**: the focused element's value is said once it has held what it shows for a second,
   and no more often than every two seconds (the focus's own move is said at once, as before).
 
@@ -6651,6 +6653,60 @@ every control on the bench is reached by keys, and every target is at least 24 p
 - **Targets of at least 24 pixels**: every item's and handle's press area is at least 24 by 24 of the screen's
   pixels (its 1920 by 1080, at the view's zoom), centred on what is drawn, wherever what is drawn is smaller; where
   areas overlap, the nearest centre takes the press (above). What is drawn is unchanged.
+
+**Its fourth part** (Stage 288, `docs/TDD_288_ACCESSIBILITY_SPECTRA.md`; D31): a colour beyond its name. What a
+liquid absorbs is shown, said and logged, and every tutorial is played to its end by keys alone.
+
+- **A liquid's absorbance**: a vessel holding a liquid is read across its path at the middle of what it holds (where
+  that is in its settled solids, at the middle of the liquid over them):
+  - *the path*: the vessel's inside width at that height;
+  - *the liquid*: the layer there, with what it holds dissolved and the grains its stirring holds up;
+  - *the absorbance*: Beer and Lambert at each nanometre from 380 to 780 (the spectrophotometer's own sum, §12, its
+    turbidity included).
+
+  The lab works it out, not the screen. It is the same in a play, a replay and a test, whatever is drawn.
+- **Its curve and its peak in the readout**: what the readout shows of a vessel holding a liquid (§13.1) has, under
+  its colour's name, a small curve of that absorbance from 380 to 780 nm (an overlay, drawn flat) and a line: "absorbs
+  most at 510 nm, absorbance 0.42". Where nothing in it reaches 0.01 the line says "absorbs little". The item's value
+  in the tree, and what is said of it once its colour has settled, end with the same words.
+- **Colour as a quantity**: a vessel holding a liquid reads two quantities more:
+  - *lightness*: the CIE L* of daylight (D65) through its path (0 black, 100 the light itself), to a whole;
+  - *absorbance at a wavelength*: a whole nanometre from 380 to 780 (the editor offers the liquid's peak, its first,
+    and every 50 nm from 450 to 650; a command or a level any); the absorbance is read to 0.001.
+
+  A monitor senses either (§13.3), an alarm rings on it, the notebook records it and a plot draws it: an endpoint
+  where a colour comes or goes is a jump on a curve.
+- **Every tutorial by keys** (verify's fourth way, "keys", below): each gesture is made by its keyboard twin, at a
+  person's pace, with no pointer:
+  - *a click*: the focus moved by keys to the thing, then Enter (a field: come to, it is focused, as a click focuses it);
+  - *a drag*: the focus to what is taken, Enter, the focus to where it goes, Enter (onto a vessel it pours into, the
+    menu key); to a point on an item, the square that point lies in;
+  - *a slider* (a valve, a tap, a wavelength, the pour's share, the clock): its arrows, a stop a press, until a press
+    more would pass the value; *a plunger*: the arrows to the volume, then the hand let go (Escape);
+  - *a point of glass tubing*: its square, then the fine point (below) to it;
+  - *a typed value*: typed.
+
+  A step that passes stops the presses. The focus is moved as a person moves it: Tab and Shift+Tab between the
+  screen's stops, the arrows within a grid, Tab into a square's stops (§13.18, its third part); a supply out of sight,
+  the cabinet's arrows down and up (in the tab that holds it). A thing the keys cannot reach fails the run, naming it.
+- **What the keys found** (each now the screen's, for a person at the keyboard):
+  - *the cabinet*: its arrows skip its own region round its parts; Down past its last row in sight scrolls it a row,
+    Up past its first back ("scrolled down", "the cabinet's end");
+  - *a hand full*: Tab passes over a field without the click that focuses it while a hand holds what that click
+    would put down (a part, an item, a line, a probe, a frame, tubing being laid), and, under a tutorial, over a field
+    its step does not ask for (passed over, not refused);
+  - *a square*: Enter presses its item at the item's own point (a handle near the square's middle is a stop of its
+    own), and what a key took up from a square goes back to the same point; a square no item's body covers, in an
+    item's footprint, stands for that item (a burette 3 px wide at its square's edge); every item drawn over a square
+    is a stop of that square's, after its item's controls, and its own controls after it (a zinc strip in its beaker,
+    its clip); the bench's Tab comes back to a square, and the arrows from
+    any of its stops but a slider's go back to the grid;
+  - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
+    square's middle, said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the tubing's next point there;
+  - *the stops*: a wavelength's a nanometre (as a click sets it), a tap's a hundredth (a burette opened to a drip),
+    the pour's share a millilitre of what the vessel holds (at most a twentieth), said in mL as the panel writes it;
+  - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear
+    of the supplies its middle is under), not its area's middle.
 
 ### 13.19 Physics knobs
 
@@ -6994,6 +7050,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
+| D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |
 | D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |

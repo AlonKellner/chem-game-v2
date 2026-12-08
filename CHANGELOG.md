@@ -1,5 +1,38 @@
 # GAME_SPEC version history
 
+## 0.318.1 (2026-12-07, Stage 288; accessibility, its fourth part: a colour beyond its name, every tutorial by keys)
+
+- `docs/TDD_288_ACCESSIBILITY_SPECTRA.md` (GAME_SPEC §13.18, its fourth part; §13.7, verify's fourth way; §18 D31; the
+  roadmap's T-COM-A11Y, its fourth part; R-TEACH-5). Every digest, record and session as it was: the new quantities
+  and the view's curve are read only where asked.
+  - **A liquid's absorbance**: a vessel holding a liquid is read across its path at the middle of what it holds (the
+    spectrophotometer's own sum, Stage 55, its walk through the layers shared): its absorbance at each nanometre from
+    380 to 780, its peak and the L* of daylight through it, the lab's (`ItemView::spectrum`, `peak_nm`, `lightness`).
+  - **In the readout**: a small curve under the colour's name and "absorbs most at 510 nm, absorbance 0.42" ("absorbs
+    little" under 0.01); the tree's value and speech end with the same words.
+  - **Colour as a quantity**: `lightness` and `absorbance_at` (its wavelength the measure, "510") for a vessel with a
+    liquid: a monitor senses them, an alarm rings on them, the notebook records them (a colorimeter: to a whole and to
+    0.001); the editor offers the liquid's peak and 450 to 650 nm.
+  - **Every tutorial by keys**: verify's fourth way, `keys` (`chem_tool verify --modes keys`, `cg_verify`): each
+    gesture by its keyboard twin at a person's pace, a key a fifth of a second, no pointer (a pointer's press fails
+    it); ctest `verify_keys.<experiment>` (the long tier). Its first run took 6 of the 74 tutorials to their end; now
+    all 74 (TDD 288 §5).
+  - **What the keys found, fixed on the screen**: the cabinet's arrows skip its region round its parts, and Down past
+    its last row scrolls it; Tab passes over a field without clicking it while a hand is full (or, under a tutorial,
+    where its step does not ask for it); a square's Enter presses its item at the item's own point (and puts back
+    there what it took up); a square in a thin item's footprint stands for it (a burette 3 px wide); every item over a
+    square is a stop of that square's; the bench's Tab comes back to a square, and the arrows from its stops go back
+    to the grid; glass tubing being laid by a fine point, a quarter of a square a press, said in cm; the stops a
+    nanometre for a wavelength, a hundredth for a tap, a millilitre for the pour's share (said in mL); Enter presses
+    an element at its own point (the cabinet's).
+  - **At Stage 290's view** (main merged after the sign-off): the arrows go by where things lie, as at 1x; a thing
+    past the view is reached by its square, the view following; a square's focus brings what it stands for into
+    the view (a body behind the cabinet's panel); an item drawn over a square is followed by its own controls among
+    the square's stops (a zinc strip's clip); Enter on the cabinet at its own point, a panel's as it is.
+  - **The readout's graduated reading** ("reads 12.3 mL", a syringe's, a cylinder's) gave its places through
+    `%.*f` to a formatter of doubles: on the Mac it read 0 places ("reads 12 mL"), on x86-64 Linux at times millions
+    (one frame of minutes). Its places are now in its format; ctest `text_of_doubles` holds every `text_of` format
+    to doubles. `verify_keys.*` each held to 900 s.
 ## 0.318.0 (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
 
 - `docs/TDD_318_TRAIN_STOPS.md`. Tooling only: every digest, record and session as it was.
