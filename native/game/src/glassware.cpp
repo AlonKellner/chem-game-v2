@@ -543,7 +543,51 @@ const Vessel *find(std::string_view kind, double nominal_ml) {
 	return made.back().get();
 }
 
+namespace {
+
+// its kind's row and its size's in data/glassware.json; null where there is none
+std::pair<const nlohmann::json *, const nlohmann::json *> rows_of(std::string_view kind, double nominal_ml) {
+	for (const nlohmann::json &k : table().at("kinds")) {
+		if (k.at("name").get<std::string>() == kind) {
+			for (const nlohmann::json &size : k.at("sizes")) {
+				if (size.at("ml").get<double>() == nominal_ml) {
+					return { &k, &size };
+				}
+			}
+			return { &k, nullptr };
+		}
+	}
+	return { nullptr, nullptr };
+}
+
+std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::string &why);
+
+} // namespace
+
 std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string &why) {
+	std::optional<Vessel> v = shaped(kind, nominal_ml, why);
+	if (!v) {
+		return v;
+	}
+	// (Stage 345, GAME_SPEC §12.3, A vessel's print) what is printed on it, once its shape is made
+	const auto [k, row] = rows_of(kind, nominal_ml);
+	if (k != nullptr && row != nullptr && k->contains("print")) {
+		const nlohmann::json &p = k->at("print");
+		v->print.ink = p.at("ink").get<std::string>();
+		v->print.ring = p.value("ring", false);
+		v->print.minor = p.value("minor_mm", 0.0) / 10.0;
+		v->print.major = p.value("major_mm", 0.0) / 10.0;
+		v->print.label = p.value("label_mm", 0.0) / 10.0;
+		v->print.line = p.at("line_mm").get<double>() / 10.0;
+		v->print.digit = p.value("digit_mm", 0.0) / 10.0;
+		v->make_marks(row->value("label_ml", v->marks_ml), row->value("major_ml", 0.0));
+	}
+	return v;
+}
+
+namespace {
+
+std::optional<Vessel> shaped(std::string_view kind, double nominal_ml, std::string &why) {
 	const nlohmann::json *k = nullptr;
 	for (const nlohmann::json &each : table().at("kinds")) {
 		if (each.at("name").get<std::string>() == kind) {
@@ -890,6 +934,54 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 		v.tip_bore = 2.0 * std::sqrt(area / pi);
 	}
 	return v;
+}
+
+} // namespace
+
+void Vessel::make_marks(double label_ml, double major_ml) {
+	marks.clear();
+	const double spacing = graduation_ml > 0.0 ? graduation_ml : marks_ml;
+	// the height a value printed on it stands at, cm: a burette's reading counted down from its zero line, a syringe's
+	// volume from its plunger fully in, any other's volume in it from its floor
+	const auto at_height = [&](double value) {
+		if (zero > 0.0) {
+			return level(volume_below(zero) - value);
+		}
+		if (syringe) {
+			return plunger_y(volume_below(plunger_least) + value);
+		}
+		return level(value);
+	};
+	const auto add = [&](double value, int rank, double label) {
+		Mark m;
+		m.ml = value;
+		m.y = at_height(value);
+		m.slope = (at_height(value * 1.0001) - at_height(value * 0.9999)) / 0.0002; // (value times dy/dvalue)
+		m.rank = rank;
+		m.label = label;
+		marks.push_back(m);
+	};
+	if (print.ink.empty()) {
+		return;
+	}
+	if (print.ring) {
+		add(nominal_ml, 2, -1.0); // (a pipette's, a volumetric flask's: one mark, at its nominal volume)
+		return;
+	}
+	if (!(spacing > 0.0)) {
+		return;
+	}
+	const auto multiple = [](double value, double of) { return of > 0.0 && std::fabs(value / of - std::round(value / of)) < 1e-6; };
+	const int last = static_cast<int>(std::floor(nominal_ml / spacing + 1e-9));
+	// a scale read from its zero (a burette's, a syringe's) has its zero line; a vessel's volume has none at its floor
+	for (int i = zero > 0.0 || syringe ? 0 : 1; i <= last; ++i) {
+		const double value = i * spacing;
+		const bool numbered = multiple(value, label_ml);
+		add(value, numbered ? 2 : multiple(value, major_ml) ? 1 : 0, numbered ? value : -1.0);
+	}
+	if (zero > 0.0) {
+		std::reverse(marks.begin(), marks.end()); // (from the lowest up: a burette's last reading is lowest)
+	}
 }
 
 double Vessel::plunger_area() const {

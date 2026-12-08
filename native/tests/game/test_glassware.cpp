@@ -326,6 +326,22 @@ TEST_CASE("glassware: every shape made at build time is the one glass::make make
 			CHECK(same_chain(built->outside, made.outside));
 			CHECK(same_chain(built->inside, made.inside));
 			CHECK(built->paths == made.paths);
+			// (Stage 345) its print and its marks
+			CHECK(built->print.ink == made.print.ink);
+			CHECK(built->print.ring == made.print.ring);
+			for (const auto &[a, b] : { std::pair{ built->print.minor, made.print.minor }, { built->print.major, made.print.major }, { built->print.label, made.print.label },
+						 { built->print.line, made.print.line }, { built->print.digit, made.print.digit } }) {
+				CHECK(std::memcmp(&a, &b, sizeof a) == 0);
+			}
+			REQUIRE(built->marks.size() == made.marks.size());
+			for (size_t i = 0; i < made.marks.size(); ++i) {
+				const Vessel::Mark &a = built->marks[i], &b = made.marks[i];
+				CHECK(std::memcmp(&a.ml, &b.ml, sizeof a.ml) == 0);
+				CHECK(std::memcmp(&a.y, &b.y, sizeof a.y) == 0);
+				CHECK(std::memcmp(&a.slope, &b.slope, sizeof a.slope) == 0);
+				CHECK(std::memcmp(&a.label, &b.label, sizeof a.label) == 0);
+				CHECK(a.rank == b.rank);
+			}
 			++shapes;
 		}
 	}
@@ -361,4 +377,56 @@ TEST_CASE("glassware: a round-bottomed flask is DURAN's 250 mL to ISO 1773: a sp
 	CHECK(to_neck >= 250.0);
 	CHECK(to_neck < 500.0);
 	MESSAGE("round-bottomed flask: " << to_neck << " mL to the neck's base, " << flask.capacity() << " mL to the top");
+}
+
+// (Stage 345, GAME_SPEC §12.3, A vessel's print; the user, 2026-12-08: "there should be no mark beyond the last mark of
+// the vessel, in the beaker case 250ml")
+TEST_CASE("glassware: a graduated vessel's marks stand at their volumes' levels, numbered at their labels', none past its nominal volume or the scale's end (Stage 345)") {
+	const Vessel beaker = vessel("beaker", 250);
+	CHECK(beaker.print.ink == "enamel_white");
+	REQUIRE(beaker.marks.size() == 10); // 25, 50, ... 250: none at its floor, none past 250
+	CHECK(beaker.marks.front().ml == testing_support::within(25.0, 1e-15, 1e-12));
+	CHECK(beaker.marks.back().ml == testing_support::within(250.0, 1e-15, 1e-12));
+	CHECK(beaker.marks.back().y < beaker.height); // (its brim holds about a tenth more: unmarked)
+	for (const Vessel::Mark &m : beaker.marks) {
+		CAPTURE(m.ml);
+		CHECK(m.y == testing_support::within(beaker.level(m.ml), 1e-15, 1e-12));
+		const bool numbered = std::fmod(m.ml, 50.0) == 0.0;
+		CHECK(m.rank == (numbered ? 2 : 0));
+		CHECK(m.label == (numbered ? m.ml : -1.0));
+		// the print's scale, to the first order: a value at its true volume over f
+		const double f = 1.04;
+		CHECK(m.y + m.slope * (1.0 / f - 1.0) == testing_support::within(beaker.level(m.ml / f), 1e-15, 2e-3 * beaker.level(m.ml)));
+	}
+	// a burette's scale: its zero line at the top, read down to 50; the lowest up first
+	const Vessel burette = vessel("burette", 50);
+	REQUIRE(burette.marks.size() == 501);
+	CHECK(burette.marks.back().ml == 0.0);
+	CHECK(burette.marks.back().y == testing_support::within(burette.zero, 1e-15, 1e-9));
+	CHECK(burette.marks.front().ml == testing_support::within(50.0, 1e-15, 1e-9));
+	CHECK(burette.marks.front().y == testing_support::within(burette.level(burette.volume_below(burette.zero) - 50.0), 1e-15, 1e-9));
+	for (size_t i = 1; i < burette.marks.size(); ++i) {
+		CHECK(burette.marks[i].y > burette.marks[i - 1].y);
+	}
+	int numbered = 0, majors = 0;
+	for (const Vessel::Mark &m : burette.marks) {
+		numbered += m.rank == 2 ? 1 : 0;
+		majors += m.rank == 1 ? 1 : 0;
+	}
+	CHECK(numbered == 51);
+	CHECK(majors == 50);
+	// a measuring cylinder: none past its nominal; a pipette's one ring at its nominal volume; a round flask none
+	const Vessel cylinder = vessel("measuring_cylinder", 100);
+	CHECK(cylinder.marks.size() == 100);
+	CHECK(cylinder.marks.back().label == 100.0);
+	const Vessel pipette = vessel("pipette", 25);
+	REQUIRE(pipette.marks.size() == 1);
+	CHECK(pipette.print.ring);
+	CHECK(pipette.marks[0].y == testing_support::within(pipette.level(25.0), 1e-15, 1e-12));
+	CHECK(vessel("round_flask", 250).marks.empty());
+	// a syringe's scale on its barrel, from its plunger fully in
+	const Vessel syringe = vessel("gas_syringe", 100);
+	REQUIRE(syringe.marks.size() == 101);
+	CHECK(syringe.marks.front().y == testing_support::within(syringe.plunger_least, 1e-15, 1e-9));
+	CHECK(syringe.marks.back().y == testing_support::within(syringe.plunger_most, 1e-15, 1e-6));
 }

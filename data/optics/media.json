@@ -411,6 +411,22 @@
 		"lcd_black": {
 			"base": 0.012
 		},
+		"enamel_white": {
+			"base": 0.8
+		},
+		"enamel_amber": {
+			"base": 0.07,
+			"bands": [
+				{
+					"centre_nm": 630,
+					"width_nm": 110,
+					"peak": 0.5
+				}
+			]
+		},
+		"enamel_black": {
+			"base": 0.04
+		},
 		"probe_head": {
 			"base": 0.35
 		},

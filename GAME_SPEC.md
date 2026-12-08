@@ -3636,6 +3636,27 @@ of every ray through its area, and its colour is their average (a box filter).
   - **A pixel's history follows how its body lies.** Its key (§12.2) holds its body's shape, its
     turn, what lies in it and where it stands: moved, its pixels read their new rays, never keep
     their old ones.
+  - **A vessel's print** (Stage 345; the user, 2026-12-08: "some of them should have marks on the outside of the
+    glass, and I want it to be visualized ... just like the markings of real lab equipment"). A graduated kind is
+    printed in an enamel (`print` in `data/glassware.json`; the enamels' reflectances surfaces of
+    `data/optics/media.json`: a white, a burette's amber, a syringe's black) on the outside of its glass, on the
+    side that faces the eye:
+    - **Its marks** (`glass::Vessel::marks`, made with the shape at build time): a line at each of its marks
+      (`marks_ml`, or a cylinder's, a burette's or a syringe's `graduation_ml`), longer at each `major_ml`, longest
+      and numbered at each `label_ml`, each at the height its volume stands at (`level`; a burette's reading counted
+      down from its zero line; a syringe's from its plunger fully in). None stands past the last, its nominal volume
+      or its scale's end ("no mark beyond the last mark of the vessel, in the beaker case 250ml"): the glass from
+      there to its brim is bare. A vessel's volume has no line at its floor; a scale read from its zero has its zero
+      line. A pipette's and a volumetric flask's one mark is a ring round the glass.
+    - **A piece's print is its own.** Its marks are off their true volumes as its readings by them are (§13,
+      Readings; Stage 50, 52): by its marks' error or its class's tolerance, as drawn from the lab's seed, one scale
+      `f` for the piece; a value printed stands at its true volume over `f`, so that what the liquid is seen against
+      is what it is read as.
+    - **In the pass** the print lies on the glass's outer surface, as thin as nothing: a ray that meets that surface
+      where the print is ends there, on the enamel, lit by the room as a sediment is (its reflectance the enamel's).
+      Its lines run along the glass about its axis, its numbers beside its numbered lines; it turns, tilts and is
+      seen through what stands before it as the glass is. Seen from inside (a ray turned back to the front) it is
+      the same enamel.
 - **The truth** for the GPU (`O4`) and the two invariants is independent of the renderer: a
   brute-force average of a fine grid of sub-pixel rays, each traced exactly, every band read.
   From Stage 24 each ray is traced in three dimensions through the body's own surfaces by the
