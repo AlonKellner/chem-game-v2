@@ -63,6 +63,21 @@ struct Pupil {
 	// a gesture as a person makes it: a second and a half to read and reach, the pointer moved across the screen frame
 	// by frame, the clock running
 	bool person(const TutorialGesture &g, std::string &why);
+	// (Stage 288, GAME_SPEC §13.18, its fourth part) a gesture by its keyboard twin, as a person makes it with no pointer:
+	// a second and a half to read, then a key a fifth of a second; a click the focus moved to the thing by keys, then
+	// Enter; a drag the focus to what is taken, Enter, the focus to where it goes, Enter (Shift+Enter: the menu, onto a
+	// vessel it pours into); a slider at a value, or a plunger at a volume, its arrows to it; typed text typed
+	bool keys(const TutorialGesture &g, std::string &why);
+	// a key pressed and a fifth of a second passed
+	void press(Ui::Key key, uint32_t codepoint = 0);
+	// the focus moved to `what` by keys alone (Tab and Shift+Tab, the arrows within a grid, Tab into a square's controls),
+	// at most a press for each of the screen's stops; false, with why, where it never gets there
+	bool reach(const std::string &what, std::string &why, const std::string &or_means = std::string());
+	// whether the focus is on `what` (a bench's square: on what stands there)
+	bool focused_on(const std::string &what) const;
+	bool find_in_cabinet(const std::string &what, std::string &why);
+	bool square_of(const std::string &what, std::string &square, std::string &why);
+	bool square_side(const std::string &square, float &side) const; // (Stage 290) a square's side on the screen now
 	std::optional<ItemView> item(const std::string &id) const;
 	// a supply none of whose copies is out
 	bool supplied(const std::string &id) const;
@@ -87,8 +102,10 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played = nul
 // then the card read every half second while the lab is waited on (at most `wait_s` a step); false, with why, as
 // follow_through, and where the clock stands while the step waits.
 bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {});
+// (Stage 288) the same by keys alone: each gesture its keyboard twin (Pupil::keys), a paused clock played on by keys
+bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {});
 
-enum class VerifyMode { Strict, Person, Free };
+enum class VerifyMode { Strict, Person, Free, Keys }; // (Stage 288: Keys)
 const char *verify_mode_name(VerifyMode mode);
 
 struct VerifyOptions {

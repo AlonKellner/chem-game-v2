@@ -611,6 +611,10 @@ if(CHEM_BUILD_TESTS)
         add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --times-check ../../data/times.json; c=$?; [ $c = 0 ] || [ $c = 3 ]")
         set_property(TEST verify_golden.${chem_experiment_id} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
         # (Stage 229) and its time at a person's pace against data/times.json (a tenth's move: 3; beyond: a failure)
+        # (Stage 288, GAME_SPEC §13.18, D31) and its tutorial played to its end by keys alone, at a person's pace
+        add_test(NAME verify_keys.${chem_experiment_id} COMMAND "$<TARGET_FILE:chem_tool>" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --modes keys)
+        set_property(TEST verify_keys.${chem_experiment_id} APPEND PROPERTY LABELS "reads:data")
+        set_tests_properties(verify_keys.${chem_experiment_id} PROPERTIES TIMEOUT 900) # (a keys way that never ends: failed, not a runner held)
     endforeach()
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
@@ -657,6 +661,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME lab_no_libm
         COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/game "-DCHEM_EXCLUDE=/(optics_[a-z_]*|colour|prism_demo)\\.(cpp|hpp)$"
                 -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
+    # (Stage 288) the screen's text_of reads doubles alone: no %d, %s or * in its formats
+    add_test(NAME text_of_doubles
+        COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/game -P ${CMAKE_SOURCE_DIR}/tools/check_text_of.cmake)
     # the renderer's key is its files' names and contents, nothing else (Stage 86)
     add_test(NAME renderer_key_moves
         COMMAND "${CMAKE_COMMAND}" -DSCRIPT=${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake

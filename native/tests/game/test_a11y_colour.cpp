@@ -33,8 +33,11 @@ double setting(pupil::Pupil &p, const std::string &slider, double &stop) {
 	const lab::ItemView v = p.item(id);
 	stop = 0.05;
 	if (slider.rfind("nm:", 0) == 0) {
-		stop = 5.0;
+		stop = 1.0; // (Stage 288: a nanometre, as a click sets it; 5 until then)
 		return v.nm;
+	}
+	if (slider.rfind("cap:", 0) == 0) {
+		stop = 0.01; // (Stage 288: a tap a hundredth)
 	}
 	return slider.rfind("valve:", 0) == 0 ? v.valve : v.cap;
 }
