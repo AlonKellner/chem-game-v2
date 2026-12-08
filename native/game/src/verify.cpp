@@ -383,6 +383,18 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 			press(Ui::KeyEnter); // and put down where it was: chosen
 			continue;
 		}
+		if (t == nullptr && ui->past_view(target)) {
+			// (Stage 290) the bench's, past the view (so not in the tree): the arrows to its square, the view following
+			std::string square;
+			if (!square_of(target, square, why) || !reach(square, why)) {
+				return false;
+			}
+			if (ui->past_view(target)) {
+				why = "keys: still past the view at its square: " + target + where();
+				return false;
+			}
+			continue;
+		}
 		if (t == nullptr && n == 0 && in_cabinet(target)) {
 			if (!find_in_cabinet(target, why)) {
 				return false;
@@ -400,7 +412,7 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 		const std::string near = control ? "item:" + owner_of(target) : target; // a square's control: its item's square first
 		const auto arrow = [&] {
 			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
-			if (ui->locate(focus, fx, fy) && ui->locate(near, tx, ty)) {
+			if (ui->place_of(focus, fx, fy) && ui->place_of(near, tx, ty)) { // (Stage 290: where each lies, as at 1x)
 				const float dx = tx - fx, dy = ty - fy;
 				key = std::abs(dx) >= std::abs(dy) ? (dx < 0 ? Ui::KeyLeft : Ui::KeyRight) : (dy < 0 ? Ui::KeyUp : Ui::KeyDown);
 			}
@@ -410,13 +422,15 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 				// on a square: its stops by Tab (its item's controls, then the other items drawn over it: the screen's rule,
 				// their rectangles meet) where the target is one of them, once from a square; else the arrows toward it
 				tabbing.clear();
-				float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f, fx = 0.0f, fy = 0.0f;
+				float fx = 0.0f, fy = 0.0f, side = 0.0f;
 				bool over = false;
-				if (!control && !begins(target, "square:") && ui->locate("square:0,0", x0, y0) && ui->locate("square:1,1", x1, y1) && ui->locate(focus, fx, fy)) {
-					const float side = x1 - x0, l = fx - 0.5f * side, tp = fy - 0.5f * side;
-					over = t->x < l + side && l < t->x + t->w && t->y < tp + side && tp < t->y + t->h;
+				// (a control's: its item drawn over the square, the square's stops hold it and its controls after it)
+				const a11y::Element *o = control ? element_named(tree, near) : t;
+				if (o != nullptr && !begins(target, "square:") && ui->locate(focus, fx, fy) && square_side(focus, side)) {
+					const float l = fx - 0.5f * side, tp = fy - 0.5f * side;
+					over = o->x < l + side && l < o->x + o->w && o->y < tp + side && tp < o->y + o->h;
 				}
-				if ((control ? focused_on(near) : over) && tabbed.insert(focus).second) {
+				if ((control ? focused_on(near) || over : over) && tabbed.insert(focus).second) {
 					tabbing = focus;
 				} else {
 					arrow();
@@ -438,9 +452,9 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 		}
 		if (std::getenv("CHEM_KEYS_TRACE") != nullptr) {
 			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
-			ui->locate(focus, fx, fy);
-			ui->locate(near, tx, ty);
-			std::fprintf(stderr, "keys: %s (%s) at %.0f,%.0f: focus %s (%s) at %.0f,%.0f key %d\n", target.c_str(), t->group.c_str(), tx, ty, focus.c_str(), f != nullptr ? f->group.c_str() : "-", fx, fy, static_cast<int>(key));
+			ui->place_of(focus, fx, fy);
+			ui->place_of(near, tx, ty);
+			std::fprintf(stderr, "keys: %s (%s) at %.0f,%.0f: focus %s (%s, %s) at %.0f,%.0f key %d\n", target.c_str(), t->group.c_str(), tx, ty, focus.c_str(), f != nullptr ? f->group.c_str() : "-", ui->focus_means().c_str(), fx, fy, static_cast<int>(key));
 		}
 		press(key);
 	}
@@ -493,13 +507,29 @@ bool Pupil::find_in_cabinet(const std::string &what, std::string &why) {
 // (Stage 288) the bench's square a named point of the screen lies in ("tubing-point:x,z", "item:lamp@0.5,0.35")
 bool Pupil::square_of(const std::string &what, std::string &square, std::string &why) {
 	float x = 0.0f, y = 0.0f, sx = 0.0f, sy = 0.0f, s1x = 0.0f, s1y = 0.0f;
-	if (!ui->locate(what, x, y) || !ui->locate("square:0,0", sx, sy) || !ui->locate("square:1,1", s1x, s1y)) {
+	if (!ui->place_of(what, x, y) || !ui->place_of("square:0,0", sx, sy) || !ui->place_of("square:1,1", s1x, s1y)) { // (Stage 290: as at 1x)
 		why = "keys: not on the screen: " + what + where();
 		return false;
 	}
 	const float side = s1x - sx;
 	square = "square:" + std::to_string(static_cast<int>(std::floor((x - sx) / side + 0.5f))) + "," + std::to_string(static_cast<int>(std::floor((y - sy) / side + 0.5f)));
 	return true;
+}
+
+// (Stage 290) a square's side on the screen now, at the view's scale: from the square to a neighbour the view shows
+bool Pupil::square_side(const std::string &square, float &side) const {
+	const int c = std::atoi(square.c_str() + 7), r = std::atoi(square.c_str() + square.find(',') + 1);
+	float x = 0.0f, y = 0.0f, nx = 0.0f, ny = 0.0f;
+	if (!ui->locate(square, x, y)) {
+		return false;
+	}
+	for (const auto &[dc, dr] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } }) {
+		if (ui->locate("square:" + std::to_string(c + dc) + "," + std::to_string(r + dr), nx, ny)) {
+			side = std::abs(nx - x) + std::abs(ny - y);
+			return side > 0.0f;
+		}
+	}
+	return false;
 }
 
 bool Pupil::keys(const TutorialGesture &g, std::string &why) {

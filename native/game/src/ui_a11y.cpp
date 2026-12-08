@@ -768,12 +768,21 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 				out.push_back(i);
 			}
 		}
-		// (Stage 288) and the other items drawn over the square (a lid on a crucible, a clamp's tube): each a stop of its own
+		// (Stage 288) and the other items drawn over the square (a lid on a crucible, a clamp's tube, a strip in a beaker):
+		// each a stop of its own, its controls after it
 		for (int i = 0; i < static_cast<int>(tree.size()); ++i) {
 			const a11y::Element &c = tree[static_cast<size_t>(i)];
 			if (c.group == "bench" && (c.state & a11y::Held) == 0 && starts(c.name, "item:") && (item < 0 || c.name != "item:" + id(item)) && c.x < r.x + r.w && r.x < c.x + c.w &&
 					c.y < r.y + r.h && r.y < c.y + c.h) {
 				out.push_back(i);
+				const std::string over = c.name.substr(5);
+				for (int j = 0; j < static_cast<int>(tree.size()); ++j) {
+					const a11y::Element &k = tree[static_cast<size_t>(j)];
+					if (k.group == "bench" && (k.state & a11y::Held) == 0 && !starts(k.name, "item:") && control_of(k.name, over) &&
+							std::find(out.begin(), out.end(), j) == out.end()) {
+						out.push_back(j);
+					}
+				}
 			}
 		}
 		return out;
