@@ -2,6 +2,7 @@
 // authored, what a seed rolls of them shown as the lab holds it, the bench's own values, and the bench as a player
 // opens it (its rules applied, Stage 231).
 #include "authoring.hpp"
+#include "lab/knobs.hpp"
 #include "lab/lab.hpp"
 #include "lab/limits.hpp"
 #include "lab/play.hpp"
@@ -264,11 +265,17 @@ TEST_CASE("knobs: the inspector's knobs: the bench's set off and on, an item's o
 	};
 	CHECK(flask().at("knobs") == json{ { "loss.room", true } });
 	CHECK(p.drawn("on (its own)"));
+	CHECK(!on_screen(*p.ui, "inspect:knob:safety.burst")); // (Stage 270: a group at a time)
+	p.click("inspect:knobs:mechanics");
+	p.frames(3);
+	CHECK(!on_screen(*p.ui, "inspect:knob:loss.room"));
 	p.click("inspect:knob:safety.burst");
 	p.frames(3);
 	CHECK(flask().at("knobs") == json{ { "loss.room", true }, { "safety.burst", false } });
-	p.click("inspect:knob:loss.room");
 	p.click("inspect:knob:safety.burst");
+	p.click("inspect:knobs:heat");
+	p.frames(2);
+	p.click("inspect:knob:loss.room");
 	p.frames(3);
 	CHECK(!flask().contains("knobs"));
 	// the bench's on again: none left in the file
@@ -362,4 +369,32 @@ TEST_CASE("unknowns: played at a person's pace (data/plays/unknowns.json): a ran
 	CHECK(at["back"] == at["ruled"]);
 	CHECK(seed["back"] == lab::next_seed(15));
 	screen_is_file(*p.ui, "played");
+}
+
+TEST_CASE("knobs: the inspector's knobs a group at a time, the bench's and an item's: each group's tab shows its knobs and no other's, every row on the screen (Stage 270)") {
+	pupil::Pupil p;
+	author(p, "vinegar");
+	p.ui->key(lab::Ui::KeyEscape);
+	p.frames(2);
+	const auto groups = [&](const std::string &tab, const std::string &row) {
+		size_t seen = 0;
+		for (const char *g : lab::knobs::GROUP_IDS) {
+			p.click(tab + g);
+			p.frames(2);
+			for (const lab::knobs::Def &d : lab::knobs::catalogue()) {
+				float x = 0.0f, y = 0.0f;
+				const bool shown = p.ui->locate(row + d.id, x, y);
+				CHECK_MESSAGE(shown == (lab::knobs::group_of(d) == g), row << d.id << " in " << g);
+				seen += shown ? 1 : 0;
+				CHECK_MESSAGE((!shown || y + 16.0f < 1080.0f), row << d.id << " at " << y);
+			}
+		}
+		CHECK(seen == lab::knobs::catalogue().size());
+	};
+	groups("inspect:bench:knobs:", "inspect:bench:knob:");
+	p.click("item:flask");
+	p.frames(3);
+	p.click("inspect:knobs");
+	p.frames(3);
+	groups("inspect:knobs:", "inspect:knob:");
 }

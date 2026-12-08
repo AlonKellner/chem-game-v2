@@ -235,8 +235,14 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 			}
 		}
 		for (const knobs::Def &d : knobs::catalogue()) { // (Stage 269)
-			if (pressed(("settings:knob:" + d.id).c_str())) {
+			if (knob_shown(d) && pressed(("settings:knob:" + d.id).c_str())) {
 				set_knob(d.id);
+				return true;
+			}
+		}
+		for (const char *g : knobs::GROUP_IDS) { // (Stage 270)
+			if (pressed((std::string("settings:knobs:") + g).c_str())) {
+				knob_group = g;
 				return true;
 			}
 		}
@@ -285,8 +291,13 @@ auto Ui::Impl::settings_names() const -> std::vector<std::string> {
 	for (const RuleRow &r : rule_rows()) {
 		out.push_back(std::string("settings:rule:") + r.key);
 	}
+	for (const char *g : knobs::GROUP_IDS) {
+		out.push_back(std::string("settings:knobs:") + g);
+	}
 	for (const knobs::Def &d : knobs::catalogue()) {
-		out.push_back("settings:knob:" + d.id);
+		if (knob_shown(d)) {
+			out.push_back("settings:knob:" + d.id);
+		}
 	}
 	return out;
 }
@@ -323,12 +334,24 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 			return Rect{ x, row(7.6f + static_cast<float>(i)), w, h };
 		}
 	}
-	// (Stage 269) the knobs under the rules, in two columns: a label, then its button
-	const std::vector<knobs::Def> &all = knobs::catalogue();
-	const size_t per = (all.size() + 1) / 2;
-	for (size_t i = 0; i < all.size(); ++i) {
-		if (name == "settings:knob:" + all[i].id) {
-			return Rect{ r.x + 300 + 500 * static_cast<float>(i / per), row(7.6f + static_cast<float>(rule_rows().size()) + 1.1f + static_cast<float>(i % per)), 170, h };
+	// (Stage 269) the knobs under the rules: (Stage 270) a tab a group, then the group's in two columns, a label, then its
+	// button, closer than the rows over them
+	const float knobs_at = row(7.6f + static_cast<float>(rule_rows().size()) + 1.1f);
+	for (size_t g = 0; g < knobs::KNOB_GROUPS; ++g) {
+		if (name == std::string("settings:knobs:") + knobs::GROUP_IDS[g]) {
+			return Rect{ r.x + 470 + 128 * static_cast<float>(g), knobs_at - 46, 120, 30 };
+		}
+	}
+	std::vector<const knobs::Def *> shown;
+	for (const knobs::Def &d : knobs::catalogue()) {
+		if (knob_shown(d)) {
+			shown.push_back(&d);
+		}
+	}
+	const size_t per = (shown.size() + 1) / 2;
+	for (size_t i = 0; i < shown.size(); ++i) {
+		if (name == "settings:knob:" + shown[i]->id) {
+			return Rect{ r.x + 300 + 500 * static_cast<float>(i / per), knobs_at + 36 * static_cast<float>(i % per), 170, 30 };
 		}
 	}
 	return Rect{};
@@ -384,16 +407,24 @@ auto Ui::Impl::paint_settings() -> void {
 		button(settings_rect(name), open ? shown : shown + " (held)", open && i > 0, 15);
 	}
 	// (Stage 269, GAME_SPEC §13.19) the bench's knobs: each phenomenon on, or off as its ideal limit
-	const std::vector<knobs::Def> &all = knobs::catalogue();
-	if (!all.empty()) {
-		const Rect first = settings_rect("settings:knob:" + all.front().id);
-		text(r.x + 20, first.y - 22, "this lab's knobs", INK, 18);
-		text(r.x + 200, first.y - 22, "off: a phenomenon at its ideal limit", DIM, 15);
-		for (const knobs::Def &d : all) {
-			const std::string name = "settings:knob:" + d.id;
-			const Rect c = settings_rect(name);
+	{
+		const Rect tab = settings_rect(std::string("settings:knobs:") + knobs::GROUP_IDS[0]);
+		text(r.x + 20, tab.y + 22, "this lab's knobs", INK, 18);
+		text(r.x + 170, tab.y + 22, "off: at its ideal limit", DIM, 15);
+		for (const char *g : knobs::GROUP_IDS) {
+			size_t off = 0; // (how many of the group's are off, on its tab)
+			for (const knobs::Def &d : knobs::catalogue()) {
+				off += knobs::group_of(d) == g && v.knobs.count(d.id) != 0 ? 1 : 0;
+			}
+			button(settings_rect(std::string("settings:knobs:") + g), off > 0 ? std::string(g) + " (" + std::to_string(off) + ")" : std::string(g), g == knob_group, 15);
+		}
+		for (const knobs::Def &d : knobs::catalogue()) {
+			if (!knob_shown(d)) {
+				continue;
+			}
+			const Rect c = settings_rect("settings:knob:" + d.id);
 			const bool off = v.knobs.count(d.id) != 0;
-			text(c.x - 276, c.y + 24, d.label, INK, 15);
+			text(c.x - 276, c.y + 21, d.label, INK, 15);
 			button(c, std::string(off ? "off: ideal" : "on") + (open ? "" : " (held)"), open && off, 15);
 		}
 	}

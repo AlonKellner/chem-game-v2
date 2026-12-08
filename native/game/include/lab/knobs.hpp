@@ -20,9 +20,21 @@ enum class Knob : uint8_t {
 	ExchangeBuoyancy = 3, // M5: no buoyant exchange at a mouth
 	PumpEfficiency = 4, // W2: an ideal pump
 	SafetyBurst = 5, // W3: unbreakable glass
+	// (Stage 270) kinetics and mixing
+	Transport = 6, // K2: the surface law alone
+	Nucleation = 7, // K3: no barrier to a first crystal
+	Secondary = 8, // K4: stirring breeds no crystals
+	Bubbling = 9, // K5: a cell's own gas stirs nothing
+	Column = 10, // M1: well mixed
+	Diffusion = 11, // M2: nothing dissolved crosses between layers by diffusion
+	Jet = 12, // M3: a pour lands as a layer
+	Settling = 13, // M7: grains settle at once
+	Sides = 14, // M8: a split vessel's sides held apart
 };
-inline constexpr size_t KNOBS = 6;
-inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst" };
+inline constexpr size_t KNOBS = 15;
+inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
+	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
+	"mixing.settling", "mixing.sides" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue
@@ -32,6 +44,12 @@ struct Def {
 const std::vector<Def> &catalogue();
 // a knob's entry, or null
 const Def *find(std::string_view id);
+// (Stage 270) the panels' groups, by a knob's code's letter: heat (H), kinetics (K), mixing (M), mechanics (W); a panel
+// shows one at a time (ctest lab_tests.knobs.*: every knob in one)
+inline constexpr size_t KNOB_GROUPS = 4;
+inline constexpr const char *GROUP_IDS[KNOB_GROUPS] = { "heat", "kinetics", "mixing", "mechanics" };
+// its group's id, or "" for a code of no group
+std::string group_of(const Def &d);
 
 // A setting: each knob set, by id, on or off (what is not in it is on). A bench's holds only those off; an item's its
 // own over its bench's (GAME_SPEC §13.19)
