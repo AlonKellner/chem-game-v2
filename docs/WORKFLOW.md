@@ -191,6 +191,10 @@ repository.
   land forgot that record before the land's waiter had read it, and the waiter slept for ever. The waiter also takes
   a queued tip that is already in main as landed. If the branch is out of the queue, no conductor runs and no outcome
   has been written, two polls running, it says the train was lost and returns 1: make land again.
+- (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
+  the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
+  a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
+  run as used when its commit landed, and reports an open branch's newest pre-land apart ("open").
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
