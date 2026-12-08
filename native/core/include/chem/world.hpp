@@ -48,6 +48,16 @@ inline constexpr uint16_t process_bit(Process p) { return p == Process::None ? u
 inline constexpr uint16_t ALL_PROCESSES = (1u << PROCESS_PARTS) - 1u;
 // each part's name, in the order of the enum (the trace's, the saves' and the tests')
 inline constexpr const char *PROCESS_NAMES[PROCESS_PARTS] = { "reaction", "heat", "drain", "settle", "overflow", "work", "column", "exchange", "circuit" };
+// (GAME_SPEC §4.7, Stage 270) The ideal limits a cell's rates are read at (CellMeta::ideal), one bit a limit: each a
+// phenomenon at its limit, never a part held off. Transport: a grain's surface sets its pace, its transport none (the
+// surface law alone). Barrier: a supersaturated solution nucleates its first crystal at once. Secondary: stirring breeds
+// no crystals. Bubbling: the gas a cell's reactions make stirs nothing. Mixed (a column's top): its miscible layers one
+// liquid. Diffusion (a column's top): nothing dissolved crosses between its layers, nor its sides, by diffusion
+enum class Ideal : uint8_t { Transport = 0, Barrier = 1, Secondary = 2, Bubbling = 3, Mixed = 4, Diffusion = 5 };
+inline constexpr size_t IDEALS = 6;
+inline constexpr uint16_t ideal_bit(Ideal i) { return static_cast<uint16_t>(1u << static_cast<unsigned>(i)); }
+inline constexpr uint16_t ALL_IDEALS = (1u << IDEALS) - 1u;
+inline constexpr const char *IDEAL_NAMES[IDEALS] = { "transport", "barrier", "secondary", "bubbling", "mixed", "diffusion" };
 
 // A copy of one cell's state: plain data, for traces, tests and saves.
 struct CellState {
@@ -294,6 +304,9 @@ struct CellMeta {
 	// (GAME_SPEC §4.7, Stage 266) the step's parts held off in it, one bit a part (process_bit): a part held off moves
 	// nothing in it, nor along any edge it is an end of (K0); what each part's "nothing" is, §4.7. 0: every part on
 	uint16_t off = 0;
+	// (GAME_SPEC §4.7, Stage 270) the ideal limits its rates are read at, one bit a limit (ideal_bit); a layer grown
+	// under a cell takes that cell's. 0: every phenomenon at its own rate
+	uint16_t ideal = 0;
 	bool operator==(const CellMeta &) const = default;
 };
 
@@ -638,6 +651,7 @@ public:
 		// a cell frozen, or retired (Stage 61: a save's)
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
 		Builder &set_off(CellId cell, uint16_t off); // (Stage 266: the step's parts held off in it, CellMeta::off)
+		Builder &set_ideal(CellId cell, uint16_t ideal); // (Stage 270: the ideal limits its rates are read at, CellMeta::ideal)
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
 		Builder &set_passing(CellId cell); // (Stage 174) a cell its liquid only passes through (a saved world's)
@@ -917,6 +931,9 @@ public:
 	// most); between steps only. The world's own cells (gravity's and the surface's) hold none: what falls is weighed,
 	// whatever moves it
 	Refusal set_off(CellId cell, uint16_t off);
+	// (GAME_SPEC §4.7, Stage 270) the ideal limits a cell's rates are read at, between steps (CellMeta::ideal)
+	Refusal set_ideal(CellId cell, uint16_t ideal);
+	bool ideal(Ideal i, CellId cell) const { return (meta_[static_cast<size_t>(cell.index)].ideal & ideal_bit(i)) != 0; }
 	Refusal set_edge_off(EdgeId edge, uint16_t off);
 	// a part held off in the cell, or along the edge (its own bits or either end's)
 	bool held_off(Process p, CellId cell) const { return (meta_[static_cast<size_t>(cell.index)].off & process_bit(p)) != 0; }

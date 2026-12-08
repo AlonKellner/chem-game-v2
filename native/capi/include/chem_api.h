@@ -328,7 +328,7 @@ typedef struct cg_optics {
  * (GAME_SPEC §12.3, Stage 33): a record of this many vec4s for each pixel of a
  * rectangle of `rectangles`, written and read by the per-pixel source alone
  * (kept_vec, kept_put), zero at first. */
-#define CG_OPTICS_KEPT_VECS 59
+#define CG_OPTICS_KEPT_VECS 64
 #define CG_OPTICS_RELAY_VECS 4
 /* And it gives the pixels read by their own rays a budget of their own: this
  * many points a frame over the whole screen (a point of theirs is a ray, or a
@@ -476,9 +476,10 @@ CG_API const char *cg_ui_take_spoken(cg_ui *ui);
 CG_API int cg_ui_speak(cg_ui *ui);
 CG_API void cg_ui_key(cg_ui *ui, int32_t key, uint32_t codepoint);
 
-/* The view of the room (GAME_SPEC §13.1, Stage 42): zoomed by `factor` about a point of the screen (a wheel's
+/* The view of the room (GAME_SPEC §13.1, Stage 42; Stage 290: the bench's alone, the cabinet and the outbox fixed,
+ * an experiment opened fitted to its placed items): zoomed by `factor` about a point of the screen (a wheel's
  * notch, a pinch; over a panel nothing), moved by a hand's drag of (dx, dy) screen pixels, and what it is: its
- * scale and the layout's point at the room's top-left corner (view[3]). */
+ * scale and the layout's point at the view's top-left corner (view[3]). Home goes to the fit (cg_ui_key). */
 CG_API void cg_ui_zoom(cg_ui *ui, float x, float y, float factor);
 CG_API void cg_ui_pan(cg_ui *ui, float dx, float dy);
 CG_API void cg_ui_view(cg_ui *ui, float view[3]);
@@ -671,7 +672,8 @@ CG_API cg_status cg_ui_lab_report_file(cg_ui *ui, const char *format, const char
 CG_API int32_t cg_ui_locate(cg_ui *ui, const char *what, float *x, float *y);
 
 /* The same, after scrolling it into sight as a hand turns the wheel: a row of
- * the experiments' list, an item scrolled out of the cabinet's (lab::scroll_to).
+ * the experiments' list, an item scrolled out of the cabinet's (lab::scroll_to);
+ * (Stage 290) a thing of the bench past the view, the view's "whole" pressed.
  * 0 when it is nowhere to be scrolled to. */
 CG_API int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y);
 

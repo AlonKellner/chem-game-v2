@@ -1,6 +1,8 @@
 // The measured lab (GAME_SPEC §13, the balance and Readings; Stage 50): a balance under a vessel reads its load's
 // conventional mass and changes nothing in the world; by instruments a vessel reads its thermometer, its pH meter and
 // its marks within their errors (I1); a hand misses what it aims at by its share, the same on every run.
+#include "chem/species.hpp"
+#include "lab/bubbles.hpp"
 #include "lab/instruments.hpp"
 #include "lab/lab.hpp"
 
@@ -70,16 +72,23 @@ lab::ItemView item(const lab::LabView &v, const std::string &id) {
 	return lab::ItemView{};
 }
 
+// the room's air from its composition (79 % N2, 21 % O2; Stage 65: and 420 ppm of CO2; Stage 256: 45 % of water's
+// saturation at 20 C, the table's own, of the whole) at 1 atm and 20 C, kg/m^3
+double room_air() {
+	const double steam = 0.45 * lab::bubbles::saturation_pressure(293.15, &chem::builtin_species()) / 101325.0, co2 = 420e-6;
+	const double molar = (1.0 - steam) * ((1.0 - co2) * (0.79 * 28.0134 + 0.21 * 31.9988) + co2 * 44.0095) + steam * 18.0153;
+	return 101325.0 * molar * 1e-3 / (8.314462618 * 293.15);
+}
+
 // the closed form: what a vessel weighs on a balance, from its view alone (its glass at ISO 3585's 2.23 g/cm^3,
-// what it holds by its own volume) and the room's air from its composition (79 % N2, 21 % O2; Stage 65: and 420 ppm of
-// CO2) at 1 atm and 20 C
+// what it holds by its own volume) and the room's air
 double closed_form(const lab::ItemView &v) {
 	double g = 0.0, cm3 = 0.0;
 	for (const lab::SubstanceView &s : v.contents) {
 		g += s.g;
 		cm3 += s.wall ? s.g / 2.23 : s.ml;
 	}
-	const double co2 = 420e-6, molar = (1.0 - co2) * (0.79 * 28.0134 + 0.21 * 31.9988) + co2 * 44.0095, air = 101325.0 * molar * 1e-3 / (8.314462618 * 293.15);
+	const double air = room_air();
 	return (g - air * 1e-3 * cm3) / (1.0 - air / 8000.0);
 }
 
@@ -87,7 +96,11 @@ double closed_form(const lab::ItemView &v) {
 
 TEST_CASE("lab: a balance reads its load's conventional mass (Stage 50)") {
 	auto l = open(bench());
-	CHECK(std::fabs(l->view().air_kg_m3 - 1.1997) < 0.0005); // the room's air: nitrogen and oxygen, no argon (28.85 g/mol; Stage 65: its CO2, 28.86)
+	// the room's air: nitrogen and oxygen, no argon (28.85 g/mol; Stage 65: its CO2, 28.86; Stage 256: 1 % of steam,
+	// 28.75), 1.1950 kg/m^3 (moist air's at 20 C and 45 %, with its argon, is 1.199)
+	MESSAGE("the room's air " << l->view().air_kg_m3 << " kg/m^3, told " << room_air());
+	CHECK(std::fabs(l->view().air_kg_m3 - room_air()) < 5e-5); // (its molar masses the table's, not these: 1e-5 apart)
+	CHECK(std::fabs(l->view().air_kg_m3 - 1.1950) < 0.0005);
 	lab::ItemView s = item(l->view(), "scale");
 	CHECK(s.kind == "balance");
 	CHECK(s.w == 4);

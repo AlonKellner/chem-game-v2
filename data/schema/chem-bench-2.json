@@ -105,6 +105,12 @@
           "type": "number",
           "minimum": 0.0,
           "maximum": 100000.0
+        },
+        "humidity_pct": {
+          "description": "(Stage 256) its air's water vapour, % of water's saturation at its temperature (45 unless given; 0: dry) [%]",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0
         }
       },
       "required": [

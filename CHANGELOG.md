@@ -26,6 +26,149 @@
     nanometre for a wavelength, a hundredth for a tap, a millilitre for the pour's share (said in mL); Enter presses
     an element at its own point (the cabinet's).
 
+## 0.293.1 (2026-12-07, Stage 270; the physics knobs' kinetics and mixing, each off to its ideal limit)
+
+- `docs/TDD_270_KNOBS_B.md` (GAME_SPEC §4.7, §13.19; the roadmap's T-KNOB-1 part B, R-KNOB-1, R-KNOB-2). A lab with
+  no knob set is as it was: every session and golden record the same, digest for digest.
+  - **The kernel's ideal limits** (§4.7): `CellMeta::ideal`, a bit a limit, set between steps, saved only where set:
+    transport (a grain at its surface's rate alone), barrier (a supersaturated solution's excess out at once, a
+    quantum a crystal), secondary (no crystals bred by stirring), bubbling (a cell's gas stirs nothing), mixed (a
+    column's miscible liquids one layer), diffusion (nothing dissolved across its layers or sides by diffusion).
+  - **Nine knobs** (fifteen in all): K2 `kinetics.transport`, K3 `kinetics.nucleation`, K4 `kinetics.secondary`, K5
+    `kinetics.bubbling`, M1 `mixing.column`, M2 `mixing.diffusion`, M3 `mixing.jet` (a pour lands as a layer), M7
+    `mixing.settling` (grains settle at once), M8 `mixing.sides` (a split vessel's sides held apart: `held`).
+  - **The panels a group at a time**: heat, kinetics, mixing, mechanics, a tab each, in the settings and the
+    inspector.
+  - Each knob held to its limit (`test_knobs_rates.cpp`, `test_ideals.cpp`); the kernel's sweep under random ideal
+    limits; guided steps converge under each knob that changes a rate.
+## 0.293.0 (2026-12-07, Stage 293; the governor where the CPU's part is over the target)
+
+- `docs/TDD_293_GOVERNOR_CPU.md` (GAME_SPEC §12.2 the budget held to what a frame costs, §18 O34; T-GPU-4). A
+  behaviour change on the GPU only (what a player's frames come to); every digest, record and session as it was.
+- **A frame held to its CPU's part, not left at the ceiling** (`lab::Governor`): Stage 187 lowered nothing for a frame
+  whose CPU's part was over the target, and the stood tubes seen close, their scene composed in 10 ms, kept 300,000
+  points at 60 to 100 ms a frame. The target a frame is judged by is now the longer of the target and its CPU's part;
+  a frame its CPU's part explains still lowers nothing.
+- **A judged raise where no cut answers**: kept frames and misses at the floor or held count together toward a raise;
+  where any missed it is judged by what frames take past their CPU's part and taken back where they grow by an eighth
+  of what it would cost a frame that is all rays (a bench whose frames no budget shortens climbs back from the floor;
+  before, only a kept frame raised).
+- **A judgement that reads the device's lag**: a cut or a raise is judged on eight frames after the two that are still
+  the budget's before it (Stage 216: the four after it), and a hold ends where the frames grow half again.
+- On the GPU (M3 Pro, governed, against Stage 187's rule on one build): the tubes close 71.9-75.2 ms to 37.0-37.8, a
+  restart 34-35 to 25-33; the bench and the tubing as they were; the viewer's rest settling some 0.2 s later (a cut
+  judged during a change of load: Open).
+- O34 restated: (a) and (b) held to the CPU's part where it is longer; (c) a frame the CPU explains; (d) a steady
+  load's mean frame within a quarter of the best budget's. Self-tests: Stage 187's rule under the tubes, a governor
+  without the judged raise left at the floor.
+
+## 0.292.1 (2026-12-07, Stage 290; the panels fixed under the zoom, an experiment opened fitted to its items)
+
+- `docs/TDD_290_FITTED_VIEW.md` (GAME_SPEC §13.1). The view is the screen's: every lab digest, save, session and
+  golden reading as it was.
+  - **Only the bench zooms**: the cabinet with its trash and the outbox stay where they are at every zoom and pan,
+    drawn, named, located, read aloud and lit as at 1x; the wheel over them scrolls them and never zooms; an item is
+    carried across the seam either way.
+  - **An experiment opens fitted to its placed items**: their box with a quarter of its size of margin on each side,
+    at most 4x; an empty bench opens on its centre at 2x. Home and Ctrl/Cmd+0 go back to it; "whole" (1x, journal
+    input `w`) and "fit" buttons in the view's corner.
+  - **The optical pass clips the bench's bodies at the view's rect** (a tenth header vector; the panels' rays by their own depths, an eleventh), and the resample keeps
+    the panels' settled pixels through a zoom.
+  - **Plays and pupils press "whole"** to reach a square or an item of the bench past the view.
+## 0.292.0 (2026-12-07, Stage 292; a landed worktree is its branch, files and all)
+
+- `docs/TDD_292_LANDED_TREES.md`. Tooling only: every digest, record and session as it was.
+  - **The train brings a landed branch's worktree along with it**, by a fast-forward in the tree, not by moving the
+    ref alone. A ref moved alone left the files at the sign-off, so `git status` showed main's changes as the
+    session's own (40 files in some), and `git commit -a` there would have undone main's version lines. Where the
+    session's own changes are in the way, the branch stays put and the banner says how to bring it along.
+  - **A landed branch's pre-land tree is removed at its land**, and `tools/worktrees.py prune` removes every landed
+    tree. It never touches the train's or the verifier's tree, a session's tree outside `.claude/worktrees/`, or one
+    made in the last three hours that is not a landed stage's (2026-12-07: 171 worktrees, 381 GB, removed by hand).
+  - **A worktree on old shared tools is told at every make** to merge main, an hour after main changed them.
+## 0.289.6 (2026-12-06, Stage 256; the room's water)
+
+- `docs/TDD_256_ROOM_HUMIDITY.md` (GAME_SPEC §6, "A room's water"; `docs/DATA_SOURCES.md`, "The room's water"). **A
+  behaviour change**: the room's air holds water.
+  - **Humid air**: steam takes 45 % of water's saturation at the room's temperature, unless a bench's
+    `room.humidity_pct` names another (0 to 100; 0 is the dry room of earlier stages). This is the middle of the
+    30–60 % band that laboratories without humidity control are kept in. Copper sulfate pentahydrate now keeps its
+    water in an open dish: its equilibrium with the trihydrate, about 30 % RH at 20 °C, is held to Cotti et al.
+    2024's measurements. Water evaporates more slowly, and the room's air is lighter.
+  - **What the humid air exposed, fixed in general**:
+    - a trace makes no more gas than it holds (`boil_pressure`'s space);
+    - dissolved matter crosses a tube's boundary only between two solutions (X2);
+    - a parted layer takes its solvent's share of what is dissolved (T2);
+    - the wall's contact memo is keyed by its liquid's matter;
+    - "pour" from a vessel with no liquid tips it, nothing comes, and it is set back (gravimetric's person play).
+  - **A vessel's pH and conductivity need a drop**: a probe reads a solution of 0.05 mL or more (the user's choice); a
+    humid room's dew and a drained vessel's film read nothing.
+  - **A solution dried out** (GAME_SPEC §8; the user's rule): a solution at the activity model's range's edge has its
+    crystallizations at their balance (a second solver, the rated reactions that make a solid of the solution alone),
+    and its solvent then leaves; a few passes a step. No reaction takes a cell past the range, a fast one in the
+    step's own settling included (a leak: an ammine liquor's water boiled to its last quantum with 0.7 mmol of ions
+    in it), nor the equilibria solved together (a drained copper sulfate film at the edge taken to 29.9). Invariant
+    **X3**.
+  - **New solids**: ammonium sulfate (NBS 1982; S° to the CRC Handbook's solubility) and brochantite, the basic copper
+    sulfate (Zittlau et al. 2012's S°, NBS's ΔfG; log K 15.32 against the compilations' 15.22–15.44; it grows only on
+    crystals of its own, which a dried-out solution gives it), each held by a measured test.
+  - **A crystal whose ion is taken as it comes**: a rated reaction whose balance lies inside its first quantum (its
+    product held under a quantum by the fast equilibria: brochantite's copper in ammonia, as the ammine) has its step
+    judged on the cell as they leave it; brochantite dissolves into 1 M ammonia within seconds, into water only to its
+    balance.
+  - **The ammine experiment** is made as the sources make it (Brauer, Biltz and Hall, Horn and Taylor, the teaching
+    manuals): its cake washed with 1:1 ammonia-ethanol, then ethanol, then acetone (a new bottle on the bench), dried
+    on the suction until it holds under 5 mg of water, and warmed back to the room before it is weighed. The chilled
+    cake takes the room's water as dew and gives it up within half an hour: 79 % collected (the sources' 76 to 96 %),
+    its copper 25.92 % (pure 25.86); about 20 minutes at a person's pace.
+  - **The copper ammines' pair with sulfate**: copper sulfate's Pitzer parameters (none measured for an ammine), so a
+    concentrated ammine liquor's activities are a 2:2 salt's, not Debye and Hückel's alone (which let a cake's dew
+    dissolve seven times the salt it does, and held its water); the salt's S° calibrated again to its solubility.
+  - **A conduit's crossing takes each species' share to its nearest quantum**, so what stays keeps what crosses'
+    composition: a syringe pushed to its last two quanta of water no longer keeps an ion of each of water's own in them.
+  - **The guide** holds a gas's dissolved form (CO₂(aq), NH₃(aq)) to 1 % of itself a step: the iodine clock's water
+    in the room's carbon dioxide converges again (0.86 of a resolution; the demo 0.2 % more steps).
+  - **The guide holds a liquid's trace by its cell's measure**: a liquid under 1 % of its cell's matter changes by
+    2 % of that 1 % a step, and a rate that uses such a trace up shortens no step. The room's dew freezing on ice cubes held the heating curve at 1/240 s (24,962
+    steps to its 2,775); now 2,614.
+  - The search, the cabinet's themes and the trust page count steam as room air.
+## 0.289.5 (2026-12-07, Stage 287; a place read once, and a parts' list's room)
+
+- `docs/TDD_287_PLACE_ONCE.md` (GAME_SPEC §12.2 A place read once, §12.3 A kept beam's parts are read apart; the
+  roadmap's T-REN-LEAN-4, its first part). No behaviour: every digest, record and session as it was; the pass's
+  digest the same bits as main's at 230 marks of 13 plays, in double and in single precision (`make pass-ab`).
+- **A place read once, not once a wavelength** (`native/game/shader/optics_pixel.glsl`): of what a band reads of a
+  layer at its point only the spectra's rows are the wavelength's. Which band of a layered or split vessel's liquid
+  lies there, its temperatures there, whether it has a haze and bubbles at all, the wall behind a flat pixel, a
+  group's member's frames and media at a step: each found once for the bands read there. A body with no bubbles is
+  not asked for them. A band read alone (a part read apart) finds its places as it reads them, and its correction
+  takes what the band just read of the beam. On the CPU the pass's work is 0.963 of main's (the room's view 0.895);
+  on the GPU the room's view's frames at rest and at a restart are 8 to 14 % shorter, the bench's and a tubing's as
+  they were, the stood tubes' close frame 3 % longer.
+- **A parts' list has room for what a frame asks** (the Godot host): 393,216 parts a list, from 131,072. With
+  bodies close together a frame asked up to 281,000 of one list, and the parts past its room were read in place on
+  their pixels' lanes, the cost Stage 221 made the lists to end. The stood tubes seen close: the passes 126 ms a
+  frame to 73 (the full pass 80 to 2); their restart 59 to 34; a tubing settling 46 to 34, its restart 89 to 54.
+  The parts' buffer is 76 MB on the GPU, from 25.
+- The source's ratchet (`tools/shader_budget.json`) rises in lines (7,072 to 7,266) and functions (282 to 300) and
+  one per-thread global, said in the TDD; its written-out sizes fall.
+
+## 0.289.4 (2026-12-07, Stage 281; what a beam's legs bring as light held to the bodies whose light it is)
+
+- `docs/TDD_281_BEYOND_GEOMETRY.md` (GAME_SPEC §12.3, §18 O12; T-REN-3's last part, Stage 169's and 253's Open). The
+  user chose the guard, then the hybrid (2026-12-07): the guard alone traced 53 % more rays in the tubes.
+  - **O12 held where it failed on main**: in Le Chatelier's tubes the bath's later branches meet the tubes in it, of its
+    own layer, whose colours no key held: their light was kept as it was (75 of 82 checks failed; nothing visible, 1.8
+    on the eye metric at worst). A kept beam now keeps the tags of the lights of the bodies its legs brought as light,
+    up to four, and is traced again where one changes (each body's light's tag: its rows exactly, its temperatures, its
+    glow and bubbles; the scene's composing makes it).
+  - **The body a beam's later branch meets next past its own kept as geometry**, coloured where the beam is read, as
+    its own is (Stage 169); what comes from beyond it is kept as light, held by the guard. The tubes' colours moving at
+    every step trace again 6 % more rays than main's (the guard alone: 53 %); a kept beam's record is 64 vec4s (59).
+  - **Main's verification on Windows again**: `chem_tests.math.7` held Windows' `expm1` to 2 ulps of ours; it is 3
+    (Stage 257's bound, the C library's own error with ours).
+  - **The colours of what stands behind a body out of its beam key**: a change of colour traces again only the beams
+    that met it, not every beam of every clear body in front of it on another layer. The history key keeps them.
 ## 0.289.3 (2026-12-07, Stage 269; the physics knobs, part A)
 
 - `docs/TDD_269_KNOBS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1, R-KNOB-1..3). A lab with no knob set is as it

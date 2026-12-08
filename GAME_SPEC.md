@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.289.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.293.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -86,7 +86,19 @@ solution, then recover pure water and grow copper sulfate crystals.
     the whole gas, a measured rate its driver at both ends). Two keep 2 %: every gas in a vessel a pump draws
     on and in any vessel within it (the pump sweeps at the pressure the step began with), and a vapour where
     its own liquid lies in its cell or in a vessel within it (a fast equilibrium of the two alone: water's
-    steam, ethanol's vapour), whose evaporation carries the heat that liquid's temperature reads) (Stage 175,
+    steam, ethanol's vapour), whose evaporation carries the heat that liquid's temperature reads) (Stage 256,
+    `docs/TDD_256_ROOM_HUMIDITY.md`: **a gas's dissolved form, 1 % a step**. The dissolved species of a fast
+    equilibrium of a gas and it alone (CO₂(aq), NH₃(aq)) may change by 1 % of itself a step, not 2 %: what a
+    mouth's exchange brings in, the solution takes up at the step's start's difference, and a long step lags it
+    (the iodine clock's water in the room's carbon dioxide, ten minutes guided, its conductivity 1.75 resolutions
+    off at 2 %, 0.86 at 1 %; the demo 0.2 % more steps, every other converge session the same) (Stage 256:
+    **a liquid's trace, by its cell's measure**. A liquid under 1 % of its cell's matter (in quanta) changes by
+    2 % of that 1 %, not of itself (a dissolved species keeps its own, as a solution's probes read it by
+    concentration; and a solid its own, its first grains being what its salt grows on): no reading resolves it (a
+    probe needs a drop, a balance a
+    milligram), and held by its own share it took the steps of the whole bench (the room's water as dew on ice
+    cubes, freezing as it forms: the heating curve at 1/240 s while the cubes stood). A rated reaction held short
+    because it used up such a trace shortens no step (Stage 125's rule, `Short::trace`)) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
@@ -449,6 +461,22 @@ in a cell, or along an edge, moves nothing there. This is the redesign's "a mask
 
 **K0** (§18) holds the rest: no entry a part held off made crosses an edge it is held off along, nor changes a cell it
 is held off in.
+
+**Ideal limits** (Stage 270). A part held off moves nothing; some phenomena are no part of their own but a rate inside
+one, and their ideal is that rate's limit. A cell holds a bit for each (`CellMeta::ideal`, `World::set_ideal`, between
+steps, as its stirring; a layer grown under a cell takes that cell's), read where the rate is:
+
+| Limit | Where it is read | At its limit |
+|---|---|---|
+| transport | a surface law's steps (`surface_steps`) | transport infinitely fast: the surface's own rate alone, stirred or not (a crystal dissolving at its surface's detachment, §7) |
+| barrier | a crystal's nucleation (§9) | nucleation at its limit: each quantum of a supersaturated solution's excess over what its crystals grow a crystal of its own; the excess out at once, as the finest grains the world holds (a quantum each), held at its affinity's end as every rated reaction is |
+| secondary | a crystal's nucleation | stirring breeds none (§9, Stage 66) |
+| bubbling | what stirs a surface (§7, Stage 92) | the gas a cell's reactions make stirs nothing as it rises |
+| mixed | a column's layers (its top's bit, §6) | its miscible liquids one layer: two layers merge wherever their liquids mix, whatever their contrast, and none is split by one; liquids that do not mix still part |
+| diffusion | a column's layers and a split vessel's sides (its top's bit) | nothing dissolved crosses between them by diffusion (they still merge, and mix by work) |
+
+A limit changes a rate, never a state: every check holds with any of them (the sweeps draw them at random). A cell's
+bits are saved and digested only where they are set (`ideal`).
 
 ### 4.8 Links by kind (Stage 267)
 
@@ -878,7 +906,10 @@ through a conductance, integrated implicitly", for sealed vessels, liquid and ga
   step ends. Given the pressures, the nodes are taken from the highest down (what crosses runs down the pressures,
   so the highest only gives):
   - **each conduit's crossing** over the step, by its law at the two end pressures, of what stands at the giver's
-    port; a port that runs dry within the step gives what stands there next for the time that is left;
+    port; a port that runs dry within the step gives what stands there next for the time that is left. (Stage 256)
+    Each species' share is taken to its nearest quantum, so what stays keeps what crosses' composition (a syringe
+    pushed to its last two quanta of water kept an ion of each of water's own, rounded down), and the most plentiful
+    gives back what that rounding took past the share's mass;
   - **what crosses carries its enthalpy at the giver's end state**, `h(T_end, P_end)` (Stage 88): the giver's whole
     content is brought to its end pressure and the share that leaves is pushed out at it. That is an expansion, or a
     compression, against a constant outer pressure, which the second law allows at any step's length; what arrives
@@ -1653,7 +1684,8 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   slope, its amount's inverse, does not make a plentiful species' reaction look like the others' combination; and one
   that left as a combination comes back once one of those it combined leaves (copper hydroxide's dissolving as its
   ammine, once free copper ion is a trace). The joint extents are rounded and applied, each only while it runs down its own
-  affinity (T1); the next round's own projections finish each to its quantum (P1 unchanged).
+  affinity (T1) and (Stage 256) no further than the activity model's range, as each round's own (X3); the next round's
+  own projections finish each to its quantum (P1 unchanged).
 - **The activity model's range** (Stage 63). Past an ionic strength of 20 mol/kg (a 2:2 salt at 5 mol/kg, a 1:1
   at 20; Pitzer's fits hold to about 6 mol/kg of a salt) a fast equilibrium among dissolved species alone
   stands as it was: the game cannot say how such a solution's ions share themselves. A solution boiled
@@ -1667,6 +1699,28 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   entropy fell.) (Stage 130) A rated reaction is bound the same way: none takes a solution past the edge, and none
   strengthens one already past it (a dried crystal of the ammine salt dissolved into the last milligram of its wash,
   its own water of crystallisation keeping the film alive at tens of mol/kg, and lost its ammonia to the air).
+- **A solution dried out** (Stage 256; the user, 2026-12-06: as a solution's last solvent leaves past the range, its
+  ions come out as the most stable solids they can form, never ions without water). A solution the solve leaves at
+  the range's edge (an ionic strength of 0.999 of 20 or more) is solved again with its crystallizations at their
+  balance: the rated reactions that make a solid out of the solution alone (a salt's, a hydrate's, the ammine
+  salt's, copper oxide's from cuprate), with every fast equilibrium that trades with no gas, its solvent as it
+  stands. What can crystallize comes out, and the solve takes the solvent on toward the edge again; up to eight such
+  passes a step, the last the solve's (P1). (One solve of both has its answer at the corner where the liquid
+  vanishes, and its rounds crawl there without arriving.) A film of salt water in dry air leaves its salt as
+  crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
+  salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
+  it grows only on crystals of its own). A cell past the range already (a quantum's rounding) is taken no
+  further by any reaction, fast or rated (X3); what no solid of the tables can take stays at the edge.
+- **A crystal whose ion is taken as it comes** (Stage 256). A rated reaction's step ends where its affinity would
+  pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
+  quantum already passes zero, its balance lies inside its first quantum: the fast equilibria hold that species
+  under one (brochantite into ammonia: its free copper's balance some 1e-14 mol/L, the copper taken as the ammine).
+  Its step is then judged on the cell as the fast equilibria leave it: the rate's step, or the largest of its eighths
+  down to a two-millionth after which they leave the affinity in its direction and the cell's entropy at its energy
+  risen, or nothing. (The affinity alone is no promise: alum's crystals in an alkaline liquor already saturated with
+  them as aluminate read a boundless affinity, the aluminium ion at nought by its rounding, while dissolving them
+  lowered the cell's entropy.) Brochantite dissolves into 1 M ammonia within seconds, and into pure water only to its
+  balance.
 
 **What follows without being written:** water under dry air evaporates until its partial
 pressure is the saturation pressure, and cools doing it. A flask of boiling water sits at the
@@ -2271,11 +2325,26 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
   may explicitly turn it off"): 420 ppm of its air, today's atmosphere's, which every vessel's air takes at the
   bench's opening; a bench's room may name another `co2_ppm`, 0 for none. Water open to it reads 0.8 µS/cm, as
   distilled water does; a base open to it takes it up.
+- **A room's water** (Stage 256; asked for by the user, 2026-12-06, after the demo's blue crystals lost their water in
+  the dry room, "realistic ... university level, average lab requirements"): its air holds water vapour at a relative
+  humidity, 45 % of water's saturation at the room's temperature unless its bench's room names another
+  `humidity_pct` (0 to 100; 0 the dry room of earlier stages). Laboratories without a humidity control of their own
+  are kept at 30 to 60 % (`docs/DATA_SOURCES.md`, "The room's water"). Steam takes `RH p_sat(T) / P` of every cell's
+  air at the bench's opening, its dry gases scaled down in their own proportions. What follows: copper sulfate
+  pentahydrate keeps its water in an open dish (its equilibrium with the trihydrate is 30 % RH at 20 °C, Cotti et al.
+  2024), and does lose it in a room drier than that; water evaporates more slowly (its vapour's gradient smaller); the
+  room's air is lighter (steam's 18 g/mol). A vessel's pH and conductivity are read of a solution of a drop or more
+  (0.05 mL, `least_ml` of `data/instruments.json`; the user's choice): the dew a humid room leaves, and the film a
+  drained vessel keeps, read nothing.
 
 **Demo subset:**
 - Electrolytes by the equations above, with the parameters of 25 °C at every temperature:
   - CuSO₄: Pitzer and Mayorga (1974), without their C^φ: extrapolated, it turns the water's
     activity back up beyond 65 mol/kg.
+  - (Stage 256) The copper ammines with sulfate, Cu(NH₃)ₙ²⁺ (n = 1 to 4): copper sulfate's, as the 2:2 sulfates' are
+    alike; none is measured for an ammine. Without a pair, a concentrated ammine liquor had Debye and Hückel's term
+    alone, and its activities fell far too low past an ionic strength of 5 (a cake's dew dissolved seven times the
+    salt it does, and held its water at an activity of 0.45).
   - H₂SO₄: fitted, as fully dissociated, to Staples' (1981) recommended values.
   - No mixing terms between ions of the same sign.
 - A dissolved species takes a constant volume: its apparent molar volume.
@@ -2795,6 +2864,13 @@ For each light:
    pixel whose light passes two bubbly bodies is drawn in the mean. A vessel's own bubbles are read where the pixel
    looks into it, whatever ray asks; one seen through another vessel, where the ray meets it. Instruments (the
    spectrometer's sample, the thermal camera, the meter) read the mean scene.
+   **A place read once** (Stage 287): of what a band reads of a layer at its point, only the spectra's rows depend
+   on the wavelength. Which band of a layered or split vessel's liquid lies at the place (its side, the split's
+   profile, the search down its column, a tube's length along its path), its contents' and its wall's temperatures
+   there, and whether it has a haze along a path and bubbles at all, are the place's: found once for the bands a
+   pixel or a kept beam is read for there, then each band reads its rows by them. A body that has no bubbles is not
+   asked for them (none are its mean and none are drawn). The same arithmetic in the same order: the pass's digest
+   is as it was.
 5. **The budget: points by need.** A pixel's points are shared among its lights by their
    strength there, at least two each. How many points a pixel takes is its own: from the spread
    of its frames on the eye metric it knows the noise of one point, and asks for as many more as
@@ -3137,11 +3213,21 @@ of every ray through its area, and its colour is their average (a box filter).
     a host times each frame (one to the next: Metal gives the pass no timestamps) and its CPU's part,
     and traces the next frame's rays under what the governor gives: lowered once two of the last ten
     frames miss the target (a refresh at 120 Hz, a tenth over: Stage 216, `docs/TDD_216_GOVERNOR_WINDOW.md`;
-    Stage 187 asked two in a row, which a load that misses every other frame never makes) while the
-    CPU's part keeps it, by what the frames missed by (to a half at most, never under 30,000 points),
-    and the cut judged by the frames after it that still miss; raised by a quarter after
+    Stage 187 asked two in a row, which a load that misses every other frame never makes), by what
+    the frames missed by (to a half at most, never under 30,000 points). Where the frame's CPU's part
+    is itself over the target, the target is that part (Stage 293, `docs/TDD_293_GOVERNOR_CPU.md`:
+    fewer rays bring a frame to it and no further; Stage 187 lowered nothing then, and the stood
+    tubes seen close, their scene composed in 10 ms, kept the whole budget at 60 to 100 ms a frame);
+    a frame its CPU's part explains lowers nothing. The cut is judged by the frames after it that
+    still miss (eight, after the two that are still the budget's before it: Stage 293), taken back
+    and held where it bought under a quarter of what it would buy a frame that is all rays; a hold
+    ends where the frames grow half again (a new load). Raised by a quarter after
     eight frames that keep it, the wait doubled when a raise is soon missed and halved when one
-    holds; a frame over a second (a shader's first compile) tells it nothing. What the rays find is
+    holds. Frames no cut answers (kept, or missed at the floor or held) count toward a raise as
+    well; where any of them missed, the raise is judged by what frames take past their CPU's part
+    and taken back where they grow by an eighth of what it would cost a frame that is all rays
+    (Stage 293: the tubes' bench seen whole after the close, 13 ms a frame at any budget, stayed at
+    the floor where only a kept frame raised); a frame over a second (a shader's first compile) tells it nothing. What the rays find is
     the same, over more frames: a vessel seen close settles more slowly, at some 50 ms a frame on
     the M3 Pro where the whole budget took 170. `O34`.
   - **A kept beam keeps the wall under it** (Stage 201, `docs/TDD_201_LEAN_PASS.md`): its fixed
@@ -3160,7 +3246,10 @@ of every ray through its area, and its colour is their average (a box filter).
     puts each (its light and its correction's ray) in a list, a thread a part reads them (the parts
     pass), and a finishing pass sums each pixel's parts and takes its history. A sensor's display, a
     beam traced in the frame and the lean pass read theirs in place. The same arithmetic in another
-    order (the close-up 57 + 0 ms to 7 + 11). `O37`.
+    order (the close-up 57 + 0 ms to 7 + 11). `O37`. A list has room for every part a frame asks at
+    the rays' budget (Stage 287: 393,216 a list, from 131,072): a part past its room is read in
+    place, on its pixel's lane, as before the lists (the stood tubes seen close asked 239,000 of one
+    list and the full pass took 80 ms of the frame's 126; 2 ms of 73 with the room).
   - **A kept beam whose rays part keeps the rows they pass** (Stage 248,
     `docs/TDD_248_PARTED_ROWS.md`): its corrections came by other ways than its corner rays, so it
     said every row, and a liquid's level falling by a hair anywhere in what the pixel looks through
@@ -3548,9 +3637,18 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   T-REN-3): what it brings is the body that turned it doing what it does (its pass and chord there, where and how it met
   it) to what comes from beyond it (the wall where it lands and anything after: light), by its share. A ray and a kept
   beam keep that, and colour it where they are read, with what the body holds then: a change of a body's colours alone
-  traces none of its beams (its colours are not of its shape tag), and its reflections show the colours it has now. A
-  branch that meets its body again past its first meeting keeps that body's colour signature, and its beam is traced
-  again where that changes. (The first surface's mirror meets nothing a colour of the lab's changes: light, as before.)
+  traces none of its beams (its colours are not of its shape tag), and its reflections show the colours it has now.
+  **What a beam's legs bring as light is held to the bodies whose light it is** (Stage 281,
+  `docs/TDD_281_BEYOND_GEOMETRY.md`): the body a beam's later branch meets next past its first meeting of its own is
+  kept as geometry, as its own is (which body, where, its pass, its chord, what it absorbed; the user's choice, the
+  hybrid), and coloured where the beam is read; what comes from beyond it is kept as light. Every body past that one
+  (its own met again too), the next one of a way whose next is not the beam's, and every body the first surface's
+  mirror meets (none, measured), up to four a beam, is the beam's guard. Each body's light has
+  a tag (everything of it the shading reads: its rows exactly, its temperatures where they show, its glow and bubbles); a kept beam keeps
+  their tags and is traced again where any of them changes, and one whose legs met more than four is traced at every read.
+  The colours of the bodies behind a body are not in its beam key: a change of colour traces again only the beams that
+  met it, of any layer (a body's own layer's too, whose light no key held before: O12 failed in Le Chatelier's tubes).
+  The colours stay in what a pixel's history follows, while the corrections bring light (Stage 170).
 - **The room's faces are ruled as the wall is** (the user's choice, 2026-11-27: a mirror shows them): each face but
   the wall a white plane ruled a line each way every square of the bench, its edge cells black, read exactly (its
   mean is the faces' mean of before, `beyond`). A ray that comes to a face is put at its own place on it.
@@ -4702,7 +4800,7 @@ cabinet's since); on the right the readout; on top the clock.
 **Supplies** (Stage 48: the cabinet, the user's word; Stage 61: Supplies). Every supply is in a box of one size
 (100 px square), two to a row, as large as fits it, its name under it.
 - As many rows as fit over the trash are shown, scrolled a whole row at a time: by the wheel over Supplies
-  (a notch a row; over the room the wheel zooms), or by its bar, dragged.
+  (a notch a row; over the bench the wheel zooms: Stage 290, at any view), or by its bar, dragged.
 - What is scrolled out of sight is not on the screen.
 - **A box is a picture** (Stage 61), captured ahead, never rendered live: of the supply alone in its box, by the
   renderer's own source on the CPU (`optics_pixel`) from the screen's own scene, and **painted by the screen under the
@@ -4913,7 +5011,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry a vessel over another vessel: the right button | the full menu: a slider for how much liquid, `pour`; a button for each solid, `tip`; upside down with a cap, `invert` |
 | take a viewer's probe up from where it is (a click: in hand until the next press; or pressed and dragged: where the button is let go), Stage 42 | while it is carried it reads where it is, at every frame (a sweep of every nanometre first); let go on an item or a part, `probe` `on` it at that place of it; on the viewer's own screen, `on` the viewer; on the rest of the viewer, home; on the room, `probe` `at`; Escape puts it back where it was |
 | the readout's "probe home", the viewer chosen (Stage 42) | `probe` (back in its holder) |
-| the wheel or a pinch over the room; two fingers or the middle button held; Home, Ctrl/Cmd+0 or the top bar's "whole" (Stage 42) | the room's view (below): zoomed about the pointer, a quarter a notch, 1× to 16×; moved; all of it again |
+| the wheel or a pinch over the bench; two fingers or the middle button held; Home, Ctrl/Cmd+0 or the view's "fit"; the view's "whole" (Stage 42; Stage 290) | the room's view (below): zoomed about the pointer, a quarter a notch, 1× to 16×; moved; the experiment's first view again; all of it again |
 | carry an item onto a slot of the outbox | `submit` to that slot (§13.5) |
 | carry something off what it is on, or a burner from under a vessel | `detach` or `unheat`, then whatever the putting down means |
 | drag the slider beside a burner | `valve` |
@@ -4983,10 +5081,18 @@ and each species' mass, particle count and size; then the lab's events and the l
 each, or less).
 
 **The view of the room** (Stage 42; the user's word: to inspect small details closely, such as the
-viewer's screen and its plot). A camera on the lit room (the cabinet, the bench, the outbox), from 1×
-(all of it) to 16×, zoomed about the pointer by the wheel or a pinch, moved by two fingers or the
-middle button, and all of it again by Home, Ctrl/Cmd+0 or the top bar's "whole" (shown while
-zoomed). The top bar, the readout's column and the panels stay as they are, over the
+viewer's screen and its plot). A camera on the bench and the wall above it (Stage 290, the user's word: the zoom
+does not move the cabinet; the cabinet with its trash and the outbox are the screen's, as they are at any view), from
+1× (all of it) to 16×, zoomed about the pointer by the wheel or a pinch, moved by two fingers or the middle button.
+**An experiment begins at its first view** (Stage 290, the user's word): what is placed (every item on the bench, on,
+under or in another, a circuit's part, a tubing's path; the rectangle round their bodies as drawn) with a quarter of
+its size more on every side, centred and as large as the view shows it whole, no closer than 4× (by the bench's edge,
+as near its middle as the view allows); nothing placed, the bench's middle at 2×. Opening, choosing, resetting and
+loading an experiment, and the author's bench, begin there; a resume point keeps its own view. Home, Ctrl/Cmd+0 and
+the view's "fit" (in its top right corner, shown where the view is not the first) come back to it, the view's "whole"
+(shown while zoomed) to 1×; its scale beside them. What of the bench the view puts past its part of the screen
+(over the panels, the top bar) is not shown: not drawn, and not seen by the optical pass (§12.3), but what is in
+hand. The top bar, the readout's column and the panels stay as they are, over the
 room. The room is laid out anew at the view (§12.3), names and highlights over it are placed by the
 view at their own size, and the pointer's points over the room are the view's: a gesture is the same
 command at any view. Nothing of it is the lab's: it is not saved.
@@ -5733,7 +5839,11 @@ stand on.
     and I, the user's scope):
     - `alum` and `ammine` (experiment 51, Stage 130): alum from 0.50 g of aluminium foil, and tetraamminecopper(II)
       sulfate from 2.50 g of copper sulfate crystals brought out by ethanol; each filtered on a weighed sintered
-      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield. Then each analysed
+      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield. (Stage 256) The ammine's cake as
+      the sources wash it (Brauer, Biltz and Hall): 1:1 ammonia-ethanol, then ethanol, then acetone, which carries the
+      ethanol off; dried on the suction until it holds under 5 mg of water, and back to the room's temperature before
+      it is weighed. The cake chills as the acetone leaves and takes the humid room's water as dew, which it gives up
+      within half an hour: 79 % collected (the sources' 76 to 96 %). Then each analysed
       (Stage 138): about 1 g of the alum heated in a porcelain crucible to burnt alum and weighed (x in
       KAl(SO₄)₂·xH₂O); about 0.3 g of the ammine made up to 100 mL in 1 M ammonia and read at 600 nm against four
       tetrammine standards (its copper by mass, 25.86 % pure).
@@ -5984,7 +6094,8 @@ student collected leaves the game as files another program reads, so the data is
 - **The screen's layer, and the visual replay** (Stage 200, `docs/TDD_200_VISUAL_REPLAY.md`; T-EXP-4, R-EXP-3,
   `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3, §2.5). A session is watched again on the screen as it was played.
   - **What the screen records** besides the lab's records: each input as given (`in`: the pointer `p` with where,
-    whether pressed and the keys held; a key `k`; the view's zoom `z`, pan `v` and reset `o`), and its frames (`f`: a
+    whether pressed and the keys held; a key `k`; the view's zoom `z`, pan `v`, back to the first view `o` and whole `w`,
+    Stage 290), and its frames (`f`: a
     flat list of [seconds, count, cut], equal frames with nothing between run together; `cut` the ticks a frame ran
     where the budget or the stepping thread cut it short, else -1). Frames are written when anything else is; a lab
     record does not end them. The screen's first `open` carries its screen's work, as checkpoints do; a checkpoint
@@ -6392,6 +6503,10 @@ the screen, a keyboard and a screen reader do too, and from the same place: the 
 - **The keyboard** (with no text field typed into):
   - *Tab* and *Shift+Tab* move the focus through the groups and the controls in reading order; a grid group (the
     bench, the cabinet's boxes, Storage, the list's rows, the library's rows) is one stop.
+  - (Stage 290) *The focus is always on the screen*: moved to a thing of the bench past the view, the view moves at its
+    scale to show it, as a page scrolls to what the keys reach. What the view does not show is not in the tree (as a
+    list's rows scrolled away); the view's own buttons are a group of their own; the groups' order reads the bench's
+    place as at 1x, the same at every view.
   - *The arrows* within a grid group: on the bench a cursor moves square by square (an item under it is said); in
     the others from row to row and box to box by their places. On the clock's speed, Left and Right step it a stop
     (the speed's own `-` and `=`; the other sliders' steps are a later part's, Enter pressing their centre).
@@ -6515,7 +6630,7 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
 
 ### 13.19 Physics knobs
 
-(Stage 269, `docs/TDD_269_KNOBS.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
+(Stages 269, 270, `docs/TDD_269_KNOBS.md`, `docs/TDD_270_KNOBS_B.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
 user, 2026-12-06: after T-CORE-8, rows in the inspector and the settings, held in a published level.) A phenomenon
 may be turned off, to see a law in its ideal form or to isolate one effect: a beaker that loses no heat, a mouth that
 lets no water out, a pump with no losses, glass that never bursts.
@@ -6525,8 +6640,8 @@ lets no water out, a pump with no losses, glass that never bursts.
   edge (the kernel's masks, §4.7) or sets a rate or a limit the lab already sets each step. Every change of state is
   still the primitives' (§4.3), and every invariant holds with any knob off.
 - **The catalogue** (`data/knobs.json`, `chem-knobs/1`, embedded at build; `lab/knobs.hpp`): each knob's id, its code
-  in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. This
-  stage's six, every one a process knob that may change at any time and acts on a vessel:
+  in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. Stage 269's
+  six and Stage 270's nine, every one a process knob that may change at any time and acts on a vessel:
 
   | Id | Code | Off |
   |---|---|---|
@@ -6536,6 +6651,15 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `exchange.buoyancy` | M5 | its mouth's buoyant exchange nought (a pump's draw through a cake on its suction flask is no buoyancy, and stays) |
   | `pump.efficiency` | W2 | a bell jar's pump runs at efficiency 1: its work the gas's compression alone (A bell jar, §13) |
   | `safety.burst` | W3 | its glass never bursts: a sealed vessel holds any pressure; a stopper still pops at its hold |
+  | `kinetics.transport` | K2 | transport to a grain infinitely fast: a grain grows or dissolves at its surface's rate alone, stirred or not (the limit `transport`, §4.7) |
+  | `kinetics.nucleation` | K3 | no barrier: a supersaturated solution's excess comes out at once, a quantum a crystal (`barrier`): no supersaturation, no supercooling |
+  | `kinetics.secondary` | K4 | stirring breeds no crystals: what grows, grows on the crystals there (`secondary`) |
+  | `kinetics.bubbling` | K5 | the gas its reactions make stirs nothing as it rises (`bubbling`) |
+  | `mixing.column` | M1 | well mixed: its liquids that mix are one layer at one temperature (`mixed`); liquids that do not mix still part |
+  | `mixing.diffusion` | M2 | nothing dissolved crosses between its layers, nor its sides, by diffusion (`diffusion`) |
+  | `mixing.jet` | M3 | a pour lands on it as a layer, its stream entraining nothing (the speed it lands at nought, as a gentle pour's) |
+  | `mixing.settling` | M7 | grains settle at once: what the turning does not hold up lies on its floor |
+  | `mixing.sides` | M8 | a vessel split by its rods keeps its sides apart, alike or not, its rods taken out (a divider holds its own) |
 
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
@@ -6544,21 +6668,24 @@ lets no water out, a pump with no losses, glass that never bursts.
   with a reason (`no_such_knob`, `knob_is_on_or_off`, `no_such_item_knob`).
 - **Resolved at the step's head** (`set_knobs`), after every pass that sets the world: the masks each knob makes, on
   the edges as they stand this step (resolved again only when the world's edges or a knob change), and a running
-  pump's efficiency. The mouth's coefficients and the glass's burst read their knob where they are set. A lab with no
-  knob set, and none set since it was built or loaded, passes by.
+  pump's efficiency; (Stage 270) each vessel's ideal limits, in its cell and its layers (§4.7), and a split vessel's
+  sides held where its knob says. The mouth's coefficients, the glass's burst, a pour's landing and the grains held up
+  read their knob where they are set. A lab with no knob set, and none set since it was built or loaded, passes by.
 - **Saved and digested only when set** (`chem-save/2`: the bench's `knobs`, an item's `knobs`, and the masks they
   make, Stage 266's): every knob set on, at the bench, at an item or by the command, is a lab with none, saved and
   digested as before, so no session or golden record moves for a knob. A knob set on again leaves its masks until the
   next step's head takes them off, in a loaded lab as in the one saved (D2).
 - **On the screen**: the author mode's inspector (§13.11) shows the bench's knobs under its rules, a row each, "on"
   or "off: ideal"; a chosen item's "knobs" shows its own in its contents' place ("as the bench", or its own the
-  other way). The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
+  other way). (Stage 270) Each panel shows one group at a time, by a tab a group, the group by its code's letter: heat
+  (H), kinetics (K), mixing (M), mechanics (W); the settings' tab says how many of its group are off. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
-- **Later** (T-KNOB-1's next stages): kinetics and mixing (K2-K5, M1-M3, M7), the wall, the heaters and a thermostat
-  bath (H2-H6, H8, H9), presets; an area of the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
+- **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
+- **Later** (T-KNOB-1's next stage): the wall, the heaters and a thermostat bath (H2-H6, H8, H9), presets; an area of
+  the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
 
 ## 14. C API and hosts
 
@@ -6762,6 +6889,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | V4 | A tube's slugs fill it (Stage 95; `chem/invariants.hpp`): as a step ends, the volumes of a tube's cells come to the volume of its bore along its path, none below nought (a span that holds nothing is a void), each cell marked the tube's own | 1e-9 of the tube's volume | 95 |
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
 | X2 | A cell that holds a dissolved species holds a liquid to hold it | exact | 6 |
+| X3 | (Stage 256) No step carries a solution past the activity model's range (§8): a cell's ionic strength after a step is within 20, or no further past it than before, to a part in a million (`chem/invariants.hpp`). It fires on a film's water halved as a step ends, and not on a film past the range before and after alike | 1e-6 relative | 256 |
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held; (Stage 202) and a lab whose metal fizzes in acid, its bubbles stirring its surface, copied and loaded mid-run goes on as it does, digest for digest (until then the save dropped the stirring and a loaded lab's first step went slower) | exact | 8, 202 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
@@ -6811,7 +6939,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O9 | The pass's rays are the truth's (Stage 29: the pass traces a pixel's rays itself). The tracer of the per-pixel source and the truth's own tracer, one method written twice on the same surfaces, land a ray from any place of the screen at the same place of the wall, having met the same bodies with the same passing and the same chords: to a millionth of a pixel of the screen (on the wall, that times how fast the landing moves there) for all but one ray in fifty, and to a thousandth for every ray that goes the same way; rays the two send different ways (a ray that grazes a surface) are fewer than one in a hundred. It fires on a tracer whose glass bends the light as another wavelength's | tolerance | 29 |
 | O10 | A pixel's four nodes speak for each stretch of the spectrum it is read in (Stage 29: a pixel's rays are traced at four wavelengths of a stretch, and its bands read the cubic through them; where the ray traced between them is not where the cubic puts it, the stretch is halved). Where a pixel's middle ray goes one way at a stretch's four nodes, the cubic puts the ray at the wavelengths between where the ray traced there lands (to the sweep's tolerance, 0.02 of a pixel of the screen, and a hundredth of how far the landing sweeps along the stretch), passing as much through as much liquid, for all but one ray in fifty and to twenty times that for every ray; fewer than one in a hundred go another way between nodes that agree. It holds through a prism as through a vessel, and fires on a reading that never halves a stretch | tolerance | 29 |
 | O11 | A pixel's parts make it whole (Stage 29). However a pixel is cut to be read (in four where its rays part or do not land straight, at where they part, along the spectrum where its middle ray's way changes), what it is read from adds up to all of it, once, over the whole spectrum. With it, O7 is held over bands of the light as the pass reads them, not at single wavelengths alone: found so, the two sides of a cut were read at different wavelengths, and a sliver between them not at all. It fires on a reading that loses a millionth of a pixel | exact (1e-9) | 29 |
-| O12 | A kept beam is the beam (Stage 33). A pixel's beams are traced when its shape key moves (the shape tags of the bodies over it and of those its rays can reach behind them) and read from its record while it is the same. Every pixel whose record is for what it looks through now holds, value for value, the beams traced afresh, at every frame of scripted play (a vessel carried, turned and poured by hand, stirred); and the picture is, value for value, the picture with nothing kept and with each pixel's own corners. A record stands through a change of what lies in a vessel where the change is on rows of the screen its rays do not pass (each body's content tag, now and at the scene before, and the rows between which they differ; each ray the rows between which it met such a body): held frame after frame while a bottle pours into a flask and a flask is stirred. (Stage 248) A beam whose rays part keeps its corner rays' rows and every correction's ray's, taken in as they are traced, and is held as one whose rays go one way (taken as traced: its history starts again, the picture as it was); the rows kept hold at least the rows its rays pass now. It fires where a liquid's level is moved under the same tags, and where a record's rows are said narrower than its rays' | exact | 33, 248 |
+| O12 | A kept beam is the beam (Stage 33). A pixel's beams are traced when its shape key moves (the shape tags of the bodies over it and of those its rays can reach behind them) and read from its record while it is the same. Every pixel whose record is for what it looks through now holds, value for value, the beams traced afresh, at every frame of scripted play (a vessel carried, turned and poured by hand, stirred); and the picture is, value for value, the picture with nothing kept and with each pixel's own corners. A record stands through a change of what lies in a vessel where the change is on rows of the screen its rays do not pass (each body's content tag, now and at the scene before, and the rows between which they differ; each ray the rows between which it met such a body): held frame after frame while a bottle pours into a flask and a flask is stirred. (Stage 248) A beam whose rays part keeps its corner rays' rows and every correction's ray's, taken in as they are traced, and is held as one whose rays go one way (taken as traced: its history starts again, the picture as it was); the rows kept hold at least the rows its rays pass now. It fires where a liquid's level is moved under the same tags, and where a record's rows are said narrower than its rays'. (Stage 281) A record is for what the pixel looks through while its beams' guards hold too (the tags of the lights of the bodies their legs brought as light); held through Le Chatelier's tubes in their bath, played on, and where every body's colour changes alone; it fires where those tags are left as they were | exact | 33, 248, 281 |
 | O13 | A frame's rays are bounded (Stage 33). No pixel follows more than 96 rays in a frame (its beam's middle, and a correction a band of the most a frame reads, each cut at its lines); a bench left alone comes to follow none; through the play a frame's rays stay under what each mark's did. What a frame costs on the GPU is the rays it follows: with this the cost is held where no GPU runs. It fires on a bound a beam alone passes | exact (a count) | 33 |
 | O14 | (Not used: the number was set aside in Stage 33's plan for the corrections' mean, which was never built as a check) | — | — |
 | O15 | The pass's rays in single precision are its rays in double (Stage 33). The tracer of a shape's surfaces, the same text the GPU runs, compiled with a float's arithmetic and the GPU's tolerances: over every body that bends, rays across it straight in and aslant, fewer than one in two hundred go another way, and of the rest all but one in a hundred leave within a thousandth of a centimetre and of a heading of where they leave in double. It fires on another glass. (Stage 96) Over a shape made from a path: the rays over its box that meet it in either arithmetic (a tube is a twentieth of its box as seen); it fires on a tracer begun a hundredth of a centimetre aside | tolerance | 33 |
@@ -6833,7 +6961,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O31 | A path's shape is closed (Stage 96; `trace::tube`). Along any ray through a tube made from any path (random runs and fillets, in space), no surface is met from a medium it does not bound, and none with one medium on both its sides (rays bent by real indices, from every side, each aimed at a place taken evenly along the tube's centre-line); and what straight rays across its box go through of its inside comes to the bore's section times the path's length, of its glass to the wall's section times it (Pappus). It fires on a piece turned a degree off its neighbour's tangent (a gap between them), on an arc swept short, and on a bore that is not its surfaces' | exact (the media), three standard errors of the rays' mean (the volumes) | 96 |
 | O32 | A vessel's strata, each its own medium (Stage 127), in the truth's tracer and the pass's. (a) A boundary bends: a ray going down a beaker of dodecane over water, aslant, leaves the boundary at Snell's angle by the two liquids' indices and has passed what Fresnel leaves by them. (b) A stratum's own lens: a ray across the beaker a distance b from its axis keeps `n r sin i = b` (Bouguer) with the index of the stratum at its height, so its chord in the liquid is `2 sqrt(r² - (b / n)²)`, another over the boundary than under it. (c) A mirror under a liquid: a ray going down through water onto mercury under it is turned back with `((n1 - n2)² + k²) / ((n1 + n2)² + k²)` head on, n1 water's, its chord in the water twice its depth; and a ray across the beaker at the mercury's height is turned back at the glass by glass against mercury, its chord in the liquid nought. It fires on strata read with their mean index (the layers not said to stand apart); the reflectance it holds both tracers to is 0.05 under the one from air | 1e-9 (truth), 1e-5 (pass) | 127 |
 | O33 | (Reserved for Stage 170's routes, re-colouring from stored geometry: built on branch `stage-170`, not landed.) | | 170 |
-| O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame whose CPU's part is over the target lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, and on one that counts misses only in a row under a load that misses every other frame | exact (the budget's bounds), a tenth of the frames (the target) | 187, 216 |
+| O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame its CPU's part explains (that part over the target, the GPU's under it) lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). (Stage 293) Where the CPU's part is over the target, the target in (a) and (b) is that part; and (d) a steady load whose rays cost something and whose ceiling misses: its mean frame within a quarter of the frame at the most budget that keeps the target, the floor's where none does (the stood tubes seen close, measured: 28 ms + 0.155 ms a thousand points, the scene 10 ms). It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, on one that counts misses only in a row under a load that misses every other frame, and on Stage 187's rule (a CPU's part over the target lowers nothing) under the tubes | exact (the budget's bounds), a tenth of the frames (the target), a quarter (the mean frame) | 187, 216, 293 |
 | O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
 | O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
 | O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays | 1e-12 relative | 221 |
@@ -6999,8 +7127,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The indicators' ionisation has no heat (none read) and phenolphthalein does not fade in strong base (Stage 64) | Their colours do not move with temperature; phenolphthalein in 1 mol/kg NaOH stays pink, where a real one fades over minutes |
 | The salts grow at copper sulfate's pentahydrate's rate (Stage 64, a stand-in); sodium acetate's trihydrate and the phosphates' hydrates are not in the tables | A solution boiled down or cooled crystallises them at a rate no measurement gave; saturated sodium acetate comes out anhydrous |
 | Ammonia and carbon dioxide at Henry's equilibrium with the gas in their cell (Stage 64) | An open vessel's headspace trades with the room at its mouth (Stage 50); what is dissolved meets the headspace at once, where a real surface takes minutes |
-| Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺, no basic copper sulfate | 0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Hot copper sulfate gives up a little hydroxide that turns to oxide (a few percent of the copper boiled down over 20 minutes), where a real one makes a pale basic sulfate |
-| Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no fast equilibrium takes a solution past it (Stage 85) | A solution boiled nearly dry keeps the traces of ions it held there (a percent or two of a salt), dissolved in the last trace of its water; a very soluble salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held |
+| Copper's hydrolysis to CuOH⁺ alone (Stage 63); no dimer Cu₂(OH)₂²⁺; one basic copper sulfate, brochantite (Stage 256) | 0.5 mol/kg copper sulfate reads pH 4.8, a real one about 4. The dimer, at MINTEQ's constant with no interaction parameters, held most of the copper in a solution boiled down, so it is left out. Brochantite, Cu₄SO₄(OH)₆ (Stage 256), grows only on crystals of its own, which a solution dried out gives it: a solution with too little base gives the hydroxide, where a real one gives the basic salt; antlerite and the other basic salts are not in the tables |
+| Past an ionic strength of 20 mol/kg the equilibria among dissolved species alone stand (Stage 63); no reaction takes a solution past it (Stage 85, Stage 256); at it, a solution's crystallizations are at their balance (Stage 256) | A solution boiled nearly dry gives up its salts as the tables' solids and its water leaves, a few passes a step, down to a film of picograms; a very soluble salt with no solid in the tables (lithium chloride) is boiled down to a syrup at that strength and no drier, heating on with its water held |
 | Copper hydroxide turns to oxide at the dry solid's rate, in water too (Stage 44) | In a strong base the real one dissolves as Cu(OH)₄²⁻ and comes back as the oxide in minutes; here a boiled suspension takes half an hour, as in water |
 | A solution's pH only to 6 mol/kg of acid or base left over (Stage 44) | Beyond the activity model's fits a boiled-down base reads no pH, where a real one reads about 15 |
 | Sodium hydroxide and sodium sulfate exist only in solution, and take no room (Stage 43) | No solid NaOH to dissolve, no salt crystallising from a boiled-down solution: it stays dissolved at any strength; their volumes are left out (NaOH's is near zero) |

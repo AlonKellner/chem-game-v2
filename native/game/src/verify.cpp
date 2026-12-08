@@ -216,7 +216,8 @@ bool Pupil::person(const TutorialGesture &g, std::string &why) {
 			return false;
 		}
 	} else if (g.drag) {
-		if (!at(g.what, x0, y0, why) || !target(g.to, x1, y1, why)) {
+		// (Stage 290) where it goes first: finding it may show the bench whole, which moves what is taken
+		if (!target(g.to, x1, y1, why) || !at(g.what, x0, y0, why) || !target(g.to, x1, y1, why)) {
 			return false;
 		}
 	} else {

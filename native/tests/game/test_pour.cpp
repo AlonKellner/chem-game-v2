@@ -327,6 +327,7 @@ TEST_CASE("pour: a vessel set upside down is drawn upside down over what it pour
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	for (const char *c : { R"({"do": "place", "item": "flask", "at": [10, 7]})", R"({"do": "place", "item": "acid", "at": [4, 7]})", R"({"do": "invert", "item": "acid", "over": "flask"})" }) {
 		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
 	}

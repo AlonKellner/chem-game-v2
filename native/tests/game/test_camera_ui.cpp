@@ -34,6 +34,7 @@ struct Hand {
 		std::string why;
 		ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 		ui->set_budget(3.0);
 	}
 	void must(const std::string &command) {

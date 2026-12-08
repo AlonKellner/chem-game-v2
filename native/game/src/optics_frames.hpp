@@ -85,7 +85,7 @@ struct OpticsFramesCore {
 	virtual void state(int x, int y, double hist[4], double prox[4], double aux[4]) const = 0;
 	// the screen's rectangle the sample spans: left, top, right, bottom
 	virtual void bounds(double out[4]) const = 0;
-	virtual void resample(const OpticsScene &scene, const OpticsFramesCore &anchor, const double now[4], const double from[4], bool full_key) = 0;
+	virtual void resample(const OpticsScene &scene, const OpticsFramesCore &anchor, const double now[4], const double from[4], bool full_key, const double *view) = 0;
 };
 // (`step`: every step-th pixel across and down, from (x, y); w and h are then how many across and down)
 OpticsFramesCore *optics_frames_exact(int x, int y, int w, int h, int step);

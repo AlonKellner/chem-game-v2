@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/knobs.hpp"
 #include "lab/drops.hpp"
 #include "chem/math.hpp"
 #include "lab/stream.hpp"
@@ -529,6 +530,9 @@ struct Ui::Impl {
 	void set_rule(const std::string &key);
 	// (Stage 269, §13.19) a knob of the bench's set from the panel, as a rule is; what both leave the screen's bench and level
 	void set_knob(const std::string &id);
+	// (Stage 270) the knobs' group the settings and the inspector show (knobs::GROUP_IDS), one at a time
+	std::string knob_group = "heat";
+	bool knob_shown(const knobs::Def &d) const { return knobs::group_of(d) == knob_group; }
 	void rules_taken(const LevelView &level);
 	bool settings_press(float x, float y);
 	bool type_settings(Ui::Key key, uint32_t codepoint);
@@ -636,18 +640,58 @@ struct Ui::Impl {
 	double screen_ms() const { return clock * 1000.0; }
 	bool view_moving() const { return screen_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
 	void set_view(const View &v);
+	// (Stage 290, the user's word) what is placed in the room (every item on the bench, on, under or in another, a
+	// circuit's part; every tubing's path), the layout's rectangle round their bodies as drawn; none where nothing is
+	std::optional<Rect> placed_bounds() const;
+	// an experiment's first view: what is placed, fitted (FIT_MARGIN, no closer than FIT_MOST), or the bench's middle at
+	// EMPTY_SCALE; Home's, Ctrl/Cmd+0's and the top bar's "fit"
+	View default_view() const;
+	void reveal(const std::string &name); // (Stage 290: ui_a11y.cpp) the keys' focus brought into the view
+	int item_shown_at(float x, float y) const { // (Stage 290) the item a press at the screen's point takes (item_at's: the layout's)
+		to_layout(x, y);
+		return item_at(x, y, -1, true);
+	}
 	int room_paint = 0;
-	static constexpr ViewRoom VIEW_ROOM{ ROOM.x, ROOM.y, ROOM.w, ROOM.h };
+	// (Stage 290, GAME_SPEC §13 The view of the room) the view's own part of the screen: the bench and the wall above
+	// it. The cabinet (its trash with it) and the strip under the view (the outbox) are the screen's, as they are at
+	// any view: a point of the room's layout within VIEWED is where the view shows it, one beyond it where it is laid
+	// out (the same rectangle on the screen and in the layout: at 1x the view is the layout)
+	static constexpr Rect VIEWED{ CABINET.x + CABINET.w, ROOM.y, ROOM.x + ROOM.w - (CABINET.x + CABINET.w), OUTBOX.y - ROOM.y };
+	static constexpr Rect UNDER_VIEW{ VIEWED.x, VIEWED.y + VIEWED.h, VIEWED.w, ROOM.y + ROOM.h - (VIEWED.y + VIEWED.h) };
+	static constexpr ViewRoom VIEW_ROOM{ VIEWED.x, VIEWED.y, VIEWED.w, VIEWED.h };
 	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
+	// the view's alone: a point of the bench where the view shows it
 	float sx(float x) const { return screen_x(vw, VIEW_ROOM, x); }
 	float sy(float y) const { return screen_y(vw, VIEW_ROOM, y); }
-	Rect on_screen(const Rect &r) const { return Rect{ sx(r.x), sy(r.y), r.w * vw.scale, r.h * vw.scale }; }
+	// whether a point of the layout (or of the screen: the same rectangle) is the view's
+	static bool in_view(float x, float y) { return VIEWED.has(x, y); }
+	// a point of the room's layout on the screen, and back: by the view within VIEWED, as it is beyond
+	void to_screen(float &x, float &y) const {
+		if (in_view(x, y)) {
+			const float lx = x;
+			x = sx(lx);
+			y = sy(y);
+		}
+	}
+	void to_layout(float &x, float &y) const {
+		if (in_view(x, y)) {
+			const float sx0 = x;
+			x = layout_x(vw, VIEW_ROOM, sx0);
+			y = layout_y(vw, VIEW_ROOM, y);
+		}
+	}
+	// how much larger the view shows what is at a point of the layout: its scale within VIEWED, 1 beyond
+	float scale_at(float x, float y) const { return in_view(x, y) ? vw.scale : 1.0f; }
+	// a rectangle of the layout on the screen: by the view where its middle is the view's
+	Rect on_view(const Rect &r) const { return Rect{ sx(r.x), sy(r.y), r.w * vw.scale, r.h * vw.scale }; }
+	Rect on_screen(const Rect &r) const { return in_view(r.cx(), r.cy()) ? on_view(r) : r; }
 	// (Stage 255, GAME_SPEC §13.17) the pass's pixels a pixel of the screen: 1, or a side screen's 0.5. The scene is
 	// made at it (the screen as it is, smaller: the view a similarity, O18); what is drawn, the pointer and the probes
 	// are the screen's own
 	float pass_scale = 1.0f;
 	bool scene_scaled() const { return zoomed() || pass_scale != 1.0f; }
-	// whether a point of the screen is the room's (laid out by the view) or a panel's over it
+	// whether a point of the screen is the view's (laid out by it) or a panel's over it (Stage 290: the cabinet and the
+	// outbox are the screen's, never the view's)
 	bool room_at(float x, float y) const;
 	// whether a name of the screen (Ui::locate) is of the room: what stands in it and its places, not a panel's
 	bool room_name(std::string_view what) const;
@@ -1741,7 +1785,13 @@ struct Ui::Impl {
 	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
 	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
-	static Rect view_rect() { return Rect{ 1440, 14, 150, 36 }; } // while zoomed: back to all of the room (Stage 42)
+	// (Stage 290) the view's own buttons, in its top right corner (the screen's, over the bench): "whole" back to 1x while
+	// zoomed (Stage 42: the top bar's), "fit" back to the experiment's first view where the view is not it
+	static Rect view_rect() { return Rect{ VIEWED.x + VIEWED.w - 70, VIEWED.y + 6, 64, 28 }; }
+	static Rect fit_rect() { return Rect{ VIEWED.x + VIEWED.w - 128, VIEWED.y + 6, 52, 28 }; }
+	bool view_button_shown() const { return zoomed(); }
+	bool fit_button_shown() const { return vw != default_view(); }
+	bool view_buttons_at(float x, float y) const { return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)); }
 	static Rect empty_rect() { return Rect{ TRASH.x + TRASH.w - 70, TRASH.y + 4, 64, 24 }; } // the trash's "empty" (Stage 38)
 	static Rect pour_slider() { return Rect{ PANEL.x + 30, PANEL.y + 84, PANEL.w - 60, 18 }; }
 	static Rect pour_button() { return Rect{ PANEL.x + 30, PANEL.y + 118, 180, 36 }; }
@@ -2149,16 +2199,39 @@ struct Ui::Impl {
 	// ------------------------------------------------------------- painting
 
 	// (each placed by the view where it is the room's: room_paint; Stage 42)
-	float pw(float width) const { return room_paint == 1 ? width * vw.scale : width; }
+	// (Stage 290) a width at a point of the layout: the view's scale there where the room's paint is sized by it
+	float pw(float width, float x, float y) const { return room_paint == 1 ? width * scale_at(x, y) : width; }
+	// (Stage 290) whether what is painted at a point of the layout is placed by the view and kept to its own part of the
+	// screen (while zoomed: what of the bench lies past VIEWED is not shown, over the panels or the top bar)
+	bool clipped_at(float x, float y) const { return room_paint != 0 && zoomed() && in_view(x, y); }
+	// a rectangle kept to VIEWED; false where nothing of it is left
+	static bool clip_to_view(Rect &r) {
+		const float l = std::max(r.x, VIEWED.x), t = std::max(r.y, VIEWED.y), rr = std::min(r.x + r.w, VIEWED.x + VIEWED.w), b = std::min(r.y + r.h, VIEWED.y + VIEWED.h);
+		if (!(rr > l && b > t)) {
+			return false;
+		}
+		r = Rect{ l, t, rr - l, b - t };
+		return true;
+	}
 	void rect_fill(const Rect &r, uint32_t color) {
-		const Rect s = room_paint != 0 ? on_screen(r) : r;
+		Rect s = room_paint != 0 ? on_screen(r) : r;
+		if (clipped_at(r.cx(), r.cy()) && !clip_to_view(s)) {
+			return;
+		}
 		list.commands.push_back(DrawCommand{ DrawCommand::Rect, color, 1, 0, 0, s.x, s.y, s.w, s.h });
 	}
 	// (Stage 61) a picture over a rectangle, as the screen paints it: no part of the room (the pass never sees it)
 	void image(const Rect &r, const Picture &p);
 	void outline(const Rect &r, uint32_t color, float width = 2) {
+		if (clipped_at(r.cx(), r.cy())) { // (Stage 290: its four sides, each kept to the view's part of the screen)
+			line(r.x, r.y, r.x + r.w, r.y, color, width);
+			line(r.x + r.w, r.y, r.x + r.w, r.y + r.h, color, width);
+			line(r.x + r.w, r.y + r.h, r.x, r.y + r.h, color, width);
+			line(r.x, r.y + r.h, r.x, r.y, color, width);
+			return;
+		}
 		const Rect s = room_paint != 0 ? on_screen(r) : r;
-		list.commands.push_back(DrawCommand{ DrawCommand::Outline, color, pw(width), 0, 0, s.x, s.y, s.w, s.h });
+		list.commands.push_back(DrawCommand{ DrawCommand::Outline, color, pw(width, r.cx(), r.cy()), 0, 0, s.x, s.y, s.w, s.h });
 	}
 	void line(float x1, float y1, float x2, float y2, uint32_t color, float width = 2);
 	void circle(float x, float y, float r, uint32_t color);

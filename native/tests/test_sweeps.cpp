@@ -268,6 +268,7 @@ void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = fals
 		long long *gas_moves = nullptr, bool masked = false) {
 	Rng rng(seed);
 	Rng masks(seed ^ 0x2660000000000000ull);
+	Rng ideals(seed ^ 0x2700000000000000ull); // (Stage 270: the ideal limits a cell's rates are read at, drawn apart)
 	RandomChemistry chem;
 	make_chemistry(rng, chem);
 	// give every species thermodynamic data
@@ -466,6 +467,11 @@ void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = fals
 				w.set_edge_off(EdgeId{ static_cast<int32_t>(masks.range(0, static_cast<int64_t>(w.edges().size()) - 1)) }, bits);
 			}
 		}
+		if (masked && ideals.chance(30) && sim.world().cell_count() > 0) {
+			World &w = sim.world();
+			const auto bits = static_cast<uint16_t>(ideals.chance(25) ? 0 : ideals.range(0, ALL_IDEALS));
+			REQUIRE(w.set_ideal(CellId{ static_cast<int32_t>(ideals.range(0, w.cell_count() - 1)) }, bits) == Refusal::None);
+		}
 		if (masked) {
 			bool any = false;
 			for (int32_t c = 0; c < sim.world().cell_count(); ++c) {
@@ -573,7 +579,8 @@ TEST_CASE("sweeps: rigid cells stay exactly full on every step of every random w
 }
 
 // (Stage 266, GAME_SPEC §4.7) the step's parts held off at random, in cells and along edges, between steps: conservation,
-// the second law and every other check hold with any of them, and K0 finds no part held off moving anything
+// the second law and every other check hold with any of them, and K0 finds no part held off moving anything; (Stage 270)
+// and with the ideal limits a cell's rates are read at drawn at random
 TEST_CASE("sweeps: every invariant holds, K0 among them, with the step's parts held off at random in every random world (Stage 266)") {
 	const char *env = std::getenv("CHEM_SWEEP_WORLDS");
 	const long long worlds = env != nullptr ? std::atoll(env) : 2000;
@@ -595,7 +602,7 @@ TEST_CASE("sweeps: check_all reports exactly what the checks report one by one, 
 		Violations out = check_P1(table, trace, equilibria);
 		const auto add = [&](const Violations &v) { out.insert(out.end(), v.begin(), v.end()); };
 		add(check_V2(table, trace));
-		for (const auto check : { check_C1, check_C2, check_C3, check_C4, check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2,
+		for (const auto check : { check_C1, check_C2, check_C3, check_C4, check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_X3,
 					 check_S1, check_V1, check_V3, check_L1, check_E1, check_N1 }) {
 			add(check(table, trace));
 		}

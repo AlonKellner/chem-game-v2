@@ -340,8 +340,11 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	// - where it solves, its state is never of less entropy than the settling's, of the same matter and energy (under
 	//   the rounding of its amounts to whole ones): the settling's is the one short of the balance where they differ;
 	CHECK(lowest > -2e-8);
-	// - and where the settling did reach the balance, the two are the same to a quantum or two.
-	CHECK(within2 >= 940);
+	// - and where the settling did reach the balance, the two are the same to a quantum or two. (Stage 256: 915, from
+	//   940, by the sample alone: the ammine's play again took 197 lines, 163 of them where the settling stops short
+	//   of the balance (133 of 170 before), and the size left out 30 of the others'; of the others' lines the share
+	//   within 2 is as it was, 72.6 % of them against 72.4 %)
+	CHECK(within2 >= 915);
 }
 
 TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep exactly what the fast reactions conserve, taken only where the entropy rises; on the corpus's open cells (Stage 158)") {

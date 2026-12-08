@@ -49,13 +49,16 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 			for (size_t s = 0; s < state.amount.size(); ++s) {
 				liquid += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid ? static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * 0.018015 : 0.0;
 			}
+			if (k.nucleation > 0.0 && world.ideal(chem::Ideal::Barrier, cell)) {
+				return text_of("supersaturated (S = %.4f): no crystals yet, the first at once (no barrier)", s_ratio); // (Stage 270, K3 off)
+			}
 			const double born = k.nucleation * liquid * chem::primary_nucleation(k, a / rt); // (Stage 71: or by its barrier)
 			return text_of("supersaturated (S = %.4f): no crystals yet, %.3g starting a second", s_ratio, born);
 		}
 		std::string growing = text_of("supersaturated (S = %.4f): growing on ", s_ratio) + text_of("%.0f crystals", static_cast<double>(state.particles[in]));
 		// (Stage 66) stirred, the crystals breed: fragments the turning chips off them grow as crystals of their own
 		const double dissipation = dissipation_per_kg(table, state, world.meta(cell).stirring);
-		if (k.secondary > 0.0 && dissipation > 0.0) {
+		if (k.secondary > 0.0 && dissipation > 0.0 && !world.ideal(chem::Ideal::Secondary, cell)) { // (Stage 270: K4 off, none)
 			const double kg = static_cast<double>(state.amount[in]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(k.in)) * 1e-9;
 			growing += text_of(", the stirring breeding %.3g more a second", k.secondary * dissipation * kg * chem::portable::pow(s_ratio - 1.0, k.secondary_order));
 		}

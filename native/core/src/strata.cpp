@@ -408,6 +408,9 @@ void Simulation::grow_columns() {
 			grow.push_back(col.cells[n - 1]);
 			continue;
 		}
+		if (world_.ideal(Ideal::Mixed, col.top)) {
+			continue; // (Stage 270, M1 off) well mixed: its miscible liquids one layer, whatever their contrast
+		}
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		for (size_t i = 0; i + 1 < n && area > 0.0; ++i) {
 			const CellState &u = world_.snapshot_cell(col.cells[i]), &l = world_.snapshot_cell(col.cells[i + 1]);
@@ -811,6 +814,8 @@ void Simulation::stratify(const Column &col) {
 		return i + 1 < n && liquid(i) && liquid(i + 1) && contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) > SPLIT_ABOVE && !boundary(i);
 	};
 	const size_t first = split ? 1 : 0; // (Stage 112: a split vessel's film merges with neither side's layer)
+	// (Stage 270, M1 off) well mixed: two layers merge wherever their liquids mix, whatever their contrast
+	const bool mixed = world_.ideal(Ideal::Mixed, col.top);
 	for (int round = 0; round < static_cast<int>(n) * 2; ++round) {
 		bool merged = false;
 		for (size_t i = first; i + 1 < n && !merged; ++i) {
@@ -824,7 +829,7 @@ void Simulation::stratify(const Column &col) {
 			// (a part in a billion: what rounding leaves between two halves of one layer is no instability)
 			const bool overturns = down < up * (1.0 - OVERTURN_BELOW);
 			const bool alike = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW && !(i > 0 && steep(i - 1)) && !steep(i + 1);
-			if (overturns || alike) {
+			if (overturns || alike || (mixed && !boundary(i))) {
 				move(i + 1, i, PHASES_ALL, 1.0);
 				// the layers under it rise a place
 				for (size_t k = i + 2; k < n; ++k) {
@@ -1047,10 +1052,15 @@ void Simulation::stratify(const Column &col) {
 					solvent_there += static_cast<double>(q);
 				}
 			}
+			// (Stage 256) what is dissolved goes as its solvent goes: by the share of the cell's solvent that goes with the
+			// liquid (a molality is per all of a cell's solvent), so what stays of the solvent (its trace in the other
+			// liquid) keeps its share and neither is left more concentrated (T2); all of it where it is all that goes
 			if (solvent > 0.0 && solvent_there >= 0.5 * solvent) {
+				const double share = solvent_there / solvent;
 				for (size_t s = 0; s < whole.amount.size(); ++s) {
 					if (whole.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous) {
-						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ whole.amount[s] } });
+						const int64_t q = share >= 1.0 ? whole.amount[s] : std::llround(share * static_cast<double>(whole.amount[s]));
+						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 					}
 				}
 				neutral_part(table, amounts);
@@ -1143,7 +1153,9 @@ void Simulation::stratify(const Column &col) {
 	std::vector<double> flux(species_n);
 	std::vector<char> scaled(species_n);
 	std::vector<double> d_of(species_n); // (Stage 75) each species' diffusion at the interface's temperature, once
-	for (size_t i = 0; i + 1 < n && area > 0.0; ++i) {
+	// (Stage 270, M2 off) nothing crosses between its layers by diffusion
+	const bool still = world_.ideal(Ideal::Diffusion, col.top);
+	for (size_t i = 0; i + 1 < n && area > 0.0 && !still; ++i) {
 		if (!liquid(i) || !liquid(i + 1)) {
 			continue;
 		}
@@ -1182,7 +1194,7 @@ void Simulation::stratify(const Column &col) {
 	// a steep step and a spare layer: the thicker neighbour splits in two halves (one split a step); the steepest
 	// step whose thicker neighbour can still be halved (Stage 63: a step resolved to the thinnest layers beside it
 	// leaves the next steepest its turn)
-	if (empty(state(n - 1)) && area > 0.0) {
+	if (empty(state(n - 1)) && area > 0.0 && !mixed) {
 		size_t at = n, thick = n;
 		double steepest = SPLIT_ABOVE;
 		const Levels levels = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
@@ -2190,9 +2202,11 @@ void Simulation::sideways() {
 				// formation factor, a path that much longer); its age a step on, the two facing each other
 				const EdgeId e = edge_of(i, j);
 				const double age = world_.edges()[static_cast<size_t>(e.index)].age;
-				diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord), (hi - lo) * chord, 0.5 * (kelvin(0, i) + kelvin(1, j)), dt, flux,
-						scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation,
-						[this, e](size_t s, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(s)), quanta); });
+				if (!world_.ideal(Ideal::Diffusion, sd.top)) { // (Stage 270, M2 off: none across its sides)
+					diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord), (hi - lo) * chord, 0.5 * (kelvin(0, i) + kelvin(1, j)), dt,
+							flux, scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation,
+							[this, e](size_t s, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(s)), quanta); });
+				}
 				across(0, i, j, to_right);
 				across(1, j, i, to_left);
 				faced.push_back(e);
@@ -2353,6 +2367,11 @@ void Simulation::cross_tubes() {
 		const double ka = thermal(a).temperature, kb = thermal(b).temperature;
 		const double va = column_m3(a, ka), vb = column_m3(b, kb);
 		if (!(va > 0.0) || !(vb > 0.0) || !(dz > 0.0) || !(across > 0.0)) {
+			return;
+		}
+		// (Stage 256) what is dissolved moves only between two solutions: a liquid that holds no solvent (mercury's slug
+		// beside a gas's film of water) takes none (X2), as a column's immiscible boundary passes none
+		if (!(mixtures(a).solvent > 0.0) || !(mixtures(b).solvent > 0.0)) {
 			return;
 		}
 		const double age = world_.edges()[static_cast<size_t>(edge.index)].age;

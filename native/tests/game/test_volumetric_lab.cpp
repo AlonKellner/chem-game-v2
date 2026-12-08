@@ -120,6 +120,15 @@ TEST_CASE("lab: a pipette draws to its mark, its true volume within its class, a
 	CHECK(full.condensed_ml == doctest::Approx(*full.mark_ml).epsilon(1e-6));
 	CHECK(refused(*l, R"({"do": "fill", "item": "pipette", "from": "bottle"})").find("mark already") != std::string::npos);
 	// standing on the flask, it delivers what it held, within its delivery time (ISO 648: 25 to 50 s; its own 35)
+	// (Stage 256) the water both hold as it starts, liquid or vapour (their air the room's, its water with it)
+	const auto water_now = [&](const std::string &id) {
+		double g = 0.0;
+		for (const lab::SubstanceView &x : item(l->view(), id).contents) {
+			g += x.species == "water" || x.species == "steam" ? x.g : 0.0;
+		}
+		return g;
+	};
+	const double held_before = water_now("flask") + water_now("pipette");
 	must(*l, R"({"do": "attach", "item": "pipette", "to": "flask"})");
 	double seconds = 0.0;
 	while (item(l->view(), "pipette").condensed_ml > 1e-6 && seconds < 120.0) {
@@ -137,10 +146,7 @@ TEST_CASE("lab: a pipette draws to its mark, its true volume within its class, a
 		}
 		return g;
 	};
-	double held = 0.0;
-	for (const lab::SubstanceView &x : full.contents) {
-		held += x.species == "water" ? x.g : 0.0;
-	}
+	const double held = held_before;
 	// (the emptied pipette's air holds its own steam; the liquid running in pushes 25 mL of the flask's saturated air out
 	// of its mouth, about 0.4 mg of steam, and its mouth gives the room as much again by diffusion in 35 s)
 	CHECK(water("flask") + water("pipette") > held - 1.5e-3);

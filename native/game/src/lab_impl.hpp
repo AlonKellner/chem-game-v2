@@ -58,6 +58,10 @@ using namespace chem;
 // (Stage 65) a room's carbon dioxide unless its bench says: of the order of today's atmosphere (NOAA's global mean for
 // 2023, 419.3 ppm), docs/DATA_SOURCES.md
 constexpr double ROOM_CO2_PPM = 420.0;
+// (Stage 256) a room's relative humidity unless its bench says, % of the table's own saturation at the room's
+// temperature: an ordinary teaching laboratory's air (no humidity control of its own: 30 to 60 % as laboratories are
+// kept, Consulting-Specifying Engineer 2014 and the EPA's band), docs/DATA_SOURCES.md
+constexpr double ROOM_HUMIDITY_PCT = 45.0;
 
 inline namespace lab_impl {
 
@@ -1553,6 +1557,8 @@ struct Lab::Impl {
 	// (Stage 139) two electrodes standing in one vessel split it at its middle and hold its sides apart; with fewer
 	// they let it go (its sides one again once alike); a divider's hold stays
 	void split_for_rods(int vessel);
+	int rods_in(int vessel) const;
+	bool sides_held(int vessel) const;
 	bool circuit_command(const std::string &what, const json &c, std::string &why); // stand (an electrode), lead, unlead, bridge
 	std::optional<double> meter_volts(const Item &meter) const; // the truth across its terminals (none: open)
 	std::optional<double> meter_reading(const Item &meter) const; // what it shows

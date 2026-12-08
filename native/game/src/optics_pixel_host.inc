@@ -661,6 +661,14 @@ struct Frames final : OpticsFramesCore {
 		if (!(kept[0] == q.shape.x && kept[1] == q.shape.y && kept[2] == pixel && kept[3] > 0.5)) {
 			return true; // nothing kept for what it looks through now: its next read traces
 		}
+		// (Stage 281) nor where a beam's guard says the light its legs brought has changed: its next read traces it
+		for (int b = 0; b < KEPT_MOST && b < static_cast<int>(to_double(kept[3])); ++b) {
+			const size_t at = static_cast<size_t>(1 + b * KEPT_BEAM) * 4;
+			const vec4 guard = guard_unpack(kept[at + 22 * 4 + 3], kept[at + 20 * 4 + 1]);
+			if (guard.x < -0.5 || (guard.x > 0.5 && guard_tag(guard) != kept[at + 21 * 4 + 3])) {
+				return true;
+			}
+		}
 		holds = true;
 		std::remove_const_t<std::remove_reference_t<decltype(kept)>> fresh{};
 		kept_now = fresh.data();
@@ -787,7 +795,7 @@ struct Frames final : OpticsFramesCore {
 		out[3] = y_ + h_ * step_;
 	}
 
-	void resample(const OpticsScene &scene, const OpticsFramesCore &anchor, const double now[4], const double from[4], bool full_key) override {
+	void resample(const OpticsScene &scene, const OpticsFramesCore &anchor, const double now[4], const double from[4], bool full_key, const double *view) override {
 		if (!ready(scene)) {
 			return;
 		}
@@ -803,12 +811,17 @@ struct Frames final : OpticsFramesCore {
 				const int x = x_ + col * step_, y = y_ + row * step_;
 				const Path q = at(x, y);
 				st.kept = {};
-				if (q.cover <= 0.0 || !anchor_covers(anchor_place(vec2(x + 0.5, y + 0.5), v_now, v_from), room)) {
+				// (Stage 290) past the view's part of the screen a pixel stays where it is (the GPU's resample pass)
+				const double px = x + 0.5, py = y + 0.5;
+				const bool fixed = view != nullptr && !(px >= view[0] && px < view[2] && py >= view[1] && py < view[3]);
+				const vec4 one(real(1.0), real(0.0), real(0.0), real(0.0));
+				const vec4 n_at = fixed ? one : v_now, f_at = fixed ? one : v_from;
+				if (q.cover <= 0.0 || !(fixed || anchor_covers(anchor_place(vec2(x + 0.5, y + 0.5), n_at, f_at), room))) {
 					st.s.hist = st.s.prox = st.s.aux = vec4(0.0);
 					st.s.key = vec4(-3.0); // (the wall: shown again from the wall's table)
 					continue;
 				}
-				st.s = anchor_state(vec2(x + 0.5, y + 0.5), v_now, v_from, q.key.z);
+				st.s = anchor_state(vec2(x + 0.5, y + 0.5), n_at, f_at, q.key.z);
 				if (full_key) {
 					st.s.key = q.key;
 				}

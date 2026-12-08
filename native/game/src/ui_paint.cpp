@@ -367,8 +367,8 @@ auto Ui::Impl::paint() -> void {
 	list.above = 0;
 	room_paint = 0;
 	rect_fill(Rect{ 0, 0, 1920, 1080 }, BACKGROUND);
-	room_paint = 1; // the room's paint, as the view lays it out (Stage 42)
-	rect_fill(ROOM, WALL);
+	rect_fill(ROOM, WALL); // (Stage 290: one colour, the panels' and the view's alike: the screen's own)
+	room_paint = 1; // the room's paint, as the view lays it out (Stage 42; Stage 290: the panels' as they are)
 	// the bench and its grid
 	// (each line a pixel's strip, on the pixel that a line a pixel wide on its whole coordinate is painted on: so
 	// the room seen closer is the same ruling larger, not one moved by half a pixel; Stage 42)
@@ -439,12 +439,7 @@ auto Ui::Impl::paint() -> void {
 		rect_fill(storage_thumb(), storage_scrolling ? INK : WALL_INK);
 	}
 	paint_room_overlays();
-	room_paint = 0;
-	if (zoomed()) {
-		// the room seen closer: what of it lies past its own part of the screen is not shown (Stage 42)
-		rect_fill(Rect{ 0, 0, 1920, ROOM.y }, BACKGROUND);
-		rect_fill(Rect{ ROOM.x + ROOM.w, ROOM.y, 1920 - ROOM.x - ROOM.w, 1080 - ROOM.y }, BACKGROUND);
-	}
+	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_screen_own();
 }
 
@@ -512,8 +507,15 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (rec.on) {
 		paint_recorder_bar(); // (Stage 234) recording a tutorial: its bar after the notebook's
 	}
-	if (zoomed()) {
-		button(view_rect(), text_of("%.1fx: whole", vw.scale), false, 15); // back to all of the room (Stage 42)
+	// (Stage 290) the view's buttons in its corner, its scale beside them
+	if (view_button_shown()) {
+		button(view_rect(), "whole", false, 15); // back to all of the bench (Stage 42)
+	}
+	if (fit_button_shown()) {
+		button(fit_rect(), "fit", false, 15); // back to the experiment's first view
+	}
+	if (view_button_shown() || fit_button_shown()) {
+		text((fit_button_shown() ? fit_rect().x : view_rect().x) - 46, VIEWED.y + 26, text_of("%.1fx", vw.scale), WALL_INK, 14);
 	}
 	text(1120, 40, clock_shown(seconds_of_ticks(view.ticks), speed), INK, 22);
 	// where the frame's budget holds the clock back (Stage 36): the speed it keeps
