@@ -116,3 +116,25 @@ TEST_CASE("converge: two sets of readings stand apart by their farthest reading,
 	read["dish uS/cm"] = lab::ConvergeReading{ 1e-17, 0.005, true };
 	CHECK(lab::converge_apart(ref, read) < 1e-6);
 }
+
+// (Stage 270, GAME_SPEC §13.19) each knob that changes a rate, off: the lab's guided steps read as short ones
+TEST_CASE("converge: with transport to a grain off, copper oxide in stirred and still acid for a minute in guided steps reads as at 1/120 s (Stage 270)") {
+	converges("rate.json", R"([{"do": "knob", "id": "kinetics.transport", "on": false}, {"do": "stir", "vessel": "stirred", "on": true}, {"do": "wait", "seconds": 60}])",
+			{ 1.0 / 120.0, 0.0 });
+}
+
+TEST_CASE("converge: with a first crystal's barrier off, the seed bench's clear solutions give up their excess at once, and a minute on read in guided steps as at 1/120 s (Stage 270)") {
+	converges("seed.json", R"([{"do": "knob", "id": "kinetics.nucleation", "on": false}, {"do": "stir", "vessel": "stirred", "on": true}, {"do": "wait", "seconds": 60}])",
+			{ 1.0 / 120.0, 0.0 });
+}
+
+TEST_CASE("converge: with crystals bred by stirring off, the seed bench's stirred seed grows alone, two minutes in guided steps as at 1/120 s (Stage 270)") {
+	converges("seed.json",
+			R"([{"do": "knob", "id": "kinetics.secondary", "on": false}, {"do": "tip", "species": "copper_sulfate_pentahydrate", "from": "seed2", "to": "stirred", "all": true}, {"do": "stir", "vessel": "stirred", "on": true}, {"do": "wait", "seconds": 120}])",
+			{ 1.0 / 120.0, 0.0 });
+}
+
+TEST_CASE("converge: with bubbles stirring off, magnesium in the hydrogen bench's acid for half a minute in guided steps reads as at 1/120 s (Stage 270)") {
+	converges("hydrogen_volume.json", R"([{"do": "knob", "id": "kinetics.bubbling", "on": false}, {"do": "tip", "species": "magnesium", "from": "jar", "to": "flask", "all": true}, {"do": "wait", "seconds": 30}])",
+			{ 1.0 / 120.0, 0.0 });
+}

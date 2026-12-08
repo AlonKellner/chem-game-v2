@@ -1,12 +1,21 @@
 {
 	"format": "chem-knobs/1",
-	"note": "The physics knobs (GAME_SPEC §13.19, Stage 269; docs/roadmap/FEATURE_KNOBS.md): each phenomenon on, or off as an ideal limit, never a deletion. A bench's \"knobs\" and an item's set one off ({\"loss.room\": false}); an item's own over its bench's, the bench's over on. Each entry: its id, its code in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. Text for a reader: no number here is data.",
+	"note": "The physics knobs (GAME_SPEC §13.19, Stages 269, 270; docs/roadmap/FEATURE_KNOBS.md): each phenomenon on, or off as an ideal limit, never a deletion. A bench's \"knobs\" and an item's set one off ({\"loss.room\": false}); an item's own over its bench's, the bench's over on. Each entry: its id, its code in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. Text for a reader: no number here is data.",
 	"knobs": [
 		{"id": "loss.room", "code": "H1", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "heat lost to the room", "off": "an adiabatic outside: nothing of a vessel's heat crosses to the room or its air, by its wall, its mouth or its contents"},
 		{"id": "stir.heat", "code": "H7", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a stirrer's heat", "off": "mixing without heat: a stirrer turns its liquid, and none of its work warms it"},
 		{"id": "exchange.diffusion", "code": "M4", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "diffusion at the mouth", "off": "no diffusion through an open mouth: nothing evaporates to the room by it"},
 		{"id": "exchange.buoyancy", "code": "M5", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "buoyant exchange at the mouth", "off": "no buoyant exchange through an open mouth: a light gas stays in, the room's air stays out"},
 		{"id": "pump.efficiency", "code": "W2", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a pump's losses", "off": "an ideal pump: its work is the gas's compression, no more"},
-		{"id": "safety.burst", "code": "W3", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "glass bursting", "off": "unbreakable glass: a sealed vessel holds any pressure (a stopper still pops)"}
+		{"id": "safety.burst", "code": "W3", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "glass bursting", "off": "unbreakable glass: a sealed vessel holds any pressure (a stopper still pops)"},
+		{"id": "kinetics.transport", "code": "K2", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "transport to a grain", "off": "infinitely fast transport: a grain grows or dissolves at its surface's own rate, stirred or not"},
+		{"id": "kinetics.nucleation", "code": "K3", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a first crystal's barrier", "off": "no barrier: a supersaturated solution with none of its crystals makes its first at once (no supersaturation, no supercooling)"},
+		{"id": "kinetics.secondary", "code": "K4", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "crystals bred by stirring", "off": "stirring breeds no crystals: what grows, grows on the crystals there"},
+		{"id": "kinetics.bubbling", "code": "K5", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "bubbles stirring", "off": "the gas a vessel's reactions make stirs nothing as it rises"},
+		{"id": "mixing.column", "code": "M1", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "layers in a vessel", "off": "well mixed: a vessel's liquids that mix are one layer at one temperature (liquids that do not mix still part)"},
+		{"id": "mixing.diffusion", "code": "M2", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "diffusion between layers", "off": "nothing dissolved crosses between a vessel's layers, nor its sides, by diffusion (they still merge, and mix by stirring)"},
+		{"id": "mixing.jet", "code": "M3", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a pour's stream", "off": "a pour lands as a layer on the surface, its stream entraining nothing"},
+		{"id": "mixing.settling", "code": "M7", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "grains settling", "off": "grains settle at once: what the stirring does not hold up lies on the floor"},
+		{"id": "mixing.sides", "code": "M8", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a split vessel's sides rejoining", "off": "a vessel split by its rods or a divider keeps its sides apart, alike or not, its rods taken out"}
 	]
 }

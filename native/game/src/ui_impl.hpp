@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/knobs.hpp"
 #include "lab/drops.hpp"
 #include "chem/math.hpp"
 #include "lab/stream.hpp"
@@ -529,6 +530,9 @@ struct Ui::Impl {
 	void set_rule(const std::string &key);
 	// (Stage 269, §13.19) a knob of the bench's set from the panel, as a rule is; what both leave the screen's bench and level
 	void set_knob(const std::string &id);
+	// (Stage 270) the knobs' group the settings and the inspector show (knobs::GROUP_IDS), one at a time
+	std::string knob_group = "heat";
+	bool knob_shown(const knobs::Def &d) const { return knobs::group_of(d) == knob_group; }
 	void rules_taken(const LevelView &level);
 	bool settings_press(float x, float y);
 	bool type_settings(Ui::Key key, uint32_t codepoint);

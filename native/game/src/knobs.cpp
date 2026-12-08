@@ -1,4 +1,4 @@
-// The physics knobs' catalogue (GAME_SPEC §13.19, Stage 269): lab/knobs.hpp.
+// The physics knobs' catalogue (GAME_SPEC §13.19, Stages 269, 270): lab/knobs.hpp.
 #include "lab/knobs.hpp"
 
 #include "lab/knobs_data.hpp"
@@ -25,6 +25,11 @@ const Def *find(std::string_view id) {
 		}
 	}
 	return nullptr;
+}
+
+std::string group_of(const Def &d) {
+	const char letter = d.code.empty() ? '\0' : d.code.front();
+	return letter == 'H' ? "heat" : letter == 'K' ? "kinetics" : letter == 'M' ? "mixing" : letter == 'W' ? "mechanics" : "";
 }
 
 bool read(const nlohmann::json &j, Settings &out, std::string &why) {
