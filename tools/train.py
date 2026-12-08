@@ -654,7 +654,38 @@ def settle(tip, main_tip, carried, names, local, state, url, ref):
     return conduct_once(first)
 
 
-def conduct(args=None):
+# (Stage 334) the modules the conductor runs in its own process (the rest it starts afresh each time)
+OWN_TOOLS = ("train.py", "land.py")
+
+
+def tools_print(root=None):
+    """(Stage 334) The conductor's own tools as they stand in ROOT (its checkout, which a land moves): {name: hash}."""
+    import hashlib
+    root = root or os.path.join(ROOT, "tools")
+    got = {}
+    for name in OWN_TOOLS:
+        try:
+            got[name] = hashlib.sha256(open(os.path.join(root, name), "rb").read()).hexdigest()
+        except OSError:
+            got[name] = None
+    return got
+
+
+def tools_moved(started, now):
+    """(Stage 334) The conductor's own tools that changed since it started: [name]. A conductor ran the tools it
+    started with for as long as the queue held a branch (2026-12-08: from 17:12 on, four lands of Stages 307-310 on
+    main and none of them run by the trains after them)."""
+    return [n for n in OWN_TOOLS if started.get(n) != now.get(n)]
+
+
+def again(script=None, execv=None):
+    """(Stage 334) The conductor started again on its checkout's tools, in this process (its log, its session)."""
+    script = script or os.path.abspath(__file__)
+    (execv or os.execv)(sys.executable, [sys.executable, "-I", script, "conduct"])
+
+
+def conduct(args=None, restart=None):
+    started = tools_print()
     lock = open(os.path.join(L.cache_dir(), "conductor.lock"), "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -688,6 +719,12 @@ def conduct(args=None):
             time.sleep(STOP_RETRY_S)
             continue
         last_error = ""
+        moved = tools_moved(started, tools_print())
+        if moved:  # (Stage 334) main's tools changed under it (a land, its own or another's): the next train on them
+            log(f"main's {', '.join(moved)} changed: the conductor starts again on them")
+            lock.close()  # (the lock let go: the new process takes it)
+            (restart or again)()
+            return 0
         if landed is None:
             continue
     return 0
@@ -1086,6 +1123,19 @@ def self_test():
     finally:
         globals().update(saved)
         L.out = saved_out
+    # (Stage 334) the conductor's own tools by their content: a change of one is a change
+    with tempfile.TemporaryDirectory() as d:
+        for n in OWN_TOOLS:
+            open(os.path.join(d, n), "w").write(n)
+        first = tools_print(d)
+        assert tools_moved(first, tools_print(d)) == []
+        open(os.path.join(d, "land.py"), "w").write("changed")
+        assert tools_moved(first, tools_print(d)) == ["land.py"]
+        os.unlink(os.path.join(d, "train.py"))
+        assert tools_moved(first, tools_print(d)) == ["train.py", "land.py"]
+    ran = []
+    again("/x/train.py", execv=lambda exe, argv: ran.append(argv))
+    assert ran == [[sys.executable, "-I", "/x/train.py", "conduct"]], ran
     # (Stage 318) a stopped train said at every make: an old queue with no conductor; not a young one, not one conducted
     with contextlib.redirect_stderr(io.StringIO()):
         q = [{"branch": "stage-299", "at": 1000}]
@@ -1134,6 +1184,27 @@ def self_test():
                 q.items = enqueued([], {"branch": "stage-9", "tip": L.out("rev-parse", "HEAD"), "at": 1})
             with contextlib.redirect_stdout(io.StringIO()):
                 assert conduct() == 0  # (two different errors: each tried again)
+            # (Stage 334) main's tools changed by a train: the conductor starts again on them, its lock let go; not
+            # where they did not
+            del flaky, errs  # (their raised errors' tracebacks hold that conductor's frame, and its lock)
+            import gc
+            gc.collect()
+            prints = iter([{"train.py": "a", "land.py": "b"}, {"train.py": "a2", "land.py": "b"}])
+            saved_print = globals()["tools_print"]
+            globals()["tools_print"] = lambda root=None: next(prints)
+            globals()["conduct_once"] = lambda entries: ["stage-9"]
+            with Queue() as q:
+                q.items = enqueued([], {"branch": "stage-9", "tip": L.out("rev-parse", "HEAD"), "at": 1})
+            restarted = []
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as said:
+                    assert conduct(restart=lambda: restarted.append(1)) == 0
+            finally:
+                globals()["tools_print"] = saved_print
+            assert restarted == [1] and "train.py changed" in said.getvalue(), (restarted, said.getvalue())
+            lock = open(os.path.join(L.cache_dir(), "conductor.lock"), "w")
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # (let go: a new conductor takes it)
+            lock.close()
         finally:
             globals()["conduct_once"], globals()["STOP_RETRY_S"] = saved_once, saved_retry
             if saved_dir is None:

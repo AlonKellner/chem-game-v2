@@ -10,6 +10,14 @@
   - **Read while the view moves**: past the screen's edge the resample pass reads its place's table, so the wall's
     ruling runs on instead of stopping at the edge. `cg_optics::wall_tiles`; the Godot host puts them after the wall's
     own table in its buffer.
+## 0.334.0 (2026-12-08, Stage 334; the land train's conductor starts again on main's tools when a land changes them)
+
+- `docs/TDD_334_CONDUCTOR_RELOADS.md`. Tooling alone: every digest, record and session as it was.
+  - After each train the conductor compares `tools/train.py` and `tools/land.py` in the main checkout with those it
+    started on; where one changed, it starts again on them in its own process (its lock let go, its log kept).
+  - Found: the conductor started at 17:12 on 2026-12-08 ran every train until the evening on Stage 306's tools, though
+    Stages 307-310 landed on main meanwhile: none of their changes to the train ran.
+
 ## 0.331.0 (2026-12-08, Stage 331; the side screens' moving pictures judged)
 
 - `docs/TDD_331_SIDE_PAN_CHECK.md` (GAME_SPEC §12.3). Every digest, record and session as it was: the Godot host's
