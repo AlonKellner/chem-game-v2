@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 305; CI's gates run what a change reaches)
+## 0.318.3 (2026-12-08, Stage 305; CI's gates run what a change reaches)
 
 - `docs/TDD_305_CI_REACH.md`. Tooling only: every digest, record and session as it was.
   - **CI keys an entry by what it reaches.** Since Stage 191 CI's gates keyed every entry by its binary
