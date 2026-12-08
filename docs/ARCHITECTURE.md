@@ -653,6 +653,9 @@ paragraph: a line break inside one reads as a space.
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in
   `versioned_texts` and a land alone); `tools/train.py`'s `gates` (the local tier on a thread beside `ci_gate`, whose
   `stop` ends its wait) and `cancel_run`.
+- (Stage 309, `docs/TDD_309_STACKED_TRAINS.md`) `tools/train.py`'s `scratch_dir(n)`, `train_ref(n)`, `prepare`,
+  `Gating`, `unstacked`, `newer_entries`, `settle` (`conduct_once`'s verdict acted on), `LAND_STACK`, `STACK_POLL_S`;
+  `gates`' and `ci_gate`'s `ref` and `halt`; `tools/ci.py`'s `TRAIN_REFS`.
 - (Stage 308, `docs/TDD_308_CI_SHAPE.md`) `tools/gate_cache.py`'s `ANY_LEVEL` (`GATE_ANY_LEVEL`) in `passed`,
   `median_costs` (`GATE_PLAN_COST`) in `plan_costs`; `main.yml`'s two queues; `gate.yml`'s ccache buckets and plan
   settings; two lines of `tools/ci/main_only.txt`.

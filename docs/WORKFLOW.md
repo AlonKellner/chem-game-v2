@@ -219,6 +219,10 @@ repository.
   --most`): a wait that would pass CI's finish is refused, at once or as it grows, and the train goes to CI (the user:
   the local queue never longer than CI's run). Main's full gate runs after the land on CI, as for every land.
   `LAND_HERE=0`: CI always.
+- (Stage 309) **A second train stacks on the first.** While a train is gated, the branches queued since are made a
+  train on its tip (`.claude/worktrees/train2`, `land/train2`) and gated at once; it lands after the first, on its
+  tip. Where the first does not land, the stacked train's wait ends, its CI run is cancelled and its branches are
+  queued again (a hint in their records). One stacked train at most, gated on CI alone (never Stage 307's gate here beside the first's); `LAND_STACK=0` one at a time.
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
   a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
