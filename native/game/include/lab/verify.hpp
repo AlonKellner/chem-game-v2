@@ -30,6 +30,13 @@ struct Pupil {
 	// (Stage 229) the screen's seconds its frames passed: what a person waits through
 	double screen_s = 0.0;
 	void frame(double seconds);
+	// (Stage 299) follow_through ends once this step has passed (-1: the whole run)
+	int last_step = -1;
+	// (Stage 299) where the play stands, between steps ("chem-verify-point/1": the screen's resume point, what its frames
+	// owe, the screen's seconds), and the play set there (refused, with why: nothing is set); a strict run goes on from
+	// one digest for digest
+	std::string point() const;
+	bool from_point(std::string_view text, std::string &why);
 
 	// the bench and the tutorial as text; null, with why, where either is refused
 	static std::unique_ptr<Pupil> open(std::string_view bench, std::string_view tutorial, bool strict, std::string &why);
@@ -94,6 +101,12 @@ struct VerifyOptions {
 	std::function<void(const std::string &)> progress;
 	// (Stage 240) the strict run's lab as it ended kept (VerifyRun::end): the author's report reads its truths there
 	bool keep_end = false;
+	// (Stage 299) a strict run in parts: told each step's point as it passes (its index, the golden lines so far, the
+	// point); begun from a point (`from`: its lines go on from the point's), and ended once `last_step` has passed (a
+	// part: no report line, no end's checks)
+	std::function<void(int step, int lines, const std::string &point)> on_point;
+	std::string from;
+	int last_step = -1;
 };
 
 struct VerifyRun {
@@ -110,6 +123,9 @@ struct VerifyRun {
 	// (Stage 204) its golden record (the strict run's, asked for): a line a step ({"i", "do", "step", "digest"}) and its
 	// readings (lab/record.hpp's lines), the last line the report's
 	std::vector<std::string> digests, readings;
+	// (Stage 299) a part of a strict run (VerifyOptions::from, last_step): its lines the golden record's from first_line
+	bool part = false;
+	int first_line = 0;
 	// (Stage 240) the strict run's lab as it ended, asked for (VerifyOptions::keep_end) and played through
 	std::shared_ptr<const Lab> end;
 };
@@ -130,6 +146,7 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 // (Stage 204) a run's golden record against the one kept (its digests' and its readings' texts, a line each): 0 the
 // same digest for digest; 3 a digest moved with every reading within its resolution of the record's (the outcome as
 // it was); 1 a reading beyond it, or records not to be compared (a step more or less). `report`: what moved, to read.
+// (Stage 299) a part's lines against the record's own lines, from its first.
 int golden_compare(const VerifyRun &run, std::string_view digests, std::string_view readings, std::string &report);
 // the record's texts as files hold them
 std::string golden_text(const std::vector<std::string> &lines);
