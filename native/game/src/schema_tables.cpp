@@ -1146,6 +1146,7 @@ const Object &play() {
 			K("mark", STRING).d("its frames' name"),
 			K("do", OBJECT).of_(command()).d("(Stage 42) a lab command at its start"),
 			K("zoom", NUMBER).d("the view zoomed by this each frame"),
+			K("pan", ARRAY).el(NUMBER).len(2).d("(Stage 330) [dx, dy]: the view moved by these pixels of the screen each frame"),
 			K("rest", BOOL).d("(Stage 187) its frames begin once the view is at rest, the frames before unmarked"),
 			K("shot", STRING).d("a picture's name, at its end"),
 			K("type", STRING).d("(Stage 58) text typed at its end"),

@@ -33,6 +33,11 @@ written under a lock, so gates in several worktrees share what passed.
       (--local S, Stage 210: this machine's share, `make quick`'s: what fits S seconds of N cores runs here, the
       cheapest first; the rest is named in BUILD_DIR/Testing/local_rest.txt and its remote run said, or started with
       LOCAL_REST=remote: tools/remote.py)
+  gate_cache.py ctest BUILD_DIR [the selection's options] --estimate-out FILE [--cores C] [--shards N] [--ci-cores K]
+      (Stage 307) what the run would hold, nothing run, as JSON: entries, cost_s (their seconds summed), here_s (its
+      makespan on C cores here), longest_s (its longest fixture group), ci_shards and ci_shard_s (its longest shard as
+      the plan cuts it for N runners of K cores, this machine's seconds). GATE_LEAVE=FILE (any run): FILE's entries,
+      and what needs their fixtures, left to main's gate (tools/ci/main_only.txt)
   gate_cache.py ctest BUILD_DIR [the selection's options] --plan-out PLAN --shards N [--cores C]
       (Stage 192: N at most, as few as hold the work at about GATE_SHARD_S, 240, seconds a shard)
       (Stage 191) what the run would run, in N shards for CI (shard_plan: whole fixture groups, the longest first,
@@ -411,6 +416,13 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     for t in listing["tests"]:
         labels = next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
         ident[t["name"]] = next((l for l in labels if l.startswith("case:")), t["name"])
+    # (Stage 307) GATE_LEAVE=FILE: a land's gate leaves those entries, and every entry that needs a fixture one of them
+    # sets up, to main's full gate (tools/ci/main_only.txt, as CI's land gate does: tools/remote.py share --leave)
+    left_main = set()
+    if os.environ.get("GATE_LEAVE"):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import remote
+        left_main = remote.mac_closure(listing, remote.mac_patterns(os.environ["GATE_LEAVE"]))
     measured = [(costs_for(f), most) for f, most in limits if most > 0]
     too_long = lambda name: any(m.get(name, 0.0) > most for m, most in measured)
     left = []
@@ -439,6 +451,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     for t in listing["tests"]:
         name = t["name"]
         if regex and not re.search(regex, name):
+            continue
+        if name in left_main:
             continue
         if measured and (too_long(name) or
                          any(f in gone for f in ({p["name"]: p["value"] for p in t.get("properties", [])}.get("FIXTURES_REQUIRED", []) or []))):
@@ -477,6 +491,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
     print(f"gate_cache: {len(run)} ctest entries to run, {len(skipped)} unchanged since they passed"
           + (f" at the {LEVEL} level" if use_cache else " (cache off)") + f" ({os.path.basename(build)})"
           + (f"; {by_reach} keyed by what they reach" if by_reach else "")
+          + (f"; {len(left_main)} left to main's gate ({os.path.basename(os.environ['GATE_LEAVE'])})" if left_main else "")
           + (f"; {len(left)} left to the full gates, each over its limit ("
              + ", ".join(f"{most:g} s in {f if os.path.sep not in f else os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(f))))}" for f, most in limits) + ")"
              if left else ""), flush=True)
@@ -746,6 +761,28 @@ def write_plan(path, chosen, shards, cores):
     return 0
 
 
+def estimate(chosen, cores, ci_shards, ci_cores):
+    """(Stage 307) What a run of CHOSEN would hold, nothing run: its entries, their seconds summed, its makespan here on
+    CORES (one shard: the plan's rule, fixture groups whole), its longest group, and its longest shard on CI (as the
+    plan cuts it for CI_SHARDS runners of CI_CORES, this machine's seconds)."""
+    kind = os.path.basename(chosen.build)
+    cost = plan_costs(chosen, kind)
+    processors = {}
+    for t in chosen.listing["tests"]:
+        try:
+            processors[t["name"]] = int(props_of(t).get("PROCESSORS", 1))
+        except (TypeError, ValueError):
+            processors[t["name"]] = 1
+    groups = fixture_groups(chosen.listing, chosen.run)
+    _, here = shard_plan(groups, cost, processors, 1, max(cores, 1)) if groups else ([], [0.0])
+    longest = max((sum(cost[n] for n in g) for g in groups), default=0.0)
+    shards = shards_needed(groups, cost, processors, ci_shards, ci_cores) if groups else 0
+    _, ci = shard_plan(groups, cost, processors, shards, ci_cores) if groups else ([], [0.0])
+    return {"entries": len(chosen.run), "cost_s": round(sum(cost.values()), 1),
+            "here_s": round(max(here[0], longest), 1), "longest_s": round(longest, 1),
+            "ci_shards": shards, "ci_shard_s": round(max(ci), 1)}
+
+
 def run_plan(build, path, index, jobs, results_out):
     """(Stage 191) One shard of a plan, on a kit of the tree the plan was made on: its binaries, its environment and
     its level checked against the plan's (a key is a promise about them), then its entries run and recorded."""
@@ -989,7 +1026,14 @@ def main(argv):
         jobs, regex, args = int(os.environ.get("SLOTS_HELD") or 0) or os.cpu_count() or 4, None, argv[2:]
         limits, budget, cover, local = [], 0.0, False, 0.0
         plan_out, shards, cores, plan_in, index, results_out = None, 0, 3, None, None, None
+        estimate_out, ci_cores = None, 4
         while args:
+            if args[0] == "--estimate-out":  # (Stage 307)
+                estimate_out, args = args[1], args[2:]
+                continue
+            if args[0] == "--ci-cores":
+                ci_cores, args = int(args[1]), args[2:]
+                continue
             if args[0] == "--plan-out":
                 plan_out, args = args[1], args[2:]
             elif args[0] == "--shards":
@@ -1027,6 +1071,12 @@ def main(argv):
                 print("--plan needs --index")
                 return 2
             return run_plan(argv[1], plan_in, index, jobs, results_out)
+        if estimate_out is not None:
+            got = estimate(select(argv[1], jobs, regex, use_cache, limits, budget, cover), cores, shards or 8, ci_cores)
+            with open(estimate_out, "w") as f:
+                json.dump(got, f)
+            print("gate_cache: estimate " + json.dumps(got), flush=True)
+            return 0
         if plan_out is not None:
             return write_plan(plan_out, select(argv[1], jobs, regex, use_cache, limits, budget, cover), max(shards, 1), cores)
         return ctest(argv[1], jobs, regex, use_cache, limits, budget, cover, results_out, local)

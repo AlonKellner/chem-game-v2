@@ -18,6 +18,28 @@
       table's.
     - `freezing_ideal`: the real water supercools; the ideal water freezes at 0 C.
     - `thermometer_ideal`: 10 s in 60 C water, 49 C real against 59.8 C ideal.
+## 0.330.1 (2026-12-08, Stage 307; a small train gated on this Mac)
+
+- `docs/TDD_307_LOCAL_LANDS.md`. Tooling only: every digest, record and session as it was.
+  - **A small train is gated here, CI not asked**, where what CI's full gate would run on it ends here within five
+    minutes and before CI's run would: its tree built warm (about a minute; CI's build 2-16 min where the game's code
+    changed), what it reaches estimated, nothing run first (`gate_cache.py --estimate-out`).
+  - **Never a local queue longer than CI's run** (the user's rule): the run takes the slots with CI's finish as its
+    bound (`slots.py run --estimate --most`); a wait past it goes to CI. `LAND_HERE=0`: CI always.
+
+## 0.330.0 (2026-12-08, Stage 330; no black while the view moves)
+
+- `docs/TDD_330_PAN_BLACK.md` (GAME_SPEC §12.3, "A view's change resamples the settled pixels"). Every digest,
+  record and session as it was: the Godot host's resample pass and a play's step alone.
+  - **The panels stay as they are while the view moves.** The resample pass wrote every pixel past the view
+    opaque. Where Supplies or the outbox shows only its own drawing the pass's pixel is clear, so at the first frame
+    of any pan it turned black. It is no longer written.
+  - **The room past what the screen held, from every view seen.** As the view starts to move, its pixels are folded
+    into the room's picture at 1x, whatever the view. A pan or zoom out shows that picture where some view showed
+    the room, else the bare wall. It had been kept only at 1x, which a lab no longer opens at (Stage 290), so it
+    showed black.
+  - **A play's `"pan"`** (`[dx, dy]` a frame) and `data/plays/pan.json`. A picture a play takes while the view moves
+    shows no more black than the last at rest, else `tools/play.gd` exits 1.
 
 ## 0.318.7 (2026-12-08, Stage 304; the stood tubes seen close: a closer view since Stage 290, not a slower pass)
 
@@ -31,6 +53,7 @@
     fitted views).
   - Open: `make pass-times`'s waited mode reads up to three times high after heavy frames since Stage 290, the frames
     themselves as they were.
+
 ## 0.318.6 (2026-12-08, Stage 301; a pair's two labs side by side, one pointer)
 
 - `docs/TDD_301_SHADOW_SIDES.md` (GAME_SPEC §13.20 Side by side; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). The
@@ -65,6 +88,7 @@
   - **On the way**: O2 now bounds a pixel by the light given off by heat too. A flame is pointed at only where
     nothing stands over it, so a crucible on a triangle above a flame is still the crucible.
   - **Roadmap**: Stages 319 (heat shimmer) and 320 (a flame spreading under a floor), at the user's request.
+
 ## 0.318.4 (2026-12-08, Stage 306; one gate per stage)
 
 - `docs/TDD_306_ONE_GATE.md`. Tooling and the workflow's text: every digest, record and session as it was.
@@ -86,6 +110,7 @@
   - **The map is fetched again.** `impact.yml` uploads the map apart from the cover (a few MB against 64); `make
     quick`'s fetch had timed out on both together since 2026-12-05, every time, unsaid. A failure is said now, and
     tried again in ten minutes; a map over two days old is said.
+
 ## 0.318.2 (2026-12-08, Stage 297; potassium sulfate and its acid salt: alum's film dries)
 
 - `docs/TDD_297_POTASSIUM_SULFATE.md` (GAME_SPEC §8, "A solution dried out", "One solver a simulation"; §9;
@@ -139,6 +164,7 @@
     `%.*f` to a formatter of doubles: on the Mac it read 0 places ("reads 12 mL"), on x86-64 Linux at times millions
     (one frame of minutes). Its places are now in its format; ctest `text_of_doubles` holds every `text_of` format
     to doubles. `verify_keys.*` each held to 900 s.
+
 ## 0.318.0 (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
 
 - `docs/TDD_318_TRAIN_STOPS.md`. Tooling only: every digest, record and session as it was.
