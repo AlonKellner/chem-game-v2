@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 299; a land's gate without its long tail)
+## 0.303.2 (2026-12-08, Stage 299; a land's gate without its long tail)
 
 - `docs/TDD_299_LAND_TAIL.md`. Tooling and tests: every digest, record and session as it was (alum's golden record
   made again with its points: the same, digest for digest).
