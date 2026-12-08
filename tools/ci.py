@@ -225,10 +225,13 @@ def lands_since(since):
     return out
 
 
-def classify(runs, lands):
-    """Each run's use: 'used', 'cancelled', or 'superseded' (a pre-land passed on a merge that never landed: a newer
-    pre-land on its branch before the land, or a branch not landed). RUNS: dicts with name, head_branch, conclusion,
-    created_at (ISO), id. LANDS: {branch: epoch}. -> {run id: use}"""
+def classify(runs, lands, on_main=lambda sha: False):
+    """Each run's use: 'used', 'cancelled', 'superseded' (a pre-land passed on a merge that never landed: a newer
+    pre-land on its branch before the land, a refresh after it, or a branch not landed that ran a newer one), or 'open'
+    (Stage 298: an unlanded branch's newest passed pre-land, which its land may still take). RUNS: dicts with name,
+    head_branch, head_sha, conclusion, created_at (ISO), id. LANDS: {branch: epoch}. ON_MAIN(sha): the commit is on
+    main. (Stage 298) A train's run (land/train) is its land's gate: used when it failed (it said why) or its commit
+    landed, superseded when it passed and did not (halved away, or main moved past it)."""
     def t(r):
         return time.mktime(time.strptime(r["created_at"], "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
     out = {}
@@ -240,24 +243,39 @@ def classify(runs, lands):
         out[r["id"]] = "used"
         if r.get("name") == "preland" and r.get("conclusion") == "success":
             branch = (r.get("head_branch") or "").removeprefix("land/")
+            if branch == "train":
+                if not on_main(r.get("head_sha", "")):
+                    out[r["id"]] = "superseded"
+                continue
             landed_at = lands.get(branch)
-            if landed_at is None or t(r) > landed_at:
-                out[r["id"]] = "superseded"  # (its branch not landed, or landed before: a refresh after the land)
+            if landed_at is not None and t(r) > landed_at:
+                out[r["id"]] = "superseded"  # (a refresh after the land)
                 continue
             if branch in last_ok:
                 out[last_ok[branch]] = "superseded"
             last_ok[branch] = r["id"]
+            if landed_at is None:
+                out[r["id"]] = "open"
     return out
+
+
+def on_main_of(ref="origin/main"):
+    """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main)."""
+    def on_main(sha):
+        return bool(sha) and subprocess.run(["git", "merge-base", "--is-ancestor", sha, ref], cwd=ROOT,
+                                            capture_output=True).returncode == 0
+    return on_main
 
 
 def usage(since, json_out=None):
     runs = [r for r in runs_since(since) if r.get("status") == "completed"]
     lands = lands_since(since)
-    use = classify(runs, lands)
+    use = classify(runs, lands, on_main_of())
     table = {}
     for i, r in enumerate(runs):
         jobs = jobs_of(r)
-        row = table.setdefault(r["name"], {"runs": 0, "minutes": 0.0, "mac": 0.0, "cancelled": 0.0, "superseded": 0.0})
+        row = table.setdefault(r["name"], {"runs": 0, "minutes": 0.0, "mac": 0.0, "cancelled": 0.0, "superseded": 0.0,
+                                           "open": 0.0})
         m = sum(j[1] for j in jobs)
         row["runs"] += 1
         row["minutes"] += m
@@ -266,7 +284,7 @@ def usage(since, json_out=None):
             row[use[r["id"]]] += m
         if i % 50 == 49:
             print(f"ci: usage: {i + 1} of {len(runs)} runs read", file=sys.stderr, flush=True)
-    total = {k: sum(row[k] for row in table.values()) for k in ("runs", "minutes", "mac", "cancelled", "superseded")}
+    total = {k: sum(row[k] for row in table.values()) for k in ("runs", "minutes", "mac", "cancelled", "superseded", "open")}
     n = max(1, len(lands))
     print(f"CI since {since}: {len(lands)} lands, {total['runs']} runs, {total['minutes'] / 60:.0f} runner-hours "
           f"({total['mac'] / 60:.1f} on macOS)")
@@ -276,7 +294,8 @@ def usage(since, json_out=None):
               f"{row['cancelled'] / 60:12.1f} {row['superseded'] / 60:13.1f}")
     waste = total["cancelled"] + total["superseded"]
     print(f"spent on nothing used: {waste / 60:.1f} runner-hours ({100 * waste / max(1, total['minutes']):.0f} %), "
-          f"{waste / n:.0f} runner-minutes a land")
+          f"{waste / n:.0f} runner-minutes a land; open branches' newest pre-lands (not yet landed): "
+          f"{total['open'] / 60:.1f} runner-hours")
     if json_out:
         json.dump({"since": since, "lands": len(lands), "workflows": table, "total": total}, open(json_out, "w"), indent=1)
     return 0
@@ -408,7 +427,17 @@ def self_test():
                     run(5, "preland", "land/stage-8", "success", "2026-12-06T10:00:00Z"),
                     run(6, "stage", "stage-9", "cancelled", "2026-12-06T10:00:00Z"),
                     run(7, "main", "main", "success", "2026-12-06T12:01:00Z")], {"stage-9": land})
-    assert use == {1: "superseded", 2: "used", 3: "used", 4: "superseded", 5: "superseded", 6: "cancelled", 7: "used"}, use
+    assert use == {1: "superseded", 2: "used", 3: "used", 4: "superseded", 5: "open", 6: "cancelled", 7: "used"}, use
+    # (Stage 298) a train's runs: landed used, passed and not landed superseded, failed used; an open branch's older
+    # pre-land superseded, its newest open
+    def srun(i, branch, conclusion, at, sha):
+        return dict(run(i, "preland", branch, conclusion, at), head_sha=sha)
+    use = classify([srun(1, "land/train", "success", "2026-12-06T10:00:00Z", "landed"),
+                    srun(2, "land/train", "success", "2026-12-06T10:30:00Z", "halved"),
+                    srun(3, "land/train", "failure", "2026-12-06T11:00:00Z", "red"),
+                    srun(4, "land/stage-8", "success", "2026-12-06T10:00:00Z", "m1"),
+                    srun(5, "land/stage-8", "success", "2026-12-06T11:00:00Z", "m2")], {}, lambda sha: sha == "landed")
+    assert use == {1: "used", 2: "superseded", 3: "used", 4: "superseded", 5: "open"}, use
     # (Stage 285) a train's stages from its merges since main, and each one's pre-land state joined
     assert train_stages(["Merge Stage 282: x (GAME_SPEC 0.1.0)", "Stage 282: GAME_SPEC 0.1.0", "Stage 289: main merged",
                          "Merge Stage 289: y", "Merge Stage 282: again"]) == [282, 289]
@@ -417,7 +446,8 @@ def self_test():
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         api = {"compare": {"commits": [{"commit": {"message": "Merge Stage 7: a"}}, {"commit": {"message": "Merge Stage 8: b"}}]},
-               "land/stage-7": {"workflow_runs": [{"id": 70}]}, "land/stage-8": {"workflow_runs": []}}
+               "land/stage-7": {"workflow_runs": [{"id": 70}]}, "land/stage-8": {"workflow_runs": []},
+               "land/train": {"workflow_runs": [{"id": 90}, {"id": 91}]}}
 
         def lookup(path):
             return next(v for k, v in api.items() if k in path)
@@ -429,7 +459,16 @@ def self_test():
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("t", "release", d, lookup, fetch, joined.append)
-        assert got == ([7, 8], [(7, 70)]) and joined == [[os.path.join(d, "70", "gate_cache.json")]], (got, joined)
+        assert got == ([7, 8], [(7, 70), ("train", 90), ("train", 91)]), got
+        assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, 90, 91)]], joined
+    with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
+        api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
+               "land/train": {"workflow_runs": [{"id": 92}]}}
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append)
+        assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
     print("ci: self-test ok")
     return 0
 
@@ -444,9 +483,15 @@ def train_stages(messages):
     return out
 
 
-def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None):
+RECENT_TRAINS = 2  # (Stage 298) the newest passed trains whose states a land's gate starts from
+
+
+def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS):
     """(Stage 285) The train's pre-lands' gate states joined to this run's: (stages, [(stage, run)]). LOOKUP(path) the
-    API's JSON, FETCH(run, name, dir) an artifact downloaded, JOIN(files) the union (tests give their own)."""
+    API's JSON, FETCH(run, name, dir) an artifact downloaded, JOIN(files) the union (tests give their own).
+    (Stage 298) Every land's gate (a pre-land's too) also starts from the RECENT newest passed trains' states, found
+    as ("train", run): a land's gate right after another land ran again what that land had just passed, main's cache
+    not yet saved (the 296 train, tools alone, ran 95 runner-minutes on 294's code)."""
     r = os.environ.get("GITHUB_REPOSITORY") or repo()
     lookup = lookup or (lambda path: json.loads(gh("api", path)))
     fetch = fetch or (lambda run, name, d: gh("run", "download", str(run), "-R", r, "-n", name, "-D", d))
@@ -475,8 +520,20 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None):
         if os.path.exists(path):
             found.append((n, run))
             files.append(path)
-    print(f"ci: train-states: {len(stages)} stages, {len(found)} pre-lands' states: "
-          + ", ".join(f"Stage {n} (run {run})" for n, run in found), flush=True)
+    trains = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch=land/train&status=success&per_page={recent}")
+    for run in [w.get("id") for w in (trains.get("workflow_runs") or [])[:recent] if w.get("id")]:
+        d = os.path.join(outdir, str(run))
+        try:
+            fetch(run, f"gate-state-{tree}-full", d)
+        except Offline as e:
+            print(f"ci: train-states: the train run {run}'s state not had ({e})", flush=True)
+            continue
+        path = os.path.join(d, "gate_cache.json")
+        if os.path.exists(path):
+            found.append(("train", run))
+            files.append(path)
+    print(f"ci: train-states: {len(stages)} stages, {len(found)} states: "
+          + ", ".join(f"Stage {n} (run {run})" if n != "train" else f"a train (run {run})" for n, run in found), flush=True)
     if files:
         join(files)
     return stages, found
