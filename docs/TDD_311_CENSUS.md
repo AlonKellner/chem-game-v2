@@ -165,4 +165,4 @@ file passed under ASan on Linux (`make remote-check ASAN=1`).
 | 311.2 | `make census` (`tools/census.py`), the template, the host's series in tenths, its self-test | built |
 | 311.3 | The census on the GPU, every experiment; a GPU snapshot dated when taken | done (§3, §4) |
 | 311.4 | The GPU's fixed work split by pass (fizz) | done (§4) |
-| 311.5 | The user's look at the findings, and the choice of Stage 312 | awaiting |
+| 311.5 | The user's look at the findings, and the choice of Stage 312 | signed off ("Sign off and land 311, then start 312", 2026-12-08): 312 as §5 (1) |
