@@ -13,7 +13,7 @@ pictures, plus one play.
 | 331.1 | The check reads the side screens' moving flag while they are shown | Done |
 | 331.2 | `data/plays/shadow_pan.json`; the check put to the test with 330's panel bug put back | Done |
 | 331.2b | A moving picture with none at rest before it said (`UNHELD`); the false lead written up (§3) | Done |
-| 331.3 | The user's sign-off | Awaiting the user |
+| 331.3 | The user's sign-off | Done: signed off by the user 2026-12-08 ("Approved, land it") |
 
 ## 1. The gap
 
