@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
+## 0.303.0 (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
 
 - `docs/TDD_303_GOVERNOR_FALL.md` (GAME_SPEC §12.2, `O34`; the roadmap's T-GPU-4). The governor alone: every digest,
   record, session and golden as it was.
