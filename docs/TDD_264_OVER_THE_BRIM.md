@@ -215,6 +215,12 @@ Asked, the user chose the beads at the brim, as at a lip, and named the queueing
 
 ## Open
 
+- **The user's sign-off (2026-12-08)**, to refine in a later stage:
+  - *"The rivulet does not fall below the vessel after it reaches the bottom, and liquid is not visually reaching the
+    tray."* A vessel on the bench: its rivulet ends at its foot, where the lab gives its liquid to the spill (the tray's
+    cell); the tray draws no liquid yet (Stage 265, puddles), so nothing is seen past the foot.
+  - *"The rivulet can still flicker, especially when the incoming flow is high."* Not yet looked for at a high flow
+    (the tests hold a bottle's pour, up to 30 mL/s).
 - **The level rising late** (the user's second and third looks): not reproduced on the CPU or the GPU in the layers
   bench (above). A recording of it on the user's screen, and the vessel it was seen in.
 - **Speckle on a moving rivulet.** Its pixels are traced afresh every frame it moves, a few rays each; single
@@ -242,4 +248,4 @@ Asked, the user chose the beads at the brim, as at a lip, and named the queueing
 | 264.3 | The screen: the rivulet and the foot's drops; a person-paced test (a hand's pour past the brim, frame by frame). The bulge: Open | done |
 | 264.4 | Records; docs; the commit gate; play-ready; the pre-land; the user's first look (failed: fixed) | done |
 | 264.5 | The user's second look: beads at the brim, one speed and width, one body with the surface, a stream to a full vessel's brim; tests; records; the user's look | done ("generally better") |
-| 264.6 | The user's third look: a stopped length's top runs on from the surface (no jump); the layered delay looked for on the CPU and the GPU; drops on a rim at most 10 s apart, round the brim to the rivulet's way; the rivulet drawn about its brim's mean rate; records; the user's look | |
+| 264.6 | The user's third look: a stopped length's top runs on from the surface (no jump); the layered delay looked for on the CPU and the GPU; drops on a rim at most 10 s apart, round the brim to the rivulet's way; the rivulet drawn about its brim's mean rate; records; the user's look | done: signed off by the user (2026-12-08: "Approved, land 264 and proceed for now. However, it's still far from perfect and it'll need more refinement") |
