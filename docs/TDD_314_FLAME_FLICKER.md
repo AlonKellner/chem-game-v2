@@ -112,6 +112,19 @@ was: every digest, record and session.
     (`tools/shader_budget.json`);
   - the passes' compile (`tools/pass_budget.json`): RESAMPLE +8 % instructions (the harmonics in `thing_at`),
     SCREEN +2.3 % (the display).
+- Nearer closed, on the CPU against the truth: at 0.05 at most 1.1 (a pixel's L* swings by 46), at 0.15 at most 3.2.
+  The field's soot light over a cycle stays within 12 % of its mean at 0.05 and swings from 0.54 to 1.81 of it at
+  0.3.
+- On the GPU (`make pass-cost PLAY=data/plays/flicker.json`, `LAB_SHOTS`), M3 Pro at 1920 × 1080:
+  - a frame 6.1–7.3 ms, settled, puffing, near closed and wide open alike;
+  - at 0.3 a picture half a cycle on is a tall puff, then a short flame: 1,526 pixels apart by more than 8 of 255;
+  - near closed, 415 pixels; wide open, none (at most 3 of 255);
+  - two pictures a whole cycle apart are the same to the bit: the flicker is the clock's alone.
+- A play's picture is taken three frames after it is asked for, while the play goes on (`chem_lab.cpp`). So a shot
+  asked for sooner than that after the last one replaces it, and one before a change pictures what follows the
+  change. The play's shots are four frames apart or more, its puffs five: four at 120 Hz are half a cycle of 15 Hz.
+- Headless, each shot says "Parameter "t" is null" (there is no picture to read). Stage 313's `flames.json` does
+  the same: nothing of this stage's.
 
 ## Open
 
