@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.330.1 (2026-12-08, Stage 307; a small train gated on this Mac)
+
+- `docs/TDD_307_LOCAL_LANDS.md`. Tooling only: every digest, record and session as it was.
+  - **A small train is gated here, CI not asked**, where what CI's full gate would run on it ends here within five
+    minutes and before CI's run would: its tree built warm (about a minute; CI's build 2-16 min where the game's code
+    changed), what it reaches estimated, nothing run first (`gate_cache.py --estimate-out`).
+  - **Never a local queue longer than CI's run** (the user's rule): the run takes the slots with CI's finish as its
+    bound (`slots.py run --estimate --most`); a wait past it goes to CI. `LAND_HERE=0`: CI always.
+
 ## 0.330.0 (2026-12-08, Stage 330; no black while the view moves)
 
 - `docs/TDD_330_PAN_BLACK.md` (GAME_SPEC §12.3, "A view's change resamples the settled pixels"). Every digest,
