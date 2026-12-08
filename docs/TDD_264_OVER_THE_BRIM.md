@@ -160,6 +160,16 @@ Asked, the user chose the beads at the brim, as at a lip, and named the queueing
   of the wall within a quarter of each other; the held-up test holds the foot's stream drawn; the hand's test holds the
   stream's foot within 2 px of the brim.
 
+- **Records after main's Stage 256** (the humid room, which re-made every golden record). Git merged the record files
+  line by line with no conflict, so this branch's dumas, ksp, quota, separate and yield were each half main's, half its
+  own: four "moved beyond" on the runners, against neither run. Main's own build in its own tree reproduces them; in
+  this tree it did not, which found it. Main's records taken whole, then judged against this stage's build:
+  separate, quota and copper_cycle within resolution (7e-6 of one at most), re-made; yield the same; **dumas** (its
+  bath 778.4 g of water for 743.8, over its brim, and its notice from 681 s) and **ksp** (the second fill "type 20":
+  the burette's water 56.1 g for 61.7, the overflow's notice gone) beyond, as the user approved (2026-12-07), re-made
+  on that approval. The beads move dumas's trickle's readings (its notices) and nothing else. `pace_dumas` passes on
+  the pace re-made before; the person-paced times as kept (ksp 17 min for 18, dumas 33). Both sessions the same.
+
 ## Open
 
 - **The level rising late** (the user's second look): not reproduced in the per-pixel source on the CPU. If it is
