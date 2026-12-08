@@ -58,6 +58,12 @@ auto Lab::Impl::coat_end(size_t index) const -> CoatEnd {
 				lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : lift_on(o.kind, lift);
 			}
 		}
+		// (Stage 265, the user: "the rivulet ... stops near the bottom of the vessel, without falling further") and as high
+		// as its footprint stands over the floor (the plate's top the bench's last row's top): what reaches its foot falls
+		// from it to the floor, as from a foot held up
+		if (x.row >= 0) {
+			lift += std::max(static_cast<double>(rows - x.row - x.h), 0.0) * glass::square_cm();
+		}
 		out.lift_cm = lift > 0.0 ? lift : -1.0;
 		// (Stage 265) on the floor, under where its way ends: its right silhouette's foot
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
@@ -145,16 +151,25 @@ auto Lab::Impl::set_brims() -> void {
 			const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.coat), kelvin(x.coat));
 			const double neck = of.tension > 0.0 && of.density > 0.0 ? 100.0 * std::sqrt(of.tension / (of.density * 9.80665)) : 0.27;
 			Outflow o;
-			o.law = due / dt;
+			// (Stage 265) its last arrived, all its coat holds but what hangs at its foot already, to the last of it, as on the
+			// bench (a rounding's leftover kept on would be counted over its brim again a step on, and go round for ever)
+			const bool last = had && x.coat_runs.empty() && !(x.coat_owed_m3 > 0.0);
+			o.law = (last ? std::max(due, liquid_m3(x.coat) - x.foot.owed_m3) : due) / dt;
 			o.carried = 1.0;
 			o.rim_cm = neck;
 			o.bore_cm = 2.0 * neck;
+			o.edge = true;
 			aired(x.foot, x.id + "~foot", x.coat, o, x.coat, end.into, -1, end.lift_cm);
 			continue;
 		}
 		if (end.into.index < 0) {
 			continue;
 		}
+		// (Stage 265) set down from over something: what hung at its foot runs on with the rest (no longer reckoned apart,
+		// lest what comes over its brim later be taken for it)
+		due += x.foot.owed_m3;
+		x.foot.owed_m3 = 0.0;
+		x.foot.owed_began = -1;
 		const std::span<const Edge> edges = world().edges();
 		const bool as_is = x.coat_lands.index >= 0 && edges[static_cast<size_t>(x.coat_lands.index)].open && edges[static_cast<size_t>(x.coat_lands.index)].b == end.into;
 		if (!as_is) {

@@ -1060,6 +1060,7 @@ struct Lab::Impl {
 		double bore_cm = 1.0e3, rim_cm = -1.0;
 		double head_cm = 0.0, turn = 0.0;
 		const glass::Vessel *lip = nullptr;
+		bool edge = false; // (Stage 265) a wet edge's (a coat's foot's): its drop leaves RIM_DROP_S after it began, whatever it is, as a lip's
 	};
 	bool aired(Item &x, const Outflow &out, CellId from, int under);
 	// (Stage 264) the same of any account of the air (a coat's foot's): `name` its cell's, `liquid` the cell whose

@@ -259,3 +259,51 @@ TEST_CASE("puddles: drawn at a person's pace, each puddle lies on the floor's pl
 	CHECK(after >= 60);
 	CHECK_FALSE(ui->lab().failed());
 }
+
+// (the user's look, 2026-12-08: "The rivulet still doesn't reach the actual floor, it stops near the bottom of the vessel,
+// without falling further as a pour stream to hit the floor"; and the puddle "almost invisible": the pool's pancake, as
+// thick all across as its puddle, not a lens)
+TEST_CASE("puddles: a beaker standing a square over the floor and filled past its brim by hand: what runs down its outside falls from its foot to the plate, and lies there in a pancake as thick all along as its puddle (Stage 265)") {
+	auto ui = open();
+	frames(*ui, 30);
+	const Box plate = plate_of(ui->optics());
+	const Box a = box(ui->optics(), "a");
+	REQUIRE(plate.body >= 0);
+	REQUIRE(a.body >= 0);
+	MESSAGE("a's foot at " << a.foot() << " px, the plate's top at " << plate.y);
+	CHECK(plate.y - a.foot() > 20.0f); // (its footprint's bottom a square over the floor)
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:water", x, y));
+	REQUIRE(ui->locate("item:a", tx, ty));
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(tx, ty, true);
+	int falls = 0, reaches = 0;
+	Box pool;
+	for (int f = 0; f < 600; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene scene = ui->optics();
+		const Box s = box(scene, "a~footstream0");
+		if (s.body >= 0) {
+			++falls;
+			CHECK(s.y >= a.foot() - 5.0f); // (from its foot)
+			reaches += s.foot() >= plate.y - 2.0f ? 1 : 0;
+		}
+		const Box p = box(scene, "floor~0");
+		pool = p.body >= 0 ? p : pool;
+	}
+	MESSAGE("a stream from its foot drawn " << falls << " frames, down to the plate " << reaches << "; the puddle " << pool.w << " by " << pool.h << " px");
+	CHECK(falls > 30);
+	CHECK(reaches > 30);
+	// the puddle: on the plate, its height its thickness (no lens: its middle's height over its length's few rim pixels)
+	REQUIRE(pool.body >= 0);
+	const lab::LabView::PuddleView p = ui->lab().view().puddles.at(0);
+	const double px_cm = plate.w / (56.0 * 3.404);
+	CHECK(std::fabs(pool.foot() - plate.y) < 1.0f);
+	CHECK(pool.h == doctest::Approx(p.thick_cm * px_cm).epsilon(0.25));
+	CHECK_FALSE(ui->lab().failed());
+}

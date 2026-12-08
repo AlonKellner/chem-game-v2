@@ -376,6 +376,32 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		}
 	};
 	double exits = 0.0; // what leaves its vessel this step, m^3/s of the liquid itself
+	// (Stage 264) at a lip, a drop RIM_DROP_S on its way leaves whatever it is: so long at most between drops; (Stage 265)
+	// at a coat's foot as well, more coming or not (a foot held up over the floor lets the last of its coat go)
+	const bool timed = lip || o.edge;
+	const bool overdue = timed && x.owed_m3 > 0.0 && x.owed_began >= 0 && now - x.owed_began >= static_cast<int64_t>(RIM_DROP_S * TICKS_PER_SECOND);
+	// a drop leaves, whole (a long step's several together), or, on its way so long, what it is; at the speed its liquid
+	// was passed to it
+	const auto drop_leaves = [&](double drop) {
+		const double left = x.owed_m3 >= drop ? std::floor(x.owed_m3 / drop) * drop : x.owed_m3;
+		x.owed_m3 -= left;
+		x.owed_began = timed && x.owed_m3 > 0.0 ? now : -1;
+		exits = left / dt;
+		Item::Aloft a;
+		a.m3 = left;
+		a.all_m3 = left / x.drop_share;
+		a.began = a.ended = now;
+		a.drop = true;
+		a.head_cm = o.head_cm;
+		a.turn = o.turn;
+		if (lip && o.lip != nullptr) {
+			const stream::Exit exit = stream::lip(*o.lip, 1, o.turn, o.head_cm, 0.0);
+			a.cm_s = o.law / x.drop_share * 1.0e6 / (3.14159265358979323846 * exit.a0 * exit.b0);
+		}
+		a.falls = falls(0.0, a.cm_s);
+		made_of(a, left);
+		x.aloft.push_back(a);
+	};
 	if (o.law > 0.0) {
 		// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
 		const drops::Liquid of = drops::of(table(), world().snapshot_cell(liquid), kelvin(liquid));
@@ -402,34 +428,16 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			stream_leaves(leaves, leaves / x.drop_share, false);
 		} else {
 			x.drips_m3_s = o.law;
-			if (lip && !(x.owed_m3 > 0.0)) {
+			if (timed && !(x.owed_m3 > 0.0)) {
 				x.owed_began = now; // (Stage 264, the user 2026-12-08: a lip's drop begins, and is on its way to leaving)
 			}
 			x.owed_m3 += o.law * dt;
-			// (Stage 264) at a lip, a drop RIM_DROP_S on its way leaves whatever it is: so long at most between drops
-			const bool due = lip && x.owed_began >= 0 && now - x.owed_began >= static_cast<int64_t>(RIM_DROP_S * TICKS_PER_SECOND);
-			if ((x.owed_m3 >= drop || due) && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
-				// a drop leaves, whole (a long step's several together), at the speed its liquid was passed to it
-				const double left = x.owed_m3 >= drop ? std::floor(x.owed_m3 / drop) * drop : x.owed_m3;
-				x.owed_m3 -= left;
-				x.owed_began = lip && x.owed_m3 > 0.0 ? now : -1;
-				exits = left / dt;
-				Item::Aloft a;
-				a.m3 = left;
-				a.all_m3 = left / x.drop_share;
-				a.began = a.ended = now;
-				a.drop = true;
-				a.head_cm = o.head_cm;
-				a.turn = o.turn;
-				if (lip && o.lip != nullptr) {
-					const stream::Exit exit = stream::lip(*o.lip, 1, o.turn, o.head_cm, 0.0);
-					a.cm_s = o.law / x.drop_share * 1.0e6 / (3.14159265358979323846 * exit.a0 * exit.b0);
-				}
-				a.falls = falls(0.0, a.cm_s);
-				made_of(a, left);
-				x.aloft.push_back(a);
+			if ((x.owed_m3 >= drop || overdue) && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+				drop_leaves(drop);
 			}
 		}
+	} else if (o.edge && overdue && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+		drop_leaves(x.drop_m3 * x.drop_share); // (Stage 265) nothing more comes to a coat's foot: what hangs there leaves in its time
 	} else if (lip && x.owed_m3 > 0.0) {
 		// nothing passes over a lip: what stood out over it is drawn back behind it (at a tip, what hangs, hangs)
 		x.owed_m3 = x.drop_m3 > 0.0 ? std::max(x.owed_m3 - x.drop_m3 * x.drop_share * dt / LIP_BACK_S, 0.0) : 0.0;

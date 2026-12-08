@@ -476,7 +476,10 @@ TEST_CASE("over the brim: a trickle over a brim leaves a drop at most every 10 s
 	for (int s = 0; s < static_cast<int>(240.0 / tick_s); ++s) {
 		const double t = s * tick_s;
 		if (!stopped && t >= 150.0) {
+			// (its trickle stopped: the burner taken away, and some poured off, since as it warms back to the room it would
+			// let its expansion over still, Stage 265)
 			must(*ui, R"({"do": "unheat", "burner": "burner"})");
+			must(*ui, R"({"do": "pour", "from": "dish", "to": "cold", "ml": 2})");
 			stopped = true;
 			stopped_at = t;
 		}
@@ -508,6 +511,7 @@ TEST_CASE("over the brim: a trickle over a brim leaves a drop at most every 10 s
 	CHECK(most <= drop * 1.001);
 	CHECK(backward == 0);
 	CHECK(d.coat_hangs_ml == 0.0); // (nothing hangs on, its trickle stopped 90 s before)
+	CHECK(d.foot_aloft.empty());	 // (nor falls from its foot, held up a square over the floor: Stage 265)
 }
 
 // (the user, 2026-12-08: drops on a rim, "overflow or pour", leave at most 10 s apart) A vessel turned to the least tilt at

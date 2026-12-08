@@ -594,13 +594,46 @@ auto Ui::Impl::compose() -> void {
 				merging[static_cast<size_t>(m.into)] = &m;
 			}
 		}
-		// a puddle's body: its matter as a vessel's, its pancake as a blob on the floor
+		// a puddle's body: its matter as a vessel's; its shape the pool's (lab/surface.hpp), a pancake as thick as its puddle
+		// all across and closed at its rim (the user, 2026-12-08: as a vessel's pool, not a lens): a stream's shape along
+		// the floor, its section as deep as its round and as high as its thickness, drawn on at no narrowing (`draws`
+		// endless: a stream's thread never forms), its ends its own noses. No thinner than a pixel and a tenth.
 		const auto pancake = [&](const LabView::PuddleView &p, const std::string &id, const LayerView &made) {
+			if (stream_tubes.size() >= stream_tubes.capacity() || streams.size() >= streams.capacity() || !(p.radius_cm > 0.0)) {
+				return;
+			}
 			ItemView v;
 			v.id = id;
 			v.celsius = made.celsius;
 			v.liquid_ml = made.liquid_ml;
-			blob(v, id, p.x_cm, 0.5 * p.thick_cm, 1.0, 0.0, p.radius_cm, p.radius_cm, 0.5 * p.thick_cm, 0, &made);
+			const double half = std::max(0.5 * p.thick_cm, 0.55 / ppc);
+			const tubing::Point points[2] = { tubing::Point{ p.x_cm - p.radius_cm, half }, tubing::Point{ p.x_cm + p.radius_cm, half } };
+			OpticsTube tube;
+			tube.path = tubing::plane_path(points, 0.0);
+			tube.stream.a0 = p.radius_cm;
+			tube.stream.b0 = half;
+			tube.stream.head = 1.0;
+			tube.stream.draws = 1.0e9;
+			tube.stream.leaves = 0.0;
+			trace::Shape tried;
+			if (!tube.path.good() || !trace::stream(tube.path, tube.stream, tried)) {
+				return;
+			}
+			tube.bore = 0.02 * tried.bore;
+			OpticsTube::Slug all;
+			all.to = tube.path.length();
+			all.liquid = true;
+			tube.slugs.push_back(all);
+			stream_tubes.push_back(std::move(tube));
+			streams.push_back(of_stream(v, id, false, STREAM_PI * p.radius_cm * p.radius_cm * 2.0 * half, &made));
+			OpticsBody body;
+			body.item = &streams.back();
+			body.tubing = &stream_tubes.back();
+			body.x = BENCH.x;
+			body.y = bench_foot;
+			body.layer = 0;
+			body.apart = true;
+			bodies.push_back(body);
 		};
 		// a puddle on its way from `was` to `is`, `u` of the way: its place and size, and its matter's concentrations
 		const auto between = [](const LabView::PuddleView &was, const LabView::PuddleView &is, double u) {
