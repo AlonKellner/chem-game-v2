@@ -120,6 +120,38 @@ auto Ui::Impl::composed(LabView made, const std::string &query, const std::strin
 }
 
 auto Ui::Impl::refresh() -> void {
+	// (Stage 301, GAME_SPEC §13.20) a pair's other lab's face, kept in step with the lab shown; the pair ended, the real
+	// lab's face shown, side by side no more
+	const bool paired = lab && lab->ideal() != nullptr;
+	if (paired && !faced) {
+		other_face = Face{};
+		other_face.ideal_shown = !ideal_shown;
+		faced = true;
+	} else if (!paired && faced) {
+		show_sides(false);
+		if (ideal_shown) {
+			swap_face();
+		}
+		other_face = Face{};
+		faced = false;
+	}
+	ideal_shown = ideal_shown && paired;
+	refresh_face();
+	if (faced) {
+		swap_face();
+		refresh_face();
+		swap_face();
+	}
+	if (!tab_shown(cabinet_tab)) {
+		cabinet_tab = themes::All; // (a bench with none of its theme)
+	}
+	debug_open = debug_open && lab_view.limits.debug; // (Stage 214, GAME_SPEC §13.10) shut where the open file withholds it
+	if (!opened.empty() && item_index(opened) < 0) {
+		opened.clear(); // the open circuit was given back, or scrapped
+	}
+}
+
+auto Ui::Impl::refresh_face() -> void {
 	// (Stage 68) the lab's view taken again only once the lab has changed (a tutorial's frame took it twice a second
 	// of the clock); what the screen adds to it, as it now stands
 	if (seen().stamp() != viewed) { // (Stage 300: the lab drawn, a pair's real or ideal one)
@@ -132,10 +164,7 @@ auto Ui::Impl::refresh() -> void {
 	for (const ItemView &s : lab_view.supplies) {
 		cabinet_tabs |= themes::of(s, !lab_view.limits.withholds("ph")); // (Stage 246: none by pH where it is withheld)
 	}
-	if (!tab_shown(cabinet_tab)) {
-		cabinet_tab = themes::All; // (a bench with none of its theme)
-	}
-	view = composed(lab_view, supplies_query, capture_only, cabinet_tab);
+	view = composed(lab_view, supplies_query, capture_only, tab_shown(cabinet_tab) ? cabinet_tab : static_cast<int>(themes::All));
 	cabinet_count = 0;
 	for (const ItemView &v : view.items) {
 		cabinet_count += v.place == "cabinet" && v.kind != "tray" ? 1 : 0;
@@ -153,10 +182,6 @@ auto Ui::Impl::refresh() -> void {
 		if (themes::in(themes::of_kind(kind), cabinet_tab) && lab::search::matches(supplies_query, words)) {
 			cabinet_parts.push_back(k);
 		}
-	}
-	debug_open = debug_open && lab_view.limits.debug; // (Stage 214, GAME_SPEC §13.10) shut where the open file withholds it
-	if (!opened.empty() && item_index(opened) < 0) {
-		opened.clear(); // the open circuit was given back, or scrapped
 	}
 }
 

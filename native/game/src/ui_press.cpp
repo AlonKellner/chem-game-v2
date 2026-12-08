@@ -376,7 +376,11 @@ auto Ui::Impl::press(float x, float y) -> void {
 		return;
 	}
 	if (lab->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y))) { // (Stage 300) a pair's toggle
-		show_ideal(shadow_rect(1).has(x, y));
+		show_ideal(shadow_rect(1).has(x, y)); // (Stage 301: side by side, the half the keys act on)
+		return;
+	}
+	if (lab->ideal() != nullptr && shadow_rect(2).has(x, y)) { // (Stage 301) "both": side by side, or one screen again
+		show_sides(!pair_sides);
 		return;
 	}
 	if (view_button_shown() && view_rect().has(x, y)) {
@@ -410,12 +414,15 @@ auto Ui::Impl::press(float x, float y) -> void {
 		// (Stage 148)
 		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables());
 		const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
+		const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
 		if (again) {
 			begin(std::move(again), "reset");
 			if (!paired.empty() && lab->ideal() == nullptr) {
 				json c = json::parse(paired);
 				c["do"] = "shadow";
 				act(c);
+				show_ideal(were_ideal);
+				show_sides(were_sides);
 			}
 			if (tutorial) {
 				tutorial->restart();

@@ -695,7 +695,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		int item = -1;
 		kb_square_point(kb_square, ux, uy, item);
 		if (item >= 0 && control_of(kb_focus, id(item))) {
-			kb_move_to(ui, elements_now(ui.draw()), kb_square);
+			kb_move_to(ui, elements_now(drawn_now(ui)), kb_square);
 			return true;
 		}
 	}
@@ -709,7 +709,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 		kb_press(ui, key == Ui::KeyMenu);
 		return true;
 	}
-	const std::vector<a11y::Element> tree = elements_now(ui.draw());
+	const std::vector<a11y::Element> tree = elements_now(drawn_now(ui));
 	if (tree.empty()) {
 		return true;
 	}
@@ -960,7 +960,7 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 
 void Ui::focus(std::string_view name) {
 	impl_->collect();
-	const std::vector<a11y::Element> tree = impl_->elements_now(draw());
+	const std::vector<a11y::Element> tree = impl_->elements_now(impl_->drawn_now(*this));
 	impl_->kb_move_to(*this, tree, std::string(name));
 	if (role_of(name) == a11y::Role::TextField) {
 		impl_->kb_press(*this, false); // (a field focused so is focused as a click focuses it, as Tab does)
@@ -1007,8 +1007,25 @@ std::string Ui::take_spoken() {
 }
 
 std::vector<a11y::Element> Ui::elements() {
-	const DrawList &drawn = draw();
-	return impl_->elements_now(drawn);
+	std::vector<a11y::Element> out = impl_->elements_now(impl_->drawn_now(*this));
+	if (impl_->pair_sides) { // (Stage 301) side by side: the half last pointed at, on the window
+		for (a11y::Element &e : out) {
+			Impl::half_to_window(impl_->ideal_shown ? 1 : 0, e.x, e.y);
+			e.w *= Impl::SIDE_SCALE;
+			e.h *= Impl::SIDE_SCALE;
+		}
+	}
+	return out;
+}
+
+// (Stage 301) what the screen shows of its lab: side by side, the half last pointed at
+auto Ui::Impl::drawn_now(Ui &ui) -> const DrawList & {
+	if (!pair_sides) {
+		return ui.draw();
+	}
+	const int k = ideal_shown ? 1 : 0;
+	const Painting held(*this);
+	return draw_face(k, face_ui[static_cast<size_t>(k)] ? face_ui[static_cast<size_t>(k)]->impl_->flat : flat);
 }
 
 // (Stage 278, GAME_SPEC §13.18) a syringe's plunger a graduation on (`dir` 1 out, -1 in): its handle held by the
@@ -1026,7 +1043,7 @@ auto Ui::Impl::plunger_step(Ui &ui, const std::string &name, int dir) -> void {
 	const double next = std::clamp(was + dir * grad, 0.0, most);
 	const std::string handle = "plunger:" + v.id;
 	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-	if (!ui.locate(handle, x0, y0) || !ui.locate(handle + "@" + text_of("%g", next), x1, y1)) {
+	if (!ui.locate_screen(handle, x0, y0) || !ui.locate_screen(handle + "@" + text_of("%g", next), x1, y1)) {
 		return; // (the screen's points, at the view: what a hand presses)
 	}
 	kb_pressing = true;

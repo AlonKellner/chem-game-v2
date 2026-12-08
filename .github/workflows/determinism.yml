@@ -96,7 +96,7 @@ jobs:
         run: |
           cmake -S native -B native/build-host -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
             -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M > /dev/null
-          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen
+          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen chem_flamegen
           emcmake cmake -S native -B native/build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
             -DCHEM_HOST_TOOLS="$PWD/native/build-host" -DCHEM_CCACHE_SIZE=1500M > /dev/null
           cmake --build native/build-wasm -j 4 --target chem_tool

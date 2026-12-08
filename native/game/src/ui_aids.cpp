@@ -687,13 +687,20 @@ auto Ui::Impl::paint_notebook() -> void {
 	rect_fill(area, rgba(24, 24, 24));
 	outline(area, GRID, 1);
 	const std::vector<std::pair<double, double>> pts = plot_points();
-	if (!pts.empty()) {
-		double x0 = pts[0].first, x1 = x0, y0 = pts[0].second, y1 = y0;
-		for (const auto &[qx, qy] : pts) {
-			x0 = std::min(x0, qx);
-			x1 = std::max(x1, qx);
-			y0 = std::min(y0, qy);
-			y1 = std::max(y1, qy);
+	// (Stage 301, GAME_SPEC §13.20) a pair's: the other lab's points of the same columns beside them, each lab's in its
+	// colour (every command to the notebook is given to both labs)
+	const std::vector<std::pair<double, double>> others = faced ? plot_pairs(other_face.view.notebook, plot_x, plot_y, plot_tx, plot_ty) : std::vector<std::pair<double, double>>{};
+	const uint32_t mine = !faced ? GUIDE : ideal_shown ? RUN_B : RUN_A, theirs = ideal_shown ? RUN_A : RUN_B;
+	if (!pts.empty() || !others.empty()) {
+		const std::pair<double, double> at = !pts.empty() ? pts[0] : others[0];
+		double x0 = at.first, x1 = x0, y0 = at.second, y1 = y0;
+		for (const std::vector<std::pair<double, double>> *set : { &pts, &others }) {
+			for (const auto &[qx, qy] : *set) {
+				x0 = std::min(x0, qx);
+				x1 = std::max(x1, qx);
+				y0 = std::min(y0, qy);
+				y1 = std::max(y1, qy);
+			}
 		}
 		if (x1 - x0 < 1e-12) {
 			x1 = x0 + 1.0;
@@ -703,8 +710,17 @@ auto Ui::Impl::paint_notebook() -> void {
 		}
 		const auto sx = [&](double v) { return area.x + 10 + static_cast<float>((v - x0) / (x1 - x0)) * (area.w - 20); };
 		const auto sy = [&](double v) { return area.y + area.h - 10 - static_cast<float>((v - y0) / (y1 - y0)) * (area.h - 20); };
+		for (const auto &[qx, qy] : others) {
+			rect_fill(Rect{ sx(qx) - 3, sy(qy) - 3, 6, 6 }, theirs);
+		}
 		for (const auto &[qx, qy] : pts) {
-			rect_fill(Rect{ sx(qx) - 3, sy(qy) - 3, 6, 6 }, GUIDE);
+			rect_fill(Rect{ sx(qx) - 3, sy(qy) - 3, 6, 6 }, mine);
+		}
+		if (faced) {
+			rect_fill(Rect{ area.x + area.w - 150, area.y + 10, 10, 10 }, RUN_A);
+			text(area.x + area.w - 134, area.y + 20, "real", INK, 13);
+			rect_fill(Rect{ area.x + area.w - 90, area.y + 10, 10, 10 }, RUN_B);
+			text(area.x + area.w - 74, area.y + 20, "ideal", INK, 13);
 		}
 		text(area.x, area.y + area.h + 22, text_of("%.4g", x0), DIM, 13);
 		text(area.x + area.w - 80, area.y + area.h + 22, text_of("%.4g", x1), DIM, 13);
