@@ -135,6 +135,9 @@ auto Ui::Impl::show_as_made() -> void {
 	}
 	const json made = json::parse(lab->shadow_made(), nullptr, false);
 	const std::string show = made.is_object() ? made.value("show", std::string()) : std::string();
+	if (show.empty()) {
+		return; // (none said: the screen as it was)
+	}
 	show_sides(show == "both");
 	show_ideal(show == "ideal");
 }

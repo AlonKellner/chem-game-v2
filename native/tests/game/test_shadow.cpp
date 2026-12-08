@@ -680,6 +680,12 @@ TEST_CASE("shadow reports: an expression reads the pair's ideal lab by \"ideal.\
 	lab::Pupil both = screen_on(bench(R"("shadow": {"preset": "no_losses", "show": "both"},)"));
 	CHECK(both.ui->side_screen(0) != nullptr);
 	CHECK(json::parse(both.ui->screen_work()).value("sides_shown", false));
+	std::string no;
+	REQUIRE_MESSAGE(both.click("shadow:both", no), no); // (one screen again: a reset keeps it so)
+	both.frames(2);
+	REQUIRE_MESSAGE(both.click("reset", no), no);
+	both.frames(2);
+	CHECK(both.ui->side_screen(0) == nullptr);
 	lab::Pupil shown = screen_on(bench(R"("shadow": {"preset": "no_losses", "show": "ideal"},)"));
 	CHECK(shown.ui->side_screen(0) == nullptr);
 	CHECK(json::parse(shown.ui->screen_work()).value("ideal_shown", false));
