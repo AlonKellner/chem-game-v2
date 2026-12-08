@@ -58,6 +58,26 @@ In the humid room (Stage 256), alum's play ran slower per step than before (`doc
 - It is general. A solve that already converged without swinging is untouched; one that swung and converged slowly
   now converges sooner, which may move a digest by its last quanta (§5).
 
+### 2d. Alum's ethanol wash, and its report (the user's choice, 2026-12-08: "Judge what's weighed")
+
+- Alum's liquor is mostly potassium sulfate: the hydroxide's excess, neutralized. Its crucible's liquor holds some
+  3.2 mmol of potassium against 0.05 of aluminium.
+- The ethanol wash (step 15) brings 705 µmol (0.123 g) of it out as crystals among the alum. Ethanol makes the salts
+  far less soluble (their Born solvation, Stage 130), and the liquor holds some 2 g of it in 100 g of 37 % ethanol.
+  No wash takes it off. On main it had drained away dissolved: the second wash left the crucible at pH 4.25, now
+  1.1 (taking the sulfate leaves the hydrogen sulfate's acid).
+- So the alum collected reads 8.609 g against 8.379 g of crystals, and the heated sample holds some potassium
+  sulfate, which gives no water: x reads 11.69. That is the textbook effect of an impurity on this analysis.
+- The report judged "the alum heated" and x against the pure alum, so a student who weighed well was marked off
+  (0.013 g against 0.01; 0.31 against 0.3). The user's choice: judge what is weighed.
+  - The alum collected and the percent yield: the crucible's remainder and the dish's sample, each as weighed.
+  - The alum heated: the dish's salts as weighed (`dish.mass_g` less its gases) and the water they gave off.
+  - x: the water given off over the dish's salts as weighed, counted as anhydrous alum (258.21 g/mol), as a student
+    works it.
+  - Its "why"s say where the potassium sulfate comes from.
+- `experiment alum: followed with its own gestures, strict, ...`: the alum collected within 0.3 g of the crystals
+  (0.15), x within 0.4 of 12 (0.3).
+
 ## 3. Phases
 
 | Phase | What | Tests |
@@ -66,7 +86,8 @@ In the humid room (Stage 256), alum's play ran slower per step than before (`doc
 | 2 | Potassium sulfate | `measured: potassium sulfate saturates water at Linke's 6.9 to 14.2 % ... (Stage 297)`, `measured: potassium sulfate's and potassium hydrogen sulfate's densities ... (Stage 297)` |
 | 3 | Potassium hydrogen sulfate; the two salts' fields in the acid | `measured: in sulfuric acid at 25 C potassium sulfate saturates at D'Ans's ... (Stage 297)` |
 | 4 | The solve's swing; the film dries | `a solution dried out: the film alum's liquor leaves on its beaker ... (Stage 297)` |
-| 5 | The records, the pace | ctest `verify_golden.*`, sessions, `pace_alum` |
+| 5 | Alum's report judges what is weighed | `experiment alum: followed with its own gestures, strict, ...` |
+| 6 | The records, the pace | ctest `verify_golden.*`, sessions, `pace_alum` |
 
 ## 4. Tests that changed
 
@@ -77,7 +98,25 @@ In the humid room (Stage 256), alum's play ran slower per step than before (`doc
 
 ## 5. Records
 
-(pending: the full ctest run on the runners, the sessions and golden records, alum's pace)
+Every ctest entry ran on GitHub's runners (`make remote-check AREA=all`, run 48037994753); alum's lab tests again after
+§2d (run 48048623496). Apart from what is below, every entry and every golden record held.
+
+- **The sessions**, within resolution, re-made (`make sessions`). Their digests moved with the tables' two new
+  species (every cell holds their amounts), and the pressure session's also with the solve's swing:
+  - demo: 541 readings moved, the most by 0.00704 of its resolution (the beaker's 19.7403 → 19.7410 °C at command
+    20);
+  - pressure: 91 moved, the most by 3.6e-5 of one (the flask's 0.797881 → 0.797881 µS/cm at command 17).
+- **alum's golden record**, beyond resolution, re-made with the user's approval (§2d; `chem_tool verify alum --record
+  bench/verify --approved`): 2,375 readings moved.
+  - The crucible's pH: 4.24 → 1.11 at step 18, 4.25 → 1.80 at step 17 (§2d).
+  - The ice bath: 63.40 → 68.73 g of ice at step 19, and 5.3 g more to the end (25.14 → 27.61 g at step 27). On main
+    252 g melted while the cake dried on the suction. Now 2 % less time: the cake holds crystals in place of some
+    liquor and is dry sooner.
+  - Its person run's time: about 38 min, as `data/times.json` keeps it.
+- **alum's pace** (`tools/pace_survey.py`, this Mac, quiet): 42,434 → 33,632 steps; its slowest sample 2.18 → 4.96
+  lab seconds a CPU second (its floor 3.0), now at step 27 (the dish's ethanol vapour after the flame); the mean
+  39.4 → 58.9; the equilibria 59 % → 50 % of the play's cost; the survey's wall 566 s → 330 s. The floor stands as
+  recorded: `pace_alum` holds steps to a tenth over it.
 
 ## 6. Open
 

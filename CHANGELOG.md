@@ -1,5 +1,25 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 297; potassium sulfate and its acid salt: alum's film dries)
+
+- `docs/TDD_297_POTASSIUM_SULFATE.md` (GAME_SPEC §8, "A solution dried out", "One solver a simulation"; §9;
+  docs/DATA_SOURCES.md, "Potassium sulfate and potassium hydrogen sulfate"). A behaviour change, approved by the user.
+  - **Potassium sulfate, K₂SO₄(s)**: NBS 1982's ΔfH° and Cp, its S° calibrated to Akerlof and Turck's solubility at
+    25 °C (+3.90 J/(mol K)), the crystal cell's density. Within 0.04 of Linke's solubilities from 10 to 50 °C.
+  - **Potassium hydrogen sulfate, KHSO₄(s)**, standing for the acid salts between it and potassium sulfate
+    (K₃H(SO₄)₂, Ky): NBS's ΔfH°, its S° calibrated at D'Ans's Ky + KHSO₄ point (+9.97), Cp from Tahoon et al.
+  - **The solve's swing**: rounds that turn back each round, ever wider, are taken to where the swing turns, with the
+    same series sum that already took rounds that shrink (`equilibrium.cpp`). The dry solve of an acid salt's film
+    at the range's edge had run out of rounds.
+  - **Alum's beaker film dries**: in the room's humid air it gives potassium sulfate, then the acid salt, and stands
+    below the activity model's range; it had stood at the edge, solved three times a step. Alum's play: 42,434 steps
+    to 33,632, its slowest sample 2.2 to 5.0 lab seconds a CPU second.
+  - **Alum's ethanol wash brings potassium sulfate out of the liquor** (the hydroxide's excess, neutralized), some
+    0.12 g among the crystals. The yield reads 98 % and x 11.7. The report judges what is weighed (the user's
+    choice): the heated sample is the dish's salts as weighed, and x is worked from them.
+  - The sessions re-made within resolution (the tables' two new species); alum's golden record re-made with the
+    user's approval.
+
 ## 0.298.0 (2026-12-08, Stage 298; CI's land gates counted right and started from the last land)
 
 - `docs/TDD_298_PRELAND_WASTE.md`. Tooling only: every digest, record and session as it was.
