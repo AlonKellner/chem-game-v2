@@ -1394,7 +1394,10 @@ auto Ui::Impl::compose() -> void {
 		const auto front_of = [&](const ItemView::Aloft &first, double speed) { return first.follows ? drop_cm : fallen_in(speed, first.began_s + ahead); };
 		// the stream leaving its foot now, if one does (and those that left before it with no time between: since it began)
 		size_t join_first = v.foot_aloft.size();
-		if (raised && !v.foot_aloft.empty() && !v.foot_aloft.back().drop && v.foot_aloft.back().open && v.foot_aloft.back().ended_s + ahead <= 0.05) {
+		// (the user's look, 2026-12-08: the fall under the foot gone while the bottle poured on) a length leaving at the lab's
+		// last step leaves still at the frame's time, however far that is past it (a lab behind its clock: the frame 60 to
+		// 150 ms on), as a hand's stream does (`leaves_still`)
+		if (raised && !v.foot_aloft.empty() && !v.foot_aloft.back().drop && v.foot_aloft.back().open) {
 			join_first = v.foot_aloft.size() - 1;
 			while (join_first > 0 && !v.foot_aloft[join_first - 1].drop && std::fabs(v.foot_aloft[join_first - 1].ended_s - v.foot_aloft[join_first].began_s) <= 1.0e-9) {
 				--join_first;
@@ -1548,7 +1551,7 @@ auto Ui::Impl::compose() -> void {
 			trace::Stream form;
 			const double runs = falling(oldest, form);
 			form.leaves = s_foot;
-			const double top = a.open && a.ended_s + ahead <= 0.05 ? 0.0 : fallen_in(runs, a.ended_s + ahead), front = front_of(oldest, runs);
+			const double top = a.open ? 0.0 : fallen_in(runs, a.ended_s + ahead), front = front_of(oldest, runs);
 			if (front > top + 1.0e-3 && run_of(v, v.id + "~footstream" + std::to_string(foot_streams), path, form, s_foot + top, s_foot + front, layer, true)) {
 				++foot_streams;
 			}

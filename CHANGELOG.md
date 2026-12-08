@@ -30,6 +30,9 @@
     of its width, and a stop thins it from the brim down. What comes over stands over the brim for a moment (0.05 s)
     and goes on evenly, so an uneven step sends no pulse. Beads only onto a dry wall. The rivulet and what falls from
     a raised foot are sections of one path; what falls is drawn where the lab has it at the frame's time.
+  - **The fall under a raised foot stays while the lab runs behind its clock** (the user's look: it was gone for
+    seconds as the layers bench's beaker ran over): a stream leaving the foot at the lab's last step is drawn leaving
+    it at the frame's time, however far the frame is past that step.
   - **Glass tubing laid by keys**: the arrows move its point an eighth of a square in a vessel's hollow (a quarter
     elsewhere), on the bench's own centimetres, so an end's height in a liquid is reached within a fifth of a
     centimetre (the floor's line had moved the keys' points off them: the siphon's end laid too high to run down).

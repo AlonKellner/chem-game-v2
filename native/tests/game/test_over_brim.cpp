@@ -941,6 +941,52 @@ TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's 
 	CHECK(stream_halved == 0);
 }
 
+// (the user's look, 2026-12-08: "the falling stream after the rivulet still disappears") On the user's machine the
+// lab's steps fell behind the screen's clock as the beaker ran over (the frame 60 to 150 ms past the lab's last step),
+// and a stream leaving the foot at that step was drawn as though it had stopped there: its last bit fallen past the
+// floor, nothing drawn under the foot. A lab given too little of each frame to keep up: wherever a stream leaves the
+// foot at the lab's last step, the fall under it is drawn.
+TEST_CASE("over the brim: a lab behind the screen's clock as the green bottle is poured by hand past the layered beaker's brim: wherever a stream leaves its foot, the fall under its foot is drawn, every frame (Stage 265)") {
+	auto ui = open("data/benches/layers.json");
+	ui->whole_view();
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:green", x, y));
+	REQUIRE(ui->locate("item:beaker", tx, ty));
+	ui->pointer(x, y, false);
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	// a frame of 1/12 s that has time for one step of the lab's (1/60 s at most): the frame's clock up to a frame and
+	// more past the lab's last step, as on the user's screen
+	ui->set_budget(1e-3);
+	int leaving = 0, drawn = 0;
+	for (int f = 0; f < 60 * 9; ++f) {
+		ui->pointer(tx, ty, true);
+		ui->frame(1.0 / 12.0);
+		const lab::ItemView b = item(ui->lab(), "beaker");
+		if (b.foot_aloft.empty() || b.foot_aloft.back().drop || !b.foot_aloft.back().open || b.coat_way.empty()) {
+			continue;
+		}
+		const lab::OpticsScene &scene = ui->optics();
+		const Box coat = box(scene, "beaker~coat0"), glass = box(scene, "beaker");
+		const bool falls = lab::optics_body(scene, "beaker~footstream0") >= 0 || (coat.body >= 0 && coat.foot() > glass.foot() + 4.0f);
+		++leaving;
+		drawn += falls ? 1 : 0;
+		if (!falls && leaving - drawn <= 5) {
+			MESSAGE("frame " << f << ": a stream leaves the beaker's foot and nothing is drawn under it");
+		}
+	}
+	MESSAGE("a stream left the foot on " << leaving << " frames; its fall drawn on " << drawn);
+	CHECK(leaving > 100);
+	CHECK(drawn == leaving);
+}
+
 TEST_CASE("over the brim: probe, a bottle poured by hand into a beaker past its brim (Stage 265)") {
 	if (std::getenv("PROBE_RUN") == nullptr) {
 		return; // (a probe of the flicker, by hand: PROBE_RUN=1, PROBE_FROM, PROBE_N, PROBE_Y, PROBE_H, PROBE_T, PROBE_CSV)

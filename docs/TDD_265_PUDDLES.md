@@ -177,6 +177,17 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
     starts on the bench's own centimetres (`ui_a11y.cpp`, the square's middle less `LINE_PX`) and moves an eighth of a
     square a press in a vessel's hollow, where a click lays its point at the height it is. The siphon by keys lays
     8.09 cm and passes in 23 s; `test_a11y_spectra.cpp` holds the eighth on the bench's centimetres.
+  - **The user's fifth look** (two recordings, 2026-12-08: "the rivulet looks perfect now - but the falling stream
+    after the rivulet still disappears", the layers bench's green bottle poured into its beaker past the brim): the
+    fall under the beaker's foot gone for seconds while the bottle poured on. Not the lab's: every frame it had a
+    length leaving the foot. A line a frame of what the screen drew under the foot (a diagnostic run on the user's
+    machine, `CHEM_PROBE_FALL`, removed since) showed the frame 0.06 to 0.15 s past the lab's last step (`ahead_s`: the
+    lab behind its clock while the beaker ran over, the frames' budget spent) where 265.9 drew the stream leaving the
+    foot only while the frame was within 0.05 s of it, and otherwise as a length that had stopped at that step: its last
+    bit fallen past the floor in the 0.1 s since, nothing drawn. A length leaving at the lab's last step leaves still at
+    the frame's time, however far that is past it, as a hand's stream does (`leaves_still`). Test:
+    `test_over_brim.cpp`'s lab behind the screen's clock (frames of 1/12 s with time for one step: the frame 0.083 s
+    on), the fall drawn on 208 frames of 208 where a stream leaves the foot; on 265.9's rule, 125.
   - Tests: `test_over_brim.cpp`'s new case, a hand that wobbles as it pours past a 50 mL beaker's brim on uneven
     frames: over 366 frames poured over, the rivulet never gone, never half of itself for a frame, never a second
     body, always from over its brim; the bottle's stream never gone. Changed: the dish's hand pour checks its front
@@ -246,4 +257,6 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 | 265.7 | The user's third look: the floor on its line's top; the hand-poured bottle's flicker found (the renderer's, T-REN-4 filed), what lies in a vessel drawn at the frame's time | Done (780d40a2 the floor; `test_puddles.cpp` 1, `test_over_brim.cpp`'s frame's time) |
 | 265.8 | Records (dumas's warnings: the user's approval) | Done (5e3963e4) |
 | 265.9 | The user's fourth look (the recording): one continuous rivulet, one path with the stream under it; the brim's hold; a foot's fall at the frame's time | Built: `test_rivulet.cpp` 5-7, `test_over_brim.cpp`'s wobbling hand |
-| 265.10 | Records after 265.9; the commit gate; play-ready; the user's look | |
+| 265.10 | Records after 265.9 (none moved: `verify_golden`, `verify_keys`, the sessions on the runners); the siphon's keys (the user's choice: an eighth in a vessel) | Done (685e452a) |
+| 265.11 | The user's fifth look: the fall under the foot gone while the lab ran behind its clock; found by a diagnostic on the user's machine, mended, tested | Built: `test_over_brim.cpp`'s lab behind the screen's clock |
+| 265.12 | The commit gate; play-ready; the user's look | |
