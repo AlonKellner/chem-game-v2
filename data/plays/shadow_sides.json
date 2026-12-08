@@ -1,0 +1,18 @@
+{
+	"format": "chem-play/1",
+	"steps": [
+		{"do": {"do": "place", "item": "burner", "at": [23, 24]}},
+		{"do": {"do": "valve", "burner": "burner", "to": 1.0}},
+		{"do": {"do": "place", "item": "acid", "at": [26, 21]}},
+		{"do": {"do": "shadow", "preset": "no_losses"}},
+		{"frames": 120, "mark": "one", "shot": "shadow-one"},
+		{"frames": 10, "mark": "one"},
+		{"to": "shadow:both", "frames": 20, "button": "click"},
+		{"frames": 120, "mark": "sides", "shot": "shadow-sides"},
+		{"frames": 10, "mark": "sides"},
+		{"to": "item:acid@0.5,0.8", "frames": 30, "mark": "pointed"},
+		{"frames": 60, "mark": "pointed", "shot": "shadow-sides-pointed"},
+		{"to": "shadow:both", "frames": 20, "button": "click"},
+		{"frames": 60, "mark": "one again"}
+	]
+}
