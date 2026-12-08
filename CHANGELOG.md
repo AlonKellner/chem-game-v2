@@ -8,6 +8,26 @@
     lab's own pass's flag, which stands still while the side screens are shown, so their moving pictures counted
     as at rest. It now reads the side screens' own.
   - `data/plays/shadow_pan.json`: the shadow pair side by side, fitted, panned.
+## 0.330.2 (2026-12-08, Stage 308; CI's gates cut, queued and cached for what they run)
+
+- `docs/TDD_308_CI_SHAPE.md`. Tooling only: every digest, record and session as it was.
+  - **A land's full gate on main no longer waits for the sanitizers of the land before it** (`main.yml`: a queue
+    each).
+  - **Main's compiler caches saved once in four hours a tree**, not at every land, and not again by the probe and the
+    smoke (some 8 GB of the repo's 10 GB a land): a branch's gate state is kept.
+  - **On CI a full gate takes a commit gate's pass** (the same key: the same sampling and image): a stage's pushes pay
+    its land's gate ahead.
+  - **CI's plan by an entry's median seconds there**, three cores a runner, up to twelve shards of 300 s (its shards
+    ran 1.6-3.1 times their plan, unevenly); `alum_lab.4` and alum's person run left to main's gate.
+
+## 0.330.1 (2026-12-08, Stage 307; a small train gated on this Mac)
+
+- `docs/TDD_307_LOCAL_LANDS.md`. Tooling only: every digest, record and session as it was.
+  - **A small train is gated here, CI not asked**, where what CI's full gate would run on it ends here within five
+    minutes and before CI's run would: its tree built warm (about a minute; CI's build 2-16 min where the game's code
+    changed), what it reaches estimated, nothing run first (`gate_cache.py --estimate-out`).
+  - **Never a local queue longer than CI's run** (the user's rule): the run takes the slots with CI's finish as its
+    bound (`slots.py run --estimate --most`); a wait past it goes to CI. `LAND_HERE=0`: CI always.
 
 ## 0.330.0 (2026-12-08, Stage 330; no black while the view moves)
 
