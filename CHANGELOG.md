@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 330; no black while the view moves)
+
+- `docs/TDD_330_PAN_BLACK.md` (GAME_SPEC §12.3, "A view's change resamples the settled pixels"). Every digest,
+  record and session as it was: the Godot host's resample pass and a play's step alone.
+  - **The panels stay as they are while the view moves.** The resample pass wrote every pixel past the view
+    opaque. Where Supplies or the outbox shows only its own drawing the pass's pixel is clear, so at the first frame
+    of any pan it turned black. It is no longer written.
+  - **The room past what the screen held, from every view seen.** As the view starts to move, its pixels are folded
+    into the room's picture at 1x, whatever the view. A pan or zoom out shows that picture where some view showed
+    the room, else the bare wall. It had been kept only at 1x, which a lab no longer opens at (Stage 290), so it
+    showed black.
+  - **A play's `"pan"`** (`[dx, dy]` a frame) and `data/plays/pan.json`. A picture a play takes while the view moves
+    shows no more black than the last at rest, else `tools/play.gd` exits 1.
+
 ## 0.318.2 (2026-12-08, Stage 297; potassium sulfate and its acid salt: alum's film dries)
 
 - `docs/TDD_297_POTASSIUM_SULFATE.md` (GAME_SPEC §8, "A solution dried out", "One solver a simulation"; §9;
