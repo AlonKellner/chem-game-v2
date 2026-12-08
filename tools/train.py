@@ -20,7 +20,10 @@ a local failure cancels CI's run): one run for every branch in it. A tip whose t
 run again.
 
 Passed: main, and every branch at its merge, pushed at once (--atomic, main leased at the tip it was made on), the
-main checkout brought to it; each branch's outcome "landed". Failed: the train halved (the user's choice, 2026-12-07:
+main checkout brought to it; each branch's outcome "landed". (Stage 337) A gate that failed only on main's known
+failures (tools/ci.py known: what main's own verification fails, for a day from its first failing it) has passed.
+Failed on entries new to main, a train of two or more: they run here on its merges, bisected, and the branch whose
+merge first fails them leaves the queue with them, the rest made a train again at once. Else: the train halved (the user's choice, 2026-12-07:
 fewer runs, a slower recovery, against every prefix at once): its first half alone made and gated; passed, it lands
 and the rest wait for the next train; failed, halved again; a train of one that fails (its failed jobs run once
 more first: a runner's failure is not the branch's) leaves the queue with CI's address. Main moved meanwhile (a land
