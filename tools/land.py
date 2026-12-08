@@ -416,6 +416,8 @@ def pre_once(args):
     # (Stage 121) nothing to merge, and the branch's own gate passed at its tip (or at a commit the tip changes only by
     # the sign-off's CHANGELOG and TDD lines): that gate is the pre-land's, not run again
     if out("rev-list", "--count", f"HEAD..{MAIN}") == "0" and gated(tip):
+        if not version_ok(b, scratch, tip):
+            return 1
         save_state(b, {**load_state(b), "merge_commit": tip, "result": "ok", "gate_s": 0, "log": "the branch's own gate",
                        "ended": int(time.time())})
         ci_push(b, tip)
@@ -455,6 +457,8 @@ def pre_once(args):
             git("commit", "-q", "-m", f"Stage {stage_of(b)}: the sessions re-recorded on the merged build (every "
                 "measured result main's or the branch's)", cwd=scratch)
         merge_commit = out("rev-parse", "HEAD", cwd=scratch)
+    if not version_ok(b, scratch, merge_commit):
+        return 1
     ci_push(b, merge_commit)
     # the fast tier on the merged tree: the commit gate (its result cache reruns what the merge changed); a land does
     # not wait in the queue behind other worktrees' gates, and runs at their priority or above (GATE_NICE)
@@ -613,6 +617,43 @@ def next_version(spec_text, n):
     m = re.search(r"^Version (\d+)\.(\d+)\.(\d+)", spec_text, re.M)
     major, minor, patch = (int(x) for x in m.groups())
     return f"{major}.{n}.0" if n > minor else f"{major}.{minor}.{patch + 1}"
+
+
+def versioned_texts(changelog, spec, n):
+    """(Stage 318) CHANGELOG.md's and GAME_SPEC.md's texts with Stage N's version given, as the train gives it:
+    (changelog, spec, version); version None where the stage has no Unreleased entry."""
+    heading = re.search(rf"^## Unreleased \((.*Stage {n}\b.*)\)$", changelog, re.M)
+    if not heading:
+        return changelog, spec, None
+    version = next_version(spec, n)
+    changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
+    spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
+    return changelog, spec, version
+
+
+def version_ok(b, scratch, commit):
+    """(Stage 318) The train's versioning asked of the pre-land's tree (SCRATCH at COMMIT): a CHANGELOG it would refuse
+    fails the pre-land, said, rather than the train (2026-12-08: the conductor stopped on Stage 299's, for every stage)."""
+    errors = versioning_errors(open(os.path.join(scratch, "CHANGELOG.md"), encoding="utf-8").read(),
+                               open(os.path.join(scratch, "GAME_SPEC.md"), encoding="utf-8").read(), stage_of(b))
+    if not errors:
+        return True
+    save_state(b, {**load_state(b), "result": "version", "version_errors": errors, "merge_commit": commit,
+                   "ended": int(time.time())})
+    print(f"land pre: CHANGELOG.md with Stage {stage_of(b)}'s version given does not lint: {'; '.join(errors)[:400]}: "
+          "fix the entry on the branch, then make pre-land again")
+    return False
+
+
+def versioning_errors(changelog, spec, n):
+    """(Stage 318) What the changelog's lint says once Stage N's version is given ([] where it is well formed): the
+    pre-land asks it of its merge, so the train never meets it."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import lint_changelog
+    changelog, spec, version = versioned_texts(changelog, spec, n)
+    if version is None:
+        return []
+    return lint_changelog.lint(changelog, lint_changelog.spec_version_of(spec))
 
 
 def land(args):
@@ -826,6 +867,16 @@ def self_test(args):
     again, forget = refresh_plan(kept, "m2", lambda b: b != "i", lambda b: True, lambda pid: False)
     assert again == [] and forget == ["j"], (again, forget)
     assert recent_outcome({"train": "failed", "train_at": now}) and not recent_outcome({"train_at": now})
+    # (Stage 318) the train's versioning: an Unreleased entry first takes the next version and lints; one below a
+    # released entry is refused (Stage 299's, 2026-12-08), as is a stage with no entry of its own (nothing to give)
+    spec = "# s\n\nVersion 0.303.0\n"
+    first = "# h\n\n## Unreleased (2026-12-08, Stage 318; t)\n\n- a\n\n## 0.303.0 (2026-12-08, Stage 303; g)\n\n- b\n"
+    c, sp, v = versioned_texts(first, spec, 318)
+    assert v == "0.318.0" and "## 0.318.0 (2026-12-08, Stage 318; t)" in c and "Version 0.318.0" in sp, (v, c, sp)
+    assert versioning_errors(first, spec, 318) == []
+    below = "# h\n\n## 0.303.0 (2026-12-08, Stage 303; g)\n\n- b\n\n## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n"
+    assert versioning_errors(below, spec, 299), "an entry below a released one passes"
+    assert versioned_texts(first, spec, 297)[2] is None and versioning_errors(first, spec, 297) == []
     # (Stage 121) what a sign-off may change and still find its gate's pass
     assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
     assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")
@@ -1001,6 +1052,8 @@ def verdict_line(b, s, rc):
         detail = f" ({s.get('ci_url', '')})"
     elif what == "conflict":
         detail = f": {', '.join(s.get('conflicts') or [])}"
+    elif what == "version":  # (Stage 318)
+        detail = f": CHANGELOG.md with its version given: {'; '.join(s.get('version_errors') or [])[:200]}"
     elif what == "goldens":
         detail = f": {len(s.get('moved') or [])} readings moved (make pre-land APPROVED=1 after the user's approval)"
     return f"PRE-LAND FAILED: {b} ({what}){detail}"

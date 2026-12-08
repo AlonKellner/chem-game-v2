@@ -630,6 +630,10 @@ paragraph: a line break inside one reads as a space.
   checked by `git merge-tree`); `tools/ci.py train-states` (`train_stages`, `train_states`) and `tools/gate_cache.py
   union` (a train's gate from its pre-lands' states; gate.yml's step in its plan and verdict jobs); `tools/train.py`'s
   `note_write` (`land/queue.log`).
+- (Stage 318, `docs/TDD_318_TRAIN_STOPS.md`) `tools/land.py`'s `versioned_texts`, `versioning_errors` and `version_ok`
+  (the pre-land's "version" result); `tools/train.py`'s `versioned` -> (version, errors), `make_train`'s "version",
+  `FINAL`, `stopped` and `STOP_RETRY_S` (the conductor's errors), `wait_for`'s `start` and `RESTARTS_MOST`,
+  `last_lines`, `stalled_banner` (`STALL_GRACE_S`); `tools/lint_changelog.py`'s Unreleased-first rule.
 - (Stage 298) `tools/ci.py`'s `classify` (a train's run used when its commit landed, `on_main_of`; an open branch's
   newest pre-land "open") and `train_states` (`RECENT_TRAINS`: the newest passed trains' gate states joined to every
   land's full gate, `.github/workflows/gate.yml`).

@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
+
+- `docs/TDD_318_TRAIN_STOPS.md`. Tooling only: every digest, record and session as it was.
+  - **One branch's error is that branch's.** A CHANGELOG the lint refuses once its version is given leaves that branch
+    out of the train ("version"), the rest going on. On 2026-12-08 it ended the conductor (Stage 299's entry, below
+    two newer versions): Stages 300, 299 and 297 waited 40 minutes with no conductor, their waiters silent.
+  - **The lint and the pre-land see it first.** `tools/lint_changelog.py`: an Unreleased entry stands above every
+    version (ctest `changelog_form`, at every gate). The pre-land gives its merge the train's version and lints it.
+  - **A conductor that meets an error tries again;** the same error twice running ends that train's waits
+    ("stopped", said with it). **A queue with no conductor is started again by any waiter** (three times at most,
+    then said with the log's last lines), **and said at every make in every worktree**: `!! the land train is
+    stopped`.
+
 ## 0.303.0 (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
 
 - `docs/TDD_303_GOVERNOR_FALL.md` (GAME_SPEC §12.2, `O34`; the roadmap's T-GPU-4). The governor alone: every digest,
