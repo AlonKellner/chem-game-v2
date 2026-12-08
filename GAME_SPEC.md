@@ -2633,7 +2633,10 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   vessel stood on another (a funnel in a flask's neck): into that one. A vessel held up (on a burner's gauze, a
   stand, a balance's pan raised over the bench): it gathers at its foot, the lowest of its outside, and leaves it as
   a lip's liquid leaves (the drops and streams above, from a rim the liquid's own length), onto what is under it, or
-  the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it.
+  the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it. (Stage 265)
+  A vessel on the bench stands a square over the floor: it is held up by that much more, and what reaches its foot
+  falls to the floor the same way. A drop at a foot leaves 10 s after it began at most, whole or not, more coming or
+  not, as at a lip; one set down from over something lets what hung at its foot run on with the rest.
 - **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), one
   body with its vessel's surface, as a lip's stream is: from under the surface, over the brim's top as high as it is
   thick, round its outer edge and down the outside to where it ends, each stretch that came over with no gap one
@@ -2673,7 +2676,8 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
 - **Its shape: a pancake** (§11 Surface, Stage 165's pool): as thick as its liquid's puddle, `2 l sin(θ/2)` (water:
   1.7 mm), its rim the law's arc, round, its volume what it holds; the floor wets as dry glass does (its angle the
   liquid's on dry glass: a design choice, TDD_265 Open). At its true size (decision 2 of the liquids' track): a water
-  puddle is a pixel thick at the bench's zoom, four at 4x.
+  puddle is a pixel thick at the bench's zoom, four at 4x. Seen (the user, 2026-12-08: "as a vessel's pool"): a flat
+  slab its thickness all across, closed at its rim, no thinner than 1.1 px.
 - **Two puddles that touch merge at once**: all of one moves into the other (one `transfer`), at the centre their
   volumes weigh to, and the emptied cell is free for the next puddle. Their matter meets as it would (a reaction runs
   from that step). A bench holds at most 16 puddles (a design number); one more joins the nearest instead.

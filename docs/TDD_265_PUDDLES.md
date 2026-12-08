@@ -61,6 +61,22 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
   less what has run since the step (`Ui::Impl::head_now`, `pours_now`, by `ahead_s`, the frame's lead over the step).
   The same probe: nothing to and fro in 548 frames (before: some thirty).
 
+### The user's first look (2026-12-08)
+- "The rivulet still doesn't reach the actual floor, it stops near the bottom of the vessel": a vessel on the bench
+  stands at its footprint's row, a square over the plate, and what ran down it went straight into the puddle from its
+  foot. Now its foot is held up by as much as its footprint stands over the floor (`coat_end`: the rows under it, a
+  square each), as over a burner: what reaches its foot gathers there and falls to the plate as drops or a stream
+  (`test_puddles.cpp` 4: a beaker's foot stream drawn 200 frames, at the plate in 88).
+- A coat's foot is now timed as a lip is (`Outflow::edge`): its drop leaves `RIM_DROP_S` after it began, whole or
+  not, and also when nothing more comes. Before, what was less than a drop hung there for ever. Set down from over
+  something, what hung at its foot runs on with the rest. Before, it was reckoned apart and kept off what later came over
+  its brim, which hid a trickle: `test_over_brim.cpp`'s trickle now ends it by pouring some off, as a dish warming back to the
+  room lets its expansion over still.
+- "The puddle looks extremely thin ... it should use the same pooling model of liquid in a vessel": the user chose its
+  true size, the pancake's shape only. A puddle is drawn as a flat slab (a stream's shape along the floor, `draws`
+  endless, its noses its rim) its pool's thickness all across (water 1.7 mm, a pixel at the normal zoom), no thinner
+  than 1.1 px; before, a lens as thick only at its middle.
+
 ## 2. Sources
 
 - The puddle's thickness and rim: Stage 165's law (`lab/surface.hpp`, `docs/DATA_SOURCES.md`).
@@ -74,6 +90,13 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 - **pressure** (the session): the bottle's burst lands in a puddle under it, a cell more, and its steps differ after
   (1448 to its last wait's end, 1347 before). Every reading within its instrument's resolution (9 moved, the most by
   0.003 of one: the flask's 86.9729 C to 86.9732 C); re-made (`make sessions`). Every other session as it was.
+  After the look's fixes, every session reproduces its record.
+- **dumas** (the golden record, `verify_golden.dumas`): its boiling bath lets a drop over its brim about every 2.8 s for
+  830 s, each telling two warnings ("bath ran over its brim", then "0.07 g spilled onto the floor" once it has run
+  down). The puddle takes them a step apart from the tray, so one spill notice more is told near the 50th
+  (682 warnings to 684), and every warning after it is one place on: their times move a drop's period, beyond the
+  notice's 1 s. Every measured reading within its resolution: the most the bath's water, 765.488 g to 765.481 g (0.72 of
+  0.01 g). A behaviour change by the rule: re-recorded only on the user's approval.
 
 ## Open
 
@@ -87,6 +110,9 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 - **Merges in a row.** A coat's foot just outside a puddle's round makes a small puddle that merges at the next step,
   until the puddle's centre has walked under the foot; each is a merge drawn (a small blob sliding in). Physical
   enough, but many at a high flow; 265.3 judges how it looks.
+- **A boiling-over bath tells two warnings a drop** (Stage 264's notices: a wall dry between drops is a new run over the
+  brim, and the floor's 0.01 g more once nothing runs). Dumas's tells 684. One warning for as long as a vessel keeps
+  running over, in runs or drops, would be the better rule; the notices' design is the lab's, not this stage's.
 
 ## What was done
 
@@ -96,4 +122,5 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 | 265.2 | Puddles as cells: made where liquid lands, every route to the floor, merging, heat to the plate (no evaporation: Open); saved, digested; tests | Done: `test_puddles.cpp` 1-2; the spill notice is the floor's |
 | 265.3 | Puddles drawn; a merge drawn over 0.5 s; a person-paced test | Done: `test_puddles.cpp` 3 (28 frames going over, none back) |
 | 265.4 | The rivulet's flicker at a high flow: found, fixed, tested | Done: the pourer at the frame's time; `test_over_brim.cpp` 12 |
-| 265.5 | Records; docs; the commit gate; play-ready; the pre-land; the user's look | |
+| 265.5 | The user's first look: the rivulet falls from a foot over the floor; a foot's drop timed; the puddle a flat pancake | Done (e11e94a4; `test_puddles.cpp` 4, `test_over_brim.cpp`'s trickle) |
+| 265.6 | Records (dumas's warnings: the user's approval); docs; the commit gate; play-ready; the pre-land; the user's look | |

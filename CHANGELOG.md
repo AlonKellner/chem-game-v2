@@ -9,6 +9,10 @@
     target is gone, a burst vessel's contents) lies in a puddle of its own, a cell, where it lands: as thick as its
     liquid's puddle (water 1.7 mm), round, its heat to the plate. Two that touch are one at once, at the centre their
     volumes weigh to; at most 16 a bench. Saved and digested. A puddle does not yet evaporate (TDD Open).
+  - **What runs down a vessel falls to the floor**: a vessel stands a square over the plate, so what reaches its foot
+    gathers there and falls as drops or a stream, as from a foot over a burner. A drop at a foot leaves within 10 s,
+    whole or not, as at a lip.
+  - **A puddle is drawn as a flat pancake**, its thickness all across, at its true size.
   - **A merge is drawn** over half a second: the two going over to the one, the one gone sliding into it and
     shrinking, their colours by their concentrations.
   - **The spill notice** says "spilled onto the floor".
