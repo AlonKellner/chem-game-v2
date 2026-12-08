@@ -165,6 +165,7 @@ finally:
 # (Stage 308) CI's plan by an entry's median recent seconds (GATE_PLAN_COST=median), its quietest otherwise
 import types
 saved_hist = gate_cache.history_path
+saved_plan = os.environ.pop("GATE_PLAN_COST", None)  # (CI's gate.yml sets it: the default's case without it)
 with tempfile.TemporaryDirectory() as h:
     json_ = __import__("json")
     json_.dump({"a": [10.0, 50.0, 60.0], "b": [5.0]}, open(os.path.join(h, "hist.json"), "w"))
@@ -178,6 +179,8 @@ with tempfile.TemporaryDirectory() as h:
         check("the plan on CI: the median", gate_cache.plan_costs(planned, "build-core")["a"] == 50.0)
     finally:
         os.environ.pop("GATE_PLAN_COST", None)
+        if saved_plan is not None:
+            os.environ["GATE_PLAN_COST"] = saved_plan
         gate_cache.history_path = saved_hist
 
 with tempfile.TemporaryDirectory() as home:
