@@ -17,7 +17,6 @@ affect.
   shard's map with its cover, 64 MB, in a 20-second limit. It timed out every time, and said only "the map not
   fetched". Since it stamped only a success, it was tried again at every `make quick`. The map it kept was three
   days old: a key by reach on it can miss a source an entry has come to reach since.
-
 - **A branch's gate state did not last an hour.** The repo's caches hold 10 GB; on 2026-12-08 they held 8.4 GB, some
   1.4 GB a ccache save (main kept two of each tree, one keyed by commit and one by run). A stage branch's gate state
   (120 KB) was evicted within the hour: stage-305's first run saved `gate-state-core-commit-48077334499-1` at 14:15,
