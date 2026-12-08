@@ -206,16 +206,16 @@ repository.
   one of its stage dropped (a merged copy of another branch's entry), the stage's own moved first, a blank line after
   every entry, each said in `train.log`. **Its local tier runs beside CI's gate** (`train.gates`): a local failure
   ends CI's wait and cancels its run.
+- (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
+  the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
+  a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
+  run as used when its commit landed, and reports an open branch's newest pre-land apart ("open").
 - (Stage 308) **CI's shape.** `main.yml`'s full gate and sanitizers' tier queue apart (`main-full`, `main-asan`): a
   land's full gate never waits for the sanitizers of the land before it. Main's compiler caches are saved once in four
   hours a tree (the probe and the smoke restore only): a branch's gate state is no longer evicted within the hour. On
   CI a full gate takes a commit gate's pass (`GATE_ANY_LEVEL`: the same key), so a stage's pushes pay its land's gate
   ahead. CI's plan cuts by each entry's median seconds there (`GATE_PLAN_COST=median`), three cores a runner, up to
   twelve shards of 300 s.
-- (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
-  the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
-  a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
-  run as used when its commit landed, and reports an open branch's newest pre-land apart ("open").
 - (Stage 299) **A long play in parts, the rest left to main.** An experiment in `bench/verify/parts.json` (alum: 4) has
   its strict run split at points its golden record's run stood at (`bench/verify/ID.points.jsonl`, taken in a step's
   wait where one step is most of the CPU), its parts run side by side: `verify_golden.ID.K`, `pace_ID.K`, the
