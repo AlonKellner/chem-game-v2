@@ -32,8 +32,8 @@ floor cannot be tried. "Add a stronger Bunsen stage." GAME_SPEC §12.5; the road
 
 ## 2. Tests
 
-- `measured: a Bunsen wide open burns a laboratory burner's gas: 105 L/h of methane, about 1.1 kW, within the
-  datasheets' 95 to 110 L/h and 1.2 kW by a tenth` (the stream at its source's conditions).
+- `measured: a Bunsen wide open burns a laboratory burner's gas: some 105 L/h of methane, within the datasheets' 95 to
+  110 L/h, its heat a datasheet's 1.2 kW within 15 %` (the stream at its source's conditions: 105 L/h, 1.06 kW).
 - Stage 313's: Roper's height and the puffing frequency at the new rungs; the sweeps; Stage 320's floor tests.
 - The pictures: `data/plays/floor.json` on the GPU, the flame against the gauze.
 
@@ -71,6 +71,6 @@ floor cannot be tried. "Add a stronger Bunsen stage." GAME_SPEC §12.5; the road
 
 | Phase | What | State |
 |---|---|---|
-| 1 | The gas, the ladders solved again, the generator's time | |
-| 2 | Tests; docs (GAME_SPEC §12.5, DATA_SOURCES, sources.json, CHANGELOG) | |
+| 1 | The gas and the bore, the ladders solved again, the generator's time (294 s); what puffs | done |
+| 2 | Tests; docs (GAME_SPEC §12.5, §20, DATA_SOURCES, sources.json, CHANGELOG; the burners' ideas, `docs/roadmap/BURNERS.md`) | done |
 | 3 | The commit gate; the GPU's pictures; the user's look (with Stage 320's) | |
