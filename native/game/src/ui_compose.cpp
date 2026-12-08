@@ -1483,14 +1483,24 @@ auto Ui::Impl::compose() -> void {
 	room_drawn = room; // (Stage 61: as painted, for a supply's picture where no body is)
 	{
 		int k = 0;
-		for (const Rect &box : { CABINET, OUTBOX }) { // (where the pass leaves the wall to the screen's drawing)
-			const Rect on = on_screen(box);
-			room.panels[k][0] = s * on.x;
-			room.panels[k][1] = s * on.y;
-			room.panels[k][2] = s * on.w;
-			room.panels[k][3] = s * on.h;
+		for (const Rect &box : { CABINET, OUTBOX }) { // (where the pass leaves the wall to the screen's drawing; Stage 290: as they are at any view)
+			room.panels[k][0] = s * box.x;
+			room.panels[k][1] = s * box.y;
+			room.panels[k][2] = s * box.w;
+			room.panels[k][3] = s * box.h;
 			++k;
 		}
+	}
+	// (Stage 290) while zoomed, the view's part of the screen: what of the bench lies past it is not seen (over the panels,
+	// the top bar), but what is in hand; and the panels' pixels are the screen's (1x at the pass's scale)
+	if (zoomed()) {
+		room.view_rect[0] = s * VIEWED.x;
+		room.view_rect[1] = s * VIEWED.y;
+		room.view_rect[2] = s * VIEWED.w;
+		room.view_rect[3] = s * VIEWED.h;
+		room.panel_pixel = s;
+		room.panel_wall_px = OpticsRoom().wall_px * s;
+		room.panel_gap_px = OpticsRoom().gap_px * s;
 	}
 	// (Stage 61) behind glass the panels are the wall as the bench rules it: its grid continued over them
 	{
@@ -1512,14 +1522,14 @@ auto Ui::Impl::compose() -> void {
 			for (float c = c0; c <= c1; c += 1.0f) {
 				const float x = BENCH.x + c * sq;
 				if (x >= box.x && x <= box.x + box.w) {
-					glass(sx(x - 1.0f), sy(box.y), sx(x), sy(box.y + box.h), ruled_r);
+					glass(x - 1.0f, box.y, x, box.y + box.h, ruled_r); // (Stage 290: the panels' as they are)
 				}
 			}
 			const float r0 = std::floor((box.y - BENCH.y) / sq), r1 = std::ceil((box.y + box.h - BENCH.y) / sq);
 			for (float r = r0; r <= r1; r += 1.0f) {
 				const float y = BENCH.y + r * sq;
 				if (y >= box.y && y <= box.y + box.h) {
-					glass(sx(box.x), sy(y - 1.0f), sx(box.x + box.w), sy(y), ruled_r);
+					glass(box.x, y - 1.0f, box.x + box.w, y, ruled_r);
 				}
 			}
 		}

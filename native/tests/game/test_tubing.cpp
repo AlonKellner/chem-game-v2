@@ -469,6 +469,7 @@ TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the plac
 								"[28, 15]"),
 					   why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	Lab &l = ui->lab();
 	ok(l, siphon_command(l, "siphon", "high", "low"));
 	ui->frame(1.0 / 60.0);
@@ -598,6 +599,7 @@ TEST_CASE("tubing ui: laid by clicks at a person's pace: its button, a click in 
 	std::string why;
 	auto ui = Ui::open(bench_of(beaker_at("high", 4, 6, 150) + ", " + beaker_at("low", 10, 8, 60)), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	Lab &l = ui->lab();
 	float at_x = 600.0f, at_y = 300.0f;
 	// the pointer brought to a place over a third of a second, pressed and let go

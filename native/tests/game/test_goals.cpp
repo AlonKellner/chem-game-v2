@@ -219,6 +219,7 @@ TEST_CASE("goals: on the screen: a slot for each, a drop onto a slot, the player
 	std::string why;
 	auto ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	const auto at = [&](const std::string &what, float &x, float &y) { REQUIRE_MESSAGE(ui->locate(what, x, y), what); };
 	const auto click = [&](const std::string &what) {
 		float x = 0, y = 0;

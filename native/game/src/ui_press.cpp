@@ -375,8 +375,12 @@ auto Ui::Impl::press(float x, float y) -> void {
 		choose_only(-1);
 		return;
 	}
-	if (zoomed() && view_rect().has(x, y)) {
+	if (view_button_shown() && view_rect().has(x, y)) {
 		set_view(view_whole(VIEW_ROOM)); // the player's at any time, like the clock (Stage 42)
+		return;
+	}
+	if (fit_button_shown() && fit_rect().has(x, y)) {
+		set_view(default_view());
 		return;
 	}
 	if (pause_rect().has(x, y)) {

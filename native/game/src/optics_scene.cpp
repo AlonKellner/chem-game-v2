@@ -387,6 +387,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	put(8, 1, room.face_ruled);
 	put(8, 2, room.face_line);
 	put(8, 3, room.face_pitch);
+	for (int c = 0; c < 4; ++c) { // (Stage 290) the view's part of the screen, while zoomed
+		put(9, c, room.view_rect[c]);
+	}
+	put(10, 0, room.panel_wall_px); // (Stage 290) the depths past it
+	put(10, 1, room.panel_gap_px);
 	for (int k = 0; k < 2; ++k) { // (Stage 61) the screen's panels
 		for (int c = 0; c < 4; ++c) {
 			put(6 + k, c, room.panels[k][c]);
@@ -737,7 +742,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const bool ball = v.kind == "balloon";
 		const double bottom = static_cast<double>(body.y) + body.h;
 		// a vessel made as glassware stands with its axis on a whole pixel (GAME_SPEC §12.3, Stage 24)
-		put(at + RECT, 0, v.glassware.empty() ? body.x : room.pixel_x0 + std::round((body.x + body.w / 2.0 - room.pixel_x0) / room.pixel) * room.pixel - body.w / 2.0);
+		// (Stage 290: a panel's on the screen's own pixels, as it is at any view)
+		const bool panel_px = room.panel_pixel > 0.0 && (static_cast<uint32_t>(body.hidden) & (1u << 23)) != 0; // (the pixel source's PANEL_BIT)
+		const double px = panel_px ? room.panel_pixel : room.pixel, px0 = panel_px ? 0.0 : room.pixel_x0;
+		put(at + RECT, 0, v.glassware.empty() ? body.x : px0 + std::round((body.x + body.w / 2.0 - px0) / px) * px - body.w / 2.0);
 		put(at + RECT, 1, body.y);
 		put(at + RECT, 2, body.w);
 		put(at + RECT, 3, body.h);

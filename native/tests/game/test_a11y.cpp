@@ -40,9 +40,12 @@ std::string faults(lab::Ui &ui, const std::vector<Element> &tree, bool everythin
 		}
 		if (e.role == Role::Grid) {
 			grid = true;
+			// (Stage 290) every cell on the screen within it, its corners' where the view shows them, and its middle's (a square's, where nothing stands there)
 			float x = 0, y = 0;
-			if (!ui.locate("square:0,0", x, y) || !inside(e, x, y) || !ui.locate("square:" + std::to_string(e.cols - 1) + "," + std::to_string(e.rows - 1), x, y) ||
-					!inside(e, x, y)) {
+			const std::string last = "square:" + std::to_string(e.cols - 1) + "," + std::to_string(e.rows - 1);
+			const std::string middle = ui.name_at(e.x + e.w / 2, e.y + e.h / 2);
+			if ((ui.locate("square:0,0", x, y) && !inside(e, x, y)) || (ui.locate(last, x, y) && !inside(e, x, y)) ||
+					(middle.rfind("square:", 0) == 0 && (!ui.locate(middle, x, y) || !inside(e, x, y)))) {
 				out << e.name << ": its cells are not within it; ";
 			}
 			continue;
