@@ -38,6 +38,7 @@ struct Player {
 		std::string why;
 		ui = lab::Ui::open(read("data/benches/lab.json"), why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	}
 
 	void at(const std::string &what, float &x, float &y) {
@@ -1829,6 +1830,7 @@ struct LayeredPour {
 		std::string why;
 		p.ui = lab::Ui::open(read("data/benches/layers.json"), why);
 		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		p.ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 		p.ui->frame(1.0 / 60);
 		float ax = 0, ay = 0;
 		p.at("item:beaker", ax, ay);

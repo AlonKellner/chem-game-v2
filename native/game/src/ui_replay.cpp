@@ -529,6 +529,8 @@ bool ScreenReplay::step() {
 					ui_->pan(static_cast<float>(v[0]), static_cast<float>(v[1]));
 				} else if (r.contains("o")) {
 					ui_->reset_view();
+				} else if (r.contains("w")) {
+					ui_->whole_view(); // (Stage 290)
 				}
 			}
 			++at_;

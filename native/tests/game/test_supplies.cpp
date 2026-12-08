@@ -332,6 +332,7 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	std::string why;
 	auto ui = lab::Ui::open(ONE_SUPPLY, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	ui->frame(1.0 / 60.0);
 	// drawn live by the pass until it has its picture
 	const lab::OpticsScene &live_scene = ui->optics();
@@ -382,6 +383,7 @@ TEST_CASE("pictures: a supply's box is its picture, captured once of it alone, p
 	// given back to a screen of the same bench, it is painted at once, and nothing is captured
 	auto again = lab::Ui::open(ONE_SUPPLY, why);
 	REQUIRE(again != nullptr);
+	again->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE_MESSAGE(again->add_pictures(kept, why), why);
 	again->capture_pictures(); // (it has every one: none to capture)
 	CHECK_FALSE(again->pictures_changed());
@@ -406,6 +408,7 @@ TEST_CASE("pictures: a picture's key holds the renderer's, a hash of every file 
 	std::string why;
 	auto ui = lab::Ui::open(ONE_SUPPLY, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	ui->frame(1.0 / 60.0);
 	ui->capture_pictures();
 	const std::string kept = ui->pictures();
@@ -413,6 +416,7 @@ TEST_CASE("pictures: a picture's key holds the renderer's, a hash of every file 
 	REQUIRE(kept.find(said) != std::string::npos);
 	auto again = lab::Ui::open(ONE_SUPPLY, why);
 	REQUIRE(again != nullptr);
+	again->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE_MESSAGE(again->add_pictures(kept, why), why);
 	again->capture_pictures();
 	CHECK_FALSE(again->pictures_changed());
@@ -429,6 +433,7 @@ TEST_CASE("pictures: a picture's key holds the renderer's, a hash of every file 
 		}
 		auto fresh = lab::Ui::open(ONE_SUPPLY, why);
 		REQUIRE(fresh != nullptr);
+		fresh->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 		REQUIRE_MESSAGE(fresh->add_pictures(theirs, why), why);
 		fresh->frame(1.0 / 60.0);
 		CHECK(lab::optics_body(fresh->optics(), "supply:beaker") >= 0); // (drawn live by the pass: no picture of its own)
@@ -455,6 +460,7 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	std::string why;
 	auto ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	ui->frame(1.0 / 60.0);
 	float x = 0, y = 0, sx = 0, sy = 0;
 	REQUIRE(ui->locate("item:flask", x, y));
@@ -548,6 +554,7 @@ TEST_CASE("supplies: what is held over Supplies sees the room's wall through it,
 	std::string why;
 	auto ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	REQUIRE(ui->lab().command(R"({"do": "take", "supply": "flask", "at": [26, 21]})", why));
 	ui->frame(1.0 / 60.0);
 	const auto held_over_first_box = [&](const std::string &query) {
@@ -604,6 +611,7 @@ TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly w
 		std::string why;
 		auto ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 		if (emptied) { // (Stage 246: the cabinet's parts are boxes of every bench; a search that finds nothing leaves it empty)
 			ui->frame(1.0 / 60.0);
 			const float bodies = ui->optics().table[0];
@@ -662,6 +670,7 @@ TEST_CASE("pictures: a bench's supplies listed with their pictures' keys, and on
 	std::string why;
 	auto all = lab::Ui::open(TWO, why);
 	REQUIRE_MESSAGE(all != nullptr, why);
+	all->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	all->frame(1.0 / 60.0);
 	const nlohmann::json keys = nlohmann::json::parse(all->picture_keys());
 	CHECK(keys.at("format") == "chem-picture-keys/1");
@@ -687,6 +696,7 @@ TEST_CASE("pictures: a bench's supplies listed with their pictures' keys, and on
 	for (const nlohmann::json &s : { keys.at("supplies")[0], keys.at("supplies")[1], keys.at("supplies")[3] }) {
 		auto one = lab::Ui::open(TWO, why);
 		REQUIRE(one != nullptr);
+		one->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 		one->frame(1.0 / 60.0);
 		REQUIRE(one->capture_picture(s.at("id").get<std::string>()));
 		const nlohmann::json alone = nlohmann::json::parse(one->pictures());
@@ -712,6 +722,7 @@ TEST_CASE("pictures: a supply's picture leaves the screen's scene as it was: the
 	std::string why;
 	auto ui = lab::Ui::open(TWO, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290) the bench whole, as this test reads the screen (an experiment opens fitted)
 	ui->frame(1.0 / 60.0);
 	const int beaker = lab::optics_body(ui->optics(), "supply:beaker");
 	REQUIRE(beaker >= 0);

@@ -32,8 +32,9 @@ func _supplied(id: String) -> bool: # (Stage 61) a supply of the bench's, whethe
 	return false
 
 func _drag(what: String, to: String) -> void:
+	var b := _lab.reveal(to) # (Stage 290: where it goes first: a square past the fitted view, "whole" pressed, as a hand does)
 	var a := _lab.reveal(what) # (Stage 241: a part's box in the cabinet's parts tab, pressed first, as a hand does)
-	var b := _lab.locate(to)
+	b = _lab.locate(to)
 	assert_ne(a, Vector2(-1, -1), what + " is on the screen")
 	assert_ne(b, Vector2(-1, -1), to + " is on the screen")
 	_lab.pointer(a.x, a.y, true)
@@ -150,8 +151,9 @@ func _clear(folder: String) -> void:
 		DirAccess.remove_absolute(folder)
 
 func _done_something(lab: ChemLab) -> void: # a flask out on the bench: a command in the journal
+	var b := lab.reveal("square:25,27") # (Stage 290: past the fitted view, "whole" pressed first, as a hand does)
 	var a := lab.locate("item:flask")
-	var b := lab.locate("square:25,27")
+	b = lab.locate("square:25,27")
 	lab.pointer(a.x, a.y, true)
 	lab.pointer(a.x, a.y, false)
 	lab.pointer(b.x, b.y, true)
@@ -640,8 +642,9 @@ func test_the_engines_mouse_reaches_the_screen() -> void:
 	assert_eq(int(JSON.parse_string(_lab.report())["step"]), paused_at, "paused: the clock stands")
 
 func test_the_wheel_a_pinch_and_a_key_reach_the_rooms_view() -> void:
-	# (Stage 42: the wheel zooms the room about the pointer, a pinch too; Home sees it whole again)
+	# (Stage 42: the wheel zooms the room about the pointer, a pinch too; Stage 290: Home back to the first view)
 	var at := _lab.locate("square:24,21")
+	var first: float = _lab.get_view_scale()
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
@@ -649,17 +652,17 @@ func test_the_wheel_a_pinch_and_a_key_reach_the_rooms_view() -> void:
 	wheel.position = at
 	wheel.global_position = at
 	get_viewport().push_input(wheel, true)
-	assert_almost_eq(_lab.get_view_scale(), 1.25, 0.001, "a notch of the wheel: a quarter closer")
+	assert_almost_eq(_lab.get_view_scale(), 1.25 * first, 0.001, "a notch of the wheel: a quarter closer")
 	var pinch := InputEventMagnifyGesture.new()
 	pinch.factor = 2.0
 	pinch.position = at
 	get_viewport().push_input(pinch, true)
-	assert_almost_eq(_lab.get_view_scale(), 2.5, 0.001, "a pinch")
+	assert_almost_eq(_lab.get_view_scale(), 2.5 * first, 0.001, "a pinch")
 	var home := InputEventKey.new()
 	home.pressed = true
 	home.keycode = KEY_HOME
 	get_viewport().push_input(home, true)
-	assert_eq(_lab.get_view_scale(), 1.0, "the whole room again")
+	assert_eq(_lab.get_view_scale(), first, "the first view again")
 
 func test_the_optical_pass_lies_between_the_two_flat_layers() -> void:
 	# (GAME_SPEC §12.2: a compute shader over the whole screen, which needs a GPU: headless it is
@@ -723,6 +726,7 @@ func test_a_thermal_camera_its_frame_carried_and_the_cabinet_scrolled_by_the_whe
 	_drag("frame:camera", "square:18,23")
 	assert_true(_item("camera")["frame"] is Dictionary, "its frame on the room")
 	# the wheel over Supplies scrolls them: the room's view stays as it was
+	var before: float = _lab.get_view_scale()
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	wheel.pressed = true
@@ -730,7 +734,7 @@ func test_a_thermal_camera_its_frame_carried_and_the_cabinet_scrolled_by_the_whe
 	wheel.position = Vector2(120, 500)
 	wheel.global_position = wheel.position
 	get_viewport().push_input(wheel, true)
-	assert_eq(_lab.get_view_scale(), 1.0, "the wheel over Supplies is not the room's")
+	assert_eq(_lab.get_view_scale(), before, "the wheel over Supplies is not the room's")
 
 func test_a_level_pack_in_its_folder_is_listed_named_by_it() -> void: # (Stage 245, GAME_SPEC §13.15)
 	var folder := "user://test_packs"

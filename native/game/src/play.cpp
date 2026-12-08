@@ -53,8 +53,8 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 			return false;
 		}
 	}
-	if (what.rfind("experiment:", 0) == 0 || what.rfind("trust:", 0) == 0 || (in_cabinet(what) && !ui.locate(what, x, y))) {
-		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78; its trust button, 223; Stage 241: the cabinet's, in its tab)
+	if (what.rfind("experiment:", 0) == 0 || what.rfind("trust:", 0) == 0 || !ui.locate(what, x, y)) {
+		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78; its trust button, 223; Stage 241: the cabinet's, in its tab; Stage 290: the bench's past the view)
 	}
 	if (!ui.locate(what, x, y)) {
 		missed = what;
@@ -69,8 +69,11 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 
 bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed) {
 	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-	if (in_cabinet(what) && !ui.locate(what, x0, y0)) {
-		scroll_to(ui, what); // (Stage 241) a part's box or a supply's in a tab not shown, or scrolled away
+	if (!ui.locate(to, x1, y1)) {
+		scroll_to(ui, to); // (Stage 290) where it goes, past the view: the view whole first, before anything is in hand
+	}
+	if (!ui.locate(what, x0, y0)) {
+		scroll_to(ui, what); // (Stage 241) a part's box or a supply's in a tab not shown, or scrolled away; (Stage 290) past the view
 	}
 	if (!ui.locate(what, x0, y0)) {
 		missed = what;
@@ -138,6 +141,16 @@ bool scroll_to(Ui &ui, std::string_view what) {
 	float x = 0.0f, y = 0.0f;
 	if (ui.locate(what, x, y)) {
 		return true;
+	}
+	// (Stage 290) a name of the bench the view does not show: its "whole" pressed, as a hand does
+	float vx = 0.0f, vy = 0.0f;
+	if (ui.past_view(what) && ui.locate("view:whole", vx, vy)) {
+		ui.pointer(vx, vy, false);
+		ui.pointer(vx, vy, true);
+		ui.pointer(vx, vy, false);
+		if (ui.locate(what, x, y)) {
+			return true;
+		}
 	}
 	float wx = 0.0f, wy = 0.0f;
 	const bool part = in_cabinet(what) && what.substr(0, 5) != "item:"; // (Stage 241: the parts' boxes, in the cabinet)
@@ -318,9 +331,10 @@ bool Play::next(Ui &ui) {
 		++presses_;
 		int key = step.key;
 		if (!step.arrows_to.empty()) {
-			// the arrow along the farther direction from the focus to the thing
+			// the arrow along the farther direction from the focus to the thing (Stage 290: where each lies, as at 1x: the
+			// view follows the focus, a thing past it comes into it as the arrows go)
 			float fx = 0.0f, fy = 0.0f, tx = 0.0f, ty = 0.0f;
-			if (!ui.locate(ui.focused(), fx, fy) || !ui.locate(target, tx, ty)) {
+			if (!ui.place_of(ui.focused(), fx, fy) || !ui.place_of(target, tx, ty)) {
 				if (missed_.empty()) {
 					missed_ = target;
 				}

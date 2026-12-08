@@ -9,6 +9,9 @@
 namespace lab {
 
 inline constexpr float VIEW_LEAST = 1.0f, VIEW_MOST = 16.0f;
+// (Stage 290, the user's word) an experiment's first view: what is placed with a quarter of its size more on every side,
+// no closer than 4x; nothing placed, the room's middle at 2x
+inline constexpr float FIT_MARGIN = 0.25f, FIT_MOST = 4.0f, EMPTY_SCALE = 2.0f;
 
 struct ViewRoom {
 	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
@@ -67,6 +70,31 @@ inline View view_panned(const View &v, const ViewRoom &room, float dx, float dy)
 	p.x -= dx / v.scale;
 	p.y -= dy / v.scale;
 	return view_within(p, room);
+}
+// (Stage 290) the view centred on the layout's point (cx, cy) at `scale` (within the room: by its edge, as near as it allows)
+inline View view_centred_on(const ViewRoom &room, float cx, float cy, float scale) {
+	View v;
+	v.scale = std::clamp(scale, VIEW_LEAST, VIEW_MOST);
+	v.x = cx - room.w / (2.0f * v.scale);
+	v.y = cy - room.h / (2.0f * v.scale);
+	return view_within(v, room);
+}
+// the room's middle at `scale` (nothing placed: EMPTY_SCALE)
+inline View view_centred(const ViewRoom &room, float scale = EMPTY_SCALE) {
+	return view_centred_on(room, room.x + room.w / 2.0f, room.y + room.h / 2.0f, scale);
+}
+// what lies in `box` (the layout's) with `margin` of its size more on every side, as large as the room shows it whole, no
+// closer than `most`; centred on it (by the room's edge, as near as it allows)
+inline View view_fit(const ViewRoom &room, const ViewRoom &box, float margin = FIT_MARGIN, float most = FIT_MOST) {
+	const float w = box.w * (1.0f + 2.0f * margin), h = box.h * (1.0f + 2.0f * margin);
+	float scale = most;
+	if (w > 0.0f) {
+		scale = std::min(scale, room.w / w);
+	}
+	if (h > 0.0f) {
+		scale = std::min(scale, room.h / h);
+	}
+	return view_centred_on(room, box.x + box.w / 2.0f, box.y + box.h / 2.0f, scale);
 }
 
 } // namespace lab

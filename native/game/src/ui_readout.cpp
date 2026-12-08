@@ -7,10 +7,13 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 	relays_at_view.clear();
 	std::vector<OpticsBody> out;
 	out.reserve(bodies.size());
-	const float scale = vw.scale * s;
-	const auto qx = [&](float x) { return s * sx(x); };
-	const auto qy = [&](float y) { return s * sy(y); };
 	for (OpticsBody b : bodies) {
+		// (Stage 290) a body by where its middle is: the view's within VIEWED, the panels' (and what is in hand over them)
+		// as they are
+		const bool by_view = in_view(b.x + b.w / 2.0f, b.y + b.h / 2.0f);
+		const float scale = (by_view ? vw.scale : 1.0f) * s;
+		const auto qx = [&](float x) { return s * (by_view ? sx(x) : x); };
+		const auto qy = [&](float y) { return s * (by_view ? sy(y) : y); };
 		b.x = qx(b.x);
 		b.y = qy(b.y);
 		b.w *= scale;
