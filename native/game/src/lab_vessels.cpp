@@ -353,6 +353,25 @@ auto Lab::Impl::set_walls() -> void {
 		}
 		const double room_k = world().meta(room).reservoir_temperature;
 		const bool own = wall != nullptr && owns_outside(*wall, room_k) && x.outside.size() == x.rings.size();
+		// (Stage 271) its wall's knobs: where they changed, its walls worked out anew (H3 off: its glass along it of no
+		// resistance; on again, as it was built)
+		const uint32_t wk = wall_knobs(x);
+		if (wk != x.walls_knobs) {
+			x.walls_were.clear();
+			forget_walls(x);
+			if ((wk ^ x.walls_knobs) & WALL_GLASS) {
+				const std::vector<walls::Ring> &built = shape_of(g).rings;
+				for (size_t k = 1; k < x.rings.size() && k < built.size(); ++k) {
+					for (const int32_t e : world().edges_of(x.rings[k])) {
+						const Edge &edge = world().edges()[static_cast<size_t>(e)];
+						if ((edge.a == x.rings[k - 1] || edge.b == x.rings[k - 1]) && wall != nullptr) {
+							world().set_conductance(EdgeId{ e }, (wk & WALL_GLASS) ? IDEAL_W_K : ring_link_w_k(built, k, wall->conductivity));
+						}
+					}
+				}
+			}
+			x.walls_knobs = wk;
+		}
 		// nothing in its rings or its column changed since its contacts were set (a vessel at rest): they stand.
 		// (Stage 75) By each cell's revision: the same revision is the same state and meta (World::revision)
 		std::vector<int64_t> now;
@@ -367,6 +386,11 @@ auto Lab::Impl::set_walls() -> void {
 		}
 		now.push_back(static_cast<int64_t>(std::llround(std::clamp(x.suspended, 0.0, 1.0) * 1e15)));
 		now.push_back(static_cast<int64_t>(world().meta(x.cell).volume * 1e15));
+		if (wk & WALL_MASSLESS) { // (Stage 271: a massless ring's temperature, what it touches, its own state unchanged)
+			for (size_t k = 0; k < x.rings.size(); ++k) {
+				now.push_back(std::llround(massless_k(x, k) / WALL_GRID_K));
+			}
+		}
 		now.push_back(x.floor_nucleating ? 1 : 0);
 		if (now == x.walls_were) {
 			continue;
@@ -443,6 +467,9 @@ auto Lab::Impl::set_walls() -> void {
 		std::vector<double> ring_k(x.rings.size(), 0.0);
 		for (size_t k = 0; k < x.rings.size(); ++k) {
 			sim->temperature(x.rings[k], ring_k[k]);
+			if ((wk & WALL_MASSLESS) && ring_k[k] > 0.0) {
+				ring_k[k] = massless_k(x, k); // (Stage 271, H2 off: its glass between what it touches, holding nothing)
+			}
 			ring_k[k] = ring_k[k] > 0.0 ? gridded(ring_k[k], WALL_GRID_K) : ring_k[k];
 		}
 		std::map<int32_t, double> cell_temperature;
@@ -469,7 +496,7 @@ auto Lab::Impl::set_walls() -> void {
 			const double wall_k = ring_k[k] > 0.0 ? ring_k[k] : room_k;
 			std::array<double, 3> &read = x.outside_read[k];
 			if (!(read[0] == wall_k && read[1] == room_k)) {
-				read = { wall_k, room_k, outside_of(rings[k], *g, *wall, wall_k, room_k) };
+				read = { wall_k, room_k, outside_of(rings[k], *g, *wall, wall_k, room_k, !(wk & WALL_GLASS)) };
 			}
 			const double conductance = read[2];
 			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance && world().set_conductance(x.outside[k], conductance) != Refusal::None) {
@@ -484,9 +511,15 @@ auto Lab::Impl::set_walls() -> void {
 			Item::ContactRead &m = x.contact_read[ci];
 			const walls::Ring &r = rings[c.ring];
 			const double wall_k = ring_k[c.ring];
-			// what crosses half its glass is in series with what it touches (Stage 53)
-			const double half = wall != nullptr ? half_glass(r, *wall) : 0.0;
-			const auto across = [&](double area_m2, double h) { return area_m2 > 0.0 && h > 0.0 ? area_m2 / (half + 1.0 / h) : 0.0; };
+			// what crosses half its glass is in series with what it touches (Stage 53); (Stage 271) H3 off, its glass of
+			// no resistance; H4 off, nothing between it and what it touches (both: an ideal joint)
+			const double half = wall != nullptr && !(wk & WALL_GLASS) ? half_glass(r, *wall) : 0.0;
+			const auto across = [&](double area_m2, double h) {
+				if (wk & WALL_FILM) {
+					return area_m2 > 0.0 ? (half > 0.0 ? area_m2 / half : IDEAL_W_K) : 0.0;
+				}
+				return area_m2 > 0.0 && h > 0.0 ? area_m2 / (half + 1.0 / h) : 0.0;
+			};
 			const auto known = cell_temperature.find(c.cell.index);
 			const double cell_k = known == cell_temperature.end() ? 0.0 : known->second;
 			double conductance = 0.0;
@@ -551,6 +584,18 @@ auto Lab::Impl::set_walls() -> void {
 						const double fluid = wet ? air_k + liquid_read * (chem::cell_liquid_at(table(), world().snapshot_cell(c.cell), film).k - air_k) : air_k;
 						const double bed = walls::bed_conductivity(fluid, grain_k, 1.0 - contents::PACKING);
 						conductance = across(area, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
+					} else if (on_floor(c.cell) && wet && !(split && c.cell == x.cell) && (wk & (WALL_NO_BOIL | WALL_FILM))) {
+						// (Stage 271) H5 off: the floor into its liquid by convection alone, however hot; H4 off, the
+						// floor at its liquid's temperature (boiling there is the liquid's own)
+						const double perimeter = 2.0 * 3.14159265358979323846 * r.radius * 1e-2 * wall_of(c.cell);
+						conductance = across(area, walls::into_water(area / std::max(perimeter, 1e-9), wall_k, cell_k, &world().snapshot_cell(c.cell), &table()));
+						if (liquid_read < 1.0) {
+							const double dry = across(area, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k));
+							const double through = conductance > 0.0 && dry > 0.0 ? conductance * dry / (conductance + dry) : 0.0;
+							conductance = liquid_read * conductance + (1.0 - liquid_read) * through;
+						}
+						m.decides = true;
+						m.nucleating = false;
 					} else if (on_floor(c.cell) && wet && !(split && c.cell == x.cell)) {
 						bubbles::Floor f;
 						f.table = &table(); // (Stage 148)
@@ -679,12 +724,19 @@ auto Lab::Impl::set_facings() -> void {
 			wall = def.wall && world().snapshot_cell(x.rings.front()).amount[s] > 0 ? &def : nullptr;
 		}
 		const double foot = go->floor; // its base on the other's floor: its heights over the other's base
+		const uint32_t wk = wall_knobs(x); // (Stage 271: its own wall's knobs, as set_walls reads them)
 		for (const Item::Contact &f : x.facing) {
 			const walls::Ring &r = shape.rings[f.ring];
 			double ring_k = 0.0;
 			world().temperature(x.rings[f.ring], ring_k);
-			const double half = wall != nullptr ? half_glass(r, *wall) : 0.0;
-			const auto across = [&](double area_m2, double h) { return area_m2 > 0.0 && h > 0.0 ? area_m2 / (half + 1.0 / h) : 0.0; };
+			ring_k = (wk & WALL_MASSLESS) && ring_k > 0.0 ? massless_k(x, f.ring) : ring_k;
+			const double half = wall != nullptr && !(wk & WALL_GLASS) ? half_glass(r, *wall) : 0.0;
+			const auto across = [&](double area_m2, double h) {
+				if (wk & WALL_FILM) {
+					return area_m2 > 0.0 ? (half > 0.0 ? area_m2 / half : IDEAL_W_K) : 0.0;
+				}
+				return area_m2 > 0.0 && h > 0.0 ? area_m2 / (half + 1.0 / h) : 0.0;
+			};
 			const double k = cell_k.count(f.cell.index) != 0 ? cell_k[f.cell.index] : 0.0;
 			double conductance = 0.0;
 			if (ring_k > 0.0 && k > 0.0 && span.count(f.cell.index) != 0) {
@@ -720,7 +772,8 @@ auto Lab::Impl::set_facings() -> void {
 			const double share = r.floor ? 0.0 : std::clamp((rt - std::max(rf, go->height)) / std::max(rt - rf, 1e-9), 0.0, 1.0);
 			double ring_k = 0.0;
 			world().temperature(x.rings[k], ring_k);
-			const double conductance = share > 0.0 ? share * outside_of(r, *g, *wall, ring_k > 0.0 ? ring_k : room_k, room_k) : 0.0;
+			ring_k = (wk & WALL_MASSLESS) && ring_k > 0.0 ? massless_k(x, k) : ring_k;
+			const double conductance = share > 0.0 ? share * outside_of(r, *g, *wall, ring_k > 0.0 ? ring_k : room_k, room_k, !(wk & WALL_GLASS)) : 0.0;
 			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance) {
 				world().set_conductance(x.outside[k], conductance);
 			}

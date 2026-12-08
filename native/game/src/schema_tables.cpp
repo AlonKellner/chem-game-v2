@@ -601,6 +601,12 @@ const Object &command() {
 			K("on", BOOL).req().d("on, or off: its ideal limit"),
 			K("item", STRING).d("an item's own; none: the bench's"),
 		} };
+	static const Object preset{ .name = "preset",
+		.keys = {
+			K("id", STRING).req().d("(Stage 271, §13.19) the preset (data/knobs.json's presets' id)"),
+			K("on", BOOL).req().d("its knobs on again, or off"),
+			K("item", STRING).d("an item's own; none: the bench's"),
+		} };
 	static const Object record{ .name = "record",
 		.keys = {
 			K("item", STRING).req().d("(Stage 54) the item read"),
@@ -704,6 +710,7 @@ const Object &command() {
 			{ "note", &note },
 			{ "rules", &rules },
 			{ "knob", &knob },
+			{ "preset", &preset },
 			{ "record", &record },
 			{ "log", &log },
 			{ "unlog", &unlog },
@@ -1050,11 +1057,20 @@ const Object &knobs_catalogue() {
 			K("label", STRING).req().d("its name on the screen"),
 			K("off", STRING).req().d("what off means: its ideal limit"),
 		} };
+	static const Object preset{ .name = "a preset",
+		.keys = {
+			K("id", STRING).req().d("(Stage 271) its id, as the command `preset` names it"),
+			K("label", STRING).req().d("its name on the screen"),
+			K("for", STRING).req().d("what it is for"),
+			K("off", ARRAY).req().el(STRING).d("the knobs it sets off, by their ids"),
+			K("note", STRING).d("what the design adds to it later (docs/roadmap/research/R5_knobs.md §5)"),
+		} };
 	static const Object o{ .name = "the physics knobs",
 		.keys = {
 			K("format", STRING).req().words({ "chem-knobs/1" }).d("the format"),
 			K("note", STRING).d(NOTE),
 			K("knobs", ARRAY).req().el(OBJECT).of_(entry).d("each knob, in the lab's order"),
+			K("presets", ARRAY).el(OBJECT).of_(preset).d("(Stage 271) knobs set off together"),
 		},
 		.doc = "chem-knobs/1 (GAME_SPEC §13.19; Stage 269)" };
 	return o;

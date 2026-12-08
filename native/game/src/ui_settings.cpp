@@ -150,6 +150,28 @@ auto Ui::Impl::set_knob(const std::string &id) -> void {
 	rules_taken(level);
 }
 
+// (Stage 271, GAME_SPEC §13.19) a preset of the bench's, from the panel: its knobs off, or on again where every one is
+// off; held as a knob is
+auto Ui::Impl::set_preset(const std::string &id) -> void {
+	const knobs::Preset *p = knobs::find_preset(id);
+	if (p == nullptr) {
+		return;
+	}
+	const LevelView level = level_view();
+	if (!rules_open()) {
+		message = "held while this level is played as published: \"edit a copy\" to change it";
+		return;
+	}
+	bool all_off = true;
+	for (const std::string &k : p->off) {
+		all_off = all_off && lab->view().knobs.count(k) != 0;
+	}
+	if (!act({ { "do", "preset" }, { "id", id }, { "on", all_off } })) {
+		return;
+	}
+	rules_taken(level);
+}
+
 // the screen's bench takes the rules and the knobs: a reset keeps them, and the level these files are is another
 auto Ui::Impl::rules_taken(const LevelView &level) -> void {
 	json b = json::parse(bench, nullptr, false);
@@ -246,6 +268,16 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 				return true;
 			}
 		}
+		if (pressed((std::string("settings:knobs:") + knobs::PRESETS_TAB).c_str())) { // (Stage 271)
+			knob_group = knobs::PRESETS_TAB;
+			return true;
+		}
+		for (const knobs::Preset &p : knobs::presets()) {
+			if (knob_group == knobs::PRESETS_TAB && pressed(("settings:preset:" + p.id).c_str())) {
+				set_preset(p.id);
+				return true;
+			}
+		}
 		if (!menu_rect().has(x, y)) {
 			set_menu(false);
 		}
@@ -294,9 +326,15 @@ auto Ui::Impl::settings_names() const -> std::vector<std::string> {
 	for (const char *g : knobs::GROUP_IDS) {
 		out.push_back(std::string("settings:knobs:") + g);
 	}
+	out.push_back(std::string("settings:knobs:") + knobs::PRESETS_TAB);
 	for (const knobs::Def &d : knobs::catalogue()) {
 		if (knob_shown(d)) {
 			out.push_back("settings:knob:" + d.id);
+		}
+	}
+	for (const knobs::Preset &p : knobs::presets()) {
+		if (knob_group == knobs::PRESETS_TAB) {
+			out.push_back("settings:preset:" + p.id);
 		}
 	}
 	return out;
@@ -337,9 +375,18 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	// (Stage 269) the knobs under the rules: (Stage 270) a tab a group, then the group's in two columns, a label, then its
 	// button, closer than the rows over them
 	const float knobs_at = row(7.6f + static_cast<float>(rule_rows().size()) + 1.1f);
-	for (size_t g = 0; g < knobs::KNOB_GROUPS; ++g) {
-		if (name == std::string("settings:knobs:") + knobs::GROUP_IDS[g]) {
-			return Rect{ r.x + 470 + 128 * static_cast<float>(g), knobs_at - 46, 120, 30 };
+	for (size_t g = 0; g <= knobs::KNOB_GROUPS; ++g) { // (Stage 271: and the presets' after them)
+		if (name == std::string("settings:knobs:") + (g < knobs::KNOB_GROUPS ? knobs::GROUP_IDS[g] : knobs::PRESETS_TAB)) {
+			return Rect{ r.x + 470 + 104 * static_cast<float>(g), knobs_at - 46, 98, 30 };
+		}
+	}
+	if (knob_group == knobs::PRESETS_TAB) { // (Stage 271) the presets, as the knobs are
+		const std::vector<knobs::Preset> &all = knobs::presets();
+		const size_t per = (all.size() + 1) / 2;
+		for (size_t i = 0; i < all.size(); ++i) {
+			if (name == "settings:preset:" + all[i].id) {
+				return Rect{ r.x + 300 + 500 * static_cast<float>(i / per), knobs_at + 36 * static_cast<float>(i % per), 170, 30 };
+			}
 		}
 	}
 	std::vector<const knobs::Def *> shown;
@@ -417,6 +464,19 @@ auto Ui::Impl::paint_settings() -> void {
 				off += knobs::group_of(d) == g && v.knobs.count(d.id) != 0 ? 1 : 0;
 			}
 			button(settings_rect(std::string("settings:knobs:") + g), off > 0 ? std::string(g) + " (" + std::to_string(off) + ")" : std::string(g), g == knob_group, 15);
+		}
+		button(settings_rect(std::string("settings:knobs:") + knobs::PRESETS_TAB), knobs::PRESETS_TAB, knob_group == knobs::PRESETS_TAB, 15);
+		for (const knobs::Preset &p : knobs::presets()) { // (Stage 271) a preset: all its knobs off, or not
+			const Rect c = settings_rect("settings:preset:" + p.id);
+			if (c.w <= 0.0f) {
+				continue;
+			}
+			bool all_off = true;
+			for (const std::string &k : p.off) {
+				all_off = all_off && v.knobs.count(k) != 0;
+			}
+			text(c.x - 276, c.y + 21, p.label, INK, 15);
+			button(c, std::string(all_off ? "set: all off" : "set") + (open ? "" : " (held)"), open && all_off, 15);
 		}
 		for (const knobs::Def &d : knobs::catalogue()) {
 			if (!knob_shown(d)) {

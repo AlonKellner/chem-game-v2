@@ -530,6 +530,7 @@ struct Ui::Impl {
 	void set_rule(const std::string &key);
 	// (Stage 269, §13.19) a knob of the bench's set from the panel, as a rule is; what both leave the screen's bench and level
 	void set_knob(const std::string &id);
+	void set_preset(const std::string &id); // (Stage 271)
 	// (Stage 270) the knobs' group the settings and the inspector show (knobs::GROUP_IDS), one at a time
 	std::string knob_group = "heat";
 	bool knob_shown(const knobs::Def &d) const { return knobs::group_of(d) == knob_group; }

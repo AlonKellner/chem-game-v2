@@ -76,6 +76,12 @@ auto Lab::Impl::thread_cm(const Item &x) const -> std::optional<double> {
 	if (at < 0) {
 		return std::nullopt;
 	}
+	// (Stage 271, H8 off) a massless thermometer: its thread where all its mercury at what its bulb touches puts it
+	if (!knob_on(x, knobs::Knob::ProbeCapacity)) {
+		if (const std::optional<double> k = probe_k(x)) {
+			return thread_at(*thermometer_of(x), *k);
+		}
+	}
 	const Tube &tube = world().tubes()[static_cast<size_t>(tubings[static_cast<size_t>(at)].tube)];
 	const SpeciesDef &hg = table().species(builtin::mercury);
 	double along = 0.0, end = 0.0;
