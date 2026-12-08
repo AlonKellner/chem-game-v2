@@ -20,6 +20,61 @@
   - The sessions re-made within resolution (the tables' two new species); alum's golden record re-made with the
     user's approval.
 
+## Unreleased (2026-12-08, Stage 299; a land's gate without its long tail)
+
+- `docs/TDD_299_LAND_TAIL.md`. Tooling and tests: every digest, record and session as it was (alum's golden record
+  made again with its points: the same, digest for digest).
+  - **A long play in parts.** Alum's strict run, its slowest shard's tail (pace 969 s, alum_lab.3 868 s, the
+    recorder's leg 709 s on CI), is split at points its golden record's run stood at, three of them in the long wait of
+    its step 19 at a quarter, a half and three quarters of its CPU. Each part is held to the record and ends at the next
+    point digest for digest: `verify_golden.alum.0`-`3`, `pace_alum.0`-`3`, the recorder's alum leg from the wait's
+    last point, alum_lab.3 from the last point. `make verify-record` makes the points again; `make pace-parts` then.
+  - **The rest left to main.** A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate, which runs
+    them after the land.
+
+## 0.303.0 (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
+
+- `docs/TDD_303_GOVERNOR_FALL.md` (GAME_SPEC §12.2, `O34`; the roadmap's T-GPU-4). The governor alone: every digest,
+  record, session and golden as it was.
+  - **A cut whose frames came down to their CPU's part is tried again.** The frames after a cut fall by all it could
+    buy, and are down to their CPU's part: the budget before the cut is tried at once, as a probe, kept where the
+    frames hold. When the room's view comes to rest (a few heavy frames, then 13 ms at any budget) the budget is back
+    at the ceiling by frame 12 on the GPU, where it took 30 to 46 frames; every mark's mean frame as it was.
+  - `O34` (e): after a heavy spell that ends by itself, the next 60 frames' mean budget is eight tenths of the
+    ceiling's at least; its self-test fires on the rule before.
+  - Open: the stood tubes seen close regressed on main after Stage 293 (every other frame 135 to 165 ms whatever the
+    budget; not the governor).
+
+## 0.298.3 (2026-12-06, Stage 264; over the brim and down the wall)
+
+- `docs/TDD_264_OVER_THE_BRIM.md` (GAME_SPEC §6 Overflow, §11 Over the brim; the roadmap's T-LIQ-4, R-LIQ-4).
+  - **The brim holds** what its liquid's tension holds over it (Gibbs' edge with Laplace's first integral): water
+    stands 3.9 mm over a wide brim, a 50 mL beaker some 6 mL, less as a vessel turns (cos² of its turn).
+  - **What is past it runs down the outside** as one rivulet on the screen's right, at its width and speed (Duffy and
+    Moffatt's law, no faster than a fall from the brim): into a bath the vessel stands in, onto the bench (the tray),
+    into the vessel it stands on, or, held up, off its foot as drops or a stream onto what is under it. Its liquid is
+    on the wall meanwhile (`<vessel>~coat`), saved and digested.
+  - **In the kernel**: an open cell, or a column's top, holds its brim over its volume and spills the rest to its own
+    spill (`CellMeta::brim`, `spill_to`); V1, V2 and L1 hold it there.
+  - **One notice** as a vessel runs over, for as long as some is on its wall; the tray's notice says nothing more of
+    what a rivulet brings it.
+  - **Records**: only where a vessel comes to its brim. separate, yield and quota within resolution; **dumas** (its
+    bath holds 35 g over its brim) and **ksp** (an overfilled burette's outside drips into flask B) beyond, re-recorded
+    with the user's approval; every session as it was.
+  - **A stream poured by hand no longer flickers** (main's too): a bit the lab has landed is drawn landed while the
+    frame's clock lags the lab's step. What is on a vessel's wall is reckoned exactly, so its rivulet runs from the
+    brim to the bench while a hand's pour slows; a drop after a pour runs down as a bead of its own.
+  - **ksp's second fill 20 mL, not 30**: 30 overfilled the burette, and what ran down its outside dripped into flask
+    B uncounted (the student's [OH-] 17 % low). Re-recorded with the user's approval.
+  - **Over the brim as over a lip** (the user's second look): slower than its drops become a stream (water: 1.7 mL/s),
+    what comes over gathers on the brim's edge and leaves it a drop at a time (water: 0.079 mL), a bead down the wall;
+    faster, a rivulet, one body with the vessel's surface, over the brim and down the outside at one speed and one
+    width; from a raised foot, straight down as a lip's stream or drops. A stream into a full vessel reaches its brim.
+  - **No drop waits on a rim** (the user's third look): a drop on a brim or over a pouring lip leaves once whole or
+    after 10 s, whatever it is then; on a brim it is drawn going round it toward the rivulet's way. A tip's drop
+    hangs as before.
+  - **The rivulet no longer flickers** as a pour's rate changes or slows to drips: its way and width follow the brim's
+    rate a little a frame, and a length that stops coming over runs on from the surface over the brim and down.
 ## 0.298.2 (2026-12-08, Stage 295; the rest of the lean pass's L4, measured and not built)
 
 - `docs/TDD_295_LEAN_REST.md` (the roadmap's T-REN-LEAN-4, its last part). Findings only: no code changes; every

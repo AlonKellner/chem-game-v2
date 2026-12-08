@@ -8,6 +8,8 @@
 
 #include <doctest/doctest.h>
 
+#include <nlohmann/json.hpp>
+
 #include "pupil.hpp"
 
 #include <cstdio>
@@ -101,8 +103,14 @@ TEST_CASE("acid poured on hot aluminate in portions brings the hydroxide down an
 	CHECK(l->view().conserved);
 }
 
-TEST_CASE("experiment alum: followed with its own gestures, strict, the foil makes alum, most of it collected, its water driven off, and the report holds (Stage 130, Stage 138)") {
+TEST_CASE("experiment alum: followed with its own gestures, strict, the foil makes alum, most of it collected, its water driven off, and the report holds (Stage 130, Stage 138; Stage 299: from the golden record's last point)") {
 	pupil::Pupil p("data/benches/alum.json", "data/tutorials/alum.json");
+	// (Stage 299) from where its golden record's last part begins: the play up to there is verify_golden.alum's parts',
+	// each held to the record digest for digest, so this run is the whole run's end
+	const std::string points = pupil::read("bench/verify/alum.points.jsonl");
+	const size_t last = points.rfind('\n', points.size() - 2);
+	std::string why;
+	REQUIRE_MESSAGE(p.from_point(nlohmann::json::parse(points.substr(last == std::string::npos ? 0 : last + 1)).at("point").dump(), why), why);
 	pupil::follow_through(p, 20000);
 	completed(p);
 	// the balance: the empty crucible, the crucible with the alum; then (tared on the porcelain crucible) the alum

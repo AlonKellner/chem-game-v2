@@ -111,7 +111,11 @@ jobs:
       - name: plan
         id: plan
         run: |
-          python3 -I tools/remote.py share linux native/build-${{ inputs.tree }} .ci/share.txt
+          # (Stage 299) a land's gate (land/**, the full level) leaves tools/ci/main_only.txt's entries to main's full
+          # gate, which starts from this run's state and so runs them after the land
+          leave=""
+          if [ "${{ startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full' }}" = true ]; then leave="--leave tools/ci/main_only.txt"; fi
+          python3 -I tools/remote.py share linux native/build-${{ inputs.tree }} .ci/share.txt $leave
           . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
           make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 4"
           python3 -I tools/ci.py shards .ci/plan.json >> "$GITHUB_OUTPUT"

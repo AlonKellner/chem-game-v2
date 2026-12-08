@@ -27,7 +27,53 @@
 				"most_steps": 2040,
 				"samples": 338,
 				"worst": 3.2
-			}
+			},
+			"parts": [
+				{
+					"all_steps": 12762,
+					"most_steps": 1918,
+					"samples": 145,
+					"x100": {
+						"all_steps": 6645,
+						"most_steps": 1918,
+						"samples": 145
+					},
+					"points": "6330f08b8a8c23408f07946f451d9604d54e"
+				},
+				{
+					"all_steps": 8592,
+					"most_steps": 231,
+					"samples": 43,
+					"x100": {
+						"all_steps": 7960,
+						"most_steps": 231,
+						"samples": 43
+					},
+					"points": "6330f08b8a8c23408f07946f451d9604d54e"
+				},
+				{
+					"all_steps": 8096,
+					"most_steps": 231,
+					"samples": 38,
+					"x100": {
+						"all_steps": 7781,
+						"most_steps": 231,
+						"samples": 38
+					},
+					"points": "6330f08b8a8c23408f07946f451d9604d54e"
+				},
+				{
+					"all_steps": 12635,
+					"most_steps": 1832,
+					"samples": 110,
+					"x100": {
+						"all_steps": 8564,
+						"most_steps": 1832,
+						"samples": 110
+					},
+					"points": "6330f08b8a8c23408f07946f451d9604d54e"
+				}
+			]
 		},
 		"ammine": {
 			"all_steps": 9642,
@@ -270,15 +316,15 @@
 			}
 		},
 		"dumas": {
-			"all_steps": 4525,
-			"most_steps": 269,
-			"samples": 64,
-			"worst": 165.0,
+			"all_steps": 5043,
+			"most_steps": 473,
+			"samples": 65,
+			"worst": 106.9,
 			"x100": {
-				"all_steps": 2378,
-				"most_steps": 269,
-				"samples": 64,
-				"worst": 254.9
+				"all_steps": 2911,
+				"most_steps": 473,
+				"samples": 65,
+				"worst": 128.3
 			}
 		},
 		"electroplating": {
