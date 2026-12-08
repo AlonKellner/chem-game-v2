@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 299; a land's gate without its long tail)
+
+- `docs/TDD_299_LAND_TAIL.md`. Tooling and tests: every digest, record and session as it was (alum's golden record
+  made again with its points: the same, digest for digest).
+  - **A long play in parts.** Alum's strict run, its slowest shard's tail (pace 969 s, alum_lab.3 868 s, the
+    recorder's leg 709 s on CI), is split at points its golden record's run stood at, three of them in the long wait of
+    its step 19 at a quarter, a half and three quarters of its CPU. Each part is held to the record and ends at the next
+    point digest for digest: `verify_golden.alum.0`-`3`, `pace_alum.0`-`3`, the recorder's alum leg from the wait's
+    last point, alum_lab.3 from the last point. `make verify-record` makes the points again; `make pace-parts` then.
+  - **The rest left to main.** A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate, which runs
+    them after the land.
+
 ## 0.303.0 (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
 
 - `docs/TDD_303_GOVERNOR_FALL.md` (GAME_SPEC §12.2, `O34`; the roadmap's T-GPU-4). The governor alone: every digest,
@@ -67,18 +79,6 @@
   - **Presets** (`data/knobs.json`'s `presets`): textbook ideal, no losses, instant equilibrium, closed system,
     reversible mechanics, isothermal; the command `preset`, and a tab of their own in the settings and the inspector.
   - Each knob held to its limit (`test_knobs_heat.cpp`).
-## Unreleased (2026-12-08, Stage 299; a land's gate without its long tail)
-
-- `docs/TDD_299_LAND_TAIL.md`. Tooling and tests: every digest, record and session as it was (alum's golden record
-  made again with its points: the same, digest for digest).
-  - **A long play in parts.** Alum's strict run, its slowest shard's tail (pace 969 s, alum_lab.3 868 s, the
-    recorder's leg 709 s on CI), is split at points its golden record's run stood at, three of them in the long wait of
-    its step 19 at a quarter, a half and three quarters of its CPU. Each part is held to the record and ends at the next
-    point digest for digest: `verify_golden.alum.0`-`3`, `pace_alum.0`-`3`, the recorder's alum leg from the wait's
-    last point, alum_lab.3 from the last point. `make verify-record` makes the points again; `make pace-parts` then.
-  - **The rest left to main.** A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate, which runs
-    them after the land.
-
 ## 0.298.0 (2026-12-08, Stage 298; CI's land gates counted right and started from the last land)
 
 - `docs/TDD_298_PRELAND_WASTE.md`. Tooling only: every digest, record and session as it was.
