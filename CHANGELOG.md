@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 331; the side screens' moving pictures judged)
+
+- `docs/TDD_331_SIDE_PAN_CHECK.md` (GAME_SPEC §12.3). Every digest, record and session as it was: the Godot host's
+  check on a play's pictures alone.
+  - **A picture of the side screens while they move is held to the last at rest.** Stage 330's check read only the
+    lab's own pass's flag, which stands still while the side screens are shown, so their moving pictures counted
+    as at rest. It now reads the side screens' own.
+  - `data/plays/shadow_pan.json`: the shadow pair side by side, fitted, panned.
+
 ## 0.330.0 (2026-12-08, Stage 330; no black while the view moves)
 
 - `docs/TDD_330_PAN_BLACK.md` (GAME_SPEC §12.3, "A view's change resamples the settled pixels"). Every digest,
