@@ -73,6 +73,10 @@
         "knobs": {
           "description": "(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit",
           "$ref": "#/$defs/knobs"
+        },
+        "shadow": {
+          "description": "(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run",
+          "$ref": "#/$defs/shadow"
         }
       },
       "required": [
@@ -2947,6 +2951,14 @@
             "item": {
               "description": "an item's own; none: the bench's",
               "type": "string"
+            },
+            "lab": {
+              "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal"
+              ]
             }
           },
           "required": [
@@ -2974,12 +2986,45 @@
             "item": {
               "description": "an item's own; none: the bench's",
               "type": "string"
+            },
+            "lab": {
+              "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal"
+              ]
             }
           },
           "required": [
             "do",
             "id",
             "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "shadow",
+          "properties": {
+            "do": {
+              "const": "shadow"
+            },
+            "preset": {
+              "description": "(Stage 300, §13.20) the ideal lab made from this one as it stands, this preset's knobs off",
+              "type": "string"
+            },
+            "knobs": {
+              "description": "its knobs, after the preset's",
+              "$ref": "#/$defs/knobs"
+            },
+            "off": {
+              "description": "the pair ended: no ideal lab",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do"
           ],
           "additionalProperties": false
         },
@@ -3278,6 +3323,21 @@
       "additionalProperties": {
         "type": "boolean"
       }
+    },
+    "shadow": {
+      "type": "object",
+      "description": "shadow",
+      "properties": {
+        "preset": {
+          "description": "(Stage 300, §13.20) the preset whose knobs are off in the ideal lab (data/knobs.json's presets' id)",
+          "type": "string"
+        },
+        "knobs": {
+          "description": "its knobs, after the preset's",
+          "$ref": "#/$defs/knobs"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

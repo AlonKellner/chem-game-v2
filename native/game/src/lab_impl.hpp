@@ -881,6 +881,26 @@ struct Lab::Impl {
 		bool again = false;
 	};
 	std::vector<Trial> trials;
+	// (Stage 300, GAME_SPEC §13.20) the ideal lab of a pair: the same lab with a preset's knobs off, given every command
+	// this one is given and run to its clock; how it was made (its `shadow` command's preset and knobs). None: no pair
+	struct Shadow {
+		Shadow() = default;
+		Shadow(const Shadow &other); // its lab copied (Lab::copy)
+		Shadow &operator=(const Shadow &) = delete;
+		Shadow(Shadow &&) = default;
+		Shadow &operator=(Shadow &&) = default;
+		std::unique_ptr<Lab> lab;
+		json made = json::object();
+	} shadow;
+	// (Stage 300, D32) the commands this lab gave its ideal lab since the pair was made, copied or loaded (not state); on
+	// an ideal lab, those it was given; the ideal lab's verdict on the last command, where it refused it
+	uint64_t pair_given = 0, pair_taken = 0;
+	std::optional<Reason> ideal_refused;
+	bool cmd_shadow(const json &c, std::string &why);
+	// (Stage 300) the ideal lab made from this one as it stands: its knobs as `made` says (a preset, knobs); null with why
+	std::unique_ptr<Lab> make_ideal(const json &how, std::string &why) const;
+	// (Stage 300, D32) the lab behind run to the other's clock; then the pair held to D32 (broken where it fails)
+	bool pair_clock(const Lab::RunOptions &o, std::string &why);
 
 	int trial_of(const std::string &part) const;
 	void drop_trial(const std::string &part);

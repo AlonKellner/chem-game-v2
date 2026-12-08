@@ -445,6 +445,9 @@
         "trials": {
           "type": "array"
         },
+        "shadow": {
+          "type": "object"
+        },
         "notices": {
           "type": [
             "array",
