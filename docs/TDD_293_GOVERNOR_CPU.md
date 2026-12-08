@@ -139,7 +139,7 @@ The other plays, this stage against the old rule (one run each; the old rule's t
 | 293.1 | The tubes' frames measured: the CPU's parts by frame, the close at four fixed budgets | done (§1, §2) |
 | 293.2 | `reach`; O34 restated, (d); the tubes' load and self-tests | built |
 | 293.3 | Measured on the GPU against Stage 187's rule; three faults found and answered (probes, one count, the judgement's skip and length, a hold's end) | built (§3, §5) |
-| 293.4 | The user's look | awaiting |
+| 293.4 | The user's look | signed off by the user (2026-12-08) |
 
 ## 8. For the user's look
 
