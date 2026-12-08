@@ -1183,6 +1183,24 @@ Record<Lab::Impl> make_bench_record() {
 			return out;
 		};
 	}
+	// (Stage 300, GAME_SPEC §13.20) a pair's ideal lab: how it was made and its own save (to the digest, its digest),
+	// written where there is one
+	f.push_back(custom<M>(
+		"shadow", { "shadow" }, schema::OBJECT, [](const M &m) { return m.shadow.lab != nullptr; },
+		[](const M &m, const Ctx &ctx) {
+			return ctx.digest ? json{ { "made", m.shadow.made }, { "digest", m.shadow.lab->digest() } } : json{ { "made", m.shadow.made }, { "save", json::parse(m.shadow.lab->save()) } };
+		},
+		[](const json &j, M &m, const Ctx &) {
+			if (!j.is_object() || !j.contains("save") || !j.contains("made") || !j.at("made").is_object()) {
+				return false;
+			}
+			std::string why;
+			m.shadow.lab = Lab::load(j.at("save").dump(), why, m.tables());
+			m.shadow.made = j.at("made");
+			return m.shadow.lab != nullptr && m.shadow.lab->ideal() == nullptr;
+		}).since(300).refused_as("the save holds an ideal lab that cannot be read"));
+	f.push_back(derived<M>({ "pair_taken", "pair_given" }, "(Stage 300, D32) the commands an ideal lab was given and its real lab gave it, counted from nought as a pair is made, copied or loaded: not state"));
+	f.push_back(derived<M>({ "ideal_refused" }, "(Stage 300) the ideal lab's reason for refusing the last command: for the screen, not state"));
 	f.push_back(custom<M>(
 		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g" }, schema::OBJECT | schema::ARRAY, nullptr,
 		[](const M &m, const Ctx &ctx) { return m.notices_json(ctx.exact); },

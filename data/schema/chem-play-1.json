@@ -74,6 +74,15 @@
           "description": "the view zoomed by this each frame",
           "type": "number"
         },
+        "pan": {
+          "description": "(Stage 330) [dx, dy]: the view moved by these pixels of the screen each frame",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
         "rest": {
           "description": "(Stage 187) its frames begin once the view is at rest, the frames before unmarked",
           "type": "boolean"
@@ -1832,6 +1841,14 @@
             "item": {
               "description": "an item's own; none: the bench's",
               "type": "string"
+            },
+            "lab": {
+              "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal"
+              ]
             }
           },
           "required": [
@@ -1859,12 +1876,45 @@
             "item": {
               "description": "an item's own; none: the bench's",
               "type": "string"
+            },
+            "lab": {
+              "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal"
+              ]
             }
           },
           "required": [
             "do",
             "id",
             "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "shadow",
+          "properties": {
+            "do": {
+              "const": "shadow"
+            },
+            "preset": {
+              "description": "(Stage 300, §13.20) the ideal lab made from this one as it stands, this preset's knobs off",
+              "type": "string"
+            },
+            "knobs": {
+              "description": "its knobs, after the preset's",
+              "$ref": "#/$defs/knobs"
+            },
+            "off": {
+              "description": "the pair ended: no ideal lab",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do"
           ],
           "additionalProperties": false
         },
@@ -2159,6 +2209,14 @@
     "instruments_withheld": {
       "type": "object",
       "description": "a quantity's name (ph, us_cm, celsius, ...): false, none of it shown or noted",
+      "properties": {},
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "knobs": {
+      "type": "object",
+      "description": "a knob's id (data/knobs.json): false, off (its ideal limit); true, on",
       "properties": {},
       "additionalProperties": {
         "type": "boolean"

@@ -820,7 +820,7 @@ struct Lab::Impl {
 		bool valid = false;
 		uint64_t step = 0;
 		int item = -1;
-		bool bubbling = false;
+		bool bubbling = false, lit = false;
 		LabView view;
 	};
 	mutable ReadView read_view;
@@ -908,6 +908,26 @@ struct Lab::Impl {
 		bool again = false;
 	};
 	std::vector<Trial> trials;
+	// (Stage 300, GAME_SPEC §13.20) the ideal lab of a pair: the same lab with a preset's knobs off, given every command
+	// this one is given and run to its clock; how it was made (its `shadow` command's preset and knobs). None: no pair
+	struct Shadow {
+		Shadow() = default;
+		Shadow(const Shadow &other); // its lab copied (Lab::copy)
+		Shadow &operator=(const Shadow &) = delete;
+		Shadow(Shadow &&) = default;
+		Shadow &operator=(Shadow &&) = default;
+		std::unique_ptr<Lab> lab;
+		json made = json::object();
+	} shadow;
+	// (Stage 300, D32) the commands this lab gave its ideal lab since the pair was made, copied or loaded (not state); on
+	// an ideal lab, those it was given; the ideal lab's verdict on the last command, where it refused it
+	uint64_t pair_given = 0, pair_taken = 0;
+	std::optional<Reason> ideal_refused;
+	bool cmd_shadow(const json &c, std::string &why);
+	// (Stage 300) the ideal lab made from this one as it stands: its knobs as `made` says (a preset, knobs); null with why
+	std::unique_ptr<Lab> make_ideal(const json &how, std::string &why) const;
+	// (Stage 300, D32) the lab behind run to the other's clock; then the pair held to D32 (broken where it fails)
+	bool pair_clock(const Lab::RunOptions &o, std::string &why);
 
 	int trial_of(const std::string &part) const;
 	void drop_trial(const std::string &part);
@@ -1361,6 +1381,18 @@ struct Lab::Impl {
 	// What a spectrophotometer's beam passes through (GAME_SPEC §13, Stage 55): its cuvette's liquid at the beam's
 	// height over its floor, the layer there if it is layered; air if the liquid stands lower or nothing is in its well
 	spectro::Sample spectro_sample(const Item &x) const;
+	// (Stage 288) the walk up a vessel's cells to `below` m^3 of what it holds: the liquid there (and its held-up
+	// grains); `middle`: settled solids there read the liquid over them, at its middle, `at` the volume below it, m^3
+	spectro::Sample sample_up_to(const Item &vessel, double below, bool middle, double &at) const;
+	// (Stage 288, GAME_SPEC §13.18) a vessel's liquid as light crosses it at the middle of what it holds: its sample
+	// (the path across the glass there) and that height over its base, cm; none without a liquid there
+	struct LiquidLight {
+		spectro::Sample sample;
+		double y_cm = 0.0;
+	};
+	std::optional<LiquidLight> liquid_light(const Item &vessel) const;
+	// its curve, peak and lightness into its view (ItemView::spectrum)
+	void light_into(const Item &vessel, ItemView &v) const;
 	// its detector's signal now: at its true wavelength, the one set plus its error drawn from the seed
 	double spectro_signal(const Item &x) const {
 		const spectro::Model &model = spectro::model();
@@ -1388,7 +1420,9 @@ struct Lab::Impl {
 	// (`shaped`: with how what is in it lies, a pour by hand's and a vortex's searches; a reading of a quantity,
 	// which reads none of them, leaves them out: at every step, for every monitor, at 600 times the clock's speed,
 	// they were most of the frame. Stage 36; and its bubbles, `bubbling`, which only a reading of them needs, Stage 45)
-	ItemView item_view(const Item &item, bool shaped = true, bool bubbling = true) const;
+	// (Stage 288) and its liquid's light (ItemView::spectrum), `lit`: a full view's, or a reading of its colour's
+	ItemView item_view(const Item &item, bool shaped, bool bubbling, bool lit) const;
+	ItemView item_view(const Item &item, bool shaped = true, bool bubbling = true) const { return item_view(item, shaped, bubbling, shaped); }
 
 	// Boiling's bubbles (GAME_SPEC §11, Stage 45): from the heat its floor took from a burner in the last step,
 	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a

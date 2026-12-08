@@ -801,6 +801,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		}
 		made->impl_->detect(true);
 	}
+	// (Stage 300, GAME_SPEC §13.20) a bench that begins as a pair: its ideal lab made once its setup has run
+	if (bench.contains("shadow") && !made->impl_->cmd_shadow(bench.at("shadow"), why)) {
+		why = "the bench's shadow: " + why;
+		return nullptr;
+	}
 	// (Stage 198, GAME_SPEC §13, A bench written back) the bench as it was opened, its setup run: what Lab::bench
 	// writes, with the commands taken from here while no time passes
 	made->impl_->opened = std::move(bench);
@@ -819,6 +824,9 @@ bool Lab::run(int64_t ticks, std::string &why, const RunOptions &options, int64_
 		RunOptions o = options;
 		o.longest = std::max<int64_t>(1, o.longest);
 		ok = impl_->run_for(ticks, o, why, ran);
+		if (ok && impl_->shadow.lab) {
+			ok = impl_->pair_clock(o, why); // (Stage 300, D32) the ideal lab run to this one's clock
+		}
 		if (impl_->journal != nullptr) { // (Stage 186)
 			impl_->journal->ran(ticks, o, ran);
 			if (!ok && impl_->broken) {
@@ -883,6 +891,9 @@ void Lab::set_guide_limits(double kelvin, double hidden, double share, double hi
 	if (impl_->journal != nullptr) { // (Stage 186)
 		impl_->journal->guided({ kelvin, hidden, share, hidden_share, hidden_joules, apart, static_cast<double>(gas_of_whole), rate, measured, pinned }, gas);
 	}
+	if (impl_->shadow.lab) { // (Stage 300) a pair's, both
+		impl_->shadow.lab->set_guide_limits(kelvin, hidden, share, hidden_share, hidden_joules, apart, gas_of_whole, rate, measured, pinned, gas);
+	}
 	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share, hidden_joules >= 0.0 ? hidden_joules : chem::GUIDE_HIDDEN_JOULES,
 			apart >= 0.0 ? apart : chem::GUIDE_APART, rate >= 0.0 ? rate : chem::GUIDE_RATE, measured >= 0.0 ? measured : chem::GUIDE_MEASURED,
 			pinned >= 0.0 ? pinned : chem::GUIDE_PINNED, gas >= 0.0 ? gas : share * (chem::GUIDE_GAS / chem::GUIDE_SHARE), gas_of_whole < 0 ? Simulation::GuideLimits{}.gas_of_whole : gas_of_whole != 0,
@@ -917,11 +928,17 @@ bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 			break;
 		}
 	}
+	if (impl_->shadow.lab && !impl_->pair_clock(RunOptions{}, why)) { // (Stage 300, D32)
+		return told(false);
+	}
 	return told(true);
 }
 
 void Lab::set_checking(bool on) {
 	impl_->check = on && checks_allowed();
+	if (impl_->shadow.lab) {
+		impl_->shadow.lab->set_checking(on); // (Stage 300) a pair's, both
+	}
 }
 
 uint64_t Lab::stamp() const {
@@ -942,6 +959,9 @@ int64_t Lab::step() const {
 
 void Lab::set_step_ticks(int64_t ticks) {
 	impl_->sim->set_step_ticks(ticks);
+	if (impl_->shadow.lab) {
+		impl_->shadow.lab->set_step_ticks(ticks); // (Stage 300) a pair's, both
+	}
 	if (impl_->journal != nullptr) { // (Stage 186)
 		impl_->journal->paced(ticks);
 	}

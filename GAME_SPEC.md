@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.298.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.330.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1712,8 +1712,10 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   vanishes, and its rounds crawl there without arriving.) A film of salt water in dry air leaves its salt as
   crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
-  it grows only on crystals of its own). A cell past the range already (a quantum's rounding) is taken no
-  further by any reaction, fast or rated (X3); what no solid of the tables can take stays at the edge.
+  it grows only on crystals of its own); alum's liquor, in the room's humid air, potassium sulfate and then
+  potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). A cell
+  past the range already (a quantum's rounding) is taken no further by any reaction, fast or rated (X3); what no
+  solid of the tables can take stays at the edge.
 - **A crystal whose ion is taken as it comes** (Stage 256). A rated reaction's step ends where its affinity would
   pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
   quantum already passes zero, its balance lies inside its first quantum: the fast equilibria hold that species
@@ -1804,7 +1806,9 @@ The solve's answer is made a state, and a step can take it:
   that can go, their components, what turns a change into extents) is found once for each holding and kept; a
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
-  has left. A full round that moves nothing by a tenth of a quantum is rest.
+  has left. A series that turns back each round (the second against the first, a share of −4 to −0.05: coefficients
+  that turn faster than the slope, as an acid salt's film at the range's edge) is taken the same way, to where its
+  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest.
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
 what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real
 numbers: the solve's answer of the cell as it stands, where the solve is the cell's (an open cell, solving on, an
@@ -3333,7 +3337,13 @@ of every ray through its area, and its colour is their average (a box filter).
     a frame its CPU's part explains lowers nothing. The cut is judged by the frames after it that
     still miss (eight, after the two that are still the budget's before it: Stage 293), taken back
     and held where it bought under a quarter of what it would buy a frame that is all rays; a hold
-    ends where the frames grow half again (a new load). Raised by a quarter after
+    ends where the frames grow half again (a new load). Where the frames after a cut fell by all it
+    could buy a frame that is all rays, down to their CPU's part (their median past it under a
+    quarter of what the frames before the cut took past theirs), the GPU hides under the CPU and
+    they cannot tell whether the cut or the load's own fall brought them there: the budget before
+    the cut is tried again at once, judged as a probe (Stage 303, `docs/TDD_303_GOVERNOR_FALL.md`:
+    the room's view come to rest, its frames 26 to 44 ms and then 13 at a CPU's 10 whatever the
+    budget, was held at a half to four fifths for 64 frames while its pixels settled). Raised by a quarter after
     eight frames that keep it, the wait doubled when a raise is soon missed and halved when one
     holds. Frames no cut answers (kept, or missed at the floor or held) count toward a raise as
     well; where any of them missed, the raise is judged by what frames take past their CPU's part
@@ -3700,8 +3710,11 @@ moves, and each pixel is computed once after it stops). While the view moves (it
 last 120 ms of the screen's clock: its frames' seconds summed, not the machine's, so a play's view rests after the
 same frames at every run, Stage 280) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
-closer, the mean over a pixel's span further out; beyond what the anchor holds, the room as last seen
-whole at 1×), tracing nothing. At rest the scene is made once at the view and each pixel starts from
+closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
+1× where some view has shown it, every anchor folded into it as the view starts to move, and the bare
+wall where none has, Stage 330), tracing nothing. The screen past the view (the panels, the top bar)
+is left as it is: a panel's pixel the pass leaves clear stays clear (Stage 330: written opaque, it
+showed black while the view moved). At rest the scene is made once at the view and each pixel starts from
 its anchor's state carried to it (its estimate and corrections, the fewest of its points, its noise),
 its content key's colour part the scene's and its shape parts none: its first frame reads its fixed
 estimate, and the drift rule keeps its history or starts it again, as for any change of content
@@ -4050,11 +4063,43 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   fades by exp(−t / 3 s). The load is the burner's display state (saved; in the digest only when it holds
   something), not matter: the drop is not taken from the vessel (`§20`). On the screen, a vessel holding
   liquid carried onto a lit burner is a flame test.
-- **In the pass**: the load's light is added to the flame cone's glow (`GLOW_ROW`), each line's energy on
+- **In the pass**: the load's light is added to the flame's mantle's glow (`GLOW_ROW`; Stage 313, below), each line's energy on
   the two nanometres either side of it in proportion to its distance from each (its light and its centre
   kept exactly), each band a Gaussian normalised over the nanometres; the pass, the truth and the spectral
   viewer read it as they read any glow. The scene's key changes with the load, quantised to 5 % steps of
   each element's amount, so a fading flame is traced again only as it changes by a step.
+
+**A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
+(`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):
+- **The solver** (run at build time by `chem_flamegen`, as `chem_glassgen` makes the glassware): an axisymmetric
+  buoyant jet at low Mach number. Its gas is a mixture fraction Z, its temperature Burke and Schumann's T(Z) with
+  the corner smoothed, its density the ideal gas's at T and the mixture's molar mass. Z and the soot are carried
+  by MacCormack's semi-Lagrangian step (limited) and diffused, with viscosity and diffusivity as T^1.7. The flow is
+  buoyant and expands where Z's diffusion heats it, and Dodd and Ferrante's projection solves its pressure
+  directly. Soot forms where the mixture is rich and hot and burns where it is lean and hot.
+- **Its channels**: four, each the mean through every line of sight (Abel's projection) on a grid of 16 across its
+  half width by 48 up its box:
+  - the premixed inner cone, a Bunsen's past its rich limit: a shell where Poiseuille's profile's speed normal to
+    it is methane's laminar flame speed, its light by that speed;
+  - the mantle: where the mixture is stoichiometric (a window in ln phi), times its scalar dissipation;
+  - the soot: its density times Planck's ratio at 600 nm;
+  - the hot gas: how much lighter it is than the room's air.
+- **A ladder per burner**: the Bunsen's valve (gas and primary air together), the spirit burner's burning (what its
+  zone burnt over the last step, a share of its wick's rate: `ItemView::burning`). Between two rungs the box goes
+  straight, and each rung's grid is read at the same share of its own box, so the shape morphs and a valve's smooth
+  turn is a smooth change on the screen. Nothing of it is state.
+- **Drawn**: as up to three Cone bodies over the field's box that share its grid in the images' buffer (`MORE`: its
+  start, 3, the channel and the long-wave channel, pixels of path a unit). `thing_at` reads the column between the
+  cells' centres, and the shading is a Cone's (the path through glowing gas). The inner cone and the mantle emit
+  by their emitters (`flame_blue`, `flame_mantle`), and the flame's metals glow in the mantle. The soot glows by
+  heat: its absorption is its emitter's light over Planck's law at the flame's temperature (Kirchhoff's), so it is
+  as bright as the emitter where it is thin, no brighter than a black body where it is thick, and it darkens what
+  is behind it. In the long-wave the mantle reads the hot gas with `flame_blue`'s grey gas, and the soot its soot.
+  Each channel's light is calibrated to the cone it replaced, by luminance (`match`). The flat tier draws each
+  channel's outline, where its column passes a sixth of its most.
+- **Measured**: Roper's flame height (within 30 % for the Bunsen below its rich limit, 40 % for the spirit
+  burner), the puffing frequency for its bore (Cetegen and Ahmed, within 30 %), and methane's laminar flame speed
+  through its measured points.
 
 ### 12.6 Discharge lamps (Stage 85)
 
@@ -6023,10 +6068,12 @@ stand on.
   - **Its files.** The catalogue is opened whole, as a screen opens it. Each experiment's bench must be readable and
     open.
   - **Its tutorial played to its end**, through the screen, by nothing but its own gestures (the pupil the tests
-    play by, §13.2), in each of three ways:
+    play by, §13.2), in each of three ways (Stage 288: four):
     - strict, each step's gestures made at once;
     - at a person's pace (a second and a half to read and reach, the pointer moved across the screen);
-    - free.
+    - free;
+    - (Stage 288) by keys: at a person's pace, each gesture made by its keyboard twin (§13.18, its fourth part) and
+      no pointer, a key a fifth of a second.
 
     Every invariant is checked on every step.
 
@@ -6662,8 +6709,8 @@ slider answers the arrows, and a reading is said once it settles.
 - **Values**: a slider's is its setting in its own unit (a valve "40 % open", a wavelength "520 nm", the clock
   "10x"); an item's is its headline reading (what its readout's first measured line says) and its colour.
 - **Every slider by the arrows**: on a focused slider Left and Down step it down, Right and Up up, by a stop of its own
-  (a share's twentieth; a wavelength's 5 nm; the clock's stops), each step the click at that value; the value it
-  comes to is said.
+  (a share's twentieth; a wavelength's 5 nm, Stage 288: 1 nm; Stage 288: a tap's hundredth, the pour's share a
+  millilitre; the clock's stops), each step the click at that value; the value it comes to is said.
 - **Readings said as they settle**: the focused element's value is said once it has held what it shows for a second,
   and no more often than every two seconds (the focus's own move is said at once, as before).
 
@@ -6688,6 +6735,60 @@ every control on the bench is reached by keys, and every target is at least 24 p
 - **Targets of at least 24 pixels**: every item's and handle's press area is at least 24 by 24 of the screen's
   pixels (its 1920 by 1080, at the view's zoom), centred on what is drawn, wherever what is drawn is smaller; where
   areas overlap, the nearest centre takes the press (above). What is drawn is unchanged.
+
+**Its fourth part** (Stage 288, `docs/TDD_288_ACCESSIBILITY_SPECTRA.md`; D31): a colour beyond its name. What a
+liquid absorbs is shown, said and logged, and every tutorial is played to its end by keys alone.
+
+- **A liquid's absorbance**: a vessel holding a liquid is read across its path at the middle of what it holds (where
+  that is in its settled solids, at the middle of the liquid over them):
+  - *the path*: the vessel's inside width at that height;
+  - *the liquid*: the layer there, with what it holds dissolved and the grains its stirring holds up;
+  - *the absorbance*: Beer and Lambert at each nanometre from 380 to 780 (the spectrophotometer's own sum, §12, its
+    turbidity included).
+
+  The lab works it out, not the screen. It is the same in a play, a replay and a test, whatever is drawn.
+- **Its curve and its peak in the readout**: what the readout shows of a vessel holding a liquid (§13.1) has, under
+  its colour's name, a small curve of that absorbance from 380 to 780 nm (an overlay, drawn flat) and a line: "absorbs
+  most at 510 nm, absorbance 0.42". Where nothing in it reaches 0.01 the line says "absorbs little". The item's value
+  in the tree, and what is said of it once its colour has settled, end with the same words.
+- **Colour as a quantity**: a vessel holding a liquid reads two quantities more:
+  - *lightness*: the CIE L* of daylight (D65) through its path (0 black, 100 the light itself), to a whole;
+  - *absorbance at a wavelength*: a whole nanometre from 380 to 780 (the editor offers the liquid's peak, its first,
+    and every 50 nm from 450 to 650; a command or a level any); the absorbance is read to 0.001.
+
+  A monitor senses either (§13.3), an alarm rings on it, the notebook records it and a plot draws it: an endpoint
+  where a colour comes or goes is a jump on a curve.
+- **Every tutorial by keys** (verify's fourth way, "keys", below): each gesture is made by its keyboard twin, at a
+  person's pace, with no pointer:
+  - *a click*: the focus moved by keys to the thing, then Enter (a field: come to, it is focused, as a click focuses it);
+  - *a drag*: the focus to what is taken, Enter, the focus to where it goes, Enter (onto a vessel it pours into, the
+    menu key); to a point on an item, the square that point lies in;
+  - *a slider* (a valve, a tap, a wavelength, the pour's share, the clock): its arrows, a stop a press, until a press
+    more would pass the value; *a plunger*: the arrows to the volume, then the hand let go (Escape);
+  - *a point of glass tubing*: its square, then the fine point (below) to it;
+  - *a typed value*: typed.
+
+  A step that passes stops the presses. The focus is moved as a person moves it: Tab and Shift+Tab between the
+  screen's stops, the arrows within a grid, Tab into a square's stops (§13.18, its third part); a supply out of sight,
+  the cabinet's arrows down and up (in the tab that holds it). A thing the keys cannot reach fails the run, naming it.
+- **What the keys found** (each now the screen's, for a person at the keyboard):
+  - *the cabinet*: its arrows skip its own region round its parts; Down past its last row in sight scrolls it a row,
+    Up past its first back ("scrolled down", "the cabinet's end");
+  - *a hand full*: Tab passes over a field without the click that focuses it while a hand holds what that click
+    would put down (a part, an item, a line, a probe, a frame, tubing being laid), and, under a tutorial, over a field
+    its step does not ask for (passed over, not refused);
+  - *a square*: Enter presses its item at the item's own point (a handle near the square's middle is a stop of its
+    own), and what a key took up from a square goes back to the same point; a square no item's body covers, in an
+    item's footprint, stands for that item (a burette 3 px wide at its square's edge); every item drawn over a square
+    is a stop of that square's, after its item's controls, and its own controls after it (a zinc strip in its beaker,
+    its clip); the bench's Tab comes back to a square, and the arrows from
+    any of its stops but a slider's go back to the grid;
+  - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
+    square's middle, said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the tubing's next point there;
+  - *the stops*: a wavelength's a nanometre (as a click sets it), a tap's a hundredth (a burette opened to a drip),
+    the pour's share a millilitre of what the vessel holds (at most a twentieth), said in mL as the panel writes it;
+  - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear
+    of the supplies its middle is under), not its area's middle.
 
 ### 13.19 Physics knobs
 
@@ -6759,6 +6860,62 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
 - **Later**: a bath's set point of its own (H6 at another temperature); an area of the bench as a knob's scope; model
   knobs and shadow labs (T-KNOB-2, -3).
+
+### 13.20 The shadow lab: theory beside reality
+
+(Stage 300, `docs/TDD_300_SHADOW_LAB.md`; the roadmap's T-KNOB-3, R-KNOB-3; the user, 2026-12-08: "a live shadow lab
+... two modes: toggle, and side by side, the two views in perfect sync".) The same bench run twice at once: the lab as
+it is (the real lab) and the same lab with a preset's knobs off (the ideal lab, §13.19), so that what a calculation
+assumes and what happens are seen apart on one experiment, gesture for gesture.
+
+- **A pair, one lab**: the ideal lab is the real lab's own (`Lab::ideal`), made by the command
+  `shadow {preset?, knobs?}` (journalled) as a copy of the real lab where it stands, the preset's knobs and the knobs
+  given set on it as `preset` and `knob` set them; made again by another `shadow` (the ideal from here), ended by
+  `shadow {off: true}`. A bench may begin as a pair: its `"shadow": {"preset": ..., "knobs": ...}`, made after its
+  setup. A preset or a knob unknown is refused (`no_such_preset`, `shadow_knobs`). An ideal lab has no ideal lab
+  of its own (`shadow` is never given to it).
+- **One input**: every command the real lab is given, the ideal lab is given after it, the same text, whatever the
+  real lab made of it: each lab its own verdict, and the screen says a refusal on its own lab's screen
+  (`Lab::ideal_refusal`). Not given it: a wait (`wait`, `wait_until`: each lab's own clock follows the pair's, below),
+  `shadow` itself, and a command addressed to one lab by its `"lab": "real"` or `"ideal"` (the `knob` and `preset`
+  commands take one: a knob is a lab's own; given to the ideal lab without it, refused with `no_ideal_lab` where
+  there is none).
+- **One clock**: after every command and every run, the lab behind runs to the other's clock, its last step cut to
+  end there: the real lab's run is the frame's (its steps, its rings, its budget, §13.1), and the ideal lab follows it
+  tick for tick; a command that took one lab to a step boundary (§13, at most a step) takes the other to the same
+  tick. Each lab chooses its own steps (§3): the same time, not the same steps.
+- **Saved, copied and digested as one**: a pair's save holds the ideal lab's save and how it was made (its bench's
+  `shadow`, since 300); its copy copies both; its digest reads the ideal lab's digest. A lab that never had an ideal
+  lab is saved and digested as before. So the journal, a replay, a resume point and a screen replay (§13.9) carry the
+  pair with nothing of their own: each command the journal gives is given to the pair, each run run by it.
+- **Toggle** (on the screen): while the lab is a pair, the room's corner shows "real | ideal"; the one pressed is the
+  one drawn (`shadow:real`, `shadow:ideal`; Stage 301 `shadow:both`; the keyboard's as any button's, §13.18). The other runs on unseen. What is
+  drawn, read, poured by hand and said in the readout is the shown lab's; a gesture's command goes to both. The
+  tutorial, the notebook's records and the report read the real lab. The choice is the screen's work (a resume point
+  holds it). In the settings' presets tab, each preset's "as ideal" makes the pair; "no ideal" ends it; while a pair
+  stands, the knobs' rows set the shown lab's.
+- **D32** (§18): a pair's clocks are one and its input one: after every command and every run, the ideal lab's clock
+  is the real lab's, tick for tick, and it was given every command the real lab was that is not a wait, `shadow` or
+  addressed to one lab.
+- **Side by side** (Stage 301, `docs/TDD_301_SHADOW_SIDES.md`): the toggle's third button, "both", shows the two labs
+  at once, each as a whole screen at half its size across the screen (§13.17's places: the real lab on the left, the
+  ideal lab on the right), each with its own optical pass at half the pixels each way (§13.17, O18). They are one
+  screen with two faces, not two screens: one selection, one hand, one view (its zoom and its pan), one set of panels;
+  each face draws its own lab (its view, its scene, its instruments' displays, its refusal). The pointer over either
+  half is the pointer of both: at the same point of each screen, the half it is over drawn with it and the other with
+  a ghost of it. A gesture is made in the half the pointer is over (what it takes is read in that half's lab, as the
+  toggle's shown lab), and its command goes to both (one input, above); a drag keeps the half it began in. The keys
+  act on the half last pointed at, or chosen by the toggle's "real" and "ideal" (each half's corner shows the toggle);
+  "both" again shows the one screen, of the half last pointed at. Under the halves, **where they differ**: the readings
+  of what the two labs hold (each vessel's temperature, pressure, pH, conductivity and, where the level shows what
+  vessels hold, each substance's mass by phase: §13's record readings) that stand a resolution or more apart, the
+  farthest first, each with both values; a level's withheld quantities are not shown. While a pair stands, the
+  notebook's plot shows both labs' points of its columns, the real lab's and the ideal lab's in their colours (both
+  labs keep a notebook: every command to it is given to both). Side by side is the screen's work (a resume point holds
+  it); the pass's rays are the governor's by each half's share of the pixels, as §13.17's. The C API and hosts: the
+  same as §13.17's (`cg_ui_side_screen`: each half's face; this screen's own draw the frame around them, its optics
+  empty).
+- **Later**: experiments that compare them, with "where the heat went" read from the ledger (Stage 302).
 
 ## 14. C API and hosts
 
@@ -6992,6 +7149,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D28 | (Stage 262) The element tree is the screen's (§13.18): every element it lists is found by `Ui::locate` under its name at its rectangle, with a label; every name the screen shows is in it; Tab and the arrows reach every element; an element pressed by the keyboard does what a click at its centre does, digest for digest and to the screen's next state (`lab_tests.a11y`: on the free lab, a bench of every kind, the list, its panels and the library; a tutorial played to its end by keys alone, `data/plays/keyboard.json`). Its self-test: a tree with an element's rectangle moved, a name left out, or a press sent elsewhere, each found | exact | 262 |
 | D29 | (Stage 273) A colour named is the colour drawn (§13.18): once the reader has settled on a thing, its L*a*b* is within the eye metric's visible difference (§12.2, `EYE_VISIBLE`) of the disc's truth (the probe's truth, O19, through the observer under the room's light), and its name is the truth's, or where the truth lies nearer than that difference to another name's border, that name; every centroid of the list is named by its own name (the source's own conditions); a slider stepped by the arrows comes to the value one stop on, as a click there does (`lab_tests.a11y_colour`). Its self-test: a reader aimed beside the thing, a list with two names swapped, a step sent to the wrong value, each found | eye metric | 273 |
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
+| D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |
+| D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -7001,7 +7160,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | R1 | Reports are pure functions of state | exact | 7 |
 | L1 | A refused command leaves the lab as it was, apart from the at most one step that takes it to a step boundary | exact | 7 |
 | O1 | Transmittance is within [0, 1]: in the renderer's scene every optical depth is at least 0, every reflectance within [0, 1], every line has a width | exact | 10 |
-| O2 | No wavelength of a pixel (each nanometre from 380 to 780, the spectra's own points; Stage 40) comes out brighter than the brightest of the backdrop, what is drawn on it, the room in front and the room's white, and what the scene's bodies emit there (a glowing solid's or a lamp's light where it is seen, glowing gas's for each pixel of the longest path through it; Stage 22: emission is in the pass) | exact | 10, 22, 40 |
+| O2 | No wavelength of a pixel (each nanometre from 380 to 780, the spectra's own points; Stage 40) comes out brighter than the brightest of the backdrop, what is drawn on it, the room in front and the room's white, and what the scene's bodies emit there (a glowing solid's or a lamp's light where it is seen, glowing gas's for each pixel of the longest path through it, a flame's field's its most column; Stage 22: emission is in the pass; Stage 313: and what each gives off by heat, Planck's law at its temperature or its parts' hottest) | exact | 10, 22, 40, 313 |
 | O3 | Random spectra of every shape (§12.2's test set, 1,500, deterministic) are shown within the eye's threshold: settled, none visible and a mean of at most 0.25; the first frame after a change, at most 1 in 200 visible. It fires on batches of 2 points | tolerance | 10 |
 | O4 | The GPU's settled picture of the optical pass is the truth: wherever a body covers at least a fiftieth of a pixel, no pixel is visibly different (eye metric above 8). It needs a GPU, so it is checked by `make screenshots`, not by the commit gate. (Open: none to twelve pixels a picture of 28,000 to 73,000 are visibly off once settled; `docs/TDD_37_RIGHT.md`, `docs/TDD_42_VIEWER.md`) | tolerance | 10 |
 | O5 | Where every index is 1, refraction changes nothing: each pixel's light is the average of its straight rays, with nothing reflected, at a rim too, where some miss the vessel (Stage 20: until then, its centre's ray, exactly); it fires on water's own index | tolerance (0.002 of the room's white against the truth's rays; 0.0002 against the straight path in the vessel's middle half) | 11, 20 |
@@ -7033,7 +7192,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O31 | A path's shape is closed (Stage 96; `trace::tube`). Along any ray through a tube made from any path (random runs and fillets, in space), no surface is met from a medium it does not bound, and none with one medium on both its sides (rays bent by real indices, from every side, each aimed at a place taken evenly along the tube's centre-line); and what straight rays across its box go through of its inside comes to the bore's section times the path's length, of its glass to the wall's section times it (Pappus). It fires on a piece turned a degree off its neighbour's tangent (a gap between them), on an arc swept short, and on a bore that is not its surfaces' | exact (the media), three standard errors of the rays' mean (the volumes) | 96 |
 | O32 | A vessel's strata, each its own medium (Stage 127), in the truth's tracer and the pass's. (a) A boundary bends: a ray going down a beaker of dodecane over water, aslant, leaves the boundary at Snell's angle by the two liquids' indices and has passed what Fresnel leaves by them. (b) A stratum's own lens: a ray across the beaker a distance b from its axis keeps `n r sin i = b` (Bouguer) with the index of the stratum at its height, so its chord in the liquid is `2 sqrt(r² - (b / n)²)`, another over the boundary than under it. (c) A mirror under a liquid: a ray going down through water onto mercury under it is turned back with `((n1 - n2)² + k²) / ((n1 + n2)² + k²)` head on, n1 water's, its chord in the water twice its depth; and a ray across the beaker at the mercury's height is turned back at the glass by glass against mercury, its chord in the liquid nought. It fires on strata read with their mean index (the layers not said to stand apart); the reflectance it holds both tracers to is 0.05 under the one from air | 1e-9 (truth), 1e-5 (pass) | 127 |
 | O33 | (Reserved for Stage 170's routes, re-colouring from stored geometry: built on branch `stage-170`, not landed.) | | 170 |
-| O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame its CPU's part explains (that part over the target, the GPU's under it) lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). (Stage 293) Where the CPU's part is over the target, the target in (a) and (b) is that part; and (d) a steady load whose rays cost something and whose ceiling misses: its mean frame within a quarter of the frame at the most budget that keeps the target, the floor's where none does (the stood tubes seen close, measured: 28 ms + 0.155 ms a thousand points, the scene 10 ms). It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, on one that counts misses only in a row under a load that misses every other frame, and on Stage 187's rule (a CPU's part over the target lowers nothing) under the tubes | exact (the budget's bounds), a tenth of the frames (the target), a quarter (the mean frame) | 187, 216, 293 |
+| O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame its CPU's part explains (that part over the target, the GPU's under it) lowers nothing. The same under a load heavy one frame in two or three and light between, whatever the budget (Stage 216: a zoomed bath re-coloured at each lab step). (Stage 293) Where the CPU's part is over the target, the target in (a) and (b) is that part; and (d) a steady load whose rays cost something and whose ceiling misses: its mean frame within a quarter of the frame at the most budget that keeps the target, the floor's where none does (the stood tubes seen close, measured: 28 ms + 0.155 ms a thousand points, the scene 10 ms). (Stage 303) (e) After a heavy spell whatever the budget that ends by itself (the room's view come to rest, measured: five frames of 26 to 44 ms, then 13 at a CPU's 10), its mean budget over the next 60 frames is at least eight tenths of the most that keeps the load that follows. It fires on a governor that raises at every frame it keeps (frames missed two in three), on one that lowers for a CPU's frame, on one that counts misses only in a row under a load that misses every other frame, on Stage 187's rule (a CPU's part over the target lowers nothing) under the tubes, and on one that credits a cut with the frames' own fall after the view's rest | exact (the budget's bounds), a tenth of the frames (the target), a quarter (the mean frame), two tenths (after a spell) | 187, 216, 293, 303 |
 | O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
 | O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
 | O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays | 1e-12 relative | 221 |
@@ -7232,7 +7391,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
-| A balloon is seen only by the light through it; a flame is drawn, not simulated | No sheen on the rubber; the burner is a hot reservoir with no chemistry |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean, its soot calibrated by eye | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths), and it does not flicker (Stage 314); a flame that meets a vessel's floor passes through it, unspread |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

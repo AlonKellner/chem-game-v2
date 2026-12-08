@@ -4,6 +4,7 @@
 #include "lab/rivulet.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
+#include <cstring>
 
 namespace lab {
 
@@ -82,6 +83,54 @@ auto Ui::Impl::compose() -> void {
 		bodies[k].y0 = y0;
 		bodies[k].x1 = x1;
 		bodies[k].y1 = y1;
+	};
+	// (Stage 313, GAME_SPEC §12.5 A flame's fields) a lit burner's flame: its field at its parameter (made again only
+	// where that moved), as up to three bodies over its box that share it: its inner cone and its mantle by their
+	// emitters, its soot by heat (Kirchhoff's: it darkens what is behind it as it glows); its hot gas the mantle's
+	// long-wave, its soot the soot's. Each channel at its look's light. Its mantle's body is the one returned.
+	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand) -> size_t {
+		const flame_field::Look &look = flame_field::look(flame_kind(v));
+		FlameField &held = flame_fields[v.id];
+		const double param = flame_param(v);
+		if (held.param != param || held.hash == 0) {
+			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
+			held.field = k != nullptr ? flame_field::at(*k, param) : flame_field::Field{};
+			held.param = param;
+			uint64_t h = 1469598103934665603ULL ^ static_cast<uint64_t>(v.spirit);
+			unsigned char bits[sizeof param];
+			std::memcpy(bits, &param, sizeof param);
+			for (const unsigned char c : bits) {
+				h = (h ^ c) * 1099511628211ULL;
+			}
+			held.hash = h | 1u; // (never nought: nought is none)
+		}
+		const Rect box = flame_rect(r, v);
+		const double px_m = flame_px_m(r, v), kelvin = v.celsius + 273.15;
+		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
+			const double light = look.light[static_cast<size_t>(channel)] * px_m;
+			const size_t k = thing(who, role, OpticsBody::Cone, box, 0.0f, nullptr, channel == flame_field::SOOT ? nullptr : look.emitter[static_cast<size_t>(channel)], in_hand);
+			OpticsBody &b = bodies[k];
+			b.kelvin = kelvin; // its flame's temperature (Stage 46)
+			b.field = &held.field.grid;
+			b.field_hash = held.hash;
+			b.field_channel = channel;
+			b.field_lwir = lwir;
+			b.field_scale = light;
+			b.field_lwir_row = row;
+			b.field_lwir_factor = lwir >= 0 && light > 0.0 ? look.light[static_cast<size_t>(lwir)] * px_m / light : 1.0;
+			if (channel == flame_field::SOOT) {
+				b.thermal = look.emitter[static_cast<size_t>(channel)];
+			}
+			return k;
+		};
+		const size_t mantle = body("flame", flame_field::MANTLE, flame_field::HOT, "flame_blue");
+		if (held.field.total(flame_field::SOOT) > 0.0) {
+			body("flame_soot", flame_field::SOOT, flame_field::SOOT, "flame_soot");
+		}
+		if (look.light[flame_field::INNER] > 0.0 && held.field.total(flame_field::INNER) > 0.0) {
+			body("flame_inner", flame_field::INNER, -1, nullptr);
+		}
+		return mantle;
 	};
 	// a signal part's bodies (Stage 22): its face (its kind's colour), a timer's strip of the time left (`left`, a share; under
 	// nought: none), its lamp, its signal port and its sensing port where it has them; (Stage 246) the bench's and the
@@ -210,19 +259,14 @@ auto Ui::Impl::compose() -> void {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
 			if (v.lit) {
-				const size_t k = thing(who, "flame", OpticsBody::Cone, spirit_flame_rect(r), 0.0f, nullptr, "flame_sooty", in_hand);
-				bodies[k].light_to = "flame_blue";
-				bodies[k].toward = 0.85;
-				bodies[k].kelvin = v.celsius + 273.15;
+				flame_bodies(who, v, r, in_hand); // (Stage 313) its field's
 			}
 		} else if (v.kind == "burner") {
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
 			if (v.valve > 0.0) {
-				// its flame: from a sooty yellow, barely open, to a blue, wide open
-				const size_t k = thing(who, "flame", OpticsBody::Cone, flame_rect(r, v.valve), 0.0f, nullptr, "flame_sooty", in_hand);
-				bodies[k].light_to = "flame_blue";
-				bodies[k].toward = v.valve;
-				bodies[k].kelvin = v.celsius + 273.15; // its flame's temperature (Stage 46)
+				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
+				// its metals glow in)
+				const size_t k = flame_bodies(who, v, r, in_hand);
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)

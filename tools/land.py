@@ -416,6 +416,8 @@ def pre_once(args):
     # (Stage 121) nothing to merge, and the branch's own gate passed at its tip (or at a commit the tip changes only by
     # the sign-off's CHANGELOG and TDD lines): that gate is the pre-land's, not run again
     if out("rev-list", "--count", f"HEAD..{MAIN}") == "0" and gated(tip):
+        if not version_ok(b, scratch, tip):
+            return 1
         save_state(b, {**load_state(b), "merge_commit": tip, "result": "ok", "gate_s": 0, "log": "the branch's own gate",
                        "ended": int(time.time())})
         ci_push(b, tip)
@@ -455,6 +457,8 @@ def pre_once(args):
             git("commit", "-q", "-m", f"Stage {stage_of(b)}: the sessions re-recorded on the merged build (every "
                 "measured result main's or the branch's)", cwd=scratch)
         merge_commit = out("rev-parse", "HEAD", cwd=scratch)
+    if not version_ok(b, scratch, merge_commit):
+        return 1
     ci_push(b, merge_commit)
     # the fast tier on the merged tree: the commit gate (its result cache reruns what the merge changed); a land does
     # not wait in the queue behind other worktrees' gates, and runs at their priority or above (GATE_NICE)
@@ -615,6 +619,83 @@ def next_version(spec_text, n):
     return f"{major}.{n}.0" if n > minor else f"{major}.{minor}.{patch + 1}"
 
 
+def entries_of(changelog):
+    """CHANGELOG.md as (head, [entry]): each entry its '## ' heading line and the lines to the next."""
+    parts = re.split(r"(?m)^(?=## )", changelog)
+    return parts[0], parts[1:]
+
+
+def settled_changelog(changelog, n):
+    """(Stage 306) CHANGELOG.md as the train lands Stage N, settled where a merge left it so: (text, [what was done]).
+    An Unreleased entry the same as a versioned one of its stage goes: the copy a branch carries of another's entry
+    it merged before that one landed (2026-12-08: Stage 297 carried Stage 299's and stopped the train). Stage N's own
+    Unreleased entry goes first, above every versioned one (a hand put Stage 299's below two newer versions). What is
+    still wrong, the lint says."""
+    head, entries = entries_of(changelog)
+
+    def stage(e):
+        m = re.match(r"## \S+ \(.*?Stages? (\d+)", e)
+        return int(m.group(1)) if m else None
+
+    def body(e):
+        return e.split("\n", 1)[1].strip() if "\n" in e else ""
+    released = {(stage(e), body(e)) for e in entries if not e.startswith("## Unreleased ")}
+    done, kept = [], []
+    for e in entries:
+        if e.startswith("## Unreleased ") and (stage(e), body(e)) in released:
+            done.append(f"Stage {stage(e)}'s Unreleased entry dropped: a copy of its versioned one")
+            continue
+        kept.append(e)
+    own = [i for i, e in enumerate(kept) if e.startswith("## Unreleased ") and stage(e) == n]
+    if own and any(not e.startswith("## Unreleased ") for e in kept[:own[0]]):
+        kept.insert(0, kept.pop(own[0]))
+        done.append(f"Stage {n}'s entry moved first")
+    # (a union merge can join two entries with no blank line between them: 0.318.0's and 0.303.2's, 2026-12-08)
+    text = (head + "".join(e.rstrip("\n") + "\n\n" for e in kept)).rstrip("\n") + "\n"
+    if text != changelog and not done:
+        done.append("a blank line put between entries")
+    return text, done
+
+
+def versioned_texts(changelog, spec, n):
+    """(Stage 318) CHANGELOG.md's and GAME_SPEC.md's texts with Stage N's version given, as the train gives it:
+    (changelog, spec, version); version None where the stage has no Unreleased entry. (Stage 306) The changelog
+    settled first (settled_changelog)."""
+    changelog, _ = settled_changelog(changelog, n)
+    heading = re.search(rf"^## Unreleased \((.*Stage {n}\b.*)\)$", changelog, re.M)
+    if not heading:
+        return changelog, spec, None
+    version = next_version(spec, n)
+    changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
+    spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
+    return changelog, spec, version
+
+
+def version_ok(b, scratch, commit):
+    """(Stage 318) The train's versioning asked of the pre-land's tree (SCRATCH at COMMIT): a CHANGELOG it would refuse
+    fails the pre-land, said, rather than the train (2026-12-08: the conductor stopped on Stage 299's, for every stage)."""
+    errors = versioning_errors(open(os.path.join(scratch, "CHANGELOG.md"), encoding="utf-8").read(),
+                               open(os.path.join(scratch, "GAME_SPEC.md"), encoding="utf-8").read(), stage_of(b))
+    if not errors:
+        return True
+    save_state(b, {**load_state(b), "result": "version", "version_errors": errors, "merge_commit": commit,
+                   "ended": int(time.time())})
+    print(f"land pre: CHANGELOG.md with Stage {stage_of(b)}'s version given does not lint: {'; '.join(errors)[:400]}: "
+          "fix the entry on the branch, then make pre-land again")
+    return False
+
+
+def versioning_errors(changelog, spec, n):
+    """(Stage 318) What the changelog's lint says once Stage N's version is given ([] where it is well formed): the
+    pre-land asks it of its merge, so the train never meets it."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import lint_changelog
+    changelog, spec, version = versioned_texts(changelog, spec, n)
+    if version is None:
+        return []
+    return lint_changelog.lint(changelog, lint_changelog.spec_version_of(spec))
+
+
 def land(args):
     os.environ["LAND_LANDING"] = "1"
     b = branch()
@@ -672,6 +753,9 @@ def land(args):
     changelog = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
     spec_path = os.path.join(ROOT, "GAME_SPEC.md")
     spec = open(spec_path, encoding="utf-8").read()
+    changelog, settled = settled_changelog(changelog, n)  # (Stage 306)
+    for note in settled:
+        print(f"land: CHANGELOG.md settled: {note}")
     heading = re.search(rf"^## Unreleased \((.*Stage {n}\b.*)\)$", changelog, re.M)
     version = None
     if heading:
@@ -826,6 +910,33 @@ def self_test(args):
     again, forget = refresh_plan(kept, "m2", lambda b: b != "i", lambda b: True, lambda pid: False)
     assert again == [] and forget == ["j"], (again, forget)
     assert recent_outcome({"train": "failed", "train_at": now}) and not recent_outcome({"train_at": now})
+    # (Stage 318) the train's versioning: an Unreleased entry first takes the next version and lints; one below a
+    # released entry is refused (Stage 299's, 2026-12-08), as is a stage with no entry of its own (nothing to give)
+    spec = "# s\n\nVersion 0.303.0\n"
+    first = "# h\n\n## Unreleased (2026-12-08, Stage 318; t)\n\n- a\n\n## 0.303.0 (2026-12-08, Stage 303; g)\n\n- b\n"
+    c, sp, v = versioned_texts(first, spec, 318)
+    assert v == "0.318.0" and "## 0.318.0 (2026-12-08, Stage 318; t)" in c and "Version 0.318.0" in sp, (v, c, sp)
+    assert versioning_errors(first, spec, 318) == []
+    below = "# h\n\n## 0.303.0 (2026-12-08, Stage 303; g)\n\n- b\n\n## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n"
+    assert versioning_errors(below.replace("Stage 299", "Stage 298"), spec, 299) == []  # not its own: no version
+    assert versioned_texts(first, spec, 297)[2] is None and versioning_errors(first, spec, 297) == []
+    # (Stage 306) the changelog settled: a merged copy of a landed stage's entry dropped, the stage's own moved first;
+    # a stage's second entry that is not a copy left to the lint
+    dup = ("# h\n\n## Unreleased (2026-12-08, Stage 297; k)\n\n- k\n\n## 0.303.2 (2026-12-08, Stage 299; t)\n\n- a\n\n"
+           "## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n\n## 0.303.0 (2026-12-08, Stage 303; g)\n\n- b\n")
+    text, done = settled_changelog(dup, 297)
+    assert text == dup.replace("## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n\n", ""), text
+    assert done == ["Stage 299's Unreleased entry dropped: a copy of its versioned one"], done
+    assert versioning_errors(dup, "Version 0.303.2\n", 297) == []
+    text, done = settled_changelog(below, 299)
+    assert text.index("Stage 299") < text.index("Stage 303") and done == ["Stage 299's entry moved first"], text
+    assert text.endswith("- b\n") and "\n\n\n" not in text, repr(text)
+    assert versioning_errors(below, spec, 299) == [], "a misplaced entry of its own not moved"
+    assert settled_changelog(first, 318) == (first, [])
+    joined = first.replace("- a\n\n## 0.303.0", "- a\n## 0.303.0")
+    assert settled_changelog(joined, 318) == (first, ["a blank line put between entries"])
+    edited = dup.replace("## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n", "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited\n")
+    assert settled_changelog(edited, 297)[1] == [] and versioning_errors(edited, "Version 0.303.2\n", 297)
     # (Stage 121) what a sign-off may change and still find its gate's pass
     assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
     assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")
@@ -1001,6 +1112,8 @@ def verdict_line(b, s, rc):
         detail = f" ({s.get('ci_url', '')})"
     elif what == "conflict":
         detail = f": {', '.join(s.get('conflicts') or [])}"
+    elif what == "version":  # (Stage 318)
+        detail = f": CHANGELOG.md with its version given: {'; '.join(s.get('version_errors') or [])[:200]}"
     elif what == "goldens":
         detail = f": {len(s.get('moved') or [])} readings moved (make pre-land APPROVED=1 after the user's approval)"
     return f"PRE-LAND FAILED: {b} ({what}){detail}"

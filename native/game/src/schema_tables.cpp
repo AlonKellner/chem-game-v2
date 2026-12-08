@@ -106,6 +106,16 @@ const Object &knob_settings() {
 	return o;
 }
 
+// (Stage 300, GAME_SPEC §13.20) how a pair's ideal lab is made: a preset's knobs off, and knobs of its own
+const Object &shadow_made() {
+	static const Object o{ .name = "shadow",
+		.keys = {
+			K("preset", STRING).d("(Stage 300, §13.20) the preset whose knobs are off in the ideal lab (data/knobs.json's presets' id)"),
+			K("knobs", OBJECT).of_(knob_settings()).d("its knobs, after the preset's"),
+		} };
+	return o;
+}
+
 // What a vessel, a balloon and a stopper share: a wall, a loss, contents
 std::vector<Key> matter(std::initializer_list<Key> own) {
 	std::vector<Key> keys = {
@@ -283,6 +293,7 @@ const Object &bench() {
 			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit"),
+			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
 	return o;
@@ -600,12 +611,20 @@ const Object &command() {
 			K("id", STRING).req().d("(Stage 269, §13.19) the knob (data/knobs.json's id)"),
 			K("on", BOOL).req().d("on, or off: its ideal limit"),
 			K("item", STRING).d("an item's own; none: the bench's"),
+			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
 		} };
 	static const Object preset{ .name = "preset",
 		.keys = {
 			K("id", STRING).req().d("(Stage 271, §13.19) the preset (data/knobs.json's presets' id)"),
 			K("on", BOOL).req().d("its knobs on again, or off"),
 			K("item", STRING).d("an item's own; none: the bench's"),
+			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
+		} };
+	static const Object shadow{ .name = "shadow",
+		.keys = {
+			K("preset", STRING).d("(Stage 300, §13.20) the ideal lab made from this one as it stands, this preset's knobs off"),
+			K("knobs", OBJECT).of_(knob_settings()).d("its knobs, after the preset's"),
+			K("off", BOOL).d("the pair ended: no ideal lab"),
 		} };
 	static const Object record{ .name = "record",
 		.keys = {
@@ -711,6 +730,7 @@ const Object &command() {
 			{ "rules", &rules },
 			{ "knob", &knob },
 			{ "preset", &preset },
+			{ "shadow", &shadow },
 			{ "record", &record },
 			{ "log", &log },
 			{ "unlog", &unlog },
@@ -1124,6 +1144,7 @@ const Object &play() {
 			K("mark", STRING).d("its frames' name"),
 			K("do", OBJECT).of_(command()).d("(Stage 42) a lab command at its start"),
 			K("zoom", NUMBER).d("the view zoomed by this each frame"),
+			K("pan", ARRAY).el(NUMBER).len(2).d("(Stage 330) [dx, dy]: the view moved by these pixels of the screen each frame"),
 			K("rest", BOOL).d("(Stage 187) its frames begin once the view is at rest, the frames before unmarked"),
 			K("shot", STRING).d("a picture's name, at its end"),
 			K("type", STRING).d("(Stage 58) text typed at its end"),
@@ -1364,6 +1385,8 @@ const Object &screen_work() {
 			K("speed", NUMBER).req().d("the clock's speed"),
 			K("paused", BOOL).req().d("the clock paused"),
 			K("check_every_step", BOOL).req().d("every step checked"),
+			K("ideal_shown", BOOL).d("(Stage 300, §13.20) a pair's ideal lab drawn (none: the real lab)"),
+			K("sides_shown", BOOL).d("(Stage 301, §13.20) a pair's two labs side by side (none: one, the lab drawn)"),
 			K("view", OBJECT).req().of_(view).d("the room's view"),
 			K("panels", OBJECT).req().of_(panels).d("the panels open"),
 			K("selection", ARRAY).el(STRING).d("(Stage 200) the items chosen, by id, in order: the last is the one selected"),

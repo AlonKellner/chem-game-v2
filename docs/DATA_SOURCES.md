@@ -2359,6 +2359,67 @@ diffusion, an area over a length of 1 m (enough that air never limits it: the fl
 bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
 share).
 
+## A flame's fields (Stage 313)
+
+`data/flame.json`'s `field`; the solver in `native/game/src/flame_field.cpp` (run at build time by `chem_flamegen`,
+`native/datagen/flamegen.cpp`); gates in `native/tests/game/test_flame_field.cpp`; `docs/TDD_313_FLAME_FIELDS.md`.
+A flame's shape is solved, not drawn: an axisymmetric buoyant jet at low Mach number whose gas burns as Burke and
+Schumann's sheet would burn it. What it is held to is what was measured of whole flames: their height, their puffing,
+and the inner cone's flame speed.
+
+**Methane's laminar flame speed (measured).** 15.6, 36.0 and 24.7 cm/s at equivalence ratios 0.7, 1.0 and 1.3, in air
+at 298 K and 1 atm: the targets FFCM-1 was fitted to (G. P. Smith, Y. Tao and H. Wang, Foundational Fuel Chemistry
+Model Version 1.0, Stanford 2016, its methane flame-speed targets). Between them, ln S_L is the parabola through the
+three. It is nothing past the rich limit, phi 1.68: methane's upper flammability limit in air, 15 % by volume (H. F.
+Coward and G. W. Jones, US Bureau of Mines Bulletin 503, 1952), so (0.15 / 0.85) / (1 / 9.52) = 1.68. The inner cone
+stands where Poiseuille's profile's speed normal to it is that speed; its light is ramped to nothing over `cone_fade`
+(0.15 of phi, design) short of the limit. Held by `measured: methane's laminar flame speed through its measured points,
+none past the rich limit; the spirit's stream is its wick's rate`.
+
+**Roper's flame height (measured, the gate).** L = 1330 Q (T_room / T_fuel) / ln(1 + 1/S) for a round port, Q in m^3/s
+and S the moles of air a mole of the stream needs: F. G. Roper, Combust. Flame 29 (1977) 219, and Roper, Smith and
+Cunningham, Combust. Flame 29 (1977) 227 (the correlation, which holds for buoyant flames). The solver's stoichiometric
+height on its axis is held within 30 % of it for a Bunsen with its air below the rich limit (0.75 to 0.88 of it), and
+within 40 % for the spirit burner (0.62 to 1.0). The grid is not converged: 4 cells a bore's radius gave 0.6, and 6 give
+these (TDD 313, Open). Held by `measured: a flame's field is as high as Roper's laminar flame, and puffs at Cetegen and
+Ahmed's frequency for its bore`.
+
+**The puffing frequency (measured, the gate).** f = 1.5 / D^0.5 (Hz, D the port's diameter in m): B. M. Cetegen and
+T. A. Ahmed, "Experiments on the periodic instability of buoyant plumes and pool fires", Combust. Flame 93 (1993) 157.
+A review gives 1.68 / D^0.5 for jet flames (the Loughborough review read for this stage). For the Bunsen's 10 mm bore
+that is 15 Hz; the solver's flames puff at 11.3 to 12.9 Hz, held within 30 % of it. The spirit burner's small flames
+puff faster than the correlation (15 to 44 Hz; TDD 313, Open). Held by the same test.
+
+**Properties (measured, standard tables; not fetched for this stage).** Methane: 16.04 g/mol, 3.99 g of oxygen a gram
+(2 O2 a CH4), 9.52 mol of air a mol, adiabatic flame temperature 2226 K stoichiometric in air (equilibrium, as tables
+give it); its diffusivity in air at 300 K, 2.2e-5 m^2/s. Ethanol: 46.07 g/mol, 2.084 g of oxygen a gram (3 O2 a
+C2H5OH), adiabatic 2196 K (Stage 124's), boiling point 351.4 K (NIST WebBook); its diffusivity in air, 1.2e-5 m^2/s.
+Air at 300 K: 28.97 g/mol, oxygen 0.233 by mass, kinematic viscosity 1.6e-5 m^2/s, viscosity and diffusivities as
+T^1.7 (rho D as T^0.7). Confidence: medium. The diffusivities are the tables' to some 10 %, and they set the heights
+the gate reads.
+
+**The flame's sheet and its soot (calibrated).** The mantle's light where its mixture is stoichiometric,
+exp(-(ln phi / 0.25)^2), times its scalar dissipation. Soot forms at 40 a second where the mixture is past the fuel's
+`soot_phi` (methane 1.8, ethanol 2.5) and hot (ramped from 1100 K over 300 K); it burns at 300 a second where the
+mixture is lean and hot. These are set by eye so that a Bunsen is yellow with its air closed, yellow-tipped at a third
+open and blue from half open, as a Bunsen is. They are not a soot model: TDD 313, Open.
+
+**Its light (calibrated).** Each channel's light a unit of its column is calibrated to the cone it replaced (Stage 82:
+12 px wide by 12 + 30 valve px tall at 11.75 px/cm, a spirit burner's 7 by 34; `match`), by luminance against that
+cone's emitters and by what is bright of each: the 95th percentile of its columns on the grid against the cone's
+chords on the same grid. At the reference (wide open; a spirit burner's full burning), its mantle is as bright as the
+cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is as bright as the cone's soot at its
+sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
+The 95th percentile, not the most: the mantle's brightest cell, at the bore's rim, would leave the rest of it unseen.
+The emitters `flame_mantle` and `flame_soot` (`data/optics/media.json`) are calibrated as the other flame emitters are.
+Held by `flame: each channel's light is the cone's it replaced: ...`.
+
+**Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
+of Burke and Schumann's temperature 0.01 of its rise, a coflow of 0.02 m/s, the expansion off in its top fifth, a
+step 1.5 cells of its fastest flow, settled 0.3 s, averaged 0.4 s. The Bunsen: a 10 mm bore, 600 mL/min of methane
+wide open (a fifth of it at its least), primary air 0.85 of the stoichiometric wide open, its inner cone's shell
+0.3 mm, drawn at its true size. Each ladder's rungs.
+
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.
@@ -2961,6 +3022,62 @@ solution dried out at the activity model's range gives it (GAME_SPEC §8).
   compilations, as PHREEQC's databases give them, are minteq.v4 15.222, wateq4f 15.34 and llnl 15.4363.
 - Held by `measured: brochantite dissolves in acid at the compilations' log K, 15.22 to 15.44 at 25 C (Stage 256)`
   (`native/tests/test_alum.cpp`).
+
+## Potassium sulfate and potassium hydrogen sulfate (Stage 297)
+
+K₂SO₄(s) (arcanite) and KHSO₄(s) (mercallite): what alum's liquor leaves as it dries
+(`docs/TDD_297_POTASSIUM_SULFATE.md`). The liquor's film on its beaker holds potassium, sulfate and hydrogen sulfate
+ions. Without a solid to crystallize, it stood at the activity model's range in the room's humid air (Stage 256).
+
+- **K₂SO₄: ΔfH° and Cp** (measured): NBS 1982 (Wagman et al., *J. Phys. Chem. Ref. Data* 11, Suppl. 2), Table 100:K,
+  p. 2-335. The page image was read; the PDF's text has no figures.
+  - The cr row: ΔfH° −1437.79 kJ/mol, ΔfG° −1321.37, S° 175.56 J/(mol K), Cp 131.46.
+  - The ai row (the ions at infinite dilution): ΔfH° −1414.02, ΔfG° −1311.07, S° 225.1. The table's K⁺ and SO₄²⁻ rows
+    sum to −1414.03 and 225.1: the heat of solution, 23.76 kJ/mol, is NBS's.
+  - NIST-JANAF (Chase 1998), table K-017, the α phase at 298.15 K: ΔfH° −1437.706, S° 175.544, Cp 131.319. The two
+    evaluations agree to 0.1 kJ/mol and 0.2 J/(mol K).
+- **K₂SO₄: S°** (calibrated): 179.46 J/(mol K), 3.90 over NBS's.
+  - Linke (*Solubilities*, 4th ed., vol. II, 1965, p. 296), g in 100 g of saturated solution, the solid K₂SO₄: 6.9
+    (metastable) at 0 °C, 8.5 at 10, 10.0 at 20, 10.75 at 25, 11.5 at 30, 12.9 at 40, 14.2 at 50. Below 9.7 °C the
+    monohydrate is stable (7.20 % at 0 °C); the tables do not hold it.
+  - p. 297: Akerlof and Turck (1935), 0.6905 mol per kg of water at 25 °C (10.74 %).
+  - The CRC Handbook (p. 8-113, after Söhnel and Novotny 1985): 7.11, 8.46, 9.95, 10.7, 11.4, 12.9, 14.2 % at 0, 10,
+    20, 25, 30, 40, 50 °C. Read from an unofficial copy of a 2005 edition; Linke is the source used.
+  - With NBS's S° the model's saturation index is −0.20 to −0.21 from 20 to 50 °C, −0.17 at 10 °C. The pair's Pitzer
+    parameters (Pitzer and Mayorga 1973, K⁺–SO₄²⁻) are measured to 0.7 mol/kg, and the saturated solution is 0.69.
+  - The calibration brings it to saturation at Akerlof and Turck's 0.6905 at 25 °C, as ammonium sulfate's and the
+    ammine salt's (Stages 256, 130). Then: +0.066 at 0 °C (metastable; Linke's and the CRC's figures are 0.04 apart in
+    the index), +0.038 at 10, +0.009 at 20, +0.001 at 25, −0.003 at 30, −0.005 at 40, +0.005 at 50.
+- **K₂SO₄: density** (measured): COD 2101318 (Ojima et al. 1995, *Acta Cryst.* B 51, 287; 296 K), orthorhombic Pmcn,
+  a 5.7704, b 10.0712, c 7.4776 Å, Z 4, V 434.56 Å³: 2.664 g/cm³ (Handbook of Mineralogy, arcanite: 2.66).
+- **KHSO₄: ΔfH°** (measured): NBS 1982, Table 100:K, p. 2-337, the cr row: ΔfH° −1160.6 kJ/mol, ΔfG° −1031.3,
+  S° 138.1, no Cp. The ai row: ΔfH° −1139.72, S° 234.3.
+- **KHSO₄: what it is in water.** It dissolves incongruently (Linke pp. 297–298, after D'Ans 1909 and 1913,
+  Stortenbecker 1902). At 25 °C the system K₂SO₄–H₂SO₄–H₂O has, as acid rises, the fields of K₂SO₄, K₃H(SO₄)₂, an
+  acid salt Ky of undetermined composition, and KHSO₄. D'Ans's invariant points, in mol of K₂SO₄ and of H₂SO₄ in 1000 g
+  of saturated solution: K₂SO₄ + K₃H(SO₄)₂ at 1.27 and 1.31; K₃H(SO₄)₂ + Ky at 1.33 and 1.99; Ky + KHSO₄ at 1.04 and
+  2.35. KHSO₄ itself stands only where the acid is some 2.3 times the potassium sulfate or more; its tabulated
+  solubility in water (Linke p. 299, 34.0 % at 25 °C) is not its own equilibrium. Neither K₃H(SO₄)₂ nor Ky has a
+  standard ΔfH° or S° that was found; KHSO₄ stands for the acid salts.
+- **KHSO₄: S°** (calibrated): 148.07 J/(mol K), 9.97 over NBS's, so that it saturates at D'Ans's Ky + KHSO₄ point
+  (ionic strength 6.2), where NBS's S° gives −0.52.
+- **KHSO₄: Cp** (measured, low confidence): Tahoon et al. 1994 (*Acta Phys. Pol.* A 86, 349, Fig. 2), a flash
+  method: some 1000 J/(kg K), nearly constant from 30 to 90 °C, read from the figure: 136 J/(mol K), ±15 %. A
+  Neumann–Kopp sum (K₂SO₄'s 131.46 and H₂SO₄(l)'s 138.91, halved) gives 135.2. NBS, JANAF and the WebBook give none.
+- **KHSO₄: density** (measured): COD 4306604 (Swain and Guru Row 2008, *Inorg. Chem.* 47, 8613; 294 K), orthorhombic
+  Pbca, a 8.4150, b 9.7960, c 18.9668 Å, Z 16, V 1563.5 Å³: 2.314 g/cm³ (Handbook of Mineralogy, mercallite: 2.31).
+- **In the acid** (a limit, Open): at D'Ans's K₂SO₄ + K₃H(SO₄)₂ point (ionic strength 5) potassium sulfate's index
+  is +0.30 where it is saturated. The activity model holds no mixing terms (Pitzer's θ and ψ), and its K⁺–SO₄²⁻ pair
+  is measured to 0.7 mol/kg. Each point still lies in its own salt's field: potassium hydrogen sulfate is at −0.44
+  at the first, potassium sulfate at −0.35 at the second.
+- **Their crystallizing** (design): ammonium sulfate's growth and nucleation (themselves stand-ins). They dissolve at
+  transport's pace.
+- Held by `measured: potassium sulfate saturates water at Linke's 6.9 to 14.2 % by mass from 0 to 50 C, Akerlof and
+  Turck's 0.6905 mol/kg at 25 C (Stage 297)`, `measured: in sulfuric acid at 25 C potassium sulfate saturates at
+  D'Ans's K2SO4 + K3H(SO4)2 point, potassium hydrogen sulfate at his KHSO4 + Ky point (Stage 297)`, `measured:
+  potassium sulfate's and potassium hydrogen sulfate's densities are their crystal cells', COD 2101318 and 4306604,
+  and potassium sulfate's heat of solution NBS's (Stage 297)` and `a solution dried out: the film alum's liquor leaves
+  on its beaker ... (Stage 297)` (`native/tests/test_alum.cpp`).
 
 ## The ammine salt's wash (Stage 256)
 
