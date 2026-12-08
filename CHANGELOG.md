@@ -12,6 +12,7 @@
     ("stopped", said with it). **A queue with no conductor is started again by any waiter** (three times at most,
     then said with the log's last lines), **and said at every make in every worktree**: `!! the land train is
     stopped`.
+
 ## 0.303.2 (2026-12-08, Stage 299; a land's gate without its long tail)
 
 - `docs/TDD_299_LAND_TAIL.md`. Tooling and tests: every digest, record and session as it was (alum's golden record
@@ -23,6 +24,7 @@
     last point, alum_lab.3 from the last point. `make verify-record` makes the points again; `make pace-parts` then.
   - **The rest left to main.** A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate, which runs
     them after the land.
+
 ## 0.303.1 (2026-12-08, Stage 300; the shadow lab, part 1: the pair and the toggle)
 
 - `docs/TDD_300_SHADOW_LAB.md` (GAME_SPEC §13.20, §18 D32; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). A lab may be a
@@ -84,6 +86,7 @@
     hangs as before.
   - **The rivulet no longer flickers** as a pour's rate changes or slows to drips: its way and width follow the brim's
     rate a little a frame, and a length that stops coming over runs on from the surface over the brim and down.
+
 ## 0.298.2 (2026-12-08, Stage 295; the rest of the lean pass's L4, measured and not built)
 
 - `docs/TDD_295_LEAN_REST.md` (the roadmap's T-REN-LEAN-4, its last part). Findings only: no code changes; every
@@ -108,6 +111,7 @@
   - **Presets** (`data/knobs.json`'s `presets`): textbook ideal, no losses, instant equilibrium, closed system,
     reversible mechanics, isothermal; the command `preset`, and a tab of their own in the settings and the inspector.
   - Each knob held to its limit (`test_knobs_heat.cpp`).
+
 ## 0.298.0 (2026-12-08, Stage 298; CI's land gates counted right and started from the last land)
 
 - `docs/TDD_298_PRELAND_WASTE.md`. Tooling only: every digest, record and session as it was.
@@ -139,6 +143,7 @@
     reads the room at the view continued past it, as the view lays the whole room out, and one from a panel's pixel
     the screen's own wall, as at 1x (the scene's wall tables, the screen's after the room's).
   - **O18 at the view's edge**: a vessel at the view's right edge, at 2x and 4x, its rays landing past the view.
+
 ## 0.293.1 (2026-12-07, Stage 270; the physics knobs' kinetics and mixing, each off to its ideal limit)
 
 - `docs/TDD_270_KNOBS_B.md` (GAME_SPEC §4.7, §13.19; the roadmap's T-KNOB-1 part B, R-KNOB-1, R-KNOB-2). A lab with
@@ -154,6 +159,7 @@
     inspector.
   - Each knob held to its limit (`test_knobs_rates.cpp`, `test_ideals.cpp`); the kernel's sweep under random ideal
     limits; guided steps converge under each knob that changes a rate.
+
 ## 0.293.0 (2026-12-07, Stage 293; the governor where the CPU's part is over the target)
 
 - `docs/TDD_293_GOVERNOR_CPU.md` (GAME_SPEC §12.2 the budget held to what a frame costs, §18 O34; T-GPU-4). A
@@ -188,6 +194,7 @@
   - **The optical pass clips the bench's bodies at the view's rect** (a tenth header vector; the panels' rays by their own depths, an eleventh), and the resample keeps
     the panels' settled pixels through a zoom.
   - **Plays and pupils press "whole"** to reach a square or an item of the bench past the view.
+
 ## 0.292.0 (2026-12-07, Stage 292; a landed worktree is its branch, files and all)
 
 - `docs/TDD_292_LANDED_TREES.md`. Tooling only: every digest, record and session as it was.
@@ -199,6 +206,7 @@
     tree. It never touches the train's or the verifier's tree, a session's tree outside `.claude/worktrees/`, or one
     made in the last three hours that is not a landed stage's (2026-12-07: 171 worktrees, 381 GB, removed by hand).
   - **A worktree on old shared tools is told at every make** to merge main, an hour after main changed them.
+
 ## 0.289.6 (2026-12-06, Stage 256; the room's water)
 
 - `docs/TDD_256_ROOM_HUMIDITY.md` (GAME_SPEC §6, "A room's water"; `docs/DATA_SOURCES.md`, "The room's water"). **A
@@ -245,6 +253,7 @@
     2 % of that 1 % a step, and a rate that uses such a trace up shortens no step. The room's dew freezing on ice cubes held the heating curve at 1/240 s (24,962
     steps to its 2,775); now 2,614.
   - The search, the cabinet's themes and the trust page count steam as room air.
+
 ## 0.289.5 (2026-12-07, Stage 287; a place read once, and a parts' list's room)
 
 - `docs/TDD_287_PLACE_ONCE.md` (GAME_SPEC §12.2 A place read once, §12.3 A kept beam's parts are read apart; the
@@ -282,6 +291,7 @@
     (Stage 257's bound, the C library's own error with ours).
   - **The colours of what stands behind a body out of its beam key**: a change of colour traces again only the beams
     that met it, not every beam of every clear body in front of it on another layer. The history key keeps them.
+
 ## 0.289.3 (2026-12-07, Stage 269; the physics knobs, part A)
 
 - `docs/TDD_269_KNOBS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1, R-KNOB-1..3). A lab with no knob set is as it
@@ -312,6 +322,7 @@
     native`) while a batch waits for the GPU and plays, and what plays is what was asked.
   - **`pass-times` and `compile-cost` put their versions' sources into the snapshot's copy**, never the tree's: a
     build meanwhile no longer writes over a version being timed, and nothing is put back.
+
 ## 0.289.1 (2026-12-07, Stage 285; CI spent once on what lands)
 
 - `docs/TDD_285_CI_ONCE.md`. Tooling only: every digest, record and session as it was. Measured first: the long tier
@@ -322,11 +333,13 @@
   - **A train's CI gate starts from its branches' pre-lands' gate states** (`tools/ci.py train-states`,
     `tools/gate_cache.py union`: artifacts, as a cache is its branch's alone): it runs only what they did not pass.
   - **The land queue's every change is noted** in `land/queue.log`; a pre-land keeps the train's outcome in its state.
+
 ## 0.289.0 (2026-12-07, Stage 289; a11y_twins' syringe case holds its view)
 
 - `docs/TDD_289_TWINS_VIEW.md`. A test's fix after Stage 278 (main's sanitizers on Linux): every digest, record and
   session as it was. `lab_tests.a11y_twins.3` read the syringe's id through a pointer into a temporary view's items,
   after the view was gone. It now holds the view.
+
 ## 0.284.2 (2026-12-07, Stage 282; the first-year canon: boiling-point elevation, sulfate by weight)
 
 - `docs/TDD_282_CANON.md` (GAME_SPEC §8, §10, §13.7; R-Y1-1, the roadmap's T-Y1-1). No kernel or lab code changes:
@@ -342,6 +355,7 @@
     found against 0.04205).
   - The first year's status refreshed: 10 and 32 shipped; 48 partial (no Nernst or concentration cell); 49 and 51
     shipped.
+
 ## 0.284.1 (2026-12-07, Stage 268; cells by role, each walk over its role's list)
 
 - `docs/TDD_268_CELLS_BY_ROLE.md` (GAME_SPEC §4.9; the redesign's T-CORE-8, its last part; R-CORE-2).
@@ -353,6 +367,7 @@
 - **Each walk over one role walks its list:** the rated reactions, the plungers, the overflow, the gas tree's roots and
   sealed groups, the closure's tops, the layers' equilibria, the columns' heads, gravity's and the surface's cells.
 - T-CORE-8 is complete: the base of the physics knobs (T-KNOB-1).
+
 ## 0.284.0 (2026-12-07, Stage 284; outcomes that cannot be misread: the sessions' dev pains, second part)
 
 - `docs/TDD_284_CLEAR_OUTCOMES.md`. **Tooling only**: every digest, record and session as it was.
@@ -391,6 +406,7 @@
     held at a typed volume from its readout ("hold at 60 mL", "let go").
   - `data/plays/keyboard_twins.json` (a monitor sensing the fizz flask, wired to an alarm) and
     `data/plays/keyboard_plunger.json`, by keys alone. A play sends the pointer nothing until it points.
+
 ## 0.280.0 (2026-12-07, Stage 280; a play's frames on the screen's clock)
 
 - `docs/TDD_280_FRAME_CLOCK.md` (GAME_SPEC §12.3; Stage 253's Open). Every digest, record, session and picture as it
@@ -403,6 +419,7 @@
     the machine's time between two runs.
   - A test runs a play under a machine clock that stands and one that leaps a second a frame, frame for frame alike.
     Stage 42's O20 and Stage 187's play at rest give frames instead of moving a clock.
+
 ## 0.279.6 (2026-12-07, Stage 272; each pass's milliseconds on the GPU, by a play's mark)
 
 - `docs/TDD_272_PASS_TIMES.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0, its fifth part).
@@ -429,6 +446,7 @@
   - Beside: `shader_compiles` without its tools fails on the gates' Linux runners alone, and the Mac runners
     install no `glslang` (macOS on CI is main's smoke: Stage 263); `tools/slots.py` takes a Godot by its program,
     not by a line that names the project's folder.
+
 ## 0.279.5 (2026-12-07, Stage 277; records re-made on the train, each session told: the merge train's third part)
 
 - `docs/TDD_277_TRAIN_RECORDS.md`. **Tooling only**: every digest, record and session as it was.
@@ -450,6 +468,7 @@
     its failed jobs run once more, then leaves the queue with its log.
   - **A refresh after a land pushes nothing to CI**: the train's gate is the one a land waits for.
   - `LAND_TRAIN=0`: one land at a time, as before.
+
 ## 0.279.3 (2026-12-07, Stage 267; links by kind, each process walking its own list)
 
 - `docs/TDD_267_LINKS_BY_KIND.md` (GAME_SPEC §4.8; the redesign's T-CORE-8, its second part; R-CORE-2).
@@ -462,6 +481,7 @@
   columns and sides; an electrode's contacts, a tube's ports, the gas tree, the circuit's paths and energy tree.
 - **A circuit's elements are links of the graph** (`World::circuit_links`); `World::joined` gives the cells one part
   of the bench is.
+
 ## 0.279.2 (2026-12-07, Stage 274; the impact map on Linux, nightly again)
 
 - `docs/TDD_274_IMPACT_LINUX.md`. **Tooling only**: every digest, record and session as it was.
@@ -509,6 +529,7 @@
   - **A focused reading said once it settles**: held a second, at most every two; an item's value its readout's
     headline; a bench square's words carry what stands on it.
   - `data/plays/keyboard_colour.json`: the fizz experiment by keys, the flask's colour heard.
+
 ## 0.266.2 (2026-12-06, Stage 260; the simulation's rates over their own step)
 
 - `docs/TDD_260_STEP_RATES.md`. **A behaviour change** (the user's decision at Stage 233's look): a spirit burner's
@@ -519,6 +540,7 @@
 - Records: the demo's session re-made (every reading within resolution); 22 golden records made again on macOS, 20
   within resolution, and hydrate and alum (an open dish over a flame 0.4 and 1.1 °C cooler at 500 °C, its air
   exchanged at its true rate) with the user's approval.
+
 ## 0.266.1 (2026-12-06, Stage 253; what a re-keyed frame of the close-up costs, and two fixes)
 
 - `docs/TDD_253_REKEYED_FRAMES.md` (the roadmap's T-GPU-4). **Every digest, record, session and picture as it was.**
@@ -532,6 +554,7 @@
     scene of the screen, told from the picture's, had every body new (on the GPU every kept beam traced again).
   - **`lab_tests.rekey.2` on its frames' clock**: the play's `rest` waited on the machine's clock, so the lab met the
     bath's changes in 1 to 7 of its 40 frames (it failed under load); now 4, at every run.
+
 ## 0.266.0 (2026-12-06, Stage 266; the step's parts as a list, each entry named by its part, parts held off)
 
 - `docs/TDD_266_PARTS_HELD_OFF.md` (GAME_SPEC §4.7; §18 K0; the redesign's T-CORE-8, its first part; R-CORE-2).
@@ -545,6 +568,7 @@
   where that process is held off.
 - **Saves:** a cell's and an edge's `off` are saved and digested only where set.
 - **The base of the physics knobs (T-KNOB-1).**
+
 ## 0.263.5 (2026-12-06, Stage 262; accessibility: the element tree and the keyboard)
 
 - `docs/TDD_262_ACCESSIBILITY.md` (GAME_SPEC §13.18; §18 D28; the roadmap's T-COM-A11Y, its first part; R-TEACH-5).
@@ -562,6 +586,7 @@
     presses through it.
   - **Plays by keys**: chem-play/1's `key`, `until`, `arrows_to`; `data/plays/keyboard.json` plays the fizz
     experiment to its end by keys alone.
+
 ## 0.263.4 (2026-12-06, Stage 255; each side-by-side screen its own optical pass)
 
 - `docs/TDD_255_SIDE_PASSES.md` (GAME_SPEC §13.17; §18 O18 below 1; the roadmap's T-COM-4, R-COM-4). **Every digest,
@@ -621,6 +646,7 @@
     optical pass at the box's size, the glass tubing's a stretch of tubing; pictures like the supplies', built ahead.
   - **What it is**: the right button on a cabinet's supply, part or tubing shows what it is and how it is used
     (`data/about.json`, `chem-about/1`: one text for every kind and glassware the cabinet can hold).
+
 ## 0.263.0 (2026-12-06, Stage 263; macOS on CI only as main's smoke)
 
 - `docs/TDD_263_MACOS_CI_MINIMAL.md`. **Tooling only**: every digest, record and session as it was. The user: macOS
@@ -639,6 +665,7 @@
   table's ends that are none (−1e9, 1e9, the tracer's) were painted as heights, a billion centimetres up and down, and
   Godot could not cut those polygons into triangles ("Invalid polygon data, triangulation failed"). The surface line at
   the liquid's top; a part under a quarter pixel not painted. Every bench painted flat is held to what a host can draw.
+
 ## 0.258.2 (2026-12-06, Stage 250; two replays side by side on one transport)
 
 - `docs/TDD_250_SIDE_BY_SIDE.md` (GAME_SPEC §13.17; §18 D26; the roadmap's T-COM-4, R-COM-4). **Every digest, record
@@ -664,6 +691,7 @@
   - **"With my replays"**: the player's own journals of each ticked level, by its identity, go in; a pack's replays
     are rows of the replay library (Stage 243) "from pack: <name>", played as any replay.
   - `data/plays/packs.json` at a person's pace; the host's suite reads a pack from its folder.
+
 ## 0.258.0 (2026-12-06, Stage 258; the sanitizers' CI share)
 
 - `docs/TDD_258_CI_SHARE.md`. **Tooling only**: every digest, record and session as it was. Main's verification failed
@@ -698,6 +726,7 @@
     thirteen plays.
   - `pass_ab.py` holds two commits whose studies have other plays on the plays both have, and says the rest.
   - Corrected: Stage 247 read "no play has tubing" from its sampler; the plays ran most of the tubing functions.
+
 ## 0.251.2 (2026-12-06, Stage 233; bubbles as a moving texture)
 
 - `docs/TDD_233_BUBBLE_TEXTURE.md` (T-LIQ-5, R-LIQ-5, R-LIQ-8; GAME_SPEC §11 Bubbles as a texture, §12.2 Bubbles
@@ -732,6 +761,7 @@
     re-keyed frames 62.5 to 55.9 ms, the mark's frame 41.2 to 38.0.
   - **O12**: the rows kept contain the rows traced; it fires on a record's rows said narrower (`corrupt_walls` 2).
   - `test_rekey.cpp`: the study (`LAB_REKEY_STUDY`, `LAB_REKEY_PIXELS`; `OPTICS_KEEP_HOOK`) and its regression test.
+
 ## 0.251.0 (2026-12-06, Stage 251; the web build, at OFF)
 
 - `docs/TDD_251_WEB.md` (the community area's T-COM-DEPLOY, third part; R-TEACH-7). **Every digest, record and
@@ -745,6 +775,7 @@
     need), opened in the browser; the page's own service worker isolates it on a host that cannot.
   - `release.yml` takes `os` when run by hand (one platform's package alone).
   - A tutorial holding the clock no longer shows "keeping 1/infkx" (every host).
+
 ## 0.249.0 (2026-12-06, Stage 249; two runs compared: steps aligned, plots overlaid, readings at one moment)
 
 - `docs/TDD_249_COMPARISONS.md` (GAME_SPEC §13.16; §18 D25; the roadmap's T-COM-5, R-COM-5). **Every digest, record
@@ -791,6 +822,7 @@
     (`wall_at`, `inside_medium`, `face_span`) are under 6 % of the time together.
   - **Stage 242's instruction counts corrected**: its frames hold four corners a pixel, so a whole screen's cost a
     pixel is about a third lower than they say (TDD 247 §4).
+
 ## 0.243.0 (2026-12-06, Stage 243; the replay library: a level played a row, sorted, filtered, opened at a chapter)
 
 - `docs/TDD_243_REPLAY_LIBRARY.md` (GAME_SPEC §13.14; §18 D23; the roadmap's T-COM-3, R-COM-3). **Every digest,
@@ -819,6 +851,7 @@
   - Diagnostics: `LAB_PASS_TIMES`, `LAB_COUNT`, `LAB_FULL_SPREAD`, `LAB_FULL_SAME`, `LAB_FULL_DEAL`,
     `LAB_FULL_GROUPS`, `LAB_BATCH_MOST`, `LAB_TRACE_MOST`, `LAB_LEAST_BATCH`, `LAB_DUMP_SPIRV`; the CPU's study of
     the listed pixels (`test_listed.cpp`, `LAB_LISTED_STUDY`).
+
 ## 0.242.0 (2026-12-06, Stage 242; the optical pass measured: its digest, two commits held to each other)
 
 - `docs/TDD_242_PASS_MEASURED.md` (GAME_SPEC §12.3 The pass's digest; the roadmap's T-REN-LEAN-0). **Every digest,
@@ -845,6 +878,7 @@
     nothing another pixel left. A global declared with no initialiser (garbage on the GPU) stops the build.
   - What it is for: the refactor of the per-pixel source (the roadmap's T-REN-LEAN), each change of which says
     whether it moves bits and is held to it.
+
 ## 0.241.0 (2026-12-06, Stage 241; the parts in the supplies cabinet, and its tabs)
 
 - `docs/TDD_241_CABINET_TABS.md` (GAME_SPEC §13.1 Supplies: its parts, its tabs; §13.3). **Every digest and session as
@@ -877,6 +911,7 @@
     file opened again; locked in play once kept.
   - `lab/quantity_pick.hpp`; `VerifyOptions::keep_end`, `VerifyRun::end`; a tubing's quantity with no value yet "has
     none now". `data/plays/report_goals.json`: all of it at a person's pace.
+
 ## 0.239.0 (2026-12-06, Stage 239; packages for macOS, Windows and Linux)
 
 - `docs/TDD_239_PACKAGES.md` (the community area's T-COM-DEPLOY, first part; R-TEACH-7 partial). **The game's
@@ -890,6 +925,7 @@
     `package_self_test` (every `res://` file the host reads in each preset's export).
   - The project imports ETC2/ASTC textures (the Mac's arm64 export asks for them).
   - TDD 235's short sanitizer tier measured at its land: 25 min, its Linux build's cache cold.
+
 ## 0.238.0 (2026-12-06, Stage 238; the settings: the player's preferences and a lab's rules in one panel)
 
 - `docs/TDD_238_SETTINGS.md` (GAME_SPEC §13.13; §18 D22; the roadmap's T-COM-2, R-COM-2). **Every digest, record
@@ -915,6 +951,7 @@
     it was recorded is said.
   - **"edit a copy"**: the list's button on a published level (on yours, "edit"); the author's bar says it is a copy
     and another challenge; kept under the player's name, its entry records `from: {id, sha256}`.
+
 ## 0.237.0 (2026-12-06, Stage 237; the tutorial's texts written in the author mode, and "test")
 
 - `docs/TDD_237_TEXT_PANELS.md` (GAME_SPEC §13.11 The tutorial's texts and "test"; §18 D19; the roadmap's T-ED-4,
@@ -928,6 +965,7 @@
     in the readout, a run a line; an edit while it runs stops it.
   - `lab::VerifyOptions` gains `stop` and `progress`; `play_as_person` tells each step passed.
   - `data/plays/text_panels.json`: all of it at a person's pace.
+
 ## 0.235.0 (2026-12-06, Stage 235; main's sanitizer runs on Linux, their Mac share on macOS)
 
 - `docs/TDD_235_SANITIZERS_ON_LINUX.md` (the redesign's T-DEV-15). **The game's behaviour does not move**: the
@@ -952,6 +990,7 @@
   - The pour panel is 40 px taller: its salt bridge's button lay over "cancel".
   - A play's typing plays Enter, Backspace and Escape as keys in a tutorial's `type` too.
   - `data/plays/recorder.json`: a recording at a person's pace.
+
 ## 0.232.2 (2026-12-06, Stage 231; the community pivot: the class layer retired, limits a level's rules)
 
 - `docs/TDD_231_COMMUNITY_PIVOT.md` (GAME_SPEC §13.9, §13.10, §13.11; §18 D10, D11, D13, D15, D17 retired, D12's seed
@@ -970,6 +1009,7 @@
     `limits`) or the command `merge` is refused by the strict schema; a save from before opens, its retired keys
     passed over.
   - **Every other digest, record and session as it was.**
+
 ## 0.232.1 (2026-12-06, Stage 193; a land waits for CI's full gate on its pre-land's merge)
 
 - `docs/TDD_193_LANDS_WAIT_FOR_CI.md` (the redesign's T-DEV-9, the switch). **The game's behaviour does not move**:
@@ -1011,6 +1051,7 @@
     applied, their seed), nothing done in it the file's; pressed again, the author's file.
   - The inspector is laid out once as widgets, from which it is painted, pressed, typed and located.
   - `data/plays/unknowns.json`: all of it at a person's pace.
+
 ## 0.229.3 (2026-12-06, Stage 194; the convergence survey on GitHub's runners, merged into its table)
 
 - `docs/TDD_194_STUDIES_ON_CI.md` (the redesign's T-DEV-10). **The game's behaviour does not move**: a tool alone.
@@ -1065,6 +1106,7 @@
     - the rest is a pour's timing.
   - `pace --converge`'s scales multiply in a row (`h10s0.5`); `CHEM_DEBUG_CELL`, `CHEM_PACE_SERIES_ITEM` (debug); the
     guide's note `pinned` named so.
+
 ## 0.229.0 (2026-12-05, Stage 229; groups: one unknown for a group, its members' notebooks merged; each experiment's time)
 
 - `docs/TDD_229_GROUPS.md` (GAME_SPEC §13 the notebook's `merge`, §13.7 How long it takes, §13.10 a seed per group;
@@ -1085,6 +1127,7 @@
     (`lab/times.hpp`); kept in `data/times.json` (`chem-times/1`, `make times-record`), held beside each golden
     record (`verify --times-check`, `verify_golden.ID`); "about N min at a person's pace" in the list and on the trust
     page.
+
 ## 0.227.0 (2026-12-05, Stage 227; the author mode's inspector: a vessel's label, temperature and contents)
 
 - `docs/TDD_227_INSPECTOR.md` (GAME_SPEC §13.11 The inspector; §18 D14 extended; the roadmap's T-ED-4 part 2,
@@ -1117,6 +1160,7 @@
   - **The GPU alone** (`tools/slots.py gpu`): `pass-cost`, `screenshots`, `gpu-parity` and `prism-shots`' windowed
     runs one at a time across every worktree, a Godot outside the lock said (a peer's timings had overlapped another's
     screenshots).
+
 ## 0.225.2 (2026-12-05, Stage 223; how far to trust each experiment: its page, written from data)
 
 - `docs/TDD_223_TRUST_PAGE.md` (GAME_SPEC §13.7 How far to trust it; §18 D16; §20 now written from data; the roadmap's
@@ -1134,6 +1178,7 @@
   - **Where it is**: `chem_tool trust [ID...] [--format html|md|tex|docx] [--out DIR]` (every experiment's page where
     none is named; ctest `chem_tool_trust`); in the game, the experiments' list's "how far to trust it" on each row,
     saved through the host's save in the export panel's document formats (HTML where none is chosen).
+
 ## 0.225.1 (2026-12-05, Stage 220; the author mode: a bench arranged in the game and kept under a name)
 
 - `docs/TDD_220_AUTHOR_MODE.md` (GAME_SPEC §13.11 The author mode; §18 D14; the roadmap's T-ED-4 part 1, R-ED-1).
@@ -1156,6 +1201,7 @@
     again.
   - A play's typed text may hold Enter, Backspace and Escape (`\n`, `\b`, `\u001b`); `data/plays/author.json`, the
     author mode at a person's pace.
+
 ## 0.225.0 (2026-12-05, Stage 225; every search a soft match: a part of a word, a slip or two of spelling)
 
 - `docs/TDD_225_SOFT_SEARCH.md` (GAME_SPEC §13.1 Search, §13.7). The user, 2026-12-05: "I want all search
@@ -1173,6 +1219,7 @@
     order among equals; "cell" the galvanic cell before Torricelli's barometer. Supplies and Storage keep their order.
   - Its cost a frame 36-76 µs over the demo's 50 supplies,
     against 1.9 ms for their keywords (unchanged).
+
 ## 0.222.2 (2026-12-05, Stage 215; one surface from a drop to a level, and a round-bottomed flask)
 
 - `docs/TDD_215_ONE_SURFACE.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape from a drop to a level). **No behaviour
@@ -1206,6 +1253,7 @@
   - **The optics' tables unimported by Godot** (`data/optics/.gdignore`, `make godot-data`): Godot took each CSV for a
     translation, and its import of them aborted Godot now and then (a heap corrupted; on Linux one import in three
     to five, and once CI's Godot job on macOS); they are the build's, embedded by datagen.
+
 ## 0.222.0 (2026-12-05, Stage 222; the class's mistakes, the instruments used, a procedure's deviation from a reference)
 
 - `docs/TDD_222_CLASS_MISTAKES.md` (GAME_SPEC §13.9 The class's mistakes, the instruments, the deviation; §18 D15;
@@ -1220,6 +1268,7 @@
     `mistakes.csv`; the panel's "the class's mistakes".
   - `Ui::experiment_files` (an experiment's bench and tutorial, from the catalogue).
   - D15: the class's figures are its students'.
+
 ## 0.219.2 (2026-12-05, Stage 218; the instructor in the game: a class read by replay over the bench, each student watched from any moment)
 
 - `docs/TDD_218_INSTRUCTOR.md` (GAME_SPEC §13.9 The instructor in the game; §18 D13, D11 extended; the roadmap's
@@ -1236,6 +1285,7 @@
     `cg_ui_class_journal`, `cg_ui_class_close`, `cg_ui_take_class_asked`); the Godot host's `class_folder`.
   - D13: watching is the analysis's moment (each step and event kept with its frame; sought there, the moment before
     it, and a frame on the moment itself).
+
 ## 0.219.1 (2026-12-05, Stage 214; limits a file declares, and a seed per student)
 
 - `docs/TDD_214_FILE_LIMITS.md` (GAME_SPEC §13.10, §18 D12; the roadmap's T-ED-3; R-ED-7, R-ED-8, R-TEACH-1). No
@@ -1249,6 +1299,7 @@
   the student's id (asked once in the experiments' list, kept by the Godot host); `chem_tool seed`, `chem_tool verify
   --student`, `cg_ui_student`, `cg_ui_set_student`.
 - An example: the catalogue's `beer_assignment`.
+
 ## 0.219.0 (2026-12-05, Stage 219; the stream tests read the frame's clock)
 
 - `docs/TDD_219_STREAM_TESTS_AT_THE_FRAME.md` (a fix to main). **No code changes**: every digest, record and picture
@@ -1268,6 +1319,7 @@
   steps (at 45 frames a second they moved by a step and then two). A layered vessel's bands at its surface's own
   shape (a thin top layer was drawn under the ones beneath it as it ran out). The readout's, the report's, a
   refusal's and the multimeter's counts printed as 0 (`%d` of a double).
+
 ## 0.217.2 (2026-12-05, Stage 210; no session waits more than five minutes for this machine: what is longer runs on GitHub's runners)
 
 - `docs/TDD_210_LOCAL_WAITS.md` (the redesign's T-DEV-12). **The game's behaviour does not move**: every digest,
@@ -1288,6 +1340,7 @@
   - **Main's verification on CI alone**: `tools/verify_main.py`'s loop retired (`VERIFY_LOCAL=1`: as before), its
     banner reads `main.yml`'s and `verify-main.yml`'s newest verdicts; the map of what each entry reaches made nightly
     on CI (`impact.yml`, four macOS shards) and fetched by `make quick` (`tools/impact.py fetch`).
+
 ## Stage 209 (2026-12-05; GAME_SPEC stays 0.205.0: CI's workflows only, no behaviour of the game changes)
 
 - `docs/TDD_209_CI_CANCELLED.md`: Stage 192's CI, two faults found in its first hours. **A pre-land run that a newer
@@ -1297,6 +1350,7 @@
   did not wait for a pre-land still running** (`tools/ci.py landed` looked for its verdict's check, which is made
   only once that job starts, and ran every entry again: 1,688 in 24 minutes): it finds the pre-land's workflow run by
   its commit and waits for it.
+
 ## 0.217.1 (2026-12-05, Stage 216; the governor lowers a load that misses every other frame)
 
 - `docs/TDD_216_GOVERNOR_WINDOW.md` (GAME_SPEC §12.3 The budget is held, §18 O34; the roadmap's T-GPU-4; R-GPU-5).
@@ -1335,6 +1389,7 @@
     `verify_submission` told after each record and at the end, and its files and build returned.
   - D11: analytics are a replay's: the analysis says what the bundle's own report, screen work and notebook say, and
     is the same byte for byte from the same bundle.
+
 ## 0.207.3 (2026-12-05, Stage 197; the game opens at once, its optical pass compiled behind it)
 
 - `docs/TDD_197_FAST_LAUNCH.md` (the redesign's T-DEV-11; the user, 2026-12-04: "`make run` takes long to open the
@@ -1368,6 +1423,7 @@
 - On the M3 Pro (windowed, ms a frame, without against with): Le Chatelier's bath seen close at the floor's budget,
   ungoverned, 52.5 → 13.3; settled 14.4 → 7.2; a restart 55 → 30; governed, settled 11.6 → 7.0, a restart 48 → 30, the
   close mark 54 → 29 to 55 (the governor's cuts on alternating frames: Open).
+
 ## 0.207.1 (2026-12-05, Stage 204; an experiment's golden record)
 
 - `docs/TDD_204_GOLDEN_RECORD.md` (GAME_SPEC §13.7, A golden record; the roadmap's T-ED-2, its last part; R-ED-5). No
@@ -1387,6 +1443,7 @@
   was a moment ago (`near`) and closes in by false position: four or five tilts a frame, to a millionth of the full
   tilt; `Lab::pour_starts` sixteen halvings, on the side at which nothing leaves yet. A pouring frame on the GPU 14.7
   ms where it was 39.2 (settled 5.1). New: `contents::pour_tables_built()`; `plain_pour` keeps eight tables.
+
 ## 0.206.1 (2026-12-05, Stage 195; a gas may change by 6 % a step, held at 2 % under a pump and as a vapour over its liquid)
 
 - `docs/TDD_195_GAS_SHARE_BY_READER.md` (GAME_SPEC §3; T-CORE-4; R-CORE-1). **A behaviour change: steps grow where
@@ -1439,6 +1496,7 @@
     `cg_ui_submission`.
   - One fix found by D10: a replaying screen wrote a submission's mark twice (the replay's own and the press's); the
     mark now says it is the press's (`"by": "submit"`), and the replay leaves it to the press.
+
 ## 0.203.0 (2026-12-05, Stage 203; a report's answer from the notebook, the lints, the unknowns' sweep)
 
 - `docs/TDD_203_UNKNOWNS.md` (GAME_SPEC §13.7, A report's answer, The lints, The unknowns' sweep; the roadmap's T-ED-2;
@@ -1456,6 +1514,7 @@
   holds above a tenth of the salt.
 - **standardise's drops at 10x:** the clock was left at 60x from dissolving the KHP, and a free screen's frame ran
   0.4 mL past the end point; the drop-by-drop step now slows the clock to 10x.
+
 ## 0.202.5 (2026-12-05, Stage 192; CI in shadow beside the local gates)
 
 - `docs/TDD_192_CI_SHADOW.md` (the redesign's T-DEV-8). **No behaviour changes**: the game, its digests and what a
@@ -1507,6 +1566,7 @@
 - New: `lab/stream.hpp`, `lab/drops.hpp`, `data/drops.json`; `Lab::pour_tilt`, `Lab::pour_starts`; `ItemView::aloft`, `lands_into`,
   `drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `breaks_cm`, `viscous_cm`; a save's item `air` and a cell's
   `passing`; `trace::Stream::profile`. The cost play pours for four seconds and waits for the bottle to be upright.
+
 ## 0.202.3 (2026-12-05, Stage 199; an experiment verified by playing it)
 
 - `docs/TDD_199_VERIFY.md` (GAME_SPEC §13.7, Verified by playing; the roadmap's T-ED-2, its second part; R-ED-5). Every
@@ -1520,6 +1580,7 @@
   experiments' tests play through the same pupil.
 - Every experiment verified in its three modes: 79 pass (the report checks of 13 test files now also hold that each
   truth is worked out).
+
 ## 0.202.2 (2026-12-05, Stage 191; the gates on GitHub's runners, brought up)
 
 - `docs/TDD_191_CI_BRINGUP.md` (the redesign's T-DEV-7). **No behaviour changes**: the game, its digests and the local
@@ -1555,6 +1616,7 @@
   `cg_replay_*`. **`chem_tool replay JOURNAL --screen`** (ctest `chem_tool_replay`).
 - **The Godot host**: `<time>.jsonl.part`, kept on "keep" as `.jsonl`, deleted on "discard"; a run with nothing done
   discarded unasked; a `.part` left by a crash asked about at launch; the kept ones replayed from the menu.
+
 ## 0.202.0 (2026-12-05, Stage 202; a lab loaded from a save goes on as the lab it was saved from, its bubbles' stirring saved)
 
 - `docs/TDD_202_BUBBLES_SAVED.md` (GAME_SPEC §7, §13 Save and load, §18 D2). **No behaviour changes in a run played
@@ -1593,6 +1655,7 @@
   it took since in its `setup`; opened, the same lab (D8, over every bench of the game and arranged ones). After a
   step, or loaded from a save, refused: its save holds it.
 - `cg_lab_bench` (C API); `chem_tool run SESSION --bench FILE` (ctest `chem_tool_bench_out`).
+
 ## 0.196.0 (2026-12-04, Stage 196; the screen's work kept, and the game resumed)
 
 - `docs/TDD_196_SCREEN_WORK.md` (GAME_SPEC §13.6, §13.9, §14, §18 D7; the roadmap's T-EXP-2; R-EXP-4, R-TEACH-2).
@@ -1608,6 +1671,7 @@
   (nothing after it recorded) and its step's length, guide limits and cost clock; they go on with the lab now.
 - **The host** keeps a resume point at `user://resume.json` every five minutes and as it closes, and opens from it at
   launch (one that does not open set aside as `.bad`). C API: `cg_ui_resume_point`, `cg_ui_resume`.
+
 ## 0.190.0 (2026-12-04, Stage 190; cheaper rebuilds)
 
 - `docs/TDD_190_CHEAPER_REBUILDS.md` (the redesign's T-DEV-6). **No behaviour changes**: the libraries and the tools
@@ -1632,6 +1696,7 @@
   `chem_tool pace` copy so. The demo after 600 steps: 6-12 ms a copy before, 0.07 ms after.
 - **Supplies as patterns**: a supply's template built once and shared by every lab of the process that holds it. The
   free lab (`lab.json`) after 600 steps: 54-97 ms a copy or a load before, 0.10 ms a copy and 0.9 ms a load after.
+
 ## 0.189.0 (2026-12-04, Stage 189; the long runs yield to the people on the machine)
 
 - `docs/TDD_189_QUIET_MACHINE.md` (the redesign's T-DEV-5, the first of six stages that put every gate but the GPU's
@@ -1660,6 +1725,7 @@
   refusal: the cost play's 462 commands give 19 digests, its frames' time as without; its journal 87 KB.
 - **The host** records from its first frame into `user://journals/<date>_<time>.jsonl` (C API: `cg_ui_record`,
   `cg_ui_take_journal`, `cg_ui_mark_journal`).
+
 ## 0.185.0 (2026-12-04, Stage 185; the instruments' screen side as their components)
 
 - `docs/TDD_185_INSTRUMENT_SCREEN.md` (GAME_SPEC §13; the redesign's T-LAB-5, its fourth part; R-LAB-1). **No
@@ -1669,6 +1735,7 @@
   reading a record button offers.
   - The screen asks the entries, and the lab's, wherever it tested the four.
   - No screen file names any of the nine kinds; each is in two or three files (ctest `lab_kinds`).
+
 ## 0.184.1 (2026-12-04, Stage 178; a boil's heat foretold in the heat solve, and ice melting in the step its heat comes in)
 
 - `docs/TDD_178_HEAT_FORETOLD.md` (GAME_SPEC §5 Conduction, §7 Asked again after the heat, §3 The step's length; the
@@ -1703,6 +1770,7 @@
   - The lab asks the entries wherever it tested the four: outside the screen's files they are named in `kinds.cpp`
     and their state record alone (ctest `lab_kinds`).
   - Their screen's side is Stage 185.
+
 ## 0.183.1 (2026-12-04, Stage 171; a liquid's surface row drawn to a grain: slow changes of volume keep the pixels' histories)
 
 - `docs/TDD_171_SURFACE_GRAIN.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, Phase 3's first part; R-GPU-5).
@@ -1738,6 +1806,7 @@
   - On the lab's side a circuit kind is now written in two or three files, where it was in 18 to 24 (the screen's
     are Stage 183's).
   - ctest `lab_kinds` holds it there.
+
 ## 0.181.0 (2026-12-04, Stage 181; the digest made from the records: every digest made again, no reading moved)
 
 - `docs/TDD_181_DIGEST.md` (GAME_SPEC §13 The digest, §18 D4, D6; the redesign's T-LAB-2, its second part).
@@ -1844,6 +1913,7 @@
     was drawn lying level, thinner than a pixel. The picture only.
 - New: `ItemView::drains_ml_s`; a save's `pours.runs` (written when set); `trace::stream`, `trace::Stream`,
   `Patch::stream`; `OpticsTube::stream`; `contents::Lying::gathered`; `surface::Liquid::runs`.
+
 ## 0.176.1 (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
 
 - `docs/TDD_173_CONVERGED_AT_100X.md` (GAME_SPEC §3, §18 M4, §19; the redesign's T-CORE-15, its measure; R-CORE-1).
@@ -1859,6 +1929,7 @@
   7 and keeps 11: the stages that change the guide are named by it and will be shown on it.
 - A search that asks no word asks no supply its keywords (`Ui::Impl::composed`): they were made of every supply at
   every frame. The demo's whole play 121.0 thousand million instructions to 47.7; the view the same.
+
 ## 0.176.0 (2026-12-04, Stage 176; a kept beam's later branch read between its nodes)
 
 - `docs/TDD_176_BRANCH_BETWEEN_NODES.md` (GAME_SPEC §12.3, §18 O7; a fix of main after Stage 169). **The picture
@@ -1892,6 +1963,7 @@
   the old heat pass and the new were compared bit for bit through eight experiments' plays. A whole play's
   instructions: titration 14.06 to 10.01 thousand million, ksp 352 to 241, standard 5.55 to 4.19, heating_curve
   12.7 to 10.4.
+
 ## 0.167.1 (2026-12-03, Stage 165; a liquid's surface as a shape: a meniscus at the glass, a pool on a floor)
 
 - `docs/TDD_165_SURFACE.md` (GAME_SPEC §11 A liquid's surface at rest, §18 H1 and H3, §20; the roadmap's T-LIQ-1,
@@ -1913,6 +1985,7 @@
   engine-free gate and stopped the pass compiling in a window).
 - Open (TDD 165): stirring's cost; the simulation reads the level surface (a pool's wetted floor and its surface are
   the picture's alone); the tray's liquid is not drawn; a pool only upright, on a level floor.
+
 ## 0.167.0 (2026-12-03, Stage 167; re-colouring from stored geometry: its study)
 
 - `docs/TDD_167_RECOLOUR.md` (GAME_SPEC §12.2; the roadmap's T-REN-3, its Phase 0; R-GPU-5). **No behaviour
@@ -1978,6 +2051,7 @@
   keeps each experiment's slowest CPU, refusing steps that differ between them; a `pace_<id>` run short in its CPU
   alone is run once more and fails only if that run misses too (a miss in the steps fails at once). No behaviour of
   the game changes; no record moves. Signed off by the user: "Approved, land".
+
 ## 0.162.0 (2026-12-03, Stage 162; main's verification after Stage 160: a cell at the activity model's range settled within it)
 
 - `docs/TDD_162_RANGE_EDGE.md` (GAME_SPEC §8, A cell settled by its solve). Main's verification failed after Stage
@@ -2014,6 +2088,7 @@
   extinction, its axis, its radius, its foot), and every read of the bubbles adds its chord through the column in
   closed form, the CPU's truth and the GPU's alike. Faint as drawn (a haze of 1 − g); glints Open (the user: "Land it,
   glints Open").
+
 ## 0.158.0 (2026-12-03, Stage 158; an open cell settled by its solve, behind a switch that is off)
 
 - `docs/TDD_158_SETTLED.md` (GAME_SPEC §4.3, §8 A cell settled by its solve, §18 T1; the redesign's T-CORE-6, its
@@ -2043,6 +2118,7 @@
   finished within 10⁻¹⁰ of its largest current, a stalled one taken within 10⁻⁸; a segment's remainders a unit at a
   time; J2's rounding the interfaces' electrons together, J3's a divalent ion's odd unit. A bubble plume at the rod:
   Open, a renderer stage of its own.
+
 ## 0.157.0 (2026-12-03, Stage 157; the pace at the target's step; signed off by the user: "Approved, land")
 
 - §3, **the pace floors at 100x's step too** (Stage 157, `docs/TDD_157_PACE_100X.md`; the roadmap's T-DEV-4; the user,
@@ -2087,6 +2163,7 @@
   frame against every invariant (a frame at 10x spans the cap), as `Ui::frame` does, not every step. The steps are the
   same, step for step; `data/pace.json`'s CPU recorded again. 6 of 71 experiments under 10x (22 of 69 before): ammine,
   alum, bell_jar, copper_cycle, activity_series, peroxide.
+
 ## 0.153.0 (2026-12-03, Stage 153; main's verification after Stage 145; signed off by the user: "Approved, land")
 
 - Main's verification after Stage 145 (45b6f409a, and at 897955940): `gate asan` found a heap use after free in
@@ -2094,6 +2171,7 @@
   a temporary destroyed at the end of its statement, and read it on the next line. The test now keeps the set, and the
   test's `named` refuses a temporary set when compiled (its overload for one is deleted). All eight export tests pass
   under ASan. The game's code is unchanged.
+
 ## 0.151.3 (2026-12-03, Stage 140; a battery of Daniell cells lights a red LED; signed off by the user: "Approved, land and proceed")
 
 - §9, §13 and §20, **a battery** (`docs/TDD_140_BATTERY.md`; the third of the user's three electrochemistry stages): a
@@ -2113,6 +2191,7 @@
   to the line, to the quantum (`Simulation::settle_cell`, `set_settle_observer`): what the equilibrium solver to come
   is held to. A pace sample tells where its steps' cost went, by the step's parts (`Simulation::costs`, `Lab::costs`,
   on a host's clock; `tools/pace_survey.py`'s new column). `step()` and `advance()` share one body.
+
 ## 0.151.1 (2026-12-03, Stage 148; the lab holds its tables: every species and reaction the lab layer looks up, it looks up in the lab's own; signed off by the user: "Approved, land 148 and proceed")
 
 - `docs/TDD_148_TABLES.md` (GAME_SPEC §13, A lab's tables; the redesign's T-LAB-0, toward R-LAB-1): a lab is opened
@@ -2124,6 +2203,7 @@
   refused command's rollback and the screen's copies are on the lab's tables. `native/game/src/tables.cpp` alone
   names the built-in tables (ctest `game_tables`). No behaviour moves: both sessions reproduce their records digest
   for digest, and a lab on a copy of the tables plays the pressure session to the same digests.
+
 ## 0.151.0 (2026-12-03, Stage 151; electrolysis's lab and experiments: a bench supply, an ammeter, plating and iodide; signed off by the user: "Approved, land and proceed")
 
 - §9, §13 and §20, **electrolysis in the lab** (`docs/TDD_151_ELECTROLYSIS_EXPERIMENTS.md`; Stage 139's lab half, the
@@ -2157,6 +2237,7 @@
   (`docs/roadmap/REDESIGN.md`).
 - Ammine's "about 20 mL poured" through a hand's tenth (Stage 138's 12 g on main). The sessions unchanged, digest for
   digest.
+
 ## 0.150.1 (2026-12-03, Stage 139; electrolysis's core: a supply, kinetics by measured paths, gases at an electrode, rods splitting a beaker; signed off by the user: "Approved, land and proceed")
 
 - §6, §9 and §20, **electrolysis's core** (`docs/TDD_139_ELECTROLYSIS.md`; the user, 2026-12-02: the second of three
@@ -2175,6 +2256,7 @@
   hold its sides, each rod on its side by its order (zinc and copper in a split beaker of copper sulfate read 1.37 V);
   one lifted out lets them go. A tube's end in a split vessel passes its ions into its own side. Fixed: the circuit
   walked a side edge between two liquid cells twice (a doubled segment where it was first found from its higher cell).
+
 ## 0.150.0 (2026-12-03, Stage 150; components: what a set of reactions conserves, found in whole numbers; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_150_COMPONENTS.md` (GAME_SPEC §8, Components; the redesign's T-CORE-4, its first part; R-CORE-1):
@@ -2196,6 +2278,7 @@
   sessions`), its table in its TDD; one that moves a reading beyond its resolution brings the table to the user
   first (`APPROVED=1`). A merge's re-record holds the merged build's readings to main's and the branch's the same
   way. New: `cg_lab_readings`; ctest `session_record`. Both sessions' digests are unchanged.
+
 ## Stage 146 (2026-12-03; GAME_SPEC stays 0.145.0: documents only, no behaviour of the game changes)
 
 - `docs/roadmap/REDESIGN.md` (`docs/TDD_146_REDESIGN.md`; the user, 2026-12-02: "refactor and optimize this repo in a
@@ -2222,6 +2305,7 @@
   is RFC 4180, UTF-8 with a byte-order mark. What each instrument states (`lab::stated`) is held to every reading on
   the 75 shipped benches. New: `cg_lab_notebook`, `cg_ui_exports`, `cg_ui_take_exports`, `chem_tool run --export DIR`.
   The Godot host writes each set into `user://exports/<time>/`. The lab is untouched and no golden changes.
+
 ## 0.144.0 (2026-12-03, Stage 144; main's verification after Stage 138; signed off by the user: "Approved, land")
 
 - Main's verification after Stage 138 (0b9f44c13): the copper cycle played free (`experiments.135`) waited out its
@@ -2239,6 +2323,7 @@
   (`items[3].parts[0].kind`). `chem_tool schema` prints JSON Schema 2020-12 from the same tables (`make schema` into
   `data/schema/`). ctest holds every authored file to its format, the printed schemas to the tables, and every
   declared key to a loader that reads it. Saves still load. The oven's and four lamps' unread `label`s are removed.
+
 ## 0.138.1 (2026-12-03, Stage 110; cells and circuits: a galvanic cell; signed off by the user: "Approved, land and proceed")
 
 - §4.3, §9 **Cells and circuits** (`docs/TDD_110_CELLS.md`; curriculum experiment 48; the user, 2026-12-02: "Let's
@@ -2282,6 +2367,7 @@
 - §13.7, **a damp powder is tipped by mass**: the screen's typed amount is grams where what is in hand holds solids
   and its liquid is less than they are in volume (before, a drained cake's last trace of its wash made it mL, and a
   tip of "1 g" took the whole cake).
+
 ## Stage 141 (2026-12-02; GAME_SPEC stays 0.137.2: documents only, no behaviour of the game changes)
 
 - `docs/roadmap/` (`docs/TDD_141_ROADMAP.md`; the user, 2026-12-02: "plan the creation of an in depth document,
@@ -2303,6 +2389,7 @@
   corners, the corners' pass and the search for where a way changes walk no reflections); a beam kept or traced read
   by one reading. The host times each pass's compile (`LAB_COMPILE_TIMES`; `LAB_COMPILE_COLD=n` a source the device's
   cache has not). Every picture as before. Open: a stirred frame 21.4 ms where no reflections take 12.4.
+
 ## 0.137.2 (2026-12-02, Stage 132, part 1; speed across the board, the survey and the guide; signed off by the user: "Approved, land and proceed to the next costly steps optimization")
 
 - §3, **speed across the board, its first part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-01: "make x10
@@ -2340,6 +2427,7 @@
   Stage 130's benches (alum, ammine) moved too; `tools/taller_bench.py` moves only what is not yet at the shape.
 - Open: at half scale O4 finds 1 to 5 edge pixels in 20,000 that settle short of the truth (the pass is its frames'
   to a few thousandths), and an infrared flame pixel past the picture's range.
+
 ## 0.137.0 (Stage 137; main's verification after Stage 133)
 
 - Main's verification after Stage 133 (26e5fe126, `immiscible_lab.4`, found by the tubing session): a body's colour tag
@@ -2374,6 +2462,7 @@
 - The experiments `alum` and `ammine`: made, filtered, washed with ethanol, dried on the suction, weighed: the yield.
 - The demo's and the pressure session's records re-recorded with the user's approval: three new rated reactions moved
   their digests alone.
+
 ## 0.135.0 (Stage 135; main's verification after Stage 109)
 
 - Main's verification after Stage 109 (a0acac392): a viewer in a panel has its probe drawn there too, now the panels'
@@ -2427,6 +2516,7 @@
   speed). §3: **Stage 132 documented** (the user's request): every scene at 10x at least, by a survey of all of
   them and general and particular optimisations.
 - Main's Stage 111 merged: its ambient pressures the room's (the buoyant exchange at the two cells' pressure).
+
 ## Stage 131 (2026-12-01; GAME_SPEC stays 0.129.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceeed")
 
 - `docs/TDD_131_VERIFY_VERDICT.md` (the user: "shorten the verification"): **main's verification says its verdict as
@@ -2465,6 +2555,7 @@
 - §13: **a porcelain crucible** and its lid (a stopper resting on a mouth up to its width, with a gap), a pipeclay
   triangle; a thermometer's `caught_up` condition.
 - §13.7: the experiments `magnesium_oxide` (Mg : O 1.000) and `specific_heat` (aluminium 0.93 J/g K).
+
 ## 0.127.1 (2026-12-01, Stage 100; signed off by the user: "Approved, land and proceed")
 
 - §6, Tubes, **a liquid's end pulls** (Stage 100, `docs/TDD_100_LIQUID_IN_GLASS.md`; the plan's "a capillary's
@@ -2500,6 +2591,7 @@
   crossing's turn it could not see (no solve left short in the random hands' test); a slug pushed out to its last
   quantum of water had no room for it at the step's end (a slug shorter than half its bore now rides in its
   neighbour as a step is applied).
+
 ## Stage 128 (2026-12-01; GAME_SPEC stays 0.127.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_128_RELATIVE_APPROX.md` (stage-89-98's finding at Stage 99): **the tests' `Approx` is relative**. doctest's
@@ -2516,6 +2608,7 @@
 - Three claims against measured sources corrected (the user's choice; no model or data changed): the acid's mean
   activity to Staples within 2 % to 1 mol/kg (10.5 % at 5), steam's diffusion within 1 % of NIST's fit to 420 K
   (1.35 % at 450), water's index Daimon and Masumura's 1.333349 (the handbook's 1.3330 3.5e-4 below).
+
 ## 0.127.0 (2026-11-30, Stage 127; signed off by the user: "Approved, merge and proceed")
 
 - §12.3, **A vessel's liquids, each its own medium** (Stage 127, `docs/TDD_127_STRATA.md`; the user, at Stage 99's
@@ -2534,6 +2627,7 @@
 - Found and mended: a vessel of two liquids (oil over water, since Stage 99) was never read to the end, its liquid
   grainy: its mean index moved by a float's last digit every dozen frames as the volumes drifted, and every pixel
   began again each time. Each liquid's share of a mean index is now taken to a thousandth.
+
 ## 0.125.1 (Stage 113)
 
 - §19 (Stage 113, `docs/TDD_113_CHECKED_STEP.md`; the user's report during Stage 83's playtest: Le Chatelier's bench
@@ -2601,6 +2695,7 @@
   its liquid in a tube); the first fit of the pairs with mercury gave the model a third liquid that is not there.
 - Found, not mended here: the test framework's approximate comparison checks next to nothing on numbers far under
   1; this stage's tests compare relatively, some twenty older ones do not (TDD 99, Open).
+
 ## 0.117.1 (2026-11-30, Stage 98; signed off by the user: "Approved, merge and proceed. Let's keep the 12 mm tubing")
 
 - §6, Tubes (Stage 98, `docs/TDD_98_PATHS.md`; the plan's "wide bores"): **the lighter passing the heavier**. In
@@ -2614,7 +2709,9 @@
 - Found and mended: a tube taken off left a void that held nothing, and the gas beside it paid for its room (the
   world's entropy fell: T2); a saved slug of water under pressure did not load.
 - Not in this stage (the user: "Own stage later"): a condenser's coil.
+
 ## 0.117.0 (Stage 117)
+
 ## Stage 123 (2026-11-30; GAME_SPEC stays 0.116.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_123_SANITIZER_COVER.md`: **the sanitizers run the cheapest entries that run every line**: in main's
@@ -2641,6 +2738,7 @@
   measured 78.3, 81.8, 86.6, Raoult's 78.3, 92.0, 97.4) and `dumas` (a volatile unknown's molar mass, acetone or
   cyclohexane, by a stoppered flask in a boiling bath).
 - §18: L1, L2.
+
 ## Stage 122 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_122_VERIFY_CHANGED.md`: **main's verification runs what changed**: the result cache at the full level (an
@@ -2710,6 +2808,7 @@
   pipeline between two dispatches cost 1.2 ms each on the GPU measured, 2.4 ms a rectangle a frame. The tubes' scene
   (49 rectangles) 26 ms a frame while it settles for 148, the settled picture the same byte for byte; a bench's play
   as it was.
+
 ## Stage 118 (2026-11-29; GAME_SPEC stays 0.115.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed")
 
 - `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in
@@ -2728,6 +2827,7 @@
   user's; each entry's
   quietest recent run kept (`costs/<tree>.history.json`); every gate's run in a shared history
   (`tools/gate_report.py`); `make quick` at the gate's sampling, so their passes are each other's.
+
 ## 0.115.0 (2026-11-29, Stage 115; signed off by the user: "LGTM, approved, merge and proceed")
 
 - §3, §13.1 (Stage 115, `docs/TDD_115_CLOCK.md`; the user's request, 2026-11-29: 600x truly, a ceiling of 1,000,000x or
@@ -2825,6 +2925,7 @@
 - Found in the user's playtest: an uncapped syringe stood in a bath of `charles` was drawn, with the bath, as a
   condenser (gravity's reservoir taken for a coolant by the lab's view). Mended, and held by a test of that sequence on
   the screen.
+
 ## 0.93.0 (2026-11-29, Stage 83, merged after Stage 92; signed off by the user: "Approved, merge and proceed")
 
 - §12.3 (Stage 83, `docs/TDD_83_NEXT_BODY.md`; the user's request at Stage 71, handed from chem-game-v2-8d's tubing plan
@@ -2841,6 +2942,7 @@
   water, tubes crossing at depths and the freezing point's ice bath with both tubes in it (none of its pixels visibly
   off the truth's rays).
 - §20: each body's light gathered as one, the outer one first (a tube's glints in a coloured bath a little dark).
+
 ## 0.92.0 (2026-11-28, Stage 92; signed off by the user: "Approved, merge and proceed")
 
 - §7, §9, §12 (Stage 92, `docs/TDD_92_METALS.md`; `docs/CURRICULUM.md`, step F's third part: experiments 46, 11 and
@@ -3003,6 +3105,7 @@
   lock, its nozzle capped, on a vessel's mouth or tubed to another's; a bench's `setup`.
 - §13.7: the experiments `syringes` (the user's four setups), `boyle`, `charles` (the user's cool and hot baths),
   `molar_volume`.
+
 ## 0.81.0 (2026-11-27, Stage 81; signed off by the user: "Approved, merge and proceed")
 
 - §9 (Stage 81, `docs/TDD_81_COMPLEXES.md`; `docs/CURRICULUM.md`, step E's second part): **complexes**, each a fast
@@ -3119,6 +3222,7 @@
 - §12.3: a vessel's liquid surface row (FORM z) in its content tag and its changed zone (a kept corner's route went
   stale where the surface moved under a level that stood: O13).
 - §20: conductivity's and a room's air's declared simplifications.
+
 ## Stage 74 (2026-11-27; GAME_SPEC stays 0.73.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed")
 
 - The gates (`docs/TDD_74_COST_BY_WORK.md`): signals.12 holds three monitors' cost by the instructions the process
@@ -3173,6 +3277,7 @@
 - §13: a bench opens at its fast equilibria at the temperatures it states (`build_settled`); the free lab's reagents
   (hydrochloric acid, sodium hydroxide, vinegar, ammonia, the three indicators, six salts).
 - §20: the declared simplifications of the weak acids, the indicators and the salts.
+
 ## Stage 70 (2026-11-27; GAME_SPEC stays 0.69.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed")
 
 - The gates (`docs/TDD_70_GATES_AGAIN.md`): `make gates` 262 s uncached on the physics of Stages 63 and 67 (335 to 596
@@ -3406,7 +3511,6 @@
 - Tests: energy checks compare ratios, doctest's `Approx` being absolute below 1.
 - §6: the overflow brings its spill cell to its fast equilibria when it receives anything (P1; a gap since Stage 8).
 
-
 ## 0.50.0 (2026-11-25, Stage 50; signed off by the user: "Looks good! Approved, merge and proceed")
 
 - §13 (Stage 50, `docs/TDD_50_MEASURED.md`; `docs/CURRICULUM.md`, step A): **the measured lab**.
@@ -3433,6 +3537,7 @@
 - §13.7: the experiments `hydrate` (the water in blue crystals) and `carbonate` (what heat takes from a
   carbonate).
 - §16: the balance and the readings built. §18: I1. §20: the instruments' and the hand's simplifications.
+
 ## 0.49.0 (2026-11-25, Stage 49; signed off by the user: "Approved, merge and proceed")
 
 - §6 (Stage 49, `docs/TDD_49_STIRRED.md`), Stage 47's open items:

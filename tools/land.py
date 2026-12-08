@@ -648,12 +648,13 @@ def settled_changelog(changelog, n):
         kept.append(e)
     own = [i for i, e in enumerate(kept) if e.startswith("## Unreleased ") and stage(e) == n]
     if own and any(not e.startswith("## Unreleased ") for e in kept[:own[0]]):
-        e = kept.pop(own[0])
-        kept.insert(0, e if e.endswith("\n\n") else e.rstrip("\n") + "\n\n")
+        kept.insert(0, kept.pop(own[0]))
         done.append(f"Stage {n}'s entry moved first")
-    if not done:
-        return changelog, []
-    return (head + "".join(kept)).rstrip("\n") + "\n", done
+    # (a union merge can join two entries with no blank line between them: 0.318.0's and 0.303.2's, 2026-12-08)
+    text = (head + "".join(e.rstrip("\n") + "\n\n" for e in kept)).rstrip("\n") + "\n"
+    if text != changelog and not done:
+        done.append("a blank line put between entries")
+    return text, done
 
 
 def versioned_texts(changelog, spec, n):
@@ -932,6 +933,8 @@ def self_test(args):
     assert text.endswith("- b\n") and "\n\n\n" not in text, repr(text)
     assert versioning_errors(below, spec, 299) == [], "a misplaced entry of its own not moved"
     assert settled_changelog(first, 318) == (first, [])
+    joined = first.replace("- a\n\n## 0.303.0", "- a\n## 0.303.0")
+    assert settled_changelog(joined, 318) == (first, ["a blank line put between entries"])
     edited = dup.replace("## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n", "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited\n")
     assert settled_changelog(edited, 297)[1] == [] and versioning_errors(edited, "Version 0.303.2\n", 297)
     # (Stage 121) what a sign-off may change and still find its gate's pass
