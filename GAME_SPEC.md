@@ -6623,7 +6623,8 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
   - *a square*: Enter presses its item at the item's own point (a handle near the square's middle is a stop of its
     own), and what a key took up from a square goes back to the same point; a square no item's body covers, in an
     item's footprint, stands for that item (a burette 3 px wide at its square's edge); every item drawn over a square
-    is a stop of that square's, after its item's controls; the bench's Tab comes back to a square, and the arrows from
+    is a stop of that square's, after its item's controls, and its own controls after it (a zinc strip in its beaker,
+    its clip); the bench's Tab comes back to a square, and the arrows from
     any of its stops but a slider's go back to the grid;
   - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
     square's middle, said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the tubing's next point there;

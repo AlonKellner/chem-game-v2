@@ -102,6 +102,19 @@ the screen's, the screen's fixed for a person at the keyboard (GAME_SPEC §13.18
 
 After: all 74 to their end by keys (locally; `verify_keys.*` on the runners at the pre-land).
 
+**After the sign-off, main merged (2026-12-08: Stage 290's view, an experiment opened fitted, the bench past the view
+out of the tree).** The train carrying 288 was lost (Stage 296 the fix), and main had moved; on the runners 40 of 74
+then ran to their end by keys. Each was the keys way's or the screen's own meeting with the view, fixed as before:
+
+| Found | Where | Whose | Fixed |
+|---|---|---|---|
+| a square's point and its item looked up in the layout's coordinates, the keys' rectangles the screen's now | every square | the screen | the square's point on the screen (`item_shown_at`) |
+| the arrows' way from the focus to a square past the view: `locate` false there | the demo, most of the 34 | the keys way | where each lies as at 1x (`Ui::place_of`, Stage 290's) |
+| a bench thing past the view not in the tree, so looked for in the cabinet | vacuum | the keys way | the arrows to its square, the view following |
+| a zinc strip in its beaker: every square over it the beaker's, its point on a squares' line | galvanic_cell | the screen | an item drawn over a square followed by its controls among the square's stops |
+
+After: all 74 to their end by keys again (on the runners).
+
 ## Phases
 
 | Phase | What | Status |
