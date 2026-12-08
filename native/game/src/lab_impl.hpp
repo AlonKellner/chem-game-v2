@@ -1552,6 +1552,7 @@ struct Lab::Impl {
 	bool cmd_note(const json &c, std::string &why);
 	bool cmd_rules(const json &c, std::string &why); // (Stage 238)
 	bool cmd_knob(const json &c, std::string &why); // (Stage 269)
+	bool cmd_preset(const json &c, std::string &why); // (Stage 271)
 	bool cmd_record(const json &c, std::string &why);
 	bool cmd_goal(const json &c, std::string &why);
 	bool cmd_submit(const json &c, std::string &why);

@@ -24,5 +24,13 @@
 		{"id": "reaction.heat", "code": "H6", "kind": "process", "when": "anytime", "acts_on": "vessel", "label": "a reaction's heat warming its vessel", "off": "isothermal: a bath at the room's temperature holds every layer of the vessel there, and takes or gives what its reactions and its heating give or take"},
 		{"id": "probe.capacity", "code": "H8", "kind": "process", "when": "anytime", "acts_on": "thermometer", "label": "a thermometer's own heat", "off": "a massless thermometer: it takes no heat from what it stands in, and reads at once what its bulb touches"},
 		{"id": "burner.losses", "code": "H9", "kind": "process", "when": "anytime", "acts_on": "burner", "label": "a burner's losses", "off": "the whole of a spirit burner's heat into the vessel over it: none by its plume to the air, none by its light to the room"}
+	],
+	"presets": [
+		{"id": "textbook", "label": "textbook ideal", "for": "the number a textbook gives", "off": ["loss.room", "wall.capacity", "boil.floor", "stir.heat", "probe.capacity", "burner.losses", "kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "exchange.diffusion", "exchange.buoyancy", "mixing.settling"], "note": "the design's later knobs join it: ideal solutions (S1-S3), ideal volumes (V1-V3), instant reactions (K1, K6), Boyle's mechanics (W1); the truth on every dial is the bench's readings"},
+		{"id": "no_losses", "label": "no losses", "for": "an ideal calorimeter: q = m c dT holds", "off": ["loss.room", "wall.capacity", "stir.heat", "probe.capacity", "burner.losses", "exchange.diffusion", "exchange.buoyancy"], "note": "the gas a heated vessel pushes out still leaves, and its heat with it: a sealed calorimeter keeps it"},
+		{"id": "instant_equilibrium", "label": "instant equilibrium", "for": "the thermodynamic end state at once", "off": ["kinetics.transport", "kinetics.nucleation", "mixing.column"], "note": "the design's instant reactions (K1) join it"},
+		{"id": "closed", "label": "closed system", "for": "no exchange with the room's air", "off": ["exchange.diffusion", "exchange.buoyancy"]},
+		{"id": "reversible_mechanics", "label": "reversible mechanics", "for": "work as the gas's compression alone", "off": ["pump.efficiency"], "note": "the design's isothermal compression (W1, Boyle) joins it"},
+		{"id": "isothermal", "label": "isothermal", "for": "equilibria at a fixed temperature: the room's", "off": ["reaction.heat"]}
 	]
 }

@@ -63,6 +63,9 @@ session and golden record is the same, digest for digest.
 - **Presets set knobs, and are not knobs**: a preset's row sets each of its members off (the bench's, or an item's in
   the inspector), or, all of them off already, on again. Its members' own rows say what is off. The command `preset`
   is journalled once.
+- **Six of R5's eight presets**: textbook ideal, no losses, instant equilibrium, closed system, reversible mechanics,
+  isothermal, each of the knobs that exist (its note names the design's later ones). "Ideal solution" has none yet (S1-S3,
+  K6 are T-KNOB-2's model knobs); "perfect instruments" is the bench's `readings: "truth"`, not a knob.
 
 ## 3. What was measured
 
@@ -78,6 +81,9 @@ session and golden record is the same, digest for digest.
 | `test_knobs_heat.cpp`: H9 | The combustion bench's flask two minutes over the lamp: 34.7 C with no losses, 24.4 C as it is |
 | `test_knobs_heat.cpp`: D2 | A massless wall and an isothermal vessel, saved mid-run, loaded: the same digest, through both set on again |
 | `test_knobs.cpp`: on is none | (Stage 269's, over all twenty-two) every knob set on is a lab with none |
+| `test_knobs.cpp`: presets | Each names knobs there are; `preset` sets the bench's or an item's off and on again (a lab with none, digest for digest); one of no such id refused (`no_such_preset`) |
+| `test_settings.cpp`: presets | Their tab: a row each inside the panel, no knob's row; "no losses" pressed sets its seven (the heat tab says 5), pressed again none; two `preset` commands in the journal, replayed to the bit; held in a published challenge |
+| `test_unknowns.cpp`: presets | The inspector's, the bench's and an item's: a row each on the screen; pressed, its knobs off in the file; again, left out |
 
 ## Open
 
@@ -90,9 +96,9 @@ session and golden record is the same, digest for digest.
 
 | Phase | What | State |
 |---|---|---|
-| 1 | GAME_SPEC §13.19 | |
+| 1 | GAME_SPEC §13.19 | done |
 | 2 | The lab: the seven knobs (walls, the bath, the probe, the burner) | done |
 | 3 | Tests: `test_knobs_heat.cpp` | done |
-| 4 | Presets: data, the command, the screen | |
+| 4 | Presets: data, the command, the screen | done |
 | 5 | Records: every session and golden record the same; the pre-land's CI full gate | |
 | 6 | The user's sign-off | |

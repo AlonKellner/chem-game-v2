@@ -238,8 +238,24 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 	};
 	// (Stage 270) a tab a group of knobs: the group shown, the others to press
 	const auto knob_tabs = [&](const std::string &prefix, float at) {
-		for (size_t g = 0; g < knobs::KNOB_GROUPS; ++g) {
-			pressable(prefix + knobs::GROUP_IDS[g], Rect{ x + 16 + 122 * static_cast<float>(g), at, 116, 30 }, knobs::GROUP_IDS[g], knob_group == knobs::GROUP_IDS[g]);
+		for (size_t g = 0; g <= knobs::KNOB_GROUPS; ++g) { // (Stage 271: and the presets' after them)
+			const char *id = g < knobs::KNOB_GROUPS ? knobs::GROUP_IDS[g] : knobs::PRESETS_TAB;
+			pressable(prefix + id, Rect{ x + 16 + 98 * static_cast<float>(g), at, 94, 30 }, id, knob_group == id);
+		}
+	};
+	// (Stage 271) the presets' rows, while their tab is shown: each set (all its knobs off in `knobs_of`) or not
+	const auto preset_rows = [&](const std::string &prefix, float &at, const std::function<bool(const std::string &)> &off_in) {
+		if (knob_group != knobs::PRESETS_TAB) {
+			return;
+		}
+		for (const knobs::Preset &p : knobs::presets()) {
+			bool all_off = true;
+			for (const std::string &k : p.off) {
+				all_off = all_off && off_in(k);
+			}
+			text_at(x + 16, at + 22, p.label, INK, 15);
+			pressable(prefix + p.id, Rect{ x + 330, at, 174, 32 }, all_off ? "set: all off" : "set", all_off);
+			at += 38;
 		}
 	};
 	const uint64_t seed = lab_view.seed;
@@ -279,6 +295,10 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 		y += 14;
 		knob_tabs("inspect:bench:knobs:", y); // (Stage 270: a group at a time)
 		y += 42;
+		preset_rows("inspect:bench:preset:", y, [&](const std::string &k) {
+			const json v = knob_in(file, k);
+			return v.is_boolean() && !v.get<bool>();
+		});
 		for (const knobs::Def &d : knobs::catalogue()) {
 			if (!knob_shown(d)) {
 				continue;
@@ -320,6 +340,10 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 		y += 34;
 		knob_tabs("inspect:knobs:", y); // (Stage 270: a group at a time)
 		y += 42;
+		preset_rows("inspect:preset:", y, [&](const std::string &k) {
+			const json v = knob_in(spec, k);
+			return v.is_boolean() && !v.get<bool>();
+		});
 		for (const knobs::Def &d : knobs::catalogue()) {
 			if (!knob_shown(d)) {
 				continue;
@@ -496,6 +520,38 @@ auto Ui::Impl::inspect_button(const std::string &name) -> bool {
 	if (part.size() >= 3 && part[part.size() - 2] == "knobs" && (part.size() == 3 || part[1] == "bench")) { // (Stage 270: a group's tab)
 		knob_group = part.back();
 		return true;
+	}
+	// (Stage 271) a preset: each of its knobs off (the bench's, or the item's own), or, all off already, each as it was
+	// before (the bench's left out; the item's as the bench)
+	if (part.size() >= 3 && part[part.size() - 2] == "preset" && (part.size() == 3 || part[1] == "bench")) {
+		const knobs::Preset *p = knobs::find_preset(part.back());
+		if (p == nullptr) {
+			return false;
+		}
+		const auto toggle = [&](json &target) {
+			json k = target.contains("knobs") && target.at("knobs").is_object() ? target.at("knobs") : json::object();
+			bool all_off = true;
+			for (const std::string &id : p->off) {
+				all_off = all_off && k.contains(id) && k.at(id).is_boolean() && !k.at(id).get<bool>();
+			}
+			for (const std::string &id : p->off) {
+				if (all_off) {
+					k.erase(id);
+				} else {
+					k[id] = false;
+				}
+			}
+			if (k.empty()) {
+				target.erase("knobs");
+			} else {
+				target["knobs"] = k;
+			}
+			return true;
+		};
+		if (part[1] == "bench") {
+			return file_edit([&](json &file, std::string &) { return toggle(file); });
+		}
+		return inspect_edit([&](json &spec, std::string &) { return toggle(spec); });
 	}
 	if (name == "inspect:knobs") {
 		author.inspect.knobs = !(author.inspect.knobs && author.inspect.item == item);

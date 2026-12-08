@@ -60,6 +60,16 @@ inline constexpr const char *GROUP_IDS[KNOB_GROUPS] = { "heat", "kinetics", "mix
 // its group's id, or "" for a code of no group
 std::string group_of(const Def &d);
 
+// (Stage 271) a preset: knobs set off together (R5 §5), each a knob's id; what it is for; what the design adds to it later
+struct Preset {
+	std::string id, label, purpose, note;
+	std::vector<std::string> off;
+};
+const std::vector<Preset> &presets();
+const Preset *find_preset(std::string_view id);
+// the panels' tab for the presets, beside the groups'
+inline constexpr const char *PRESETS_TAB = "presets";
+
 // A setting: each knob set, by id, on or off (what is not in it is on). A bench's holds only those off; an item's its
 // own over its bench's (GAME_SPEC §13.19)
 using Settings = std::map<std::string, bool, std::less<>>;

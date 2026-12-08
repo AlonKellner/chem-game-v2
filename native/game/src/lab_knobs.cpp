@@ -419,4 +419,28 @@ bool Lab::Impl::cmd_knob(const json &c, std::string &why) {
 	return true;
 }
 
+// `preset` (GAME_SPEC §13.19, Stage 271): {"do": "preset", "id", "on", "item"?}: each of its knobs set as `knob` sets it
+bool Lab::Impl::cmd_preset(const json &c, std::string &why) {
+	const std::string id = c.contains("id") && c.at("id").is_string() ? c.at("id").get<std::string>() : std::string();
+	const knobs::Preset *p = knobs::find_preset(id);
+	if (p == nullptr) {
+		why = refuse("no_such_preset", "no preset \"{id}\" (data/knobs.json)", { { "id", id } });
+		return false;
+	}
+	if (!c.contains("on") || !c.at("on").is_boolean()) {
+		why = refuse("knob_is_on_or_off", "a knob is on or off: {{\"on\": true or false}}");
+		return false;
+	}
+	for (const std::string &k : p->off) {
+		json one{ { "id", k }, { "on", c.at("on") } };
+		if (c.contains("item")) {
+			one["item"] = c.at("item");
+		}
+		if (!cmd_knob(one, why)) {
+			return false;
+		}
+	}
+	return true;
+}
+
 } // namespace lab
