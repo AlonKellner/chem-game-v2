@@ -105,4 +105,28 @@ because three entries ran side by side for most of it:
   the lab's save); git stores it compressed, about 31 KB a point.
 - pace's parts: 12,762 + 8,592 + 8,096 + 12,635 lab steps, against the whole's 42,539 (a sample at each boundary).
 
+**On CI's runners** (`make remote-check`, run 48054139502: alum's 26 entries on 2 shards of 3 jobs, every one passed;
+the points were recorded on this Mac and hold on Linux bit for bit):
+
+| entry | the 296 train | Stage 299 |
+|---|---|---|
+| pace_alum | 969 s | 4 parts, 166-215 s |
+| lab_tests.alum_lab.3 | 868 s | 158 s (from the last point) |
+| the recorder's alum leg (recorder.1.3) | 709 s | the longest part 245 s |
+| verify_golden.alum | (cached) | 4 parts, 158-222 s; its person run 242 s |
+| lab_tests.alum_lab.5 (free) | 683 s | 645 s: to main |
+
+**B's list** (`tools/ci/main_only.txt`): what was still over 300 s on CI after A. alum_lab.5 (alum free: its own play),
+cabinet_tabs.13 (453 s), ghost.1 (435 s), bent.15 (417 s), knobs_rates.9 (310 s). A land's share is 2,192 of 2,197
+entries.
+
 ## Open
+
+- **This stage's own pre-land and the next trains** are the measure: a land's slowest shard, against the 296 train's
+  18.4 min (build 8.4 min first).
+- **A lab_tests entry in main_only.txt is a case's number.** A case inserted before it moves it: the case then at that
+  number is left instead, until the list follows. A label (the case's hash) would hold; not done.
+- **alum's person run is played twice** (`verify_golden.alum.person`, 242 s, and `lab_tests.alum_lab.4`, 202 s).
+  Either could go.
+- **The cost file's figures understate entries that share a runner** (alum's: 3 to 5 times). The plan's balance rests
+  on them.

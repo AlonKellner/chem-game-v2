@@ -1,0 +1,13 @@
+# (Stage 299, tools/remote.py share --leave; docs/TDD_299_LAND_TAIL.md) The entries a land's gate (land/**, the full
+# level: a pre-land, a train) leaves to main's full gate, which starts from the land's gate state and so runs them after
+# the land; one failing there is main's verification failing (fixed on a branch). Each one still long on CI's runners
+# after Stage 299's parts, with what it took there in the 296 train (run 48032236471; three jobs a 4-vCPU runner).
+# Nothing here is left out of a stage's pushes beyond their own limit, `make remote-check`, or the sanitizer runs.
+# A regex a line, a comment after #. A lab_tests entry is its case's number in its file: a case inserted before one
+# moves it (the case then at that number is left instead, until this file follows).
+#
+^lab_tests\.alum_lab\.5$         # alum followed free, 683 s (645 s at Stage 299): its own play, no points of its own
+^lab_tests\.cabinet_tabs\.13$    # every part's box drawn by the pass, 453 s
+^lab_tests\.ghost\.1$            # salt poured by hand into a stirred bath, 435 s
+^lab_tests\.bent\.15$            # a tube's settled pixels against the truth's rays, double and single, 417 s
+^lab_tests\.knobs_rates\.9$      # the sides bench's split beaker, rejoining off and on, 310 s
