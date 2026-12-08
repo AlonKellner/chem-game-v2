@@ -636,6 +636,9 @@ paragraph: a line break inside one reads as a space.
   (the pre-land's "version" result); `tools/train.py`'s `versioned` -> (version, errors), `make_train`'s "version",
   `FINAL`, `stopped` and `STOP_RETRY_S` (the conductor's errors), `wait_for`'s `start` and `RESTARTS_MOST`,
   `last_lines`, `stalled_banner` (`STALL_GRACE_S`); `tools/lint_changelog.py`'s Unreleased-first rule.
+- (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in
+  `versioned_texts` and a land alone); `tools/train.py`'s `gates` (the local tier on a thread beside `ci_gate`, whose
+  `stop` ends its wait) and `cancel_run`.
 - (Stage 299, `docs/TDD_299_LAND_TAIL.md`) `verify.hpp`: a point (`chem-verify-point/1`: `Pupil::point`,
   `from_point`; `Pupil::at_wait`, `mid`, `ended`, `last_step`), `VerifyOptions::from`, `last_step`, `on_point`, `on_at`,
   `take_at`, `end_at` (`VerifyOptions::At`), `VerifyRun::part`, `first_line`, `end_digest`; `golden_compare` on a

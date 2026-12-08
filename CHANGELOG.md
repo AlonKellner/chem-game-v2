@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 306; one gate per stage)
+
+- `docs/TDD_306_ONE_GATE.md`. Tooling and the workflow's text: every digest, record and session as it was.
+  - **A stage's one full gate is the train's.** The user looks once `make play-ready` is done and signs off; `make
+    land` queues the stage. `make pre-land` is optional (CLAUDE.md's Stage Workflow, `docs/WORKFLOW.md`). A train's
+    failure is fixed on the branch; a failure on main after a land is fixed forward by a new stage, never reverted.
+  - **The train settles CHANGELOG.md** before a stage's version: a merged copy of a landed stage's entry dropped, the
+    stage's own entry moved first, a blank line after every entry (106 put back on main), each said in its log.
+  - **The train's local tier runs beside CI's gate**, not before it (median 80 s a train); a local failure cancels
+    CI's run.
+
 ## 0.318.0 (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
 
 - `docs/TDD_318_TRAIN_STOPS.md`. Tooling only: every digest, record and session as it was.
