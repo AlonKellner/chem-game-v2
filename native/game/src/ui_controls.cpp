@@ -434,9 +434,11 @@ auto Ui::Impl::act(const json &command) -> bool {
 	const std::optional<Reason> ideal = lab->ideal() != nullptr ? lab->ideal_refusal() : std::nullopt;
 	const std::string real_says = ok ? std::string() : why, ideal_says = ideal ? say_of(*ideal) : std::string();
 	const bool shown_ideal = showing_ideal();
-	message = shown_ideal ? ideal_says : real_says;
-	message_hidden = shown_ideal ? real_says : ideal_says;
-	refresh();
+	refresh(); // (Stage 301: a pair made, or ended, by it: its faces)
+	message = ideal_shown ? ideal_says : real_says;
+	if (faced) {
+		other_face.message = ideal_shown ? real_says : ideal_says;
+	}
 	return shown_ideal ? !ideal : ok;
 }
 

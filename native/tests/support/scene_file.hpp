@@ -51,14 +51,16 @@ struct Reader {
 			return;
 		}
 		v.resize(n);
-		std::memcpy(v.data(), in.data() + at, n * sizeof(T));
+		if (n > 0) { // (Stage 335: an empty vector's data may be null, and memcpy's pointers may never be)
+			std::memcpy(v.data(), in.data() + at, n * sizeof(T));
+		}
 		at += n * sizeof(T);
 	}
 };
 
 } // namespace detail
 
-inline constexpr uint64_t MAGIC = 0x3565637332656863ull; // "chem2sce5" (Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall)
+inline constexpr uint64_t MAGIC = 0x3665637332656863ull; // "chem2sce6" (Stage 314's span; Stage 233's phase; Stage 244: each body's slot; Stage 61's wall behind glass; Stage 294: the screen's own wall)
 
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
@@ -76,6 +78,7 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.exposure); // (Stage 90)
 	put(out, s.phase); // (Stage 233)
 	put(out, s.phase_moved);
+	put(out, s.phase_span); // (Stage 314)
 	put(out, s.table);
 	put(out, s.rows);
 	put(out, s.body_slot); // (Stage 244)
@@ -153,6 +156,7 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.exposure); // (Stage 90)
 	r.get(s.phase); // (Stage 233)
 	r.get(s.phase_moved);
+	r.get(s.phase_span); // (Stage 314)
 	r.get(s.table);
 	r.get(s.rows);
 	r.get(s.body_slot); // (Stage 244)

@@ -172,8 +172,9 @@ TEST_CASE("demo: the session reproduces its golden record, its results are what 
 	CHECK(balloon.at("on").is_null());
 	// a beaker of water and nothing else that is not air
 	// (Stage 53: 33.6 g; its hot distillate cools slower through its glass and evaporates more; Stage 63: 26.6 g, the
-	// oxide's dissolving slower at its end, the sulfate made holding the last of the acid as bisulfate)
-	CHECK(grams(beaker, "water") > 25.0);
+	// oxide's dissolving slower at its end, the sulfate made holding the last of the acid as bisulfate; Stage 321: 24.9 g,
+	// the mixing terms lowering the copper-laden acid's free hydrogen ions, the oxide's rate's driver, approved)
+	CHECK(grams(beaker, "water") > 24.0);
 	for (const json &row : beaker.at("contents")) {
 		const std::string s = row.at("species");
 		// (Stage 50: and a trace of the carbon dioxide the room's air took up, as the open beaker's gas exchanges with it;

@@ -949,6 +949,37 @@ void ChemLab::_process(double delta) {
 			if (image.is_valid()) {
 				image->save_png(dir.path_join(shot_ + ".png"));
 				godot::UtilityFunctions::print("play: ", shot_, ".png");
+				if (compute_.ready() && flat_visible_) {
+					// (Stage 330) a picture taken while the view moves shows no more black than the last at rest: no part
+					// of the screen goes black for want of what it showed (the panels' clear pixels; the room past the anchor)
+					const godot::Ref<godot::Image> rgba = image->duplicate();
+					rgba->convert(godot::Image::FORMAT_RGBA8);
+					const godot::PackedByteArray px = rgba->get_data();
+					int64_t black = 0;
+					for (int64_t i = 0; i + 3 < px.size(); i += 4) {
+						black += px[i] == 0 && px[i + 1] == 0 && px[i + 2] == 0 ? 1 : 0;
+					}
+					const int64_t slack = px.size() / 4 / 1000; // (a thousandth of the screen: a resampled edge's)
+					// (Stage 331) whose view moves: the side screens' passes while they are shown (the lab's own pass
+					// runs no frame then, its flag as it was left), else the lab's
+					const bool moving = side_shown_ ? side_anchored_[0] || side_anchored_[1] : anchored_;
+					if (!moving) {
+						shot_black_ = black;
+						godot::UtilityFunctions::print("play: black ", shot_, ": ", black, " pixels, at rest");
+					} else {
+						// (Stage 331) with no picture at rest before it there is nothing to hold it to: said, so a play meant to
+						// hold it shows its mistake (a picture is taken three frames after its step, in the next one: a still step
+						// after a picture at rest keeps that picture at rest)
+						const bool unheld = shot_black_ < 0;
+						const bool more = !unheld && black > shot_black_ + slack;
+						shots_black_ += more ? 1 : 0;
+						godot::UtilityFunctions::print("play: black ", shot_, ": ", black, " pixels, the view moving (at rest before: ", shot_black_, ")", more ? " MORE" : "",
+								unheld ? " UNHELD: no picture at rest before it" : "");
+						if (more) {
+							godot::UtilityFunctions::push_error("play: ", shot_, ": the moving view shows black where the view at rest did not (Stage 330)");
+						}
+					}
+				}
 				// (Stage 77) with LAB_SHOT_PARITY, the picture was taken without what the screen draws flat: the GPU's
 				// pass held to the truth's (O4), as the screenshots' are
 				if (!flat_visible_) {
@@ -1515,6 +1546,10 @@ bool ChemLab::playing() const {
 	return ui_ != nullptr && cg_ui_playing(ui_) != nullptr;
 }
 
+int64_t ChemLab::shots_black() const {
+	return shots_black_;
+}
+
 godot::Array ChemLab::played() const {
 	godot::Array out;
 	if (!compute_.complete() && godot::DisplayServer::get_singleton() != nullptr && godot::DisplayServer::get_singleton()->get_name() != "headless") {
@@ -1574,14 +1609,11 @@ void ChemLab::optics_frame() {
 	scene_ms_ = static_cast<double>(composed - began) / 1000.0;
 	compute_.upload(optics);
 	// A view's change (Stage 42): while the view moves, its pixels carried from where they stood, nothing traced; at
-	// rest, their state carried once to the view now, and on
-	const bool whole = optics.view[0] == 1.0f && optics.view[1] == 0.0f && optics.view[2] == 0.0f;
+	// rest, their state carried once to the view now, and on. (Stage 330) Each anchor is folded into the room's picture
+	// at 1x, whatever its view: what a view past it shows where a view has shown the room
 	if (optics.view_moving) {
 		if (!anchored_) {
-			if (whole) {
-				compute_.keep_whole();
-			}
-			compute_.anchor();
+			compute_.anchor(optics.view, optics.room);
 			std::copy(optics.view, optics.view + 4, anchor_view_);
 			anchored_ = true;
 		}
@@ -1592,8 +1624,6 @@ void ChemLab::optics_frame() {
 	if (anchored_) {
 		compute_.resample(optics.view, anchor_view_, optics.room, true);
 		anchored_ = false;
-	} else if (whole && ++whole_frames_ % 30 == 0) {
-		compute_.keep_whole(); // (the room seen whole, kept now and then: what a view out to it shows as it moves)
 	}
 	if (optics_restarting_) {
 		compute_.restart();
@@ -1692,7 +1722,7 @@ void ChemLab::side_optics_frame() {
 		pass->upload(optics);
 		if (optics.view_moving) {
 			if (!side_anchored_[k]) {
-				pass->anchor();
+				pass->anchor(optics.view, optics.room); // (Stage 330: folded into its room's picture at 1x too)
 				std::copy(optics.view, optics.view + 4, side_anchor_view_[k]);
 				side_anchored_[k] = true;
 			}
@@ -1829,6 +1859,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_optics_restarting", "on"), &ChemLab::set_optics_restarting);
 	godot::ClassDB::bind_method(godot::D_METHOD("play", "play_json"), &ChemLab::play);
 	godot::ClassDB::bind_method(godot::D_METHOD("playing"), &ChemLab::playing);
+	godot::ClassDB::bind_method(godot::D_METHOD("shots_black"), &ChemLab::shots_black); // (Stage 330)
 	godot::ClassDB::bind_method(godot::D_METHOD("played"), &ChemLab::played);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_frame"), &ChemLab::optics_frame);
 	godot::ClassDB::bind_method(godot::D_METHOD("_paint_over"), &ChemLab::paint_over);

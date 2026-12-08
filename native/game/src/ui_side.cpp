@@ -25,7 +25,10 @@ void Ui::side_place(int run, float &x, float &y, float &scale) {
 
 Ui *Ui::side_screen(int run) {
 	impl_->collect();
-	return impl_->side_by && (run == 0 || run == 1) ? &impl_->side_by->replay(run).ui() : nullptr;
+	if (impl_->side_by) {
+		return run == 0 || run == 1 ? &impl_->side_by->replay(run).ui() : nullptr;
+	}
+	return impl_->face_screen(run); // (Stage 301) a pair's halves: each a face of this screen
 }
 
 SideBySide *Ui::side_by_side() {

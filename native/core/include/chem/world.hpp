@@ -149,6 +149,11 @@ struct Edge {
 	// (GAME_SPEC §4.7, Stage 266) the step's parts held off along it (process_bit), as a cell's (CellMeta::off): a part
 	// held off moves nothing along it. 0: every part on
 	uint16_t off = 0;
+	// (GAME_SPEC §6, Stage 302: a burner's exhaust, the knob H10 off) a mouth's: the edge, from `a` to a colder cell, along
+	// which a gas leaving `a` across it gives its heat first, cooled to that cell's temperature, as a counterflow would
+	// leave it: the heat its enthalpy would carry over the colder cell's is conducted along that edge, hot to cold, and
+	// the gas leaves with the rest. -1: none (a gas leaves at its cell's temperature)
+	int32_t exhaust = -1;
 };
 
 // (GAME_SPEC §4.8, Stage 267) What an edge is a link of, from its own fields: a drain's, a stirrer's work, a column's, a
@@ -876,6 +881,10 @@ public:
 	Refusal set_exchange(EdgeId edge, double exchange);
 	// (Stage 111) an edge's gas exchange by buoyancy, m^3/s each way (0: none); between steps
 	Refusal set_convection(EdgeId edge, double convection);
+	// (Stage 302) a mouth's exhaust (Edge::exhaust): the edge `along`, which joins its `a` to another cell, that a gas
+	// leaving its `a` gives its heat along first; none (an invalid id) to clear it. Between steps; refused for an edge
+	// `along` that is not open or does not meet the mouth's `a` (UnknownEdge), or is the mouth itself (BadValue)
+	Refusal set_exhaust(EdgeId edge, EdgeId along);
 	// (Stage 89) an edge's conduit (Edge::conduit; none: a count of 0) and where it meets each end's vessel
 	// (Edge::foot), between steps; refused for a piece of no bore or no length (BadValue), and where it would seal a
 	// rigid cell that is not full at the room's pressure (WouldSeal, as `disconnect`)

@@ -306,7 +306,7 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 		vessels += kind == 0.0f ? 1 : 0;
 	}
 	CHECK(vessels == 6 + 1); // the flask, and the vessels in the cabinet, as they always were; (Stage 61) and the flask's own box in Supplies, which never runs out
-	CHECK(cones == 1); // the burner's flame
+	CHECK(cones == 2); // the burner's flame: (Stage 313) its mantle and, at 0.7 open, its inner cone
 	CHECK(slabs == 1 + 2 * 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces and two lamps; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
 	CHECK(bars == 3 + 2 + 6 + 1 + 6); // the wire and the rig; the condenser's outlet, in the cabinet; the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
 	// the flame's light is the burner's valve's: half way to blue at 0.7, between the sooty and the blue

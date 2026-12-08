@@ -275,9 +275,10 @@ TEST_CASE("phase: a drain with a rate runs at most its rate's volume a step, its
 	// its share of the liquid: the rate's volume of the 36 mL at 20 C; its solute in the same share (the water that ran
 	// partly evaporates into the dry gas below, and a little above into its own; what is dissolved does not). The
 	// solute is its ions (Stage 63): the copper, free and as its hydroxide ion. (Stage 128: the check had read the
-	// formula unit, none since Stage 63, and passed by its absolute margin.)
+	// formula unit, none since Stage 63, and passed by its absolute margin.) (Stage 321: and as the hydroxide, which the
+	// drained water's evaporating leaves below: 4.5e-10 mol with the mixing terms.)
 	const double share_of_liquid = rate * STEP_SECONDS / (2.0 * molar_volume_at(builtin_species(), water(), 293.15));
-	const auto copper = [&](CellId c) { return sim.world().amount(c, builtin::copper_ion).mol() + sim.world().amount(c, builtin::copper_hydroxide_ion).mol(); };
+	const auto copper = [&](CellId c) { return sim.world().amount(c, builtin::copper_ion).mol() + sim.world().amount(c, builtin::copper_hydroxide_ion).mol() + sim.world().amount(c, builtin::copper_hydroxide).mol(); };
 	CHECK(copper(lower) == doctest::Approx(0.01 * share_of_liquid).epsilon(1e-3));
 	CHECK(copper(lower) + copper(upper) == doctest::Approx(0.01).epsilon(1e-9));
 	const double upper_water = sim.world().amount(upper, builtin::water).mol() + sim.world().amount(upper, builtin::steam).mol();

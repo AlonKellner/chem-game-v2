@@ -253,6 +253,28 @@ add_custom_command(
     COMMAND chem_glassgen "${CHEM_GLASSWARE_BUILT}"
     DEPENDS chem_glassgen "${CHEM_DATA_DIR}/glassware.json"
     COMMENT "Making every shape of the glassware table (data/glassware.json)")
+# Every burner's ladder of flame fields solved at build time (Stage 313, GAME_SPEC §12.5): chem_flamegen compiles
+# flame_field.cpp as the lab does, solves each rung (side by side), and writes them out to the last bit;
+# flame_field::table() takes them. test_flame_field.cpp holds what they measured to their sources.
+if(EMSCRIPTEN)
+    add_executable(chem_flamegen IMPORTED)
+    set_target_properties(chem_flamegen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_flamegen")
+else()
+    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_field.cpp core/src/math.cpp)
+    target_include_directories(chem_flamegen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
+    target_include_directories(chem_flamegen SYSTEM PRIVATE extern)
+    target_compile_definitions(chem_flamegen PRIVATE CHEM_FLAMEGEN=1)
+    set_target_properties(chem_flamegen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
+    find_package(Threads REQUIRED)
+    target_link_libraries(chem_flamegen PRIVATE Threads::Threads)
+    chem_apply_flags(chem_flamegen)
+endif()
+set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
+add_custom_command(
+    OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
+    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}"
+    DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
+    COMMENT "Solving every burner's ladder of flame fields (data/flame.json)")
 # The renderer's key (Stage 86): a hash of the files a supply's picture is rendered by, in each picture's key, so the
 # pictures built ahead are captured again once the renderer changes (ui.cpp's own part, what bodies a view composes,
 # is the key's version, "pictures"). A new file of the optics is taken in by its name.
@@ -265,9 +287,9 @@ file(GLOB CHEM_RENDERER_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}/..
     "${CMAKE_SOURCE_DIR}/core/src/math.cpp" "${CMAKE_SOURCE_DIR}/core/include/chem/math.hpp"
     "${CHEM_DATA_DIR}/optics/*")
 list(SORT CHEM_RENDERER_FILES)
-set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc")
+set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc")
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
-list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}")
+list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
 # (Stage 212) the lists joined by "|": an escaped ";" does not reach the script through Windows's batch files
 string(REPLACE ";" "|" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
@@ -289,7 +311,7 @@ add_custom_command(
     COMMENT "The per-pixel source's per-thread globals, as an invocation begins with them"
     VERBATIM)
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
+add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions

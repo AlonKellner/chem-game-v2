@@ -176,6 +176,10 @@ struct ItemView {
 	// burning at its wick; its contents its bottle's and its wick's; `celsius` its flame's zone's
 	bool spirit = false, lit = false, capped = false, striking = false;
 	double celsius = 0.0;
+	double burning = 0.0; // (Stage 313) a spirit burner: what it burnt over the last step, a share of its wick's rate (its flame's size)
+	// (Stage 302, GAME_SPEC §13.20 Where the heat went) a spirit burner's account since it was made, kJ: what its burning
+	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
+	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
 	// its liquid's pH (GAME_SPEC §9, Stage 43): -log10 a(H+); none without a liquid
 	std::optional<double> ph;
 	// (Stage 246) a dry supply's (in the cabinet, no liquid): the pH of 1 g of it in 100 g of water at 25 C (a supplier's
@@ -439,6 +443,9 @@ struct LabView {
 	std::vector<NoteLogger> loggers;
 	// (Stage 148) its lab's species table, as an ItemView's
 	const chem::SpeciesTable *table = nullptr;
+	// (Stage 302, GAME_SPEC §13.20) a pair's ideal lab's view, as the real lab's was made (a report's "ideal.flask.celsius"
+	// reads it); null where the lab is no pair's
+	std::shared_ptr<const LabView> ideal;
 };
 
 // The debug panel (GAME_SPEC §13.6): what an item holds, its flows in the

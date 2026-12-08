@@ -74,6 +74,15 @@
           "description": "the view zoomed by this each frame",
           "type": "number"
         },
+        "pan": {
+          "description": "(Stage 330) [dx, dy]: the view moved by these pixels of the screen each frame",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
         "rest": {
           "description": "(Stage 187) its frames begin once the view is at rest, the frames before unmarked",
           "type": "boolean"
@@ -1904,6 +1913,15 @@
             "knobs": {
               "description": "its knobs, after the preset's",
               "$ref": "#/$defs/knobs"
+            },
+            "show": {
+              "description": "(Stage 302) what the screen shows as a lab opens a pair: the real lab (none), the ideal lab, or both side by side",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal",
+                "both"
+              ]
             },
             "off": {
               "description": "the pair ended: no ideal lab",

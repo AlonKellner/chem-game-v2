@@ -315,6 +315,7 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	}
 	impl->refresh();
 	if (!resumed) {
+		impl->show_as_made(); // (Stage 302)
 		impl->vw = impl->default_view(); // (Stage 290) what is placed, in view from the first frame
 	}
 	return std::unique_ptr<Ui>(new Ui(std::move(impl)));
@@ -327,6 +328,28 @@ int64_t Ui::pointer_presses() const {
 void Ui::pointer(float x, float y, bool down, int mods) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	// (Stage 301, GAME_SPEC §13.20) a pair side by side: a point of the window; over a half, the same point of the screen
+	// in that half, the half the pointer is over the one shown (its lab's face). The keys' presses give the screen's own
+	// point, and are recorded so (MOD_SCREEN), as a replay gives them back
+	const bool screen_given = (mods & Impl::MOD_SCREEN) != 0 || m.kb_pressing;
+	mods &= ~Impl::MOD_SCREEN;
+	const float rec_x = x, rec_y = y; // (recorded as given)
+	const int rec_mods = mods | (m.pair_sides && screen_given ? Impl::MOD_SCREEN : 0);
+	if (m.pair_sides && !screen_given) {
+		int k = 0;
+		if (!m.window_to_half(x, y, k)) {
+			m.recorded("p", { rec_x, rec_y, down ? 1.0 : 0.0, static_cast<double>(rec_mods) }); // (over the frame: nothing of either half)
+			m.pointer_half = -1;
+			m.down = down;
+			return;
+		}
+		if (k != m.pointer_half) {
+			m.pointer_half = k;
+			m.show_ideal(k == 1);
+		}
+		m.pointer_sx = x;
+		m.pointer_sy = y;
+	}
 	if (down && !m.down && !m.kb_pressing) {
 		m.kb_shown = false; // (Stage 262: a pointer's press: the keyboard's ring away until a key moves it)
 		++m.pointer_presses; // (Stage 288)
@@ -344,7 +367,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.py = y;
 			return;
 		}
-		m.recorded("p", { x, y, down ? 1.0 : 0.0, static_cast<double>(mods) }); // (Stage 200)
+		m.recorded("p", { rec_x, rec_y, down ? 1.0 : 0.0, static_cast<double>(rec_mods) }); // (Stage 200)
 		// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
 		// press, and its bar held follows the pointer until it is let go
 		if (m.menu_scrolling) {
@@ -880,11 +903,27 @@ std::vector<exports::File> Ui::take_exports() {
 
 const DrawList &Ui::draw() {
 	Impl &m = *impl_;
+	if (m.face_parent != nullptr) { // (Stage 301) a half of a pair side by side: its screen's draw, its face swapped in
+		const Impl::Painting painting(*m.face_parent);
+		return m.face_parent->draw_face(m.face_k, m.flat);
+	}
 	const Impl::Painting painting(m); // (Stage 164: the view stands while it is painted)
 	if (m.side_by) {
 		m.paint_side(); // (Stage 250) the frame around two replays' screens, which the host paints
 		return m.list;
 	}
+	if (m.pair_sides) { // (Stage 301) the frame around a pair's two halves, which the host paints (the faces keep `list`)
+		std::swap(m.list, m.sides_list);
+		m.paint_sides();
+		std::swap(m.list, m.sides_list);
+		return m.sides_list;
+	}
+	m.draw_lab();
+	return m.list;
+}
+
+void Ui::Impl::draw_lab() {
+	Impl &m = *this;
 	if (m.shown_scene) {
 		// the scene's own picture, and over it the experiments' button and list
 		m.list = m.shown_scene->draw();
@@ -893,7 +932,7 @@ const DrawList &Ui::draw() {
 		m.paint_keep();
 		m.paint_preparing(); // (Stage 197)
 		m.paint_focus(); // (Stage 262)
-		return m.list;
+		return;
 	}
 	if (m.flat && m.flat_composed != m.frames_made) { // (Stage 244) no pass: the room composed here (the probes read), once a frame
 		m.compose();
@@ -906,13 +945,16 @@ const DrawList &Ui::draw() {
 	}
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
-	return m.list;
 }
 
 const OpticsScene &Ui::optics() {
+	if (impl_->face_parent != nullptr) { // (Stage 301) a half's: its screen's scene, its face swapped in
+		const Impl::Painting painting(*impl_->face_parent);
+		return impl_->face_parent->optics_face(impl_->face_k, impl_->flat);
+	}
 	const Impl::Painting painting(*impl_); // (Stage 164: the view stands while the scene is made of it)
-	if (impl_->side_by) {
-		static const OpticsScene none; // (Stage 250: the two screens' passes are theirs)
+	if (impl_->side_by || impl_->pair_sides) {
+		static const OpticsScene none; // (Stage 250: the two screens' passes are theirs; Stage 301: a pair's halves')
 		return none;
 	}
 	if (impl_->shown_scene) {
@@ -1447,6 +1489,9 @@ std::vector<TutorialGesture> Ui::tutorial_recorded() const {
 void Ui::zoom(float x, float y, float factor) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->recorded("z", { x, y, factor }); // (Stage 200)
+	if (int k = 0; impl_->pair_sides && !impl_->window_to_half(x, y, k)) { // (Stage 301) side by side: a half's point, or none
+		return;
+	}
 	if (impl_->menu) { // the experiments' list, while it is open (Stage 78): the wheel scrolls it, a row a notch
 		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 			impl_->menu_scroll(factor > 1.0f ? -1 : 1);
@@ -1482,6 +1527,10 @@ void Ui::pan(float dx, float dy) {
 		}
 		return;
 	}
+	if (m.pair_sides) { // (Stage 301) side by side: the window's pixels, a half's at half the size
+		dx /= Impl::SIDE_SCALE;
+		dy /= Impl::SIDE_SCALE;
+	}
 	if (std::isfinite(dx) && std::isfinite(dy)) {
 		m.set_view(view_panned(m.vw, Impl::VIEW_ROOM, dx, dy));
 	}
@@ -1500,14 +1549,18 @@ void Ui::whole_view() {
 }
 
 View Ui::view() const {
-	return impl_->vw;
+	return impl_->face_parent != nullptr ? impl_->face_parent->vw : impl_->vw; // (Stage 301: a half's, its screen's)
 }
 
 bool Ui::view_moving() const {
-	return impl_->view_moving();
+	const Impl &m = impl_->face_parent != nullptr ? *impl_->face_parent : *impl_; // (Stage 301: a half's, its screen's)
+	return m.view_moving();
 }
 
 View Ui::scene_view() const {
+	if (const Impl *of = impl_->face_parent; of != nullptr) { // (Stage 301) a half's: as its face's scene was made
+		return (impl_->face_k == 1) == of->ideal_shown || !of->faced ? of->composed_at : of->other_face.composed_at;
+	}
 	return impl_->composed_at;
 }
 
@@ -1520,7 +1573,7 @@ void Ui::set_pass_scale(float s) {
 }
 
 float Ui::pass_scale() const {
-	return impl_->pass_scale;
+	return impl_->face_parent != nullptr ? impl_->face_parent->pass_scale : impl_->pass_scale; // (Stage 301: a half's, its screen's)
 }
 
 const std::string &Ui::message() const {
@@ -1582,6 +1635,16 @@ bool Ui::paused() const {
 }
 
 bool Ui::locate(std::string_view what, float &x, float &y) const {
+	if (!locate_screen(what, x, y)) {
+		return false;
+	}
+	if (impl_->pair_sides) {
+		Impl::half_to_window(impl_->ideal_shown ? 1 : 0, x, y); // (Stage 301) side by side: in the half last pointed at
+	}
+	return true;
+}
+
+bool Ui::locate_screen(std::string_view what, float &x, float &y) const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	if (!impl_->locate(what, x, y)) {
 		return false;
@@ -1613,6 +1676,12 @@ bool Ui::past_view(std::string_view what) const {
 
 std::string Ui::name_at(float x, float y, std::string_view from) const {
 	impl_->collect();
+	if (impl_->pair_sides) { // (Stage 301) side by side: a point of the half last pointed at
+		float ox = 0, oy = 0, scale = 1;
+		side_place(impl_->ideal_shown ? 1 : 0, ox, oy, scale);
+		x = (x - ox) / scale;
+		y = (y - oy) / scale;
+	}
 	return impl_->name_at(x, y, from);
 }
 
@@ -1723,8 +1792,8 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	if (what == "reset") {
 		return !m.author.on && centre(Impl::reset_rect()); // (Stage 220: the author's bar in its place)
 	}
-	if (what == "shadow:real" || what == "shadow:ideal") { // (Stage 300) a pair's toggle
-		return m.lab->ideal() != nullptr && centre(Impl::shadow_rect(what == "shadow:ideal" ? 1 : 0));
+	if (what == "shadow:real" || what == "shadow:ideal" || what == "shadow:both") { // (Stage 300) a pair's toggle; (Stage 301) "both"
+		return m.lab->ideal() != nullptr && centre(Impl::shadow_rect(what == "shadow:both" ? 2 : what == "shadow:ideal" ? 1 : 0));
 	}
 	if (what == "view:whole") { // (Stage 290) the view's buttons, in its corner: the screen's own
 		return m.view_button_shown() && centre(Impl::view_rect());
@@ -1911,7 +1980,10 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		if (b == nullptr || b->kind != "burner" || !(b->valve > 0.0 || b->lit) || !m.visible(i)) {
 			return false;
 		}
-		const Rect f = b->spirit ? Impl::spirit_flame_rect(m.drawn(i)) : Impl::flame_rect(m.drawn(i), b->valve); // (Stage 124: a spirit burner's)
+		const Rect f = m.flame_open(i); // (Stage 124: a spirit burner's too; Stage 313: below what stands over it)
+		if (!(f.h > 0.0f)) {
+			return false;
+		}
 		x = f.cx();
 		y = f.y + 0.6f * f.h;
 		covers(f);

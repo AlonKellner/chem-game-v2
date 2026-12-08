@@ -569,6 +569,10 @@ private:
 	bool solve_together(CellId cell); // (Stage 63) the solution's fast equilibria at once, an accelerator for project()
 	bool fill(CellId cell, CellId up, EdgeId edge, bool may_draw = true);
 	bool equalize(CellId cell, CellId up, EdgeId edge);
+	// (Stage 302, GAME_SPEC §6, H10 off) a gas `moved` leaving `from` along `edge`, carrying `carried` at `kelvin`: where the
+	// edge has an exhaust (Edge::exhaust) and `from` is its a, the heat it carries over its exhaust's colder cell's
+	// temperature conducted there first, along the exhaust; what it then carries
+	Energy exhaust(EdgeId edge, CellId from, std::span<const SpeciesAmount> moved, Energy carried, double kelvin);
 	// the vertical dimension (GAME_SPEC §6, Stage 47; src/strata.cpp): each vessel's column, top first, and the
 	// edge from each layer up to the one over it
 	// (Stage 112) a vessel split side by side has a column for each side, sharing the top: each its share of the

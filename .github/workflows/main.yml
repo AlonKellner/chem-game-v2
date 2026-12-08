@@ -7,10 +7,9 @@ on:
   push:
     branches: [main]
 
-# a newer merge replaces a run still waiting, never one running
-concurrency:
-  group: main
-  cancel-in-progress: false
+# (Stage 308) each job its own queue: a land's full gate waits for the full gate before it, never for the sanitizers'
+# tier after it (2026-12-08: a land's full gate waited 25-40 min behind the previous land's sanitizer build). In each,
+# a newer merge replaces a run still waiting, never one running.
 
 permissions:
   contents: read
@@ -36,6 +35,9 @@ jobs:
   full:
     name: main (full)
     needs: landed
+    concurrency:
+      group: main-full
+      cancel-in-progress: false
     uses: ./.github/workflows/gate.yml
     with:
       level: full
@@ -46,6 +48,9 @@ jobs:
     name: main (asan)
     needs: full
     if: ${{ !cancelled() }}
+    concurrency:
+      group: main-asan
+      cancel-in-progress: false
     uses: ./.github/workflows/gate.yml
     with:
       level: commit

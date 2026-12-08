@@ -84,6 +84,76 @@ TEST_CASE("measured: ammonium sulfate saturates water at the CRC Handbook's 42.9
 	}
 }
 
+TEST_CASE("measured: potassium sulfate saturates water at Linke's 6.9 to 14.2 % by mass from 0 to 50 C, Akerlof and Turck's 0.6905 mol/kg at 25 C (Stage 297)") {
+	// Linke 1965 (Solubilities, 4th ed., vol. II, p. 296), g of K2SO4 in 100 g of saturated solution, the solid K2SO4
+	// (0 C's metastable: below 9.7 C the monohydrate, which the tables do not hold, is stable); molality
+	// 1000 w / (M (1 - w)), 174.259 g/mol. And p. 297: Akerlof and Turck 1935, 0.6905 mol per kg of water at 25 C. The
+	// crystal's S0 is calibrated at 25 C (NBS's 175.56 gives -0.20 throughout)
+	using namespace builtin;
+	const std::pair<double, double> rows[] = { { 0.0, 0.069 }, { 10.0, 0.085 }, { 20.0, 0.100 }, { 25.0, 0.1075 }, { 30.0, 0.115 }, { 40.0, 0.129 }, { 50.0, 0.142 } };
+	const auto index_at = [&](double celsius, double m) {
+		m = std::round(m * 1e12) / 1e12; // (whole quanta: the charge nought)
+		const double kelvin = 273.15 + celsius;
+		const double si = saturation_index(reaction::potassium_sulfate_crystallization, settled_with({ { potassium_ion, 2.0 * m }, { sulfate_ion, m } }, kelvin), kelvin);
+		MESSAGE("potassium sulfate at " << celsius << " C, " << m << " mol/kg: saturation index " << si);
+		return si;
+	};
+	for (const auto &[celsius, w] : rows) {
+		// (0 C's metastable figure: Linke's 6.9 and the CRC Handbook's 7.11, p. 8-113, are 0.04 apart in the index)
+		CHECK(std::abs(index_at(celsius, 1000.0 * w / (174.259 * (1.0 - w)))) < (celsius < 5.0 ? 0.1 : 0.05));
+	}
+	CHECK(std::abs(index_at(25.0, 0.6905)) < 0.05);
+}
+
+TEST_CASE("measured: in sulfuric acid at 25 C potassium sulfate saturates at D'Ans's K2SO4 + K3H(SO4)2 point, potassium hydrogen sulfate at his KHSO4 + Ky point (Stage 297)") {
+	// Linke 1965 (vol. II, p. 298), D'Ans 1909 and 1913: mol of K2SO4 and of H2SO4 in 1000 g of saturated solution at the
+	// system's invariant points at 25 C; here per kg of water, as potassium, hydrogen sulfate and hydrogen ions. Each point
+	// lies in its own salt's field: the other salt is under saturation there. Potassium hydrogen sulfate's S0 is calibrated
+	// at its point (NBS's 138.1 gives -0.78; Stage 297, before the mixing terms, -0.52). Potassium sulfate at its point,
+	// a fifth of its weight sulfuric acid (ionic strength 5), reads -0.03 with the mixing terms (Stage 321: +0.30
+	// without them, TDD 297's Open)
+	using namespace builtin;
+	const double kelvin = 298.15;
+	const auto point = [&](double k2so4, double h2so4) {
+		const double kg = (1000.0 - k2so4 * 174.259 - h2so4 * 98.079) / 1000.0;
+		const double k = std::round(2.0 * k2so4 / kg * 1e12) / 1e12, hso4 = std::round((k2so4 + h2so4) / kg * 1e12) / 1e12;
+		return settled_with({ { potassium_ion, k }, { hydrogen_sulfate_ion, hso4 }, { hydrogen_ion, hso4 - k } }, kelvin);
+	};
+	const CellState sulfate_point = point(1.27, 1.31), bisulfate_point = point(1.04, 2.35);
+	const double k2so4_at_1 = saturation_index(reaction::potassium_sulfate_crystallization, sulfate_point, kelvin);
+	const double khso4_at_1 = saturation_index(reaction::potassium_bisulfate_crystallization, sulfate_point, kelvin);
+	const double k2so4_at_2 = saturation_index(reaction::potassium_sulfate_crystallization, bisulfate_point, kelvin);
+	const double khso4_at_2 = saturation_index(reaction::potassium_bisulfate_crystallization, bisulfate_point, kelvin);
+	MESSAGE("K2SO4 + K3H(SO4)2 point: K2SO4 " << k2so4_at_1 << ", KHSO4 " << khso4_at_1 << " (I " << ionic_strength(builtin_species(), sulfate_point) << ")");
+	MESSAGE("KHSO4 + Ky point: K2SO4 " << k2so4_at_2 << ", KHSO4 " << khso4_at_2 << " (I " << ionic_strength(builtin_species(), bisulfate_point) << ")");
+	CHECK(std::abs(k2so4_at_1) < 0.1);
+	CHECK(khso4_at_1 < -0.3);
+	CHECK(std::abs(khso4_at_2) < 0.01);
+	CHECK(k2so4_at_2 < -0.2);
+}
+
+TEST_CASE("measured: potassium sulfate's and potassium hydrogen sulfate's densities are their crystal cells', COD 2101318 and 4306604, and potassium sulfate's heat of solution NBS's (Stage 297)") {
+	// Ojima et al. 1995 (Acta Cryst. B 51, 287), Pmcn, Z 4, 434.56 A^3 at 296 K; Swain and Guru Row 2008 (Inorg. Chem. 47,
+	// 8613), Pbca, Z 16, 1563.5 A^3 at 294 K; NBS 1982, Table 100:K, p. 2-335: K2SO4
+	// ai, dfH -1414.02 kJ/mol, S 225.1 J/(mol K), against the cr row's -1437.79 and 175.56 (the S0 3.90 over it: the
+	// solubility's calibration, docs/DATA_SOURCES.md)
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	const double cell = 4.0 * static_cast<double>(table.molar_mass_ug(potassium_sulfate)) * 1e-6 / (6.02214076e23 * 434.56e-24);
+	const double density = static_cast<double>(table.molar_mass_ug(potassium_sulfate)) * 1e-6 / (table.species(potassium_sulfate).molar_volume * 1e6);
+	MESSAGE("potassium sulfate " << density << " g/cm3 (its cell " << cell << ")");
+	CHECK(density == doctest::Approx(cell).epsilon(1e-3));
+	const double acid_cell = 16.0 * static_cast<double>(table.molar_mass_ug(potassium_bisulfate)) * 1e-6 / (6.02214076e23 * 1563.5e-24);
+	const double acid_density = static_cast<double>(table.molar_mass_ug(potassium_bisulfate)) * 1e-6 / (table.species(potassium_bisulfate).molar_volume * 1e6);
+	MESSAGE("potassium hydrogen sulfate " << acid_density << " g/cm3 (its cell " << acid_cell << ")");
+	CHECK(acid_density == doctest::Approx(acid_cell).epsilon(1e-3));
+	const SpeciesDef &k = table.species(potassium_ion), &so4 = table.species(sulfate_ion), &cr = table.species(potassium_sulfate);
+	const double dh = (2.0 * k.hf + so4.hf - cr.hf) / 1000.0, ds = 2.0 * k.s0 + so4.s0 - cr.s0;
+	MESSAGE("its dissolution: " << dh << " kJ/mol (NBS " << (-1414.02 + 1437.79) << "), " << ds << " J/(mol K) (NBS " << (225.1 - 175.56) << ", less the calibration's 3.90)");
+	CHECK(dh == doctest::Approx(-1414.02 + 1437.79).epsilon(1e-3));
+	CHECK(ds == doctest::Approx(225.1 - 175.56 - 3.90).epsilon(1e-3));
+}
+
 TEST_CASE("measured: ammonium sulfate's and brochantite's densities are their crystal cells', COD 1530066 and COD 2006544 (Stage 256)") {
 	// a cell's formula units of the molar mass over Avogadro's number of cells' volume: Hasebe 1981, Pnam, Z 4, 492.492 A^3;
 	// Helliwell and Smith 1997, P21/a, Z 4, 753.3 A^3 (296.2 K)
@@ -236,6 +306,47 @@ TEST_CASE("a solution dried out: a film of salt water in dry air leaves its salt
 	CHECK(amount(sodium_chloride) > 0.999 * salt);
 	CHECK(amount(water) * 18.015 < 1e-8); // (the water gone into the gas, to a hundredth of a microgram)
 	CHECK(amount(sodium_ion) + amount(sodium_chloride) == doctest::Approx(salt));
+}
+
+TEST_CASE("a solution dried out: the film alum's liquor leaves on its beaker, in the room's humid air, gives potassium sulfate's crystals on its way to the activity model's range, and rests at its edge, settled by the solve each step (Stage 297; Stage 321)") {
+	// what the alum's beaker keeps once its liquor is poured off (docs/TDD_256_ROOM_HUMIDITY.md §2e, the play's own
+	// cell): 3.4 ug of water holding 49 nmol of potassium, 19 of sulfate and 11 of hydrogen sulfate, some 24 mol/kg, in
+	// 14 mmol of air at 45 % humidity, at 20 C. Before, it stood at the range's edge, solved there three times a step.
+	// Potassium sulfate crystallizes at once (the film is in its field: Linke p. 298); what stays is the acid salt's
+	// solution, which dries on to the edge again and there gives potassium hydrogen sulfate (the dry solve's rounds,
+	// which swung ever wider about it, taken to the swing's middle), and stands below the edge with its acid's water
+	// (the room's humidity's). (Stage 321) With Pitzer's mixing terms the acid salt is far under its saturation at the
+	// edge (-2.9: psi of HSO4-, K+ and SO4 2-, cubic in the molalities, past the range it was fitted in): the film is
+	// let dry from five times its water, gives potassium sulfate on the way, and rests at the edge, each step's
+	// settling the solve's (docs/TDD_321_MIXED_ELECTROLYTES.md, Open)
+	using namespace builtin;
+	World::Builder b(builtin_species());
+	const CellId cell = b.add_cell("beaker");
+	const CellId bath = b.add_reservoir("bath", 293.15);
+	b.add_edge(cell, bath, PHASES_NONE, 1e6);
+	const double k = 4.89e-8, so4 = 1.89e-8, hso4 = 1.11e-8;
+	b.set_amount(cell, water, Amount{ quanta(5.0 * 1.88e-7) });
+	b.set_amount(cell, potassium_ion, Amount{ quanta(k) }).set_amount(cell, sulfate_ion, Amount{ quanta(so4) }).set_amount(cell, hydrogen_sulfate_ion, Amount{ quanta(hso4) });
+	b.set_amount(cell, nitrogen, Amount{ quanta(0.0108) }).set_amount(cell, oxygen, Amount{ quanta(0.0029) });
+	b.set_amount(cell, steam, Amount{ quanta(0.0137 * 0.45 * 2.339 / 101.325) });
+	b.set_temperature(cell, 293.15);
+	std::string why;
+	auto world = b.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	const auto amount = [&](SpeciesId s) { return static_cast<double>(sim.world().snapshot_cell(cell).amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM; };
+	for (int step = 1; step <= 3000; ++step) {
+		const StepTrace trace = sim.step();
+		const Violations v = check_all(builtin_species(), trace, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+		if (step % 500 == 0) {
+			MESSAGE("step " << step << ": I " << ionic_strength(builtin_species(), sim.world().snapshot_cell(cell)) << ", K2SO4 " << amount(potassium_sulfate) * 1e9 << " nmol, water " << amount(water) * 18.015e6 << " ug, K+ " << amount(potassium_ion) * 1e9 << ", SO4 " << amount(sulfate_ion) * 1e9 << ", HSO4 " << amount(hydrogen_sulfate_ion) * 1e9 << ", H+ " << amount(hydrogen_ion) * 1e9 << ", KHSO4 " << amount(potassium_bisulfate) * 1e9);
+		}
+	}
+	CHECK(ionic_strength(builtin_species(), sim.world().snapshot_cell(cell)) <= MOST_IONIC_STRENGTH * (1.0 + 1e-6));
+	CHECK(amount(potassium_sulfate) > 0.15 * (so4 + hso4));
+	CHECK(sim.unsolved() == 0);
+	CHECK(amount(potassium_ion) + 2.0 * amount(potassium_sulfate) + amount(potassium_bisulfate) == doctest::Approx(k));
 }
 
 TEST_CASE("a crystal dissolving into a solution that takes its ion on as it comes: basic copper sulfate goes into ammonia as the ammine, and into water hardly at all (Stage 256)") {

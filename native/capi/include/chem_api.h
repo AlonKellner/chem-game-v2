@@ -322,6 +322,9 @@ typedef struct cg_optics {
 	 * bubble_moved: a host whose pass runs on its own sets them each frame (the GPU's: push constants). */
 	float phase;
 	int32_t phase_moved;
+	/* Stage 314 (GAME_SPEC §12.5, A flame moves): the simulated seconds the frame stands for, up to its phase (a flame
+	 * is drawn as its mean over them; 0: at its phase alone). The per-pixel source's bubble_span. */
+	float phase_span;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames

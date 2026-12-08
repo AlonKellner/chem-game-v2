@@ -198,6 +198,8 @@ bisulfate is needed (Baes, Reardon and Moyer 1993, J. Phys. Chem. 97, 12343, fit
 θ(Cu²⁺, H⁺) and ψ(Cu²⁺, H⁺, HSO₄⁻); their values were not reachable: the paper's full text only). One parameter,
 Cu²⁺–HSO₄⁻ β0 0.815 (β1 and Cφ nought), is calibrated to Holler and Peffer's ratio: the model gives 0.537, and
 0.82, 0.69, 0.54 and 0.33 of water's at 0.25, 0.5, 1 and 2 mol/kg (low confidence: one point, its basis unclear).
+**Since Stage 321** (the mixing terms, "Mixed electrolytes (Stage 321)" below) Cu²⁺–HSO₄⁻ β0 0.60 is calibrated
+instead to Linke's three authors at 25 °C, which put the ratio near 0.75 at 1 mol/kg, not Holler and Peffer's 0.54.
 
 **Apparent molar volumes** (GAME_SPEC §10), from densities at 20 °C: Engineering Toolbox,
 "Density of aqueous solutions of inorganic salts and acids" (engineeringtoolbox.com, d_1958).
@@ -1257,7 +1259,12 @@ The acid's activity model, from pitzer.dat (Pitzer, Roy and Silvester 1977 with 
 β0 0.0298, β1 0, Cφ 0.0438; H⁺–HSO₄⁻ β0 0.2065, β1 0.5556; Na⁺–HSO₄⁻ β0 0.0454, β1 0.398. With the bisulfate at its
 equilibrium the acid's stoichiometric osmotic coefficient keeps to Staples's within 2% to 5 mol/kg (1.6% to 3), its
 mean activity coefficient within 1.1% to 3 mol/kg and 3.2% under at 5 (Stage 129: measured at 25 °C; the test had
-settled the acid insulated, cooled by its bisulfate's heat, and Stage 128 had read the gap there as the model's) (`solution: the data oracle: copper sulfate and the acid as electrolytes`); 0.1 mol/kg of the acid holds
+settled the acid insulated, cooled by its bisulfate's heat, and Stage 128 had read the gap there as the model's) (`solution: the data oracle: copper sulfate and the acid as electrolytes`). **Since Stage 321** the bisulfate and the sulfate
+mix unsymmetrically (E-θ, "Mixed electrolytes (Stage 321)"): the mean activity coefficient reads 2.5 to 3.2% under
+to 3 mol/kg and 4.1% under at 5, the osmotic coefficient still within 2% (0.4% at 1 mol/kg). A θ(HSO₄⁻, SO₄²⁻) of
+0.105 with a ψ(H⁺, HSO₄⁻, SO₄²⁻) of −0.0125 takes γ back within 1.4% to 3 mol/kg, but the set's own ψ for potassium
+and copper with the two were fitted to its acid as it is, and K₂SO₄ and CuSO₄·5H₂O in the acid moved 0.1 to 0.2 off
+their solubilities: pitzer.dat's acid is kept whole. 0.1 mol/kg of the acid holds
 0.073 mol/kg of bisulfate and reads pH 1.02.
 
 **Copper's hydrolysis, from minteq.v4.dat.** Cu+2 + H2O = CuOH+ + H+: log K −7.497, ΔH 35.81 kJ. Over the model's own
@@ -1272,7 +1279,9 @@ through the model's settled acid, held at the temperature (Stage 129: settled in
 heat had cooled it, 16 K at 5 mol/kg; 0.1 mol/kg: 0.12651 mol/kg H⁺ at 25 °C, 0.11830 at 45 °C; 0.2: 0.24486,
 0.22995; 0.8: 0.96641): Majima's half order between 0.2 and 0.8 M becomes 0.5049 in H⁺ (0.5027 at Stage 63), his
 69 kJ/mol 70.251 with the bisulfate's shift with temperature, the prefactor 1.7211e8; Nicol's 0.65 between 0.1 and
-0.2 M becomes 0.6822 (0.6812), his 6447 K (53.603 kJ/mol) 55.408, the prefactor 5.2755e7. Each gate holds the model
+0.2 M becomes 0.6822 (0.6812), his 6447 K (53.603 kJ/mol) 55.408, the prefactor 5.2755e7. **Since Stage 321** (the mixing terms) the acid's free hydrogen ions are 0.12698 and 0.11888
+mol/kg at 0.1 (25 and 45 °C), 0.24650 and 0.23170 at 0.2, 0.98123 at 0.8: Majima's 0.5018, 70.225 kJ/mol, 1.6902e8;
+Nicol's 0.6792, 55.369 kJ/mol, 5.149e7. Each gate holds the model
 to the source's law in the acid (within 1e-4 at the sources' conditions).
 
 ## Weak acids and bases (Stage 64)
@@ -1617,8 +1626,8 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
 | Zn(OH)₃⁻ | −28.091 (with 3 H₂O, 3 H⁺) | 0 (MINTEQ's: none measured) | MINTEQ v4 line 766 (NIST 46.3) |
 | Zn(OH)₄²⁻ | −40.488 (4 H₂O, 4 H⁺) | 0 | MINTEQ v4 line 774; NBS's ΔfG° −858.52 would give −41.53 |
 | Al(OH)₄⁻ | −22.688 (4 H₂O, 4 H⁺) | 173.24 | MINTEQ v4 line 710 (NIST 46.3); NBS's row (−1502.5, 102.9) beside the model's −1501.1, 104.8 |
-| FeSCN²⁺ | **2.8909, calibrated** (2.981 by Davies; Stage 81's 3.5085) | −6.694 | Below, Connick and Coppel 1958 (JACS 80, 2961, pp. 2963, 2965): Q₁ = 146 ± 5 at μ = 0.40 and 123 at 1.00 (perchlorate), 25 C, ΔH₁ −1600 cal. To μ = 0 by Davies (A 0.5091, Δz² −6) it is 2.981. Stage 81 calibrated the constant alone at 0.40, iron(III) with no pair of its own (Debye–Hückel alone): 45 at 1.00. **Stage 85**: iron(III)'s pairs (with nitrate chromium(III) nitrate's, Pitzer and Mayorga 1973 Table VIII, its own not measured; with chloride Millero and Pierrot 2007's), and FeSCN²⁺'s with nitrate (Ca(NO₃)₂'s β1 and Cφ, β0 **calibrated** to 0.587, the one that gives Below et al.'s 0.84 between the two strengths); the constant then the one that gives 146 at 0.40: 123.0 at 1.00 (Below et al.'s at both, nitrate in place of perchlorate). Past 1.0 (a standard of 0.1–0.2 M iron(III) nitrate, μ 1.2–1.7) there is no measurement: the model takes up 84 % of the thiocyanate there (a real standard about 95 %), so experiment 43 is Benesi and Hildebrand's (iron at 2–20 mM, μ about 0.5) |
-| Fe(SCN)₂⁺ | **4.5923, calibrated** (Stage 81: 5.6655) | −11.0 | Calibrated (Stage 85: again, with iron(III)'s and FeSCN²⁺'s pairs) to Lister and Rivington's Q₂ = 15.5 at μ = 0.5, 25 C (spectrophotometric; Below et al.'s Table I; Laurence's e.m.f. 20.5 at 0.5, Betts and Dainton's 20 at 1.28 beside it). Its heat Ozutsumi et al. 1992's ΔH₂ −11.0 kJ (p. 524) |
+| FeSCN²⁺ | **3.1128, calibrated** (Stage 321, with the mixing terms; Stage 85's 2.8909; 2.981 by Davies; Stage 81's 3.5085) | −6.694 | Below, Connick and Coppel 1958 (JACS 80, 2961, pp. 2963, 2965): Q₁ = 146 ± 5 at μ = 0.40 and 123 at 1.00 (perchlorate), 25 C, ΔH₁ −1600 cal. To μ = 0 by Davies (A 0.5091, Δz² −6) it is 2.981. Stage 81 calibrated the constant alone at 0.40, iron(III) with no pair of its own (Debye–Hückel alone): 45 at 1.00. **Stage 85**: iron(III)'s pairs (with nitrate chromium(III) nitrate's, Pitzer and Mayorga 1973 Table VIII, its own not measured; with chloride Millero and Pierrot 2007's), and FeSCN²⁺'s with nitrate (Ca(NO₃)₂'s β1 and Cφ, β0 **calibrated** to 0.587, with Stage 321's mixing terms 0.118, the one that gives Below et al.'s 0.84 between the two strengths); the constant then the one that gives 146 at 0.40: 123.0 at 1.00 (Below et al.'s at both, nitrate in place of perchlorate). Past 1.0 (a standard of 0.1–0.2 M iron(III) nitrate, μ 1.2–1.7) there is no measurement: the model takes up 84 % of the thiocyanate there (a real standard about 95 %), so experiment 43 is Benesi and Hildebrand's (iron at 2–20 mM, μ about 0.5) |
+| Fe(SCN)₂⁺ | **5.0844, calibrated** (Stage 321, with the mixing terms; Stage 85's 4.5923; Stage 81: 5.6655) | −11.0 | Calibrated (Stage 85: again, with iron(III)'s and FeSCN²⁺'s pairs) to Lister and Rivington's Q₂ = 15.5 at μ = 0.5, 25 C (spectrophotometric; Below et al.'s Table I; Laurence's e.m.f. 20.5 at 0.5, Betts and Dainton's 20 at 1.28 beside it). Its heat Ozutsumi et al. 1992's ΔH₂ −11.0 kJ (p. 524) |
 | CoCl₄²⁻ | **−13.256, calibrated** (ThermoChimie −2.09) | 22.57 | ThermoChimie, PHREEQC's sit.dat line 2971 (Blanc et al. 2006): −2.09 and 22.57 kJ, with which the model put all of the cobalt blue from 7 M HCl (its chloride's activity that far past Pitzer's range rises steeply). **Calibrated** to Bjerrum, Halonin and Skibsted 1975 (Acta Chem. Scand. A 29, 326), Table 1 p. 328, α₄ = 0.496 in 8.23 M HCl at 25.0 C (their HCl rows 5.13 to 12.13 M: 0.166 at 7.12 M, 0.765 at 9.17 M); the model gives 0.0085 and 0.986 there, its rise about three times steeper (Open). Molarity to molality by the model's own volume. CoCl⁺, CoCl₂ and CoCl₃⁻ (lines 2953 to 2965) are left out: with the model's Debye–Hückel alone for complexes and Pitzer and Mayorga's CoCl₂ pair (fitted as wholly dissociated) the four together did not settle in strong hydrochloric acid |
 | HCrO₄⁻ | 6.477 (MINTEQ 6.51) | 2.95 | NBS's rows, p. 2-197 (CrO₄²⁻ −881.15, 50.21; HCrO₄⁻ −878.2, 184.1); MINTEQ v4 line 4984 |
 | Cr₂O₇²⁻ (2 CrO₄²⁻ + 2 H⁺) | 14.51 (MINTEQ 14.56) | −13.83 | NBS's row (−1490.3, 261.9); MINTEQ v4 line 5000 |
@@ -1666,7 +1675,8 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
   and Biedermann's 11.55 beside it), pKa₂ 6.91 (theirs 6.3 at 0.008, 6.9 at 0.08: salt and aggregation dependent);
   the conditional constants at pH 8 and 10 give log K MgIn⁻ 7.13 to 7.26 and CaIn⁻ 5.23 (Schwarzenbach's 7.0 and
   5.40). **Calibrated** in the model's own activities to Lindstrom's at 0.100: 11.50, 6.91 (mixed: the pH meter's
-  hydrogen ion activity), 7.26 (from pH 10, the titration's), 5.23; heats unknown, nought. In³⁻'s own values design,
+  hydrogen ion activity), 7.26 (from pH 10, the titration's), 5.23; heats unknown, nought. Made again in Stage 321 with the mixing terms (the S° of HIn²⁻, H₂In⁻, MgIn⁻ and
+  CaIn⁻ up by 3.655, 4.393, 4.745 and 4.743 J/(mol K): the constants had read 11.31, 6.87, 7.01, 4.98). In³⁻'s own values design,
   as Y⁴⁻'s.
 - **Its colours**: Lindstrom's Figs. 6 and 7 read every 10 nm, 400 to 700 nm (±0.02 absorbance, ±1 nm), ε from the
   dye concentrations of his methods (4.969e-5 and 4.908e-5 M, 1 cm: assumed, ±3 %): HIn²⁻ blue, its maximum 33,100 at
@@ -1836,10 +1846,11 @@ oxidises iodide at Jette and King's rate...`, `measured: triiodide's balance is 
 | Ea | **51.39 kJ/mol** at ionic strength 0.215 (25–40 C), falling to 20.25 at 1.05 | Ahmed, Uddin and Jafri 1979, Pakistan J. Sci. Ind. Res. 22, 128, Table 3; read in the primary (a scan) | medium-low |
 | Triiodide's own | k(I₃⁻) 0.0645 L/mol/min, about half iodide's | Jette and King 1929, pp. 1046–1047, eq. 14 | not modelled |
 
-- **Calibrated in the model's own activities**: k₀ 1.07e-3 /M/s at 25 C (the prefactor 1.07086e6 times e^(−Ea/RT)), so
+- **Calibrated in the model's own activities**: k₀ 1.09e-3 /M/s at 25 C (the prefactor 1.09159e6 times e^(−Ea/RT);
+  1.07086e6 until Stage 321's mixing terms, the iodide's E-θ with the persulfate), so
   that at Jette and King's solution the model's rate over [S₂O₈²⁻][I⁻] is their 2.08e-3. Its salt effect (two ions of
-  like charge, z‡ −3) is Brønsted and Bjerrum's through Pitzer's model; King and Jacobs' zero-salt k is 24 % above the
-  model's: part of the measured salt effect is persulfate's pairing with potassium (KS₂O₈⁻, K about 13 L/mol, Krishnam
+  like charge, z‡ −3) is Brønsted and Bjerrum's through Pitzer's model; King and Jacobs' zero-salt k is 28 % above the
+  model's (24 % until Stage 321): part of the measured salt effect is persulfate's pairing with potassium (KS₂O₈⁻, K about 13 L/mol, Krishnam
   Raju et al., Indian J. Chem. 16A, 211: a snippet only), which the model leaves out.
 - **Disagreement**: Ahmed et al.'s rates, fitted as first order in 0.2 M iodide, are some 25 times under Jette and King's
   read as second order: only their activation energy is used. Howells (J. Chem. Soc. 1939, 463; 1941, 641; 1946, 203;
@@ -1978,7 +1989,7 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
   complexes are written that way: Open). Cu(OH)₂ (s) 8.674 and tenorite (CuO) 7.644 beside them (lines 10959, 10963).
 - **The base route** (Cudennec and Lecerf 2003, Solid State Sci. 5, 1471, the abstract: the hydroxide dissolves as
   Cu(OH)₄²⁻ and the oxide precipitates from it, "very fast" in base; no rate found): black copper oxide grows from
-  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 1.35e9 mol/m²/s per mol/kg (Stage 125: a nucleus
+  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 1.2e9 mol/m²/s per mol/kg (Stage 321, with the mixing terms; 1.35e9 until then) (Stage 125: a nucleus
   a count, calibrated again where the blackening has converged, at 1/240 s: 0.73 black at two minutes; it was 3e9,
   calibrated at 1/60 s, each nucleus a quantum), Ea 60 kJ/mol, all
   **calibrated** to a class's copper cycle (the user's choice): half black within two minutes at 90 C in 0.1 M excess
@@ -2358,6 +2369,84 @@ diffusion, an area over a length of 1 m (enough that air never limits it: the fl
 bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
 share).
 
+## A flame's fields (Stage 313)
+
+`data/flame.json`'s `field`; the solver in `native/game/src/flame_field.cpp` (run at build time by `chem_flamegen`,
+`native/datagen/flamegen.cpp`); gates in `native/tests/game/test_flame_field.cpp`; `docs/TDD_313_FLAME_FIELDS.md`.
+A flame's shape is solved, not drawn: an axisymmetric buoyant jet at low Mach number whose gas burns as Burke and
+Schumann's sheet would burn it. What it is held to is what was measured of whole flames: their height, their puffing,
+and the inner cone's flame speed.
+
+**Methane's laminar flame speed (measured).** 15.6, 36.0 and 24.7 cm/s at equivalence ratios 0.7, 1.0 and 1.3, in air
+at 298 K and 1 atm: the targets FFCM-1 was fitted to (G. P. Smith, Y. Tao and H. Wang, Foundational Fuel Chemistry
+Model Version 1.0, Stanford 2016, its methane flame-speed targets). Between them, ln S_L is the parabola through the
+three. It is nothing past the rich limit, phi 1.68: methane's upper flammability limit in air, 15 % by volume (H. F.
+Coward and G. W. Jones, US Bureau of Mines Bulletin 503, 1952), so (0.15 / 0.85) / (1 / 9.52) = 1.68. The inner cone
+stands where Poiseuille's profile's speed normal to it is that speed; its light is ramped to nothing over `cone_fade`
+(0.15 of phi, design) short of the limit. Held by `measured: methane's laminar flame speed through its measured points,
+none past the rich limit; the spirit's stream is its wick's rate`.
+
+**Roper's flame height (measured, the gate).** L = 1330 Q (T_room / T_fuel) / ln(1 + 1/S) for a round port, Q in m^3/s
+and S the moles of air a mole of the stream needs: F. G. Roper, Combust. Flame 29 (1977) 219, and Roper, Smith and
+Cunningham, Combust. Flame 29 (1977) 227 (the correlation, which holds for buoyant flames). The solver's stoichiometric
+height on its axis is held within 30 % of it for a Bunsen with its air below the rich limit (0.75 to 0.88 of it), and
+within 40 % for the spirit burner (0.62 to 1.0). The grid is not converged: 4 cells a bore's radius gave 0.6, and 6 give
+these (TDD 313, Open). Held by `measured: a flame's field is as high as Roper's laminar flame, and puffs at Cetegen and
+Ahmed's frequency for its bore`.
+
+**The puffing frequency (measured, the gate).** f = 1.5 / D^0.5 (Hz, D the port's diameter in m): B. M. Cetegen and
+T. A. Ahmed, "Experiments on the periodic instability of buoyant plumes and pool fires", Combust. Flame 93 (1993) 157.
+A review gives 1.68 / D^0.5 for jet flames (the Loughborough review read for this stage). For the Bunsen's 10 mm bore
+that is 15 Hz; the solver's flames puff at 11.3 to 12.9 Hz, held within 30 % of it. The spirit burner's small flames
+puff faster than the correlation (15 to 44 Hz; TDD 313, Open). Held by the same test.
+
+**Properties (measured, standard tables; not fetched for this stage).** Methane: 16.04 g/mol, 3.99 g of oxygen a gram
+(2 O2 a CH4), 9.52 mol of air a mol, adiabatic flame temperature 2226 K stoichiometric in air (equilibrium, as tables
+give it); its diffusivity in air at 300 K, 2.2e-5 m^2/s. Ethanol: 46.07 g/mol, 2.084 g of oxygen a gram (3 O2 a
+C2H5OH), adiabatic 2196 K (Stage 124's), boiling point 351.4 K (NIST WebBook); its diffusivity in air, 1.2e-5 m^2/s.
+Air at 300 K: 28.97 g/mol, oxygen 0.233 by mass, kinematic viscosity 1.6e-5 m^2/s, viscosity and diffusivities as
+T^1.7 (rho D as T^0.7). Confidence: medium. The diffusivities are the tables' to some 10 %, and they set the heights
+the gate reads.
+
+**The flame's sheet and its soot (calibrated).** The mantle's light where its mixture is stoichiometric,
+exp(-(ln phi / 0.25)^2), times its scalar dissipation. Soot forms at 40 a second where the mixture is past the fuel's
+`soot_phi` (methane 1.8, ethanol 2.5) and hot (ramped from 1100 K over 300 K); it burns at 300 a second where the
+mixture is lean and hot. These are set by eye so that a Bunsen is yellow with its air closed, yellow-tipped at a third
+open and blue from half open, as a Bunsen is. They are not a soot model: TDD 313, Open.
+
+**Its light (calibrated).** Each channel's light a unit of its column is calibrated to the cone it replaced (Stage 82:
+12 px wide by 12 + 30 valve px tall at 11.75 px/cm, a spirit burner's 7 by 34; `match`), by luminance against that
+cone's emitters and by what is bright of each: the 95th percentile of its columns on the grid against the cone's
+chords on the same grid. At the reference (wide open; a spirit burner's full burning), its mantle is as bright as the
+cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is as bright as the cone's soot at its
+sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
+The 95th percentile, not the most: the mantle's brightest cell, at the bore's rim, would leave the rest of it unseen.
+The emitters `flame_mantle` and `flame_soot` (`data/optics/media.json`) are calibrated as the other flame emitters are.
+Held by `flame: each channel's light is the cone's it replaced: ...`.
+
+**Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
+of Burke and Schumann's temperature 0.01 of its rise, a coflow of 0.02 m/s, the expansion off in its top fifth, a
+step 1.5 cells of its fastest flow, settled 0.3 s, averaged 0.4 s. The Bunsen: a 10 mm bore, 600 mL/min of methane
+wide open (a fifth of it at its least), primary air 0.85 of the stoichiometric wide open, its inner cone's shell
+0.3 mm, drawn at its true size. Each ladder's rungs.
+
+
+## A flame moves (Stage 314)
+
+**Its frequency (measured, the gate).** A flame is drawn puffing at its bore's frequency, f = 1.5 / D^0.5 (Hz, D the
+port's diameter in m; `flame.json` `field/puff_hz_sqrt_m`): B. M. Cetegen and T. A. Ahmed, Combust. Flame 93 (1993) 157,
+the source Stage 313 already holds the solver's puffs to (its row above). The value is taken to a 64th of a hertz, so a
+whole number of cycles fits the pass's 64 s phase. That gives 15 Hz for the Bunsen's 10 mm bore and 19.36 Hz for the
+spirit burner's wick. One frequency for each burner, whatever its flow: the correlation's frequency depends on the bore
+alone, so a turn of the valve never shifts the phase. The solver's own cycle (11.3 to 12.9 Hz, within 30 % of it) gives
+the shape of a puff, resampled to one cycle. Confidence: medium (the correlation's scatter is some 20 %). Held by
+`flame moves: a Bunsen's puffs are its cycle (its first three harmonics hold nineteen twentieths of its fluctuation and
+more), a flame with no cycle stands still, and it puffs at its bore's frequency to a 64th of a hertz`.
+
+**What counts as a cycle (design).** A rung is drawn puffing only where its first three harmonics hold at least
+`field/cycle_least` (0.8) of its fluctuation. Every Bunsen rung below the rich limit holds 0.95 to 0.98. The spirit
+burner's rungs hold 0.04 to 0.61: their fluctuation is the solver's noise, not a cycle (TDD 313, Open), so they are
+drawn still. Held by the same test.
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.
@@ -2541,6 +2630,9 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   25, 30, 40, 50, 60, 70, 80, 90 C. No Al³⁺–SO₄²⁻ Pitzer pair was read (Pitzer and Mayorga 1973 list no 3:2 salt;
   Reardon 1988 not reached), so the pair is **calibrated** on this curve with NBS's thermodynamics: β0 0.2949, β1
   9.631, Cφ −0.0452 (2:2's α 1.4 and 12, β2 nought), every point within 0.09 in the saturation index from 0 to 90 C.
+  **Since Stage 321** (the mixing terms: the alum's K⁺ and Al³⁺ mix unsymmetrically, E-θ(1,3), which read −0.10 at 0 C
+  to −0.58 at 90 C) fitted again on the same curve (Gauss–Newton on the eleven points): β0 0.3445, β1 10.57, Cφ −0.0465,
+  every point within 0.07 (+0.038 at 0 C, +0.070 at 80, −0.037 at 90).
 - **Its growth**: Temmel, Eicke, Lorenz and Seidel-Morgenstern (MPI Magdeburg preprint of their Cryst. Growth Des.
   paper, Table 4, online microscopy): G = 1.7e-6 m/s (S − 1)^1.04, S = c/c*, runs to 5 % over saturation, the
   temperature's effect negligible. A face moves at G/2: the surface step's prefactor **calibrated** to 2.359e-3
@@ -2961,6 +3053,63 @@ solution dried out at the activity model's range gives it (GAME_SPEC §8).
 - Held by `measured: brochantite dissolves in acid at the compilations' log K, 15.22 to 15.44 at 25 C (Stage 256)`
   (`native/tests/test_alum.cpp`).
 
+## Potassium sulfate and potassium hydrogen sulfate (Stage 297)
+
+K₂SO₄(s) (arcanite) and KHSO₄(s) (mercallite): what alum's liquor leaves as it dries
+(`docs/TDD_297_POTASSIUM_SULFATE.md`). The liquor's film on its beaker holds potassium, sulfate and hydrogen sulfate
+ions. Without a solid to crystallize, it stood at the activity model's range in the room's humid air (Stage 256).
+
+- **K₂SO₄: ΔfH° and Cp** (measured): NBS 1982 (Wagman et al., *J. Phys. Chem. Ref. Data* 11, Suppl. 2), Table 100:K,
+  p. 2-335. The page image was read; the PDF's text has no figures.
+  - The cr row: ΔfH° −1437.79 kJ/mol, ΔfG° −1321.37, S° 175.56 J/(mol K), Cp 131.46.
+  - The ai row (the ions at infinite dilution): ΔfH° −1414.02, ΔfG° −1311.07, S° 225.1. The table's K⁺ and SO₄²⁻ rows
+    sum to −1414.03 and 225.1: the heat of solution, 23.76 kJ/mol, is NBS's.
+  - NIST-JANAF (Chase 1998), table K-017, the α phase at 298.15 K: ΔfH° −1437.706, S° 175.544, Cp 131.319. The two
+    evaluations agree to 0.1 kJ/mol and 0.2 J/(mol K).
+- **K₂SO₄: S°** (calibrated): 179.46 J/(mol K), 3.90 over NBS's.
+  - Linke (*Solubilities*, 4th ed., vol. II, 1965, p. 296), g in 100 g of saturated solution, the solid K₂SO₄: 6.9
+    (metastable) at 0 °C, 8.5 at 10, 10.0 at 20, 10.75 at 25, 11.5 at 30, 12.9 at 40, 14.2 at 50. Below 9.7 °C the
+    monohydrate is stable (7.20 % at 0 °C); the tables do not hold it.
+  - p. 297: Akerlof and Turck (1935), 0.6905 mol per kg of water at 25 °C (10.74 %).
+  - The CRC Handbook (p. 8-113, after Söhnel and Novotny 1985): 7.11, 8.46, 9.95, 10.7, 11.4, 12.9, 14.2 % at 0, 10,
+    20, 25, 30, 40, 50 °C. Read from an unofficial copy of a 2005 edition; Linke is the source used.
+  - With NBS's S° the model's saturation index is −0.20 to −0.21 from 20 to 50 °C, −0.17 at 10 °C. The pair's Pitzer
+    parameters (Pitzer and Mayorga 1973, K⁺–SO₄²⁻) are measured to 0.7 mol/kg, and the saturated solution is 0.69.
+  - The calibration brings it to saturation at Akerlof and Turck's 0.6905 at 25 °C, as ammonium sulfate's and the
+    ammine salt's (Stages 256, 130). Then: +0.066 at 0 °C (metastable; Linke's and the CRC's figures are 0.04 apart in
+    the index), +0.038 at 10, +0.009 at 20, +0.001 at 25, −0.003 at 30, −0.005 at 40, +0.005 at 50.
+- **K₂SO₄: density** (measured): COD 2101318 (Ojima et al. 1995, *Acta Cryst.* B 51, 287; 296 K), orthorhombic Pmcn,
+  a 5.7704, b 10.0712, c 7.4776 Å, Z 4, V 434.56 Å³: 2.664 g/cm³ (Handbook of Mineralogy, arcanite: 2.66).
+- **KHSO₄: ΔfH°** (measured): NBS 1982, Table 100:K, p. 2-337, the cr row: ΔfH° −1160.6 kJ/mol, ΔfG° −1031.3,
+  S° 138.1, no Cp. The ai row: ΔfH° −1139.72, S° 234.3.
+- **KHSO₄: what it is in water.** It dissolves incongruently (Linke pp. 297–298, after D'Ans 1909 and 1913,
+  Stortenbecker 1902). At 25 °C the system K₂SO₄–H₂SO₄–H₂O has, as acid rises, the fields of K₂SO₄, K₃H(SO₄)₂, an
+  acid salt Ky of undetermined composition, and KHSO₄. D'Ans's invariant points, in mol of K₂SO₄ and of H₂SO₄ in 1000 g
+  of saturated solution: K₂SO₄ + K₃H(SO₄)₂ at 1.27 and 1.31; K₃H(SO₄)₂ + Ky at 1.33 and 1.99; Ky + KHSO₄ at 1.04 and
+  2.35. KHSO₄ itself stands only where the acid is some 2.3 times the potassium sulfate or more; its tabulated
+  solubility in water (Linke p. 299, 34.0 % at 25 °C) is not its own equilibrium. Neither K₃H(SO₄)₂ nor Ky has a
+  standard ΔfH° or S° that was found; KHSO₄ stands for the acid salts.
+- **KHSO₄: S°** (calibrated): 153.10 J/(mol K), 15.00 over NBS's, so that it saturates at D'Ans's Ky + KHSO₄ point
+  (ionic strength 6.3), where NBS's S° gives −0.78. (Stage 321, with the mixing terms; until then 148.07, 9.97 over
+  NBS's, which gave −0.52.)
+- **KHSO₄: Cp** (measured, low confidence): Tahoon et al. 1994 (*Acta Phys. Pol.* A 86, 349, Fig. 2), a flash
+  method: some 1000 J/(kg K), nearly constant from 30 to 90 °C, read from the figure: 136 J/(mol K), ±15 %. A
+  Neumann–Kopp sum (K₂SO₄'s 131.46 and H₂SO₄(l)'s 138.91, halved) gives 135.2. NBS, JANAF and the WebBook give none.
+- **KHSO₄: density** (measured): COD 4306604 (Swain and Guru Row 2008, *Inorg. Chem.* 47, 8613; 294 K), orthorhombic
+  Pbca, a 8.4150, b 9.7960, c 18.9668 Å, Z 16, V 1563.5 Å³: 2.314 g/cm³ (Handbook of Mineralogy, mercallite: 2.31).
+- **In the acid** (a limit, Open): at D'Ans's K₂SO₄ + K₃H(SO₄)₂ point (ionic strength 5) potassium sulfate's index
+  is +0.30 where it is saturated. The activity model holds no mixing terms (Pitzer's θ and ψ), and its K⁺–SO₄²⁻ pair
+  is measured to 0.7 mol/kg. Each point still lies in its own salt's field: potassium hydrogen sulfate is at −0.44
+  at the first, potassium sulfate at −0.35 at the second.
+- **Their crystallizing** (design): ammonium sulfate's growth and nucleation (themselves stand-ins). They dissolve at
+  transport's pace.
+- Held by `measured: potassium sulfate saturates water at Linke's 6.9 to 14.2 % by mass from 0 to 50 C, Akerlof and
+  Turck's 0.6905 mol/kg at 25 C (Stage 297)`, `measured: in sulfuric acid at 25 C potassium sulfate saturates at
+  D'Ans's K2SO4 + K3H(SO4)2 point, potassium hydrogen sulfate at his KHSO4 + Ky point (Stage 297)`, `measured:
+  potassium sulfate's and potassium hydrogen sulfate's densities are their crystal cells', COD 2101318 and 4306604,
+  and potassium sulfate's heat of solution NBS's (Stage 297)` and `a solution dried out: the film alum's liquor leaves
+  on its beaker ... (Stage 297)` (`native/tests/test_alum.cpp`).
+
 ## The ammine salt's wash (Stage 256)
 
 A design of the bench (`benches/ammine.json`, the "wash" bottle). The cake is washed with 1:1 concentrated ammonia
@@ -3054,3 +3203,61 @@ blocks' boundaries (which SP 440 draws in Munsell space): near a border a colour
 | Value | Used | Source and fit | Gate | Confidence |
 |---|---|---|---|---|
 | Solutions' boiling points | none: through the water's activity (Pitzer's, §10), as their freezing points (Stage 71) | Clarke and Glew, "Evaluation of the thermodynamic functions for aqueous sodium chloride from equilibrium and calorimetric measurements below 154 °C", *J. Phys. Chem. Ref. Data* 14, 489 (1985), Table 18A at 101.325 kPa: pure water 100.000 °C; NaCl 0.5 mol/kg 100.469, 1.0 mol/kg 100.960, 2.0 mol/kg 102.037 °C. The model's elevation, where water's vaporisation to steam at its standard stops being spontaneous: 0.472, 0.961, 2.027 K (within 0.7 %); the experiment `boiling_point` reads 0.97 K where its solution's line first goes flat beside its water's (a little of the water boiled off by then) | `measured: sodium chloride solutions boil at Clarke and Glew's points, their elevation within 3 % at 0.5, 1 and 2 mol/kg (Stage 282)` | high |
+
+## Mixed electrolytes (Stage 321)
+
+Pitzer's mixing terms (GAME_SPEC §10, Mixed electrolytes), added to the activity model's pairs. There are three:
+- **θ**, for two ions of one sign;
+- **ψ**, for those two with an ion of the other sign;
+- **E-θ**, the unsymmetrical mixing of unlike charges of one sign. It follows from A_phi alone.
+
+**Source, θ and ψ.** PHREEQC v3's `pitzer.dat` (github.com/usgs-coupled/phreeqc3, database/pitzer.dat), sections
+-THETA and -PSI. These are Harvie, Moller and Weare 1984's set (Geochim. Cosmochim. Acta 48, 723) with the later
+entries its "ref. 3" marks. The game takes every entry whose ions it has: 21 θ and 49 ψ. Each is its A0, its value at
+25 °C. The temperature terms of seven entries (A1 to A4) are left out, as every pair's are.
+
+Why one set whole: θ and ψ are fitted together with their set's binary pairs and its bisulfate constant, and the sets
+disagree. For example:
+- ψ(H⁺, K⁺, SO₄²⁻) is 0.197 in HMW84 and −0.0058 in THEREDA.
+- θ(Cl⁻, SO₄²⁻) is 0.02 in HMW84 and 0.03 in Pitzer 1991 and `pitzer.dat`.
+
+The game's acid pairs and its bisulfate constant are already `pitzer.dat`'s (Stage 63), so its mixing terms come
+from `pitzer.dat` too. HMW84 itself is not open. Its values were checked through PHRQPITZ (Plummer et al. 1988, USGS
+WRI 88-4153, Attachment C) and THEREDA's HAR/MOL1984 entries, which agree.
+
+**E-θ.** Pitzer 1991 (Activity Coefficients in Electrolyte Solutions, 2nd ed., CRC), Appendix B:
+- x_ij = 6 z_i z_j A_phi √I
+- Eθ = z_i z_j / (4I) [J(x_ij) − J(x_ii)/2 − J(x_jj)/2]
+- Eθ′ = dEθ/dI
+
+J is Harvie's Chebyshev fit, Table B-1: the same 42 coefficients as PHREEQC's `AKX`. The fit's check values,
+J(1) = 0.116437 and J′(1) = 0.160527, are matched within 2e-6. Pitzer 1975's closed form (J. Solution Chem. 4, 249,
+eq. 47, its constants 4.581, 0.7237, 0.0120 and 0.528) is matched within its stated 2 % for x of 0.05 and above. As
+in PHREEQC, E-θ acts between every two ions of one sign and unlike charges, whether or not a θ is listed for them.
+
+**What it is held to (25 °C).**
+
+| System | Source | Points | Model |
+|---|---|---|---|
+| HCl and NaCl, 50:50 mixtures, I 0.2 to 3 | Lietzke and Stoughton 1963 (ORNL-3471), Table IV, from Harned's cells | ln γ from each salt alone to the mixture | within 0.008 |
+| NaCl in HCl, to 6.0 mol/kg of acid | Ingham 1928 (Linke 1965, vol. II, p. 962), mol/L with each density | saturation index | within 0.02; without mixing, to −0.09 |
+| KCl in HCl, to 7.2 mol/kg | Linke vol. II, p. 116, smoothed | saturation index | within 0.07 |
+| NaCl with Na₂SO₄ | Chrétien 1929 (Linke vol. II, p. 982): the NaCl + Na₂SO₄ point and NaCl's field | saturation index | within 0.003 |
+| K₂SO₄ in H₂SO₄ | D'Ans's K₂SO₄ + K₃H(SO₄)₂ point, 25 °C; Babajewa's field, 30 °C (Linke vol. II, pp. 296–298) | saturation index | −0.03; within 0.08 |
+| CuSO₄·5H₂O in H₂SO₄, to 6.25 mol/kg | Bell and Taber 1908, Foote 1915 and 1919 (Linke 1958, vol. I, p. 970) | saturation index | within 0.11 (Cu²⁺–HSO₄⁻ β0 calibrated on them) |
+
+Druzhinin and Shepelev 1956's NaCl–HCl points (Linke vol. II, p. 963) are not used. They put 0.5 to 1.5 mol/kg more
+salt in the acid than Ingham's, Herz's and Masson's on the same pages.
+
+**Cu²⁺–HSO₄⁻ β0 0.60 (calibrated).** No θ(Cu²⁺, H⁺) or ψ for copper was found in any open source. Baes, Reardon and
+Moyer 1993 fitted them, but their values are in the paper's full text only. β0 alone is fitted to the pentahydrate's
+three points in acid, as the minimax:
+
+| β0 | 1.49 mol/kg | 3.80 mol/kg | 6.25 mol/kg |
+|---|---|---|---|
+| 0.59 | +0.096 | −0.110 | −0.107 |
+| 0.60 | +0.109 | −0.077 | −0.054 |
+| 0.61 | +0.122 | −0.045 | −0.001 |
+
+Water's own point, 1.419 mol/kg, reads +0.020 throughout.
+

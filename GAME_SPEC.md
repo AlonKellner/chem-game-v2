@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.318.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.335.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1465,6 +1465,13 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
   room's temperature); a dish's own carbon dioxide and steam leave it as it stands.
+- (Stage 302) **An exhaust** (`Edge::exhaust`, `World::set_exhaust`; the knob H10 off, §13.19): a mouth may name an
+  edge from its `a` to a colder cell. A gas that leaves `a` across the mouth, by the exchange or by the gas tree's
+  equalising, first gives that cell the heat its enthalpy carries over that cell's temperature, along that edge, hot
+  to cold (a transfer of heat alone, of the process at work, `Simulation::exhaust`), and leaves with the rest: the
+  same energy out of `a` as ever, its gas as cool as the colder cell, as a counterflow would leave it. Not where that
+  cell is no colder than `a`, a reservoir, or the edge is held off for the process; between steps it is set, an edge
+  that does not meet `a` refused. A spirit burner's (§13): its gases cooled to what it heats.
 - **E1** (§18) holds each exchange to its difference; T1 holds every other gas transfer to bulk flow.
 
 ## 7. Chemical kinetics
@@ -1712,8 +1719,10 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   vanishes, and its rounds crawl there without arriving.) A film of salt water in dry air leaves its salt as
   crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
-  it grows only on crystals of its own). A cell past the range already (a quantum's rounding) is taken no
-  further by any reaction, fast or rated (X3); what no solid of the tables can take stays at the edge.
+  it grows only on crystals of its own); alum's liquor, in the room's humid air, potassium sulfate and then
+  potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). A cell
+  past the range already (a quantum's rounding) is taken no further by any reaction, fast or rated (X3); what no
+  solid of the tables can take stays at the edge.
 - **A crystal whose ion is taken as it comes** (Stage 256). A rated reaction's step ends where its affinity would
   pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
   quantum already passes zero, its balance lies inside its first quantum: the fast equilibria hold that species
@@ -1804,7 +1813,10 @@ The solve's answer is made a state, and a step can take it:
   that can go, their components, what turns a change into extents) is found once for each holding and kept; a
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
-  has left. A full round that moves nothing by a tenth of a quantum is rest.
+  has left. A series that turns back each round (the second against the first, a share of −4 to −0.05: coefficients
+  that turn faster than the slope, as an acid salt's film at the range's edge) is taken the same way, to where its
+  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
+  numbers' floor, under two quanta and no better than the best, two in a row whether whole or part (Stage 321).
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
 what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real
 numbers: the solve's answer of the cell as it stands, where the solve is the cell's (an open cell, solving on, an
@@ -1933,7 +1945,7 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   25 °C, half an hour under boiling water, seconds dry above 150 °C. The oxide keeps its grains.
 - **A gas from a solid.** Malachite dissolves in sulfuric acid at its surface (Nicol's rate: order 0.65 in the
   acid, Ea 53.6 kJ/mol; Stage 63: refitted at his conditions in the free hydrogen ions, order 0.6822 and
-  55.4 kJ/mol; Stage 129), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
+  55.4 kJ/mol; Stage 129; Stage 321, with the mixing terms, 0.6792 and 55.4), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
   3 H₂O(l), written Cu₂CO₃(OH)₂(s) + 2 H₂SO₄(aq) → 2 CuSO₄(aq) + CO₂(g) + 3 H₂O(l).
 - The pH is read only within the activity model's range: past 6 mol/kg left over of an acid or a base (one
   boiled nearly dry), a solution has none.
@@ -2290,6 +2302,20 @@ mixture's measured dielectric constant, each measured salt's residual in its ion
 - `C_ca = C^φ / (2 √|z_c z_a|)`.
 - The sum runs over the pairs of a cation and an anion that `data/solutions.json` gives
   parameters for.
+
+**Mixed electrolytes** *(Stage 321; `docs/TDD_321_MIXED_ELECTROLYTES.md`)*. Two ions of one sign add
+`Σ_{i<j} m_i m_j (2 Φ_ij + Σ_k m_k ψ_ijk)`, `k` over the ions of the other sign, to `G_ex / (w R T)`.
+- `Φ_ij = θ_ij + Eθ_ij(I)`.
+- θ and ψ are `data/solutions.json`'s "mixing" section: PHREEQC's `pitzer.dat`, Harvie, Moller and Weare's set,
+  each at 25 °C. Two ions with none listed have θ and ψ nought.
+- Eθ is the unsymmetrical mixing of unlike charges of one sign, from `A_φ` alone (Pitzer 1991, Appendix B; Harvie's
+  fit of J). It acts between every two such ions, listed or not. It is summed by charge: one J for each product of
+  charges.
+- The derivatives of the same function give every ion's ln γ and the water's share, so Gibbs and Duhem hold with the
+  mixing terms.
+- An ion that is absent takes no mixing term, as it takes no pair term.
+- Gated (`native/tests/test_mixed_electrolytes.cpp`): Harned's HCl–NaCl mixtures, NaCl and KCl in HCl, NaCl with
+  Na₂SO₄, K₂SO₄ in H₂SO₄, and the pentahydrate in H₂SO₄.
 
 The derivatives of `G_ex` are the activity coefficients: `ln γ_j = ∂(G_ex/RT)/∂n_j`. Its
 derivative by the water is the solvent's share, `−φ` of §4.6. Both are taken from one function,
@@ -3663,8 +3689,11 @@ moves, and each pixel is computed once after it stops). While the view moves (it
 last 120 ms of the screen's clock: its frames' seconds summed, not the machine's, so a play's view rests after the
 same frames at every run, Stage 280) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
-closer, the mean over a pixel's span further out; beyond what the anchor holds, the room as last seen
-whole at 1×), tracing nothing. At rest the scene is made once at the view and each pixel starts from
+closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
+1× where some view has shown it, every anchor folded into it as the view starts to move, and the bare
+wall where none has, Stage 330), tracing nothing. The screen past the view (the panels, the top bar)
+is left as it is: a panel's pixel the pass leaves clear stays clear (Stage 330: written opaque, it
+showed black while the view moved). At rest the scene is made once at the view and each pixel starts from
 its anchor's state carried to it (its estimate and corrections, the fewest of its points, its noise),
 its content key's colour part the scene's and its shape parts none: its first frame reads its fixed
 estimate, and the drift rule keeps its history or starts it again, as for any change of content
@@ -4013,11 +4042,75 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   fades by exp(−t / 3 s). The load is the burner's display state (saved; in the digest only when it holds
   something), not matter: the drop is not taken from the vessel (`§20`). On the screen, a vessel holding
   liquid carried onto a lit burner is a flame test.
-- **In the pass**: the load's light is added to the flame cone's glow (`GLOW_ROW`), each line's energy on
+- **In the pass**: the load's light is added to the flame's mantle's glow (`GLOW_ROW`; Stage 313, below), each line's energy on
   the two nanometres either side of it in proportion to its distance from each (its light and its centre
   kept exactly), each band a Gaussian normalised over the nanometres; the pass, the truth and the spectral
   viewer read it as they read any glow. The scene's key changes with the load, quantised to 5 % steps of
   each element's amount, so a fading flame is traced again only as it changes by a step.
+
+**A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
+(`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):
+- **The solver** (run at build time by `chem_flamegen`, as `chem_glassgen` makes the glassware): an axisymmetric
+  buoyant jet at low Mach number. Its gas is a mixture fraction Z, its temperature Burke and Schumann's T(Z) with
+  the corner smoothed, its density the ideal gas's at T and the mixture's molar mass. Z and the soot are carried
+  by MacCormack's semi-Lagrangian step (limited) and diffused, with viscosity and diffusivity as T^1.7. The flow is
+  buoyant and expands where Z's diffusion heats it, and Dodd and Ferrante's projection solves its pressure
+  directly. Soot forms where the mixture is rich and hot and burns where it is lean and hot.
+- **Its channels**: four, each the mean through every line of sight (Abel's projection) on a grid of 16 across its
+  half width by 48 up its box:
+  - the premixed inner cone, a Bunsen's past its rich limit: a shell where Poiseuille's profile's speed normal to
+    it is methane's laminar flame speed, its light by that speed;
+  - the mantle: where the mixture is stoichiometric (a window in ln phi), times its scalar dissipation;
+  - the soot: its density times Planck's ratio at 600 nm;
+  - the hot gas: how much lighter it is than the room's air.
+- **A ladder per burner**: the Bunsen's valve (gas and primary air together), the spirit burner's burning (what its
+  zone burnt over the last step, a share of its wick's rate: `ItemView::burning`). Between two rungs the box goes
+  straight, and each rung's grid is read at the same share of its own box, so the shape morphs and a valve's smooth
+  turn is a smooth change on the screen. Nothing of it is state.
+- **Drawn**: as up to three Cone bodies over the field's box that share its grid in the images' buffer (`MORE`: its
+  start, 3, the channel and the long-wave channel, pixels of path a unit). `thing_at` reads the column between the
+  cells' centres, and the shading is a Cone's (the path through glowing gas). The inner cone and the mantle emit
+  by their emitters (`flame_blue`, `flame_mantle`), and the flame's metals glow in the mantle. The soot glows by
+  heat: its absorption is its emitter's light over Planck's law at the flame's temperature (Kirchhoff's), so it is
+  as bright as the emitter where it is thin, no brighter than a black body where it is thick, and it darkens what
+  is behind it. In the long-wave the mantle reads the hot gas with `flame_blue`'s grey gas, and the soot its soot.
+  Each channel's light is calibrated to the cone it replaced, by luminance (`match`). The flat tier draws each
+  channel's outline, where its column passes a sixth of its most.
+- **Measured**: Roper's flame height (within 30 % for the Bunsen below its rich limit, 40 % for the spirit
+  burner), the puffing frequency for its bore (Cetegen and Ahmed, within 30 %), and methane's laminar flame speed
+  through its measured points.
+
+**A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
+puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
+draws the same flame at the same moment:
+- **Its cycle, solved ahead** (`chem_flamegen`): the solver keeps its fields every 2 ms while it averages. Each frame's
+  phase is its share of the way between the light's two rises through its mean around it, so each cycle runs 0 to 1
+  however long it is. Each rung keeps its first three harmonics over its mean (`Rung::wave`: each one's cosine and
+  sine grids, projected as the mean is). Phase nought is where the light rises, so every rung's puff leaves at the
+  same phase and the harmonics morph between rungs as the mean does. A rung whose harmonics hold less than
+  `cycle_least` of its fluctuation is no cycle and stands still (the spirit burner's: TDD 313, Open). Wide open,
+  where the Bunsen's inner cone stands stiff, there is no cycle, and the cycle fades out between the rungs.
+- **Its time**: φ = f t, t the pass's phase (the lab's simulated seconds, wrapped at 64 s), f the burner's bore's
+  frequency (Cetegen and Ahmed, to a 64th of a hertz: a whole number of cycles in 64 s, so its wrap is no step). One
+  frequency for each burner, whatever its flow, so turning the valve never shifts the phase.
+- **A frame is its mean over the span it stands for** (`OpticsScene::phase_span`, the simulated seconds since the
+  frame before): each harmonic n is turned to its phase at the span's middle and multiplied by sinc(π n f Δ).
+  At 1x and 60 frames a second, the third harmonic is damped to a third. A span of a whole cycle or more (a
+  speed-up) shows the mean, with no strobing. No column is under nought.
+- **Drawn**: the pass is stepped in the mean scene and caches a flame as Stage 233 caches bubbles (§12.2, two
+  colours):
+  - the pixel's layers name the moving flame they glow with (its first body, `FLAME_CYCLE`), and its second colour
+    is read with that flame dark (`path_without`);
+  - shown at the frame's phase, the light is a straight line between the two colours in R. R is the flame's
+    columns there at the phase over their mean, each channel weighed by its luminance (`FLAME_WEIGHTS`; in the
+    long-wave its hot gas alone);
+  - R is exact where one channel is all the pixel sees, and keeps the brightness where channels mix. The hue is
+    off by up to 4 in b* where the yellow soot and the blue mantle puff unlike each other (TDD 314, Open).
+  - A pixel that sees two moving things (a flame and bubbles) is drawn in the mean, as two bubbly bodies are.
+  - An instrument reads the mean.
+- **The flat tier** draws each channel's outline at the frame's phase, its level the mean's.
+- **The Godot host**: the push constant is at its 128 bytes, so its word for whether the phase moved is now a
+  float (`phase_step`): −1 if it did not, otherwise the span. The C API gains `cg_optics.phase_span`.
 
 ### 12.6 Discharge lamps (Stage 85)
 
@@ -4752,6 +4845,11 @@ input to them, and a session script is a list of them.
   wick's, its `celsius` its zone's. On the screen a glass lamp, its fuel's level seen in it, its wick and its flame (a
   cone of its zone's temperature, blue with a little yellow at its tip); in its readout "light" and "cap". What stands
   on an instrument (a burner on a balance's pan) is picked before the instrument where they overlap.
+  - (Stage 302) **Its account** (where the heat went, §13.20): since it was made, what its burning released (the
+    table's heat of its vapour burnt to steam, from its zone's extents), what crossed from its zone to the vessel over
+    it (along every edge to a cell of it: its floor's, a massless wall's, and an exhaust's), what its plume took to the
+    air and its light to the room. Its quantities `released_kj`, `vessel_kj`, `plume_kj`, `light_kj` (a report's and
+    a record's, "lamp.vessel_kj"); saved (`spirit_heat`), not digested: what the steps did.
 - **Sealing, and what gives way** (Stage 28; asked for by the user, 2026-11-22). A vessel sealed has
   its own pressure (§6), in its report and its readout.
   - **A rubber stopper** (`attach {item: stopper, to}`, a bench item of kind `stopper`) seals a neck
@@ -5973,6 +6071,11 @@ stand on.
       conical flask 20 K warmer, capped and weighed again: some 1.6 g burned, -239 kJ/mol, 17 % of the table's 1367
       (the heat of burning to liquid water): the rest goes up past the flask in the hot gases, a fifth as its light,
       a little into the glass, some unburned; its report asks where.
+    - (Stage 302, §13.20) three pairs, each opened side by side (its bench's `shadow` with `"show": "both"`), their
+      reports reading both labs: `combustion_ideal` (`no_losses`: each burner's account, the real flame's some 24 %
+      to the flask, 32 % its plume, 22 % its light; the ideal's 91 %, its water 84 % of the table's), `freezing_ideal`
+      (K3 off: the real water supercools several degrees, the ideal one freezes at 0 C) and `thermometer_ideal` (H8
+      off: ten seconds in 60 C water, the real thermometer reads 49 C, the ideal one the water).
   - `demo`, the demo's tutorial (§13.2), and `free_lab`, its bench with no tutorial.
 - **To come** *(PLANNED)*, each needing the simulation to grow first (`docs/EXPERIMENTS_ROADMAP.md`):
   the rest of acids, bases and pH (weak acids, indicators, a burette); the rest of precipitation and gas (a sodium carbonate, a cloudy suspension); boiling, bubbling and agitation (bubbles from a heated floor's film, collapsing in a cooler bulk); freezing and
@@ -6748,6 +6851,7 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `reaction.heat` | H6 | isothermal: every cell of its column joined by `IDEAL_W_K` to the lab's bath, a reservoir at the room's temperature (a cell "(thermostat)", made at its first need), which takes or gives its reactions' heat and its heating's, booked |
   | `probe.capacity` | H8 | a massless thermometer: every cell of it (bulb, glass, stem) held off for Heat; it reads what its bulb and its glass touch outside it, by their conductances, its thread where all its mercury at that temperature puts it |
   | `burner.losses` | H9 | a spirit burner's whole heat to the vessel over it: its plume's and its light's conductances added to its edge to the vessel's floor, their own edges held off for Heat (alone, it loses as it does) |
+  | `burner.exhaust` | H10 | (Stage 302) its gases cooled to what it heats before they leave: its air's edge's exhaust (§6) its edge to the vessel's floor, or, the vessel's wall massless (H2), its massless wall's edge from its zone to that vessel's column with the most conductance. With H9 too (no_losses, textbook), all but some tenth of what it releases reaches the vessel: what boils its fuel at its wick and warms the burner. What its steam carries as vapour still leaves (the table's 1367 kJ/mol is to liquid water) |
 
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
@@ -6807,7 +6911,7 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
   lab is saved and digested as before. So the journal, a replay, a resume point and a screen replay (§13.9) carry the
   pair with nothing of their own: each command the journal gives is given to the pair, each run run by it.
 - **Toggle** (on the screen): while the lab is a pair, the room's corner shows "real | ideal"; the one pressed is the
-  one drawn (`screen:real`, `screen:ideal`; the keyboard's as any button's, §13.18). The other runs on unseen. What is
+  one drawn (`shadow:real`, `shadow:ideal`; Stage 301 `shadow:both`; the keyboard's as any button's, §13.18). The other runs on unseen. What is
   drawn, read, poured by hand and said in the readout is the shown lab's; a gesture's command goes to both. The
   tutorial, the notebook's records and the report read the real lab. The choice is the screen's work (a resume point
   holds it). In the settings' presets tab, each preset's "as ideal" makes the pair; "no ideal" ends it; while a pair
@@ -6815,8 +6919,36 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
 - **D32** (§18): a pair's clocks are one and its input one: after every command and every run, the ideal lab's clock
   is the real lab's, tick for tick, and it was given every command the real lab was that is not a wait, `shadow` or
   addressed to one lab.
-- **Later**: side by side, the two drawn at once with one pointer (Stage 301); experiments that compare them, with
-  "where the heat went" read from the ledger (Stage 302).
+- **Side by side** (Stage 301, `docs/TDD_301_SHADOW_SIDES.md`): the toggle's third button, "both", shows the two labs
+  at once, each as a whole screen at half its size across the screen (§13.17's places: the real lab on the left, the
+  ideal lab on the right), each with its own optical pass at half the pixels each way (§13.17, O18). They are one
+  screen with two faces, not two screens: one selection, one hand, one view (its zoom and its pan), one set of panels;
+  each face draws its own lab (its view, its scene, its instruments' displays, its refusal). The pointer over either
+  half is the pointer of both: at the same point of each screen, the half it is over drawn with it and the other with
+  a ghost of it. A gesture is made in the half the pointer is over (what it takes is read in that half's lab, as the
+  toggle's shown lab), and its command goes to both (one input, above); a drag keeps the half it began in. The keys
+  act on the half last pointed at, or chosen by the toggle's "real" and "ideal" (each half's corner shows the toggle);
+  "both" again shows the one screen, of the half last pointed at. Under the halves, **where they differ**: the readings
+  of what the two labs hold (each vessel's temperature, pressure, pH, conductivity and, where the level shows what
+  vessels hold, each substance's mass by phase: §13's record readings) that stand a resolution or more apart, the
+  farthest first, each with both values; a level's withheld quantities are not shown. While a pair stands, the
+  notebook's plot shows both labs' points of its columns, the real lab's and the ideal lab's in their colours (both
+  labs keep a notebook: every command to it is given to both). Side by side is the screen's work (a resume point holds
+  it); the pass's rays are the governor's by each half's share of the pixels, as §13.17's. The C API and hosts: the
+  same as §13.17's (`cg_ui_side_screen`: each half's face; this screen's own draw the frame around them, its optics
+  empty).
+- **Experiments that compare them** (Stage 302, `docs/TDD_302_SHADOW_EXPERIMENTS.md`):
+  - **A bench opens as its pair says**: its `shadow`'s `"show"`, "ideal" or "both" (none: the real lab), the screen as
+    the lab opens (a resume point's own after it).
+  - **A report reads both labs**: in an expression (§13.7), `ideal.flask.celsius` is the ideal lab's quantity, as the
+    real lab's is read (none while there is no pair: "has none now", as a quantity not there yet; an item named
+    "ideal" is its own); a notebook function's quantities `ideal.x.y` read the ideal lab's notebook (each call one
+    lab's: mixing them is refused). The lab's view holds the ideal lab's (`LabView::ideal`); the report's picker
+    (§13.11) offers the ideal lab's items after the real lab's, as `ideal.flask`.
+  - **Where the heat went**: a spirit burner's account (§13, A spirit burner), read in each lab; the exhaust's knob
+    H10 (§13.19, §6) lets the ideal flame give the flask its gases' heat.
+  - The experiments: `combustion_ideal`, `freezing_ideal`, `thermometer_ideal` (§13.7's list), each a pair from the
+    start, side by side, its tutorial played by keys alone as any (D30); the experiments they pair are as they were.
 
 ## 14. C API and hosts
 
@@ -7061,7 +7193,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | R1 | Reports are pure functions of state | exact | 7 |
 | L1 | A refused command leaves the lab as it was, apart from the at most one step that takes it to a step boundary | exact | 7 |
 | O1 | Transmittance is within [0, 1]: in the renderer's scene every optical depth is at least 0, every reflectance within [0, 1], every line has a width | exact | 10 |
-| O2 | No wavelength of a pixel (each nanometre from 380 to 780, the spectra's own points; Stage 40) comes out brighter than the brightest of the backdrop, what is drawn on it, the room in front and the room's white, and what the scene's bodies emit there (a glowing solid's or a lamp's light where it is seen, glowing gas's for each pixel of the longest path through it; Stage 22: emission is in the pass) | exact | 10, 22, 40 |
+| O2 | No wavelength of a pixel (each nanometre from 380 to 780, the spectra's own points; Stage 40) comes out brighter than the brightest of the backdrop, what is drawn on it, the room in front and the room's white, and what the scene's bodies emit there (a glowing solid's or a lamp's light where it is seen, glowing gas's for each pixel of the longest path through it, a flame's field's its most column; Stage 22: emission is in the pass; Stage 313: and what each gives off by heat, Planck's law at its temperature or its parts' hottest) | exact | 10, 22, 40, 313 |
 | O3 | Random spectra of every shape (§12.2's test set, 1,500, deterministic) are shown within the eye's threshold: settled, none visible and a mean of at most 0.25; the first frame after a change, at most 1 in 200 visible. It fires on batches of 2 points | tolerance | 10 |
 | O4 | The GPU's settled picture of the optical pass is the truth: wherever a body covers at least a fiftieth of a pixel, no pixel is visibly different (eye metric above 8). It needs a GPU, so it is checked by `make screenshots`, not by the commit gate. (Open: none to twelve pixels a picture of 28,000 to 73,000 are visibly off once settled; `docs/TDD_37_RIGHT.md`, `docs/TDD_42_VIEWER.md`) | tolerance | 10 |
 | O5 | Where every index is 1, refraction changes nothing: each pixel's light is the average of its straight rays, with nothing reflected, at a rim too, where some miss the vessel (Stage 20: until then, its centre's ray, exactly); it fires on water's own index | tolerance (0.002 of the room's white against the truth's rays; 0.0002 against the straight path in the vessel's middle half) | 11, 20 |
@@ -7292,7 +7424,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
-| A balloon is seen only by the light through it; a flame is drawn, not simulated | No sheen on the rubber; the burner is a hot reservoir with no chemistry |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths); a Bunsen puffs at its bore's frequency, but a spirit burner's flame stands still (its solved fluctuation is noise, not a cycle), and where soot and mantle mix as it puffs their hue is off by a few units; a flame that meets a vessel's floor passes through it, unspread |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

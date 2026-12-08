@@ -71,11 +71,10 @@ public:
 	float exposure() const;
 	// A view's change (Stage 42; GAME_SPEC §12.3): the pixels as they stand kept as the anchor (when the view starts
 	// to move); and what each pixel shows carried from the anchor's, made at the view `from`, to the view `now` (each
-	// (scale, x, y, 0)), tracing nothing; `rest`: its state too, as it starts again at the view now.
-	void anchor();
-	// what the room shows at 1x, kept (a view further out than the anchor's shows the rest of the room from it); and
-	// the room's part of the anchor's screen (left, top, right, bottom): what the anchor holds of it
-	void keep_whole();
+	// (scale, x, y, 0)), tracing nothing; `rest`: its state too, as it starts again at the view now. `room`: the room's
+	// part of the screen (left, top, right, bottom). (Stage 330) The anchor, made at `view`, is folded into the room's
+	// picture at 1x: what a view past the anchor's shows where some view showed it (where none has, the bare wall).
+	void anchor(const float view[4], const float room[4]);
 	void resample(const float now[4], const float from[4], const float room[4], bool rest);
 	// What the screen shows: an RGBA8 texture, sRGB-encoded, alpha 0 where no body is.
 	godot::Ref<godot::Texture2DRD> shown() const { return shown_texture_; }
@@ -83,6 +82,8 @@ public:
 private:
 	void release();
 	godot::RID image(godot::RenderingDevice::DataFormat format);
+	// the resample pass over the screen: 0 the view moving, 1 at rest, 2 the anchor folded into the room at 1x (Stage 330)
+	void dispatch_resample(const float now[4], const float from[4], const float room[4], int mode);
 
 	godot::RenderingDevice *rd_ = nullptr;
 	// three passes of one source (GAME_SPEC §12.3): over the whole screen, compiled without the reading by a pixel's
@@ -107,8 +108,9 @@ private:
 		int32_t listed; // (Stage 201) the beams' full pass over the pixels the lean pass left (1), not a rectangle (0)
 		int32_t plain; // (Stage 197) the screen's pass takes the beams' pixels too (their passes still compiling)
 		int32_t apart; // (Stage 221) the full pass puts its corrections to kept beams apart, for the correction pass (1)
-		float phase; // (Stage 233) the animation's phase (cg_optics.phase), and whether it moved since the frame before
-		int32_t phase_moved; // (eight scalars after the vectors: the push constant's size a multiple of 16 bytes)
+		float phase; // (Stage 233) the animation's phase (cg_optics.phase), and whether it moved since the frame before:
+		float phase_step; // (Stage 314) -1 not; else the simulated seconds the frame stands for (cg_optics.phase_span; the
+		// push constant is at its 128 bytes: eight scalars after the vectors)
 	};
 	godot::RID anchor_[4];
 	godot::RID whole_; // what the room showed at 1x, when last seen whole (Stage 42)
@@ -158,6 +160,7 @@ private:
 	float room_level_ = 1.0f;
 	float phase_ = -1.0f; // (Stage 233)
 	int32_t phase_moved_ = 0;
+	float phase_span_ = 0.0f; // (Stage 314)
 	bool groups_ = false; // (Stage 114) whether a body stands in another: the passes compiled with OPTICS_GROUPS
 	std::vector<int32_t> rectangle_groups_; // (Stage 114) each rectangle's: whether its passes run with OPTICS_GROUPS
 	// (Stage 96) the frame's rectangles as the beams' pass reads them (left, top, right, bottom, on the screen), the

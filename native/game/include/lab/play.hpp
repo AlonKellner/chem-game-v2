@@ -22,6 +22,8 @@
 //   "do":     (Stage 42) a lab command, given on the step's first frame (a bench set out as a test sets it)
 //   "zoom":   (Stage 42) the room's view zoomed by this factor about the pointer on each of the step's frames (a
 //             wheel turned: a notch a frame)
+//   "pan":    (Stage 330) [dx, dy]: the room's view moved by so many pixels of the screen on each of the step's frames,
+//             as two fingers drag it (Ui::pan)
 //   "rest":   (Stage 187) true: the step's frames begin once the view is at rest (Ui::view_moving: a zoom's last
 //             notch VIEW_QUIET_MS of the clock before); the frames until then are given, unmarked, the pointer still
 //             (no more than WAIT_MOST of them)
@@ -97,6 +99,7 @@ private:
 		std::string mark;
 		std::string command, shot, typed;
 		float zoom = 0.0f;
+		float pan_x = 0.0f, pan_y = 0.0f; // (Stage 330) the view moved by these screen pixels each frame
 		bool rest = false;
 		int key = -1; // (Stage 262) a Ui::Key, -1 for none; with `space` a space typed
 		bool space = false;

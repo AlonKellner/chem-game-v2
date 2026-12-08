@@ -563,7 +563,8 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 	// alum's dish as its play left it (Stage 175): 31 uL of a film at 19.995 mol/kg, the edge of the activity model's
 	// range, where each reaction that would strengthen it stands with an affinity the edge holds. Its hydroxide's
 	// dissolution had 13 quanta of hydrogen ion to go with, four of extent, at 21 kJ/mol: the check asked the direction
-	// spent after four quanta, found one quantum of the ion left and an affinity still, and named it.
+	// spent after four quanta, found one quantum of the ion left and an affinity still, and named it. (Stage 297) The
+	// film is the tables' before potassium sulfate and its acid salt: with them it crystallizes off the edge
 	const struct {
 		const char *id;
 		int64_t quanta;
@@ -582,13 +583,20 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 	b.set_temperature(cell, 292.8404);
 	auto world = b.build();
 	REQUIRE(world.has_value());
-	Simulation sim(std::move(*world), shipped_reactions());
+	std::vector<Reaction> reactions;
+	for (const Reaction &r : shipped_reactions()) {
+		if (r.id() != "potassium_sulfate_crystallization" && r.id() != "potassium_bisulfate_crystallization") {
+			reactions.push_back(r);
+		}
+	}
+	Simulation sim(std::move(*world), std::move(reactions));
 	const StepTrace honest = sim.step();
 	const std::vector<Reaction> equilibria = sim.equilibria();
 	const auto acid = static_cast<size_t>(table.find("hydrogen_ion").index), bisulfate = static_cast<size_t>(table.find("hydrogen_sulfate_ion").index),
 			   sulfate = static_cast<size_t>(table.find("sulfate_ion").index);
 	const int64_t slack = table.species_count() + 1;
-	REQUIRE(honest.after.cells[0].amount[acid] > 0);
+	// (Stage 321) with Pitzer's mixing terms the film's acid goes to its bisulfate whole (psi of H+, K+ and SO4 2-, at
+	// these molalities, raises the ion's ln gamma by some 16): none is left, and the honest step is still not named
 	REQUIRE(honest.after.cells[0].amount[acid] < 3 * slack); // (its dissolution's extent left: within the slack)
 	CHECK_FALSE(has(check_all(table, honest, equilibria), "P1"));
 	{
