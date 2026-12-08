@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 344; worked answers)
+
+- `docs/TDD_344_WORKED_ANSWERS.md` (GAME_SPEC §13.7 A report's answer; the roadmap's T-KNOB-4, R-KNOB-5). The
+  quantitative tutorials work their answers out of the student's own notebook, so each reason's share can be measured
+  in them. A behaviour change in 17 tutorials' records, approved by the user ahead.
+  - **The notebook's functions**: a curve's axis may be `time`, `ln(q)` or `inv(q)`; `slope`, `intercept`,
+    `x_start`, `x_above` and `x_below` (each in an optional window of x), `rebound(q)` (a supercooled liquid's
+    freezing point), `held(q, d)` (a plateau after warming).
+  - **Answers** in `freezing_point`, `boiling_point`, `heating_curve`, `vapour`, `charles`, `electroplating`,
+    `battery`, `thermometer`, `mixtures`, `copper_cycle`, `crystal_violet`, `peroxide` and `iodine_clock`, their play
+    as it was.
+  - **Records and a report** in `calorimeter` (the water made, the heat of neutralisation; each pour from the
+    cylinder waits until it is drained), `titration` (the base run in, the acid's concentration), `solution_heat`
+    (each salt's heat of solution) and `neutralisation` (the heat of neutralisation).
+  - Three tolerances widened where the student's own method misses by more: `freezing_point`'s constant (0.3; the
+    jump from deep supercooling freezes a tenth of the water at once), `boiling_point`'s (0.12; lower flames by keys),
+    `solution_heat`'s (35 %; the beaker's glass).
+  - The 17 tutorials' golden records and times made again; their shares measured.
+
 ## Unreleased (2026-12-08, Stage 332; each reason's share)
 
 - `docs/TDD_332_SHARES.md` (GAME_SPEC §13.7 Each reason's share, §13.20, §18 D34; the roadmap's T-KNOB-4, R-KNOB-5).
