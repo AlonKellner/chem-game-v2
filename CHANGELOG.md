@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 300; the shadow lab, part 1: the pair and the toggle)
+## 0.303.1 (2026-12-08, Stage 300; the shadow lab, part 1: the pair and the toggle)
 
 - `docs/TDD_300_SHADOW_LAB.md` (GAME_SPEC §13.20, §18 D32; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). A lab may be a
   pair: the real lab and its ideal lab, the same lab with a preset's knobs off. A lab that is no pair behaves as
