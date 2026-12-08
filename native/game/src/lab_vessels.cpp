@@ -13,6 +13,7 @@ auto Lab::Impl::set_outlets() -> void {
 			if (g != nullptr && x.pours_into < 0 && x.owed_m3 != 0.0) {
 				// (Stage 174) nothing stands under its tip: no drop hangs there (it is in it still; what has left it is aloft)
 				x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
+				x.owed_began = -1;
 			}
 			continue;
 		}

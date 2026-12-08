@@ -125,6 +125,24 @@ struct ItemView {
 	};
 	std::vector<Aloft> aloft;
 	int lands_into = -1;
+	// (Stage 264, GAME_SPEC §11 Over the brim) What ran over its brim and is on its outside: each length as the air's are
+	// (`began_s`, `ended_s` since its first and last bit went over, `falls_s` its run down the wall) with its rivulet's
+	// half-width and its middle's depth on an upright wall (cm); `coat_stop_cm` where its rivulet ends over its base (a
+	// bath's liquid; below 0: its foot); `liquid_over_ml` what stands over its brim; held up, its foot's fall to the bench
+	// (`foot_lift_cm`, below 0: none) and what is in the air under it (`foot_aloft`).
+	// (the user, 2026-12-07) Each runs at one speed all its way (its share of `falls_s` its share of the way), at one
+	// width; `drop`: a bead, what gathered over the brim let go at once (its `ml` its volume); `coat_hangs_ml` what
+	// gathers over the brim toward the next; (2026-12-08) `coat_hangs_along` its way round the brim toward where it leaves,
+	// 0 (where it began, the brim's front) to 1 (the rivulet's way, on the right); `coat_half_cm`, `coat_deep_cm` its
+	// rivulet's at the brim's rate, a mean over its last quarter second (what it is drawn about: no length's own).
+	struct Coat {
+		double ml = 0.0, began_s = 0.0, ended_s = 0.0, falls_s = 0.0;
+		double half_cm = 0.0, deep_cm = 0.0;
+		bool drop = false;
+	};
+	std::vector<Coat> coat;
+	double coat_stop_cm = -1.0, liquid_over_ml = 0.0, foot_lift_cm = -1.0, coat_hangs_ml = 0.0, coat_hangs_along = 0.0, coat_half_cm = 0.0, coat_deep_cm = 0.0;
+	std::vector<Aloft> foot_aloft;
 	bool condenser = false; // a vessel with a coolant
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): its kinetic energy and the most it can hold, J; its

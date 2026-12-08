@@ -343,9 +343,21 @@ Record<Item> make_item_record() {
 	// the air saves as before
 	f.push_back(some<Item>("air", { num<Item>("owed", ITEM(owed_m3)).always().req(), list<Item>("aloft", ITEM(aloft), aloft_record).always().req(),
 										ref<Item>("cell", ITEM(aloft_cell)).always().req(), ref<Item>("exits", ITEM(exits)).always().req(), ref<Item>("lands", ITEM(lands)).always().req(),
-										whole<Item>("into", ITEM(lands_into)).always().req() })
+										whole<Item>("into", ITEM(lands_into)).always().req(),
+										whole<Item>("owed_began", ITEM(owed_began)).since(264) }) // (Stage 264: a lip's drop's way's start; written while one gathers)
 			.when([](const Item &x) { return x.owed_m3 != 0.0 || !x.aloft.empty() || x.aloft_cell.index >= 0; })
 			.since(174));
+	// (Stage 264, GAME_SPEC §11 Over the brim) what ran over its brim: its coat, what is on its wall, its drain to where it
+	// ends, and, held up, its foot's air: a lab in which nothing came to a brim saves as before
+	f.push_back(some<Item>("coat", { ref<Item>("cell", ITEM(coat)).always().req(), list<Item>("runs", ITEM(coat_runs), aloft_record).always().req(),
+										 num<Item>("owed", ITEM(coat_owed_m3)).always().req(), num<Item>("rate", ITEM(coat_rate)).always().req(),
+										 ref<Item>("lands", ITEM(coat_lands)).always().req(), num<Item>("foot_owed", IN(foot.owed_m3)).always().req(),
+										 list<Item>("foot_aloft", IN(foot.aloft), aloft_record).always().req(), ref<Item>("foot_cell", IN(foot.aloft_cell)).always().req(),
+										 ref<Item>("foot_exits", IN(foot.exits)).always().req(), ref<Item>("foot_lands", IN(foot.lands)).always().req(),
+										 whole<Item>("foot_into", IN(foot.lands_into)).always().req(),
+										 whole<Item>("owed_began", ITEM(coat_owed_began)), whole<Item>("foot_owed_began", IN(foot.owed_began)) })
+			.when([](const Item &x) { return x.coat.index >= 0; })
+			.since(264));
 	f.push_back(knobs_field<Item>().since(269)); // (Stage 269, GAME_SPEC §13.19) its own knobs: an item with none saves as before
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "walls_knobs" }, "its wall's knobs as its walls were last worked out at (Stage 271): worked out again at a loaded lab's first step"));
@@ -355,6 +367,9 @@ Record<Item> make_item_record() {
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
 	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
+	f.push_back(derived<Item>({ "foot.aired", "foot.drips_m3_s", "foot.streams_m3_s", "foot.drop_for", "foot.drop_m3", "foot.jets_m3_s", "foot.drop_rim_cm", "foot.drop_share" },
+		"what a coat's foot does and what a drop of it is, worked out again at each step (Stage 264)"));
+	f.push_back(derived<Item>({ "coat_hangs_along" }, "a brim's drop's way round it, as the screen draws it: worked out again at each step (Stage 264)"));
 	f.push_back(derived<Item>({ "stem_faces", "stem_found" }, "a thermometer's stem's edges, found again from the world's at its first step (Stage 100)"));
 	return Record<Item>("item", std::move(f));
 }
@@ -502,6 +517,7 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(truth<C>("reservoir", META(reservoir)).always().req());
 	f.push_back(truth<C>("gravity", META(gravity)).since(94));
 	f.push_back(truth<C>("passing", META(passing)).since(174)); // (Stage 174: the air of a pour)
+	f.push_back(whole<C>("spill_to", META(spill_to)).when([](const C &c) { return c.meta.spill_to >= 0; }).since(264)); // (Stage 264: its vessel's coat)
 	f.push_back(truth<C>("surface", META(surface)).since(100));
 	f.push_back(num<C>("reservoir_temperature", META(reservoir_temperature)).always().req());
 	f.push_back(truth<C>("rigid", META(rigid)).always().req());
@@ -597,6 +613,7 @@ Record<SavedCell> make_cell_record() {
 	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
+	f.push_back(derived<C>({ "meta.brim" }, "what a vessel's liquid may stand over its brim: set by the lab before each step from the liquid it holds (Stage 264)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
 	f.push_back(derived<C>({ "meta.height" }, "a floor's height, set by the lab from where its vessel stands (Stage 94)"));
 	return Record<C>("cell", std::move(f));

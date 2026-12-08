@@ -3,6 +3,8 @@
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 
+#include "lab/drops.hpp"
+#include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
 
 #include <atomic>
@@ -255,6 +257,67 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 		v.leaving = cell_layer(item.pours_into >= 0 && !item.inverted ? item.cell : lowest_cell(item));
 	}
 	v.lands_into = item.lands_into;
+	// (Stage 264) what ran over its brim: on its wall, over its brim, under its foot
+	if (item.coat.index >= 0) {
+		const CellState &coat = world().snapshot_cell(item.coat);
+		const drops::Liquid of = drops::of(table, coat, kelvin(item.coat));
+		const rivulet::Liquid riv = rivulet::of(of.density, of.viscosity, surface::of(table, coat, kelvin(item.coat)).dry_cos);
+		const CoatEnd end = coat_end(static_cast<size_t>(&item - items.data()));
+		const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
+		const std::vector<rivulet::Place> way = g != nullptr ? rivulet::down(*g, end.stop_cm) : std::vector<rivulet::Place>{};
+		const rivulet::Along along = rivulet::along(way);
+		for (const Item::Aloft &a : item.coat_runs) {
+			ItemView::Coat c;
+			c.ml = a.all_m3 * 1e6;
+			c.began_s = static_cast<double>(world().ticks() - a.began) / TICKS_PER_SECOND;
+			c.ended_s = static_cast<double>(world().ticks() - a.ended) / TICKS_PER_SECOND;
+			c.falls_s = static_cast<double>(a.falls) / TICKS_PER_SECOND;
+			c.drop = a.drop;
+			// its width the law's at the way's mean slope, and its middle's depth what carries its rate at the speed it
+			// runs at (a parabola's section, (4/3) half-width x middle depth)
+			const double half = rivulet::half_width(riv, a.cm_s, along.sin_alpha, along.most), fast = rivulet::run_speed(riv, way, a.cm_s);
+			c.half_cm = 100.0 * half;
+			c.deep_cm = half > 0.0 && fast > 0.0 ? 100.0 * 0.75 * a.cm_s / (half * fast) : 0.0;
+			v.coat.push_back(c);
+		}
+		// (the user's look, 2026-12-08: the rivulet flickered as the flow changed) its width and depth at its brim's rate,
+		// a mean over the last COAT_RATE_S, lifted toward its newest length's where that is more, the more the younger it
+		// is (to nothing as it is COAT_RATE_S old, as the mean has caught it up): what it is drawn about, which falls a
+		// little a step as a pour slows and rises with a rising one as its lengths begin (a mean alone lagged a pour's
+		// start, and drew its newest lengths wider than its way had room for: they were not drawn)
+		{
+			double rate = item.coat_rate;
+			if (!item.coat_runs.empty() && !item.coat_runs.back().drop) {
+				const Air::Aloft &newest = item.coat_runs.back();
+				const double age = static_cast<double>(world().ticks() - newest.began) / TICKS_PER_SECOND;
+				rate += std::max(1.0 - age / COAT_RATE_S, 0.0) * std::max(newest.cm_s - rate, 0.0);
+			}
+			const double half = rivulet::half_width(riv, rate, along.sin_alpha, along.most), fast = rivulet::run_speed(riv, way, rate);
+			v.coat_half_cm = 100.0 * half;
+			v.coat_deep_cm = half > 0.0 && fast > 0.0 ? 100.0 * 0.75 * rate / (half * fast) : 0.0;
+		}
+		v.coat_hangs_ml = item.coat_owed_m3 * 1e6;
+		v.coat_hangs_along = item.coat_hangs_along;
+		v.coat_stop_cm = end.stop_cm;
+		v.foot_lift_cm = end.lift_cm;
+		for (const Item::Aloft &a : item.foot.aloft) {
+			ItemView::Aloft out;
+			out.ml = a.all_m3 * 1e6;
+			out.began_s = static_cast<double>(world().ticks() - a.began) / TICKS_PER_SECOND;
+			out.ended_s = static_cast<double>(world().ticks() - a.ended) / TICKS_PER_SECOND;
+			out.falls_s = static_cast<double>(a.falls) / TICKS_PER_SECOND;
+			out.open = a.open;
+			out.drop = a.drop;
+			out.cm_s = a.cm_s;
+			out.made.liquid_ml = a.m3 * 1e6;
+			v.foot_aloft.push_back(out);
+		}
+	}
+	if (item.kind == Kind::Vessel && item.cell.index >= 0 && world().meta(item.cell).brim > 0.0) {
+		const CellMeta &meta = world().meta(item.cell);
+		const Fill f = fill(item);
+		v.liquid_over_ml = f.defined ? std::max(f.condensed - (meta.column_volume > 0.0 ? meta.column_volume : meta.volume), 0.0) * 1e6 : 0.0;
+	}
 	if (item.pours_into >= 0 && item.inverted) {
 		v.pours_ml_s = item.streams_m3_s * 1e6; // (what its mouth let go as a stream in the last step)
 	}
