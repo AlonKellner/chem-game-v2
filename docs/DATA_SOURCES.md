@@ -2405,17 +2405,19 @@ open and blue from half open, as a Bunsen is. They are not a soot model: TDD 313
 
 **Its light (calibrated).** Each channel's light a unit of its column is calibrated to the cone it replaced (Stage 82:
 12 px wide by 12 + 30 valve px tall at 11.75 px/cm, a spirit burner's 7 by 34; `match`), by luminance against that
-cone's emitters. At the reference (wide open; a spirit burner's full burning), its mantle's light is the cone's blue.
-A Bunsen's inner cone adds as much again. Its soot's light is the cone's soot at its sootiest (a Bunsen's at 5 % open,
-a spirit burner's 15 % of its light), and its hot gas's long-wave is the cone's. The emitters `flame_mantle` and
-`flame_soot` (`data/optics/media.json`) are calibrated as the other flame emitters are. Held by `flame: each channel's
-light is the cone's it replaced: ...`.
+cone's emitters and by what is bright of each: the 95th percentile of its columns on the grid against the cone's
+chords on the same grid. At the reference (wide open; a spirit burner's full burning), its mantle is as bright as the
+cone's blue, and a Bunsen's inner cone 1.5 times that (`inner_light`). Its soot is as bright as the cone's soot at its
+sootiest (a Bunsen's at 5 % open, a spirit burner's 15 % of its light). Its hot gas's long-wave is as bright as the cone's.
+The 95th percentile, not the most: the mantle's brightest cell, at the bore's rim, would leave the rest of it unseen.
+The emitters `flame_mantle` and `flame_soot` (`data/optics/media.json`) are calibrated as the other flame emitters are.
+Held by `flame: each channel's light is the cone's it replaced: ...`.
 
 **Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
 of Burke and Schumann's temperature 0.01 of its rise, a coflow of 0.02 m/s, the expansion off in its top fifth, a
 step 1.5 cells of its fastest flow, settled 0.3 s, averaged 0.4 s. The Bunsen: a 10 mm bore, 600 mL/min of methane
 wide open (a fifth of it at its least), primary air 0.85 of the stoichiometric wide open, its inner cone's shell
-0.3 mm, drawn at 0.45 of its size (GAME_SPEC §20). Each ladder's rungs.
+0.3 mm, drawn at its true size. Each ladder's rungs.
 
 ## A liquid's end in glass (Stage 100)
 

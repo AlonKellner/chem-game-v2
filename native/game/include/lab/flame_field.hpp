@@ -60,11 +60,11 @@ struct Field {
 };
 Field at(const Kind &k, double param);
 
-// How a burner's flame is drawn (data/flame.json "field"): at `drawn` of its true size (a Bunsen's under its gauze,
-// GAME_SPEC §20), each channel's light an emitter's (`emitter`, none for the hot gas) times `light` pixels of path a
-// unit of its column a metre (its column's metres the pixels'), calibrated to Stage 82's cone: at the ladder's
-// reference its mantle's luminance as the cone's blue was (a Bunsen's inner cone a share of that more), its soot's
-// at the sootiest it was (a Bunsen's at `soot_at`, a spirit's at its reference), its hot gas's long-wave as the cone's
+// How a burner's flame is drawn (data/flame.json "field"): at `drawn` of its true size, each channel's light an
+// emitter's (`emitter`, none for the hot gas) times `light` pixels of path a unit of its column a metre (its column's
+// metres the pixels'), calibrated to Stage 82's cone by luminance: its brightest line of sight as bright as the cone's
+// (across its base) at the ladder's reference (a Bunsen's inner cone `inner_light` of that), its soot's at the
+// sootiest the cone was (a Bunsen's at `soot_at`, a spirit's at its reference); its hot gas's long-wave the cone's
 struct Look {
 	double drawn = 1.0;
 	std::array<double, CHANNELS> light{};

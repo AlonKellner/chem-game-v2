@@ -72,13 +72,15 @@ step), which no digest reads. The picture changes where a flame is.
 - **Long-wave**: the mantle body reads the hot-gas channel with `flame_blue`'s grey gas (`field_lwir_row`, times
   `field_lwir_factor`), and the soot body its soot with `flame_soot`'s.
 - **The calibration** (`flame_field::look`): each channel's light, by luminance against the cone it replaced (Stage
-  82's `match`):
-  - at the ladder's reference, the mantle's light is the cone's blue;
-  - a Bunsen's inner cone adds as much again;
-  - the soot's is the cone's soot at its sootiest;
-  - the hot gas's long-wave is the cone's.
-- **Size**: the spirit burner's flame at its true size; the Bunsen's at 0.45 of it, so that it stands under its gauze
-  as the cone did (GAME_SPEC §20). `flame_rect` is the field's box, so `flame:` and a hand's hit follow it.
+  82's `match`), and by what is bright of it: the 95th percentile of its columns on the grid against the cone's chords
+  on the same grid. So it does not depend on the size it is drawn at.
+  - at the ladder's reference, the mantle is as bright as the cone's blue;
+  - a Bunsen's inner cone is 1.5 times that;
+  - the soot is as bright as the cone's soot at its sootiest;
+  - the hot gas's long-wave is as bright as the cone's (the thermal camera reads a pixel's).
+- **Size**: every flame at its true size. `flame_rect` is the field's box, so `flame:` and a hand's hit follow it. A
+  Bunsen's flame wide open is some 5 cm of light and 8 cm of box. Its visible part ends just under a tripod's gauze,
+  and its faint top passes through what stands there (Stage 320 spreads it).
 - **The flat tier**: each channel's outline, where its column passes a sixth of its most, in its emitter's colour
   with the metals' light added (so a flame test shows flat too). The mantle is drawn translucent under the rest.
 - **The spirit burner's parameter** is rounded to 0.5 % of its wick's rate: a step's burning moves by less, and a
@@ -94,8 +96,11 @@ step), which no digest reads. The picture changes where a flame is.
 - **Soot as first calibrated** (forming from 1350 K, past phi 2) left a Bunsen blue from a third open. The rich side
   of Burke and Schumann's temperature falls to the cold stream's, which leaves a partly premixed stream's rich core
   cold. From 1100 K and past phi 1.8, a Bunsen is yellow closed, yellow-tipped a third open and blue from half open.
-- **The mantle at 0.4 of the cone's blue** (the inner cone taking the rest) was all but invisible on the room's wall
-  at half open. It now carries the cone's whole blue, and the inner cone adds to it.
+- **Calibrated by its totals** (each channel's light summed over its box, the cone's), the mantle was all but
+  invisible on the room's wall at half open. At first the flame was drawn at 0.45 of its size. On the GPU at the
+  whole bench's view a Bunsen's flame was then a sliver some 2 px wide, so the flames are drawn at their true size.
+  The totals then spread the same light over five times the area, so the calibration is by what is bright instead.
+  Its most is one cell at the bore's rim (calibrated by it, the mantle vanished); its 95th percentile is not.
 - **A long-wave row must name an emitter** (`chem_datagen`): soot's own emitter `flame_soot` (the bands of
   `flame_sooty`), whose long-wave row is its soot without the gas.
 - **The scene stands while the view moves** (`view_moving`): a test that zooms must let the view settle before it
@@ -139,4 +144,4 @@ step), which no digest reads. The picture changes where a flame is.
 | 3 | The screen: the flame's bodies, its box, the spirit burner's burning; the flat tier's outlines | done |
 | 4 | Gates: Roper, Cetegen and Ahmed, methane's flame speed, the wick; the sweep; the calibration; soot by heat | done |
 | 5 | Docs: GAME_SPEC §12.5, §20; DATA_SOURCES; sources.json; ARCHITECTURE; roadmap rows (and 319, 320) | done |
-| 6 | The commit gate, the GPU's pictures and cost, the golden records; the user's look | in progress |
+| 6 | The commit gate, the GPU's pictures (O4: the same visible pixels as main's, TDD 294's shots, none in a flame) and cost, the golden records; the user's look | in progress |

@@ -121,24 +121,45 @@ TEST_CASE("flame: a parameter's sweep in small steps is a smooth change of each 
 			}
 			const double biggest = *std::max_element(steps.begin(), steps.end());
 			MESSAGE(k.name << " channel " << c << ": the biggest step " << biggest / std::max(most, 1e-30) << " of its most");
-			CHECK(biggest < 0.02 * most); // (a four-hundredth of the ladder a step: none over a fiftieth of its most)
+			CHECK(biggest <= 0.02 * most); // (a four-hundredth of the ladder a step: none over a fiftieth of its most)
 		}
 	}
 }
 
-TEST_CASE("flame: each channel's light is the cone's it replaced: at the reference its mantle's luminance the cone's blue, its soot's the cone's at its sootiest (Stage 313)") {
+TEST_CASE("flame: each channel's light is the cone's it replaced: what is bright of its mantle the cone's blue, of its soot the cone's at its sootiest, of its hot gas the cone's long-wave (Stage 313)") {
+	// what is bright of a grid: its 95th percentile
+	const auto bright = [](std::vector<double> v) {
+		std::sort(v.begin(), v.end());
+		return v[static_cast<size_t>(0.95 * static_cast<double>(v.size() - 1))];
+	};
 	for (const char *name : { "bunsen", "spirit" }) {
 		const ff::Look &look = ff::look(name);
 		const ff::Kind &k = *ff::kind(name);
-		const auto summed = [&](double param, int c) {
+		const auto shown = [&](double param, int c) { // (its columns as drawn, pixels of path a metre's)
 			const ff::Field f = ff::at(k, param);
-			return f.total(c) * 2.0 * f.half_width_m * f.height_m * std::pow(look.drawn, 3.0) * look.light[static_cast<size_t>(c)];
+			std::vector<double> v;
+			for (int z = 0; z < ff::GRID_Z; ++z) {
+				for (int x = 0; x < ff::GRID_X; ++x) {
+					v.push_back(f.at(x, z, c) * look.drawn * look.light[static_cast<size_t>(c)]);
+				}
+			}
+			return bright(v);
 		};
-		const double v = ff::cone_volume_m3(name, 1.0), soot = ff::cone_soot_share(name, 1.0);
-		CHECK(summed(1.0, ff::MANTLE) * luminance(look.emitter[ff::MANTLE]) == doctest::Approx((1.0 - soot) * v * luminance("flame_blue")).epsilon(1e-6));
-		CHECK(summed(1.0, ff::HOT) == doctest::Approx(v).epsilon(1e-6));
+		// the cone's chords on the same grid: its radius from its volume and its height at nought and wide open
+		const double v0 = ff::cone_volume_m3(name, 0.0);
+		const double h0 = std::string(name) == "bunsen" ? 0.01021 : 0.02894, radius = std::sqrt(3.0 * v0 / (PI * h0));
+		std::vector<double> chords;
+		for (int z = 0; z < ff::GRID_Z; ++z) {
+			for (int x = 0; x < ff::GRID_X; ++x) {
+				const double reach = radius * (1.0 - (z + 0.5) / ff::GRID_Z), from = (x + 0.5) / ff::GRID_X * radius;
+				chords.push_back(2.0 * std::sqrt(std::max(reach * reach - from * from, 0.0)));
+			}
+		}
+		const double cone = bright(chords), soot = ff::cone_soot_share(name, 1.0);
+		CHECK(shown(1.0, ff::MANTLE) * luminance(look.emitter[ff::MANTLE]) == doctest::Approx((1.0 - soot) * cone * luminance("flame_blue")).epsilon(1e-6));
 		const double sootiest = std::string(name) == "bunsen" ? 0.05 : 1.0;
-		CHECK(summed(sootiest, ff::SOOT) * luminance(look.emitter[ff::SOOT]) == doctest::Approx(ff::cone_soot_share(name, sootiest) * ff::cone_volume_m3(name, sootiest) * luminance("flame_sooty")).epsilon(1e-6));
+		CHECK(shown(sootiest, ff::SOOT) * luminance(look.emitter[ff::SOOT]) == doctest::Approx(ff::cone_soot_share(name, sootiest) * cone * luminance("flame_sooty")).epsilon(1e-6));
+		CHECK(shown(1.0, ff::HOT) == doctest::Approx(cone).epsilon(1e-6));
 	}
 }
 

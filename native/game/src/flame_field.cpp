@@ -890,21 +890,40 @@ const Look &look(const std::string &name) {
 	l.emitter = { names[0].c_str(), names[1].c_str(), names[2].c_str(), nullptr };
 	const Kind *k = kind(name);
 	if (k != nullptr && !k->rungs.empty()) {
-		// each channel's column summed over its box (m^3 times its unit), at the size it is drawn
-		const double d3 = m.drawn * m.drawn * m.drawn;
-		const auto summed = [&](double param, int c) {
-			const Field f = at(*k, param);
-			return f.total(c) * 2.0 * f.half_width_m * f.height_m * d3;
+		// what is bright of each channel's columns (m times its unit, a line of sight's), at the size it is drawn
+		// (a 95th percentile of the grid's columns: what is bright of it, not one cell)
+		const auto bright = [](std::vector<double> v) {
+			std::sort(v.begin(), v.end());
+			return v.empty() ? 0.0 : v[static_cast<size_t>(0.95 * static_cast<double>(v.size() - 1))];
 		};
+		const auto most = [&](double param, int c) {
+			const Field f = at(*k, param);
+			std::vector<double> v;
+			for (int z = 0; z < GRID_Z; ++z) {
+				for (int x = 0; x < GRID_X; ++x) {
+					v.push_back(f.at(x, z, c));
+				}
+			}
+			return bright(v) * m.drawn;
+		};
+		// the cone's on the same grid over its own box: its chord, its apex at the top, its base at the bottom
+		std::vector<double> chords;
+		for (int z = 0; z < GRID_Z; ++z) {
+			for (int x = 0; x < GRID_X; ++x) {
+				const double reach = m.radius * (1.0 - (z + 0.5) / GRID_Z), from = (x + 0.5) / GRID_X * m.radius;
+				chords.push_back(2.0 * std::sqrt(std::max(reach * reach - from * from, 0.0)));
+			}
+		}
 		// (each against the cone's light by luminance: its blue the inner cone's and the mantle's, its soot the soot's)
 		const auto ratio = [&](size_t was, size_t now) { return luminance(names[was].c_str()) / std::max(luminance(names[now].c_str()), 1e-30); };
-		const double v = cone_volume_m3(name, m.reference);
+		// (the cone's bright lines of sight)
+		const double across = bright(chords);
 		const double soot_param = m.soot_at >= 0.0 ? m.soot_at : m.reference;
 		const auto put = [&](int c, double want, double have) { l.light[static_cast<size_t>(c)] = have > 0.0 ? want / have : 0.0; };
-		put(INNER, m.inner_light * (1.0 - cone_soot_share(name, m.reference)) * v * ratio(4, 0), summed(m.reference, INNER));
-		put(MANTLE, (1.0 - cone_soot_share(name, m.reference)) * v * ratio(4, 1), summed(m.reference, MANTLE));
-		put(SOOT, cone_soot_share(name, soot_param) * cone_volume_m3(name, soot_param) * ratio(3, 2), summed(soot_param, SOOT));
-		put(HOT, v, summed(m.reference, HOT));
+		put(MANTLE, (1.0 - cone_soot_share(name, m.reference)) * across * ratio(4, 1), most(m.reference, MANTLE));
+		put(INNER, m.inner_light * (1.0 - cone_soot_share(name, m.reference)) * across * ratio(4, 0), most(m.reference, INNER));
+		put(SOOT, cone_soot_share(name, soot_param) * across * ratio(3, 2), most(soot_param, SOOT));
+		put(HOT, across, most(m.reference, HOT));
 	}
 	return made.emplace(name, l).first->second;
 }
