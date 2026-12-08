@@ -18,6 +18,28 @@
       table's.
     - `freezing_ideal`: the real water supercools; the ideal water freezes at 0 C.
     - `thermometer_ideal`: 10 s in 60 C water, 49 C real against 59.8 C ideal.
+## 0.330.3 (2026-12-08, Stage 310; a parted experiment's points made again on the train where a merge moved them)
+
+- `docs/TDD_310_POINTS_ON_THE_TRAIN.md`. Tooling alone: every digest, record and session as it was.
+  - **Points on the train.** After a branch's merge on the train (and in a pre-land), an experiment played in parts
+    whose points no side holds with the merged lab is checked by its parts on the train's build, side by side (alum:
+    103 s); where a part does not hold, its golden record and points are made again (within its readings'
+    resolutions; else the branch is left out, "records") and its pace parts, committed on the branch's merge.
+  - Measured: the one failed train of 2026-12-08 (Stages 300, 299, 297) failed on 299's alum points made before
+    297's tables; of the 9 merges since the points landed, 5 would have been checked, that one made again.
+
+## 0.330.2 (2026-12-08, Stage 308; CI's gates cut, queued and cached for what they run)
+
+- `docs/TDD_308_CI_SHAPE.md`. Tooling only: every digest, record and session as it was.
+  - **A land's full gate on main no longer waits for the sanitizers of the land before it** (`main.yml`: a queue
+    each).
+  - **Main's compiler caches saved once in four hours a tree**, not at every land, and not again by the probe and the
+    smoke (some 8 GB of the repo's 10 GB a land): a branch's gate state is kept.
+  - **On CI a full gate takes a commit gate's pass** (the same key: the same sampling and image): a stage's pushes pay
+    its land's gate ahead.
+  - **CI's plan by an entry's median seconds there**, three cores a runner, up to twelve shards of 300 s (its shards
+    ran 1.6-3.1 times their plan, unevenly); `alum_lab.4` and alum's person run left to main's gate.
+
 ## 0.330.1 (2026-12-08, Stage 307; a small train gated on this Mac)
 
 - `docs/TDD_307_LOCAL_LANDS.md`. Tooling only: every digest, record and session as it was.

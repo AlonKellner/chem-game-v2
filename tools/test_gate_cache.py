@@ -160,6 +160,41 @@ none = gate_cache.estimate(types.SimpleNamespace(build="/x/build-core", listing=
                                                  costs_for=lambda kind: cost), 4, 8, 4)
 check("estimate: nothing to run, nothing to wait for", none["entries"] == 0 and none["here_s"] == 0 and none["ci_shards"] == 0)
 
+# (Stage 308) a merge run takes a commit-level pass where both run alike (GATE_ANY_LEVEL, CI), else only a merge one
+saved_level, saved_any = gate_cache.LEVEL, gate_cache.ANY_LEVEL
+try:
+    cache = {"ctest:build-core:a": ["k1"], "merge|ctest:build-core:b": ["k2"]}
+    gate_cache.LEVEL, gate_cache.ANY_LEVEL = "merge", False
+    check("a merge run: a commit-level pass not taken", not gate_cache.passed(cache, "ctest:build-core:a", "k1"))
+    check("a merge run: a merge-level pass taken", gate_cache.passed(cache, "ctest:build-core:b", "k2"))
+    gate_cache.ANY_LEVEL = True
+    check("a merge run on CI: a commit-level pass taken", gate_cache.passed(cache, "ctest:build-core:a", "k1"))
+    check("a merge run on CI: another key not", not gate_cache.passed(cache, "ctest:build-core:a", "k9"))
+    gate_cache.LEVEL = "commit"
+    check("a commit run: its own level's pass", gate_cache.passed(cache, "ctest:build-core:a", "k1"))
+finally:
+    gate_cache.LEVEL, gate_cache.ANY_LEVEL = saved_level, saved_any
+# (Stage 308) CI's plan by an entry's median recent seconds (GATE_PLAN_COST=median), its quietest otherwise
+import types
+saved_hist = gate_cache.history_path
+saved_plan = os.environ.pop("GATE_PLAN_COST", None)  # (CI's gate.yml sets it: the default's case without it)
+with tempfile.TemporaryDirectory() as h:
+    json_ = __import__("json")
+    json_.dump({"a": [10.0, 50.0, 60.0], "b": [5.0]}, open(os.path.join(h, "hist.json"), "w"))
+    gate_cache.history_path = lambda kind: os.path.join(h, "hist.json")
+    try:
+        check("median costs: each entry's median", gate_cache.median_costs("build-core") == {"a": 50.0, "b": 5.0})
+        planned = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "b"}]},
+                                        run=["a", "b"], ident={"a": "a", "b": "b"}, costs_for=lambda k: {"a": 10.0, "b": 5.0})
+        check("the plan: the quietest by default", gate_cache.plan_costs(planned, "build-core")["a"] == 10.0)
+        os.environ["GATE_PLAN_COST"] = "median"
+        check("the plan on CI: the median", gate_cache.plan_costs(planned, "build-core")["a"] == 50.0)
+    finally:
+        os.environ.pop("GATE_PLAN_COST", None)
+        if saved_plan is not None:
+            os.environ["GATE_PLAN_COST"] = saved_plan
+        gate_cache.history_path = saved_hist
+
 with tempfile.TemporaryDirectory() as home:
     saved = gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL
     gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "gate_cache.json"), os.path.join(home, "costs")
