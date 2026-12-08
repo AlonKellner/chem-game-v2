@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 296; a land's waiter hears its outcome)
+## 0.296.0 (2026-12-08, Stage 296; a land's waiter hears its outcome)
 
 - `docs/TDD_296_LAND_WAITER.md`. Tooling only: every digest, record and session as it was.
   - **`make land` returns once its branch lands.** The refresh after a land forgot the landed branch's record before
