@@ -781,3 +781,48 @@ TEST_CASE("view: zoomed, a bar is where the view puts its ends: a tripod's legs 
 	REQUIRE(y1 - y0 > 40);
 	CHECK(lab::check_O18(whole, zoomed, v.scale, v.x, v.y, ROOM_X, ROOM_Y, x0, y0, x1, y1, 1.0) == "");
 }
+
+TEST_CASE("flame: a beaker on its gauze over a lit burner is its flame's floor: the flame's box ends at the beaker's bottom and spreads wider than it stands free (Stage 320)") {
+	// where a flame's name reaches along a row and up its axis, by the screen's names (its box, flame_open)
+	const auto reach = [](Hand &h, float x, float y, float dx, float dy) {
+		float at = 0.0f;
+		while (at < 400.0f && h.ui->name_at(x + dx * (at + 1.0f), y + dy * (at + 1.0f)) == "flame:burner") {
+			at += 1.0f;
+		}
+		return at;
+	};
+	const auto widest = [&](Hand &h, float x, float y0, float y1) {
+		float most = 0.0f;
+		for (float y = y0; y <= y1; y += 1.0f) {
+			if (h.ui->name_at(x, y) == "flame:burner") {
+				most = std::max(most, reach(h, x, y, 1.0f, 0.0f));
+			}
+		}
+		return most;
+	};
+	Hand free;
+	free.must(R"({"do":"place","item":"burner","at":[26, 26]})");
+	free.must(R"({"do":"valve","burner":"burner","to":1.0})");
+	free.frame();
+	float fx = 0, fy = 0;
+	free.point("flame:burner", fx, fy);
+	const float free_top = fy - reach(free, fx, fy, 0.0f, -1.0f);
+	const float free_wide = widest(free, fx, free_top, fy + 10.0f);
+	Hand h;
+	h.must(R"({"do":"place","item":"beaker","at":[26, 18]})");
+	h.must(R"({"do":"place","item":"burner","at":[26, 26]})");
+	h.must(R"({"do":"heat","burner":"burner","vessel":"beaker"})");
+	h.must(R"({"do":"valve","burner":"burner","to":1.0})");
+	h.frame();
+	float x = 0, y = 0;
+	h.point("flame:burner", x, y);
+	CHECK(x == doctest::Approx(fx));
+	const float top = y - reach(h, x, y, 0.0f, -1.0f);
+	// (locate's point is 0.6 of its box down from its top: its box's height the reach up from it over 0.4; the burner
+	// stands higher under its tripod, so their heights are compared, not their tops)
+	const float free_high = (fy - free_top) / 0.4f, high = (y - top) / 0.4f, wide = widest(h, x, top, y + 10.0f);
+	MESSAGE("free: " << free_high << " px high, " << free_wide << " px from its axis; under the beaker: " << high << " px high, " << wide << " px from its axis");
+	CHECK(high < 0.9f * free_high); // (the beaker stands within its free flame)
+	CHECK(h.ui->name_at(x, top - 1.5f) == "item:beaker"); // (what is over it is the beaker)
+	CHECK(wide > free_wide); // (it goes out along the floor)
+}

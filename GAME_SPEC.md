@@ -4097,6 +4097,24 @@ draws the same flame at the same moment:
 - **The Godot host**: the push constant is at its 128 bytes, so its word for whether the phase moved is now a
   float (`phase_step`): −1 if it did not, otherwise the span. The C API gains `cg_optics.phase_span`.
 
+**Under a floor** (Stage 320; `docs/TDD_320_FLAME_FLOOR.md`; `docs/DATA_SOURCES.md`, "A flame under a floor (Stage
+320)"). A flame that meets what stands over it spreads along its bottom, as a Bunsen's flame spreads under a gauze:
+- **Solved ahead** (`chem_flamegen`): each Bunsen rung is solved again with a cold wall across its top at `floors`
+  shares of its free box's height. At the wall: no flow through it, no slip along it, no flux of pressure or of its
+  scalars; the expansion's sponge at the side, where the gas leaves; a domain `floor_across` bore radii wide. No
+  flame lives within half the quenching distance of the wall (`quench_mm`): the mantle's, the soot's and the inner
+  cone's light fade to nothing across it, the hot gas does not. The spirit burner's flame is short of any floor the
+  bench puts over it, so its ladder has none.
+- **Read at the gap** (`flame_field::at(kind, param, gap)`): at a share of its free box's height of 1 or more, the
+  free field as it is; under it, between the free field and each floor's, bilinear in the parameter and the share;
+  under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
+  flame (R-LIQ-8).
+- **The floor** (`Ui::Impl::flame_gap_m`): the lowest bottom of what stands on the bench over its free flame (a beaker
+  on its gauze, a crucible), the rule `flame_open` already cut its box by; to a 20th of a millimetre. The field is made
+  again only where the parameter or the gap moved.
+- No column is under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is clamped where the
+  grid is written.
+
 ### 12.6 Discharge lamps (Stage 85)
 
 A discharge lamp (a bench's `lamp`, its `gas`: H, He, Hg or Ne) is its gas's lines in the visible, NIST's at the relative
