@@ -101,7 +101,7 @@ repository.
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
 
-- **`make pre-land`**, in the background while the user tests: main merged into a scratch copy of the branch
+- **`make pre-land`** (optional since Stage 306), in the background while the user tests: main merged into a scratch copy of the branch
   (`.claude/worktrees/<worktree>.land`, kept for its builds) and its **fast tier** run there: the commit gate with
   no entry measured over 10 s (`GATE_FAST_S`), at full priority and out of the queue. Its result is kept by the
   branch's and main's commits (`tools/land.py status`). (Stage 119) It is the stage's close with the commit gate:
@@ -197,6 +197,15 @@ repository.
   on its second. A waiter whose branch is queued with no conductor starts one (three at most); every make in every
   worktree says `!! the land train is stopped: ...` while the queue waits two minutes with none. **An Unreleased
   entry goes first in CHANGELOG.md**, above every version (`changelog_form`).
+- (Stage 306) **One gate per stage, trusted.** The user looks once `make play-ready` is done and signs off; `make land`
+  (in the background) queues the stage, and the train's CI full gate is the stage's one full gate. `make pre-land`
+  is optional: for a stage whose merge with main is in doubt (a pre-land's CI gate, then the train's, was two full
+  gates for one land). A train's failure is fixed on the branch and queued again, no new sign-off; a failure found
+  on main after a land is fixed forward by a new stage, never reverted (the user, 2026-12-08). **The train settles
+  CHANGELOG.md** before a stage's version (`land.settled_changelog`): an Unreleased entry word for word a versioned
+  one of its stage dropped (a merged copy of another branch's entry), the stage's own moved first, a blank line after
+  every entry, each said in `train.log`. **Its local tier runs beside CI's gate** (`train.gates`): a local failure
+  ends CI's wait and cancels its run.
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
   a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
