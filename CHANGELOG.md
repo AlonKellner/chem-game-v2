@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 270; the physics knobs' kinetics and mixing, each off to its ideal limit)
+## 0.293.1 (2026-12-07, Stage 270; the physics knobs' kinetics and mixing, each off to its ideal limit)
 
 - `docs/TDD_270_KNOBS_B.md` (GAME_SPEC §4.7, §13.19; the roadmap's T-KNOB-1 part B, R-KNOB-1, R-KNOB-2). A lab with
   no knob set is as it was: every session and golden record the same, digest for digest.
