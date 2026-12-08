@@ -137,6 +137,10 @@ std::string Pupil::open_checks() const {
 bool Pupil::watch(const std::function<bool()> &done, double seconds, double each, std::string &why) {
 	const int64_t until = ui->lab().ticks() + static_cast<int64_t>(seconds * TICKS_PER_SECOND); // (Stage 117: by the clock)
 	while (!done()) {
+		if (at_wait && at_wait()) {
+			ended = true; // (Stage 299) a part's end
+			return true;
+		}
 		if (stop != nullptr && stop->load()) {
 			why = "stopped";
 			return false;
@@ -707,7 +711,9 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played, cons
 	while (p.tutorial().state == TutorialView::Running && p.tutorial().step < steps) {
 		const int step = p.tutorial().step;
 		const std::string title = p.tutorial().title;
-		const std::vector<TutorialGesture> gestures = p.ui->tutorial()->gestures();
+		const bool made_already = p.mid; // (Stage 299) from a point in this step's wait: its gestures made
+		p.mid = false;
+		const std::vector<TutorialGesture> gestures = made_already ? std::vector<TutorialGesture>() : p.ui->tutorial()->gestures();
 		for (const TutorialGesture &g : gestures) {
 			if (!p.play(g, why)) {
 				return false;
@@ -724,6 +730,9 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played, cons
 		if (!p.watch([&] { return p.tutorial().step != step || p.tutorial().state != TutorialView::Running; }, wait_s, frame, why)) {
 			return false;
 		}
+		if (p.ended) {
+			return true; // (Stage 299) a part's end, in this step's wait
+		}
 		if (p.tutorial().state == TutorialView::Failed) {
 			why = "step " + std::to_string(step + 1) + " (" + p.tutorial().title + "): " + p.tutorial().failure;
 			return false;
@@ -731,8 +740,36 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played, cons
 		if (passed) {
 			passed(step, title);
 		}
+		if (step == p.last_step) {
+			return true; // (Stage 299) a part's end
+		}
 	}
 	return true;
+}
+
+std::string Pupil::point(bool in_wait) const {
+	return nlohmann::json{ { "format", "chem-verify-point/1" }, { "resume", ui->resume_point() }, { "frame", ui->frame_debt() }, { "screen_s", screen_s }, { "digest", ui->lab().digest() },
+		{ "mid", in_wait } }
+			.dump();
+}
+
+bool Pupil::from_point(std::string_view text, std::string &why) {
+	try {
+		const nlohmann::json j = nlohmann::json::parse(text);
+		if (j.value("format", "") != "chem-verify-point/1") {
+			why = "not a verify point (chem-verify-point/1)";
+			return false;
+		}
+		if (!ui->resume(j.at("resume").get<std::string>(), why) || !ui->set_frame_debt(j.at("frame").get<std::string>(), why)) {
+			return false;
+		}
+		screen_s = j.at("screen_s").get<double>();
+		mid = j.value("mid", false);
+		return true;
+	} catch (const std::exception &e) {
+		why = std::string("a verify point: ") + e.what();
+		return false;
+	}
 }
 
 bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played, const std::function<void(int step, const std::string &title)> &passed) {
@@ -972,7 +1009,7 @@ std::string ended_well(const Pupil &p, std::vector<std::string> &warnings) {
 	return {};
 }
 
-VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &tutorial, const VerifyOptions &options) {
+VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &tutorial, const VerifyOptions &options, const std::string &id = {}) {
 	VerifyRun run;
 	run.mode = mode;
 	if (options.stop != nullptr && options.stop->load()) {
@@ -985,16 +1022,77 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 	}
 	p->stop = options.stop;
 	const int steps = p->tutorial().steps;
+	if (mode == VerifyMode::Strict && !options.from.empty()) { // (Stage 299) a part, from a point
+		std::string point = options.from;
+		try {
+			const nlohmann::json j = nlohmann::json::parse(options.from);
+			run.first_line = j.value("lines", 0);
+			if (j.contains("point")) {
+				point = j.at("point").dump();
+			}
+		} catch (const std::exception &e) {
+			run.why = std::string("a verify point: ") + e.what();
+			return run;
+		}
+		if (!p->from_point(point, run.why)) {
+			return run;
+		}
+		run.part = true;
+	}
+	if (mode == VerifyMode::Strict && options.last_step >= 0) {
+		p->last_step = options.last_step;
+		run.part = true;
+	}
+	std::vector<bool> taken(options.take_at.size(), false);
+	if (mode == VerifyMode::Strict && options.end_at.step >= 0) {
+		run.part = true;
+		if (!options.end_at.mid) {
+			p->last_step = options.end_at.step;
+		}
+	}
+	// (Stage 299) where the run stands at each frame of a wait: told, a point taken, a part ended
+	const auto stands = [&](const VerifyOptions::At &at) {
+		if (options.on_at) {
+			options.on_at(id, at);
+		}
+		for (size_t k = 0; k < options.take_at.size(); ++k) {
+			if (!taken[k] && options.take_at[k] == at) {
+				taken[k] = true;
+				if (options.on_point) {
+					options.on_point(id, at.step, at.mid ? at.step : at.step + 1, p->point(at.mid));
+				}
+			}
+		}
+	};
+	if (mode == VerifyMode::Strict && (options.on_at || !options.take_at.empty() || (options.end_at.step >= 0 && options.end_at.mid))) {
+		p->at_wait = [&]() {
+			const VerifyOptions::At at{ p->tutorial().step, p->ui->lab().ticks(), true };
+			stands(at);
+			if (options.end_at.mid && options.end_at == at) {
+				run.end_digest = p->ui->lab().digest();
+				return true;
+			}
+			return false;
+		};
+	}
 	// (Stage 204) the golden record: after each step, its digest and what instruments read
 	const bool recording = options.record && mode == VerifyMode::Strict;
 	const auto passed = [&](int step, const std::string &title) {
 		if (options.progress) {
 			options.progress(std::string(verify_mode_name(mode)) + ": step " + std::to_string(step + 1) + " of " + std::to_string(steps) + " passed"); // (Stage 237)
 		}
+		if (mode == VerifyMode::Strict && options.end_at.step == step && !options.end_at.mid) {
+			run.end_digest = p->ui->lab().digest(); // (Stage 299) a part's end, a step's
+		}
+		if (mode == VerifyMode::Strict && (options.on_at || !options.take_at.empty())) {
+			stands(VerifyOptions::At{ step, p->ui->lab().ticks(), false }); // (Stage 299)
+		} else if (options.on_point && mode == VerifyMode::Strict) { // (Stage 299: every step's point)
+			options.on_point(id, step, step + 1, p->point()); // (a line a step passed: the record's lines so far)
+		}
 		if (!recording) {
 			return;
 		}
-		const int i = static_cast<int>(run.digests.size());
+		const int i = run.first_line + static_cast<int>(run.digests.size());
 		const std::string what = "step " + std::to_string(step + 1) + ": " + title;
 		const nlohmann::json line = { { "i", i }, { "do", what }, { "step", p->ui->lab().step() }, { "digest", p->ui->lab().digest() } };
 		run.digests.push_back(line.dump());
@@ -1009,10 +1107,11 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 	run.seconds = seconds_of_ticks(p->ui->lab().ticks());
 	run.screen_s = p->screen_s; // (Stage 229)
 	run.reading_s = reading_seconds(tutorial);
-	if (played) {
+	const bool whole = !p->ended && (!run.part || p->tutorial().state != TutorialView::Running || p->tutorial().step >= steps); // (Stage 299: a part ends short of it)
+	if (played && whole) {
 		run.why = ended_well(*p, run.warnings);
 	}
-	if (recording && played && run.why.empty()) {
+	if (recording && played && whole && run.why.empty()) {
 		// the report: each truth and answer, read to its tolerance (a move within it leaves a student's verdict as it was)
 		const LabView view = p->ui->lab().view();
 		ConvergeReadings report;
@@ -1032,7 +1131,7 @@ VerifyRun run_in(VerifyMode mode, const std::string &bench, const std::string &t
 				add("report: " + r.label + " " + c.label, c.truth, 1.0, false); // (above 0 it holds: a whole one moves it)
 			}
 		}
-		const int i = static_cast<int>(run.digests.size());
+		const int i = run.first_line + static_cast<int>(run.digests.size());
 		run.digests.push_back(nlohmann::json{ { "i", i }, { "do", "the report" }, { "step", p->ui->lab().step() }, { "digest", p->ui->lab().digest() } }.dump());
 		run.readings.push_back(record_line(i, "the report", record_readings_json(report)));
 	}
@@ -1300,7 +1399,7 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 		}
 		if (v.problems.empty() && bench && tutorial) {
 			for (const VerifyMode mode : options.modes) {
-				v.runs.push_back(run_in(mode, *bench, *tutorial, options));
+				v.runs.push_back(run_in(mode, *bench, *tutorial, options, id));
 			}
 			if (options.unknowns) {
 				for (VerifyRun &r : swept(*bench, *tutorial, options)) {
@@ -1330,7 +1429,30 @@ std::string golden_text(const std::vector<std::string> &lines) {
 	return out;
 }
 
-int golden_compare(const VerifyRun &run, std::string_view digests, std::string_view readings, std::string &report) {
+namespace {
+// (Stage 299) lines [first, first + count) of a record's text
+std::string lines_of(std::string_view text, int first, size_t count) {
+	std::string out;
+	int i = 0;
+	size_t at = 0;
+	while (at < text.size() && out.size() < text.size()) {
+		const size_t end = text.find('\n', at);
+		const size_t stop = end == std::string_view::npos ? text.size() : end + 1;
+		if (i >= first && static_cast<size_t>(i - first) < count) {
+			out += text.substr(at, stop - at);
+		}
+		++i;
+		at = stop;
+	}
+	return out;
+}
+} // namespace
+
+int golden_compare(const VerifyRun &run, std::string_view whole_digests, std::string_view whole_readings, std::string &report) {
+	const std::string part_digests = run.part ? lines_of(whole_digests, run.first_line, run.digests.size()) : std::string();
+	const std::string part_readings = run.part ? lines_of(whole_readings, run.first_line, run.readings.size()) : std::string();
+	const std::string_view digests = run.part ? std::string_view(part_digests) : whole_digests;
+	const std::string_view readings = run.part ? std::string_view(part_readings) : whole_readings;
 	if (golden_text(run.digests) == digests) {
 		report = "the same, digest for digest";
 		return 0;

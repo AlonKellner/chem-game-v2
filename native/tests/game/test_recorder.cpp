@@ -8,6 +8,7 @@
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
+#include "legs.hpp"
 #include "part.hpp"
 #include "pupil.hpp"
 #include "authoring.hpp"
@@ -95,20 +96,39 @@ bool same_gesture(const std::string &played, const std::string &recorded) {
 
 } // namespace
 
-// ctest: parts 6
-TEST_CASE("recorder: every tutorial played while recorded: each name its gestures use is the name found where it is (name_at, the inverse of locate); what is recorded is its gestures; each step's checks proposed false as it began and true as it ends, its own changed checks among them (Stage 234)") {
-	const std::vector<Tutorial> all = tutorials();
-	REQUIRE(all.size() >= 70);
+// ctest: parts 8
+TEST_CASE("recorder: every tutorial played while recorded: each name its gestures use is the name found where it is (name_at, the inverse of locate); what is recorded is its gestures; each step's checks proposed false as it began and true as it ends, its own changed checks among them (Stage 234; Stage 299: a parted record's legs, shared by weight; a long wait on from its last point)") {
+	const std::vector<Tutorial> tutorials_all = tutorials();
+	REQUIRE(tutorials_all.size() >= 70);
+	// (Stage 299) each tutorial's legs (its golden record's parts, each from its point), shared among the parts by the
+	// lab's steps they play, the dearest first
+	std::vector<Tutorial> all;
+	std::vector<legs::Leg> leg_of;
+	std::vector<double> weights;
+	for (const Tutorial &tu : tutorials_all) {
+		for (const legs::Leg &l : legs::of(tu.id)) {
+			all.push_back(tu);
+			leg_of.push_back(l);
+			weights.push_back(l.weight);
+		}
+	}
+	const std::vector<int> share = legs::balanced(weights, part().count);
 	std::ostringstream wrong, unproposed;
 	int checked = 0, missed = 0, proposals = 0, owns = 0, owns_missed = 0;
 	static const char *const FAMILIES[] = { "place", "under", "on", "stands_in", "above_g", "below_g", "above_c", "below_c", "valve_at_least", "valve_at_most", "stirred",
 		"capped", "lit", "recorded", "noted", "logging", "speed_at_least" };
 	for (size_t t = 0; t < all.size(); ++t) {
-		if (!part().mine(t)) {
+		if (share[t] != part().index) {
 			continue;
 		}
 		const Tutorial &tu = all[t];
+		const legs::Leg &leg = leg_of[t];
+		CAPTURE(leg.part);
 		pupil::Pupil p(tu.bench, tu.tutorial);
+		if (!leg.from.empty()) {
+			std::string no;
+			REQUIRE_MESSAGE(p.from_point(leg.from, no), tu.id << " part " << leg.part << ": " << no);
+		}
 		const json steps_json = json::parse(pupil::read(tu.tutorial)).at("steps");
 		p.ui->record_tutorial(true);
 		std::vector<lab::TutorialGesture> played;
@@ -144,10 +164,16 @@ TEST_CASE("recorder: every tutorial played while recorded: each name its gesture
 					break;
 				}
 			}
+			if (const auto w = leg.wait_from.find(step); ok && w != leg.wait_from.end()) {
+				// (Stage 299) a long wait: on from the golden record's last point in it (verify's parts play the rest)
+				std::string no;
+				REQUIRE_MESSAGE(p.from_point(w->second, no), tu.id << " step " << step + 1 << ": " << no);
+			}
 			ok = ok && p.lab::Pupil::watch([&] { return p.tutorial().step != step || p.tutorial().state != lab::TutorialView::Running; }, lab::VerifyOptions{}.wait_s, 1.0 / 3.0, why);
 			if (!ok) {
 				break;
 			}
+			const bool leg_ends = step == leg.last_step; // (Stage 299: this leg's last step)
 			// the step's checks proposed: each false as it began, true as it ends; the tutorial's own that changed among them
 			const lab::LabView after_view = p.ui->lab().view();
 			const lab::StepEnd before{ before_view, before_speed }, after{ after_view, p.ui->speed() };
@@ -182,6 +208,9 @@ TEST_CASE("recorder: every tutorial played while recorded: each name its gesture
 				if (!among && ++owns_missed <= 40) {
 					unproposed << tu.id << " step " << step + 1 << ": " << when.dump() << " (proposed: " << json(proposed).dump() << ")\n";
 				}
+			}
+			if (leg_ends) {
+				break;
 			}
 		}
 		CHECK_MESSAGE(ok, tu.id << ": " << why);

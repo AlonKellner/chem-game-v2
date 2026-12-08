@@ -33,6 +33,29 @@
     `%.*f` to a formatter of doubles: on the Mac it read 0 places ("reads 12 mL"), on x86-64 Linux at times millions
     (one frame of minutes). Its places are now in its format; ctest `text_of_doubles` holds every `text_of` format
     to doubles. `verify_keys.*` each held to 900 s.
+## 0.318.0 (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
+
+- `docs/TDD_318_TRAIN_STOPS.md`. Tooling only: every digest, record and session as it was.
+  - **One branch's error is that branch's.** A CHANGELOG the lint refuses once its version is given leaves that branch
+    out of the train ("version"), the rest going on. On 2026-12-08 it ended the conductor (Stage 299's entry, below
+    two newer versions): Stages 300, 299 and 297 waited 40 minutes with no conductor, their waiters silent.
+  - **The lint and the pre-land see it first.** `tools/lint_changelog.py`: an Unreleased entry stands above every
+    version (ctest `changelog_form`, at every gate). The pre-land gives its merge the train's version and lints it.
+  - **A conductor that meets an error tries again;** the same error twice running ends that train's waits
+    ("stopped", said with it). **A queue with no conductor is started again by any waiter** (three times at most,
+    then said with the log's last lines), **and said at every make in every worktree**: `!! the land train is
+    stopped`.
+## 0.303.2 (2026-12-08, Stage 299; a land's gate without its long tail)
+
+- `docs/TDD_299_LAND_TAIL.md`. Tooling and tests: every digest, record and session as it was (alum's golden record
+  made again with its points: the same, digest for digest).
+  - **A long play in parts.** Alum's strict run, its slowest shard's tail (pace 969 s, alum_lab.3 868 s, the
+    recorder's leg 709 s on CI), is split at points its golden record's run stood at, three of them in the long wait of
+    its step 19 at a quarter, a half and three quarters of its CPU. Each part is held to the record and ends at the next
+    point digest for digest: `verify_golden.alum.0`-`3`, `pace_alum.0`-`3`, the recorder's alum leg from the wait's
+    last point, alum_lab.3 from the last point. `make verify-record` makes the points again; `make pace-parts` then.
+  - **The rest left to main.** A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate, which runs
+    them after the land.
 ## 0.303.1 (2026-12-08, Stage 300; the shadow lab, part 1: the pair and the toggle)
 
 - `docs/TDD_300_SHADOW_LAB.md` (GAME_SPEC §13.20, §18 D32; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). A lab may be a
