@@ -100,8 +100,15 @@ jobs:
           export IMPACT_FILE="$PWD/.ci/impact/impact.json" CHEM_PACE_CPU=off
           python3 -I tools/impact.py map native/build-cov --jobs 4 --shard "${{ matrix.index }}/$SHARDS"
           python3 -I tools/impact.py check-map .ci/impact/impact.json
+      # (Stage 305) the map (what each entry reaches: some 300 KB a shard) apart from the cover (each line run: 8 MB):
+      # every gate on the runners fetches the map at its plan; the cover is the sanitizers' cover's alone
       - uses: actions/upload-artifact@v4
         with:
           name: impact-${{ matrix.index }}
-          path: .ci/impact/*.json
+          path: .ci/impact/impact.json
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cover-${{ matrix.index }}
+          path: .ci/impact/cover.json
           retention-days: 14

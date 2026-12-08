@@ -12,3 +12,5 @@
 ^lab_tests\.bent\.15$            # a tube's settled pixels against the truth's rays, double and single, 417 s
 ^lab_tests\.knobs_rates\.9$      # the sides bench's split beaker, rejoining off and on, 310 s
 ^chem_tests\.column\.2$          # a column's conservation, one sequential simulation, 447 s (Stage 299's pre-land)
+^lab_tests\.alum_lab\.4$         # (Stage 308) alum's lab, 442 s (the 2026-12-08 17:08 train), the slowest left
+^verify_golden\.alum\.person$    # (Stage 308) alum at a person's pace, whole, 376 s (its strict run is in parts)

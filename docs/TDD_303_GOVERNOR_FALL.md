@@ -101,7 +101,9 @@ frames is at least eight tenths of the most that keeps the load that follows (`c
   part 10 ms. The mark's mean frame was 36 to 37 ms on Stage 293's tree and is 82 to 90 now. Not the governor, and
   not the rays. Main's merges since: 290 (the fitted view), 270, 294 (the room's wall past the zoomed view), 296,
   298, 271; of these 290 and 294 touch the view and its walls. Their session has ended; not bisected. Put to the
-  user.
+  user. **Stage 304 (`docs/TDD_304_TUBES_FITTED.md`):** a closer view, not a slower pass: since Stage 290 every play
+  opens fitted, and the play's zoom goes six times past the fit; at the views it played before, its frames are as
+  they were.
 - The stir's budget is under the ceiling more often (139 frames of 360 against 61, never under 223,000), its frames
   the same. One run each; not explained further.
 

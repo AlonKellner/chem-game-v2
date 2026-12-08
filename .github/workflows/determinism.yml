@@ -30,7 +30,8 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q ninja-build ccache "libc++-$v-dev" "libc++abi-$v-dev" > /dev/null
           echo "CXXFLAGS=-stdlib=libc++" >> "$GITHUB_ENV"
           echo "LDFLAGS=-stdlib=libc++" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      # (Stage 308) restored only: main's gate saves this tree's cache (1.4 GB a save; the repo's caches hold 10 GB)
+      - uses: actions/cache/restore@v4
         with:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-linux-${{ github.sha }}
@@ -96,7 +97,7 @@ jobs:
         run: |
           cmake -S native -B native/build-host -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
             -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M > /dev/null
-          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen
+          cmake --build native/build-host -j 4 --target chem_datagen chem_glassgen chem_flamegen
           emcmake cmake -S native -B native/build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHEM_BUILD_EXTENSION=OFF \
             -DCHEM_HOST_TOOLS="$PWD/native/build-host" -DCHEM_CCACHE_SIZE=1500M > /dev/null
           cmake --build native/build-wasm -j 4 --target chem_tool

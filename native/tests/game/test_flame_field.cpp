@@ -1,0 +1,202 @@
+// A flame's fields (GAME_SPEC §12.5, Stage 313): the ladders chem_flamegen solved at build time against what was
+// measured of such flames (Roper's height, the puffing frequency, methane's laminar flame speed, the spirit burner's
+// wick), a parameter's sweep smooth on the screen, each channel's light calibrated to the cone it replaced, and soot's
+// light by heat (Kirchhoff's: as bright as its emitter where it is thin, no brighter than Planck's law where it is not).
+#include "lab/flame.hpp"
+#include "lab/flame_field.hpp"
+#include "lab/optics_scene.hpp"
+
+#include "chem/optics.hpp"
+
+#include "approx.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+namespace ff = lab::flame_field;
+
+namespace {
+
+constexpr double PI = 3.14159265358979323846;
+
+// Roper's laminar flame height (Roper 1977; Roper, Smith and Cunningham 1977, for a round port): L = 1330 Q (T_room /
+// T_fuel) / ln(1 + 1/S), Q its volume flow (m^3/s) at its own temperature, S the moles of air a mole of the stream
+// needs, its fuel's oxygen less what it carries
+double roper_m(const ff::Stream &s, double air_mol_per_fuel_mol, double fuel_molar_mass) {
+	const double q = s.speed_m_s * PI * s.bore_radius_m * s.bore_radius_m;
+	// the stream's moles of fuel and of air in a mole of it, from its fuel's mass fraction
+	const double fuel_mol = s.fuel / fuel_molar_mass, all_mol = 1.0 / s.molar_mass;
+	const double carried_air = (all_mol - fuel_mol) / all_mol, fuel_share = fuel_mol / all_mol;
+	const double need = fuel_share * air_mol_per_fuel_mol - carried_air;
+	return 1330.0 * q * (300.0 / s.kelvin) / std::log(1.0 + 1.0 / need);
+}
+
+const ff::Rung &rung(const char *kind, double param) {
+	const ff::Kind *k = ff::kind(kind);
+	REQUIRE(k != nullptr);
+	for (const ff::Rung &r : k->rungs) {
+		if (std::abs(r.param - param) < 1e-9) {
+			return r;
+		}
+	}
+	FAIL("no rung " << param);
+	return k->rungs.front();
+}
+
+// an emitter's luminance (its light against the room's, the eye's weights)
+double luminance(const char *name) {
+	const chem::optics::Spectrum *e = chem::optics::emitter(name);
+	REQUIRE(e != nullptr);
+	double y = 0.0;
+	for (size_t i = 0; i < e->size(); ++i) {
+		y += (*e)[i] * chem::optics::ybar()[i] * chem::optics::d65()[i];
+	}
+	return y;
+}
+
+} // namespace
+
+TEST_CASE("measured: a flame's field is as high as Roper's laminar flame, and puffs at Cetegen and Ahmed's frequency for its bore (Stage 313)") {
+	// Roper's height for a Bunsen with its air near closed (a diffusion flame: no inner cone below the rich limit), its
+	// stoichiometric height on the axis: short of it by up to a quarter (the solver's grid, six cells a bore's radius,
+	// is not converged: four cells gave flames 40 % short; docs/TDD_313_FLAME_FIELDS.md, Open), a spirit burner's by up
+	// to two fifths
+	for (const double v : { 0.05, 0.15, 0.3, 0.45, 0.6 }) {
+		const ff::Stream s = ff::bunsen(v);
+		REQUIRE(s.flame_speed_m_s == 0.0);
+		const double roper = roper_m(s, 9.52, 16.04), solved = rung("bunsen", v).stoichiometric_m;
+		MESSAGE("bunsen " << v << ": " << solved * 1e3 << " mm, Roper's " << roper * 1e3 << " mm");
+		CHECK(solved == doctest::Approx(roper).epsilon(0.3));
+	}
+	for (const double share : { 0.3, 0.65, 1.0, 1.35 }) {
+		const ff::Stream s = ff::spirit(share);
+		const double roper = roper_m(s, 14.28, 46.07), solved = rung("spirit", share).stoichiometric_m;
+		MESSAGE("spirit " << share << ": " << solved * 1e3 << " mm, Roper's " << roper * 1e3 << " mm");
+		CHECK(solved == doctest::Approx(roper).epsilon(0.4));
+	}
+	// the puffing frequency (Cetegen and Ahmed 1993, f = 1.5 / sqrt(D), D the port's diameter in m) where a Bunsen's
+	// flame puffs, within its scatter and the solver's (a spirit burner's small flames puff faster: Open)
+	for (const ff::Kind &k : ff::table()) {
+		for (const ff::Rung &r : k.rungs) {
+			if (r.flicker_hz > 0.0) {
+				const double d = 2.0 * (k.name == "bunsen" ? ff::bunsen(r.param) : ff::spirit(r.param)).bore_radius_m;
+				MESSAGE(k.name << " " << r.param << ": " << r.flicker_hz << " Hz, Cetegen and Ahmed's " << 1.5 / std::sqrt(d));
+				if (k.name == "bunsen") {
+					CHECK(r.flicker_hz == doctest::Approx(1.5 / std::sqrt(d)).epsilon(0.3));
+				}
+			}
+		}
+	}
+}
+
+TEST_CASE("measured: methane's laminar flame speed through its measured points, none past the rich limit; the spirit's stream is its wick's rate (Stage 313)") {
+	CHECK(ff::flame_speed(0.7) == doctest::Approx(0.156).epsilon(1e-9));
+	CHECK(ff::flame_speed(1.0) == doctest::Approx(0.36).epsilon(1e-9));
+	CHECK(ff::flame_speed(1.3) == doctest::Approx(0.247).epsilon(1e-9));
+	CHECK(ff::flame_speed(1.1) > ff::flame_speed(1.3));
+	CHECK(ff::flame_speed(1.68) == 0.0);
+	// the spirit burner's stream: its wick's rate (Stage 124, flame::wick_kg_s) as ethanol's vapour at its boiling point
+	const ff::Stream s = ff::spirit(1.0);
+	const double vapour = 101325.0 * 46.07e-3 / (8.314462618 * s.kelvin);
+	CHECK(s.speed_m_s * vapour * PI * s.bore_radius_m * s.bore_radius_m == doctest::Approx(lab::flame::wick_kg_s(lab::flame::spirit())).epsilon(1e-9));
+}
+
+TEST_CASE("flame: a parameter's sweep in small steps is a smooth change of each channel's light and of its box (Stage 313)") {
+	for (const ff::Kind &k : ff::table()) {
+		const double lo = k.rungs.front().param, hi = k.rungs.back().param;
+		for (int c = 0; c < ff::CHANNELS; ++c) {
+			std::vector<double> steps;
+			double was = -1.0, most = 0.0;
+			for (int i = 0; i <= 400; ++i) {
+				const ff::Field f = ff::at(k, lo + (hi - lo) * i / 400.0);
+				const double light = f.total(c) * f.half_width_m * f.height_m;
+				most = std::max(most, light);
+				if (was >= 0.0) {
+					steps.push_back(std::abs(light - was));
+				}
+				was = light;
+			}
+			const double biggest = *std::max_element(steps.begin(), steps.end());
+			MESSAGE(k.name << " channel " << c << ": the biggest step " << biggest / std::max(most, 1e-30) << " of its most");
+			CHECK(biggest <= 0.02 * most); // (a four-hundredth of the ladder a step: none over a fiftieth of its most)
+		}
+	}
+}
+
+TEST_CASE("flame: each channel's light is the cone's it replaced: what is bright of its mantle the cone's blue, of its soot the cone's at its sootiest, of its hot gas the cone's long-wave (Stage 313)") {
+	// what is bright of a grid: its 95th percentile
+	const auto bright = [](std::vector<double> v) {
+		std::sort(v.begin(), v.end());
+		return v[static_cast<size_t>(0.95 * static_cast<double>(v.size() - 1))];
+	};
+	for (const char *name : { "bunsen", "spirit" }) {
+		const ff::Look &look = ff::look(name);
+		const ff::Kind &k = *ff::kind(name);
+		const auto shown = [&](double param, int c) { // (its columns as drawn, pixels of path a metre's)
+			const ff::Field f = ff::at(k, param);
+			std::vector<double> v;
+			for (int z = 0; z < ff::GRID_Z; ++z) {
+				for (int x = 0; x < ff::GRID_X; ++x) {
+					v.push_back(f.at(x, z, c) * look.drawn * look.light[static_cast<size_t>(c)]);
+				}
+			}
+			return bright(v);
+		};
+		// the cone's chords on the same grid: its radius from its volume and its height at nought and wide open
+		const double v0 = ff::cone_volume_m3(name, 0.0);
+		const double h0 = std::string(name) == "bunsen" ? 0.01021 : 0.02894, radius = std::sqrt(3.0 * v0 / (PI * h0));
+		std::vector<double> chords;
+		for (int z = 0; z < ff::GRID_Z; ++z) {
+			for (int x = 0; x < ff::GRID_X; ++x) {
+				const double reach = radius * (1.0 - (z + 0.5) / ff::GRID_Z), from = (x + 0.5) / ff::GRID_X * radius;
+				chords.push_back(2.0 * std::sqrt(std::max(reach * reach - from * from, 0.0)));
+			}
+		}
+		const double cone = bright(chords), soot = ff::cone_soot_share(name, 1.0);
+		CHECK(shown(1.0, ff::MANTLE) * luminance(look.emitter[ff::MANTLE]) == doctest::Approx((1.0 - soot) * cone * luminance("flame_blue")).epsilon(1e-6));
+		const double sootiest = std::string(name) == "bunsen" ? 0.05 : 1.0;
+		CHECK(shown(sootiest, ff::SOOT) * luminance(look.emitter[ff::SOOT]) == doctest::Approx(ff::cone_soot_share(name, sootiest) * cone * luminance("flame_sooty")).epsilon(1e-6));
+		CHECK(shown(1.0, ff::HOT) == doctest::Approx(cone).epsilon(1e-6));
+	}
+}
+
+TEST_CASE("flame: soot glows by heat: as bright as its emitter where it is thin, at a cool flame no brighter than Planck's law, and it darkens what is behind it (Stage 313)") {
+	lab::OpticsRoom room;
+	room.w = room.h = 400;
+	room.bench = 0.7305;
+	room.elsewhere = 0.02;
+	const auto seen = [&](const char *light, const char *thermal, double kelvin, double strength) {
+		lab::OpticsBody b;
+		b.shape = lab::OpticsBody::Cone;
+		b.x = 100.0f;
+		b.y = 100.0f;
+		b.w = 40.0f;
+		b.h = 80.0f;
+		b.light = light;
+		b.thermal = thermal;
+		b.kelvin = kelvin;
+		b.strength = strength;
+		b.id = 3;
+		lab::OpticsScene scene;
+		lab::optics_compose(scene, room, { b });
+		lab::OpticsFrames frames(110, 160, 20, 4, 64.0);
+		for (int f = 0; f < 6; ++f) {
+			frames.frame(scene);
+		}
+		double rgb[3];
+		frames.colour(scene, 120, 162, rgb);
+		return rgb[0];
+	};
+	const double wall = seen(nullptr, nullptr, 0.0, 1.0);
+	const double lit = seen("flame_soot", nullptr, 0.0, 1.0) - wall, hot = seen(nullptr, "flame_soot", 2000.0, 1.0) - wall;
+	MESSAGE("the wall " << wall << "; soot's light over it " << lit << " as an emitter, " << hot << " by heat at 2000 K");
+	CHECK(hot == doctest::Approx(lit).epsilon(0.01));
+	// a hundred times as much soot at 900 K: Planck's law at 900 K is far under its emitter's light, so it shows no
+	// more than a black body there, and passes almost none of the wall behind it
+	const double cool = seen(nullptr, "flame_soot", 900.0, 100.0);
+	MESSAGE("a hundred times the soot at 900 K: " << cool);
+	CHECK(cool < 0.2 * wall);
+}

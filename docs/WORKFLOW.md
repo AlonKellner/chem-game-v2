@@ -101,7 +101,7 @@ repository.
 
 (Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
 
-- **`make pre-land`**, in the background while the user tests: main merged into a scratch copy of the branch
+- **`make pre-land`** (optional since Stage 306), in the background while the user tests: main merged into a scratch copy of the branch
   (`.claude/worktrees/<worktree>.land`, kept for its builds) and its **fast tier** run there: the commit gate with
   no entry measured over 10 s (`GATE_FAST_S`), at full priority and out of the queue. Its result is kept by the
   branch's and main's commits (`tools/land.py status`). (Stage 119) It is the stage's close with the commit gate:
@@ -197,10 +197,33 @@ repository.
   on its second. A waiter whose branch is queued with no conductor starts one (three at most); every make in every
   worktree says `!! the land train is stopped: ...` while the queue waits two minutes with none. **An Unreleased
   entry goes first in CHANGELOG.md**, above every version (`changelog_form`).
+- (Stage 306) **One gate per stage, trusted.** The user looks once `make play-ready` is done and signs off; `make land`
+  (in the background) queues the stage, and the train's CI full gate is the stage's one full gate. `make pre-land`
+  is optional: for a stage whose merge with main is in doubt (a pre-land's CI gate, then the train's, was two full
+  gates for one land). A train's failure is fixed on the branch and queued again, no new sign-off; a failure found
+  on main after a land is fixed forward by a new stage, never reverted (the user, 2026-12-08). **The train settles
+  CHANGELOG.md** before a stage's version (`land.settled_changelog`): an Unreleased entry word for word a versioned
+  one of its stage dropped (a merged copy of another branch's entry), the stage's own moved first, a blank line after
+  every entry, each said in `train.log`. **Its local tier runs beside CI's gate** (`train.gates`): a local failure
+  ends CI's wait and cancels its run.
+- (Stage 307) **A small train is gated here.** Its tree built (`make core`, warm), the train estimates what CI's full
+  gate would run on it (`gate_cache.py ctest --estimate-out`, nothing run: by reach, `main_only`'s left with
+  `GATE_LEAVE`) and runs it here, CI not asked, where its wait for slots and its makespan end within `LOCAL_MOST_S`
+  and before CI's run would (`train.choose`: CI's build, its longest shard at three times this machine's pace, a
+  minute's start and verdict, the runs queued). The run takes its slots with that bound (`slots.py run --estimate
+  --most`): a wait that would pass CI's finish is refused, at once or as it grows, and the train goes to CI (the user:
+  the local queue never longer than CI's run). Main's full gate runs after the land on CI, as for every land.
+  `LAND_HERE=0`: CI always.
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
   a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
   run as used when its commit landed, and reports an open branch's newest pre-land apart ("open").
+- (Stage 308) **CI's shape.** `main.yml`'s full gate and sanitizers' tier queue apart (`main-full`, `main-asan`): a
+  land's full gate never waits for the sanitizers of the land before it. Main's compiler caches are saved once in four
+  hours a tree (the probe and the smoke restore only): a branch's gate state is no longer evicted within the hour. On
+  CI a full gate takes a commit gate's pass (`GATE_ANY_LEVEL`: the same key), so a stage's pushes pay its land's gate
+  ahead. CI's plan cuts by each entry's median seconds there (`GATE_PLAN_COST=median`), three cores a runner, up to
+  twelve shards of 300 s.
 - (Stage 299) **A long play in parts, the rest left to main.** An experiment in `bench/verify/parts.json` (alum: 4) has
   its strict run split at points its golden record's run stood at (`bench/verify/ID.points.jsonl`, taken in a step's
   wait where one step is most of the CPU), its parts run side by side: `verify_golden.ID.K`, `pace_ID.K`, the
@@ -282,6 +305,12 @@ always run. `make gate-clear-cache` empties it.
   entry is its case's place in the file), or with no map, is keyed by its binary as before. Main's verification
   maps everything again after its full run; `GATE_IMPACT=0`: by binary only. ctest `impact_keys`
   (`tools/test_impact.py`) holds the key to moving exactly when something reached moved.
+  (Stage 305) **CI's gates key by reach too**: `gate.yml`'s plan fetches the newest map `impact.yml` made on main
+  (the map alone, a few MB; `impact.py fetch --cover` the sanitizers' cover too). A pre-land, a train and main's
+  gate after a land run what their change reaches; **`verify-main`'s full sanitizer run stays keyed by binary**
+  (`impact: false`), the backstop for what a map a day old misses. `make quick`'s fetch, which timed out on the
+  map and the cover together (64 MB in 20 s) from 2026-12-05 on, takes the map alone; a failure is said and tried
+  again in ten minutes, a map over two days old said.
 
 ## Local runs and remote runs
 

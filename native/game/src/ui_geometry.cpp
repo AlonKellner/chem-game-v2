@@ -1,6 +1,7 @@
 // squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/flame_field.hpp"
 
 namespace lab {
 
@@ -138,11 +139,42 @@ auto Ui::Impl::probe_home_rect(int index, Rect &r) const -> bool {
 	return true;
 }
 
+auto Ui::Impl::flame_px_m(const Rect &r, const ItemView &v) -> float {
+	return r.w / (v.spirit ? 40.0f : 56.0f) * GLASS_PX_PER_CM * 100.0f * static_cast<float>(flame_field::look(flame_kind(v)).drawn);
+}
+
+auto Ui::Impl::flame_rect(const Rect &r, const ItemView &v) -> Rect {
+	const flame_field::Kind *k = flame_field::kind(flame_kind(v));
+	const flame_field::Field f = k != nullptr ? flame_field::at(*k, flame_param(v)) : flame_field::Field{};
+	const float px = flame_px_m(r, v), wide = static_cast<float>(f.half_width_m) * px, high = static_cast<float>(f.height_m) * px;
+	const float base = v.spirit ? r.y - 4.0f * r.w / 40.0f : r.y; // (a spirit burner's wick's top, Stage 124)
+	return Rect{ r.cx() - wide, base - high, 2.0f * wide, high };
+}
+
+auto Ui::Impl::flame_open(int i) const -> Rect {
+	const Rect r = drawn(i);
+	Rect f = flame_rect(r, view.items[static_cast<size_t>(i)]);
+	const float base = f.y + f.h;
+	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
+		const ItemView &o = view.items[static_cast<size_t>(j)];
+		if (j == i || o.place != "bench" || !visible(j)) {
+			continue;
+		}
+		const Rect a = drawn(j);
+		const float bottom = a.y + a.h;
+		if (bottom > f.y && bottom < base && a.x < f.x + f.w && a.x + a.w > f.x) {
+			f.h = std::max(0.0f, f.h - (bottom - f.y));
+			f.y = bottom;
+		}
+	}
+	return f;
+}
+
 auto Ui::Impl::flame_at(float x, float y) const -> int {
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (v.kind == "burner" && (v.valve > 0.0 || v.lit) && v.place == "bench" && visible(i)) {
-			Rect f = v.spirit ? spirit_flame_rect(drawn(i)) : flame_rect(drawn(i), v.valve); // (Stage 124: a spirit burner's)
+			Rect f = flame_open(i); // (Stage 124: a spirit burner's too; Stage 313: below what stands over it)
 			f.x -= 4;
 			f.w += 8;
 			if (f.has(x, y)) {

@@ -459,6 +459,35 @@
 				}
 			]
 		},
+		"flame_soot": {
+			"bands": [
+				{
+					"centre_nm": 650,
+					"width_nm": 120,
+					"peak": 0.08
+				},
+				{
+					"centre_nm": 570,
+					"width_nm": 60,
+					"peak": 0.03
+				}
+			]
+		},
+		"flame_mantle": {
+			"base": 0.002,
+			"bands": [
+				{
+					"centre_nm": 431,
+					"width_nm": 14,
+					"peak": 0.012
+				},
+				{
+					"centre_nm": 450,
+					"width_nm": 140,
+					"peak": 0.01
+				}
+			]
+		},
 		"flame_blue": {
 			"base": 0.001,
 			"bands": [
@@ -571,6 +600,10 @@
 			},
 			"flame_sooty": {
 				"gas_per_cm": 0.01,
+				"soot_per_cm": 0.005
+			},
+			"flame_soot": {
+				"gas_per_cm": 0.0,
 				"soot_per_cm": 0.005
 			}
 		},

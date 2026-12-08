@@ -647,6 +647,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.lit = m.spirit_lit(item);
 		v.capped = item.spirit.capped;
 		v.striking = item.spirit.struck > 0;
+		if (v.lit) {
+			// (Stage 313) what it burns, a share of what its wick gives: its flame's size
+			const double kg_mol = static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-9;
+			v.burning = m.released_w(item.cell) / (flame::wick_kg_s(flame::spirit()) / kg_mol * m.spirit_heat_j_mol());
+		}
 		std::map<int32_t, int64_t> held;
 		double kelvin = 0.0;
 		for (const CellId c : { item.spirit.fuel, item.spirit.wick }) {

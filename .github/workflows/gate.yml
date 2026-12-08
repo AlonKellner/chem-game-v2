@@ -28,7 +28,7 @@ on:
         default: core
       linux-shards:
         type: number
-        default: 8
+        default: 12  # (Stage 308; was 8) at most: as few as hold the work
       godot:
         type: boolean
         default: true
@@ -41,10 +41,16 @@ on:
       cache:
         type: boolean
         default: true
+      # (Stage 305) an entry keyed by what it reaches (tools/impact.py's map, impact.yml's newest, fetched at the plan):
+      # it runs again only where something it reached changed; false: by its binary (verify-main's full sanitizer run,
+      # the backstop)
+      impact:
+        type: boolean
+        default: true
 
 env:
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
-  GATE_IMPACT: "0"
+  GATE_IMPACT: ${{ inputs.impact && '1' || '0' }}
   GATE_QUEUE: "0"
   LAB_SPARSE: "3"
   # the pace entries' CPU floors are the Mac's (data/pace.json): on a runner the steps alone are held
@@ -52,6 +58,12 @@ env:
   CTEST_JOBS: "3"
   JOBS: "3"
   GATE_CACHE: ${{ inputs.cache && '1' || '0' }}
+  # (Stage 308) a pass at either level: on CI both run alike (LAB_SPARSE=3, the same image and binaries: the same key),
+  # so a stage's pushes' commit gates pay its land's gate ahead; CI's plan by an entry's median measured seconds here
+  # (its quietest underrated a shard 1.6-3.1 times, unevenly), as many shards as hold GATE_SHARD_S each
+  GATE_ANY_LEVEL: "1"
+  GATE_PLAN_COST: median
+  GATE_SHARD_S: "300"
 
 jobs:
   # ---- (Stage 224) the Linux share built, planned and sharded on Linux (Stage 235: either tree)
@@ -91,6 +103,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
+      # (Stage 305) a branch's own newest state, a pre-land's its stage's too: from the runs' artifacts (GitHub's cache
+      # kept a branch's state an hour at most, evicted by ccache's saves; an artifact stays a week)
+      - name: the branch's states
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/land/train'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py branch-states "${{ github.ref_name }}" "${{ inputs.tree }}" "${{ inputs.level }}" .ci/branch-states || true
       - name: build
         run: |
           if [ "${{ inputs.tree }}" = asan ]; then
@@ -103,11 +122,25 @@ jobs:
             make core JOBS=4
           fi
           ccache -s -d ~/.cache/chem-game-v2/ccache | head -12 || true
+      # (Stage 308) main's compiler cache saved once in four hours a tree, not at every land: 1.4-1.9 GB a save, the
+      # repo's caches 10 GB, and saves at every land evicted every branch's gate state within the hour (TDD 305). A save
+      # of a key already there does nothing.
+      - id: bucket
+        if: inputs.save-ccache
+        run: echo "b=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 4 ))" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/save@v4
         if: inputs.save-ccache
+        continue-on-error: true
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ${{ inputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ inputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}-${{ steps.bucket.outputs.b }}
+      - name: impact map
+        # (Stage 305) the map of what each entry reaches, the newest impact.yml made on main (~/.cache/chem-game-v2/
+        # impact.json, where the plan's gate_cache.py reads it); not fetched: every entry keyed by its binary, as before
+        if: inputs.impact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/impact.py fetch --force || true
       - name: plan
         id: plan
         run: |
@@ -117,7 +150,7 @@ jobs:
           if [ "${{ startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full' }}" = true ]; then leave="--leave tools/ci/main_only.txt"; fi
           python3 -I tools/remote.py share linux native/build-${{ inputs.tree }} .ci/share.txt $leave
           . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
-          make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 4"
+          make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 3"
           python3 -I tools/ci.py shards .ci/plan.json >> "$GITHUB_OUTPUT"
       - name: kit
         run: |
@@ -238,11 +271,15 @@ jobs:
             -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M \
             -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
           make native PICTURES=0 JOBS_EXT=4
+      - id: bucket
+        if: always() && inputs.save-ccache
+        run: echo "b=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 4 ))" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/save@v4
         if: always() && inputs.save-ccache
+        continue-on-error: true
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-ext-linux-${{ github.run_id }}
+          key: ccache-ext-linux-${{ steps.bucket.outputs.b }}
       - name: suite
         run: |
           SKIP_BUILD=1 ./run_tests_parallel.sh || { cat /tmp/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
@@ -283,6 +320,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
+      # (Stage 305) a branch's own newest state, a pre-land's its stage's too: from the runs' artifacts (GitHub's cache
+      # kept a branch's state an hour at most, evicted by ccache's saves; an artifact stays a week)
+      - name: the branch's states
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/land/train'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py branch-states "${{ github.ref_name }}" "${{ inputs.tree }}" "${{ inputs.level }}" .ci/branch-states || true
       - uses: actions/download-artifact@v4
         with:
           pattern: results-${{ inputs.tree }}-${{ inputs.level }}-*
