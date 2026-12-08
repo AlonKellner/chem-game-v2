@@ -244,6 +244,7 @@ auto Lab::Impl::set_knobs() -> void {
 	// they join moves), the edges made first (the masks below see them)
 	set_bypass();
 	set_bath();
+	set_exhausts(); // (Stage 302: after the massless walls' edges)
 	const std::array<uint64_t, 3> now{ w.topology_version(), static_cast<uint64_t>(w.edges().size()), knob_revision };
 	if (now != knobs_were) {
 		std::vector<uint16_t> want(w.edges().size(), 0);

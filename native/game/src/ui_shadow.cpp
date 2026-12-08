@@ -127,6 +127,21 @@ auto Ui::Impl::face_screen(int k) -> Ui * {
 	return face_ui[static_cast<size_t>(k)].get();
 }
 
+// (Stage 302, GAME_SPEC §13.20) a pair opens as its bench's "shadow" says: the ideal lab shown, or both side by side (a
+// resume point's own after it)
+auto Ui::Impl::show_as_made() -> void {
+	if (!lab || lab->ideal() == nullptr) {
+		return;
+	}
+	const json made = json::parse(lab->shadow_made(), nullptr, false);
+	const std::string show = made.is_object() ? made.value("show", std::string()) : std::string();
+	if (show.empty()) {
+		return; // (none said: the screen as it was)
+	}
+	show_sides(show == "both");
+	show_ideal(show == "ideal");
+}
+
 auto Ui::Impl::show_sides(bool on) -> void {
 	on = on && faced;
 	if (on == pair_sides) {

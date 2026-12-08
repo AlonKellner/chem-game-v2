@@ -330,6 +330,11 @@ struct Item : Air {
 		double glass_g = 0.0, radiant_fraction = 0.0;
 		int64_t struck = 0;
 		bool capped = false;
+		// (Stage 302, GAME_SPEC §13.20 Where the heat went) its account since it was made, J: what its burning released (the
+		// table's, to steam), what crossed its edge to the vessel over it (its flame's heat and, H10 off, its exhaust's),
+		// what its plume took to the air and its light to the room. Saved, not digested: what the steps did, not what
+		// drives them
+		double released_j = 0.0, vessel_j = 0.0, plume_j = 0.0, light_j = 0.0;
 	} spirit;
 	int on = -1; // a bag or a condenser: the vessel whose mouth it is on
 	EdgeId joint; // its edge to that vessel
@@ -1234,6 +1239,8 @@ struct Lab::Impl {
 	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
 	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)
 	void set_spirits();
+	void follow_spirits(); // (Stage 302) each spirit burner's account of its step's heat
+	void set_exhausts(); // (Stage 302, H10) each spirit burner's exhaust: the edge its gases give their heat along first
 	bool spirit_lit(const Item &x) const;
 	// the heat its fuel gives burned to carbon dioxide and steam, J/mol (the table's)
 	double spirit_heat_j_mol() const;

@@ -15,11 +15,17 @@ namespace lab {
 
 namespace {
 
+// (Stage 302, GAME_SPEC §13.20 Where the heat went) a spirit burner's account of its heat, kJ
+bool heat_account(const std::string &what) {
+	return what == "released_kj" || what == "vessel_kj" || what == "plume_kj" || what == "light_kj";
+}
+
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at";
+			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps" || what == "lightness" || what == "absorbance_at" ||
+			heat_account(what);
 }
 
 bool is_gas(const chem::SpeciesTable &table, const std::string &species) {
@@ -175,6 +181,12 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	}
 	if (q.what == "valve") {
 		return v->kind == "burner" ? std::optional<double>(100.0 * v->valve) : std::nullopt;
+	}
+	if (heat_account(q.what)) { // (Stage 302) a spirit burner's account of its heat
+		if (!v->spirit) {
+			return std::nullopt;
+		}
+		return q.what == "released_kj" ? v->released_kj : q.what == "vessel_kj" ? v->vessel_kj : q.what == "plume_kj" ? v->plume_kj : v->light_kj;
 	}
 	if (q.what == "flame_umol") { // (Stage 85) what a burner's flame holds of a flame test's drop, umol of every element in it
 		if (v->kind != "burner") {
@@ -365,6 +377,11 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 	}
 	if (item.kind == "burner") {
 		out.push_back(Quantity{ item.id, "valve", "g" });
+		if (item.spirit) { // (Stage 302) its account of its heat
+			for (const char *what : { "released_kj", "vessel_kj", "plume_kj", "light_kj" }) {
+				out.push_back(Quantity{ item.id, what, "g" });
+			}
+		}
 		return out;
 	}
 	if (const KindDef *k = kind_def(item.kind); k != nullptr && !k->reads.empty()) {
@@ -419,7 +436,7 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 
 QuantityKind kind_of(const Quantity &q) {
 	if (q.what == "fill" || q.what == "valve" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
-			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts" || q.what == "amps" || q.what == "set_volts" || q.what == "set_amps") {
+			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts" || q.what == "amps" || q.what == "set_volts" || q.what == "set_amps" || heat_account(q.what)) {
 		return QuantityKind::Other;
 	}
 	return fixed(q.what) ? QuantityKind::Vessel : QuantityKind::Material;
@@ -504,6 +521,9 @@ std::string unit(const Quantity &q) {
 	}
 	if (q.what == "flame_umol") {
 		return "umol";
+	}
+	if (heat_account(q.what)) { // (Stage 302)
+		return "kJ";
 	}
 	if (q.what == "us_cm") {
 		return "uS/cm";
@@ -592,6 +612,14 @@ std::string label(const LabView &view, const Quantity &q) {
 		what = "tap";
 	} else if (q.what == "flame_umol") {
 		what = "in its flame";
+	} else if (q.what == "released_kj") { // (Stage 302)
+		what = "heat its burning released";
+	} else if (q.what == "vessel_kj") {
+		what = "heat into the vessel over it";
+	} else if (q.what == "plume_kj") {
+		what = "heat its plume took to the air";
+	} else if (q.what == "light_kj") {
+		what = "heat its light took to the room";
 	} else if (q.what == "mark_off_ml") {
 		what = "from its mark";
 	} else if (q.what == "kpa") {
@@ -634,6 +662,9 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "absorbance") { // (Stage 55)
 		return fmt("A %.3f", value);
+	}
+	if (heat_account(q.what)) { // (Stage 302)
+		return fmt("%.2f kJ", value);
 	}
 	if (q.what == "nm") {
 		return fmt("%.0f nm", value);

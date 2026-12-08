@@ -189,6 +189,15 @@ def make_train(entries, main_tip, scratch):
                 L.git("add", "bench/sessions", cwd=scratch)
                 L.git("commit", "-q", "-m", f"Stage {n}: the sessions re-recorded on the merged build (every "
                       "measured result main's or the branch's)", cwd=scratch)
+            # (Stage 310) the parted experiments' points the merge may have left behind: checked by their parts on
+            # the train's build, made again where they do not hold (within the record's resolution; else left out)
+            remade, moved = L.points_remade(scratch, b, [tip, e["tip"]])
+            if moved:
+                sh("reset", "--hard", "-q", cwd=scratch)
+                left.append((e, "records", moved[:20]))
+                continue
+            if remade:
+                log(f"{b}: {', '.join(remade)}'s points did not hold on the train's build: made again")
         version, refused = versioned(scratch, n)
         if refused:  # (Stage 318) left out, the train goes on without it
             sh("reset", "--hard", "-q", cwd=scratch)
