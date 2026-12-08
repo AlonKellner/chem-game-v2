@@ -2625,13 +2625,21 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   half as wide as `a`, as deep in the middle as `β a / 2`, `β` its angle with the dry glass: it carries `Q = 4 ρ g
   sin α β³ a⁴ / (105 μ)` (Duffy and Moffatt's, the small-flux limit at any slope; Wilson and Duffy's restatement). So its width at each place is the flow's, its liquid's and the wall's slope's; its
   mean speed `Q / A`, `A = (2/3) β a²`, but no faster than a fall from the brim would bring it (the law has no
-  inertia), coming over at 0.14 m/s (a design number). It runs at **one speed** all the way, the law's at its way's
-  mean slope, no faster than a fall's mean over the way's height, and at **one width**; a bead at the slowest
-  rivulet's speed, so nothing jumps as one becomes the other.
+  inertia), coming over at 0.14 m/s (a design number). A bead runs at the slowest rivulet's speed, so nothing jumps
+  as one becomes the other. (Stage 265, the user 2026-12-08: "one continuous rivulet") **What is on its way** is
+  kept along it, 32 equal lengths of it and where its front has come to: while liquid comes over it is one rivulet
+  from its brim to its front, however its rate goes. A change of rate is a change of its section that runs down it
+  (a kinematic wave: a section of area `A` carries the law's `Q(A)` at the way's mean slope, each length passing on
+  to the next what that carries, no faster than the fall's mean speed nor slower than a bead's, so a tail drains);
+  its front runs into the dry way at the speed of what is behind it. What comes over a step stands over its brim and
+  goes onto the way at `1 − e^(−t/0.05 s)` of it in `t` (the brim's own hold: the lab lets liquid over a step at a time,
+  unevenly as a hand's pour lands; 0.05 s a design number), evenly through a step. A stop is a tail that thins from
+  its brim down as the rest runs on. Beads only onto a dry wall: what comes over slowly onto a wet one runs down the
+  rivulet that is there.
   A liquid that wets glass wholly has no `β`: its rivulet is taken at `β` no less than 5° (a design number); one as
   wide as the wall is round is the wall's sheet (it is no wider). What runs down is **on the wall**: its matter in
   the vessel's coat (`<vessel>~coat`, made the first time it lets go; a cell its liquid passes through, like the air
-  between), its lengths as the air's are (each step's arrivals one length, its run down the wall its fall).
+  between), the beads' as the air's are (each a length, its run down the wall its fall), the rivulet's its way's.
 - **Where it ends: the first surface under it.** A vessel stood in a bath: the rivulet runs into the bath's liquid
   where it meets it. A vessel on the bench: it runs onto the bench, the tray's (Stage 265 draws it as puddles). A
   vessel stood on another (a funnel in a flask's neck): into that one. A vessel held up (on a burner's gauze, a
@@ -2647,10 +2655,15 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   section to its foot, a falling stream's from there).
 - **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), one
   body with its vessel's surface, as a lip's stream is: from under the surface, over the brim's top as high as it is
-  thick, round its outer edge and down the outside to where it ends, each stretch that came over with no gap one
-  body, as wide along it as what came over when; in the picture's plane, at the vessel's right silhouette. Its way and
-  its depth are laid about the brim's rate (its mean over the last quarter second, lifted toward a newest length's
-  younger than that where it is more), so as the rate changes they move a little a frame. A bead
+  thick, round its outer edge and down the outside to where it ends, one path (Stage 265, the user: "a direct
+  continuation with the stream, they should not be separate paths, but segments/sections of the same path"): held up,
+  on from its foot straight down to what is under it. The rivulet is one body along it, from its brim (from under the
+  surface while liquid comes over) to its front at the frame's time, its section along it its way's (its width the
+  law's for what each length carries, the rest its depth; its front's length no thicker than the one behind it or
+  what the brim's rate carries); reaching its foot while a stream leaves it, the same body on down as far as that
+  stream has fallen; what leaves the foot after, the same path's stretches. In the picture's plane, at the vessel's
+  right silhouette. Its path is laid about the brim's rate (its mean over the last quarter second) or its way's mean
+  section, weighed by section, where that is more, so as the rate changes it moves a little a frame. A bead
   as a drop on the wall, what gathers toward the next as a drop on the brim's edge, on its way round from the front
   to the rivulet's way (a quarter turn, as far as the more of its share of 10 s and of a whole drop); at a raised foot, a
   lip's stream (thinning and speeding as it falls) or drops, straight down. A stream poured into a full vessel lands
@@ -6789,7 +6802,9 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
     its clip); the bench's Tab comes back to a square, and the arrows from
     any of its stops but a slider's go back to the grid;
   - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
-    square's middle, said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the tubing's next point there;
+    square's middle (Stage 265: an eighth in a vessel's hollow, where a click lays its point at the height it is; the
+    points on the bench's own centimetres), said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the
+    tubing's next point there;
   - *the stops*: a wavelength's a nanometre (as a click sets it), a tap's a hundredth (a burette opened to a drip),
     the pour's share a millilitre of what the vessel holds (at most a twentieth), said in mL as the panel writes it;
   - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear

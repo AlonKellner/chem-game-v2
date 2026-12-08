@@ -128,12 +128,70 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
     hand's catch-up at the frame's liquid did not change it (19 reversals to 29), so it was left as it was. At 0.5 %
     it moves the stream's width by 0.05 px, far under what the renderer turns into a flicker.
 
+### The user's fourth look (2026-12-08): a recording, and one continuous rivulet
+- "The flicker is sharp and choppy, as if the stream disappears for a frame or two and reappears", with a screen
+  recording of a bottle poured by hand into a small beaker past its brim. Read frame by frame (its frames timed, about
+  20 a second): the rivulet and the stream under its foot are gone whole for a frame or two, and back; not an edge's
+  grain. In the lab's own account (`test_over_brim.cpp`'s free-lab probe), every body was in the scene and in its
+  rectangles (no pixel that bends outside one: `optics_unbeamed`, `optics_reference.cpp`, a candidate invariant). The
+  cause was the lab's: what ran down a wall was a list of lengths, a new one each time the brim's rate moved past a
+  tenth, each its own body at its own fixed speed, four drawn at most; and near the rate a stream leaves at, the beads'
+  way and the rivulet's took turns. A length drawn, then the next in its place, then none, is a blink.
+- The user: "one continuous rivulet, and let it be a direct continuation with the stream, they should not be separate
+  paths, but segments/sections of the same path for liquid/droplets to reach down." Now:
+  - **The way** (`rivulet::Way`, `lab/rivulet.hpp`; saved as the coat's `way`, `front`, `coming`, digested): 32 equal
+    lengths, a kinematic wave on them (each passes on what its section carries by the law, `rivulet::flux`, upwind, in
+    parts that keep each part's move within a length), its front tracked (it runs into the dry way at its own
+    section's speed, its cell's liquid laid over what it wets). Liquid is kept to the last bit (`test_rivulet.cpp` 5),
+    a steady rate runs its front at `run_speed` as one length did (44.8 cm/s at 0.5 mL/s, the law's 45.0; 81.6 and
+    81.9 at 5 and 50), its section the law's all its way and its end's outflow the rate (6), and a hand's wobbling
+    rate leaves it one stretch from its brim, thinning from its brim down once stopped (7).
+  - **The brim's hold** (`rivulet::HOLD_S`, 0.05 s, a design number): what came over a step stands over the brim and
+    goes on at `1 − e^(−t/HOLD_S)` of it, evenly through a step. Without it, a step that let twice as much over as its
+    neighbours (a hand's pour lands so) sent a pulse down the way, and the path laid about the way's mean went out and
+    back in two frames (`test_over_brim.cpp`'s 35 to 45 mL/s: 2 to-and-fros; with it, 0).
+  - **Drawn** (`ui_compose.cpp`): one path from under the surface, over the brim, down the outside, round the foot and
+    straight down; the rivulet `~coat0` the stretch of it its way holds, its 8 profile nodes the way's sections; its
+    width the law's for what a length carries (`rivulet::drawn_at`; where it runs no faster than a fall lets it, the
+    more section is depth, as Stage 264's at a rate), the front's length no thicker than the one behind it or the
+    brim's rate's (a dry way's first step laid what came over on a ten-thousandth of it: a blot 3 cm wide for a
+    frame). The path's offset the brim rate's width or the way's mean weighed by section. A raised foot's stream
+    runs on down the same path; the rivulet that reaches the foot is one body with it.
+  - **What falls from the foot** is placed by the speed that lands it in the lab's own time. The frame is drawn behind
+    the lab's step (`ahead` about −0.013 s at 60 frames a second), and the lab lets go of a length once it has landed
+    by its own time: the next one's front was drawn at its 3 ms, a jump up the fall. `Air::let_go` (saved, not
+    digested: the screen's alone) keeps when the last let go had left; a length that began then goes on a stream whose
+    earlier part is still in the air at the frame's time, drawn to the floor (`ItemView::Aloft::follows`).
+  - **The frame's time, mended** (found by the wider run, from 265.7's contents at the frame's time): the flows a
+    vessel is drawn on with were noted as the screen composed, so the stepping thread's screen, which composes once
+    more as its steps begin, drew the acid bottle's evaporation a frame before the plain one did (`threaded.3`). They
+    are noted as the shown lab's view is taken (`refresh`). And a flow drawn on at every frame re-keyed its body at
+    every frame, a bath's evaporation too: Le Chatelier's tubes were traced again 40 frames of 40 (12 % of the
+    pixels read, `rekey.2`'s bound 8 %). A change is drawn on only where it moves the surface a twentieth of a pixel
+    in the frame (`Ui::Impl::SEEN_FLOW_PX`, a design number): 19 frames again, 6 %.
+  - **The keys' tubing points** (`verify_keys.siphon`, from 265.1's floor): the arrows' fine point moves a quarter of a
+    square from a square's middle in the screen's pixels, and the bench's centimetres moved under it (a foot 40 px and
+    the line's 1 px up, 34 before), so its points went from 8.17 cm, by chance under the siphon tutorial's 8.2, to
+    8.34: the higher beaker stopped at 41.3 mL, its check 40. No quarter lattice reaches near 8.2 (8.5 or 7.65). The
+    user's choice of three (finer keys in a vessel; the tutorial's point moved; its check loosened): the fine point
+    starts on the bench's own centimetres (`ui_a11y.cpp`, the square's middle less `LINE_PX`) and moves an eighth of a
+    square a press in a vessel's hollow, where a click lays its point at the height it is. The siphon by keys lays
+    8.09 cm and passes in 23 s; `test_a11y_spectra.cpp` holds the eighth on the bench's centimetres.
+  - Tests: `test_over_brim.cpp`'s new case, a hand that wobbles as it pours past a 50 mL beaker's brim on uneven
+    frames: over 366 frames poured over, the rivulet never gone, never half of itself for a frame, never a second
+    body, always from over its brim; the bottle's stream never gone. Changed: the dish's hand pour checks its front
+    while it runs down the wall and, once at the floor, that it reaches it (its box's foot is then its widest section's
+    about the path's end, which moves as the rivulet's waves arrive, not a front); the slowing-to-drips case runs two
+    seconds more and asks 3 frames of its top seen running down (its drips run down the one rivulet, its top at the
+    brim while they come; a tail drains in a few frames); the right-edge check leaves out the last of a tail at the foot.
+
 ## 2. Sources
 
 - The puddle's thickness and rim: Stage 165's law (`lab/surface.hpp`, `docs/DATA_SOURCES.md`).
 - The plate's long-wave emissivity, a painted steel plate's 0.93 (the Fluke 64 Max manual's paint; `docs/DATA_SOURCES.md`,
   gated in `test_measured.cpp`); its grey 0.3 a design number (`data/sources.json`).
-- Design numbers in the code: the merge's 0.5 s, 16 puddles a bench, the puddle's 100 W/m²K to the plate.
+- Design numbers in the code: the merge's 0.5 s, 16 puddles a bench, the puddle's 100 W/m²K to the plate; the way's 32
+  lengths and the brim's hold, 0.05 s (`rivulet::WAY_CELLS`, `HOLD_S`).
 
 ## 3. Records
 
@@ -167,6 +225,11 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 - **A moving edge flickers** (the user's third look): the renderer's, T-REN-4. A hand's pour, a running rivulet and
   a falling stream change their shape at every frame, and their edges show five rays' estimate, which swings by up
   to 40 L* where the truth moves by 1.
+- **`optics_unbeamed`** (`optics_reference.cpp`): the pixels that bend and stand in no rectangle, which the GPU's pass
+  would leave unlit. Never one in the probes; a candidate for the invariants (§18), not made one here.
+- **A raised foot's box.** A test reads a body's box, which holds its widest section about its path's end: under a
+  raised foot it moves as the rivulet's waves reach its foot. A test of where a body ends along its path would want
+  the scene to show its `tubing_to`.
 - **A hand's pour zigzags by 0.5 %** at the beat of the lab's steps and the frames (its tilt is the frame's for every
   step the frame runs). Too small to be seen; a tilt for each step's own time would end it.
 
@@ -181,4 +244,6 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 | 265.5 | The user's first look: the rivulet falls from a foot over the floor; a foot's drop timed; the puddle a flat pancake | Done (e11e94a4; `test_puddles.cpp` 4, `test_over_brim.cpp`'s trickle) |
 | 265.6 | The user's second look: the rivulet and its fall one body from the foot, straight down, no seam | Done (7050203c) |
 | 265.7 | The user's third look: the floor on its line's top; the hand-poured bottle's flicker found (the renderer's, T-REN-4 filed), what lies in a vessel drawn at the frame's time | Done (780d40a2 the floor; `test_puddles.cpp` 1, `test_over_brim.cpp`'s frame's time) |
-| 265.8 | Records (dumas's warnings: the user's approval); docs; the commit gate; play-ready; the user's look | |
+| 265.8 | Records (dumas's warnings: the user's approval) | Done (5e3963e4) |
+| 265.9 | The user's fourth look (the recording): one continuous rivulet, one path with the stream under it; the brim's hold; a foot's fall at the frame's time | Built: `test_rivulet.cpp` 5-7, `test_over_brim.cpp`'s wobbling hand |
+| 265.10 | Records after 265.9; the commit gate; play-ready; the user's look | |

@@ -336,6 +336,36 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
 		const std::vector<rivulet::Place> way = g != nullptr ? rivulet::down(*g, end.stop_cm) : std::vector<rivulet::Place>{};
 		const rivulet::Along along = rivulet::along(way);
+		// (Stage 265) its rivulet along its way
+		if (!item.coat_way.dry()) {
+			const CoatLaw law = coat_law(static_cast<size_t>(&item - items.data()), end);
+			// (its front's length, a short stretch wet with what it holds, drawn no thicker than the length behind it or
+			// what its brim's rate carries at the law's section: what has just come onto a dry way is not a blot)
+			const double steady = rivulet::area_for(law.law, item.coat_rate);
+			double behind = 0.0;
+			for (int i = 0; i < rivulet::WAY_CELLS; ++i) {
+				ItemView::WayPlace p;
+				const double area = rivulet::area_at(item.coat_way, law.law, i);
+				const bool front = item.coat_way.front < 1.0 && i == std::min(static_cast<int>(item.coat_way.front * rivulet::WAY_CELLS), rivulet::WAY_CELLS - 1);
+				rivulet::drawn_at(law.law, front ? std::min(area, std::max(behind, steady)) : area, p.half_cm, p.deep_cm);
+				behind = area;
+				p.half_cm *= 100.0;
+				p.deep_cm *= 100.0;
+				v.coat_way.push_back(p);
+			}
+			v.coat_front = item.coat_way.front;
+			if (item.coat_way.front < 1.0 && law.law.length > 0.0) {
+				const int k = std::min(static_cast<int>(item.coat_way.front * rivulet::WAY_CELLS), rivulet::WAY_CELLS - 1);
+				for (const int c : { k, k - 1 }) {
+					const double a = rivulet::area_at(item.coat_way, law.law, c);
+					if (a > 0.0) {
+						v.coat_front_s = rivulet::flux(law.law, a) / a / law.law.length;
+						break;
+					}
+				}
+			}
+			v.coat_comes = item.coat_way.coming > 0.0;
+		}
 		for (const Item::Aloft &a : item.coat_runs) {
 			ItemView::Coat c;
 			c.ml = a.all_m3 * 1e6;
@@ -351,17 +381,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.coat.push_back(c);
 		}
 		// (the user's look, 2026-12-08: the rivulet flickered as the flow changed) its width and depth at its brim's rate,
-		// a mean over the last COAT_RATE_S, lifted toward its newest length's where that is more, the more the younger it
-		// is (to nothing as it is COAT_RATE_S old, as the mean has caught it up): what it is drawn about, which falls a
-		// little a step as a pour slows and rises with a rising one as its lengths begin (a mean alone lagged a pour's
-		// start, and drew its newest lengths wider than its way had room for: they were not drawn)
+		// a mean over the last COAT_RATE_S: what its way is drawn about (Stage 265: its sections along it by its way's)
 		{
-			double rate = item.coat_rate;
-			if (!item.coat_runs.empty() && !item.coat_runs.back().drop) {
-				const Air::Aloft &newest = item.coat_runs.back();
-				const double age = static_cast<double>(world().ticks() - newest.began) / TICKS_PER_SECOND;
-				rate += std::max(1.0 - age / COAT_RATE_S, 0.0) * std::max(newest.cm_s - rate, 0.0);
-			}
+			const double rate = item.coat_rate;
 			const double half = rivulet::half_width(riv, rate, along.sin_alpha, along.most), fast = rivulet::run_speed(riv, way, rate);
 			v.coat_half_cm = 100.0 * half;
 			v.coat_deep_cm = half > 0.0 && fast > 0.0 ? 100.0 * 0.75 * rate / (half * fast) : 0.0;
@@ -378,6 +400,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			out.falls_s = static_cast<double>(a.falls) / TICKS_PER_SECOND;
 			out.open = a.open;
 			out.drop = a.drop;
+			out.follows = !a.drop && a.began == item.foot.let_go;
 			out.cm_s = a.cm_s;
 			out.made.liquid_ml = a.m3 * 1e6;
 			v.foot_aloft.push_back(out);

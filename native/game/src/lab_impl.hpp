@@ -7,6 +7,7 @@
 #include "lab/bubbles.hpp"
 #include "lab/contents.hpp"
 #include "lab/drops.hpp"
+#include "lab/rivulet.hpp"
 #include "lab/stream.hpp"
 #include "lab/control.hpp"
 #include "lab/flame.hpp"
@@ -232,6 +233,10 @@ struct Air {
 	// (Stage 264, the user 2026-12-08) at a lip, the clock as the drop gathering there began (-1: none, or a tip's): a
 	// lip's drop leaves once whole or RIM_DROP_S after it began, whatever it is then
 	int64_t owed_began = -1;
+	// (Stage 265) the clock as the last of the stream's lengths it let go once landed had left (-1: none): a length
+	// that began then goes on a stream whose earlier part the screen, drawing behind the lab's step, sees still in the
+	// air ahead of it. For the screen alone: saved, not digested
+	int64_t let_go = -1;
 	struct Aloft {
 		double m3 = 0.0, all_m3 = 0.0;
 		int64_t began = 0, ended = 0, falls = 0;
@@ -357,7 +362,12 @@ struct Item : Air {
 	// (the rivulet's way), gathering what comes over as it goes: it leaves once it is a whole drop, or once it has been
 	// RIM_DROP_S on the way, whatever it is then (`coat_owed_began`: the clock as it began; -1: none gathers); never
 	// hangs. `coat_hangs_along`: its way round, 0 to 1 (derived at each step: the more of its time and its drop)
+	// (Stage 265, the user 2026-12-08: "one continuous rivulet") A rivulet is what is on its way (`coat_way`,
+	// lab/rivulet.hpp: its liquid along it, its front, what came over in the last step), one from its brim to its front
+	// while liquid comes over however its rate goes; `coat_runs` its beads alone, which run down a dry way only: once a
+	// rivulet has wet it, whatever comes over joins the rivulet, until it has run off
 	CellId coat{};
+	rivulet::Way coat_way;
 	std::vector<Air::Aloft> coat_runs;
 	double coat_owed_m3 = 0.0, coat_rate = 0.0;
 	int64_t coat_owed_began = -1;
@@ -1097,6 +1107,15 @@ struct Lab::Impl {
 		double floor_cm = -1.0; // (Stage 265) on the bench: where on the floor it lands (its puddle's place), cm; below 0: not the floor
 	};
 	CoatEnd coat_end(size_t index) const;
+	// (Stage 265) its rivulet's law down its way to that end, of the liquid its coat holds; and over its brim, a drop of
+	// it (m^3) and the rate its drops become a stream at (m^3/s), as a lip's (none: 0). Its slowest a bead's: a rivulet's
+	// tail drains as a bead runs
+	struct CoatLaw {
+		rivulet::Law law;
+		std::vector<rivulet::Place> places;
+		double drop = 0.0, jets = 0.0;
+	};
+	CoatLaw coat_law(size_t index, const CoatEnd &end) const;
 	void set_brims();
 	void follow_coats();
 	// what is aloft of the vessels no tip or lip was seen to this step lands too (a pour ended, an outlet taken off)

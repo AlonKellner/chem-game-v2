@@ -6,6 +6,7 @@
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
+#include "lab/play.hpp"
 #include "lab/signals.hpp"
 #include "lab/surface.hpp"
 #include "lab/ui.hpp"
@@ -13,6 +14,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -214,6 +216,7 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 	};
 	float front = -1.0f, top = -1.0f, most_front = 0.0f, most_top = 0.0f, widest = 0.0f, fell = 0.0f;
 	int drawn = 0, within = 0;
+	bool floored = false;
 	std::vector<float> steps;
 	for (int f = 0; f < 60 * 16; ++f) {
 		const bool pouring = f < 60 * 6;
@@ -230,7 +233,7 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 		// the user 2026-12-07), over its brim, down to its foot and (Stage 265: it stands a square over the floor) on
 		// down from it to the floor's plate, no wider out than itself (its box holds its widest half about its end)
 		CHECK(coat.x > dish.x + 0.2f * dish.w);
-		CHECK(coat.x + coat.w > dish.x + dish.w - 2.0f);
+		CHECK_MESSAGE((coat.y > dish.y + 0.5f * dish.h || coat.x + coat.w > dish.x + dish.w - 2.0f), "frame " << f << ": its right edge " << coat.x + coat.w); // (but the last of a tail at its foot, where its outside curves in under its widest)
 		CHECK(coat.x + coat.w < dish.x + 1.3f * dish.w);
 		CHECK(coat.y >= dish.y - 0.25f * dish.h);
 		CHECK(coat.foot() <= plate.y + 0.15f * dish.h);
@@ -239,8 +242,15 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 		if (pouring) {
 			if (front >= 0.0f) {
 				// (Stage 265: and on down from its foot to the floor, never back up to its foot, as the lab lets go of each
-				// length that has reached it; down its wall a little a frame, falling from its foot faster, as a fall is)
-				CHECK_MESSAGE(coat.foot() >= front - 0.5f, "frame " << f << ": its front went back up, " << front << " to " << coat.foot());
+				// length that has reached it; down its wall a little a frame, falling from its foot faster, as a fall is. Once
+				// at the floor, it reaches the floor every frame: its box's foot then its widest section's about its path's
+				// end, which goes as the rivulet's waves reach its foot, not a front: there, within its nose's round of it)
+				floored = floored || front >= plate.y;
+				if (floored) {
+					CHECK_MESSAGE(coat.foot() >= plate.y - 0.3f * dish.h, "frame " << f << ": it no longer reaches the floor, " << coat.foot() << " over " << plate.y);
+				} else {
+					CHECK_MESSAGE(coat.foot() >= front - 0.5f, "frame " << f << ": its front went back up, " << front << " to " << coat.foot());
+				}
 				if (coat.foot() <= dish.foot()) {
 					most_front = std::max(most_front, coat.foot() - front);
 				}
@@ -447,7 +457,7 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 	std::vector<Box> was;
 	float most_front = 0.0f, most_top = 0.0f;
 	int detached = 0;
-	for (int f = 0; f < 420; ++f) {
+	for (int f = 0; f < 540; ++f) { // (Stage 265: its drips run on down its one rivulet, its top at the brim while they come)
 		if (f == 300) {
 			ui->pointer(tx, ty, false); // (let go: its pour slows to drips, then stops)
 		}
@@ -481,7 +491,7 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 		was = now;
 	}
 	MESSAGE("the dish " << dish.h << " px tall; a front's most down a frame as it poured " << most_front << " px; a top's once it stopped " << most_top << " px, over " << detached << " stretches' frames");
-	CHECK(detached > 5);
+	CHECK(detached >= 3); // (Stage 265: a tail drains down its one rivulet in a few frames)
 	// (a top runs over its brim and down at its run's speed, twice that while it is over the brim: a frame's going at most,
 	// as a front's down the wall; it was drawn from the brim to far down in one frame, 32 to 37 px, before)
 	REQUIRE(most_front > 0.0f);
@@ -814,6 +824,123 @@ TEST_CASE("over the brim: a bottle poured by hand into a small beaker, on a fast
 	CHECK(beaker_n == 0);
 }
 
+// (Stage 265, the user's recording 2026-12-08: a hand's pour past a small beaker's brim, its rivulet and the stream under
+// it gone for a frame or two and back. Found: each change of the brim's rate began a length of its own, drawn as a body
+// of its own, and near the rate a stream leaves at, the beads' way and the rivulet's took turns. The user: "one
+// continuous rivulet, ... a direct continuation with the stream, they should not be separate paths, but
+// segments/sections of the same path")
+TEST_CASE("over the brim: a hand that wobbles as it pours past a small beaker's brim: while liquid comes over, its rivulet is one body every frame, from over its brim, never gone for a frame nor half of itself, and the hand's stream with it (Stage 265)") {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/lab.json");
+	std::ostringstream read;
+	read << in.rdbuf();
+	std::string text = read.str(), why;
+	const size_t named = text.find("\"id\": \"beaker\"");
+	REQUIRE(named != std::string::npos);
+	const size_t at = text.find("\"volume_ml\": 250", named); // (the supply "beaker", made 50 mL)
+	REQUIRE(at != std::string::npos);
+	text.replace(at, 16, "\"volume_ml\": 50 ");
+	auto ui = lab::Ui::open(text, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view();
+	const auto put = [&](const std::string &what, const std::string &to) {
+		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+		if (!ui->locate(what, x0, y0)) {
+			lab::scroll_to(*ui, what);
+		}
+		REQUIRE(ui->locate(what, x0, y0));
+		ui->pointer(x0, y0, false);
+		ui->pointer(x0, y0, true);
+		ui->pointer(x0, y0, false);
+		for (int f = 0; f < 10; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(ui->locate(to, x1, y1));
+		ui->pointer(x1, y1, false);
+		ui->pointer(x1, y1, true);
+		ui->pointer(x1, y1, false);
+		for (int f = 0; f < 10; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	put("item:beaker", "square:30,27");
+	put("item:acid", "square:22,27");
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:acid", x, y));
+	REQUIRE(ui->locate("item:beaker", tx, ty));
+	ui->pointer(x, y, false);
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	// held over it, the hand wobbling as a person's does (a few pixels, at one and two turns a second), on a fast screen's
+	// uneven frames
+	ui->pointer(tx, ty, true);
+	struct Seen {
+		bool comes = false, coat = false, stream = false, pours = false, beyond = false, foot_apart = false, from_brim = false;
+		float coat_area = 0.0f, stream_area = 0.0f;
+	};
+	std::vector<Seen> seen;
+	double t = 0.0;
+	for (int f = 0; f < 900; ++f) {
+		const double dt = (f % 3 == 0 ? 1.4 : 0.8) / 144.0;
+		t += dt;
+		ui->pointer(tx + 5.0f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 1.1 * t)), ty + 4.0f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 2.3 * t)), true);
+		ui->frame(dt);
+		const lab::OpticsScene &scene = ui->optics();
+		const lab::ItemView a = item(ui->lab(), "acid"), b = item(ui->lab(), "beaker");
+		const Box coat = box(scene, "beaker~coat0"), stream = box(scene, "acid~stream"), glass = box(scene, "beaker");
+		Seen s;
+		s.comes = b.coat_comes;
+		s.coat = coat.body >= 0;
+		s.coat_area = coat.w * coat.h;
+		s.stream = stream.body >= 0;
+		s.stream_area = stream.w * stream.h;
+		s.pours = a.pours_ml_s > 5.0;
+		s.beyond = lab::optics_body(scene, "beaker~coat1") >= 0;
+		s.foot_apart = lab::optics_body(scene, "beaker~footstream0") >= 0;
+		s.from_brim = coat.body >= 0 && glass.body >= 0 && coat.y <= glass.y + 0.1f * glass.h;
+		seen.push_back(s);
+	}
+	// (while the hand pours and liquid comes over, once its rivulet is first drawn: before, nothing is on its way yet;
+	// after the hand stops, its tail thins from its brim down and goes)
+	int over = 0, coat_gone = 0, coat_halved = 0, stream_gone = 0, stream_halved = 0, beyond = 0, not_from_brim = 0, poured = 0;
+	bool begun = false;
+	for (size_t f = 1; f + 1 < seen.size(); ++f) {
+		const Seen &p = seen[f - 1], &s = seen[f], &n = seen[f + 1];
+		const auto over_brim = [](const Seen &q) { return q.comes && q.pours; };
+		begun = over_brim(s) && (begun || s.coat);
+		if (begun && over_brim(p) && over_brim(n)) {
+			++over;
+			coat_gone += s.coat ? 0 : 1;
+			coat_halved += s.coat && p.coat && n.coat && s.coat_area < 0.5f * p.coat_area && s.coat_area < 0.5f * n.coat_area ? 1 : 0;
+			beyond += s.beyond ? 1 : 0;
+			not_from_brim += s.coat && !s.from_brim ? 1 : 0;
+			if (!s.coat && coat_gone <= 5) {
+				MESSAGE("frame " << f << ": liquid comes over and its rivulet is not drawn");
+			}
+		}
+		if (s.pours && p.pours && n.pours) {
+			++poured;
+			stream_gone += s.stream ? 0 : 1;
+			stream_halved += s.stream && p.stream && n.stream && s.stream_area < 0.5f * p.stream_area && s.stream_area < 0.5f * n.stream_area ? 1 : 0;
+		}
+	}
+	MESSAGE("liquid came over " << over << " frames: its rivulet gone " << coat_gone << ", halved for a frame " << coat_halved << ", a second body " << beyond << ", not from over its brim " << not_from_brim << "; the hand poured " << poured << " frames: its stream gone " << stream_gone << ", halved for a frame " << stream_halved);
+	CHECK(over > 300);
+	CHECK(poured > 300);
+	CHECK(coat_gone == 0);
+	CHECK(coat_halved == 0);
+	CHECK(beyond == 0);
+	CHECK(not_from_brim == 0);
+	CHECK(stream_gone == 0);
+	CHECK(stream_halved == 0);
+}
+
 TEST_CASE("over the brim: probe, a bottle poured by hand into a beaker past its brim (Stage 265)") {
 	if (std::getenv("PROBE_RUN") == nullptr) {
 		return; // (a probe of the flicker, by hand: PROBE_RUN=1, PROBE_FROM, PROBE_N, PROBE_Y, PROBE_H, PROBE_T, PROBE_CSV)
@@ -1018,4 +1145,164 @@ TEST_CASE("over the brim: probe, a bottle poured by hand into a beaker past its 
 		flickers += blinks + fro;
 	}
 	CHECK(flickers == 0);
+}
+
+TEST_CASE("over the brim: probe, the free lab: a beaker and the acid's bottle taken from Supplies, the bottle poured by hand into the beaker past its brim; each frame, how many bodies, and whether the stream and the rivulet are there (Stage 265)") {
+	if (std::getenv("PROBE_RUN") == nullptr) {
+		return; // (a probe of the stream that is gone for a frame, by hand: PROBE_RUN=1)
+	}
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/lab.json");
+	std::ostringstream read;
+	read << in.rdbuf();
+	std::string text = read.str(), why;
+	const size_t named = text.find("\"id\": \"beaker\"");
+	REQUIRE(named != std::string::npos);
+	const size_t at = text.find("\"volume_ml\": 250", named); // (the supply "beaker", made 50 mL)
+	REQUIRE(at != std::string::npos);
+	text.replace(at, 16, "\"volume_ml\": 50 ");
+	auto ui = lab::Ui::open(text, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->whole_view(); // (Stage 290: the bench whole)
+	const auto put = [&](const std::string &what, const std::string &to) {
+		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+		if (!ui->locate(what, x0, y0)) {
+			lab::scroll_to(*ui, what);
+		}
+		REQUIRE(ui->locate(what, x0, y0));
+		ui->pointer(x0, y0, false);
+		ui->pointer(x0, y0, true);
+		ui->pointer(x0, y0, false);
+		for (int f = 0; f < 10; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+		REQUIRE(ui->locate(to, x1, y1));
+		ui->pointer(x1, y1, false);
+		ui->pointer(x1, y1, true);
+		ui->pointer(x1, y1, false);
+		for (int f = 0; f < 10; ++f) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	put("item:beaker", std::getenv("PROBE_SQUARE") != nullptr ? std::string("square:") + std::getenv("PROBE_SQUARE") : std::string("square:30,27"));
+	put("item:acid", "square:22,27");
+	REQUIRE(item(ui->lab(), "beaker").place == "bench");
+	REQUIRE(item(ui->lab(), "acid").place == "bench");
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:acid", x, y));
+	REQUIRE(ui->locate("item:beaker", tx, ty));
+	ui->pointer(x, y, false);
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(tx, ty, true);
+	int most = 0, gone = 0, pouring = 0, coat_gone = 0, coating = 0;
+	// each frame, per body watched: 0 not in the scene, 1 in it without a rectangle, 2 in it with one (its area)
+	std::vector<std::array<int, 4>> seen;
+	std::vector<std::array<float, 2>> areas;
+	int unbeamed_most = 0, unbeamed_frames = 0, unbeamed_said = 0;
+	for (int f = 0; f < 1200; ++f) {
+		ui->frame((f % 3 == 0 ? 1.4 : 0.8) / 144.0);
+		const lab::OpticsScene &scene = ui->optics();
+		const int count = static_cast<int>(scene.table[0]);
+		most = std::max(most, count);
+		{
+			std::array<int, 4> s{};
+			std::array<float, 2> ar{};
+			const char *names[4] = {"acid~stream", "beaker~coat0", "acid", "beaker"};
+			for (int n = 0; n < 4; ++n) {
+				const int body = lab::optics_body(scene, names[n]);
+				if (body < 0) {
+					continue;
+				}
+				s[n] = 1;
+				for (size_t r = 0; r < scene.rectangle_bodies.size(); ++r) {
+					if (scene.rectangle_bodies[r] == body) {
+						s[n] = 2;
+						if (n < 2) {
+							ar[n] += (scene.rectangles[r * 4 + 2] - scene.rectangles[r * 4]) * (scene.rectangles[r * 4 + 3] - scene.rectangles[r * 4 + 1]);
+						}
+					}
+				}
+			}
+			seen.push_back(s);
+			areas.push_back(ar);
+			// the pixels that bend and stand in no rectangle, over the stream, the rivulet and the beaker
+			float l = 1e9f, t = 1e9f, r = -1e9f, btm = -1e9f;
+			for (const char *name : { "acid~stream", "beaker~coat0", "beaker" }) {
+				const int body = lab::optics_body(scene, name);
+				if (body < 0) {
+					continue;
+				}
+				const float *rect = &scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + body * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
+				l = std::min(l, rect[0]);
+				t = std::min(t, rect[1]);
+				r = std::max(r, rect[0] + rect[2]);
+				btm = std::max(btm, rect[1] + rect[3]);
+			}
+			if (r > l && f % 2 == 0) {
+				int fx = 0, fy = 0;
+				const int n = lab::optics_unbeamed(scene, static_cast<int>(l) - 8, static_cast<int>(t) - 8, static_cast<int>(r - l) + 16, static_cast<int>(btm - t) + 16, &fx, &fy);
+				unbeamed_most = std::max(unbeamed_most, n);
+				unbeamed_frames += n > 0 ? 1 : 0;
+				if (n > 0 && unbeamed_said < 10) {
+					++unbeamed_said;
+					MESSAGE("frame " << f << ": " << n << " pixels bend and stand in no rectangle, the first at " << fx << ", " << fy);
+				}
+			}
+		}
+		const lab::ItemView a = item(ui->lab(), "acid"), b = item(ui->lab(), "beaker");
+		if (a.pours_ml_s > 5.0) {
+			++pouring;
+			const bool there = lab::optics_body(scene, "acid~stream") >= 0;
+			if (!there && gone < 8) {
+				MESSAGE("frame " << f << ": the bottle pours " << a.pours_ml_s << " mL/s and its stream is not drawn; " << count << " bodies");
+			}
+			gone += there ? 0 : 1;
+		}
+		if (b.coat_comes) {
+			++coating;
+			const bool there = lab::optics_body(scene, "beaker~coat0") >= 0;
+			if (!there && coat_gone < 8) {
+				MESSAGE("frame " << f << ": the beaker runs over and its rivulet is not drawn; " << count << " bodies");
+			}
+			coat_gone += there ? 0 : 1;
+		}
+		if (std::getenv("PROBE_COAT") != nullptr && f >= 300 && f < 700 && !b.coat.empty()) {
+			std::ostringstream o;
+			o << "frame " << f << " step " << ui->lab().step() << ": pours " << a.pours_ml_s << ", over " << b.liquid_over_ml << ", hangs " << b.coat_hangs_ml << "; lengths";
+			for (const lab::ItemView::Coat &c : b.coat) {
+				o << " [" << c.ml << " mL, began " << c.began_s << ", ended " << c.ended_s << (c.drop ? ", drop" : "") << "]";
+			}
+			MESSAGE(o.str());
+		}
+		if (f % 100 == 0) {
+			MESSAGE("frame " << f << ": " << count << " bodies; the bottle pours " << a.pours_ml_s << " mL/s; the beaker holds " << b.liquid_ml << " mL, " << b.coat.size() << " lengths down its outside");
+		}
+	}
+	// a blink: a frame whose state is less than both its neighbours' (in the scene / rectangled), or whose
+	// rectangle's area falls below half of both neighbours'
+	for (int n = 0; n < 4; ++n) {
+		int blinks = 0;
+		for (size_t f = 1; f + 1 < seen.size(); ++f) {
+			const bool dip = seen[f][n] < seen[f - 1][n] && seen[f][n] < seen[f + 1][n];
+			const bool small = n < 2 && seen[f][n] == 2 && areas[f][n] < 0.5f * areas[f - 1][n] && areas[f][n] < 0.5f * areas[f + 1][n];
+			if (dip || small) {
+				if (blinks < 6) {
+					MESSAGE("body " << n << " blinks at frame " << f << ": " << seen[f - 1][n] << seen[f][n] << seen[f + 1][n] << ", areas " << (n < 2 ? areas[f - 1][n] : 0) << " " << (n < 2 ? areas[f][n] : 0) << " " << (n < 2 ? areas[f + 1][n] : 0));
+				}
+				++blinks;
+			}
+		}
+		MESSAGE("body " << n << ": " << blinks << " blinks");
+	}
+	MESSAGE("pixels that bend in no rectangle: in " << unbeamed_frames << " of 600 frames looked at, at most " << unbeamed_most);
+	MESSAGE("at most " << most << " bodies (of " << lab::optics_layout::MAX_BODIES << "); the stream gone " << gone << " of " << pouring << " frames poured; the rivulet gone " << coat_gone << " of " << coating);
+	CHECK(gone == 0);
+	CHECK(coat_gone == 0);
 }

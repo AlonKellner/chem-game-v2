@@ -496,6 +496,7 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 		}
 		(a.solid ? due_solids : due) += a.m3 * part;
 		if (!a.open && last <= now + step && (last > first || part > 0.0)) {
+			x.let_go = a.drop ? x.let_go : a.ended;
 			x.aloft.erase(x.aloft.begin() + static_cast<std::ptrdiff_t>(i));
 		} else {
 			++i;

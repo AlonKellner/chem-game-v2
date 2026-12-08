@@ -121,6 +121,9 @@ struct ItemView {
 	struct Aloft {
 		double ml = 0.0, began_s = 0.0, ended_s = 0.0, falls_s = 0.0;
 		bool open = false, drop = false, solid = false;
+		// (Stage 265) it began as a length the lab has let go of landed had left: the stream goes on from that one, which,
+		// drawn behind the lab's step, is in the air ahead of it still
+		bool follows = false;
 		double head_cm = 0.0, turn = 0.0, cm_s = 0.0;
 		// (Stage 208) what it is made of: its liquid (liquid_ml, of the liquid itself) and each liquid or dissolved
 		// species that left with it, of the cell it left from (a layered vessel's layer at its lip or its tip): its colour
@@ -145,6 +148,15 @@ struct ItemView {
 		bool drop = false;
 	};
 	std::vector<Coat> coat;
+	// (Stage 265, the user 2026-12-08: "one continuous rivulet") Its rivulet, what is on its way (lab/rivulet.hpp): at
+	// each of its equal lengths from its brim, its half-width and its middle's depth by the law (cm; none: dry there);
+	// its front, a share of its way; whether liquid comes onto it (it came over in the last step); `coat` holds its beads
+	struct WayPlace {
+		double half_cm = 0.0, deep_cm = 0.0;
+	};
+	std::vector<WayPlace> coat_way;
+	double coat_front = 0.0, coat_front_s = 0.0; // (and how fast it goes on, a share of its way a second)
+	bool coat_comes = false;
 	double coat_stop_cm = -1.0, liquid_over_ml = 0.0, foot_lift_cm = -1.0, coat_hangs_ml = 0.0, coat_hangs_along = 0.0, coat_half_cm = 0.0, coat_deep_cm = 0.0;
 	std::vector<Aloft> foot_aloft;
 	bool condenser = false; // a vessel with a coolant

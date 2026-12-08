@@ -178,6 +178,35 @@ double optics_cover(const OpticsScene &scene, int x, int y) {
 	return shader::at(x, y).cover;
 }
 
+int optics_unbeamed(const OpticsScene &scene, int x, int y, int w, int h, int *first_x, int *first_y) {
+	if (!shader::ready(scene)) {
+		return 0;
+	}
+	const shader::Use use(scene);
+	int n = 0;
+	for (int py = std::max(y, 0); py < std::min(y + h, 1080); ++py) {
+		for (int px = std::max(x, 0); px < std::min(x + w, 1920); ++px) {
+			if (!shader::beamed(shader::at(px, py))) {
+				continue;
+			}
+			bool in = false;
+			for (size_t r = 0; r + 3 < scene.rectangles.size() && !in; r += 4) {
+				// (as a host clips its dispatches: whole pixels, left and top in, right and bottom out)
+				in = px >= std::max(0, static_cast<int>(scene.rectangles[r])) && py >= std::max(0, static_cast<int>(scene.rectangles[r + 1])) &&
+						px < static_cast<int>(scene.rectangles[r + 2]) && py < static_cast<int>(scene.rectangles[r + 3]);
+			}
+			if (!in) {
+				if (n == 0 && first_x != nullptr && first_y != nullptr) {
+					*first_x = px;
+					*first_y = py;
+				}
+				++n;
+			}
+		}
+	}
+	return n;
+}
+
 namespace {
 
 // the shares of the light the truth is read at: all of them where narrow lines are, else a quarter (the

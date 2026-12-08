@@ -37,7 +37,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 				}
 			}
 			// (Stage 264: what runs down a vessel's outside to it is told once, as it runs over: lab_brim.cpp)
-			const bool coats = std::any_of(items.begin(), items.end(), [](const Item &y) { return y.coat.index >= 0 && (!y.coat_runs.empty() || !y.foot.aloft.empty()); });
+			const bool coats = std::any_of(items.begin(), items.end(), [](const Item &y) { return y.coat.index >= 0 && (!y.coat_runs.empty() || !y.coat_way.dry() || !y.foot.aloft.empty()); });
 			if (!quiet && !coats && held > tray_g + 0.01) {
 				note(Notice::Warning, "tray", text_of("%.2f g spilled onto the floor: a vessel overflowed, or broke", held - tray_g));
 			}

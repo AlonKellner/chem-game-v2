@@ -768,10 +768,6 @@ struct Ui::Impl {
 	static constexpr float SPECTRUM_W = 160.0f, SPECTRUM_H = 40.0f;
 	void paint_spectrum(const ItemView &v, float x, float y);
 	std::map<std::string, Picture> balances; // each balance's display as it last showed (Stage 50)
-	// (Stage 265) a vessel whose rivulet runs on from its foot as a stream: since when (the frame's lab seconds), and
-	// when last drawn so (the lab lets go of a length on its wall once it has reached its foot, and with it when the
-	// stream began: what has fallen so far is not drawn back up to its foot and down again)
-	std::map<std::string, std::array<double, 2>> runs_on;
 	// (Stage 265, GAME_SPEC §12.3 Drawn at the frame's time; the user: the rivulet and the stream flickered as a hand
 	// poured) What a vessel holds, drawn at the frame's time, not at its last step's: the lab takes its steps whole, the
 	// hand turns it at every frame, and what lies in it went up toward its lip and back at every step. Each vessel's
@@ -784,9 +780,10 @@ struct Ui::Impl {
 		double ml = 0.0, rate = 0.0, was = 0.0;
 	};
 	std::map<std::string, Flowing> flowing;
-	void note_flows(); // a step's changes, once a step (compose)
+	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
 	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
 	std::deque<ItemView> drawn_items; // (each frame's: a vessel as drawn at the frame's time, where that is not its step's)
+	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
 	uint64_t drawn_frame = ~0ull;
 	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
@@ -934,7 +931,7 @@ struct Ui::Impl {
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
 	static constexpr int DROPS_MOST = 6; // (Stage 174) so many of a tip's drops in the air are drawn, the first that left first
 	static constexpr int TAILS_MOST = 6; // (Stage 174) and so many stretches of its streams in the air at once
-	static constexpr int COATS_MOST = 4; // (Stage 264) and so many stretches of its rivulet down its outside
+	static constexpr int COATS_MOST = 4; // (Stage 264) and so many stretches of the stream falling from a raised foot (Stage 265: its rivulet one body)
 	static constexpr double LEAVES_STILL_S = 0.05; // (Stage 264) a rivulet comes over its brim still while its last bit came over within this (a step's gaps)
 	static constexpr int BROKEN_MOST = 16; // and so many of the drops a stream has broken into, from where it breaks
 	// (Stage 208) two bits of a stream are one liquid on the screen where no concentration differs by more than this

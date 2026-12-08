@@ -1116,6 +1116,9 @@
         },
         "owed_began": {
           "type": "integer"
+        },
+        "let_go": {
+          "type": "integer"
         }
       },
       "required": [
@@ -1265,6 +1268,21 @@
           "type": "integer"
         },
         "foot_owed_began": {
+          "type": "integer"
+        },
+        "way": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "front": {
+          "type": "string"
+        },
+        "coming": {
+          "type": "string"
+        },
+        "foot_let_go": {
           "type": "integer"
         }
       },

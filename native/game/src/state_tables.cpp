@@ -372,7 +372,8 @@ Record<Item> make_item_record() {
 	f.push_back(some<Item>("air", { num<Item>("owed", ITEM(owed_m3)).always().req(), list<Item>("aloft", ITEM(aloft), aloft_record).always().req(),
 										ref<Item>("cell", ITEM(aloft_cell)).always().req(), ref<Item>("exits", ITEM(exits)).always().req(), ref<Item>("lands", ITEM(lands)).always().req(),
 										whole<Item>("into", ITEM(lands_into)).always().req(),
-										whole<Item>("owed_began", ITEM(owed_began)).since(264) }) // (Stage 264: a lip's drop's way's start; written while one gathers)
+										whole<Item>("owed_began", ITEM(owed_began)).since(264), // (Stage 264: a lip's drop's way's start; written while one gathers)
+										whole<Item>("let_go", ITEM(let_go)).since(265).not_digested() }) // (Stage 265: for the screen, written once a stream's length has landed)
 			.when([](const Item &x) { return x.owed_m3 != 0.0 || !x.aloft.empty() || x.aloft_cell.index >= 0; })
 			.since(174));
 	// (Stage 264, GAME_SPEC §11 Over the brim) what ran over its brim: its coat, what is on its wall, its drain to where it
@@ -383,7 +384,11 @@ Record<Item> make_item_record() {
 										 list<Item>("foot_aloft", IN(foot.aloft), aloft_record).always().req(), ref<Item>("foot_cell", IN(foot.aloft_cell)).always().req(),
 										 ref<Item>("foot_exits", IN(foot.exits)).always().req(), ref<Item>("foot_lands", IN(foot.lands)).always().req(),
 										 whole<Item>("foot_into", IN(foot.lands_into)).always().req(),
-										 whole<Item>("owed_began", ITEM(coat_owed_began)), whole<Item>("foot_owed_began", IN(foot.owed_began)) })
+										 whole<Item>("owed_began", ITEM(coat_owed_began)), whole<Item>("foot_owed_began", IN(foot.owed_began)),
+										 // (Stage 265: its rivulet, what is on its way: written while it is wet)
+										 nums<Item>("way", IN(coat_way.m3)).since(265), num<Item>("front", IN(coat_way.front)).since(265),
+										 num<Item>("coming", IN(coat_way.coming)).since(265),
+										 whole<Item>("foot_let_go", IN(foot.let_go)).since(265).not_digested() })
 			.when([](const Item &x) { return x.coat.index >= 0; })
 			.since(264));
 	f.push_back(knobs_field<Item>().since(269)); // (Stage 269, GAME_SPEC §13.19) its own knobs: an item with none saves as before

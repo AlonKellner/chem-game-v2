@@ -24,6 +24,15 @@
     against it; every foot stands a line's width higher, on its line's top.
   - **What lies in a vessel is drawn at the frame's time**: its liquid on from its step by the flow its last two steps
     made. A bottle turned by a hand no longer has its surface go toward its lip and back between steps.
+  - **One continuous rivulet** (the user's recording: the rivulet and the stream under it gone for a frame or two):
+    what runs down a vessel's outside is kept along its way, a section a length of it, and while liquid comes over it
+    is one rivulet from the brim to its front, however a hand's rate goes; a change of rate runs down it as a change
+    of its width, and a stop thins it from the brim down. What comes over stands over the brim for a moment (0.05 s)
+    and goes on evenly, so an uneven step sends no pulse. Beads only onto a dry wall. The rivulet and what falls from
+    a raised foot are sections of one path; what falls is drawn where the lab has it at the frame's time.
+  - **Glass tubing laid by keys**: the arrows move its point an eighth of a square in a vessel's hollow (a quarter
+    elsewhere), on the bench's own centimetres, so an end's height in a liquid is reached within a fifth of a
+    centimetre (the floor's line had moved the keys' points off them: the siphon's end laid too high to run down).
   - **A hand-poured stream's and a running rivulet's edges still flicker**: the renderer starts again the history of a
     pixel whose body's shape changes at every frame, and shows five rays' estimate there. Found and filed (T-REN-4).
   - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made, again after merging main;
