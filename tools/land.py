@@ -456,6 +456,16 @@ def pre_once(args):
             git("add", "bench/sessions", cwd=scratch)
             git("commit", "-q", "-m", f"Stage {stage_of(b)}: the sessions re-recorded on the merged build (every "
                 "measured result main's or the branch's)", cwd=scratch)
+        # (Stage 310) the parted experiments' points, as the train does
+        remade, moved = points_remade(scratch, b, [MAIN, tip])
+        if moved:
+            save_state(b, {**load_state(b), "result": "goldens", "goldens": remade, "moved": moved[:40],
+                           "ended": int(time.time())})
+            print("land pre: " + "; ".join(moved[:5]) + ": with the user's approval, make verify-record APPROVED=1 and "
+                  "make pace-parts on the branch, main merged")
+            return 1
+        if remade:
+            print(f"land pre: {', '.join(remade)}'s points did not hold on the merged build: made again")
         merge_commit = out("rev-parse", "HEAD", cwd=scratch)
     if not version_ok(b, scratch, merge_commit):
         return 1
@@ -611,6 +621,91 @@ def rerecord(scratch, branch_tip, approved=False, main_rev=None):
             if line != sides[0][i] and line != sides[1][i]:
                 moved.append(f"{name}: {line.strip()}   (main: {sides[0][i].strip()}; branch: {sides[1][i].strip()})")
     return [] if approved else moved
+
+
+# (Stage 310) an experiment played in parts (bench/verify/parts.json) starts each part from a point, a lab saved on
+# its golden record's run: exact, so any change of the lab it plays leaves them behind (2026-12-08: the train of
+# Stages 300, 299 and 297 failed on CI, 299's alum points made before 297's tables). What the lab plays: a change
+# of these, between a merge and the side whose points it kept, puts the points in doubt.
+LAB_PATHS = ["native/core", "native/game", "native/datagen", "native/cmake", "native/CMakeLists.txt", "data",
+             ":(exclude)data/pace.json", ":(exclude)data/times.json", ":(exclude)data/sources.json",
+             ":(exclude)data/simplifications.json"]
+
+
+def parted(rev, cwd):
+    """bench/verify/parts.json at REV: {id: parts}, those of two or more."""
+    r = git("show", f"{rev}:bench/verify/parts.json", cwd=cwd, check=False)
+    try:
+        return {i: n for i, n in json.loads(r.stdout).items() if n > 1} if r.returncode == 0 else {}
+    except ValueError:
+        return {}
+
+
+def parts_in_doubt(scratch, sides, merged="HEAD", lab_differs=None):
+    """(Stage 310) The parted experiments whose points the merged tree may have left behind: no side of SIDES (revs:
+    main or the train, the branch; each held by its own gates) has both the merged tree's points and its lab.
+    LAB_DIFFERS(a, b): whether the lab differs between two revs (tests give their own)."""
+    def blob(rev, path):
+        r = git("rev-parse", "-q", "--verify", f"{rev}:{path}", cwd=scratch, check=False)
+        return r.stdout.strip() if r.returncode == 0 else None
+    lab_differs = lab_differs or (lambda a, b: git("diff", "--quiet", a, b, "--", *LAB_PATHS, cwd=scratch,
+                                                   check=False).returncode != 0)
+    doubt = []
+    for i in sorted(parted(merged, scratch)):
+        path = f"bench/verify/{i}.points.jsonl"
+        ours = blob(merged, path)
+        if not any(ours is not None and blob(s, path) == ours and not lab_differs(s, merged) for s in sides):
+            doubt.append(i)
+    return doubt
+
+
+def parts_hold(scratch, i, n, tool):
+    """(Stage 310) Whether experiment I's points hold on SCRATCH's build: its N parts checked side by side (`chem_tool
+    verify I --check bench/verify --part K`, each reaching the next point, the last the record): ([] or what failed)."""
+    runs = [(k, subprocess.Popen([tool, "verify", i, "--check", "bench/verify", "--part", str(k)], cwd=scratch,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for k in range(n)]
+    failed = []
+    for k, p in runs:
+        said, _ = p.communicate()
+        if p.returncode not in (0, 3):  # (3: a digest moved with every reading within its resolution)
+            failed.append(f"{i} part {k}: " + " / ".join(l for l in said.splitlines() if not l.startswith("ok "))[:200])
+    return failed
+
+
+def points_remade(scratch, branch, sides, run=None, hold=None):
+    """(Stage 310) A merge's points put right on its build (SCRATCH's HEAD): each parted experiment in doubt
+    (parts_in_doubt; SIDES the merge's two: main or the train, the branch) checked by its parts; where one does not hold, its golden record and points made again (held to the
+    record within its readings' resolutions, never approved here) and its pace parts (tools/check_pace.py
+    --make-parts). (remade ids, [] or what moved). RUN(argv, cwd): a run's (code, output); HOLD(scratch, id, n, tool):
+    parts_hold's (tests give their own)."""
+    def run_default(argv, cwd):
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    run, hold = run or run_default, hold or parts_hold
+    doubt = parts_in_doubt(scratch, sides)
+    if not doubt:
+        return [], []
+    code, said = run(["make", "-s", "core"], scratch)
+    if code != 0:
+        return [], [f"the merged build failed: {said[-400:]}"]
+    tool = os.path.join(scratch, "native", "build-core", "chem_tool")
+    counts = parted("HEAD", scratch)
+    stale = [i for i in doubt if hold(scratch, i, counts[i], tool)]
+    if not stale:
+        return [], []
+    code, said = run([tool, "verify", *stale, "--record", "bench/verify"], scratch)
+    if code != 0:
+        return stale, [f"{', '.join(stale)}: the golden record moved beyond its readings' resolution on the merged "
+                       f"build: {said[-300:]}"]
+    code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *stale], scratch)
+    if code != 0:
+        return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
+    git("add", *[f for f in ("bench/verify", "data/pace.json") if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
+    if git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode == 0:
+        return stale, []  # (made again the same: the parts failed for another reason, CI's gate says which)
+    git("commit", "-q", "-m", f"Stage {stage_of(branch)}: {', '.join(stale)}'s points and pace parts made again on "
+        "the merged build (its record within its readings' resolutions)", cwd=scratch)
+    return stale, []
 
 
 def next_version(spec_text, n):
@@ -1031,6 +1126,42 @@ def self_test(args):
         assert advance("r", new_r, tip, trees, cwd=d) == "ref" and g("rev-parse", "r") == new_r
         assert drop_scratch("s", {"scratch": scr}, cwd=d) == scr and not os.path.exists(scr)
         assert drop_scratch("s", {"scratch": trees["s"]}, cwd=d) is None and os.path.isdir(trees["s"])
+    # (Stage 310) a merge's points in doubt where no side has both its points and its lab: 299's alum points (made on
+    # the old tables) merged with 297's tables; not where the other side changed what the lab does not play
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        def g(*a):
+            return subprocess.run(["git", *a], cwd=d, env=env, capture_output=True, text=True, check=True).stdout.strip()
+        def put(path, text):
+            os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
+            open(os.path.join(d, path), "w").write(text)
+            g("add", path)
+        g("init", "-q", "-b", "m")
+        g("config", "user.name", "t"); g("config", "user.email", "t@t")
+        put("bench/verify/parts.json", '{"alum": 4, "one": 1}'); put("data/tables.json", "1"); g("commit", "-qm", "base")
+        g("checkout", "-qb", "p"); put("bench/verify/alum.points.jsonl", "p\n"); g("commit", "-qm", "points")
+        g("checkout", "-qb", "q", "p"); put("docs/x.md", "x"); put("data/pace.json", "{}"); g("commit", "-qm", "docs")
+        g("checkout", "-q", "m"); put("data/tables.json", "2"); g("commit", "-qm", "tables")
+        g("checkout", "-q", "m~1"); g("merge", "-q", "--no-ff", "--no-edit", "q")
+        assert parts_in_doubt(d, ["m~1", "q"]) == [], parts_in_doubt(d, ["m~1", "q"])  # (q's points, q's lab)
+        g("checkout", "-q", "p")
+        g("merge", "-q", "--no-edit", "m")
+        assert parts_in_doubt(d, ["m", "q"]) == ["alum"], parts_in_doubt(d, ["m", "q"])
+        ran = []
+        def run(argv, cwd):
+            ran.append(argv[1] if argv[0] != sys.executable else "pace")
+            if argv[1:2] == ["verify"]:
+                open(os.path.join(cwd, "bench", "verify", "alum.points.jsonl"), "w").write("p2\n")
+            return 0, ""
+        head = g("rev-parse", "HEAD")
+        assert points_remade(d, "stage-7", ["m", "q"], run, hold=lambda *a: []) == ([], []) and g("rev-parse", "HEAD") == head
+        assert points_remade(d, "stage-7", ["m", "q"], run, hold=lambda *a: ["alum part 0: did not reach its point"]) == (["alum"], [])
+        assert ran == ["-s", "-s", "verify", "pace"], ran
+        assert g("log", "-1", "--format=%s").startswith("Stage 7: alum's points") and g("rev-parse", "HEAD^") == head
+        g("reset", "-q", "--hard", head)
+        got = points_remade(d, "stage-7", ["m", "q"], lambda argv, cwd: (1 if argv[1:2] == ["verify"] else 0, "MOVED"),
+                            hold=lambda *a: ["alum part 1"])
+        assert got[0] == ["alum"] and "beyond its readings' resolution" in got[1][0] and g("rev-parse", "HEAD") == head, got
     print("land: self-test ok")
     return 0
 
