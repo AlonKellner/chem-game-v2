@@ -1,5 +1,6 @@
 // The shadow lab (GAME_SPEC §13.20, §18 D32, Stage 300; docs/TDD_300_SHADOW_LAB.md): a pair of labs, the real one and
 // its ideal one (a preset's knobs off), one input and one clock; saved, copied, digested and journalled as one.
+#include "lab/a11y.hpp"
 #include "lab/journal.hpp"
 #include "lab/lab.hpp"
 #include "lab/shadow.hpp"
@@ -364,4 +365,25 @@ TEST_CASE("shadow: where one lab refuses a gesture's command, it is said on that
 	MESSAGE("the real lab's screen says \"" << p.ui->message() << "\"");
 	CHECK_FALSE(p.ui->message().empty());
 	CHECK(l.ideal()->ticks() == l.ticks());
+}
+
+TEST_CASE("shadow: a pair's toggle is the keyboard's as any button's: its two in the element tree, each found where it is, pressed by Enter (D28, D30) (Stage 300)") {
+	lab::Pupil p = screen_on(bench(R"("shadow": {"preset": "no_losses"},)"));
+	int found = 0;
+	for (const lab::a11y::Element &e : p.ui->elements()) {
+		if (e.name == "shadow:real" || e.name == "shadow:ideal") {
+			++found;
+			CHECK(e.label == (e.name == "shadow:real" ? "real" : "ideal"));
+		}
+	}
+	CHECK(found == 2);
+	p.ui->focus("shadow:ideal");
+	CHECK(p.ui->focused() == "shadow:ideal");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+	CHECK(json::parse(p.ui->screen_work()).value("ideal_shown", false));
+	p.ui->focus("shadow:real");
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+	CHECK_FALSE(json::parse(p.ui->screen_work()).value("ideal_shown", false));
 }
