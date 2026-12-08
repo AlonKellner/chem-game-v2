@@ -8,7 +8,7 @@ namespace lab {
 // GAME_SPEC §12.2, Stage 187: modelled on a dynamic resolution's governor (a budget, a history, a threshold, a least
 // period between changes, a drop after misses in a row)
 Governor::Governor(double ceiling, double target_ms, Rules rules) : ceiling_(std::max(ceiling, FLOOR)), target_ms_(target_ms), rules_(rules), points_(ceiling_) {
-	wait_ = rules_.raise_after;
+	wait_ = probe_wait_ = rules_.raise_after;
 }
 
 double Governor::frame(double frame_ms, double cpu_ms) {
@@ -24,23 +24,58 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		--hold_;
 	}
 	if (judging_) {
-		after_[afters_++] = frame_ms;
-		if (afters_ >= PROBE_FRAMES) {
+		// (Stage 293) a probe is judged by what each frame takes past its CPU's part (the composing's spikes, 18 ms one
+		// frame in eleven on the tubes' bench, are the CPU's), a cut by the frame; the first JUDGE_SKIP frames after a
+		// change are the budget's before it (the GPU a frame or two behind), not judged
+		after_[afters_++] = probing_ ? frame_ms - std::min(cpu_ms, frame_ms) : frame_ms;
+		if (afters_ >= JUDGE_SKIP + PROBE_FRAMES) {
 			judge();
 		}
 		return points_;
 	}
-	const bool missed = frame_ms > target_ms_ * SLACK;
+	// (Stage 293) what fewer rays can bring this frame to: the target, or its CPU's part where that is longer (the
+	// tubes seen close: a scene composed in 10 ms, the frame 60 to 100 ms of passes, which Stage 187's rule left at
+	// the ceiling)
+	const double reach = rules_.cpu_holds && !rules_.cpu_blocks ? std::max(target_ms_, cpu_ms) : target_ms_;
+	const bool missed = frame_ms > reach * SLACK;
 	// (Stage 216) each frame into the window: a GPU's miss, or not (a frame kept, the CPU's, one while held)
 	const auto remember = [&](bool gpu_missed) {
 		recent_missed_[recent_at_] = gpu_missed;
 		recent_ms_[recent_at_] = frame_ms;
 		recent_at_ = (recent_at_ + 1) % WINDOW;
 	};
+	// (Stage 293) a frame no cut answers (kept, or a miss held or at the floor): counted toward a raise; where any of them
+	// missed the raise is a probe, judged. A frame the CPU's part and the host's own explain is kept and missed by turns
+	// (the viewer's carry: 11 ms about a CPU's 10), and counting the two apart neither would ever raise
+	const auto calm = [&](bool miss) {
+		++stuck_;
+		stuck_ms_ += frame_ms;
+		stuck_past_ms_ += frame_ms - std::min(cpu_ms, frame_ms);
+		stuck_missed_ += miss ? 1 : 0;
+		if (!rules_.probes || stuck_missed_ == 0 || points_ >= ceiling_ || stuck_ < probe_wait_) {
+			return;
+		}
+		judging_ = probing_ = true;
+		afters_ = 0;
+		before_points_ = points_;
+		before_ms_ = stuck_ms_ / stuck_;
+		before_past_ms_ = stuck_past_ms_ / stuck_;
+		points_ = std::min(ceiling_, points_ * RAISE);
+		calm_reset();
+		kept_ = 0;
+		since_raise_ = 0;
+		forget();
+	};
 	if (!missed) {
 		misses_ = 0;
 		remember(false);
+		calm(false);
+		if (judging_) {
+			return points_; // (a probe's raise, just made)
+		}
 		if (++kept_ >= wait_ && points_ < ceiling_) {
+			calm_reset();
+			probe_wait_ = rules_.raise_after; // (frames kept in a row: the load the probes waited on is gone)
 			if (!cut_since_raise_) {
 				wait_ = std::max(rules_.raise_after, wait_ / 2); // (the last raise held: the load has eased)
 			}
@@ -56,16 +91,32 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		return points_;
 	}
 	kept_ = 0;
-	if (rules_.cpu_holds && cpu_ms >= target_ms_) {
-		misses_ = 0; // (the CPU's frame: fewer rays shorten nothing)
+	if (rules_.cpu_blocks && cpu_ms >= target_ms_) {
+		misses_ = 0; // (Stage 187's: the CPU's part over the target, fewer rays taken to shorten nothing)
 		remember(false);
 		return points_;
 	}
 	if (hold_ > 0) {
-		misses_ = 0; // (held: a cut that bought nothing is not tried again yet)
+		// (Stage 293) a hold is for the load that judged the cut: frames half as long again are another (the zoom's cut
+		// judged on its frames, the tubes seen close after it at five times as long), and end it
+		double last = frame_ms;
+		for (int k = 1; k < 4; ++k) {
+			last += recent_ms_[(recent_at_ - k + WINDOW) % WINDOW];
+		}
+		if (last / 4.0 > HOLD_BROKEN * hold_ms_) {
+			hold_ = 0;
+		}
+	}
+	if (hold_ > 0 || points_ <= FLOOR) {
+		misses_ = 0; // (held: a cut that bought nothing is not tried again yet; at the floor no cut is left)
 		remember(false);
+		// (Stage 293) and a miss no cut answers counts toward a probe's raise, judged as a cut is: the tubes' bench seen
+		// whole after the close, at the floor, its frames 13 ms the CPU's and the host's whatever the budget, would stay
+		// at the floor where only kept frames raise
+		calm(true);
 		return points_;
 	}
+	calm_reset();
 	remember(true);
 	++misses_;
 	// (Stage 216) the misses among the last WINDOW frames (Stage 187's: in a row, which a load that misses every other
@@ -86,7 +137,7 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 	miss_ms_ = sum / counted;
 	misses_ = 0;
 	forget();
-	const double cut = std::clamp(target_ms_ / frame_ms, LEAST_CUT, MOST_CUT);
+	const double cut = std::clamp(reach / frame_ms, LEAST_CUT, MOST_CUT);
 	const double was = points_;
 	points_ = std::max(FLOOR, points_ * cut);
 	if (rules_.judges && points_ < was) {
@@ -95,12 +146,19 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		before_points_ = was;
 		before_ms_ = miss_ms_;
 		cut_ = points_ / was;
+		reach_ms_ = reach;
 	}
 	if (rules_.back_off && since_raise_ <= 2 * wait_ && points_ < was) {
 		wait_ = std::min(2 * wait_, RAISE_AFTER_MOST); // (the raise was too much: wait longer before the next)
 		cut_since_raise_ = true;
 	}
 	return points_;
+}
+
+void Governor::calm_reset() {
+	stuck_ = 0;
+	stuck_missed_ = 0;
+	stuck_ms_ = stuck_past_ms_ = 0.0;
 }
 
 void Governor::forget() {
@@ -113,13 +171,32 @@ void Governor::forget() {
 
 void Governor::judge() {
 	judging_ = false;
+	if (probing_) {
+		// (Stage 293) a raise tried where no cut answered: taken back where the frames after it are longer by a quarter of
+		// what it would cost a frame that is all rays (the cut's measure, turned about), the wait before the next doubled
+		probing_ = false;
+		double sum = 0.0;
+		for (int k = JUDGE_SKIP; k < JUDGE_SKIP + PROBE_FRAMES; ++k) {
+			sum += after_[k];
+		}
+		// (what it would cost a frame that is all rays; a raise buys only a quicker settling, so it is taken back at half
+		// the cut's measure)
+		const double could = before_ms_ * (points_ / before_points_ - 1.0);
+		if (could > 0.0 && sum / PROBE_FRAMES - before_past_ms_ >= 0.5 * FUTILE * could) {
+			points_ = before_points_;
+			probe_wait_ = std::min(2 * probe_wait_, RAISE_AFTER_MOST); // (its own wait: a kept frame's raise not slowed)
+		} else {
+			probe_wait_ = std::max(rules_.raise_after, probe_wait_ / 2); // (it held: the load has eased)
+		}
+		return;
+	}
 	// (Stage 216) the frames after it that still missed, against those before it that did: a load that misses every
 	// other frame is judged by its slow frames, not by a median halfway to its quick ones. None missed: it bought the
 	// target.
 	double sum = 0.0;
 	int missed = 0;
-	for (int k = 0; k < PROBE_FRAMES; ++k) {
-		if (after_[k] > target_ms_ * SLACK) {
+	for (int k = JUDGE_SKIP; k < JUDGE_SKIP + PROBE_FRAMES; ++k) {
+		if (after_[k] > reach_ms_ * SLACK) {
 			sum += after_[k];
 			++missed;
 		}
@@ -132,19 +209,22 @@ void Governor::judge() {
 	if (could > 0.0 && (before_ms_ - after) < FUTILE * could) {
 		points_ = before_points_; // (it bought nothing: taken back, and held)
 		hold_ = HOLD;
+		hold_ms_ = after;
+		probe_wait_ = rules_.raise_after; // (Stage 293: the rays cost little here, a raise is worth trying soon)
 		cut_since_raise_ = false;
 	}
 }
 
 std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames, int settle, int period, double light_ms) {
-	const double target = governor.target_ms();
+	// (Stage 293) the target a frame can keep: the CPU's part where that is longer
+	const double target = std::max(governor.target_ms(), cpu_ms);
 	const double ceiling = governor.ceiling();
 	const auto cost = [&](double points) { return std::max(base_ms + per_k * points / 1000.0, cpu_ms); };
 	// the most it may spend and keep the target (to its ceiling)
 	const double best = per_k > 0.0 ? std::clamp((target * Governor::SLACK - base_ms) * 1000.0 / per_k, Governor::FLOOR, ceiling) : ceiling;
 	const bool can = cost(Governor::FLOOR) <= target * Governor::SLACK;
 	int kept = 0, counted = 0;
-	double spent = 0.0;
+	double spent = 0.0, frames_ms = 0.0;
 	double points = governor.points();
 	char why[256];
 	for (int i = 0; i < frames; ++i) {
@@ -154,23 +234,32 @@ std::string check_governor(Governor governor, double base_ms, double per_k, doub
 			std::snprintf(why, sizeof why, "O34: frame %d: the budget %.0f is outside [%.0f, %.0f]", i, next, Governor::FLOOR, ceiling);
 			return why;
 		}
-		if (cpu_ms >= target && next < points) {
-			std::snprintf(why, sizeof why, "O34: frame %d: the budget lowered (%.0f to %.0f) for a frame whose CPU's part (%.1f ms) is over the target", i, points, next, cpu_ms);
+		// (Stage 293) a frame its CPU's part explains: the CPU's part over the target and the GPU's under it
+		if (cpu_ms >= governor.target_ms() && ms <= cpu_ms && next < points) {
+			std::snprintf(why, sizeof why, "O34: frame %d: the budget lowered (%.0f to %.0f) for a frame its CPU's part (%.1f ms) explains", i, points, next, cpu_ms);
 			return why;
 		}
 		if (i >= settle) {
 			++counted;
 			kept += ms <= target * Governor::SLACK ? 1 : 0;
 			spent += points;
+			frames_ms += ms;
 		}
 		points = next;
 	}
-	if (can && cpu_ms < target && kept * 10 < counted * 9) {
+	if (can && kept * 10 < counted * 9) {
 		std::snprintf(why, sizeof why, "O34: %d of %d frames kept the target (%.2f ms) on a GPU of %.1f ms + %.3f ms a thousand points", kept, counted, target, base_ms, per_k);
 		return why;
 	}
-	if (cpu_ms < target && counted > 0 && spent / counted < 0.6 * best) {
+	if (counted > 0 && spent / counted < 0.6 * best) {
 		std::snprintf(why, sizeof why, "O34: a mean budget of %.0f where %.0f keeps the target (on a GPU of %.1f ms + %.3f ms a thousand points)", spent / counted, best, base_ms, per_k);
+		return why;
+	}
+	// (d, Stage 293) a steady load whose rays cost something and whose ceiling misses: its frames brought down to what
+	// the best budget gives (the floor's where none keeps the target), within a quarter
+	const double least_ms = std::max(cost(best), target * Governor::SLACK);
+	if (period <= 1 && per_k > 0.0 && cost(ceiling) > target * Governor::SLACK && counted > 0 && frames_ms / counted > 1.25 * least_ms) {
+		std::snprintf(why, sizeof why, "O34: a mean frame of %.1f ms where %.0f points give %.1f (on a GPU of %.1f ms + %.3f ms a thousand points, a CPU's part of %.1f)", frames_ms / counted, best, least_ms, base_ms, per_k, cpu_ms);
 		return why;
 	}
 	return "";

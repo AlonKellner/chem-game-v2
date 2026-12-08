@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## 0.293.0 (2026-12-07, Stage 293; the governor where the CPU's part is over the target)
+
+- `docs/TDD_293_GOVERNOR_CPU.md` (GAME_SPEC §12.2 the budget held to what a frame costs, §18 O34; T-GPU-4). A
+  behaviour change on the GPU only (what a player's frames come to); every digest, record and session as it was.
+- **A frame held to its CPU's part, not left at the ceiling** (`lab::Governor`): Stage 187 lowered nothing for a frame
+  whose CPU's part was over the target, and the stood tubes seen close, their scene composed in 10 ms, kept 300,000
+  points at 60 to 100 ms a frame. The target a frame is judged by is now the longer of the target and its CPU's part;
+  a frame its CPU's part explains still lowers nothing.
+- **A judged raise where no cut answers**: kept frames and misses at the floor or held count together toward a raise;
+  where any missed it is judged by what frames take past their CPU's part and taken back where they grow by an eighth
+  of what it would cost a frame that is all rays (a bench whose frames no budget shortens climbs back from the floor;
+  before, only a kept frame raised).
+- **A judgement that reads the device's lag**: a cut or a raise is judged on eight frames after the two that are still
+  the budget's before it (Stage 216: the four after it), and a hold ends where the frames grow half again.
+- On the GPU (M3 Pro, governed, against Stage 187's rule on one build): the tubes close 71.9-75.2 ms to 37.0-37.8, a
+  restart 34-35 to 25-33; the bench and the tubing as they were; the viewer's rest settling some 0.2 s later (a cut
+  judged during a change of load: Open).
+- O34 restated: (a) and (b) held to the CPU's part where it is longer; (c) a frame the CPU explains; (d) a steady
+  load's mean frame within a quarter of the best budget's. Self-tests: Stage 187's rule under the tubes, a governor
+  without the judged raise left at the floor.
+
 ## 0.292.1 (2026-12-07, Stage 290; the panels fixed under the zoom, an experiment opened fitted to its items)
 
 - `docs/TDD_290_FITTED_VIEW.md` (GAME_SPEC §13.1). The view is the screen's: every lab digest, save, session and
