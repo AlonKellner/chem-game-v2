@@ -1386,6 +1386,7 @@ const Object &screen_work() {
 			K("paused", BOOL).req().d("the clock paused"),
 			K("check_every_step", BOOL).req().d("every step checked"),
 			K("ideal_shown", BOOL).d("(Stage 300, §13.20) a pair's ideal lab drawn (none: the real lab)"),
+			K("sides_shown", BOOL).d("(Stage 301, §13.20) a pair's two labs side by side (none: one, the lab drawn)"),
 			K("view", OBJECT).req().of_(view).d("the room's view"),
 			K("panels", OBJECT).req().of_(panels).d("the panels open"),
 			K("selection", ARRAY).el(STRING).d("(Stage 200) the items chosen, by id, in order: the last is the one selected"),

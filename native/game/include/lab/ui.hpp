@@ -399,6 +399,11 @@ public:
 	// one's screen (borrowed until the next frame: painted with its optical pass where `side_place` says, its size
 	// times `scale`) and the transport (lab/side_by_side.hpp); null else. This screen's own draw() is then the frame
 	// around them (its optics() empty), and takes every press, recording none.
+	// (Stage 301, GAME_SPEC §13.20) Or a pair's two labs side by side (the toggle's "both"): each half a face of this
+	// screen (its draw(), optics() and view this screen's, of the half's lab: 0 the real lab, 1 the ideal lab). This
+	// screen's draw() is then the frame around them; it takes the pointer as the window's (a point over a half the same
+	// point of the screen, in that half; a drag keeps its half), records it, and locate() says points in the half last
+	// pointed at.
 	Ui *side_screen(int run);
 	static void side_place(int run, float &x, float &y, float &scale);
 	SideBySide *side_by_side();
@@ -498,6 +503,7 @@ public:
 
 private:
 	explicit Ui(std::unique_ptr<Impl> impl);
+	bool locate_screen(std::string_view what, float &x, float &y) const; // (Stage 301) locate's, on the screen (a half's)
 	std::unique_ptr<Impl> impl_;
 };
 

@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/flame_field.hpp"
 #include "lab/knobs.hpp"
 #include "lab/drops.hpp"
 #include "chem/math.hpp"
@@ -614,10 +615,9 @@ struct Ui::Impl {
 	OpticsScene scene;
 	float phase_was = -1.0f; // (Stage 233) the phase the last frame drew at
 	std::string message;
-	// (Stage 300, GAME_SPEC §13.20) a pair's toggle: the ideal lab drawn (where the lab has one), and what the lab not shown
-	// last refused (said when it is shown)
+	// (Stage 300, GAME_SPEC §13.20) a pair's toggle: the ideal lab drawn (where the lab has one); (Stage 301) what the lab
+	// not shown last refused is its face's message (other_face), said when it is shown
 	bool ideal_shown = false;
-	std::string message_hidden;
 	// the lab drawn: the ideal lab where it is shown, else the lab
 	const Lab &seen() const {
 		const Lab &l = *lab;
@@ -625,9 +625,39 @@ struct Ui::Impl {
 	}
 	bool showing_ideal() const { return ideal_shown && lab && lab->ideal() != nullptr; }
 	void show_ideal(bool on); // the toggle: the lab drawn, its refusal said
-	static Rect shadow_rect(int k) { return Rect{ VIEWED.x + 6 + 90 * static_cast<float>(k), VIEWED.y + 6, 84, 28 }; } // "real", "ideal"
+	static Rect shadow_rect(int k) { return Rect{ VIEWED.x + 6 + 90 * static_cast<float>(k), VIEWED.y + 6, 84, 28 }; } // "real", "ideal", (Stage 301) "both"
 	void set_ideal(const std::string &preset); // (the settings' presets: the pair made, or ended where it is this one's)
 	void paint_shadow();
+	// (Stage 301, GAME_SPEC §13.20 Side by side) the pair's two labs at once: each half a face of this screen (its draw and
+	// its optics this screen's, its face swapped in), at §13.17's places; this screen's own draw the frame around them
+	bool pair_sides = false;
+	static constexpr int MOD_SCREEN = 16; // (with Ui::Mod's) a point given is the screen's own, not the window's
+	int pointer_half = -1; // the half the pointer was last over (-1: neither, or not side by side)
+	float pointer_sx = -1.0f, pointer_sy = -1.0f; // where it is on the screen (before the view's): each half's ghost of it
+	Impl *face_parent = nullptr; // a half's screen: the screen it is a face of, and which (0 the real lab, 1 the ideal lab)
+	int face_k = 0;
+	std::array<std::unique_ptr<Ui>, 2> face_ui;
+	Ui *face_screen(int k);
+	void show_sides(bool on);
+	const DrawList &draw_face(int k, bool flat_asked);
+	const OpticsScene &optics_face(int k, bool flat_asked);
+	void draw_lab(); // what draw() paints of the lab (Ui::draw: a screen not side by side, or a half's face)
+	const DrawList &drawn_now(Ui &ui); // what the screen shows of its lab: side by side, the half last pointed at
+	void paint_sides(); // the frame: the halves' names, where the two differ
+	DrawList sides_list; // (the frame's: `list` is the faces')
+	void paint_ghost(); // the other half's pointer
+	// a point of the window to a half's screen (true where it is a half's, or a drag goes on in one), and back
+	bool window_to_half(float &x, float &y, int &k) const;
+	static void half_to_window(int k, float &x, float &y);
+	// (where they differ) the two labs' readings a resolution or more apart, the farthest first: its name, the real
+	// lab's and the ideal lab's, as read; made again as either lab's view moves
+	struct Apart {
+		std::string name, real, ideal;
+		double resolutions = 0.0;
+	};
+	std::vector<Apart> apart_rows;
+	uint64_t apart_real = 0, apart_ideal = 0;
+	const std::vector<Apart> &readings_apart();
 	double speed = 1.0;
 	bool paused = false;
 	bool check_every_step = false;
@@ -742,6 +772,12 @@ struct Ui::Impl {
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
 	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)
 	std::map<std::string, std::array<double, 401>> flame_glows; // (Stage 82) each lit burner's metals' light, by its id
+	struct FlameField { // (Stage 313) each lit burner's flame's field, at its parameter, and its hash
+		double param = -1.0;
+		uint64_t hash = 0;
+		flame_field::Field field;
+	};
+	std::map<std::string, FlameField> flame_fields;
 	std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes; // (Stage 82) and where it spikes
 	// a thermal camera's (Stage 48): its search, what it last read, the span it shows, what its screen is given
 	struct CameraState {
@@ -1345,6 +1381,42 @@ struct Ui::Impl {
 	// files, RENDERER_KEY; what bodies a view composes here is "pictures", the key's version); a box's pixels read from
 	// a scene; one captured alone
 	OpticsRoom room_was, room_drawn; // (the wall behind glass, and as it is painted)
+	// (Stage 301, GAME_SPEC §13.20) what the screen draws of one lab of a pair: a face. The screen's own members hold the
+	// face of the lab shown (the toggle's; side by side, the half last pointed at); `other_face` the other lab's, kept
+	// in step (refresh): swapped in to draw that lab, and back (swap_face). One selection, hand, view and panels: the
+	// screen's, both faces'
+	struct Face {
+		bool ideal_shown = false;
+		std::string message;
+		uint64_t viewed = 0;
+		LabView lab_view, view;
+		int supply_base = 0, cabinet_count = 0;
+		unsigned cabinet_tabs = 1;
+		std::vector<int> cabinet_parts;
+		DrawList list;
+		OpticsScene scene;
+		float phase_was = -1.0f;
+		View composed_at = view_whole(VIEW_ROOM);
+		uint64_t flat_composed = ~0ull;
+		std::vector<OpticsBody> flat_bodies;
+		std::map<std::string, ViewerState> viewers;
+		ColourReader colour_reader;
+		std::map<std::string, Picture> balances, meters, spectro_shows;
+		std::map<std::string, std::array<double, 401>> flame_glows;
+		std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes;
+		std::map<std::string, CameraState> cameras;
+		std::deque<OpticsRelay> relays_at_view;
+		OpticsScene reading;
+		double reading_ms = -1.0e30;
+		OpticsRoom room_was, room_drawn;
+		std::vector<ItemView> streams, tubing_glass;
+		std::vector<OpticsTube> stream_tubes, tubing_tubes;
+	};
+	Face other_face;
+	bool faced = false; // a pair stands, and other_face is its other lab's
+	void swap_face();
+	void refresh_face(); // what refresh() makes of the lab drawn: its view, the cabinet's
+	bool same_items() const; // whether the other face's items are this one's, index for index
 	bool capture_ahead = false; // (a host's: supplies with no picture captured apart, one at a time)
 	static std::string picture_key(const ItemView &s);
 	// the wall's grey where no body is (as the room's shapes draw it)
@@ -1594,21 +1666,26 @@ struct Ui::Impl {
 	// the readout's button that puts the probe back in its holder, while its viewer is selected on the bench
 	bool probe_home_rect(int index, Rect &r) const;
 	// a lit burner's flame over its body `r`: from a short one, barely open, to a tall one, wide open
-	static Rect flame_rect(const Rect &r, double valve) { // (Stage 134: as shares of the burner's drawn width, 56 px at 1x)
-		const float k = r.w / 56.0f, flame = static_cast<float>(12.0 + 30.0 * valve) * k;
-		return Rect{ r.cx() - 12 * k, r.y - flame, 24 * k, flame };
-	}
-	// (Stage 124) a spirit burner's flame over its wick, and its cap over its collar
-	static Rect spirit_flame_rect(const Rect &r) { // (Stage 134: as shares of its drawn width, 40 px at 1x)
-		const float k = r.w / 40.0f;
-		return Rect{ r.cx() - 7 * k, r.y - 38 * k, 14 * k, 34 * k };
-	}
+	// (Stage 313, GAME_SPEC §12.5 A flame's fields) a lit burner's flame: its field's box over its bore (a Bunsen's
+	// top, a spirit burner's wick, Stage 124), at the bench's scale (its drawn width 56 px at 1x, a spirit burner's 40:
+	// Stage 134) times its look's `drawn`; and pixels a metre there
+	static float flame_px_m(const Rect &r, const ItemView &v);
+	// its ladder (data/flame.json "field") and where on it: a Bunsen's valve, a spirit burner's burning (to 0.5 % of its
+	// wick's rate: a step's burning moves by less, and a pixel keeps its history while its flame is the same)
+	static const char *flame_kind(const ItemView &v) { return v.spirit ? "spirit" : "bunsen"; }
+	static double flame_param(const ItemView &v) { return v.spirit ? std::round(v.burning * 200.0) / 200.0 : v.valve; }
+	static Rect flame_rect(const Rect &r, const ItemView &v);
+	// (Stage 124) a spirit burner's cap over its collar
 	static Rect spirit_cap_rect(const Rect &r) {
 		const float k = r.w / 40.0f;
 		return Rect{ r.cx() - 9 * k, r.y - 12 * k, 18 * k, 13 * k };
 	}
 	// (Stage 90) the burner whose lit flame is at (x, y), or -1
 	int flame_at(float x, float y) const;
+	// (Stage 313) where burner i's flame is pointed at: its box up to the lowest bottom of what stands over it (a
+	// crucible, a gauze: what is there is the thing, not the flame behind it); the tripod and the burner stand on
+	// the bench and do not cut it
+	Rect flame_open(int i) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home
@@ -1810,7 +1887,7 @@ struct Ui::Impl {
 	bool fit_button_shown() const { return vw != default_view(); }
 	bool view_buttons_at(float x, float y) const {
 		return (view_button_shown() && view_rect().has(x, y)) || (fit_button_shown() && fit_rect().has(x, y)) ||
-				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y))); // (Stage 300: a pair's toggle)
+				(lab && lab.held->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y) || shadow_rect(2).has(x, y))); // (Stage 300: a pair's toggle; 301 "both")
 	}
 	static Rect empty_rect() { return Rect{ TRASH.x + TRASH.w - 70, TRASH.y + 4, 64, 24 }; } // the trash's "empty" (Stage 38)
 	static Rect pour_slider() { return Rect{ PANEL.x + 30, PANEL.y + 84, PANEL.w - 60, 18 }; }

@@ -7,9 +7,11 @@ After a merge of main, that is the entries reaching what both sides changed.
   impact.py show ENTRY                              # an entry's reach as the map holds it
   impact.py map BUILD_COV ... --shard I/N           # (Stage 210, impact.yml) the I-th of N shares of the entries
   impact.py check-map FILE                          # (Stage 274) a map made whole: sources ran and files read, traced
-  impact.py fetch [--force]                         # (Stage 210) the map made on GitHub's runners (impact.yml, nightly
+  impact.py fetch [--force] [--cover]               # (Stage 210) the map made on GitHub's runners (impact.yml, nightly
                                                     # on main) into this machine's, an entry where it is newer; at most
-                                                    # once an hour (--force: now), in 20 s or not at all
+                                                    # once an hour (--force: now); (Stage 305) the map alone (--cover:
+                                                    # the sanitizers' cover too, 64 MB), a failure tried again in ten
+                                                    # minutes, a map over two days old said
 
 The map (~/Library/Caches/chem-game-v2/impact.json, every worktree's; IMPACT_FILE over it): for each entry, the
 sources with a line it executed (clang's source-based coverage, `llvm-cov export`), the repository's files
@@ -458,46 +460,78 @@ def newer(theirs, ours):
     return out
 
 
-def fetch(force=False):
-    """(Stage 210) The newest map impact.yml made into this machine's: main's verification no longer runs here."""
+FETCH_EVERY_S = 3600   # a fetched map is asked again after an hour
+FETCH_RETRY_S = 600    # (Stage 305) a failed fetch, after ten minutes (it was tried at every make quick)
+FETCH_LIST_S = 30      # the newest run asked
+FETCH_DOWNLOAD_S = 120  # its artifacts fetched (the map alone: a few MB; Stage 210's 20 s held the map and the cover,
+                        # 64 MB, and never once finished: this machine's map stood at 2026-12-05 until Stage 305)
+MAP_OLD_S = 2 * 86400  # (Stage 305) a map older than this is said: a key by reach on an old map can miss what an
+                       # entry has come to reach since
+
+
+def fetch(force=False, cover=False, now=None, gh=None):
+    """(Stage 210) The newest map impact.yml made into this machine's (IMPACT_FILE, the runners' gates: their own):
+    main's verification no longer runs here. (Stage 305) The map alone, unless COVER; returns 0, or 1 where it was not
+    fetched (said); the map's age said where it is over MAP_OLD_S."""
+    now = time.time() if now is None else now
     stamp = os.path.join(os.path.dirname(map_file()), "impact_fetched.json")
     try:
         last = json.load(open(stamp))
     except (OSError, ValueError):
         last = {}
-    if not force and time.time() - last.get("checked", 0) < 3600:
+    if not force and (now - last.get("checked", 0) < FETCH_EVERY_S or now - last.get("failed", 0) < FETCH_RETRY_S):
         return 0
-    def gh(*args):
-        return subprocess.run(["gh", *args], cwd=ROOT, capture_output=True, text=True, timeout=20)
+
+    def run_gh(*args, timeout=FETCH_LIST_S):
+        return subprocess.run(["gh", *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+    gh = gh or run_gh
+
+    def failed(why):
+        print(f"impact: the map not fetched ({why})" + age_said(now))
+        os.makedirs(os.path.dirname(stamp), exist_ok=True)
+        json.dump({**last, "failed": now}, open(stamp, "w"))
+        return 1
     try:
         r = gh("run", "list", "--workflow", "impact.yml", "--branch", "main", "--status", "success", "--limit", "1",
-               "--json", "databaseId")
+               "--json", "databaseId,createdAt")
         runs = json.loads(r.stdout) if r.returncode == 0 else []
         if not runs:
-            print("impact: no map made on GitHub's runners yet (impact.yml)")
-            return 0
+            return failed("no map made on GitHub's runners yet (impact.yml), or GitHub not reached")
         run = runs[0]["databaseId"]
-        if run != last.get("run"):
+        if run != last.get("run") or force:
             import tempfile
             with tempfile.TemporaryDirectory() as d:
-                if gh("run", "download", str(run), "-p", "impact-*", "-D", d).returncode != 0:
-                    print(f"impact: run {run}'s map could not be fetched")
-                    return 0
+                pattern = ["-p", "impact-*"] + (["-p", "cover-*"] if cover else [])
+                if gh("run", "download", str(run), *pattern, "-D", d, timeout=FETCH_DOWNLOAD_S).returncode != 0:
+                    return failed(f"run {run}'s artifacts")
                 maps, covers = {}, {}
                 for root, _, files in os.walk(d):
                     if "impact.json" in files:
                         maps.update(load(os.path.join(root, "impact.json")))
                     if "cover.json" in files:
                         covers.update(load(os.path.join(root, "cover.json")))
-                m, c = newer(maps, load()), newer(covers, load(cover_file()))
+                if not maps:
+                    return failed(f"run {run} holds no map")
+                m = newer(maps, load())
                 save(m)
-                save(c, cover_file())
-                print(f"impact: run {run}'s map: {len(m)} of {len(maps)} entries newer than this machine's")
+                if covers:
+                    save(newer(covers, load(cover_file())), cover_file())
+                print(f"impact: run {run}'s map ({runs[0].get('createdAt', '')}): {len(m)} entries, {len(maps)} in "
+                      f"the run" + (f", the cover's {len(covers)}" if covers else ""))
         os.makedirs(os.path.dirname(stamp), exist_ok=True)
-        json.dump({"checked": time.time(), "run": run}, open(stamp, "w"))
+        json.dump({"checked": now, "run": run, "made": runs[0].get("createdAt", "")}, open(stamp, "w"))
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
-        print(f"impact: the map not fetched ({e})")
+        return failed(e)
     return 0
+
+
+def age_said(now):
+    """(Stage 305) ': the map here is N days old' where the newest entry mapped is over MAP_OLD_S old, else ''."""
+    m = load()
+    newest = max((e.get("at", 0) for e in m.values()), default=0)
+    if not m or now - newest <= MAP_OLD_S:
+        return ""
+    return f"; !! the map here is {(now - newest) / 86400:.1f} days old: a key by reach may miss what an entry reaches now"
 
 
 def check_map(path):
@@ -523,7 +557,7 @@ def main(argv):
         print(json.dumps(load().get(argv[1]), indent=1))
         return 0
     if argv[0] == "fetch":
-        return fetch("--force" in argv)
+        return fetch("--force" in argv, "--cover" in argv)
     if argv[0] == "check-map":
         return check_map(argv[1])
     build, jobs, regex, also_stale, shard = argv[1], os.cpu_count() or 4, "", False, None

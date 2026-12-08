@@ -93,6 +93,39 @@ try:
     say(sorted(impact.newer({"a": {"test_sha": "x", "version": "cover-1"}, "b": {"test_sha": "y", "version": "cover-1"}},
                             {"a": {"test_sha": "x", "version": "cover-1"}, "b": {"test_sha": "z", "version": "cover-1"}}))
         == ["b"], "fetched: a cover where its test file or version differs")
+    # (Stage 305) the fetch: the map alone unless the cover is asked; a failure said, stamped, tried again after
+    # FETCH_RETRY_S and not before; a map over MAP_OLD_S old said
+    os.environ["IMPACT_FILE"] = os.path.join(root, "cache", "impact.json")
+    import subprocess
+    asked = []
+
+    def fake(ok, artifacts):
+        def gh(*args, timeout=0):
+            asked.append(args)
+            if args[:2] == ("run", "list"):
+                return subprocess.CompletedProcess(args, 0, json.dumps([{"databaseId": 7, "createdAt": "2026-12-08"}]) if ok else "", "")
+            d = args[args.index("-D") + 1]
+            for name, content in artifacts.items():
+                if any(args[i] == "-p" and name.startswith(args[i + 1].rstrip("*")) for i in range(len(args) - 1)):
+                    os.makedirs(os.path.join(d, name), exist_ok=True)
+                    json.dump(content, open(os.path.join(d, name, "impact.json" if name.startswith("impact") else "cover.json"), "w"))
+            return subprocess.CompletedProcess(args, 0, "", "")
+        return gh
+    arts = {"impact-0": {"e1": {"at": 1000}}, "cover-0": {"e1": {"version": "cover-1"}}}
+    say(impact.fetch(True, False, now=1000, gh=fake(True, arts)) == 0 and impact.load() == {"e1": {"at": 1000}}
+        and not os.path.exists(impact.cover_file()) and ["-p", "cover-*"] != list(asked[-1][3:5]),
+        "fetch: the map alone, not the cover")
+    say(impact.fetch(True, True, now=1000, gh=fake(True, arts)) == 0 and os.path.exists(impact.cover_file()),
+        "fetch: the cover where asked")
+    asked.clear()
+    say(impact.fetch(False, now=1000 + impact.FETCH_EVERY_S + 1, gh=fake(False, {})) == 1, "fetch: a failure is 1")
+    say(impact.fetch(False, now=1000 + impact.FETCH_EVERY_S + 2, gh=fake(False, {})) == 0 and len(asked) == 1,
+        "fetch: a failure not tried again before FETCH_RETRY_S")
+    say(impact.fetch(False, now=1000 + impact.FETCH_EVERY_S + impact.FETCH_RETRY_S + 2, gh=fake(False, {})) == 1
+        and len(asked) == 2, "fetch: a failure tried again after FETCH_RETRY_S")
+    say("days old" in impact.age_said(1000 + impact.MAP_OLD_S + 86400) and impact.age_said(1000 + 60) == "",
+        "fetch: a map over two days old said")
 finally:
+    os.environ.pop("IMPACT_FILE", None)
     shutil.rmtree(root, ignore_errors=True)
 sys.exit(failed)

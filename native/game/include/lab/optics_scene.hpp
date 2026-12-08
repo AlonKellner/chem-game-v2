@@ -398,6 +398,20 @@ struct OpticsBody {
 	const std::vector<std::pair<double, double>> *glow_spikes = nullptr;
 	// (Stage 85) a Cone as wide at every height: a discharge lamp's tube of glowing gas
 	bool tube = false;
+	// (Stage 313, GAME_SPEC §12.5 A flame's fields) A Cone whose gas is a flame's field (lab/flame_field.hpp): its
+	// columns over its rectangle (its axis the rectangle's middle, its burner its bottom), its channel `field_channel`
+	// read in the visible and `field_lwir` in the long-wave (-1: none), times `field_scale` pixels of path a unit (its
+	// long-wave rows, `field_lwir_row`'s in data/optics/media.json "flames", times `field_lwir_factor` more). Bodies of
+	// one flame share one field.
+	const std::array<float, 3072> *field = nullptr;
+	uint64_t field_hash = 0;
+	int field_channel = 0, field_lwir = -1;
+	double field_scale = 0.0, field_lwir_factor = 1.0;
+	const char *field_lwir_row = nullptr;
+	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
+	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
+	// by that law (so it darkens what is behind it as much as it emits)
+	const char *thermal = nullptr;
 	// (Stage 96) A section of a tube (the user, 2026-11-29: the part of a tube that is in a vessel is drawn with that
 	// vessel, the rest by itself): the stretch of `tubing`'s path from `tubing_from` to `tubing_to` (metres along it;
 	// under nought: its end), cut flat across. Its item is its glass (its wall) and its liquid (its index and colour).
