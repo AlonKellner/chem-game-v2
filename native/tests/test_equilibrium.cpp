@@ -335,16 +335,18 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 				 << far);
 	CHECK(open > 1000);
 	// What holds today (floors, to rise as the solve learns the cells it cannot yet solve; TDD 152, Measured):
-	// - it solves all but a few;
-	CHECK(unsolved <= 9);
+	// - it solves all but a few (Stage 321: 11, from 9, by the sample alone: harvested again with the mixing terms, it
+	//   holds 1407 open cells, dumas's and heating_curve's among them; main's sample, 1427 cells, is 9 with them too);
+	CHECK(unsolved <= 11);
 	// - where it solves, its state is never of less entropy than the settling's, of the same matter and energy (under
 	//   the rounding of its amounts to whole ones): the settling's is the one short of the balance where they differ;
 	CHECK(lowest > -2e-8);
 	// - and where the settling did reach the balance, the two are the same to a quantum or two. (Stage 256: 915, from
 	//   940, by the sample alone: the ammine's play again took 197 lines, 163 of them where the settling stops short
 	//   of the balance (133 of 170 before), and the size left out 30 of the others'; of the others' lines the share
-	//   within 2 is as it was, 72.6 % of them against 72.4 %)
-	CHECK(within2 >= 915);
+	//   within 2 is as it was, 72.6 % of them against 72.4 %). (Stage 321: 907, the sample harvested again, 65.0 % of
+	//   the solved against 64.5 %)
+	CHECK(within2 >= 907);
 }
 
 TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep exactly what the fast reactions conserve, taken only where the entropy rises; on the corpus's open cells (Stage 158)") {
@@ -475,7 +477,7 @@ TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep e
 				 << near << " of the moved within 4 quanta of the first solve's amounts, the farthest " << farthest << " (" << first_far << "); the least entropy gained " << least
 				 << " J/K; " << exact << " of the moved told exactly as extents of their reactions; " << stays << " of the moved at rest where they were taken to (the first that is not: " << first_moving << "). Not solved: " << (open - solved) << " (the first: " << first_unsolved << ")" << reasons);
 	CHECK(kept == solved);
-	CHECK(solved >= 1414);
+	CHECK(solved >= 1396); // (Stage 321: the sample harvested again, 1407 open cells, 11 not solved)
 	CHECK(same == open);
 	// (the others: a small species the solve leaves at a half, to the solve's own tenth of a quantum, made whole the
 	// other way from the state taken; settled once more they stay)
@@ -639,6 +641,12 @@ TEST_CASE("equilibrium: a flask of copper sulfate boiled down to the activity mo
 	const SpeciesTable &table = builtin_species();
 	World::Builder b(table);
 	const CellId flask = b.add_rigid_cell("flask", 250e-6);
+	// (Stage 321) open to the room's air, as the flask was (solution.14's): the solve is of an open cell, and a sealed
+	// one is the step's own settling's (a sealed cell's energy is its own, not the room's enthalpy: the solve's answer
+	// stood 0.0075 K off it, and was let go once copper's bisulfate pair changed)
+	const CellId air = b.add_cell("air");
+	b.add_edge(flask, air, PHASES_GAS);
+	b.set_amount(air, nitrogen, Amount{ 1000000000000000 }).set_temperature(air, 293.15);
 	b.set_amount(flask, water, Amount{ 501699037222 }).set_amount(flask, steam, Amount{ 7555233403 }).set_amount(flask, glass, Amount{ 1664364296057 });
 	b.set_amount(flask, hydrogen_ion, Amount{ 5247165 }).set_amount(flask, hydroxide_ion, Amount{ 13 }).set_amount(flask, copper_ion, Amount{ 45183889598 });
 	b.set_amount(flask, sulfate_ion, Amount{ 45189136750 }).set_amount(flask, hydrogen_sulfate_ion, Amount{ 10863250 });

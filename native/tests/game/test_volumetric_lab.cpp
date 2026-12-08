@@ -137,6 +137,8 @@ TEST_CASE("lab: a pipette draws to its mark, its true volume within its class, a
 	}
 	MESSAGE("the pipette delivered in " << seconds << " s");
 	CHECK(seconds == doctest::Approx(35.0).epsilon(0.08));
+	// (Stage 321) its last drop may still be falling as it empties: a second for it to land
+	must(*l, R"({"do": "wait", "seconds": 1})");
 	// all its water is the flask's now, liquid or vapour (the flask's dry air takes up some 4 mg as steam), but for the
 	// trace both mouths gave the room
 	const auto water = [&](const std::string &id) {

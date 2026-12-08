@@ -198,6 +198,8 @@ bisulfate is needed (Baes, Reardon and Moyer 1993, J. Phys. Chem. 97, 12343, fit
 θ(Cu²⁺, H⁺) and ψ(Cu²⁺, H⁺, HSO₄⁻); their values were not reachable: the paper's full text only). One parameter,
 Cu²⁺–HSO₄⁻ β0 0.815 (β1 and Cφ nought), is calibrated to Holler and Peffer's ratio: the model gives 0.537, and
 0.82, 0.69, 0.54 and 0.33 of water's at 0.25, 0.5, 1 and 2 mol/kg (low confidence: one point, its basis unclear).
+**Since Stage 321** (the mixing terms, "Mixed electrolytes (Stage 321)" below) Cu²⁺–HSO₄⁻ β0 0.60 is calibrated
+instead to Linke's three authors at 25 °C, which put the ratio near 0.75 at 1 mol/kg, not Holler and Peffer's 0.54.
 
 **Apparent molar volumes** (GAME_SPEC §10), from densities at 20 °C: Engineering Toolbox,
 "Density of aqueous solutions of inorganic salts and acids" (engineeringtoolbox.com, d_1958).
@@ -1257,7 +1259,12 @@ The acid's activity model, from pitzer.dat (Pitzer, Roy and Silvester 1977 with 
 β0 0.0298, β1 0, Cφ 0.0438; H⁺–HSO₄⁻ β0 0.2065, β1 0.5556; Na⁺–HSO₄⁻ β0 0.0454, β1 0.398. With the bisulfate at its
 equilibrium the acid's stoichiometric osmotic coefficient keeps to Staples's within 2% to 5 mol/kg (1.6% to 3), its
 mean activity coefficient within 1.1% to 3 mol/kg and 3.2% under at 5 (Stage 129: measured at 25 °C; the test had
-settled the acid insulated, cooled by its bisulfate's heat, and Stage 128 had read the gap there as the model's) (`solution: the data oracle: copper sulfate and the acid as electrolytes`); 0.1 mol/kg of the acid holds
+settled the acid insulated, cooled by its bisulfate's heat, and Stage 128 had read the gap there as the model's) (`solution: the data oracle: copper sulfate and the acid as electrolytes`). **Since Stage 321** the bisulfate and the sulfate
+mix unsymmetrically (E-θ, "Mixed electrolytes (Stage 321)"): the mean activity coefficient reads 2.5 to 3.2% under
+to 3 mol/kg and 4.1% under at 5, the osmotic coefficient still within 2% (0.4% at 1 mol/kg). A θ(HSO₄⁻, SO₄²⁻) of
+0.105 with a ψ(H⁺, HSO₄⁻, SO₄²⁻) of −0.0125 takes γ back within 1.4% to 3 mol/kg, but the set's own ψ for potassium
+and copper with the two were fitted to its acid as it is, and K₂SO₄ and CuSO₄·5H₂O in the acid moved 0.1 to 0.2 off
+their solubilities: pitzer.dat's acid is kept whole. 0.1 mol/kg of the acid holds
 0.073 mol/kg of bisulfate and reads pH 1.02.
 
 **Copper's hydrolysis, from minteq.v4.dat.** Cu+2 + H2O = CuOH+ + H+: log K −7.497, ΔH 35.81 kJ. Over the model's own
@@ -1272,7 +1279,9 @@ through the model's settled acid, held at the temperature (Stage 129: settled in
 heat had cooled it, 16 K at 5 mol/kg; 0.1 mol/kg: 0.12651 mol/kg H⁺ at 25 °C, 0.11830 at 45 °C; 0.2: 0.24486,
 0.22995; 0.8: 0.96641): Majima's half order between 0.2 and 0.8 M becomes 0.5049 in H⁺ (0.5027 at Stage 63), his
 69 kJ/mol 70.251 with the bisulfate's shift with temperature, the prefactor 1.7211e8; Nicol's 0.65 between 0.1 and
-0.2 M becomes 0.6822 (0.6812), his 6447 K (53.603 kJ/mol) 55.408, the prefactor 5.2755e7. Each gate holds the model
+0.2 M becomes 0.6822 (0.6812), his 6447 K (53.603 kJ/mol) 55.408, the prefactor 5.2755e7. **Since Stage 321** (the mixing terms) the acid's free hydrogen ions are 0.12698 and 0.11888
+mol/kg at 0.1 (25 and 45 °C), 0.24650 and 0.23170 at 0.2, 0.98123 at 0.8: Majima's 0.5018, 70.225 kJ/mol, 1.6902e8;
+Nicol's 0.6792, 55.369 kJ/mol, 5.149e7. Each gate holds the model
 to the source's law in the acid (within 1e-4 at the sources' conditions).
 
 ## Weak acids and bases (Stage 64)
@@ -1617,8 +1626,8 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
 | Zn(OH)₃⁻ | −28.091 (with 3 H₂O, 3 H⁺) | 0 (MINTEQ's: none measured) | MINTEQ v4 line 766 (NIST 46.3) |
 | Zn(OH)₄²⁻ | −40.488 (4 H₂O, 4 H⁺) | 0 | MINTEQ v4 line 774; NBS's ΔfG° −858.52 would give −41.53 |
 | Al(OH)₄⁻ | −22.688 (4 H₂O, 4 H⁺) | 173.24 | MINTEQ v4 line 710 (NIST 46.3); NBS's row (−1502.5, 102.9) beside the model's −1501.1, 104.8 |
-| FeSCN²⁺ | **2.8909, calibrated** (2.981 by Davies; Stage 81's 3.5085) | −6.694 | Below, Connick and Coppel 1958 (JACS 80, 2961, pp. 2963, 2965): Q₁ = 146 ± 5 at μ = 0.40 and 123 at 1.00 (perchlorate), 25 C, ΔH₁ −1600 cal. To μ = 0 by Davies (A 0.5091, Δz² −6) it is 2.981. Stage 81 calibrated the constant alone at 0.40, iron(III) with no pair of its own (Debye–Hückel alone): 45 at 1.00. **Stage 85**: iron(III)'s pairs (with nitrate chromium(III) nitrate's, Pitzer and Mayorga 1973 Table VIII, its own not measured; with chloride Millero and Pierrot 2007's), and FeSCN²⁺'s with nitrate (Ca(NO₃)₂'s β1 and Cφ, β0 **calibrated** to 0.587, the one that gives Below et al.'s 0.84 between the two strengths); the constant then the one that gives 146 at 0.40: 123.0 at 1.00 (Below et al.'s at both, nitrate in place of perchlorate). Past 1.0 (a standard of 0.1–0.2 M iron(III) nitrate, μ 1.2–1.7) there is no measurement: the model takes up 84 % of the thiocyanate there (a real standard about 95 %), so experiment 43 is Benesi and Hildebrand's (iron at 2–20 mM, μ about 0.5) |
-| Fe(SCN)₂⁺ | **4.5923, calibrated** (Stage 81: 5.6655) | −11.0 | Calibrated (Stage 85: again, with iron(III)'s and FeSCN²⁺'s pairs) to Lister and Rivington's Q₂ = 15.5 at μ = 0.5, 25 C (spectrophotometric; Below et al.'s Table I; Laurence's e.m.f. 20.5 at 0.5, Betts and Dainton's 20 at 1.28 beside it). Its heat Ozutsumi et al. 1992's ΔH₂ −11.0 kJ (p. 524) |
+| FeSCN²⁺ | **3.1128, calibrated** (Stage 321, with the mixing terms; Stage 85's 2.8909; 2.981 by Davies; Stage 81's 3.5085) | −6.694 | Below, Connick and Coppel 1958 (JACS 80, 2961, pp. 2963, 2965): Q₁ = 146 ± 5 at μ = 0.40 and 123 at 1.00 (perchlorate), 25 C, ΔH₁ −1600 cal. To μ = 0 by Davies (A 0.5091, Δz² −6) it is 2.981. Stage 81 calibrated the constant alone at 0.40, iron(III) with no pair of its own (Debye–Hückel alone): 45 at 1.00. **Stage 85**: iron(III)'s pairs (with nitrate chromium(III) nitrate's, Pitzer and Mayorga 1973 Table VIII, its own not measured; with chloride Millero and Pierrot 2007's), and FeSCN²⁺'s with nitrate (Ca(NO₃)₂'s β1 and Cφ, β0 **calibrated** to 0.587, with Stage 321's mixing terms 0.118, the one that gives Below et al.'s 0.84 between the two strengths); the constant then the one that gives 146 at 0.40: 123.0 at 1.00 (Below et al.'s at both, nitrate in place of perchlorate). Past 1.0 (a standard of 0.1–0.2 M iron(III) nitrate, μ 1.2–1.7) there is no measurement: the model takes up 84 % of the thiocyanate there (a real standard about 95 %), so experiment 43 is Benesi and Hildebrand's (iron at 2–20 mM, μ about 0.5) |
+| Fe(SCN)₂⁺ | **5.0844, calibrated** (Stage 321, with the mixing terms; Stage 85's 4.5923; Stage 81: 5.6655) | −11.0 | Calibrated (Stage 85: again, with iron(III)'s and FeSCN²⁺'s pairs) to Lister and Rivington's Q₂ = 15.5 at μ = 0.5, 25 C (spectrophotometric; Below et al.'s Table I; Laurence's e.m.f. 20.5 at 0.5, Betts and Dainton's 20 at 1.28 beside it). Its heat Ozutsumi et al. 1992's ΔH₂ −11.0 kJ (p. 524) |
 | CoCl₄²⁻ | **−13.256, calibrated** (ThermoChimie −2.09) | 22.57 | ThermoChimie, PHREEQC's sit.dat line 2971 (Blanc et al. 2006): −2.09 and 22.57 kJ, with which the model put all of the cobalt blue from 7 M HCl (its chloride's activity that far past Pitzer's range rises steeply). **Calibrated** to Bjerrum, Halonin and Skibsted 1975 (Acta Chem. Scand. A 29, 326), Table 1 p. 328, α₄ = 0.496 in 8.23 M HCl at 25.0 C (their HCl rows 5.13 to 12.13 M: 0.166 at 7.12 M, 0.765 at 9.17 M); the model gives 0.0085 and 0.986 there, its rise about three times steeper (Open). Molarity to molality by the model's own volume. CoCl⁺, CoCl₂ and CoCl₃⁻ (lines 2953 to 2965) are left out: with the model's Debye–Hückel alone for complexes and Pitzer and Mayorga's CoCl₂ pair (fitted as wholly dissociated) the four together did not settle in strong hydrochloric acid |
 | HCrO₄⁻ | 6.477 (MINTEQ 6.51) | 2.95 | NBS's rows, p. 2-197 (CrO₄²⁻ −881.15, 50.21; HCrO₄⁻ −878.2, 184.1); MINTEQ v4 line 4984 |
 | Cr₂O₇²⁻ (2 CrO₄²⁻ + 2 H⁺) | 14.51 (MINTEQ 14.56) | −13.83 | NBS's row (−1490.3, 261.9); MINTEQ v4 line 5000 |
@@ -1666,7 +1675,8 @@ measured; water's part its molar volume, 18.069 cm³). Gate: `measured: each com
   and Biedermann's 11.55 beside it), pKa₂ 6.91 (theirs 6.3 at 0.008, 6.9 at 0.08: salt and aggregation dependent);
   the conditional constants at pH 8 and 10 give log K MgIn⁻ 7.13 to 7.26 and CaIn⁻ 5.23 (Schwarzenbach's 7.0 and
   5.40). **Calibrated** in the model's own activities to Lindstrom's at 0.100: 11.50, 6.91 (mixed: the pH meter's
-  hydrogen ion activity), 7.26 (from pH 10, the titration's), 5.23; heats unknown, nought. In³⁻'s own values design,
+  hydrogen ion activity), 7.26 (from pH 10, the titration's), 5.23; heats unknown, nought. Made again in Stage 321 with the mixing terms (the S° of HIn²⁻, H₂In⁻, MgIn⁻ and
+  CaIn⁻ up by 3.655, 4.393, 4.745 and 4.743 J/(mol K): the constants had read 11.31, 6.87, 7.01, 4.98). In³⁻'s own values design,
   as Y⁴⁻'s.
 - **Its colours**: Lindstrom's Figs. 6 and 7 read every 10 nm, 400 to 700 nm (±0.02 absorbance, ±1 nm), ε from the
   dye concentrations of his methods (4.969e-5 and 4.908e-5 M, 1 cm: assumed, ±3 %): HIn²⁻ blue, its maximum 33,100 at
@@ -1836,10 +1846,11 @@ oxidises iodide at Jette and King's rate...`, `measured: triiodide's balance is 
 | Ea | **51.39 kJ/mol** at ionic strength 0.215 (25–40 C), falling to 20.25 at 1.05 | Ahmed, Uddin and Jafri 1979, Pakistan J. Sci. Ind. Res. 22, 128, Table 3; read in the primary (a scan) | medium-low |
 | Triiodide's own | k(I₃⁻) 0.0645 L/mol/min, about half iodide's | Jette and King 1929, pp. 1046–1047, eq. 14 | not modelled |
 
-- **Calibrated in the model's own activities**: k₀ 1.07e-3 /M/s at 25 C (the prefactor 1.07086e6 times e^(−Ea/RT)), so
+- **Calibrated in the model's own activities**: k₀ 1.09e-3 /M/s at 25 C (the prefactor 1.09159e6 times e^(−Ea/RT);
+  1.07086e6 until Stage 321's mixing terms, the iodide's E-θ with the persulfate), so
   that at Jette and King's solution the model's rate over [S₂O₈²⁻][I⁻] is their 2.08e-3. Its salt effect (two ions of
-  like charge, z‡ −3) is Brønsted and Bjerrum's through Pitzer's model; King and Jacobs' zero-salt k is 24 % above the
-  model's: part of the measured salt effect is persulfate's pairing with potassium (KS₂O₈⁻, K about 13 L/mol, Krishnam
+  like charge, z‡ −3) is Brønsted and Bjerrum's through Pitzer's model; King and Jacobs' zero-salt k is 28 % above the
+  model's (24 % until Stage 321): part of the measured salt effect is persulfate's pairing with potassium (KS₂O₈⁻, K about 13 L/mol, Krishnam
   Raju et al., Indian J. Chem. 16A, 211: a snippet only), which the model leaves out.
 - **Disagreement**: Ahmed et al.'s rates, fitted as first order in 0.2 M iodide, are some 25 times under Jette and King's
   read as second order: only their activation energy is used. Howells (J. Chem. Soc. 1939, 463; 1941, 641; 1946, 203;
@@ -1978,7 +1989,7 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
   complexes are written that way: Open). Cu(OH)₂ (s) 8.674 and tenorite (CuO) 7.644 beside them (lines 10959, 10963).
 - **The base route** (Cudennec and Lecerf 2003, Solid State Sci. 5, 1471, the abstract: the hydroxide dissolves as
   Cu(OH)₄²⁻ and the oxide precipitates from it, "very fast" in base; no rate found): black copper oxide grows from
-  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 1.35e9 mol/m²/s per mol/kg (Stage 125: a nucleus
+  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 1.2e9 mol/m²/s per mol/kg (Stage 321, with the mixing terms; 1.35e9 until then) (Stage 125: a nucleus
   a count, calibrated again where the blackening has converged, at 1/240 s: 0.73 black at two minutes; it was 3e9,
   calibrated at 1/60 s, each nucleus a quantum), Ea 60 kJ/mol, all
   **calibrated** to a class's copper cycle (the user's choice): half black within two minutes at 90 C in 0.1 M excess
@@ -2541,6 +2552,9 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   25, 30, 40, 50, 60, 70, 80, 90 C. No Al³⁺–SO₄²⁻ Pitzer pair was read (Pitzer and Mayorga 1973 list no 3:2 salt;
   Reardon 1988 not reached), so the pair is **calibrated** on this curve with NBS's thermodynamics: β0 0.2949, β1
   9.631, Cφ −0.0452 (2:2's α 1.4 and 12, β2 nought), every point within 0.09 in the saturation index from 0 to 90 C.
+  **Since Stage 321** (the mixing terms: the alum's K⁺ and Al³⁺ mix unsymmetrically, E-θ(1,3), which read −0.10 at 0 C
+  to −0.58 at 90 C) fitted again on the same curve (Gauss–Newton on the eleven points): β0 0.3445, β1 10.57, Cφ −0.0465,
+  every point within 0.07 (+0.038 at 0 C, +0.070 at 80, −0.037 at 90).
 - **Its growth**: Temmel, Eicke, Lorenz and Seidel-Morgenstern (MPI Magdeburg preprint of their Cryst. Growth Des.
   paper, Table 4, online microscopy): G = 1.7e-6 m/s (S − 1)^1.04, S = c/c*, runs to 5 % over saturation, the
   temperature's effect negligible. A face moves at G/2: the surface step's prefactor **calibrated** to 2.359e-3
@@ -2997,8 +3011,9 @@ ions. Without a solid to crystallize, it stood at the activity model's range in 
   2.35. KHSO₄ itself stands only where the acid is some 2.3 times the potassium sulfate or more; its tabulated
   solubility in water (Linke p. 299, 34.0 % at 25 °C) is not its own equilibrium. Neither K₃H(SO₄)₂ nor Ky has a
   standard ΔfH° or S° that was found; KHSO₄ stands for the acid salts.
-- **KHSO₄: S°** (calibrated): 148.07 J/(mol K), 9.97 over NBS's, so that it saturates at D'Ans's Ky + KHSO₄ point
-  (ionic strength 6.2), where NBS's S° gives −0.52.
+- **KHSO₄: S°** (calibrated): 153.10 J/(mol K), 15.00 over NBS's, so that it saturates at D'Ans's Ky + KHSO₄ point
+  (ionic strength 6.3), where NBS's S° gives −0.78. (Stage 321, with the mixing terms; until then 148.07, 9.97 over
+  NBS's, which gave −0.52.)
 - **KHSO₄: Cp** (measured, low confidence): Tahoon et al. 1994 (*Acta Phys. Pol.* A 86, 349, Fig. 2), a flash
   method: some 1000 J/(kg K), nearly constant from 30 to 90 °C, read from the figure: 136 J/(mol K), ±15 %. A
   Neumann–Kopp sum (K₂SO₄'s 131.46 and H₂SO₄(l)'s 138.91, halved) gives 135.2. NBS, JANAF and the WebBook give none.
@@ -3110,3 +3125,61 @@ blocks' boundaries (which SP 440 draws in Munsell space): near a border a colour
 | Value | Used | Source and fit | Gate | Confidence |
 |---|---|---|---|---|
 | Solutions' boiling points | none: through the water's activity (Pitzer's, §10), as their freezing points (Stage 71) | Clarke and Glew, "Evaluation of the thermodynamic functions for aqueous sodium chloride from equilibrium and calorimetric measurements below 154 °C", *J. Phys. Chem. Ref. Data* 14, 489 (1985), Table 18A at 101.325 kPa: pure water 100.000 °C; NaCl 0.5 mol/kg 100.469, 1.0 mol/kg 100.960, 2.0 mol/kg 102.037 °C. The model's elevation, where water's vaporisation to steam at its standard stops being spontaneous: 0.472, 0.961, 2.027 K (within 0.7 %); the experiment `boiling_point` reads 0.97 K where its solution's line first goes flat beside its water's (a little of the water boiled off by then) | `measured: sodium chloride solutions boil at Clarke and Glew's points, their elevation within 3 % at 0.5, 1 and 2 mol/kg (Stage 282)` | high |
+
+## Mixed electrolytes (Stage 321)
+
+Pitzer's mixing terms (GAME_SPEC §10, Mixed electrolytes), added to the activity model's pairs. There are three:
+- **θ**, for two ions of one sign;
+- **ψ**, for those two with an ion of the other sign;
+- **E-θ**, the unsymmetrical mixing of unlike charges of one sign. It follows from A_phi alone.
+
+**Source, θ and ψ.** PHREEQC v3's `pitzer.dat` (github.com/usgs-coupled/phreeqc3, database/pitzer.dat), sections
+-THETA and -PSI. These are Harvie, Moller and Weare 1984's set (Geochim. Cosmochim. Acta 48, 723) with the later
+entries its "ref. 3" marks. The game takes every entry whose ions it has: 21 θ and 49 ψ. Each is its A0, its value at
+25 °C. The temperature terms of seven entries (A1 to A4) are left out, as every pair's are.
+
+Why one set whole: θ and ψ are fitted together with their set's binary pairs and its bisulfate constant, and the sets
+disagree. For example:
+- ψ(H⁺, K⁺, SO₄²⁻) is 0.197 in HMW84 and −0.0058 in THEREDA.
+- θ(Cl⁻, SO₄²⁻) is 0.02 in HMW84 and 0.03 in Pitzer 1991 and `pitzer.dat`.
+
+The game's acid pairs and its bisulfate constant are already `pitzer.dat`'s (Stage 63), so its mixing terms come
+from `pitzer.dat` too. HMW84 itself is not open. Its values were checked through PHRQPITZ (Plummer et al. 1988, USGS
+WRI 88-4153, Attachment C) and THEREDA's HAR/MOL1984 entries, which agree.
+
+**E-θ.** Pitzer 1991 (Activity Coefficients in Electrolyte Solutions, 2nd ed., CRC), Appendix B:
+- x_ij = 6 z_i z_j A_phi √I
+- Eθ = z_i z_j / (4I) [J(x_ij) − J(x_ii)/2 − J(x_jj)/2]
+- Eθ′ = dEθ/dI
+
+J is Harvie's Chebyshev fit, Table B-1: the same 42 coefficients as PHREEQC's `AKX`. The fit's check values,
+J(1) = 0.116437 and J′(1) = 0.160527, are matched within 2e-6. Pitzer 1975's closed form (J. Solution Chem. 4, 249,
+eq. 47, its constants 4.581, 0.7237, 0.0120 and 0.528) is matched within its stated 2 % for x of 0.05 and above. As
+in PHREEQC, E-θ acts between every two ions of one sign and unlike charges, whether or not a θ is listed for them.
+
+**What it is held to (25 °C).**
+
+| System | Source | Points | Model |
+|---|---|---|---|
+| HCl and NaCl, 50:50 mixtures, I 0.2 to 3 | Lietzke and Stoughton 1963 (ORNL-3471), Table IV, from Harned's cells | ln γ from each salt alone to the mixture | within 0.008 |
+| NaCl in HCl, to 6.0 mol/kg of acid | Ingham 1928 (Linke 1965, vol. II, p. 962), mol/L with each density | saturation index | within 0.02; without mixing, to −0.09 |
+| KCl in HCl, to 7.2 mol/kg | Linke vol. II, p. 116, smoothed | saturation index | within 0.07 |
+| NaCl with Na₂SO₄ | Chrétien 1929 (Linke vol. II, p. 982): the NaCl + Na₂SO₄ point and NaCl's field | saturation index | within 0.003 |
+| K₂SO₄ in H₂SO₄ | D'Ans's K₂SO₄ + K₃H(SO₄)₂ point, 25 °C; Babajewa's field, 30 °C (Linke vol. II, pp. 296–298) | saturation index | −0.03; within 0.08 |
+| CuSO₄·5H₂O in H₂SO₄, to 6.25 mol/kg | Bell and Taber 1908, Foote 1915 and 1919 (Linke 1958, vol. I, p. 970) | saturation index | within 0.11 (Cu²⁺–HSO₄⁻ β0 calibrated on them) |
+
+Druzhinin and Shepelev 1956's NaCl–HCl points (Linke vol. II, p. 963) are not used. They put 0.5 to 1.5 mol/kg more
+salt in the acid than Ingham's, Herz's and Masson's on the same pages.
+
+**Cu²⁺–HSO₄⁻ β0 0.60 (calibrated).** No θ(Cu²⁺, H⁺) or ψ for copper was found in any open source. Baes, Reardon and
+Moyer 1993 fitted them, but their values are in the paper's full text only. β0 alone is fitted to the pentahydrate's
+three points in acid, as the minimax:
+
+| β0 | 1.49 mol/kg | 3.80 mol/kg | 6.25 mol/kg |
+|---|---|---|---|
+| 0.59 | +0.096 | −0.110 | −0.107 |
+| 0.60 | +0.109 | −0.077 | −0.054 |
+| 0.61 | +0.122 | −0.045 | −0.001 |
+
+Water's own point, 1.419 mol/kg, reads +0.020 throughout.
+
