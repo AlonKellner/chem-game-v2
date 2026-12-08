@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 304; the stood tubes seen close: a closer view since Stage 290, not a slower pass)
+## 0.318.7 (2026-12-08, Stage 304; the stood tubes seen close: a closer view since Stage 290, not a slower pass)
 
 - `docs/TDD_304_TUBES_FITTED.md` (the roadmap's T-GPU-4). Findings only: no code changes; every digest, record,
   session and budget as it was.
