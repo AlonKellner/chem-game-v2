@@ -148,4 +148,4 @@ was: every digest, record and session.
 | 4 | The flat tier's outline at the phase | done |
 | 5 | Tests: the cycle, the closed form, the sweeps, the frames against the truth, a whole-cycle frame its mean | done |
 | 6 | Docs: GAME_SPEC §12.5 and §20, DATA_SOURCES, sources.json, ARCHITECTURE, roadmap rows | done |
-| 7 | The commit gate, the still picture's bits against main's (`make pass-ab`), the GPU's build and look; the user's look | in progress |
+| 7 | The commit gate, the still picture's bits against main's (`make pass-ab`), the GPU's build and look; the user's look | done (signed off 2026-12-08) |
