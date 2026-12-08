@@ -16,7 +16,8 @@ import sys
 # each struct of the lab's state: where it is declared, the record that declares it, and its members' prefix in that
 # record (a member's member: an item's spirit burner's, "spirit.")
 STRUCTS = [
-	('native/game/src/lab_impl.hpp', 'struct Item {', 'item', ''),
+	('native/game/src/lab_impl.hpp', 'struct Item : Air {', 'item', ''),
+	('native/game/src/lab_impl.hpp', 'struct Air {', 'item', ''),  # (Stage 264: what an item holds through the air, its own)
 	('native/game/src/lab_impl.hpp', 'struct Spirit {', 'item', 'spirit.'),
 	('native/game/include/lab/lab.hpp', 'struct ThermalSettings {', 'item', 'thermal.'),
 	('native/game/include/lab/signals.hpp', 'struct Part {', 'part', ''),
@@ -151,7 +152,7 @@ def main():
 	declared = json.loads(subprocess.run([tool, 'state'], check=True, capture_output=True, text=True).stdout)
 	if '--self-test' in sys.argv:
 		# a member added to an item and declared nowhere is found; one declared is not
-		item = read_file('native/game/src/lab_impl.hpp').replace('struct Item {', 'struct Item {\n\tdouble undeclared_m3 = 0.0; // a field no record has', 1)
+		item = read_file('native/game/src/lab_impl.hpp').replace('struct Item : Air {', 'struct Item : Air {\n\tdouble undeclared_m3 = 0.0; // a field no record has', 1)
 		reader = lambda p: item if p == 'native/game/src/lab_impl.hpp' else read_file(p)
 		found = check(declared, reader)
 		if not any('`undeclared_m3`' in m for m in found):

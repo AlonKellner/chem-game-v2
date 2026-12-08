@@ -1228,7 +1228,9 @@ Violations check_V1(const SpeciesTable &table, const StepTrace &trace) {
 					static_cast<long long>(c)));
 			continue;
 		}
-		const double excess = fill.gas + fill.condensed - meta.volume;
+		// (Stage 264) its liquid over its volume, within its brim: full with no gas at all (V2 holds it to its brim)
+		const double room = std::max(meta.volume, std::min(fill.condensed, meta.volume + meta.brim));
+		const double excess = fill.gas + fill.condensed - room;
 		const double tolerance = static_cast<double>(table.species_count() + 1) * MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / meta.room + 1e-9 * meta.volume;
 		const bool starved = c < trace.starved.size() && trace.starved[c] != 0;
 		if ((excess > tolerance && !holds_over) || (excess < -tolerance && !starved)) {
@@ -1338,7 +1340,9 @@ Violations check_V2(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		// (Stage 88) a sealed cell's liquids at its own pressure: squeezed, they fit; its solids alone can be too much
 		const Fill fill = fill_of(table, trace.after.cells[c], volume_kelvin(table, trace, c), meta.sealed ? &meta : nullptr);
-		if (fill.defined && fill.condensed > meta.volume * (1.0 + 1e-12)) {
+		// (Stage 264) an open one's liquid may stand over its brim
+		const double holds = meta.volume + (meta.sealed ? 0.0 : meta.brim);
+		if (fill.defined && fill.condensed > holds * (1.0 + 1e-12)) {
 			char buffer[200];
 			std::snprintf(buffer, sizeof buffer, "V2: step %lld: rigid cell %lld of %.6g m^3 holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
 					static_cast<long long>(c), meta.volume, fill.condensed);
@@ -1529,7 +1533,9 @@ Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 				at = next.empty() ? -1 : next.front();
 			}
 		}
-		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > m.column_volume * (1.0 + 1e-9))) {
+		// (Stage 264: an open top holds its brim's over the column's volume, as overflow() lets it)
+		const double holds = m.column_volume + (m.sealed ? 0.0 : m.brim);
+		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > holds * (1.0 + 1e-9))) {
 			char buffer[240];
 			std::snprintf(buffer, sizeof buffer, "L1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 and holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
 					static_cast<long long>(top), m.column_volume, m.volume, held);
