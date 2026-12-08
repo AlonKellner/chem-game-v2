@@ -112,7 +112,7 @@ frames is at least eight tenths of the most that keeps the load that follows (`c
 | 303.1 | The cut's frames down to their CPU's part and fallen by all it could buy: the budget before it tried again (medians; a retry not a raise) | built |
 | 303.2 | O34 (e) and its self-test; the tests of §4 | built |
 | 303.3 | Measured on the GPU: the viewer three turns a rule, the tubes, the bench and the tubing one each | done (§3) |
-| 303.4 | The user's look | awaiting |
+| 303.4 | The user's look | signed off ("Sign off and land 303", 2026-12-08) |
 
 ## 7. For the user's look
 
