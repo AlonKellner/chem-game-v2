@@ -64,6 +64,7 @@ jobs:
       godot: false
       save-ccache: true
       cache: ${{ needs.decide.outputs.uncached != 'true' }}
+      impact: false  # (Stage 305) the backstop: every entry keyed by its binary, whatever the map says
 
   # (Stage 263, the user's rule, 2026-12-06) macOS's one automated run: the smoke (smoke.yml's macos job: the release
   # tree, the smoke's entries, the demo digest for digest against its record, the extension, the Godot suite)

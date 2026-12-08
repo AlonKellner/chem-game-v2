@@ -406,6 +406,9 @@ auto Ui::Impl::choose_quantity(const std::string &what) -> void {
 	Quantity q = draft.quantity;
 	q.what = what;
 	q.measure = material() ? std::string() : std::string("g");
+	if (what == "absorbance_at") { // (Stage 288) at the liquid's peak first
+		q.measure = sensed().spectrum.empty() ? std::string("550") : std::to_string(sensed().peak_nm);
+	}
 	draft.quantity = q;
 	if (!q.measure.empty()) {
 		set_quantity(q);
@@ -423,7 +426,8 @@ auto Ui::Impl::choices() const -> std::vector<std::pair<std::string, std::option
 }
 
 auto Ui::Impl::plain(const Quantity &q, double v) -> std::string {
-	const char *f = q.what == "celsius" || q.what == "valve" || q.what == "fill" ? "%.1f"
+	const char *f = q.what == "lightness" ? "%.0f" // (Stage 288)
+			: q.what == "celsius" || q.what == "valve" || q.what == "fill" ? "%.1f"
 			: q.what == "gas_ml" || q.what == "condensed_ml" || q.what == "liquid_ml" ? "%.2f"
 			: q.measure == "count"														? "%.0f"
 			: q.measure == "size"														? "%.1f"

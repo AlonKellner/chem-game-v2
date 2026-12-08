@@ -3,6 +3,7 @@
 #include "lab/bubbles.hpp"
 #include "lab/glassware.hpp"
 
+#include "chem/math.hpp"
 #include "chem/optics.hpp"
 #include "chem/sim.hpp"
 #include "chem/species.hpp"
@@ -591,6 +592,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	std::vector<ScreenAt> relays; // the sensor displays (Stage 46), and where each one's block begins
 	std::vector<int> relay_bodies;
 	int image_next = 0;
+	// (Stage 313) the flames' fields, and where each begins in the images' buffer
+	struct FieldAt {
+		const std::array<float, 3072> *grid;
+		uint64_t hash;
+		int start;
+	};
+	std::vector<FieldAt> fields;
+	constexpr int FIELD_VECS = 16 * 48;
 	for (const OpticsBody *each : ordered) {
 		const OpticsBody &body = *each;
 		const bool thing = body.shape != OpticsBody::Item;
@@ -607,7 +616,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const bool sensor = body.shape == OpticsBody::Sensor && body.relay != nullptr;
 			const std::string made = screen ? "screen|" + std::to_string(screens.size()) + "|" + (body.surface ? body.surface : "")
 											: std::string(body.surface ? body.surface : "") + "|" + (body.light ? body.light : "") + "|" + (body.light_to ? body.light_to : "") + "|" + std::to_string(body.toward) + "|" + std::to_string(body.strength) +
-						  (body.glow_add != nullptr ? "|" + std::to_string(fnv(body.glow_add->data(), body.glow_add->size() * sizeof(double))) : std::string()); // (Stage 82: a flame's metals' light)
+						  (body.glow_add != nullptr ? "|" + std::to_string(fnv(body.glow_add->data(), body.glow_add->size() * sizeof(double))) : std::string()) + // (Stage 82: a flame's metals' light)
+						  (body.thermal != nullptr ? std::string("|t") + body.thermal + "|" + std::to_string(body.kelvin) : std::string()) + // (Stage 313)
+						  (body.field != nullptr ? "|f" + std::string(body.field_lwir_row ? body.field_lwir_row : "") + "|" + std::to_string(body.field_lwir_factor) : std::string());
 			auto found = shared.find(made);
 			if (found == shared.end()) {
 				const int set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
@@ -618,6 +629,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					// pixel of path (its gas's and its soot's, from the one light toward the other as its own light is)
 					float *lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)];
 					const chem::optics::LwirFlame *fa = body.light ? chem::optics::lwir_flame(body.light) : nullptr, *fb = body.light_to ? chem::optics::lwir_flame(body.light_to) : nullptr;
+					if (body.field != nullptr) {
+						fa = body.field_lwir_row ? chem::optics::lwir_flame(body.field_lwir_row) : nullptr; // (Stage 313: a field's channel's own)
+						fb = nullptr;
+					}
 					const double r = body.surface ? lwir_reflectance(body.surface) : 0.0;
 					for (int i = 0; i < LWIR_ROW; ++i) {
 						const double nm = chem::optics::lwir_nm(i);
@@ -625,7 +640,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(r);
 						if (body.shape == OpticsBody::Cone && (fa != nullptr || fb != nullptr)) {
 							const double from = fa ? fa->per_cm(nm) : 0.0, to = fb ? fb->per_cm(nm) : from;
-							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.wall_px / 20.0)); // (the wall's scale, as before a tube had one of its own)
+							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's)
 						}
 					}
 				}
@@ -650,6 +665,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				for (int i = 0; i < ROW && body.glow_add != nullptr && !screen; ++i) {
 					base[GLOW_ROW * ROW + i] += static_cast<float>((*body.glow_add)[static_cast<size_t>(i)] / room.level);
 				}
+				// (Stage 313, GAME_SPEC §12.4) what it gives off by heat: its absorption a pixel of path, Kirchhoff's (its
+				// emission over Planck's law at its temperature, both against the room's white at full light), which the
+				// pass reads back as its emission there (the light it neither passes nor turns back, at its temperature)
+				const Spectrum *heat = body.thermal ? chem::optics::emitter(body.thermal) : nullptr;
+				if (heat != nullptr && body.kelvin > 500.0 && !screen) {
+					for (int i = 0; i < ROW; ++i) {
+						const double e = (*heat)[static_cast<size_t>(i)] * body.strength;
+						const double um = (chem::optics::FIRST_NM + i) * 1e-3;
+						const double black = 1.191042972e5 / (um * um * um * um * um) / (chem::portable::exp(14387.769 / (um * body.kelvin)) - 1.0); // as the pass's theta_of
+						const double white = chem::optics::d65()[static_cast<size_t>(i)] / white_of().norm * ROOM_WHITE_CD_M2 / 683.002;
+						base[LIQUID_ROW * ROW + i] = static_cast<float>(e * white / black);
+					}
+				}
 				found = shared.emplace(made, set).first;
 			}
 			float x = body.x, y = body.y, w = body.w, h = body.h;
@@ -666,6 +694,24 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			if (body.shape == OpticsBody::Grating) {
 				put(at + MORE, 0, body.size); // its ruling's pitch, nm (Stage 29)
+			}
+			if (body.shape == OpticsBody::Cone && body.field != nullptr) {
+				// (Stage 313) a flame's field: where its grid begins in the images' buffer (one for the bodies that share it)
+				int start = -1;
+				for (const FieldAt &f : fields) {
+					if (f.grid == body.field) {
+						start = f.start;
+					}
+				}
+				if (start < 0) {
+					start = image_next;
+					fields.push_back(FieldAt{ body.field, body.field_hash, start });
+					image_next += FIELD_VECS;
+				}
+				put(at + MORE, 0, start);
+				put(at + MORE, 1, 3.0);
+				put(at + MORE, 2, body.field_channel + 4 * (body.field_lwir + 1));
+				put(at + MORE, 3, body.field_scale);
 			}
 			put(at + RECT, 0, x);
 			put(at + RECT, 1, y);
@@ -705,6 +751,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			h_sig = fnv(&wall_key, sizeof wall_key, h_sig);
 			if (screen) {
 				h_sig = fnv(&body.image_hash, sizeof body.image_hash, h_sig); // a new picture is a new colour
+			}
+			if (body.field != nullptr) {
+				h_sig = fnv(&body.field_hash, sizeof body.field_hash, h_sig); // (Stage 313) a new field is a new shape
 			}
 			put(at + IDS, 1, tag(h_sig));
 			if (body.glow_spikes != nullptr && !body.glow_spikes->empty()) {
@@ -1495,9 +1544,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			key = fnv(&sc.start, sizeof sc.start, key); // (a sensor display's block is written below, every time)
 			key = fnv(&sc.body->relay->lcd_w, 2 * sizeof(int), key);
 		}
+		for (const FieldAt &f : fields) {
+			key = fnv(&f.hash, sizeof f.hash, key); // (Stage 313: a flame's field)
+			key = fnv(&f.start, sizeof f.start, key);
+		}
 		key = fnv(&image_next, sizeof image_next, key);
 		key = fnv(&room.level, sizeof room.level, key); // (Stage 90: a screen's light against the room's lights)
-		if (key != scene.images_key || ((screens.empty() && relays.empty()) != scene.images.empty())) {
+		if (key != scene.images_key || ((screens.empty() && relays.empty() && fields.empty()) != scene.images.empty())) {
 			scene.images.assign(static_cast<size_t>(std::max(image_next, 1)) * 4, 0.0f);
 			scene.image_weights.clear();
 			const std::array<std::array<double, 401>, 3> &light = panel().primaries;
@@ -1543,6 +1596,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						}
 					}
 				}
+			}
+			for (const FieldAt &f : fields) {
+				std::copy(f.grid->begin(), f.grid->end(), scene.images.begin() + static_cast<std::ptrdiff_t>(f.start) * 4);
 			}
 			scene.images_key = key;
 			scene.images_revision = next_revision();

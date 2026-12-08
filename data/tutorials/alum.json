@@ -848,14 +848,14 @@
 		{
 			"label": "the alum collected",
 			"unit": "g",
-			"truth": "(crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g + 474.3915 * (dish.potassium_alum.mol + dish.alum_trihydrate.mol + dish.burnt_alum.mol))",
+			"truth": "(crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g + (dish.mass_g - dish.nitrogen.g - dish.oxygen.g - dish.carbon_dioxide.g - dish.steam.g - dish.ethanol_vapour.g - dish.ammonia.g) + 18.015 * (9 * dish.alum_trihydrate.mol + 12 * dish.burnt_alum.mol))",
 			"tolerance": 0.01,
-			"why": "The crucible with the crystals, less the crucible: the alum, and what the liquor left on it as it dried (the leftover potassium sulfate and acid, some 0.1 g: a third wash would take more of it off). The alum later heated is part of it."
+			"why": "The crucible with the crystals, less the crucible: the alum, and what the liquor left on it. The liquor is mostly potassium sulfate (the hydroxide's excess, neutralized), which is far less soluble in ethanol than in water: the wash brings some 0.1 g of it out as crystals among the alum, where no wash takes it off. The alum later heated is part of it."
 		},
 		{
 			"label": "the percent yield",
 			"unit": "%",
-			"truth": "100 * (crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g + 474.3915 * (dish.potassium_alum.mol + dish.alum_trihydrate.mol + dish.burnt_alum.mol)) / 8.791",
+			"truth": "100 * (crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g + (dish.mass_g - dish.nitrogen.g - dish.oxygen.g - dish.carbon_dioxide.g - dish.steam.g - dish.ethanol_vapour.g - dish.ammonia.g) + 18.015 * (9 * dish.alum_trihydrate.mol + 12 * dish.burnt_alum.mol)) / 8.791",
 			"tolerance": 1.5,
 			"predict": true,
 			"why": "100 x the alum collected / 8.79 g, what 0.50 g of aluminium (18.5 mmol) makes at most (474.39 g/mol)."
@@ -863,9 +863,9 @@
 		{
 			"label": "the alum heated",
 			"unit": "g",
-			"truth": "474.3915 * (dish.potassium_alum.mol + dish.alum_trihydrate.mol + dish.burnt_alum.mol)",
+			"truth": "(dish.mass_g - dish.nitrogen.g - dish.oxygen.g - dish.carbon_dioxide.g - dish.steam.g - dish.ethanol_vapour.g - dish.ammonia.g) + 18.015 * (9 * dish.alum_trihydrate.mol + 12 * dish.burnt_alum.mol)",
 			"tolerance": 0.01,
-			"why": "What the balance read once the alum was tipped into the tared crucible."
+			"why": "What the balance read once the alum was tipped into the tared crucible: the alum, and the potassium sulfate among it."
 		},
 		{
 			"label": "the water it gave off",
@@ -877,9 +877,9 @@
 		{
 			"label": "waters a formula, x in KAl(SO4)2.xH2O",
 			"unit": "",
-			"truth": "(9 * dish.alum_trihydrate.mol + 12 * dish.burnt_alum.mol) / (dish.potassium_alum.mol + dish.alum_trihydrate.mol + dish.burnt_alum.mol)",
+			"truth": "(9 * dish.alum_trihydrate.mol + 12 * dish.burnt_alum.mol) / ((dish.mass_g - dish.nitrogen.g - dish.oxygen.g - dish.carbon_dioxide.g - dish.steam.g - dish.ethanol_vapour.g - dish.ammonia.g) / 258.2067)",
 			"tolerance": 0.3,
-			"why": "(the water / 18.015) / (the burnt alum / 258.21): moles of water over moles of KAl(SO4)2. Alum is the 12-hydrate; what the liquor left on the crystals moves it a little."
+			"why": "(the water / 18.015) / (the burnt alum / 258.21): moles of water over moles of KAl(SO4)2. Alum is the 12-hydrate. The potassium sulfate among the crystals holds no water, and counted as alum it brings x down a little, to some 11.7."
 		}
 	]
 }

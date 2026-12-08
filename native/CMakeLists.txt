@@ -253,6 +253,28 @@ add_custom_command(
     COMMAND chem_glassgen "${CHEM_GLASSWARE_BUILT}"
     DEPENDS chem_glassgen "${CHEM_DATA_DIR}/glassware.json"
     COMMENT "Making every shape of the glassware table (data/glassware.json)")
+# Every burner's ladder of flame fields solved at build time (Stage 313, GAME_SPEC §12.5): chem_flamegen compiles
+# flame_field.cpp as the lab does, solves each rung (side by side), and writes them out to the last bit;
+# flame_field::table() takes them. test_flame_field.cpp holds what they measured to their sources.
+if(EMSCRIPTEN)
+    add_executable(chem_flamegen IMPORTED)
+    set_target_properties(chem_flamegen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_flamegen")
+else()
+    add_executable(chem_flamegen datagen/flamegen.cpp game/src/flame_field.cpp core/src/math.cpp)
+    target_include_directories(chem_flamegen PRIVATE game/include core/include "${CHEM_GEN_DIR}/lab_include")
+    target_include_directories(chem_flamegen SYSTEM PRIVATE extern)
+    target_compile_definitions(chem_flamegen PRIVATE CHEM_FLAMEGEN=1)
+    set_target_properties(chem_flamegen PROPERTIES POSITION_INDEPENDENT_CODE ON) # (compiled as chem_lab's)
+    find_package(Threads REQUIRED)
+    target_link_libraries(chem_flamegen PRIVATE Threads::Threads)
+    chem_apply_flags(chem_flamegen)
+endif()
+set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
+add_custom_command(
+    OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
+    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}"
+    DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
+    COMMENT "Solving every burner's ladder of flame fields (data/flame.json)")
 # The renderer's key (Stage 86): a hash of the files a supply's picture is rendered by, in each picture's key, so the
 # pictures built ahead are captured again once the renderer changes (ui.cpp's own part, what bodies a view composes,
 # is the key's version, "pictures"). A new file of the optics is taken in by its name.
@@ -265,9 +287,9 @@ file(GLOB CHEM_RENDERER_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_SOURCE_DIR}/..
     "${CMAKE_SOURCE_DIR}/core/src/math.cpp" "${CMAKE_SOURCE_DIR}/core/include/chem/math.hpp"
     "${CHEM_DATA_DIR}/optics/*")
 list(SORT CHEM_RENDERER_FILES)
-set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc")
+set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "generated/glassware_built.inc" "generated/flame_field_built.inc")
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
-list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}")
+list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
 # (Stage 212) the lists joined by "|": an escaped ";" does not reach the script through Windows's batch files
 string(REPLACE ";" "|" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
@@ -289,7 +311,7 @@ add_custom_command(
     COMMENT "The per-pixel source's per-thread globals, as an invocation begins with them"
     VERBATIM)
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
-add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
+add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_FLAME_FIELD_BUILT}" "${CHEM_RENDERER_KEY}" "${CHEM_OPTICS_GLOBALS}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
 # (Stage 247, `make pass-cpu-profile`) the per-pixel source's functions kept as functions in the single-precision
 # build: only what is marked inline is put in line (the arithmetic's own small helpers are; the source's functions
@@ -587,15 +609,34 @@ if(CHEM_BUILD_TESTS)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_REPO_ROOT}/data/experiments.json")
     string(JSON chem_experiments_n LENGTH "${CHEM_EXPERIMENTS_JSON}" experiments)
     math(EXPR chem_experiments_last "${chem_experiments_n} - 1")
+    # (Stage 299) bench/verify/parts.json: the experiments whose strict run is checked in N parts, each from the record's
+    # point (verify --part K, a ctest entry each: verify_golden.ID.K) beside its person run (verify_golden.ID.person)
+    file(READ "${CHEM_REPO_ROOT}/bench/verify/parts.json" CHEM_VERIFY_PARTS_JSON)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_REPO_ROOT}/bench/verify/parts.json")
     foreach(k RANGE ${chem_experiments_last})
         string(JSON chem_experiment_id GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} id)
         string(JSON chem_experiment_tutorial ERROR_VARIABLE chem_no_tutorial TYPE "${CHEM_EXPERIMENTS_JSON}" experiments ${k} tutorial)
         if(chem_no_tutorial OR chem_experiment_tutorial STREQUAL "NULL")
             continue()
         endif()
+        string(JSON chem_verify_parts ERROR_VARIABLE chem_not_parted GET "${CHEM_VERIFY_PARTS_JSON}" ${chem_experiment_id})
+        if(NOT chem_not_parted AND chem_verify_parts GREATER 1)
+            math(EXPR chem_verify_last "${chem_verify_parts} - 1")
+            foreach(part RANGE ${chem_verify_last})
+                add_test(NAME verify_golden.${chem_experiment_id}.${part} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --part ${part}; c=$?; [ $c = 0 ] || [ $c = 3 ]")
+                set_property(TEST verify_golden.${chem_experiment_id}.${part} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
+            endforeach()
+            add_test(NAME verify_golden.${chem_experiment_id}.person COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --modes person --times-check ../../data/times.json; c=$?; [ $c = 0 ] || [ $c = 3 ]")
+            set_property(TEST verify_golden.${chem_experiment_id}.person APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
+            continue()
+        endif()
         add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify --times-check ../../data/times.json; c=$?; [ $c = 0 ] || [ $c = 3 ]")
         set_property(TEST verify_golden.${chem_experiment_id} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
         # (Stage 229) and its time at a person's pace against data/times.json (a tenth's move: 3; beyond: a failure)
+        # (Stage 288, GAME_SPEC §13.18, D31) and its tutorial played to its end by keys alone, at a person's pace
+        add_test(NAME verify_keys.${chem_experiment_id} COMMAND "$<TARGET_FILE:chem_tool>" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --modes keys)
+        set_property(TEST verify_keys.${chem_experiment_id} APPEND PROPERTY LABELS "reads:data")
+        set_tests_properties(verify_keys.${chem_experiment_id} PROPERTIES TIMEOUT 900) # (a keys way that never ends: failed, not a runner held)
     endforeach()
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
@@ -642,6 +683,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME lab_no_libm
         COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/game "-DCHEM_EXCLUDE=/(optics_[a-z_]*|colour|prism_demo)\\.(cpp|hpp)$"
                 -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
+    # (Stage 288) the screen's text_of reads doubles alone: no %d, %s or * in its formats
+    add_test(NAME text_of_doubles
+        COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/game -P ${CMAKE_SOURCE_DIR}/tools/check_text_of.cmake)
     # the renderer's key is its files' names and contents, nothing else (Stage 86)
     add_test(NAME renderer_key_moves
         COMMAND "${CMAKE_COMMAND}" -DSCRIPT=${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake
@@ -781,6 +825,17 @@ if(CHEM_BUILD_TESTS)
         math(EXPR pace_last "${pace_count} - 1")
         foreach(i RANGE ${pace_last})
             string(JSON pace_id MEMBER "${pace_json}" experiments ${i})
+            # (Stage 299) a record in parts (the golden record's: bench/verify/parts.json), an entry a part
+            string(JSON pace_parts ERROR_VARIABLE pace_not_parted LENGTH "${pace_json}" experiments ${pace_id} parts)
+            if(NOT pace_not_parted AND pace_parts GREATER 1)
+                math(EXPR pace_parts_last "${pace_parts} - 1")
+                foreach(part RANGE ${pace_parts_last})
+                    add_test(NAME pace_${pace_id}.${part} COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py $<TARGET_FILE:chem_tool> ${pace_id} --part ${part})
+                    set_tests_properties(pace_${pace_id}.${part} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
+                    set_property(TEST pace_${pace_id}.${part} APPEND PROPERTY LABELS "reads:tools/check_pace.py" "reads:data" "reads:bench/verify")
+                endforeach()
+                continue()
+            endif()
             add_test(NAME pace_${pace_id} COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_pace.py $<TARGET_FILE:chem_tool> ${pace_id})
             set_tests_properties(pace_${pace_id} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
             set_property(TEST pace_${pace_id} APPEND PROPERTY LABELS "reads:tools/check_pace.py" "reads:data")

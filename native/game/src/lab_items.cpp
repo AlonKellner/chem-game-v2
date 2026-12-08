@@ -332,11 +332,12 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 		return std::nullopt;
 	}
 	// (Stage 53) a view is built once a step for each item and kind: monitors that read one item at one step read one view
-	const bool bubbling = q.what == "bubbles_cm";
-	if (!read_view.valid || read_view.step != world().step() || read_view.item != i || read_view.bubbling != bubbling) {
+	const bool bubbling = q.what == "bubbles_cm", lit = coloured(q); // (Stage 288: its liquid's light, only where read)
+	if (!read_view.valid || read_view.step != world().step() || read_view.item != i || read_view.bubbling != bubbling || read_view.lit != lit) {
 		read_view.view.table = own_table; // (Stage 148)
 		read_view.view.items.clear();
-		read_view.view.items.push_back(item_view(items[static_cast<size_t>(i)], false, bubbling));
+		read_view.view.items.push_back(item_view(items[static_cast<size_t>(i)], false, bubbling, lit));
+		read_view.lit = lit;
 		read_view.valid = true;
 		read_view.step = world().step();
 		read_view.item = i;
@@ -363,7 +364,7 @@ auto Lab::Impl::note_reading(const Quantity &q, bool &instrument) const -> std::
 	one.instruments = instruments;
 	one.seed = seed;
 	one.limits = limits; // (Stage 214: a quantity the open file withholds is noted by none)
-	one.items.push_back(item_view(items[static_cast<size_t>(i)], false, q.what == "bubbles_cm"));
+	one.items.push_back(item_view(items[static_cast<size_t>(i)], false, q.what == "bubbles_cm", coloured(q)));
 	return lab::reading(one, q, instrument);
 }
 

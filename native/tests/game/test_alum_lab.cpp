@@ -8,6 +8,8 @@
 
 #include <doctest/doctest.h>
 
+#include <nlohmann/json.hpp>
+
 #include "pupil.hpp"
 
 #include <cstdio>
@@ -101,8 +103,14 @@ TEST_CASE("acid poured on hot aluminate in portions brings the hydroxide down an
 	CHECK(l->view().conserved);
 }
 
-TEST_CASE("experiment alum: followed with its own gestures, strict, the foil makes alum, most of it collected, its water driven off, and the report holds (Stage 130, Stage 138)") {
+TEST_CASE("experiment alum: followed with its own gestures, strict, the foil makes alum, most of it collected, its water driven off, and the report holds (Stage 130, Stage 138; Stage 299: from the golden record's last point)") {
 	pupil::Pupil p("data/benches/alum.json", "data/tutorials/alum.json");
+	// (Stage 299) from where its golden record's last part begins: the play up to there is verify_golden.alum's parts',
+	// each held to the record digest for digest, so this run is the whole run's end
+	const std::string points = pupil::read("bench/verify/alum.points.jsonl");
+	const size_t last = points.rfind('\n', points.size() - 2);
+	std::string why;
+	REQUIRE_MESSAGE(p.from_point(nlohmann::json::parse(points.substr(last == std::string::npos ? 0 : last + 1)).at("point").dump(), why), why);
 	pupil::follow_through(p, 20000);
 	completed(p);
 	// the balance: the empty crucible, the crucible with the alum; then (tared on the porcelain crucible) the alum
@@ -114,12 +122,12 @@ TEST_CASE("experiment alum: followed with its own gestures, strict, the foil mak
 	MESSAGE("alum collected: " << alum << " g (the crystals " << held << " g), " << 100.0 * alum / 8.791 << " % of 8.791 g");
 	CHECK(held > 0.8 * 8.791);
 	CHECK(alum > held - 0.01); // dry: the balance weighs the alum, and the liquor's salts dried on it
-	CHECK(alum < held + 0.15);
+	CHECK(alum < held + 0.3); // (Stage 297: and the potassium sulfate the ethanol wash brings out of the liquor, some 0.12 g)
 	const double x = (water / 18.015) / (burnt / 258.2067);
 	MESSAGE("heated " << heated << " g, burnt alum " << burnt << " g, water " << water << " g: x = " << x << " (the dish's burnt alum " << p.grams("dish", "burnt_alum") << " g)");
 	CHECK(p.grams("dish", "potassium_alum") + p.grams("dish", "alum_trihydrate") < 0.001);
 	CHECK(std::abs(heated - 1.0) < 0.1); // the grams typed, from a drained cake (Stage 138: a damp powder is tipped by mass)
-	CHECK(std::abs(x - 12.0) < 0.3);
+	CHECK(std::abs(x - 12.0) < 0.4); // (Stage 297: that potassium sulfate, weighed as alum, takes x to some 11.7)
 	type_report(p, { alum, 100.0 * alum / 8.791, heated, water, x });
 }
 

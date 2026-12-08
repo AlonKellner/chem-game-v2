@@ -41,10 +41,16 @@ on:
       cache:
         type: boolean
         default: true
+      # (Stage 305) an entry keyed by what it reaches (tools/impact.py's map, impact.yml's newest, fetched at the plan):
+      # it runs again only where something it reached changed; false: by its binary (verify-main's full sanitizer run,
+      # the backstop)
+      impact:
+        type: boolean
+        default: true
 
 env:
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
-  GATE_IMPACT: "0"
+  GATE_IMPACT: ${{ inputs.impact && '1' || '0' }}
   GATE_QUEUE: "0"
   LAB_SPARSE: "3"
   # the pace entries' CPU floors are the Mac's (data/pace.json): on a runner the steps alone are held
@@ -91,6 +97,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
+      # (Stage 305) a branch's own newest state, a pre-land's its stage's too: from the runs' artifacts (GitHub's cache
+      # kept a branch's state an hour at most, evicted by ccache's saves; an artifact stays a week)
+      - name: the branch's states
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/land/train'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py branch-states "${{ github.ref_name }}" "${{ inputs.tree }}" "${{ inputs.level }}" .ci/branch-states || true
       - name: build
         run: |
           if [ "${{ inputs.tree }}" = asan ]; then
@@ -108,10 +121,21 @@ jobs:
         with:
           path: ~/.cache/chem-game-v2/ccache
           key: ${{ inputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: impact map
+        # (Stage 305) the map of what each entry reaches, the newest impact.yml made on main (~/.cache/chem-game-v2/
+        # impact.json, where the plan's gate_cache.py reads it); not fetched: every entry keyed by its binary, as before
+        if: inputs.impact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/impact.py fetch --force || true
       - name: plan
         id: plan
         run: |
-          python3 -I tools/remote.py share linux native/build-${{ inputs.tree }} .ci/share.txt
+          # (Stage 299) a land's gate (land/**, the full level) leaves tools/ci/main_only.txt's entries to main's full
+          # gate, which starts from this run's state and so runs them after the land
+          leave=""
+          if [ "${{ startsWith(github.ref, 'refs/heads/land/') && inputs.level == 'full' }}" = true ]; then leave="--leave tools/ci/main_only.txt"; fi
+          python3 -I tools/remote.py share linux native/build-${{ inputs.tree }} .ci/share.txt $leave
           . tools/ci/gate_env.sh "${{ inputs.tree }}" "${{ inputs.level }}"
           make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 4"
           python3 -I tools/ci.py shards .ci/plan.json >> "$GITHUB_OUTPUT"
@@ -279,6 +303,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
+      # (Stage 305) a branch's own newest state, a pre-land's its stage's too: from the runs' artifacts (GitHub's cache
+      # kept a branch's state an hour at most, evicted by ccache's saves; an artifact stays a week)
+      - name: the branch's states
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/land/train'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py branch-states "${{ github.ref_name }}" "${{ inputs.tree }}" "${{ inputs.level }}" .ci/branch-states || true
       - uses: actions/download-artifact@v4
         with:
           pattern: results-${{ inputs.tree }}-${{ inputs.level }}-*

@@ -87,6 +87,7 @@ const Command COMMANDS[] = {
 	{ "rules", &Lab::Impl::cmd_rules, 0 },
 	{ "knob", &Lab::Impl::cmd_knob, TRASH_OK },
 	{ "preset", &Lab::Impl::cmd_preset, TRASH_OK },
+	{ "shadow", &Lab::Impl::cmd_shadow, TRASH_OK }, // (Stage 300)
 	{ "record", &Lab::Impl::cmd_record, 0 },
 	{ "log", &Lab::Impl::cmd_record, 0 },
 	{ "unlog", &Lab::Impl::cmd_record, 0 },
@@ -2905,12 +2906,60 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 		impl_->journal->commanding(command_json, *this);
 	}
 	forget_reason();
-	const bool ran = command_run(command_json, why);
+	Impl *m = impl_.get(); // (a refused command that took a supply puts the lab back as it was: impl_ another)
+	++m->pair_taken; // (Stage 300, D32: what an ideal lab was given)
+	m->ideal_refused.reset();
+	// (Stage 300, GAME_SPEC §13.20) a pair's: to both its labs, but a wait, `shadow` and one addressed to one lab
+	std::string to;
+	bool mirrored = false;
+	json c;
+	if (m->shadow.lab || command_json.find("\"lab\"") != std::string_view::npos) {
+		c = json::parse(command_json, nullptr, false, true);
+		if (c.is_object()) {
+			const std::string what = c.value("do", "");
+			const Command *named = command_of(what);
+			to = c.contains("lab") && c.at("lab").is_string() ? c.at("lab").get<std::string>() : std::string();
+			mirrored = m->shadow.lab && to.empty() && what != "shadow" && !(named != nullptr && (named->marks & WAITS) != 0);
+		}
+	}
+	bool ran = false;
+	if (to == "ideal") {
+		if (!m->shadow.lab) {
+			m->stamp = next_stamp();
+			why = refuse("no_ideal_lab", "there is no ideal lab: a `shadow` makes one");
+		} else {
+			json inner = c;
+			inner.erase("lab");
+			++m->pair_given;
+			ran = m->shadow.lab->command(inner.dump(), why);
+			m->ideal_refused = m->shadow.lab->refusal();
+			m->stamp = next_stamp();
+		}
+	} else {
+		ran = command_run(command_json, why);
+		m = impl_.get();
+	}
 	if (ran) {
-		impl_->refusal_kept.reset();
+		m->refusal_kept.reset();
+	} else if (to == "ideal" && m->ideal_refused) {
+		m->refusal_kept = m->ideal_refused;
 	} else {
 		const Reason &r = last_reason();
-		impl_->refusal_kept = !r.id.empty() && say_of(r) == why ? r : Reason{ "unnamed", { { "text", why } }, "{text}" };
+		m->refusal_kept = !r.id.empty() && say_of(r) == why ? r : Reason{ "unnamed", { { "text", why } }, "{text}" };
+	}
+	if (mirrored && m->shadow.lab) {
+		++m->pair_given;
+		std::string no;
+		if (!m->shadow.lab->command(command_json, no)) {
+			m->ideal_refused = m->shadow.lab->refusal();
+		}
+	}
+	if (m->shadow.lab) {
+		std::string broke;
+		if (!m->pair_clock(Lab::RunOptions{}, broke)) {
+			ran = false;
+			why = broke;
+		}
 	}
 	if (impl_->journal != nullptr) { // (Stage 186)
 		impl_->journal->command(command_json, ran, *this);
@@ -2964,11 +3013,18 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 	const std::string what = c.is_object() ? c.value("do", "") : "";
 	const Command *named = command_of(what);
 	const bool waits = named != nullptr && (named->marks & WAITS) != 0; // (Stage 180: by its mark)
-	const std::string print = !waits && impl_->guide > STEP_TICKS ? digest() : std::string();
+	// (Stage 300) the lab's own digest, its ideal lab's aside: a pair's real lab steps as it would alone
+	const auto own_digest = [this] {
+		std::unique_ptr<Lab> ideal = std::move(impl_->shadow.lab);
+		const std::string d = digest();
+		impl_->shadow.lab = std::move(ideal);
+		return d;
+	};
+	const std::string print = !waits && impl_->guide > STEP_TICKS ? own_digest() : std::string();
 	bool ran = false;
 	try {
 		ran = impl_->run(c, why);
-		if (ran && !print.empty() && digest() != print) {
+		if (ran && !print.empty() && own_digest() != print) {
 			impl_->guide = STEP_TICKS;
 		}
 		if (ran && !impl_->tubings.empty()) { // (Stage 97) ends follow the bench

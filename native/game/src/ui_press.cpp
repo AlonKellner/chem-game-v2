@@ -375,6 +375,14 @@ auto Ui::Impl::press(float x, float y) -> void {
 		choose_only(-1);
 		return;
 	}
+	if (lab->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y))) { // (Stage 300) a pair's toggle
+		show_ideal(shadow_rect(1).has(x, y)); // (Stage 301: side by side, the half the keys act on)
+		return;
+	}
+	if (lab->ideal() != nullptr && shadow_rect(2).has(x, y)) { // (Stage 301) "both": side by side, or one screen again
+		show_sides(!pair_sides);
+		return;
+	}
 	if (view_button_shown() && view_rect().has(x, y)) {
 		set_view(view_whole(VIEW_ROOM)); // the player's at any time, like the clock (Stage 42)
 		return;
@@ -405,8 +413,17 @@ auto Ui::Impl::press(float x, float y) -> void {
 		std::string why;
 		// (Stage 148)
 		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables());
+		const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
+		const bool were_ideal = ideal_shown, were_sides = pair_sides; // (Stage 301: shown as it was)
 		if (again) {
 			begin(std::move(again), "reset");
+			if (!paired.empty() && lab->ideal() == nullptr) {
+				json c = json::parse(paired);
+				c["do"] = "shadow";
+				act(c);
+				show_ideal(were_ideal);
+				show_sides(were_sides);
+			}
 			if (tutorial) {
 				tutorial->restart();
 				clear_report(); // (Stage 54: a report anew)

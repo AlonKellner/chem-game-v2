@@ -11,6 +11,7 @@
 #include "lab/ui.hpp"
 
 #include <atomic>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -30,6 +31,19 @@ struct Pupil {
 	// (Stage 229) the screen's seconds its frames passed: what a person waits through
 	double screen_s = 0.0;
 	void frame(double seconds);
+	// (Stage 299) follow_through ends once this step has passed (-1: the whole run)
+	int last_step = -1;
+	// (Stage 299) told at each frame of a wait, before it (the step not yet passed, its gestures made): true ends the
+	// run there (`ended`: a part's end)
+	std::function<bool()> at_wait;
+	bool ended = false;
+	// (Stage 299) the current step's gestures made already (a point taken in its wait): follow_through waits alone
+	bool mid = false;
+	// (Stage 299) where the play stands, between steps or in a step's wait (`mid`) ("chem-verify-point/1": the screen's
+	// resume point, what its frames owe, the screen's seconds, its lab's digest), and the play set there (refused, with
+	// why: nothing is set); a strict run goes on from one digest for digest
+	std::string point(bool in_wait = false) const;
+	bool from_point(std::string_view text, std::string &why);
 
 	// the bench and the tutorial as text; null, with why, where either is refused
 	static std::unique_ptr<Pupil> open(std::string_view bench, std::string_view tutorial, bool strict, std::string &why);
@@ -49,6 +63,21 @@ struct Pupil {
 	// a gesture as a person makes it: a second and a half to read and reach, the pointer moved across the screen frame
 	// by frame, the clock running
 	bool person(const TutorialGesture &g, std::string &why);
+	// (Stage 288, GAME_SPEC §13.18, its fourth part) a gesture by its keyboard twin, as a person makes it with no pointer:
+	// a second and a half to read, then a key a fifth of a second; a click the focus moved to the thing by keys, then
+	// Enter; a drag the focus to what is taken, Enter, the focus to where it goes, Enter (Shift+Enter: the menu, onto a
+	// vessel it pours into); a slider at a value, or a plunger at a volume, its arrows to it; typed text typed
+	bool keys(const TutorialGesture &g, std::string &why);
+	// a key pressed and a fifth of a second passed
+	void press(Ui::Key key, uint32_t codepoint = 0);
+	// the focus moved to `what` by keys alone (Tab and Shift+Tab, the arrows within a grid, Tab into a square's controls),
+	// at most a press for each of the screen's stops; false, with why, where it never gets there
+	bool reach(const std::string &what, std::string &why, const std::string &or_means = std::string());
+	// whether the focus is on `what` (a bench's square: on what stands there)
+	bool focused_on(const std::string &what) const;
+	bool find_in_cabinet(const std::string &what, std::string &why);
+	bool square_of(const std::string &what, std::string &square, std::string &why);
+	bool square_side(const std::string &square, float &side) const; // (Stage 290) a square's side on the screen now
 	std::optional<ItemView> item(const std::string &id) const;
 	// a supply none of whose copies is out
 	bool supplied(const std::string &id) const;
@@ -73,8 +102,10 @@ bool follow_through(Pupil &p, double wait_s, std::string &why, int *played = nul
 // then the card read every half second while the lab is waited on (at most `wait_s` a step); false, with why, as
 // follow_through, and where the clock stands while the step waits.
 bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {});
+// (Stage 288) the same by keys alone: each gesture its keyboard twin (Pupil::keys), a paused clock played on by keys
+bool play_by_keys(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {});
 
-enum class VerifyMode { Strict, Person, Free };
+enum class VerifyMode { Strict, Person, Free, Keys }; // (Stage 288: Keys)
 const char *verify_mode_name(VerifyMode mode);
 
 struct VerifyOptions {
@@ -94,6 +125,26 @@ struct VerifyOptions {
 	std::function<void(const std::string &)> progress;
 	// (Stage 240) the strict run's lab as it ended kept (VerifyRun::end): the author's report reads its truths there
 	bool keep_end = false;
+	// (Stage 299) a strict run in parts: told each step's point as it passes (the experiment, the step's index, the
+	// golden lines so far, the point); begun from a point (`from`: its lines go on from the point's), and ended once
+	// `last_step` has passed (a part: no report line, no end's checks)
+	std::function<void(const std::string &id, int step, int lines, const std::string &point)> on_point;
+	std::string from;
+	int last_step = -1;
+	// (Stage 299) where a strict run stands: a step's index, the lab's ticks, and whether in its wait (before a frame)
+	// or as it passed; the first time a run stands there names it
+	struct At {
+		int step = -1;
+		int64_t ticks = -1;
+		bool mid = false;
+		bool operator==(const At &) const = default;
+	};
+	// told each place a strict run stands at (each wait's frame and each step's passing), for the CPU it took to get
+	// there (where a record's points go); the points taken at `take_at` (on_point told each, its lines the steps passed);
+	// a part ended at `end_at` (step -1: none)
+	std::function<void(const std::string &id, const At &at)> on_at;
+	std::vector<At> take_at;
+	At end_at;
 };
 
 struct VerifyRun {
@@ -110,6 +161,11 @@ struct VerifyRun {
 	// (Stage 204) its golden record (the strict run's, asked for): a line a step ({"i", "do", "step", "digest"}) and its
 	// readings (lab/record.hpp's lines), the last line the report's
 	std::vector<std::string> digests, readings;
+	// (Stage 299) a part of a strict run (VerifyOptions::from, last_step): its lines the golden record's from first_line
+	bool part = false;
+	int first_line = 0;
+	// (Stage 299) the lab's digest where a part ended at its end point (VerifyOptions::end_at): the next point's
+	std::string end_digest;
 	// (Stage 240) the strict run's lab as it ended, asked for (VerifyOptions::keep_end) and played through
 	std::shared_ptr<const Lab> end;
 };
@@ -130,6 +186,7 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 // (Stage 204) a run's golden record against the one kept (its digests' and its readings' texts, a line each): 0 the
 // same digest for digest; 3 a digest moved with every reading within its resolution of the record's (the outcome as
 // it was); 1 a reading beyond it, or records not to be compared (a step more or less). `report`: what moved, to read.
+// (Stage 299) a part's lines against the record's own lines, from its first.
 int golden_compare(const VerifyRun &run, std::string_view digests, std::string_view readings, std::string &report);
 // the record's texts as files hold them
 std::string golden_text(const std::vector<std::string> &lines);

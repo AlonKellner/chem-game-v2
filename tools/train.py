@@ -15,8 +15,8 @@ train) makes the train: for each in order, main's tip so far merged into it ("St
 (CHANGELOG.md's heading, GAME_SPEC.md's Version line: "Stage N: GAME_SPEC x.y.z"), and its merge ("Merge Stage N:
 ..."): the history a land made one at a time. A branch that conflicts, or whose sessions' records the merge marks for
 re-recording, leaves the queue with what to do (its outcome). Then the fast tier on the train's tip (the local
-commit gate, as a pre-land's), and CI's full gate on it (pushed to land/train; preland.yml): one run for every
-branch in it. A tip whose tree a passed run has already met (a pre-land's merge, the version's lines apart) is not
+commit gate, as a pre-land's) and CI's full gate on it (pushed to land/train; preland.yml), side by side (Stage 306:
+a local failure cancels CI's run): one run for every branch in it. A tip whose tree a passed run has already met (a pre-land's merge, the version's lines apart) is not
 run again.
 
 Passed: main, and every branch at its merge, pushed at once (--atomic, main leased at the tip it was made on), the
@@ -27,7 +27,10 @@ more first: a runner's failure is not the branch's) leaves the queue with CI's a
 by LAND_TRAIN=0): the train made again on it.
 
 Each branch's outcome is in its state (tools/land.py's <branch>.json: "train": queued, on its way, landed, conflict,
-records, failed), which `make land` waits on and prints. The conductor's log: land/train.log.
+records, failed, version, stopped), which `make land` waits on and prints. The conductor's log: land/train.log.
+(Stage 318) No branch stops the train: a CHANGELOG refused once versioned leaves that branch out ("version"); an
+error the conductor meets twice running on one train ends that train's branches' waits ("stopped"). A queue with no
+conductor is started again by any waiter, and said at every make in every worktree until one runs.
 """
 import fcntl
 import glob
@@ -36,6 +39,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -101,6 +105,11 @@ def dequeued(items, branches):
     return [it for it in items if it["branch"] not in branches]
 
 
+# (Stage 318) a train's outcomes for a branch that end its wait: 'version' (its CHANGELOG refused once versioned),
+# 'stopped' (the conductor stopped on its train twice running)
+FINAL = ("landed", "conflict", "records", "failed", "version", "stopped")
+
+
 def outcome(b, train, **more):
     L.save_state(b, {**L.load_state(b), "train": train, "train_at": int(time.time()), **more})
 
@@ -135,7 +144,7 @@ def sh(*args, cwd):
 
 def make_train(entries, main_tip, scratch):
     """The train on MAIN_TIP for ENTRIES in order: (tip, [(entry, its landed commit)], [(entry, why, what)]): those
-    left out, why ('conflict' or 'records') and what (the files)."""
+    left out, why ('conflict', 'records' or, Stage 318, 'version') and what (the files, or the lint's lines)."""
     if not os.path.isdir(scratch):
         L.git("worktree", "add", "--detach", scratch, main_tip)
     sh("merge", "--abort", cwd=scratch)
@@ -174,7 +183,11 @@ def make_train(entries, main_tip, scratch):
                 L.git("add", "bench/sessions", cwd=scratch)
                 L.git("commit", "-q", "-m", f"Stage {n}: the sessions re-recorded on the merged build (every "
                       "measured result main's or the branch's)", cwd=scratch)
-        version = versioned(scratch, n)
+        version, refused = versioned(scratch, n)
+        if refused:  # (Stage 318) left out, the train goes on without it
+            sh("reset", "--hard", "-q", cwd=scratch)
+            left.append((e, "version", refused))
+            continue
         branch_landed = L.out("rev-parse", "HEAD", cwd=scratch)
         L.git("checkout", "--detach", "-q", tip, cwd=scratch)
         changelog = L.git("show", f"{branch_landed}:CHANGELOG.md", cwd=scratch).stdout
@@ -192,23 +205,24 @@ def make_train(entries, main_tip, scratch):
 
 def versioned(scratch, n):
     """The stage's version on the commit checked out in SCRATCH (land.py's rule: 0.N.0 past main's minor, else the
-    next patch, read from the train's tip so far), committed; None for an entry that changes no version."""
-    path = os.path.join(scratch, "CHANGELOG.md")
-    changelog = open(path, encoding="utf-8").read()
-    heading = re.search(rf"^## Unreleased \((.*Stage {n}\b.*)\)$", changelog, re.M)
-    if not heading:
-        return None
-    spec_path = os.path.join(scratch, "GAME_SPEC.md")
-    spec = open(spec_path, encoding="utf-8").read()
-    version = L.next_version(spec, n)
-    changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
-    spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
+    next patch, read from the train's tip so far), committed: (version, errors); version None for an entry that
+    changes no version. (Stage 318) A CHANGELOG the lint refuses once versioned is that branch's ([the lint's lines],
+    nothing committed), not the conductor's end: it stopped every stage's train once (2026-12-08, Stage 299's)."""
+    path, spec_path = os.path.join(scratch, "CHANGELOG.md"), os.path.join(scratch, "GAME_SPEC.md")
+    changelog, spec = open(path, encoding="utf-8").read(), open(spec_path, encoding="utf-8").read()
+    changelog, settled = L.settled_changelog(changelog, n)  # (Stage 306) a merge's copies and placing settled, said
+    for note in settled:
+        log(f"Stage {n}: CHANGELOG.md settled: {note}")
+    errors = L.versioning_errors(changelog, spec, n)
+    if errors:
+        return None, errors
+    changelog, spec, version = L.versioned_texts(changelog, spec, n)
+    if version is None:
+        return None, []
     open(path, "w", encoding="utf-8").write(changelog)
     open(spec_path, "w", encoding="utf-8").write(spec)
-    if subprocess.run([sys.executable, "-I", "tools/lint_changelog.py"], cwd=scratch, capture_output=True).returncode != 0:
-        raise SystemExit(f"train: CHANGELOG.md after Stage {n}'s version does not lint")
     L.git("commit", "-q", "-am", f"Stage {n}: GAME_SPEC {version}", cwd=scratch)
-    return version
+    return version, []
 
 
 # ------------------------------------------------------------------------------------------------ the gates
@@ -243,8 +257,9 @@ def passed_before(tip, entries, diff=None, state=None):
     return None
 
 
-def ci_gate(tip, entries):
-    """CI's full gate on TIP (pushed to land/train), or a passed run on the same tree: (state, url)."""
+def ci_gate(tip, entries, stop=None):
+    """CI's full gate on TIP (pushed to land/train), or a passed run on the same tree: (state, url). (Stage 306) STOP()
+    true ends the wait: ("stopped", url), the run left to the caller."""
     if L.LAND_CI == "0" or not L.git("remote", check=False).stdout.strip():
         return "ok", "(LAND_CI=0: the local fast tier alone)"
     before = passed_before(tip, entries)
@@ -263,10 +278,42 @@ def ci_gate(tip, entries):
         misses = misses + 1 if state == "offline" else 0
         if state in ("ok", "failed", "cancelled") or misses >= L.CI_MISSES or time.time() >= end:
             return state, url
+        if stop and stop():
+            return "stopped", url
         if state != said:
             log(f"CI's full gate on {tip[:9]}: {state} {url}")
             said = state
         time.sleep(L.CI_POLL_S)
+
+
+def cancel_run(url):
+    run = run_of(url)
+    if run:
+        subprocess.run(["gh", "run", "cancel", str(run)], cwd=ROOT, capture_output=True)
+
+
+def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None):
+    """(Stage 306) The train's local fast tier and CI's full gate side by side, not one after the other (the local
+    tier took some two minutes a train before CI's run was pushed): (local, state, url). A local failure cancels CI's
+    run (at most its build spent) and is the train's verdict: ("fail", "failed", its log)."""
+    local_tier, ci, cancel = local_tier or fast_tier, ci or ci_gate, cancel or cancel_run
+    box = {}
+
+    def run_local():
+        try:
+            box["local"] = local_tier(scratch, tip)
+        except Exception as e:  # (a tier that cannot run is a failed one, said)
+            box["local"] = ("fail", f"the local tier: {e}")
+    t = threading.Thread(target=run_local, daemon=True)
+    t.start()
+    state, url = ci(tip, entries, stop=lambda: "local" in box and box["local"][0] != "ok")
+    t.join()
+    local, logf = box["local"]
+    if local != "ok":
+        if state not in ("ok", "failed", "cancelled"):
+            cancel(url)
+        return local, "failed", logf
+    return local, state, url
 
 
 def run_of(url):
@@ -327,7 +374,10 @@ def conduct_once(entries):
         hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
                 "records": "its sessions' readings on the merged build moved beyond their instruments' resolution "
                            "(train_files: what moved): with the user's approval, make pre-land APPROVED=1 on the "
-                           "branch, then make land again"}[why]
+                           "branch, then make land again",
+                "version": "its CHANGELOG.md with its version given does not lint (train_files: the lint's lines): "
+                           "an Unreleased entry goes first, above every version; fixed on the branch (a CHANGELOG "
+                           "change after the sign-off needs none again), then make land again"}[why]
         outcome(e["branch"], why, train_files=what, train_hint=hint)
         log(f"{e['branch']}: {why} ({', '.join(what)[:200]}): left out")
     with Queue() as q:
@@ -338,8 +388,7 @@ def conduct_once(entries):
     log(f"the train {tip[:9]} on main's {main_tip[:9]}: {', '.join(names)}")
     for e, _ in carried:
         outcome(e["branch"], "on its way", train_with=names)
-    local, logf = fast_tier(scratch, tip)
-    state, url = ("failed", logf) if local != "ok" else ci_gate(tip, [e for e, _ in carried])
+    local, state, url = gates(scratch, tip, [e for e, _ in carried])
     log(f"the train {tip[:9]}: {'local tier failed' if local != 'ok' else 'CI ' + state} {url}")
     if state == "ok":
         if L.out("rev-parse", L.MAIN) != main_tip:
@@ -394,7 +443,7 @@ def conduct(args=None):
     except OSError:
         print("train: a conductor is running already")
         return 0
-    rounds = 0
+    rounds, last_error = 0, ""
     while rounds < 200:
         rounds += 1
         with Queue() as q:
@@ -407,10 +456,37 @@ def conduct(args=None):
                 with Queue() as q:
                     q.items = dequeued(q.items, {e["branch"]})
                 outcome(e["branch"], "failed", train_hint=f"its tip {e['tip'][:9]} is gone: make land again")
-        landed = conduct_once(entries)
+        try:
+            landed = conduct_once(entries)
+        except Exception as err:  # (Stage 318) once, the train again; the same twice running, its branches told
+            import traceback
+            said = f"{type(err).__name__}: {err}"
+            log(f"the conductor met an error on the train of {', '.join(e['branch'] for e in entries)}: {said}\n"
+                + traceback.format_exc())
+            if said == last_error:
+                stopped(entries, said)
+                return 1
+            last_error = said
+            time.sleep(STOP_RETRY_S)
+            continue
+        last_error = ""
         if landed is None:
             continue
     return 0
+
+
+STOP_RETRY_S = 30
+
+
+def stopped(entries, said):
+    """(Stage 318) The conductor met the same error twice running on ENTRIES' train: each out of the queue with it as
+    its outcome (its waiter returns 1 and says so), the conductor ends; the next make land starts another."""
+    with Queue() as q:
+        q.items = dequeued(q.items, {e["branch"] for e in entries})
+    for e in entries:
+        outcome(e["branch"], "stopped", train_hint=f"the conductor stopped on this train twice: {said[:300]} "
+                f"(train.log); make land again once it is fixed (the queue is the conductor's alone: nothing else stops it)")
+    log(f"stopped: {', '.join(e['branch'] for e in entries)} out of the queue ({said[:200]})")
 
 
 def start_conductor():
@@ -457,15 +533,29 @@ def in_queue(b):
         return any(it["branch"] == b for it in q.items)
 
 
-def wait_for(b, since, tip=None, poll_s=15, landed=landed_tip, queued=in_queue, conducting=conductor_runs):
+RESTARTS_MOST = 3  # (Stage 318) conductors a waiter starts before it gives up and says why
+
+
+def last_lines(n=3):
+    try:
+        return [line for line in open(os.path.join(L.cache_dir(), "train.log")).read().splitlines() if line.strip()][-n:]
+    except OSError:
+        return []
+
+
+def wait_for(b, since, tip=None, poll_s=15, landed=landed_tip, queued=in_queue, conducting=conductor_runs,
+             start=start_conductor):
     """Until B's outcome is final: printed as it changes; 0 when it landed. (Stage 296) A record gone or older than
     the wait while TIP is in main is a land too: the refresh after a land once forgot a merged branch's record before
     its waiter read it, and every make land that found a conductor running waited for ever. A branch out of the queue
-    with no conductor running and no outcome, twice running, is lost (Stage 288's train once was): said, and 1."""
-    said, lost = "", 0
+    with no conductor running and no outcome, twice running, is lost (Stage 288's train once was): said, and 1.
+    (Stage 318) A branch in the queue with no conductor, twice running, starts one (2026-12-08: the conductor ended on
+    one branch's CHANGELOG and three stages' waiters waited 40 minutes); after RESTARTS_MOST, said with the log's last
+    lines, and 1."""
+    said, lost, idle, restarts = "", 0, 0, 0
     while True:
         s = L.load_state(b)
-        final = s.get("train_at", 0) >= since and s.get("train") in ("landed", "conflict", "records", "failed")
+        final = s.get("train_at", 0) >= since and s.get("train") in FINAL
         if not final and (on := landed(tip)):
             print(f"land: Stage {L.stage_of(b)} on main at {on[:9]} (its record was gone; the tip {tip[:9]} is in main)")
             return 0
@@ -474,12 +564,22 @@ def wait_for(b, since, tip=None, poll_s=15, landed=landed_tip, queued=in_queue, 
             print(f"land: {b} is out of the queue with no outcome and no conductor running: its train was lost "
                   "(tools/train.py queue; queue.log says who took it out); make land again")
             return 1
+        idle = idle + 1 if not final and queued(b) and not conducting() else 0
+        if idle >= 2:
+            if restarts >= RESTARTS_MOST:
+                print(f"land: {b} is queued but the conductor keeps ending ({restarts} started): its log's last lines:\n"
+                      + "\n".join(f"    {line[:300]}" for line in last_lines()) + "\n   fix what it says, then make land again")
+                return 1
+            restarts, idle = restarts + 1, 0
+            started = start()
+            print(f"{time.strftime('%H:%M:%S')} land: the queue had no conductor"
+                  + (": one started" if started else ": one is starting") + f" ({L.cache_dir()}/train.log)", flush=True)
         train = s.get("train", "")
         line = f"land: {b}: {train}" + (f" with {', '.join(s['train_with'])}" if train == "on its way" and s.get("train_with") else "")
         if line != said and s.get("train_at", 0) >= since:
             print(f"{time.strftime('%H:%M:%S')} {line}", flush=True)
             said = line
-        if s.get("train_at", 0) >= since and train in ("landed", "conflict", "records", "failed"):
+        if s.get("train_at", 0) >= since and train in FINAL:
             if train == "landed":
                 print(f"land: Stage {L.stage_of(b)} on main at {s.get('train_main', '')[:9]} {s.get('train_url', '')}")
                 return 0
@@ -520,6 +620,7 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     """(Stage 277) At every make in a worktree: its branch's train outcome, the session told without asking. A land
     once (then marked said); a conflict, a records' move or a failure while the branch stands where it was queued."""
     if branch is None:
+        stalled_banner()
         r = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=ROOT, capture_output=True, text=True)
         branch = r.stdout.strip()
         if not branch or branch == "main":
@@ -528,7 +629,7 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
     s = L.load_state(branch) if state is None else state
     what, at = s.get("train"), s.get("train_at", 0)
     now = time.time() if now is None else now
-    if what not in ("landed", "conflict", "records", "failed") or at < now - 3 * 86400:
+    if what not in FINAL or at < now - 3 * 86400:
         return pre_banner(branch, s, head, now)
     when = time.strftime("%H:%M", time.localtime(at))
     if what == "landed":
@@ -558,6 +659,28 @@ def banner(args=None, branch=None, head=None, state=None, now=None):
 SHARED_TOOLS = ("tools/slots.py", "tools/land.py", "tools/train.py", "tools/gate_queue.sh", "tools/gate_cache.py",
                 "tools/verify_main.py", "tools/gpu_snapshot.py", "tools/worktrees.py")
 TOOLS_GRACE_S = 3600  # (a change on main an hour old: a session merging main often never sees the line)
+
+
+STALL_GRACE_S = 120  # (Stage 318) a queue just joined: its conductor is starting
+
+
+def stalled_banner(now=None, items=None, conducting=None, lines=None):
+    """(Stage 318) At every make, in every worktree: a queue whose oldest entry is over STALL_GRACE_S old with no
+    conductor running, said with the conductor's last line (2026-12-08: it ended on one branch's CHANGELOG, said in its
+    log alone, and three stages waited 40 minutes). Returns the line said, or ""."""
+    if items is None:
+        with Queue() as q:
+            items = list(q.items)
+    now = time.time() if now is None else now
+    if not items or now - min(it.get("at", now) for it in items) < STALL_GRACE_S:
+        return ""
+    if (conductor_runs() if conducting is None else conducting):
+        return ""
+    last = (last_lines(1) if lines is None else lines) or [""]
+    line = (f"!! the land train is stopped: {len(items)} queued ({', '.join(it['branch'] for it in items)[:120]}), no "
+            f"conductor running; its log's last line: {last[-1][:200]} -- make land (any queued branch's) starts one")
+    print(line, file=sys.stderr)
+    return line
 
 
 def tools_banner(now=None, changes=None):
@@ -627,7 +750,8 @@ def self_test():
                     {"train": "landed", "train_at": 10, "train_main": "m" * 40}])
         L.load_state = lambda b: next(seq)
         with contextlib.redirect_stdout(io.StringIO()) as said:
-            assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: None, queued=lambda b: True) == 0
+            assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: None, queued=lambda b: True,
+                            conducting=lambda: True) == 0
         assert "Stage 7 on main at mmmmmmmmm" in said.getvalue() and next(seq, None) is None, said.getvalue()
         L.load_state = lambda b: {}
         with contextlib.redirect_stdout(io.StringIO()) as said:
@@ -648,8 +772,98 @@ def self_test():
         L.load_state = lambda b: {"train": "failed", "train_at": 9, "train_hint": "h"}
         with contextlib.redirect_stdout(io.StringIO()):
             assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: "n" * 40) == 1  # its own outcome first
+        # (Stage 318) queued with no conductor, twice running: one started, and the train goes on
+        started = []
+        seq = iter([{"train": "queued", "train_at": 9}] * 3 + [{"train": "landed", "train_at": 9, "train_main": "m" * 40}])
+        L.load_state = lambda b: next(seq)
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: None, queued=lambda b: True,
+                            conducting=lambda: False, start=lambda: started.append(1) or True) == 0
+        assert started == [1] and "the queue had no conductor: one started" in said.getvalue(), (started, said.getvalue())
+        # one that keeps ending: RESTARTS_MOST started, then said with the log's lines, and 1
+        started.clear()
+        L.load_state = lambda b: {"train": "queued", "train_at": 9}
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: None, queued=lambda b: True,
+                            conducting=lambda: False, start=lambda: started.append(1) or True) == 1
+        assert len(started) == RESTARTS_MOST and "keeps ending" in said.getvalue(), (started, said.getvalue())
+        # the new outcomes end a wait
+        for what in ("version", "stopped"):
+            L.load_state = lambda b, what=what: {"train": what, "train_at": 9, "train_hint": "h"}
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: None, queued=lambda b: False,
+                                conducting=lambda: False) == 1
     finally:
         L.load_state = saved
+    # (Stage 306) the local tier beside CI's gate: both passed, CI's verdict; the local tier failed while CI ran, CI's
+    # wait ended and its run cancelled; failed after CI passed, failed and nothing cancelled
+    def ci_waits(tip, entries, stop):
+        while not stop():
+            time.sleep(0.01)
+        return "stopped", "https://x/actions/runs/77"
+    cancelled = []
+    assert gates("s", "t", [], lambda s, t: ("ok", "log"), lambda t, e, stop: ("ok", "u"), cancelled.append) == ("ok", "ok", "u")
+    assert gates("s", "t", [], lambda s, t: ("fail", "log"), ci_waits, cancelled.append) == ("fail", "failed", "log")
+    assert cancelled == ["https://x/actions/runs/77"], cancelled
+    assert gates("s", "t", [], lambda s, t: (time.sleep(0.05), ("fail", "log"))[1], lambda t, e, stop: ("ok", "u"),
+                 cancelled.append) == ("fail", "failed", "log") and len(cancelled) == 1
+    def broken(s, t):
+        raise OSError("no gates.sh")
+    assert gates("s", "t", [], broken, ci_waits, cancelled.append)[:2] == ("fail", "failed")
+    # (Stage 318) a stopped train said at every make: an old queue with no conductor; not a young one, not one conducted
+    with contextlib.redirect_stderr(io.StringIO()):
+        q = [{"branch": "stage-299", "at": 1000}]
+        assert "the land train is stopped: 1 queued (stage-299)" in stalled_banner(2000, q, False, ["x: does not lint"])
+        assert stalled_banner(1000 + STALL_GRACE_S - 1, q, False, []) == ""
+        assert stalled_banner(2000, q, True, []) == "" and stalled_banner(2000, [], False, []) == ""
+    # (Stage 318) the conductor: one branch's refused CHANGELOG is that branch's; an error twice running ends the train's
+    # waits ("stopped"), once is tried again; a queue in a dry run's own state
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "scratch"))
+        open(os.path.join(d, "scratch", "CHANGELOG.md"), "w").write(
+            "# h\n\n## Unreleased (2026-12-08, Stage 297; k)\n\n- k\n\n## 0.303.1 (2026-12-08, Stage 299; t)\n\n- a\n\n"
+            "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited after 297 merged it\n")
+        open(os.path.join(d, "scratch", "GAME_SPEC.md"), "w").write("# s\n\nVersion 0.303.1\n")
+        # (Stage 306: a copy, or the stage's own entry put low, is settled; a second entry not a copy is refused)
+        version, refused = versioned(os.path.join(d, "scratch"), 297)
+        assert version is None and refused and any("Stage 299" in r for r in refused), (version, refused)
+        assert "## Unreleased (2026-12-08, Stage 297" in open(os.path.join(d, "scratch", "CHANGELOG.md")).read()
+        saved_dir, saved_once, saved_retry = os.environ.get("LAND_STATE_DIR"), globals()["conduct_once"], globals()["STOP_RETRY_S"]
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            globals()["STOP_RETRY_S"] = 0
+            with Queue() as q:
+                q.items = enqueued([], {"branch": "stage-9", "tip": L.out("rev-parse", "HEAD"), "at": 1})
+            calls = []
+
+            def failing(entries):
+                calls.append(len(entries))
+                raise RuntimeError("the scratch is gone")
+            globals()["conduct_once"] = failing
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                assert conduct() == 1
+            assert calls == [1, 1] and "met an error" in said.getvalue(), (calls, said.getvalue())
+            assert L.load_state("stage-9")["train"] == "stopped" and not in_queue("stage-9")
+            errs = iter([RuntimeError("a"), RuntimeError("b"), None])
+
+            def flaky(entries):
+                e = next(errs)
+                if e:
+                    raise e
+                with Queue() as q:
+                    q.items = []
+                return ["stage-9"]
+            globals()["conduct_once"] = flaky
+            with Queue() as q:
+                q.items = enqueued([], {"branch": "stage-9", "tip": L.out("rev-parse", "HEAD"), "at": 1})
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert conduct() == 0  # (two different errors: each tried again)
+        finally:
+            globals()["conduct_once"], globals()["STOP_RETRY_S"] = saved_once, saved_retry
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR")
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
     # a passed run on the same tree but the versions' lines stands; one that changed code does not
     saved = L.load_state
     L.load_state = lambda b: {"ci_shas": ["m1", "m2"]}

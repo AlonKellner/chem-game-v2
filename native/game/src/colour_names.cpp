@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
 
 namespace lab {
 
@@ -60,6 +61,15 @@ ColourName colour_name(const CieLab &colour) {
 
 std::string colour_words(const ColourName &named) {
 	return named.name + ", lightness " + std::to_string(named.lightness);
+}
+
+std::string peak_words(int peak_nm, double peak_a) {
+	if (!(peak_a >= 0.01)) {
+		return "absorbs little";
+	}
+	char a[32];
+	std::snprintf(a, sizeof a, "%.2f", peak_a);
+	return "absorbs most at " + std::to_string(peak_nm) + " nm, absorbance " + a;
 }
 
 } // namespace lab

@@ -1,6 +1,7 @@
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_kinds.hpp"
 #include "chem/math.hpp"
+#include "lab/reasons.hpp"
 
 namespace lab {
 
@@ -429,9 +430,16 @@ auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
 auto Ui::Impl::act(const json &command) -> bool {
 	std::string why;
 	const bool ok = lab->command(command.dump(), why);
-	message = ok ? std::string() : why;
-	refresh();
-	return ok;
+	// (Stage 300, §13.20) a pair's: the gesture goes on as the lab drawn took it; each lab's refusal said on its own screen
+	const std::optional<Reason> ideal = lab->ideal() != nullptr ? lab->ideal_refusal() : std::nullopt;
+	const std::string real_says = ok ? std::string() : why, ideal_says = ideal ? say_of(*ideal) : std::string();
+	const bool shown_ideal = showing_ideal();
+	refresh(); // (Stage 301: a pair made, or ended, by it: its faces)
+	message = ideal_shown ? ideal_says : real_says;
+	if (faced) {
+		other_face.message = ideal_shown ? real_says : ideal_says;
+	}
+	return shown_ideal ? !ideal : ok;
 }
 
 auto Ui::Impl::settle_fresh() -> void {
@@ -747,7 +755,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_since = 0.0;
 		pour_ml = liquid ? v->liquid_ml : 0.0;
 		aim_tilt = -1.0;
-		const double go = v != nullptr ? lab->pour_starts(v->id) : -1.0;
+		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
 		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours)) {
 			hand = Hand::Pours; // (pressed again as what it poured died away: it pours on from there)
@@ -783,7 +791,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (lab_seconds > 0.0 && liquid) {
 			// to the tilt its law gives the rate the hand means now, never back while it is held
 			const double was = tilt;
-			aim_tilt = lab->pour_tilt(v->id, pour_means(v->liquid_ml), aim_tilt >= 0.0 ? aim_tilt : tilt);
+			aim_tilt = seen().pour_tilt(v->id, pour_means(v->liquid_ml), aim_tilt >= 0.0 ? aim_tilt : tilt);
 			follow(std::max(aim_tilt, tilt)); // (its full tilt, 1, eased into as any target)
 			if (tilt < was) {
 				tilt = was;
@@ -802,7 +810,7 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		if (lab_seconds > 0.0 && liquid && back_since < BACK_SECONDS) {
 			// to the tilt its law gives what is meant to run still, and no further on than it was let go at
 			const double at = back_since / BACK_SECONDS, means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
-			aim_tilt = lab->pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
+			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
 			follow(std::min(back_tilt, aim_tilt));
 		} else if (lab_seconds > 0.0 || !liquid) {
 			begin_move(Hand::Return, rate);
