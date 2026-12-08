@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.318.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.318.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1712,8 +1712,10 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   vanishes, and its rounds crawl there without arriving.) A film of salt water in dry air leaves its salt as
   crystals and its water in the gas within a minute; a copper-ammonia liquor dried on its cake leaves the ammine
   salt, ammonium sulfate and brochantite (the basic copper sulfate: a solution's crystallization with no nucleation,
-  it grows only on crystals of its own). A cell past the range already (a quantum's rounding) is taken no
-  further by any reaction, fast or rated (X3); what no solid of the tables can take stays at the edge.
+  it grows only on crystals of its own); alum's liquor, in the room's humid air, potassium sulfate and then
+  potassium hydrogen sulfate, which stands for the acid salts K₃H(SO₄)₂ and Ky between them (Stage 297). A cell
+  past the range already (a quantum's rounding) is taken no further by any reaction, fast or rated (X3); what no
+  solid of the tables can take stays at the edge.
 - **A crystal whose ion is taken as it comes** (Stage 256). A rated reaction's step ends where its affinity would
   pass zero; where the reaction makes a species the cell has none of, its affinity is boundless, and where one
   quantum already passes zero, its balance lies inside its first quantum: the fast equilibria hold that species
@@ -1804,7 +1806,9 @@ The solve's answer is made a state, and a step can take it:
   that can go, their components, what turns a change into extents) is found once for each holding and kept; a
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
-  has left. A full round that moves nothing by a tenth of a quantum is rest.
+  has left. A series that turns back each round (the second against the first, a share of −4 to −0.05: coefficients
+  that turn faster than the slope, as an acid salt's film at the range's edge) is taken the same way, to where its
+  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest.
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
 what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real
 numbers: the solve's answer of the cell as it stands, where the solve is the cell's (an open cell, solving on, an
