@@ -41,7 +41,7 @@ struct Rung {
 	double steps = 0.0; // the solver's steps
 	std::array<float, GRID> mean{};
 	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics (none where it stands still)
-	// (Stage 314, its solve's alone: not built) the share of its fluctuation the first n harmonics hold, n = 1, 2, ...
+	// (Stage 314) the share of its fluctuation the first n harmonics hold, n = 1, 2, ... (none: it did not flicker)
 	// (what no harmonic holds: its truncation and its cycles' differences from one another)
 	std::vector<double> captured;
 	float at(int x, int z, int c) const { return mean[static_cast<size_t>((z * GRID_X + x) * CHANNELS + c)]; }

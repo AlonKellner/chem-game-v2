@@ -96,6 +96,13 @@ int main(int argc, char **argv) {
 			}
 			o << "\n\t\t};\n";
 		}
+		if (!r.captured.empty()) {
+			o << "\t\tr.captured = {"; // (Stage 314: what its first harmonics hold, for the tests)
+			for (const double c : r.captured) {
+				o << " " << hex(c) << ",";
+			}
+			o << " };\n";
+		}
 		o << "\t\tkinds.back().rungs.push_back(r);\n\t}\n";
 		std::string held;
 		for (size_t n = 0; n < r.captured.size(); ++n) {

@@ -571,6 +571,45 @@ void tap_note(int body, float x, float y, float chord_cm) {
 	tap_sum = tap_sum + vec4(x, y, x * x + y * y, chord_cm);
 	tap_count = tap_count + 1.0;
 }
+// (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's light is a layer of the pixel's path, read as the path is
+// made: the moving flame (its first body) a layer glows with, -1 none
+int flame_of_layer(Layer l) {
+	int at = HEADER_VECS + body_of(l.body) * BODY_VECS;
+	if (!(l.glowing > 0.0) || scene_vec(at + 1).x < 4.5 || scene_vec(at + 2).y < 2.5) {
+		return -1;
+	}
+	vec4 cycle = scene_vec(at + FLAME_CYCLE);
+	return cycle.y > 0.0 ? int(cycle.x + 0.5) : -1;
+}
+// the pixel's: -1 none, -2 more than one
+int flame_in(Path q) {
+	int found = -1;
+	for (int k = 0; k < 4; k++) {
+		if (k >= q.layers) {
+			break;
+		}
+		int f = flame_of_layer(k == 0 ? q.l0 : k == 1 ? q.l1 : k == 2 ? q.l2 : q.l3);
+		if (f >= 0) {
+			found = found >= 0 && found != f ? -2 : found == -2 ? -2 : f;
+		}
+	}
+	return found;
+}
+// its path with that flame dark: the second of its two colours
+Layer flame_dark(Layer l, int flame) {
+	if (flame_of_layer(l) == flame) {
+		l.glowing = 0.0;
+	}
+	return l;
+}
+Path path_without(Path q, int flame) {
+	q.l0 = flame_dark(q.l0, flame);
+	q.l1 = flame_dark(q.l1, flame);
+	q.l2 = flame_dark(q.l2, flame);
+	q.l3 = flame_dark(q.l3, flame);
+	return q;
+}
+
 float bubbles_seen(int body, float x, float y, float chord_cm) {
 	if (body == force_body) {
 		return bubbles_at(body, x, y, chord_cm) * force_w;
@@ -8594,6 +8633,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	// (docs/TDD_221_CLOSE_UP_COST.md). (Stage 233) Between the two, where its content changed and its light passes a
 	// bubbly body, the fixed estimate once more with none of that body's bubbles: the second of its two colours (GAME_SPEC
 	// §12.2), its kept beams recoloured, nothing traced again, and what the first read set about its beams left as it set it.
+	Path lit = q; // (Stage 314: a flame's path while its second colour is read without it)
 	for (int part = 0; part < 3; part++) {
 		bool read = false;
 		int read_n = LEAST_BATCH;
@@ -8605,8 +8645,21 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 				tap_reset();
 			}
 		} else if (part == 1) {
+			// (Stage 314) a moving flame its layers glow with: its cache's body, seen where the pixel is
+			int flame = changed ? flame_in(q) : -1;
+			if (flame == -2 || (flame >= 0 && tap_body >= 0 && tap_body != flame)) {
+				tap_many = true;
+			} else if (flame >= 0 && tap_body < 0) {
+				tap_body = flame;
+				tap_sum = vec4(q.x, q.y, q.x * q.x + q.y * q.y, 1.0);
+				tap_count = 1.0;
+			}
 			if (!(changed && tap_body >= 0 && !tap_many && tap_count > 0.0)) {
 				continue;
+			}
+			if (flame >= 0) {
+				lit = q;
+				q = path_without(q, flame);
 			}
 			held_now = beam_held;
 			one_way_now = beam_one_way;
@@ -8636,6 +8689,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			corrections_taken = taken_now;
 			force_body = -1;
 			force_w = 1.0;
+			q = lit; // (Stage 314: its flame lit again)
 			vec4 m = tap_sum * (1.0 / tap_count);
 			float spread = max(m.z - m.x * m.x - m.y * m.y, 0.0); // (where its rays meet the body, px^2)
 			float cm_a_px = scene_vec(HEADER_VECS + tap_body * BODY_VECS + 1).y;
