@@ -375,6 +375,10 @@ auto Ui::Impl::press(float x, float y) -> void {
 		choose_only(-1);
 		return;
 	}
+	if (lab->ideal() != nullptr && (shadow_rect(0).has(x, y) || shadow_rect(1).has(x, y))) { // (Stage 300) a pair's toggle
+		show_ideal(shadow_rect(1).has(x, y));
+		return;
+	}
 	if (view_button_shown() && view_rect().has(x, y)) {
 		set_view(view_whole(VIEW_ROOM)); // the player's at any time, like the clock (Stage 42)
 		return;
@@ -405,8 +409,14 @@ auto Ui::Impl::press(float x, float y) -> void {
 		std::string why;
 		// (Stage 148)
 		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables());
+		const std::string paired = lab->shadow_made(); // (Stage 300) a pair's, a pair again
 		if (again) {
 			begin(std::move(again), "reset");
+			if (!paired.empty() && lab->ideal() == nullptr) {
+				json c = json::parse(paired);
+				c["do"] = "shadow";
+				act(c);
+			}
 			if (tutorial) {
 				tutorial->restart();
 				clear_report(); // (Stage 54: a report anew)

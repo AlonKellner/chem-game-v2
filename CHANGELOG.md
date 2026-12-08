@@ -21,6 +21,19 @@
     user's approval.
 
 ## Unreleased (2026-12-08, Stage 299; a land's gate without its long tail)
+## 0.318.0 (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
+
+- `docs/TDD_318_TRAIN_STOPS.md`. Tooling only: every digest, record and session as it was.
+  - **One branch's error is that branch's.** A CHANGELOG the lint refuses once its version is given leaves that branch
+    out of the train ("version"), the rest going on. On 2026-12-08 it ended the conductor (Stage 299's entry, below
+    two newer versions): Stages 300, 299 and 297 waited 40 minutes with no conductor, their waiters silent.
+  - **The lint and the pre-land see it first.** `tools/lint_changelog.py`: an Unreleased entry stands above every
+    version (ctest `changelog_form`, at every gate). The pre-land gives its merge the train's version and lints it.
+  - **A conductor that meets an error tries again;** the same error twice running ends that train's waits
+    ("stopped", said with it). **A queue with no conductor is started again by any waiter** (three times at most,
+    then said with the log's last lines), **and said at every make in every worktree**: `!! the land train is
+    stopped`.
+## 0.303.2 (2026-12-08, Stage 299; a land's gate without its long tail)
 
 - `docs/TDD_299_LAND_TAIL.md`. Tooling and tests: every digest, record and session as it was (alum's golden record
   made again with its points: the same, digest for digest).
@@ -31,6 +44,23 @@
     last point, alum_lab.3 from the last point. `make verify-record` makes the points again; `make pace-parts` then.
   - **The rest left to main.** A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate, which runs
     them after the land.
+## 0.303.1 (2026-12-08, Stage 300; the shadow lab, part 1: the pair and the toggle)
+
+- `docs/TDD_300_SHADOW_LAB.md` (GAME_SPEC §13.20, §18 D32; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). A lab may be a
+  pair: the real lab and its ideal lab, the same lab with a preset's knobs off. A lab that is no pair behaves as
+  before: every session and golden record is the same, digest for digest.
+  - **The gaps, measured first**: combustion 17.6 % of the heat real, 71.7 % ideal; freezing water supercools to
+    −4.41 °C real, freezes at 0 °C under `textbook`; a thermometer lags 101 s real, none ideal; the calorimeters
+    differ by under 1 %.
+  - **The pair**: the command `shadow {preset?, knobs?}` (and a bench's `"shadow"`) makes the ideal lab from the lab
+    as it stands; `{off: true}` ends it. Every command goes to both, each lab with its own verdict, but a wait, `shadow`
+    itself, and a knob command addressed by its new `"lab"` key. After every command and run, the lab behind runs to
+    the other's clock (D32: one clock, one input). Saved, copied, digested and journalled as one: replays and resume
+    points carry the pair.
+  - **The toggle**: "real | ideal" in the room's corner; the lab pressed is the one drawn, read and poured by hand, and
+    the other runs on in step. A refusal in one lab only is said on that lab's screen. In the settings, each preset
+    has an "ideal" button that makes the pair, or ends it; with the ideal lab drawn, the knobs' rows set its own knobs.
+    A reset keeps the pair. The toggle is keyed as any button.
 
 ## 0.303.0 (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
 
