@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 293; the governor where the CPU's part is over the target)
+## 0.293.0 (2026-12-07, Stage 293; the governor where the CPU's part is over the target)
 
 - `docs/TDD_293_GOVERNOR_CPU.md` (GAME_SPEC §12.2 the budget held to what a frame costs, §18 O34; T-GPU-4). A
   behaviour change on the GPU only (what a player's frames come to); every digest, record and session as it was.
