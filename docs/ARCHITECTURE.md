@@ -632,6 +632,10 @@ paragraph: a line break inside one reads as a space.
   checked by `git merge-tree`); `tools/ci.py train-states` (`train_stages`, `train_states`) and `tools/gate_cache.py
   union` (a train's gate from its pre-lands' states; gate.yml's step in its plan and verdict jobs); `tools/train.py`'s
   `note_write` (`land/queue.log`).
+- (Stage 318, `docs/TDD_318_TRAIN_STOPS.md`) `tools/land.py`'s `versioned_texts`, `versioning_errors` and `version_ok`
+  (the pre-land's "version" result); `tools/train.py`'s `versioned` -> (version, errors), `make_train`'s "version",
+  `FINAL`, `stopped` and `STOP_RETRY_S` (the conductor's errors), `wait_for`'s `start` and `RESTARTS_MOST`,
+  `last_lines`, `stalled_banner` (`STALL_GRACE_S`); `tools/lint_changelog.py`'s Unreleased-first rule.
 - (Stage 299, `docs/TDD_299_LAND_TAIL.md`) `verify.hpp`: a point (`chem-verify-point/1`: `Pupil::point`,
   `from_point`; `Pupil::at_wait`, `mid`, `ended`, `last_step`), `VerifyOptions::from`, `last_step`, `on_point`, `on_at`,
   `take_at`, `end_at` (`VerifyOptions::At`), `VerifyRun::part`, `first_line`, `end_digest`; `golden_compare` on a

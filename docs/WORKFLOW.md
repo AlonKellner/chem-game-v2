@@ -191,6 +191,12 @@ repository.
   land forgot that record before the land's waiter had read it, and the waiter slept for ever. The waiter also takes
   a queued tip that is already in main as landed. If the branch is out of the queue, no conductor runs and no outcome
   has been written, two polls running, it says the train was lost and returns 1: make land again.
+- (Stage 318) **No branch stops the train, and a stopped train is said.** A branch whose CHANGELOG the lint refuses
+  once its version is given leaves the train with "version" (its waiter says so); the pre-land gives its merge that
+  version first, so it fails there. The conductor tries an error once more, and ends the train's waits ("stopped")
+  on its second. A waiter whose branch is queued with no conductor starts one (three at most); every make in every
+  worktree says `!! the land train is stopped: ...` while the queue waits two minutes with none. **An Unreleased
+  entry goes first in CHANGELOG.md**, above every version (`changelog_form`).
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
   a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
