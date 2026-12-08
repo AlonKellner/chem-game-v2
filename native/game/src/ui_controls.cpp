@@ -137,7 +137,7 @@ auto Ui::Impl::rect(int index) const -> Rect {
 			lift = STAND + on->h; // on a balance's pan (Stage 50), in a spectrophotometer's well (Stage 55; Stage 185: its entry's height)
 		}
 	}
-	return Rect{ c.cx() - w / 2, c.y + c.h - lift * px_scale() - h, w, h };
+	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift) - h, w, h };
 }
 
 auto Ui::Impl::mouth_px(int index) const -> float {

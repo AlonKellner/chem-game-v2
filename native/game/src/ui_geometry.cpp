@@ -13,7 +13,7 @@ auto Ui::Impl::body_square(int index, int &c, int &r) const -> void {
 	float w = 0, h = 0;
 	size_of(v, w, h);
 	c = std::clamp(static_cast<int>(static_cast<float>(v.w) * square() / 2 / square()), 0, v.w - 1);
-	r = std::clamp(static_cast<int>((static_cast<float>(v.h) * square() - STAND * px_scale() - h / 2) / square()), 0, v.h - 1);
+	r = std::clamp(static_cast<int>((static_cast<float>(v.h) * square() - stand_px() - h / 2) / square()), 0, v.h - 1);
 }
 
 auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {

@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -733,4 +734,192 @@ TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small 
 	CHECK(over > 300);
 	CHECK(whole > 0.95 * over); // (from the brim to the bench, but while its front first runs down)
 	CHECK(to_and_fro == 0);
+}
+
+TEST_CASE("over the brim: probe, a bottle poured by hand into a beaker past its brim (Stage 265)") {
+	if (std::getenv("PROBE_RUN") == nullptr) {
+		return; // (a probe of the flicker, by hand: PROBE_RUN=1, PROBE_FROM, PROBE_N, PROBE_Y, PROBE_H, PROBE_T, PROBE_CSV)
+	}
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/dilution.json");
+	std::ostringstream read;
+	read << in.rdbuf();
+	std::string text = read.str(), why;
+	const size_t at = text.find("\"volume_ml\": 250"); // (the first beaker, "tenth", made 100 mL: the bottle runs it over)
+	REQUIRE(at != std::string::npos);
+	text.replace(at, 16, "\"volume_ml\": 50 ");
+	auto ui = lab::Ui::open(text, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:acid", x, y));
+	REQUIRE(ui->locate("item:tenth", tx, ty));
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(tx, ty, true);
+	std::vector<std::string> ids;
+	for (int k = 0; k < 6; ++k) {
+		for (const char *part : { "~coat", "~bead", "~footstream", "~footdrop" }) {
+			ids.push_back("tenth" + std::string(part) + std::to_string(k));
+		}
+		ids.push_back("acid~tail" + std::to_string(k));
+		ids.push_back("acid~drop" + std::to_string(k));
+	}
+	ids.push_back("acid~stream");
+	ids.push_back("acid~drop");
+	ids.push_back("tenth");
+	ids.push_back("acid");
+	std::vector<std::vector<Box>> seen;
+	std::vector<double> poured;
+	// (the picture: the region of the bottle's stream and the beaker's rivulet, as the pass draws it frame by frame and
+	// as the truth has it, between frames PROBE_FROM and PROBE_FROM + PROBE_N)
+	const int from = std::getenv("PROBE_FROM") ? std::atoi(std::getenv("PROBE_FROM")) : 300, n = std::getenv("PROBE_N") ? std::atoi(std::getenv("PROBE_N")) : 0;
+	const int RX = 648, RY = std::getenv("PROBE_Y") ? std::atoi(std::getenv("PROBE_Y")) : 455, STEP = 2, RW = 40, RH = std::getenv("PROBE_H") ? std::atoi(std::getenv("PROBE_H")) : 100, TSTEP = std::getenv("PROBE_T") ? std::atoi(std::getenv("PROBE_T")) : 50; // (TSTEP: every TSTEP-th sample's truth)
+	lab::OpticsFrames frames(RX, RY, RW, RH, 16.0, STEP);
+	std::vector<std::vector<double>> shown_l(static_cast<size_t>(RW * RH)), truth_l(static_cast<size_t>(RW * RH));
+	std::vector<int> restarts;
+	std::vector<std::vector<std::string>> states(static_cast<size_t>(RW * RH)); // (each frame: the estimate's L*, + what its history adds, its points, its drift x10)
+	const auto lightness = [](const double rgb[3]) {
+		const double yy = 0.2126729 * rgb[0] + 0.7151522 * rgb[1] + 0.0721750 * rgb[2];
+		return yy > 0.008856 ? 116.0 * std::cbrt(yy) - 16.0 : 903.3 * yy;
+	};
+	for (int f = 0; f < 2400; ++f) {
+		ui->frame((f % 3 == 0 ? 1.4 : 0.8) / 144.0);
+		if (f >= from && f < from + n) {
+			const lab::OpticsScene &scene = ui->optics();
+			std::vector<lab::OpticsPixelWork> work;
+			frames.study(&work);
+			frames.frame(scene);
+			for (const lab::OpticsPixelWork &w : work) {
+				if (w.x == 652 && w.y == 461) {
+					MESSAGE("frame " << static_cast<int>(f) << " pixel 652,461: traced " << w.traced << ", lean tried " << w.lean_tried << ", rays " << w.rays << ", corrections " << w.corrections << ", keep " << w.keep);
+				}
+			}
+			int restarted = 0;
+			for (int j = 0; j < RH; ++j) {
+				for (int i = 0; i < RW; ++i) {
+					const int px = RX + i * STEP, py = RY + j * STEP;
+					double rgb[3];
+					frames.colour(scene, px, py, rgb);
+					shown_l[static_cast<size_t>(j * RW + i)].push_back(lightness(rgb));
+					restarted += frames.restarted(px, py) ? 1 : 0;
+					double hist[4], prox[4], aux[4];
+					frames.state(px, py, hist, prox, aux);
+					std::ostringstream st;
+					st << static_cast<int>(lightness(prox)) << "+" << static_cast<int>(lightness(rgb) - lightness(prox)) << "(p" << static_cast<int>(hist[3]) << " d" << static_cast<int>(prox[3] * 10.0) << (frames.restarted(px, py) ? " R" : "") << ")";
+					states[static_cast<size_t>(j * RW + i)].push_back(st.str());
+					if (i % TSTEP == 0 && j % TSTEP == 0) {
+						lab::optics_truth(scene, px, py, rgb);
+						truth_l[static_cast<size_t>(j * RW + i)].push_back(lightness(rgb));
+					}
+				}
+			}
+			restarts.push_back(restarted);
+		}
+		std::vector<Box> s;
+		for (const std::string &id : ids) {
+			s.push_back(box(ui->optics(), id));
+		}
+		seen.push_back(s);
+		const lab::ItemView t = item(ui->lab(), "tenth"), a = item(ui->lab(), "acid");
+		poured.push_back(a.pours_ml_s);
+		if (f % 120 == 0) {
+			MESSAGE("frame " << f << ": tenth " << t.liquid_ml << " mL, coat " << t.coat.size() << " lengths, acid pours " << a.pours_ml_s << " mL/s");
+		}
+	}
+	if (const char *dump = std::getenv("PROBE_CSV")) {
+		std::ofstream csv(dump);
+		csv << "frame,id,x,y,w,h,pours\n";
+		for (size_t f = 0; f < seen.size(); ++f) {
+			for (size_t i = 0; i < ids.size(); ++i) {
+				if (seen[f][i].body >= 0) {
+					csv << f << "," << ids[i] << "," << seen[f][i].x << "," << seen[f][i].y << "," << seen[f][i].w << "," << seen[f][i].h << "," << poured[f] << "\n";
+				}
+			}
+		}
+	}
+	if (n > 0) {
+		// a flicker in a pixel: its lightness up by more than 3 L* a frame, then down by more (or down then up)
+		const auto count = [](const std::vector<std::vector<double>> &series, int &worst_at, int &pixels) {
+			int all = 0, worst = 0;
+			pixels = 0;
+			for (size_t p = 0; p < series.size(); ++p) {
+				const std::vector<double> &s = series[p];
+				int here = 0;
+				for (size_t k = 2; k < s.size(); ++k) {
+					const double d1 = s[k - 1] - s[k - 2], d2 = s[k] - s[k - 1];
+					here += d1 * d2 < 0.0 && std::fabs(d1) > 3.0 && std::fabs(d2) > 3.0 ? 1 : 0;
+				}
+				all += here;
+				pixels += here > 0 ? 1 : 0;
+				if (here > worst) {
+					worst = here;
+					worst_at = static_cast<int>(p);
+				}
+			}
+			return all;
+		};
+		int shown_worst = -1, truth_worst = -1, shown_pixels = 0, truth_pixels = 0;
+		const int shown_flickers = count(shown_l, shown_worst, shown_pixels), truth_flickers = count(truth_l, truth_worst, truth_pixels);
+		// the map: a row a sample row, '#' a pixel that flickers, '.' its last L* under 80 (a body), ' ' the wall
+		std::ostringstream map;
+		for (int j = 0; j < RH; ++j) {
+			map << "\n" << RY + j * STEP << " ";
+			for (int i = 0; i < RW; ++i) {
+				const std::vector<double> &s = shown_l[static_cast<size_t>(j * RW + i)];
+				int here = 0;
+				for (size_t k = 2; k < s.size(); ++k) {
+					const double d1 = s[k - 1] - s[k - 2], d2 = s[k] - s[k - 1];
+					here += d1 * d2 < 0.0 && std::fabs(d1) > 3.0 && std::fabs(d2) > 3.0 ? 1 : 0;
+				}
+				map << (here > 0 ? '#' : !s.empty() && s.back() < 80.0 ? '.' : ' ');
+			}
+		}
+		MESSAGE("x from " << RX << " by " << STEP << ":" << map.str());
+		int most_restarts = 0, all_restarts = 0;
+		for (const int r : restarts) {
+			most_restarts = std::max(most_restarts, r);
+			all_restarts += r;
+		}
+		MESSAGE("frames " << from << ".." << from + n << ": shown " << shown_flickers << " flickers in " << shown_pixels << " pixels; truth " << truth_flickers << " in " << truth_pixels << " pixels (a quarter sampled); restarted " << all_restarts << " pixel-frames, at most " << most_restarts << " of " << RW * RH << " a frame");
+		for (const int w : { shown_worst, truth_worst }) {
+			if (w >= 0) {
+				std::ostringstream line;
+				for (size_t k = 0; k < shown_l[static_cast<size_t>(w)].size(); ++k) {
+					line << static_cast<int>(shown_l[static_cast<size_t>(w)][k]) << (truth_l[static_cast<size_t>(w)].size() > k ? "/" + std::to_string(static_cast<int>(truth_l[static_cast<size_t>(w)][k])) : "") << " ";
+				}
+				MESSAGE("pixel " << RX + (w % RW) * STEP << "," << RY + (w / RW) * STEP << " shown/truth L*: " << line.str());
+				std::ostringstream st;
+				for (const std::string &s : states[static_cast<size_t>(w)]) {
+					st << s << " ";
+				}
+				MESSAGE("its state, estimate+history (points, drift x10): " << st.str());
+			}
+		}
+	}
+	int flickers = 0;
+	const auto reverses = [](float a, float b, float c) { return (b - a) * (c - b) < 0.0f && std::fabs(b - a) > 0.3f && std::fabs(c - b) > 0.3f; };
+	for (size_t i = 0; i < ids.size(); ++i) {
+		int blinks = 0, fro = 0;
+		for (size_t f = 2; f < seen.size(); ++f) {
+			const Box &a = seen[f - 2][i], &b = seen[f - 1][i], &c = seen[f][i];
+			const bool blink = (a.body >= 0) == (c.body >= 0) && (b.body >= 0) != (a.body >= 0);
+			const bool back = a.body >= 0 && b.body >= 0 && c.body >= 0 && (reverses(a.x, b.x, c.x) || reverses(a.w, b.w, c.w) || reverses(a.y, b.y, c.y) || reverses(a.foot(), b.foot(), c.foot()));
+			if ((blink || back) && blinks + fro < 6) {
+				MESSAGE(ids[i] << " frame " << f << (blink ? " blinks" : " to and fro") << ": x " << a.x << " " << b.x << " " << c.x << ", w " << a.w << " " << b.w << " " << c.w << ", y " << a.y << " " << b.y << " " << c.y << ", foot " << a.foot() << " " << b.foot() << " " << c.foot() << ", pours " << poured[f]);
+			}
+			blinks += blink ? 1 : 0;
+			fro += back ? 1 : 0;
+		}
+		if (blinks + fro > 0) {
+			MESSAGE(ids[i] << ": " << blinks << " blinks, " << fro << " to and fro");
+		}
+		flickers += blinks + fro;
+	}
+	CHECK(flickers == 0);
 }

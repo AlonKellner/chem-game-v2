@@ -541,7 +541,7 @@ auto Ui::Impl::compose() -> void {
 	// at most), and what falls would move by half a frame's time and then by a frame and a half. Drawn where the frame's
 	// time has it, it falls as smoothly as the hand over it turns, whatever steps the lab takes.
 	const double ahead = ahead_s();
-	const float bench_foot = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
+	const float bench_foot = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) the floor: the bench's top, a plate across its bottom row, the
 	// lowest place of the lab, which everything on the bench stands on
 	thing("bench", "floor", OpticsBody::Slab, Rect{ BENCH.x, bench_foot, static_cast<float>(view.cols) * square(), BENCH.y + static_cast<float>(view.rows) * square() - bench_foot }, 0.0f, "bench_plate", nullptr, false);
@@ -1576,7 +1576,7 @@ auto Ui::Impl::compose() -> void {
 		section.item = &tubing_glass.back();
 		section.tubing = &tubing_tubes.back();
 		section.x = BENCH.x; // (where the bench's own origin stands: its left edge, its lowest row's foot)
-		section.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
+		section.y = BENCH.y + static_cast<float>(view.rows) * square() - stand_px();
 		const auto stretch = [&](double from, double to, int host) {
 			if (!(to - from > 1e-6)) {
 				return static_cast<OpticsBody *>(nullptr);

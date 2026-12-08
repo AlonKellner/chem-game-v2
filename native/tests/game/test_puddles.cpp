@@ -11,6 +11,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -71,6 +72,59 @@ void frames(lab::Ui &ui, int n) {
 }
 
 } // namespace
+
+TEST_CASE("puddles: the floor's top is the top of the bench's grid line a square up, the wall white right over it, and what stands on the floor stands on that top (Stage 265)") {
+	namespace L = lab::optics_layout;
+	auto ui = open();
+	frames(*ui, 2);
+	const lab::OpticsScene &scene = ui->optics();
+	// the plate: the slab across the bench
+	float plate_y = -1.0f, plate_h = 0.0f;
+	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
+		const float *at = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4];
+		if (at[L::FORM * 4] == 3.0f && at[L::RECT * 4 + 2] > 1000.0f) {
+			plate_y = at[L::RECT * 4 + 1];
+			plate_h = at[L::RECT * 4 + 3];
+		}
+	}
+	REQUIRE(plate_y > 0.0f);
+	// the bench's grid: its lines across, each a pixel's strip of the layout (as the view scales it)
+	std::vector<float> lines;
+	float line_h = 0.0f, top = 1e9f, under = 0.0f;
+	for (const lab::DrawCommand &c : ui->draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && c.color == 0xc4c4c4ffu && c.h > 300.0f && c.w < 0.05f * c.h) { // (its first line down, the first painted: the bench's top and foot)
+			top = c.y;
+			under = c.y + c.h;
+			break;
+		}
+	}
+	for (const lab::DrawCommand &c : ui->draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && c.color == 0xc4c4c4ffu && c.w > 300.0f && c.h < 0.05f * c.w && c.y >= top - 1e-3f && c.y + c.h <= under + 1e-3f) {
+			lines.push_back(c.y);
+			line_h = c.h;
+		}
+	}
+	REQUIRE(lines.size() > 2);
+	std::sort(lines.begin(), lines.end());
+	const float square = lines[1] - lines[0];
+	// the line a square over the bench's bottom edge (its last line's foot): the plate's top is that line's top, the
+	// plate under all of it
+	const float bottom = lines.back() + line_h, up = bottom - square - line_h;
+	MESSAGE("plate from " << plate_y << ", " << plate_h << " px high; the line a square up from " << up << " to " << up + line_h << ", the bench's bottom " << bottom);
+	CHECK(plate_y == doctest::Approx(up).epsilon(1e-6));
+	CHECK(plate_y + plate_h == doctest::Approx(bottom).epsilon(1e-6));
+	// a beaker two squares up stands on its line's top, as the floor does (its glass's foot, the body's box's)
+	const int a = lab::optics_body(scene, "a");
+	REQUIRE(a >= 0);
+	const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + a * L::BODY_VECS + L::RECT) * 4];
+	const float foot = rect[1] + rect[3];
+	float nearest = 1e9f;
+	for (const float y : lines) {
+		nearest = std::fabs(foot - y) < std::fabs(nearest) ? foot - y : nearest;
+	}
+	MESSAGE("a's foot " << foot << ", " << nearest << " px under the nearest line's top");
+	CHECK(std::fabs(nearest) < 1e-3f);
+}
 
 TEST_CASE("puddles: a beaker on the bench filled past its brim runs down its outside into one puddle of its own on the floor at its foot, as thick as water's puddle, holding all that ran over (Stage 265)") {
 	auto ui = open();

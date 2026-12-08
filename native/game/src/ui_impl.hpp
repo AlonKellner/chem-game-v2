@@ -1532,6 +1532,12 @@ struct Ui::Impl {
 	// a vessel's foot above its footprint's floor: the floor's plate, a square at half scale (Stage 265: the user's,
 	// "one grid square above" the bench's bottom; 34 before); with a burner under it, 40 + 94
 	static constexpr float STAND = 40;
+	// (Stage 265, the user: "the background white directly on the floor's edge") the bench's grid line, a pixel's strip
+	// over each square's edge (ui_paint.cpp `ruled`): the floor's top, and so every foot, stands on the line's top, the
+	// line under the plate, not over it
+	static constexpr float LINE_PX = 1;
+	// a foot's height over its footprint's bottom edge, in the screen's pixels
+	float stand_px(float lift = STAND) const { return lift * px_scale() + LINE_PX; }
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
@@ -1916,7 +1922,7 @@ struct Ui::Impl {
 	std::optional<Rect> tubing_button() const { return drawn_box(DRAWN_KINDS); }
 	// (Stage 134: at the bench's scale, as everything drawn on it)
 	float bench_px_x(double cm) const { return BENCH.x + static_cast<float>(cm) * glass_px_per_cm(); }
-	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale() - static_cast<float>(cm) * glass_px_per_cm(); }
+	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - stand_px() - static_cast<float>(cm) * glass_px_per_cm(); }
 	double bench_cm_x(float at) const { return static_cast<double>(at - BENCH.x) / glass_px_per_cm(); }
 	// (Stage 208) the lab's seconds the frame's clock is past its last step's (below 0: before it)
 	double ahead_s() const { return paused || owed_speed != clock_speed() ? 0.0 : owed / TICKS_PER_SECOND; }
@@ -1924,7 +1930,7 @@ struct Ui::Impl {
 	// has run since
 	double head_now(const ItemView &v) const { return v.head_cm + v.head_cm_ml * v.pours_ml_s * ahead_s(); }
 	double pours_now(const ItemView &v) const { return std::max(v.pours_ml_s + v.pours_ml_s_ml * v.pours_ml_s * ahead_s(), 0.0); }
-	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale() - at) / glass_px_per_cm(); }
+	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - stand_px() - at) / glass_px_per_cm(); }
 	// the vessel on the bench whose hollow holds a place (-1: none), and that vessel's brim's height
 	int vessel_holding(double x, double z, double *brim = nullptr) const;
 	// a point of the screen as a point of a tubing: on the lattice of half squares; in a vessel, at the height it is
