@@ -209,6 +209,9 @@ def versioned(scratch, n):
     nothing committed), not the conductor's end: it stopped every stage's train once (2026-12-08, Stage 299's)."""
     path, spec_path = os.path.join(scratch, "CHANGELOG.md"), os.path.join(scratch, "GAME_SPEC.md")
     changelog, spec = open(path, encoding="utf-8").read(), open(spec_path, encoding="utf-8").read()
+    changelog, settled = L.settled_changelog(changelog, n)  # (Stage 306) a merge's copies and placing settled, said
+    for note in settled:
+        log(f"Stage {n}: CHANGELOG.md settled: {note}")
     errors = L.versioning_errors(changelog, spec, n)
     if errors:
         return None, errors
@@ -770,11 +773,13 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "scratch"))
         open(os.path.join(d, "scratch", "CHANGELOG.md"), "w").write(
-            "# h\n\n## 0.303.0 (2026-12-08, Stage 303; g)\n\n- b\n\n## Unreleased (2026-12-08, Stage 299; t)\n\n- a\n")
-        open(os.path.join(d, "scratch", "GAME_SPEC.md"), "w").write("# s\n\nVersion 0.303.0\n")
-        version, refused = versioned(os.path.join(d, "scratch"), 299)
-        assert version is None and refused and "newest entry" in refused[0], (version, refused)
-        assert "## Unreleased (2026-12-08, Stage 299" in open(os.path.join(d, "scratch", "CHANGELOG.md")).read()
+            "# h\n\n## Unreleased (2026-12-08, Stage 297; k)\n\n- k\n\n## 0.303.1 (2026-12-08, Stage 299; t)\n\n- a\n\n"
+            "## Unreleased (2026-12-08, Stage 299; t)\n\n- a, edited after 297 merged it\n")
+        open(os.path.join(d, "scratch", "GAME_SPEC.md"), "w").write("# s\n\nVersion 0.303.1\n")
+        # (Stage 306: a copy, or the stage's own entry put low, is settled; a second entry not a copy is refused)
+        version, refused = versioned(os.path.join(d, "scratch"), 297)
+        assert version is None and refused and any("Stage 299" in r for r in refused), (version, refused)
+        assert "## Unreleased (2026-12-08, Stage 297" in open(os.path.join(d, "scratch", "CHANGELOG.md")).read()
         saved_dir, saved_once, saved_retry = os.environ.get("LAND_STATE_DIR"), globals()["conduct_once"], globals()["STOP_RETRY_S"]
         os.environ["LAND_STATE_DIR"] = d
         try:
