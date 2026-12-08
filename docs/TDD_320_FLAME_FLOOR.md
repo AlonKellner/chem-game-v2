@@ -85,6 +85,16 @@ T-LIQ-11, R-LIQ-12 (the user, 2026-12-08: "a flame spreading under a vessel's fl
 - **On the screen** (`test_view.cpp`): a Bunsen wide open, alone, is 67.5 px high at 1x; under a beaker on its gauze
   it is 50 px (a share of 0.74, between the 0.85 and the 0.65 floors), its top at the beaker's bottom, and wider.
 
+- **On the GPU** (`data/plays/floor.json`, `make pass-cost`; frames 7.8 ms at the mean, as before). Under a beaker on
+  its gauze the flame stops at the gauze, where before it passed on behind the beaker. It spreads little there. The
+  gauze stands at 0.74 of a wide-open flame's free box, and the flame's burning sheet (its stoichiometric height,
+  50 mm against the gauze's 55) only just reaches it: what meets the floor is mostly hot products, which do not glow.
+  At 0.3 open the yellow tip narrows to the gauze. The spread is plain only at floors under half the free flame (the
+  generator's preview), lower than a tripod puts one. A crucible on its triangle (`data/plays/crucible.json`) is the
+  same. A laboratory Bunsen commonly burns two to four times this one's 600 mL/min (roughly 1 to 1.5 kW, from general knowledge, not a sourced figure, against this burner's 0.4),
+  and its taller flame spreads under a gauze. The burner's gas and its heat are Stage 313's and the kernel's, so they
+  are left as they are (Open).
+
 ## Open
 
 - **A narrow floor.** The floor is as wide as the flame spreads. A crucible's bottom is narrower than a floored
@@ -94,6 +104,9 @@ T-LIQ-11, R-LIQ-12 (the user, 2026-12-08: "a flame spreading under a vessel's fl
   less. The floor's temperature is not a parameter.
 - **A gauze passes some flame.** A real wire gauze is a mesh, and a strong flame shows a little above it. Here the
   gauze is solid.
+- **A Bunsen as strong as a real one.** This one burns 600 mL/min of methane (Stage 313's design; its heat in the
+  kernel some 0.4 kW). A laboratory Bunsen burns two to four times that, and its taller flame spreads under a gauze
+  where this one only reaches it. A stronger burner changes its heat, a behaviour change for the user to choose.
 - **The spirit burner** has no floors. Its flame (1 to 3 cm) is short of a tripod's gauze. Something set low over it
   cuts its box as before (`flame_open`).
 
