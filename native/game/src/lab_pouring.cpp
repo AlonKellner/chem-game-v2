@@ -510,11 +510,12 @@ auto Lab::Impl::air_lands() -> void {
 			continue;
 		}
 		// its tip or its lip is at nothing now: what of it is aloft lands where it was going (that vessel gone: on the
-		// tray, where what is spilled lies)
+		// floor under it, in the puddle there: Stage 265)
 		int under = x.lands_into;
 		if (x.lands.index >= 0 && !world().edges()[static_cast<size_t>(x.lands.index)].open) {
 			x.lands = EdgeId{};
-			if (!x.aloft.empty() && world().spill().index >= 0 && world().connect_drain(x.aloft_cell, world().spill(), &x.lands) != Refusal::None) {
+			const double at_cm = x.col >= 0 ? item_x_cm(x) : 0.5 * static_cast<double>(cols) * glass::square_cm();
+			if (!x.aloft.empty() && world().connect_drain(x.aloft_cell, puddle_at(at_cm), &x.lands) != Refusal::None) {
 				x.lands = EdgeId{};
 			}
 			under = -1;
@@ -683,7 +684,7 @@ double Lab::pour_starts(const std::string &id) const {
 	return -1.0;
 }
 
-auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g) const -> ByHand {
+auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g, double less_ml) const -> ByHand {
 	ByHand p;
 	p.turn = x.tilt * contents::full_tilt(g, 1);
 	const Fill held = fill(x);
@@ -700,7 +701,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g) const -> ByHand {
 		return head > p.hold_cm;
 	};
 	const double condensed = held.condensed * 1e6, solid = solid_m3(x) * 1e6, share = suspended(x);
-	const double sediment = (1.0 - share) * solid, mixture = std::max(condensed - sediment, 0.0);
+	const double sediment = (1.0 - share) * solid, mixture = std::max(condensed - sediment - less_ml, 0.0);
 	if (!(sediment > 0.0) && !(x.swirl > 0.0)) {
 		// liquid alone, at rest: from the vessel's table at this turn (Stage 33; contents::plain_pour), so that a
 		// step's cost is a lookup and a frame's does not grow with the clock's speed

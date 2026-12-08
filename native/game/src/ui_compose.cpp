@@ -540,7 +540,7 @@ auto Ui::Impl::compose() -> void {
 	// whole (Stage 117), so its clock runs ahead of the frame's or behind it by what the frame owes it (a step's length
 	// at most), and what falls would move by half a frame's time and then by a frame and a half. Drawn where the frame's
 	// time has it, it falls as smoothly as the hand over it turns, whatever steps the lab takes.
-	const double ahead = paused || owed_speed != clock_speed() ? 0.0 : owed / TICKS_PER_SECOND;
+	const double ahead = ahead_s();
 	const float bench_foot = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
 	// (Stage 265, GAME_SPEC §11 The floor and its puddles) the floor: the bench's top, a plate across its bottom row, the
 	// lowest place of the lab, which everything on the bench stands on
@@ -582,6 +582,78 @@ auto Ui::Impl::compose() -> void {
 		ball.apart = true;
 		bodies.push_back(ball);
 	};
+	// (Stage 265, GAME_SPEC §11 The floor and its puddles) Each puddle a pancake on the plate at its true size: as long
+	// and as deep as its round, as thick as its liquid's puddle, of its own matter. A merge of the last half second is
+	// drawn in place of the puddle it made: the two it was made of, each going over from its own place, size and matter
+	// to the merged one's (its concentrations, so its colour), in a closed form of the time since (smoothstep: no
+	// jolt at either end); at its end, one puddle. Of several merges into one puddle in flight, the newest.
+	{
+		std::vector<const LabView::MergeView *> merging(view.puddles.size(), nullptr);
+		for (const LabView::MergeView &m : view.merges) {
+			if (m.into >= 0 && static_cast<size_t>(m.into) < merging.size() && (merging[static_cast<size_t>(m.into)] == nullptr || m.since_s < merging[static_cast<size_t>(m.into)]->since_s)) {
+				merging[static_cast<size_t>(m.into)] = &m;
+			}
+		}
+		// a puddle's body: its matter as a vessel's, its pancake as a blob on the floor
+		const auto pancake = [&](const LabView::PuddleView &p, const std::string &id, const LayerView &made) {
+			ItemView v;
+			v.id = id;
+			v.celsius = made.celsius;
+			v.liquid_ml = made.liquid_ml;
+			blob(v, id, p.x_cm, 0.5 * p.thick_cm, 1.0, 0.0, p.radius_cm, p.radius_cm, 0.5 * p.thick_cm, 0, &made);
+		};
+		// a puddle on its way from `was` to `is`, `u` of the way: its place and size, and its matter's concentrations
+		const auto between = [](const LabView::PuddleView &was, const LabView::PuddleView &is, double u) {
+			LabView::PuddleView out = was;
+			out.x_cm = was.x_cm + u * (is.x_cm - was.x_cm);
+			out.radius_cm = was.radius_cm + u * (is.radius_cm - was.radius_cm);
+			out.thick_cm = was.thick_cm + u * (is.thick_cm - was.thick_cm);
+			const double ml = was.made.liquid_ml + u * (is.made.liquid_ml - was.made.liquid_ml);
+			out.made.liquid_ml = ml;
+			out.made.celsius = was.made.celsius + u * (is.made.celsius - was.made.celsius);
+			out.made.contents.clear();
+			const auto add = [&](const LayerView &of, double share) {
+				if (!(of.liquid_ml > 0.0) || !(share > 0.0)) {
+					return;
+				}
+				for (const SubstanceView &s : of.contents) {
+					const double k = share * ml / of.liquid_ml; // (its concentration, times the drawn volume)
+					auto same = std::find_if(out.made.contents.begin(), out.made.contents.end(), [&](const SubstanceView &t) { return t.species == s.species && t.phase == s.phase; });
+					if (same == out.made.contents.end()) {
+						SubstanceView t = s;
+						t.mol = t.g = t.ml = 0.0;
+						t.particles = 0;
+						out.made.contents.push_back(t);
+						same = out.made.contents.end() - 1;
+					}
+					same->mol += k * s.mol;
+					same->g += k * s.g;
+					same->ml += k * s.ml;
+				}
+			};
+			add(was.made, 1.0 - u);
+			add(is.made, u);
+			return out;
+		};
+		for (size_t k = 0; k < view.puddles.size(); ++k) {
+			const LabView::PuddleView &p = view.puddles[k];
+			const LabView::MergeView *m = merging[k];
+			if (m == nullptr) {
+				pancake(p, p.id, p.made);
+				continue;
+			}
+			// the one kept goes over to the merged puddle; the one gone slides into it, to nothing at its centre
+			const double t = std::clamp((m->since_s + ahead) / 0.5, 0.0, 1.0), u = t * t * (3.0 - 2.0 * t);
+			const LabView::PuddleView kept = between(m->kept, p, u);
+			pancake(kept, p.id, kept.made);
+			LabView::PuddleView into = p;
+			into.radius_cm = 0.0;
+			const LabView::PuddleView gone = between(m->gone, into, u);
+			if (gone.radius_cm * ppc > 0.5) {
+				pancake(gone, p.id + "~merging", gone.made);
+			}
+		}
+	}
 	// A stream's stretch: its path's shape from `begins` to `ends` along it (cm), in its form. (Stage 208) Of `made`'s
 	// liquid; or, given `along` (what it is made of from where it leaves on, each to where along its path, cm), each of
 	// those a band of its own liquid along it, as a tube's slugs are
@@ -904,7 +976,7 @@ auto Ui::Impl::compose() -> void {
 				--first;
 			}
 			const bool leaves_still = a.open && (at_lip || at_tip);
-			const stream::Exit run = !leaves_still ? exit_of(a) : lip ? stream::lip(*made, side, v.turn, v.head_cm, v.pours_ml_s) : stream::tip(tip_bore, v.inverted ? v.pours_ml_s : v.drains_ml_s);
+			const stream::Exit run = !leaves_still ? exit_of(a) : lip ? stream::lip(*made, side, v.turn, head_now(v), pours_now(v)) : stream::tip(tip_bore, v.inverted ? v.pours_ml_s : v.drains_ml_s);
 			// (leaving still: from the lip where it is now)
 			const float run_row = leaves_still ? row_at(lip ? v.turn : 0.0) : exit_row;
 			const double run_under = static_cast<double>(land - run_row) / ppc;
@@ -914,7 +986,7 @@ auto Ui::Impl::compose() -> void {
 			const ItemView::Aloft &oldest = v.aloft[first];
 			const double front = drawn_along(exit_of(oldest), run, run_under, front_s(oldest), oldest.falls_s, -1.0);
 			// its length before it breaks: a lip's from its shoulder's foot, by the thread it is there; a tip's from its tip
-			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip || v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
+			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip ? pours_now(v) : v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
 			const double foot = stream::foot(run), foot_cm_s = std::sqrt(2.0 * contents::GRAVITY * (run.head + stream::foot_fallen(run)));
 			const double thread = 2.0 * std::sqrt(run.a0 * run.b0 / std::sqrt(1.0 + stream::foot_fallen(run) / run.head));
 			const double breaks = foot + (lip ? breaks_of(v, thread, foot_cm_s) : v.breaks_cm > 0.0 && leaves_still ? v.breaks_cm : breaks_of(v, 2.0 * run.b0, stream::leaves_cm_s(run)));

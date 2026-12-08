@@ -330,6 +330,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			// this but by what the lab has aloft)
 			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : item.drips_m3_s > 0.0 ? 0.0 : p.runs_ml_s;
 			v.pours_solid_ml_s = item.pour_left_m3 >= 0.0 ? 0.0 : p.solids * 1e6;
+			// (Stage 265) as it would be a step's run on: its head's and its rate's change a mL poured, for the frame's time
+			if (item.pour_left_m3 < 0.0 && !(item.drips_m3_s > 0.0) && p.runs_ml_s > 0.0) {
+				const double next = std::max(p.runs_ml_s * sim->step_seconds(), 1e-3);
+				const ByHand on = by_hand(item, *g, next);
+				v.head_cm_ml = (on.head_cm - p.head_cm) / next;
+				v.pours_ml_s_ml = (on.runs_ml_s - p.runs_ml_s) / next;
+			}
 		}
 	}
 	v.stirred = item.stirred;
@@ -1087,6 +1094,68 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 	}
 	mid_step = true;
 	return true;
+}
+
+// (Stage 265, GAME_SPEC §11 The floor and its puddles) each puddle that holds anything, its shape and what it is made
+// of; each merge the screen draws still, its two as they were (their shapes of what each held, of the liquid they are
+// now; what each was made of, at the temperature they are now)
+auto Lab::Impl::puddle_views(LabView &out) const -> void {
+	const int64_t now = world().ticks();
+	const auto view_of = [&](const Puddle &p) {
+		LabView::PuddleView v;
+		v.id = world().cell_name(p.cell);
+		v.x_cm = p.x_cm;
+		v.made = cell_layer(p.cell);
+		puddle_shape(p.cell, liquid_m3(p.cell) * 1e6, v.radius_cm, v.thick_cm);
+		return v;
+	};
+	std::vector<int> shown(puddles.size(), -1);
+	for (size_t k = 0; k < puddles.size(); ++k) {
+		const Puddle &p = puddles[k];
+		if (p.used && liquid_m3(p.cell) > 0.0) {
+			shown[k] = static_cast<int>(out.puddles.size());
+			out.puddles.push_back(view_of(p));
+		}
+	}
+	static const char PHASE[] = { 's', 'l', 'g', 'a' };
+	for (const PuddleMerge &m : merges) {
+		if (m.into < 0 || static_cast<size_t>(m.into) >= puddles.size() || shown[static_cast<size_t>(m.into)] < 0) {
+			continue;
+		}
+		const LabView::PuddleView &now_is = out.puddles[static_cast<size_t>(shown[static_cast<size_t>(m.into)])];
+		const CellId cell = puddles[static_cast<size_t>(m.into)].cell;
+		const double t = kelvin(cell);
+		LabView::MergeView v;
+		v.into = shown[static_cast<size_t>(m.into)];
+		v.since_s = static_cast<double>(now - m.at) / TICKS_PER_SECOND;
+		const auto was = [&](double x_cm, double ml, const std::vector<Air::Aloft::Part> &of) {
+			LabView::PuddleView p;
+			p.id = now_is.id;
+			p.x_cm = x_cm;
+			puddle_shape(cell, ml, p.radius_cm, p.thick_cm);
+			p.made.liquid_ml = ml;
+			p.made.celsius = now_is.made.celsius;
+			for (const Air::Aloft::Part &part : of) {
+				const SpeciesId id = table().find(part.species);
+				if (id.index < 0) {
+					continue;
+				}
+				const SpeciesDef &def = table().species(id);
+				SubstanceView row;
+				row.species = part.species;
+				row.formula = chem::written(def.formula);
+				row.phase = PHASE[static_cast<int>(def.phase)];
+				row.mol = part.mol;
+				row.g = part.mol * static_cast<double>(table().molar_mass_ug(id)) * 1e-6;
+				row.ml = part.mol * molar_volume_at(table(), def, t > 0.0 ? t : T0) * 1e6;
+				p.made.contents.push_back(row);
+			}
+			return p;
+		};
+		v.kept = was(m.kept_cm, m.kept_ml, m.kept_made);
+		v.gone = was(m.gone_cm, m.gone_ml, m.gone_made);
+		out.merges.push_back(std::move(v));
+	}
 }
 
 } // namespace lab

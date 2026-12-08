@@ -27,15 +27,19 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		}
 		if (x.kind == Kind::Tray) {
 			// all it holds, its gas too: what condenses or boils in it is no spill (Stage 28: a burst's hot water)
+			// (Stage 265: and every puddle's, what is on the floor; `tray_g` is all of it, its key kept)
 			double held = 0.0;
 			for (size_t k = 0; k < species; ++k) {
 				const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(k) });
 				held += !def.wall ? grams(x.cell, SpeciesId{ static_cast<int32_t>(k) }) : 0.0;
+				for (const Puddle &p : puddles) {
+					held += p.used && !def.wall ? grams(p.cell, SpeciesId{ static_cast<int32_t>(k) }) : 0.0;
+				}
 			}
 			// (Stage 264: what runs down a vessel's outside to it is told once, as it runs over: lab_brim.cpp)
 			const bool coats = std::any_of(items.begin(), items.end(), [](const Item &y) { return y.coat.index >= 0 && (!y.coat_runs.empty() || !y.foot.aloft.empty()); });
 			if (!quiet && !coats && held > tray_g + 0.01) {
-				note(Notice::Warning, "tray", text_of("%.2f g spilled into the tray: a vessel overflowed, or broke", held - tray_g));
+				note(Notice::Warning, "tray", text_of("%.2f g spilled onto the floor: a vessel overflowed, or broke", held - tray_g));
 			}
 			tray_g = held;
 			continue;
@@ -441,6 +445,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		}
 	}
 	follow_coats(); // (Stage 264) what ran over a brim in the step, on its wall
+	follow_puddles(); // (Stage 265) what came to the floor: puddles that touch, one
 	if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
 		return false;
 	}
@@ -556,9 +561,11 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	for (size_t s = 0; s < cell.amount.size(); ++s) {
 		walled = walled || (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).wall);
 	}
+	// (Stage 265) the rest onto the floor under it, into the puddle there (off the bench: the tray's)
 	const int tray_at = find("tray");
+	const CellId onto = rest.empty() ? CellId{} : v.col >= 0 ? puddle_at(item_x_cm(v)) : tray_at >= 0 ? items[static_cast<size_t>(tray_at)].cell : CellId{};
 	EdgeId spill;
-	const bool spills = !rest.empty() && tray_at >= 0 && world().connect(v.cell, items[static_cast<size_t>(tray_at)].cell, HANDLED, &spill) == Refusal::None;
+	const bool spills = onto.index >= 0 && world().connect(v.cell, onto, HANDLED, &spill) == Refusal::None;
 	if (!gas.empty()) {
 		const Energy e = !walled && !spills ? Energy{ world().snapshot_cell(v.cell).energy } : enthalpy_carried(table(), gas, t);
 		world().transfer(v.mouth, v.cell, gas, e);
@@ -575,7 +582,7 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	to_storage(v);
 	v.col = v.row = -1;
 	events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "burst", v.id });
-	note(Notice::Danger, v.id, v.id + text_of(" burst at %.0f kPa", kpa) + text_of(" (%.0f C): its contents went into the room and the tray", kelvin_before - 273.15));
+	note(Notice::Danger, v.id, v.id + text_of(" burst at %.0f kPa", kpa) + text_of(" (%.0f C): its contents went into the room and onto the floor", kelvin_before - 273.15));
 }
 
 auto Lab::Impl::burst_balloons() -> void {

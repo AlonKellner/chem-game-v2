@@ -59,12 +59,25 @@ double dish_hold() {
 	return lab::surface::brim(water, g->outside.back().b.r).volume;
 }
 
+// (Stage 265) what is on the floor: the tray's, and each puddle's
+double on_floor(const lab::Lab &lab) {
+	const lab::LabView view = lab.view();
+	double ml = 0.0;
+	for (const lab::ItemView &v : view.items) {
+		ml += v.kind == "tray" ? v.liquid_ml : 0.0;
+	}
+	for (const lab::LabView::PuddleView &p : view.puddles) {
+		ml += p.made.liquid_ml;
+	}
+	return ml;
+}
+
 double water_everywhere(const lab::Lab &lab) {
 	double ml = 0.0;
 	for (const lab::ItemView &v : lab.view().items) {
-		ml += v.liquid_ml;
+		ml += v.kind == "tray" ? 0.0 : v.liquid_ml;
 	}
-	return ml;
+	return ml + on_floor(lab);
 }
 
 } // namespace
@@ -72,7 +85,7 @@ double water_everywhere(const lab::Lab &lab) {
 TEST_CASE("over the brim: a dish filled past its brim holds its tension's bulge over it, and the rest runs down its outside onto the bench (Stage 264)") {
 	auto ui = open("data/benches/specific_heat.json");
 	ui->frame(1.0 / 60.0);
-	const double before = item(ui->lab(), "tray").liquid_ml;
+	const double before = on_floor(ui->lab());
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 100})");
 	const double cap = dish_capacity(), hold = dish_hold();
 	const double just = item(ui->lab(), "dish").condensed_ml;
@@ -83,7 +96,7 @@ TEST_CASE("over the brim: a dish filled past its brim holds its tension's bulge 
 		ui->frame(1.0 / 60.0);
 	}
 	// (its fill counts its glass, which is in its cell: 30 g, 11 mL; its water alone is what was poured less the tray's)
-	const double tray = item(ui->lab(), "tray").liquid_ml - before, dish = item(ui->lab(), "dish").liquid_ml;
+	const double tray = on_floor(ui->lab()) - before, dish = item(ui->lab(), "dish").liquid_ml;
 	MESSAGE("ten seconds on: the dish " << dish << " mL of water, the tray " << tray << " mL more");
 	CHECK(item(ui->lab(), "dish").condensed_ml == doctest::Approx(just).epsilon(1e-3));
 	CHECK(tray + dish == doctest::Approx(100.0).epsilon(2e-3)); // (its water's volume at the tray's temperature and the dish's)
@@ -93,12 +106,12 @@ TEST_CASE("over the brim: a dish stood in a bath and filled past its brim runs i
 	auto ui = open("data/benches/specific_heat.json");
 	must(*ui, R"({"do": "stand", "item": "dish", "in": "bath"})");
 	ui->frame(1.0 / 60.0);
-	const double tray0 = item(ui->lab(), "tray").liquid_ml, bath0 = item(ui->lab(), "bath").liquid_ml;
+	const double tray0 = on_floor(ui->lab()), bath0 = item(ui->lab(), "bath").liquid_ml;
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 90})");
 	for (int f = 0; f < 60 * 10; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
-	const double dish = item(ui->lab(), "dish").liquid_ml, bath = item(ui->lab(), "bath").liquid_ml - bath0, tray = item(ui->lab(), "tray").liquid_ml - tray0;
+	const double dish = item(ui->lab(), "dish").liquid_ml, bath = item(ui->lab(), "bath").liquid_ml - bath0, tray = on_floor(ui->lab()) - tray0;
 	MESSAGE("the dish " << dish << " mL, the bath " << bath << " mL more, the tray " << tray);
 	CHECK(item(ui->lab(), "dish").condensed_ml > dish_capacity());
 	CHECK(bath > 10.0);
@@ -110,7 +123,7 @@ TEST_CASE("over the brim: a dish held up over a burner and filled past its brim 
 	auto ui = open("data/benches/specific_heat.json");
 	must(*ui, R"({"do": "heat", "burner": "burner", "vessel": "dish"})");
 	ui->frame(1.0 / 60.0);
-	const double tray0 = item(ui->lab(), "tray").liquid_ml, all0 = water_everywhere(ui->lab());
+	const double tray0 = on_floor(ui->lab()), all0 = water_everywhere(ui->lab());
 	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 80})");
 	// (drawn: what leaves its foot falls from it, a stream or drops)
 	int streams = 0, drops = 0;
@@ -120,7 +133,7 @@ TEST_CASE("over the brim: a dish held up over a burner and filled past its brim 
 		streams += lab::optics_body(scene, "dish~footstream0") >= 0 ? 1 : 0;
 		drops += lab::optics_body(scene, "dish~footdrop1") >= 0 ? 1 : 0;
 	}
-	const double dish = item(ui->lab(), "dish").liquid_ml, tray = item(ui->lab(), "tray").liquid_ml - tray0;
+	const double dish = item(ui->lab(), "dish").liquid_ml, tray = on_floor(ui->lab()) - tray0;
 	MESSAGE("held up: the dish " << dish << " mL, the tray " << tray << " mL more; a stream from its foot drawn " << streams << " frames, a drop " << drops);
 	CHECK(streams + drops > 10);
 	CHECK(tray > 10.0);
@@ -334,7 +347,7 @@ TEST_CASE("over the brim: a full dish dripped into lets what comes over go a dro
 	water.viscosity = 1.0e-3;
 	const double neck = 100.0 * std::sqrt(water.tension / (water.density * 9.80665));
 	const double drop = lab::drops::drop_cm3(water, lab::drops::rim_cm(water, neck));
-	const double tray0 = item(ui->lab(), "tray").liquid_ml;
+	const double tray0 = on_floor(ui->lab());
 	int beads = 0, drawn_beads = 0, drawn_hangs = 0;
 	double falls = -1.0, most_hang = 0.0, poured = 0.0;
 	const double cold0 = item(ui->lab(), "cold").liquid_ml;
@@ -362,7 +375,7 @@ TEST_CASE("over the brim: a full dish dripped into lets what comes over go a dro
 		drawn_hangs += lab::optics_body(scene, "dish~hangs") >= 0 ? 1 : 0;
 	}
 	poured = cold0 - item(ui->lab(), "cold").liquid_ml;
-	const double tray = item(ui->lab(), "tray").liquid_ml - tray0;
+	const double tray = on_floor(ui->lab()) - tray0;
 	MESSAGE("water's drop at a brim " << drop << " mL; dripped " << poured << " mL in 8 s, the tray " << tray << " mL more; beads seen " << beads << " (frames x beads), each down the wall in " << falls << " s; drawn on " << drawn_beads << " frames, hanging drawn on " << drawn_hangs << ", the most hanging " << most_hang << " mL");
 	CHECK(poured > 1.0);
 	CHECK(beads > 10);
@@ -609,4 +622,78 @@ TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and s
 	CHECK(lengths >= 2); // (the rate moved on and new lengths began)
 	CHECK(most_x < 1.25f);
 	CHECK(most_w < 1.25f);
+}
+
+// (Stage 265, the user after 264: "the rivulet can still flicker, especially when the incoming flow is high". Found: a
+// vessel poured by hand was drawn at the frame's turn against its step's volume, its head and rate rising frame by frame
+// until the step drained them back; with frames that do not fall on the steps (a fast screen, uneven), its stream and
+// its own place went to and fro, a step's drain the more the faster it poured)
+TEST_CASE("over the brim: a beaker poured by hand at 35 to 45 mL/s into a small dish, on a fast screen's uneven frames: its stream, its own place and the dish's rivulet never go to and fro, and the rivulet runs from the brim to the bench (Stage 265)") {
+	auto ui = open("data/benches/specific_heat.json");
+	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 55})");
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const Box dish = box(ui->optics(), "dish");
+	REQUIRE(dish.body >= 0);
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:warm", x, y));
+	REQUIRE(ui->locate("item:dish", tx, ty));
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(tx, ty, true);
+	// each frame: how many lengths are drawn, and the longest's box; the hand's stream's; the dish's own; the pourer's
+	struct Seen {
+		int lengths = 0;
+		Box coat, stream, dish, pourer;
+		bool pours = false;
+	};
+	std::vector<Seen> seen;
+	for (int f = 0; f < 900; ++f) {
+		ui->frame((f % 3 == 0 ? 1.4 : 0.8) / 144.0); // (a fast screen, its frames uneven)
+		const lab::OpticsScene &scene = ui->optics();
+		Seen s;
+		s.pours = item(ui->lab(), "warm").pours_ml_s > 1.0;
+		for (int k = 0; k < 4; ++k) {
+			const Box b = box(scene, "dish~coat" + std::to_string(k));
+			if (b.body >= 0) {
+				s.coat = b.h > s.coat.h ? b : s.coat;
+				++s.lengths;
+			}
+		}
+		s.stream = box(scene, "warm~stream");
+		s.dish = box(scene, "dish");
+		s.pourer = box(scene, "warm");
+		seen.push_back(s);
+	}
+	// (a flicker: a value that goes one way a frame and back the next; the lengths drawn changing to and fro)
+	int over = 0, whole = 0, to_and_fro = 0, lengths_changed = 0;
+	float most_x = 0.0f, most_w = 0.0f, most_top = 0.0f;
+	const auto reverses = [](float a, float b, float c) { return (b - a) * (c - b) < 0.0f && std::fabs(b - a) > 0.1f && std::fabs(c - b) > 0.1f; };
+	for (size_t f = 2; f < seen.size(); ++f) {
+		const Seen &a = seen[f - 2], &b = seen[f - 1], &c = seen[f];
+		if (!c.pours || c.coat.body < 0 || b.coat.body < 0 || a.coat.body < 0) {
+			continue;
+		}
+		++over;
+		whole += c.coat.y < dish.y + 3.0f && c.coat.foot() > dish.foot() - 3.0f ? 1 : 0;
+		lengths_changed += c.lengths != b.lengths ? 1 : 0;
+		const bool fro = reverses(a.coat.x, b.coat.x, c.coat.x) || reverses(a.coat.w, b.coat.w, c.coat.w) || reverses(a.coat.y, b.coat.y, c.coat.y) || reverses(a.stream.x, b.stream.x, c.stream.x) || reverses(a.stream.w, b.stream.w, c.stream.w) || reverses(a.dish.y, b.dish.y, c.dish.y) ||
+			reverses(a.pourer.x, b.pourer.x, c.pourer.x) || reverses(a.pourer.y, b.pourer.y, c.pourer.y);
+		if (fro) {
+			++to_and_fro;
+			MESSAGE("frame " << f << ": " << c.lengths << " lengths; coat x " << a.coat.x << " " << b.coat.x << " " << c.coat.x << ", w " << a.coat.w << " " << b.coat.w << " " << c.coat.w << ", top " << a.coat.y << " " << b.coat.y << " " << c.coat.y << "; stream x " << a.stream.x << " " << b.stream.x << " " << c.stream.x << " w " << a.stream.w << " " << b.stream.w << " " << c.stream.w << "; dish top " << a.dish.y << " " << b.dish.y << " " << c.dish.y);
+		}
+		most_x = std::max(most_x, std::fabs(c.coat.x - b.coat.x));
+		most_w = std::max(most_w, std::fabs(c.coat.w - b.coat.w));
+		most_top = std::max(most_top, std::fabs(c.coat.y - b.coat.y));
+	}
+	MESSAGE("poured over " << over << " frames, the rivulet whole " << whole << ", its lengths drawn changing " << lengths_changed << " times; at most a frame: x " << most_x << ", w " << most_w << ", top " << most_top << " px; " << to_and_fro << " to and fro");
+	CHECK(over > 300);
+	CHECK(whole > 0.95 * over); // (from the brim to the bench, but while its front first runs down)
+	CHECK(to_and_fro == 0);
 }

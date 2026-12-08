@@ -1914,6 +1914,12 @@ struct Ui::Impl {
 	float bench_px_x(double cm) const { return BENCH.x + static_cast<float>(cm) * glass_px_per_cm(); }
 	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale() - static_cast<float>(cm) * glass_px_per_cm(); }
 	double bench_cm_x(float at) const { return static_cast<double>(at - BENCH.x) / glass_px_per_cm(); }
+	// (Stage 208) the lab's seconds the frame's clock is past its last step's (below 0: before it)
+	double ahead_s() const { return paused || owed_speed != clock_speed() ? 0.0 : owed / TICKS_PER_SECOND; }
+	// (Stage 265) a vessel poured by hand at the frame's time: its head over its lip and what runs, the step's less what
+	// has run since
+	double head_now(const ItemView &v) const { return v.head_cm + v.head_cm_ml * v.pours_ml_s * ahead_s(); }
+	double pours_now(const ItemView &v) const { return std::max(v.pours_ml_s + v.pours_ml_s_ml * v.pours_ml_s * ahead_s(), 0.0); }
 	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale() - at) / glass_px_per_cm(); }
 	// the vessel on the bench whose hollow holds a place (-1: none), and that vessel's brim's height
 	int vessel_holding(double x, double z, double *brim = nullptr) const;

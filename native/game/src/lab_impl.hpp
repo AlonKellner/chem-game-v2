@@ -1043,7 +1043,8 @@ struct Lab::Impl {
 		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
 		double hold_cm = 0.0; // (Stage 172) what its lip holds back now: nothing once it runs
 	};
-	ByHand by_hand(const Item &x, const glass::Vessel &g) const;
+	// (Stage 265: `less_ml`, as it would be with that much less of its mixture)
+	ByHand by_hand(const Item &x, const glass::Vessel &g, double less_ml = 0.0) const;
 	// (Stage 172) what a vessel's dry lip holds back, cm: a puddle's thickness of its liquid as it is
 	double lip_hold_cm(const Item &x) const;
 	// (Stage 174, GAME_SPEC §11 Drops and The air between) What a tip or a lip lets go this step, and what of all it
@@ -1072,6 +1073,7 @@ struct Lab::Impl {
 		CellId into; // where it ends (none: nowhere)
 		double stop_cm = -1.0; // over its base, where it meets a liquid (a bath's); below 0: its foot
 		double lift_cm = -1.0; // held up: its foot's fall to the bench, cm; below 0: it runs onto what is there
+		double floor_cm = -1.0; // (Stage 265) on the bench: where on the floor it lands (its puddle's place), cm; below 0: not the floor
 	};
 	CoatEnd coat_end(size_t index) const;
 	void set_brims();
@@ -1089,6 +1091,43 @@ struct Lab::Impl {
 	// (Stage 264, the user 2026-12-08) the longest a drop is on a rim (a brim's, a lip's) before it leaves, whatever it
 	// is then: at most so long between drops, whatever the flow (a design number, the user's)
 	static constexpr double RIM_DROP_S = 10.0;
+	// (Stage 265, GAME_SPEC §11 The floor and its puddles) What lands on the floor: a puddle, a cell of its own (made the
+	// first time something lands where none is, `floor~N`), round about its centre along the bench (`x_cm`, from the
+	// bench's left), its heat to the room (`heat`, as its area takes). One that holds nothing is free for the next
+	// (`used`). Two that touch are one at once; the screen draws them becoming one over MERGE_S (`merges`: when, which
+	// puddle they are now, where each was, what it held and what it was made of). Saved and digested; merges saved,
+	// not digested (the screen's alone).
+	struct Puddle {
+		CellId cell{};
+		EdgeId heat{};
+		double x_cm = 0.0;
+		bool used = false;
+	};
+	std::vector<Puddle> puddles;
+	struct PuddleMerge {
+		int64_t at = 0;
+		int into = -1;
+		double kept_cm = 0.0, kept_ml = 0.0, gone_cm = 0.0, gone_ml = 0.0; // the one it was poured into, and the other
+		std::vector<Air::Aloft::Part> kept_made, gone_made;
+	};
+	std::vector<PuddleMerge> merges;
+	static constexpr int PUDDLES_MOST = 16; // a bench's (a design number): one more joins the nearest
+	static constexpr double MERGE_S = 0.5; // a merge drawn over this of the lab's time (a design number)
+	static constexpr double PUDDLE_W_M2K = 100.0; // a puddle's heat to the plate under it, per m^2 (a design number)
+	static constexpr double PUDDLE_LEAST_CM = 0.01; // a liquid that wets the floor wholly spreads no thinner (a design number)
+	// the puddle whose round holds `x_cm` (the nearest where several do), or one made there (none free: the nearest)
+	CellId puddle_at(double x_cm);
+	// a puddle's round on the floor, cm: its liquid's pool (Stage 165) of what it holds (0: nothing)
+	double puddle_radius_cm(const Puddle &p) const;
+	// where on the floor what leaves an item lands: its centre along the bench, and its right silhouette's foot
+	double item_x_cm(const Item &x) const;
+	// a puddle's shape on the floor of `ml` of what `cell` holds: its round and its thickness, cm (none: nought)
+	void puddle_shape(CellId cell, double ml, double &radius_cm, double &thick_cm) const;
+	// After a step: what came to the tray with no place of its own to the floor's middle; puddles that touch, one;
+	// each puddle's heat to the plate by its area
+	void follow_puddles();
+	// the floor's puddles and the merges drawn still, into a view (LabView::puddles, merges)
+	void puddle_views(LabView &out) const;
 	// Whether anything can run over a held vessel's lip at its tilt: not while all that is in it is less than
 	// the vessel holds below its lip there (Stage 33). The lab asks at every step, 300 of them a frame at 600
 	// times the clock's speed, and how the contents lie is a search of sixty volumes: a vessel held turned and

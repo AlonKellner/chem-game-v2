@@ -96,6 +96,10 @@ struct ItemView {
 	// what a held pour's tilt is in the room (Stage 31): the vessel's turn about its lip, radians (its tilt's share
 	// of the turn at which it is poured out), and how far its liquid stands over the lip, cm (0 or less: not at it)
 	double turn = 0.0, head_cm = 0.0;
+	// (Stage 265) poured by hand: how its head (cm) and what runs (mL/s) change for each mL more it has poured, at its turn
+	// now. The screen draws it as it is at the frame's time, the lab's step's less what has run since (a frame's turn
+	// against the step's volume rose until the step and fell at it: the stream flickered, the more the faster it ran)
+	double head_cm_ml = 0.0, pours_ml_s_ml = 0.0;
 	// what runs down its pour now: liquid with what is dissolved and suspended in it, and sediment by itself (its
 	// solids' own volume)
 	double pours_ml_s = 0.0, pours_solid_ml_s = 0.0;
@@ -417,6 +421,22 @@ struct LabView {
 	std::vector<ItemView> supplies;
 	std::vector<int> copies;
 	std::vector<TubingView> tubings; // (Stage 97) the glass tubing laid, in the order laid
+	// (Stage 265, GAME_SPEC §11 The floor and its puddles) each puddle on the floor that holds anything: its id (its
+	// cell's, "floor~N"), its centre along the bench (cm from the bench's left), its round and its thickness (cm) and
+	// what it is made of; and each merge the screen draws still: the puddle they are (`into`, an index of `puddles`),
+	// the time since (s) and each of the two as it was (where, its round and thickness, what it was made of)
+	struct PuddleView {
+		std::string id;
+		double x_cm = 0.0, radius_cm = 0.0, thick_cm = 0.0;
+		LayerView made;
+	};
+	std::vector<PuddleView> puddles;
+	struct MergeView {
+		int into = -1;
+		double since_s = 0.0;
+		PuddleView kept, gone;
+	};
+	std::vector<MergeView> merges;
 	std::vector<std::pair<std::string, std::string>> leads; // (Stage 110) each lead's two terminals (an electrode's id, "meter.com")
 	// the trash's elements, oldest first, as indices into `items`: the last is the newest, what `restore` brings
 	// back; a circuit is one element, with what it holds

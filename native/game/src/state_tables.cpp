@@ -176,6 +176,34 @@ Record<Item::Aloft::Part> make_aloft_part_record() {
 	return unread<T>("what liquid in the air is made of", { text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
 }
 
+// (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its centre along
+// the bench (cm) and whether it holds anything
+Record<Lab::Impl::Puddle> make_puddle_record() {
+	using T = Lab::Impl::Puddle;
+	std::vector<Field<T>> f;
+	f.push_back(ref<T>("cell", &T::cell, "cell").always().req());
+	f.push_back(ref<T>("heat", &T::heat, "heat").always().req());
+	f.push_back(num<T>("x_cm", &T::x_cm, "x_cm").always().req());
+	f.push_back(truth<T>("used", &T::used, "used").always().req());
+	return Record<T>("a puddle on the floor", std::move(f));
+}
+
+// (Stage 265) two puddles that became one: when, the puddle they are now, where each was, what it held (mL) and what it
+// was made of. For the screen alone (the cells hold the matter): saved, not digested
+Record<Lab::Impl::PuddleMerge> make_merge_record() {
+	using T = Lab::Impl::PuddleMerge;
+	std::vector<Field<T>> f;
+	f.push_back(time<T>("at", &T::at, "at").always().req());
+	f.push_back(whole<T>("into", &T::into, "into").always().req());
+	f.push_back(num<T>("kept_cm", &T::kept_cm, "kept_cm").always().req());
+	f.push_back(num<T>("kept_ml", &T::kept_ml, "kept_ml").always().req());
+	f.push_back(num<T>("gone_cm", &T::gone_cm, "gone_cm").always().req());
+	f.push_back(num<T>("gone_ml", &T::gone_ml, "gone_ml").always().req());
+	f.push_back(list<T>("kept_made", &T::kept_made, "kept_made", aloft_part_record).always().req());
+	f.push_back(list<T>("gone_made", &T::gone_made, "gone_made", aloft_part_record).always().req());
+	return unread<T>("two puddles becoming one", std::move(f));
+}
+
 Record<Item> make_item_record() {
 	std::vector<Field<Item>> f;
 	// what every item is, and where it stands: always written
@@ -1099,6 +1127,10 @@ Record<Lab::Impl> make_bench_record() {
 			.since(54)
 			.not_digested());
 	f.push_back(list<M>("items", LAB(items), item_record).always().req());
+	// (Stage 265, GAME_SPEC §11 The floor and its puddles) the floor's puddles, and the merges the screen draws still: a
+	// lab in which nothing reached the floor saves as before
+	f.push_back(list<M>("puddles", LAB(puddles), puddle_record).when([](const M &m) { return !m.puddles.empty(); }).since(265));
+	f.push_back(list<M>("merges", LAB(merges), merge_record).when([](const M &m) { return !m.merges.empty(); }).since(265).not_digested());
 	f.push_back(list<M>("events", LAB(events), event_record).always().req().not_digested());
 	f.push_back(custom<M>(
 		"signals", { "parts", "wires", "rigs", "controls", "made" }, schema::OBJECT, nullptr, [](const M &m, const Ctx &ctx) {
@@ -1309,6 +1341,14 @@ const Record<Item::Aloft::Part> &aloft_part_record() {
 	static const Record<Item::Aloft::Part> record = make_aloft_part_record();
 	return record;
 }
+const Record<Lab::Impl::Puddle> &puddle_record() {
+	static const Record<Lab::Impl::Puddle> record = make_puddle_record();
+	return record;
+}
+const Record<Lab::Impl::PuddleMerge> &merge_record() {
+	static const Record<Lab::Impl::PuddleMerge> record = make_merge_record();
+	return record;
+}
 const Record<Item> &item_record() {
 	static const Record<Item> record = make_item_record();
 	return record;
@@ -1385,6 +1425,8 @@ std::vector<DeclaredField> declared_state() {
 	declared(out, term_record());
 	declared(out, aloft_record());
 	declared(out, aloft_part_record());
+	declared(out, puddle_record());
+	declared(out, merge_record());
 	declared(out, trial_record());
 	declared(out, supply_record());
 	declared(out, tubing_record());

@@ -2662,11 +2662,14 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   Seen: a solid of its own (a grey metal plate, darker than the walls and unruled), in the optical pass as any
   opaque body.
 - **A puddle is a cell of its own**, made where liquid first lands on the floor (a vessel's coat cell's way, Stage
-  264): its own matter, its temperature, its reactions, its vapour given to the room's air through its own surface.
+  264): its own matter, its temperature, its reactions, its heat to the plate under it (100 W/m²K over its area, a
+  design number). It does not yet evaporate (TDD_265 Open: an elastic cell cannot meet the room's air through an
+  exchange edge; a sessile drop's rate is a later stage's).
   What lands on the floor lands in the puddle under the place it lands at, or makes one there: a rivulet's end at a
   vessel's foot (at its right silhouette), what falls from a raised vessel's foot, what was in the air when the
-  vessel under it was taken away (under where it was), and a cell's spill with no place of its own (the floor's
-  middle). The world's spill (the tray, §6) is what is left when there is no floor to land on.
+  vessel under it was taken away (under where it was), a burst vessel's contents (under it), and a cell's spill with
+  no place of its own (the floor's middle). The world's spill (the tray, §6) is what is left when there is no floor
+  to land on.
 - **Its shape: a pancake** (§11 Surface, Stage 165's pool): as thick as its liquid's puddle, `2 l sin(θ/2)` (water:
   1.7 mm), its rim the law's arc, round, its volume what it holds; the floor wets as dry glass does (its angle the
   liquid's on dry glass: a design choice, TDD_265 Open). At its true size (decision 2 of the liquids' track): a water

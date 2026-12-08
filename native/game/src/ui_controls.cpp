@@ -665,7 +665,8 @@ auto Ui::Impl::lead_cm(int index) const -> double {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 	const bool liquid = v.liquid_ml > 0.0 && !(v.pours_solid_ml_s > 0.0 && !(v.pours_ml_s > 0.0));
-	return g != nullptr && liquid && !v.inverted ? stream::lip(*g, side_of(index), v.turn, v.head_cm, v.pours_ml_s + v.drips_ml_s).reach : 0.0;
+	// (Stage 265: at the frame's time, as its stream is drawn)
+	return g != nullptr && liquid && !v.inverted ? stream::lip(*g, side_of(index), v.turn, head_now(v), pours_now(v) + v.drips_ml_s).reach : 0.0;
 }
 
 auto Ui::Impl::stream_reach(int index) const -> float {
