@@ -19,7 +19,7 @@ play's new step. The CPU's passes (`OpticsFrames::resample`) are as they were; a
 | 330.2 | A pixel past the view left as it is (its alpha too) | Done |
 | 330.3 | The room's picture at 1x folded from every anchor; past it, the bare wall | Done |
 | 330.4 | A play's `"pan"`; `data/plays/pan.json`; a moving picture no blacker than the last at rest (`play.gd`'s exit) | Done |
-| 330.5 | The GPU's play, the user's look | Awaiting the user |
+| 330.5 | The GPU's play, the user's look | Done: signed off by the user 2026-12-08 ("It works!") |
 
 ## 1. The causes
 
