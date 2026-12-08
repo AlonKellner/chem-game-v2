@@ -421,3 +421,4 @@ std::string docx(const Document &d) {
 }
 
 } // namespace lab::doc
+// (Stage 305's probe: a change to one lab source; removed by the next commit)
