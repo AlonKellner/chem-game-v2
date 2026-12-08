@@ -1,6 +1,6 @@
 {
 	"format": "chem-play/1",
-	"note": "Stage 320: a Bunsen under a beaker of water on a gauze, at 0.3 open and wide open, then wide open with the beaker set aside (free), the view fitted; pictures (LAB_SHOTS) four frames or more apart.",
+	"note": "Stage 320: a Bunsen wide open, free, at full light and at a tenth of it (the lights cycle 100, 30, 10, 3, 1 %); then under a beaker of water on its gauze, wide open and at 0.3 open, at full light and at a tenth; the view fitted; pictures (LAB_SHOTS) four frames or more apart.",
 	"steps": [
 		{
 			"to": "menu:experiments",
@@ -9,6 +9,84 @@
 		{
 			"to": "experiment:free_lab",
 			"button": "click"
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "burner",
+				"at": [
+					26,
+					26
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 1.0
+			}
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "view:fit",
+			"button": "click"
+		},
+		{
+			"frames": 120,
+			"mark": "free",
+			"shot": "floor-free"
+		},
+		{
+			"frames": 4
+		},
+		{
+			"to": "lights",
+			"button": "click",
+			"frames": 10
+		},
+		{
+			"to": "lights",
+			"button": "click",
+			"frames": 10
+		},
+		{
+			"frames": 240,
+			"mark": "free-dim",
+			"shot": "floor-free-dim"
+		},
+		{
+			"frames": 4
+		},
+		{
+			"to": "lights",
+			"button": "click",
+			"frames": 10
+		},
+		{
+			"to": "lights",
+			"button": "click",
+			"frames": 10
+		},
+		{
+			"to": "lights",
+			"button": "click",
+			"frames": 10
+		},
+		{
+			"frames": 30
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "burner",
+				"at": [
+					40,
+					26
+				]
+			}
 		},
 		{
 			"do": {
@@ -56,13 +134,6 @@
 			}
 		},
 		{
-			"do": {
-				"do": "valve",
-				"burner": "burner",
-				"to": 0.3
-			}
-		},
-		{
 			"frames": 30
 		},
 		{
@@ -71,8 +142,41 @@
 		},
 		{
 			"frames": 120,
+			"mark": "open",
+			"shot": "floor-open"
+		},
+		{
+			"frames": 4
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.3
+			}
+		},
+		{
+			"frames": 120,
 			"mark": "lazy",
 			"shot": "floor-lazy"
+		},
+		{
+			"frames": 4
+		},
+		{
+			"to": "lights",
+			"button": "click",
+			"frames": 10
+		},
+		{
+			"to": "lights",
+			"button": "click",
+			"frames": 10
+		},
+		{
+			"frames": 240,
+			"mark": "lazy-dim",
+			"shot": "floor-lazy-dim"
 		},
 		{
 			"frames": 4
@@ -85,27 +189,9 @@
 			}
 		},
 		{
-			"frames": 120,
-			"mark": "open",
-			"shot": "floor-open"
-		},
-		{
-			"frames": 4
-		},
-		{
-			"do": {
-				"do": "place",
-				"item": "beaker",
-				"at": [
-					36,
-					26
-				]
-			}
-		},
-		{
-			"frames": 120,
-			"mark": "free",
-			"shot": "floor-free"
+			"frames": 240,
+			"mark": "open-dim",
+			"shot": "floor-open-dim"
 		},
 		{
 			"frames": 4
