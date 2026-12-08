@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 308; CI's gates cut, queued and cached for what they run)
+## 0.330.2 (2026-12-08, Stage 308; CI's gates cut, queued and cached for what they run)
 
 - `docs/TDD_308_CI_SHAPE.md`. Tooling only: every digest, record and session as it was.
   - **A land's full gate on main no longer waits for the sanitizers of the land before it** (`main.yml`: a queue
@@ -11,6 +11,7 @@
     its land's gate ahead.
   - **CI's plan by an entry's median seconds there**, three cores a runner, up to twelve shards of 300 s (its shards
     ran 1.6-3.1 times their plan, unevenly); `alum_lab.4` and alum's person run left to main's gate.
+
 ## 0.330.1 (2026-12-08, Stage 307; a small train gated on this Mac)
 
 - `docs/TDD_307_LOCAL_LANDS.md`. Tooling only: every digest, record and session as it was.
