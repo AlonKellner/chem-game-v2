@@ -648,6 +648,9 @@ paragraph: a line break inside one reads as a space.
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in
   `versioned_texts` and a land alone); `tools/train.py`'s `gates` (the local tier on a thread beside `ci_gate`, whose
   `stop` ends its wait) and `cancel_run`.
+- (Stage 308, `docs/TDD_308_CI_SHAPE.md`) `tools/gate_cache.py`'s `ANY_LEVEL` (`GATE_ANY_LEVEL`) in `passed`,
+  `median_costs` (`GATE_PLAN_COST`) in `plan_costs`; `main.yml`'s two queues; `gate.yml`'s ccache buckets and plan
+  settings; two lines of `tools/ci/main_only.txt`.
 - (Stage 307, `docs/TDD_307_LOCAL_LANDS.md`) `tools/train.py`'s `gate_here`, `estimated`, `full_here`, `choose`,
   `ci_finish` (`LAND_HERE`, `LAND_CI_*`), `gates`' `here`; `tools/gate_cache.py`'s `estimate` (`--estimate-out`,
   `--ci-cores`) and `GATE_LEAVE`; `tools/slots.py`'s `--estimate`, `--most` and `wait_now`.
