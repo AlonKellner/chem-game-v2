@@ -119,4 +119,4 @@ T-LIQ-11, R-LIQ-12 (the user, 2026-12-08: "a flame spreading under a vessel's fl
 | 2 | `at` at a gap; compose's floor; the flat tier's outline (it reads the body's field, so the floor's own) | done |
 | 3 | The bars at the view (O18 over a tripod at 3x: 844 rays apart before, none after) | done |
 | 4 | Tests; docs (GAME_SPEC §12.5, §20, DATA_SOURCES, sources.json, ARCHITECTURE, roadmap) | done |
-| 5 | The commit gate; the GPU's pictures; the user's look | |
+| 5 | The commit gate; the GPU's pictures; the user's look (with Stage 336's) | done: signed off 2026-12-08 |
