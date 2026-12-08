@@ -245,6 +245,9 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 				step.command = value.dump();
 			} else if (key == "zoom" && value.is_number() && value.get<double>() > 0.0) {
 				step.zoom = value.get<float>();
+			} else if (key == "pan" && value.is_array() && value.size() == 2 && value[0].is_number() && value[1].is_number()) {
+				step.pan_x = value[0].get<float>(); // (Stage 330)
+				step.pan_y = value[1].get<float>();
 			} else if (key == "rest" && value.is_boolean()) {
 				step.rest = value.get<bool>(); // (Stage 187)
 			} else if (key == "shot" && value.is_string()) {
@@ -376,6 +379,9 @@ bool Play::next(Ui &ui) {
 	mark_ = step.mark;
 	if (step.zoom > 0.0f) {
 		ui.zoom(x_, y_, step.zoom);
+	}
+	if (step.pan_x != 0.0f || step.pan_y != 0.0f) {
+		ui.pan(step.pan_x, step.pan_y); // (Stage 330)
 	}
 	if (frame_ < step.frames) {
 		if (pointing_) {
