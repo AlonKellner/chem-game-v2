@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 330; no black while the view moves)
+## 0.330.0 (2026-12-08, Stage 330; no black while the view moves)
 
 - `docs/TDD_330_PAN_BLACK.md` (GAME_SPEC §12.3, "A view's change resamples the settled pixels"). Every digest,
   record and session as it was: the Godot host's resample pass and a play's step alone.
@@ -26,6 +26,7 @@
     fitted views).
   - Open: `make pass-times`'s waited mode reads up to three times high after heavy frames since Stage 290, the frames
     themselves as they were.
+
 ## 0.318.6 (2026-12-08, Stage 301; a pair's two labs side by side, one pointer)
 
 - `docs/TDD_301_SHADOW_SIDES.md` (GAME_SPEC §13.20 Side by side; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). The
@@ -60,6 +61,7 @@
   - **On the way**: O2 now bounds a pixel by the light given off by heat too. A flame is pointed at only where
     nothing stands over it, so a crucible on a triangle above a flame is still the crucible.
   - **Roadmap**: Stages 319 (heat shimmer) and 320 (a flame spreading under a floor), at the user's request.
+
 ## 0.318.4 (2026-12-08, Stage 306; one gate per stage)
 
 - `docs/TDD_306_ONE_GATE.md`. Tooling and the workflow's text: every digest, record and session as it was.
@@ -81,6 +83,7 @@
   - **The map is fetched again.** `impact.yml` uploads the map apart from the cover (a few MB against 64); `make
     quick`'s fetch had timed out on both together since 2026-12-05, every time, unsaid. A failure is said now, and
     tried again in ten minutes; a map over two days old is said.
+
 ## 0.318.2 (2026-12-08, Stage 297; potassium sulfate and its acid salt: alum's film dries)
 
 - `docs/TDD_297_POTASSIUM_SULFATE.md` (GAME_SPEC §8, "A solution dried out", "One solver a simulation"; §9;
@@ -134,6 +137,7 @@
     `%.*f` to a formatter of doubles: on the Mac it read 0 places ("reads 12 mL"), on x86-64 Linux at times millions
     (one frame of minutes). Its places are now in its format; ctest `text_of_doubles` holds every `text_of` format
     to doubles. `verify_keys.*` each held to 900 s.
+
 ## 0.318.0 (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
 
 - `docs/TDD_318_TRAIN_STOPS.md`. Tooling only: every digest, record and session as it was.
