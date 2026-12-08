@@ -196,8 +196,8 @@ Asked, the user chose the beads at the brim, as at a lip, and named the queueing
     its way round, a quarter turn from the front to the right (where the rivulet's way is), as far round as the more of
     its time's share of 10 s and its share of a whole drop, never back (`coat_hangs_along`, derived; `owed_began`,
     saved, for the brim and for a pouring lip). Tests: `a trickle over a brim leaves a drop at most every 10 s, ...` (a
-    warmed full dish's expansion: drops from 0.04 to 0.079 mL, the longest 10 s on its way, none hanging once the
-    trickle stops); `a vessel turned barely past where its lip lets go drips at most 10 s apart ...`: at a lip the hold
+    warmed full dish's expansion, nanolitres a second: 15 drops of 0.2 to 1.8 nL, each 10 s on its way, the last 2 s
+    after the heat is off, none hanging after); `a vessel turned barely past where its lip lets go drips at most 10 s apart ...`: at a lip the hold
     stops the drip at 0.07 mL/s, a drop each second, before it is slow enough for the bound to act, and what stands
     out is drawn back; the bound is there for the lip all the same. A tip's drop (a burette's) hangs as it is.
   - *"The rivulet still flickers when I overflow a beaker in the two liquid layers scene ... As the flow rates change,
