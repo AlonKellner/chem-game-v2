@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 313; a flame's fields)
+## 0.318.5 (2026-12-08, Stage 313; a flame's fields)
 
 - `docs/TDD_313_FLAME_FIELDS.md` (GAME_SPEC §12.5 A flame's fields, §20; the roadmap's T-LIQ-6, R-LIQ-6). A flame's
   shape is solved, not drawn. The lab is as it was: every digest, record and session.
