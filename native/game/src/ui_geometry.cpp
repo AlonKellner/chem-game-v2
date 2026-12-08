@@ -151,11 +151,30 @@ auto Ui::Impl::flame_rect(const Rect &r, const ItemView &v) -> Rect {
 	return Rect{ r.cx() - wide, base - high, 2.0f * wide, high };
 }
 
+auto Ui::Impl::flame_open(int i) const -> Rect {
+	const Rect r = drawn(i);
+	Rect f = flame_rect(r, view.items[static_cast<size_t>(i)]);
+	const float base = f.y + f.h;
+	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
+		const ItemView &o = view.items[static_cast<size_t>(j)];
+		if (j == i || o.place != "bench" || !visible(j)) {
+			continue;
+		}
+		const Rect a = drawn(j);
+		const float bottom = a.y + a.h;
+		if (bottom > f.y && bottom < base && a.x < f.x + f.w && a.x + a.w > f.x) {
+			f.h = std::max(0.0f, f.h - (bottom - f.y));
+			f.y = bottom;
+		}
+	}
+	return f;
+}
+
 auto Ui::Impl::flame_at(float x, float y) const -> int {
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		if (v.kind == "burner" && (v.valve > 0.0 || v.lit) && v.place == "bench" && visible(i)) {
-			Rect f = flame_rect(drawn(i), v); // (Stage 124: a spirit burner's too)
+			Rect f = flame_open(i); // (Stage 124: a spirit burner's too; Stage 313: below what stands over it)
 			f.x -= 4;
 			f.w += 8;
 			if (f.has(x, y)) {

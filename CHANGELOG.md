@@ -14,6 +14,8 @@
     each channel's outline, a flame test too.
   - **Held to what was measured**: Roper's flame height, Cetegen and Ahmed's puffing frequency, and methane's
     laminar flame speed. Each channel's light is calibrated to the cone it replaced.
+  - **On the way**: O2 now bounds a pixel by the light given off by heat too. A flame is pointed at only where
+    nothing stands over it, so a crucible on a triangle above a flame is still the crucible.
   - **Roadmap**: Stages 319 (heat shimmer) and 320 (a flame spreading under a floor), at the user's request.
 
 ## 0.298.3 (2026-12-06, Stage 264; over the brim and down the wall)

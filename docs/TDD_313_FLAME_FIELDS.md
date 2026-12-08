@@ -105,6 +105,18 @@ step), which no digest reads. The picture changes where a flame is.
   `flame_sooty`), whose long-wave row is its soot without the gas.
 - **The scene stands while the view moves** (`view_moving`): a test that zooms must let the view settle before it
   reads a changed scene.
+- **The pre-land's full gate found what the fast tier does not run.**
+  - **O2's bound** (what a pixel carries is no more than what came in or was emitted) had counted no light given off
+    by heat. Nothing before soot was hot enough to matter, since nothing under 500 K emits in the visible. It now
+    counts each body's light by heat: Planck's law at its temperature, or its parts' hottest (1 − e^{−aL} is no more
+    than 1). It also counts a field's longest path, its channel's most over the grid times its scale; the
+    calibration holds the 95th percentile to the cone's chord, so the most may pass the box's width.
+  - **A flame at its true size reached a crucible on a triangle over it.** The flame names before items
+    (`name_at`), so where a lid was put on the crucible, the recorder read the flame. A flame is now pointed at
+    where nothing stands over it (`flame_open`): its box up to the lowest bottom of what stands in it. The tripod
+    and the burner stand on the bench and do not cut it. A probe's drop reads the same box.
+  - **The optical shader's RESAMPLE pass** grew 4 % in instructions and 10 % written out, from the field read in
+    `thing_at` (`tools/pass_budget.json` written again).
 
 ## 3. What was measured
 

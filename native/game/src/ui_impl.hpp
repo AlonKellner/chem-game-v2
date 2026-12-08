@@ -1587,6 +1587,10 @@ struct Ui::Impl {
 	}
 	// (Stage 90) the burner whose lit flame is at (x, y), or -1
 	int flame_at(float x, float y) const;
+	// (Stage 313) where burner i's flame is pointed at: its box up to the lowest bottom of what stands over it (a
+	// crucible, a gauze: what is there is the thing, not the flame behind it); the tripod and the burner stand on
+	// the bench and do not cut it
+	Rect flame_open(int i) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home
