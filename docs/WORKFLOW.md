@@ -191,10 +191,23 @@ repository.
   land forgot that record before the land's waiter had read it, and the waiter slept for ever. The waiter also takes
   a queued tip that is already in main as landed. If the branch is out of the queue, no conductor runs and no outcome
   has been written, two polls running, it says the train was lost and returns 1: make land again.
+- (Stage 318) **No branch stops the train, and a stopped train is said.** A branch whose CHANGELOG the lint refuses
+  once its version is given leaves the train with "version" (its waiter says so); the pre-land gives its merge that
+  version first, so it fails there. The conductor tries an error once more, and ends the train's waits ("stopped")
+  on its second. A waiter whose branch is queued with no conductor starts one (three at most); every make in every
+  worktree says `!! the land train is stopped: ...` while the queue waits two minutes with none. **An Unreleased
+  entry goes first in CHANGELOG.md**, above every version (`changelog_form`).
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
   a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
   run as used when its commit landed, and reports an open branch's newest pre-land apart ("open").
+- (Stage 299) **A long play in parts, the rest left to main.** An experiment in `bench/verify/parts.json` (alum: 4) has
+  its strict run split at points its golden record's run stood at (`bench/verify/ID.points.jsonl`, taken in a step's
+  wait where one step is most of the CPU), its parts run side by side: `verify_golden.ID.K`, `pace_ID.K`, the
+  recorder's legs. **A record made again makes its points again** (`make verify-record`), and then pace's parts
+  (`make pace-parts`, records: `LOCAL=only REASON='records'`); until then a part says `MOVED ... make verify-record,
+  then make pace-parts`. **A land's gate leaves `tools/ci/main_only.txt`'s entries to main's full gate** (each with its
+  reason), which runs them after the land: one failing there is `!! main's verification failed`.
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`

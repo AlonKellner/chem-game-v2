@@ -75,6 +75,7 @@ struct Sample {
 	std::string at; // the tutorial's step, and how far into its wait
 	double capacity = 0.0; // the lab's seconds a second of the CPU
 	int64_t steps = 0;
+	int step = -1; // (Stage 299) the tutorial's step it was taken in
 	double cpu_s = 0.0;
 	std::map<std::string, int64_t> reasons; // what limited the steps shorter than the cap (the guide's measure), by count
 	std::vector<std::pair<std::string, double>> cost; // (Stage 149) the CPU's seconds by the step's parts, in their order
@@ -431,6 +432,7 @@ int pace(int argc, char **argv) {
 	const std::string id = argv[0];
 	bool verbose = false, sampled = true;
 	int last = 1 << 30; // (--to N: no further than the tutorial's step N, to measure a scene up to where it is slow)
+	int part = -1; // (Stage 299) --part K: the play from the golden record's point K - 1 to its point K's step
 	std::string corpus_file; // (Stage 149: --corpus FILE)
 	std::vector<std::string> converge_scales; // (Stage 173: --converge SCALES)
 	nlohmann::json converge_rows = nlohmann::json::array();
@@ -439,6 +441,9 @@ int pace(int argc, char **argv) {
 		sampled = sampled && std::strcmp(argv[i], "--no-samples") != 0;
 		if (std::strcmp(argv[i], "--to") == 0 && i + 1 < argc) {
 			last = std::atoi(argv[++i]);
+		}
+		if (std::strcmp(argv[i], "--part") == 0 && i + 1 < argc) {
+			part = std::atoi(argv[++i]);
 		}
 		if (std::strcmp(argv[i], "--corpus") == 0 && i + 1 < argc) {
 			corpus_file = argv[++i];
@@ -485,6 +490,57 @@ int pace(int argc, char **argv) {
 		return 1;
 	}
 	ui->set_strict(std::getenv("CHEM_PACE_FREE") == nullptr); // (CHEM_PACE_FREE: a free play, as the tests' follow_through plays it)
+	// (Stage 299) the golden record's parts (bench/verify/parts.json, ID.points.jsonl: the strict play's points, which
+	// this play is too, digest for digest): each part's steps reported (the record's "parts"), and --part K played alone
+	std::vector<int> bounds; // the step each part ends after, but the last's
+	std::string points_digest; // (the points' digests, each's first 12 hex digits)
+	bool mid_first = false; // (a part from a point in a step's wait: that step's gestures made, its first sample taken)
+	int end_step = -1; // (a part that ends in a step's wait: where, by the lab's ticks)
+	int64_t end_ticks = -1;
+	{
+		const std::string parts_text = read_file("bench/verify/parts.json");
+		int n = 1;
+		if (!parts_text.empty()) {
+			const nlohmann::json parts = nlohmann::json::parse(parts_text);
+			n = parts.value(id, 1);
+		}
+		std::vector<nlohmann::json> points;
+		std::istringstream points_in(n > 1 ? read_file("bench/verify/" + id + ".points.jsonl") : std::string());
+		for (std::string line; n > 1 && std::getline(points_in, line);) {
+			if (!line.empty()) {
+				points.push_back(nlohmann::json::parse(line));
+			}
+		}
+		if (n > 1 && static_cast<int>(points.size()) == n - 1) {
+			for (const nlohmann::json &p : points) {
+				bounds.push_back(p.value("step", -1));
+				points_digest += p.at("point").value("digest", "").substr(0, 12); // (Stage 299: which points)
+			}
+		}
+		if (part >= 0) {
+			if (bounds.empty() || part > static_cast<int>(bounds.size())) {
+				std::fprintf(stderr, "pace: %s has no part %d (bench/verify/parts.json, %s.points.jsonl: make verify-record)\n", id.c_str(), part, id.c_str());
+				return 2;
+			}
+			if (part > 0) {
+				const nlohmann::json &at = points[static_cast<size_t>(part - 1)].at("point");
+				if (!ui->resume(at.at("resume").get<std::string>(), why) || !ui->set_frame_debt(at.at("frame").get<std::string>(), why)) {
+					std::fprintf(stderr, "pace: %s part %d: %s\n", id.c_str(), part, why.c_str());
+					return 1;
+				}
+				mid_first = at.value("mid", false);
+			}
+			if (part < static_cast<int>(bounds.size())) {
+				const nlohmann::json &end = points[static_cast<size_t>(part)];
+				if (end.value("mid", false)) {
+					end_step = end.value("step", -1);
+					end_ticks = end.value("ticks", static_cast<int64_t>(-1));
+				} else {
+					last = std::min(last, bounds[static_cast<size_t>(part)] + 1);
+				}
+			}
+		}
+	}
 	// (Stage 149) the play's own settlings into the corpus: watched again after every gesture and frame, since the
 	// screen may put another lab in its lab's place (a take refused is the lab as it was before, loaded)
 	Corpus corpus;
@@ -517,6 +573,7 @@ int pace(int argc, char **argv) {
 		}
 		Sample s = sample(ui->lab(), at, why);
 		Sample t = sample(ui->lab(), at, why, TARGET);
+		s.step = t.step = ui->tutorial()->view().step;
 		if (verbose) {
 			std::printf("  %-60s %8.1f lab s / CPU s (%5.1fx), %5lld steps, %s; cost: %s\n", s.at.c_str(), s.capacity, s.capacity * BUDGET_SHARE, static_cast<long long>(s.steps), top_reasons(s, 3).c_str(),
 					top_costs(cost_shares(s.cost, s.cpu_s), 4).c_str());
@@ -529,8 +586,14 @@ int pace(int argc, char **argv) {
 	};
 	const int steps = ui->tutorial()->view().steps;
 	std::string ended = "complete";
+	bool stopped = false; // (Stage 299) a part ended in a step's wait
+	int passed = -1; // (Stage 299) CHEM_PACE_DIGESTS: each step's digest as it passes, on stderr (against verify's record)
 	while (ui->tutorial()->view().state == lab::TutorialView::Running && ui->tutorial()->view().step < steps) {
 		const int step = ui->tutorial()->view().step;
+		if (std::getenv("CHEM_PACE_DIGESTS") != nullptr && step != passed && step > 0) {
+			std::fprintf(stderr, "{\"i\": %d, \"step\": %lld, \"digest\": \"%s\"}\n", step - 1, static_cast<long long>(ui->lab().step()), ui->lab().digest().c_str());
+			passed = step;
+		}
 		if (step >= last) {
 			ended = "complete"; // (as far as asked)
 			break;
@@ -538,7 +601,9 @@ int pace(int argc, char **argv) {
 		const std::string title = ui->tutorial()->view().title;
 		const std::string at = "step " + std::to_string(step + 1) + " (" + title + ")";
 		corpus.at = at;
-		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(ui->tutorial()->gestures())) {
+		const bool made_already = mid_first; // (Stage 299) from a point in this step's wait
+		mid_first = false;
+		for (const lab::TutorialGesture &g : made_already ? std::vector<lab::TutorialGesture>() : std::vector<lab::TutorialGesture>(ui->tutorial()->gestures())) {
 			std::string missed;
 			const bool made = lab::perform(*ui, g, missed);
 			watch();
@@ -550,10 +615,17 @@ int pace(int argc, char **argv) {
 		if (ended != "complete") {
 			break;
 		}
-		take(at);
+		if (!made_already) {
+			take(at);
+		}
 		const int64_t start = ui->lab().ticks(), most = start + static_cast<int64_t>(WAIT_MOST_S * lab::TICKS_PER_SECOND);
 		int64_t next = start + static_cast<int64_t>(EVERY_S * lab::TICKS_PER_SECOND);
+		bool part_ended = false;
 		while (ui->tutorial()->view().step == step && ui->tutorial()->view().state == lab::TutorialView::Running) {
+			if (step == end_step && ui->lab().ticks() == end_ticks) {
+				part_ended = true; // (Stage 299) a part's end, in this step's wait (the run first stands there)
+				break;
+			}
 			if (ui->paused()) {
 				std::string missed;
 				lab::tap(*ui, "pause", missed); // (a timer paused the clock: played on, as the card says)
@@ -582,8 +654,12 @@ int pace(int argc, char **argv) {
 		if (ended != "complete") {
 			break;
 		}
+		if (part_ended) {
+			stopped = true;
+			break;
+		}
 	}
-	if (ended == "complete" && ui->tutorial()->view().state != lab::TutorialView::Complete && ui->tutorial()->view().step < last) {
+	if (ended == "complete" && !stopped && ui->tutorial()->view().state != lab::TutorialView::Complete && ui->tutorial()->view().step < last) {
 		ended = "the tutorial " + std::string(ui->tutorial()->view().state == lab::TutorialView::Failed ? "failed: " + ui->tutorial()->view().failure : "did not end");
 	}
 	if (!corpus_file.empty()) { // (Stage 149)
@@ -632,6 +708,11 @@ int pace(int argc, char **argv) {
 	out["id"] = id;
 	out["x100"] = summary(target); // (Stage 157) the same points at the target's cap
 	out["ended"] = ended;
+	if (part >= 0) {
+		out["part"] = part; // (Stage 299)
+		out["parts_of"] = bounds.size() + 1;
+		out["points"] = points_digest; // (the points it was played from: the record's parts are held to the same)
+	}
 	if (!converge_rows.empty()) {
 		out["converge"] = converge_rows; // (Stage 173)
 	}
