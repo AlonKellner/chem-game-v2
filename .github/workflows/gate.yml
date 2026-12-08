@@ -97,6 +97,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
+      # (Stage 305) a branch's own newest state, a pre-land's its stage's too: from the runs' artifacts (GitHub's cache
+      # kept a branch's state an hour at most, evicted by ccache's saves; an artifact stays a week)
+      - name: the branch's states
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/land/train'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py branch-states "${{ github.ref_name }}" "${{ inputs.tree }}" "${{ inputs.level }}" .ci/branch-states || true
       - name: build
         run: |
           if [ "${{ inputs.tree }}" = asan ]; then
@@ -292,6 +299,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/ci.py train-states "${{ github.sha }}" "${{ inputs.tree }}" .ci/train-states || true
+      # (Stage 305) a branch's own newest state, a pre-land's its stage's too: from the runs' artifacts (GitHub's cache
+      # kept a branch's state an hour at most, evicted by ccache's saves; an artifact stays a week)
+      - name: the branch's states
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/land/train'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py branch-states "${{ github.ref_name }}" "${{ inputs.tree }}" "${{ inputs.level }}" .ci/branch-states || true
       - uses: actions/download-artifact@v4
         with:
           pattern: results-${{ inputs.tree }}-${{ inputs.level }}-*
