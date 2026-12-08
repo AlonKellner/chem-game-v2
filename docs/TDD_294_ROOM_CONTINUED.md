@@ -17,7 +17,7 @@ bit for bit (§4). What moves is the zoomed picture where a bench's ray lands pa
 | 294.1 | The cause: since Stage 290 the scene's wall is the screen as painted, the panels at 1x beside the zoomed bench | Done |
 | 294.2 | Two walls while zoomed: the room at the view continued past it (a ray from within the view), the screen's own (one from past it); shader, reference, scene | Done |
 | 294.3 | O18 at the view's edge (2x, 4x), its self-test the Stage 290 reading | Done |
-| 294.4 | Records, pass-ab, the GPU, the user's look | Gates done; the user's look next |
+| 294.4 | Records, pass-ab, the GPU, the user's look | Done: signed off by the user 2026-12-08 |
 
 ## 1. The cause
 
