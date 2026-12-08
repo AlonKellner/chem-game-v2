@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.298.2 (2026-12-08, Stage 295; the rest of the lean pass's L4, measured and not built)
+
+- `docs/TDD_295_LEAN_REST.md` (the roadmap's T-REN-LEAN-4, its last part). Findings only: no code changes; every
+  digest, record, session and budget as it was.
+  - **A pixel's path once a frame would gain nothing.** The GPU's parts' pass finds each part's pixel's path again
+    (`path_of`). Found twice, against main's source on the GPU (two runs, the second with both results kept), it
+    costs about 0.1 ms of the stood tubes close's 48 ms. Storing it per pixel would save at most that.
+  - **One "what a body does at a wavelength" would gain nothing.** A flat pixel's layer (`shade_layer`) made to call
+    the traced rays' formula (`body_does`) is the same bits at all 228 marks, with the same CPU work, but its passes
+    compile 0.8 % larger written out. Not kept, by the user's choice.
+  - L4 is complete. What is left of a heavy frame is its rays.
+
 ## 0.298.1 (2026-12-08, Stage 271; the physics knobs' walls, bath, probe and burner, and presets)
 
 - `docs/TDD_271_KNOBS_C.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1 part C, R-KNOB-1, R-KNOB-2; T-KNOB-1 done). A lab
