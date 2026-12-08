@@ -99,7 +99,7 @@ real half outlined while pointed at, the ghost in the ideal half.
 | 4 | Both curves; names, the tree, the screen's work | done |
 | 5 | Tests: `lab_tests.shadow` (5 cases: "both" and back, resume and reset; each half as its one screen, either order; one pointer, a ghost, a drag keeping its half, the frame taking nothing; both curves; the keys, the tree, a journal's replay) | done |
 | 6 | The GPU: `data/plays/shadow_sides.json`'s frames and pictures | done |
-| 7 | The user plays it | |
+| 7 | The user plays it | signed off 2026-12-08 ("Sign off and land 301") |
 
 ## Open
 
