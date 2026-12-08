@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 309; a land queued while a train runs is gated at once, stacked on it)
+
+- `docs/TDD_309_STACKED_TRAINS.md`. Tooling alone: every digest, record and session as it was.
+  - **Stacked trains.** While a train is gated, the branches queued since are made a second train on its tip and
+    gated at once (`land/train2`, its own scratch worktree); it lands after the first, on its tip. Where the first does
+    not land, the second's wait ends, its CI run is cancelled and its branches are queued again. One stacked train at
+    most; `LAND_STACK=0` one train at a time.
+  - Measured: 22 of 33 lands of 2026-12-07 and 08 were queued behind a running train and waited 0 to 65 min (mean 21)
+    for it; 1 train of 31 failed.
+  - A land's CI gate starts from the newest passed runs of both train branches.
+
 ## 0.318.7 (2026-12-08, Stage 304; the stood tubes seen close: a closer view since Stage 290, not a slower pass)
 
 - `docs/TDD_304_TUBES_FITTED.md` (the roadmap's T-GPU-4). Findings only: no code changes; every digest, record,

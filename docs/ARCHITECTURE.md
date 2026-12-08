@@ -647,6 +647,9 @@ paragraph: a line break inside one reads as a space.
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in
   `versioned_texts` and a land alone); `tools/train.py`'s `gates` (the local tier on a thread beside `ci_gate`, whose
   `stop` ends its wait) and `cancel_run`.
+- (Stage 309, `docs/TDD_309_STACKED_TRAINS.md`) `tools/train.py`'s `scratch_dir(n)`, `train_ref(n)`, `prepare`,
+  `Gating`, `unstacked`, `newer_entries`, `settle` (`conduct_once`'s verdict acted on), `LAND_STACK`, `STACK_POLL_S`;
+  `gates`' and `ci_gate`'s `ref` and `halt`; `tools/ci.py`'s `TRAIN_REFS`.
 - (Stage 299, `docs/TDD_299_LAND_TAIL.md`) `verify.hpp`: a point (`chem-verify-point/1`: `Pupil::point`,
   `from_point`; `Pupil::at_wait`, `mid`, `ended`, `last_step`), `VerifyOptions::from`, `last_step`, `on_point`, `on_at`,
   `take_at`, `end_at` (`VerifyOptions::At`), `VerifyRun::part`, `first_line`, `end_digest`; `golden_compare` on a
