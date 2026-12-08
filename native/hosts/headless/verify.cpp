@@ -3,7 +3,11 @@
 #include "lab/limits.hpp"
 #include "lab/times.hpp"
 #include "lab/verify.hpp"
+#include "lab/work.hpp"
 
+#include <nlohmann/json.hpp>
+
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -28,6 +32,60 @@ std::optional<std::string> read_file(const std::filesystem::path &path) {
 	return out.str();
 }
 
+// (Stage 299) DIR/parts.json: {"ID": N, ...}, the experiments whose strict run is checked in N parts
+std::map<std::string, int> parts_of(const std::filesystem::path &dir) {
+	std::map<std::string, int> out;
+	if (const std::optional<std::string> text = read_file(dir / "parts.json")) {
+		const nlohmann::json parts = nlohmann::json::parse(*text); // (held: items() reads it)
+		for (const auto &[id, n] : parts.items()) {
+			out[id] = n.get<int>();
+		}
+	}
+	return out;
+}
+
+std::vector<std::string> lines_of(const std::string &text) {
+	std::vector<std::string> out;
+	std::stringstream in(text);
+	for (std::string line; std::getline(in, line);) {
+		if (!line.empty()) {
+			out.push_back(line);
+		}
+	}
+	return out;
+}
+
+// (Stage 299) where N parts' points go: of the places a run stood at, with the CPU it had taken (from its start) when
+// it stood there, the one nearest each share j/N of the whole, in order, each once
+std::vector<size_t> chosen(const std::vector<double> &cpu, int n) {
+	std::vector<size_t> out;
+	if (cpu.size() < 2 || n < 2) {
+		return out;
+	}
+	const double total = cpu.back();
+	for (int j = 1; j < n; ++j) {
+		const double want = total * j / n;
+		size_t best = 0;
+		for (size_t i = 0; i + 1 < cpu.size(); ++i) {
+			if (std::fabs(cpu[i] - want) < std::fabs(cpu[best] - want)) {
+				best = i;
+			}
+		}
+		if (out.empty() || best > out.back()) {
+			out.push_back(best);
+		}
+	}
+	return out;
+}
+
+nlohmann::json at_json(const lab::VerifyOptions::At &at) {
+	return { { "step", at.step }, { "ticks", at.ticks }, { "mid", at.mid } };
+}
+
+lab::VerifyOptions::At at_of(const nlohmann::json &j) {
+	return { j.value("step", -1), j.value("ticks", static_cast<int64_t>(-1)), j.value("mid", false) };
+}
+
 } // namespace
 
 // verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--record DIR | --check DIR] [--wait S]
@@ -37,6 +95,9 @@ std::optional<std::string> read_file(const std::filesystem::path &path) {
 // resolution only with --approved; --check DIR: held to it. A line each, or the result as JSON. 0: every one
 // passed (and its record the same, digest for digest); 3: a record's digest moved, every reading within its resolution;
 // 1: one failed, or a reading moved beyond its resolution; 2: the catalogue or the arguments refused.
+// (Stage 299) --record DIR also writes DIR/ID.points.jsonl for each experiment DIR/parts.json names (N parts: N - 1
+// points, between steps, splitting the strict run's CPU evenly), and --check DIR --part K plays its strict run's part K
+// alone (from point K - 1, to point K's step), its lines held to the record's own.
 int verify(int argc, char **argv) {
 	std::string catalogue_path = "data/experiments.json";
 	std::vector<std::string> ids;
@@ -45,6 +106,8 @@ int verify(int argc, char **argv) {
 	std::string record_dir, check_dir;
 	std::string times_file, times_check; // (Stage 229)
 	bool approved = false;
+	int part = -1; // (Stage 299)
+	std::string end_point; // (Stage 299) the point a part ends at (none: the last part)
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--catalogue") == 0 && i + 1 < argc) {
 			catalogue_path = argv[++i];
@@ -75,6 +138,8 @@ int verify(int argc, char **argv) {
 		} else if ((std::strcmp(argv[i], "--times") == 0 || std::strcmp(argv[i], "--times-check") == 0) && i + 1 < argc) {
 			(std::strcmp(argv[i], "--times") == 0 ? times_file : times_check) = argv[i + 1]; // (Stage 229)
 			++i;
+		} else if (std::strcmp(argv[i], "--part") == 0 && i + 1 < argc) {
+			part = std::atoi(argv[++i]);
 		} else if (std::strcmp(argv[i], "--approved") == 0) {
 			approved = true;
 		} else if (std::strcmp(argv[i], "--unknowns") == 0) {
@@ -106,6 +171,62 @@ int verify(int argc, char **argv) {
 		std::fprintf(stderr, "chem_tool verify: --record or --check, not both\n");
 		return 2;
 	}
+	if (part >= 0) { // (Stage 299) a strict run's part, from the record's points
+		if (check_dir.empty() || ids.size() != 1 || !times_file.empty() || !times_check.empty()) {
+			std::fprintf(stderr, "chem_tool verify: --part K wants one experiment and --check DIR\n");
+			return 2;
+		}
+		const int n = parts_of(check_dir)[ids[0]];
+		const std::filesystem::path path = std::filesystem::path(check_dir) / (ids[0] + ".points.jsonl");
+		const std::vector<std::string> points = lines_of(read_file(path).value_or(""));
+		if (n < 2 || part >= n || static_cast<int>(points.size()) != n - 1) {
+			std::printf("NO POINTS  %s: part %d of %d, %zu points in %s (make verify-record, then make pace-parts)\n", ids[0].c_str(), part, n, points.size(), path.string().c_str());
+			return 1;
+		}
+		options.modes = { lab::VerifyMode::Strict };
+		if (part > 0) {
+			options.from = points[static_cast<size_t>(part - 1)];
+			// the point is the record's: its lab's digest the record's line where it was taken
+			const nlohmann::json at = nlohmann::json::parse(options.from);
+			const std::vector<std::string> record = lines_of(read_file(std::filesystem::path(check_dir) / (ids[0] + ".jsonl")).value_or(""));
+			const int line = at.value("lines", 0) - 1;
+			const std::string after = line >= 0 && line < static_cast<int>(record.size()) ? nlohmann::json::parse(record[static_cast<size_t>(line)]).value("digest", "") : std::string();
+			if (after != at.value("after", "") || (!at.value("mid", false) && after != at.at("point").value("digest", ""))) {
+				std::printf("MOVED      %s: point %d is not the record's (line %d's digest is not the one it came after): make verify-record, then make pace-parts\n", ids[0].c_str(), part, line);
+				return 1;
+			}
+		}
+		if (part + 1 < n) {
+			end_point = points[static_cast<size_t>(part)];
+			options.end_at = at_of(nlohmann::json::parse(end_point));
+		}
+	}
+	// (Stage 299) the places a record's strict run stood at (each wait's frame, each step's passing), with the CPU it had
+	// taken there, for the experiments parts.json names: its points chosen from them, then taken by a second run
+	const std::map<std::string, int> parted = record_dir.empty() ? std::map<std::string, int>() : parts_of(record_dir);
+	std::map<std::string, std::vector<std::pair<lab::VerifyOptions::At, double>>> stood;
+	double started = 0.0;
+	if (!parted.empty()) {
+		const auto progress = options.progress;
+		options.progress = [&started, progress](const std::string &what) {
+			if (what == "strict: playing") {
+				started = lab::thread_cpu_ns();
+			}
+			if (progress) {
+				progress(what);
+			}
+		};
+		options.on_at = [&](const std::string &id, const lab::VerifyOptions::At &at) {
+			const auto n = parted.find(id);
+			if (n == parted.end() || n->second < 2) {
+				return;
+			}
+			std::vector<std::pair<lab::VerifyOptions::At, double>> &list = stood[id];
+			if (list.empty() || !(list.back().first == at)) { // (the first time it stands there names it)
+				list.emplace_back(at, lab::thread_cpu_ns() - started);
+			}
+		};
+	}
 	const std::optional<std::string> catalogue = read_file(catalogue_path);
 	if (!catalogue) {
 		std::fprintf(stderr, "chem_tool verify: cannot read the catalogue %s\n", catalogue_path.c_str());
@@ -120,6 +241,21 @@ int verify(int argc, char **argv) {
 	}
 	bool ok = true;
 	int golden = 0; // (Stage 204) 3 where a record's digest moved within its readings' resolutions
+	// (Stage 299) a part ends at the next point: the lab there as the record's run had it
+	if (!end_point.empty()) {
+		const std::string want = nlohmann::json::parse(end_point).at("point").value("digest", "");
+		for (const lab::Verified &v : verified) {
+			for (const lab::VerifyRun &r : v.runs) {
+				if (r.mode != lab::VerifyMode::Strict || !r.point.empty()) {
+					continue;
+				}
+				const bool same = r.ok && !want.empty() && r.end_digest == want;
+				std::printf("%-10s %s: part %d %s\n", same ? "golden" : "MOVED", v.id.c_str(), part,
+						same ? "ends at its point, digest for digest" : r.end_digest.empty() ? "did not reach its point" : "ends at its point with another digest");
+				ok = ok && same;
+			}
+		}
+	}
 	for (const lab::Verified &v : verified) {
 		for (const lab::VerifyRun &r : v.runs) {
 			if (r.mode != lab::VerifyMode::Strict || !r.point.empty() || !r.ok || r.digests.empty()) {
@@ -140,12 +276,52 @@ int verify(int argc, char **argv) {
 				}
 				std::ofstream(digests) << lab::golden_text(r.digests);
 				std::ofstream(readings) << lab::golden_text(r.readings);
-				std::printf("recorded   %s: %zu lines to %s%s\n", v.id.c_str(), r.digests.size(), digests.string().c_str(),
-						!d ? " (new)" : status == 0 ? " (the same)" : status == 3 ? " (its readings within resolution)" : " (approved)");
-				if (d && status != 0) {
-					// (Stage 284) which readings moved and by how much of their resolution, for the stage's TDD (2026-12-07:
-					// a session wrote its own script over the readings to fill its table)
-					std::printf("%s", report.c_str());
+				if (const auto s = stood.find(v.id); s != stood.end()) {
+					// (Stage 299) its points: where its parts split the CPU evenly, taken by playing it again strict (the
+					// same run, digest for digest)
+					std::vector<double> cpu;
+					for (const auto &[at, c] : s->second) {
+						cpu.push_back(c);
+					}
+					lab::VerifyOptions again;
+					again.modes = { lab::VerifyMode::Strict };
+					again.wait_s = options.wait_s;
+					std::vector<double> shares;
+					for (const size_t k : chosen(cpu, parted.at(v.id))) {
+						again.take_at.push_back(s->second[k].first);
+						shares.push_back(cpu[k] / std::max(cpu.back(), 1e-9));
+					}
+					std::vector<std::string> lines;
+					again.on_point = [&](const std::string &, int, int lines_so_far, const std::string &point) {
+						const size_t k = lines.size();
+						nlohmann::json line = at_json(again.take_at[k]);
+						line["lines"] = lines_so_far;
+						// the record's digest it comes after (its last line before the point): the points are this record's
+						line["after"] = lines_so_far > 0 && static_cast<size_t>(lines_so_far) <= r.digests.size()
+								? nlohmann::json::parse(r.digests[static_cast<size_t>(lines_so_far - 1)]).value("digest", "")
+								: std::string();
+						line["cpu_share"] = shares[k];
+						line["point"] = nlohmann::json::parse(point);
+						lines.push_back(line.dump());
+					};
+					std::vector<lab::Verified> replayed;
+					std::string no;
+					const bool replayed_ok = lab::verify(*catalogue, [&](const std::string &path) { return read_file(dir / path); }, { v.id }, again, replayed, no) &&
+							!replayed.empty() && replayed[0].ok && lines.size() == again.take_at.size();
+					if (!replayed_ok) {
+						std::printf("NO POINTS  %s: its second run took %zu of %zu points%s%s\n", v.id.c_str(), lines.size(), again.take_at.size(), no.empty() ? "" : ": ", no.c_str());
+						ok = false;
+					} else {
+						std::ofstream points(std::filesystem::path(record_dir) / (v.id + ".points.jsonl"));
+						std::string said;
+						for (size_t k = 0; k < lines.size(); ++k) {
+							points << lines[k] << "\n";
+							char share[64];
+							std::snprintf(share, sizeof share, " %.2f%s", shares[k], again.take_at[k].mid ? " (in a wait)" : "");
+							said += share;
+						}
+						std::printf("points     %s: %zu, after the CPU's shares%s (%d parts)\n", v.id.c_str(), lines.size(), said.c_str(), parted.at(v.id));
+					}
 				}
 				continue;
 			}
