@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.303.0 (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
+
+- `docs/TDD_303_GOVERNOR_FALL.md` (GAME_SPEC §12.2, `O34`; the roadmap's T-GPU-4). The governor alone: every digest,
+  record, session and golden as it was.
+  - **A cut whose frames came down to their CPU's part is tried again.** The frames after a cut fall by all it could
+    buy, and are down to their CPU's part: the budget before the cut is tried at once, as a probe, kept where the
+    frames hold. When the room's view comes to rest (a few heavy frames, then 13 ms at any budget) the budget is back
+    at the ceiling by frame 12 on the GPU, where it took 30 to 46 frames; every mark's mean frame as it was.
+  - `O34` (e): after a heavy spell that ends by itself, the next 60 frames' mean budget is eight tenths of the
+    ceiling's at least; its self-test fires on the rule before.
+  - Open: the stood tubes seen close regressed on main after Stage 293 (every other frame 135 to 165 ms whatever the
+    budget; not the governor).
+
 ## 0.298.3 (2026-12-06, Stage 264; over the brim and down the wall)
 
 - `docs/TDD_264_OVER_THE_BRIM.md` (GAME_SPEC §6 Overflow, §11 Over the brim; the roadmap's T-LIQ-4, R-LIQ-4).
