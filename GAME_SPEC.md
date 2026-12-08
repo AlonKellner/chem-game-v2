@@ -4072,8 +4072,9 @@ draws the same flame at the same moment:
   phase is its share of the way between the light's two rises through its mean around it, so each cycle runs 0 to 1
   however long it is. Each rung keeps its first three harmonics over its mean (`Rung::wave`: each one's cosine and
   sine grids, projected as the mean is). Phase nought is where the light rises, so every rung's puff leaves at the
-  same phase and the harmonics morph between rungs as the mean does. A rung whose harmonics hold less than
-  `cycle_least` of its fluctuation is no cycle and stands still (the spirit burner's: TDD 313, Open). Wide open,
+  same phase and the harmonics morph between rungs as the mean does. (Stage 336) A rung whose fluctuation's
+  frequency is within `cycle_near` of its bore's puffs, its harmonics what of it repeats; farther, it is the solver's
+  noise and stands still (the spirit burner's at a third of its rate). Wide open,
   where the Bunsen's inner cone stands stiff, there is no cycle, and the cycle fades out between the rungs.
 - **Its time**: φ = f t, t the pass's phase (the lab's simulated seconds, wrapped at 64 s), f the burner's bore's
   frequency (Cetegen and Ahmed, to a 64th of a hertz: a whole number of cycles in 64 s, so its wrap is no step). One
@@ -4114,6 +4115,12 @@ draws the same flame at the same moment:
   again only where the parameter or the gap moved.
 - No column is under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is clamped where the
   grid is written.
+
+**A laboratory burner's gas** (Stage 336; `docs/TDD_336_BUNSEN_GAS.md`; `docs/DATA_SOURCES.md`, "A Bunsen's gas (Stage
+336)"). The Bunsen's flame is solved at a laboratory burner's rating, 105 L/h of methane through a 13 mm bore (Stage
+313's: 600 mL/min through 10 mm). Its flame is two to three times taller: wide open, an inner cone some 5 cm high in a
+mantle some 15 cm high; its tip at a tripod's gauze, as a laboratory sets it. Its heat in the lab is as it was (some 475
+W into a cold vessel, 0.45 of the burner's 1.05 kW): only the flame drawn changes.
 
 ### 12.6 Discharge lamps (Stage 85)
 
@@ -7427,7 +7434,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
-| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths); a Bunsen puffs at its bore's frequency, but a spirit burner's flame stands still (its solved fluctuation is noise, not a cycle), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); a spirit burner's flame is not spread by a floor, only cut at it |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

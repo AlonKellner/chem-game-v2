@@ -104,9 +104,10 @@ T-LIQ-11, R-LIQ-12 (the user, 2026-12-08: "a flame spreading under a vessel's fl
   less. The floor's temperature is not a parameter.
 - **A gauze passes some flame.** A real wire gauze is a mesh, and a strong flame shows a little above it. Here the
   gauze is solid.
-- **A Bunsen as strong as a real one.** This one burns 600 mL/min of methane (Stage 313's design; its heat in the
-  kernel some 0.4 kW). A laboratory Bunsen burns two to four times that, and its taller flame spreads under a gauze
-  where this one only reaches it. A stronger burner changes its heat, a behaviour change for the user to choose.
+- **A Bunsen as strong as a real one.** This one burns 600 mL/min of methane (Stage 313's design). A laboratory
+  Bunsen burns about three times that, and its taller flame spreads under a gauze where this one only reaches it.
+  The user asked for it at the look: Stage 336 (the flame drawn at a burner's rating; the lab's heat already a real
+  burner's).
 - **The spirit burner** has no floors. Its flame (1 to 3 cm) is short of a tripod's gauze. Something set low over it
   cuts its box as before (`flame_open`).
 
