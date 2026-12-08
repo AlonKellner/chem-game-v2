@@ -650,6 +650,8 @@ paragraph: a line break inside one reads as a space.
   (the pre-land's "version" result); `tools/train.py`'s `versioned` -> (version, errors), `make_train`'s "version",
   `FINAL`, `stopped` and `STOP_RETRY_S` (the conductor's errors), `wait_for`'s `start` and `RESTARTS_MOST`,
   `last_lines`, `stalled_banner` (`STALL_GRACE_S`); `tools/lint_changelog.py`'s Unreleased-first rule.
+- (Stage 334, `docs/TDD_334_CONDUCTOR_RELOADS.md`) `tools/train.py`'s `OWN_TOOLS`, `tools_print`, `tools_moved`,
+  `again`; `conduct`'s `restart`.
 - (Stage 310, `docs/TDD_310_POINTS_ON_THE_TRAIN.md`) `tools/land.py`'s `LAB_PATHS`, `parted`, `parts_in_doubt`,
   `parts_hold`, `points_remade` (in a pre-land and in `train.make_train`, after the sessions' re-record).
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in

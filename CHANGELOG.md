@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 334; the land train's conductor starts again on main's tools when a land changes them)
+
+- `docs/TDD_334_CONDUCTOR_RELOADS.md`. Tooling alone: every digest, record and session as it was.
+  - After each train the conductor compares `tools/train.py` and `tools/land.py` in the main checkout with those it
+    started on; where one changed, it starts again on them in its own process (its lock let go, its log kept).
+  - Found: the conductor started at 17:12 on 2026-12-08 ran every train until the evening on Stage 306's tools, though
+    Stages 307-310 landed on main meanwhile: none of their changes to the train ran.
+
 ## 0.330.6 (2026-12-08, Stage 314; a flame moves)
 
 - `docs/TDD_314_FLAME_FLICKER.md` (GAME_SPEC §12.5 A flame moves, §20; the roadmap's T-LIQ-6, R-LIQ-6, R-LIQ-8). A
