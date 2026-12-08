@@ -122,9 +122,9 @@ auto Ui::Impl::composed(LabView made, const std::string &query, const std::strin
 auto Ui::Impl::refresh() -> void {
 	// (Stage 68) the lab's view taken again only once the lab has changed (a tutorial's frame took it twice a second
 	// of the clock); what the screen adds to it, as it now stands
-	if (lab->stamp() != viewed) {
-		lab_view = lab->view();
-		viewed = lab->stamp();
+	if (seen().stamp() != viewed) { // (Stage 300: the lab drawn, a pair's real or ideal one)
+		lab_view = seen().view();
+		viewed = seen().stamp();
 	}
 	supply_base = static_cast<int>(lab_view.items.size());
 	// (Stage 241) the tabs with something in them on this bench (the parts', and the glass tubing's, always)

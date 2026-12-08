@@ -774,7 +774,7 @@ void Ui::frame(double seconds) {
 			// (Stage 164) the steps asked of the stepping thread: collected, with what the screen makes of them, at the
 			// next thing asked of the screen. The picture made meanwhile is of the lab as these steps began: its view
 			// made again first where the lab was changed behind the screen (a command given to lab() itself)
-			if (m.lab->stamp() != m.viewed) {
+			if (m.seen().stamp() != m.viewed) {
 				m.refresh();
 			}
 			m.frame_threaded(owed, longest, asked, seconds);
@@ -1722,6 +1722,9 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 	}
 	if (what == "reset") {
 		return !m.author.on && centre(Impl::reset_rect()); // (Stage 220: the author's bar in its place)
+	}
+	if (what == "shadow:real" || what == "shadow:ideal") { // (Stage 300) a pair's toggle
+		return m.lab->ideal() != nullptr && centre(Impl::shadow_rect(what == "shadow:ideal" ? 1 : 0));
 	}
 	if (what == "view:whole") { // (Stage 290) the view's buttons, in its corner: the screen's own
 		return m.view_button_shown() && centre(Impl::view_rect());

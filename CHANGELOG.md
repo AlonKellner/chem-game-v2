@@ -33,6 +33,37 @@
     `%.*f` to a formatter of doubles: on the Mac it read 0 places ("reads 12 mL"), on x86-64 Linux at times millions
     (one frame of minutes). Its places are now in its format; ctest `text_of_doubles` holds every `text_of` format
     to doubles. `verify_keys.*` each held to 900 s.
+## 0.303.1 (2026-12-08, Stage 300; the shadow lab, part 1: the pair and the toggle)
+
+- `docs/TDD_300_SHADOW_LAB.md` (GAME_SPEC §13.20, §18 D32; the roadmap's T-KNOB-3, R-KNOB-5, R-KNOB-6). A lab may be a
+  pair: the real lab and its ideal lab, the same lab with a preset's knobs off. A lab that is no pair behaves as
+  before: every session and golden record is the same, digest for digest.
+  - **The gaps, measured first**: combustion 17.6 % of the heat real, 71.7 % ideal; freezing water supercools to
+    −4.41 °C real, freezes at 0 °C under `textbook`; a thermometer lags 101 s real, none ideal; the calorimeters
+    differ by under 1 %.
+  - **The pair**: the command `shadow {preset?, knobs?}` (and a bench's `"shadow"`) makes the ideal lab from the lab
+    as it stands; `{off: true}` ends it. Every command goes to both, each lab with its own verdict, but a wait, `shadow`
+    itself, and a knob command addressed by its new `"lab"` key. After every command and run, the lab behind runs to
+    the other's clock (D32: one clock, one input). Saved, copied, digested and journalled as one: replays and resume
+    points carry the pair.
+  - **The toggle**: "real | ideal" in the room's corner; the lab pressed is the one drawn, read and poured by hand, and
+    the other runs on in step. A refusal in one lab only is said on that lab's screen. In the settings, each preset
+    has an "ideal" button that makes the pair, or ends it; with the ideal lab drawn, the knobs' rows set its own knobs.
+    A reset keeps the pair. The toggle is keyed as any button.
+
+## 0.303.0 (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
+
+- `docs/TDD_303_GOVERNOR_FALL.md` (GAME_SPEC §12.2, `O34`; the roadmap's T-GPU-4). The governor alone: every digest,
+  record, session and golden as it was.
+  - **A cut whose frames came down to their CPU's part is tried again.** The frames after a cut fall by all it could
+    buy, and are down to their CPU's part: the budget before the cut is tried at once, as a probe, kept where the
+    frames hold. When the room's view comes to rest (a few heavy frames, then 13 ms at any budget) the budget is back
+    at the ceiling by frame 12 on the GPU, where it took 30 to 46 frames; every mark's mean frame as it was.
+  - `O34` (e): after a heavy spell that ends by itself, the next 60 frames' mean budget is eight tenths of the
+    ceiling's at least; its self-test fires on the rule before.
+  - Open: the stood tubes seen close regressed on main after Stage 293 (every other frame 135 to 165 ms whatever the
+    budget; not the governor).
+
 ## 0.298.3 (2026-12-06, Stage 264; over the brim and down the wall)
 
 - `docs/TDD_264_OVER_THE_BRIM.md` (GAME_SPEC §6 Overflow, §11 Over the brim; the roadmap's T-LIQ-4, R-LIQ-4).

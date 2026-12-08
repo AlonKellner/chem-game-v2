@@ -402,7 +402,7 @@ auto Ui::Impl::step_once() -> void {
 	lab->set_checking(false);
 	if (!ok) {
 		message = why;
-	} else if (lab->rang()) {
+	} else if (seen().rang()) {
 		ring();
 	}
 	refresh();
@@ -420,7 +420,7 @@ auto Ui::Impl::debug_lines() const -> std::vector<Line> {
 		add("select an item to look inside it", DIM);
 		return out;
 	}
-	const ItemDebug d = lab->debug(id(selected));
+	const ItemDebug d = seen().debug(id(selected));
 	if (!d.found) {
 		add(id(selected) + " holds nothing: a burner's flame", DIM);
 		return out;
