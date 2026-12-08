@@ -554,7 +554,7 @@ paragraph: a line break inside one reads as a space.
   Stage 282: `benches/boiling_point.json` and `tutorials/boiling_point.json` (the experiment `boiling_point`: two burners in a bench's supplies), `bench/verify/boiling_point.jsonl`; `benches/sulfate.json` and `tutorials/sulfate.json` (the experiment `sulfate`), `bench/verify/sulfate.jsonl`.
   Stage 269: `knobs.json` (chem-knobs/1: the physics knobs' catalogue, GAME_SPEC §13.19; `schema/chem-knobs-1.json`); `bench/verify/bell_jar.jsonl`, `torricelli.jsonl` made again within resolution (the pump's work at the warmer temperature).
   Stage 270: `knobs.json`'s nine kinetics and mixing knobs; `schema/chem-save-2.json` a cell's `ideal`.
-  Stage 271: `knobs.json`'s seven heat knobs (H2-H6, H8, H9) and `presets`; `schema/command.json` (and the formats that hold commands) the command `preset`.
+  Stage 271: `knobs.json`'s seven heat knobs (H2-H6, H8, H9) and `presets`; `schema/command.json` (and the formats that hold commands) the command `preset`; `schema/chem-save-2.json` an item's `bypass`.
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).

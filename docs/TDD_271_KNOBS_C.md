@@ -37,7 +37,11 @@ session and golden record is the same, digest for digest.
   one edge for each such pair, summed over the rings, made at its first need, set each step. What a ring passes
   between two cells of its own column, or between two outside it, is left out: its column's cells conduct between
   themselves, and the glass's own conduction along the wall is gone with its capacity. On again, those edges carry
-  nothing, and the rings rejoin at the temperature they kept.
+  nothing, and the rings rejoin at the temperature they kept. The edges it makes are the item's, saved (`bypass` in
+  chem-save/2, written where it made any). A first build found them again by a rule (a column cell's edge of no phase
+  to the room, a burner or another vessel's column) and zeroed three benches' own edges at their first step, with no
+  knob set: syringes, siphon and boyle moved, within resolution (`make verify-check`). Kept by list since; every record
+  the same.
 - **A massless ring's temperature** is what the films and the outside are worked out at (each a function of the
   glass's temperature): steady between what it touches, by the conductances it has (`massless_k`), so a boiling floor
   is decided at a floor's surface at its steady temperature. From the world's state (its edges' conductances are
@@ -100,5 +104,5 @@ session and golden record is the same, digest for digest.
 | 2 | The lab: the seven knobs (walls, the bath, the probe, the burner) | done |
 | 3 | Tests: `test_knobs_heat.cpp` | done |
 | 4 | Presets: data, the command, the screen | done |
-| 5 | Records: every session and golden record the same; the pre-land's CI full gate | |
-| 6 | The user's sign-off | |
+| 5 | Records: every session and golden record the same (`make verify-check`: 71, `make sessions-check`); the knobs' cases under ASan on Linux's runners; the pre-land's CI full gate on 25b9178dd | done |
+| 6 | The user's sign-off | signed off 2026-12-08 ("Approved, land 271"); T-KNOB-1 done |
