@@ -33,4 +33,4 @@ Main's verification at 1efd910b1 (run 48130621444), its first to cover Stage 313
 | Phase | What | State |
 |---|---|---|
 | 1 | The check's flame read a cone's alone; the scene file's empty vector | done |
-| 2 | ASan and UBSan on Linux: the failing entries and the flame files pass | in progress |
+| 2 | ASan and UBSan on Linux: the failing entries and the flame files pass | done (27 entries, run 48151507492) |
