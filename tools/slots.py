@@ -161,6 +161,15 @@ def wait_estimate(holders, free, need, now):
     return float("inf")
 
 
+def wait_now(need, d=None, now=None):
+    """(Stage 307) Seconds until NEED slots would be had now, behind the runs queued (a train asks it before it
+    chooses this machine or CI's runners)."""
+    s, hist, now = Slots(d), history(), time.time() if now is None else now
+    ahead = [q for _, q in s.queue()]
+    return wait_estimate(with_estimates(s.holders(), hist) + [dict(q, started=now) for q in with_estimates(ahead, hist)],
+                         s.free_count() - sum(q.get("slots", 1) for q in ahead), need, now)
+
+
 def typical(history, kind):
     """(Stage 283) A kind's usual length: the median of its last 50 passed runs (60 s if none): what a run with no
     estimate of its own is taken to hold its slots for, so the runs behind it are told their wait right."""
@@ -631,6 +640,13 @@ def self_test():
         held.release()
         os.unlink(os.path.join(d, "holders", f"{os.getpid()}.json"))
         assert subprocess.run(me + ["--most", "50", "--", "true"], env=env, capture_output=True).returncode == 0
+        assert wait_now(1, d) == 0.0
+        assert held.try_take(SLOTS)
+        json.dump({"pid": os.getpid(), "name": "big", "slots": SLOTS, "started": time.time() - 10, "estimate": 100},
+                  open(os.path.join(d, "holders", f"{os.getpid()}.json"), "w"))
+        assert 85 < wait_now(1, d) <= 90, wait_now(1, d)   # the holder's 100 s, 10 of them run
+        held.release()
+        os.unlink(os.path.join(d, "holders", f"{os.getpid()}.json"))
     # (Stage 224) the GPU: two runs never hold it at once (each writes when it starts and ends; the spans do not cross)
     with tempfile.TemporaryDirectory() as d:
         marks = os.path.join(d, "marks")
