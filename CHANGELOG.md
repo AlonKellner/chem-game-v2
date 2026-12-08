@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 294; a ray bent past the zoomed view comes to the room's wall)
+## 0.294.0 (2026-12-08, Stage 294; a ray bent past the zoomed view comes to the room's wall)
 
 - `docs/TDD_294_ROOM_CONTINUED.md` (GAME_SPEC §13.1). Every lab digest, save, session and golden reading as it was; at
   1x the pass is main's, bit for bit.
