@@ -105,7 +105,7 @@ private:
 		int32_t mode;
 		float level; // (Stage 90) the room's light level (1: its full light)
 		int32_t rect; // (Stage 96) which of the frame's rectangles the pass is over (the beams' pass)
-		int32_t listed; // (Stage 201) the beams' full pass over the pixels the lean pass left (1), not a rectangle (0)
+		int32_t listed; // (Stage 201) the beams' full pass over the pixels the lean pass left (1), not a rectangle (0); (Stage 333) the resample pass's: where the wall's tiles' directory is in the wall's buffer (-1: none)
 		int32_t plain; // (Stage 197) the screen's pass takes the beams' pixels too (their passes still compiling)
 		int32_t apart; // (Stage 221) the full pass puts its corrections to kept beams apart, for the correction pass (1)
 		float phase; // (Stage 233) the animation's phase (cg_optics.phase), and whether it moved since the frame before
@@ -179,6 +179,11 @@ private:
 	godot::RID shown_;
 	godot::Ref<godot::Texture2DRD> shown_texture_;
 	uint64_t uploaded_ = 0, uploaded_wall_ = 0, uploaded_shapes_ = 0, uploaded_images_ = 0;
+	// (Stage 333) the room's wall past the screen (cg_optics' wall_tiles), after the wall's own table in its buffer: where,
+	// in vec4s (-1: none), and its revision; the two put together as they are uploaded
+	int32_t wall_tiles_at_ = -1;
+	uint64_t uploaded_wall_tiles_ = 0;
+	std::vector<float> wall_joined_;
 	bool have_scene_ = false;
 	int32_t frame_ = 0;
 	int32_t stamp_ = 0; // counts the runs of the passes (a pixel is stepped once in each)

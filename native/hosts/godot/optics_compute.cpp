@@ -277,11 +277,23 @@ vec4 whole_shown(vec3 a) {
 
 // (Stage 330) the bare wall the scene shows at a place of the anchor's screen (linear): what a view shows where no
 // view has been yet (its bodies come at rest). The room's table (base 0), not wall_from's: past the view that is the
-// screen's own, its panels' paint, while the room's is continued past it (Stage 294); past the screen, its edge's rows
-// and columns.
+// screen's own, its panels' paint, while the room's is continued past it (Stage 294). (Stage 333) Past the screen, while
+// zoomed, the room there as the view lays it out: the table of the place (each the screen's extent across and down;
+// params.listed their directory in the wall's buffer), where the room's has only its edge's rows and columns.
 vec3 wall_seen(vec3 a) {
-	vec2 p = vec2(a.x, clamp(a.y, -1.0, float(WALL_ROWS)));
+	vec2 p = a.xy;
 	wall_base = 0;
+	if (params.listed >= 0) {
+		vec2 extent = vec2(float(WALL_COLUMNS), float(WALL_ROWS));
+		ivec2 t = ivec2(clamp(floor(a.xy / extent), vec2(-1.0), vec2(1.0)));
+		int k = (t.y + 1) * 3 + t.x + 1;
+		int first = k == 4 ? -1 : int(wall_vec(params.listed + k).x);
+		if (first >= 0) {
+			wall_base = params.listed + first;
+			p = p - vec2(t) * extent;
+		}
+	}
+	p.y = clamp(p.y, -1.0, float(WALL_ROWS));
 	vec3 c;
 	if (scene_vec(4).w > 0.5) {
 		vec4 v = infrared_shown(1.0); // the room's own temperature (Stage 46)
@@ -758,7 +770,7 @@ void OpticsCompute::release() {
 	rd_ = nullptr;
 	programs_ = nullptr; // (Stage 255)
 	have_scene_ = false;
-	uploaded_ = uploaded_wall_ = uploaded_shapes_ = uploaded_images_ = 0;
+	uploaded_ = uploaded_wall_ = uploaded_shapes_ = uploaded_images_ = uploaded_wall_tiles_ = 0;
 }
 
 godot::RID OpticsCompute::image(RenderingDevice::DataFormat format) {
@@ -1016,9 +1028,20 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		hold(lights_, optics.lights, 4 * optics.light_count);
 		uploaded_ = optics.revision;
 	}
-	if (!have_scene_ || optics.wall_revision != uploaded_wall_) {
-		hold(wall_, optics.wall, 4 * optics.wall_count);
+	if (!have_scene_ || optics.wall_revision != uploaded_wall_ || optics.wall_tiles_revision != uploaded_wall_tiles_) {
+		if (optics.wall_tiles != nullptr && optics.wall_tiles_count > 0) {
+			// (Stage 333) the wall past the screen after the wall's own table: its reads (wall_of) as they were, the
+			// resample pass's from the tiles' place on
+			wall_joined_.assign(optics.wall, optics.wall + 4 * static_cast<size_t>(optics.wall_count));
+			wall_joined_.insert(wall_joined_.end(), optics.wall_tiles, optics.wall_tiles + 4 * static_cast<size_t>(optics.wall_tiles_count));
+			hold(wall_, wall_joined_.data(), static_cast<int32_t>(wall_joined_.size()));
+			wall_tiles_at_ = optics.wall_count;
+		} else {
+			hold(wall_, optics.wall, 4 * optics.wall_count);
+			wall_tiles_at_ = -1;
+		}
 		uploaded_wall_ = optics.wall_revision;
+		uploaded_wall_tiles_ = optics.wall_tiles_revision;
 	}
 	if (!have_scene_ || optics.shapes_revision != uploaded_shapes_) {
 		hold(shapes_, optics.shapes, 4 * optics.shape_count);
@@ -1464,7 +1487,7 @@ void OpticsCompute::dispatch_resample(const float now[4], const float from[4], c
 		return;
 	}
 	const bool rest = mode == 1;
-	Params params{ frame_, parity_, 0.0f, static_cast<float>(width_ * height_), 0, 0, width_, height_, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, mode, room_level_, 0, 0, 0, 0, phase_, 0 };
+	Params params{ frame_, parity_, 0.0f, static_cast<float>(width_ * height_), 0, 0, width_, height_, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, mode, room_level_, 0, wall_tiles_at_, 0, 0, phase_, 0 }; // (Stage 333: listed, the wall's tiles)
 	std::copy(now, now + 4, params.view_now);
 	std::copy(from, from + 4, params.view_from);
 	std::copy(room, room + 4, params.room);
