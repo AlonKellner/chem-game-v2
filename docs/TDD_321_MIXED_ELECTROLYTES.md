@@ -158,6 +158,12 @@ lowered to 24 g.
 - **The settlings' corpus**, harvested again with the mixing terms (`tools/corpus.py --to ammine=21`, this Mac):
   1538 lines from 68 experiments, 1407 open. `equilibrium.3`'s floors are set by it: 11 not solved (main's sample
   through the new model: 9), 907 within 2 quanta (65.0 % against 64.5 %).
+- **The pace floors** (`data/pace.json`): alum's four parts recorded again by `make pace-parts` after its points
+  moved (all steps 8964, 6136, 7121, 11283 → 7768, 4324, 5220, 9899: fewer), and precipitate's record from three
+  surveys (`check_pace.py --record`, the slowest CPU): its most steps in one sample 83 → 135, at the sample after
+  "Flame off", where copper hydroxide comes back out of the cuprate as it cools (the mixing terms make the hot
+  cuprate more soluble, so more of it re-precipitates); its speed still 81.8x, all its steps 3182 → 3298 (+4 %).
+  `--record` writes only the surveyed experiments: the rest of the file was kept as it was.
 
 ## 7. Open
 
