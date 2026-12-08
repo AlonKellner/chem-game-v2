@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 271; the physics knobs' walls, bath, probe and burner, and presets)
+## 0.298.1 (2026-12-08, Stage 271; the physics knobs' walls, bath, probe and burner, and presets)
 
 - `docs/TDD_271_KNOBS_C.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1 part C, R-KNOB-1, R-KNOB-2; T-KNOB-1 done). A lab
   with no knob set is as it was: every session and golden record the same, digest for digest. No kernel change.
