@@ -180,7 +180,7 @@ int verify(int argc, char **argv) {
 		const std::filesystem::path path = std::filesystem::path(check_dir) / (ids[0] + ".points.jsonl");
 		const std::vector<std::string> points = lines_of(read_file(path).value_or(""));
 		if (n < 2 || part >= n || static_cast<int>(points.size()) != n - 1) {
-			std::printf("NO POINTS  %s: part %d of %d, %zu points in %s (make verify-record)\n", ids[0].c_str(), part, n, points.size(), path.string().c_str());
+			std::printf("NO POINTS  %s: part %d of %d, %zu points in %s (make verify-record, then make pace-parts)\n", ids[0].c_str(), part, n, points.size(), path.string().c_str());
 			return 1;
 		}
 		options.modes = { lab::VerifyMode::Strict };
@@ -192,7 +192,7 @@ int verify(int argc, char **argv) {
 			const int line = at.value("lines", 0) - 1;
 			const std::string after = line >= 0 && line < static_cast<int>(record.size()) ? nlohmann::json::parse(record[static_cast<size_t>(line)]).value("digest", "") : std::string();
 			if (after != at.value("after", "") || (!at.value("mid", false) && after != at.at("point").value("digest", ""))) {
-				std::printf("MOVED      %s: point %d is not the record's (line %d's digest is not the one it came after): make verify-record\n", ids[0].c_str(), part, line);
+				std::printf("MOVED      %s: point %d is not the record's (line %d's digest is not the one it came after): make verify-record, then make pace-parts\n", ids[0].c_str(), part, line);
 				return 1;
 			}
 		}

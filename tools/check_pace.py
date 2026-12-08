@@ -7,6 +7,9 @@
     python3 tools/check_pace.py TOOL EXPERIMENT --part K   (Stage 299) its play's part K, held to the record's part
     python3 tools/check_pace.py --record-parts RUN...      (Stage 299) the parts' steps into the record, from their
                                                        own runs (`chem_tool pace EXPERIMENT --part K`'s JSON)
+    python3 tools/check_pace.py --make-parts TOOL [ID...]  (Stage 299, `make pace-parts`) each parted experiment's
+                                                       parts run side by side, then --record-parts (after
+                                                       `make verify-record` made its points again)
 
 What is held: the steps the guide takes in the experiment's samples, the run's own and the same on every machine (all
 of them, and the most in one sample: ten of the lab's seconds at the 10x step's cap), no more than a tenth over the
@@ -62,7 +65,7 @@ def misses(run, record, rules):
 		return [('ended', f"the tutorial did not complete: {run.get('ended')}")]
 	if record.get('points') and run.get('points') != record['points']:  # (Stage 299)
 		return [('ended', f"played from other points than its record's ({run.get('points')}, recorded from "
-			f"{record['points']}): the golden record was made again; check_pace.py --record-parts")]
+			f"{record['points']}): the golden record was made again; make pace-parts")]
 	out = held(run, record, rules, TEN_X, '')
 	if 'x100' in record:  # (Stage 157) the same points at 100x's cap, held alike (the CPU to half of 277.8 at most)
 		if 'x100' not in run:
@@ -124,7 +127,7 @@ def check(tool, experiment, part=None):
 	if part is not None:
 		held_to = part_record(held_to, part)
 		if held_to is None:
-			print(f'check_pace: {experiment}: no part {part} in its record ({PACE}: check_pace.py --record-parts)')
+			print(f'check_pace: {experiment}: no part {part} in its record ({PACE}: make pace-parts)')
 			return 1
 
 	def runs():
@@ -221,6 +224,26 @@ def record_parts(run_paths):
 	return 0
 
 
+def make_parts(tool, ids=None):
+	"""(Stage 299) bench/verify/parts.json's experiments (or IDS): every part played at once by `TOOL pace ID --part K`,
+	each its own process (its JSON in a temporary directory), then recorded (record_parts)."""
+	import tempfile
+	parted = json.load(open(os.path.join('bench', 'verify', 'parts.json')))
+	ids = ids or sorted(parted)
+	out = tempfile.mkdtemp(prefix='pace_parts.')
+	runs, paths = [], []
+	for i in ids:
+		for k in range(parted.get(i, 1) if parted.get(i, 1) > 1 else 0):
+			path = os.path.join(out, f'{i}.{k}.json')
+			paths.append(path)
+			runs.append((f'{i} part {k}', subprocess.Popen([tool, 'pace', i, '--part', str(k)], stdout=open(path, 'w'), stderr=subprocess.DEVNULL)))
+	failed = [name for name, p in runs if p.wait() != 0]
+	if failed:
+		print(f"check_pace: !! failed: {', '.join(failed)} (their output: {out})")
+		return 1
+	return record_parts(paths) if paths else 0
+
+
 def record(survey_paths):
 	surveys = [json.load(open(p)) for p in survey_paths]
 	experiments, refused = recorded(surveys)
@@ -232,7 +255,7 @@ def record(survey_paths):
 	pace = json.load(open(PACE)) if os_exists(PACE) else {}
 	for i, row in pace.get('experiments', {}).items():  # (Stage 299)
 		if row.get('parts') and i in experiments:
-			print(f"check_pace: {i}: its parts' record dropped (their steps the old record's): check_pace.py --record-parts")
+			print(f"check_pace: {i}: its parts' record dropped (their steps the old record's): make pace-parts")
 	out = {
 		'about': pace.get('about', "Stage 132: each experiment's pace, held by tools/check_pace.py (a ctest entry each)"),
 		'rules': pace.get('rules', {'steps_over': 0.10, 'cpu_share': 0.5}),
@@ -360,6 +383,8 @@ if __name__ == '__main__':
 		sys.exit(self_test())
 	if len(a) >= 2 and a[0] == '--record':
 		sys.exit(record(a[1:]))
+	if len(a) >= 2 and a[0] == '--make-parts':
+		sys.exit(make_parts(a[1], a[2:]))
 	if len(a) >= 2 and a[0] == '--record-parts':
 		sys.exit(record_parts(a[1:]))
 	if len(a) == 2:
