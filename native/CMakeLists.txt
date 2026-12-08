@@ -646,6 +646,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME lab_no_libm
         COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/game "-DCHEM_EXCLUDE=/(optics_[a-z_]*|colour|prism_demo)\\.(cpp|hpp)$"
                 -P ${CMAKE_SOURCE_DIR}/tools/check_no_libm.cmake)
+    # (Stage 288) the screen's text_of reads doubles alone: no %d, %s or * in its formats
+    add_test(NAME text_of_doubles
+        COMMAND "${CMAKE_COMMAND}" -DCHEM_LAYER_DIR=${CMAKE_SOURCE_DIR}/game -P ${CMAKE_SOURCE_DIR}/tools/check_text_of.cmake)
     # the renderer's key is its files' names and contents, nothing else (Stage 86)
     add_test(NAME renderer_key_moves
         COMMAND "${CMAKE_COMMAND}" -DSCRIPT=${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake

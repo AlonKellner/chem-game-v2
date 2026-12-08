@@ -531,8 +531,9 @@ auto Ui::Impl::paint_readout() -> void {
 			if (measured) {
 				// what its marks read of its liquid; what it holds is for the student to find out
 				if (v.read_ml && v.graduation_ml > 0.0 && !v.scale_ml) {
-					const int places = v.graduation_ml >= 1.0 ? 1 : 2;
-					row(text_of("reads %.*f mL", places, *v.read_ml) + text_of(" (divisions of %g mL)", v.graduation_ml), DIM, 15);
+					// (Stage 288: its places by the format, text_of's arguments being doubles; "%.*f" read its int from
+					// what a register held, on x86-64 a precision in the millions: a frame of minutes)
+					row(text_of(v.graduation_ml >= 1.0 ? "reads %.1f mL" : "reads %.2f mL", *v.read_ml) + text_of(" (divisions of %g mL)", v.graduation_ml), DIM, 15);
 				} else if (v.read_ml && !v.scale_ml && !v.mark_ml) {
 					row(!(v.liquid_ml > 0.0) ? "no liquid"
 							: *v.read_ml > 0.0 ? text_of("liquid to about %.0f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
