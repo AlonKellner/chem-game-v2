@@ -514,6 +514,7 @@ auto Ui::Impl::paint_screen_own() -> void {
 	if (fit_button_shown()) {
 		button(fit_rect(), "fit", false, 15); // back to the experiment's first view
 	}
+	paint_shadow(); // (Stage 300) a pair's toggle, in the room's other corner
 	if (view_button_shown() || fit_button_shown()) {
 		text((fit_button_shown() ? fit_rect().x : view_rect().x) - 46, VIEWED.y + 26, text_of("%.1fx", vw.scale), WALL_INK, 14);
 	}
