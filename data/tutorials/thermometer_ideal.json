@@ -1,0 +1,178 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.20, Stage 302) on data/benches/thermometer_ideal.json: a mercury thermometer stood in hot water, the real lab beside its ideal lab (a massless thermometer), its reading logged.",
+	"title": "Experiment: a thermometer's lag, real and ideal",
+	"bench": "../benches/thermometer_ideal.json",
+	"steps": [
+		{
+			"part": "Two labs",
+			"title": "Its reading in the room",
+			"text": "Two labs side by side: on the left the real one, on the right its ideal one, where a thermometer holds no heat of its own. What you do in one is done in both. Right-click the thermometer and record its reading.",
+			"why": "The ideal lab is the real one with one knob off: \"a thermometer's own heat\".",
+			"checks": [
+				{
+					"text": "its reading in the room recorded",
+					"when": {
+						"item": "thermo",
+						"recorded": "reading_c",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:thermo"
+				},
+				{
+					"click": "record:thermo:reading_c"
+				}
+			]
+		},
+		{
+			"title": "Into the hot water",
+			"text": "Pick up the thermometer, then right-click the beaker of hot water. In the menu, click \"stand it in\".",
+			"checks": [
+				{
+					"text": "the thermometer in the hot water",
+					"when": {
+						"item": "thermo",
+						"stands_in": "hot"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:thermo",
+						"item:hot"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "Ten seconds",
+			"text": "Let it stand in the hot water for ten seconds of the lab's clock.",
+			"checks": [
+				{
+					"text": "ten seconds in the hot water",
+					"wait": true,
+					"when": {
+						"step_s": 10
+					}
+				}
+			]
+		},
+		{
+			"title": "Read it, and log it",
+			"text": "Right-click the thermometer and record its reading: the real one is still on its way, the ideal one already reads the water. Then open the notebook and click \"5 s\": both notebooks record its reading every 5 seconds from now.",
+			"why": "Heat must flow into the real bulb's glass and mercury before they are as warm as the water, as fast as the bulb is colder than the water: less and less. The ideal bulb holds no heat: it is at the water's temperature the moment it touches it.",
+			"checks": [
+				{
+					"text": "its reading in the hot water recorded",
+					"when": {
+						"item": "thermo",
+						"recorded": "reading_c",
+						"recorded_count": 2
+					}
+				},
+				{
+					"text": "its reading logged",
+					"when": {
+						"item": "thermo",
+						"logging": "reading_c"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:thermo"
+				},
+				{
+					"click": "record:thermo:reading_c"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:5"
+				}
+			]
+		},
+		{
+			"title": "Wait for it",
+			"text": "Watch the two curves in the notebook, and wait until the real thermometer has come to the water.",
+			"checks": [
+				{
+					"text": "the real thermometer above 55 C",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "thermo",
+							"what": "reading_c"
+						},
+						"compare": "above",
+						"value": 55
+					}
+				}
+			],
+			"play": []
+		}
+	],
+	"report": [
+		{
+			"label": "the real thermometer's reading ten seconds in the hot water",
+			"unit": "C",
+			"truth": "entry(thermo.reading_c, 2)",
+			"tolerance": 2,
+			"why": "Recorded ten seconds after it went in: still some ten degrees short of the water. It takes a minute and more to come within a tenth of a degree (and in its first moments it even dips, as its glass warms and widens before its mercury does)."
+		},
+		{
+			"label": "the ideal thermometer's reading at the same moment",
+			"unit": "C",
+			"truth": "entry(ideal.thermo.reading_c, 2)",
+			"tolerance": 1,
+			"why": "Every command is given to both labs: it was recorded at the same moment, and it already read the water."
+		},
+		{
+			"label": "moved into the hot water, the ideal thermometer's reading",
+			"single": true,
+			"choices": [
+				{
+					"label": "jumps to the water's temperature at once",
+					"truth": "1"
+				},
+				{
+					"label": "climbs over some seconds, as the real one's",
+					"truth": "0"
+				},
+				{
+					"label": "stays where it was",
+					"truth": "0"
+				}
+			],
+			"why": "A thermometer that holds no heat needs none to warm."
+		},
+		{
+			"label": "what the ideal lab leaves out",
+			"single": true,
+			"choices": [
+				{
+					"label": "the heat the bulb's own mercury and glass must take before it reads",
+					"truth": "1"
+				},
+				{
+					"label": "the part of its thread out of the water",
+					"truth": "0"
+				},
+				{
+					"label": "the water's cooling",
+					"truth": "0"
+				}
+			],
+			"why": "One knob differs between the two labs: probe.capacity, a thermometer's own heat."
+		}
+	]
+}
