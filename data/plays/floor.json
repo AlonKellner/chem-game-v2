@@ -1,0 +1,96 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 320: a Bunsen under a beaker of water on a gauze, at 0.3 open and wide open, the view fitted; pictures (LAB_SHOTS) four frames or more apart.",
+	"steps": [
+		{
+			"to": "menu:experiments",
+			"button": "click"
+		},
+		{
+			"to": "experiment:free_lab",
+			"button": "click"
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "beaker",
+				"at": [
+					26,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "acid",
+				"at": [
+					18,
+					22
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "pour",
+				"from": "acid",
+				"to": "beaker",
+				"ml": 150
+			}
+		},
+		{
+			"do": {
+				"do": "place",
+				"item": "burner",
+				"at": [
+					26,
+					26
+				]
+			}
+		},
+		{
+			"do": {
+				"do": "heat",
+				"burner": "burner",
+				"vessel": "beaker"
+			}
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 0.3
+			}
+		},
+		{
+			"frames": 30
+		},
+		{
+			"to": "view:fit",
+			"button": "click"
+		},
+		{
+			"frames": 120,
+			"mark": "lazy",
+			"shot": "floor-lazy"
+		},
+		{
+			"frames": 4
+		},
+		{
+			"do": {
+				"do": "valve",
+				"burner": "burner",
+				"to": 1.0
+			}
+		},
+		{
+			"frames": 120,
+			"mark": "open",
+			"shot": "floor-open"
+		},
+		{
+			"frames": 4
+		}
+	]
+}

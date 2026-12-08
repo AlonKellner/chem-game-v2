@@ -757,3 +757,27 @@ TEST_CASE("view: zoomed, a person carries across the view's edge as at 1x: a sup
 	}
 	CHECK(outcomes[0] == outcomes[1]);
 }
+
+TEST_CASE("view: zoomed, a bar is where the view puts its ends: a tripod's legs under its gauze, the room the same room larger over them (O18) (Stage 320)") {
+	// the user's look (Stage 320): a beaker on its gauze over a burner, zoomed, showed its tripod's legs at the bench's
+	// 1x places; a bar's rectangle is none, so the view took it for one past what it shows
+	Hand h;
+	h.must(R"({"do":"place","item":"beaker","at":[26, 18]})");
+	h.must(R"({"do":"place","item":"burner","at":[26, 26]})");
+	h.must(R"({"do":"heat","burner":"burner","vessel":"beaker"})");
+	h.frame();
+	const lab::OpticsScene whole = h.ui->optics();
+	float bx = 0, by = 0;
+	h.point("item:burner", bx, by);
+	h.ui->zoom(bx, by, 3.0f);
+	h.pause(0.2);
+	const lab::View v = h.ui->view();
+	REQUIRE(v.scale == 3.0f);
+	const lab::OpticsScene zoomed = h.ui->optics();
+	// over the burner, its tripod's legs and the gauze, within what the view shows
+	const float x0 = std::max(bx - 60, v.x + 1), x1 = std::min(bx + 60, v.x + ROOM_W / v.scale - 1);
+	const float y0 = std::max(by - 80, v.y + 1), y1 = std::min(by + 20, v.y + ROOM_H / v.scale - 1);
+	REQUIRE(x1 - x0 > 60);
+	REQUIRE(y1 - y0 > 40);
+	CHECK(lab::check_O18(whole, zoomed, v.scale, v.x, v.y, ROOM_X, ROOM_Y, x0, y0, x1, y1, 1.0) == "");
+}
