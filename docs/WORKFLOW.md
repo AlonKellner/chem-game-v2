@@ -186,6 +186,11 @@ repository.
   a branch, main's changes to the tools every worktree shares a state with (`slots.py`, `land.py`, `train.py`,
   `gate_queue.sh`, `gate_cache.py`, `verify_main.py`, `gpu_snapshot.py`, `worktrees.py`), an hour after the first:
   `!! the shared tools on main changed since this branch's (...): merge main`.
+- (Stage 296) **`make land` returns once its branch lands.** A train's outcome is kept in the branch's record for a
+  day (`land.recent_outcome`), even when its branch has merged or its tree is gone. Before this, the refresh after a
+  land forgot that record before the land's waiter had read it, and the waiter slept for ever. The waiter also takes
+  a queued tip that is already in main as landed. If the branch is out of the queue, no conductor runs and no outcome
+  has been written, two polls running, it says the train was lost and returns 1: make land again.
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`

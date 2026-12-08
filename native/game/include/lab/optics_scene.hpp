@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -59,7 +60,9 @@ inline constexpr int MAX_BODIES = 256;
 // The tenth (Stage 290): while zoomed, the view's part of the screen (x, y, w, h; w 0: none, all of it the view's), past
 // which the bench's bodies are not seen, only the panels' own and what is in hand.
 // The eleventh (Stage 290): while zoomed, the wall's depth and the layers' gap for a ray from past the view (the panels'
-// pixels: as at 1x, at the pass's scale), 0, 0; zero at 1x (every ray the room's).
+// pixels: as at 1x, at the pass's scale), and (Stage 294) where the screen's own wall begins in the wall's table, as
+// drawn and behind glass: the wall a ray from past the view reads (the room's tables, the first two, are the room at the
+// view, continued past it); zero at 1x (every ray the room's).
 inline constexpr int HEADER_VECS = 11; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
@@ -236,6 +239,12 @@ struct OpticsScene {
 	// table, the wall behind glass, begins among the table's vec4s (the header's vec4 5's w)
 	std::vector<float> drawn_glass;
 	int wall_glass_base = 0;
+	// (Stage 294) while zoomed, the screen's own wall (as at 1x), which a ray from a pixel past the view reads: what is
+	// drawn on it and behind glass (as `drawn`, `drawn_glass`), its bench's rectangle (x, y, w, h), and where its two
+	// tables begin among the wall's vec4s (the header's eleventh vec4's z and w); 0: none, every ray the room's
+	std::vector<float> screen_drawn, screen_drawn_glass;
+	float screen_bench[4] = {};
+	int screen_wall_base = 0, screen_glass_base = 0;
 	// what the wall's table has far off to the left and to the right (where rays that reach a face's black cells,
 	// and its others, are put), and beyond the screen's edges (below 0: as it is at the edge): for the truth's own reading
 	double far_left = 0.0, far_right = 0.0, wall_beyond = -1.0;
@@ -463,6 +472,10 @@ struct OpticsRoom {
 	float view_rect[4] = {};
 	double panel_pixel = 0.0;
 	double panel_wall_px = 0.0, panel_gap_px = 0.0; // (and the wall's depth and the layers' gap there; 0: as the room's)
+	// (Stage 294) and the wall a ray from past the view reads: the screen's own, as at 1x (its bench's rectangle, what is
+	// drawn on it and behind glass); this room's `shapes` and `glass_shapes` are then the room at the view, continued past
+	// it, which a ray from within the view reads wherever it lands. None: every ray reads this room's
+	std::shared_ptr<const OpticsRoom> screen;
 	bool cuts = true; // GAME_SPEC §12.2: a pixel's bands cut where its bent view crosses a drawn edge
 	// Stage 46 (GAME_SPEC §12.4): the room's temperature, which the long-wave range sees it by; and the range the
 	// whole pass is read in (0 the visible; 1 the long-wave, the debug infrared view)

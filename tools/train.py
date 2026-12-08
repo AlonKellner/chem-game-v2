@@ -431,11 +431,49 @@ def start_conductor():
     return True
 
 
-def wait_for(b, since):
-    """Until B's outcome is final: printed as it changes; 0 when it landed."""
-    said = ""
+def landed_tip(tip):
+    """(Stage 296) Main's commit when TIP is in main (fetched or local), else None."""
+    for ref in ("main", "origin/main"):
+        if tip and L.git("merge-base", "--is-ancestor", tip, ref, check=False).returncode == 0:
+            return L.git("rev-parse", ref, check=False).stdout.strip() or ref
+    return None
+
+
+def conductor_runs():
+    """(Stage 296) Whether a conductor holds conductor.lock."""
+    lock = open(os.path.join(L.cache_dir(), "conductor.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        return False
+    except OSError:
+        return True
+    finally:
+        lock.close()
+
+
+def in_queue(b):
+    with Queue() as q:
+        return any(it["branch"] == b for it in q.items)
+
+
+def wait_for(b, since, tip=None, poll_s=15, landed=landed_tip, queued=in_queue, conducting=conductor_runs):
+    """Until B's outcome is final: printed as it changes; 0 when it landed. (Stage 296) A record gone or older than
+    the wait while TIP is in main is a land too: the refresh after a land once forgot a merged branch's record before
+    its waiter read it, and every make land that found a conductor running waited for ever. A branch out of the queue
+    with no conductor running and no outcome, twice running, is lost (Stage 288's train once was): said, and 1."""
+    said, lost = "", 0
     while True:
         s = L.load_state(b)
+        final = s.get("train_at", 0) >= since and s.get("train") in ("landed", "conflict", "records", "failed")
+        if not final and (on := landed(tip)):
+            print(f"land: Stage {L.stage_of(b)} on main at {on[:9]} (its record was gone; the tip {tip[:9]} is in main)")
+            return 0
+        lost = lost + 1 if not final and not queued(b) and not conducting() else 0
+        if lost >= 2:
+            print(f"land: {b} is out of the queue with no outcome and no conductor running: its train was lost "
+                  "(tools/train.py queue; queue.log says who took it out); make land again")
+            return 1
         train = s.get("train", "")
         line = f"land: {b}: {train}" + (f" with {', '.join(s['train_with'])}" if train == "on its way" and s.get("train_with") else "")
         if line != said and s.get("train_at", 0) >= since:
@@ -447,7 +485,7 @@ def wait_for(b, since):
                 return 0
             print(f"   {s.get('train_hint', '')}" + (f" {s.get('train_url')}" if s.get("train_url") else ""))
             return 1
-        time.sleep(15)
+        time.sleep(poll_s)
 
 
 def show_queue(args=None):
@@ -581,6 +619,37 @@ def self_test():
                 os.environ.pop("LAND_STATE_DIR")
             else:
                 os.environ["LAND_STATE_DIR"] = saved_dir
+    # (Stage 296) the waiter: a record gone with the tip in main is a land; an old record while the tip is not waits on
+    import contextlib, io
+    saved = L.load_state
+    try:
+        seq = iter([{}, {"train": "landed", "train_at": 1}, {"train": "on its way", "train_at": 10},
+                    {"train": "landed", "train_at": 10, "train_main": "m" * 40}])
+        L.load_state = lambda b: next(seq)
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: None, queued=lambda b: True) == 0
+        assert "Stage 7 on main at mmmmmmmmm" in said.getvalue() and next(seq, None) is None, said.getvalue()
+        L.load_state = lambda b: {}
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: "n" * 40) == 0
+        assert "on main at nnnnnnnnn" in said.getvalue(), said.getvalue()
+        # a train lost: out of the queue, no conductor, no outcome, twice running; once is a land on its way out
+        L.load_state = lambda b: {"train": "on its way", "train_at": 9}
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: None, queued=lambda b: False,
+                            conducting=lambda: False) == 1
+        assert "its train was lost" in said.getvalue(), said.getvalue()
+        runs = iter([False, True, False])
+        seq = iter([{"train": "on its way", "train_at": 9}] * 3 + [{"train": "landed", "train_at": 9}])
+        L.load_state = lambda b: next(seq)
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: None, queued=lambda b: False,
+                            conducting=lambda: next(runs)) == 0
+        L.load_state = lambda b: {"train": "failed", "train_at": 9, "train_hint": "h"}
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert wait_for("stage-7", 5, "t" * 40, poll_s=0, landed=lambda tip: "n" * 40) == 1  # its own outcome first
+    finally:
+        L.load_state = saved
     # a passed run on the same tree but the versions' lines stands; one that changed code does not
     saved = L.load_state
     L.load_state = lambda b: {"ci_shas": ["m1", "m2"]}
