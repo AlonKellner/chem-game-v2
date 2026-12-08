@@ -398,3 +398,47 @@ TEST_CASE("knobs: the inspector's knobs a group at a time, the bench's and an it
 	p.frames(3);
 	groups("inspect:knobs:", "inspect:knob:");
 }
+
+TEST_CASE("knobs: the inspector's presets, the bench's and an item's: a row each under their tab; one pressed sets its knobs off in the file, pressed again leaves them out (Stage 271)") {
+	pupil::Pupil p;
+	author(p, "vinegar");
+	p.ui->key(lab::Ui::KeyEscape);
+	p.frames(2);
+	CHECK(!on_screen(*p.ui, "inspect:bench:preset:closed"));
+	p.click(std::string("inspect:bench:knobs:") + lab::knobs::PRESETS_TAB);
+	p.frames(2);
+	for (const lab::knobs::Preset &pr : lab::knobs::presets()) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(p.ui->locate("inspect:bench:preset:" + pr.id, x, y), pr.id);
+		CHECK_MESSAGE(y + 16.0f < 1080.0f, pr.id << " at " << y);
+	}
+	p.click("inspect:bench:preset:closed");
+	p.frames(3);
+	CHECK(json::parse(p.ui->authored_bench()).at("knobs") == json{ { "exchange.buoyancy", false }, { "exchange.diffusion", false } });
+	CHECK(p.drawn("set: all off"));
+	p.click("inspect:bench:preset:closed");
+	p.frames(3);
+	CHECK(!json::parse(p.ui->authored_bench()).contains("knobs"));
+	// an item's own
+	p.click("item:flask");
+	p.frames(3);
+	p.click("inspect:knobs");
+	p.frames(3);
+	REQUIRE(on_screen(*p.ui, "inspect:preset:isothermal"));
+	p.click("inspect:preset:isothermal");
+	p.frames(3);
+	const auto flask = [&] {
+		const json file = json::parse(p.ui->authored_bench());
+		for (const json &i : file.at("items")) {
+			if (i.value("id", "") == "flask") {
+				return i;
+			}
+		}
+		return json();
+	};
+	CHECK(flask().at("knobs") == json{ { "reaction.heat", false } });
+	p.click("inspect:preset:isothermal");
+	p.frames(3);
+	CHECK(!flask().contains("knobs"));
+	screen_is_file(*p.ui, "the presets");
+}

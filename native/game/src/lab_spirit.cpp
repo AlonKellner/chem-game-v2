@@ -64,12 +64,15 @@ auto Lab::Impl::set_spirits() -> void {
 		}
 		x.spirit.struck = std::max<int64_t>(0, x.spirit.struck - step);
 		// its light: its radiant fraction of the heat its burning released over the last step
-		set_if(x.spirit.radiates, zone > room_k + 1.0 ? x.spirit.radiant_fraction * released_w(x.cell) / (zone - room_k) : 0.0);
-		// the vessel over it: Sibulkin's law, from its zone to the cell its edge joins (its floor)
+		const double light = zone > room_k + 1.0 ? x.spirit.radiant_fraction * released_w(x.cell) / (zone - room_k) : 0.0;
+		set_if(x.spirit.radiates, light);
+		// the vessel over it: Sibulkin's law, from its zone to the cell its edge joins (its floor); (Stage 271, H9 off)
+		// with its plume's and its light's conductances, held off where they lead (set_knobs' masks)
 		if (x.under >= 0 && x.heats.index >= 0 && edges[static_cast<size_t>(x.heats.index)].open) {
 			const Edge &e = edges[static_cast<size_t>(x.heats.index)];
 			const CellId floor = e.a == x.cell ? e.b : e.a;
-			set_if(x.heats, flame::to_floor_w_k(s, zone, kelvin(floor)));
+			const double plume = !knob_on(x, knobs::Knob::BurnerLosses) && x.spirit.plume.index >= 0 ? edges[static_cast<size_t>(x.spirit.plume.index)].conductance + light : 0.0;
+			set_if(x.heats, flame::to_floor_w_k(s, zone, kelvin(floor)) + plume);
 		}
 	}
 }
