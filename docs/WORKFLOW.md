@@ -206,6 +206,14 @@ repository.
   one of its stage dropped (a merged copy of another branch's entry), the stage's own moved first, a blank line after
   every entry, each said in `train.log`. **Its local tier runs beside CI's gate** (`train.gates`): a local failure
   ends CI's wait and cancels its run.
+- (Stage 307) **A small train is gated here.** Its tree built (`make core`, warm), the train estimates what CI's full
+  gate would run on it (`gate_cache.py ctest --estimate-out`, nothing run: by reach, `main_only`'s left with
+  `GATE_LEAVE`) and runs it here, CI not asked, where its wait for slots and its makespan end within `LOCAL_MOST_S`
+  and before CI's run would (`train.choose`: CI's build, its longest shard at three times this machine's pace, a
+  minute's start and verdict, the runs queued). The run takes its slots with that bound (`slots.py run --estimate
+  --most`): a wait that would pass CI's finish is refused, at once or as it grows, and the train goes to CI (the user:
+  the local queue never longer than CI's run). Main's full gate runs after the land on CI, as for every land.
+  `LAND_HERE=0`: CI always.
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
   a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
