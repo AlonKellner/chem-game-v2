@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 304; the stood tubes seen close: a closer view since Stage 290, not a slower pass)
+
+- `docs/TDD_304_TUBES_FITTED.md` (the roadmap's T-GPU-4). Findings only: no code changes; every digest, record,
+  session and budget as it was.
+  - **The tubes play's close-up at 85 ms is a closer view.** Since Stage 290 every play opens fitted, so the play's
+    zoom of six goes six times past Le Chatelier's fit, three times the pixels. With the view's "whole" pressed first
+    (the views it played before 290) every mark's frame is as before, the close-up 27.7 ms governed (36 to 37 at Stage
+    293). Stages 294 and 290's per-pixel source ruled out.
+  - What a player has: Le Chatelier opens at its fit at 21 to 25 ms a frame, 14 at 1x (Stage 311's census counts the
+    fitted views).
+  - Open: `make pass-times`'s waited mode reads up to three times high after heavy frames since Stage 290, the frames
+    themselves as they were.
+
 ## 0.303.0 (2026-12-08, Stage 303; a governor's cut not credited with its load's own fall)
 
 - `docs/TDD_303_GOVERNOR_FALL.md` (GAME_SPEC §12.2, `O34`; the roadmap's T-GPU-4). The governor alone: every digest,
