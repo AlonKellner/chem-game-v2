@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.335.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.335.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1815,7 +1815,8 @@ The solve's answer is made a state, and a step can take it:
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
   has left. A series that turns back each round (the second against the first, a share of −4 to −0.05: coefficients
   that turn faster than the slope, as an acid salt's film at the range's edge) is taken the same way, to where its
-  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest.
+  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
+  numbers' floor, under two quanta and no better than the best, two in a row whether whole or part (Stage 321).
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
 what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real
 numbers: the solve's answer of the cell as it stands, where the solve is the cell's (an open cell, solving on, an
@@ -1944,7 +1945,7 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   25 °C, half an hour under boiling water, seconds dry above 150 °C. The oxide keeps its grains.
 - **A gas from a solid.** Malachite dissolves in sulfuric acid at its surface (Nicol's rate: order 0.65 in the
   acid, Ea 53.6 kJ/mol; Stage 63: refitted at his conditions in the free hydrogen ions, order 0.6822 and
-  55.4 kJ/mol; Stage 129), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
+  55.4 kJ/mol; Stage 129; Stage 321, with the mixing terms, 0.6792 and 55.4), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
   3 H₂O(l), written Cu₂CO₃(OH)₂(s) + 2 H₂SO₄(aq) → 2 CuSO₄(aq) + CO₂(g) + 3 H₂O(l).
 - The pH is read only within the activity model's range: past 6 mol/kg left over of an acid or a base (one
   boiled nearly dry), a solution has none.
@@ -2301,6 +2302,20 @@ mixture's measured dielectric constant, each measured salt's residual in its ion
 - `C_ca = C^φ / (2 √|z_c z_a|)`.
 - The sum runs over the pairs of a cation and an anion that `data/solutions.json` gives
   parameters for.
+
+**Mixed electrolytes** *(Stage 321; `docs/TDD_321_MIXED_ELECTROLYTES.md`)*. Two ions of one sign add
+`Σ_{i<j} m_i m_j (2 Φ_ij + Σ_k m_k ψ_ijk)`, `k` over the ions of the other sign, to `G_ex / (w R T)`.
+- `Φ_ij = θ_ij + Eθ_ij(I)`.
+- θ and ψ are `data/solutions.json`'s "mixing" section: PHREEQC's `pitzer.dat`, Harvie, Moller and Weare's set,
+  each at 25 °C. Two ions with none listed have θ and ψ nought.
+- Eθ is the unsymmetrical mixing of unlike charges of one sign, from `A_φ` alone (Pitzer 1991, Appendix B; Harvie's
+  fit of J). It acts between every two such ions, listed or not. It is summed by charge: one J for each product of
+  charges.
+- The derivatives of the same function give every ion's ln γ and the water's share, so Gibbs and Duhem hold with the
+  mixing terms.
+- An ion that is absent takes no mixing term, as it takes no pair term.
+- Gated (`native/tests/test_mixed_electrolytes.cpp`): Harned's HCl–NaCl mixtures, NaCl and KCl in HCl, NaCl with
+  Na₂SO₄, K₂SO₄ in H₂SO₄, and the pentahydrate in H₂SO₄.
 
 The derivatives of `G_ex` are the activity coefficients: `ln γ_j = ∂(G_ex/RT)/∂n_j`. Its
 derivative by the water is the solvent's share, `−φ` of §4.6. Both are taken from one function,
