@@ -117,8 +117,13 @@ the points were recorded on this Mac and hold on Linux bit for bit):
 | lab_tests.alum_lab.5 (free) | 683 s | 645 s: to main |
 
 **B's list** (`tools/ci/main_only.txt`): what was still over 300 s on CI after A. alum_lab.5 (alum free: its own play),
-cabinet_tabs.13 (453 s), ghost.1 (435 s), bent.15 (417 s), knobs_rates.9 (310 s). A land's share is 2,192 of 2,197
-entries.
+cabinet_tabs.13 (453 s), ghost.1 (435 s), bent.15 (417 s), knobs_rates.9 (310 s); and chem_tests.column.2 (447 s),
+found by this stage's pre-land. A land's share is 2,191 of 2,197 entries.
+
+**This stage's pre-land** (run 48058548794, main merged; 2,172 of 2,192 entries run, the 5 left out): 20.4 min of
+wall time, against the 296 train's 26.9. Build 4.0 min, shards 8.1-13.5 min (starting 4.0-6.8 min in: runners'
+queue), the slowest entries chem_tests.column.2 447 s (added to main_only.txt: the 296 train had not run it),
+verify_golden.solubility 191 s, pace_alum.0 191 s.
 
 ## Open
 

@@ -11,3 +11,4 @@
 ^lab_tests\.ghost\.1$            # salt poured by hand into a stirred bath, 435 s
 ^lab_tests\.bent\.15$            # a tube's settled pixels against the truth's rays, double and single, 417 s
 ^lab_tests\.knobs_rates\.9$      # the sides bench's split beaker, rejoining off and on, 310 s
+^chem_tests\.column\.2$          # a column's conservation, one sequential simulation, 447 s (Stage 299's pre-land)
