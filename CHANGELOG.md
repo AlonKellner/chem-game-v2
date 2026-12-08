@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
+## 0.318.0 (2026-12-08, Stage 318; no branch stops the land train, and a stopped one is said)
 
 - `docs/TDD_318_TRAIN_STOPS.md`. Tooling only: every digest, record and session as it was.
   - **One branch's error is that branch's.** A CHANGELOG the lint refuses once its version is given leaves that branch
