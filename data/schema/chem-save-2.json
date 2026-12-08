@@ -738,6 +738,9 @@
         "rings": {
           "type": "array"
         },
+        "bypass": {
+          "type": "array"
+        },
         "nucleating": {
           "type": "boolean"
         },

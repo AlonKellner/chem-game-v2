@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.298.1 (2026-12-08, Stage 271; the physics knobs' walls, bath, probe and burner, and presets)
+
+- `docs/TDD_271_KNOBS_C.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1 part C, R-KNOB-1, R-KNOB-2; T-KNOB-1 done). A lab
+  with no knob set is as it was: every session and golden record the same, digest for digest. No kernel change.
+  - **Seven knobs** (twenty-two in all): H2 `wall.capacity` (a massless wall: its rings held off for heat, each taken
+    out of the network as a star, its column's cells joined to what is outside it), H3 `wall.conduction` (glass of no
+    resistance), H4 `wall.film` (no film between glass and contents), H5 `boil.floor` (a hot floor by convection
+    alone), H6 `reaction.heat` (isothermal: a bath at the room's temperature takes its reactions' heat), H8
+    `probe.capacity` (a massless thermometer), H9 `burner.losses` (a spirit burner's whole heat to its vessel).
+  - **Presets** (`data/knobs.json`'s `presets`): textbook ideal, no losses, instant equilibrium, closed system,
+    reversible mechanics, isothermal; the command `preset`, and a tab of their own in the settings and the inspector.
+  - Each knob held to its limit (`test_knobs_heat.cpp`).
 ## 0.298.0 (2026-12-08, Stage 298; CI's land gates counted right and started from the last land)
 
 - `docs/TDD_298_PRELAND_WASTE.md`. Tooling only: every digest, record and session as it was.
