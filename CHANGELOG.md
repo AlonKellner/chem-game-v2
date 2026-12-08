@@ -11,7 +11,8 @@
     volumes weigh to; at most 16 a bench. Saved and digested. A puddle does not yet evaporate (TDD Open).
   - **What runs down a vessel falls to the floor**: a vessel stands a square over the plate, so what reaches its foot
     gathers there and falls as drops or a stream, as from a foot over a burner. A drop at a foot leaves within 10 s,
-    whole or not, as at a lip.
+    whole or not, as at a lip. The rivulet and the stream leaving its foot are one body: from the lowest point of
+    the vessel's outside, straight down, with no seam.
   - **A puddle is drawn as a flat pancake**, its thickness all across, at its true size.
   - **A merge is drawn** over half a second: the two going over to the one, the one gone sliding into it and
     shrinking, their colours by their concentrations.

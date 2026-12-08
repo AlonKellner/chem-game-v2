@@ -2636,7 +2636,11 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it. (Stage 265)
   A vessel on the bench stands a square over the floor: it is held up by that much more, and what reaches its foot
   falls to the floor the same way. A drop at a foot leaves 10 s after it began at most, whole or not, more coming or
-  not, as at a lip; one set down from over something lets what hung at its foot run on with the rest.
+  not, as at a lip; one set down from over something lets what hung at its foot run on with the rest. Seen (the
+  user, 2026-12-08: "connected at the local minimum the rivulet found ... vertical from there ... The seam ...
+  invisible"): held up, the rivulet's way goes on from its foot straight down to what is under it, and what leaves
+  the foot as a stream is one body with the rivulet that reaches it, one stream's law along both (the rivulet's
+  section to its foot, a falling stream's from there).
 - **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), one
   body with its vessel's surface, as a lip's stream is: from under the surface, over the brim's top as high as it is
   thick, round its outer edge and down the outside to where it ends, each stretch that came over with no gap one

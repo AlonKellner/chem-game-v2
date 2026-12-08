@@ -77,6 +77,29 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
   endless, its noses its rim) its pool's thickness all across (water 1.7 mm, a pixel at the normal zoom), no thinner
   than 1.1 px; before, a lens as thick only at its middle.
 
+### The user's second look (2026-12-08): the rivulet and the stream as one
+- "My issue is more about the stream and the rivulet - they are not connected and continuous ... they should be
+  connected at the local minimum the rivulet found ... Then it should be vertical from there. The seam between the
+  rivulet and the stream should be invisible". They were two bodies: the rivulet ended at its foot, offset out from the
+  glass by its thickness; the stream began at the glass's foot, a tip's round thread.
+- Now, held up, the rivulet's way goes on from its foot (the lowest its outside comes to, `rivulet::down`: a flat
+  base's edge, a round bottom's middle) straight down to the floor, one path (`ui_compose.cpp`). On it, one stream's
+  law with `leaves` at the foot: to the foot the rivulet's section; past it a falling stream's, its area falling
+  as it speeds (`a b = a0 b0 / sqrt(1 + fallen / head)`) and rounding within a couple of its widths. The law is
+  continuous at `leaves`, so the seam is no seam.
+- While a stream leaves the foot, the rivulet's stretch that reaches the foot is drawn on down as one body, as far
+  as its first has fallen. Its speed as it leaves is what passes its section, the rivulet's own (no faster than the
+  lab's fall: once the pour has stopped, what still falls keeps a fall's pace). What falls on once the rivulet has
+  gone is drawn on the same line by the same law; drops hang from the same point.
+- The lab lets go of a length on the wall once it has reached the foot, and with it when the stream began. The screen
+  keeps when a rivulet began to run on from its foot (`Ui::Impl::runs_on`, through gaps of up to 0.1 s), so the fall is
+  never drawn back up to the foot and down again. Before this, it jumped 25 px back up each time a length ended.
+- The turn down at the foot has room for a whole bend: no place of the way within two bends before it. The rivulet's
+  places are laid along the whole way's length, as with none left out.
+- Tests: `test_puddles.cpp` 4 (one body from the wall to the plate in 180 frames of 197); `test_over_brim.cpp`'s
+  hand pour (its front never back up, down to the floor), the burner's (a fall drawn 12 frames: its pour runs over
+  within the command), the high-flow probe (no reversal).
+
 ## 2. Sources
 
 - The puddle's thickness and rim: Stage 165's law (`lab/surface.hpp`, `docs/DATA_SOURCES.md`).
@@ -123,4 +146,5 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 | 265.3 | Puddles drawn; a merge drawn over 0.5 s; a person-paced test | Done: `test_puddles.cpp` 3 (28 frames going over, none back) |
 | 265.4 | The rivulet's flicker at a high flow: found, fixed, tested | Done: the pourer at the frame's time; `test_over_brim.cpp` 12 |
 | 265.5 | The user's first look: the rivulet falls from a foot over the floor; a foot's drop timed; the puddle a flat pancake | Done (e11e94a4; `test_puddles.cpp` 4, `test_over_brim.cpp`'s trickle) |
-| 265.6 | Records (dumas's warnings: the user's approval); docs; the commit gate; play-ready; the pre-land; the user's look | |
+| 265.6 | The user's second look: the rivulet and its fall one body from the foot, straight down, no seam | Done (7050203c) |
+| 265.7 | Records (dumas's warnings: the user's approval); docs; the commit gate; play-ready; the pre-land; the user's look | |
