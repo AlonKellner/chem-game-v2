@@ -280,6 +280,29 @@ TEST_CASE("flame moves: a Bunsen's flame flickering is drawn from each pixel's t
 	CHECK(r.most < 4.0);
 	CHECK(r.restarted == 0);
 	CHECK(r.spread > 10.0);
+	// a frame that stands for a whole cycle (or many: a speed-up) shows its mean, whatever its phase
+	{
+		lab::OpticsFrames frames(x0, y0, w, h);
+		lab::OpticsScene fast = scene, mean = scene;
+		for (int k = 0; k < 24; ++k) {
+			fast.phase = static_cast<float>(5.0 + k * 0.37);
+			fast.phase_moved = k > 0;
+			fast.phase_span = k > 0 ? static_cast<float>(1.0 / ff::flicker_hz("bunsen")) : 0.0f;
+			frames.frame(fast);
+		}
+		mean.phase = -1.0f;
+		double most = 0.0;
+		for (int y = y0 + 1; y < y0 + h - 1; y += 3) {
+			for (int x = x0 + 1; x < x0 + w - 1; x += 3) {
+				double a[3], b[3];
+				frames.colour(fast, x, y, a);
+				frames.colour(mean, x, y, b);
+				most = std::max(most, lab::eye_difference(lab_of(a), lab_of(b)));
+			}
+		}
+		MESSAGE("a frame a whole cycle long: at most " << most << " from its mean");
+		CHECK(most < 0.05);
+	}
 	// an instrument reads the mean, whatever the phase
 	lab::OpticsScene at = scene, mean = scene;
 	at.phase = 7.3f;
