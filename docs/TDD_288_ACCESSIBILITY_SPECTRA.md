@@ -112,6 +112,9 @@ then ran to their end by keys. Each was the keys way's or the screen's own meeti
 | the arrows' way from the focus to a square past the view: `locate` false there | the demo, most of the 34 | the keys way | where each lies as at 1x (`Ui::place_of`, Stage 290's) |
 | a bench thing past the view not in the tree, so looked for in the cabinet | vacuum | the keys way | the arrows to its square, the view following |
 | a zinc strip in its beaker: every square over it the beaker's, its point on a squares' line | galvanic_cell | the screen | an item drawn over a square followed by its controls among the square's stops |
+| a thing past the view: its own point at its footprint's edge, the square there not its | solution_heat | the keys way | the first square on the way that stands for it |
+| Enter on the cabinet: its own point mapped by the view's (the cabinet a room's name since 290), so its area's middle pressed, the new tubing's box there now | hydrate, carbonate | the screen | the point mapped as `Ui::locate` maps it: a panel's as it is |
+| no time limit on a `verify_keys.*` entry: a runner held two hours | the runners | the gate | 900 s each |
 
 After: all 74 to their end by keys again (on the runners).
 

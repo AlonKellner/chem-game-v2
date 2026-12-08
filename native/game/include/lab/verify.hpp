@@ -58,7 +58,7 @@ struct Pupil {
 	void press(Ui::Key key, uint32_t codepoint = 0);
 	// the focus moved to `what` by keys alone (Tab and Shift+Tab, the arrows within a grid, Tab into a square's controls),
 	// at most a press for each of the screen's stops; false, with why, where it never gets there
-	bool reach(const std::string &what, std::string &why);
+	bool reach(const std::string &what, std::string &why, const std::string &or_means = std::string());
 	// whether the focus is on `what` (a bench's square: on what stands there)
 	bool focused_on(const std::string &what) const;
 	bool find_in_cabinet(const std::string &what, std::string &why);

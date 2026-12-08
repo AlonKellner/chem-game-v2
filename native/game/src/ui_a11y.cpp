@@ -558,8 +558,9 @@ auto Ui::Impl::kb_press(Ui &ui, bool menu_press) -> void {
 	const int buttons = menu_press ? Ui::ModRight : 0;
 	float x = r.cx(), y = r.cy();
 	if (float ex = 0.0f, ey = 0.0f; role_of(kb_focus) != a11y::Role::Slider && locate_area(kb_focus, ex, ey, nullptr)) {
-		ex = room_name(kb_focus) ? sx(ex) : ex; // (Stage 288) the element's own point, where it names one in its area (the
-		ey = room_name(kb_focus) ? sy(ey) : ey; // cabinet's, clear of the supplies its middle is under), as a hand clicks
+		if (room_name(kb_focus)) { // (Stage 288) the element's own point, where it names one in its area (the cabinet's,
+			to_screen(ex, ey);     // clear of the supplies its middle is under), as a hand clicks; Stage 290: a panel's as it is
+		}
 		if (r.has(ex, ey)) {
 			x = ex;
 			y = ey;

@@ -337,7 +337,11 @@ void Pupil::press(Ui::Key key, uint32_t codepoint) {
 	ui->key(key, codepoint);
 	frames(12); // a fifth of a second a key
 	if (std::getenv("CHEM_KEYS_TRACE") != nullptr && key == Ui::KeyEnter) {
-		std::fprintf(stderr, "keys: Enter at %s (%s): '%s'\n", ui->focused().c_str(), ui->focus_means().c_str(), ui->message().c_str());
+		std::string hand;
+		for (const a11y::Element &e : ui->elements()) {
+			hand += e.group == "hand" ? " " + e.name : std::string();
+		}
+		std::fprintf(stderr, "keys: Enter at %s (%s): '%s'; in hand:%s\n", ui->focused().c_str(), ui->focus_means().c_str(), ui->message().c_str(), hand.c_str());
 	}
 }
 
@@ -352,7 +356,7 @@ bool Pupil::focused_on(const std::string &what) const {
 	return begins(focus, "square:") && begins(what, "item:") && ui->focus_means() == what;
 }
 
-bool Pupil::reach(const std::string &what, std::string &why) {
+bool Pupil::reach(const std::string &what, std::string &why, const std::string &or_means) {
 	std::string target = what;
 	std::string tabbing, escaped; // the square whose stops Tab goes through; the stop Escape was pressed on
 	std::set<std::string> tabbed; // (each square's stops gone through once)
@@ -361,7 +365,7 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 			why = "stopped";
 			return false;
 		}
-		if (focused_on(target)) {
+		if (focused_on(target) || (!or_means.empty() && focused_on(or_means))) { // (or a square that stands for what is sought)
 			return true;
 		}
 		const std::vector<a11y::Element> tree = ui->elements();
@@ -386,8 +390,11 @@ bool Pupil::reach(const std::string &what, std::string &why) {
 		if (t == nullptr && ui->past_view(target)) {
 			// (Stage 290) the bench's, past the view (so not in the tree): the arrows to its square, the view following
 			std::string square;
-			if (!square_of(target, square, why) || !reach(square, why)) {
+			if (!square_of(target, square, why) || !reach(square, why, target)) {
 				return false;
+			}
+			if (focused_on(target)) {
+				return true;
 			}
 			if (ui->past_view(target)) {
 				why = "keys: still past the view at its square: " + target + where();
