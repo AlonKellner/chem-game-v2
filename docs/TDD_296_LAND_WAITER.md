@@ -56,4 +56,6 @@ proceed") covers fixing it.
 ## Open
 
 - **Who took 288 out of the queue** is not known. The writer left no note, so it ran tools from before Stage 285.
-  Stage 292's banner now tells such worktrees to merge main.
+  Stage 292's banner now tells such worktrees to merge main. 0a found that the train's CI run (47935114349) was
+  cancelled: a cancelled run with its branch dequeued points at a second conductor, or a land on old tools that pushed
+  `land/train` over it.
