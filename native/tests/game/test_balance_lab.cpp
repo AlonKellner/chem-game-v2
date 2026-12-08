@@ -305,6 +305,43 @@ TEST_CASE("lab: a hand misses an amount by up to its share, the same on every ru
 	}
 }
 
+TEST_CASE("lab: a hand's miss follows what the hand did, not the steps the world took (Stage 340)") {
+	const auto tipped = [](lab::Lab &x) {
+		double g = 0.0;
+		for (const lab::SubstanceView &s : item(x.view(), "dry").contents) {
+			g += s.species == "copper_sulfate_pentahydrate" ? s.g : 0.0;
+		}
+		return g;
+	};
+	const char *tip = R"({"do": "tip", "from": "jar", "to": "dry", "species": "copper_sulfate_pentahydrate", "g": 2, "about": true})";
+	// the same gestures after waits of different lengths: the world took other steps, the hand misses the same (until
+	// Stage 340 the step was in the key: any change to how many steps a wait takes drew every miss again)
+	auto soon = open(bench(R"( "seed": 3,)"));
+	auto late = open(bench(R"( "seed": 3,)"));
+	must(*soon, R"({"do": "wait", "seconds": 2})");
+	must(*late, R"({"do": "wait", "seconds": 7})");
+	must(*soon, tip);
+	must(*late, tip);
+	CHECK(tipped(*soon) == doctest::Approx(tipped(*late)).epsilon(1e-12));
+	CHECK(std::fabs(tipped(*soon) - 2.0) > 1e-3); // it missed
+	// a second gesture draws a miss of its own
+	const double first = tipped(*soon);
+	must(*soon, tip);
+	CHECK(std::fabs(tipped(*soon) - first - first) > 1e-4);
+	// the hand's count is saved: a lab loaded between the two misses as the one that went on
+	std::string why;
+	auto once = open(bench(R"( "seed": 3,)"));
+	must(*once, R"({"do": "wait", "seconds": 2})");
+	must(*once, tip);
+	CHECK(once->save().find("\"hands\"") != std::string::npos);
+	auto loaded = lab::Lab::load(once->save(), why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	must(*loaded, tip);
+	CHECK(loaded->digest() == soon->digest());
+	// a lab whose hand drew nothing saves as before
+	CHECK(open(bench(R"( "seed": 3,)"))->save().find("\"hands\"") == std::string::npos);
+}
+
 TEST_CASE("lab: a vessel set onto a balance stands on it where the balance stood (Stage 50)") {
 	auto l = open(bench());
 	const lab::ItemView scale = item(l->view(), "scale");
