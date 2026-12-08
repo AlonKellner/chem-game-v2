@@ -66,16 +66,41 @@ pixels is as it was (now = from = 1x: its own state).
   black pixels (r = g = b = 0). A picture taken at rest sets the count. One taken while the view moves (`anchored_`)
   may show no more than that count plus a thousandth of the screen (2,073 pixels at 1920x1080: a resampled edge's).
   More is an error (`push_error`) and counts in `shots_black()`. `tools/play.gd` exits 1 when any did.
-- `data/plays/pan.json`: a flask and a burner set on the empty bench (its first view 2x), settled; panned left, then
-  down, resting; panned back over what was seen and past it, resting. Run on the GPU:
+- `data/plays/pan.json`: a burner and the acid's bottle set on the empty bench, "fit" pressed (4x, as a lab with
+  things placed opens), settled; panned left, then down, resting; panned back over what was seen and past it, resting. Run on the GPU:
   `LAB_SHOTS=$PWD/build/screenshots make pass-cost PLAY=data/plays/pan.json`.
 
 ## 5. Measured
 
-(filled in from the GPU's play)
+On the M3 Pro, `LAB_SHOTS=$PWD/build/screenshots make pass-cost PLAY=data/plays/pan.json`. The bench is fitted at 4x on
+a burner and the acid's bottle.
+
+| Picture | Black pixels, the fix | The panels' write put back (`if (true)` for `if (!still)`) |
+|---|---|---|
+| pan-rest (at rest) | 0 | 0 |
+| pan-moving-left | 0 | 526,361 (MORE) |
+| pan-moving-down | 0 | 526,361 (MORE) |
+| pan-rest-after (at rest) | 0 | 0 |
+| pan-moving-back | 0 | 526,361 (MORE) |
+| pan-moving-past | 0 | 526,361 (MORE) |
+| pan-rest-end (at rest) | 1 | 1 |
+
+With the panels' write put back, 25.4 % of the screen goes black at every moving picture. That is the panels'
+background, the user's report, and `play.gd` exits 1. The play's frames are as before: the pan's 70 frames have a
+median of 8.3 ms in the window.
+
+- **The first try read `wall_from`'s table**, and where the room was never seen it showed the right panel's dark grey.
+  Past the view that table is the screen's own (Stage 294). The room's table (base 0) is continued past the view.
+- `tools/pass_compile.py`: the resample pass grew from 5,627 to 6,130 instructions (the wall's read). Its budget is
+  written after main is merged.
 
 ## Open
 
+- **Past the screen's edge the wall is plain.** The scene's wall table covers the anchor's screen. A place past its
+  edge, as when the view is panned by more than the screen's room, reads the edge's column, so the wall's ruling stops
+  there until the view rests. `pan-moving-past` shows it on the left.
+- **The room's picture is 1x.** Zoomed in, what it shows is 1x upscaled, softer than the view. The wall's ruling,
+  1 pixel at 1x, is faint in it.
 - The room's picture at 1x is as each part was last seen. If the bench changes in a part out of view (a vessel moved by
   a pour or by a command), a pan over that part shows the old picture until the view rests. The same was true of
   Stage 42's 1x picture.

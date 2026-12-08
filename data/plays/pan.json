@@ -1,9 +1,10 @@
 {
 	"format": "chem-play/1",
 	"steps": [
-		{"do": {"do": "place", "item": "flask", "at": [27, 24]}},
-		{"do": {"do": "place", "item": "burner", "at": [27, 27]}},
-		{"frames": 120, "mark": "settled", "shot": "pan-rest"},
+		{"do": {"do": "place", "item": "burner", "at": [23, 24]}},
+		{"do": {"do": "place", "item": "acid", "at": [26, 21]}},
+		{"to": "view:fit", "button": "click"},
+		{"rest": true, "frames": 120, "mark": "settled", "shot": "pan-rest"},
 		{"frames": 10, "mark": "settled"},
 		{"frames": 20, "pan": [-12, 0], "mark": "pan", "shot": "pan-moving-left"},
 		{"frames": 10, "pan": [0, 8], "mark": "pan", "shot": "pan-moving-down"},

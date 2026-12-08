@@ -276,11 +276,12 @@ vec4 whole_shown(vec3 a) {
 }
 
 // (Stage 330) the bare wall the scene shows at a place of the anchor's screen (linear): what a view shows where no
-// view has been yet (its bodies come at rest). Past the anchor's view the scene's wall is the room's (Stage 294); past
-// the screen, its edge's rows and columns.
+// view has been yet (its bodies come at rest). The room's table (base 0), not wall_from's: past the view that is the
+// screen's own, its panels' paint, while the room's is continued past it (Stage 294); past the screen, its edge's rows
+// and columns.
 vec3 wall_seen(vec3 a) {
 	vec2 p = vec2(a.x, clamp(a.y, -1.0, float(WALL_ROWS)));
-	wall_base = wall_from(p, false);
+	wall_base = 0;
 	vec3 c;
 	if (scene_vec(4).w > 0.5) {
 		vec4 v = infrared_shown(1.0); // the room's own temperature (Stage 46)
