@@ -1,0 +1,20 @@
+{
+	"format": "chem-play/1",
+	"steps": [
+		{"do": {"do": "place", "item": "burner", "at": [23, 24]}},
+		{"do": {"do": "place", "item": "acid", "at": [26, 21]}},
+		{"do": {"do": "shadow", "preset": "no_losses"}},
+		{"to": "view:fit", "button": "click"},
+		{"frames": 60, "mark": "one"},
+		{"to": "shadow:both", "frames": 20, "button": "click"},
+		{"to": [700, 400], "frames": 10},
+		{"rest": true, "frames": 120, "mark": "sides", "shot": "sides-rest"},
+		{"frames": 10, "mark": "sides"},
+		{"frames": 20, "pan": [-12, 0], "mark": "pan", "shot": "sides-moving-left"},
+		{"frames": 10, "pan": [0, 8], "mark": "pan", "shot": "sides-moving-down"},
+		{"rest": true, "frames": 60, "mark": "rest", "shot": "sides-rest-after"},
+		{"frames": 10, "mark": "rest"},
+		{"frames": 20, "pan": [16, 0], "mark": "pan", "shot": "sides-moving-back"},
+		{"rest": true, "frames": 30, "mark": "rest"}
+	]
+}

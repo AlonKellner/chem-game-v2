@@ -7,6 +7,17 @@
     started on; where one changed, it starts again on them in its own process (its lock let go, its log kept).
   - Found: the conductor started at 17:12 on 2026-12-08 ran every train until the evening on Stage 306's tools, though
     Stages 307-310 landed on main meanwhile: none of their changes to the train ran.
+## 0.331.0 (2026-12-08, Stage 331; the side screens' moving pictures judged)
+
+- `docs/TDD_331_SIDE_PAN_CHECK.md` (GAME_SPEC §12.3). Every digest, record and session as it was: the Godot host's
+  check on a play's pictures alone.
+  - **A picture of the side screens while they move is held to the last at rest.** Stage 330's check read only the
+    lab's own pass's flag, which stands still while the side screens are shown, so their moving pictures counted
+    as at rest. It now reads the side screens' own.
+  - `data/plays/shadow_pan.json`: the shadow pair side by side, fitted, panned.
+  - A picture taken while the view moves with none at rest before it is said (`UNHELD`): nothing holds it. A picture
+    is taken three frames after its step, within the next step, so a still step after a picture at rest keeps it
+    at rest.
 
 ## 0.330.6 (2026-12-08, Stage 314; a flame moves)
 
