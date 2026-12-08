@@ -1,4 +1,4 @@
-// The physics knobs' catalogue (GAME_SPEC §13.19, Stages 269, 270): lab/knobs.hpp.
+// The physics knobs' catalogue (GAME_SPEC §13.19, Stages 269-271): lab/knobs.hpp.
 #include "lab/knobs.hpp"
 
 #include "lab/knobs_data.hpp"
@@ -22,6 +22,30 @@ const Def *find(std::string_view id) {
 	for (const Def &d : catalogue()) {
 		if (d.id == id) {
 			return &d;
+		}
+	}
+	return nullptr;
+}
+
+const std::vector<Preset> &presets() {
+	static const std::vector<Preset> made = [] {
+		std::vector<Preset> out;
+		const nlohmann::json file = nlohmann::json::parse(knobs_data::KNOBS_JSON);
+		if (file.contains("presets")) {
+			for (const nlohmann::json &e : file.at("presets")) {
+				out.push_back(Preset{ e.at("id").get<std::string>(), e.at("label").get<std::string>(), e.at("for").get<std::string>(), e.value("note", std::string()),
+					e.at("off").get<std::vector<std::string>>() });
+			}
+		}
+		return out;
+	}();
+	return made;
+}
+
+const Preset *find_preset(std::string_view id) {
+	for (const Preset &p : presets()) {
+		if (p.id == id) {
+			return &p;
 		}
 	}
 	return nullptr;

@@ -275,6 +275,12 @@ struct CellMeta {
 	// or a tip and the vessel under it, where what has left is until it lands. What it holds as a step ends is the
 	// flow of those steps, not a state of its own: the step's guide does not measure it (Simulation::changed).
 	bool passing = false;
+	// (Stage 264, GAME_SPEC §6 Overflow, §11 Over the brim) An open rigid cell's brim: what its liquid may stand over
+	// its volume by its tension (a column's top: over its column's), m^3; set by whoever holds it before each step, a
+	// rate's kind of setting, not state. And its own spill, where what is past both goes (its vessel's coat): -1, the
+	// world's.
+	double brim = 0.0;
+	int32_t spill_to = -1;
 	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) The reservoir of the surface's work (one a world, made with
 	// its first tube; at WORK_KELVIN): what wetting the glass gives a liquid's end as it moves along a tube, and takes
 	// back as the liquid draws off it, crosses its edges (Y1).
@@ -655,6 +661,7 @@ public:
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
 		Builder &set_passing(CellId cell); // (Stage 174) a cell its liquid only passes through (a saved world's)
+		Builder &set_spill_to(CellId cell, CellId to); // (Stage 264) a cell's own spill (a saved world's)
 		Builder &set_surface(CellId cell); // (Stage 100) a reservoir marked the surface's (a saved world's)
 		// (Stage 101, GAME_SPEC §6, The room's pressure) the world's room pressure, Pa (refused at build unless from 1 kPa
 		// to 1 MPa); one atmosphere unless set
@@ -945,6 +952,11 @@ public:
 	Refusal set_stirring(CellId cell, double watts);
 	// the speed what drains into a cell lands at, m/s (Stage 51): at any time (a rate, as a drain's)
 	Refusal set_landing(CellId cell, double speed);
+	// (Stage 264, GAME_SPEC §6 Overflow) what an open rigid cell's liquid may stand over its volume, m^3: at any time
+	// (a rate's kind of setting, as a stirrer's); and its own spill, an elastic cell that is no reservoir (none: an
+	// invalid id, the world's)
+	Refusal set_brim(CellId cell, double m3);
+	Refusal set_spill_to(CellId cell, CellId to);
 	// A column's top made the size its layers leave it (Stage 47): the
 	// simulation's own act within a step, as the column moves liquid between
 	// them (no more than the vessel's whole volume, more than nothing).

@@ -25,6 +25,69 @@
     to the grid; glass tubing being laid by a fine point, a quarter of a square a press, said in cm; the stops a
     nanometre for a wavelength, a hundredth for a tap, a millilitre for the pour's share (said in mL); Enter presses
     an element at its own point (the cabinet's).
+## 0.298.3 (2026-12-06, Stage 264; over the brim and down the wall)
+
+- `docs/TDD_264_OVER_THE_BRIM.md` (GAME_SPEC §6 Overflow, §11 Over the brim; the roadmap's T-LIQ-4, R-LIQ-4).
+  - **The brim holds** what its liquid's tension holds over it (Gibbs' edge with Laplace's first integral): water
+    stands 3.9 mm over a wide brim, a 50 mL beaker some 6 mL, less as a vessel turns (cos² of its turn).
+  - **What is past it runs down the outside** as one rivulet on the screen's right, at its width and speed (Duffy and
+    Moffatt's law, no faster than a fall from the brim): into a bath the vessel stands in, onto the bench (the tray),
+    into the vessel it stands on, or, held up, off its foot as drops or a stream onto what is under it. Its liquid is
+    on the wall meanwhile (`<vessel>~coat`), saved and digested.
+  - **In the kernel**: an open cell, or a column's top, holds its brim over its volume and spills the rest to its own
+    spill (`CellMeta::brim`, `spill_to`); V1, V2 and L1 hold it there.
+  - **One notice** as a vessel runs over, for as long as some is on its wall; the tray's notice says nothing more of
+    what a rivulet brings it.
+  - **Records**: only where a vessel comes to its brim. separate, yield and quota within resolution; **dumas** (its
+    bath holds 35 g over its brim) and **ksp** (an overfilled burette's outside drips into flask B) beyond, re-recorded
+    with the user's approval; every session as it was.
+  - **A stream poured by hand no longer flickers** (main's too): a bit the lab has landed is drawn landed while the
+    frame's clock lags the lab's step. What is on a vessel's wall is reckoned exactly, so its rivulet runs from the
+    brim to the bench while a hand's pour slows; a drop after a pour runs down as a bead of its own.
+  - **ksp's second fill 20 mL, not 30**: 30 overfilled the burette, and what ran down its outside dripped into flask
+    B uncounted (the student's [OH-] 17 % low). Re-recorded with the user's approval.
+  - **Over the brim as over a lip** (the user's second look): slower than its drops become a stream (water: 1.7 mL/s),
+    what comes over gathers on the brim's edge and leaves it a drop at a time (water: 0.079 mL), a bead down the wall;
+    faster, a rivulet, one body with the vessel's surface, over the brim and down the outside at one speed and one
+    width; from a raised foot, straight down as a lip's stream or drops. A stream into a full vessel reaches its brim.
+  - **No drop waits on a rim** (the user's third look): a drop on a brim or over a pouring lip leaves once whole or
+    after 10 s, whatever it is then; on a brim it is drawn going round it toward the rivulet's way. A tip's drop
+    hangs as before.
+  - **The rivulet no longer flickers** as a pour's rate changes or slows to drips: its way and width follow the brim's
+    rate a little a frame, and a length that stops coming over runs on from the surface over the brim and down.
+## 0.298.2 (2026-12-08, Stage 295; the rest of the lean pass's L4, measured and not built)
+
+- `docs/TDD_295_LEAN_REST.md` (the roadmap's T-REN-LEAN-4, its last part). Findings only: no code changes; every
+  digest, record, session and budget as it was.
+  - **A pixel's path once a frame would gain nothing.** The GPU's parts' pass finds each part's pixel's path again
+    (`path_of`). Found twice, against main's source on the GPU (two runs, the second with both results kept), it
+    costs about 0.1 ms of the stood tubes close's 48 ms. Storing it per pixel would save at most that.
+  - **One "what a body does at a wavelength" would gain nothing.** A flat pixel's layer (`shade_layer`) made to call
+    the traced rays' formula (`body_does`) is the same bits at all 228 marks, with the same CPU work, but its passes
+    compile 0.8 % larger written out. Not kept, by the user's choice.
+  - L4 is complete. What is left of a heavy frame is its rays.
+
+## 0.298.1 (2026-12-08, Stage 271; the physics knobs' walls, bath, probe and burner, and presets)
+
+- `docs/TDD_271_KNOBS_C.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-1 part C, R-KNOB-1, R-KNOB-2; T-KNOB-1 done). A lab
+  with no knob set is as it was: every session and golden record the same, digest for digest. No kernel change.
+  - **Seven knobs** (twenty-two in all): H2 `wall.capacity` (a massless wall: its rings held off for heat, each taken
+    out of the network as a star, its column's cells joined to what is outside it), H3 `wall.conduction` (glass of no
+    resistance), H4 `wall.film` (no film between glass and contents), H5 `boil.floor` (a hot floor by convection
+    alone), H6 `reaction.heat` (isothermal: a bath at the room's temperature takes its reactions' heat), H8
+    `probe.capacity` (a massless thermometer), H9 `burner.losses` (a spirit burner's whole heat to its vessel).
+  - **Presets** (`data/knobs.json`'s `presets`): textbook ideal, no losses, instant equilibrium, closed system,
+    reversible mechanics, isothermal; the command `preset`, and a tab of their own in the settings and the inspector.
+  - Each knob held to its limit (`test_knobs_heat.cpp`).
+## 0.298.0 (2026-12-08, Stage 298; CI's land gates counted right and started from the last land)
+
+- `docs/TDD_298_PRELAND_WASTE.md`. Tooling only: every digest, record and session as it was.
+  - **`tools/ci.py usage` counts a land's gates right.** A train's run is used when its commit landed. It had been
+    counted as waste because its branch, `land/train`, never lands by name. An open branch's newest pre-land is
+    reported apart, as "open". Since Stage 285: 3 % of CI's runner-hours went to nothing used, not 18 %.
+  - **Every land's full gate starts from the newest trains' passes** (`ci.train_states`, a pre-land's too). A train
+    right after another land had run that land's work again before main's cache was saved: the 296 train, tools
+    alone, ran 95 runner-minutes on 294's code.
 
 ## 0.296.0 (2026-12-08, Stage 296; a land's waiter hears its outcome)
 

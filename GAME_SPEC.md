@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.296.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.298.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -728,6 +728,9 @@ its `Cp`.
 that holds more solids and liquids than its volume then spills the excess of its liquid, with
 what is dissolved in it, into that cell, at the end of the step: it is left full to the brim. In
 a world with no such cell, a drain gives a rigid cell only what fits and the rest stays above.
+**Stage 264:** an open rigid cell may hold its **brim** over its volume (`CellMeta::brim`, m³: the liquid that stands
+over a vessel's brim by its tension, §11 Over the brim), and spills what is past both to its own **spill**
+(`CellMeta::spill_to`) where it has one, the world's where not. With no brim and no spill of its own, as before.
 
 **Sealed cells** *(Stage 28)*. A rigid cell with no gas path, along open edges, to an elastic cell
 is sealed; the world keeps the mark as its edges change (V3).
@@ -2582,6 +2585,72 @@ or thin stream forms drops, both in animation and in simulation, each drop shoul
     the liquid under it. They are as they were.
   - Saved (an item's `air`: what is owed, what is aloft, its cell and drains) and digested; a lab in which nothing
     ever left through the air saves and digests as before.
+
+**Over the brim** (Stage 264; `lab/surface.hpp`, `lab/rivulet.hpp`, `docs/TDD_264_OVER_THE_BRIM.md`; R-LIQ-4; asked
+for by the user, 2026-12-03: "a thin layer holds above the brim, a low arc; when tension fails, a thin coat runs down
+the outside until it joins a liquid, or gathers at the vessel's bottom and pours or drips to the next surface"; the
+user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage of their own, 265).
+- **The brim's hold.** An upright open vessel's liquid may stand over its brim. Its edge is pinned at the brim's
+  outer edge, where the glass turns down through a right angle, and stays pinned while the surface leaves the brim
+  at no more than `θ + 90°` (Gibbs' inequality at an edge; Oliver, Huh and Mason 1977), `θ` its angle with the
+  wetted glass. Laplace's first integral (above) then lets the middle stand `h = l sqrt(2 (1 + sin θ))` over the
+  brim: water on clean glass 3.9 mm. The volume so held over a mouth of radius `R` is the least of two shapes, each
+  the hold of one size of mouth: a wide mouth's, `π R² h` less the edge's `2π R l² cos θ` (the area under an edge
+  that leaves at `θ + 90°`: its weight is the tension's pull, `ρ g A = γ sin ψ`); and a narrow one's, the cap of a
+  sphere meeting the brim at that angle, no taller than `h`. A 250 mL beaker holds some 13 mL of water over its
+  brim; a test tube a third of a millilitre. Of the liquid it holds, at its temperature, as the surface's law has it everywhere.
+  A vessel turned holds what its lip's law holds (a puddle's thickness, Stage 172): its hold falls with its
+  turn to that, `cos² turn` of the way, no step.
+- **In the kernel** (§6 Overflow): a rigid open cell holds up to its volume and its **brim** (`CellMeta::brim`,
+  m³, set by the lab before each step: the hold of the liquid it has); a column, its column's volume and its top's.
+  What is past that spills to the cell's own **spill** (`CellMeta::spill_to`: its vessel's coat), or the world's
+  where it has none. V2 holds a rigid cell to its volume and its brim.
+- **Where it lets go.** What passes the hold runs over an upright vessel's brim on the screen's right (a design
+  choice; a beaker's spout and a turned vessel's low side, where a real one lets go first, are planned). From there
+  it runs down the outside as **one rivulet**, along the glass's outside profile, to the outside's lowest place.
+  The brim lets go as a lip at no tilt does (the user, 2026-12-07; Drops, above): its rim the liquid's own length,
+  its drop Tate's there (water: 0.079 mL), and the rate its drops become a stream at Clanet and Lasheras' (water:
+  1.7 mL/s). Slower (a mean over the last quarter second, a design number), what comes over gathers on the brim's
+  outer edge and leaves it a whole drop at a time, each a **bead** down the wall; faster, a rivulet, which takes with
+  it what had gathered. **No drop waits on a rim** (the user, 2026-12-08): one gathering on a brim, or over a pouring
+  lip, leaves once it is whole or once it has gathered for 10 s (a design number, the user's: "at most 10 seconds
+  between drops, regardless of the flow"), whatever it is then. A trickle drips small drops 10 s apart, then whole
+  ones closer and closer as it quickens, then runs as a rivulet. (A lip's hold stops its drip before it is that slow;
+  a tip's drop, a burette's, hangs as it is.)
+- **The rivulet** (`lab/rivulet.hpp`). A thin stream on a wall at `α` from the level is a section of a parabola,
+  half as wide as `a`, as deep in the middle as `β a / 2`, `β` its angle with the dry glass: it carries `Q = 4 ρ g
+  sin α β³ a⁴ / (105 μ)` (Duffy and Moffatt's, the small-flux limit at any slope; Wilson and Duffy's restatement). So its width at each place is the flow's, its liquid's and the wall's slope's; its
+  mean speed `Q / A`, `A = (2/3) β a²`, but no faster than a fall from the brim would bring it (the law has no
+  inertia), coming over at 0.14 m/s (a design number). It runs at **one speed** all the way, the law's at its way's
+  mean slope, no faster than a fall's mean over the way's height, and at **one width**; a bead at the slowest
+  rivulet's speed, so nothing jumps as one becomes the other.
+  A liquid that wets glass wholly has no `β`: its rivulet is taken at `β` no less than 5° (a design number); one as
+  wide as the wall is round is the wall's sheet (it is no wider). What runs down is **on the wall**: its matter in
+  the vessel's coat (`<vessel>~coat`, made the first time it lets go; a cell its liquid passes through, like the air
+  between), its lengths as the air's are (each step's arrivals one length, its run down the wall its fall).
+- **Where it ends: the first surface under it.** A vessel stood in a bath: the rivulet runs into the bath's liquid
+  where it meets it. A vessel on the bench: it runs onto the bench, the tray's (Stage 265 draws it as puddles). A
+  vessel stood on another (a funnel in a flask's neck): into that one. A vessel held up (on a burner's gauze, a
+  stand, a balance's pan raised over the bench): it gathers at its foot, the lowest of its outside, and leaves it as
+  a lip's liquid leaves (the drops and streams above, from a rim the liquid's own length), onto what is under it, or
+  the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it.
+- **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), one
+  body with its vessel's surface, as a lip's stream is: from under the surface, over the brim's top as high as it is
+  thick, round its outer edge and down the outside to where it ends, each stretch that came over with no gap one
+  body, as wide along it as what came over when; in the picture's plane, at the vessel's right silhouette. Its way and
+  its depth are laid about the brim's rate (its mean over the last quarter second, lifted toward a newest length's
+  younger than that where it is more), so as the rate changes they move a little a frame. A bead
+  as a drop on the wall, what gathers toward the next as a drop on the brim's edge, on its way round from the front
+  to the rivulet's way (a quarter turn, as far as the more of its share of 10 s and of a whole drop); at a raised foot, a
+  lip's stream (thinning and speeding as it falls) or drops, straight down. A stream poured into a full vessel lands
+  at its brim's height at most, where its surface is drawn. It comes and goes at width nothing: the first liquid over
+  the brim widens it from zero, and the last that runs down narrows it to zero (R-LIQ-8). Planned: the liquid over
+  the brim as the surface's shape over the mouth, its middle level and its edge the law's arc down to the brim's
+  outer edge (the pass draws a vessel's liquid inside its glass alone: TDD_264 Open); a turned vessel's rivulet.
+- **Kept.** Every quantum is in the vessel, on its wall, in the air or where it landed (M1, E1); the vessel holds
+  its own and its brim's (V2), a column's top too (L1); nothing jumps as a vessel fills past its brim or turns
+  (H3). Saved (the cell's `brim` and `spill_to`, the vessel's `coat`) and digested; a lab
+  in which nothing ever went over a brim saves and digests as before.
 
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a
@@ -6635,7 +6704,7 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
 
 ### 13.19 Physics knobs
 
-(Stages 269, 270, `docs/TDD_269_KNOBS.md`, `docs/TDD_270_KNOBS_B.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
+(Stages 269-271, `docs/TDD_269_KNOBS.md`, `docs/TDD_270_KNOBS_B.md`, `docs/TDD_271_KNOBS_C.md`; the roadmap's T-KNOB-1, R-KNOB-1..3, `docs/roadmap/FEATURE_KNOBS.md`; the
 user, 2026-12-06: after T-CORE-8, rows in the inspector and the settings, held in a published level.) A phenomenon
 may be turned off, to see a law in its ideal form or to isolate one effect: a beaker that loses no heat, a mouth that
 lets no water out, a pump with no losses, glass that never bursts.
@@ -6646,7 +6715,8 @@ lets no water out, a pump with no losses, glass that never bursts.
   still the primitives' (§4.3), and every invariant holds with any knob off.
 - **The catalogue** (`data/knobs.json`, `chem-knobs/1`, embedded at build; `lab/knobs.hpp`): each knob's id, its code
   in the design's catalogue, its kind, when it may change, what it acts on, its label and what off means. Stage 269's
-  six and Stage 270's nine, every one a process knob that may change at any time and acts on a vessel:
+  six, Stage 270's nine and Stage 271's seven, every one a process knob that may change at any time, on a vessel (a
+  thermometer's, a burner's where said):
 
   | Id | Code | Off |
   |---|---|---|
@@ -6665,6 +6735,13 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `mixing.jet` | M3 | a pour lands on it as a layer, its stream entraining nothing (the speed it lands at nought, as a gentle pour's) |
   | `mixing.settling` | M7 | grains settle at once: what the turning does not hold up lies on its floor |
   | `mixing.sides` | M8 | a vessel split by its rods keeps its sides apart, alike or not, its rods taken out (a divider holds its own) |
+  | `wall.capacity` | H2 | a massless wall: its rings held off for Heat (the glass keeps the temperature it had), each taken out of the network as a star is: an edge from each cell of its column it touches to each cell outside it touches (the room, the vessel it stands in, a flame) of `g_c g_x / G_ring`, made at its first need, nought when on again; the films read at the ring's steady temperature between them |
+  | `wall.conduction` | H3 | glass of no resistance: half its glass nought in every film's series, and along it `IDEAL_W_K` (10^6 W/K, a joint no step tells from an infinite one) between rings; on again, as built |
+  | `wall.film` | H4 | nothing between its glass and what it touches, inside or in a vessel it stands in (a powder's bed too): the glass's half alone, or with H3, `IDEAL_W_K` |
+  | `boil.floor` | H5 | a hot floor passes heat to its liquid by convection alone (`into_water`), however hot: no nucleate boiling at it |
+  | `reaction.heat` | H6 | isothermal: every cell of its column joined by `IDEAL_W_K` to the lab's bath, a reservoir at the room's temperature (a cell "(thermostat)", made at its first need), which takes or gives its reactions' heat and its heating's, booked |
+  | `probe.capacity` | H8 | a massless thermometer: every cell of it (bulb, glass, stem) held off for Heat; it reads what its bulb and its glass touch outside it, by their conductances, its thread where all its mercury at that temperature puts it |
+  | `burner.losses` | H9 | a spirit burner's whole heat to the vessel over it: its plume's and its light's conductances added to its edge to the vessel's floor, their own edges held off for Heat (alone, it loses as it does) |
 
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
@@ -6686,11 +6763,15 @@ lets no water out, a pump with no losses, glass that never bursts.
   (H), kinetics (K), mixing (M), mechanics (W); the settings' tab says how many of its group are off. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
+- **Presets** (Stage 271; `data/knobs.json`'s `presets`, R5 §5): a named set of knobs, set off together, or on again
+  where every one is off, by the command `preset {id, on, item?}` (journalled once) and on the screen by its own tab
+  beside the groups' ("presets"), in the settings and the inspector. A preset sets knobs and is not one: its members'
+  rows say what is off. Each holds the knobs that exist; its note names what the design adds later.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later** (T-KNOB-1's next stage): the wall, the heaters and a thermostat bath (H2-H6, H8, H9), presets; an area of
-  the bench as a knob's scope; model knobs and shadow labs (T-KNOB-2, -3).
+- **Later**: a bath's set point of its own (H6 at another temperature); an area of the bench as a knob's scope; model
+  knobs and shadow labs (T-KNOB-2, -3).
 
 ## 14. C API and hosts
 
@@ -6888,8 +6969,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before) ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by), (Stage 175) or the direction has no more than N quanta left to go by, whatever its affinity (a film held at the activity model's edge is at a balance its affinities do not show: each reaction that would strengthen it keeps the affinity the edge holds; alum's dish, 31 uL at 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol, and was named); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19, 175 |
-| V1 | An open rigid cell is exactly full: gas + solids and liquids = its volume, within the volume of one quantum of each gas species plus 1e-9 of the cell's. Under-full only where the trace marks it starved | tolerance | 4 |
-| V2 | No rigid cell holds more solids and liquids than its volume, at its own temperature (Stage 67). In a world with a spill cell the excess liquid is there (Stage 8) | exact | 5, 8, 67 |
+| V1 | An open rigid cell is exactly full: gas + solids and liquids = its volume, within the volume of one quantum of each gas species plus 1e-9 of the cell's; its solids and liquids over its volume, within its brim, with no gas (Stage 264). Under-full only where the trace marks it starved | tolerance | 4, 264 |
+| V2 | No rigid cell holds more solids and liquids than its volume, at its own temperature (Stage 67); an open one, than its volume and its brim (Stage 264). In a world with a spill cell the excess liquid is there (Stage 8), or in the cell's own spill (Stage 264) | exact | 5, 8, 67, 264 |
 | V3 | A rigid cell is marked sealed exactly when it has no path, along open gas edges, to an elastic cell, and a sealed one that holds gas leaves it room, so its pressure is defined (Stage 28; until then: no rigid cell is sealed); Stage 67: room at the temperature its energy holds, its liquids grown to it; Stage 88: its liquids give, so only what does not (its solids) can leave its gas no room; and a layer is marked at a sealed vessel's pressure exactly when its column's top is sealed | exact | 4, 28, 67, 88 |
 | V4 | A tube's slugs fill it (Stage 95; `chem/invariants.hpp`): as a step ends, the volumes of a tube's cells come to the volume of its bore along its path, none below nought (a span that holds nothing is a void), each cell marked the tube's own | 1e-9 of the tube's volume | 95 |
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |

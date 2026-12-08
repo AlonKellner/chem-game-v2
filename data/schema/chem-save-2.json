@@ -98,6 +98,9 @@
         "passing": {
           "type": "boolean"
         },
+        "spill_to": {
+          "type": "integer"
+        },
         "surface": {
           "type": "boolean"
         },
@@ -738,6 +741,9 @@
         "rings": {
           "type": "array"
         },
+        "bypass": {
+          "type": "array"
+        },
         "nucleating": {
           "type": "boolean"
         },
@@ -841,6 +847,9 @@
         },
         "air": {
           "$ref": "#/$defs/item_s_air"
+        },
+        "coat": {
+          "$ref": "#/$defs/item_s_coat"
         },
         "knobs": {
           "type": "object"
@@ -1089,6 +1098,9 @@
         },
         "into": {
           "type": "integer"
+        },
+        "owed_began": {
+          "type": "integer"
         }
       },
       "required": [
@@ -1183,6 +1195,76 @@
       "required": [
         "species",
         "mol"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_coat": {
+      "type": "object",
+      "description": "item's coat",
+      "properties": {
+        "cell": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/liquid_in_the_air"
+          }
+        },
+        "owed": {
+          "type": "string"
+        },
+        "rate": {
+          "type": "string"
+        },
+        "lands": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "foot_owed": {
+          "type": "string"
+        },
+        "foot_aloft": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/liquid_in_the_air"
+          }
+        },
+        "foot_cell": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "foot_exits": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "foot_lands": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "foot_into": {
+          "type": "integer"
+        },
+        "owed_began": {
+          "type": "integer"
+        },
+        "foot_owed_began": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cell",
+        "runs",
+        "owed",
+        "rate",
+        "lands",
+        "foot_owed",
+        "foot_aloft",
+        "foot_cell",
+        "foot_exits",
+        "foot_lands",
+        "foot_into"
       ],
       "additionalProperties": false
     },

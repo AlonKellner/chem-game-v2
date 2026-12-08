@@ -312,3 +312,38 @@ TEST_CASE("knobs: a lab with knobs set, saved mid-run and loaded, goes on as the
 	CHECK(loaded->digest() == l->digest());
 	CHECK(between->digest() == l->digest());
 }
+
+TEST_CASE("knobs: data/knobs.json's presets name knobs there is, each set off by the command `preset` (the bench's or an item's) and on again, journalled once; one of no such id refused (Stage 271)") {
+	REQUIRE(!lab::knobs::presets().empty());
+	for (const lab::knobs::Preset &p : lab::knobs::presets()) {
+		CHECK_FALSE(p.label.empty());
+		CHECK_FALSE(p.purpose.empty());
+		REQUIRE_FALSE(p.off.empty());
+		for (const std::string &k : p.off) {
+			CHECK_MESSAGE(lab::knobs::find(k) != nullptr, p.id << ": " << k);
+		}
+		CHECK(lab::knobs::find_preset(p.id) == &p);
+	}
+	const lab::knobs::Preset *losses = lab::knobs::find_preset("no_losses");
+	REQUIRE(losses != nullptr);
+	auto l = open(bench());
+	auto none = open(bench());
+	ok(*l, R"({"do": "preset", "id": "no_losses", "on": false})");
+	CHECK(l->view().knobs.size() == losses->off.size());
+	for (const std::string &k : losses->off) {
+		CHECK(l->view().knobs.count(k) == 1);
+	}
+	ok(*l, R"({"do": "preset", "id": "isothermal", "on": false, "item": "hot"})");
+	CHECK(l->save().find("reaction.heat") != std::string::npos);
+	ok(*l, R"({"do": "preset", "id": "no_losses", "on": true})");
+	ok(*l, R"({"do": "preset", "id": "isothermal", "on": true, "item": "hot"})");
+	CHECK(l->view().knobs.empty());
+	CHECK(l->save().find("\"knobs\"") == std::string::npos);
+	for (lab::Lab *x : { l.get(), none.get() }) {
+		ok(*x, R"({"do": "wait", "seconds": 5})");
+	}
+	CHECK(l->digest() == none->digest());
+	std::string why;
+	CHECK_FALSE(l->command(R"({"do": "preset", "id": "nowhere", "on": false})", why));
+	CHECK(l->refusal().value_or(lab::Reason{}).id == "no_such_preset");
+}

@@ -24,6 +24,13 @@
           "items": {
             "$ref": "#/$defs/knob"
           }
+        },
+        "presets": {
+          "description": "(Stage 271) knobs set off together",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/preset"
+          }
         }
       },
       "required": [
@@ -82,6 +89,42 @@
         "when",
         "acts_on",
         "label",
+        "off"
+      ],
+      "additionalProperties": false
+    },
+    "preset": {
+      "type": "object",
+      "description": "a preset",
+      "properties": {
+        "id": {
+          "description": "(Stage 271) its id, as the command `preset` names it",
+          "type": "string"
+        },
+        "label": {
+          "description": "its name on the screen",
+          "type": "string"
+        },
+        "for": {
+          "description": "what it is for",
+          "type": "string"
+        },
+        "off": {
+          "description": "the knobs it sets off, by their ids",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "description": "what the design adds to it later (docs/roadmap/research/R5_knobs.md §5)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "for",
         "off"
       ],
       "additionalProperties": false

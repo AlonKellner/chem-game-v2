@@ -380,3 +380,59 @@ TEST_CASE("settings: the knobs a group at a time: each group's tab shows its kno
 	}
 	CHECK(seen == lab::knobs::catalogue().size());
 }
+
+TEST_CASE("settings: the presets' tab: each preset a row inside the panel; one pressed sets its knobs off, pressed again on, each a command in the journal; held in a published challenge (Stage 271, §13.19)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(R"({"format":"chem-experiments/1","experiments":[{"id":"tubes","title":"Glass tubing","summary":"optics","scene":"tubes"}]})", why, data_file), why);
+	p.ui->record("test");
+	p.frames(10);
+	open_settings(p);
+	CHECK(!located(*p.ui, "settings:preset:no_losses"));
+	p.click(std::string("settings:knobs:") + lab::knobs::PRESETS_TAB);
+	p.frames(2);
+	for (const lab::knobs::Preset &pr : lab::knobs::presets()) {
+		float x = 0.0f, y = 0.0f;
+		REQUIRE_MESSAGE(p.ui->locate("settings:preset:" + pr.id, x, y), pr.id);
+		CHECK_MESSAGE(y + 15.0f < 64.0f + 968.0f, pr.id << " at " << y);
+		CHECK(p.drawn(pr.label));
+	}
+	for (const lab::knobs::Def &d : lab::knobs::catalogue()) {
+		CHECK(!located(*p.ui, "settings:knob:" + d.id));
+	}
+	p.click("settings:preset:no_losses");
+	p.frames(3);
+	CHECK(p.ui->lab().view().knobs.size() == lab::knobs::find_preset("no_losses")->off.size());
+	CHECK(p.drawn("set: all off"));
+	p.click("settings:knobs:heat");
+	p.frames(2);
+	CHECK(p.drawn("heat (5)"));
+	p.click(std::string("settings:knobs:") + lab::knobs::PRESETS_TAB);
+	p.frames(2);
+	p.click("settings:preset:no_losses");
+	p.frames(3);
+	CHECK(p.ui->lab().view().knobs.empty());
+	close_menu(p);
+	p.frames(30);
+	p.ui->mark_journal();
+	const std::string journal = p.ui->take_journal();
+	size_t presets = 0;
+	for (const json &l : lines_of(journal)) {
+		presets += l.value("r", "") == "cmd" && l.at("do").value("do", "") == "preset" ? 1 : 0;
+	}
+	CHECK(presets == 2);
+	std::unique_ptr<lab::Replay> replay = lab::Replay::open(journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	// a published challenge's: held
+	pupil::Pupil q;
+	REQUIRE_MESSAGE(q.ui->experiments(game_catalogue(), why, data_file), why);
+	REQUIRE_MESSAGE(q.ui->choose("dilution", why), why);
+	open_settings(q);
+	q.click(std::string("settings:knobs:") + lab::knobs::PRESETS_TAB);
+	q.frames(2);
+	q.click("settings:preset:closed");
+	q.frames(3);
+	CHECK(q.ui->lab().view().knobs.empty());
+	CHECK(q.drawn("set (held)"));
+}
