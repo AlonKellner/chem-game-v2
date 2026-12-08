@@ -21,6 +21,7 @@
   - The records re-made with the user's approval: both sessions (the demo's beyond resolution: its oxide dissolves
     225 s slower, its distillate 24.9 g, its check lowered to 24 g; its crop 9.51 g); 38 of 77 golden records beyond
     resolution, none failing its checks; the settlings' corpus harvested again.
+  - Stage 302's freezing_ideal recorded again: its bath pH 0.03 higher (the same cause).
   - Pace floors: alum's parts recorded again (fewer steps); precipitate's most steps in a sample 83 → 135 (copper
     hydroxide back out of the cuprate on cooling), its speed 81.8x.
 ## 0.334.0 (2026-12-08, Stage 334; the land train's conductor starts again on main's tools when a land changes them)

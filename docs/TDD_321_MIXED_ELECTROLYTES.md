@@ -158,6 +158,10 @@ lowered to 24 g.
 - **The settlings' corpus**, harvested again with the mixing terms (`tools/corpus.py --to ammine=21`, this Mac):
   1538 lines from 68 experiments, 1407 open. `equilibrium.3`'s floors are set by it: 11 not solved (main's sample
   through the new model: 9), 907 within 2 quanta (65.0 % against 64.5 %).
+- **Main's new experiments** (Stage 302's combustion_ideal, freezing_ideal, thermometer_ideal, merged after the
+  approval): freezing_ideal's bath pH moved beyond resolution (5.2030 → 5.2321 at the end, 2.9 of its resolution; the
+  salt bath's dissolved carbonate under the mixing terms, the same cause as the 38), recorded again on the branch and
+  put to the user with the sign-off; the other two the same.
 - **The pace floors** (`data/pace.json`): alum's four parts recorded again by `make pace-parts` after its points
   moved (all steps 8964, 6136, 7121, 11283 → 7768, 4324, 5220, 9899: fewer), and precipitate's record from three
   surveys (`check_pace.py --record`, the slowest CPU): its most steps in one sample 83 → 135, at the sample after
