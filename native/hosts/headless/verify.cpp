@@ -88,7 +88,7 @@ lab::VerifyOptions::At at_of(const nlohmann::json &j) {
 
 } // namespace
 
-// verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--record DIR | --check DIR] [--wait S]
+// verify [ID...] [--catalogue FILE] [--modes strict,person,free,keys | --static] [--unknowns] [--record DIR | --check DIR] [--wait S]
 // [--json]: each experiment named (all of the catalogue's without one) verified; (Stage 203) --unknowns: its unknowns swept, each point
 // played strict (alone, unless --modes is given too); (Stage 204) --record DIR: the strict run's golden record written
 // (DIR/ID.jsonl, DIR/ID.readings.jsonl), one kept held to first and replaced where a reading moved beyond its
@@ -122,8 +122,10 @@ int verify(int argc, char **argv) {
 					options.modes.push_back(lab::VerifyMode::Person);
 				} else if (mode == "free") {
 					options.modes.push_back(lab::VerifyMode::Free);
+				} else if (mode == "keys") { // (Stage 288)
+					options.modes.push_back(lab::VerifyMode::Keys);
 				} else {
-					std::fprintf(stderr, "chem_tool verify: a mode is strict, person or free, not \"%s\"\n", mode.c_str());
+					std::fprintf(stderr, "chem_tool verify: a mode is strict, person, free or keys, not \"%s\"\n", mode.c_str());
 					return 2;
 				}
 			}

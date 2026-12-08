@@ -186,6 +186,27 @@ Ui::ColourRead Ui::colour_read() const {
 	return out;
 }
 
+auto Ui::Impl::paint_spectrum(const ItemView &v, float x, float y) -> void {
+	// (Stage 288, GAME_SPEC §13.18) a small curve, drawn flat: absorbance up, 380 to 780 nm along, to the larger of 1 and its peak
+	const float w = SPECTRUM_W, h = SPECTRUM_H;
+	const double top = std::max(1.0, v.peak_a);
+	line(x, y + h, x + w, y + h, GRID, 1);
+	line(x, y, x, y + h, GRID, 1);
+	const int n = static_cast<int>(v.spectrum.size());
+	float last_x = x, last_y = y + h;
+	for (int i = 0; i < n; i += 5) {
+		const float qx = x + w * static_cast<float>(i) / static_cast<float>(n - 1);
+		const float qy = y + h - h * static_cast<float>(std::clamp(v.spectrum[static_cast<size_t>(i)] / top, 0.0, 1.0));
+		if (i > 0) {
+			line(last_x, last_y, qx, qy, INK, 1.5f);
+		}
+		last_x = qx;
+		last_y = qy;
+	}
+	text(x + w + 8, y + 12, top > 1.0 ? text_of("A %.1f", top) : std::string("A 1"), DIM, 11);
+	text(x + w + 8, y + h, "380-780 nm", DIM, 11);
+}
+
 auto Ui::Impl::colour_said(int index) const -> std::string {
 	if (index < 0 || index != colour_reader.item) {
 		return std::string();
@@ -465,6 +486,11 @@ auto Ui::Impl::paint_readout() -> void {
 			if (v.kind == "vessel") {
 				row("colour: " + (colour_said(showing).empty() ? std::string("reading") : colour_said(showing)), DIM, 15); // (Stage 273, §13.18)
 			}
+			if (!v.spectrum.empty()) { // (Stage 288, §13.18) its liquid's absorbance from 380 to 780 nm, and its peak
+				paint_spectrum(v, READOUT.x + 16, y);
+				y += SPECTRUM_H + 8;
+				row(peak_words(v.peak_nm, v.peak_a), DIM, 15);
+			}
 			if (v.layers.size() > 1 && measured) {
 				row(text_of("layered: %.0f layers", static_cast<double>(v.layers.size())), DIM, 15);
 			} else if (v.layers.size() > 1) { // its column (Stage 47)
@@ -505,8 +531,9 @@ auto Ui::Impl::paint_readout() -> void {
 			if (measured) {
 				// what its marks read of its liquid; what it holds is for the student to find out
 				if (v.read_ml && v.graduation_ml > 0.0 && !v.scale_ml) {
-					const int places = v.graduation_ml >= 1.0 ? 1 : 2;
-					row(text_of("reads %.*f mL", places, *v.read_ml) + text_of(" (divisions of %g mL)", v.graduation_ml), DIM, 15);
+					// (Stage 288: its places by the format, text_of's arguments being doubles; "%.*f" read its int from
+					// what a register held, on x86-64 a precision in the millions: a frame of minutes)
+					row(text_of(v.graduation_ml >= 1.0 ? "reads %.1f mL" : "reads %.2f mL", *v.read_ml) + text_of(" (divisions of %g mL)", v.graduation_ml), DIM, 15);
 				} else if (v.read_ml && !v.scale_ml && !v.mark_ml) {
 					row(!(v.liquid_ml > 0.0) ? "no liquid"
 							: *v.read_ml > 0.0 ? text_of("liquid to about %.0f mL by its marks", *v.read_ml) + text_of(" (every %.0f mL)", v.marks_ml)
