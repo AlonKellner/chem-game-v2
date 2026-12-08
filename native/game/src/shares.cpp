@@ -726,7 +726,12 @@ namespace {
 
 std::string number(double v, bool sign) {
 	char b[64];
-	std::snprintf(b, sizeof b, sign ? "%+.3g" : "%.3g", v);
+	const double m = v < 0.0 ? -v : v;
+	if (m >= 1e3 && m < 1e9) { // (whole: -1148, not -1.15e+03)
+		std::snprintf(b, sizeof b, sign ? "%+.0f" : "%.0f", v);
+	} else {
+		std::snprintf(b, sizeof b, sign ? "%+.3g" : "%.3g", v);
+	}
 	return b;
 }
 
