@@ -119,28 +119,6 @@ TEST_CASE("over the brim: a dish stood in a bath and filled past its brim runs i
 	CHECK(dish + bath == doctest::Approx(90.0).epsilon(2e-3));
 }
 
-TEST_CASE("over the brim: a dish held up over a burner and filled past its brim lets it go from its foot, to the bench, all of it in time (Stage 264)") {
-	auto ui = open("data/benches/specific_heat.json");
-	must(*ui, R"({"do": "heat", "burner": "burner", "vessel": "dish"})");
-	ui->frame(1.0 / 60.0);
-	const double tray0 = on_floor(ui->lab()), all0 = water_everywhere(ui->lab());
-	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 80})");
-	// (drawn: what leaves its foot falls from it, a stream or drops)
-	int streams = 0, drops = 0;
-	for (int f = 0; f < 60 * 10; ++f) {
-		ui->frame(1.0 / 60.0);
-		const lab::OpticsScene scene = ui->optics();
-		streams += lab::optics_body(scene, "dish~footstream0") >= 0 ? 1 : 0;
-		drops += lab::optics_body(scene, "dish~footdrop1") >= 0 ? 1 : 0;
-	}
-	const double dish = item(ui->lab(), "dish").liquid_ml, tray = on_floor(ui->lab()) - tray0;
-	MESSAGE("held up: the dish " << dish << " mL, the tray " << tray << " mL more; a stream from its foot drawn " << streams << " frames, a drop " << drops);
-	CHECK(streams + drops > 10);
-	CHECK(tray > 10.0);
-	CHECK(dish + tray == doctest::Approx(80.0).epsilon(2e-3));
-	CHECK(water_everywhere(ui->lab()) == doctest::Approx(all0).epsilon(2e-3));
-}
-
 namespace {
 
 struct Box {
@@ -163,7 +141,54 @@ Box box(const lab::OpticsScene &scene, const std::string &id) {
 	return out;
 }
 
+// (Stage 265) the floor's plate: the slab across the bench
+Box plate_of(const lab::OpticsScene &scene) {
+	namespace L = lab::optics_layout;
+	Box out;
+	const int count = static_cast<int>(scene.table[0]);
+	for (int b = 0; b < count; ++b) {
+		const float *at = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4];
+		if (at[L::FORM * 4] == 3.0f && at[L::RECT * 4 + 2] > 1000.0f) {
+			out.body = b;
+			out.x = at[L::RECT * 4];
+			out.y = at[L::RECT * 4 + 1];
+			out.w = at[L::RECT * 4 + 2];
+			out.h = at[L::RECT * 4 + 3];
+		}
+	}
+	return out;
+}
+
 } // namespace
+
+TEST_CASE("over the brim: a dish held up over a burner and filled past its brim lets it go from its foot, to the bench, all of it in time (Stage 264)") {
+	auto ui = open("data/benches/specific_heat.json");
+	must(*ui, R"({"do": "heat", "burner": "burner", "vessel": "dish"})");
+	ui->frame(1.0 / 60.0);
+	const double tray0 = on_floor(ui->lab()), all0 = water_everywhere(ui->lab());
+	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 80})");
+	// (drawn: what leaves its foot falls from it, a stream or drops; Stage 265: a stream leaving it as the rivulet
+	// reaches it, the rivulet's own body on down from it)
+	const Box dish_box = box(ui->optics(), "dish");
+	int streams = 0, drops = 0;
+	for (int f = 0; f < 60 * 10; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene scene = ui->optics();
+		bool falls = lab::optics_body(scene, "dish~footstream0") >= 0;
+		for (int k = 0; k < 4 && !falls; ++k) {
+			const Box c = box(scene, "dish~coat" + std::to_string(k));
+			falls = c.body >= 0 && c.foot() > dish_box.foot() + 4.0f;
+		}
+		streams += falls ? 1 : 0;
+		drops += lab::optics_body(scene, "dish~footdrop1") >= 0 ? 1 : 0;
+	}
+	const double dish = item(ui->lab(), "dish").liquid_ml, tray = on_floor(ui->lab()) - tray0;
+	MESSAGE("held up: the dish " << dish << " mL, the tray " << tray << " mL more; a stream from its foot drawn " << streams << " frames, a drop " << drops);
+	CHECK(streams + drops >= 8); // (its pour ran over within the command: the last of it, a sixth of a second, falls from its foot as the frames begin)
+	CHECK(tray > 10.0);
+	CHECK(dish + tray == doctest::Approx(80.0).epsilon(2e-3));
+	CHECK(water_everywhere(ui->lab()) == doctest::Approx(all0).epsilon(2e-3));
+}
 
 TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past its brim is drawn as it runs, on its right, from its brim down to the bench: its front goes down a little each frame and never back; the pour stopped, its top runs down after it, and it is gone when the last of it has run off (Stage 264)") {
 	auto ui = open("data/benches/specific_heat.json");
@@ -171,8 +196,9 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
-	const Box dish = box(ui->optics(), "dish");
+	const Box dish = box(ui->optics(), "dish"), plate = plate_of(ui->optics());
 	REQUIRE(dish.body >= 0);
+	REQUIRE(plate.body >= 0);
 	must(*ui, R"({"do": "hold", "item": "cold", "over": "dish"})");
 	must(*ui, R"({"do": "pour", "from": "cold", "rate": 0.86})");
 	// the longest stretch drawn (what the dish's water's warming lets over, a few nanolitres a step, is a dot)
@@ -184,7 +210,7 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 		}
 		return out;
 	};
-	float front = -1.0f, top = -1.0f, most_front = 0.0f, most_top = 0.0f, widest = 0.0f;
+	float front = -1.0f, top = -1.0f, most_front = 0.0f, most_top = 0.0f, widest = 0.0f, fell = 0.0f;
 	int drawn = 0, within = 0;
 	std::vector<float> steps;
 	for (int f = 0; f < 60 * 16; ++f) {
@@ -199,18 +225,24 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 		}
 		++drawn;
 		// on the dish's right, along its outside: from under its surface (one body with its liquid, as a lip's stream is,
-		// the user 2026-12-07), over its brim, down to its foot, no wider out than itself
+		// the user 2026-12-07), over its brim, down to its foot and (Stage 265: it stands a square over the floor) on
+		// down from it to the floor's plate, no wider out than itself (its box holds its widest half about its end)
 		CHECK(coat.x > dish.x + 0.2f * dish.w);
 		CHECK(coat.x + coat.w > dish.x + dish.w - 2.0f);
 		CHECK(coat.x + coat.w < dish.x + 1.3f * dish.w);
 		CHECK(coat.y >= dish.y - 0.25f * dish.h);
-		CHECK(coat.foot() <= dish.foot() + 2.0f);
+		CHECK(coat.foot() <= plate.y + 0.15f * dish.h);
 		widest = std::max(widest, coat.w);
 		within += coat.x < dish.x + 0.8f * dish.w ? 1 : 0;
 		if (pouring) {
 			if (front >= 0.0f) {
+				// (Stage 265: and on down from its foot to the floor, never back up to its foot, as the lab lets go of each
+				// length that has reached it; down its wall a little a frame, falling from its foot faster, as a fall is)
 				CHECK_MESSAGE(coat.foot() >= front - 0.5f, "frame " << f << ": its front went back up, " << front << " to " << coat.foot());
-				most_front = std::max(most_front, coat.foot() - front);
+				if (coat.foot() <= dish.foot()) {
+					most_front = std::max(most_front, coat.foot() - front);
+				}
+				fell = std::max(fell, coat.foot() - dish.foot());
 				// (down the straight of its wall, at one speed: no faster as it goes, as a fall would be)
 				if (front > dish.y + 0.25f * dish.h && coat.foot() < dish.foot() - 0.15f * dish.h) {
 					steps.push_back(coat.foot() - front);
@@ -238,7 +270,8 @@ TEST_CASE("over the brim: what runs down a dish's outside as a hand pours past i
 	CHECK(within > 0.5 * drawn);
 	REQUIRE(steps.size() >= 2);
 	CHECK(*std::max_element(steps.begin(), steps.end()) < 1.25f * *std::min_element(steps.begin(), steps.end()) + 0.05f);
-	CHECK(front > dish.foot() - 3.0f); // (it came down to the bench)
+	CHECK(front > dish.foot() - 3.0f); // (it came down to its foot)
+	CHECK(fell > 0.8f * (plate.y - dish.foot())); // (and on down to the floor, Stage 265)
 	CHECK(most_front < 0.25f * dish.h);
 	CHECK(most_top < 0.25f * dish.h);
 	const Box last = longest();

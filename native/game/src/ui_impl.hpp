@@ -721,6 +721,10 @@ struct Ui::Impl {
 	void read_colour(int index);
 	std::string colour_said(int index) const; // "bluish green, lightness 62"; "reading"; "" (not this one's)
 	std::map<std::string, Picture> balances; // each balance's display as it last showed (Stage 50)
+	// (Stage 265) a vessel whose rivulet runs on from its foot as a stream: since when (the frame's lab seconds), and
+	// when last drawn so (the lab lets go of a length on its wall once it has reached its foot, and with it when the
+	// stream began: what has fallen so far is not drawn back up to its foot and down again)
+	std::map<std::string, std::array<double, 2>> runs_on;
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
 	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)

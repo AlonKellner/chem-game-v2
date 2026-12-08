@@ -282,23 +282,34 @@ TEST_CASE("puddles: a beaker standing a square over the floor and filled past it
 		ui->frame(1.0 / 60.0);
 	}
 	ui->pointer(tx, ty, true);
-	int falls = 0, reaches = 0;
+	// (the user's look, 2026-12-08: "I expect the rivulet to connect to the stream which leads down from it to the floor
+	// ... The seam between the rivulet and the stream should be invisible": while one leaves its foot, the rivulet's own
+	// body runs on down from its foot to the plate, one body; what falls on once the rivulet has gone, from its foot)
+	int falls = 0, reaches = 0, joined = 0;
 	Box pool;
 	for (int f = 0; f < 600; ++f) {
 		ui->frame(1.0 / 60.0);
 		const lab::OpticsScene scene = ui->optics();
+		const Box c = box(scene, "a~coat0");
+		if (c.body >= 0 && c.y < a.y + 0.5f * a.h && c.foot() >= plate.y - 2.0f) {
+			++joined; // (from over its wall to the plate)
+		}
 		const Box s = box(scene, "a~footstream0");
 		if (s.body >= 0) {
-			++falls;
 			CHECK(s.y >= a.foot() - 5.0f); // (from its foot)
-			reaches += s.foot() >= plate.y - 2.0f ? 1 : 0;
+		}
+		const Box down = c.body >= 0 && c.foot() > a.foot() + 2.0f ? c : s;
+		if (down.body >= 0) {
+			++falls;
+			reaches += down.foot() >= plate.y - 2.0f ? 1 : 0;
 		}
 		const Box p = box(scene, "floor~0");
 		pool = p.body >= 0 ? p : pool;
 	}
-	MESSAGE("a stream from its foot drawn " << falls << " frames, down to the plate " << reaches << "; the puddle " << pool.w << " by " << pool.h << " px");
+	MESSAGE("a stream from its foot drawn " << falls << " frames, down to the plate " << reaches << ", one body with the rivulet over it from its wall to the plate " << joined << "; the puddle " << pool.w << " by " << pool.h << " px");
 	CHECK(falls > 30);
 	CHECK(reaches > 30);
+	CHECK(joined > 120); // (two seconds of its three's pour and more)
 	// the puddle: on the plate, its height its thickness (no lens: its middle's height over its length's few rim pixels)
 	REQUIRE(pool.body >= 0);
 	const lab::LabView::PuddleView p = ui->lab().view().puddles.at(0);
