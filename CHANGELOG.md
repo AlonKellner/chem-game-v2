@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 320; a flame spreads under a floor)
+
+- `docs/TDD_320_FLAME_FLOOR.md` (GAME_SPEC §12.5 Under a floor, §20; the roadmap's T-LIQ-11, R-LIQ-12, R-LIQ-8). A
+  Bunsen's flame that meets what stands over it spreads along its bottom. The lab is as it was: every digest, record
+  and session.
+  - **Solved ahead**: each Bunsen rung is solved again with a cold wall across its top at 0.85, 0.65, 0.45 and 0.25
+    of its free height. The flow does not pass through the wall or slip along it, the gas leaves at the side, and no
+    flame lives within half of methane's quenching distance of the wall. `chem_flamegen` now solves 44 rungs (155 s
+    on this machine, 65 s before).
+  - **Read at the gap**: a floor past the free flame changes nothing. Under it, the field is read between the floors,
+    its box's top the floor. A smooth change of the gap or of the valve is a smooth change of the flame.
+  - **The floor**: the lowest bottom of what stands on the bench over the free flame, such as a beaker on its gauze or
+    a crucible. Wide open under a beaker on its tripod, the flame stands 50 px high at 1x instead of 67.5, and wider.
+  - A floor stills a lazy flame's puffing: under half its height no rung puffs.
+  - Each field's mean column is clamped at nought. The solver's undershoot at a sharp edge had drawn as light taken
+    away, by up to 3.7 % of a free flame's soot and 12 % under a floor.
+  - **Zoomed, every bar is where the view puts it.** A tripod's legs, a retort stand's rod and clamp, and a probe's
+    ring, handle and cable had stayed at their 1x places since Stage 290.
+
 ## 0.330.6 (2026-12-08, Stage 314; a flame moves)
 
 - `docs/TDD_314_FLAME_FLICKER.md` (GAME_SPEC §12.5 A flame moves, §20; the roadmap's T-LIQ-6, R-LIQ-6, R-LIQ-8). A

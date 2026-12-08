@@ -56,14 +56,53 @@ T-LIQ-11, R-LIQ-12 (the user, 2026-12-08: "a flame spreading under a vessel's fl
 - The bars at the view: zoomed, every bar's ends where the view puts its places.
 - The pictures: `data/plays/floor.json` on the GPU; the truth at rest.
 
+## 3. Findings
+
+- **The floor rungs** (`chem_flamegen`'s log). Under a floor the flame goes out along it: at 0.25 of its free height
+  a Bunsen's box is 4 to 5.5 cm across (free: 2.2 to 3.3 cm), 1 to 2 cm high. Most floor rungs' stoichiometric height
+  is the floor itself: the rich core reaches the wall and the mantle burns along it.
+- **A floor stills the flame.** A lazy flame that puffs free (12.6 Hz in the solver) stands still under 0.85 of its
+  height. Below 0.45 no rung puffs at all. Between a puffing rung and a still one the harmonics fade, as Stage 314's
+  do between valve rungs.
+- **The generator's time**: 44 rungs, 155 s wall, 669 s CPU on this machine (Stage 313's 12 rungs: 65 s wall). A
+  floored domain is 16 radii wide (96 cells) where a free one is 5 (30), and shorter. It runs only where
+  `flame_field.cpp`, `flamegen.cpp` or `data/flame.json` change.
+- **Negative columns, clamped.** The scheme undershoots at a sharp edge. Stage 313's free rungs had soot columns down
+  to −3.7 % of their most (the spirit burner's 0.65), and under a floor down to −12 % (the 0.45 rung at 0.25). A
+  negative column draws as light taken away. Each rung's mean is now clamped at nought where its grid is written. Only
+  the harmonics may swing under nought, about the mean. This moves the free flames by those undershoots alone, at their
+  edges: under a twentieth of their most.
+- **The quench layer is about one solver cell.** 0.95 mm against a cell of 0.83 mm (a sixth of the bore's radius).
+  So the grid's top row, a 48th of the box, is faded, not dark: at most 0.21 of the brightest row's mantle (held at a
+  quarter). At the screen's 5.875 px/cm the layer is 0.6 px at 1x: what it does on the screen is take the mantle's
+  edge off the floor, not draw a gap.
+- **The sweeps** (R-LIQ-8's row, a 400th of the range a step):
+  - The gap, from 1.2 of the free height to 0.2: no step over 1 % of the channel's most.
+  - The valve under a fixed floor: no step over 1.6 % (0.055 m) and 2.4 % (0.035 m) of its most, the latter at the
+    0.30 rung. From 0.15 to 0.30 open the free flame grows from 45 to 74 mm, so a floor at 3.5 cm crosses from the 0.65
+    floor to the 0.45 within that stretch, where the soot fades from its most to nothing. That is a steep stretch, not
+    a seam (its mean over the soot's fall is 1 % a step), and it is held at 2.5 %.
+- **On the screen** (`test_view.cpp`): a Bunsen wide open, alone, is 67.5 px high at 1x; under a beaker on its gauze
+  it is 50 px (a share of 0.74, between the 0.85 and the 0.65 floors), its top at the beaker's bottom, and wider.
+
 ## Open
+
+- **A narrow floor.** The floor is as wide as the flame spreads. A crucible's bottom is narrower than a floored
+  flame's spread, and a real flame curls up its sides. A flame meeting a small floor would need the floor's width
+  as a parameter of the ladder, or a body for the flame that wraps.
+- **A warm floor.** The quench layer is a cold wall's. A floor at hundreds of degrees (a crucible being heated) quenches
+  less. The floor's temperature is not a parameter.
+- **A gauze passes some flame.** A real wire gauze is a mesh, and a strong flame shows a little above it. Here the
+  gauze is solid.
+- **The spirit burner** has no floors. Its flame (1 to 3 cm) is short of a tripod's gauze. Something set low over it
+  cuts its box as before (`flame_open`).
 
 ## What was done
 
 | Phase | What | State |
 |---|---|---|
-| 1 | The solver's floor and quench; the floor ladder in `chem_flamegen` | |
-| 2 | `at` at a gap; compose's floor; the flat tier's outline | |
+| 1 | The solver's floor and quench; the floor ladder in `chem_flamegen` | done |
+| 2 | `at` at a gap; compose's floor; the flat tier's outline (it reads the body's field, so the floor's own) | done |
 | 3 | The bars at the view (O18 over a tripod at 3x: 844 rays apart before, none after) | done |
-| 4 | Tests; docs (GAME_SPEC §12.5, §20, DATA_SOURCES, sources.json, ARCHITECTURE, roadmap) | |
+| 4 | Tests; docs (GAME_SPEC §12.5, §20, DATA_SOURCES, sources.json, ARCHITECTURE, roadmap) | done |
 | 5 | The commit gate; the GPU's pictures; the user's look | |
