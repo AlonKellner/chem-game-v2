@@ -54,8 +54,10 @@ waste:
   3.4 runner-hours. Stage 285's baseline of 32 % had the same miscount.
 - **The cost per land:** pre-land and train 138 runner-minutes, pushes 83, main's verification 77, remote runs 66,
   main 42.
-- **This stage's own pre-land** is the first gate to start from the trains' states. Its log's `ci: train-states` line
-  names the runs it joined, and the runs it ran are counted against its local fast tier.
+- **This stage's own pre-land** was the first gate to start from the trains' states (run 48040402537):
+  - `ci: train-states: 0 stages, 2 states: a train (run 48032236471), a train (run 48016257569)`;
+  - `gate_cache: union of 2 states: 2876 passes added`, then 32 ctest entries to run, 2141 unchanged.
+  - It took one shard. The whole gate was 10.3 min of wall time, about 5 of them queued.
 
 ## Open
 
