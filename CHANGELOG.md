@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 321; mixed electrolytes: Pitzer's theta, psi and E-theta)
+## 0.335.1 (2026-12-08, Stage 321; mixed electrolytes: Pitzer's theta, psi and E-theta)
 
 - `docs/TDD_321_MIXED_ELECTROLYTES.md` (GAME_SPEC §10, "Mixed electrolytes"; docs/DATA_SOURCES.md, "Mixed
   electrolytes (Stage 321)"). A behaviour change: every solution of more than one salt has new activity coefficients.
@@ -24,6 +24,7 @@
   - Stage 302's freezing_ideal recorded again: its bath pH 0.03 higher (the same cause).
   - Pace floors: alum's parts recorded again (fewer steps); precipitate's most steps in a sample 83 → 135 (copper
     hydroxide back out of the cuprate on cooling), its speed 81.8x.
+
 ## 0.335.0 (2026-12-08, Stage 335; O2 reads a flame's field only from a cone)
 
 - `docs/TDD_335_O2_FLAME_READ.md`. A check's fix after Stage 313 (main's sanitizers on Linux): every digest, record and
