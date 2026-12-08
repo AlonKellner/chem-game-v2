@@ -251,6 +251,112 @@ def fast_tier(scratch, tip):
     return "ok" if rc in (0, 75) else "fail", logf  # (75: no slots within a minute: left to CI's full gate)
 
 
+# (Stage 307) a train gated here, on its tree already built, where that ends sooner than CI's run and within the
+# five-minute rule (the user, 2026-12-08: "not reach a situation where the local queue is longer than the time it
+# would take to run in parallel in the CI"). CI's finish from its measured parts (TDD 307): its build (where the
+# game's code changed, else a cached one), its longest shard at its pace against this machine's, its jobs' start and
+# verdict, the runs queued ahead of it.
+LAND_HERE = os.environ.get("LAND_HERE", "1")
+CI_BUILD_S = float(os.environ.get("LAND_CI_BUILD_S", "120"))
+CI_BUILD_NATIVE_S = float(os.environ.get("LAND_CI_BUILD_NATIVE_S", "540"))
+CI_SLOWDOWN = float(os.environ.get("LAND_CI_SLOWDOWN", "3"))
+CI_TAIL_S = float(os.environ.get("LAND_CI_TAIL_S", "60"))
+CI_QUEUE_RUN_S = float(os.environ.get("LAND_CI_QUEUE_RUN_S", "60"))
+
+
+def ci_finish(est, native, queued):
+    """(Stage 307) Seconds until CI's full gate on the train would end, from now: EST the run's estimate (gate_cache.py
+    --estimate-out), NATIVE whether the train changes the game's code (CI builds it again), QUEUED the runs waiting."""
+    return (queued * CI_QUEUE_RUN_S + (CI_BUILD_NATIVE_S if native else CI_BUILD_S)
+            + CI_SLOWDOWN * est.get("ci_shard_s", 0.0) + CI_TAIL_S)
+
+
+def choose(est, wait_s, ci_s, most_s):
+    """(Stage 307) Where the train's full gate runs: ("here", why) where its wait for slots and its makespan here end
+    before CI's run would and within MOST_S (LOCAL_MOST_S); else ("ci", why)."""
+    here = wait_s + est["here_s"]
+    said = (f"{est['entries']} entries: here {here:.0f} s (a wait of {wait_s:.0f} s, {est['here_s']:.0f} s run), "
+            f"CI about {ci_s:.0f} s")
+    if here <= most_s and here < ci_s:
+        return "here", said
+    return "ci", said + (f"; over {most_s:.0f} s here" if here > most_s else "")
+
+
+def queued_runs():
+    try:
+        r = subprocess.run(["gh", "api", f"repos/{{owner}}/{{repo}}/actions/runs?status=queued&per_page=1", "-q",
+                            ".total_count"], cwd=ROOT, capture_output=True, text=True, timeout=30)
+        return int(r.stdout.strip() or 0) if r.returncode == 0 else 0
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return 0
+
+
+def jobs():
+    return int(os.environ.get("JOBS", str(max(1, (os.cpu_count() or 2) // 2))))
+
+
+def estimated(scratch, tip):
+    """(Stage 307) The train's tree built (`make core`, under the slots; the local tier builds it anyway) and what CI's
+    full gate would run on it estimated, nothing run (gate_cache.py --estimate-out): the estimate, or None."""
+    logf = os.path.join(L.cache_dir(), f"train.here.{tip[:9]}.log")
+    env = dict(os.environ, LEVEL="commit", LAB_SPARSE="3", GATE_QUEUE="0",
+               GATE_LEAVE=os.path.join(scratch, "tools", "ci", "main_only.txt"))
+    env.pop("GATE_QUEUE_HELD", None)
+    out = os.path.join(L.cache_dir(), f"train.estimate.{tip[:9]}.json")
+    with open(logf, "w") as f:
+        if subprocess.run(["make", "core"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode != 0:
+            return None
+        if subprocess.run([sys.executable, "-I", "tools/gate_cache.py", "ctest", "native/build-core", "--estimate-out",
+                           out, "--cores", str(jobs()), "--shards", "8", "--ci-cores", "4"], cwd=scratch, env=env,
+                          stdout=f, stderr=subprocess.STDOUT).returncode != 0:
+            return None
+    try:
+        return json.load(open(out))
+    except (OSError, ValueError):
+        return None
+
+
+def full_here(scratch, tip, est_s, most_s):
+    """(Stage 307) CI's full gate run here: the commit gate with no fast tier's limit and no budget, main_only's left
+    to main's gate, the Godot suite; its slots taken with its estimate and a bound of CI's finish (a wait that would
+    pass it refused, at once or as it grows). ("ok" | "fail" | "refused", its log)."""
+    env = dict(os.environ, LEVEL="commit", GATE_QUEUE="0", GATE_NICE="0", GATE_FAST_S="0", GATE_TEST_BUDGET_S="0",
+               GATE_LEAVE=os.path.join(scratch, "tools", "ci", "main_only.txt"))
+    for k in ("GATE_QUEUE_HELD", "SLOTS_WAIT_MOST_S"):
+        env.pop(k, None)
+    logf = os.path.join(L.cache_dir(), f"train.gate.{tip[:9]}.log")
+    slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(jobs()), "--kind",
+             "gate", "--name", "train-here", "--estimate", f"{est_s:.0f}", "--most", f"{most_s:.0f}", "--"]
+    with open(logf, "w") as f:
+        rc = subprocess.run(slots + ["./gates.sh"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
+    return ("ok" if rc == 0 else "refused" if rc == 75 else "fail"), logf
+
+
+def gate_here(scratch, tip, entries):
+    """(Stage 307) The train gated here where that is sooner (choose): (local, state, where) as gates gives it, or None
+    for CI's gate. A run CI already passed on the same tree is CI's; a wait for slots that grew past CI's finish goes
+    to CI."""
+    if passed_before(tip, entries):
+        return None
+    est = estimated(scratch, tip)
+    if est is None:
+        log("here: no estimate (the build or its plan failed): to CI")
+        return None
+    native = bool(L.out("diff", "--name-only", f"{L.MAIN}...{tip}", "--", "native").strip())
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import slots
+    where, why = choose(est, slots.wait_now(jobs()), ci_finish(est, native, queued_runs()), slots.MOST_S)
+    log(f"{where}: {why}")
+    if where != "here":
+        return None
+    result, logf = full_here(scratch, tip, est["here_s"], min(slots.MOST_S, ci_finish(est, native, 0)))
+    if result == "refused":
+        log("here: the wait for slots grew past CI's finish: to CI")
+        return None
+    log(f"here: {result} ({logf})")
+    return result, ("ok" if result == "ok" else "failed"), f"this Mac ({est['entries']} entries): {logf}"
+
+
 def passed_before(tip, entries, diff=None, state=None):
     """(Stage 276) A merge whose run passed and whose tree is TIP's but for the versions' and sign-offs' lines: a
     pre-land's merge of a train of one, most often. Its commit, or None."""
@@ -301,10 +407,15 @@ def cancel_run(url):
         subprocess.run(["gh", "run", "cancel", str(run)], cwd=ROOT, capture_output=True)
 
 
-def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None):
+def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=None):
     """(Stage 306) The train's local fast tier and CI's full gate side by side, not one after the other (the local
     tier took some two minutes a train before CI's run was pushed): (local, state, url). A local failure cancels CI's
-    run (at most its build spent) and is the train's verdict: ("fail", "failed", its log)."""
+    run (at most its build spent) and is the train's verdict: ("fail", "failed", its log). (Stage 307) First, the
+    full gate here where that is sooner (HERE, gate_here): its verdict, CI not asked."""
+    if L.LAND_CI != "0" and LAND_HERE != "0":
+        verdict = (here or gate_here)(scratch, tip, entries)
+        if verdict is not None:
+            return verdict
     local_tier, ci, cancel = local_tier or fast_tier, ci or ci_gate, cancel or cancel_run
     box = {}
 
@@ -811,14 +922,29 @@ def self_test():
             time.sleep(0.01)
         return "stopped", "https://x/actions/runs/77"
     cancelled = []
-    assert gates("s", "t", [], lambda s, t: ("ok", "log"), lambda t, e, stop: ("ok", "u"), cancelled.append) == ("ok", "ok", "u")
-    assert gates("s", "t", [], lambda s, t: ("fail", "log"), ci_waits, cancelled.append) == ("fail", "failed", "log")
+    none = lambda s, t, e: None
+    assert gates("s", "t", [], lambda s, t: ("ok", "log"), lambda t, e, stop: ("ok", "u"), cancelled.append, none) == ("ok", "ok", "u")
+    assert gates("s", "t", [], lambda s, t: ("fail", "log"), ci_waits, cancelled.append, none) == ("fail", "failed", "log")
     assert cancelled == ["https://x/actions/runs/77"], cancelled
     assert gates("s", "t", [], lambda s, t: (time.sleep(0.05), ("fail", "log"))[1], lambda t, e, stop: ("ok", "u"),
-                 cancelled.append) == ("fail", "failed", "log") and len(cancelled) == 1
+                 cancelled.append, none) == ("fail", "failed", "log") and len(cancelled) == 1
     def broken(s, t):
         raise OSError("no gates.sh")
-    assert gates("s", "t", [], broken, ci_waits, cancelled.append)[:2] == ("fail", "failed")
+    assert gates("s", "t", [], broken, ci_waits, cancelled.append, none)[:2] == ("fail", "failed")
+    # (Stage 307) gated here: its verdict, CI never asked; not here: CI's
+    def no_ci(t, e, stop):
+        raise AssertionError("CI asked")
+    assert gates("s", "t", [], broken, no_ci, cancelled.append, lambda s, t, e: ("ok", "ok", "this Mac")) == ("ok", "ok", "this Mac")
+    assert gates("s", "t", [], broken, no_ci, cancelled.append, lambda s, t, e: ("fail", "failed", "log"))[:2] == ("fail", "failed")
+    # (Stage 307) where: here only within LOCAL_MOST_S and before CI's finish; CI's finish from its parts
+    est = {"entries": 40, "here_s": 60.0, "ci_shard_s": 20.0}
+    assert ci_finish(est, False, 0) == CI_BUILD_S + 60.0 + CI_TAIL_S
+    assert ci_finish(est, True, 2) == 2 * CI_QUEUE_RUN_S + CI_BUILD_NATIVE_S + 60.0 + CI_TAIL_S
+    assert choose(est, 30.0, 600.0, 300.0)[0] == "here"
+    assert choose(est, 250.0, 600.0, 300.0)[0] == "ci"                     # its wait and run over five minutes
+    assert choose(est, 30.0, 80.0, 300.0)[0] == "ci"                       # CI sooner
+    assert choose({"entries": 0, "here_s": 0.0}, 0.0, 200.0, 300.0)[0] == "here"
+    assert "over 300 s here" in choose(est, 250.0, 600.0, 300.0)[1]
     # (Stage 318) a stopped train said at every make: an old queue with no conductor; not a young one, not one conducted
     with contextlib.redirect_stderr(io.StringIO()):
         q = [{"branch": "stage-299", "at": 1000}]

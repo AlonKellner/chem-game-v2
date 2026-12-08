@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.318.7 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.330.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3667,8 +3667,11 @@ moves, and each pixel is computed once after it stops). While the view moves (it
 last 120 ms of the screen's clock: its frames' seconds summed, not the machine's, so a play's view rests after the
 same frames at every run, Stage 280) the scene stands at the view it was made at, its pixels kept as the anchor, and a pass
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
-closer, the mean over a pixel's span further out; beyond what the anchor holds, the room as last seen
-whole at 1×), tracing nothing. At rest the scene is made once at the view and each pixel starts from
+closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
+1× where some view has shown it, every anchor folded into it as the view starts to move, and the bare
+wall where none has, Stage 330), tracing nothing. The screen past the view (the panels, the top bar)
+is left as it is: a panel's pixel the pass leaves clear stays clear (Stage 330: written opaque, it
+showed black while the view moved). At rest the scene is made once at the view and each pixel starts from
 its anchor's state carried to it (its estimate and corrections, the fewest of its points, its noise),
 its content key's colour part the scene's and its shape parts none: its first frame reads its fixed
 estimate, and the drift rule keeps its history or starts it again, as for any change of content

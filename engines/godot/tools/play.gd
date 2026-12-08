@@ -25,4 +25,4 @@ func _initialize() -> void:
 		await process_frame
 	print("restart    10 frames: a frame %6.2f ms" % (float(Time.get_ticks_usec() - view.get_meta("t")) / 10000.0))
 	print("play.gd: done, at step ", JSON.parse_string(lab.report())["step"])
-	quit(0)
+	quit(1 if lab.shots_black() > 0 else 0) # (Stage 330: a moving view's picture blacker than at rest)

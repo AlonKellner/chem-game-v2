@@ -531,6 +531,7 @@ paragraph: a line break inside one reads as a space.
   Stage 255: `OpticsCompute::open_beside` (a pass of its own beside another, its passes borrowed: `programs_`, `shader(pass)`, `pipeline(pass)`, `built`; its size `width_` x `height_`, `make_images`; the wrapper's bounds by `imageSize`), `open`'s size; `side_compute_` (each side screen's, 960 x 540, made as the screens show, freed on the render thread: `close_side_passes`), `side_optics_` and `side_over_` (its picture between the screen's draw and what is drawn over: `_paint_side_over`), `side_optics_frame`; `LAB_PASS_SCALE` (the lab's own pass at that scale: a probe, its pictures held to the truth on its own pixels).
   Stage 262: `_input` forwards Tab, Shift+Tab, the arrows and Shift+Enter or the menu key; `say_and_publish` (each frame: `tts_speak` of `cg_ui_take_spoken` while `cg_ui_speak`, interrupting; the tree read every quarter second while a screen reader is active or `publish_always`, an accessibility update queued when it changed); `publish_tree` (`NOTIFICATION_ACCESSIBILITY_UPDATE`: the node a container, each element an AccessKit sub-element with its role, label, value, bounds and actions (click, menu, focus: `tree_pressed`, `tree_focused`)); `elements`, `published`; `project.godot`'s `audio/general/text_to_speech`.
   Stage 290: the resample pass (`OPTICS_RESAMPLE_PASS`) carries a pixel past the view's part of the screen (`params.room`, `Ui::view_room`: the bench's) from where it is, so the panels stay while the view moves.
+  Stage 330: the resample pass leaves a pixel past the view as it is (a panel's clear pixel stays clear); its mode 2 (`OpticsCompute::dispatch_resample`, from `anchor(view, room)` as the view starts to move, the side screens' too) folds the anchor into the room's picture at 1x (`whole_`, written: `keep_whole` gone); past the anchor, `whole_shown` where a view has shown the room, else `wall_seen` (the bare wall at the anchor's place). `ChemLab::shots_black` (a play's picture while the view moves no blacker than the last at rest; `tools/play.gd`'s exit); `play.hpp` a step's `"pan"`.
 
 ## `engines/godot/`
 
@@ -649,6 +650,12 @@ paragraph: a line break inside one reads as a space.
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in
   `versioned_texts` and a land alone); `tools/train.py`'s `gates` (the local tier on a thread beside `ci_gate`, whose
   `stop` ends its wait) and `cancel_run`.
+- (Stage 308, `docs/TDD_308_CI_SHAPE.md`) `tools/gate_cache.py`'s `ANY_LEVEL` (`GATE_ANY_LEVEL`) in `passed`,
+  `median_costs` (`GATE_PLAN_COST`) in `plan_costs`; `main.yml`'s two queues; `gate.yml`'s ccache buckets and plan
+  settings; two lines of `tools/ci/main_only.txt`.
+- (Stage 307, `docs/TDD_307_LOCAL_LANDS.md`) `tools/train.py`'s `gate_here`, `estimated`, `full_here`, `choose`,
+  `ci_finish` (`LAND_HERE`, `LAND_CI_*`), `gates`' `here`; `tools/gate_cache.py`'s `estimate` (`--estimate-out`,
+  `--ci-cores`) and `GATE_LEAVE`; `tools/slots.py`'s `--estimate`, `--most` and `wait_now`.
 - (Stage 299, `docs/TDD_299_LAND_TAIL.md`) `verify.hpp`: a point (`chem-verify-point/1`: `Pupil::point`,
   `from_point`; `Pupil::at_wait`, `mid`, `ended`, `last_step`), `VerifyOptions::from`, `last_step`, `on_point`, `on_at`,
   `take_at`, `end_at` (`VerifyOptions::At`), `VerifyRun::part`, `first_line`, `end_digest`; `golden_compare` on a

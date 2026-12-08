@@ -211,10 +211,24 @@ repository.
   one of its stage dropped (a merged copy of another branch's entry), the stage's own moved first, a blank line after
   every entry, each said in `train.log`. **Its local tier runs beside CI's gate** (`train.gates`): a local failure
   ends CI's wait and cancels its run.
+- (Stage 307) **A small train is gated here.** Its tree built (`make core`, warm), the train estimates what CI's full
+  gate would run on it (`gate_cache.py ctest --estimate-out`, nothing run: by reach, `main_only`'s left with
+  `GATE_LEAVE`) and runs it here, CI not asked, where its wait for slots and its makespan end within `LOCAL_MOST_S`
+  and before CI's run would (`train.choose`: CI's build, its longest shard at three times this machine's pace, a
+  minute's start and verdict, the runs queued). The run takes its slots with that bound (`slots.py run --estimate
+  --most`): a wait that would pass CI's finish is refused, at once or as it grows, and the train goes to CI (the user:
+  the local queue never longer than CI's run). Main's full gate runs after the land on CI, as for every land.
+  `LAND_HERE=0`: CI always.
 - (Stage 298) **Every land's full gate starts from the newest trains' passes**, a pre-land's too (`ci.train_states`:
   the two newest passed `land/train` runs' gate states, joined beside its stages' pre-lands'), so the gate right after
   a land does not run that land's work again before main's cache is saved. **`tools/ci.py usage`** counts a train's
   run as used when its commit landed, and reports an open branch's newest pre-land apart ("open").
+- (Stage 308) **CI's shape.** `main.yml`'s full gate and sanitizers' tier queue apart (`main-full`, `main-asan`): a
+  land's full gate never waits for the sanitizers of the land before it. Main's compiler caches are saved once in four
+  hours a tree (the probe and the smoke restore only): a branch's gate state is no longer evicted within the hour. On
+  CI a full gate takes a commit gate's pass (`GATE_ANY_LEVEL`: the same key), so a stage's pushes pay its land's gate
+  ahead. CI's plan cuts by each entry's median seconds there (`GATE_PLAN_COST=median`), three cores a runner, up to
+  twelve shards of 300 s.
 - (Stage 299) **A long play in parts, the rest left to main.** An experiment in `bench/verify/parts.json` (alum: 4) has
   its strict run split at points its golden record's run stood at (`bench/verify/ID.points.jsonl`, taken in a step's
   wait where one step is most of the CPU), its parts run side by side: `verify_golden.ID.K`, `pace_ID.K`, the

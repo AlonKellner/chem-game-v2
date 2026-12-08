@@ -67,10 +67,10 @@
 			"written_out": 1693
 		},
 		"RESAMPLE": {
-			"functions": 51,
-			"instructions": 5853,
-			"reached": 51,
-			"written_out": 11086
+			"functions": 58,
+			"instructions": 6350,
+			"reached": 58,
+			"written_out": 13411
 		},
 		"SCREEN": {
 			"functions": 272,
