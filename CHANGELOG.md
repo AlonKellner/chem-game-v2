@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-07, Stage 288; accessibility, its fourth part: a colour beyond its name, every tutorial by keys)
+## 0.318.1 (2026-12-07, Stage 288; accessibility, its fourth part: a colour beyond its name, every tutorial by keys)
 
 - `docs/TDD_288_ACCESSIBILITY_SPECTRA.md` (GAME_SPEC §13.18, its fourth part; §13.7, verify's fourth way; §18 D31; the
   roadmap's T-COM-A11Y, its fourth part; R-TEACH-5). Every digest, record and session as it was: the new quantities
