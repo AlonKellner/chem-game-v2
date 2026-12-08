@@ -156,4 +156,4 @@ step), which no digest reads. The picture changes where a flame is.
 | 3 | The screen: the flame's bodies, its box, the spirit burner's burning; the flat tier's outlines | done |
 | 4 | Gates: Roper, Cetegen and Ahmed, methane's flame speed, the wick; the sweep; the calibration; soot by heat | done |
 | 5 | Docs: GAME_SPEC §12.5, §20; DATA_SOURCES; sources.json; ARCHITECTURE; roadmap rows (and 319, 320) | done |
-| 6 | The commit gate, the GPU's pictures (O4: the same visible pixels as main's, TDD 294's shots, none in a flame) and cost, the golden records; the user's look | in progress |
+| 6 | The commit gate, the GPU's pictures (O4: the same visible pixels as main's, TDD 294's shots, none in a flame) and cost, the golden records, the pre-land (CI's full gate); the user's look | done (signed off 2026-12-08) |
