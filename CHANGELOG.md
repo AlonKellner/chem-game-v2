@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 313; a flame's fields)
+
+- `docs/TDD_313_FLAME_FIELDS.md` (GAME_SPEC §12.5 A flame's fields, §20; the roadmap's T-LIQ-6, R-LIQ-6). A flame's
+  shape is solved, not drawn. The lab is as it was: every digest, record and session.
+  - **At build time** (`chem_flamegen`): an axisymmetric buoyant jet at low Mach number, burnt as Burke and
+    Schumann's sheet, its soot formed where rich and hot. Each burner gets a ladder (a Bunsen's valve, a spirit
+    burner's burning); four channels (inner cone, mantle, soot, hot gas) are projected through every line of sight,
+    and a shape morphs smoothly between rungs.
+  - **What is seen**: a Bunsen yellow and sooty with its air closed, yellow-tipped a third open, blue from half
+    open, and its inner cone from 0.7 open; a spirit burner's flame grows with what it burns. The flame's metals
+    glow in its mantle. Soot glows by heat and darkens what is behind it (Kirchhoff's law). The flat tier draws
+    each channel's outline, a flame test too.
+  - **Held to what was measured**: Roper's flame height, Cetegen and Ahmed's puffing frequency, and methane's
+    laminar flame speed. Each channel's light is calibrated to the cone it replaced.
+  - **Roadmap**: Stages 319 (heat shimmer) and 320 (a flame spreading under a floor), at the user's request.
+
 ## 0.298.3 (2026-12-06, Stage 264; over the brim and down the wall)
 
 - `docs/TDD_264_OVER_THE_BRIM.md` (GAME_SPEC §6 Overflow, §11 Over the brim; the roadmap's T-LIQ-4, R-LIQ-4).

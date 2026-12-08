@@ -176,6 +176,7 @@ struct ItemView {
 	// burning at its wick; its contents its bottle's and its wick's; `celsius` its flame's zone's
 	bool spirit = false, lit = false, capped = false, striking = false;
 	double celsius = 0.0;
+	double burning = 0.0; // (Stage 313) a spirit burner: what it burnt over the last step, a share of its wick's rate (its flame's size)
 	// its liquid's pH (GAME_SPEC §9, Stage 43): -log10 a(H+); none without a liquid
 	std::optional<double> ph;
 	// (Stage 246) a dry supply's (in the cabinet, no liquid): the pH of 1 g of it in 100 g of water at 25 C (a supplier's

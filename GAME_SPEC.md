@@ -4007,11 +4007,43 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   fades by exp(−t / 3 s). The load is the burner's display state (saved; in the digest only when it holds
   something), not matter: the drop is not taken from the vessel (`§20`). On the screen, a vessel holding
   liquid carried onto a lit burner is a flame test.
-- **In the pass**: the load's light is added to the flame cone's glow (`GLOW_ROW`), each line's energy on
+- **In the pass**: the load's light is added to the flame's mantle's glow (`GLOW_ROW`; Stage 313, below), each line's energy on
   the two nanometres either side of it in proportion to its distance from each (its light and its centre
   kept exactly), each band a Gaussian normalised over the nanometres; the pass, the truth and the spectral
   viewer read it as they read any glow. The scene's key changes with the load, quantised to 5 % steps of
   each element's amount, so a fading flame is traced again only as it changes by a step.
+
+**A flame's fields (Stage 313; the roadmap's T-LIQ-6, R-LIQ-6).** A flame's shape is solved, not drawn
+(`lab/flame_field.hpp`; data `data/flame.json` "field"; `docs/DATA_SOURCES.md`, "A flame's fields (Stage 313)"):
+- **The solver** (run at build time by `chem_flamegen`, as `chem_glassgen` makes the glassware): an axisymmetric
+  buoyant jet at low Mach number. Its gas is a mixture fraction Z, its temperature Burke and Schumann's T(Z) with
+  the corner smoothed, its density the ideal gas's at T and the mixture's molar mass. Z and the soot are carried
+  by MacCormack's semi-Lagrangian step (limited) and diffused, with viscosity and diffusivity as T^1.7. The flow is
+  buoyant and expands where Z's diffusion heats it, and Dodd and Ferrante's projection solves its pressure
+  directly. Soot forms where the mixture is rich and hot and burns where it is lean and hot.
+- **Its channels**: four, each the mean through every line of sight (Abel's projection) on a grid of 16 across its
+  half width by 48 up its box:
+  - the premixed inner cone, a Bunsen's past its rich limit: a shell where Poiseuille's profile's speed normal to
+    it is methane's laminar flame speed, its light by that speed;
+  - the mantle: where the mixture is stoichiometric (a window in ln phi), times its scalar dissipation;
+  - the soot: its density times Planck's ratio at 600 nm;
+  - the hot gas: how much lighter it is than the room's air.
+- **A ladder per burner**: the Bunsen's valve (gas and primary air together), the spirit burner's burning (what its
+  zone burnt over the last step, a share of its wick's rate: `ItemView::burning`). Between two rungs the box goes
+  straight, and each rung's grid is read at the same share of its own box, so the shape morphs and a valve's smooth
+  turn is a smooth change on the screen. Nothing of it is state.
+- **Drawn**: as up to three Cone bodies over the field's box that share its grid in the images' buffer (`MORE`: its
+  start, 3, the channel and the long-wave channel, pixels of path a unit). `thing_at` reads the column between the
+  cells' centres, and the shading is a Cone's (the path through glowing gas). The inner cone and the mantle emit
+  by their emitters (`flame_blue`, `flame_mantle`), and the flame's metals glow in the mantle. The soot glows by
+  heat: its absorption is its emitter's light over Planck's law at the flame's temperature (Kirchhoff's), so it is
+  as bright as the emitter where it is thin, no brighter than a black body where it is thick, and it darkens what
+  is behind it. In the long-wave the mantle reads the hot gas with `flame_blue`'s grey gas, and the soot its soot.
+  Each channel's light is calibrated to the cone it replaced, by luminance (`match`). The flat tier draws each
+  channel's outline, where its column passes a sixth of its most.
+- **Measured**: Roper's flame height (within 30 % for the Bunsen below its rich limit, 40 % for the spirit
+  burner), the puffing frequency for its bore (Cetegen and Ahmed, within 30 %), and methane's laminar flame speed
+  through its measured points.
 
 ### 12.6 Discharge lamps (Stage 85)
 
@@ -7189,7 +7221,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
-| A balloon is seen only by the light through it; a flame is drawn, not simulated | No sheen on the rubber; the burner is a hot reservoir with no chemistry |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean, its soot calibrated by eye; a Bunsen's flame drawn at 0.45 of its size, to stand under its gauze | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths), and it does not flicker (Stage 314); a flame that meets a vessel's floor passes through it, unspread |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

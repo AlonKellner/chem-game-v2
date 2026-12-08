@@ -1903,7 +1903,7 @@ bool Ui::Impl::locate_area(std::string_view what, float &x, float &y, Rect *area
 		if (b == nullptr || b->kind != "burner" || !(b->valve > 0.0 || b->lit) || !m.visible(i)) {
 			return false;
 		}
-		const Rect f = b->spirit ? Impl::spirit_flame_rect(m.drawn(i)) : Impl::flame_rect(m.drawn(i), b->valve); // (Stage 124: a spirit burner's)
+		const Rect f = Impl::flame_rect(m.drawn(i), *b); // (Stage 124: a spirit burner's too)
 		x = f.cx();
 		y = f.y + 0.6f * f.h;
 		covers(f);
