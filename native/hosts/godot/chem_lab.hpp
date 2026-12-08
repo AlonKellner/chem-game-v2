@@ -141,6 +141,8 @@ public:
 	bool play(const godot::String &play_json);
 	bool playing() const;
 	godot::Array played() const;
+	// (Stage 330) how many of the play's pictures taken while the view moved showed more black than the last at rest
+	int64_t shots_black() const;
 
 	void _ready() override;
 	void _process(double delta) override;
@@ -265,7 +267,10 @@ private:
 	godot::String shot_; // a picture a play asked for, taken when shot_wait_ frames have passed (Stage 42)
 	int shot_wait_ = 0;
 	float anchor_view_[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
-	int whole_frames_ = 0;
+	// (Stage 330) a play's pictures: the black pixels of the last taken at rest, and how many taken while the view moved
+	// showed more of them than it (what a moving view shows was black where it had nothing)
+	int64_t shot_black_ = -1;
+	int shots_black_ = 0;
 	static constexpr float PAN_PIXELS = 24.0f; // a trackpad's two-finger step, in pixels of the screen
 	int32_t state_of(const godot::InputEventWithModifiers *event) const;
 	godot::TextureRect *optics_ = nullptr; // what the optical pass shows

@@ -46,7 +46,7 @@ layout(set = 0, binding = 17, rgba32f) uniform restrict readonly image2D anchor_
 layout(set = 0, binding = 18, rgba32f) uniform restrict readonly image2D anchor_prox;
 layout(set = 0, binding = 19, rgba32f) uniform restrict readonly image2D anchor_aux;
 layout(set = 0, binding = 20, rgba8) uniform restrict readonly image2D anchor_seen;
-layout(set = 0, binding = 21, rgba8) uniform restrict readonly image2D whole_seen;
+layout(set = 0, binding = 21, rgba8) uniform restrict image2D whole_seen; // (Stage 330: the resample's mode 2 writes it)
 layout(set = 0, binding = 22, std430) restrict buffer RelayBuffer { vec4 v[]; } relay_buffer;
 layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; int plain; int apart; float phase; float phase_step; } params;
 // (Stage 90) the display's exposure: what it is, what the pixels are shown at, whether they are shown again this frame,
@@ -255,7 +255,45 @@ void main() {
 }
 #elif defined(OPTICS_RESAMPLE_PASS)
 // A view's change (Stage 42): what each pixel shows, carried from the anchor's pixels to the view now (mode 0, while
-// the view moves); and at rest (mode 1), its state too, its content key's shape parts no longer its
+// the view moves); and at rest (mode 1), its state too, its content key's shape parts no longer its. (Stage 330) Mode
+// 2, as the view starts to move: the anchor's part of the room folded into the room's picture at 1x (whole_seen).
+
+// (Stage 330) what the room's picture at 1x shows at a place of it (linear), and whether every pixel it reads there
+// was seen (1: folded from some view; 0: none has shown it yet)
+vec4 whole_shown(vec3 a) {
+	vec3 c = vec3(0.0);
+	float seen = 1.0;
+	for (int k = 0; k < 16; k++) {
+		if (k >= anchor_samples(a)) {
+			break;
+		}
+		vec3 at = anchor_sample(a, k);
+		vec4 v = anchor_vec(4, int(at.x), int(at.y));
+		c = c + vec3(v.x, v.y, v.z) * at.z;
+		seen = at.z > 0.0 ? min(seen, v.w) : seen;
+	}
+	return vec4(c, seen);
+}
+
+// (Stage 330) the bare wall the scene shows at a place of the anchor's screen (linear): what a view shows where no
+// view has been yet (its bodies come at rest). The room's table (base 0), not wall_from's: past the view that is the
+// screen's own, its panels' paint, while the room's is continued past it (Stage 294); past the screen, its edge's rows
+// and columns.
+vec3 wall_seen(vec3 a) {
+	vec2 p = vec2(a.x, clamp(a.y, -1.0, float(WALL_ROWS)));
+	wall_base = 0;
+	vec3 c;
+	if (scene_vec(4).w > 0.5) {
+		vec4 v = infrared_shown(1.0); // the room's own temperature (Stage 46)
+		c = vec3(anchor_linear(v.x), anchor_linear(v.y), anchor_linear(v.z));
+	} else {
+		float half_span = 0.5 * max(a.z, 1.0e-3);
+		c = vec3(min(display_exposure() * wall_span(wall_profile(p.y), p.x - half_span, p.x + half_span), 1.0));
+	}
+	wall_base = 0;
+	return c;
+}
+
 void main() {
 #ifdef OPTICS_COLD_PROBE
 	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
@@ -270,13 +308,33 @@ void main() {
 	// (Stage 290) past the view's part of the screen (the panels, the top bar) a pixel stays where it is: the view
 	// carries only its own
 	bool still = !(p.x >= params.room.x && p.x < params.room.z && p.y >= params.room.y && p.y < params.room.w);
+	if (params.mode == 2) {
+		// (Stage 330) a pixel of the room at 1x that the anchor's view holds: what the anchor showed there, kept
+		vec3 w = anchor_place(p, vec4(1.0, 0.0, 0.0, 0.0), params.view_from);
+		if (!still && anchor_covers(w, params.room)) {
+			vec3 c = anchor_shown(w, 3);
+			imageStore(whole_seen, at, vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0));
+		}
+		return;
+	}
 	vec4 now = still ? vec4(1.0, 0.0, 0.0, 0.0) : params.view_now;
 	vec4 from = still ? vec4(1.0, 0.0, 0.0, 0.0) : params.view_from;
-	// (where the view's anchor holds the room, its pixels; beyond, what the room showed when last seen whole)
+	// where the view's anchor holds the room, its pixels; beyond, what the room showed at 1x where a view has shown it,
+	// else the bare wall (Stage 330)
 	vec3 a = anchor_place(p, now, from);
 	bool covered = still || anchor_covers(a, params.room);
-	vec3 c = covered ? anchor_shown(a, 3) : anchor_shown(anchor_place(p, now, vec4(1.0, 0.0, 0.0, 0.0)), 4);
-	imageStore(shown_image, at, vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0));
+	if (!still) {
+		// (Stage 330) a pixel past the view is left as it is, its alpha too: where a panel shows only its own drawing
+		// the pass's pixel is clear, and it stays clear (written opaque, it was black)
+		vec3 c;
+		if (covered) {
+			c = anchor_shown(a, 3);
+		} else {
+			vec4 w = whole_shown(anchor_place(p, now, vec4(1.0, 0.0, 0.0, 0.0)));
+			c = w.w > 0.5 ? vec3(w.x, w.y, w.z) : wall_seen(a);
+		}
+		imageStore(shown_image, at, vec4(encode1(c.x), encode1(c.y), encode1(c.z), 1.0));
+	}
 	if (params.mode == 0) {
 		return;
 	}
@@ -1388,7 +1446,7 @@ void OpticsCompute::run(double budget, bool again) {
 	++frame_;
 }
 
-void OpticsCompute::anchor() {
+void OpticsCompute::anchor(const float view[4], const float room[4]) {
 	if (rd_ == nullptr) {
 		return;
 	}
@@ -1397,19 +1455,19 @@ void OpticsCompute::anchor() {
 	for (int i = 0; i < 4; ++i) {
 		rd_->texture_copy(from[i], anchor_[i], origin, origin, size, 0, 0, 0, 0);
 	}
-}
-
-void OpticsCompute::keep_whole() {
-	if (rd_ != nullptr) {
-		rd_->texture_copy(shown_, whole_, godot::Vector3(0, 0, 0), godot::Vector3(0, 0, 0), godot::Vector3(width_, height_, 1), 0, 0, 0, 0);
-	}
+	dispatch_resample(view, view, room, 2); // (Stage 330) folded into the room's picture at 1x
 }
 
 void OpticsCompute::resample(const float now[4], const float from[4], const float room[4], bool rest) {
+	dispatch_resample(now, from, room, rest ? 1 : 0);
+}
+
+void OpticsCompute::dispatch_resample(const float now[4], const float from[4], const float room[4], int mode) {
 	if (rd_ == nullptr || !have_scene_ || !uniforms_[RESAMPLE].is_valid()) {
 		return;
 	}
-	Params params{ frame_, parity_, 0.0f, static_cast<float>(width_ * height_), 0, 0, width_, height_, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, rest ? 1 : 0, room_level_, 0, 0, 0, 0, phase_, -1.0f };
+	const bool rest = mode == 1;
+	Params params{ frame_, parity_, 0.0f, static_cast<float>(width_ * height_), 0, 0, width_, height_, -1, stamp_, ray_points_, 0.0f, {}, {}, {}, mode, room_level_, 0, 0, 0, 0, phase_, -1.0f };
 	std::copy(now, now + 4, params.view_now);
 	std::copy(from, from + 4, params.view_from);
 	std::copy(room, room + 4, params.room);
