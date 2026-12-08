@@ -341,6 +341,9 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 		if (meta.off != 0) {
 			b.set_off(id, meta.off); // (Stage 266)
 		}
+		if (meta.ideal != 0) {
+			b.set_ideal(id, meta.ideal); // (Stage 270)
+		}
 	}
 	for (const Edge &e : saved.edges) {
 		b.add_edge_as(e);

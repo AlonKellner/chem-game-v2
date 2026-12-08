@@ -153,6 +153,9 @@
         "off": {
           "type": "integer"
         },
+        "ideal": {
+          "type": "integer"
+        },
         "retired": {
           "type": "boolean"
         },

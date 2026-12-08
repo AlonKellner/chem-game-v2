@@ -236,6 +236,12 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 		w.on = on;
 		out.push_back(std::move(w));
 	};
+	// (Stage 270) a tab a group of knobs: the group shown, the others to press
+	const auto knob_tabs = [&](const std::string &prefix, float at) {
+		for (size_t g = 0; g < knobs::KNOB_GROUPS; ++g) {
+			pressable(prefix + knobs::GROUP_IDS[g], Rect{ x + 16 + 122 * static_cast<float>(g), at, 116, 30 }, knobs::GROUP_IDS[g], knob_group == knobs::GROUP_IDS[g]);
+		}
+	};
 	const uint64_t seed = lab_view.seed;
 	if (bench_inspected()) {
 		// the bench's own values (Stage 230)
@@ -271,7 +277,12 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 		y += 62;
 		text_at(x + 16, y, "knobs: each on, or off as its ideal limit", INK, 16);
 		y += 14;
+		knob_tabs("inspect:bench:knobs:", y); // (Stage 270: a group at a time)
+		y += 42;
 		for (const knobs::Def &d : knobs::catalogue()) {
+			if (!knob_shown(d)) {
+				continue;
+			}
 			const json k = knob_in(file, d.id);
 			const bool on = !k.is_boolean() || k.get<bool>();
 			text_at(x + 16, y + 22, d.label, INK, 15);
@@ -307,7 +318,12 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 	if (knobs_shown) {
 		text_at(x + 16, y + 16, "its knobs, over the bench's", INK, 16);
 		y += 34;
+		knob_tabs("inspect:knobs:", y); // (Stage 270: a group at a time)
+		y += 42;
 		for (const knobs::Def &d : knobs::catalogue()) {
+			if (!knob_shown(d)) {
+				continue;
+			}
 			const json own = knob_in(spec, d.id), bench_k = knob_in(author.file, d.id);
 			const bool bench_on = !bench_k.is_boolean() || bench_k.get<bool>();
 			const std::string shown = own.is_boolean() ? (own.get<bool>() ? "on (its own)" : "off: ideal (its own)") : bench_on ? "as the bench: on" : "as the bench: off";
@@ -477,6 +493,10 @@ auto Ui::Impl::inspect_button(const std::string &name) -> bool {
 	}
 	// (Stage 269, GAME_SPEC §13.19) the bench's knob: on (left out) or off; an item's: as the bench's (left out) or its own,
 	// the other way (an item's own on where the bench's is on is none: Lab::open leaves it out)
+	if (part.size() >= 3 && part[part.size() - 2] == "knobs" && (part.size() == 3 || part[1] == "bench")) { // (Stage 270: a group's tab)
+		knob_group = part.back();
+		return true;
+	}
 	if (name == "inspect:knobs") {
 		author.inspect.knobs = !(author.inspect.knobs && author.inspect.item == item);
 		author.inspect.item = item;
