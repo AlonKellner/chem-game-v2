@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 314; a flame moves)
+
+- `docs/TDD_314_FLAME_FLICKER.md` (GAME_SPEC §12.5 A flame moves, §20; the roadmap's T-LIQ-6, R-LIQ-6, R-LIQ-8). A
+  Bunsen's flame puffs. The lab is as it was: every digest, record and session.
+  - **Solved ahead**: the flame solver keeps its fields every 2 ms. Each burner's ladder keeps each rung's cycle as its
+    first three harmonics over its mean, phase nought where its light rises, so the cycle morphs as the valve turns.
+    These harmonics hold 95 to 98 % of a Bunsen's puffing. The spirit burner's flame has no cycle in its solve and
+    stands still.
+  - **A closed form of the time**: the flame puffs at its bore's frequency (Cetegen and Ahmed, 15 Hz for the Bunsen).
+    Each frame shows its mean over the simulated time it stands for. At any speed, either way, the same moment draws
+    the same flame; a frame a whole cycle long (a speed-up) shows the mean, with no strobing; paused, it stands.
+  - **Drawn** from each pixel's two colours, as bubbles are (Stage 233): within 2.9 of the truth on the eye metric,
+    its lightness to a hundredth. The flat tier's outline puffs too.
+  - **Hosts**: `cg_optics.phase_span`; the Godot host's push constant carries the span in its word for whether the
+    phase moved.
+
 ## 0.318.7 (2026-12-08, Stage 304; the stood tubes seen close: a closer view since Stage 290, not a slower pass)
 
 - `docs/TDD_304_TUBES_FITTED.md` (the roadmap's T-GPU-4). Findings only: no code changes; every digest, record,

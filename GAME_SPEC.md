@@ -4055,6 +4055,38 @@ A flame shows what is in it: the flame test (curriculum experiment 10). Data: `d
   burner), the puffing frequency for its bore (Cetegen and Ahmed, within 30 %), and methane's laminar flame speed
   through its measured points.
 
+**A flame moves** (Stage 314; the roadmap's T-LIQ-6 part 2; `docs/TDD_314_FLAME_FLICKER.md`). A flame puffs. Its
+puffing is a closed form of the simulated time and the burner's state, never state, so any speed-up or slow-down
+draws the same flame at the same moment:
+- **Its cycle, solved ahead** (`chem_flamegen`): the solver keeps its fields every 2 ms while it averages. Each frame's
+  phase is its share of the way between the light's two rises through its mean around it, so each cycle runs 0 to 1
+  however long it is. Each rung keeps its first three harmonics over its mean (`Rung::wave`: each one's cosine and
+  sine grids, projected as the mean is). Phase nought is where the light rises, so every rung's puff leaves at the
+  same phase and the harmonics morph between rungs as the mean does. A rung whose harmonics hold less than
+  `cycle_least` of its fluctuation is no cycle and stands still (the spirit burner's: TDD 313, Open). Wide open,
+  where the Bunsen's inner cone stands stiff, there is no cycle, and the cycle fades out between the rungs.
+- **Its time**: φ = f t, t the pass's phase (the lab's simulated seconds, wrapped at 64 s), f the burner's bore's
+  frequency (Cetegen and Ahmed, to a 64th of a hertz: a whole number of cycles in 64 s, so its wrap is no step). One
+  frequency for each burner, whatever its flow, so turning the valve never shifts the phase.
+- **A frame is its mean over the span it stands for** (`OpticsScene::phase_span`, the simulated seconds since the
+  frame before): each harmonic n is turned to its phase at the span's middle and multiplied by sinc(π n f Δ).
+  At 1x and 60 frames a second, the third harmonic is damped to a third. A span of a whole cycle or more (a
+  speed-up) shows the mean, with no strobing. No column is under nought.
+- **Drawn**: the pass is stepped in the mean scene and caches a flame as Stage 233 caches bubbles (§12.2, two
+  colours):
+  - the pixel's layers name the moving flame they glow with (its first body, `FLAME_CYCLE`), and its second colour
+    is read with that flame dark (`path_without`);
+  - shown at the frame's phase, the light is a straight line between the two colours in R. R is the flame's
+    columns there at the phase over their mean, each channel weighed by its luminance (`FLAME_WEIGHTS`; in the
+    long-wave its hot gas alone);
+  - R is exact where one channel is all the pixel sees, and keeps the brightness where channels mix. The hue is
+    off by up to 4 in b* where the yellow soot and the blue mantle puff unlike each other (TDD 314, Open).
+  - A pixel that sees two moving things (a flame and bubbles) is drawn in the mean, as two bubbly bodies are.
+  - An instrument reads the mean.
+- **The flat tier** draws each channel's outline at the frame's phase, its level the mean's.
+- **The Godot host**: the push constant is at its 128 bytes, so its word for whether the phase moved is now a
+  float (`phase_step`): −1 if it did not, otherwise the span. The C API gains `cg_optics.phase_span`.
+
 ### 12.6 Discharge lamps (Stage 85)
 
 A discharge lamp (a bench's `lamp`, its `gas`: H, He, Hg or Ne) is its gas's lines in the visible, NIST's at the relative
@@ -7345,7 +7377,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
-| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean, its soot calibrated by eye | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths), and it does not flicker (Stage 314); a flame that meets a vessel's floor passes through it, unspread |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths); a Bunsen puffs at its bore's frequency, but a spirit burner's flame stands still (its solved fluctuation is noise, not a cycle), and where soot and mantle mix as it puffs their hue is off by a few units; a flame that meets a vessel's floor passes through it, unspread |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

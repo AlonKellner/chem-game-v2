@@ -386,6 +386,7 @@ float bubbles_at(int body, float x, float y, float chord_cm) {
 OPTICS_THREAD float bubble_phase = -1.0;
 // (Stage 314) the simulated seconds the frame stands for, up to its phase (what a flame's field is averaged over)
 OPTICS_THREAD float bubble_span = 0.0;
+#define OPTICS_SPAN 1 // (the host sets it where its source has it: make pass-ab's base may not)
 // A lattice fixed in the vessel: lanes BUBBLE_LANE_CM wide across it from its axis, and on each slots of birth time
 // BUBBLE_SLOT_S long, each with up to BUBBLE_EACH bubbles. Nothing in it depends on what the state gives: a rate, a
 // size or a rise enters only the closed form below, so a smooth change of it is a smooth change of the picture.
