@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-08, Stage 265; the floor and its puddles)
+
+- `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
+  - **The floor**: a grey painted steel plate across the bench's bottom row, its top one square up, the lowest place
+    of the lab; everything on the bench stands on it (drawn 3 px higher than before; no lab digest moves).
+  - **Puddles**: what reaches the floor (a rivulet's foot, what falls from a raised foot or from the air when its
+    target is gone, a burst vessel's contents) lies in a puddle of its own, a cell, where it lands: as thick as its
+    liquid's puddle (water 1.7 mm), round, its heat to the plate. Two that touch are one at once, at the centre their
+    volumes weigh to; at most 16 a bench. Saved and digested. A puddle does not yet evaporate (TDD Open).
+  - **A merge is drawn** over half a second: the two going over to the one, the one gone sliding into it and
+    shrinking, their colours by their concentrations.
+  - **The spill notice** says "spilled onto the floor".
+  - **A pour by hand no longer flickers** on a fast screen's uneven frames: the pourer, its stream and where it stands
+    are drawn at the frame's time (its head and rate less what has run since the lab's step), not the step's volume
+    against the frame's turn.
+  - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made; every other session as it
+    was.
+
 ## 0.298.3 (2026-12-06, Stage 264; over the brim and down the wall)
 
 - `docs/TDD_264_OVER_THE_BRIM.md` (GAME_SPEC §6 Overflow, §11 Over the brim; the roadmap's T-LIQ-4, R-LIQ-4).
