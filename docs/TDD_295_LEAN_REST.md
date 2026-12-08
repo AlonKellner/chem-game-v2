@@ -111,7 +111,7 @@ numbers) is still open.
 | 295.1 | A pixel's path twice in the parts' and corners' passes, against main, on the GPU (two runs, the second with both calls kept) | measured (§1): 0.1 ms of 48 |
 | 295.2 | `shade_layer` through `body_does`: the same bits and work on the CPU, the passes' compiled sizes | measured (§2), not kept |
 | 295.3 | The roadmap's row and this document: L4 complete | done |
-| 295.4 | The user's sign-off | awaiting |
+| 295.4 | The user's sign-off | signed off by the user (2026-12-08, "Sign off and land 295") |
 
 ## 5. Tests
 
