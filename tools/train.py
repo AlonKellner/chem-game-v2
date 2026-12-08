@@ -133,9 +133,15 @@ DRY = L.MAIN != "main"  # (a dry run: LAND_MAIN another ref, LAND_STATE_DIR its 
 TRAIN_REF = "land/train" if not DRY else "land/train-" + re.sub(r"[^\w.-]", "-", L.MAIN)
 
 
-def scratch_dir():
+def scratch_dir(n=0):
+    """The train's scratch worktree; (Stage 309) N=1 the one stacked on it."""
     _, primary = L.worktrees()
-    return os.path.join(primary, ".claude", "worktrees", "train" if not DRY else "train-dry")
+    return os.path.join(primary, ".claude", "worktrees", ("train" if not DRY else "train-dry") + ("2" if n else ""))
+
+
+def train_ref(n=0):
+    """(Stage 309) The branch CI's full gate runs on: land/train, land/train2 for the train stacked on it."""
+    return TRAIN_REF + ("2" if n else "")
 
 
 def sh(*args, cwd):
@@ -183,6 +189,15 @@ def make_train(entries, main_tip, scratch):
                 L.git("add", "bench/sessions", cwd=scratch)
                 L.git("commit", "-q", "-m", f"Stage {n}: the sessions re-recorded on the merged build (every "
                       "measured result main's or the branch's)", cwd=scratch)
+            # (Stage 310) the parted experiments' points the merge may have left behind: checked by their parts on
+            # the train's build, made again where they do not hold (within the record's resolution; else left out)
+            remade, moved = L.points_remade(scratch, b, [tip, e["tip"]])
+            if moved:
+                sh("reset", "--hard", "-q", cwd=scratch)
+                left.append((e, "records", moved[:20]))
+                continue
+            if remade:
+                log(f"{b}: {', '.join(remade)}'s points did not hold on the train's build: made again")
         version, refused = versioned(scratch, n)
         if refused:  # (Stage 318) left out, the train goes on without it
             sh("reset", "--hard", "-q", cwd=scratch)
@@ -363,9 +378,10 @@ def passed_before(tip, entries, diff=None, state=None):
     return None
 
 
-def ci_gate(tip, entries, stop=None):
+def ci_gate(tip, entries, stop=None, ref=None):
     """CI's full gate on TIP (pushed to land/train), or a passed run on the same tree: (state, url). (Stage 306) STOP()
-    true ends the wait: ("stopped", url), the run left to the caller."""
+    true ends the wait: ("stopped", url), the run left to the caller. (Stage 309) REF: a stacked train's branch."""
+    ref = ref or TRAIN_REF
     if L.LAND_CI == "0" or not L.git("remote", check=False).stdout.strip():
         return "ok", "(LAND_CI=0: the local fast tier alone)"
     before = passed_before(tip, entries)
@@ -374,10 +390,10 @@ def ci_gate(tip, entries, stop=None):
         log(f"CI's full gate passed on {before[:9]}, the same tree but the versions: not run again")
         return state, url
     # (no wait for CI's queue: the train is the run every land waits for, and GitHub queues it as it would later)
-    r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{TRAIN_REF}", check=False)
+    r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{ref}", check=False)
     if r.returncode != 0:
         return "offline", r.stderr.strip()[-200:]
-    log(f"{tip[:9]} pushed to {TRAIN_REF}: CI's full gate runs on it")
+    log(f"{tip[:9]} pushed to {ref}: CI's full gate runs on it")
     end, said, misses = time.time() + WAIT_S, "", 0
     while True:
         state, url = L.ci_state(tip)
@@ -398,12 +414,13 @@ def cancel_run(url):
         subprocess.run(["gh", "run", "cancel", str(run)], cwd=ROOT, capture_output=True)
 
 
-def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=None):
+def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=None, ref=None, halt=None):
     """(Stage 306) The train's local fast tier and CI's full gate side by side, not one after the other (the local
     tier took some two minutes a train before CI's run was pushed): (local, state, url). A local failure cancels CI's
     run (at most its build spent) and is the train's verdict: ("fail", "failed", its log). (Stage 307) First, the
     full gate here where that is sooner (HERE, gate_here): its verdict, CI not asked."""
-    if L.LAND_CI != "0" and LAND_HERE != "0":
+    # (Stage 309) a stacked train is gated on CI alone: never a full gate here beside the first's
+    if L.LAND_CI != "0" and LAND_HERE != "0" and (ref or TRAIN_REF) == TRAIN_REF:
         verdict = (here or gate_here)(scratch, tip, entries)
         if verdict is not None:
             return verdict
@@ -417,7 +434,9 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
             box["local"] = ("fail", f"the local tier: {e}")
     t = threading.Thread(target=run_local, daemon=True)
     t.start()
-    state, url = ci(tip, entries, stop=lambda: "local" in box and box["local"][0] != "ok")
+    # (Stage 309) HALT set: the train this one is stacked on did not land: CI's wait ends ("stopped")
+    stop = lambda: ("local" in box and box["local"][0] != "ok") or bool(halt and halt.is_set())
+    state, url = ci(tip, entries, stop=stop, ref=ref) if ref else ci(tip, entries, stop=stop)
     t.join()
     local, logf = box["local"]
     if local != "ok":
@@ -442,7 +461,7 @@ def rerun_failed(url):
 
 # ------------------------------------------------------------------------------------------------ landed
 
-def land_train(tip, main_tip, carried, moved=None):
+def land_train(tip, main_tip, carried, moved=None, ref=None):
     """Main and every branch at its merge, at once; the main checkout brought to TIP, and each branch's worktree to
     its merge (Stage 292: MOVED, {branch: what land.advance did})."""
     # (a dry run's branches stay here: pushed, each would start a commit gate of its own)
@@ -451,7 +470,7 @@ def land_train(tip, main_tip, carried, moved=None):
         r = L.git("push", "-q", "--atomic", f"--force-with-lease={L.MAIN}:{main_tip}", "origin", *refs, check=False)
         if r.returncode != 0:
             return f"the push was refused: {r.stderr.strip()[-300:]}"
-        L.git("push", "-q", "origin", f":refs/heads/{TRAIN_REF}", check=False)
+        L.git("push", "-q", "origin", f":refs/heads/{ref or TRAIN_REF}", check=False)
     _, primary = L.worktrees()
     if L.MAIN == "main":
         if L.out("rev-parse", "--abbrev-ref", "HEAD", cwd=primary) != "main":
@@ -476,11 +495,14 @@ def halves(n):
     return max(1, n // 2)
 
 
-def conduct_once(entries):
-    """One train for ENTRIES (in the queue's order): what landed, [branch]; the outcomes written."""
-    main_tip = L.out("rev-parse", L.MAIN)
-    scratch = scratch_dir()
-    tip, carried, left = make_train(entries, main_tip, scratch)
+LAND_STACK = os.environ.get("LAND_STACK", "1")
+STACK_POLL_S = float(os.environ.get("LAND_STACK_POLL_S", "15"))
+
+
+def prepare(entries, base, scratch, on=None):
+    """The train for ENTRIES made on BASE (main's tip; (Stage 309) or ON, the train it is stacked on): those left out
+    told and out of the queue, the rest 'on its way'. (tip, carried), or None when none is left."""
+    tip, carried, left = make_train(entries, base, scratch)
     for e, why, what in left:
         hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
                 "records": "its sessions' readings on the merged build moved beyond their instruments' resolution "
@@ -494,19 +516,104 @@ def conduct_once(entries):
     with Queue() as q:
         q.items = dequeued(q.items, {e["branch"] for e, _, _ in left})
     if not carried:
-        return []
+        return None
     names = [e["branch"] for e, _ in carried]
-    log(f"the train {tip[:9]} on main's {main_tip[:9]}: {', '.join(names)}")
+    log(f"the train {tip[:9]} on " + (f"main's {base[:9]}" if on is None else f"the train {on[:9]} (stacked)")
+        + f": {', '.join(names)}")
     for e, _ in carried:
         outcome(e["branch"], "on its way", train_with=names)
-    local, state, url = gates(scratch, tip, [e for e, _ in carried])
+    return tip, carried
+
+
+class Gating:
+    """(Stage 309) A train's gates (gates) on a thread of their own: a train stacked on it is made and gated
+    meanwhile; HALT ends its wait for CI."""
+
+    def __init__(self, scratch, tip, carried, ref, run=None):
+        self.halt, self.result = threading.Event(), None
+        run = run or gates
+
+        def go():
+            try:
+                self.result = run(scratch, tip, [e for e, _ in carried], ref=ref, halt=self.halt)
+            except Exception as err:  # (said as a failed local tier: the conductor's own errors are its, Stage 318)
+                self.result = ("fail", "failed", f"the gates met an error: {type(err).__name__}: {err}")
+        self.thread = threading.Thread(target=go, daemon=True)
+        self.thread.start()
+
+    def alive(self):
+        return self.thread.is_alive()
+
+    def wait(self, s=None):
+        self.thread.join(s)
+
+
+def unstacked(tip, carried, gating, why):
+    """(Stage 309) A stacked train whose base did not land: its gates halted, its CI run cancelled, its branches
+    queued again as they were (gated again on the next train)."""
+    gating.halt.set()
+    gating.wait()
+    local, state, url = gating.result or ("ok", "stopped", "")
+    if state not in ("ok", "failed", "cancelled"):
+        cancel_run(url)
+    for e, _ in carried:
+        outcome(e["branch"], "queued", train_with=None, train_hint=f"stacked on a train that did not land ({why}): "
+                "gated again on the next")
+    log(f"the stacked train {tip[:9]}: {why}: its {len(carried)} branches wait for the next train")
+
+
+def newer_entries(names):
+    """(Stage 309) The queue's branches not in a train under way (NAMES): queued since it was made."""
+    with Queue() as q:
+        return [e for e in q.items if e["branch"] not in names]
+
+
+def conduct_once(entries):
+    """One train for ENTRIES (in the queue's order): what landed, [branch]; the outcomes written. (Stage 309) While
+    its gates run, the branches queued since are made a train on its tip and gated at once (land/train2): landed
+    after it where both pass; queued again where it does not land."""
+    main_tip = L.out("rev-parse", L.MAIN)
+    made = prepare(entries, main_tip, scratch_dir(0))
+    if made is None:
+        return []
+    tip, carried = made
+    names = [e["branch"] for e, _ in carried]
+    gating, stacked = Gating(scratch_dir(0), tip, carried, train_ref(0)), None
+    while gating.alive():
+        gating.wait(STACK_POLL_S)
+        if stacked is None and LAND_STACK != "0" and gating.alive():
+            newer = newer_entries(names)
+            if newer:
+                made2 = prepare(newer, tip, scratch_dir(1), on=tip)
+                if made2:
+                    stacked = (made2[0], made2[1], Gating(scratch_dir(1), made2[0], made2[1], train_ref(1)))
+    local, state, url = gating.result
+    if stacked and state != "ok":
+        unstacked(stacked[0], stacked[1], stacked[2], f"the train {tip[:9]} failed")
+        stacked = None
+    landed = settle(tip, main_tip, carried, names, local, state, url, train_ref(0))
+    if stacked:
+        tip2, carried2, gating2 = stacked
+        if not landed:
+            unstacked(tip2, carried2, gating2, f"the train {tip[:9]} did not land")
+            return landed
+        gating2.wait()
+        local2, state2, url2 = gating2.result
+        landed2 = settle(tip2, tip, carried2, [e["branch"] for e, _ in carried2], local2, state2, url2, train_ref(1))
+        return landed + (landed2 or [])
+    return landed
+
+
+def settle(tip, main_tip, carried, names, local, state, url, ref):
+    """A train's verdict acted on: landed (main and its branches pushed at once), or failed (alone: out of the queue;
+    else halved, the first half gated next). What landed, [branch]; None where main moved meanwhile."""
     log(f"the train {tip[:9]}: {'local tier failed' if local != 'ok' else 'CI ' + state} {url}")
     if state == "ok":
         if L.out("rev-parse", L.MAIN) != main_tip:
             log("main moved while the train was gated: made again on it")
             return None
         moved = {}
-        err = land_train(tip, main_tip, carried, moved)
+        err = land_train(tip, main_tip, carried, moved, ref)
         if err:
             log(f"not landed: {err}")
             for e, _ in carried:
@@ -936,6 +1043,49 @@ def self_test():
     assert choose(est, 30.0, 80.0, 300.0)[0] == "ci"                       # CI sooner
     assert choose({"entries": 0, "here_s": 0.0}, 0.0, 200.0, 300.0)[0] == "here"
     assert "over 300 s here" in choose(est, 250.0, 600.0, 300.0)[1]
+    # (Stage 309) a stacked train: the branches queued while a train is gated are made a train on its tip and gated at
+    # once (land/train2); landed after it where both pass, main's tip its base; halted, its CI run cancelled and its
+    # branches queued again where the first fails or does not land
+    import threading as th
+    names_of = lambda c: [e["branch"] for e, _ in c]
+    saved = {k: globals()[k] for k in ("prepare", "gates", "settle", "cancel_run", "outcome", "newer_entries",
+                                        "scratch_dir", "STACK_POLL_S", "LAND_STACK")}
+    saved_out = L.out
+    try:
+        for a_state, a_lands in (("ok", True), ("failed", False), ("ok", False)):
+            b_made, said, settled, cancelled = th.Event(), [], [], []
+
+            def fake_prepare(entries, base, scratch, on=None):
+                tip = "B" * 40 if on else "A" * 40
+                return tip, [(e, "c") for e in entries]
+
+            def fake_gates(scratch, tip, entries, ref=None, halt=None):
+                if ref == train_ref(1):
+                    b_made.set()
+                    halted = halt.wait(1 if a_state != "ok" or not a_lands else 0)
+                    return ("ok", "stopped", "https://x/actions/runs/88") if halted else ("ok", "ok", "u2")
+                b_made.wait(2)
+                return "ok", a_state, "u1"
+
+            def fake_settle(tip, main_tip, carried, names, local, state, url, ref):
+                settled.append((tip[0], main_tip[:1], state, ref))
+                return names if state == "ok" and (tip[0] == "B" or a_lands) else []
+            globals().update(prepare=fake_prepare, gates=fake_gates, settle=fake_settle, cancel_run=cancelled.append,
+                             outcome=lambda b, train, **more: said.append((b, train)), STACK_POLL_S=0.01, LAND_STACK="1",
+                             newer_entries=lambda names: [{"branch": "stage-3"}], scratch_dir=lambda n=0: f"s{n}")
+            L.out = lambda *a: "m" * 40
+            with contextlib.redirect_stdout(io.StringIO()):
+                got = conduct_once([{"branch": "stage-1"}, {"branch": "stage-2"}])
+            if a_lands:
+                assert got == ["stage-1", "stage-2", "stage-3"], got
+                assert settled == [("A", "m", "ok", "land/train"), ("B", "A", "ok", "land/train2")], settled
+                assert not cancelled and ("stage-3", "queued") not in said, (cancelled, said)
+            else:
+                assert got == [] and [t for t, *_ in settled] == ["A"], (got, settled)
+                assert cancelled == ["https://x/actions/runs/88"] and ("stage-3", "queued") in said, (cancelled, said)
+    finally:
+        globals().update(saved)
+        L.out = saved_out
     # (Stage 318) a stopped train said at every make: an old queue with no conductor; not a young one, not one conducted
     with contextlib.redirect_stderr(io.StringIO()):
         q = [{"branch": "stage-299", "at": 1000}]

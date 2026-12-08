@@ -29,6 +29,77 @@ auto Lab::Impl::released_w(CellId cell) const -> double {
 	return std::max(w, 0.0);
 }
 
+// (Stage 302, GAME_SPEC §13.19, H10 off) a spirit burner's gases leave its zone at the temperature of what it heats: their
+// heat over that first, along the edge from its zone to it (Edge::exhaust, Simulation::exchange_gases). What it heats is
+// the vessel's floor over it (its edge `heats`); where that vessel's wall holds no heat (H2 off), its column's cell the
+// floor's heat passes to (the massless wall's edge from its zone with the most conductance: set_bypass's). In set_knobs,
+// after the massless walls' edges are made
+auto Lab::Impl::set_exhausts() -> void {
+	World &w = world();
+	const std::span<const Edge> edges = w.edges();
+	for (Item &x : items) {
+		if (!x.spirit.on || x.retired || x.spirit.air.index < 0 || !edges[static_cast<size_t>(x.spirit.air.index)].open) {
+			continue;
+		}
+		EdgeId along{};
+		if (!knob_on(x, knobs::Knob::BurnerExhaust) && x.under >= 0 && x.heats.index >= 0 && edges[static_cast<size_t>(x.heats.index)].open) {
+			along = x.heats;
+			const Item &v = items[static_cast<size_t>(x.under)];
+			if (v.kind == Kind::Vessel && !knob_on(v, knobs::Knob::WallCapacity)) {
+				double most = 0.0;
+				for (const EdgeId e : v.bypass) {
+					const Edge *b = e.index >= 0 && static_cast<size_t>(e.index) < edges.size() ? &edges[static_cast<size_t>(e.index)] : nullptr;
+					if (b != nullptr && b->open && (b->a == x.cell || b->b == x.cell) && b->conductance > most) {
+						most = b->conductance;
+						along = e;
+					}
+				}
+			}
+		}
+		if (edges[static_cast<size_t>(x.spirit.air.index)].exhaust != along.index) {
+			w.set_exhaust(x.spirit.air, along);
+		}
+	}
+}
+
+auto Lab::Impl::follow_spirits() -> void {
+	const StepFlows &flows = sim->flows();
+	const std::span<const Edge> edges = world().edges();
+	// what crossed an edge over the step, J, out of `from` (every process's)
+	const auto out_of = [&](EdgeId e, CellId from) {
+		if (e.index < 0 || static_cast<size_t>(e.index) >= edges.size()) {
+			return 0.0;
+		}
+		const size_t at = static_cast<size_t>(e.index) * PROCESSES;
+		int64_t q = 0;
+		for (size_t p = 0; p < PROCESSES && at + p < flows.energy.size(); ++p) {
+			q += flows.energy[at + p];
+		}
+		return static_cast<double>(edges[static_cast<size_t>(e.index)].a == from ? q : -q) * JOULE_PER_QUANTUM;
+	};
+	for (Item &x : items) {
+		if (!x.spirit.on || x.retired) {
+			continue;
+		}
+		x.spirit.released_j += released_w(x.cell) * sim->flows_seconds();
+		// into the vessel over it: along every edge from its zone to a cell of it (its floor's, and a massless wall's, H2 off)
+		if (x.under >= 0) {
+			const Item &v = items[static_cast<size_t>(x.under)];
+			std::vector<CellId> cells = layers_of(v); // (its column's cells and its rings)
+			cells.push_back(v.cell);
+			cells.insert(cells.end(), v.rings.begin(), v.rings.end());
+			for (const int32_t e : world().edges_of(x.cell)) {
+				const Edge &edge = edges[static_cast<size_t>(e)];
+				if (std::find(cells.begin(), cells.end(), edge.a == x.cell ? edge.b : edge.a) != cells.end()) {
+					x.spirit.vessel_j += out_of(EdgeId{ e }, x.cell);
+				}
+			}
+		}
+		x.spirit.plume_j += out_of(x.spirit.plume, x.cell);
+		x.spirit.light_j += out_of(x.spirit.radiates, x.cell);
+	}
+}
+
 auto Lab::Impl::spirit_lit(const Item &x) const -> bool {
 	return x.spirit.on && !x.spirit.capped && (x.spirit.struck > 0 || kelvin(x.cell) > flame::spirit().autoignition);
 }

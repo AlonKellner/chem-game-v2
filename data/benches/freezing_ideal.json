@@ -1,0 +1,81 @@
+{
+	"format": "chem-bench/2",
+	"note": "Supercooling, the real lab beside its ideal lab (GAME_SPEC §13.20, Stage 302): data/benches/freezing_point.json's ice bath, its salt and its tube of 10 g of water, made a pair at once with the knob kinetics.nucleation off in the ideal lab (no barrier to a first crystal: ice forms the moment the water is colder than 0 C) and shown side by side. The real water supercools several degrees before its first crystal starts; the ideal water freezes at 0 C.",
+	"seed": 302,
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"celsius": 0,
+			"at": [
+				26,
+				22
+			],
+			"label": "an ice bath: crushed ice and its meltwater",
+			"contents": {
+				"ice": {
+					"g": 110,
+					"particles": 2000
+				},
+				"water": {
+					"g": 15
+				}
+			}
+		},
+		{
+			"id": "salt",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				22,
+				23
+			],
+			"label": "sodium chloride",
+			"contents": {
+				"sodium_chloride": {
+					"g": 40,
+					"particles": 1000000
+				}
+			}
+		},
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				33,
+				23
+			],
+			"label": "water",
+			"contents": {
+				"water": {
+					"g": 10
+				}
+			}
+		}
+	],
+	"shadow": {
+		"knobs": {
+			"kinetics.nucleation": false
+		},
+		"show": "both"
+	}
+}
