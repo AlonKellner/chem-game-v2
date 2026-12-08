@@ -75,7 +75,7 @@ as Stage 272 asked, and a frame by the unwaited modes (`PLAIN=1`, `GOVERNED=1`).
 |---|---|---|
 | 304.1 | The tubes play governed and unwaited at four merges: Stage 290 the step | measured (§1) |
 | 304.2 | The same views at the current tree ("whole" pressed first), the CPU's work, the per-pixel source stubbed | measured (§2, §3): no regression at the same views |
-| 304.3 | The user's sign-off | awaiting |
+| 304.3 | The user's sign-off | signed off by the user (2026-12-08, "Sign off and land 304") |
 
 ## 6. Tests
 
