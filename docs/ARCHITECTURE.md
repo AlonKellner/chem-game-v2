@@ -689,6 +689,14 @@ paragraph: a line break inside one reads as a space.
 - (Stage 286) `tools/gpu_snapshot.py` (ctest `gpu_snapshot_self_test`): a GPU run on a snapshot of `engines/godot`
   taken when it is asked (an APFS clone, `GPU_PROJECT`; the Makefile's `SNAP` before `screenshots`, `gpu-parity`,
   `pass-cost`, `prism-shots`; `snapshot()` in `tools/pass_times.py` and `tools/compile_cost.py`), removed after.
+  Stage 311: the system's `/bin/cp -c` (a GNU `cp` on the PATH has no `-c`) and the snapshot dated when taken, so
+  `prune()` never takes one another run plays from.
+- (Stage 311) `play.hpp`'s `person` step: the open tutorial played by `verify`'s pupil (`lab::play_as_person`) on a
+  thread of its own, taking turns with `Play::next(ui, seconds)` (`PersonRun`: a mutex and a condition, each frame
+  the pupil asks for owed and paid by the host's; `Pupil::on_frame`), its frames marked "acting" or "waiting",
+  `person_ended()`; `data/plays/census.json`. `tools/census.py` (`make census`, ctest `census_self_test`): every
+  experiment with a tutorial played so in a window, governed, the frames counted against 8.33 ms by phase and by the
+  CPU's parts (`build/profile/census.json`); `tools/pass_times.py --limit`.
 - (Stage 193) `tools/land.py`'s `LAND_CI=1` (`ci_verdict`, `ci_twin`, `ci_after`: a pre-land waits for CI's full gate, a land
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
