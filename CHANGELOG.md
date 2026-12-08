@@ -25,6 +25,12 @@
     what comes over gathers on the brim's edge and leaves it a drop at a time (water: 0.079 mL), a bead down the wall;
     faster, a rivulet, one body with the vessel's surface, over the brim and down the outside at one speed and one
     width; from a raised foot, straight down as a lip's stream or drops. A stream into a full vessel reaches its brim.
+  - **No drop waits on a rim** (the user's third look): a drop on a brim or over a pouring lip leaves once whole or
+    after 10 s, whatever it is then; on a brim it is drawn going round it toward the rivulet's way. A tip's drop
+    hangs as before.
+  - **The rivulet no longer flickers** as a pour's rate changes or slows to drips: its way and width follow the brim's
+    rate a little a frame, and a length that stops coming over runs on from the surface over the brim and down.
+
 ## 0.292.1 (2026-12-07, Stage 290; the panels fixed under the zoom, an experiment opened fitted to its items)
 
 - `docs/TDD_290_FITTED_VIEW.md` (GAME_SPEC §13.1). The view is the screen's: every lab digest, save, session and

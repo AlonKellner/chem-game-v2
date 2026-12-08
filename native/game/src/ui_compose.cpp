@@ -1077,8 +1077,11 @@ auto Ui::Impl::compose() -> void {
 				continue;
 			}
 			// (one width all the way: the rivulet's, drawn across the picture; its depth what carries its section's area,
-			// a parabola's (4/3) half-width x middle depth in an ellipse's pi a b)
-			const double half = std::max(newest.half_cm, least), deep = std::max(4.0 / 3.0 / STREAM_PI * newest.deep_cm, least);
+			// a parabola's (4/3) half-width x middle depth in an ellipse's pi a b.) Drawn about its brim's rate, a mean over
+			// the last quarter second, not its newest length's: a length begins whenever the rate has moved on, and the
+			// whole rivulet's way over the brim and off its wall, and its width, followed the newest's at once (the user's
+			// look, 2026-12-08: "As the flow rates change, the rivulet flickers")
+			const double half = std::max(v.coat_half_cm, least), deep = std::max(4.0 / 3.0 / STREAM_PI * v.coat_deep_cm, least);
 			// its centre-line: from under its vessel's surface (one body with it, as a lip's stream), up over the brim's top
 			// as high as it is thick, round the brim's outer edge and down the outside as far off it as it is thick
 			const double bend = 1.1 * half + 0.005;
@@ -1126,7 +1129,10 @@ auto Ui::Impl::compose() -> void {
 			form.draws = 1.0e9;
 			form.leaves = 0.0;
 			form.least = least;
-			std::vector<std::array<double, 2>> bits; // where, its section over the newest's: the last to come over first
+			std::vector<std::array<double, 2>> bits; // where, its section over the brim's rate's: the last to come over first
+			if (!(gone > 0.0)) {
+				bits.push_back({ 0.0, 1.0 }); // (coming over still: at its brim, the brim's rate's)
+			}
 			for (size_t j = last_k + 1; j-- > first;) {
 				const ItemView::Coat &bit = v.coat[j];
 				const double mine = std::max(bit.half_cm, least) * std::max(4.0 / 3.0 / STREAM_PI * bit.deep_cm, least);
@@ -1159,8 +1165,11 @@ auto Ui::Impl::compose() -> void {
 		}
 		// --- what gathers over the brim toward its next bead: a drop hanging on the brim's outer edge
 		if (v.coat_hangs_ml > 0.0) {
+			// (the user, 2026-12-08) on its way round the brim's outer edge, from its front toward the rivulet's way on the
+			// right, a quarter turn: seen from the front, a place a turn of t from the front is r sin t across
 			const double radius = chem::portable::cbrt(0.75 * v.coat_hangs_ml / STREAM_PI);
-			blob(v, v.id + "~hangs", x_of(r_out) + 0.6 * radius, z_of(brim_y) - 0.2 * radius, 0.0, -1.0, radius, radius, 0.6 * radius, layer);
+			const double round = chem::portable::sin(0.5 * STREAM_PI * std::min(std::max(v.coat_hangs_along, 0.0), 1.0));
+			blob(v, v.id + "~hangs", x_of(r_out * round) + 0.6 * radius * round, z_of(brim_y) - 0.2 * radius, 0.0, -1.0, radius, radius, 0.6 * radius, layer);
 		}
 		// --- under a raised foot: what leaves it falls as from a tip, a stream thinning as it speeds, or drops
 		if (!(v.foot_lift_cm > 0.0) || places.empty()) {

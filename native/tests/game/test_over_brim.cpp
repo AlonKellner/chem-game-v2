@@ -439,3 +439,174 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 	REQUIRE(most_front > 0.0f);
 	CHECK(most_top < 2.2f * most_front);
 }
+
+// (the user, 2026-12-08: "drops currently can hang indefinitely, I don't want that") A full dish warmed lets its
+// expansion over, a trickle: what comes over gathers as a drop that sets off round its brim toward the rivulet's way and
+// leaves there once it is a whole drop or once it has been on its way RIM_DROP_S (10 s), whatever it is then; its way
+// round only goes on; and once nothing more comes, the last of it leaves within those 10 s too
+TEST_CASE("over the brim: a trickle over a brim leaves a drop at most every 10 s, whole or not, each going round the brim to the rivulet's way as it gathers; none hangs once the trickle stops (Stage 264)") {
+	auto ui = open("data/benches/specific_heat.json");
+	must(*ui, R"({"do": "pour", "from": "cold", "to": "dish", "ml": 72})");
+	must(*ui, R"({"do": "heat", "burner": "burner", "vessel": "dish"})");
+	std::string why;
+	lab::drops::Liquid water;
+	water.tension = 0.0728;
+	water.density = 998.2;
+	water.viscosity = 1.0e-3;
+	const double neck = 100.0 * std::sqrt(water.tension / (water.density * 9.80665));
+	const double drop = lab::drops::drop_cm3(water, lab::drops::rim_cm(water, neck));
+	const double tick_s = static_cast<double>(chem::STEP_TICKS) / chem::TICKS_PER_SECOND;
+	double was_hangs = 0.0, was_along = 0.0, began = -1.0, longest = 0.0, least = 1e9, most = 0.0;
+	int left = 0, backward = 0;
+	bool stopped = false;
+	double stopped_at = -1.0, last_left = -1.0;
+	for (int s = 0; s < static_cast<int>(240.0 / tick_s); ++s) {
+		const double t = s * tick_s;
+		if (!stopped && t >= 150.0) {
+			must(*ui, R"({"do": "unheat", "burner": "burner"})");
+			stopped = true;
+			stopped_at = t;
+		}
+		REQUIRE_MESSAGE(ui->lab().run(chem::STEP_TICKS, why), why);
+		const lab::ItemView d = item(ui->lab(), "dish");
+		if (d.coat_hangs_ml > 0.0 && !(was_hangs > 0.0)) {
+			began = t; // (a drop begins to gather)
+		}
+		if (d.coat_hangs_ml > 0.0 && was_hangs > 0.0) {
+			backward += d.coat_hangs_along < was_along - 1e-12 ? 1 : 0;
+		}
+		if (was_hangs > 0.0 && d.coat_hangs_ml < was_hangs) {
+			// (one left: as much as had gathered, whole or not)
+			++left;
+			last_left = t;
+			longest = std::max(longest, t - began);
+			least = std::min(least, was_hangs);
+			most = std::max(most, was_hangs);
+			began = d.coat_hangs_ml > 0.0 ? t : -1.0;
+		}
+		was_hangs = d.coat_hangs_ml;
+		was_along = d.coat_hangs_along;
+	}
+	const lab::ItemView d = item(ui->lab(), "dish");
+	MESSAGE("water's whole drop " << drop << " mL; " << left << " drops left the brim, the longest on its way " << longest << " s, from " << least << " to " << most << " mL; the last at " << last_left << " s, the heat off at " << stopped_at << " s; hanging at the end " << d.coat_hangs_ml << " mL");
+	CHECK(left >= 3);
+	CHECK(longest <= 10.0 + 2.0 * tick_s);
+	CHECK(least < 0.9 * drop); // (a trickle's drops leave before they are whole)
+	CHECK(most <= drop * 1.001);
+	CHECK(backward == 0);
+	CHECK(d.coat_hangs_ml == 0.0); // (nothing hangs on, its trickle stopped 90 s before)
+}
+
+// (the user, 2026-12-08: drops on a rim, "overflow or pour", leave at most 10 s apart) A vessel turned to the least tilt at
+// which its lip passes anything, a ten-thousandth at a time, and held there as its level falls: its drip slows until its
+// lip holds what is left, and while it drips a drop leaves at most RIM_DROP_S after it began to gather (its lip's hold
+// stops it before it is that slow: the bound holds by it, and by RIM_DROP_S where it would not); once it has stopped,
+// nothing stands out over its lip (drawn back behind it). At a tip a drop hangs as it is (the burette's, Stage 174)
+TEST_CASE("over the brim: a vessel turned barely past where its lip lets go drips at most 10 s apart as its drip slows, and nothing stands out over its lip once it stops (Stage 264)") {
+	auto ui = open("data/benches/demo.json");
+	must(*ui, R"({"do": "hold", "item": "acid", "over": "beaker"})");
+	double rate = 0.6;
+	for (; rate < 1.0; rate += 0.001) {
+		must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(rate) + "}");
+		ui->frame(1.0 / 60.0);
+		if (item(ui->lab(), "acid").drips_ml_s > 0.0 || item(ui->lab(), "acid").pours_ml_s > 0.0) {
+			break;
+		}
+	}
+	REQUIRE(rate < 1.0);
+	// (back a thousandth, then on a ten-thousandth at a time: its slowest drip)
+	rate -= 0.001;
+	for (; rate < 1.0; rate += 0.0001) {
+		must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(rate) + "}");
+		ui->frame(1.0 / 60.0);
+		if (item(ui->lab(), "acid").drips_ml_s > 0.0) {
+			break;
+		}
+	}
+	const double tick_s = static_cast<double>(chem::STEP_TICKS) / chem::TICKS_PER_SECOND;
+	std::string why;
+	double was = 0.0, began = -1.0, longest = 0.0, slowest = 1e9, stopped = -1.0;
+	int left = 0;
+	for (int s = 0; s < static_cast<int>(90.0 / tick_s); ++s) {
+		const double t = s * tick_s;
+		REQUIRE_MESSAGE(ui->lab().run(chem::STEP_TICKS, why), why);
+		const lab::ItemView acid = item(ui->lab(), "acid");
+		if (acid.drips_ml_s > 0.0) {
+			slowest = std::min(slowest, acid.drips_ml_s);
+		} else if (stopped < 0.0) {
+			stopped = t;
+		}
+		if (acid.hangs_ml > 0.0 && !(was > 0.0)) {
+			began = t;
+		}
+		if (acid.drips_ml_s > 0.0 && was > 0.0 && acid.hangs_ml < was) {
+			// (one left: what had gathered over its lip)
+			++left;
+			longest = std::max(longest, t - began);
+			began = acid.hangs_ml > 0.0 ? t : -1.0;
+		}
+		was = acid.hangs_ml;
+	}
+	const lab::ItemView acid = item(ui->lab(), "acid");
+	MESSAGE("at " << rate << " of its tilt: " << left << " drops left its lip, its drip slowing to " << slowest << " mL/s before it stopped at " << stopped << " s; the longest a drop gathered " << longest << " s");
+	CHECK(left >= 5);
+	CHECK(stopped > 0.0);
+	CHECK(longest <= 10.0 + 2.0 * tick_s);
+	CHECK(acid.hangs_ml == 0.0);
+}
+
+// (the user's look, 2026-12-08: "the rivulet still flickers when I overflow a beaker in the two liquid layers scene ... As
+// the flow rates change, the rivulet flickers") The layers bench's bottle poured by hand into its layered beaker until it
+// runs over, then on until the bottle is empty: as the rate falls from 30 mL/s to nothing, its rivulet comes over as
+// one body whose way and width move a little a frame. (It was drawn about its newest length's width, and a length begins
+// each time the rate has moved by a half or so: at each, the whole body's way over the brim and off its wall and its
+// width moved at once, 1.6 to 3.4 px.)
+TEST_CASE("over the brim: as a hand's pour into a layered beaker runs over and slows, its rivulet's way and width move a little a frame, never at once as a new length begins (Stage 264)") {
+	auto ui = open("data/benches/layers.json");
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	const Box beaker = box(ui->optics(), "beaker");
+	float x = 0, y = 0, tx = 0, ty = 0;
+	REQUIRE(ui->locate("item:green", x, y));
+	REQUIRE(ui->locate("item:beaker", tx, ty));
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	for (int k = 1; k <= 20; ++k) {
+		ui->pointer(x + (tx - x) * static_cast<float>(k) / 20.0f, y + (ty - y) * static_cast<float>(k) / 20.0f, false);
+		ui->frame(1.0 / 60.0);
+	}
+	ui->pointer(tx, ty, true);
+	Box was;
+	float most_x = 0.0f, most_w = 0.0f;
+	int held = 0, lengths = 0;
+	for (int f = 0; f < 420; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		const lab::ItemView d = item(ui->lab(), "beaker");
+		const bool pours = item(ui->lab(), "green").pours_ml_s > 0.0;
+		Box now;
+		int drawn = 0;
+		for (int k = 0; k < 4; ++k) {
+			const Box b = box(scene, "beaker~coat" + std::to_string(k));
+			if (b.body >= 0) {
+				now = b;
+				++drawn;
+			}
+		}
+		lengths = std::max(lengths, static_cast<int>(d.coat.size()));
+		// (one body coming over, down to the bench, this frame and the last, as the bottle pours)
+		const bool one = pours && drawn == 1 && now.y < beaker.y + 3.0f && now.foot() > beaker.foot() - 3.0f;
+		if (one && was.body >= 0) {
+			++held;
+			most_x = std::max(most_x, std::fabs(now.x - was.x));
+			most_w = std::max(most_w, std::fabs(now.w - was.w));
+		}
+		was = one ? now : Box{};
+	}
+	MESSAGE("the rivulet as one body " << held << " frames, its lengths at most " << lengths << " at once; its left edge moved at most " << most_x << " px in a frame, its width " << most_w);
+	CHECK(held > 30);
+	CHECK(lengths >= 2); // (the rate moved on and new lengths began)
+	CHECK(most_x < 1.25f);
+	CHECK(most_w < 1.25f);
+}

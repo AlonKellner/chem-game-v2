@@ -75,6 +75,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
+	x.owed_began = -1;
 	forget(x.id, "cap"); // the cap it has now is another control (Stage 28)
 	return true;
 }
@@ -96,6 +97,7 @@ auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
 	x.runs = false;
 	// (Stage 174) nothing stands out over its lip (it is in it still); what has left it is aloft, and lands
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
+	x.owed_began = -1;
 	forget(x.id, "cap");
 	return true;
 }
@@ -392,16 +394,23 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 			// a stream (or what is no liquid, which hangs from nothing): and with it what was owed
 			const double leaves = o.law * dt + x.owed_m3;
 			x.owed_m3 = 0.0;
+			x.owed_began = -1;
 			x.streams_m3_s = o.law;
 			exits = leaves / dt;
 			stream_leaves(leaves, leaves / x.drop_share, false);
 		} else {
 			x.drips_m3_s = o.law;
+			if (lip && !(x.owed_m3 > 0.0)) {
+				x.owed_began = now; // (Stage 264, the user 2026-12-08: a lip's drop begins, and is on its way to leaving)
+			}
 			x.owed_m3 += o.law * dt;
-			if (x.owed_m3 >= drop && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
+			// (Stage 264) at a lip, a drop RIM_DROP_S on its way leaves whatever it is: so long at most between drops
+			const bool due = lip && x.owed_began >= 0 && now - x.owed_began >= static_cast<int64_t>(RIM_DROP_S * TICKS_PER_SECOND);
+			if ((x.owed_m3 >= drop || due) && x.aloft.size() < static_cast<size_t>(ALOFT_MOST)) {
 				// a drop leaves, whole (a long step's several together), at the speed its liquid was passed to it
-				const double left = std::floor(x.owed_m3 / drop) * drop;
+				const double left = x.owed_m3 >= drop ? std::floor(x.owed_m3 / drop) * drop : x.owed_m3;
 				x.owed_m3 -= left;
+				x.owed_began = lip && x.owed_m3 > 0.0 ? now : -1;
 				exits = left / dt;
 				Item::Aloft a;
 				a.m3 = left;
@@ -422,6 +431,9 @@ auto Lab::Impl::aired(Air &x, const std::string &name, CellId liquid, const Outf
 	} else if (lip && x.owed_m3 > 0.0) {
 		// nothing passes over a lip: what stood out over it is drawn back behind it (at a tip, what hangs, hangs)
 		x.owed_m3 = x.drop_m3 > 0.0 ? std::max(x.owed_m3 - x.drop_m3 * x.drop_share * dt / LIP_BACK_S, 0.0) : 0.0;
+	}
+	if (!(x.owed_m3 > 0.0)) {
+		x.owed_began = -1;
 	}
 	if (o.solids > 0.0 && !(o.law > 0.0)) {
 		stream_leaves(o.solids * dt, o.solids * dt, true); // a powder alone: its stream

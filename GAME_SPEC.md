@@ -2596,7 +2596,11 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   its drop Tate's there (water: 0.079 mL), and the rate its drops become a stream at Clanet and Lasheras' (water:
   1.7 mL/s). Slower (a mean over the last quarter second, a design number), what comes over gathers on the brim's
   outer edge and leaves it a whole drop at a time, each a **bead** down the wall; faster, a rivulet, which takes with
-  it what had gathered.
+  it what had gathered. **No drop waits on a rim** (the user, 2026-12-08): one gathering on a brim, or over a pouring
+  lip, leaves once it is whole or once it has gathered for 10 s (a design number, the user's: "at most 10 seconds
+  between drops, regardless of the flow"), whatever it is then. A trickle drips small drops 10 s apart, then whole
+  ones closer and closer as it quickens, then runs as a rivulet. (A lip's hold stops its drip before it is that slow;
+  a tip's drop, a burette's, hangs as it is.)
 - **The rivulet** (`lab/rivulet.hpp`). A thin stream on a wall at `α` from the level is a section of a parabola,
   half as wide as `a`, as deep in the middle as `β a / 2`, `β` its angle with the dry glass: it carries `Q = 4 ρ g
   sin α β³ a⁴ / (105 μ)` (Duffy and Moffatt's, the small-flux limit at any slope; Wilson and Duffy's restatement). So its width at each place is the flow's, its liquid's and the wall's slope's; its
@@ -2617,8 +2621,11 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
 - **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), one
   body with its vessel's surface, as a lip's stream is: from under the surface, over the brim's top as high as it is
   thick, round its outer edge and down the outside to where it ends, each stretch that came over with no gap one
-  body, as wide along it as what came over when; in the picture's plane, at the vessel's right silhouette. A bead
-  as a drop on the wall, what gathers toward the next as a drop hanging on the brim's edge; at a raised foot, a
+  body, as wide along it as what came over when; in the picture's plane, at the vessel's right silhouette. Its way and
+  its depth are laid about the brim's rate (its mean over the last quarter second, lifted toward a newest length's
+  younger than that where it is more), so as the rate changes they move a little a frame. A bead
+  as a drop on the wall, what gathers toward the next as a drop on the brim's edge, on its way round from the front
+  to the rivulet's way (a quarter turn, as far as the more of its share of 10 s and of a whole drop); at a raised foot, a
   lip's stream (thinning and speeding as it falls) or drops, straight down. A stream poured into a full vessel lands
   at its brim's height at most, where its surface is drawn. It comes and goes at width nothing: the first liquid over
   the brim widens it from zero, and the last that runs down narrows it to zero (R-LIQ-8). Planned: the liquid over

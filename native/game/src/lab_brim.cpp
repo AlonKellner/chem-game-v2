@@ -183,9 +183,21 @@ auto Lab::Impl::follow_coats() -> void {
 		// its rate: a mean over the last COAT_RATE_S, each step's weighed down as it goes by (drops landing in it bring it
 		// over one at a time, each within a step)
 		x.coat_rate = x.coat_rate * chem::portable::exp(-dt / COAT_RATE_S) + std::max(over, 0.0) / COAT_RATE_S;
-		if (!(over > 1e-15)) {
+		// (the user, 2026-12-08) a drop gathering on its brim has been on its way round so long: at RIM_DROP_S it leaves,
+		// whatever more comes
+		const int64_t rim_ticks = static_cast<int64_t>(RIM_DROP_S * TICKS_PER_SECOND);
+		const bool timed = x.coat_owed_m3 > 0.0 && x.coat_owed_began >= 0 && now - x.coat_owed_began >= rim_ticks;
+		if (!(x.coat_owed_m3 > 0.0)) {
+			x.coat_owed_began = -1;
+			x.coat_hangs_along = 0.0;
+		}
+		if (!(over > 1e-15) && !timed) {
+			if (x.coat_owed_began >= 0) {
+				x.coat_hangs_along = std::max(x.coat_hangs_along, std::min(static_cast<double>(now - x.coat_owed_began) / static_cast<double>(rim_ticks), 1.0));
+			}
 			continue;
 		}
+		over = std::max(over, 0.0);
 		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
 		if (g == nullptr) {
 			continue;
@@ -223,12 +235,22 @@ auto Lab::Impl::follow_coats() -> void {
 			jets = drops::jets_ml_s(of, 2.0 * rim, 2.0 * rim) * 1.0e-6;
 		}
 		if (drop > 0.0 && x.coat_rate < jets) {
+			if (!(x.coat_owed_m3 > 0.0) && over > 0.0) {
+				x.coat_owed_began = now; // (a drop begins, where what comes over first gathers, and sets off round the brim)
+			}
 			x.coat_owed_m3 += over;
-			if (x.coat_owed_m3 < drop) {
+			// its way round: the more of its time on the way and of a whole drop (it is at the rivulet's way as it leaves)
+			const double along = x.coat_owed_began >= 0 ? std::min(std::max(static_cast<double>(now - x.coat_owed_began) / static_cast<double>(rim_ticks), x.coat_owed_m3 / drop), 1.0) : 0.0;
+			x.coat_hangs_along = std::max(x.coat_hangs_along, along);
+			const bool due = timed || (x.coat_owed_began >= 0 && now - x.coat_owed_began >= rim_ticks);
+			if (x.coat_owed_m3 < drop && !due) {
 				continue;
 			}
-			const double left = std::floor(x.coat_owed_m3 / drop) * drop;
+			// whole drops (a long step's several together), or, on the way so long, what it is
+			const double left = x.coat_owed_m3 >= drop ? std::floor(x.coat_owed_m3 / drop) * drop : x.coat_owed_m3;
 			x.coat_owed_m3 -= left;
+			x.coat_owed_began = x.coat_owed_m3 > 0.0 ? now : -1;
+			x.coat_hangs_along = 0.0;
 			make_room();
 			dry_wall();
 			Air::Aloft a;
@@ -242,6 +264,8 @@ auto Lab::Impl::follow_coats() -> void {
 		}
 		over += x.coat_owed_m3;
 		x.coat_owed_m3 = 0.0;
+		x.coat_owed_began = -1;
+		x.coat_hangs_along = 0.0;
 		const double q = over / dt;
 		Air::Aloft *last = x.coat_runs.empty() ? nullptr : &x.coat_runs.back();
 		// (one length with the last while it comes over within a few steps of it and as wide, within a tenth, at its rate

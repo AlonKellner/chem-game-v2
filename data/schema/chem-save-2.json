@@ -1092,6 +1092,9 @@
         },
         "into": {
           "type": "integer"
+        },
+        "owed_began": {
+          "type": "integer"
         }
       },
       "required": [
@@ -1235,6 +1238,12 @@
           "minimum": -1.0
         },
         "foot_into": {
+          "type": "integer"
+        },
+        "owed_began": {
+          "type": "integer"
+        },
+        "foot_owed_began": {
           "type": "integer"
         }
       },

@@ -229,6 +229,9 @@ struct Air {
 	// `streams_m3_s` while it streams; with what a drop of it is, and at what rate it becomes a stream, kept for the
 	// liquid they were worked out for (`drop_for`).
 	double owed_m3 = 0.0;
+	// (Stage 264, the user 2026-12-08) at a lip, the clock as the drop gathering there began (-1: none, or a tip's): a
+	// lip's drop leaves once whole or RIM_DROP_S after it began, whatever it is then
+	int64_t owed_began = -1;
 	struct Aloft {
 		double m3 = 0.0, all_m3 = 0.0;
 		int64_t began = 0, ended = 0, falls = 0;
@@ -344,10 +347,15 @@ struct Item : Air {
 	// stream at, it gathers over the brim (`coat_owed_m3`, in its coat's cell) and leaves it a drop at a time, each a
 	// bead down its wall (a run with `drop`); faster, a rivulet. Its rate (`coat_rate`, m^3/s): what went over, a mean
 	// over the last COAT_RATE_S (each step's weighed down by exp(-t / COAT_RATE_S)), as drops landing in it bring it over
-	// one at a time, each within a step
+	// one at a time, each within a step. (The user, 2026-12-08) A drop on a rim moves round it toward where it leaves
+	// (the rivulet's way), gathering what comes over as it goes: it leaves once it is a whole drop, or once it has been
+	// RIM_DROP_S on the way, whatever it is then (`coat_owed_began`: the clock as it began; -1: none gathers); never
+	// hangs. `coat_hangs_along`: its way round, 0 to 1 (derived at each step: the more of its time and its drop)
 	CellId coat{};
 	std::vector<Air::Aloft> coat_runs;
 	double coat_owed_m3 = 0.0, coat_rate = 0.0;
+	int64_t coat_owed_began = -1;
+	double coat_hangs_along = 0.0;
 	EdgeId coat_lands{};
 	Air foot;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
@@ -1057,6 +1065,9 @@ struct Lab::Impl {
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
 	static constexpr double COAT_RATE_S = 0.25; // (Stage 264) what a brim's rate is a mean over, s (a design number)
+	// (Stage 264, the user 2026-12-08) the longest a drop is on a rim (a brim's, a lip's) before it leaves, whatever it
+	// is then: at most so long between drops, whatever the flow (a design number, the user's)
+	static constexpr double RIM_DROP_S = 10.0;
 	// Whether anything can run over a held vessel's lip at its tilt: not while all that is in it is less than
 	// the vessel holds below its lip there (Stage 33). The lab asks at every step, 300 of them a frame at 600
 	// times the clock's speed, and how the contents lie is a search of sixty volumes: a vessel held turned and

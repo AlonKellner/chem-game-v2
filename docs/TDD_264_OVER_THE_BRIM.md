@@ -187,6 +187,28 @@ Asked, the user chose the beads at the brim, as at a lip, and named the queueing
     stream on the layered surface 0.13 s after it leaves the lip and its bands mixing from 0.17 s after. Asked of the
     user: which vessel, and a recording.
 
+- **The user's further asks (2026-12-08)**, with their answers to how:
+  - *"Drops currently can hang indefinitely, I don't want that. Instead, drops on a rim (overflow or pour) should move
+    slowly around the rim toward the rivulet/stream path entrance. Once they reach it they should fall/join, regardless
+    of their size."* A drop on a rim leaves once it is whole or once it has been gathering `RIM_DROP_S` (10 s, the
+    user's: "at most 10 seconds between drops, regardless of the flow"), whatever it is then: a trickle drips small drops
+    at 10 s, then whole ones closer and closer as it quickens, then runs as a rivulet. At the brim the drop is drawn on
+    its way round, a quarter turn from the front to the right (where the rivulet's way is), as far round as the more of
+    its time's share of 10 s and its share of a whole drop, never back (`coat_hangs_along`, derived; `owed_began`,
+    saved, for the brim and for a pouring lip). Tests: `a trickle over a brim leaves a drop at most every 10 s, ...` (a
+    warmed full dish's expansion: drops from 0.04 to 0.079 mL, the longest 10 s on its way, none hanging once the
+    trickle stops); `a vessel turned barely past where its lip lets go drips at most 10 s apart ...`: at a lip the hold
+    stops the drip at 0.07 mL/s, a drop each second, before it is slow enough for the bound to act, and what stands
+    out is drawn back; the bound is there for the lip all the same. A tip's drop (a burette's) hangs as it is.
+  - *"The rivulet still flickers when I overflow a beaker in the two liquid layers scene ... As the flow rates change,
+    the rivulet flickers."* Found: the whole rivulet was drawn about its newest length's width and depth, and a length
+    begins each time the rate has moved by a half or so, so at each its whole way over the brim and off its wall and
+    its width moved at once, 1.6 to 3.4 px at the bench's zoom. Now it is drawn about the brim's rate, a mean over the
+    last quarter second (`coat_half_cm`, `coat_deep_cm`), lifted toward a younger newest length's where that is more
+    (to nothing as it is a quarter second old): a pour's start, which the mean lags, is drawn as wide as it comes.
+    Test: `as a hand's pour into a layered beaker runs over and slows, ...` (the layers bench's bottle by hand: under
+    1.25 px a frame, 46 frames).
+
 ## Open
 
 - **The level rising late** (the user's second and third looks): not reproduced on the CPU or the GPU in the layers
@@ -216,4 +238,4 @@ Asked, the user chose the beads at the brim, as at a lip, and named the queueing
 | 264.3 | The screen: the rivulet and the foot's drops; a person-paced test (a hand's pour past the brim, frame by frame). The bulge: Open | done |
 | 264.4 | Records; docs; the commit gate; play-ready; the pre-land; the user's first look (failed: fixed) | done |
 | 264.5 | The user's second look: beads at the brim, one speed and width, one body with the surface, a stream to a full vessel's brim; tests; records; the user's look | done ("generally better") |
-| 264.6 | The user's third look: a stopped length's top runs on from the surface (no jump); the layered delay looked for on the CPU and the GPU; the user's look | |
+| 264.6 | The user's third look: a stopped length's top runs on from the surface (no jump); the layered delay looked for on the CPU and the GPU; drops on a rim at most 10 s apart, round the brim to the rivulet's way; the rivulet drawn about its brim's mean rate; records; the user's look | |

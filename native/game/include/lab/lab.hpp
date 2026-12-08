@@ -132,14 +132,16 @@ struct ItemView {
 	// (`foot_lift_cm`, below 0: none) and what is in the air under it (`foot_aloft`).
 	// (the user, 2026-12-07) Each runs at one speed all its way (its share of `falls_s` its share of the way), at one
 	// width; `drop`: a bead, what gathered over the brim let go at once (its `ml` its volume); `coat_hangs_ml` what
-	// gathers over the brim toward the next.
+	// gathers over the brim toward the next; (2026-12-08) `coat_hangs_along` its way round the brim toward where it leaves,
+	// 0 (where it began, the brim's front) to 1 (the rivulet's way, on the right); `coat_half_cm`, `coat_deep_cm` its
+	// rivulet's at the brim's rate, a mean over its last quarter second (what it is drawn about: no length's own).
 	struct Coat {
 		double ml = 0.0, began_s = 0.0, ended_s = 0.0, falls_s = 0.0;
 		double half_cm = 0.0, deep_cm = 0.0;
 		bool drop = false;
 	};
 	std::vector<Coat> coat;
-	double coat_stop_cm = -1.0, liquid_over_ml = 0.0, foot_lift_cm = -1.0, coat_hangs_ml = 0.0;
+	double coat_stop_cm = -1.0, liquid_over_ml = 0.0, foot_lift_cm = -1.0, coat_hangs_ml = 0.0, coat_hangs_along = 0.0, coat_half_cm = 0.0, coat_deep_cm = 0.0;
 	std::vector<Aloft> foot_aloft;
 	bool condenser = false; // a vessel with a coolant
 	bool stirred = false;

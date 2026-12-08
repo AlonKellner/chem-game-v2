@@ -280,7 +280,24 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			c.deep_cm = half > 0.0 && fast > 0.0 ? 100.0 * 0.75 * a.cm_s / (half * fast) : 0.0;
 			v.coat.push_back(c);
 		}
+		// (the user's look, 2026-12-08: the rivulet flickered as the flow changed) its width and depth at its brim's rate,
+		// a mean over the last COAT_RATE_S, lifted toward its newest length's where that is more, the more the younger it
+		// is (to nothing as it is COAT_RATE_S old, as the mean has caught it up): what it is drawn about, which falls a
+		// little a step as a pour slows and rises with a rising one as its lengths begin (a mean alone lagged a pour's
+		// start, and drew its newest lengths wider than its way had room for: they were not drawn)
+		{
+			double rate = item.coat_rate;
+			if (!item.coat_runs.empty() && !item.coat_runs.back().drop) {
+				const Air::Aloft &newest = item.coat_runs.back();
+				const double age = static_cast<double>(world().ticks() - newest.began) / TICKS_PER_SECOND;
+				rate += std::max(1.0 - age / COAT_RATE_S, 0.0) * std::max(newest.cm_s - rate, 0.0);
+			}
+			const double half = rivulet::half_width(riv, rate, along.sin_alpha, along.most), fast = rivulet::run_speed(riv, way, rate);
+			v.coat_half_cm = 100.0 * half;
+			v.coat_deep_cm = half > 0.0 && fast > 0.0 ? 100.0 * 0.75 * rate / (half * fast) : 0.0;
+		}
 		v.coat_hangs_ml = item.coat_owed_m3 * 1e6;
+		v.coat_hangs_along = item.coat_hangs_along;
 		v.coat_stop_cm = end.stop_cm;
 		v.foot_lift_cm = end.lift_cm;
 		for (const Item::Aloft &a : item.foot.aloft) {
