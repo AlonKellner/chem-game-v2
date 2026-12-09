@@ -11,6 +11,19 @@
     once it is not nought).
   - The records made again with the user's approval: 32 golden records; the pace floors of alum's parts and of
     calorimeter (100x's cap: 48 → 55 steps). Sessions unchanged.
+## 0.337.0 (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
+
+- `docs/TDD_337_TRAIN_FAILURES.md`. Tooling alone: every digest, record and session as it was.
+  - **Main's known failures are not a train's.** An entry main's own verification fails (`tools/ci.py known`: the
+    newest run of main's gate and sanitizers, traced back to where it began, with the stages landed between) no longer
+    fails a train, in CI's gate or the local ones, for a day from main's first failing it (`LAND_KNOWN_MOST_H`); a
+    build's, the Godot suite's or any other failure still does. `make land-status` lists them.
+  - **A failed train's culprit is found, not halved.** The entries new to main run here on the train's merges,
+    bisected; the branch whose merge first fails them leaves the queue with them, and the rest are made a train again
+    at once. Halved as before where they pass here, would take past 15 minutes, or more than entries failed.
+  - **A busy machine is not moved readings.** The records' merged build waits for the slots (`LOCAL=only`); a failure
+    of it is told as the build's, never with the approval's hint (321 and 333 were left out so on 2026-12-08).
+
 ## 0.335.2 (2026-12-08, Stage 333; the wall's ruling past the screen's edge while the view moves)
 
 - `docs/TDD_333_WALL_PAST_SCREEN.md` (GAME_SPEC §12.3, §13; Stage 330's first Open item). The lab is as it was: every
