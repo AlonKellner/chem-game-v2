@@ -2,7 +2,8 @@
 """ctest pictures_store (Stage 93): tools/pictures.py against a store of its own, on two small benches that share a
 supply. Cold, each distinct picture captured once; again, none, the file the same; another tree's file from the same
 store, none captured and the same file; a picture lost from the store, that one alone captured again; a renderer
-unused past --days removed, a recent one kept.
+unused past --days removed, a recent one kept. (Stage 373) --stored: the same file when every picture is stored, exit 3
+and nothing written when one is missing.
 
   test_pictures.py CHEM_TOOL
 """
@@ -23,9 +24,9 @@ def bench(items):
     return {"format": "chem-bench/2", "room": {"celsius": 20, "air_mol": 1000}, "items": items}
 
 
-def run(tool, store, out, benches, days=30):
+def run(tool, store, out, benches, days=30, stored=False):
     r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "pictures.py"), "--tool", tool, "--store", store, "--out", out, "--jobs", "4",
-                        "--days", str(days)] + benches, capture_output=True, text=True)
+                        "--days", str(days)] + (["--stored"] if stored else []) + benches, capture_output=True, text=True)
     if r.returncode != 0:
         raise AssertionError(f"pictures.py failed: {r.stderr}")
     m = re.search(r"(\d+) supplies in (\d+) benches, (\d+) pictures, (\d+) captured, renderer (\w+)", r.stdout)
@@ -62,8 +63,16 @@ def main(argv):
         good &= check(f"again: none captured, the same file ({counts})", counts[3] == 0 and warm == cold)
         counts, _, other, _ = run(tool, store, os.path.join(tmp, "tree2", "supplies.json"), [a, b])
         good &= check(f"another tree, the same store: none captured, the same file ({counts})", counts[3] == 0 and other == cold)
+        # (Stage 373) --stored: with every picture stored, the same file; with one missing, exit 3 and nothing written
+        counts, _, stored, _ = run(tool, store, os.path.join(tmp, "tree3", "supplies.json"), [a, b], stored=True)
+        good &= check(f"--stored, every picture stored: none captured, the same file ({counts})", counts[3] == 0 and stored == cold)
         lost = j["pictures"][0]["key"]
         os.remove(os.path.join(store, renderer, f"{lost}.json"))
+        out4 = os.path.join(tmp, "tree4", "supplies.json")
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "pictures.py"), "--stored", "--tool", tool, "--store", store, "--out", out4, a, b],
+                           capture_output=True, text=True)
+        good &= check(f"--stored, a picture missing: exit 3, nothing captured or written ({r.returncode})",
+                      r.returncode == 3 and not os.path.exists(out4) and not os.path.exists(os.path.join(store, renderer, f"{lost}.json")))
         counts, _, again, _ = run(tool, store, os.path.join(tmp, "tree1", "supplies.json"), [a, b])
         good &= check(f"a picture lost from the store: it alone captured, the same file ({counts})", counts[3] == 1 and again == cold)
         old, recent = os.path.join(store, "0" * 16), os.path.join(store, "1" * 16)

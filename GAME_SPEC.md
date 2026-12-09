@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.363.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.374.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -98,7 +98,12 @@ solution, then recover pure water and grow copper sulfate crystals.
     probe needs a drop, a balance a
     milligram), and held by its own share it took the steps of the whole bench (the room's water as dew on ice
     cubes, freezing as it forms: the heating curve at 1/240 s while the cubes stood). A rated reaction held short
-    because it used up such a trace shortens no step (Stage 125's rule, `Short::trace`)) (Stage 175,
+    because it used up such a trace shortens no step (Stage 125's rule, `Short::trace`)) (Stage 342,
+    `docs/TDD_342_ALUM_PACE.md`: **a gas's trace, by its cell's gas**. A gas under a ten-thousandth of its cell's gas
+    changes by its share of that part a step, not of itself, its fraction alike where a mouth makes up the gas: two
+    parts per million of ethanol in a cooling dish's air, brought in from the room by its mouth and gone out by it, a
+    third of itself each step, held alum's dish at 4 ms; the room's carbon dioxide (four hundred parts) and what a
+    reaction makes keep their own) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
@@ -2713,8 +2718,31 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   foot stands on its line's top so, a pixel of the layout over its square's edge.
 - **A puddle is a cell of its own**, made where liquid first lands on the floor (a vessel's coat cell's way, Stage
   264): its own matter, its temperature, its reactions, its heat to the plate under it (100 W/m²K over its area, a
-  design number). It does not yet evaporate (TDD_265 Open: an elastic cell cannot meet the room's air through an
-  exchange edge; a sessile drop's rate is a later stage's).
+  design number), and its evaporation to the room's air.
+- **A puddle evaporates** (Stage 350; `docs/TDD_350_PUDDLES_DRY.md`; the user's choice, 2026-12-09). A puddle
+  has no air of its own: what leaves it goes to the room's air at a sessile drop's rate, diffusion through still air
+  (Hu and Larson 2002, J. Phys. Chem. B 106, 1334, their eq. 19). For each species of its liquid with a vapour, and
+  each gas dissolved in it (a fast change of phase in the table, liquid or dissolved to gas, one to one):
+  `ṅ = π R D (c_s − c_∞) (0.27 θ² + 1.30)` mol/s. Here:
+  - R is the puddle's radius;
+  - θ is the angle of the cap with the puddle's radius and thickness, `2 atan(h/R)`: a drop's own angle while it is
+    a cap, near nothing for a pancake, where the law is the flat disc's `4 R D Δc`; held to π/2, the law's range;
+  - D is the vapour's diffusivity in air (the table's) at the mean of the puddle's and the air's temperatures;
+  - c_s is the vapour's concentration over the liquid at the puddle's temperature: its activity in the liquid times
+    its pure liquid's vapour pressure, both the table's, as the fast equilibrium has them;
+  - c_∞ is the vapour's concentration in the room's air.
+
+  Water evaporates from a puddle into air under 100 % humidity; it condenses onto one colder than the air's dew point,
+  or onto salt water whose activity is under the air's humidity, by the same law (c_s under c_∞). As each step
+  begins, the rate at its start times its length (Stage 213), in whole quanta, no more than is there, moves as gas
+  alone through the puddle's own edge to the room's air: going, made gas in the puddle by its change of phase;
+  coming, made liquid in it by its change run back. The puddle pays the heat of the change of phase, up to a fifth of
+  what a step may change a temperature by; the room's air the rest. The plate under it holds it where what it conducts
+  in pays that heat, and a step longer than the puddle's own time takes its rate at the mean of its way there. A
+  puddle left with no liquid keeps its solids (a residue, its cell kept); one with nothing at all is free. Water at 25 °C
+  in a room at 45 %: a 10 mL puddle (8.7 cm across at its 1.7 mm) loses about 0.2 mL an hour; a drop of a hundredth of
+  a millilitre (a cap 5 mm across) is gone in about an hour. Still air is a simplification (§20): a real room's draughts and the
+  puddle's own convection evaporate a centimetres-wide puddle faster.
   What lands on the floor lands in the puddle under the place it lands at, or makes one there: a rivulet's end at a
   vessel's foot (at its right silhouette), what falls from a raised vessel's foot, what was in the air when the
   vessel under it was taken away (under where it was), a burst vessel's contents (under it), and a cell's spill with
@@ -3618,8 +3646,9 @@ of every ray through its area, and its colour is their average (a box filter).
     - **Of what it is made of** (Stage 208; R-LIQ-9; the user, 2026-12-05: "the color of the stream is of the bottom
       liquid or some mixture ... the visual color of the stream and drops are wrong"): each length and each drop
       carries what left with it (`Item::Aloft::made`: each liquid or dissolved species, mol, of the cell it left
-      from, by the share of that cell's liquid that left, as its drain takes it; saved, not digested: the air cell
-      holds the matter). A stretch is one body whose liquid is a band of each run of its lengths that are alike (no
+      from, by the share of that cell's liquid that left, as its drain takes it; Stage 345: more than that cell holds,
+      the rest from the layer under it, which comes up as it empties within the step, and so on down its column;
+      saved, not digested: the air cell holds the matter). A stretch is one body whose liquid is a band of each run of its lengths that are alike (no
       concentration apart by a fiftieth, `Ui::Impl::ALIKE`; sixteen at the most, a tube's slugs, the most alike
       neighbours one), each along the path from where its first bit is: so a layered vessel's stream is its top
       layer's colour, and the next layer's comes down it from the lip as that layer reaches the lip. A drop is its
@@ -3702,6 +3731,34 @@ of every ray through its area, and its colour is their average (a box filter).
   - **A pixel's history follows how its body lies.** Its key (§12.2) holds its body's shape, its
     turn, what lies in it and where it stands: moved, its pixels read their new rays, never keep
     their old ones.
+  - **A vessel's print** (Stage 345; the user, 2026-12-08: "some of them should have marks on the outside of the
+    glass, and I want it to be visualized ... just like the markings of real lab equipment"). A graduated kind is
+    printed in an enamel (`print` in `data/glassware.json`; the enamels' reflectances surfaces of
+    `data/optics/media.json`: a white, a burette's amber, a syringe's black) on the outside of its glass, on the
+    side that faces the eye:
+    - **Its marks** (`glass::Vessel::marks`, made with the shape at build time): a line at each of its marks
+      (`marks_ml`, or a cylinder's, a burette's or a syringe's `graduation_ml`), longer at each `major_ml`, longest
+      and numbered at each `label_ml`, each at the height its volume stands at (`level`; a burette's reading counted
+      down from its zero line; a syringe's from its plunger fully in). None stands past the last, its nominal volume
+      or its scale's end ("no mark beyond the last mark of the vessel, in the beaker case 250ml"): the glass from
+      there to its brim is bare. A vessel's volume has no line at its floor; a scale read from its zero has its zero
+      line. A pipette's and a volumetric flask's one mark is a ring round the glass.
+    - **A piece's print is its own.** Its marks are off their true volumes as its readings by them are (§13,
+      Readings; Stage 50, 52): by its marks' error or its class's tolerance, as drawn from the lab's seed, one scale
+      `f` for the piece; a value printed stands at its true volume over `f`, so that what the liquid is seen against
+      is what it is read as.
+    - **Its look**: a line at each mark from a place a little left of the middle facing the eye, its rank's length
+      round the glass (`minor_mm`, `major_mm`, `label_mm`), `line_mm` thick; a numbered line's number after it,
+      `digit_mm` tall, its middle on the line, its digits a plain sans of strokes (`lab/optics_print.hpp`). Each place
+      round the outside is seen where the eye sees it, `r sin(s / r)` across (its ends drawn nearer each other as the
+      glass curves away).
+    - **In the pass** the print is a thing of the lab in front of its vessel, on its layer (Stage 22: `OpticsBody::Print`):
+      opaque, of its enamel's surface, lit by the room; every place within half a stroke's width of one of its strokes.
+      Its strokes are laid out each frame where the vessel stands, carried, turned or upside down, in the screen's
+      pixels; the pass reads them in order along the vessel's axis as seen (a search for the first that can reach a
+      place, then those that begin before it), each of a pixel's 4 x 4 places as a bar's are. The truth reads it
+      through the same source, and against its own 64 rays a pixel (a print's test, Stage 345). Seen through the glass
+      from the back, the print on the far side is not drawn: the print faces the eye.
 - **The truth** for the GPU (`O4`) and the two invariants is independent of the renderer: a
   brute-force average of a fine grid of sub-pixel rays, each traced exactly, every band read.
   From Stage 24 each ray is traced in three dimensions through the body's own surfaces by the
@@ -4888,13 +4945,15 @@ input to them, and a session script is a list of them.
       one curve, fast at first and slowing as it arrives (I_u(2, 3), its speed 12 u (1 - u)^2) over
       `MOVE_SECONDS` (0.5 s) for the whole way, less for part of it (its root). At any speed of the clock the
       same half second; the lab's clock runs on meanwhile at its own.
-    - **Pouring**, by the lab's clock: all that is in it in `POUR_SECONDS` (5 s) **from the press**: the rate the
-      hand means is a smooth step up over 2.5 s to `V / 2.5` (V what was in it at the press: 96 mL/s for 240 mL, 12
-      for 30) and a smooth step down over 2.5 s; what is behind or ahead of that plan is made up over a quarter of
+    - **Pouring**, by the lab's clock: all that is in it (or all but what its bar asks to be left, below) in
+      `POUR_SECONDS` (5 s) **from the pour's start** (Stage 345: the press, the approach and the bar's second; the
+      press itself until then): the rate the hand means is a smooth step up over 2.5 s to `V / 2.5` (V what was in
+      it at the start, less what is to be left: 96 mL/s for 240 mL, 12 for 30) and a smooth step down over 2.5 s; what is behind or ahead of that plan is made up over a quarter of
       a second, so that by the end all of it is out but what the lip keeps (its last few drops: the stream ends at
       5.0 s, the lip's film drips on to some 5.6 s). The vessel follows the tilt its law gives that rate at as it is
       filled now (`Lab::pour_tilt`) as a hand follows what it means, critically damped at 12 a second (`FOLLOW_RATE`:
-      no jump in how fast it turns, into its full tilt too), and never back while the button is held. Where it is
+      no jump in how fast it turns, into its full tilt too), and never back while the button is held (where something
+      is to be left, back as its law asks: a falling rate with liquid still in it is a vessel turned back). Where it is
       held follows its stream's reach the same way (the user, 2026-12-05: "After the last drop, the vessel jerks
       suddenly ... I expect it to not move or move smoothly"): a step in what runs, a lip's film taking hold of its
       last drops, moves neither the vessel nor what falls from it by a jump. Past the five seconds it comes to rest
@@ -4907,6 +4966,31 @@ input to them, and a session script is a list of them.
     - **Back**, by the screen's clock: upright and to the hand, slow from where it poured and faster after
       (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
+    - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
+      pouring"). A vessel that holds liquid shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
+      pixels tall, its foot (0 mL) at the press and its top what the vessel holds to its brim, so a larger vessel
+      is more mL to the pixel ("less sensitive/accurate than pouring with a small vessel, which is similar to real
+      life"). It is a simplified view of the vessel: its own marks, as printed on its glass (§12.3, "A vessel's
+      print": the ink, the numbered ones numbered, none past its last), each where the volume its print says stands
+      on this piece (a printed P at P / f); and what the vessel holds in it, each layer to its own height in its own
+      colour as the pass draws it (one colour where it is mixed), falling as it empties. Painted at the screen's
+      own scale, the room seen closer or not; a powder alone shows none. Nothing is filled behind it: its outline
+      and its liquids' colours alone, its marks edged in black and all its writing white edged in black (the user,
+      2026-12-09), read on the wall and on the bench alike. Beyond its numbers it says, as its marks read them, its
+      target's volume, each boundary between its liquids and its surface, and its capacity as printed on it ("max
+      250 mL" on a 250 mL beaker, by its mark); one nearer than 14 px to another already said is left out, the
+      target's first, each by a short stub out of the bar. The target is a level line across the bar, inside it, on its
+      liquid, wherever the pointer is. The vessel's own marks and numbers are drawn last, over all of these.
+      The pointer's height on it, on the screen, is the **target: what is to be left**, from nothing to what the
+      vessel holds now (the user, 2026-12-09), locked onto a mark (or the foot) within `SNAP_PX` (6) of it. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
+      as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
+      pour above, from what is in it to the target, in its five seconds. Held still from the press, the target is
+      the foot and the pour is all of it, as before, a second later. The target changed while it pours, what runs
+      dies away as let go, the vessel staying at its pouring place (`Hand::Waits`), held where nothing runs; its
+      second over, it pours on to the new target. A target at or above what is left: nothing runs; it waits at
+      the lip. Up and Down step the target a mark, up to what it holds (what is said: "N mL to be left"). Letting go is as before.
+      What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
+      the lab is asked `pour {from, rate}` as by any hand.
     The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
     watch a pour begin slowly (a hand at work still runs at 1x at the most).
     A powder alone is turned at 0.25, and on by what it is short of a slow stream. The pace is the screen's;
@@ -6861,7 +6945,9 @@ slider answers the arrows, and a reading is said once it settles.
 - **A colour named**: what the readout shows of a thing (§13.1: the item under the pointer, chosen or carried) says
   its colour as drawn, "colour: bluish green, lightness 62":
   - *what is named*: what reaches the eye from a small disc (the probe's, §12) at the centre of what the thing holds
-    (a vessel's contents; a vessel empty: its body's centre; only vessels so far, the TDD's Open), read by the probe's own sampling
+    (a vessel's contents; a vessel empty: its body's centre; only vessels so far, the TDD's Open; Stage 345: a printed
+    vessel's beside its print, halfway between its inside's left and where its scale's lines start, through clear
+    glass), read by the probe's own sampling
     through the pass's per-pixel source under the room's light: what the screen shows there, its glass, its depth
     and what lies behind it included;
   - *its name*: the nearest of a fixed list of everyday names (about thirty, from a published system: the TDD and
@@ -7549,6 +7635,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
 | Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature | Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this |
 | A lip's hold and a stream as drawn (Stage 172): a lip holds a puddle's thickness whatever its turn and its shape, dry again the moment none stands over it, and lets go at once along its whole wet width; a stream's middle falls straight from its shoulder, which is a quarter of a circle of constant thickness, 1.5 cm at most; an outlet's stream is a thread at once, whatever its rate (no drops: T-LIQ-3) | A real lip's edge pins more than a puddle's thickness (some 3 to 5 mm of water over a sharp rim) and stays wet (the next pour starts at once, a drop hangs); a real stream keeps its sideways speed (an arc: 4 cm out in a fall of 10 cm from a head of 5 mm), clings under a lip at a trickle, and is a sheet as wide as the wet lip before it draws into a thread |
+| A puddle on the floor evaporates by diffusion through still air (Stage 350: a sessile drop's rate, Hu and Larson's), at one temperature through it, its shape its pool's as it dries; the heat of its evaporation in a step past what cools it by 1 K is the room's air's | Right for a drop of a few millimetres in still air; a puddle of centimetres in a room's air evaporates faster, by a factor of up to a few, by its own convection and the room's draughts; a real drop's edge is cooler than its middle and its contact line stays pinned before it recedes |
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |

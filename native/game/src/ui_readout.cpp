@@ -5,6 +5,7 @@ namespace lab {
 
 auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> std::vector<OpticsBody> {
 	relays_at_view.clear();
+	prints_at_view.clear();
 	std::vector<OpticsBody> out;
 	out.reserve(bodies.size());
 	for (OpticsBody b : bodies) {
@@ -37,6 +38,14 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 			relays_at_view.back().frame_x = qx(b.relay->frame_x);
 			relays_at_view.back().frame_y = qy(b.relay->frame_y);
 			b.relay = &relays_at_view.back();
+		}
+		if (b.print != nullptr) {
+			// (Stage 345) a vessel's print: its strokes where the view puts them
+			OpticsPrint &at = prints_at_view.emplace_back(*b.print);
+			for (std::array<float, 5> &st : at.strokes) {
+				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale };
+			}
+			b.print = &at;
 		}
 		out.push_back(b); // (Stage 46: every body, on the screen or off it: a sensor's frame may be anywhere in the room)
 	}
@@ -125,13 +134,24 @@ auto Ui::Impl::colour_item() const -> int {
 
 auto Ui::Impl::colour_point(int index, float &x, float &y) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	const double mid = 0.5;
+	double mid = 0.5;
 	double depth = 0.5; // (its body's middle, empty)
 	if (const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml); g != nullptr && g->height > 0.0) {
 		const double held = v.liquid_ml + v.solid_ml;
 		if (held > 0.0) {
 			const double top = std::min(g->level(held), g->height); // (cm over its base)
-			depth = 1.0 - 0.5 * (g->floor + top) / g->height; // (the middle of what it holds)
+			const double middle = 0.5 * (g->floor + top);
+			depth = 1.0 - middle / g->height; // (the middle of what it holds)
+			// (Stage 345) beside its print, not through it: the scale's lines start half a label left of its middle and
+			// run right, so it is read halfway between its inside's left and where they start, through clear glass
+			const Rect r = drawn(index);
+			if (!g->marks.empty() && !g->print.ink.empty() && !g->print.ring && r.w > 0.0f) {
+				const double outside = std::max(g->radius_outside(middle), 1e-6), starts = -outside * chem::portable::sin(std::min(0.5 * g->print.label / outside, 0.5 * M_PI)) - 0.5 * g->print.line;
+				const double at = 0.5 * (-g->radius_inside(middle) + starts);
+				if (at < starts) {
+					mid = 0.5 + at * static_cast<double>(r.h) / g->height / static_cast<double>(r.w);
+				}
+			}
 		}
 	}
 	place_on(index, mid, depth, x, y);

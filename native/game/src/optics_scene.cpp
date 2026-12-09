@@ -662,6 +662,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		int start, body;
 	};
 	std::vector<FieldAt> fields;
+	// (Stage 345) the vessels' prints, and where each begins in the images' buffer (its strokes written apart, below)
+	struct PrintAt {
+		const OpticsPrint *print;
+		int start;
+	};
+	std::vector<PrintAt> print_blocks;
 	constexpr int FIELD_VECS = 16 * 48 * FIELD_BLOCKS; // (Stage 314: its mean and its harmonics)
 	for (const OpticsBody *each : ordered) {
 		const OpticsBody &body = *each;
@@ -758,6 +764,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (body.shape == OpticsBody::Grating) {
 				put(at + MORE, 0, body.size); // its ruling's pitch, nm (Stage 29)
 			}
+			if (body.shape == OpticsBody::Print && body.print != nullptr) {
+				// (Stage 345) a vessel's print: read as a bar of many strokes (its dash under nought), from where its block
+				// begins in the images' buffer (written below)
+				put(at + MORE, 0, image_next);
+				put(at + FORM, 3, -1.0);
+				print_blocks.push_back(PrintAt{ body.print, image_next });
+				image_next += 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size());
+			}
 			if (body.shape == OpticsBody::Cone && body.field != nullptr) {
 				// (Stage 313) a flame's field: where its grid begins in the images' buffer (one for the bodies that share it)
 				int start = -1, first = count;
@@ -806,7 +820,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			put(at + KELVIN_VEC, KELVIN_PART, body.kelvin > 0.0 ? body.kelvin : room.kelvin); // Stage 46
 			put(at + HIDDEN_VEC, HIDDEN_PART, body.hidden);
-			put(at + FORM, 0, body.shape == OpticsBody::Screen || body.shape == OpticsBody::Sensor ? static_cast<int>(OpticsBody::Slab) : static_cast<int>(body.shape));
+			put(at + FORM, 0, body.shape == OpticsBody::Screen || body.shape == OpticsBody::Sensor ? static_cast<int>(OpticsBody::Slab) : body.shape == OpticsBody::Print ? static_cast<int>(OpticsBody::Bar) : static_cast<int>(body.shape));
 			put(at + FORM, 1, 1.0);
 			put(at + FORM, 2, body.size);
 			if (body.shape == OpticsBody::Cone && body.tube) {
@@ -824,6 +838,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			if (body.field != nullptr) {
 				h_sig = fnv(&body.field_hash, sizeof body.field_hash, h_sig); // (Stage 313) a new field is a new shape
+			}
+			if (body.print != nullptr) {
+				h_sig = fnv(&body.print->hash, sizeof body.print->hash, h_sig); // (Stage 345) and a new print
 			}
 			put(at + IDS, 1, tag(h_sig));
 			if (body.glow_spikes != nullptr && !body.glow_spikes->empty()) {
@@ -1620,6 +1637,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			key = fnv(&f.hash, sizeof f.hash, key); // (Stage 313: a flame's field)
 			key = fnv(&f.start, sizeof f.start, key);
 		}
+		for (const PrintAt &pr : print_blocks) {
+			key = fnv(&pr.start, sizeof pr.start, key); // (Stage 345: a print's strokes are written below, every time)
+		}
 		key = fnv(&image_next, sizeof image_next, key);
 		key = fnv(&room.level, sizeof room.level, key); // (Stage 90: a screen's light against the room's lights)
 		// (Stage 312: or never made. With none to make, they are one empty place, never empty: asked whether there were
@@ -1784,6 +1804,56 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			t[ids] = tag(shows);
 		}
 		scene.relay_pool = pool;
+		// (Stage 345) the prints' strokes, written whenever they move (a vessel carried, turned). A print's block: a head
+		// (how many strokes, the way up its vessel's axis as seen, the longest a stroke reaches along it), a second (half a
+		// stroke's width, the widest's: a print's strokes are as wide as each other; where its first stroke begins along
+		// the axis, its buckets' length, how many), its buckets (each the first stroke that begins at or past its start),
+		// then a vec4 a stroke (its ends) in order of where each begins
+		for (const PrintAt &pr : print_blocks) {
+			const OpticsPrint &print = *pr.print;
+			const size_t n = print.strokes.size();
+			float half = 0.0f;
+			for (const std::array<float, 5> &st : print.strokes) {
+				half = std::max(half, st[4]);
+			}
+			std::vector<size_t> order(n);
+			std::vector<float> lo(n);
+			float longest = 0.0f;
+			for (size_t k = 0; k < n; ++k) {
+				const std::array<float, 5> &st = print.strokes[k];
+				const float a = st[0] * print.up_x + st[1] * print.up_y, b = st[2] * print.up_x + st[3] * print.up_y;
+				lo[k] = std::min(a, b) - half;
+				longest = std::max(longest, std::max(a, b) + half - lo[k]);
+				order[k] = k;
+			}
+			std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return lo[a] < lo[b]; });
+			const float base = n > 0 ? lo[order[0]] : 0.0f, last = n > 0 ? lo[order[n - 1]] : 0.0f;
+			const float step = std::max({ longest, (last - base) / static_cast<float>(PRINT_BUCKETS - 1), 1e-3f });
+			std::vector<float> block(static_cast<size_t>(2 + PRINT_BUCKETS / 4 + static_cast<int>(n)) * 4, 0.0f);
+			block[0] = static_cast<float>(n);
+			block[1] = print.up_x;
+			block[2] = print.up_y;
+			block[3] = longest;
+			block[4] = half;
+			block[5] = base;
+			block[6] = step;
+			block[7] = static_cast<float>(PRINT_BUCKETS);
+			size_t k = 0;
+			for (int i = 0; i < PRINT_BUCKETS; ++i) {
+				while (k < n && lo[order[k]] < base + static_cast<float>(i) * step) {
+					++k;
+				}
+				block[8 + static_cast<size_t>(i)] = static_cast<float>(k);
+			}
+			for (size_t j = 0; j < n; ++j) {
+				std::copy(print.strokes[order[j]].begin(), print.strokes[order[j]].begin() + 4, &block[(2 + PRINT_BUCKETS / 4 + j) * 4]);
+			}
+			float *to = &scene.images[static_cast<size_t>(pr.start) * 4];
+			if (!std::equal(block.begin(), block.end(), to)) {
+				std::copy(block.begin(), block.end(), to);
+				changed = true;
+			}
+		}
 		if (changed) {
 			scene.images_revision = next_revision();
 		}
