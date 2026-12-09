@@ -5,6 +5,7 @@
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_trace.hpp"
+#include "lab/surface.hpp"
 
 #include <array>
 #include <cstdint>
@@ -530,6 +531,12 @@ inline constexpr double ROOM_WHITE_CD_M2 = 100.0;
 // nearest toward the grey of its luminance that they can (its lightness and hue kept, its chroma given up).
 const std::array<std::array<double, 401>, 3> &optics_screen_primaries();
 void optics_screen_drive(const uint8_t code[3], float weights[3]);
+
+// (Stage 165) A vessel's liquid as the scene draws its surface: its capillary length and its angles' cosines to a part
+// in a thousand (a liquid warming keeps its pixels' histories between steps, and what was made of its shape is asked
+// again to the bit). Stage 312: what else on the screen asks for its surface (where a stream lands) asks this, so the
+// two are the one question and the answer is made once.
+surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs);
 
 // Fills the scene from the state (bodies in painting order, a nearer layer's over a further one's; those
 // past MAX_BODIES are left out). The revision moves only if the scene did.

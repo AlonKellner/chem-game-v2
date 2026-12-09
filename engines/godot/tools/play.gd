@@ -14,7 +14,7 @@ func _initialize() -> void:
 	await process_frame
 	if not lab.play(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0])):
 		push_error("play.gd: the play was not read")
-	for i in 6000:
+	for i in 60000: # (Stage 311: a person step's minutes, 120 frames a second of the screen; the window's alarm besides)
 		if not lab.playing(): break
 		await process_frame
 	for row in lab.played():

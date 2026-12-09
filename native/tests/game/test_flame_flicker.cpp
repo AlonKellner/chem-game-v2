@@ -180,7 +180,7 @@ Against frames_against_truth(lab::OpticsScene scene, int x0, int y0, int w, int 
 
 } // namespace
 
-TEST_CASE("flame moves: a Bunsen's puffs are its cycle (its first three harmonics hold nineteen twentieths of its fluctuation and more), a flame with no cycle stands still, and it puffs at its bore's frequency to a 64th of a hertz (Stage 314)") {
+TEST_CASE("flame moves: a flame puffs where its solved fluctuation is near its bore's frequency (its cycle what of it repeats), stands still where it is far from it, and is drawn at its bore's frequency to a 64th of a hertz (Stage 336)") {
 	for (const ff::Kind &k : ff::table()) {
 		for (const ff::Rung &r : k.rungs) {
 			bool still = true;
@@ -189,12 +189,15 @@ TEST_CASE("flame moves: a Bunsen's puffs are its cycle (its first three harmonic
 			}
 			const double held = r.captured.size() >= static_cast<size_t>(ff::HARMONICS) ? r.captured[ff::HARMONICS - 1] : 0.0;
 			MESSAGE(k.name << " " << r.param << ": " << r.flicker_hz << " Hz, its first " << ff::HARMONICS << " harmonics hold " << held << (still ? " (it stands still)" : ""));
-			// (a fluctuation its harmonics hold less than four fifths of is the solver's noise: drawn still)
-			CHECK(still == !(held >= 0.8));
-			if (k.name == "bunsen" && r.flicker_hz > 0.0) {
-				CHECK(held >= 0.95);
-			}
+			// (Stage 336) a fluctuation within three tenths of its bore's frequency puffs (Cetegen and Ahmed's: its
+			// scatter some 20 %); farther, it is the solver's noise: drawn still
+			const double bore_hz = 1.5 / std::sqrt(k.name == "bunsen" ? 0.013 : 2.0 * ff::spirit(1.0).bore_radius_m);
+			CHECK(still == !(r.flicker_hz > 0.0 && std::abs(r.flicker_hz - bore_hz) <= 0.3 * bore_hz));
 		}
+	}
+	// (Stage 336) the lazy Bunsen, at a laboratory burner's gas, puffs at every setting with its air near closed
+	for (const double param : { 0.05, 0.15, 0.3 }) {
+		CHECK(ff::at(*ff::kind("bunsen"), param).wave[0] != ff::Field{}.wave[0]);
 	}
 	// the Bunsen's puff (a diffusion flame with its air near closed) has a cycle; its stiff blue cone none
 	CHECK(ff::at(*ff::kind("bunsen"), 0.3).wave[0] != ff::at(*ff::kind("bunsen"), 1.0).wave[0]);
@@ -203,7 +206,7 @@ TEST_CASE("flame moves: a Bunsen's puffs are its cycle (its first three harmonic
 		MESSAGE(name << " puffs at " << hz << " Hz");
 		CHECK(hz * 64.0 == std::round(hz * 64.0)); // (a whole number of cycles in the pass's 64 s: its wrap no step)
 	}
-	CHECK(ff::flicker_hz("bunsen") == doctest::Approx(1.5 / std::sqrt(0.01)).epsilon(0.01));
+	CHECK(ff::flicker_hz("bunsen") == doctest::Approx(1.5 / std::sqrt(0.013)).epsilon(0.01)); // (Stage 336: a 13 mm bore)
 }
 
 TEST_CASE("flame moves: a closed form of the time: over a whole cycle (or a frame that spans one) it is its mean, at a moment it moves about its mean, and it is never under nought (Stage 314)") {

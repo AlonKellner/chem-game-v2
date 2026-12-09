@@ -148,19 +148,23 @@ auto Ui::Impl::compose() -> void {
 	// where that moved), as up to three bodies over its box that share it: its inner cone and its mantle by their
 	// emitters, its soot by heat (Kirchhoff's: it darkens what is behind it as it glows); its hot gas the mantle's
 	// long-wave, its soot the soot's. Each channel at its look's light. Its mantle's body is the one returned.
-	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand) -> size_t {
+	// (Stage 320, GAME_SPEC §12.5 "Under a floor") under what stands over it, its field at that gap, its box's top there
+	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
 		const double param = flame_param(v);
-		if (held.param != param || held.hash == 0) {
+		if (held.param != param || held.gap != gap || held.hash == 0) {
 			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
-			held.field = k != nullptr ? flame_field::at(*k, param) : flame_field::Field{};
+			held.field = k != nullptr ? flame_field::at(*k, param, gap) : flame_field::Field{};
 			held.param = param;
+			held.gap = gap;
 			uint64_t h = 1469598103934665603ULL ^ static_cast<uint64_t>(v.spirit);
-			unsigned char bits[sizeof param];
-			std::memcpy(bits, &param, sizeof param);
-			for (const unsigned char c : bits) {
-				h = (h ^ c) * 1099511628211ULL;
+			for (const double x : { param, gap }) {
+				unsigned char bits[sizeof x];
+				std::memcpy(bits, &x, sizeof x);
+				for (const unsigned char c : bits) {
+					h = (h ^ c) * 1099511628211ULL;
+				}
 			}
 			held.hash = h | 1u; // (never nought: nought is none)
 			held.moving = false;
@@ -168,7 +172,7 @@ auto Ui::Impl::compose() -> void {
 				held.moving = held.moving || std::any_of(g.begin(), g.end(), [](float x) { return x != 0.0f; });
 			}
 		}
-		const Rect box = flame_rect(r, v);
+		const Rect box = flame_rect(r, v, gap);
 		const double px_m = flame_px_m(r, v), kelvin = v.celsius + 273.15;
 		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
 			const double light = look.light[static_cast<size_t>(channel)] * px_m;
@@ -329,14 +333,14 @@ auto Ui::Impl::compose() -> void {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
 			if (v.lit) {
-				flame_bodies(who, v, r, in_hand); // (Stage 313) its field's
+				flame_bodies(who, v, r, in_hand, flame_gap_m(i)); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
 			if (v.valve > 0.0) {
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
-				const size_t k = flame_bodies(who, v, r, in_hand);
+				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i));
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)
@@ -570,8 +574,9 @@ auto Ui::Impl::compose() -> void {
 		float land = to_r.y + to_r.h;
 		if (const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml); g != nullptr) {
 			const double sediment = (1.0 - (t.liquid_ml > 0.0 ? std::min(std::max(t.suspended, 0.0), 1.0) : 0.0)) * t.solid_ml;
+			// (Stage 312: its liquid as the scene draws it, so that its shape is made once for both)
 			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml, sediment, t.vortex, 1,
-					surface::Liquid{ t.capillary_cm, t.wall_cos, t.dry_cos });
+					optics_liquid(t.capillary_cm, t.wall_cos, t.dry_cos, false));
 			double top = g->floor;
 			if (l.liquid) {
 				// (its surface on the axis: under the level by its vortex, or by what a narrow surface's cap dips)
