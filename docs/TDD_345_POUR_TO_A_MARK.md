@@ -164,7 +164,20 @@ functions (+1). Written out: `step_pixel` 552130 (+0.8 %), the lean beams passes
 
 ## 4. Records
 
-(to be written)
+**Every record is as it was.** On Linux's runners (`make remote-check AREA=all RE='verify_golden|session|^pace_'`, 161
+entries) every experiment's golden record, every session's digests and every pace floor hold. The lab's readings
+and digests read no pixel of the print, and a hand's pour is the screen's. Nothing was re-recorded.
+
+**Tests whose counts moved** (a print is a bar body, `FORM.w = -1`):
+- `ui.2`: the jar carried is the last body but its own print.
+- `ui.3`, `wall_pixels.3`: prints are counted apart from bars (`ui.3`: 6 of them).
+- `optics.11`: the bench's bodies, its five prints left out.
+
+**O37 and the noise** (`apart.1`). With parts read apart, a cabinet pixel on a print's strokes (156, 556) kept every
+part of its state within 1e-12, except its noise: 1.51655647842244 against 1.51655647842078 (1.1e-12 relative).
+That noise is the square of the eye's distance between two estimates near each other (`history_take`): the estimates'
+own rounding, from the order of a sum's terms, divided by that small distance. O37 now holds the noise to 1e-10 of
+itself, and everything else to 1e-12 as before. Its self-test still fires.
 
 ## Open
 

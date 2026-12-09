@@ -167,6 +167,7 @@ inline constexpr int WALL_ROW_BASE = 2, WALL_COLUMN_BASE = WALL_ROW_BASE + WALL_
 // (Stage 96) a piece of a path's shape in the shapes' buffer: vec4s (optics_shapes lays them out)
 inline constexpr int PIECE_VECS = 5;
 inline constexpr int OUTLINE_BANDS = 32;
+inline constexpr int PRINT_BUCKETS = 256; // (Stage 345) a print's buckets along its axis: where the pass begins to read its strokes
 // The rays' budget (Stage 33): the points a frame gives, over the whole screen, to the pixels read by their own
 // rays, whose points are rays (a correction each, or one in four where a beam's rays go one way). Asks above it
 // are scaled down as the screen's budget scales the others': a vessel that has just come to rest takes its first

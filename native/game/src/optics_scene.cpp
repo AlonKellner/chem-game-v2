@@ -703,13 +703,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + MORE, 0, body.size); // its ruling's pitch, nm (Stage 29)
 			}
 			if (body.shape == OpticsBody::Print && body.print != nullptr) {
-				// (Stage 345) a vessel's print: read as a bar of many strokes (its dash under nought), from where its strokes
-				// begin in the images' buffer: a head (how many, the way up its axis, the longest along it), then two vec4s a
-				// stroke (its ends; half its width and where it begins and ends along the axis), in order of where they begin
+				// (Stage 345) a vessel's print: read as a bar of many strokes (its dash under nought), from where its block
+				// begins in the images' buffer (written below)
 				put(at + MORE, 0, image_next);
 				put(at + FORM, 3, -1.0);
 				print_blocks.push_back(PrintAt{ body.print, image_next });
-				image_next += 1 + 2 * static_cast<int>(body.print->strokes.size());
+				image_next += 2 + PRINT_BUCKETS / 4 + static_cast<int>(body.print->strokes.size());
 			}
 			if (body.shape == OpticsBody::Cone && body.field != nullptr) {
 				// (Stage 313) a flame's field: where its grid begins in the images' buffer (one for the bodies that share it)
@@ -1739,34 +1738,49 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			t[ids] = tag(shows);
 		}
 		scene.relay_pool = pool;
-		// (Stage 345) the prints' strokes, written whenever they move (a vessel carried, turned)
+		// (Stage 345) the prints' strokes, written whenever they move (a vessel carried, turned). A print's block: a head
+		// (how many strokes, the way up its vessel's axis as seen, the longest a stroke reaches along it), a second (half a
+		// stroke's width, the widest's: a print's strokes are as wide as each other; where its first stroke begins along
+		// the axis, its buckets' length, how many), its buckets (each the first stroke that begins at or past its start),
+		// then a vec4 a stroke (its ends) in order of where each begins
 		for (const PrintAt &pr : print_blocks) {
 			const OpticsPrint &print = *pr.print;
 			const size_t n = print.strokes.size();
+			float half = 0.0f;
+			for (const std::array<float, 5> &st : print.strokes) {
+				half = std::max(half, st[4]);
+			}
 			std::vector<size_t> order(n);
-			std::vector<float> lo(n), hi(n);
+			std::vector<float> lo(n);
 			float longest = 0.0f;
 			for (size_t k = 0; k < n; ++k) {
 				const std::array<float, 5> &st = print.strokes[k];
 				const float a = st[0] * print.up_x + st[1] * print.up_y, b = st[2] * print.up_x + st[3] * print.up_y;
-				lo[k] = std::min(a, b) - st[4];
-				hi[k] = std::max(a, b) + st[4];
-				longest = std::max(longest, hi[k] - lo[k]);
+				lo[k] = std::min(a, b) - half;
+				longest = std::max(longest, std::max(a, b) + half - lo[k]);
 				order[k] = k;
 			}
 			std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return lo[a] < lo[b]; });
-			std::vector<float> block((1 + 2 * n) * 4, 0.0f);
+			const float base = n > 0 ? lo[order[0]] : 0.0f, last = n > 0 ? lo[order[n - 1]] : 0.0f;
+			const float step = std::max({ longest, (last - base) / static_cast<float>(PRINT_BUCKETS - 1), 1e-3f });
+			std::vector<float> block(static_cast<size_t>(2 + PRINT_BUCKETS / 4 + static_cast<int>(n)) * 4, 0.0f);
 			block[0] = static_cast<float>(n);
 			block[1] = print.up_x;
 			block[2] = print.up_y;
 			block[3] = longest;
+			block[4] = half;
+			block[5] = base;
+			block[6] = step;
+			block[7] = static_cast<float>(PRINT_BUCKETS);
+			size_t k = 0;
+			for (int i = 0; i < PRINT_BUCKETS; ++i) {
+				while (k < n && lo[order[k]] < base + static_cast<float>(i) * step) {
+					++k;
+				}
+				block[8 + static_cast<size_t>(i)] = static_cast<float>(k);
+			}
 			for (size_t j = 0; j < n; ++j) {
-				const std::array<float, 5> &st = print.strokes[order[j]];
-				float *to = &block[(1 + 2 * j) * 4];
-				std::copy(st.begin(), st.begin() + 4, to);
-				to[4] = st[4];
-				to[5] = lo[order[j]];
-				to[6] = hi[order[j]];
+				std::copy(print.strokes[order[j]].begin(), print.strokes[order[j]].begin() + 4, &block[(2 + PRINT_BUCKETS / 4 + j) * 4]);
 			}
 			float *to = &scene.images[static_cast<size_t>(pr.start) * 4];
 			if (!std::equal(block.begin(), block.end(), to)) {
