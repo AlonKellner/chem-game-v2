@@ -712,6 +712,7 @@
 			"label": "clock time A",
 			"unit": "s",
 			"truth": "131.7",
+			"answer": "(x_above(time, spec1.absorbance, 0.01) - x_start(time, spec1.absorbance))",
 			"tolerance": 0.1,
 			"relative": true,
 			"why": "Where spec1's first line leaves nought, less the time of its first reading. Until then each iodine persulfate made was taken back by thiosulfate."
@@ -720,6 +721,7 @@
 			"label": "clock time B",
 			"unit": "s",
 			"truth": "261.5",
+			"answer": "(x_above(time, spec2.absorbance, 0.01) - x_start(time, spec2.absorbance))",
 			"tolerance": 0.1,
 			"relative": true,
 			"why": "spec2's first line the same way."
@@ -728,6 +730,7 @@
 			"label": "the order in iodide",
 			"unit": "",
 			"truth": "1",
+			"answer": "ln((x_above(time, spec2.absorbance, 0.01) - x_start(time, spec2.absorbance)) / (x_above(time, spec1.absorbance, 0.01) - x_start(time, spec1.absorbance))) / ln(2)",
 			"tolerance": 0.15,
 			"predict": true,
 			"why": "The same thiosulfate is spent in each run, so the rate goes as 1/t: n = ln(t_B / t_A) / ln 2. Rate = k [S2O8 2-] [I-]."
@@ -736,6 +739,7 @@
 			"label": "the order in persulfate",
 			"unit": "",
 			"truth": "1",
+			"answer": "ln((x_above(time, spec1.absorbance, 0.01, x_below(time, spec1.absorbance, 0.05, x_above(time, spec1.absorbance, 0.05), 1e9), 1e9) - x_below(time, spec1.absorbance, 0.05, x_above(time, spec1.absorbance, 0.05), 1e9)) / (x_above(time, spec1.absorbance, 0.01) - x_start(time, spec1.absorbance))) / ln(2)",
 			"tolerance": 0.15,
 			"why": "C against A: ln(t_C / t_A) / ln 2."
 		},
@@ -743,6 +747,7 @@
 			"label": "k at 25 C",
 			"unit": "1/(M s)",
 			"truth": "0.00380",
+			"answer": "0.0010 / (2 * (x_above(time, spec1.absorbance, 0.01) - x_start(time, spec1.absorbance))) / (0.020 * 0.050)",
 			"tolerance": 0.12,
 			"relative": true,
 			"why": "A's rate is [S2O3 2-]0 / 2 t_A (two thiosulfates an iodine), 0.0010 M / 2 t_A; k = rate / ([S2O8 2-] [I-]) = rate / (0.020 x 0.050). At an ionic strength of about 0.11: salt speeds two ions of like charge, so k is nearly twice what it is with no salt."
@@ -751,6 +756,7 @@
 			"label": "the activation energy",
 			"unit": "kJ/mol",
 			"truth": "50.6",
+			"answer": "8.314e-3 * ln((x_above(time, spec1.absorbance, 0.01) - x_start(time, spec1.absorbance)) / (x_above(time, spec2.absorbance, 0.01, x_below(time, spec2.absorbance, 0.05, x_above(time, spec2.absorbance, 0.05), 1e9), 1e9) - x_below(time, spec2.absorbance, 0.05, x_above(time, spec2.absorbance, 0.05), 1e9))) / 1.088e-4",
 			"tolerance": 0.15,
 			"relative": true,
 			"why": "Ea = R ln(t_A / t_D) / (1/298.15 - 1/308.15), in kJ/mol: 8.314e-3 x ln(t_A / t_D) / 1.088e-4."
