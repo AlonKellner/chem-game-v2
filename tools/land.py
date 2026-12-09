@@ -772,25 +772,28 @@ def parts_hold(scratch, i, n, tool):
     return failed
 
 
-def points_remade(scratch, branch, sides, run=None, hold=None):
-    """(Stage 310) A merge's points put right on its build (SCRATCH's HEAD): each parted experiment in doubt
-    (parts_in_doubt; SIDES the merge's two: main or the train, the branch) checked by its parts; where one does not hold, its golden record and points made again (held to the
+def records_run(argv, cwd):
+    """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must."""
+    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def points_checked(scratch, doubt, run=None, hold=None, build=True):
+    """(Stage 310; Stage 367 its own, for the train's tip) The parted experiments DOUBT checked by their parts on
+    SCRATCH's build (made first: BUILD); where one does not hold, its golden record and points made again (held to the
     record within its readings' resolutions, never approved here) and its pace parts (tools/check_pace.py
-    --make-parts). (remade ids, [] or what moved). RUN(argv, cwd): a run's (code, output); HOLD(scratch, id, n, tool):
-    parts_hold's (tests give their own)."""
-    def run_default(argv, cwd):
-        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
-        return r.returncode, (r.stdout + r.stderr).strip()
-    run, hold = run or run_default, hold or parts_hold
-    doubt = parts_in_doubt(scratch, sides)
+    --make-parts), nothing committed. (remade ids, [] or what moved). RUN(argv, cwd): a run's (code, output);
+    HOLD(scratch, id, n, tool): parts_hold's (tests give their own)."""
+    run, hold = run or records_run, hold or parts_hold
     if not doubt:
         return [], []
-    code, said = run(["make", "-s", "core"], scratch)
-    if code != 0:
-        return [], [f"{BUILD_FAILED}: {said[-400:]}"]
+    if build:
+        code, said = run(["make", "-s", "core"], scratch)
+        if code != 0:
+            return [], [f"{BUILD_FAILED}: {said[-400:]}"]
     tool = os.path.join(scratch, "native", "build-core", "chem_tool")
     counts = parted("HEAD", scratch)
-    stale = [i for i in doubt if hold(scratch, i, counts[i], tool)]
+    stale = [i for i in doubt if i in counts and hold(scratch, i, counts[i], tool)]
     if not stale:
         return [], []
     code, said = run([tool, "verify", *stale, "--record", "bench/verify"], scratch)
@@ -800,12 +803,29 @@ def points_remade(scratch, branch, sides, run=None, hold=None):
     code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *stale], scratch)
     if code != 0:
         return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
-    git("add", *[f for f in ("bench/verify", "data/pace.json") if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
-    if git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode == 0:
-        return stale, []  # (made again the same: the parts failed for another reason, CI's gate says which)
-    git("commit", "-q", "-m", f"Stage {stage_of(branch)}: {', '.join(stale)}'s points and pace parts made again on "
-        "the merged build (its record within its readings' resolutions)", cwd=scratch)
     return stale, []
+
+
+def committed(scratch, paths, subject):
+    """SCRATCH's PATHS (those there) committed as SUBJECT: whether anything was (made again the same: nothing)."""
+    git("add", *[f for f in paths if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
+    if git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode == 0:
+        return False
+    git("commit", "-q", "-m", subject, cwd=scratch)
+    return True
+
+
+def points_remade(scratch, branch, sides, run=None, hold=None):
+    """(Stage 310) A merge's points put right on its build (SCRATCH's HEAD): each parted experiment in doubt
+    (parts_in_doubt; SIDES the merge's two: main or the train, the branch) checked by its parts and made again where
+    it does not hold (points_checked), committed as the branch's. (remade ids, [] or what moved); RUN, HOLD as
+    points_checked's."""
+    doubt = parts_in_doubt(scratch, sides)
+    stale, moved = points_checked(scratch, doubt, run, hold)
+    if stale and not moved:  # (made again the same: the parts failed for another reason, CI's gate says which)
+        committed(scratch, ("bench/verify", "data/pace.json"), f"Stage {stage_of(branch)}: {', '.join(stale)}'s points "
+                  "and pace parts made again on the merged build (its record within its readings' resolutions)")
+    return stale, moved
 
 
 # (Stage 359) an experiment both sides of a merge made records of (tools/merge_records.py marks it: its golden
@@ -832,24 +852,23 @@ def json_in(cwd, path):
         return {}
 
 
-def records_remade(scratch, branch, ids, run=None, commit=True, sides=()):
+def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=True):
     """(Stage 359) The marked experiments IDS' records made again on SCRATCH's build: the golden record (held to the
     kept one within its readings' resolutions, else to each of SIDES' (revs: the merge's two) in turn, as a session is
     held to one side's; never approved here: `verify --record`), its time (`--times`, its
     person run), its pace floor (tools/pace_survey.py on those alone, `check_pace.py --update`) and a parted one's
     parts; committed (COMMIT) as the branch's. A share is not measured here (hours on the runners): main's is kept,
-    held to the merged record by ctest shares_drift. (made, [] or what failed); RUN as points_remade's."""
-    def run_default(argv, cwd):
-        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
-        return r.returncode, (r.stdout + r.stderr).strip()
-    run = run or run_default
+    held to the merged record by ctest shares_drift. (made, [] or what failed); RUN as points_checked's; (Stage 367)
+    BUILD false: SCRATCH built already."""
+    run = run or records_run
     known = {e.get("id") for e in json_in(scratch, "data/experiments.json").get("experiments", [])}
     ids = [i for i in ids if i in known]  # (one the merge removed has nothing to make)
     if not ids:
         return [], []
-    code, said = run(["make", "-s", "core"], scratch)
-    if code != 0:
-        return [], [f"{BUILD_FAILED}: {said[-400:]}"]
+    if build:
+        code, said = run(["make", "-s", "core"], scratch)
+        if code != 0:
+            return [], [f"{BUILD_FAILED}: {said[-400:]}"]
     tool = os.path.join(scratch, "native", "build-core", "chem_tool")
     def record(these):
         return run([tool, "verify", *these, "--record", "bench/verify", "--times", "data/times.json"], scratch)
