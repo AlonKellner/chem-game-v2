@@ -343,8 +343,13 @@ auto Ui::Impl::compose() -> void {
 				// (Stage 79) its plunger: a rod of ground glass in its bore from the gas's top up out of the barrel, its
 				// handle across its top
 				const float px_cm = r.h / static_cast<float>(made->height);
-				const float face = plunger_face(r, *made, v.plunger_ml), bore = static_cast<float>(0.5 * made->diameter - made->wall) * 2.0f * px_cm;
-				const Rect handle = handle_of(r, *made, v.plunger_ml);
+				// (Stage 347) drawn where its scale reads to what moves it a 64th of a pixel, as what lies in a vessel is
+				// drawn (Stage 33): riding its gas as it warms (Charles' law), it crept 1/400 of a pixel at every step of the
+				// lab, and every pixel through it was traced again at every step
+				const double grain = 64.0 * static_cast<double>(px_cm) / made->plunger_area();
+				const double ml = grain > 0.0 ? std::round(v.plunger_ml * grain) / grain : v.plunger_ml;
+				const float face = plunger_face(r, *made, ml), bore = static_cast<float>(0.5 * made->diameter - made->wall) * 2.0f * px_cm;
+				const Rect handle = handle_of(r, *made, ml);
 				thing(who, "plunger", OpticsBody::Slab, Rect{ r.cx() - bore / 2 + 0.5f, handle.y + handle.h, bore - 1.0f, face - handle.y - handle.h }, 3.0f * ks, "ground_glass", nullptr, in_hand);
 				thing(who, "handle", OpticsBody::Slab, handle, 3.0f * ks, "ground_glass", nullptr, in_hand);
 			}

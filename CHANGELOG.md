@@ -22,6 +22,36 @@
     seen through glass moves a little. A flame's long-wave is read at the scale it was calibrated at, so the thermal
     camera reads as before.
 
+## 0.376.0 (2026-12-09, Stage 376; why alum's crystals fell under their floor)
+
+- `docs/TDD_376_ALUM_HELD.md`. A finding alone: every digest, record, session and test as it was.
+  - **Main's known failure `lab_tests.alum_lab.3`: the cause.** Since Stage 340 drew the hand's amounts anew, alum's
+    record pours its sulfuric acid over (within the hand's tenth), and the extra acid and water keep alum in the liquor:
+    a yield of 81 %. Stage 341's floor (75 %) holds the case since; this stage's own (70 %) was dropped at the merge.
+
+## 0.374.3 (2026-12-09, Stage 347; what a frame traces again)
+
+- `docs/TDD_347_GPU_FIXED_WORK.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Where the GPU's time goes in the experiments whose
+  frames are most over 8.33 ms, and four things a frame traced again that were not what moved in the picture. Every
+  digest, record and session as it was; the study's pictures the same bits but at the last mark of two plays (below).
+  - **A heap drawn to a 1,024th of a pixel**, as what lies in a vessel is drawn to a grain: seed's crystal grew by a
+    hair at every step of the lab and traced again every pixel through its rows (seed's census: 41 % of frames over
+    to 16 %).
+  - **Each body found in the scene before by its id and its place among those sharing it**: a thermometer's parts
+    share its id, and each took the first's content tag as its own before (every pixel through it traced again).
+  - **A change of what a clear vessel's reflection may meet is on that body's rows** (a beam's rows are its
+    reflections' since Stage 133), not on every row: a thermometer standing in a beaker of water, 33 % of the pixels
+    read traced again a step to 14 %. `nested` and `tubes` moved at their last mark, none visibly, nearer the picture
+    with no beam kept than before.
+  - **A syringe's plunger drawn where its scale reads to a 64th of a pixel's move**: riding its warming gas, it
+    changed its shape's tag in a third of charles' waiting frames (3 % now). With the reflection's rows, charles'
+    census turn about: its frames 0.5 to 0.7 ms shorter, 52 to 53 % over from 57 to 58; thermometer's no shorter
+    (its waiting is in its corrections: the next question, TDD §6).
+  - **`chem_tool study retrace --experiment ID`**: why the census play's pixels are traced again, mark by mark, on the
+    CPU; `chem_tool study pass --unkept`: a play with no beam kept.
+  - Proposed, not built (the user's call): the beams traced again a frame held to a budget; a solution's colour rows
+    drawn to a grain (fizz).
+
 ## 0.374.2 (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
 
 - `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.
