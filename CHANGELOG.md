@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 340; a hand's miss follows what the hand did)
+## 0.360.1 (2026-12-09, Stage 340; a hand's miss follows what the hand did)
 
 - `docs/TDD_340_HAND_DRAWS.md` (GAME_SPEC §13.1, Readings). A behaviour change: every amount poured, tipped or moved
   by hand is drawn anew once.
@@ -11,6 +11,7 @@
     once it is not nought).
   - The records made again with the user's approval: 32 golden records; the pace floors of alum's parts and of
     calorimeter (100x's cap: 48 → 55 steps); six experiments' shares (Stage 332). Sessions unchanged.
+
 ## 0.360.0 (2026-12-09, Stage 360; the knobs' areas)
 
 - `docs/TDD_360_KNOB_AREAS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-4, R-KNOB-4). Knobs set over an area of the
