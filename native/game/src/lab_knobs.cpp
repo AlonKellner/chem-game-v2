@@ -84,7 +84,7 @@ auto Lab::Impl::retable(chem::IdealParts ideal, bool warn) -> void {
 		if (most > MOVED_K) {
 			note(Notice::Warning, x.id,
 				x.id + text_of(": the model's change moved its temperature from %.2f C by %+.3g K.", was - 273.15, now - was) +
-					" Its energy is held, and a sealed vessel's volumes are part of it, so the new model reads it as another temperature. Switch the knob back to undo it");
+					" Its energy is held, and the new model reads that energy as another temperature (a sealed vessel's volumes, a solution's heat of dilution). Switch the knob back to undo it");
 		}
 	}
 }

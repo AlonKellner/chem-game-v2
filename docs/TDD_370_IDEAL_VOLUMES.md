@@ -65,8 +65,13 @@ open cell they enter nothing, to the bit.
     -0.00795 K. Its energy is held, and a sealed vessel's volumes are part of it, so the new model reads it as another
     temperature. Switch the knob back to undo it".
   - A load and an open are never warned of: what was made under a model is read by it.
-- The check is general. Any model knob that moves a temperature is warned of; S1-S3 move none (tested).
-- The catalogue's `when` for V1 is "warns", a new word in the schema: any time, with a warning naming each
+- The check is general: any model knob that moves a temperature is warned of.
+  - Since Stage 341 a solution's heat of dilution is in its energy, so S1 moves a solution's temperature too.
+    2.5 mol/kg of potassium chloride in an open beaker at 25 C reads 0.63 K colder under S1, and is warned of.
+  - Over pure water, S1 moves the temperature by under a microkelvin (water's own ions), so it warns of nothing.
+  - S2 and S3 carry no enthalpy of their own: NRTL's tau and Born's dielectric constant are held at every
+    temperature.
+- The catalogue's `when` for V1 and S1 is "warns", a new word in the schema: any time, with a warning naming each
   vessel whose temperature it moves.
 - **How large.** A flask of 100 g of water sealed at 20 C and heated to 94.7 C (209 kPa) moves by −0.0079 K under V1.
   A liquid-full sealed vessel's pressure is MPa, so it moves more, a few hundredths of a kelvin.
@@ -96,6 +101,7 @@ facts of its making. They read the opened tables, whatever the bench's model.
   - The catalogue and the presets, and V2 absent from them.
   - The sealed flask: S1's switch warns of nothing. V1's switch moves the flask, by −0.0079 K, and warns of it, while
     the open beaker stays unmoved to the bit. Switched back, the flask is as it was. The lab runs on, conserving.
+  - The brine: S1 off moves an open beaker of 2.5 mol/kg potassium chloride by −0.63 K, warned of; back, as it was.
   - The thermometer with V1 off: 26.3 C in ice water and 23.0 C in hot water. On, it reads 1.3 C and 58.5 C.
   - The capillaries with V3 off: 0.00002 mm of rise, where Jurin's heights are 15, 30 and 59 mm.
 

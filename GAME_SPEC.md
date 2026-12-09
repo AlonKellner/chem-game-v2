@@ -7143,8 +7143,9 @@ lets no water out, a pump with no losses, glass that never bursts.
   answer by the model's (`Lab::model_tables`). The preset "ideal solution" holds the three, and "textbook ideal" holds
   them too.
 
-  (Stage 370) A switch of V1 (its `when` "warns") is never refused: in an open vessel it moves nothing, but a sealed
-  or pressed vessel's energy holds its volumes' terms, so the new model reads its held energy as another
+  (Stage 370) A switch of V1 or S1 (their `when` "warns") is never refused. V1 moves nothing in an open vessel, but a
+  sealed or pressed vessel's energy holds its volumes' terms; S1 moves a solution's temperature by its heat of dilution
+  (since Stage 341, in its energy: 2.5 mol/kg of potassium chloride at 25 C reads 0.63 K colder ideal). In each, so the new model reads its held energy as another
   temperature. The switch is taken, and for each item whose temperature it moved (by over a microkelvin) the lab notes
   a Warning naming it and the shift ("flask: the model's change moved its temperature from 94.70 C by -0.00795 K. ...
   Switch the knob back to undo it"): the person decides whether to take the model's break with their vessel. Switched

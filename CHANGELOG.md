@@ -7,9 +7,9 @@
   - `volume.expansion` (V1): every liquid at its 25 C volume, mercury included (no exception, the user's choice): a
     mercury thermometer's thread stands at its 25 C mark;
   - `surface.capillarity` (V3): no pull at a liquid's end along glass: no capillary rise, a flat meniscus.
-- **A switch is warned of, never refused** (the user's rule): V1 switched while a vessel is sealed moves its
-  temperature (its energy held, its volumes part of it); the lab takes the switch and notes a Warning naming the
-  vessel and the shift; switched back, it is as it was.
+- **A switch is warned of, never refused** (the user's rule): V1 switched while a vessel is sealed, or S1 over a
+  solution (its heat of dilution, since Stage 341), moves its temperature, its energy held. The lab takes the switch
+  and notes a Warning naming the vessel and the shift; switched back, it is as it was.
 - **A preset "ideal volumes"**, and the textbook's holds them. A thermometer's fill and marks are the opened tables'.
 - **V2 (incompressible liquids) is left** for a later stage: off, a tube's liquid-full slug has no pressure, and the
   lab fails (found by the shares' run: five experiments with tubes). The core's variant has it, tested.

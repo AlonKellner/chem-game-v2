@@ -703,9 +703,9 @@ struct Lab::Impl {
 	static chem::IdealParts ideal_parts(const std::function<bool(const char *)> &off);
 	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the tables run on made those of `parts`, the world and the simulation
 	// taken to them between steps where they change (chem::Simulation::retable). (Stage 370) `warn`: a person's switch,
-	// a Warning noted for each item whose temperature it moved (a sealed or pressed vessel's: its energy held, the new
-	// model reads it as another temperature); the switch is theirs to take or to undo (none at a load or an open: what
-	// was made under the model is read by it)
+	// a Warning noted for each item whose temperature it moved (its energy held, the new model reads it as another
+	// temperature: a sealed vessel's volumes, since Stage 341 a solution's heat of dilution); the switch is theirs to
+	// take or to undo (none at a load or an open: what was made under the model is read by it)
 	void retable(chem::IdealParts ideal, bool warn = false);
 	void retable(bool warn = false) { retable(model_parts(), warn); }
 	// takes what it is opened on; false, with the reason: no species table, or a reaction of another

@@ -89,7 +89,7 @@ TEST_CASE("ideal volumes: V1 and V3 are the model's, the group \"model\", in a p
 	CHECK(lab::knobs::find("volume.compressibility") == nullptr);
 }
 
-TEST_CASE("ideal volumes: V1 switched while a heated flask is sealed is taken, never refused: the flask's temperature moves (its energy held) and a warning names it and the shift; an open beaker's stays to the bit, unwarned; switched back, the flask is at its temperature again; S1's switch warns of nothing (Stage 370)") {
+TEST_CASE("ideal volumes: V1 switched while a heated flask is sealed is taken, never refused: the flask's temperature moves (its energy held) and a warning names it and the shift; an open beaker's stays to the bit, unwarned; switched back, the flask is at its temperature again; S1's switch over pure water moves it under a microkelvin and warns of nothing (Stage 370)") {
 	auto l = open(BENCH);
 	ok(*l, R"({"do": "attach", "item": "stopper", "to": "flask"})");
 	REQUIRE(item(*l, "flask").sealed);
@@ -105,7 +105,7 @@ TEST_CASE("ideal volumes: V1 switched while a heated flask is sealed is taken, n
 	const int before = warnings(*l, "flask");
 	knob(*l, "activity.electrolyte", false); // (S1: what a state means but its temperature)
 	CHECK(warnings(*l, "flask") == before);
-	CHECK(item(*l, "flask").celsius == flask.celsius);
+	CHECK(std::fabs(item(*l, "flask").celsius - flask.celsius) < 1e-6); // (water's own ions' excess: under the warning's microkelvin)
 	knob(*l, "activity.electrolyte", true);
 
 	knob(*l, "volume.expansion", false);
@@ -180,3 +180,20 @@ TEST_CASE("ideal volumes: V3 off, three capillaries standing in a beaker of wate
 	CHECK_FALSE(off->failed());
 }
 
+
+TEST_CASE("ideal volumes: since Stage 341 S1 off moves an open beaker of potassium chloride solution's temperature (its heat of dilution, none in the ideal model): taken, never refused, and warned of; back, as it was (Stage 370)") {
+	auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 25, "air_mol": 1000}, "items": [
+		{"id": "brine", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [4, 7], "celsius": 25,
+			"contents": {"water": {"g": 100}, "potassium_chloride_aq": {"mol": 0.25}}}]})");
+	wait(*l, 2.0);
+	const double was = item(*l, "brine").celsius;
+	knob(*l, "activity.electrolyte", false);
+	const double now = item(*l, "brine").celsius;
+	MESSAGE("2.5 mol/kg of KCl: " << was << " C real, " << now << " C ideal; " << l->view().notices.back().says);
+	CHECK(warnings(*l, "brine") == 1);
+	CHECK(now != was);
+	knob(*l, "activity.electrolyte", true);
+	CHECK(item(*l, "brine").celsius == doctest::Approx(was).epsilon(1e-12));
+	CHECK(lab::knobs::find("activity.electrolyte")->when == "warns");
+	CHECK_FALSE(l->failed());
+}
