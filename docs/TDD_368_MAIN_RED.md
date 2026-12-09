@@ -102,7 +102,7 @@ was already red for the code's sake, so the runner's share is 0.0 h.
 |---|---|---|
 | 368.1 | `red_spans`, `main_runs`, `infra_failure`; `judged_of`, `infra_of` (GitHub, kept); RED in `kpi`, `said`, `--json`, `--record`, `--trend` | built |
 | 368.2 | The baseline measured (§3); no history written | built |
-| 368.3 | The user's sign-off | |
+| 368.3 | The user's sign-off ("Approved": 365-368 signed off together, 2026-12-09) | done |
 
 ## 5. Tests
 
