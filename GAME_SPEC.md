@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.337.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.337.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4101,8 +4101,9 @@ draws the same flame at the same moment:
   phase is its share of the way between the light's two rises through its mean around it, so each cycle runs 0 to 1
   however long it is. Each rung keeps its first three harmonics over its mean (`Rung::wave`: each one's cosine and
   sine grids, projected as the mean is). Phase nought is where the light rises, so every rung's puff leaves at the
-  same phase and the harmonics morph between rungs as the mean does. A rung whose harmonics hold less than
-  `cycle_least` of its fluctuation is no cycle and stands still (the spirit burner's: TDD 313, Open). Wide open,
+  same phase and the harmonics morph between rungs as the mean does. (Stage 336) A rung whose fluctuation's
+  frequency is within `cycle_near` of its bore's puffs, its harmonics what of it repeats; farther, it is the solver's
+  noise and stands still (the spirit burner's at a third of its rate). Wide open,
   where the Bunsen's inner cone stands stiff, there is no cycle, and the cycle fades out between the rungs.
 - **Its time**: φ = f t, t the pass's phase (the lab's simulated seconds, wrapped at 64 s), f the burner's bore's
   frequency (Cetegen and Ahmed, to a 64th of a hertz: a whole number of cycles in 64 s, so its wrap is no step). One
@@ -4125,6 +4126,30 @@ draws the same flame at the same moment:
 - **The flat tier** draws each channel's outline at the frame's phase, its level the mean's.
 - **The Godot host**: the push constant is at its 128 bytes, so its word for whether the phase moved is now a
   float (`phase_step`): −1 if it did not, otherwise the span. The C API gains `cg_optics.phase_span`.
+
+**Under a floor** (Stage 320; `docs/TDD_320_FLAME_FLOOR.md`; `docs/DATA_SOURCES.md`, "A flame under a floor (Stage
+320)"). A flame that meets what stands over it spreads along its bottom, as a Bunsen's flame spreads under a gauze:
+- **Solved ahead** (`chem_flamegen`): each Bunsen rung is solved again with a cold wall across its top at `floors`
+  shares of its free box's height. At the wall: no flow through it, no slip along it, no flux of pressure or of its
+  scalars; the expansion's sponge at the side, where the gas leaves; a domain `floor_across` bore radii wide. No
+  flame lives within half the quenching distance of the wall (`quench_mm`): the mantle's, the soot's and the inner
+  cone's light fade to nothing across it, the hot gas does not. The spirit burner's flame is short of any floor the
+  bench puts over it, so its ladder has none.
+- **Read at the gap** (`flame_field::at(kind, param, gap)`): at a share of its free box's height of 1 or more, the
+  free field as it is; under it, between the free field and each floor's, bilinear in the parameter and the share;
+  under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
+  flame (R-LIQ-8).
+- **The floor** (`Ui::Impl::flame_gap_m`): the lowest bottom of what stands on the bench over its free flame (a beaker
+  on its gauze, a crucible), the rule `flame_open` already cut its box by; to a 20th of a millimetre. The field is made
+  again only where the parameter or the gap moved.
+- No column is under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is clamped where the
+  grid is written.
+
+**A laboratory burner's gas** (Stage 336; `docs/TDD_336_BUNSEN_GAS.md`; `docs/DATA_SOURCES.md`, "A Bunsen's gas (Stage
+336)"). The Bunsen's flame is solved at a laboratory burner's rating, 105 L/h of methane through a 13 mm bore (Stage
+313's: 600 mL/min through 10 mm). Its flame is two to three times taller: wide open, an inner cone some 5 cm high in a
+mantle some 15 cm high; its tip at a tripod's gauze, as a laboratory sets it. Its heat in the lab is as it was (some 475
+W into a cold vessel, 0.45 of the burner's 1.05 kW): only the flame drawn changes.
 
 ### 12.6 Discharge lamps (Stage 85)
 
@@ -6176,6 +6201,36 @@ record (`verify --times-check`, `verify_golden.ID`: the same minutes, or within 
 reading within its resolution; beyond fails). The list shows "about N min at a person's pace" on its row and the
 trust page says it after the summary. It is a floor: a person who knows what to do, no answer typed, nothing undone.
 
+**Each reason's share** (Stage 332, `docs/TDD_332_SHARES.md`; the roadmap's T-KNOB-4, R-KNOB-5; the user, 2026-12-08:
+Shapley shares, every experiment, recorded ahead). How far an experiment's result is off, and why, measured by playing
+it with the knobs (§13.19) off in every combination:
+
+- **What is measured**: each of its report's items that is a number (a unit, not a choice) and reads the real lab
+  alone (no `ideal.`): where it has an answer, the student's error, the answer less the truth; where it has none, the
+  truth's value. Each is read off the strict run's report line (its golden record's last line, §13.7 Verified by
+  playing). `f(S)` is that value with the knobs of S off, the bench's own `knobs` beside them.
+- **Against what**: the `textbook` preset (§13.19), or a pair's own knobs where the bench is a pair (§13.20): those
+  are its reasons. The **gap** is `f(∅) - f(P)` for P its reasons, and **the method's own** is `f(P)`: what no knob
+  takes away (the formula's own approximations, its constants, the instruments' resolution, a student's waits).
+- **A subject is no reason**: a knob off alone with which the tutorial no longer plays to its end (supercooling with
+  nucleation off: freezing_point) is the experiment's subject. It stays on and is named.
+- **Each reason's share is its Shapley value**: its effect averaged over every order the reasons are turned off in,
+  so the shares add up to the gap whatever the order, and what two reasons do together is split between them. A
+  reason whose run alone moves no item by a hundredth of its tolerance is untouched and has no share; an item is shown
+  where something moves it that much, or its error is that large (a weighing by difference is its truth to the last
+  digits). Where more reasons remain than the
+  experiment's budget plays (2^n strict runs, at most 64, within some twenty minutes of a runner's CPU), the
+  smallest by their effect alone are one player, "the rest"; where even each reason's run alone is beyond the budget,
+  the players are the catalogue's groups (heat, kinetics, mixing, mechanics). A run that does not play to its end
+  leaves the experiment unmeasured, with why.
+- **Recorded ahead** in `data/shares.json` (`chem-shares/1`; `chem_tool shares [ID...] --record FILE`, `make
+  shares-record` on the runners), held by ctest `shares_drift`: each experiment's `f(∅)` within a tenth of its gap
+  (or a hundredth of its tolerance, the larger) of its golden record's report line, and D34. A golden record moved beyond
+  that wants the experiment's shares measured again (`make shares-record ID=...`).
+- **Shown** on the trust page, under "Where it differs from the textbook, as reality does": each item's table, its
+  real value, each reason's share (in its unit and of the gap) and the method's own; and in the lab report's
+  Discussion, the same tables for the experiment the session plays (§13.9).
+
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
 
@@ -6963,6 +7018,8 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
     H10 (§13.19, §6) lets the ideal flame give the flask its gases' heat.
   - The experiments: `combustion_ideal`, `freezing_ideal`, `thermometer_ideal` (§13.7's list), each a pair from the
     start, side by side, its tutorial played by keys alone as any (D30); the experiments they pair are as they were.
+- **Each reason's share** (Stage 332): how much of the gap between the real lab and the ideal one each knob makes,
+  measured ahead for every experiment (§13.7 Each reason's share; D34).
 
 ## 14. C API and hosts
 
@@ -7198,6 +7255,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
 | D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |
 | D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
+| D34 | (Stage 332) Each reason's share adds up (§13.7 Each reason's share): for each measured item of each experiment of `data/shares.json`, its shares and the method's own add to its real value (`f(∅)`, to a millionth of its largest term); each knob of its reasons is named once, a player's, a group's, a subject or untouched, and is a knob of the catalogue; each experiment has a player for each share (`lab::shares::check_D34`; ctest `shares_drift`; its self-test a share changed, and a knob named twice) | exact | 332 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -7358,6 +7416,12 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
     view at rest where a screen fills the room's part starts every pixel's history again (its subpixels'
     stripes have moved under them): 250 ms on the GPU, the frames after 8 ms; elsewhere 40 to 60 ms
     (Open: `docs/TDD_42_VIEWER.md`).
+- **Stage 311** (`make census`, Apple M3 Pro, 1920×1080; `docs/TDD_311_CENSUS.md`): every experiment with a tutorial
+  opened from the menu and played by a person (a play's `person` step, chem-play/1: the open tutorial played by
+  `verify`'s pupil at a person's pace on the play's own frames, each frame "acting" or "waiting"), up to 120 s, the
+  governor on. Of 785,302 frames 34 % are over 8.33 ms and 27 % past the governor's 9.17; 21 of 74 experiments keep
+  90 % of their frames within it. The scene composed is 3.1 ms of a frame (4 to 12 in eight experiments, where the
+  CPU's part alone is over); elsewhere the frames over are the GPU's, work the rays' budget does not reach.
 ## 20. Declared simplifications of the demo
 
 (Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)
@@ -7438,7 +7502,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
-| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths); a Bunsen puffs at its bore's frequency, but a spirit burner's flame stands still (its solved fluctuation is noise, not a cycle), and where soot and mantle mix as it puffs their hue is off by a few units; a flame that meets a vessel's floor passes through it, unspread |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

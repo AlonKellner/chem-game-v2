@@ -52,10 +52,13 @@ def snapshot(project):
 	project = os.path.abspath(project)
 	name = f"{os.path.basename(ROOT)}-{os.getpid()}-{int(time.time() * 1000) % 10**9}"
 	dest = os.path.join(base_dir(), name)
-	if sys.platform == "darwin" and subprocess.run(["cp", "-cR", project, dest], capture_output=True).returncode == 0:
-		return dest
-	shutil.rmtree(dest, ignore_errors=True)
-	shutil.copytree(project, dest, symlinks=True)
+	# (Stage 311) the system's cp: a GNU cp first on the PATH has no -c, and every snapshot was then a full copy
+	if not (sys.platform == "darwin" and subprocess.run(["/bin/cp", "-cR", project, dest], capture_output=True).returncode == 0):
+		shutil.rmtree(dest, ignore_errors=True)
+		shutil.copytree(project, dest, symlinks=True)
+	# (Stage 311) dated now: a clone keeps the project's own date (APFS's clonefile), and a project not changed for a
+	# day was then pruned as stale by any other run while this one played from it
+	os.utime(dest, None)
 	return dest
 
 
@@ -109,6 +112,11 @@ def self_test():
 			os.utime(old, (time.time() - 2 * STALE_S, time.time() - 2 * STALE_S))
 			prune()
 			assert not os.path.exists(old) and os.path.exists(new)
+			# (Stage 311) a project untouched for days: its fresh snapshot is not pruned as stale while it plays
+			os.utime(project, (time.time() - 2 * STALE_S, time.time() - 2 * STALE_S))
+			snap = snapshot(project)
+			prune()
+			assert os.path.exists(snap), "a fresh snapshot of an old project pruned"
 		finally:
 			base_dir = saved
 	print("gpu_snapshot: self-test ok")
