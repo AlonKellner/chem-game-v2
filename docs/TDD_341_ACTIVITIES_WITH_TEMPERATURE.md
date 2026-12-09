@@ -264,6 +264,13 @@ steps, as its colder bath melts more ice, the worst sample 80.6 → 53.0 lab sec
 The yields' floors in `test_alum_lab.cpp` are held to the approved model's: alum's crystals 77 % of the foil's (80 %
 before), and ammine's 74.8 % (75 %). Alum in water alone still saturates within 0.06 of Seidell's at every 10 °C.
 
+**With Stage 342 merged** (signed off with 341 and landed first, both on 2026-12-09): alum's and ammine's golden
+records moved beyond both stages' own records on the merged build. Each stage moved exactly these experiments with
+the user's approval, so they were made again as the two moves together. Their reports are 341's alone: alum
+6.990 g and 79.52 %, ammine 1.854 g and 75.36 % (75.37 % with 341 alone). Only the readings on the way move. quota,
+yield, iodide_electrolysis, electroplating, crystal_violet, carbonate_curve and battery moved within their resolution
+(`make remake`). Ammine's and quota's shares were measured again on the merged records.
+
 Also made again: the settled corpus (`native/tests/data/corpus/settled.jsonl`, 1543 states, played with the new
 model), the pace floors (`data/pace.json`), the person's times (`data/times.json`), and the shares
 (`data/shares.json`) of the experiments whose golden records moved past a tenth of their gap.
