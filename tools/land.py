@@ -888,7 +888,8 @@ def land(args):
         if git("remote", check=False).stdout.strip():
             git("push", "-q", "origin", b, check=False)
         since = int(time.time())
-        place = train.enqueue(b, tip, trees.get(b, ROOT))
+        pr = os.environ.get("LAND_PRIORITY", "").strip()  # (Stage 371) make land PRIORITY=n: the user's say
+        place = train.enqueue(b, tip, trees.get(b, ROOT), int(pr) if re.fullmatch(r"-?\d+", pr) else None)
         print(f"land: {b} at {tip[:9]} queued, {place} in the queue (tools/train.py queue); the conductor "
               + ("starts" if train.start_conductor() else "runs already") + f" (its log: {cache_dir()}/train.log)")
         if os.environ.get("LAND_WAIT", "1") == "0":

@@ -144,11 +144,18 @@ repository.
   `LAND_CI=shadow`: Stage 192's (CI beside, the local tier decides); `LAND_CI=0`: the local fast tier alone, nothing
   pushed (GitHub down; the user's call). Run `make pre-land` and `make land` in the background: each may wait half an
   hour.
+- (Stage 371) **Priorities, the user's say** (2026-12-09: "some PRs are more important than other and should go
+  first on the train queue"): `make land PRIORITY=n` queues a branch at priority n (0 where none; queued again, it
+  keeps its priority unless it gives one), `make land-priority B=stage-N P=n` sets a queued one's. The conductor takes
+  the highest priority queued alone, in the queue's order, as a train of their own, and the same for the train it
+  stacks while one is gated; the rest wait for the train after. A train under way is never changed. Stages that make
+  every other's land faster or main green again go first (priority 1); the user decides the rest.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
   time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
   branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
   the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
-  conductor takes every branch in the queue at once: on main's tip, in a scratch worktree (`.claude/worktrees/train`),
+  conductor takes every branch in the queue at once (Stage 371: those of the highest priority queued alone, below):
+  on main's tip, in a scratch worktree (`.claude/worktrees/train`),
   each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
   that conflicts with main or with one before it is left out with its reason and hint. (Stage 277) Where its merge
   marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
