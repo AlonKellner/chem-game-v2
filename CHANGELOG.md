@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 350; puddles evaporate)
+
+- **A puddle evaporates into the room's air**, and the room's vapour condenses onto it, at a sessile drop's rate:
+  diffusion through still air, Hu and Larson 2002's law (`ṅ = π R D Δc (0.27 θ² + 1.30)`, `data/surface.json`), for
+  each liquid with a vapour and each gas dissolved in it (GAME_SPEC §11 A puddle evaporates;
+  `docs/TDD_350_PUDDLES_DRY.md`). A water puddle 8 mL and 4 cm round at 25 °C and 38 % loses 0.21 g an hour, within
+  1 % of the law; ethanol leaves a mixture first; a salt puddle in saturated air gains water; a 2 mL acetone spill is
+  gone within the hour in dry air, and in damp air takes up the room's water as it goes. Still air is a
+  simplification (§20, `puddle_still_air`): a real room's draughts are faster.
+- What a puddle sends or takes moves as each step begins, as gas, through an edge of its own to the room's air.
+- **Fixed (Stage 265): a puddle's heat to the plate never followed its size.** The conductance was set after the
+  merges' moves, where the world refuses a change of an edge until the step closes; a puddle kept its first drops'
+  (an 8 mL puddle had 0.022 W/K, not 0.51). Now set as a step closes and as one begins.
+- On screen, a drying puddle shrinks a little each frame and leaves through nothing (a person-paced test at 600 times).
+- The pressure session re-made: nine readings moved within their resolution, the most by 0.000337 of one.
+
 ## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
 
 - **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance

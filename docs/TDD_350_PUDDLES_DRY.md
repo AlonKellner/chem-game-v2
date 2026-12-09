@@ -106,17 +106,32 @@ at all is free, as before.
 
 ## 3. Records
 
-To be judged: pressure (a bottle's burst into a puddle) and dumas (a bath's drops on the floor) hold puddles. Their
-water now leaves the floor for the room's air over the run.
+- **pressure** (a bottle's burst into a puddle): its digest moved at command 17, the wait after the burst, as the
+  puddle's water now leaves for the room's air. Every reading within its instrument's resolution of the record's: nine
+  moved, the most by 0.000337 of one (the flask's conductivity, 0.797885 to 0.797887 µS/cm). Re-made (`make sessions`).
+- Every other session, digest for digest as it was. The experiments' golden records: checked on the runners
+  (`make remote-check AREA=all`, its long tier `verify_golden.*`).
 
 ## Open
+
+- **The lab catches the clock up as a fast speed begins.** Pressed to 600 times just after a hand's pour, the lab's
+  steps are still a hand's, and in the sixth frame it takes the span it fell behind by at once: the drying puddle's
+  drawing shrinks 4 px of 156 in that frame, against under 0.75 px in every frame after. Every body on the bench takes
+  that step; it is the governor's, not the puddle's (the screen test judges the puddle from its thirtieth frame).
+- **Stage 265's merges still move matter after the step.** Two puddles that touch are poured into one by
+  `follow_puddles`, after the step; until the next step closes, the world refuses any change of an edge, so the
+  merge's own edge stays open (one more edge a merge) and a command in between that takes an edge off is refused. A
+  merge is rare (once a spill), but the same fix as this stage's moves would suit it: as the next step begins.
+- **On a long step a puddle reads near the plate.** Its share of the heat is held to 0.1 K a step, so after a long
+  step it reads within that of the plate, though its rate is taken at the plate's balance (an 8 mL water puddle in dry
+  air: 19.84 °C read, 19.66 °C the balance). An instrument held in a puddle would read the difference.
 
 ## What was done
 
 | Phase | Work | State |
 |---|---|---|
 | 350.1 | Spec (GAME_SPEC §11), this TDD; the source read (Hu and Larson 2002, Figure 9's conditions) | Done |
-| 350.2 | The law in `lab/surface.hpp` (`sessile_rate`), its coefficients in `data/surface.json`, sources, DATA_SOURCES row; its gate test at the source's conditions | |
-| 350.3 | The lab: each puddle's volatile species to and from the room's air each step; a residue kept; tests (conservation, a puddle dries, ethanol first, cooling, condensation onto salt water) | |
-| 350.4 | The screen: a puddle shrinking smoothly as it dries (a person-paced test at a fast clock) | |
-| 350.5 | §20's simplification; records judged; CHANGELOG, ARCHITECTURE; the commit gate; the user's look | |
+| 350.2 | The law in `lab/surface.hpp` (`sessile_rate`, `cap_angle`), its coefficients in `data/surface.json`, sources, DATA_SOURCES row; its gate tests at the source's conditions (`test_surface.cpp`: against Popov's exact solution, 2.3 % at most; Figure 9's drop) | Done |
+| 350.3 | The lab: each puddle's liquids and dissolved gases to and from the room's air as each step begins, through its own edge; the plate's balance on a long step; a puddle's conductance that follows its size; tests (the rate within 1 % of the law, acetone gone in dry air and taking up the room's water in damp, ethanol first, condensation onto salt water, a puddle in dry air under the room; Stage 265's tests, a burst bottle's boiling puddle) | Done |
+| 350.4 | The screen: a drying acetone puddle at 600 times, frame by frame at a person's pace: never growing, under 0.5 % of it a frame, leaving through nothing (`test_puddles.cpp`) | Done |
+| 350.5 | §20's simplification (`puddle_still_air`); the pressure session re-made within resolution; CHANGELOG, ARCHITECTURE; the commit gate; the user's look | |

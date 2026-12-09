@@ -501,6 +501,42 @@ TEST_CASE("puddles: an acetone puddle, thin as it spreads, evaporates under the 
 	}
 }
 
+TEST_CASE("puddles: at a person's pace, the clock at 600 times, a drying acetone puddle is drawn shrinking a little each frame, never growing, until it leaves through nothing (Stage 350)") {
+	auto ui = room_of(20.0, 0.0, "{\"acetone\": {\"g\": " + std::to_string(0.790 * (brim_ml(0.0237, 790.0) + 3.0)) + "}}");
+	puddle_made(*ui);
+	must(*ui, R"({"do": "pour", "from": "a", "to": "bottle", "ml": 5})"); // (off its brim: see the test before)
+	must(*ui, R"({"do": "wait", "seconds": 30})");
+	ui->whole_view();
+	ui->frame(1.0 / 60.0);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("speed:600", x, y)); // pressed, as a person does
+	ui->pointer(x, y, true);
+	ui->pointer(x, y, false);
+	float was = box(ui->optics(), "floor~0").w, first = was, most_step = 0.0f, last = was;
+	REQUIRE(was > 0.0f);
+	int frame = 0, grew = 0;
+	for (; frame < 60 * 60 && !ui->lab().view().puddles.empty(); ++frame) {
+		ui->frame(1.0 / 60.0);
+		const Box p = box(ui->optics(), "floor~0");
+		if (p.body < 0) {
+			break;
+		}
+		grew += p.w > was + 1e-3f ? 1 : 0;
+		// (from its thirtieth frame: the lab catches the clock up as 600 times begins, a step of the whole bench's, 4 px
+		// of this puddle at its sixth frame; docs/TDD_350_PUDDLES_DRY.md, Open)
+		most_step = frame >= 30 ? std::max(most_step, was - p.w) : most_step;
+		last = p.w;
+		was = p.w;
+	}
+	MESSAGE("drawn " << first << " px wide, gone after " << frame << " frames (" << ui->lab().ticks() / chem::TICKS_PER_SECOND << " s of the lab); its most a frame " << most_step << " px, the last drawn " << last << " px");
+	CHECK(ui->lab().view().puddles.empty());
+	CHECK(grew == 0);
+	CHECK(frame > 120); // (over two seconds of frames: seen going)
+	CHECK(most_step < 0.01f * first); // (no frame takes a hundredth of it at once)
+	CHECK(last < 0.05f * first); // (it leaves small: through nothing, not at once)
+	CHECK_FALSE(ui->lab().failed());
+}
+
 TEST_CASE("puddles: from a puddle of water and ethanol the ethanol leaves first, each liquid by its own vapour's pressure over the mixture and its own diffusivity (Stage 350)") {
 	// (half and half by volume: about 0.93 g/mL, its tension about 0.03 N/m)
 	const double ml = brim_ml(0.030, 930.0) + 8.0;

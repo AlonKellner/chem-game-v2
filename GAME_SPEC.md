@@ -2716,8 +2716,8 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   design number), and its evaporation to the room's air.
 - **A puddle evaporates** (Stage 350; `docs/TDD_350_PUDDLES_DRY.md`; the user's choice, 2026-12-09). A puddle
   has no air of its own: what leaves it goes to the room's air at a sessile drop's rate, diffusion through still air
-  (Hu and Larson 2002, J. Phys. Chem. B 106, 1334, their eq. 19). For each species of its liquid with a vapour (a
-  fast change of phase in the table, liquid to gas, one to one):
+  (Hu and Larson 2002, J. Phys. Chem. B 106, 1334, their eq. 19). For each species of its liquid with a vapour, and
+  each gas dissolved in it (a fast change of phase in the table, liquid or dissolved to gas, one to one):
   `ṅ = π R D (c_s − c_∞) (0.27 θ² + 1.30)` mol/s. Here:
   - R is the puddle's radius;
   - θ is the angle of the cap with the puddle's radius and thickness, `2 atan(h/R)`: a drop's own angle while it is
@@ -2728,11 +2728,13 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   - c_∞ is the vapour's concentration in the room's air.
 
   Water evaporates from a puddle into air under 100 % humidity; it condenses onto one colder than the air's dew point,
-  or onto salt water whose activity is under the air's humidity, by the same law (c_s under c_∞). Each step moves the
-  rate at the step's start times its span (Stage 213), in whole quanta, no more than the puddle holds, by one
-  `transfer` through an edge made for it a moment. What leaves carries its vapour's enthalpy at the puddle's
-  temperature (the puddle cools by the heat of evaporation); what comes carries the air's. A puddle left with no
-  liquid keeps what was dissolved in it (a residue, its cell kept); one with nothing at all is free. Water at 25 °C
+  or onto salt water whose activity is under the air's humidity, by the same law (c_s under c_∞). As each step
+  begins, the rate at its start times its length (Stage 213), in whole quanta, no more than is there, moves as gas
+  alone through the puddle's own edge to the room's air: going, made gas in the puddle by its change of phase;
+  coming, made liquid in it by its change run back. The puddle pays the heat of the change of phase, up to a fifth of
+  what a step may change a temperature by; the room's air the rest. The plate under it holds it where what it conducts
+  in pays that heat, and a step longer than the puddle's own time takes its rate at the mean of its way there. A
+  puddle left with no liquid keeps its solids (a residue, its cell kept); one with nothing at all is free. Water at 25 °C
   in a room at 45 %: a 10 mL puddle (8.7 cm across at its 1.7 mm) loses about 0.2 mL an hour; a drop of a hundredth of
   a millilitre (a cap 5 mm across) is gone in about an hour. Still air is a simplification (§20): a real room's draughts and the
   puddle's own convection evaporate a centimetres-wide puddle faster.
