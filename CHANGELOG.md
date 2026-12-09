@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 367; a train's points checked once on its tip, not at each stage's merge)
+## 0.367.0 (2026-12-09, Stage 367; a train's points checked once on its tip, not at each stage's merge)
 
 - `docs/TDD_367_TRAIN_POINTS_ONCE.md`. Tooling alone: every digest, record and session as it was.
   - **The train checks its parted experiments' points once, on its tip**: each merge's doubt is collected (git
