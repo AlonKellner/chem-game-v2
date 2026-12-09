@@ -137,6 +137,7 @@ RecordDifference record_compare(std::string_view recorded, std::string_view now)
 }
 
 std::string record_table(const RecordDifference &d, size_t most) {
+	most = SIZE_MAX; // SCRATCH: every moved reading
 	if (!d.comparable) {
 		return "not to be compared: " + d.why + "\n";
 	}
@@ -146,7 +147,7 @@ std::string record_table(const RecordDifference &d, size_t most) {
 	out += row;
 	for (size_t k = 0; k < d.moved.size() && k < most; ++k) {
 		const RecordMoved &m = d.moved[k];
-		std::snprintf(row, sizeof row, "  %-4d %-12.12s %-40.40s %16.9g %16.9g %12.4g\n", m.command, m.what.c_str(), m.name.c_str(), m.recorded, m.now, m.resolutions);
+		std::snprintf(row, sizeof row, "  %-4d %-12.12s %-60.60s %16.9g %16.9g %12.4g\n", m.command, m.what.c_str(), m.name.c_str(), m.recorded, m.now, m.resolutions);
 		out += row;
 	}
 	if (d.moved.size() > most) {
