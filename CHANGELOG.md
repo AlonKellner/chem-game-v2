@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 360; the knobs' areas)
+## 0.360.0 (2026-12-09, Stage 360; the knobs' areas)
 
 - `docs/TDD_360_KNOB_AREAS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-4, R-KNOB-4). Knobs set over an area of the
   bench: a beaker that loses no heat beside one that does, on one bench. Where no area is set the lab is as it was:
@@ -13,6 +13,7 @@
     one over the bench's squares (or a corner, then the other: by the keys too). Each area a faint outline, its label
     and a tint where its outline is hovered, tinted while its knobs are shown; held in a published level, as its
     knobs are.
+
 ## 0.359.1 (2026-12-09, Stage 353; a layered stream's next colour comes down to the surface by its fall)
 
 - **Fixed: a layered pour's next colour jumped down its stream in the frame before it landed** (at 60 frames a second:
