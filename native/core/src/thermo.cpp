@@ -447,6 +447,16 @@ double pressed_ratio(const SpeciesTable &table, const CellState &cell, const Cel
 
 } // namespace
 
+namespace {
+// (Stage 341, GAME_SPEC §10, The excess with temperature) a solution's excess enthalpy at 25 °C, J, and its heat
+// capacity, J/K: L = -R T0^2 Lambda and J = -2 R T0 Lambda - R T0^2 Kappa (nought with no solution)
+struct ExcessHeat {
+	double enthalpy = 0.0, capacity = 0.0;
+};
+ExcessHeat excess_heat(const SpeciesTable &table, const std::vector<int64_t> &amount);
+ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount> amounts);
+} // namespace
+
 MatterSums matter_sums(const SpeciesTable &table, const CellState &cell) {
 	MatterSums out;
 	for (size_t s = 0; s < cell.amount.size(); ++s) {
@@ -462,6 +472,12 @@ MatterSums matter_sums(const SpeciesTable &table, const CellState &cell) {
 		out.formation += mol * def.hf;
 		out.capacity += mol * def.cp;
 	}
+	// (Stage 341) the solution's excess: its enthalpy L + J (T - T0) as the species' own Hf + Cp (T - T0) is
+	const ExcessHeat excess = excess_heat(table, cell.amount);
+	out.excess = excess.enthalpy;
+	out.excess_capacity = excess.capacity;
+	out.formation += excess.enthalpy;
+	out.capacity += excess.capacity;
 	return out;
 }
 
@@ -537,7 +553,8 @@ double enthalpy_at(const SpeciesTable &table, const CellState &cell, double temp
 		}
 		h += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * (def.hf + def.cp * (temperature - T0));
 	}
-	return h;
+	const ExcessHeat excess = excess_heat(table, cell.amount); // (Stage 341: thermal_state's inverse)
+	return h + excess.enthalpy + excess.capacity * (temperature - T0);
 }
 
 Energy enthalpy_carried(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature) {
@@ -546,6 +563,9 @@ Energy enthalpy_carried(const SpeciesTable &table, std::span<const SpeciesAmount
 		const SpeciesDef &def = table.species(a.species);
 		joule += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * (def.hf + def.cp * (temperature - T0));
 	}
+	// (Stage 341) a parcel carries its own excess: a part of a solution in proportion, its share of the whole's
+	const ExcessHeat excess = excess_heat(table, amounts);
+	joule += excess.enthalpy + excess.capacity * (temperature - T0);
 	bool ok = false;
 	return energy_from_joule(joule, ok);
 }
@@ -569,12 +589,16 @@ struct Mix {
 	explicit Mix(size_t n) {
 		std::fill_n(particles.begin(), n, 0.0);
 		std::fill_n(ln_gamma.begin(), n, 0.0);
+		std::fill_n(ln_gamma_slope.begin(), n, 0.0);
+		std::fill_n(ln_gamma_curve.begin(), n, 0.0);
 	}
 	// (Stage 64) the listed particles only: no other is read
 	explicit Mix(const uint8_t *ions, size_t count) {
 		for (size_t k = 0; k < count; ++k) {
 			particles[ions[k]] = 0.0;
 			ln_gamma[ions[k]] = 0.0;
+			ln_gamma_slope[ions[k]] = 0.0;
+			ln_gamma_curve[ions[k]] = 0.0;
 		}
 	}
 	double gas = 0.0;
@@ -586,6 +610,12 @@ struct Mix {
 	double dissolved = 0.0; // the particles' sum
 	std::array<double, MAX_PARTICLES> ln_gamma;
 	double solvent_excess = 0.0; // the excess part of ln a of the solvent
+	// (Stage 341, GAME_SPEC §10) the excess's slope and curve in T at 25 °C, each particle's and the solvent's, and
+	// their sums over the mixture's moles (excess_of): what its heat is, and what warm() takes ln gamma to T by
+	std::array<double, MAX_PARTICLES> ln_gamma_slope, ln_gamma_curve;
+	double solvent_slope = 0.0, solvent_curve = 0.0;
+	double lambda = 0.0, kappa = 0.0; // mol/K, mol/K^2
+	bool layered = false;
 	double pressure_ratio = P_ATMOSPHERE / P_STANDARD; // the cell's pressure over the standard's (Stage 28: a sealed cell's own)
 	double kelvin = T0; // (Stage 341) the liquid's temperature, which the excess is of (GAME_SPEC §10)
 	// (Stage 108) each liquid species it holds (MAX_LIQUIDS at most: what more there are mixes ideally), its quanta, and
@@ -1055,52 +1085,24 @@ struct Subset {
 	size_t pair_count = 0;
 };
 
-// (Stage 341, GAME_SPEC §10) Debye and Hückel's slope A_phi at a temperature: (1/3) (2 pi N_A rho_w)^1/2 (e^2 /
-// (4 pi eps0 eps_r k T))^3/2, of water's density (Kell's) and dielectric constant (Malmberg and Maryott's) at T, taken
-// as a share of its value at 25 °C, so that the data's a_phi, the one every pair was fitted with, is held there.
-// Archer and Wang's (1990) table within 0.3 % at 0 °C and 0.6 % at 100 °C (docs/DATA_SOURCES.md).
-// (Stage 341) a parameter at T: its 25 °C value and its change, as pitzer.dat writes it, on the basis of T's functions
-struct TemperatureBasis {
-	std::array<double, 5> f{};
-	bool reference = true; // at 25 °C: the values as they are, to the bit
-	explicit TemperatureBasis(double kelvin) {
-		if (kelvin == T0 || !(kelvin > 0.0)) {
-			return;
-		}
-		reference = false;
-		f = { 1.0 / kelvin - 1.0 / T0, log(kelvin / T0), kelvin - T0, kelvin * kelvin - T0 * T0, 1.0 / (kelvin * kelvin) - 1.0 / (T0 * T0) };
-	}
-	double at(double value, const Tempered &t) const {
-		if (reference) {
-			return value;
-		}
-		return value + (t[0] * f[0] + t[1] * f[1] + t[2] * f[2] + t[3] * f[3] + t[4] * f[4]);
-	}
-};
+// (Stage 341, GAME_SPEC §10, The excess with temperature) The excess's three layers, each at 25 °C: its value (0), its
+// slope in T (1) and its curve (2). Each term of Pitzer's F is linear in A_phi and the parameters (b and the alphas
+// hold), so a layer is F with A_phi and every parameter replaced by its own slope or curve (A_phi's: Archer and Wang's
+// table; a parameter's: its A1-A5, PHREEQC's pitzer.dat). E-theta alone is not linear in A_phi: its slope and curve
+// by central differences in A_phi.
+constexpr size_t LAYERS = 3;
+constexpr double E_THETA_STEP = 1.0e-3; // (A_phi's share, each way: truncation ~1e-7, rounding ~1e-9 of E-theta's curve)
 
-double debye_physical(const SpeciesTable &table, double kelvin) {
-	constexpr double N_A = 6.02214076e23, CHARGE = 1.602176634e-19, EPS0 = 8.8541878128e-12, BOLTZMANN = 1.380649e-23; // CODATA 2018
-	constexpr double PI = 3.14159265358979323846;
-	const double rho = liquid_density_at(table, 0, kelvin), eps = solvent_dielectric(table, kelvin);
-	if (!(rho > 0.0) || !(eps > 0.0)) {
-		return 0.0;
-	}
-	const double bjerrum = CHARGE * CHARGE / (4.0 * PI * EPS0 * eps * BOLTZMANN * kelvin); // m
-	return std::sqrt(2.0 * PI * N_A * rho) * bjerrum * std::sqrt(bjerrum) / 3.0;
+double layer_of(size_t layer, double value, const Warm &w) {
+	return layer == 0 ? value : w[layer - 1];
 }
 
-double debye_slope(const SpeciesTable &table, double kelvin) {
-	const SolutionDef &model = table.solution();
-	if (kelvin == T0) {
-		return model.a_phi;
-	}
-	const double at = debye_physical(table, kelvin), at25 = debye_physical(table, T0);
-	return at > 0.0 && at25 > 0.0 ? model.a_phi * at / at25 : model.a_phi;
-}
-
-void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double a_phi) {
+// one pass over the layers [first, last) at molalities `scale` times the mixture's, into mix.ln_gamma (layer 0),
+// mix.ln_gamma_slope (1), mix.ln_gamma_curve (2) and the solvent's
+void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_t first, size_t last, double scale) {
 	const size_t n = subset ? subset->ion_count : model.ions.size();
 	const auto ion = [&](size_t k) { return subset ? static_cast<size_t>(subset->ions[k]) : k; };
+	const std::array<double, LAYERS> a_phi{ model.a_phi, model.a_phi_slope, model.a_phi_curve };
 	std::array<double, MAX_PARTICLES> m; // (Stage 64: the table's own particles only are set and read)
 	const bool mixes = !model.thetas.empty() || !model.psis.empty();
 	if (subset != nullptr && mixes) {
@@ -1109,7 +1111,8 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 	// (Stage 321) the charges present and the molality of each one's ions, in the order they are met
 	struct Charge {
 		int32_t z;
-		double m, d;
+		double m;
+		std::array<double, LAYERS> d;
 	};
 	std::array<Charge, MAX_PARTICLES> charges; // (only those met are set and read)
 	size_t charge_count = 0;
@@ -1119,13 +1122,16 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 				return charges[k];
 			}
 		}
-		charges[charge_count] = Charge{ z, 0.0, 0.0 };
+		charges[charge_count] = Charge{ z, 0.0, {} };
 		return charges[charge_count++];
 	};
 	double ionic = 0.0, z_sum = 0.0;
 	for (size_t k = 0; k < n; ++k) {
 		const size_t j = ion(k);
 		m[j] = mix.particles[j] / mix.solvent * SOLVENT_MOL_PER_UNIT;
+		if (scale != 1.0) {
+			m[j] *= scale;
+		}
 		const double z = static_cast<double>(model.ions[j].charge);
 		ionic += 0.5 * m[j] * z * z;
 		z_sum += m[j] * (z < 0.0 ? -z : z);
@@ -1138,14 +1144,15 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 	}
 	const double s = std::sqrt(ionic);
 	const double lnp = log(1.0 + model.b * s);
-	double f = -a_phi * 4.0 * ionic / model.b * lnp;
-	const double f_ionic = -a_phi * (4.0 / model.b * lnp + 2.0 * s / (1.0 + model.b * s)); // df/dI
-	std::array<double, MAX_PARTICLES> d;
-	for (size_t k = 0; k < n; ++k) {
-		d[ion(k)] = 0.0;
+	std::array<double, LAYERS> f{}, d_ionic{}, d_z{}; // F, dF/dI, dF/dZ
+	std::array<std::array<double, MAX_PARTICLES>, LAYERS> d; // dF/dm_j
+	for (size_t L = first; L < last; ++L) {
+		f[L] = -a_phi[L] * 4.0 * ionic / model.b * lnp;
+		d_ionic[L] = -a_phi[L] * (4.0 / model.b * lnp + 2.0 * s / (1.0 + model.b * s)); // df/dI
+		for (size_t k = 0; k < n; ++k) {
+			d[L][ion(k)] = 0.0;
+		}
 	}
-	double d_ionic = f_ionic; // dF/dI
-	double d_z = 0.0; // dF/dZ
 	// g and h of each exponent once: pairs share them (alpha2 is 12 for most)
 	struct Known {
 		double alpha = 0.0, g = 0.0, h = 0.0;
@@ -1165,7 +1172,6 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 			known[kept++] = Known{ alpha, g, h };
 		}
 	};
-	const TemperatureBasis basis(mix.kelvin); // (Stage 341)
 	const size_t pair_count = subset ? subset->pair_count : model.pairs.size();
 	for (size_t k = 0; k < pair_count; ++k) {
 		const PairDef &p = model.pairs[subset ? static_cast<size_t>(subset->pairs[k]) : k];
@@ -1177,18 +1183,20 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		double g1 = 0.0, h1 = 0.0, g2 = 0.0, h2 = 0.0;
 		of(p.alpha1, g1, h1);
 		of(p.alpha2, g2, h2);
-		const double beta0 = basis.at(p.beta0, p.t_beta0), beta1 = basis.at(p.beta1, p.t_beta1), beta2 = basis.at(p.beta2, p.t_beta2); // (Stage 341)
-		const double b_ca = beta0 + beta1 * g1 + beta2 * g2;
-		const double b_ionic = (beta1 * h1 + beta2 * h2) / ionic; // dB/dI
 		const double zc = static_cast<double>(model.ions[c].charge), za = static_cast<double>(-model.ions[a].charge);
-		const double c_ca = basis.at(p.c_phi, p.t_c_phi) / (2.0 * std::sqrt(zc * za));
-		// m_c m_a (2 B + Z C), Z the sum over every ion of m |z| (Pitzer 1991; until Stage 47 this read 2 m_c m_a (B + Z C),
-		// which counts C twice: no pair with a C^phi was gated where it shows, 2:2 salts above 0.5 mol/kg)
-		f += mm * (2.0 * b_ca + z_sum * c_ca);
-		d[c] += m[a] * (2.0 * b_ca + z_sum * c_ca);
-		d[a] += m[c] * (2.0 * b_ca + z_sum * c_ca);
-		d_ionic += 2.0 * mm * b_ionic;
-		d_z += mm * c_ca;
+		for (size_t L = first; L < last; ++L) {
+			const double beta0 = layer_of(L, p.beta0, p.w_beta0), beta1 = layer_of(L, p.beta1, p.w_beta1), beta2 = layer_of(L, p.beta2, p.w_beta2);
+			const double b_ca = beta0 + beta1 * g1 + beta2 * g2;
+			const double b_ionic = (beta1 * h1 + beta2 * h2) / ionic; // dB/dI
+			const double c_ca = layer_of(L, p.c_phi, p.w_c_phi) / (2.0 * std::sqrt(zc * za));
+			// m_c m_a (2 B + Z C), Z the sum over every ion of m |z| (Pitzer 1991; until Stage 47 this read 2 m_c m_a (B +
+			// Z C), which counts C twice: no pair with a C^phi was gated where it shows, 2:2 salts above 0.5 mol/kg)
+			f[L] += mm * (2.0 * b_ca + z_sum * c_ca);
+			d[L][c] += m[a] * (2.0 * b_ca + z_sum * c_ca);
+			d[L][a] += m[c] * (2.0 * b_ca + z_sum * c_ca);
+			d_ionic[L] += 2.0 * mm * b_ionic;
+			d_z[L] += mm * c_ca;
+		}
 	}
 	// (Stage 321, GAME_SPEC §10, Mixed electrolytes) two ions of one sign: m_i m_j (2 theta + m_k psi), each pair and
 	// each triple once
@@ -1198,10 +1206,12 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		if (!(mm > 0.0)) {
 			continue;
 		}
-		const double theta = basis.at(t.theta, t.t); // (Stage 341)
-		f += 2.0 * mm * theta;
-		d[a] += 2.0 * m[b] * theta;
-		d[b] += 2.0 * m[a] * theta;
+		for (size_t L = first; L < last; ++L) {
+			const double theta = layer_of(L, t.theta, t.w);
+			f[L] += 2.0 * mm * theta;
+			d[L][a] += 2.0 * m[b] * theta;
+			d[L][b] += 2.0 * m[a] * theta;
+		}
 	}
 	for (const PsiDef &p : model.psis) {
 		const auto a = static_cast<size_t>(p.a), b = static_cast<size_t>(p.b), c = static_cast<size_t>(p.c);
@@ -1209,11 +1219,13 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		if (!(mmm > 0.0)) {
 			continue;
 		}
-		const double psi = basis.at(p.psi, p.t); // (Stage 341)
-		f += mmm * psi;
-		d[a] += m[b] * m[c] * psi;
-		d[b] += m[a] * m[c] * psi;
-		d[c] += m[a] * m[b] * psi;
+		for (size_t L = first; L < last; ++L) {
+			const double psi = layer_of(L, p.psi, p.w);
+			f[L] += mmm * psi;
+			d[L][a] += m[b] * m[c] * psi;
+			d[L][b] += m[a] * m[c] * psi;
+			d[L][c] += m[a] * m[b] * psi;
+		}
 	}
 	// and, for ions of one sign and unlike charges, E-theta (Pitzer 1991, Appendix B): what Debye and Hückel's
 	// screening gives them apart from like charges, 2 m_i m_j E-theta(z_i, z_j, I), summed by charge
@@ -1222,53 +1234,115 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 			int32_t product;
 			double j, x_jp;
 		};
-		std::array<Integral, 16> known_j; // (only those met are set and read; past 16, worked out again)
-		size_t known_count = 0;
-		const double x_one = 6.0 * a_phi * s;
-		const auto at = [&](int32_t product, double &j, double &x_jp) {
-			for (size_t k = 0; k < known_count; ++k) {
-				if (known_j[k].product == product) {
-					j = known_j[k].j;
-					x_jp = known_j[k].x_jp;
+		// (Stage 341) at A_phi (0), A_phi (1 + h) (1) and A_phi (1 - h) (2): what the slope and curve layers read
+		const bool layered = last > 1;
+		const size_t shifts = layered ? 3 : 1;
+		std::array<std::array<Integral, 16>, 3> known_j; // (only those met are set and read; past 16, worked out again)
+		std::array<size_t, 3> known_count{};
+		const std::array<double, 3> x_one{ 6.0 * a_phi[0] * s, 6.0 * a_phi[0] * (1.0 + E_THETA_STEP) * s, 6.0 * a_phi[0] * (1.0 - E_THETA_STEP) * s };
+		const auto at = [&](size_t shift, int32_t product, double &j, double &x_jp) {
+			for (size_t k = 0; k < known_count[shift]; ++k) {
+				if (known_j[shift][k].product == product) {
+					j = known_j[shift][k].j;
+					x_jp = known_j[shift][k].x_jp;
 					return;
 				}
 			}
-			mixing_j(x_one * static_cast<double>(product), j, x_jp);
-			if (known_count < known_j.size()) {
-				known_j[known_count++] = Integral{ product, j, x_jp };
+			mixing_j(x_one[shift] * static_cast<double>(product), j, x_jp);
+			if (known_count[shift] < known_j[shift].size()) {
+				known_j[shift][known_count[shift]++] = Integral{ product, j, x_jp };
 			}
 		};
+		const double h = E_THETA_STEP * a_phi[0];
 		for (size_t a = 0; a < charge_count; ++a) {
 			for (size_t b = a + 1; b < charge_count; ++b) {
 				const int32_t zi = charges[a].z, zj = charges[b].z;
 				if (zi * zj <= 0) {
 					continue; // (unlike charges of one sign only)
 				}
-				double j_ij = 0.0, xjp_ij = 0.0, j_ii = 0.0, xjp_ii = 0.0, j_jj = 0.0, xjp_jj = 0.0;
-				at(zi * zj, j_ij, xjp_ij);
-				at(zi * zi, j_ii, xjp_ii);
-				at(zj * zj, j_jj, xjp_jj);
 				const double zz = static_cast<double>(zi * zj), mi = charges[a].m, mj = charges[b].m;
-				const double e_theta = zz / (4.0 * ionic) * (j_ij - 0.5 * j_ii - 0.5 * j_jj);
-				const double e_theta_ionic = zz / (8.0 * ionic * ionic) * (xjp_ij - 0.5 * xjp_ii - 0.5 * xjp_jj) - e_theta / ionic;
-				f += 2.0 * mi * mj * e_theta;
-				d_ionic += 2.0 * mi * mj * e_theta_ionic;
-				charges[a].d += 2.0 * mj * e_theta;
-				charges[b].d += 2.0 * mi * e_theta;
+				std::array<double, 3> e{}, e_ionic{};
+				for (size_t shift = 0; shift < shifts; ++shift) {
+					double j_ij = 0.0, xjp_ij = 0.0, j_ii = 0.0, xjp_ii = 0.0, j_jj = 0.0, xjp_jj = 0.0;
+					at(shift, zi * zj, j_ij, xjp_ij);
+					at(shift, zi * zi, j_ii, xjp_ii);
+					at(shift, zj * zj, j_jj, xjp_jj);
+					e[shift] = zz / (4.0 * ionic) * (j_ij - 0.5 * j_ii - 0.5 * j_jj);
+					e_ionic[shift] = zz / (8.0 * ionic * ionic) * (xjp_ij - 0.5 * xjp_ii - 0.5 * xjp_jj) - e[shift] / ionic;
+				}
+				for (size_t L = first; L < last; ++L) {
+					double e_l = e[0], e_ionic_l = e_ionic[0];
+					if (L > 0) { // dE/dT = E_A A', d2E/dT2 = E_AA A'^2 + E_A A''
+						const double e_a = (e[1] - e[2]) / (2.0 * h), e_aa = (e[1] - 2.0 * e[0] + e[2]) / (h * h);
+						const double ei_a = (e_ionic[1] - e_ionic[2]) / (2.0 * h), ei_aa = (e_ionic[1] - 2.0 * e_ionic[0] + e_ionic[2]) / (h * h);
+						e_l = L == 1 ? e_a * a_phi[1] : e_aa * a_phi[1] * a_phi[1] + e_a * a_phi[2];
+						e_ionic_l = L == 1 ? ei_a * a_phi[1] : ei_aa * a_phi[1] * a_phi[1] + ei_a * a_phi[2];
+					}
+					f[L] += 2.0 * mi * mj * e_l;
+					d_ionic[L] += 2.0 * mi * mj * e_ionic_l;
+					charges[a].d[L] += 2.0 * mj * e_l;
+					charges[b].d[L] += 2.0 * mi * e_l;
+				}
 			}
 		}
 	}
-	double weighted = 0.0;
-	for (size_t k = 0; k < n; ++k) {
-		const size_t j = ion(k);
-		const double z = static_cast<double>(model.ions[j].charge);
-		if (m[j] > 0.0) {
-			d[j] += charge_of(model.ions[j].charge).d;
+	for (size_t L = first; L < last; ++L) {
+		std::array<double, MAX_PARTICLES> &out = L == 0 ? mix.ln_gamma : L == 1 ? mix.ln_gamma_slope : mix.ln_gamma_curve;
+		double weighted = 0.0;
+		for (size_t k = 0; k < n; ++k) {
+			const size_t j = ion(k);
+			const double z = static_cast<double>(model.ions[j].charge);
+			if (m[j] > 0.0) {
+				d[L][j] += charge_of(model.ions[j].charge).d[L];
+			}
+			out[j] = d[L][j] + d_ionic[L] * 0.5 * z * z + d_z[L] * (z < 0.0 ? -z : z);
+			weighted += m[j] * out[j];
 		}
-		mix.ln_gamma[j] = d[j] + d_ionic * 0.5 * z * z + d_z * (z < 0.0 ? -z : z);
-		weighted += m[j] * mix.ln_gamma[j];
+		(L == 0 ? mix.solvent_excess : L == 1 ? mix.solvent_slope : mix.solvent_curve) = (f[L] - weighted) / SOLVENT_MOL_PER_UNIT;
 	}
-	mix.solvent_excess = (f - weighted) / SOLVENT_MOL_PER_UNIT;
+}
+
+// The excess at 25 °C and its layers (Stage 341): past the model's range (MOST_IONIC_STRENGTH) the layers are of the
+// mixture with its solvent made up to the range's edge, so that its heat stays bounded as a film dries. Lambda and
+// Kappa, mol/K and mol/K^2: sum_i n_i slope_i and sum_i n_i curve_i, the solvent's with them
+void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
+	const size_t n = subset ? subset->ion_count : model.ions.size();
+	double ionic = 0.0;
+	for (size_t k = 0; k < n; ++k) {
+		const size_t j = subset ? static_cast<size_t>(subset->ions[k]) : k;
+		const double z = static_cast<double>(model.ions[j].charge);
+		ionic += 0.5 * mix.particles[j] * z * z;
+	}
+	ionic *= SOLVENT_MOL_PER_UNIT / mix.solvent;
+	if (ionic > MOST_IONIC_STRENGTH) {
+		excess_pass(model, mix, subset, 0, 1, 1.0);
+		excess_pass(model, mix, subset, 1, LAYERS, MOST_IONIC_STRENGTH / ionic);
+	} else {
+		excess_pass(model, mix, subset, 0, LAYERS, 1.0);
+	}
+	double lambda = mix.solvent * mix.solvent_slope, kappa = mix.solvent * mix.solvent_curve;
+	for (size_t k = 0; k < n; ++k) {
+		const size_t j = subset ? static_cast<size_t>(subset->ions[k]) : k;
+		lambda += mix.particles[j] * mix.ln_gamma_slope[j];
+		kappa += mix.particles[j] * mix.ln_gamma_curve[j];
+	}
+	mix.lambda = lambda * MOL_PER_QUANTUM;
+	mix.kappa = kappa * MOL_PER_QUANTUM;
+	mix.layered = true;
+}
+
+// (Stage 341) the excess at the mixture's temperature, from its layers: once, after excess_of
+void warm(const SolutionDef &model, Mix &mix, const Subset *subset) {
+	if (!mix.layered || mix.kelvin == T0 || !(mix.kelvin > 0.0)) {
+		return;
+	}
+	const double u = warm_u(mix.kelvin), v = warm_v(mix.kelvin);
+	const size_t n = subset ? subset->ion_count : model.ions.size();
+	for (size_t k = 0; k < n; ++k) {
+		const size_t j = subset ? static_cast<size_t>(subset->ions[k]) : k;
+		mix.ln_gamma[j] += mix.ln_gamma_slope[j] * u + mix.ln_gamma_curve[j] * v;
+	}
+	mix.solvent_excess += mix.solvent_slope * u + mix.solvent_curve * v;
 }
 
 // the particles a dissolved species adds to the cell, per quantum of it
@@ -1407,7 +1481,8 @@ void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullpt
 	const double eps = mixed ? mixture_dielectric(table, mix, &slopes) : 0.0;
 	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
 		const SolutionDef &model = table.solution();
-		excess_of(model, mix, subset, debye_slope(table, mix.kelvin));
+		excess_of(model, mix, subset);
+		warm(model, mix, subset); // (Stage 341)
 	}
 	if (mix.liquid_kinds >= 2) {
 		nrtl(table, mix); // (Stage 108) liquids that mix otherwise than ideally
@@ -1455,6 +1530,40 @@ Mix mix_from(const SpeciesTable &table, const Amounts &amount, double kelvin) {
 
 Mix mix_of(const SpeciesTable &table, const CellState &cell, double kelvin) {
 	return mix_from(table, cell.amount, kelvin);
+}
+
+template <typename Amounts>
+ExcessHeat excess_heat_from(const SpeciesTable &table, const Amounts &amount) {
+	ExcessHeat out;
+	Mix mix = mix_from(table, amount, NO_EXCESS);
+	if (!(mix.solvent > 0.0) || !(mix.dissolved > 0.0)) {
+		return out;
+	}
+	excess_of(table.solution(), mix, nullptr);
+	out.enthalpy = -GAS_CONSTANT * T0 * T0 * mix.lambda;
+	out.capacity = -2.0 * GAS_CONSTANT * T0 * mix.lambda - GAS_CONSTANT * T0 * T0 * mix.kappa;
+	return out;
+}
+
+ExcessHeat excess_heat(const SpeciesTable &table, const std::vector<int64_t> &amount) {
+	return excess_heat_from(table, amount);
+}
+
+ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount> amounts) {
+	bool aqueous = false, liquid = false;
+	for (const SpeciesAmount &a : amounts) {
+		const SpeciesDef &def = table.species(a.species);
+		aqueous = aqueous || (def.phase == Phase::Aqueous && a.amount.quanta > 0);
+		liquid = liquid || (def.phase == Phase::Liquid && def.dissolves && a.amount.quanta > 0);
+	}
+	if (!aqueous || !liquid) {
+		return ExcessHeat{};
+	}
+	std::vector<int64_t> amount(static_cast<size_t>(table.species_count()), 0);
+	for (const SpeciesAmount &a : amounts) {
+		amount[static_cast<size_t>(a.species.index)] += a.amount.quanta;
+	}
+	return excess_heat_from(table, amount);
 }
 
 } // namespace
@@ -1854,13 +1963,8 @@ bool energy_at(const SpeciesTable &table, const CellState &cell, const CellMeta 
 		return ok;
 	}
 	const Volumes volumes = volumes_of(table, cell);
-	double formation = 0.0, capacity = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
-		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		formation += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.hf;
-		capacity += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.cp;
-	}
-	const Sealed model{ formation, capacity, gas_mol(table, cell), meta->volume, volumes.fixed, volumes.expanding, meta->room };
+	const MatterSums sums = matter_sums(table, cell); // (Stage 341: the excess's with them)
+	const Sealed model{ sums.formation, sums.capacity, gas_mol(table, cell), meta->volume, volumes.fixed, volumes.expanding, meta->room };
 	Sealed::State at;
 	if (!volumes.defined || !model.at(table, temperature, at)) {
 		return false;
@@ -2403,7 +2507,16 @@ double solvent_dielectric(const SpeciesTable &table, double temperature) {
 }
 
 double debye_huckel_slope(const SpeciesTable &table, double temperature) {
-	return debye_slope(table, temperature);
+	const SolutionDef &model = table.solution();
+	if (temperature == T0 || !(temperature > 0.0)) {
+		return model.a_phi;
+	}
+	return model.a_phi + model.a_phi_slope * warm_u(temperature) + model.a_phi_curve * warm_v(temperature);
+}
+
+ExcessLayers excess_layers(const SpeciesTable &table, const CellState &cell) {
+	const Mix mix = mix_of(table, cell, T0);
+	return ExcessLayers{ mix.lambda, mix.kappa };
 }
 
 bool onsager_constants(const SpeciesTable &table, double temperature, double &b1, double &b2, double &b) {
@@ -2672,7 +2785,7 @@ double rate_activity(const SpeciesTable &table, const CellState &cell, const Kin
 	}
 	if (ionic > 0.0 && charge != 0.0) {
 		const double root = std::sqrt(ionic);
-		const double f_ionic = -debye_slope(table, kelvin) * (4.0 / model.b * log(1.0 + model.b * root) + 2.0 * root / (1.0 + model.b * root));
+		const double f_ionic = -debye_huckel_slope(table, kelvin) * (4.0 / model.b * log(1.0 + model.b * root) + 2.0 * root / (1.0 + model.b * root));
 		ln -= 0.5 * charge * charge * f_ionic;
 	}
 	return ln;
@@ -2746,6 +2859,9 @@ Content content_of(const SpeciesTable &table, std::span<const SpeciesAmount> amo
 			(def.phase == Phase::Liquid ? out.expanding.by[static_cast<size_t>(def.liquid)] : out.fixed) += mol * def.molar_volume;
 		}
 	}
+	const ExcessHeat excess = excess_heat(table, amounts); // (Stage 341)
+	out.formation += excess.enthalpy;
+	out.capacity += excess.capacity;
 	return out;
 }
 

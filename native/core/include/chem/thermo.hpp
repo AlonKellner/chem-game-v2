@@ -81,14 +81,18 @@ Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const Ce
 // (Stage 75) What a cell's thermal state takes of its matter alone: sum of n_i Hf_i and of n_i Cp_i (J, J/K), each
 // species in order; `known` false when it holds a species without thermodynamic data. The same for any energy, so
 // kept while only energy moves (World::matter_revision); thermal_state from them is the value thermal_state gives.
+// (Stage 341) Its solution's excess enthalpy at 25 °C, J, and heat capacity, J/K, are in them: `excess` and
+// `excess_capacity` say how much (GAME_SPEC §10, The excess with temperature).
 struct MatterSums {
 	bool known = true;
 	double formation = 0.0, capacity = 0.0;
+	double excess = 0.0, excess_capacity = 0.0;
 };
 MatterSums matter_sums(const SpeciesTable &table, const CellState &cell);
 Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, const MatterSums &sums);
 
-// The enthalpy, in J, of these amounts at temperature T: sum of n_i (Hf_i + Cp_i (T - T0)).
+// The enthalpy, in J, of these amounts at temperature T: sum of n_i (Hf_i + Cp_i (T - T0)), and (Stage 341) its
+// solution's excess, L + J (T - T0): thermal_state's inverse.
 // `ok` is false when a species present has no thermodynamic data.
 double enthalpy_at(const SpeciesTable &table, const CellState &cell, double temperature, bool &ok);
 
@@ -226,9 +230,16 @@ bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperat
 		std::array<double, MAX_PARTICLES> *limiting = nullptr);
 // The solvent's dielectric constant at T (Stage 65), read between the table's rows, held beyond its ends; 0: none.
 double solvent_dielectric(const SpeciesTable &table, double temperature);
-// (Stage 341) Pitzer's Debye-Hückel slope A_phi at T: the table's a_phi at 25 °C, scaled by water's density and
-// dielectric constant at T as Debye and Hückel's own slope is (GAME_SPEC §10)
+// (Stage 341) Pitzer's Debye-Hückel slope A_phi at T as the excess takes it (GAME_SPEC §10): the table's a_phi at
+// 25 °C, its slope and curve there (Archer and Wang's table) carried by warm's u(T) and v(T)
 double debye_huckel_slope(const SpeciesTable &table, double temperature);
+// (Stage 341, GAME_SPEC §10) A cell's solution's excess in T at 25 °C: Lambda = sum_i n_i d ln gamma_i / dT, mol/K, and
+// Kappa = sum_i n_i d2 ln gamma_i / dT2, mol/K^2, over its particles and its solvent; its excess enthalpy at T is
+// -R T0^2 Lambda - (2 R T0 Lambda + R T0^2 Kappa) (T - T0). 0 and 0 with no solution.
+struct ExcessLayers {
+	double lambda = 0.0, kappa = 0.0;
+};
+ExcessLayers excess_layers(const SpeciesTable &table, const CellState &cell);
 // Debye, Hückel and Onsager's constants for a 1:1 electrolyte at T (Stage 65): B1 (relaxation, (L/mol)^1/2), B2
 // (electrophoresis, S m^2/mol (L/mol)^1/2) and B (the ions' size term, 1/m (L/mol)^1/2); false without a dielectric
 // constant or a viscosity.
@@ -377,7 +388,8 @@ double rate_activity(const SpeciesTable &table, const CellState &cell, const Kin
 double molality(const SpeciesTable &table, const CellState &cell, SpeciesId species);
 
 // The enthalpy, in quanta, that these amounts carry at temperature T: what a
-// transfer of matter takes with it (GAME_SPEC §6).
+// transfer of matter takes with it (GAME_SPEC §6). (Stage 341) With their own solution's excess: a part of a
+// solution taken in proportion carries its share, and each side keeps its temperature.
 Energy enthalpy_carried(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature);
 
 // (Stage 88, GAME_SPEC §6, Liquids that give) What a pressure `over` the room's adds to the enthalpy these amounts

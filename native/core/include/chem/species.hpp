@@ -97,22 +97,27 @@ struct SolventPoint {
 // writes it: A1 (1/T - 1/Tr) + A2 ln(T/Tr) + A3 (T - Tr) + A4 (T^2 - Tr^2) + A5 (1/T^2 - 1/Tr^2), Tr 298.15 K; a slope
 // alone is A3. All nought: none
 using Tempered = std::array<double, 5>;
-// (Stage 341) its slope and curve at Tr, 298.15 K: P' = -A1/Tr^2 + A2/Tr + A3 + 2 Tr A4 - 2 A5/Tr^3, and
-// P'' = 2 A1/Tr^3 - A2/Tr^2 + 2 A4 + 6 A5/Tr^4
-inline double tempered_slope(const Tempered &t) {
-	constexpr double R = 298.15;
-	return -t[0] / (R * R) + t[1] / R + t[2] + 2.0 * R * t[3] - 2.0 * t[4] / (R * R * R);
-}
-inline double tempered_curve(const Tempered &t) {
-	constexpr double R = 298.15;
-	return 2.0 * t[0] / (R * R * R) - t[1] / (R * R) + 2.0 * t[3] + 6.0 * t[4] / (R * R * R * R);
-}
+// (Stage 341) its change at T
+double tempered_change(const Tempered &t, double kelvin);
+// (Stage 341, GAME_SPEC §10, The excess with temperature) T's two functions every change of the excess is taken in,
+// about 25 °C: u = T0^2 (1/T - 1/T0) + 2 T0 ln(T/T0) and v = T0^3 (1/T - 1/T0) + T0^2 ln(T/T0), each nought at 25 °C,
+// u' 1 and u'' 0 there, v' 0 and v'' 1. A change c_u u + c_v v of ln gamma is one whose heat is straight in T
+// (Gibbs-Helmholtz): what keeps a cell's temperature a closed form of its energy.
+double warm_u(double kelvin);
+double warm_v(double kelvin);
+// (Stage 341) a change's coefficients (c_u, c_v): least squares over the liquid's range, 0 to 100 °C (WARM_FROM,
+// WARM_TO), at the points given; a Tempered change at every 5 °C of it. Its slope at 25 °C is c_u, its curve c_v
+using Warm = std::array<double, 2>;
+inline constexpr double WARM_FROM = 273.15, WARM_TO = 373.15;
+Warm warm_fit(const std::vector<std::pair<double, double>> &kelvin_change);
+Warm warm_fit(const Tempered &t);
 
 struct PairDef {
 	int32_t cation = -1, anion = -1; // ions
 	double beta0 = 0.0, beta1 = 0.0, beta2 = 0.0, c_phi = 0.0;
 	double alpha1 = 2.0, alpha2 = 12.0;
 	Tempered t_beta0{}, t_beta1{}, t_beta2{}, t_c_phi{}; // (Stage 341)
+	Warm w_beta0{}, w_beta1{}, w_beta2{}, w_c_phi{}; // (Stage 341) their fits (warm_fit), when the table is made
 };
 
 // (Stage 321, GAME_SPEC §10, Mixed electrolytes) theta: two ions of one sign; psi: those two and one of the other sign
@@ -120,11 +125,13 @@ struct ThetaDef {
 	int32_t a = -1, b = -1; // ions
 	double theta = 0.0;
 	Tempered t{}; // (Stage 341)
+	Warm w{}; // (Stage 341) its fit (warm_fit), when the table is made
 };
 struct PsiDef {
 	int32_t a = -1, b = -1, c = -1; // a and b of one sign, c of the other
 	double psi = 0.0;
 	Tempered t{}; // (Stage 341)
+	Warm w{}; // (Stage 341) its fit (warm_fit), when the table is made
 };
 
 // (Stage 108) The liquids a table knows apart from water (GAME_SPEC §10, Each liquid's own): water is liquid 0 (its
@@ -171,10 +178,9 @@ struct LiquidPairDef {
 // The electrolyte model of a table (GAME_SPEC §10): the Debye-Hückel term and
 // the pairs, at 25 C, used at every temperature.
 struct SolutionDef;
-// (Stage 341) A_phi's slope and curve with temperature at 25 C, (kg/mol)^1/2 per K and per K^2: a least-squares cubic
-// in (T - 298.15) through its table by temperature, as a share of its a_phi (the table's own at 25 C read off the
-// cubic). Nought with fewer than four rows
-void debye_temperature_terms(const SolutionDef &model, double &slope, double &curve);
+// (Stage 341) Every change with temperature the model holds fitted to (u, v) (warm_fit): A_phi's from its table by
+// temperature, as a share of the table's own at 25 C, and each pair's, theta's and psi's; when a table is made
+void warm_terms(SolutionDef &model);
 
 struct SolutionDef {
 	double a_phi = 0.392;
@@ -216,9 +222,8 @@ struct SolutionDef {
 	std::vector<ThetaDef> thetas{};
 	std::vector<PsiDef> psis{};
 	bool unsymmetrical = true;
-	// (Stage 341) A_phi by temperature (Archer and Wang's table: kelvin, A_phi), and its slope and curve at 25 C,
-	// (kg/mol)^1/2 per K and per K^2, worked out when a table is made (SpeciesTable::make) by a cubic fitted to the
-	// table, as a share of a_phi; none: nought
+	// (Stage 341) A_phi by temperature (Archer and Wang's table: kelvin, A_phi), and its change's fit (warm_fit) as a
+	// share of a_phi, (kg/mol)^1/2 per K and per K^2: worked out when a table is made (SpeciesTable::make); none: nought
 	std::vector<std::pair<double, double>> a_phi_by_temperature{};
 	double a_phi_slope = 0.0, a_phi_curve = 0.0;
 };
