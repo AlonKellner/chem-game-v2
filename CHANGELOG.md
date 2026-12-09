@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 364; a branch's commit gate yields to the trains)
+
+- `docs/TDD_364_GATES_YIELD.md`. Tooling alone: every digest, record and session as it was.
+  - **A commit gate runs on 4 shards at most while a train's gate runs or waits**, not 12, so the train meets free
+    runners. On 2026-12-09 the trains waited 10 to 26 minutes for runners, and branches' commit gates held 46 % of
+    the busy ones meanwhile.
+  - **No commit gate for a push that changed documents alone, or nothing (a sign-off)**, over commits whose gate passed
+    or still runs, a cancelled gate looked past. Before, 57 such runs cost 20 runner-hours in two days.
+  - **Each CI build says its own compiler cache's hits**, not the restored cache's history: what the trains' builds
+    (15 to 28 minutes) lose to misses, measured before it is changed.
+
 ## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
 
 - **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance
