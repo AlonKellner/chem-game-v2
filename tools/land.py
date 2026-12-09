@@ -854,9 +854,9 @@ def json_in(cwd, path):
 
 def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=True):
     """(Stage 359) The marked experiments IDS' records made again on SCRATCH's build: the golden record (held to the
-    kept one within its readings' resolutions, else to each of SIDES' (revs: the merge's two) in turn, as a session is
-    held to one side's; never approved here: `verify --record`), its time (`--times`, its
-    person run), its pace floor (tools/pace_survey.py on those alone, `check_pace.py --update`) and a parted one's
+    kept one within its readings' resolutions, else to each of SIDES' (revs: the merge's two; (Stage 367) a train's
+    tip: main's and every branch's, each record once) in turn, as a session is held to one side's; never approved
+    here: `verify --record`), its time (`--times`, its person run), its pace floor (tools/pace_survey.py on those alone, `check_pace.py --update`) and a parted one's
     parts; committed (COMMIT) as the branch's. A share is not measured here (hours on the runners): main's is kept,
     held to the merged record by ctest shares_drift. (made, [] or what failed); RUN as points_checked's; (Stage 367)
     BUILD false: SCRATCH built already."""
@@ -876,12 +876,16 @@ def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=
     if code != 0:  # each alone, held to the kept record, then to each side's (2026-12-09's replay of 340's merge:
         moved = []  # copper_cycle's answers main's, its kept record the branch's)
         for i in ids:
+            tried = set()  # (Stage 367) a train's sides are many: each record held to once, not to each side that has it
             for rev in (None, *sides):
+                files = [f for f in git("ls-tree", "--name-only", rev or "HEAD", "bench/verify/", cwd=scratch).stdout.split()
+                         if re.fullmatch(rf"bench/verify/{re.escape(i)}(\.readings|\.points)?\.jsonl", f)]
+                kept = tuple(zip(files, git("rev-parse", *[f"{rev or 'HEAD'}:{f}" for f in files], cwd=scratch,
+                                            check=False).stdout.split()))
+                if rev and (not files or kept in tried):
+                    continue
+                tried.add(kept)
                 if rev:
-                    files = [f for f in git("ls-tree", "--name-only", rev, "bench/verify/", cwd=scratch).stdout.split()
-                             if re.fullmatch(rf"bench/verify/{re.escape(i)}(\.readings|\.points)?\.jsonl", f)]
-                    if not files:
-                        continue
                     git("checkout", rev, "--", *files, cwd=scratch)
                 code, said = record([i])
                 if code == 0:
@@ -1443,6 +1447,10 @@ def self_test(args):
         put("bench/verify/ksp.jsonl", "main's\n"); g("commit", "-qm", "main's ksp"); mside = g("rev-parse", "HEAD")
         g("checkout", "-q", head)
         got = records_remade(d, "stage-7", ["ksp"], run3, sides=(mside, head))
+        assert got == (["ksp"], []) and tries == ["ksp:mine", "ksp:mine", "ksp:main's"], (got, tries)
+        # (Stage 367) a side whose record is one tried already is not tried again (a train's sides are many)
+        g("reset", "-q", "--hard", head); tries.clear()
+        got = records_remade(d, "stage-7", ["ksp"], run3, sides=(head, head, mside, mside))
         assert got == (["ksp"], []) and tries == ["ksp:mine", "ksp:mine", "ksp:main's"], (got, tries)
         assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
     print("land: self-test ok")
