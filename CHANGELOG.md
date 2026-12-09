@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 359; an experiment both sides made records of is made again on the merge)
+## 0.359.0 (2026-12-09, Stage 359; an experiment both sides made records of is made again on the merge)
 
 - `docs/TDD_359_RECORDS_BY_EXPERIMENT.md`. Tooling alone: every digest, record and session as it was.
   - **An experiment's records merge by experiment** (`tools/merge_records.py`): its golden record, pace floor, time
