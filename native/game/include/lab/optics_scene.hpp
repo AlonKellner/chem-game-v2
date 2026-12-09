@@ -914,6 +914,13 @@ std::string check_O36(const OpticsFrames &whole, const OpticsFrames &split, cons
 // pixel, the frames read where they are, to rounding: each state's value and each colour within a millionth of a
 // millionth of its size (the order of a sum's terms alone differs). "" if so, else which pixel is not.
 std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
+// O38 (Stage 349), every body is seen while the pass compiles: with the host's passes over the bodies read by their own
+// rays ready or not (`rays` without groups, `groups` with), where a rectangle's are not (by its rectangle_groups, as the
+// host decides it, and then every rectangle is left to the screen's pass, where clear glass shows nothing) every body
+// with a rectangle (its slot; the body given in it by body_slot) has a command of its own painted flat over the pass
+// (`painted`: Ui::flat_painted, a body given each;
+// `rays_flat`: Ui::rays_flat, the commands over it), and where they all are, none is. "" if so, else what is unseen.
+std::string check_O38(const OpticsScene &scene, bool rays, bool groups, int32_t rays_flat, const std::vector<int32_t> &painted);
 std::string check_O35(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held = nullptr);
 // O16, the pass in single precision is the pass (GAME_SPEC §18, Stage 35): the whole per-pixel source compiled
 // with a float's arithmetic and the GPU's tolerances (`single`: OpticsFrames made so) comes, over the pixels of

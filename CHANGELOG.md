@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 349; every body is seen while the pass compiles)
+
+- `docs/TDD_349_SEEN_WHILE_COMPILING.md` (GAME_SPEC §12.7 "Seen while compiling", §18 O38). The lab is as it was:
+  every digest, record and session. What changes is what the screen draws while the pass compiles.
+  - **No vessel vanishes while the pass compiles.** Before, once the screen's passes were compiled (about the
+    seventh of thirteen), the room stopped being drawn flat and every vessel, tube and stream showed nothing until the
+    passes that trace them were compiled, some 160 s on a cold start. A pour, or anything stood in a vessel, hid
+    them all until the last pass (some 250 s). Now each body those passes trace is drawn flat over the pass's picture
+    until they are ready.
+  - **O38 holds it**: on every bench, with each combination of the passes ready or not, and at a person's pace through
+    a flask filled, carried, poured into and stirred.
+  - A pass compiled between a frame's upload and its run waits a frame, instead of being dispatched with no set.
+
 ## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
 
 - `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a

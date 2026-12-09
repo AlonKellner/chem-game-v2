@@ -438,6 +438,14 @@ struct Ui::Impl {
 	std::vector<OpticsBody> flat_bodies;
 	uint64_t frames_made = 0, flat_composed = ~0ull; // (a host paints twice a frame, under and over: composed once)
 	int32_t flat_from = 0, flat_count = 0; // the list's flat commands (none of the wall: compose reads it as painted)
+	// (Stage 349, GAME_SPEC §12.3 "Seen while compiling") the host's passes over the bodies read by their own rays (a
+	// rectangle's corners, beams and lean beams; and with groups), whether ready; where a rectangle's are not, the host's
+	// pass leaves every rectangle to its screen's pass, where clear glass shows nothing: each body with a rectangle is
+	// then painted flat over the pass's picture (rays_flat_count: those commands, over `above`)
+	bool rays_ready = true, groups_ready = true;
+	int32_t rays_flat_count = 0;
+	std::vector<int32_t> flat_painted; // the last paint_flat's commands, a body (flat_bodies') each
+	bool rays_unready() const;
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
@@ -552,7 +560,7 @@ struct Ui::Impl {
 	void paint_replays();
 	void paint_keep();
 	void paint_preparing(); // (Stage 197)
-	void paint_flat(); // (Stage 244)
+	void paint_flat(bool only_rays = false); // (Stage 244; Stage 349: only the bodies read by their own rays, over the pass)
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
