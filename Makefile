@@ -215,6 +215,8 @@ native:
 # (Stage 93) Kept in a store every worktree shares, by key (~/Library/Caches/chem-game-v2/pictures; PICTURES_STORE
 # over it): a tree captures only what no tree has, each missing picture alone, side by side, and its file (gitignored,
 # what the Godot host reads) is assembled from the store (tools/pictures.py). Only chem_tool is built for it.
+# (Stage 373) Asked first on two slots with --stored (most runs find every picture stored and take a second or two);
+# the six slots of a whole run only when a picture is missing.
 PICTURES_FILE ?= $(GODOT_PROJECT)/pictures/supplies.json
 PICTURE_BENCHES := $(wildcard data/benches/*.json)
 pictures:
@@ -222,6 +224,8 @@ pictures:
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON
 	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind build --name chem_tool --build $(BUILD_CORE) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target chem_tool
+	LOCAL=gpu $(SLOT) --slots 2 --kind pictures --name pictures-stored -- \
+		python3 -I tools/pictures.py --stored --tool $(BUILD_CORE)/chem_tool --out $(PICTURES_FILE) --jobs 2 $(PICTURE_BENCHES) || \
 	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind pictures --name pictures -- \
 		python3 -I tools/pictures.py --tool $(BUILD_CORE)/chem_tool --out $(PICTURES_FILE) --jobs $(JOBS) $(PICTURE_BENCHES)
 

@@ -670,6 +670,9 @@ paragraph: a line break inside one reads as a space.
 - (Stage 283) `tools/slots.py`'s estimates for every run (`typical`, `with_estimates`), a refusal at once naming the
   holders (`held_text`), `GRACE_S`, a build's slots by its objects, backfill (`backfills`); `tools/docs_only.py` (the
   commit gate with documents alone).
+- (Stage 373) `tools/slots.py gpu`'s queue (`GpuQueue`: a waiter's ticket in `gpu_queue/`; `gpu_order`: short runs
+  before long ones, a long one ranked short past `GPU_STARVE_S` or `GPU_PASS_MOST` runs; `gpu_class`; `gpu_waits` and
+  `gpu_queue_lines` in `status` and `report`); `tools/pictures.py --stored` (the store alone, `make pictures`' first ask).
 - (Stage 285) `tools/land.py`'s `merge_conflicts` and `moved_on` (a pre-land under the train once: a main that moved
   checked by `git merge-tree`); `tools/ci.py train-states` (`train_stages`, `train_states`) and `tools/gate_cache.py
   union` (a train's gate from its pre-lands' states; gate.yml's step in its plan and verdict jobs); `tools/train.py`'s
