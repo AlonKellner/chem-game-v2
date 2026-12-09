@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.335.2 (2026-12-08, Stage 333; the wall's ruling past the screen's edge while the view moves)
+
+- `docs/TDD_333_WALL_PAST_SCREEN.md` (GAME_SPEC §12.3, §13; Stage 330's first Open item). The lab is as it was: every
+  digest, record and session. On the screen at rest every pass is as before.
+  - **The room past the screen**: zoomed, the scene now also holds eight wall tables, one for each place about the
+    screen, laid out by the view from the whole room at 1x (`OpticsScene::wall_tiles`). They have their own revision,
+    so they restart no pixel's history, and are made only when the view rests somewhere new (0.5 to 0.7 ms).
+  - **Read while the view moves**: past the screen's edge the resample pass reads its place's table, so the wall's
+    ruling runs on instead of stopping at the edge. `cg_optics::wall_tiles`; the Godot host puts them after the wall's
+    own table in its buffer.
+
 ## 0.335.1 (2026-12-08, Stage 321; mixed electrolytes: Pitzer's theta, psi and E-theta)
 
 - `docs/TDD_321_MIXED_ELECTROLYTES.md` (GAME_SPEC §10, "Mixed electrolytes"; docs/DATA_SOURCES.md, "Mixed
