@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 367; a train's points checked once on its tip, not at each stage's merge)
+
+- `docs/TDD_367_TRAIN_POINTS_ONCE.md`. Tooling alone: every digest, record and session as it was.
+  - **The train checks its parted experiments' points once, on its tip**: each merge's doubt is collected (git
+    alone), then one build and one check of their parts after the last merge. Where one does not hold, it is made
+    again there (within its readings' resolutions) in one commit, `The train: ...`, after the last merge. Before,
+    each merge had a build and a check of its own: the 11-stage train of 2026-12-09 took 30 minutes to make, about
+    three minutes a stage, and nothing failed to hold. Now it takes one build and one check, some 2 to 8 minutes.
+  - The records a merge marked (Stage 359) are made again in the same way, once on the tip, on the same build.
+  - **Where something moves beyond its resolution on the tip** (or the build fails), the train is made again with
+    the check at each merge, as before, which leaves out the branch that moved it. `LAND_POINTS_ONCE=0`: at each
+    merge always.
+
 ## Unreleased (2026-12-09, Stage 359; an experiment both sides made records of is made again on the merge)
 
 - `docs/TDD_359_RECORDS_BY_EXPERIMENT.md`. Tooling alone: every digest, record and session as it was.
