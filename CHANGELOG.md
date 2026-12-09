@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.379.1 (2026-12-09, Stage 378; a remote run's shards give way to a land train)
+
+- `docs/TDD_378_REMOTE_YIELDS.md`. Tooling alone: every digest, record and session as it was.
+  - **`make remote` and `make remote-check` run three shards at a time while a land train's gate runs or waits**, not
+    all eight at once: the same work, longer, so the train meets free runners. On 2026-12-09 from 16:20 to 17:10 a
+    train waited for runners while remote shards held 6 to 14 of the twenty.
+
 ## 0.379.0 (2026-12-09, Stage 379; an entry never measured is not 0 s)
 
 - `docs/TDD_379_UNMEASURED_IS_NOT_ZERO.md` (tools only; no behaviour change).
