@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.330.6 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.337.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1815,7 +1815,8 @@ The solve's answer is made a state, and a step can take it:
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
   has left. A series that turns back each round (the second against the first, a share of −4 to −0.05: coefficients
   that turn faster than the slope, as an acid salt's film at the range's edge) is taken the same way, to where its
-  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest.
+  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
+  numbers' floor, under two quanta and no better than the best, two in a row whether whole or part (Stage 321).
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
 what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real
 numbers: the solve's answer of the cell as it stands, where the solve is the cell's (an open cell, solving on, an
@@ -1944,7 +1945,7 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   25 °C, half an hour under boiling water, seconds dry above 150 °C. The oxide keeps its grains.
 - **A gas from a solid.** Malachite dissolves in sulfuric acid at its surface (Nicol's rate: order 0.65 in the
   acid, Ea 53.6 kJ/mol; Stage 63: refitted at his conditions in the free hydrogen ions, order 0.6822 and
-  55.4 kJ/mol; Stage 129), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
+  55.4 kJ/mol; Stage 129; Stage 321, with the mixing terms, 0.6792 and 55.4), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
   3 H₂O(l), written Cu₂CO₃(OH)₂(s) + 2 H₂SO₄(aq) → 2 CuSO₄(aq) + CO₂(g) + 3 H₂O(l).
 - The pH is read only within the activity model's range: past 6 mol/kg left over of an acid or a base (one
   boiled nearly dry), a solution has none.
@@ -2301,6 +2302,20 @@ mixture's measured dielectric constant, each measured salt's residual in its ion
 - `C_ca = C^φ / (2 √|z_c z_a|)`.
 - The sum runs over the pairs of a cation and an anion that `data/solutions.json` gives
   parameters for.
+
+**Mixed electrolytes** *(Stage 321; `docs/TDD_321_MIXED_ELECTROLYTES.md`)*. Two ions of one sign add
+`Σ_{i<j} m_i m_j (2 Φ_ij + Σ_k m_k ψ_ijk)`, `k` over the ions of the other sign, to `G_ex / (w R T)`.
+- `Φ_ij = θ_ij + Eθ_ij(I)`.
+- θ and ψ are `data/solutions.json`'s "mixing" section: PHREEQC's `pitzer.dat`, Harvie, Moller and Weare's set,
+  each at 25 °C. Two ions with none listed have θ and ψ nought.
+- Eθ is the unsymmetrical mixing of unlike charges of one sign, from `A_φ` alone (Pitzer 1991, Appendix B; Harvie's
+  fit of J). It acts between every two such ions, listed or not. It is summed by charge: one J for each product of
+  charges.
+- The derivatives of the same function give every ion's ln γ and the water's share, so Gibbs and Duhem hold with the
+  mixing terms.
+- An ion that is absent takes no mixing term, as it takes no pair term.
+- Gated (`native/tests/test_mixed_electrolytes.cpp`): Harned's HCl–NaCl mixtures, NaCl and KCl in HCl, NaCl with
+  Na₂SO₄, K₂SO₄ in H₂SO₄, and the pentahydrate in H₂SO₄.
 
 The derivatives of `G_ex` are the activity coefficients: `ln γ_j = ∂(G_ex/RT)/∂n_j`. Its
 derivative by the water is the solvent's share, `−φ` of §4.6. Both are taken from one function,
@@ -3676,7 +3691,8 @@ same frames at every run, Stage 280) the scene stands at the view it was made at
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
 closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
 1× where some view has shown it, every anchor folded into it as the view starts to move, and the bare
-wall where none has, Stage 330), tracing nothing. The screen past the view (the panels, the top bar)
+wall where none has, Stage 330; zoomed, past the screen's edge too, the room there as the view lays it out,
+its ruling continued, Stage 333), tracing nothing. The screen past the view (the panels, the top bar)
 is left as it is: a panel's pixel the pass leaves clear stays clear (Stage 330: written opaque, it
 showed black while the view moved). At rest the scene is made once at the view and each pixel starts from
 its anchor's state carried to it (its estimate and corrections, the fewest of its points, its noise),
@@ -6172,6 +6188,36 @@ record (`verify --times-check`, `verify_golden.ID`: the same minutes, or within 
 reading within its resolution; beyond fails). The list shows "about N min at a person's pace" on its row and the
 trust page says it after the summary. It is a floor: a person who knows what to do, no answer typed, nothing undone.
 
+**Each reason's share** (Stage 332, `docs/TDD_332_SHARES.md`; the roadmap's T-KNOB-4, R-KNOB-5; the user, 2026-12-08:
+Shapley shares, every experiment, recorded ahead). How far an experiment's result is off, and why, measured by playing
+it with the knobs (§13.19) off in every combination:
+
+- **What is measured**: each of its report's items that is a number (a unit, not a choice) and reads the real lab
+  alone (no `ideal.`): where it has an answer, the student's error, the answer less the truth; where it has none, the
+  truth's value. Each is read off the strict run's report line (its golden record's last line, §13.7 Verified by
+  playing). `f(S)` is that value with the knobs of S off, the bench's own `knobs` beside them.
+- **Against what**: the `textbook` preset (§13.19), or a pair's own knobs where the bench is a pair (§13.20): those
+  are its reasons. The **gap** is `f(∅) - f(P)` for P its reasons, and **the method's own** is `f(P)`: what no knob
+  takes away (the formula's own approximations, its constants, the instruments' resolution, a student's waits).
+- **A subject is no reason**: a knob off alone with which the tutorial no longer plays to its end (supercooling with
+  nucleation off: freezing_point) is the experiment's subject. It stays on and is named.
+- **Each reason's share is its Shapley value**: its effect averaged over every order the reasons are turned off in,
+  so the shares add up to the gap whatever the order, and what two reasons do together is split between them. A
+  reason whose run alone moves no item by a hundredth of its tolerance is untouched and has no share; an item is shown
+  where something moves it that much, or its error is that large (a weighing by difference is its truth to the last
+  digits). Where more reasons remain than the
+  experiment's budget plays (2^n strict runs, at most 64, within some twenty minutes of a runner's CPU), the
+  smallest by their effect alone are one player, "the rest"; where even each reason's run alone is beyond the budget,
+  the players are the catalogue's groups (heat, kinetics, mixing, mechanics). A run that does not play to its end
+  leaves the experiment unmeasured, with why.
+- **Recorded ahead** in `data/shares.json` (`chem-shares/1`; `chem_tool shares [ID...] --record FILE`, `make
+  shares-record` on the runners), held by ctest `shares_drift`: each experiment's `f(∅)` within a tenth of its gap
+  (or a hundredth of its tolerance, the larger) of its golden record's report line, and D34. A golden record moved beyond
+  that wants the experiment's shares measured again (`make shares-record ID=...`).
+- **Shown** on the trust page, under "Where it differs from the textbook, as reality does": each item's table, its
+  real value, each reason's share (in its unit and of the gap) and the method's own; and in the lab report's
+  Discussion, the same tables for the experiment the session plays (§13.9).
+
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
 
@@ -6959,6 +7005,8 @@ assumes and what happens are seen apart on one experiment, gesture for gesture.
     H10 (§13.19, §6) lets the ideal flame give the flask its gases' heat.
   - The experiments: `combustion_ideal`, `freezing_ideal`, `thermometer_ideal` (§13.7's list), each a pair from the
     start, side by side, its tutorial played by keys alone as any (D30); the experiments they pair are as they were.
+- **Each reason's share** (Stage 332): how much of the gap between the real lab and the ideal one each knob makes,
+  measured ahead for every experiment (§13.7 Each reason's share; D34).
 
 ## 14. C API and hosts
 
@@ -7194,6 +7242,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D30 | (Stage 278) Every drag has a twin and every control a key (§13.18): on every bench, every item's and handle's press area holds a 24-pixel square about its centre where no nearer centre takes the press; Tab from each square reaches every control of its item; a line drawn by two clicks, and a plunger moved by the arrows, leave the lab as the drag that does the same does, digest for digest (`lab_tests.a11y_twins`). Its self-test: a press area left at 12 pixels, a control left out of a square's Tab, a click's line ended a square off, each found | exact | 278 |
 | D31 | (Stage 288) A colour beyond its name is the liquid's (§13.18): on every bench, a vessel's absorbance curve in the readout, its peak's words, its lightness and its absorbance at a wavelength (as a monitor senses them) are Beer and Lambert's for what its liquid holds across its path at the middle of what it holds, and the lightness the L* of daylight through it; every experiment's tutorial played by keys alone reaches its end (`lab_tests.a11y_spectra`, `verify_keys.*`). Its self-test: a curve read across a path a centimetre off, a peak a nanometre off, a twin that presses a pointer, each found | exact | 288 |
 | D32 | (Stage 300) A pair's clocks are one and its input one (§13.20): after every command and every run of a lab with an ideal lab, the ideal lab's clock is the real lab's, tick for tick, and the ideal lab was given every command the real lab was but a wait, `shadow` and one addressed to one lab (`lab::check_D32`; its self-test a pair whose ideal lab ran alone, and one given a command alone) | exact | 300 |
+| D34 | (Stage 332) Each reason's share adds up (§13.7 Each reason's share): for each measured item of each experiment of `data/shares.json`, its shares and the method's own add to its real value (`f(∅)`, to a millionth of its largest term); each knob of its reasons is named once, a player's, a group's, a subject or untouched, and is a knob of the catalogue; each experiment has a player for each share (`lab::shares::check_D34`; ctest `shares_drift`; its self-test a share changed, and a knob named twice) | exact | 332 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
@@ -7354,6 +7403,12 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
     view at rest where a screen fills the room's part starts every pixel's history again (its subpixels'
     stripes have moved under them): 250 ms on the GPU, the frames after 8 ms; elsewhere 40 to 60 ms
     (Open: `docs/TDD_42_VIEWER.md`).
+- **Stage 311** (`make census`, Apple M3 Pro, 1920×1080; `docs/TDD_311_CENSUS.md`): every experiment with a tutorial
+  opened from the menu and played by a person (a play's `person` step, chem-play/1: the open tutorial played by
+  `verify`'s pupil at a person's pace on the play's own frames, each frame "acting" or "waiting"), up to 120 s, the
+  governor on. Of 785,302 frames 34 % are over 8.33 ms and 27 % past the governor's 9.17; 21 of 74 experiments keep
+  90 % of their frames within it. The scene composed is 3.1 ms of a frame (4 to 12 in eight experiments, where the
+  CPU's part alone is over); elsewhere the frames over are the GPU's, work the rays' budget does not reach.
 ## 20. Declared simplifications of the demo
 
 (Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)

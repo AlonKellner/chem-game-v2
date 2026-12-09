@@ -1009,6 +1009,38 @@ void pitzer_g(double x, double &g, double &h) {
 	h = e - g;
 }
 
+// (Stage 321, GAME_SPEC §10, Mixed electrolytes) J(x) and x J'(x), the integral of the unsymmetrical mixing of ions of
+// one sign: Harvie's Chebyshev fit (Pitzer 1991, Appendix B, Table B-1; PHREEQC's ETHETA_PARAMS), one series below
+// x = 1 in z = 4 x^0.2 - 2 and one above in z = (40 x^-0.1 - 22) / 9
+constexpr std::array<double, 21> J_BELOW{ 1.925154014814667, -0.060076477753119, -0.029779077456514, -0.007299499690937, 0.000388260636404,
+	0.000636874599598, 0.000036583601823, -0.000045036975204, -0.000004537895710, 0.000002937706971, 0.000000396566462, -0.000000202099617,
+	-0.000000025267769, 0.000000013522610, 0.000000001229405, -0.000000000821969, -0.000000000050847, 0.000000000046333, 0.000000000001943,
+	-0.000000000002563, -0.000000000010991 };
+constexpr std::array<double, 21> J_ABOVE{ 0.628023320520852, 0.462762985338493, 0.150044637187895, -0.028796057604906, -0.036552745910311,
+	-0.001668087945272, 0.006519840398744, 0.001130378079086, -0.000887171310131, -0.000242107641309, 0.000087294451594, 0.000034682122751,
+	-0.000004583768938, -0.000003548684306, -0.000000250453880, 0.000000216991779, 0.000000080779570, 0.000000004558555, -0.000000006944757,
+	-0.000000002849257, 0.000000000237816 };
+
+void mixing_j(double x, double &j, double &x_jp) {
+	const bool below = x <= 1.0;
+	const double power = below ? pow(x, 0.2) : pow(x, -0.1);
+	const double z = below ? 4.0 * power - 2.0 : (40.0 * power - 22.0) / 9.0;
+	const double x_dz = below ? 0.8 * power : -4.0 * power / 9.0; // x dz/dx
+	const std::array<double, 21> &a = below ? J_BELOW : J_ABOVE;
+	// Clenshaw's recurrence: b_k = z b_k+1 - b_k+2 + a_k, and its derivative in z, d_k = b_k+1 + z d_k+1 - d_k+2
+	double b0 = 0.0, b1 = 0.0, b2 = 0.0, d0 = 0.0, d1 = 0.0, d2 = 0.0;
+	for (size_t k = a.size(); k-- > 0;) {
+		b2 = b1;
+		b1 = b0;
+		d2 = d1;
+		d1 = d0;
+		b0 = z * b1 - b2 + a[k];
+		d0 = b1 + z * d1 - d2;
+	}
+	j = x / 4.0 - 1.0 + 0.5 * (b0 - b2);
+	x_jp = x / 4.0 + 0.5 * x_dz * (d0 - d2);
+}
+
 // Pitzer's excess (GAME_SPEC §10): F = G_ex / (w R T) per kg of water, as a
 // function of the molalities, and its derivatives ln gamma_j = dF/dm_j. The
 // solvent's share follows: w d(wF)/dw = F - sum m_j F_j, per kg.
@@ -1026,6 +1058,26 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 	const size_t n = subset ? subset->ion_count : model.ions.size();
 	const auto ion = [&](size_t k) { return subset ? static_cast<size_t>(subset->ions[k]) : k; };
 	std::array<double, MAX_PARTICLES> m; // (Stage 64: the table's own particles only are set and read)
+	const bool mixes = !model.thetas.empty() || !model.psis.empty();
+	if (subset != nullptr && mixes) {
+		std::fill(m.begin(), m.begin() + static_cast<std::ptrdiff_t>(model.ions.size()), 0.0); // (Stage 321: a mixing term reads any)
+	}
+	// (Stage 321) the charges present and the molality of each one's ions, in the order they are met
+	struct Charge {
+		int32_t z;
+		double m, d;
+	};
+	std::array<Charge, MAX_PARTICLES> charges; // (only those met are set and read)
+	size_t charge_count = 0;
+	const auto charge_of = [&](int32_t z) -> Charge & {
+		for (size_t k = 0; k < charge_count; ++k) {
+			if (charges[k].z == z) {
+				return charges[k];
+			}
+		}
+		charges[charge_count] = Charge{ z, 0.0, 0.0 };
+		return charges[charge_count++];
+	};
 	double ionic = 0.0, z_sum = 0.0;
 	for (size_t k = 0; k < n; ++k) {
 		const size_t j = ion(k);
@@ -1033,6 +1085,9 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		const double z = static_cast<double>(model.ions[j].charge);
 		ionic += 0.5 * m[j] * z * z;
 		z_sum += m[j] * (z < 0.0 ? -z : z);
+		if (m[j] > 0.0) {
+			charge_of(model.ions[j].charge).m += m[j];
+		}
 	}
 	if (!(ionic > 0.0)) {
 		return; // only neutral particles: ideal
@@ -1089,10 +1144,79 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double 
 		d_ionic += 2.0 * mm * b_ionic;
 		d_z += mm * c_ca;
 	}
+	// (Stage 321, GAME_SPEC §10, Mixed electrolytes) two ions of one sign: m_i m_j (2 theta + m_k psi), each pair and
+	// each triple once
+	for (const ThetaDef &t : model.thetas) {
+		const auto a = static_cast<size_t>(t.a), b = static_cast<size_t>(t.b);
+		const double mm = m[a] * m[b];
+		if (!(mm > 0.0)) {
+			continue;
+		}
+		f += 2.0 * mm * t.theta;
+		d[a] += 2.0 * m[b] * t.theta;
+		d[b] += 2.0 * m[a] * t.theta;
+	}
+	for (const PsiDef &p : model.psis) {
+		const auto a = static_cast<size_t>(p.a), b = static_cast<size_t>(p.b), c = static_cast<size_t>(p.c);
+		const double mmm = m[a] * m[b] * m[c];
+		if (!(mmm > 0.0)) {
+			continue;
+		}
+		f += mmm * p.psi;
+		d[a] += m[b] * m[c] * p.psi;
+		d[b] += m[a] * m[c] * p.psi;
+		d[c] += m[a] * m[b] * p.psi;
+	}
+	// and, for ions of one sign and unlike charges, E-theta (Pitzer 1991, Appendix B): what Debye and Hückel's
+	// screening gives them apart from like charges, 2 m_i m_j E-theta(z_i, z_j, I), summed by charge
+	if (model.unsymmetrical) {
+		struct Integral {
+			int32_t product;
+			double j, x_jp;
+		};
+		std::array<Integral, 16> known_j; // (only those met are set and read; past 16, worked out again)
+		size_t known_count = 0;
+		const double x_one = 6.0 * a_phi * s;
+		const auto at = [&](int32_t product, double &j, double &x_jp) {
+			for (size_t k = 0; k < known_count; ++k) {
+				if (known_j[k].product == product) {
+					j = known_j[k].j;
+					x_jp = known_j[k].x_jp;
+					return;
+				}
+			}
+			mixing_j(x_one * static_cast<double>(product), j, x_jp);
+			if (known_count < known_j.size()) {
+				known_j[known_count++] = Integral{ product, j, x_jp };
+			}
+		};
+		for (size_t a = 0; a < charge_count; ++a) {
+			for (size_t b = a + 1; b < charge_count; ++b) {
+				const int32_t zi = charges[a].z, zj = charges[b].z;
+				if (zi * zj <= 0) {
+					continue; // (unlike charges of one sign only)
+				}
+				double j_ij = 0.0, xjp_ij = 0.0, j_ii = 0.0, xjp_ii = 0.0, j_jj = 0.0, xjp_jj = 0.0;
+				at(zi * zj, j_ij, xjp_ij);
+				at(zi * zi, j_ii, xjp_ii);
+				at(zj * zj, j_jj, xjp_jj);
+				const double zz = static_cast<double>(zi * zj), mi = charges[a].m, mj = charges[b].m;
+				const double e_theta = zz / (4.0 * ionic) * (j_ij - 0.5 * j_ii - 0.5 * j_jj);
+				const double e_theta_ionic = zz / (8.0 * ionic * ionic) * (xjp_ij - 0.5 * xjp_ii - 0.5 * xjp_jj) - e_theta / ionic;
+				f += 2.0 * mi * mj * e_theta;
+				d_ionic += 2.0 * mi * mj * e_theta_ionic;
+				charges[a].d += 2.0 * mj * e_theta;
+				charges[b].d += 2.0 * mi * e_theta;
+			}
+		}
+	}
 	double weighted = 0.0;
 	for (size_t k = 0; k < n; ++k) {
 		const size_t j = ion(k);
 		const double z = static_cast<double>(model.ions[j].charge);
+		if (m[j] > 0.0) {
+			d[j] += charge_of(model.ions[j].charge).d;
+		}
 		mix.ln_gamma[j] = d[j] + d_ionic * 0.5 * z * z + d_z * (z < 0.0 ? -z : z);
 		weighted += m[j] * mix.ln_gamma[j];
 	}
@@ -1282,6 +1406,10 @@ Mix mix_of(const SpeciesTable &table, const CellState &cell, bool excess = true)
 }
 
 } // namespace
+
+void unsymmetrical_mixing(double x, double &j, double &x_derivative) {
+	mixing_j(x, j, x_derivative);
+}
 
 Liquids liquids_of(const SpeciesTable &table, const CellState &cell) {
 	Liquids out;

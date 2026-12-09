@@ -119,6 +119,12 @@
         "arrows_to": {
           "description": "(Stage 262) the arrows towards this name pressed until the focus is on it",
           "type": "string"
+        },
+        "person": {
+          "description": "(Stage 311) the tutorial open played as a person plays it, at most this many seconds of the screen [s]",
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 1000000.0
         }
       },
       "additionalProperties": false

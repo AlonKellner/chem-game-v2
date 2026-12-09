@@ -457,7 +457,7 @@ void cg_ui_frame(cg_ui *ui, double seconds) {
 		return;
 	}
 	try {
-		if (ui->playing && !ui->play.next(*ui->ui)) {
+		if (ui->playing && !ui->play.next(*ui->ui, seconds)) { // (Stage 311: the frame's seconds, what a person step pays)
 			ui->playing = false;
 		}
 		ui->ui->frame(seconds);
@@ -546,6 +546,9 @@ void fill_optics(const lab::OpticsScene &scene, cg_optics *out) {
 	out->wall_count = static_cast<int32_t>(scene.wall.size() / 4);
 	out->wall = scene.wall.data();
 	out->wall_revision = scene.wall_revision;
+	out->wall_tiles_count = static_cast<int32_t>(scene.wall_tiles.size() / 4); // (Stage 333)
+	out->wall_tiles = scene.wall_tiles.empty() ? nullptr : scene.wall_tiles.data();
+	out->wall_tiles_revision = scene.wall_tiles_revision;
 	out->rectangle_count = static_cast<int32_t>(scene.rectangles.size() / 4);
 	out->rectangles = scene.rectangles.empty() ? nullptr : scene.rectangles.data();
 	out->shape_count = static_cast<int32_t>(scene.shapes.size() / 4);

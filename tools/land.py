@@ -443,6 +443,10 @@ def pre_once(args):
         if os.path.exists(mark) and os.path.getsize(mark) > 0:
             goldens = open(mark).read().split()
             moved = rerecord(scratch, tip, approved=args.approved)
+            if build_failed(moved):  # (Stage 337) the merged build's failure, not a reading's: no approval asked
+                save_state(b, {**load_state(b), "result": "build", "moved": moved[:5], "ended": int(time.time())})
+                print(f"land pre: {moved[0][:600]}\n   fix the build on the branch, main merged, then make pre-land again")
+                return 1
             if moved:
                 save_state(b, {**load_state(b), "result": "goldens", "goldens": goldens, "moved": moved[:40],
                                "ended": int(time.time())})
@@ -458,6 +462,10 @@ def pre_once(args):
                 "measured result main's or the branch's)", cwd=scratch)
         # (Stage 310) the parted experiments' points, as the train does
         remade, moved = points_remade(scratch, b, [MAIN, tip])
+        if build_failed(moved):  # (Stage 337) as above
+            save_state(b, {**load_state(b), "result": "build", "moved": moved[:5], "ended": int(time.time())})
+            print(f"land pre: {moved[0][:600]}\n   fix the build on the branch, main merged, then make pre-land again")
+            return 1
         if moved:
             save_state(b, {**load_state(b), "result": "goldens", "goldens": remade, "moved": moved[:40],
                            "ended": int(time.time())})
@@ -578,15 +586,30 @@ def readings_moved(name, merged, sides):
     return moved
 
 
+# (Stage 337) the records' merged build: what a record is made on is this Mac's (records are the Mac's), so it waits
+# for the slots as long as it must (LOCAL=only), never refused for a busy machine: a refusal (exit 75) was said as
+# readings moved, and the branch left the train with an approval it did not need (2026-12-08: 321's and 333's)
+BUILD_FAILED = "the merged build failed"
+
+
+def records_env():
+    return dict(os.environ, LOCAL="only", REASON="records: the merged build the sessions and points are made on")
+
+
+def build_failed(moved):
+    """(Stage 337) What a records step gave back is its merged build's failure, not a reading's move."""
+    return bool(moved) and moved[0].startswith(BUILD_FAILED)
+
+
 def rerecord(scratch, branch_tip, approved=False, main_rev=None):
     """The sessions played on the merged build (unchecked: its state is the same, D1; the gates' demo_record checks
     every step), their records re-made, and each measured result held to main's and the branch's (their
     bench/sessions/<name>.results.txt; (Stage 277) MAIN_REV: a train's tip for main): [] when every line is one side's (or the user approved), else what moved.
     (Stage 147) Where both sides keep their readings (bench/sessions/<name>.readings.jsonl), those are what it is held
     to instead: each within its instrument's resolution of one side's."""
-    build = subprocess.run(["make", "-s", "core"], cwd=scratch, capture_output=True, text=True)
+    build = subprocess.run(["make", "-s", "core"], cwd=scratch, capture_output=True, text=True, env=records_env())
     if build.returncode != 0:
-        return [f"the merged build failed: {build.stderr.strip()[-400:]}"]
+        return [f"{BUILD_FAILED}: {build.stderr.strip()[-400:]}"]
     moved = []
     sessions = sorted(glob.glob(os.path.join(scratch, "data", "sessions", "*.json")))
 
@@ -628,7 +651,7 @@ def rerecord(scratch, branch_tip, approved=False, main_rev=None):
 # Stages 300, 299 and 297 failed on CI, 299's alum points made before 297's tables). What the lab plays: a change
 # of these, between a merge and the side whose points it kept, puts the points in doubt.
 LAB_PATHS = ["native/core", "native/game", "native/datagen", "native/cmake", "native/CMakeLists.txt", "data",
-             ":(exclude)data/pace.json", ":(exclude)data/times.json", ":(exclude)data/sources.json",
+             ":(exclude)data/pace.json", ":(exclude)data/times.json", ":(exclude)data/shares.json", ":(exclude)data/sources.json",
              ":(exclude)data/simplifications.json"]
 
 
@@ -679,7 +702,7 @@ def points_remade(scratch, branch, sides, run=None, hold=None):
     --make-parts). (remade ids, [] or what moved). RUN(argv, cwd): a run's (code, output); HOLD(scratch, id, n, tool):
     parts_hold's (tests give their own)."""
     def run_default(argv, cwd):
-        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
         return r.returncode, (r.stdout + r.stderr).strip()
     run, hold = run or run_default, hold or parts_hold
     doubt = parts_in_doubt(scratch, sides)
@@ -687,7 +710,7 @@ def points_remade(scratch, branch, sides, run=None, hold=None):
         return [], []
     code, said = run(["make", "-s", "core"], scratch)
     if code != 0:
-        return [], [f"the merged build failed: {said[-400:]}"]
+        return [], [f"{BUILD_FAILED}: {said[-400:]}"]
     tool = os.path.join(scratch, "native", "build-core", "chem_tool")
     counts = parted("HEAD", scratch)
     stale = [i for i in doubt if hold(scratch, i, counts[i], tool)]
