@@ -537,6 +537,7 @@ paragraph: a line break inside one reads as a space.
   Stage 262: `_input` forwards Tab, Shift+Tab, the arrows and Shift+Enter or the menu key; `say_and_publish` (each frame: `tts_speak` of `cg_ui_take_spoken` while `cg_ui_speak`, interrupting; the tree read every quarter second while a screen reader is active or `publish_always`, an accessibility update queued when it changed); `publish_tree` (`NOTIFICATION_ACCESSIBILITY_UPDATE`: the node a container, each element an AccessKit sub-element with its role, label, value, bounds and actions (click, menu, focus: `tree_pressed`, `tree_focused`)); `elements`, `published`; `project.godot`'s `audio/general/text_to_speech`.
   Stage 290: the resample pass (`OPTICS_RESAMPLE_PASS`) carries a pixel past the view's part of the screen (`params.room`, `Ui::view_room`: the bench's) from where it is, so the panels stay while the view moves.
   Stage 330: the resample pass leaves a pixel past the view as it is (a panel's clear pixel stays clear); its mode 2 (`OpticsCompute::dispatch_resample`, from `anchor(view, room)` as the view starts to move, the side screens' too) folds the anchor into the room's picture at 1x (`whole_`, written: `keep_whole` gone); past the anchor, `whole_shown` where a view has shown the room, else `wall_seen` (the bare wall at the anchor's place). `ChemLab::shots_black` (a play's picture while the view moves no blacker than the last at rest; `tools/play.gd`'s exit); `play.hpp` a step's `"pan"`.
+  Stage 333: zoomed, the room's wall past the screen as eight tables, one for each place about it (`OpticsScene::wall_tiles`, its directory then the tables; its own key and revision, so no pixel's history restarts for it), made by `optics_wall_tiles` from `Impl::room_tiles` (`src/ui_compose.cpp`: the room at the view, shifted by the place's extent, the whole room's shapes laid out by the view in it, the endless plane past the room) as the scene is made; `cg_optics::wall_tiles`; the host puts them after the wall's own table in its buffer (`OpticsCompute::wall_tiles_at_`, the resample pass's `params.listed`), and `wall_seen` reads the place's table past the screen.
   Stage 331: that check's "moving" is the side screens' (`side_anchored_`) while they are shown (`side_shown_`), else `anchored_`.
 
 ## `engines/godot/`
@@ -654,6 +655,11 @@ paragraph: a line break inside one reads as a space.
   `last_lines`, `stalled_banner` (`STALL_GRACE_S`); `tools/lint_changelog.py`'s Unreleased-first rule.
 - (Stage 334, `docs/TDD_334_CONDUCTOR_RELOADS.md`) `tools/train.py`'s `OWN_TOOLS`, `tools_print`, `tools_moved`,
   `again`; `conduct`'s `restart`.
+- (Stage 337, `docs/TDD_337_TRAIN_FAILURES.md`) `tools/ci.py`'s `run_failures`, `results_failed`, `job_kind`,
+  `known_failures`, `landed_stages` (`ci.py failures`, `ci.py known`; `ci_failures/`); `tools/train.py`'s
+  `main_known`, `forgiven`, `local_failures`, `local_forgiven`, `ci_forgiven`, `FORGIVEN`, `results_path`,
+  `train_failures`, `prefixes`, `probe`, `culprit_of`, `culprit_search` (in `settle`, before halving); `gates.sh`'s
+  `GATE_RESULTS_OUT`; `tools/land.py`'s `records_env`, `BUILD_FAILED`, `build_failed`.
 - (Stage 310, `docs/TDD_310_POINTS_ON_THE_TRAIN.md`) `tools/land.py`'s `LAB_PATHS`, `parted`, `parts_in_doubt`,
   `parts_hold`, `points_remade` (in a pre-land and in `train.make_train`, after the sessions' re-record).
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in

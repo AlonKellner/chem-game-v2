@@ -40,6 +40,14 @@
       superseded (a newer one on its branch before it landed, or its branch never landed); per land. Finished runs'
       jobs kept in ~/Library/Caches/chem-game-v2/ci_usage/ (read once)
 
+  ci.py failures RUN
+      (Stage 337) what a gate's run failed on, as JSON: each tree's failed entries (its shards' results), and whether
+      every failure is an entry's (only_tests) or what else failed (why); a finished run's kept in ci_failures/
+  ci.py known [SHA]
+      (Stage 337) main's known failures, as JSON: the entries the newest finished run of main's gate and of its
+      sanitizers (main.yml, verify-main.yml) up to SHA (origin/main) failed, each with the run it first failed in, the
+      commit that last passed it and the stages landed between (the train lands past them: tools/train.py)
+
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import json
@@ -495,8 +503,61 @@ def self_test():
         assert got == [("land/stage-9", 40), ("stage-9", 30)], got       # its own run and one without a state passed
         assert fetched == [(40, "gate-state-core-full"), (30, "gate-state-core-commit")], fetched
         assert joined == [[os.path.join(d, n, "gate_cache.json") for n in ("40", "30")]], joined
+    self_test_337()
     print("ci: self-test ok")
     return 0
+
+
+def self_test_337():
+    """(Stage 337) A run's failures: entries alone or more; main's known failures traced back to where they began."""
+    import tempfile
+    assert job_kind("gate (full) / shard-linux (3)") == "shard-linux" and job_kind("main (asan) / verdict") == "verdict"
+    got, ran = results_failed([{"kind": "build-core", "ran": ["a", "b"], "ok": ["a"]},
+                               {"kind": "build-asan", "ran": ["c"], "ok": ["c"]}])
+    assert got == {"core": ["b"]} and ran == {"core": ["a", "b"], "asan": ["c"]}, (got, ran)
+
+    def fetcher(files):
+        def fetch(run, pattern, d):
+            for i, r in enumerate(files):
+                os.makedirs(os.path.join(d, f"results-{i}"))
+                json.dump(r, open(os.path.join(d, f"results-{i}", "r.json"), "w"))
+        return fetch
+
+    def job(name, conclusion, failed_steps=()):
+        return {"name": name, "conclusion": conclusion,
+                "steps": [{"name": n, "conclusion": "failure"} for n in failed_steps] + [{"name": "x", "conclusion": "success"}]}
+    shard_results = [{"kind": "build-core", "ran": ["a", "b"], "ok": ["a"]}, {"kind": "build-core", "ran": ["c"], "ok": ["c"]}]
+    for jobs, results, only in (
+            ([job("g / build-linux", "success"), job("g / shard-linux (0)", "failure", ["run"]),
+              job("g / shard-linux (1)", "success"), job("g / verdict", "failure", ["merge", "verdict"])], shard_results, True),
+            ([job("g / build-linux", "success"), job("g / shard-linux (0)", "failure", ["run", "goldens unchanged"]),
+              job("g / shard-linux (1)", "success"), job("g / verdict", "failure", ["verdict"])], shard_results, False),
+            ([job("g / godot", "failure", ["suite"]), job("g / shard-linux (0)", "failure", ["run"]),
+              job("g / shard-linux (1)", "success")], shard_results, False),
+            ([job("g / shard-linux (0)", "failure", ["run"]), job("g / shard-linux (1)", "failure", ["run"])],
+             shard_results[:1], False)):  # (a shard left no results)
+        api = {"runs/9/jobs": {"jobs": jobs}, "runs/9": {"head_sha": "h", "status": "completed"}}
+        with tempfile.TemporaryDirectory():
+            got = run_failures(9, lambda p: next(v for k_, v in api.items() if p.split("?")[0].endswith(k_)),
+                               fetcher(results), cache=False)
+        assert got["only_tests"] == only and got["entries"] == {"core": ["b"]}, (jobs, got)
+    # main's known failures: from the newest finished run of each verification, back to the run that last passed it
+    runs = {"main.yml": [{"id": 5, "head_sha": "m5", "conclusion": "failure", "created_at": "2026-12-08T20:00:00Z"},
+                         {"id": 4, "head_sha": "m4", "conclusion": "cancelled", "created_at": "2026-12-08T19:00:00Z"},
+                         {"id": 3, "head_sha": "m3", "conclusion": "failure", "created_at": "2026-12-08T18:00:00Z"},
+                         {"id": 2, "head_sha": "m2", "conclusion": "failure", "created_at": "2026-12-08T17:00:00Z"},
+                         {"id": 1, "head_sha": "m1", "conclusion": "success", "created_at": "2026-12-08T16:00:00Z"}],
+            "verify-main.yml": [{"id": 8, "head_sha": "m3", "conclusion": "success", "created_at": "2026-12-08T18:30:00Z"}]}
+    fails = {5: {"entries": {"asan": ["r.8"]}, "ran": {"asan": ["r.8"], "core": ["o.1"]}},
+             3: {"entries": {"core": ["r.8"]}, "ran": {"core": ["r.8"]}},
+             2: {"entries": {}, "ran": {"core": []}},             # (not run: its pass cached; read on)
+             1: {"entries": {}, "ran": {"core": ["r.8"]}}}
+    merges = {("m1", "m3"): "Merge Stage 331: x\nMerge Stage 313: y\nMerge Stage 305: z"}
+    got = known_failures("m5", lookup=lambda p: {"workflow_runs": runs["main.yml" if "main.yml" in p.split("/runs")[0] and
+                                                                      "verify" not in p else "verify-main.yml"]},
+                         failures=lambda run: fails[run], ancestor=lambda a, b: True, log=lambda a, b: merges.get((a, b), ""))
+    assert list(got) == ["r.8"] and got["r.8"]["since"] == "m3" and got["r.8"]["passed"] == "m1", got
+    assert got["r.8"]["stages"] == ["305", "313", "331"] and got["r.8"]["since_at"] == "2026-12-08T18:00:00Z", got
 
 
 def train_stages(messages):
@@ -620,6 +681,135 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
     return found
 
 
+# ------------------------------------------------------------------------------------------------ (Stage 337) failures
+
+# a gate run whose only failures are ctest entries' fails in these jobs' steps alone (gate.yml): a shard's ctest run,
+# the verdict's merge of the shards' results and the verdict itself; any other (a build, the Godot suite, goldens
+# unchanged, a shard's own set-up) is not an entry's
+ENTRY_STEPS = {"shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
+KNOWN_WORKFLOWS = ("main.yml", "verify-main.yml")  # main's verification: its gate after a land, its sanitizers
+KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry first failed
+
+
+def failures_dir():
+    return os.path.join(os.path.dirname(usage_dir()), "ci_failures")
+
+
+def job_kind(name):
+    """A gate job's own name (a called workflow's job is "<caller> / <job>"), its index dropped: shard-linux, verdict."""
+    return re.sub(r"\s*\(\d+\)$", "", name.rsplit(" / ", 1)[-1])
+
+
+def results_failed(results):
+    """Shards' results (gate_cache.py --results-out's) as {tree: [failed entries]} and {tree: [entries that ran]}:
+    an entry asked for and not passed failed (one a shard never reached among them)."""
+    failed, ran = {}, {}
+    for r in results:
+        tree = r.get("kind", "").replace("build-", "") or "core"
+        ok = set(r.get("ok", []))
+        ran.setdefault(tree, set()).update(r.get("ran", []))
+        failed.setdefault(tree, set()).update(n for n in r.get("ran", []) if n not in ok)
+    return ({t: sorted(v) for t, v in failed.items() if v}, {t: sorted(v) for t, v in ran.items()})
+
+
+def run_failures(run, lookup=None, fetch=None, cache=True):
+    """What a gate's workflow run RUN failed on: {"entries": {tree: [failed]}, "ran": {tree: [ran]}, "only_tests":
+    every failure an entry's (ENTRY_STEPS; every shard that ran left its results), "why": what else failed, "sha",
+    "created_at", "conclusion"}. LOOKUP(path) the API's JSON, FETCH(run, pattern, dir) artifacts downloaded (tests give
+    their own). A finished run's kept in ~/Library/Caches/chem-game-v2/ci_failures/."""
+    path = os.path.join(failures_dir(), f"{run}.json")
+    if cache:
+        try:
+            return json.load(open(path))
+        except (OSError, ValueError):
+            pass
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda p: json.loads(gh("api", p)))
+    fetch = fetch or (lambda run_, pattern, d: gh("run", "download", str(run_), "-R", r, "-p", pattern, "-D", d))
+    info = lookup(f"repos/{r}/actions/runs/{run}")
+    jobs = lookup(f"repos/{r}/actions/runs/{run}/jobs?filter=latest&per_page=100").get("jobs", [])
+    why, shards = [], 0
+    for j in jobs:
+        kind = job_kind(j.get("name", ""))
+        if kind == "shard-linux" and j.get("conclusion") in ("success", "failure"):
+            shards += 1
+        if j.get("conclusion") not in ("failure", "timed_out", "cancelled"):
+            continue
+        steps = {s.get("name") for s in j.get("steps", []) if s.get("conclusion") in ("failure", "timed_out", "cancelled")}
+        if j.get("conclusion") != "failure" or kind not in ENTRY_STEPS or not steps <= ENTRY_STEPS[kind]:
+            why.append(f"{j.get('name')}: {j.get('conclusion')}" + (f" ({', '.join(sorted(s for s in steps if s))})" if steps else ""))
+    import tempfile
+    results = []
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            fetch(run, "results-*", d)
+        except Offline as e:
+            if "no valid artifacts" not in str(e) and "no artifact" not in str(e).lower():
+                raise
+        for root, _, files in os.walk(d):
+            for f in files:
+                if f.endswith(".json"):
+                    try:
+                        results.append(json.load(open(os.path.join(root, f))))
+                    except (OSError, ValueError):
+                        pass
+    if len(results) < shards:
+        why.append(f"{shards - len(results)} of {shards} shards left no results")
+    entries, ran = results_failed(results)
+    out = {"entries": entries, "ran": ran, "only_tests": not why, "why": why, "sha": info.get("head_sha", ""),
+           "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion")}
+    if cache and info.get("status") == "completed":
+        os.makedirs(failures_dir(), exist_ok=True)
+        json.dump(out, open(path, "w"))
+    return out
+
+
+def landed_stages(since, until, log=None):
+    """The stages landed on main after SINCE up to UNTIL (its "Merge Stage N" commits), in order; [] when unknown."""
+    log = log or (lambda a, b: git_out("log", "--format=%s", "--merges", "--first-parent", f"{a}..{b}"))
+    if not since or not until:
+        return []
+    return list(reversed(re.findall(r"^Merge Stage (\d+)", log(since, until), re.M)))
+
+
+def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None, depth=KNOWN_RUNS):
+    """(Stage 337) Main's known failures: the entries the newest finished run of each of main's verifications
+    (KNOWN_WORKFLOWS) on main up to MAIN_SHA failed, {entry: {"workflow", "tree", "run", "since" (the first of its
+    runs in a row to fail it, read back until one passed it), "since_at", "passed" (that run's commit, or ""),
+    "stages" (landed between the two: among them, the stage that broke it)}}. FAILURES(run) run_failures'."""
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda p: json.loads(gh("api", p)))
+    failures = failures or (lambda run: run_failures(run, lookup=None))
+    ancestor = ancestor or (lambda a, b: subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", a, b],
+                                                       capture_output=True).returncode == 0)
+    known = {}
+    for wf in KNOWN_WORKFLOWS:
+        got = lookup(f"repos/{r}/actions/workflows/{wf}/runs?branch=main&status=completed&per_page={depth}")
+        runs = [w for w in got.get("workflow_runs", []) if w.get("conclusion") in ("success", "failure")
+                and w.get("head_sha") and ancestor(w["head_sha"], main_sha)]
+        runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
+        if not runs or runs[0].get("conclusion") == "success":
+            continue
+        newest = failures(runs[0]["id"])
+        for tree, names in newest.get("entries", {}).items():
+            for n in names:
+                since, passed = runs[0], ""
+                for w in runs[1:]:  # (in any of its trees: a memory error fails the release tree now and then)
+                    f = failures(w["id"])
+                    if any(n in v for v in f.get("entries", {}).values()):
+                        since = w
+                    elif any(n in v for v in f.get("ran", {}).values()):
+                        passed = w["head_sha"]
+                        break
+                    # (a run that did not run it, its pass cached, says nothing: read on)
+                info = {"workflow": wf, "tree": tree, "run": runs[0]["id"], "since": since["head_sha"],
+                        "since_at": since.get("created_at", ""), "passed": passed,
+                        "stages": landed_stages(passed, since["head_sha"], log)}
+                if n not in known or info["since_at"] < known[n]["since_at"]:
+                    known[n] = info
+    return known
+
+
 def queue_depth():
     out = 0
     for status in ("queued", "in_progress"):
@@ -682,6 +872,12 @@ def main(argv):
                     print(__doc__)
                     return 2
             return usage(since, json_out)
+        if argv[0] == "failures" and len(argv) == 2:
+            print(json.dumps(run_failures(argv[1]), indent=1))
+            return 0
+        if argv[0] == "known" and len(argv) in (1, 2):
+            print(json.dumps(known_failures(argv[1] if len(argv) == 2 else git_out("rev-parse", "origin/main")), indent=1))
+            return 0
         if argv[0] == "queue" and len(argv) == 1:
             print(queue_depth())
             return 0
