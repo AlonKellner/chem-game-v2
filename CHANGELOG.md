@@ -12,7 +12,6 @@
   - **A stage's new entries are planned by their own times**, from its branch's commit gate, not by their binary's
     median (that shard held a new entry planned at 0.6 s).
 
-## Unreleased (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
 ## 0.337.0 (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
 
 - `docs/TDD_337_TRAIN_FAILURES.md`. Tooling alone: every digest, record and session as it was.
