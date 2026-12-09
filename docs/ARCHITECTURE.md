@@ -139,6 +139,7 @@ paragraph: a line break inside one reads as a space.
   Stage 297 (potassium sulfate and its acid salt): `src/equilibrium.cpp`'s series sum takes a swing too (two full rounds along each other, the second against the first: `swing`, a share of -4 to -0.05, taken to its middle); the data's `potassium_sulfate` and `potassium_bisulfate` and their crystallizations (no code of their own).
   Stage 321 (mixed electrolytes): `SolutionDef`'s `thetas`, `psis` and `unsymmetrical` (`chem/species.hpp`, `ThetaDef`, `PsiDef`), read by datagen from `data/solutions.json`'s "mixing"; `src/thermo.cpp`'s `excess_of` adds θ, ψ and E-θ (summed by the charges present, Harvie's J in `mixing_j`; `unsymmetrical_mixing` in `chem/thermo.hpp` for its test); a subset's molalities zeroed first where the table mixes.
   Stage 351 (a layer's diffusion, an odd charge): `src/strata.cpp`'s `diffusion_moves` makes each direction neutral by carriers in turn: the ion of the other sign both layers hold the most of, as much of the charge as it divides, then the next for what is left.
+  Stage 353 (a layered stream's last band): `ui_compose.cpp`'s stretch reads each bit's time in the air by `in_air_s`: the stretch's first bit by `front_s` (landed within a step, Stage 264), every other at the frame's clock.
 
 ## `native/datagen/`
 
