@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 374; main's sanitizers by reach between daily backstops)
+## 0.374.0 (2026-12-09, Stage 374; main's sanitizers by reach between daily backstops)
 
 - `docs/TDD_374_VERIFY_BY_REACH.md`. CI alone: every digest, record and session as it was.
   - **Main's verification every two quiet hours runs under the sanitizers what the lands reached**, keyed by the
