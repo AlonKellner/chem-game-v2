@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## 0.337.5 (2026-12-09, Stage 312; the scene composed without making again what did not change)
+
+- `docs/TDD_312_COMPOSED_ONCE.md` (GAME_SPEC §19; the roadmap's T-GPU-5). The scene the same to the bit; every digest,
+  record and session as it was.
+  - **Where composing went** (`chem_tool study compose`, `make compose-study PLAY=`: a census play's frames composed
+    on the CPU, milliseconds and instructions by mark): in ksp, a liquid's shape and edge made again for every vessel
+    every frame (44 %), every body's rows hashed byte by byte (18 %), a vessel's widest and level searched again, and
+    the screen reader's colour reader sending 401 rays a frame whatever the time.
+  - **Kept and replayed, to the bit**: the vessels' questions keep a bench's answers (32, where 1 to 8 missed every
+    one); where a stream lands asks for the liquid as the scene draws it; a long run's hash is kept with its bytes; a
+    vessel's widest kept by its outline; a level's bisection replays its last search's turns. The scene's images are
+    made once (with none to make they were made, and sent, again at every frame).
+  - **The colour reader** (Stage 273) rests once its name has settled, until anything it looks through changes, and
+    reads within its millisecond a frame (at least 64 rays), where it read every nanometre first whatever the time:
+    its name comes a few frames later.
+  - **What it gained**: composing the eight experiments the census found CPU-bound, 5.1 to 8.4 ms a frame on the
+    mean, is now 0.85 to 2.0 (ksp 8.4 → 1.9; dumas' heating flask 9.0 → 1.8).
+  - **As a player has it** (their census again, on the GPU): frames over 8.33 ms 67 → 46 %, the mean 11.9 → 8.4
+    ms (ksp 15.6 → 8.9); in none is the CPU's part alone over now (it was in 33 % of frames). What is over is
+    the GPU's work, the next stage's.
+
 ## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
 
 - `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a

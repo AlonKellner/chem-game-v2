@@ -761,6 +761,9 @@ struct Ui::Impl {
 	static constexpr int COLOUR_RAYS_LEAST = 16;
 	static constexpr int64_t COLOUR_RAYS_MOST = 4096; // a frame's
 	static constexpr double COLOUR_BUDGET_MS = 1.0;
+	// (Stage 312) the rays a frame reads whatever the time (a slow machine's frames still name it), where every
+	// nanometre was read at every frame: 401 rays through dumas' flask were some 4.5 ms
+	static constexpr int64_t COLOUR_RAYS_FRAME = 64;
 	int colour_item() const; // the vessel the readout shows (-1 none)
 	bool colour_point(int index, float &x, float &y) const;
 	void read_colour(int index);
