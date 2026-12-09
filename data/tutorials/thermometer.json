@@ -8,6 +8,7 @@
 			"label": "in the ice water it comes to read",
 			"unit": "C",
 			"truth": "0.0",
+			"answer": "last(thermo.reading_c)",
 			"ideal": 0.0,
 			"tolerance": 0.6,
 			"why": "Its scale was made there: its maker stood it in melting ice and marked where the thread ended, then in steam, and divided the stem evenly between the two marks."

@@ -235,6 +235,17 @@ public:
 	// itself, so the instruments read, and paints what takes space flat, under what is drawn over the pass.
 	void set_flat(bool flat);
 	bool flat() const;
+	// (Stage 349, GAME_SPEC §12.3 "Seen while compiling") whether the host's passes over the bodies read by their own
+	// rays are ready: `rays` those without groups (corners, beams, lean beams), `groups` those with (OPTICS_GROUPS). Where
+	// a rectangle's are not (by the scene's rectangle_groups, as the host's pass decides it), the pass leaves every
+	// rectangle to its screen's pass, plainer (clear glass shows nothing): draw() then paints every body that has a
+	// rectangle flat, over the pass's picture, so that nothing the hand works with is unseen. Both by default.
+	void set_passes_ready(bool rays, bool groups);
+	// (Stage 349) whether the last draw() painted the bodies read by their own rays flat over the pass, and how many commands
+	int32_t rays_flat() const;
+	// (Stage 349) the last flat painting's commands for each body composed (the scene's bodies, in its order): what the
+	// invariant "every body is seen" reads; empty when nothing was painted flat
+	const std::vector<int32_t> &flat_painted() const;
 	bool strict() const;
 	// The experiments (GAME_SPEC §13.7, Stage 41; `chem-experiments/1`): each an id, a title, a summary, its
 	// bench and its tutorial (null for none) inlined, all of them opened here and refused if one cannot be
