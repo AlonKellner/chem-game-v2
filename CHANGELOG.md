@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
+
+- `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a
+  laboratory burner's gas: 105 L/h of methane through a 13 mm bore, the datasheets' rating (95 to 110 L/h, 1.2 to
+  1.5 kW). Before, it was drawn at 600 mL/min through 10 mm. The lab is as it was: its heat (some 475 W wide open) is
+  already about 0.45 of a real burner's, as old tests through a gauze put it.
+  - The flame is two to three times taller. Wide open, its inner cone is some 5 cm high and its tip stands at a
+    tripod's gauze, where a laboratory sets it, so a flame under a floor (Stage 320) shows.
+  - **What puffs**: a flame puffs where its solved fluctuation is near its bore's frequency, within three tenths of
+    it. Its cycle is what of the fluctuation repeats. At this gas the lazy flame's puffs are less regular: Stage 314's
+    rule (its harmonics holding 0.8 of it) would have stilled it at most settings.
+  - `chem_flamegen` takes some 5 minutes on this machine (2.5 before): the faster stream takes more steps.
+
 ## 0.337.3 (2026-12-08, Stage 311; the frame census: every experiment as a person plays it, against 8.3 ms)
 
 - `docs/TDD_311_CENSUS.md` (GAME_SPEC §19; the roadmap's T-GPU-5). Findings and tools: every digest, record and

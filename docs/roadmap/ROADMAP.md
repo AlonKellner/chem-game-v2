@@ -215,6 +215,19 @@ every parameter; instruments read the mean scene (R-SEED-1); what takes space go
 | T-LIQ-10 | **Heat shimmer over a flame** (the user, 2026-12-08): what is seen through a flame's hot plume bent by its index (Gladstone and Dale's), the bend a closed form of the time and the hot gas's field, never a simulation at run time, so any speed of the clock, either way, shows a frame of its own. Stage 319 | M (renderer) | T-LIQ-6 (Stage 314's phase) | R-LIQ-11, R-LIQ-8 |
 | T-LIQ-11 | **A flame spreading under a vessel's floor** (the user, 2026-12-08): a flame that meets a floor spreads along it, its fields solved ahead against a wall at a ladder of gaps, read at the gap and the flame's parameter, animated as T-LIQ-6's. Stage 320 (done: a Bunsen's) | M (renderer) | T-LIQ-6 | R-LIQ-12, R-LIQ-8 |
 
+### T-BURN: burners and torches (`BURNERS.md`; the user, 2026-12-08)
+
+Ideas, not approved stages: the user asked them written down, "we might introduce some of them into the game at some
+point". Each one's scope is the user's when it is taken.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-BURN-1 | **A Bunsen's gas and air apart**: a needle valve and an air collar in place of one valve; the lab's heat by both; flashback and lift-off from the stream's speed against its flame speed; a sooty flame's soot on what it touches; its flame's fields a grid of gas and air (the generator's output cached by its inputs, solved on the runners) | L (lab, renderer, screen) | Stage 336; a cache for `chem_flamegen` | |
+| T-BURN-2 | **A Meker burner**: many small inner cones over a grid, short, hot and even | M | T-BURN-1 | |
+| T-BURN-3 | **A gas cartridge burner**: butane or propane, its own flame, a cartridge that empties | M | T-BURN-1 | |
+| T-BURN-4 | **A safety burner**: a pilot, a button, a flame-failure cutoff; unburnt gas from a plain burner whose flame goes out | M | T-BURN-1 | |
+| T-BURN-5 | **An oxy-fuel torch and a wing-top**: two valves (fuel and oxygen), its flames carburizing, neutral or oxidizing; glass softened, bent and sealed (the tubing's) | L | T-BURN-1; the tubing | |
+
 ### T-LIC: licence
 
 | Label | Scope | Size | Needs | Meets |
