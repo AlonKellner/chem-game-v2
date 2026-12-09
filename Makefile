@@ -322,6 +322,10 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh)
+.PHONY: budgets
+budgets:
+	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && tools/merge_budget.sh --clear
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
