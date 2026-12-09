@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 378; a remote run's shards give way to a land train)
+
+- `docs/TDD_378_REMOTE_YIELDS.md`. Tooling alone: every digest, record and session as it was.
+  - **`make remote` and `make remote-check` run three shards at a time while a land train's gate runs or waits**, not
+    all eight at once: the same work, longer, so the train meets free runners. On 2026-12-09 from 16:20 to 17:10 a
+    train waited for runners while remote shards held 6 to 14 of the twenty.
+
 ## 0.374.2 (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
 
 - `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.
