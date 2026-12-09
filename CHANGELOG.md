@@ -1,5 +1,29 @@
 # GAME_SPEC version history
 
+## 0.371.2 (2026-12-09, Stage 345; graduations printed on the glass, and a hand's pour to a mark by its pour bar)
+
+- `docs/TDD_345_POUR_TO_A_MARK.md` (GAME_SPEC §12.3 "A vessel's print", §13 "To a mark"; the user, 2026-12-08). A
+  behaviour change: what a person's held pour does, and every graduated vessel's picture.
+  - **A vessel's print.** Every graduated kind's marks are printed on the outside of its glass in an enamel (a white;
+    a burette's amber; a syringe's black: `data/optics/media.json`), as real glassware is: a line at each mark, longer
+    at each major one, longest and numbered at each numbered one, none past the last (the 250 mL beaker's 250); a
+    pipette's and a volumetric flask's mark a ring. Each piece's print is off by its own scale, as its readings by its
+    marks are (a value printed stands at its true volume over the scale). The marks are made with the shape at build
+    time (`glass::Vessel::marks`); the print is a thing of the lab in front of its vessel (`OpticsBody::Print`: its
+    strokes, read by the pass as a bar's line is, the truth through the same source), drawn flat too. Stage 52's one
+    black fill mark is its ring now.
+  - **To a mark.** A hand's pour of a liquid shows a **pour bar** on the press: a column 300 px tall from the press
+    up, 0 mL at its foot and what the vessel holds to its brim at its top, with the vessel's own marks and numbers,
+    and what it holds in its own colours, each layer to its height, falling as it pours. The pointer's height is what
+    is to be left, locked onto a mark within 6 px; held still for a second, the pour runs to it in its five seconds;
+    moved while it pours, it stops at the lip until the pointer is still a second again. Held still from the press,
+    it pours all of it, as before, a second later. Up and Down step the target by a mark.
+  - **A colour read beside the print.** The readout's colour of a printed vessel is read halfway between its inside's
+    left and where its scale's lines start, through clear glass, not through a white line (GAME_SPEC §13.18).
+  - **Fixed: a layered pour's stream drawn watery at a boundary** (Stage 208). A bit of a stream that a step drained
+    past the bottom of the layer it left from recorded only that layer's solute; it now records what came up from the
+    layer under it too (GAME_SPEC §12.3, The air between). Saved, not digested.
+
 ## 0.371.1 (2026-12-09, Stage 350; puddles evaporate)
 
 - **A puddle evaporates into the room's air**, and the room's vapour condenses onto it, at a sessile drop's rate:

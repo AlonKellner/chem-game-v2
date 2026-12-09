@@ -1216,6 +1216,7 @@ struct Lab::Impl {
 
 	// the column's edge from a layer up to the cell over it
 	EdgeId column_edge(CellId lower, CellId upper) const;
+	CellId column_under(CellId upper) const; // (Stage 345) the layer under a column's cell, none at its bottom
 	// A vessel's liquid pushed down a place (Stage 47), so that what lands on it next is a layer of its own: its
 	// layers each down one (the lowest must be spare), then its own cell's liquid, with what is dissolved and lies in
 	// it, into the layer under it. Nothing to push, or no spare layer: nothing is done.
