@@ -187,6 +187,12 @@ with tempfile.TemporaryDirectory() as h:
         planned = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "b"}]},
                                         run=["a", "b"], ident={"a": "a", "b": "b"}, costs_for=lambda k: {"a": 10.0, "b": 5.0})
         check("the plan: the quietest by default", gate_cache.plan_costs(planned, "build-core")["a"] == 10.0)
+        # (Stage 363) an entry neither measured nor seeded: planned at its binary's median, its limit made from nothing
+        guessed = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "c"}]},
+                                        run=["a", "c"], ident={"a": "a", "c": "c"}, costs_for=lambda k: {"a": 10.0})
+        check("the plan: a guess at the binary's median", gate_cache.plan_costs(guessed, "build-core").get("c") == 10.0)
+        check("a limit's costs: the guess left out (the most, not ten times a median)",
+              "c" not in gate_cache.plan_costs(guessed, "build-core", known_only=True))
         os.environ["GATE_PLAN_COST"] = "median"
         check("the plan on CI: the median", gate_cache.plan_costs(planned, "build-core")["a"] == 50.0)
     finally:
