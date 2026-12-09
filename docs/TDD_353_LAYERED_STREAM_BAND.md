@@ -13,7 +13,7 @@ state, digest or record does.
 | 353.1 | The frame's bits, one by one: where each is drawn and why | Done |
 | 353.2 | The bits behind a stretch's first at the frame's clock; GAME_SPEC §13 | Done |
 | 353.3 | The Stage 208 check whole again; the gate | Done |
-| 353.4 | The user's look and sign-off | |
+| 353.4 | The user's look and sign-off | Done (2026-12-09) |
 
 ## 1. What the frame drew
 
