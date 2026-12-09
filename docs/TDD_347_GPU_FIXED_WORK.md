@@ -287,4 +287,4 @@ the same bits but at the last mark of `nested` and `tubes` (§2).
 | 347.2 | Why beams are traced again, every experiment on the CPU (`study retrace`); what was not the picture's own changed: the heap's grain, the id match, the reflection's rows, the plunger's grain; zones in two dimensions measured futile | done (§1, §2) |
 | 347.3 | The picture held: the same bits, but the reflection's rows at two plays' last mark (none visible, nearer the unkept) | done (§2) |
 | 347.4 | The gain: seed's census turn about (§3), charles' and thermometer's; the budget and fizz's colour proposed (§6) | done (§3, §6) |
-| 347.5 | The user's look | |
+| 347.5 | The user's look | signed off (2026-12-09) |
