@@ -1,0 +1,42 @@
+# (Stage 372) A branch's commit gate on the branch merged with main (REV: main's commit, the same for every job of
+# the run, stage.yml's decide), as the train will merge it: what it breaks with the stages landed since it last
+# merged main, and their entries' failures with its change, are met on the branch, not in a train of ten. The
+# repository's merge drivers are registered first (tools/setup_git.sh), as the train's merges use them. Where the
+# merge conflicts, or marks records, sessions or budgets to be made again on the merged build (the train makes them;
+# a gate cannot), the branch is gated alone, and the run says why. REV empty: the checkout as it is.
+name: merge-main
+description: the checkout merged with main's commit REV (where it merges cleanly), for a branch's commit gate
+inputs:
+  rev:
+    description: main's commit to merge, or empty
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - if: inputs.rev != ''
+      shell: bash
+      run: |
+        rev="${{ inputs.rev }}"
+        if git merge-base --is-ancestor "$rev" HEAD 2> /dev/null; then
+          echo "main's ${rev:0:9} is in the branch already: gated as it is"
+          exit 0
+        fi
+        git fetch -q --no-tags --filter=blob:none origin "$rev" || { echo "::warning::main's ${rev:0:9} not fetched: the branch gated alone"; exit 0; }
+        tools/setup_git.sh > /dev/null
+        gd=$(git rev-parse --path-format=absolute --git-dir)
+        rm -f "$gd/golden_rerecord" "$gd/budget_rewrite" "$gd/records_remake"
+        if ! git -c user.name="commit gate" -c user.email="gate@ci.invalid" merge -q --no-edit --no-ff \
+            -m "the commit gate: main ${rev:0:9} merged" "$rev"; then
+          git merge --abort || true
+          echo "::warning::the branch conflicts with main's ${rev:0:9}: gated alone (merge main into it before make land)"
+          exit 0
+        fi
+        marked=$(cat "$gd/golden_rerecord" "$gd/budget_rewrite" "$gd/records_remake" 2> /dev/null | tr '\n' ' ' || true)
+        if [ -n "${marked// /}" ]; then
+          git reset -q --hard ORIG_HEAD
+          echo "::warning::merging main's ${rev:0:9} marks what must be made again on the merged build ($marked): gated alone (merge main and make remake on the branch)"
+          exit 0
+        fi
+        if [ -e native/extern/godot-cpp/.git ]; then git submodule update -q --recursive; fi
+        echo "gated on the branch merged with main's ${rev:0:9}: $(git rev-parse --short=9 HEAD)"
