@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 381; the target bar beside the vessel poured into, the pour bar beside the vessel poured from)
+
+- `docs/TDD_381_TARGET_BAR.md` (GAME_SPEC §13, To a mark; the user, 2026-12-09). A behaviour change of the screen's
+  alone: no lab command, digest or reading moves.
+  - **The target bar**: beside the vessel poured into, its top at that vessel's top, drawn as the pour bar is (its
+    liquids, its marks and numbers, "max"). Its line is what the vessel will hold after the pour: what it held at the
+    press, plus what is to be poured. It moves against the pour bar's line. Past the vessel's brim, the line is red at
+    the brim, with a warning and "spills N mL"; the pour is never refused.
+  - **The pour bar** stands beside the vessel in hand, its foot at the pivot it turns about, on its side away from
+    the other, clear of it at any turn. Each bar's writing is on its side away from its vessel.
+  - **The pointer's height drives either bar**: at the pour bar's height, what is to be left; at the target bar's,
+    what the other will hold. Neither is read until the pointer leaves the press's height by more than 6 px.
+  - **Both vessels' marks are stops**, whichever bar is driven, and for the keys. A stop locks within 6 px and within
+    a third of the way to its nearest other stop, so there is room between any two for a target of one's own.
+
 ## 0.374.2 (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
 
 - `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.
