@@ -58,6 +58,10 @@ env:
   CTEST_JOBS: "3"
   JOBS: "3"
   GATE_CACHE: ${{ inputs.cache && '1' || '0' }}
+  # (Stage 354) the flame fields (10 to 12 minutes of the build's and of the Godot job's) taken from the compiler cache's
+  # directory by chem_flamegen's objects (native/cmake/cached_gen.cmake); the weekly run without the result cache solves
+  # them again and holds the cache's to what it solved (check)
+  CHEM_GEN_CACHE: ${{ inputs.cache && 'on' || 'check' }}
   # (Stage 308) a pass at either level: on CI both run alike (LAB_SPARSE=3, the same image and binaries: the same key),
   # so a stage's pushes' commit gates pay its land's gate ahead; CI's plan by an entry's median measured seconds here
   # (its quietest underrated a shard 1.6-3.1 times, unevenly), as many shards as hold GATE_SHARD_S each

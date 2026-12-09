@@ -215,6 +215,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				return nullptr;
 			}
 		}
+		if (bench.contains("areas")) { // (Stage 360, GAME_SPEC §13.19) its areas, each as the command `area` makes it
+			for (const json &a : bench.at("areas")) {
+				if (!impl->cmd_area(a, why)) {
+					why = "the bench's area: " + why;
+					return nullptr;
+				}
+			}
+		}
 		for (const json &j : bench.at("items")) {
 			Item item;
 			item.id = j.at("id").get<std::string>();
@@ -264,7 +272,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 					return nullptr;
 				}
 				for (const auto &[id, on] : set) {
-					if (!on || impl->knobs.count(id) != 0) {
+					if (!on || impl->off_anywhere(id)) { // (Stage 360: an area's off too)
 						item.knobs[id] = on;
 					}
 				}
@@ -1106,6 +1114,9 @@ LabView Lab::view() const {
 	out.seed = m.seed;
 	out.limits = m.limits; // (Stage 214)
 	out.knobs = std::map<std::string, bool>(m.knobs.begin(), m.knobs.end()); // (Stage 269)
+	for (const Lab::Impl::Area &a : m.areas) { // (Stage 360)
+		out.areas.push_back(LabView::AreaView{ a.col, a.row, a.w, a.h, std::map<std::string, bool>(a.knobs.begin(), a.knobs.end()) });
+	}
 	out.air_kg_m3 = m.air_density();
 	out.mass_g = now.mass.grams();
 	out.energy_j = static_cast<double>(now.energy) * JOULE_PER_QUANTUM;

@@ -241,7 +241,8 @@ TEST_CASE("settings: a knob set in the free lab is the lab's and its journal's, 
 	p.ui->record("test");
 	p.frames(10);
 	open_settings(p);
-	CHECK(p.drawn("this lab's knobs"));
+	CHECK(p.drawn("knobs of")); // (Stage 360: the knobs' scope, the bench's)
+	CHECK(p.drawn("the bench"));
 	CHECK(p.drawn("heat lost to the room"));
 	p.click("settings:knob:loss.room");
 	p.frames(3);

@@ -322,6 +322,16 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 			step_speed(codepoint == '[' || codepoint == '-' ? -1 : 1);
 			return;
 		}
+		if (key == Ui::KeyEscape && brushing) { // (Stage 360) the brush let go: no area
+			brushing = brush_down = brush_in_hand = false;
+			message.clear();
+			if (brush_from_settings) {
+				set_menu(true);
+				menu_settings = true;
+			}
+			brush_from_settings = false;
+			return;
+		}
 		if (key == Ui::KeyEscape && line_in_hand) {
 			wiring = sensing = draining = -1; // (Stage 278) a handle's line in hand let go: none drawn
 			line_in_hand = false;

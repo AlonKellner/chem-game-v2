@@ -209,12 +209,18 @@ def entries_regex(names):
 def out_name(item):
     """(Stage 194) an item's directory of files: its name, or past 100 characters its start and a hash (a group of
     experiments as one item went past the file system's 255: the shard died before it ran)"""
+    import hashlib
     if not item:
         return "out"
-    if len(item) <= 100:
-        return item
-    import hashlib
-    return item[:80] + "-" + hashlib.sha1(item.encode()).hexdigest()[:12]
+    # (Stage 361) what actions/upload-artifact refuses in a path (" : < > | * ? CR LF; a slash makes a directory):
+    # '_', with the item's hash so two items stay apart (2026-12-09: corpus.py's session:demo lost its shard's every
+    # item's files, "died before it ran", three times)
+    safe = re.sub(r'[":<>|*?\r\n\\/]', "_", item)
+    if safe != item:
+        safe = safe[:80] + "-" + hashlib.sha1(item.encode()).hexdigest()[:12]
+    if len(safe) <= 100:
+        return safe
+    return safe[:80] + "-" + hashlib.sha1(item.encode()).hexdigest()[:12]
 
 
 def ref_name(branch, sha):
@@ -753,6 +759,8 @@ def self_test():
     assert expand("a, b c") == ["a", "b", "c"]
     assert len(expand("@experiments")) >= len(expand("@surveyed")) > 0
     assert out_name("") == "out" and out_name("a+b") == "a+b"
+    assert ":" not in out_name("session:demo") and out_name("session:demo").startswith("session_demo-")
+    assert out_name("session:demo") != out_name("session_demo") and "/" not in out_name("a/b")
     long_item = "+".join(expand("@surveyed"))
     assert len(out_name(long_item)) <= 93 and out_name(long_item) != out_name(long_item + "+x")
     assert "demo" in expand("@sessions")
