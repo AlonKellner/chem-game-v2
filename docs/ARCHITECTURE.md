@@ -688,6 +688,8 @@ paragraph: a line break inside one reads as a space.
   `main_known`, `forgiven`, `local_failures`, `local_forgiven`, `ci_forgiven`, `FORGIVEN`, `results_path`,
   `train_failures`, `prefixes`, `probe`, `culprit_of`, `culprit_search` (in `settle`, before halving); `gates.sh`'s
   `GATE_RESULTS_OUT`; `tools/land.py`'s `records_env`, `BUILD_FAILED`, `build_failed`.
+- (Stage 372, `docs/TDD_372_GATE_THE_MERGE.md`) `.github/actions/merge-main` (in each of `gate.yml`'s jobs, `merge-main`: main's
+  commit from `stage.yml`'s decide); `tools/gate_cache.py`'s `REACHED_MOST_S`, `reached_key`, `reached_chosen` (`tools/ci/gate_env.sh`: 1200 s at the commit level).
 - (Stage 371, `docs/TDD_371_PRIORITIES.md`) `tools/train.py`'s `priority_of`, `lane` (in `conduct` and `newer_entries`),
   `prioritised` (`train.py priority`, `make land-priority`), `enqueue`'s priority; `tools/land.py`'s `LAND_PRIORITY` (`make land PRIORITY=`).
 - (Stage 366, `docs/TDD_366_CULPRIT_MISSING_ENTRY.md`) `tools/train.py`'s `present` (in `probe`: a merge's build asked
