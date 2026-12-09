@@ -1096,7 +1096,8 @@ constexpr size_t LAYERS = 3;
 // (Stage 341) the temperature terms' range: their sources' fits (pitzer.dat's to about 6 mol/kg of NaCl, Silvester and
 // Pitzer's to each salt's own, mostly under it) hold to an ionic strength of about 6; past it extrapolated, a nitrate's
 // m^2 terms took a brine's heat capacity below nought (KNO3 at 20 mol/kg). excess_of makes it a soft edge, put at 10 so
-// that it leaves the fits' own range as it is (NaCl at 6 mol/kg: its layers' molality 0.2 % under its own)
+// that it leaves the fits' own range as it is (NaCl at 6 mol/kg: its layers' molality 0.2 % under its own). psi's m^3
+// terms at 25 C take the same edge (Stage 343's, folded in: an acid salt's film past it)
 constexpr double WARM_MOST_IONIC_STRENGTH = 10.0;
 constexpr double E_THETA_STEP = 1.0e-3; // (A_phi's share, each way: truncation ~1e-7, rounding ~1e-9 of E-theta's curve)
 
@@ -1104,9 +1105,13 @@ double layer_of(size_t layer, double value, const Warm &w) {
 	return layer == 0 ? value : w[layer - 1];
 }
 
+// (Stage 341) what of the model a pass takes: every term; psi's alone in the value layer (the others' layers whole); or
+// every term but psi's, added to what the layers hold
+enum class PassTerms { All, PsiAloneAtValue, AddAllButPsi };
+
 // one pass over the layers [first, last) at molalities `scale` times the mixture's, into mix.ln_gamma (layer 0),
 // mix.ln_gamma_slope (1), mix.ln_gamma_curve (2) and the solvent's
-void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_t first, size_t last, double scale) {
+void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_t first, size_t last, double scale, PassTerms terms = PassTerms::All) {
 	const size_t n = subset ? subset->ion_count : model.ions.size();
 	const auto ion = [&](size_t k) { return subset ? static_cast<size_t>(subset->ions[k]) : k; };
 	const std::array<double, LAYERS> a_phi{ model.a_phi, model.a_phi_slope, model.a_phi_curve };
@@ -1153,9 +1158,14 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 	const double lnp = log(1.0 + model.b * s);
 	std::array<double, LAYERS> f{}, d_ionic{}, d_z{}; // F, dF/dI, dF/dZ
 	std::array<std::array<double, MAX_PARTICLES>, LAYERS> d; // dF/dm_j
+	// (Stage 341) the layers every term but psi's is taken in, and those psi's is
+	const size_t from = terms == PassTerms::PsiAloneAtValue && first == 0 ? 1 : first;
+	const size_t psi_to = terms == PassTerms::AddAllButPsi ? first : last;
 	for (size_t L = first; L < last; ++L) {
-		f[L] = -a_phi[L] * 4.0 * ionic / model.b * lnp;
-		d_ionic[L] = -a_phi[L] * (4.0 / model.b * lnp + 2.0 * s / (1.0 + model.b * s)); // df/dI
+		if (L >= from) {
+			f[L] = -a_phi[L] * 4.0 * ionic / model.b * lnp;
+			d_ionic[L] = -a_phi[L] * (4.0 / model.b * lnp + 2.0 * s / (1.0 + model.b * s)); // df/dI
+		}
 		for (size_t k = 0; k < n; ++k) {
 			d[L][ion(k)] = 0.0;
 		}
@@ -1191,7 +1201,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 		of(p.alpha1, g1, h1);
 		of(p.alpha2, g2, h2);
 		const double zc = static_cast<double>(model.ions[c].charge), za = static_cast<double>(-model.ions[a].charge);
-		for (size_t L = first; L < last; ++L) {
+		for (size_t L = from; L < last; ++L) {
 			const double beta0 = layer_of(L, p.beta0, p.w_beta0), beta1 = layer_of(L, p.beta1, p.w_beta1), beta2 = layer_of(L, p.beta2, p.w_beta2);
 			const double b_ca = beta0 + beta1 * g1 + beta2 * g2;
 			const double b_ionic = (beta1 * h1 + beta2 * h2) / ionic; // dB/dI
@@ -1213,7 +1223,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 		if (!(mm > 0.0)) {
 			continue;
 		}
-		for (size_t L = first; L < last; ++L) {
+		for (size_t L = from; L < last; ++L) {
 			const double theta = layer_of(L, t.theta, t.w);
 			f[L] += 2.0 * mm * theta;
 			d[L][a] += 2.0 * m[b] * theta;
@@ -1226,7 +1236,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 		if (!(mmm > 0.0)) {
 			continue;
 		}
-		for (size_t L = first; L < last; ++L) {
+		for (size_t L = first; L < psi_to; ++L) {
 			const double psi = layer_of(L, p.psi, p.w);
 			f[L] += mmm * psi;
 			d[L][a] += m[b] * m[c] * psi;
@@ -1277,7 +1287,7 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 					e[shift] = zz / (4.0 * ionic) * (j_ij - 0.5 * j_ii - 0.5 * j_jj);
 					e_ionic[shift] = zz / (8.0 * ionic * ionic) * (xjp_ij - 0.5 * xjp_ii - 0.5 * xjp_jj) - e[shift] / ionic;
 				}
-				for (size_t L = first; L < last; ++L) {
+				for (size_t L = from; L < last; ++L) {
 					double e_l = e[0], e_ionic_l = e_ionic[0];
 					if (L > 0) { // dE/dT = E_A A', d2E/dT2 = E_AA A'^2 + E_A A''
 						const double e_a = (e[1] - e[2]) / (2.0 * h), e_aa = (e[1] - 2.0 * e[0] + e[2]) / (h * h);
@@ -1302,10 +1312,12 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 			if (m[j] > 0.0) {
 				d[L][j] += charge_of(model.ions[j].charge).d[L];
 			}
-			out[j] = d[L][j] + d_ionic[L] * 0.5 * z * z + d_z[L] * (z < 0.0 ? -z : z);
-			weighted += m[j] * out[j];
+			const double own = d[L][j] + d_ionic[L] * 0.5 * z * z + d_z[L] * (z < 0.0 ? -z : z);
+			weighted += m[j] * own;
+			out[j] = terms == PassTerms::AddAllButPsi ? out[j] + own : own;
 		}
-		(L == 0 ? mix.solvent_excess : L == 1 ? mix.solvent_slope : mix.solvent_curve) = (f[L] - weighted) / SOLVENT_MOL_PER_UNIT;
+		double &solvent = L == 0 ? mix.solvent_excess : L == 1 ? mix.solvent_slope : mix.solvent_curve;
+		solvent = (terms == PassTerms::AddAllButPsi ? solvent : 0.0) + (f[L] - weighted) / SOLVENT_MOL_PER_UNIT;
 	}
 }
 
@@ -1339,15 +1351,31 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
 		share = 1.0 / grow;
 		edge = r / grow;
 	}
-	if (share != 1.0) {
-		excess_pass(model, mix, subset, 0, 1, 1.0);
-		excess_pass(model, mix, subset, 1, LAYERS, share);
-	} else {
-		excess_pass(model, mix, subset, 0, LAYERS, 1.0);
-	}
 	// each layer's derivatives through n_eff: d n_eff / d n = share^7, d n_eff / d p_j = edge^7 (S z_j^2 / 2) / I_edge
 	const double share7 = share * share * share * share * share * share * share, edge7 = edge * edge * edge * edge * edge * edge * edge;
 	const double by_charge = edge7 * SOLVENT_MOL_PER_UNIT / WARM_MOST_IONIC_STRENGTH;
+	if (share != 1.0) {
+		// (Stage 341, GAME_SPEC §10) psi's m^3 terms are taken at the edge too, in the value layer: past the fits' range
+		// they grew without bound (a film of potassium's sulfate and hydrogen sulfate at I 20 read its K2SO4 a tenth
+		// saturated); the rest of the value layer as the model has it
+		const bool psi = !model.psis.empty();
+		excess_pass(model, mix, subset, psi ? 0 : 1, LAYERS, share, psi ? PassTerms::PsiAloneAtValue : PassTerms::All);
+		if (psi) {
+			if (edge7 != 0.0) {
+				for (size_t k = 0; k < n; ++k) {
+					const size_t j = ion(k);
+					const double z = static_cast<double>(model.ions[j].charge);
+					mix.ln_gamma[j] += mix.solvent_excess * by_charge * 0.5 * z * z;
+				}
+			}
+			mix.solvent_excess *= share7;
+			excess_pass(model, mix, subset, 0, 1, 1.0, PassTerms::AddAllButPsi);
+		} else {
+			excess_pass(model, mix, subset, 0, 1, 1.0);
+		}
+	} else {
+		excess_pass(model, mix, subset, 0, LAYERS, 1.0);
+	}
 	double lambda = 0.0, kappa = 0.0;
 	if (edge7 != 0.0) {
 		for (size_t k = 0; k < n; ++k) {

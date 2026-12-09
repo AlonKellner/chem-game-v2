@@ -136,14 +136,47 @@ of Archer and Wang's from 0 to 100 °C.
 7. `enthalpy_carried`: a parcel's own excess. Test: half a warm brine poured keeps both halves' temperature.
 8. P3 recalibrations, records, docs.
 
-## 3. Calibrations to make again
+## 3. Calibrations made again
 
-Each is to be made again in the new activities, at its own source's temperatures:
-- CuSO₄(aq)'s Hf, S° and Cp, against its solubility from 0 to 100 °C;
-- the alum and KHSO₄/K₂SO₄ solids from Stages 130 and 297;
-- anything else whose test is held at a temperature other than 25 °C.
+Each was made with 25 °C activities at every temperature, or rested on what moved with them. Each is made again in the
+new activities, at its own source's conditions (`docs/DATA_SOURCES.md` has each in full):
 
-The list is to be filled in as the tests show them.
+| What | Source, conditions | Was | Now |
+|---|---|---|---|
+| CuSO₄(aq)'s Hf, S°, Cp (so Cu²⁺'s) | its solubility in water, 0 to 100 °C | −835.99, −51.52, +211.81 | −843.165, −75.626, +15.09 (within 3 %, rms 1.9 %; Cu²⁺ 66.105, −95.726, −123.81: near NBS's ion) |
+| copper(II) species whose heat is from Cu²⁺ (CuOH⁺, the ammines, Cu-EDTA, copper nitrate) | their measured heats and constants | from Cu²⁺'s old row | moved with Cu²⁺ (ΔH −7.175 kJ, ΔS −24.106, ΔCp −196.72): every reaction as measured |
+| Cu(OH)₃⁻, Cu(OH)₄²⁻ (their heat the hydroxide's, nought in base) | MINTEQ's constants | — | S° −0.041 J/mol·K alone: their constants from Cu²⁺ kept |
+| Al³⁺–SO₄²⁻ pair | alum's solubility, Seidell, 0 to 90 °C | 0.3445, 10.57, −0.0465 | 0.3014, 10.74, −0.03073, and a constant heat of its own, A1 −482.5 (β0), −3545 (β1): within 0.071 (25 °C values alone: 0.19) |
+| alum's growth prefactor | Temmel et al., 1 to 5 % over, 25 °C | 2.359e-3 | 2.477e-3 (within 7 %) |
+| phthalate's anchor (every phthalate species with it) | KHP's solubility, Hendrixson, 25 and 35 °C | −749.62 kJ, 89.23 | −751.99, 81.06 (both points to 4e-6) |
+| persulfate–iodide's Ea and prefactor | Ahmed et al.'s apparent 51.39 kJ at I 0.215; Jette and King's k at 25 °C | 51.39, 1.09159e6 | 48.785, 381614 (2.6 kJ of the apparent Ea is the activities') |
+| the cuprate's oxide growth | the copper cycle: half black in two minutes at 90 °C, all in five | 1.2e9 | 9e8 (0.62 at two minutes, 0.100 at one) |
+
+Tests whose expectation predated a heat of dilution or γ(T), changed with their reason in place:
+- neutralisation's closed form adds the solution's excess enthalpy, after less before (test_acidity);
+- Arrhenius's ratio of a rate holds its activities at each temperature (test_solution_kinetics);
+- CuSO₄'s freezing-point lowering at 0.01 mol/kg is held within 3 % (0.0276 K against 0.0270: A_φ at 0 °C is now
+  Archer and Wang's);
+- cobalt's CoCl₄²⁻ warmed 40 K: 1.35 times as much (0.50 to 0.69; the chloride's activity falls as the acid warms), a
+  design bound, not a measurement.
+
+### 3a. Where a solute's heat of dilution lands
+
+As first built, a parcel carried its own excess (a solute moving alone none), so the heat of dilution showed in the
+giver. In a column, CuSO₄ diffusing up from a dense layer warmed the layer it left; split halves of a layer stood 5 µK
+apart, the lower lighter by a part in a billion, and the overturn rule merged them each step: the column never
+resolved its gradient (4 layers after ten minutes, main's 15). A moved species now carries its partial molar excess
+enthalpy in its giver (`enthalpy_carried(table, giver, amounts, T)`): what a parcel in proportion carries is the same
+(Euler's sum), and a solute's heat of dilution shows where it is diluted. The column is main's again (15 layers).
+
+### 3b. ψ past the fits' range (Stage 343, folded in: the user, 2026-12-09)
+
+Stage 297's film (K⁺, SO₄²⁻, HSO₄⁻ drying to I 20) crystallized potassium sulfate on main only by the edge-held solve's
+path: at main's own end state its saturation index is −1.05, ψ(HSO₄⁻, SO₄²⁻, K⁺), cubic in the molalities, having grown
+without bound past its fitted range. With this stage's model none crystallized. ψ's terms at 25 °C are now taken with
+the same soft edge as the temperature layers (I 10): the pass at the edge's share holds ψ alone in its value layer, the
+other terms are added at the mixture's own molalities. The film's K₂SO₄ is then supersaturated all the way (+0.46 at I
+4, +1.12 at 10, +2.27 at 20), its crystals an equilibrium's; Gibbs and Duhem hold at I 20 and 40 (test_mixed_electrolytes).
 
 ## 4. Phases
 

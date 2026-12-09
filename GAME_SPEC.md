@@ -2333,8 +2333,10 @@ taken to second order about T0 = 298.15 K:
   cell's temperature is still a closed form of its energy: `T = T0 + (E − F − L) / (C + J)`.
 - `S_ex = −R Σ n ln γ(T) + H_ex / T`, exactly `−∂G_ex/∂T`. The solve's `θ` takes each species' partial molar excess
   enthalpy.
-- Past the fits' range the slope and curve are taken with the solvent made up smoothly to an edge at I = 10:
-  `n_eff = (n⁸ + n_edge⁸)^⅛`, one function of the amounts, so a brine boiled down keeps the second law.
+- Past the fits' range the slope and curve, and ψ's m³ terms at 25 °C, are taken with the solvent made up smoothly to an
+  edge at I = 10: `n_eff = (n⁸ + n_edge⁸)^⅛`, one function of the amounts, so a brine boiled down keeps the second law
+  and Gibbs and Duhem. (ψ extrapolated had grown without bound: a film of potassium sulfate and hydrogen sulfate at
+  I 20 read its potassium sulfate a tenth saturated, where it is supersaturated all the way.)
 - At 25 °C every activity is as before; only the energy holds the heat of dilution.
 - A pair with no temperature source keeps its 25 °C values (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
 
