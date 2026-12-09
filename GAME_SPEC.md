@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.360.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.360.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4335,7 +4335,9 @@ integer (0 without one). By instruments:
   uniform share in [−1, 1] (FNV-1a, then SplitMix64): the same bench draws the same instruments on every
   machine.
 - **The hand**: a pour or a tip with `about` moves the amount asked times `1 + 0.10 u`, `u` the hash of the
-  seed, the step and the two vessels, and at most what there is. The screen sends `about` by instruments: a
+  seed, the hand's count of amounts drawn before it (Stage 340: saved as `hands`; until then the world's step, so a
+  change to the chemistry that changed how many steps a wait took drew every hand's miss again) and the two vessels,
+  and at most what there is. The screen sends `about` by instruments: a
   typed amount is what is aimed at, and what was taken is known by weighing it.
   A typed amount is in mL where what is in hand holds a liquid, in grams of its solids where it holds solids and
   its liquid is less than they are in volume: a damp powder or a drained filter cake is tipped by mass (Stage 138;
