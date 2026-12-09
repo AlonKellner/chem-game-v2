@@ -133,7 +133,27 @@ Every changed tutorial plays strict, as a person and by keys alone (`chem_tool v
 - The shares of the newly measurable experiments are measured on the runners (`make shares-record
   ID=...`).
 
-## 5. Phases
+## 5. The shares (`make shares-record ID=...` on the runners)
+
+The 17 were measured again with their answers: 40 of the 85 experiments are now measured (24 before). Battery's
+zinc lost moves with none of its reasons. In `calorimeter` and `electroplating` no reason moves a reading past its
+instrument's resolution: what is off is the method's own (in `calorimeter`, +1.48 kJ/mol: a gram a millilitre,
+4.18 J/(g K), the acid's hydrogen sulfate). Some of what came out:
+
+| experiment | item | off by | its reasons' shares | the method's own |
+|---|---|---|---|---|
+| `heating_curve` | J/g | −1.77 | the cup's wall −1.70, diffusion +1.60, the room +0.85 | −2.52 |
+| `solution_heat` | the white salt, kJ/mol | +5.72 | the beaker's wall +2.52 | +3.20 |
+| `neutralisation` | kJ/mol | −0.62 | the beaker's wall +0.97 | −1.59 |
+| `mixtures` | ethanol's boiling point, C | −0.30 | diffusion −0.33, the room −0.02 | +0.04 |
+| `vapour` | kJ/mol | −0.24 | the wall +0.13, diffusion +0.14 (the room its subject: off, the flask never cools) | −0.51 |
+| `freezing_point` | C | −0.26 | the wall −0.008, transport −0.005, the room −0.003 (nucleation its subject) | −0.25 |
+| `iodine_clock` | Eₐ, kJ/mol | +0.02 | the wall +0.19, the room −0.37 | +0.20 |
+
+`freezing_point`'s miss is the method's own: the jump from deep supercooling, which the ideal lab keeps (nucleation
+is its subject).
+
+## 6. Phases
 
 | phase | what | state |
 |---|---|---|
@@ -141,7 +161,7 @@ Every changed tutorial plays strict, as a person and by keys alone (`chem_tool v
 | 2 | answers in 13 tutorials, each played strict | done |
 | 3 | record steps and reports in `calorimeter`, `titration`, `solution_heat`, `neutralisation` | done |
 | 4 | strict, person and keys for every changed tutorial | done |
-| 5 | golden records, times, shares | |
+| 5 | golden records, times, the four's pace floors, shares | done |
 | 6 | the user's look | |
 
 ## Open
