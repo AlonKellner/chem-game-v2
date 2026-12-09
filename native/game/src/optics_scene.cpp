@@ -1610,7 +1610,19 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// no ray, it moves with the heat at every step, and a body's tags follow its vec4s
 	{
 		int sources = 0;
-		for (size_t i = 0; i < resolved.size() && i < placed.size() && sources < SOURCES_MOST; ++i) {
+		// (flames first, then vessels: a flame's the most a frame shows)
+		std::vector<size_t> order;
+		for (const bool flames : { true, false }) {
+			for (size_t i = 0; i < resolved.size() && i < placed.size(); ++i) {
+				if ((resolved[i].field != nullptr) == flames) {
+					order.push_back(i);
+				}
+			}
+		}
+		for (const size_t i : order) {
+			if (sources == SOURCES_MOST) {
+				break;
+			}
 			const OpticsBody &body = resolved[i];
 			const int b = placed[i];
 			if (b < 0 || !(body.shimmer[1] > 0.0)) {
@@ -1628,12 +1640,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(block + S_MORE, c, body.shimmer[static_cast<size_t>(4 + c)]);
 			}
 			put(block + S_WHERE, 0, flame ? b + 1 : 0);
-			put(block + S_WHERE, 1, body.shimmer[8]);
+			put(block + S_WHERE, 1, flame ? body.shimmer[8] : body.shimmer[13]);
 			put(block + S_WHERE, 2, body.shimmer[9]);
 			put(block + S_WHERE, 3, body.shimmer[10]);
 			put(block + S_SIDE, 0, t[static_cast<size_t>(at + REFRACT) * 4 + 1]);
 			put(block + S_SIDE, 1, body.shimmer[11]);
 			put(block + S_SIDE, 2, body.shimmer[12]);
+			put(block + S_SIDE, 3, body.shimmer[14]);
 			++sources;
 		}
 		put(SHIMMER_VEC, 0, sources);

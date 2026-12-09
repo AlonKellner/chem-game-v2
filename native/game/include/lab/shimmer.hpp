@@ -60,9 +60,13 @@ struct Shape {
 	// negative), and how thick it grows: delta = growth x^(1/4), both in half widths, x from where it begins (a warm
 	// wall's bottom, a cold one's top)
 	double side_delta = 0.0, side_growth = 0.0;
+	// and its outside's radius at its foot and at its top, shares of its half width (a frustum's: a beaker's 1 and 1, a
+	// conical flask's 1 and its neck's)
+	double foot = 0.0, top = 0.0;
 	// as the scene holds them (OpticsBody::shimmer): its refractivity a metre of its half width, its half width (m), its
-	// origin, rise; its fluctuation, excess, radius, reach; where it begins, its eddies, its tip; its sides' layer
-	std::array<double, 13> slots() const;
+	// origin, rise; its fluctuation, excess, radius, reach; where it begins, its eddies, its tip; its sides' layer, its
+	// foot and top (a flame's none: 0, 0)
+	std::array<double, 15> slots() const;
 };
 // a flame's, at its field, drawn as `look` draws it (its size, each channel's light) in a room at `room_kelvin`,
 // carrying `heat`
@@ -73,6 +77,7 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 // negative)
 struct Wall {
 	double height_m = 0.0, half_width_m = 0.0;
+	double foot_m = 0.0, top_m = 0.0; // its outside's radius at its foot and at its top
 	double wall_k = 0.0;
 	double convective_w = 0.0;
 };
@@ -80,7 +85,7 @@ struct Wall {
 // air's at the film's temperature
 double layer_m(double x_m, double wall_k, double room_k);
 // its shimmer: its sides' boundary layer, and a plume carrying all its convective heat, rising from its top as wide
-// as it (a warm one's) or sinking from its floor (a cold one's)
+// as its top (a warm one's) or sinking from its floor as wide as its foot (a cold one's)
 Shape of_wall(const Wall &w, double room_kelvin);
 
 } // namespace lab::shimmer

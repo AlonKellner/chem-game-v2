@@ -9389,16 +9389,17 @@ float shimmer_field(int first, int b, float fx, float fz) {
 }
 
 // (Stage 380) a source's sides' boundary layer (a vessel's outside: Squire and Eckert's, its deficit (1 - y / delta)^2
-// across it) seen across at s half widths from its wall: through its shell's chord, as the layer is thin against its
-// radius, (16/15) sqrt(2 R delta) delta_w (1 - s / delta)^(5/2) (m, R its half width); over its wall itself (covered by
-// its glass) as at its wall, so its column is continuous
-float shimmer_side(vec4 sh, vec4 side, float s, float x) {
-	if (!(x > 0.0) || side.y == 0.0 || side.z <= 0.0) {
+// across it) seen across at s half widths from its wall, its outside's radius there r (half widths), x half widths from
+// where its layer begins: through its shell's chord, as the layer is thin against its radius, (16/15) sqrt(2 r delta)
+// delta_w (1 - s / delta)^(5/2) (m); over its wall itself (covered by its glass) as at its wall, so its column is
+// continuous
+float shimmer_side(vec4 sh, vec4 side, float s, float r, float x) {
+	if (!(x > 0.0) || side.y == 0.0 || side.z <= 0.0 || !(r > 0.0)) {
 		return 0.0;
 	}
 	float d = side.z * pow(x, 0.25);
 	float a = clamp(s / d, 0.0, 1.0);
-	return sh.y * 1.06666667 * sqrt(2.0 * d) * side.y * pow(1.0 - a, 2.5);
+	return sh.y * 1.06666667 * sqrt(2.0 * r * d) * side.y * pow(1.0 - a, 2.5);
 }
 
 // a source's column of delta at the place p of the screen (m, at its true size), at the display's phase (with none: its
@@ -9422,9 +9423,9 @@ float shimmer_column(int src, vec2 p) {
 		float along = (cold ? p.y - rect.y : rect.y + rect.w - p.y) / half_w; // (half widths from where its layer begins)
 		float tall = rect.w / half_w;
 		float over = along - tall;
-		float s = abs(u) - 1.0;
+		float r = mix(wh.y, side.w, clamp((rect.y + rect.w - p.y) / max(rect.w, 1.0e-3), 0.0, 1.0)); // (its outside a frustum's)
 		float hand = over > 0.0 ? shimmer_ease(over) : 0.0;
-		float col = shimmer_side(sh, side, s, min(along, tall)) * (1.0 - hand);
+		float col = shimmer_side(sh, side, abs(u) - r, r, min(along, tall)) * (1.0 - hand);
 		if (hand > 0.0 && sm.y != 0.0 && over < sm.w) {
 			PlumeAt pl = shimmer_plume(sh, sm, over, u);
 			float plume = pl.col * shimmer_ease((sm.w - over) / max(0.2 * sm.w, 1.0e-3));

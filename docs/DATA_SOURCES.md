@@ -2556,6 +2556,31 @@ cell into the vessel) is not in its plume; a spirit burner's heat, its light (0.
 institutions) gives a clear work surface depth of 600 to 900 mm. **Used**: 750 mm (the user's, 2026-12-09), the placed
 layer in its middle: the wall 37.5 cm behind the bench's plane (`Ui::Impl::BENCH_DEPTH_CM`).
 
+## A vessel's outside (Stage 380)
+
+**Its sides' boundary layer (measured: Squire's integral solution, as Eckert and Holman give it).** A vertical wall in
+still air at a temperature other than the room's grows a laminar boundary layer, its excess (1 - y / delta)^2 across it,
+delta / x = 3.93 Pr^(-1/2) (0.952 + Pr)^(1/4) Gr_x^(-1/4) (`shimmer.json` `layer`: `thickness`, `pr_offset`; Gr_x = g
+beta dT x^3 / nu^2, beta 1 / T_room for an ideal gas, air's properties at the film's temperature from the walls'
+own table, Lienhard's A.6). Its form (the half power of Pr, the quarter powers of 0.952 + Pr and of Gr) read 2026-12-09
+from a University of Glasgow thesis's integral analysis (core.ac.uk) and IIETA's review of Squire's method; its
+coefficient 3.93 is Holman's (Heat Transfer, the integral analysis of free convection on a vertical plate), not read here
+from Squire (1938) himself. **Used**: the layer's thickness at each height (`shimmer::layer_m`), its density deficit at
+the wall 1 - T_room / T_wall, its column across a line of sight past a vessel's side (16/15) sqrt(2 r delta) delta_w
+(1 - s / delta)^(5/2) (the thin layer on a radius r; derived). **Gate**: `measured: a vessel's sides' boundary layer
+...` holds the heat its wall gradient (2 k dT / delta) passes, averaged over a wall 4 to 20 cm tall at -15 to +80 K, to
+Churchill and Chu's laminar correlation (Lienhard eq. 8.13a, the walls' own `walls::into_air`) within 9 %: the
+integral solution's known error against the exact similarity solution and the measurements. Confidence: medium (its
+coefficient's source a textbook's; the gate holds it to measured heat).
+
+**What its plume carries (derived from the kernel).** Each ring's loss to the room is the kernel's (Stage 53:
+convection by Churchill and Chu on its sides, Kadambi and Drake or Raithby and Hollands under its floor, and
+radiation, in parallel through half its glass); the convective share at its own temperature (each film's coefficient
+over its and radiation's) is the heat its outside gives the room's air. Its plume is `lab/plume.hpp`'s on that heat,
+rising from its top as wide as its top (sinking from its floor as wide as its foot, a cold vessel's). Held: `shimmer: a
+warm vessel's plume carries the heat its outside gives the air ...` (read back from what it bends within 3 %), and in
+the game a beaker over a Bunsen's sides to the walls' law at their mean temperature within a tenth.
+
 ## A flame under a floor (Stage 320)
 
 **A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat

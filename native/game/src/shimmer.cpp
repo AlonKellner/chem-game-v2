@@ -58,11 +58,11 @@ Heat bunsen_heat(double valve, const chem::SpeciesTable &table, double vessel_w)
 	return h;
 }
 
-std::array<double, 13> Shape::slots() const {
+std::array<double, 15> Shape::slots() const {
 	if (!(half_width_m > 0.0)) {
 		return {};
 	}
-	return { refractivity / half_width_m, half_width_m, zeta, rise, fluctuation, excess, radius, reach, start, eddies, tip, side_delta, side_growth };
+	return { refractivity / half_width_m, half_width_m, zeta, rise, fluctuation, excess, radius, reach, start, eddies, tip, side_delta, side_growth, foot, top };
 }
 
 Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin, const Heat &heat) {
@@ -159,16 +159,22 @@ Shape of_wall(const Wall &w, double room_kelvin) {
 	// its sides: their layer's deficit at the wall, and its growth (its thickness at one half width from where it begins)
 	s.side_delta = 1.0 - room_kelvin / w.wall_k;
 	s.side_growth = layer_m(w.half_width_m, w.wall_k, room_kelvin) / w.half_width_m;
+	s.foot = std::clamp(w.foot_m / w.half_width_m, 0.0, 1.0);
+	s.top = std::clamp(w.top_m / w.half_width_m, 0.0, 1.0);
+	// its layer's steepest bend, at its wall at its top ((16/15) sqrt(2 r delta) delta_w's gradient, (5/2) of it over delta)
+	const double delta_top = layer_m(w.height_m, w.wall_k, room_kelvin), r_top = std::max(w.foot_m, w.top_m);
+	const double steepest = delta_top > 0.0 ? s.refractivity * std::abs(s.side_delta) * (16.0 / 15.0) * 2.5 * std::sqrt(2.0 * r_top * delta_top) / delta_top : 0.0;
 	// its plume: all its convective heat, from its top as wide as it (a cold one's from its floor, sinking)
 	const plume::Plume p{ w.convective_w, room_kelvin };
-	if (w.convective_w == 0.0) {
-		return s;
+	const bool layer_seen = steepest > plume::constants().least_rad;
+	if (w.convective_w == 0.0 || (w.convective_w > 0.0) != (s.side_delta > 0.0)) {
+		return layer_seen ? s : Shape{};
 	}
 	s.start = w.convective_w > 0.0 ? 1.0 : 0.0;
 	s.tip = s.start;
-	const double zeta_m = plume::zeta_for_radius(p, w.half_width_m);
+	const double zeta_m = plume::zeta_for_radius(p, std::max(w.convective_w > 0.0 ? w.top_m : w.foot_m, 1e-4));
 	if (!(zeta_m > 0.0)) {
-		return s;
+		return layer_seen ? s : Shape{};
 	}
 	const plume::Slice at = plume::at(p, zeta_m);
 	s.zeta = zeta_m / s.half_width_m;
@@ -178,7 +184,7 @@ Shape of_wall(const Wall &w, double room_kelvin) {
 	s.fluctuation = plume::fluctuation();
 	s.eddies = plume::eddy_cycles();
 	s.reach = std::clamp(plume::reach_m(p, s.refractivity, 2.5 * s.fluctuation) - zeta_m, 0.0, 4.0) / s.half_width_m;
-	return s;
+	return layer_seen || s.reach > 0.0 ? s : Shape{}; // (none where nothing it bends is seen at any zoom)
 }
 
 } // namespace lab::shimmer
