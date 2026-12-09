@@ -2,27 +2,27 @@
 	"passes": {
 		"BEAMS": {
 			"functions": 280,
-			"instructions": 47279,
-			"reached": 280,
-			"written_out": 1620298
+			"instructions": 47293,
+			"reached": 278,
+			"written_out": 1153104
 		},
 		"BEAMS_GROUPS": {
 			"functions": 300,
-			"instructions": 52764,
-			"reached": 300,
-			"written_out": 2060367
+			"instructions": 52778,
+			"reached": 298,
+			"written_out": 1373139
 		},
 		"BEAMS_GROUPS_LEAN": {
 			"functions": 299,
-			"instructions": 52534,
+			"instructions": 52538,
 			"reached": 198,
-			"written_out": 287227
+			"written_out": 287229
 		},
 		"BEAMS_LEAN": {
 			"functions": 279,
-			"instructions": 47049,
+			"instructions": 47053,
 			"reached": 198,
-			"written_out": 287224
+			"written_out": 287226
 		},
 		"CORNERS": {
 			"functions": 169,
@@ -74,7 +74,7 @@
 		},
 		"SCREEN": {
 			"functions": 282,
-			"instructions": 47153,
+			"instructions": 47157,
 			"reached": 235,
 			"written_out": 453825
 		}

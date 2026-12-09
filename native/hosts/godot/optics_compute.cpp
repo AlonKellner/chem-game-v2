@@ -834,6 +834,12 @@ bool OpticsCompute::open_beside(const OpticsCompute &programs, int width, int he
 	return true;
 }
 
+// (Stage 201) the lean pass over a rectangle's pixels first, the full pass over what it left (LAB_LEAN=0: the full alone)
+static bool lean_on() {
+	static const bool lean = std::getenv("LAB_LEAN") == nullptr || std::string(std::getenv("LAB_LEAN")) != "0";
+	return lean;
+}
+
 bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, int width, int height) {
 	width_ = std::clamp(width, 1, static_cast<int>(WIDTH));
 	height_ = std::clamp(height, 1, static_cast<int>(HEIGHT));
@@ -873,13 +879,14 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 						(std::getenv("LAB_FULL_SAME") != nullptr ? godot::String("#define OPTICS_FULL_SAME_ASKED ") + godot::String(std::getenv("LAB_FULL_SAME")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_FULL_GROUPS") != nullptr ? godot::String("#define OPTICS_FULL_GROUPS_ASKED ") + godot::String(std::getenv("LAB_FULL_GROUPS")) + godot::String("\n") : godot::String()) +
 						(std::getenv("LAB_LEAST_BATCH") != nullptr ? godot::String("#define OPTICS_LEAST_BATCH_ASKED ") + godot::String(std::getenv("LAB_LEAST_BATCH")) + godot::String("\n") : godot::String()) +
-						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_CORRECTIONS_APART 1\n"
+						// (Stage 352: the full passes without their own copy of the corrections' tracing; the parts' passes trace them)
+						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_CORRECTIONS_APART 1\n#define CORRECTIONS_IN_PLACE false\n"
 										: pass == CORRECT ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_CORRECTION_PASS 1\n"
 										: pass == CORRECT_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_CORRECTION_PASS 1\n"
 										: pass == FINISH ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_FINISH_PASS 1\n"
 										: pass == BEAMS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_LEAN_PASS 1\n"
 										: pass == BEAMS_GROUPS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_LEAN_PASS 1\n"
-										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_CORRECTIONS_APART 1\n"
+										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_CORRECTIONS_APART 1\n#define CORRECTIONS_IN_PLACE false\n"
 										: pass == CORNERS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n"
 										: pass == CORNERS_GROUPS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n#define OPTICS_GROUPS 1\n"
 										: pass == RESAMPLE ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_RESAMPLE_PASS 1\n"
@@ -901,7 +908,8 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why, 
 	const int n = std::clamp(threads != nullptr ? std::atoi(threads) : 2, 1, static_cast<int>(PASSES));
 	for (int i = 0; i < n; ++i) {
 		compilers_.emplace_back([this] {
-			static constexpr int ORDER[PASSES] = { SCREEN, RESAMPLE, METER, EXPOSE, CORNERS, BEAMS_LEAN, BEAMS, FINISH, CORRECT, CORNERS_GROUPS, BEAMS_GROUPS_LEAN, BEAMS_GROUPS, CORRECT_GROUPS };
+			// (Stage 352: the parts' passes before the full ones, which wait for them)
+			static constexpr int ORDER[PASSES] = { SCREEN, RESAMPLE, METER, EXPOSE, CORNERS, BEAMS_LEAN, FINISH, CORRECT, BEAMS, CORNERS_GROUPS, BEAMS_GROUPS_LEAN, CORRECT_GROUPS, BEAMS_GROUPS };
 			for (int k = next_pass_.fetch_add(1); k < PASSES; k = next_pass_.fetch_add(1)) {
 				compile(ORDER[k]);
 			}
@@ -973,15 +981,11 @@ bool OpticsCompute::ready() const {
 	return rd_ != nullptr && built(SCREEN) && built(RESAMPLE) && built(METER) && built(EXPOSE);
 }
 
-// (Stage 201) the lean pass over a rectangle's pixels first, the full pass over what it left (LAB_LEAN=0: the full alone)
-static bool lean_on() {
-	static const bool lean = std::getenv("LAB_LEAN") == nullptr || std::string(std::getenv("LAB_LEAN")) != "0";
-	return lean;
-}
-
 bool OpticsCompute::rays_built(bool groups) const {
+	// (Stage 352) and the parts' passes: the full passes are compiled without the corrections' tracing, which those do
 	return rd_ != nullptr && built(groups ? CORNERS_GROUPS : CORNERS) && built(groups ? BEAMS_GROUPS : BEAMS) &&
-			(!lean_on() || built(groups ? BEAMS_GROUPS_LEAN : BEAMS_LEAN));
+			(!lean_on() || built(groups ? BEAMS_GROUPS_LEAN : BEAMS_LEAN)) &&
+			built(groups ? CORRECT_GROUPS : CORRECT) && built(FINISH);
 }
 
 bool OpticsCompute::complete() const {
@@ -1278,9 +1282,9 @@ void OpticsCompute::run(double budget, bool again) {
 		std::memcpy(bytes.ptrw(), empty, sizeof empty);
 		rd_->buffer_update(left_, 0, sizeof empty, bytes);
 	}
-	// (Stage 221) no corrections put apart yet: each list's, the pixels pending. LAB_APART=0: none put apart (every
-	// correction traced in the full pass, as before)
-	static const bool apart = std::getenv("LAB_APART") == nullptr || std::string(std::getenv("LAB_APART")) != "0";
+	// (Stage 221) no corrections put apart yet: each list's, the pixels pending. (Stage 352: LAB_APART=0 is no more: the
+	// full passes have no corrections' tracing of their own)
+	const bool apart = true;
 	if (jobs_.is_valid()) {
 		static const uint32_t none[16] = { 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0 };
 		godot::PackedByteArray cleared;
@@ -1299,7 +1303,8 @@ void OpticsCompute::run(double budget, bool again) {
 		const bool grouped = groups_ && i / 4 < rectangle_groups_.size() && rectangle_groups_[i / 4] != 0;
 		// (Stage 349: a pass usable, its set made: one compiled between upload() and here bound none, its frame lost)
 		plain = plain || !usable(grouped ? CORNERS_GROUPS : CORNERS) || !usable(grouped ? BEAMS_GROUPS : BEAMS) ||
-				(lean && !usable(grouped ? BEAMS_GROUPS_LEAN : BEAMS_LEAN));
+				(lean && !usable(grouped ? BEAMS_GROUPS_LEAN : BEAMS_LEAN)) ||
+				(apart && !apart_list[grouped ? 1 : 0]); // (Stage 352: its corrections are its parts' passes' alone)
 	}
 	if (plain != plain_) {
 		plain_ = plain;

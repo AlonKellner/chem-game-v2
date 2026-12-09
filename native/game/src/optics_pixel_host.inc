@@ -210,8 +210,12 @@ inline vec4 anchor_vec(int which, int x, int y) {
 	}
 	return vec4(real(v[0]), real(v[1]), real(v[2]), real(v[3]));
 }
-// (Stage 221) a kept beam's band parts read apart, as the GPU's parts pass reads them (OpticsFrames::apart, O37)
+// (Stage 221) a kept beam's band parts read apart, as the GPU's parts pass reads them (OpticsFrames::apart, O37);
+// (Stage 352) where they are, a part that cannot be put apart has no correction, as on the GPU's full pass
+// (parts_frames: the pixel's step is the full pass's of frames that read parts apart, a sensor's display's too)
+thread_local bool parts_apart = false, parts_blind = false, parts_frames = false;
 #define OPTICS_CORRECTIONS_APART 1
+#define CORRECTIONS_IN_PLACE (!parts_frames)
 #include "../shader/optics_pixel.glsl"
 // (Stage 242) Every per-thread global of the source as it is declared: what a GPU's invocation begins with, where
 // these builds keep what the last pixel left (the statements are written from the source's own declarations:
@@ -224,7 +228,6 @@ inline void globals_fresh() {
 // (Stage 221) Whether this pixel's step puts its parts apart (the full step of a pixel read by its own rays, not a
 // sensor's display, as the GPU's); the parts it put, in order; whether its history waits for them, with the estimate
 // without them and its points. O37's self-test (`parts_blind`): parts read without their corrections' rays.
-thread_local bool parts_apart = false, parts_blind = false;
 struct PartApart {
 	int beam;
 	Path q;
@@ -527,6 +530,7 @@ struct Frames final : OpticsFramesCore {
 					const auto began = std::chrono::steady_clock::now();
 					keep_why = -1;
 					parts_apart = f.apart && by_rays && q.relay < 0;
+					parts_frames = f.apart && by_rays;
 					parts_blind = f.apart_blind;
 					parts_now.clear();
 					parts_pending = false;
@@ -549,6 +553,7 @@ struct Frames final : OpticsFramesCore {
 					}
 					parts_now.clear();
 					parts_apart = false;
+					parts_frames = false;
 					parts_blind = false;
 					if (studying) {
 						OpticsPixelWork w;
