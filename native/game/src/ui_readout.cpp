@@ -153,6 +153,12 @@ auto Ui::Impl::read_colour(int index) -> void {
 		colour_reader.same = 0;
 		colour_reader.settled = false;
 	}
+	// (Stage 312) Settled, and nothing it looks through changed since (aim restarts it where anything does): its name is
+	// read, and no ray more is sent until something changes. Read on, each frame's sweep and its millisecond were a
+	// third of composing the scene where a person held a vessel or pointed at one (TDD 312).
+	if (colour_reader.settled) {
+		return;
+	}
 	const double until = clock_ms() + COLOUR_BUDGET_MS;
 	int read = colour_reader.probe.read(reading, SPECTRUM_NM);
 	read += colour_reader.probe.read(reading, COLOUR_RAYS_MOST - SPECTRUM_NM, [&] { return clock_ms() < until; });

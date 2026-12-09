@@ -4,6 +4,9 @@
 #include "lab/ui.hpp"
 #include "lab/verify.hpp"
 
+#include "part.hpp"
+#include "scene_file.hpp"
+
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
@@ -14,6 +17,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -73,6 +77,47 @@ lab::Play person_play(double seconds) {
 }
 
 } // namespace
+
+// (Stage 312) The scene composed on the thread that composed every frame before it (its vessels' shapes, levels and
+// widths, its rows' hashes kept from those frames) and composed again on a thread of its own, where nothing is kept:
+// the same scene to the bit, every number of it, through the first frames of experiments a person plays (many
+// vessels, liquids evaporating, streams poured, a burette's drops, burners' flames). The screen's clock is the play's
+// frames, and stands within a frame (a flame's field moves by it), so the two are asked of the one moment. (No bench with
+// an instrument's screen: its reading goes on by rays at every call, and its picture with it.)
+// ctest: parts 3
+TEST_CASE("compose: the scene composed with every answer kept from the frames before is the scene composed afresh on a thread that kept nothing, bit for bit, through experiments a person plays (Stage 312)") {
+	int each = 0;
+	for (const std::string id : { "ksp", "titration", "boiling_point" }) {
+		if (each++ % part().count != part().index) {
+			continue;
+		}
+		CAPTURE(id);
+		std::unique_ptr<lab::Ui> ui = opened(id);
+		double clock_ms = 0.0;
+		ui->set_clock([&clock_ms] { return clock_ms; });
+		lab::Play play = person_play(600.0);
+		int compared = 0, flames = 0;
+		for (int i = 0; i < 4800 && play.next(*ui, FRAME_S); ++i) {
+			clock_ms = 1000.0 * FRAME_S * i; // (the frame's moment, the same double each time it is asked)
+			ui->frame(FRAME_S);
+			(void)ui->optics(); // (as a host does each frame)
+			if (i % 160 != 159) {
+				continue;
+			}
+			// (asked again of the same moment on each thread: how far the bubbles' phase moved is since the last asking)
+			const std::string kept = scene_file::write(ui->optics());
+			std::string afresh;
+			std::thread([&] { afresh = scene_file::write(ui->optics()); }).join();
+			INFO("frame " << i << " (" << play.mark() << ")");
+			REQUIRE(afresh.size() == kept.size());
+			CHECK(afresh == kept);
+			++compared;
+			flames += ui->optics().images.size() > 4 ? 1 : 0; // (a flame's field lies in the images)
+		}
+		CHECK(compared == 30);
+		CHECK((flames > 0) == (id == "boiling_point"));
+	}
+}
 
 TEST_CASE("play: a person step plays the open tutorial to its end as verify's person does, on the play's own frames, acting and waiting by turns (Stage 311)") {
 	for (const std::string id : { "capillary", "divider" }) {

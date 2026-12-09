@@ -6,6 +6,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <thread>
 #include <vector>
 
 using lab::contents::Lying;
@@ -242,4 +243,62 @@ TEST_CASE("contents: a pour by hand's table says of a vessel of liquid what its 
 		}
 	}
 	MESSAGE(asked << " vessels, turns and fills: the table's level within " << worst * 1e4 << " thousandths of a millimetre of lying's");
+}
+
+namespace {
+
+// a Lying's numbers, every one (its padding aside): what two answers are held to, bit for bit
+std::vector<double> numbers(const Lying &l) {
+	std::vector<double> out{ l.turn, l.up_x, l.up_y, l.lowest, l.highest, l.solid ? 1.0 : 0.0, l.solid_level, l.liquid ? 1.0 : 0.0, l.liquid_level, l.surface_area, l.depth,
+		l.pooled ? 1.0 : 0.0, l.sliding ? 1.0 : 0.0, l.foot_x, l.foot_y, l.foot_across, l.foot_deep, l.sole_turn, l.sole_level, l.sole_middle, l.sole_less, l.lip_x, l.lip_y, l.tip_x,
+		l.tip_y, l.lip_level, l.head, l.solid_head };
+	for (const lab::contents::Cone *c : { &l.pile, &l.vortex }) {
+		out.insert(out.end(), { c->height, c->x, c->y, c->across, c->deep });
+	}
+	for (const lab::surface::Arc *a : { &l.edge_lo, &l.edge_hi, &l.wall_lo, &l.wall_hi }) {
+		out.insert(out.end(), { a->height, a->width });
+	}
+	return out;
+}
+
+// what lying answers on a thread that has asked nothing before: none of its kept answers
+Lying fresh(const Vessel &v, double turn, double liquid, double solid, double vortex, int side, const lab::surface::Liquid &of) {
+	Lying out;
+	std::thread([&] { out = lab::contents::lying(v, turn, liquid, solid, vortex, side, of); }).join();
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("lying: answers kept for several vessels asked in turn are each the answer asked afresh, bit for bit, and a lip a stream runs over is another question (Stage 312)") {
+	struct Asked {
+		const Vessel *v;
+		double turn, liquid, solid, vortex;
+		int side;
+		lab::surface::Liquid of;
+	};
+	const Vessel &beaker = made("beaker", 250.0), &flask = made("conical_flask", 250.0), &tall = made("measuring_cylinder", 100.0);
+	const lab::surface::Liquid water{ 0.27, 0.9, 0.5, false };
+	lab::surface::Liquid running = water;
+	running.runs = true;
+	// a bench's vessels asked as a frame asks them, each again on the next frame, one of them changed; then a turned
+	// beaker's question with a stream over its lip, and again without
+	std::vector<Asked> asked;
+	for (int frame = 0; frame < 3; ++frame) {
+		asked.push_back({ &beaker, 0.0, 120.0 + frame, 4.0, 0.0, 0, water });
+		asked.push_back({ &flask, 0.0, 80.0, 0.0, 0.3, 0, water });
+		asked.push_back({ &tall, 0.4, 40.0, 1.0, 0.0, 1, water });
+		asked.push_back({ &beaker, 1.1, 60.0, 0.0, 0.0, 1, water });
+	}
+	asked.push_back({ &beaker, 1.1, 60.0, 0.0, 0.0, 1, running });
+	asked.push_back({ &beaker, 1.1, 60.0, 0.0, 0.0, 1, water });
+	for (size_t k = 0; k < asked.size(); ++k) {
+		const Asked &a = asked[k];
+		CAPTURE(k);
+		const Lying kept = lab::contents::lying(*a.v, a.turn, a.liquid, a.solid, a.vortex, a.side, a.of);
+		CHECK(numbers(kept) == numbers(fresh(*a.v, a.turn, a.liquid, a.solid, a.vortex, a.side, a.of)));
+	}
+	// (the last two questions differ by the stream alone, and so do their answers: a kept answer not asked by it would
+	// have been the other's)
+	CHECK(numbers(fresh(beaker, 1.1, 60.0, 0.0, 0.0, 1, running)) != numbers(fresh(beaker, 1.1, 60.0, 0.0, 0.0, 1, water)));
 }

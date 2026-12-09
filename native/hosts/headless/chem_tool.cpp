@@ -9,6 +9,7 @@
 
 int run_study(const char *name); // study.cpp
 int pass_study(int argc, char **argv); // pass.cpp
+int compose_study(int argc, char **argv); // compose.cpp (Stage 312)
 int run_session(int argc, char **argv, bool bench); // run.cpp
 int converge(int argc, char **argv); // converge.cpp (Stage 116)
 int run_capture(int argc, char **argv); // capture.cpp (Stage 61)
@@ -55,6 +56,7 @@ int usage() {
 						 "  study frames          the renderer's false positives and negatives, with and without band cuts\n"
 						 "  study speed           what a frame of the screen costs the CPU at 1x, 60x and 600x, scene by scene\n"
 						 "  study pass            the optical pass's digest and work, play by play and mark by mark (--dump, --against, --fresh, --build, --play)\n"
+						 "  study compose --play FILE  what composing the optical scene costs the CPU, mark by mark (Stage 312)\n"
 						 "  pace EXPERIMENT [-v] [--to N]  the lab's seconds a second of the CPU through its tutorial, at the 10x step (Stage 132)\n"
 						 "  schema [FORMAT]       the formats an author writes; one as JSON Schema 2020-12 (Stage 143)\n"
 						 "  schema --write DIR    every format's JSON Schema, into DIR (data/schema)\n"
@@ -123,6 +125,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "study") == 0 && argc >= 3 && std::strcmp(argv[2], "pass") == 0) {
 		return pass_study(argc - 3, argv + 3);
+	}
+	if (std::strcmp(argv[1], "study") == 0 && argc >= 3 && std::strcmp(argv[2], "compose") == 0) {
+		return compose_study(argc - 3, argv + 3);
 	}
 	if (std::strcmp(argv[1], "study") == 0 && argc >= 3) {
 		return run_study(argv[2]);
