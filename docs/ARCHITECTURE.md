@@ -655,6 +655,11 @@ paragraph: a line break inside one reads as a space.
   `last_lines`, `stalled_banner` (`STALL_GRACE_S`); `tools/lint_changelog.py`'s Unreleased-first rule.
 - (Stage 334, `docs/TDD_334_CONDUCTOR_RELOADS.md`) `tools/train.py`'s `OWN_TOOLS`, `tools_print`, `tools_moved`,
   `again`; `conduct`'s `restart`.
+- (Stage 337, `docs/TDD_337_TRAIN_FAILURES.md`) `tools/ci.py`'s `run_failures`, `results_failed`, `job_kind`,
+  `known_failures`, `landed_stages` (`ci.py failures`, `ci.py known`; `ci_failures/`); `tools/train.py`'s
+  `main_known`, `forgiven`, `local_failures`, `local_forgiven`, `ci_forgiven`, `FORGIVEN`, `results_path`,
+  `train_failures`, `prefixes`, `probe`, `culprit_of`, `culprit_search` (in `settle`, before halving); `gates.sh`'s
+  `GATE_RESULTS_OUT`; `tools/land.py`'s `records_env`, `BUILD_FAILED`, `build_failed`.
 - (Stage 310, `docs/TDD_310_POINTS_ON_THE_TRAIN.md`) `tools/land.py`'s `LAB_PATHS`, `parted`, `parts_in_doubt`,
   `parts_hold`, `points_remade` (in a pre-land and in `train.make_train`, after the sessions' re-record).
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in
