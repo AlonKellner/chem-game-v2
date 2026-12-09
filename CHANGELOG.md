@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 311; the frame census: every experiment as a person plays it, against 8.3 ms)
+## 0.337.3 (2026-12-08, Stage 311; the frame census: every experiment as a person plays it, against 8.3 ms)
 
 - `docs/TDD_311_CENSUS.md` (GAME_SPEC §19; the roadmap's T-GPU-5). Findings and tools: every digest, record and
   session as it was (a play's new step is read only by plays that name it).
@@ -18,6 +18,67 @@
     changed) is the first remedy; the GPU's fixed work split by pass the second.
   - **A GPU run's snapshot is dated when it is taken**: a full copy kept the project's date, and another session's
     run pruned a snapshot as a day old while it was played from.
+
+## 0.337.2 (2026-12-08, Stage 320; a flame spreads under a floor)
+
+- `docs/TDD_320_FLAME_FLOOR.md` (GAME_SPEC §12.5 Under a floor, §20; the roadmap's T-LIQ-11, R-LIQ-12, R-LIQ-8). A
+  Bunsen's flame that meets what stands over it spreads along its bottom. The lab is as it was: every digest, record
+  and session.
+  - **Solved ahead**: each Bunsen rung is solved again with a cold wall across its top at 0.85, 0.65, 0.45 and 0.25
+    of its free height. The flow does not pass through the wall or slip along it, the gas leaves at the side, and no
+    flame lives within half of methane's quenching distance of the wall. `chem_flamegen` now solves 44 rungs (155 s
+    on this machine, 65 s before).
+  - **Read at the gap**: a floor past the free flame changes nothing. Under it, the field is read between the floors,
+    its box's top the floor. A smooth change of the gap or of the valve is a smooth change of the flame.
+  - **The floor**: the lowest bottom of what stands on the bench over the free flame, such as a beaker on its gauze or
+    a crucible. Wide open under a beaker on its tripod, the flame stands 50 px high at 1x instead of 67.5, and wider.
+  - A floor stills a lazy flame's puffing: under half its height no rung puffs.
+  - Each field's mean column is clamped at nought. The solver's undershoot at a sharp edge had drawn as light taken
+    away, by up to 3.7 % of a free flame's soot and 12 % under a floor.
+  - **Zoomed, every bar is where the view puts it.** A tripod's legs, a retort stand's rod and clamp, and a probe's
+    ring, handle and cable had stayed at their 1x places since Stage 290.
+
+## 0.337.1 (2026-12-08, Stage 332; each reason's share)
+
+- `docs/TDD_332_SHARES.md` (GAME_SPEC §13.7 Each reason's share, §13.20, §18 D34; the roadmap's T-KNOB-4, R-KNOB-5).
+  How far an experiment's result is off, and why, measured. The lab is as it was: every digest, record and session.
+  - **Measured by playing**: each report item that is a number of the real lab is read off the strict run. For an
+    answer that is the student's error, the answer less the truth; otherwise it is the truth's value. Each is read
+    with the experiment's reasons off in every combination. The reasons are the `textbook` preset's knobs, or a pair
+    experiment's own.
+  - **The shares**: each reason's share is its Shapley value. The shares and the method's own (what is left with
+    every reason off) add up to the value as it is (D34). A reason that stops the tutorial playing is the experiment's
+    subject, left on (nucleation in freezing point). A reason that moves nothing is left out.
+  - **Kept ahead**: `data/shares.json` (`chem-shares/1`), measured by `chem_tool shares` on GitHub's runners
+    (`make shares-record`, at most 64 runs an experiment) and held by ctest `shares_drift` to the golden records.
+  - **Shown**: the trust page's "Where it differs from the textbook" and the lab report's Discussion get a table for
+    each item: each reason's share, in its unit and of the whole, and the method's own.
+  - Measured where a report works out an answer or reads the lab: 34 experiments. Worked answers for the other
+    quantitative tutorials come next.
+
+## 0.337.0 (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
+
+- `docs/TDD_337_TRAIN_FAILURES.md`. Tooling alone: every digest, record and session as it was.
+  - **Main's known failures are not a train's.** An entry main's own verification fails (`tools/ci.py known`: the
+    newest run of main's gate and sanitizers, traced back to where it began, with the stages landed between) no longer
+    fails a train, in CI's gate or the local ones, for a day from main's first failing it (`LAND_KNOWN_MOST_H`); a
+    build's, the Godot suite's or any other failure still does. `make land-status` lists them.
+  - **A failed train's culprit is found, not halved.** The entries new to main run here on the train's merges,
+    bisected; the branch whose merge first fails them leaves the queue with them, and the rest are made a train again
+    at once. Halved as before where they pass here, would take past 15 minutes, or more than entries failed.
+  - **A busy machine is not moved readings.** The records' merged build waits for the slots (`LOCAL=only`); a failure
+    of it is told as the build's, never with the approval's hint (321 and 333 were left out so on 2026-12-08).
+
+## 0.335.2 (2026-12-08, Stage 333; the wall's ruling past the screen's edge while the view moves)
+
+- `docs/TDD_333_WALL_PAST_SCREEN.md` (GAME_SPEC §12.3, §13; Stage 330's first Open item). The lab is as it was: every
+  digest, record and session. On the screen at rest every pass is as before.
+  - **The room past the screen**: zoomed, the scene now also holds eight wall tables, one for each place about the
+    screen, laid out by the view from the whole room at 1x (`OpticsScene::wall_tiles`). They have their own revision,
+    so they restart no pixel's history, and are made only when the view rests somewhere new (0.5 to 0.7 ms).
+  - **Read while the view moves**: past the screen's edge the resample pass reads its place's table, so the wall's
+    ruling runs on instead of stopping at the edge. `cg_optics::wall_tiles`; the Godot host puts them after the wall's
+    own table in its buffer.
 
 ## 0.335.1 (2026-12-08, Stage 321; mixed electrolytes: Pitzer's theta, psi and E-theta)
 

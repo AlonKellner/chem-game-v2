@@ -39,6 +39,7 @@ struct Rung {
 	double flicker_hz = 0.0; // its light's cycle (0: it did not flicker)
 	double stoichiometric_m = 0.0; // the mean height on its axis where its mixture is stoichiometric (Roper's flame height)
 	double steps = 0.0; // the solver's steps
+	double floor = 0.0; // (Stage 320) its floor's share of its free rung's box's height (0: none: free)
 	std::array<float, GRID> mean{};
 	std::array<std::array<float, GRID>, WAVES> wave{}; // (Stage 314) its cycle's harmonics (none where it stands still)
 	// (Stage 314) the share of its fluctuation the first n harmonics hold, n = 1, 2, ... (none: it did not flicker)
@@ -50,6 +51,10 @@ struct Rung {
 struct Kind {
 	std::string name; // "bunsen", "spirit"
 	std::vector<Rung> rungs; // by their parameter, rising
+	// (Stage 320) its rungs solved again against a floor at each share of their free box's height (falling), each list as
+	// `rungs`, parameter for parameter (none: its flames are short of any floor)
+	std::vector<double> floor_shares;
+	std::vector<std::vector<Rung>> floors;
 };
 
 // the built ladders (chem_flamegen's)
@@ -73,6 +78,10 @@ struct Field {
 	Field at_phase(double cycles, double span) const;
 };
 Field at(const Kind &k, double param);
+// (Stage 320) under a floor `gap_m` over its burner (0 or less: none): at a share of its free box's height of 1 or more
+// as it is free; under it, between the free field and its first floor's, its floors' and under its last the last's,
+// bilinear in the parameter and the share, its box's top the floor
+Field at(const Kind &k, double param, double gap_m);
 // (Stage 314) how fast a burner's flame puffs (Hz): its bore's (Cetegen and Ahmed, 1.5 / sqrt(D)), to a 64th of a
 // hertz, so a whole number of cycles fits the pass's 64 s of phase and its wrap is no step
 double flicker_hz(const std::string &kind);
@@ -117,7 +126,9 @@ struct Stream {
 Stream bunsen(double valve);
 Stream spirit(double share);
 // a stream solved to its rung (its frames, if asked: every `frame_hz` of a second after it settles, each projected)
-Rung solve(const Stream &s, double param);
+// (Stage 320) `floor_m` over the bore (0: none): a wall across its top there, its domain wider (`floor_across`), its
+// flame's light faded to nothing within its quench layer of the wall; its box's top the floor
+Rung solve(const Stream &s, double param, double floor_m = 0.0);
 
 // methane's laminar flame speed at an equivalence ratio (m/s): a parabola in its logarithm through the measured points
 // (data/flame.json "field"), nought past the rich limit

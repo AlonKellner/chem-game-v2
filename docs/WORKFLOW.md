@@ -200,6 +200,16 @@ repository.
   (`tools/train.py`, `tools/land.py`, `OWN_TOOLS`) in the main checkout with those it started on; where a land changed
   one, it lets its lock go and starts again on them in its own process (`os.execv`: its log and session kept). Before,
   it ran the tools it started with for as long as the queue held a branch.
+- (Stage 337) **A stage's failure stays its own.** An entry main's own verification fails (`tools/ci.py known`: the
+  newest run of `main.yml` and of `verify-main.yml`, traced back to the run that last passed it, the stages landed
+  between) does not fail a train: CI's gate (`tools/ci.py failures RUN`: entries alone, every shard's results there)
+  and the local ones (`gates.sh`'s `GATE_RESULTS_OUT`) are let past it, said in the log and the branches' outcomes,
+  for `LAND_KNOWN_MOST_H` (24) hours from main's first failing it; then the fix is owed and it counts again. A train
+  of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,
+  `LOCAL=only`), the branch whose merge first fails them leaves the queue with them, and the rest are made a train at
+  once; halved as before where they pass here, the search would pass `LAND_CULPRIT_MOST_S` (900), or more than
+  entries failed. `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
+  and its failure is the build's, never a move to approve.
 - (Stage 318) **No branch stops the train, and a stopped train is said.** A branch whose CHANGELOG the lint refuses
   once its version is given leaves the train with "version" (its waiter says so); the pre-land gives its merge that
   version first, so it fails there. The conductor tries an error once more, and ends the train's waits ("stopped")

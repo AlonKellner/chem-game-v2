@@ -52,6 +52,65 @@ auto Ui::Impl::room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsR
 	room.screen = std::make_shared<const OpticsRoom>(std::move(screen));
 }
 
+auto Ui::Impl::room_tiles(const OpticsRoom &room, const OpticsRoom &whole) const -> std::vector<OpticsRoom> {
+	// (Stage 333, the user: the wall's ruling past the screen's edge while the view moves) each place's own
+	// coordinates: the screen's, less the place's extent across and down; what lies there laid out as room_continued
+	// lays it past the view (whole pixels by their centres)
+	const float s = pass_scale;
+	const float tw = static_cast<float>(optics_layout::WALL_COLUMNS), th = static_cast<float>(optics_layout::WALL_ROWS);
+	std::vector<OpticsRoom> out(9);
+	for (int k = 0; k < 9; ++k) {
+		if (k == 4) {
+			continue; // (the screen's own: the wall's table)
+		}
+		const float ox = static_cast<float>(k % 3 - 1) * tw, oy = static_cast<float>(k / 3 - 1) * th;
+		OpticsRoom &r = out[static_cast<size_t>(k)];
+		r = room;
+		r.screen.reset();
+		r.glass_shapes.clear(); // (the panels' glass is the screen's, never past it)
+		r.shapes.clear();
+		r.x -= ox;
+		r.y -= oy;
+		r.cube_x -= ox;
+		r.cube_y -= oy;
+		r.pixel_x0 -= ox;
+		r.pixel_y0 -= oy;
+		// past the room itself (its 1x screen, laid out by the view): the endless plane, as past the screen at 1x
+		if (whole.beyond >= 0.0) {
+			const float l = std::ceil(s * sx(0.0f) - 0.5f) - ox, rt = std::ceil(s * sx(static_cast<float>(optics_layout::WALL_COLUMNS)) - 0.5f) - ox;
+			const float t = std::ceil(s * sy(0.0f) - 0.5f) - oy, b = std::ceil(s * sy(static_cast<float>(optics_layout::WALL_ROWS)) - 0.5f) - oy;
+			OpticsShape plane{};
+			plane.radiance = whole.beyond;
+			const auto strip = [&](float x0, float y0, float x1, float y1) {
+				x0 = std::max(x0, 0.0f), y0 = std::max(y0, 0.0f), x1 = std::min(x1, tw), y1 = std::min(y1, th);
+				if (x1 > x0 && y1 > y0) {
+					OpticsShape p = plane;
+					p.x = x0, p.y = y0, p.w = x1 - x0, p.h = y1 - y0;
+					r.shapes.push_back(p);
+				}
+			};
+			strip(0.0f, 0.0f, tw, t);
+			strip(0.0f, b, tw, th);
+			strip(0.0f, t, l, b);
+			strip(rt, t, tw, b);
+		}
+		for (const OpticsShape &sh : whole.shapes) {
+			const float x0 = std::ceil(s * sx(sh.x) - 0.5f) - ox, x1 = std::ceil(s * sx(sh.x + sh.w) - 0.5f) - ox;
+			const float y0 = std::ceil(s * sy(sh.y) - 0.5f) - oy, y1 = std::ceil(s * sy(sh.y + sh.h) - 0.5f) - oy;
+			const float l = std::max(x0, 0.0f), t = std::max(y0, 0.0f), rr = std::min(x1, tw), b = std::min(y1, th);
+			if (rr > l && b > t) {
+				OpticsShape cut = sh;
+				cut.x = l;
+				cut.y = t;
+				cut.w = rr - l;
+				cut.h = b - t;
+				r.shapes.push_back(cut);
+			}
+		}
+	}
+	return out;
+}
+
 auto Ui::Impl::compose() -> void {
 	// What is in hand is a layer of its own, nearer the eye (GAME_SPEC §12.3): the item being carried, and
 	// those of a selection carried with it. What stands behind it is seen through it. An item pressed and
@@ -89,19 +148,23 @@ auto Ui::Impl::compose() -> void {
 	// where that moved), as up to three bodies over its box that share it: its inner cone and its mantle by their
 	// emitters, its soot by heat (Kirchhoff's: it darkens what is behind it as it glows); its hot gas the mantle's
 	// long-wave, its soot the soot's. Each channel at its look's light. Its mantle's body is the one returned.
-	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand) -> size_t {
+	// (Stage 320, GAME_SPEC §12.5 "Under a floor") under what stands over it, its field at that gap, its box's top there
+	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
 		const double param = flame_param(v);
-		if (held.param != param || held.hash == 0) {
+		if (held.param != param || held.gap != gap || held.hash == 0) {
 			const flame_field::Kind *k = flame_field::kind(flame_kind(v));
-			held.field = k != nullptr ? flame_field::at(*k, param) : flame_field::Field{};
+			held.field = k != nullptr ? flame_field::at(*k, param, gap) : flame_field::Field{};
 			held.param = param;
+			held.gap = gap;
 			uint64_t h = 1469598103934665603ULL ^ static_cast<uint64_t>(v.spirit);
-			unsigned char bits[sizeof param];
-			std::memcpy(bits, &param, sizeof param);
-			for (const unsigned char c : bits) {
-				h = (h ^ c) * 1099511628211ULL;
+			for (const double x : { param, gap }) {
+				unsigned char bits[sizeof x];
+				std::memcpy(bits, &x, sizeof x);
+				for (const unsigned char c : bits) {
+					h = (h ^ c) * 1099511628211ULL;
+				}
 			}
 			held.hash = h | 1u; // (never nought: nought is none)
 			held.moving = false;
@@ -109,7 +172,7 @@ auto Ui::Impl::compose() -> void {
 				held.moving = held.moving || std::any_of(g.begin(), g.end(), [](float x) { return x != 0.0f; });
 			}
 		}
-		const Rect box = flame_rect(r, v);
+		const Rect box = flame_rect(r, v, gap);
 		const double px_m = flame_px_m(r, v), kelvin = v.celsius + 273.15;
 		const auto body = [&](const char *role, int channel, int lwir, const char *row) {
 			const double light = look.light[static_cast<size_t>(channel)] * px_m;
@@ -270,14 +333,14 @@ auto Ui::Impl::compose() -> void {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
 			if (v.lit) {
-				flame_bodies(who, v, r, in_hand); // (Stage 313) its field's
+				flame_bodies(who, v, r, in_hand, flame_gap_m(i)); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
 			if (v.valve > 0.0) {
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
-				const size_t k = flame_bodies(who, v, r, in_hand);
+				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i));
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)
@@ -1685,6 +1748,8 @@ auto Ui::Impl::compose() -> void {
 				flat_bodies = zoomed() ? at_view(bodies) : bodies;
 			}
 		}
+		// (Stage 333) and the room past the screen, while zoomed: what a view in motion shows where no view has shown it
+		optics_wall_tiles(scene, zoomed() && !flat ? room_tiles(room, whole) : std::vector<OpticsRoom>{});
 		composed_at = vw;
 	}
 	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase: the lab's simulated seconds at the frame's
