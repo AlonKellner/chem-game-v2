@@ -463,7 +463,8 @@ def red_said(g):
         print(f"    {at(m['start'])} to {at(m['end']) if not m['open'] else 'now (still red)'}  {h(m['red_s'])}"
               + (f", {h(m['infra_s'])} infrastructure" if m["infra_s"] > 0 else ""))
         for p in m["parts"]:
-            print(f"      opened {at(p['start'])} by {run(p['opened'])}"
+            began = p["opened"]["completed"]
+            print(f"      opened {at(began)} by {run(p['opened'])}" + (" (before the window)" if began < p["start"] else "")
                   + (f", {len(p['failures'])} failed runs in all" if len(p["failures"]) > 1 else ""))
             print(f"      closed {at(p['closed']['completed'])} by {run(p['closed'])}" if p["closed"] else
                   f"      still red ({p['workflow']})")
