@@ -429,6 +429,11 @@ struct OpticsBody {
 	int field_channel = 0, field_lwir = -1;
 	double field_scale = 0.0, field_lwir_factor = 1.0;
 	const char *field_lwir_row = nullptr;
+	// (Stage 369, GAME_SPEC §11 Steam over a mouth) its field a cloud's (lab/cloud.hpp): its grid across its whole width,
+	// its column an optical depth (field_scale 1) whose fog turns the room's light back by `scatter`'s albedo (a
+	// scatterer's of data/optics/media.json, its set's colour) and glows with nothing
+	bool field_cloud = false;
+	const char *scatter = nullptr;
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)

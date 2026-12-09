@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
+
+- `docs/TDD_369_STEAM.md`. A picture of the state, never state: every digest, record and session as it was.
+  - **What a mouth sends out** (`ItemView::cloud`): each gas at the kernel's exchange law at the state now, and a
+    boil's out-flow from settling; its vapours (gases whose liquid the table holds), their heat and lightness.
+  - **A cloud over it** (`lab/cloud.hpp`): Morton, Taylor and Turner's plume; the fog where its mixing line with the
+    room's air (45 % RH) passes saturation, droplets of 5 µm; its puffs at the mouth's frequency, faded where the
+    grid cannot hold them. Drawn through the optical pass as a haze (the scatterer `fog`, white), from a pixel's two
+    colours at the frame's phase; an instrument reads its mean. A boiling 250 mL beaker's steam rises to the room's
+    1.5 m cap, a sixth of haze over its mouth; below some 90 °C it is unseen (diffusion alone: Open).
+  - **R-LIQ-8's row for steam:** what is sent, the mouth's temperature, the room's humidity and the mouth's width,
+    each in 400 steps, and the time: no step over 0.013 of haze, no snap.
+  - **Fixed:** a field's first body (Stage 314's) was the body after it; flames held by their next part, a cloud's
+    frames read nothing. A tall body in a zoomed view went by its box's middle; a cloud goes by its mouth.
+  - The next stages, prepared: T-LIQ-12 fumes, T-LIQ-13 ammonium chloride smoke, T-LIQ-14 magnesium oxide smoke.
+
 ## 0.358.1 (2026-12-09, Stage 357; a conflict the train would meet is said when the branch is queued)
 
 - `docs/TDD_357_CONFLICTS_AT_QUEUE.md`. Tooling alone: every digest, record and session as it was.

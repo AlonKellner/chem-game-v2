@@ -2790,6 +2790,46 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   reads `bubbles_cm` (§13.3).
 - **B1** (§18) holds the bubbles to the liquid and to the heat the floor took.
 
+**Steam over a mouth** (Stage 369; `lab/cloud.hpp`, `docs/TDD_369_STEAM.md`; R-LIQ-7, R-LIQ-8; asked for by the
+user, 2026-12-03, its scope 2026-12-09: steam, the cloud general, fumes and smoke the next stages). What an open
+mouth sends out rises over it and, where it is a vapour that the room's air takes past saturation, is seen as a fog.
+Derived from the state, never state: no save, digest or record holds it.
+- **What is sent out** (`ItemView::cloud`): each gas by the step's own law at the mouth (§6, Stage 50 and 111: D c G
+  and the buoyant exchange, times its fractions' difference, the rate the step's relaxation starts at) and what the
+  last step's settling drove out (a boil's steam, as the vessel's gas is mixed); a gas whose liquid the table has (the
+  same atoms) is a vapour; the heat the gases carry over the room's and how much lighter they are than as much of
+  the room's air. Through a stopper's bore, from the bore; a mouth on anything but the room sends nothing.
+- **The plume**: Morton, Taylor and Turner's round plume in still air (entrainment 0.12, top-hat), from its buoyancy
+  flux (that heat and that lightness), a virtual origin under the mouth as wide as the mouth; Gaussian across, of
+  the same fluxes. The share of the mouth's gas on its axis is twice what is sent over the plume's volume a second,
+  no more than one.
+- **The mixing line**: a share s of the mouth's gas in the room's lies on a straight line in temperature and in each
+  vapour's fraction (the room's own humidity, §13). Where a vapour passes its saturation (the table's, its
+  evaporation's ΔH, ΔS and Δc_p), the excess condenses, its heat warming the mixture back toward saturation (one
+  root). The fog is droplets of 5 µm radius (§20), extinction efficiency 2: 3 Q c M / (4 r ρ) a metre.
+- **Its picture**: a line of sight at a height sees the plume's Gaussian width times one function of the share on its
+  nearest point, tabulated once for the source; a grid of these columns over the cloud's box, as a flame's field
+  (§12.5), across its whole width, its rows the closer the nearer the mouth. Its box ends where a line of sight's
+  optical depth at its puffs' most falls under a thousandth (what the eye cannot tell from none).
+- **Its puffs**: the share on the axis fluctuates about its mean by 0.4 (its root mean square, Papanicolaou and
+  List's), reached over a mouth's diameter, in three harmonics carried up at the axis's speed (the rise's lag a
+  closed form) and slanted across, and the plume sways by a quarter of its width; at its mouth's frequency (Cetegen
+  and Ahmed's 1.5 / √D, fixed: what is sent never shifts the phase). Each cell's column at 16 phases, its mean and
+  first three harmonics kept, so it is drawn as a flame's cycle is (§12.5 "A flame moves"); its mean the cloud at
+  rest, which an instrument reads. Each harmonic as far as the grid's rows hold it: one whose phase turns by g
+  cycles between rows is faded by e^(−(g/0.12)²), so the puffs show near the mouth and merge into the plume a few
+  mouths up (unfaded, a growing box slid its rows through each puff, which swelled and shrank as they passed).
+- **Drawn**: a Cone over the box whose column is an optical depth: a haze (1 − e^(−τ)) that turns the room's light
+  back by the fog's albedo (`scatterers.fog`, white) and glows with nothing; animated from a pixel's two colours, its
+  light a straight line in the haze. The long-wave sees none of it (§20).
+- **Smooth in every parameter** (decision 6): the cloud is a continuous function of what is sent, the temperatures
+  and the mouth; it grows from nothing as the fog's least share is passed, and shrinks to nothing; its box's edges
+  are found to their crossing, not a scan's step. The screen makes it again where `cloud::rounded`'s key moves (each
+  flow to 4 % of itself, each fraction to 2 %, each temperature to half a kelvin: at most some 0.006 of haze a make),
+  so a pixel keeps its history while it moves by less.
+- **In a zoomed view** a cloud goes by its foot's middle, its mouth: by its box's middle, far over the mouth, it went
+  in and out of the viewed part as it grew.
+
 **Demo subset:** what lies in a vessel, as above. Crystals nucleate in the bulk cell.
 **Status:** Stages 30 to 32 implement it (`docs/TDD_30_CONTENTS.md`, `docs/TDD_32_VORTEX.md`); the rest is specified, after the demo.
 
@@ -7525,6 +7565,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
+| Steam over a mouth (Stage 369): what the mouth sends out rises as Morton, Taylor and Turner's plume in still air, its own buoyancy alone (not the burner's or the glass's warm air around it); it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, as droplets of one size (5 um radius) that scatter the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's | A boiling beaker's steam stands about as dense and as wide as it would, its length within a factor of two or so; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has |
 | Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |

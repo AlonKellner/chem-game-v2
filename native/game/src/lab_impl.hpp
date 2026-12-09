@@ -1454,6 +1454,7 @@ struct Lab::Impl {
 	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a
 	// standard shape on the bench, holding water as a liquid
 	void bubbles_into(const Item &item, double kelvin, ItemView &v) const;
+	void cloud_into(const Item &item, ItemView &v) const; // (Stage 369) what its mouth sends out
 
 	// connections change at a step boundary: take the step in progress to its end
 	bool boundary(std::string &why) { return !mid_step || step_once(why); }

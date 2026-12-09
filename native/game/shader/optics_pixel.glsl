@@ -277,6 +277,18 @@ vec4 none_under(vec4 v) {
 // of the sample it covers (its outlines blend by that), and what the sample looks through there.
 // A thing of the lab at the place p (Stage 22): how far inside its outline p is (pixels; negative outside),
 // and for glowing gas the path through it there (pixels).
+// (Stage 369, GAME_SPEC §11 Steam over a mouth) where a place across a field's box lies on its grid, a share: a flame's
+// grid from its axis out (more.y 3), a cloud's across its whole width, left to right (4: its sway and its puffs lean)
+float field_across(float from_axis, float half_w, float kind) {
+	return kind > 3.5 ? clamp(from_axis / half_w * 0.5 + 0.5, 0.0, 1.0) : abs(from_axis) / half_w;
+}
+
+// and up it: a flame's rows evenly over its height, a cloud's the closer the nearer its mouth (row at the square root
+// of the height's share: its dense foot in more of them)
+float field_up(float up, float kind) {
+	return kind > 3.5 ? sqrt(clamp(up, 0.0, 1.0)) : up;
+}
+
 vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 	if (form.x > 5.5) {
 		// a grating (Stage 29): a thin plate, its rectangle; it absorbs nothing and sends each ray on in its orders
@@ -317,13 +329,14 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 		// one: none under nought), times more.w (pixels of path a unit)
 		float half_w = max(rect.z * 0.5, 1.0e-3);
 		float up = (rect.y + rect.w - p.y) / max(rect.w, 1.0e-3);
+		up = field_up(up, more.y);
 		float in_box = min(half_w - abs(from_axis), min(p.y - rect.y, rect.y + rect.w - p.y));
 		int code = int(more.z + 0.5);
 		int channel = band_range == 1 ? code / 4 - 1 : code - 4 * (code / 4);
 		if (channel < 0 || in_box < 0.0) {
 			return vec2(in_box, 0.0);
 		}
-		float fx = clamp(abs(from_axis) / half_w * float(FIELD_X) - 0.5, 0.0, float(FIELD_X - 1));
+		float fx = clamp(field_across(from_axis, half_w, more.y) * float(FIELD_X) - 0.5, 0.0, float(FIELD_X - 1));
 		float fz = clamp(up * float(FIELD_Z) - 0.5, 0.0, float(FIELD_Z - 1));
 		int i = min(int(fx), FIELD_X - 2);
 		int j = min(int(fz), FIELD_Z - 2);
@@ -576,7 +589,7 @@ void tap_note(int body, float x, float y, float chord_cm) {
 // made: the moving flame (its first body) a layer glows with, -1 none
 int flame_of_layer(Layer l) {
 	int at = HEADER_VECS + body_of(l.body) * BODY_VECS;
-	if (!(l.glowing > 0.0) || scene_vec(at + 1).x < 4.5 || scene_vec(at + 2).y < 2.5) {
+	if (!(l.glowing > 0.0 || l.haze > 0.0) || scene_vec(at + 1).x < 4.5 || scene_vec(at + 2).y < 2.5) {
 		return -1;
 	}
 	vec4 cycle = scene_vec(at + FLAME_CYCLE);
@@ -600,6 +613,7 @@ int flame_in(Path q) {
 Layer flame_dark(Layer l, int flame) {
 	if (flame_of_layer(l) == flame) {
 		l.glowing = 0.0;
+		l.haze = 0.0; // (Stage 369: a cloud's)
 	}
 	return l;
 }
@@ -792,11 +806,18 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 		l.cover = covered / 16.0;
 		l.solid = form.x < 4.5 ? l.cover : 0.0;
 		l.glowing = glowing / 16.0;
+		if (field && more.y > 3.5) {
+			// (Stage 369, GAME_SPEC §11 Steam over a mouth) a cloud: its column is its fog's optical depth, which turns
+			// the room's light back as a haze does (its colour its droplets' albedo) and glows with nothing
+			l.haze = 1.0 - exp(-l.glowing);
+			l.glowing = 0.0;
+		}
 		if (field && cycle.y > 0.0) {
 			int flame = int(cycle.x + 0.5);
 			if (flame == force_body) {
 				l.glowing = 0.0;
-			} else if (tap_on && bubble_phase < 0.0 && l.glowing > 0.0) {
+				l.haze = 0.0;
+			} else if (tap_on && bubble_phase < 0.0 && (l.glowing > 0.0 || l.haze > 0.0)) {
 				tap_note(flame, p.x, p.y, 1.0);
 			}
 		}
@@ -8513,7 +8534,8 @@ vec3 flame_shown(PixelState s, int body) {
 	if (abs(from_axis) > half_w || up < 0.0 || up > 1.0) {
 		return vec3(0.0);
 	}
-	float fx = clamp(abs(from_axis) / half_w * float(FIELD_X) - 0.5, 0.0, float(FIELD_X - 1));
+	up = field_up(up, more.y);
+	float fx = clamp(field_across(from_axis, half_w, more.y) * float(FIELD_X) - 0.5, 0.0, float(FIELD_X - 1));
 	float fz = clamp(up * float(FIELD_Z) - 0.5, 0.0, float(FIELD_Z - 1));
 	int i = min(int(fx), FIELD_X - 2);
 	int j = min(int(fz), FIELD_Z - 2);
@@ -8526,6 +8548,10 @@ vec3 flame_shown(PixelState s, int body) {
 	field_factors(display_phase * cycle.y, bubble_span * cycle.y);
 	vec4 now = none_under(mean + field_waves(start, i, j, fx - float(i), fz - float(j)));
 	float r = dot(weights, now) / m;
+	if (more.y > 3.5) {
+		// (Stage 369) a cloud's: its light a straight line in its haze, 1 - exp(-depth), its depth's over its mean's
+		r = (1.0 - exp(-dot(weights, now) * more.w)) / max(1.0 - exp(-m * more.w), 1.0e-9);
+	}
 	return vec3(s.anim.x, s.anim.y, s.anim.z) * (1.0 - r);
 }
 

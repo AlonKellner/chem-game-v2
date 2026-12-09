@@ -3308,3 +3308,35 @@ three points in acid, as the minimax:
 
 Water's own point, 1.419 mol/kg, reads +0.020 throughout.
 
+
+## Steam over a mouth (Stage 369)
+
+GAME_SPEC §11, Steam over a mouth. Read 2026-12-09. `lab/cloud.hpp`. What a mouth sends out, and the mixture's
+saturation, are the lab's own (the exchange's law, Stage 50 and 111; the table's evaporation, as Stage 45's water);
+the numbers below are the plume's and the fog's. One number is in `data/`: the fog's scatterer.
+
+**The plume (theory, and a measured coefficient read at second hand).** B. R. Morton, G. I. Taylor and J. S. Turner,
+Proc. R. Soc. A 234 (1956) 1–23: a round turbulent plume in still, unstratified surroundings entrains at α times its
+speed, so its top-hat radius is 6αz/5, its speed (5/6α)(9αF/10π)^(1/3) z^(−1/3) and its volume a second
+(6απ/5)(9αF/10π)^(1/3) z^(5/3), F its buoyancy flux. **α = 0.12** (top-hat): G. Carazzo, E. Kaminski and S. Tait,
+J. Geophys. Res. 111 (2006) B12203, their review of plume measurements 0.12 to 0.13, as later papers cite it (a web
+search's summaries, 2026-12-09; the table itself was not read). A virtual origin 5b₀/6α under the mouth makes the
+plume as wide as the mouth at it (a lazy source's own momentum left out). Gaussian profiles of the same fluxes: b_g =
+b/√2, the axis's excess and speed twice the top-hat's. Held by `steam: a plume's width grows as 6 alpha / 5 ...`
+(`test_steam_cloud.cpp`), the closed forms against a numerical integration of Morton, Taylor and Turner's equations.
+Confidence: medium; a vessel's plume a few centimetres over its mouth is not yet fully turbulent, and the burner's
+and the glass's warm air around it (not counted) dilute it further.
+
+**The puffs (measured, not read this stage; and design).** The concentration on a round plume's axis fluctuates by
+about **0.4** of its mean (root mean square; P. N. Papanicolaou and E. J. List, J. Fluid Mech. 195 (1988) 341–391, as
+commonly cited; not read this stage). Reached over a mouth's diameter, in three harmonics of amplitudes 1.2, 0.6 and
+0.35 (normalised), and a sway of a quarter of the plume's width: design, for the look. The frequency is Cetegen and
+Ahmed's 1.5/√D at the mouth's diameter (A flame moves, Stage 314, above).
+
+**The fog (theory and design).** Droplets far larger than the wavelength extinguish twice their cross-section (the
+extinction paradox: H. C. van de Hulst, Light Scattering by Small Particles, 1957), and water absorbs nothing in the
+visible (Hale and Querry's k, the lab's own): a single-scattering albedo of 1, g 0.85 as bubbles' (above) and as
+cloud droplets' near 0.85. One radius, **5 µm**: design (fog's and steam's droplets are some micrometres to some tens
+across; no measurement of a vessel's steam was read: a paper on condensing steam plumes' size and shape found on
+2026-12-09 could not be read). A smaller radius makes the same water a denser fog. **SEEN**, 1e-3 of optical depth:
+design, what the eye cannot tell from none, where the cloud's box ends.

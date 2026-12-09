@@ -206,6 +206,15 @@
 			"error": "A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge"
 		},
 		{
+			"id": "steam_drawn",
+			"about": "picture",
+			"touches": [
+				"phase:liquid"
+			],
+			"text": "Steam over a mouth (Stage 369): what the mouth sends out rises as Morton, Taylor and Turner's plume in still air, its own buoyancy alone (not the burner's or the glass's warm air around it); it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, as droplets of one size (5 um radius) that scatter the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's",
+			"error": "A boiling beaker's steam stands about as dense and as wide as it would, its length within a factor of two or so; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has"
+		},
+		{
 			"id": "bubbles_drawn",
 			"about": "picture",
 			"touches": [

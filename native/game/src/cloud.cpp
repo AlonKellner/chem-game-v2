@@ -1,0 +1,417 @@
+// GAME_SPEC §11 Steam over a mouth (Stage 369): the fog on a plume's mixing line, and its field
+#include "lab/cloud.hpp"
+#include "chem/math.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstring>
+
+namespace lab::cloud {
+
+namespace pm = chem::portable;
+
+namespace {
+constexpr double PI = 3.14159265358979323846;
+constexpr double R = 8.314462618;
+constexpr double T0 = 298.15;
+constexpr double AIR_MOLAR_CP = 29.1; // J/mol K: the mixture's, the room's air's (its vapour's few per cent left out)
+constexpr int LINE = 512; // the extinction along the mixing line, s at its points 0 to 1
+constexpr int COLUMN = 256; // a line of sight's column, by the share on its nearest point, 0 to 1
+constexpr int PHASES = 16; // a cell's column at each, its harmonics their transform
+constexpr double HIGHEST_M = 1.5; // no cloud is followed past this over its mouth
+constexpr double SEEN = 1e-3; // a line of sight's optical depth the eye cannot tell from none: where the box ends
+// the screen's key (rounded): a flow to 4 % of itself, a fraction to 2 %, a temperature to half a kelvin. Each step
+// moves what is drawn by some 0.005 of haze at most (test_steam_cloud: the screen's case), far under the eye's; finer,
+// a beaker heating was made again some 24 times a second, its pixels' histories begun again each time
+constexpr double FLOW_STEP = 0.04, FRACTION_STEP = 0.02;
+constexpr double ROW_CYCLES = 0.12; // a harmonic's turn between rows (cycles) at which it is held to 1/e (R-LIQ-8)
+// each harmonic's amplitude in the puffs (their sum scaled so that its root mean square over a cycle is one)
+constexpr std::array<double, flame_field::HARMONICS> PUFFS = { 1.2, 0.6, 0.35 };
+
+// a hash's unit share (splitmix64)
+double unit(uint64_t &state) {
+	state += 0x9E3779B97F4A7C15ULL;
+	uint64_t z = state;
+	z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+	z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+	z = z ^ (z >> 31);
+	return static_cast<double>(z >> 11) * (1.0 / 9007199254740992.0);
+}
+
+// the mixture at s: its temperature before anything condenses, and each vapour's fraction
+double line_kelvin(const Source &src, double s) {
+	return src.room_k + s * (src.mouth_k - src.room_k);
+}
+
+// what condenses at s (mol a mol, each vapour's), its latent heat warming the mixture: the temperature where the
+// mixture's own heat and what condensed balance (one root: what condenses falls as the mixture warms)
+double condense(const Source &src, double s, std::vector<double> *each, double *kelvin) {
+	const double t_line = line_kelvin(src, s);
+	const auto excess = [&](double t, std::vector<double> *out) {
+		double heat = 0.0, total = 0.0;
+		for (size_t i = 0; i < src.vapours.size(); ++i) {
+			const Vapour &v = src.vapours[i];
+			const double x = v.x_room + s * (v.x_mouth - v.x_room);
+			const double c = std::max(x - v.saturation_pa(t) / src.pressure_pa, 0.0);
+			heat += c * v.latent_j_mol(t);
+			total += c;
+			if (out != nullptr) {
+				(*out)[i] = c;
+			}
+		}
+		return std::pair<double, double>{ t - t_line - heat / AIR_MOLAR_CP, total };
+	};
+	if (each != nullptr) {
+		each->assign(src.vapours.size(), 0.0);
+	}
+	if (excess(t_line, nullptr).second <= 0.0) {
+		if (kelvin != nullptr) {
+			*kelvin = t_line;
+		}
+		return 0.0;
+	}
+	double lo = t_line, hi = t_line;
+	for (int k = 0; k < 60 && excess(hi, nullptr).first < 0.0; ++k) {
+		hi += 1.0 + (hi - t_line);
+	}
+	for (int k = 0; k < 44 && hi - lo > 1e-9; ++k) {
+		const double mid = 0.5 * (lo + hi);
+		(excess(mid, nullptr).first < 0.0 ? lo : hi) = mid;
+	}
+	if (kelvin != nullptr) {
+		*kelvin = hi;
+	}
+	return excess(hi, each).second;
+}
+
+// its extinction a metre at s: each vapour's droplets, 3 Q c M / (4 r rho_liquid) over a cubic metre of the mixture
+double extinction_at(const Source &src, double s, std::vector<double> &each) {
+	double kelvin = 0.0;
+	if (condense(src, s, &each, &kelvin) <= 0.0) {
+		return 0.0;
+	}
+	const double mol_m3 = src.pressure_pa / (R * kelvin);
+	double out = 0.0;
+	for (size_t i = 0; i < each.size(); ++i) {
+		const Vapour &v = src.vapours[i];
+		out += 3.0 * EFFICIENCY * each[i] * mol_m3 * v.molar_kg / (4.0 * DROPLET_M * v.liquid_kg_m3);
+	}
+	return out;
+}
+
+// linear between a table's points over 0 to 1
+double read(const std::vector<double> &table, double s) {
+	const double at = std::clamp(s, 0.0, 1.0) * static_cast<double>(table.size() - 1);
+	const size_t i = std::min(static_cast<size_t>(at), table.size() - 2);
+	const double f = at - static_cast<double>(i);
+	return table[i] + f * (table[i + 1] - table[i]);
+}
+} // namespace
+
+double Vapour::saturation_pa(double kelvin) const {
+	const double h = dh + dcp * (kelvin - T0), s = ds + dcp * pm::log(kelvin / T0);
+	return 100000.0 * pm::exp(-(h - kelvin * s) / (R * kelvin));
+}
+
+double Vapour::latent_j_mol(double kelvin) const {
+	return dh + dcp * (kelvin - T0);
+}
+
+bool Source::any() const {
+	for (const Vapour &v : vapours) {
+		if (v.mol_s > 0.0 && v.x_mouth > v.x_room) {
+			return mouth_m > 0.0 && mouth_k > 0.0 && room_k > 0.0;
+		}
+	}
+	return false;
+}
+
+double condensed(const Source &source, double s) {
+	return condense(source, s, nullptr, nullptr);
+}
+
+double extinction(const Source &source, double s) {
+	std::vector<double> each;
+	return extinction_at(source, s, each);
+}
+
+Plume plume_of(const Source &source) {
+	Plume p;
+	p.radius_m = source.mouth_m;
+	p.buoyancy = buoyancy(source.sensible_w, source.room_k, source.air_kg_m3, source.air_cp, source.light_kg_s);
+	return p;
+}
+
+Cloud make(const Source &source, uint64_t seed) {
+	Cloud out;
+	if (!source.any()) {
+		return out;
+	}
+	const Plume p = plume_of(source);
+	if (!(p.buoyancy > 0.0)) {
+		return out;
+	}
+	// the share on the axis at a height: the vapours' excess the axis carries over the mouth's gas's (both mol a cubic
+	// metre at the room's), no more than the mouth's gas itself
+	double sent = 0.0, excess = 0.0;
+	for (const Vapour &v : source.vapours) {
+		if (v.x_mouth > v.x_room) {
+			sent += std::max(v.mol_s, 0.0);
+			excess += v.x_mouth - v.x_room;
+		}
+	}
+	const double mol_m3 = source.pressure_pa / (R * source.room_k);
+	const auto axis = [&](double z) { return std::min(p.axis_excess(sent, z) / (excess * mol_m3), 1.0); };
+	out.share_mouth = axis(0.0);
+	// the extinction along the mixing line, then a line of sight's column over the plume's Gaussian width by the share
+	// on its nearest point: G(s0) = the integral over u of beta(s0 exp(-u^2)), each side
+	std::vector<double> beta(LINE + 1), each;
+	for (int k = 0; k <= LINE; ++k) {
+		beta[static_cast<size_t>(k)] = extinction_at(source, static_cast<double>(k) / LINE, each);
+	}
+	double on = 1.0; // the least share with a fog
+	for (int k = 0; k <= LINE; ++k) {
+		if (beta[static_cast<size_t>(k)] > 0.0) {
+			on = std::max(static_cast<double>(k - 1), 0.0) / LINE;
+			break;
+		}
+	}
+	if (on >= 1.0) {
+		return out; // no fog anywhere on the line: the mixture never passes saturation
+	}
+	std::vector<double> column(COLUMN + 1, 0.0);
+	for (int k = 1; k <= COLUMN; ++k) {
+		const double s0 = static_cast<double>(k) / COLUMN;
+		if (s0 <= on) {
+			continue;
+		}
+		const double reach = std::sqrt(pm::log(s0 / on)); // where the share falls to the fog's least
+		constexpr int N = 96;
+		double sum = 0.0;
+		for (int j = 0; j < N; ++j) {
+			const double u = (static_cast<double>(j) + 0.5) / N * reach;
+			sum += read(beta, s0 * pm::exp(-u * u));
+		}
+		column[static_cast<size_t>(k)] = 2.0 * sum * reach / N;
+	}
+	// its puffs' shapes: each harmonic's phase, and its slant across (radians a width); their sum's root mean square one
+	uint64_t state = seed;
+	std::array<double, flame_field::HARMONICS> phase{}, slant{};
+	for (int n = 0; n < flame_field::HARMONICS; ++n) {
+		phase[static_cast<size_t>(n)] = 2.0 * PI * unit(state);
+		slant[static_cast<size_t>(n)] = 3.0 * (unit(state) - 0.5);
+	}
+	double norm = 0.0, peak = 0.0;
+	for (const double a : PUFFS) {
+		norm += 0.5 * a * a;
+		peak += a;
+	}
+	norm = 1.0 / std::sqrt(norm);
+	// its box: as high and as wide as a line of sight through it, at its puffs' most, is deeper than SEEN
+	const double most = 1.0 + INTENSITY * norm * peak;
+	const auto deepest = [&](double z, double xi) { return p.gauss_at(z) * read(column, std::min(axis(z) * most, 1.0) * pm::exp(-xi * xi)); };
+	constexpr int HEIGHTS = 256, ACROSS = 64;
+	// (each edge found on a scan, then to where it crosses by halving: an edge at a scan's step moved the box, and every
+	// row of its grid with it, in jumps as what is sent changed smoothly; R-LIQ-8)
+	const auto seen_at = [&](double z) { return std::max(deepest(z, 0.0), deepest(z, 1.0)) > SEEN; };
+	double height = 0.0;
+	for (int k = HEIGHTS; k >= 0 && height <= 0.0; --k) {
+		const double z = HIGHEST_M * k / HEIGHTS;
+		if (seen_at(z)) {
+			double lo = z, hi = std::min(z + HIGHEST_M / HEIGHTS, HIGHEST_M);
+			for (int b = 0; b < 24 && k < HEIGHTS; ++b) { // (a step to 1e-7 of its own)
+				const double mid = 0.5 * (lo + hi);
+				(seen_at(mid) ? lo : hi) = mid;
+			}
+			height = std::min(lo + HIGHEST_M / HEIGHTS, HIGHEST_M);
+		}
+	}
+	if (height <= 0.0) {
+		return out;
+	}
+	double half = 0.0;
+	for (int k = 0; k <= ACROSS; ++k) {
+		const double z = height * k / ACROSS;
+		for (int j = ACROSS; j >= 0; --j) {
+			const double xi = 4.0 * j / ACROSS;
+			if (deepest(z, xi) > SEEN) {
+				double lo = xi, hi = 4.0 * (j + 1) / ACROSS;
+				for (int b = 0; b < 24 && j < ACROSS; ++b) {
+					const double mid = 0.5 * (lo + hi);
+					(deepest(z, mid) > SEEN ? lo : hi) = mid;
+				}
+				half = std::max(half, p.gauss_at(z) * (lo + 2.0 * SWAY));
+				break;
+			}
+		}
+	}
+	half = std::max(half * 1.05, source.mouth_m);
+	out.field.half_width_m = half;
+	out.field.height_m = height;
+	out.hz = flame_field::puff_hz(2.0 * source.mouth_m);
+	const double sway_phase = 2.0 * PI * unit(state);
+	const double diameter = 2.0 * source.mouth_m;
+	// (the cosines a cell's puffs and its transform take, tabled: cos(a + b) from a's and b's, a the phase's, b the
+	// slant's; some 10 ms a cloud before, made at the screen's frame)
+	std::array<std::array<double, PHASES>, flame_field::HARMONICS> dft_c{}, dft_s{};
+	for (int n = 0; n < flame_field::HARMONICS; ++n) {
+		for (int k = 0; k < PHASES; ++k) {
+			const double angle = 2.0 * PI * (n + 1) * k / PHASES;
+			dft_c[static_cast<size_t>(n)][static_cast<size_t>(k)] = pm::cos(angle);
+			dft_s[static_cast<size_t>(n)][static_cast<size_t>(k)] = pm::sin(angle);
+		}
+	}
+	for (int j = 0; j < flame_field::GRID_Z; ++j) {
+		const double u = (static_cast<double>(j) + 0.5) / flame_field::GRID_Z, z = u * u * height; // (its rows the closer the nearer its mouth)
+		const double b = p.gauss_at(z), s_axis = axis(z), lag = out.hz * p.rise_s(z);
+		const double intensity = INTENSITY * (1.0 - pm::exp(-z / diameter));
+		// each harmonic as far as its rows hold it: its puffs' phase turns by n hz dz / w over a row's height dz, and a
+		// wave read between two rows a share g of a cycle apart is cut to cos(pi g / 2) halfway; so a harmonic fades
+		// to nothing as g passes a tenth of a cycle or so (its puffs merged into the plume's turbulence, a few mouths
+		// up). Unfaded, a box that grew slid its rows through each puff, which swelled and shrank as they passed (R-LIQ-8)
+		const double row_cycles = out.hz * (2.0 * u * height / flame_field::GRID_Z) / std::max(p.axis_speed_at(z), 1e-6);
+		std::array<double, flame_field::HARMONICS> held{};
+		for (int n = 0; n < flame_field::HARMONICS; ++n) {
+			const double g = (n + 1) * row_cycles / ROW_CYCLES;
+			held[static_cast<size_t>(n)] = pm::exp(-g * g);
+		}
+		std::array<std::array<double, PHASES>, flame_field::HARMONICS> at_c{}, at_s{};
+		std::array<double, PHASES> sway{};
+		for (int k = 0; k < PHASES; ++k) {
+			const double theta = 2.0 * PI * (static_cast<double>(k) / PHASES - lag);
+			for (int n = 0; n < flame_field::HARMONICS; ++n) {
+				const double a = (n + 1) * theta + phase[static_cast<size_t>(n)];
+				at_c[static_cast<size_t>(n)][static_cast<size_t>(k)] = pm::cos(a);
+				at_s[static_cast<size_t>(n)][static_cast<size_t>(k)] = pm::sin(a);
+			}
+			sway[static_cast<size_t>(k)] = SWAY * b * intensity / INTENSITY * pm::sin(theta + sway_phase);
+		}
+		for (int i = 0; i < flame_field::GRID_X; ++i) {
+			const double x = ((static_cast<double>(i) + 0.5) / flame_field::GRID_X * 2.0 - 1.0) * half;
+			const double xi = x / b;
+			std::array<double, flame_field::HARMONICS> slant_c{}, slant_s{};
+			for (int n = 0; n < flame_field::HARMONICS; ++n) {
+				slant_c[static_cast<size_t>(n)] = pm::cos(slant[static_cast<size_t>(n)] * xi);
+				slant_s[static_cast<size_t>(n)] = pm::sin(slant[static_cast<size_t>(n)] * xi);
+			}
+			std::array<double, PHASES> tau{};
+			for (int k = 0; k < PHASES; ++k) {
+				double puff = 0.0;
+				for (size_t n = 0; n < static_cast<size_t>(flame_field::HARMONICS); ++n) {
+					puff += PUFFS[n] * (at_c[n][static_cast<size_t>(k)] * slant_c[n] - at_s[n][static_cast<size_t>(k)] * slant_s[n]);
+				}
+				const double off = (x - sway[static_cast<size_t>(k)]) / b;
+				const double s0 = std::clamp(s_axis * std::max(1.0 + intensity * norm * puff, 0.0) * pm::exp(-off * off), 0.0, 1.0);
+				tau[static_cast<size_t>(k)] = b * read(column, s0);
+			}
+			const size_t at = static_cast<size_t>((j * flame_field::GRID_X + i) * flame_field::CHANNELS + flame_field::INNER);
+			double mean = 0.0;
+			for (const double t : tau) {
+				mean += t;
+			}
+			out.field.grid[at] = static_cast<float>(mean / PHASES);
+			for (int n = 0; n < flame_field::HARMONICS; ++n) {
+				double c = 0.0, s = 0.0;
+				for (size_t k = 0; k < static_cast<size_t>(PHASES); ++k) {
+					c += tau[k] * dft_c[static_cast<size_t>(n)][k];
+					s += tau[k] * dft_s[static_cast<size_t>(n)][k];
+				}
+				out.field.wave[static_cast<size_t>(2 * n)][at] = static_cast<float>(held[static_cast<size_t>(n)] * 2.0 * c / PHASES);
+				out.field.wave[static_cast<size_t>(2 * n + 1)][at] = static_cast<float>(held[static_cast<size_t>(n)] * 2.0 * s / PHASES);
+			}
+		}
+	}
+	return out;
+}
+
+// ---- the plume (Morton, Taylor and Turner)
+
+
+namespace {
+constexpr double G = 9.80665;
+// the far field's speed's coefficient: w = k zeta^(-1/3), k = (5 / 6 alpha) (9 alpha F / 10 pi)^(1/3)
+double plume_speed_k(double f) {
+	return f > 0.0 ? 5.0 / (6.0 * ALPHA) * chem::portable::cbrt(9.0 * ALPHA * f / (10.0 * PI)) : 0.0;
+}
+} // namespace
+
+double Plume::origin_m() const {
+	return 5.0 * radius_m / (6.0 * ALPHA);
+}
+
+double Plume::radius_at(double z) const {
+	return 6.0 * ALPHA / 5.0 * (std::max(z, 0.0) + origin_m());
+}
+
+double Plume::speed_at(double z) const {
+	const double zeta = std::max(z, 0.0) + origin_m();
+	return zeta > 0.0 ? plume_speed_k(buoyancy) / chem::portable::cbrt(zeta) : 0.0;
+}
+
+double Plume::flow_at(double z) const {
+	const double b = radius_at(z);
+	return PI * b * b * speed_at(z);
+}
+
+double Plume::rise_s(double z) const {
+	const double k = plume_speed_k(buoyancy);
+	if (!(k > 0.0)) {
+		return 0.0;
+	}
+	const double z0 = origin_m(), zeta = std::max(z, 0.0) + z0;
+	const auto four_thirds = [](double x) { return x * chem::portable::cbrt(x); };
+	return 3.0 / (8.0 * k) * (four_thirds(zeta) - four_thirds(z0));
+}
+
+double buoyancy(double sensible_w, double room_k, double air_kg_m3, double air_cp_j_kg_k, double light_kg_s) {
+	if (!(room_k > 0.0) || !(air_kg_m3 > 0.0) || !(air_cp_j_kg_k > 0.0)) {
+		return 0.0;
+	}
+	return std::max(G * (sensible_w / (air_kg_m3 * air_cp_j_kg_k * room_k) + light_kg_s / air_kg_m3), 0.0);
+}
+
+
+// ---- the screen's key (Stage 369)
+
+Source rounded(const Source &source) {
+	// (to a share of itself: a step of `by` in its logarithm)
+	const auto share = [](double x, double by) { return x > 0.0 ? pm::exp(std::round(pm::log(x) / by) * by) : x < 0.0 ? -pm::exp(std::round(pm::log(-x) / by) * by) : 0.0; };
+	const auto kelvin = [](double k) { return std::round(k * 2.0) / 2.0; };
+	Source out = source;
+	out.mouth_k = kelvin(out.mouth_k);
+	out.room_k = kelvin(out.room_k);
+	out.sensible_w = share(out.sensible_w, FLOW_STEP);
+	out.light_kg_s = share(out.light_kg_s, FLOW_STEP);
+	out.pressure_pa = share(out.pressure_pa, FRACTION_STEP); // (the room's, which moves a little at every step)
+	out.air_kg_m3 = share(out.air_kg_m3, FRACTION_STEP);
+	out.air_cp = share(out.air_cp, FRACTION_STEP);
+	for (Vapour &v : out.vapours) {
+		v.mol_s = share(v.mol_s, FLOW_STEP);
+		v.x_mouth = share(v.x_mouth, FRACTION_STEP);
+		v.x_room = share(v.x_room, FRACTION_STEP);
+	}
+	return out;
+}
+
+uint64_t key(const Source &src) {
+	uint64_t h = 1469598103934665603ULL;
+	const auto mix = [&](double x) {
+		unsigned char bits[sizeof x];
+		std::memcpy(bits, &x, sizeof x);
+		for (const unsigned char c : bits) {
+			h = (h ^ c) * 1099511628211ULL;
+		}
+	};
+	for (const double x : { src.mouth_m, src.mouth_k, src.room_k, src.pressure_pa, src.sensible_w, src.light_kg_s, src.air_kg_m3, src.air_cp }) {
+		mix(x);
+	}
+	for (const Vapour &v : src.vapours) {
+		for (const double x : { v.mol_s, v.x_mouth, v.x_room, v.dh, v.ds, v.dcp, v.molar_kg, v.liquid_kg_m3 }) {
+			mix(x);
+		}
+	}
+	return h | 1u; // (never nought: nought is none)
+}
+
+
+} // namespace lab::cloud

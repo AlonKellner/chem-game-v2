@@ -263,6 +263,40 @@ auto Ui::Impl::compose() -> void {
 		}
 		return mantle;
 	};
+	// (Stage 369, GAME_SPEC §11 Steam over a mouth) a vessel's steam: the cloud over its mouth from what the mouth sends
+	// out (lab/cloud.hpp), made again only where its key moved (cloud::rounded: a cloud's pixels keep their history while
+	// what is sent moves by less); one Cone over its box, its fog
+	// the haze it turns the room's light back by, its puffs at its mouth's frequency
+	const auto cloud_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, float ks, bool in_hand) {
+		CloudField &held = cloud_fields[v.id];
+		const cloud::Source src = cloud::rounded(v.cloud);
+		const uint64_t h = cloud::key(src);
+		if (held.key != h) {
+			held.cloud = cloud::make(src, std::hash<std::string>{}(v.id));
+			held.key = h;
+			held.moving = false;
+			for (const auto &g : held.cloud.field.wave) {
+				held.moving = held.moving || std::any_of(g.begin(), g.end(), [](float x) { return x != 0.0f; });
+			}
+		}
+		if (held.cloud.empty()) {
+			return;
+		}
+		const float px_m = ks * GLASS_PX_PER_CM * 100.0f;
+		const float wide = static_cast<float>(held.cloud.field.half_width_m) * px_m, high = static_cast<float>(held.cloud.field.height_m) * px_m;
+		const size_t k = thing(who, "steam", OpticsBody::Cone, Rect{ r.cx() - wide, r.y - high, 2.0f * wide, high }, 0.0f, nullptr, nullptr, in_hand);
+		OpticsBody &b = bodies[k];
+		b.field = &held.cloud.field.grid;
+		b.field_hash = held.key;
+		b.field_channel = flame_field::INNER;
+		b.field_lwir = -1;
+		b.field_scale = 1.0;
+		b.field_wave = held.moving ? &held.cloud.field.wave : nullptr;
+		b.field_hz = held.cloud.hz;
+		b.field_weights = { 1.0f, 0.0f, 0.0f, 0.0f };
+		b.field_cloud = true;
+		b.scatter = "fog";
+	};
 	// a signal part's bodies (Stage 22): its face (its kind's colour), a timer's strip of the time left (`left`, a share; under
 	// nought: none), its lamp, its signal port and its sensing port where it has them; (Stage 246) the bench's and the
 	// cabinet's boxes alike
@@ -314,6 +348,9 @@ auto Ui::Impl::compose() -> void {
 				}
 			}
 			bodies.push_back(body);
+			if (v.kind == "vessel" && i < supply_base && body.angle == 0.0f && !body.flipped && v.cloud.any()) {
+				cloud_bodies(who, v, r, ks, in_hand); // (Stage 369) its steam
+			}
 			const glass::Vessel *made = glass_of(v);
 			if (v.screwed && made != nullptr && made->syringe) { // (Stage 79) a syringe's nozzle capped, at its foot
 				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - 6 * ks, r.y + r.h - 4 * ks, 12 * ks, 9 * ks }, 3.0f * ks, "cap_plastic", nullptr, in_hand);

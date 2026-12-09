@@ -85,6 +85,8 @@ Field at(const Kind &k, double param, double gap_m);
 // (Stage 314) how fast a burner's flame puffs (Hz): its bore's (Cetegen and Ahmed, 1.5 / sqrt(D)), to a 64th of a
 // hertz, so a whole number of cycles fits the pass's 64 s of phase and its wrap is no step
 double flicker_hz(const std::string &kind);
+// (Stage 369) a round source's: 1.5 / sqrt(D), D its diameter (m), to a 64th of a hertz (a steam's plume over a mouth)
+double puff_hz(double diameter_m);
 // a factor sinc(pi x), exact near nought
 double sinc_pi(double x);
 
