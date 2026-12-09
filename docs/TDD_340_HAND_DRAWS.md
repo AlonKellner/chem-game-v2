@@ -42,6 +42,9 @@ Every hand's amount is drawn anew once. The user approved re-recording them all 
 - **Pace floors**, `data/pace.json`:
   - alum's parts are recorded again, at 13574, 5100, 4723 and 7684 steps;
   - calorimeter at 100x's cap: 48 → 55 steps, the most in a sample 12 → 19 (its acid's pour drawn anew).
+- **Shares**, `data/shares.json` (Stage 332, merged from main after the records): ammine, conductivity, quota,
+  specific_heat, standardise and vinegar measured again on the runners (`make shares-record`), as `shares_drift`
+  asked of their moved records.
 - **Sessions:** unchanged. They read the truth, and their hands are typed amounts.
 
 ## 5. Phases

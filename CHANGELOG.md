@@ -10,7 +10,7 @@
   - **The fix**: it is keyed on the lab's own count of amounts drawn by hand, `hands`, saved in chem-save-2 (only
     once it is not nought).
   - The records made again with the user's approval: 32 golden records; the pace floors of alum's parts and of
-    calorimeter (100x's cap: 48 → 55 steps). Sessions unchanged.
+    calorimeter (100x's cap: 48 → 55 steps); six experiments' shares (Stage 332). Sessions unchanged.
 ## 0.346.1 (2026-12-08, Stage 265; the floor and its puddles)
 
 - `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
