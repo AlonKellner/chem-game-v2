@@ -48,8 +48,10 @@ experiment, made again only where both sides made them.
 - **Making them again** (`tools/land.py`'s `records_remade`, on the merged build):
   - The marked experiments that are still in the catalogue: `chem_tool verify IDS --record bench/verify --times
     data/times.json`, one run giving the golden record and the person run's time.
-  - `--record` keeps a record only where every reading is within its resolution of the kept one. Past that it fails,
-    and the branch is left out as "records", for the user, as before: never approved here.
+  - `--record` keeps a record only where every reading is within its resolution of the kept one. Where it is not,
+    each experiment is tried alone against the kept record, then against each side's in turn, as a session is held to
+    one side's (Stage 277). Past both sides' it fails, and the branch is left out as "records", for the user, as
+    before: never approved here.
   - Then the pace floor: `tools/pace_survey.py` on those experiments alone, then `check_pace.py --update` (new:
     `--record` for those experiments, the others kept), then a parted experiment's parts (`--make-parts`).
   - Committed as the branch's: "Stage N: IDS's records made again on the merged build ...".
@@ -93,12 +95,20 @@ experiment, made again only where both sides made them.
     those in `pace.json`, `--update`, a parted one's parts;
   - committed;
   - a move beyond the resolution: nothing committed;
+  - a record beyond the kept one's resolution and within main's: made against main's;
   - an experiment not in the catalogue: nothing run.
 - **The replay:** 340's tip before its merge (`fcbfc6a1`) merged with main of that time (`c1125df1`), by this
   stage's attributes:
   - the merge is clean (it conflicted on `data/pace.json` in the train);
   - marked: calorimeter (pace floor and golden record) and copper_cycle (golden record);
-  - REPLAY_RESULT
+  - re-made on the merged build (4 min on a loaded Mac, the build included):
+    - **copper_cycle:** beyond its resolution of the kept record (340's: its report's answers 0), and within main's
+      (344's worked answers, 0.4991 and 99.82). So the first version, held to the kept record alone, would have left
+      340 out wrongly. Each side's record in turn was added for this.
+    - **calorimeter:** beyond both sides' (against 340's: 5 commands recorded, 7 run; against main's: 171 readings,
+      up to 150 resolutions). It is the two behaviour changes together, 340's hand and 344's answers, which Chem took
+      to the user by hand (`a32a919e`). The train would leave 340 out for it, naming the readings, at once instead of
+      as a conflict.
 
 ## 5. Open
 

@@ -216,7 +216,7 @@ def make_train(entries, main_tip, scratch):
                 ids = L.marked_records(open(records).read())
                 os.unlink(records)
                 log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's build")
-                remade, moved = L.records_remade(scratch, b, ids)
+                remade, moved = L.records_remade(scratch, b, ids, sides=(tip, e["tip"]))
                 if moved:
                     sh("reset", "--hard", "-q", cwd=scratch)
                     left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))

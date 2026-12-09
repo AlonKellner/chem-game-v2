@@ -529,7 +529,7 @@ def pre_once(args):
         # (Stage 359) the experiments both sides made records of, as the train does
         records = records_mark(out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch))
         if os.path.exists(records) and os.path.getsize(records) > 0:
-            remade, moved = records_remade(scratch, b, marked_records(open(records).read()))
+            remade, moved = records_remade(scratch, b, marked_records(open(records).read()), sides=(MAIN, tip))
             open(records, "w").close()
             if moved:
                 save_state(b, {**load_state(b), "result": "build" if build_failed(moved) else "goldens", "goldens": remade,
@@ -832,9 +832,10 @@ def json_in(cwd, path):
         return {}
 
 
-def records_remade(scratch, branch, ids, run=None, commit=True):
+def records_remade(scratch, branch, ids, run=None, commit=True, sides=()):
     """(Stage 359) The marked experiments IDS' records made again on SCRATCH's build: the golden record (held to the
-    kept one within its readings' resolutions, never approved here: `verify --record`), its time (`--times`, its
+    kept one within its readings' resolutions, else to each of SIDES' (revs: the merge's two) in turn, as a session is
+    held to one side's; never approved here: `verify --record`), its time (`--times`, its
     person run), its pace floor (tools/pace_survey.py on those alone, `check_pace.py --update`) and a parted one's
     parts; committed (COMMIT) as the branch's. A share is not measured here (hours on the runners): main's is kept,
     held to the merged record by ctest shares_drift. (made, [] or what failed); RUN as points_remade's."""
@@ -850,10 +851,27 @@ def records_remade(scratch, branch, ids, run=None, commit=True):
     if code != 0:
         return [], [f"{BUILD_FAILED}: {said[-400:]}"]
     tool = os.path.join(scratch, "native", "build-core", "chem_tool")
-    code, said = run([tool, "verify", *ids, "--record", "bench/verify", "--times", "data/times.json"], scratch)
-    if code != 0:
-        return ids, [f"{', '.join(ids)}: the golden record moved beyond its readings' resolution on the merged build "
-                     f"(or a run failed): {said[-300:]}"]
+    def record(these):
+        return run([tool, "verify", *these, "--record", "bench/verify", "--times", "data/times.json"], scratch)
+    code, said = record(ids)
+    if code != 0:  # each alone, held to the kept record, then to each side's (2026-12-09's replay of 340's merge:
+        moved = []  # copper_cycle's answers main's, its kept record the branch's)
+        for i in ids:
+            for rev in (None, *sides):
+                if rev:
+                    files = [f for f in git("ls-tree", "--name-only", rev, "bench/verify/", cwd=scratch).stdout.split()
+                             if re.fullmatch(rf"bench/verify/{re.escape(i)}(\.readings|\.points)?\.jsonl", f)]
+                    if not files:
+                        continue
+                    git("checkout", rev, "--", *files, cwd=scratch)
+                code, said = record([i])
+                if code == 0:
+                    break
+            else:
+                moved.append(f"{i}: the golden record moved beyond its readings' resolution of both sides' on the "
+                             f"merged build (or a run failed): {said[-300:]}")
+        if moved:
+            return ids, moved
     paced = [i for i in ids if i in json_in(scratch, "data/pace.json").get("experiments", {})]
     if paced:
         survey = os.path.join(scratch, "native", "build-core", "pace_remade.json")
@@ -885,7 +903,8 @@ def remake(args):
         print("land remake: nothing marked")
         return 0
     print(f"land remake: {', '.join(ids)}: their records made again on this build (some minutes each)")
-    made, failed = records_remade(ROOT, branch(), ids, commit=False)
+    sides = [r for r in ("HEAD^1", "HEAD^2") if git("rev-parse", "-q", "--verify", r, check=False).returncode == 0]
+    made, failed = records_remade(ROOT, branch(), ids, commit=False, sides=sides if len(sides) == 2 else ())
     if failed:
         for line in failed:
             print(f"!! {line}")
@@ -1392,6 +1411,20 @@ def self_test(args):
         got = records_remade(d, "stage-7", ["ksp"], lambda argv, cwd: (1 if argv[1:2] == ["verify"] else 0, "MOVED"))
         assert got[0] == ["ksp"] and "beyond its readings' resolution" in got[1][0] and g("rev-parse", "HEAD") == head, got
         assert records_remade(d, "stage-7", ["gone"], run2) == ([], [])
+        # held to the kept record, then to a side's: ksp moved from ours, within main's (m)
+        put("bench/verify/ksp.jsonl", "mine\n"); g("commit", "-qm", "ours"); head = g("rev-parse", "HEAD")
+        tries = []
+        def run3(argv, cwd):
+            if argv[1:2] != ["verify"]:
+                return 0, ""
+            kept = open(os.path.join(cwd, "bench", "verify", "ksp.jsonl")).read() if os.path.exists(os.path.join(cwd, "bench", "verify", "ksp.jsonl")) else ""
+            tries.append(" ".join(argv[2:-4]) + ":" + kept.strip())
+            return (0, "") if kept != "mine\n" else (1, "MOVED")
+        g("checkout", "-q", "m")
+        put("bench/verify/ksp.jsonl", "main's\n"); g("commit", "-qm", "main's ksp"); mside = g("rev-parse", "HEAD")
+        g("checkout", "-q", head)
+        got = records_remade(d, "stage-7", ["ksp"], run3, sides=(mside, head))
+        assert got == (["ksp"], []) and tries == ["ksp:mine", "ksp:mine", "ksp:main's"], (got, tries)
         assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
     print("land: self-test ok")
     return 0
