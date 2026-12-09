@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 340; a hand's miss follows what the hand did)
+
+- `docs/TDD_340_HAND_DRAWS.md` (GAME_SPEC §13.1, Readings). A behaviour change: every amount poured, tipped or moved
+  by hand is drawn anew once.
+  - **The cause**: a hand's miss (Stage 50, ±10 %) was keyed on the world's step count, so any change to the steps
+    before a gesture (a faster solve, a new guide rule, a new activity model) drew it again. Records moved by what the
+    hand did, not by what a stage changed.
+  - **The fix**: it is keyed on the lab's own count of amounts drawn by hand, `hands`, saved in chem-save-2 (only
+    once it is not nought).
+  - The records made again with the user's approval: 32 golden records; the pace floors of alum's parts and of
+    calorimeter (100x's cap: 48 → 55 steps). Sessions unchanged.
+
 ## 0.335.1 (2026-12-08, Stage 321; mixed electrolytes: Pitzer's theta, psi and E-theta)
 
 - `docs/TDD_321_MIXED_ELECTROLYTES.md` (GAME_SPEC §10, "Mixed electrolytes"; docs/DATA_SOURCES.md, "Mixed

@@ -246,6 +246,7 @@ paragraph: a line break inside one reads as a space.
   the lab's `thermal` kind (`frame`, `thermal` commands), the screen's camera (its frame by its handle, `Ui::thermal`) and the scrolling cabinet of square boxes are in `lab.cpp` and `ui.cpp`.
   `instruments.hpp` (Stage 50): the lab's instruments, pure: what each states of itself (`data/instruments.json`: balances, a thermometer, a pH meter, the hand), offsets drawn from a bench's seed (`share`), a reading to its resolution, a balance's conventional mass (OIML D 28) and its display in seven segments, `check_I1`;
   the lab's `balance` kind (`weigh`, `weigh` onto, `unweigh`, `tare`), a bench's `readings` (truth or instruments) and `seed`, a vessel's `label`, the hand's `about` on `pour` and `tip`, and the screen's readout by instruments and typed amounts are in `lab.cpp` and `ui.cpp`.
+  Stage 340: the hand's miss is keyed on `Lab::Impl::hands`, its count of amounts drawn (`by_hand`, `lab_views.cpp`), saved as `hands` (`state_tables.cpp`), not the world's step.
   Stage 52: volumetric glassware (`glassware.hpp`: a burette, a pipette, volumetric flasks, measuring cylinders, a foam cup;
   an `outlet` at a foot and its tip's bore from the delivery time, a `mark`, tolerances);
   in the lab an outlet vessel `attach`ed on a mouth drains through its stopcock (`set_outlets`), `fill` to the mark, a thermometer's lag (`follow_thermometers`).
