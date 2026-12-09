@@ -6995,6 +6995,19 @@ lets no water out, a pump with no losses, glass that never bursts.
   What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
   bench's knob set on again takes its items' "on" with it). An unknown id, or a value not true or false, is refused
   with a reason (`no_such_knob`, `knob_is_on_or_off`, `no_such_item_knob`).
+- (Stage 360, R-KNOB-4) **An area of the bench**: a rectangle of its squares with knobs of its own, over the bench's
+  for what stands in it. A bench's `"areas": [{"at": [col, row], "size": [w, h], "knobs": {...}}]`, and the commands
+  `area {at, size, knobs?}` (listed after those there are), `unarea {area}` and `knob`'s and `preset`'s `area` (its
+  place in the list, from 0), each journalled. An item's knob is its own, else its area's, else its bench's, else on:
+  its area the last listed that holds the square under its footprint's centre and sets that knob (one with no square
+  of its own, a bag on a mouth, a vessel in a bath, a burner under a vessel, its host's). An item's and an area's
+  "on" is kept where the bench's or any area's is off (over nothing off, it is none), and a bench's knob set on again
+  takes the items' and the areas' "on" with it where no area holds it off; an area's "on" over a bench's "off" is a
+  real patch on an ideal bench, and a later area's or an item's own "on" over an area's "off" its own. An area off the grid or of no squares is refused
+  (`area_off_grid`), as are an area's knob of no such id (`area_knobs`) and an area there is not (`no_such_area`). An item carried across an area's edge takes its new
+  knobs at the next step: the masks are resolved again where any item's area changes. Saved and digested where there
+  are areas (`areas`, since 360): a lab whose areas are all taken away is a lab with none. Process knobs alone; a model
+  knob in an area (a shadow lab for part of the bench) is later.
 - **Resolved at the step's head** (`set_knobs`), after every pass that sets the world: the masks each knob makes, on
   the edges as they stand this step (resolved again only when the world's edges or a knob change), and a running
   pump's efficiency; (Stage 270) each vessel's ideal limits, in its cell and its layers (§4.7), and a split vessel's
@@ -7010,6 +7023,15 @@ lets no water out, a pump with no losses, glass that never bursts.
   (H), kinetics (K), mixing (M), mechanics (W); the settings' tab says how many of its group are off. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
+  (Stage 360) Both panels' knobs are "knobs of" a scope: the bench's, or each area's in turn (a button that steps
+  through them: "area 1 of 2"); "+ an area" lets go of the settings and takes the next drag over the bench's squares
+  as an area, snapped to them, both corners in it (a corner pressed and let go in place is in hand, and the next press
+  ends it: the keys' twin, D30, Enter on a square, the arrows, Enter; Esc lets it go), then shows its knobs; "remove"
+  takes the scope's area away. An area's row is its own value, or the bench's ("(bench)"); a press sets it the other
+  way. In the inspector the area is the file's (`areas`), as its knobs are. On the bench (flat, an overlay under the
+  items) each area is a faint outline; where its outline is hovered (within 6 px of it), a tint and its label (the
+  preset its knobs off are, else how many off and on, the first named); tinted while its knobs are shown, and as the
+  brush draws it.
 - **Presets** (Stage 271; `data/knobs.json`'s `presets`, R5 §5): a named set of knobs, set off together, or on again
   where every one is off, by the command `preset {id, on, item?}` (journalled once) and on the screen by its own tab
   beside the groups' ("presets"), in the settings and the inspector. A preset sets knobs and is not one: its members'
@@ -7017,8 +7039,8 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later**: a bath's set point of its own (H6 at another temperature); an area of the bench as a knob's scope; model
-  knobs and shadow labs (T-KNOB-2, -3).
+- **Later**: a bath's set point of its own (H6 at another temperature); model knobs, and a model knob in an area of
+  the bench (T-KNOB-2).
 
 ### 13.20 The shadow lab: theory beside reality
 
