@@ -445,6 +445,11 @@ paragraph: a line break inside one reads as a space.
   from, `memcmp`, 16 MB a thread) and the images made when their key moves or never were; `optics_liquid` (a vessel's
   liquid as the scene draws it: `lands_at` asks it too). `src/ui_readout.cpp` `read_colour`: at rest once settled,
   `COLOUR_RAYS_FRAME` and its millisecond a frame.
+- (Stage 347) What a frame traces again (GAME_SPEC §19): `src/optics_scene.cpp` a heap's `FORM` w and `MORE` z drawn to a
+  1,024th of a pixel; each body's place in the scene before by its id and its place among those sharing it (`before`);
+  a change of what a clear vessel's reflection may meet on that body's rows (the signature of what stands behind, lie
+  36 and 37), not every row. `src/ui_compose.cpp`: a syringe's plunger and handle where its scale reads to what moves
+  its face a 64th of a pixel.
 - (Stage 271) `knobs.hpp`: seven more knobs (H2-H6, H8, H9), `Preset`, `presets`, `find_preset`, `PRESETS_TAB`. `src/lab_knobs.cpp`: `wall_knobs`, `massless_k` (a massless ring's steady temperature), `set_bypass` (H2: each ring taken out of the network as a star, its column's cells joined to what is outside it), `set_bath` and `bath_cell` (H6: a reservoir "(thermostat)" at the room's temperature), `probe_k` (H8), the masks of H2, H8 and H9, `cmd_preset`. `src/lab_impl.hpp`: `IDEAL_W_K`, `WallIdeal`, `ring_link_w_k`, `outside_of`'s glass. `src/lab_vessels.cpp` `set_walls` and `set_facings`: H2-H5. `src/lab_thermometer.cpp` `thread_cm` (H8), `src/lab_spirit.cpp` (H9). `src/ui_settings.cpp` `set_preset` and `src/ui_inspector.cpp` the presets' tab (`settings:preset:`, `inspect:preset:`, `inspect:bench:preset:`).
 ## `native/capi/`
 
@@ -519,6 +524,7 @@ paragraph: a line break inside one reads as a space.
   Stage 254: `run SESSION --save-at N FILE` (the lab's save after command N, -1 as opened: two builds' saves compared by `tools/save_diff.py`); ctest `chem_tool_save_at`. `node_env.js`: under Emscripten (`chem_tool.js`, run by Node) Node's environment as the program's.
   Stage 312: `study compose --play FILE [--frames N] [--still]` (`compose.cpp`; `make compose-study PLAY= [FRAMES=] [STILL=1]`): a play's frames on the CPU, each frame's scene composed as the host asks for it (`Ui::optics`), its milliseconds and instructions by mark; `--still` stands the screen's clock within a frame (work that compares between versions).
   Stage 332: `shares [ID...] [--data DIR] [--record|--check|--drift FILE] [--golden DIR] [--jobs N] [--budget S]` (`shares.cpp`): each reason's share measured, kept, held; ctest `shares_drift` (`--drift`: `data/shares.json` against the golden records' report lines and D34, nothing played). `tools/shares.py` (`make shares-record`, `make shares-check`; ctest `shares_self_test`): the experiments on the runners in shards (`tools/remote.py` lets `chem_tool shares --record` through: the user's choice), each one's entry merged into `data/shares.json`.
+  Stage 347: `study retrace --experiment ID [--step N] [--seconds S]` (`retrace.cpp`): an experiment's census play through the per-pixel source on the CPU in single precision, every N-th pixel; each mark's pixels traced again a frame by Stage 248's reasons and by the reason their record gave, the rows changed, the corrections, and what moved (drawn values, each body's place and light tag, its sets' rows). `study pass --unkept`: no beam kept, the picture kept beams are held to.
 
 ## `native/hosts/godot/`
 

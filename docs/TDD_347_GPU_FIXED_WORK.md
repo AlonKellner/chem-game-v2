@@ -220,6 +220,19 @@ Thermometer's census, turn about, the bodies found by their id's first (as befor
 60 and 48 % of frames over before, 45 and 61 % after. Within the census's own spread between runs (some 15 points
 here): no gain shown on the GPU, though the CPU's traces a step are halved. Kept for what it is, an error.
 
+The reflection's rows and the plunger's grain, the census turn about (a temporary switch to the old of both, one
+build; a person's window waited out, none overlapped):
+
+| Census | old, turn 1 | new, turn 1 | old, turn 2 | new, turn 2 |
+|---|---|---|---|---|
+| charles: mean ms, frames over | 8.6, 57 % | 8.1, 53 % | 8.8, 58 % | 8.1, 52 % |
+| charles, waiting: mean ms, over | 9.8, 67 % | 9.1, 64 % | 10.1, 71 % | 9.0, 63 % |
+| thermometer: mean ms, frames over | 9.4, 53 % | 10.0, 61 % | 9.7, 56 % | 9.7, 55 % |
+| thermometer, waiting: mean ms, over | 10.2, 59 % | 11.0, 68 % | 10.6, 63 % | 10.6, 61 % |
+
+Charles' frames are shorter in both turns (0.5 to 0.7 ms; its waiting 0.7 to 1.1). Thermometer's are not, though its
+beams traced again on the CPU are less than half: what its waiting frames spend on the GPU is not those (§6).
+
 ## 4. Tests
 
 - `test_rekey.cpp`, new: through thermometer's census play to 240 frames of its waiting, each body's content tag
@@ -236,6 +249,9 @@ here): no gain shown on the GPU, though the CPU's traces a step are halved. Kept
 
 ## 5. Records
 
+None moved: every digest, record and session as it was (`make gate`'s goldens). The study's plays (`make pass-ab`):
+the same bits but at the last mark of `nested` and `tubes` (§2).
+
 ## 6. Open
 
 - **Proposed, for the user's decision: the beams traced again a frame held to a budget** (the governor's, Stage 293).
@@ -246,6 +262,12 @@ here): no gain shown on the GPU, though the CPU's traces a step are halved. Kept
   read from their kept records one frame or more late, would hold a frame's cost wherever what moves is slow; what it
   costs is the picture: a level that moves shows its move over a few frames, not at once (a 64th of a pixel a change,
   under a frame's worth at 120 fps). Not built: it changes what the player sees, and is the user's call.
+- **The next stage's question: corrections at a change of colour.** Thermometer's and dumas' waiting frames are over
+  with few beams traced again: thermometer's take the most corrections of every experiment (1,361 sampled a frame,
+  the study), dumas' some 1,700 held pixels a frame (§1). What lies in their vessels warms, a pixel's colour key moves,
+  its history starts again, and its kept beam's 50 parts are read again, each with its correction's ray: the parts
+  pass (4 to 16 ms in their waiting, §1's table). Whether a change of colour that moves no ray can re-colour the
+  parts' kept light without their corrections' rays is not studied.
 - **Fizz: a colour that deepens, and the beams whose later legs met it.** Its waiting traces 82 sampled pixels a
   frame again, 72 of them with their record held for what they look through: Stage 281's guard, a later leg's body's
   light changed. The flask's light tag changes in 1,706 of 4,001 frames: its solution turns blue as the malachite
@@ -261,8 +283,8 @@ here): no gain shown on the GPU, though the CPU's traces a step are halved. Kept
 
 | Phase | What | State |
 |---|---|---|
-| 347.1 | The GPU-bound experiments timed pass by pass, at the host's rays and a quarter | running |
-| 347.2 | The change chosen by what one pass or feature holds across them | |
-| 347.3 | The picture held (class A or B, by the change) | |
-| 347.4 | The gain: those experiments' census against 312's | |
+| 347.1 | The GPU-bound experiments timed pass by pass, at the host's rays and a quarter | done (§1) |
+| 347.2 | Why beams are traced again, every experiment on the CPU (`study retrace`); what was not the picture's own changed: the heap's grain, the id match, the reflection's rows, the plunger's grain; zones in two dimensions measured futile | done (§1, §2) |
+| 347.3 | The picture held: the same bits, but the reflection's rows at two plays' last mark (none visible, nearer the unkept) | done (§2) |
+| 347.4 | The gain: seed's census turn about (§3), charles' and thermometer's; the budget and fizz's colour proposed (§6) | done (§3, §6) |
 | 347.5 | The user's look | |
