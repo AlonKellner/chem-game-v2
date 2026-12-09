@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 332; each reason's share)
+## 0.337.1 (2026-12-08, Stage 332; each reason's share)
 
 - `docs/TDD_332_SHARES.md` (GAME_SPEC §13.7 Each reason's share, §13.20, §18 D34; the roadmap's T-KNOB-4, R-KNOB-5).
   How far an experiment's result is off, and why, measured. The lab is as it was: every digest, record and session.
@@ -17,6 +17,7 @@
     each item: each reason's share, in its unit and of the whole, and the method's own.
   - Measured where a report works out an answer or reads the lab: 34 experiments. Worked answers for the other
     quantitative tutorials come next.
+
 ## 0.337.0 (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
 
 - `docs/TDD_337_TRAIN_FAILURES.md`. Tooling alone: every digest, record and session as it was.
