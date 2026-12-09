@@ -7,7 +7,7 @@
 		{
 			"part": "Setting up",
 			"title": "Fill the burette",
-			"text": "Pick up the sodium hydroxide, right-click the burette, type 55 and click \"pour\". Right-click the burette and write down its reading.",
+			"text": "Pick up the sodium hydroxide, right-click the burette, type 55 and click \"pour\". Right-click the burette and record its reading.",
 			"why": "A burette reads down from its zero line near its top, to 0.01 mL by eye between its 0.1 mL lines. What it reads first is subtracted from what it reads at the end: the base you ran in.",
 			"checks": [
 				{
@@ -19,6 +19,13 @@
 						},
 						"compare": "above",
 						"value": 45
+					}
+				},
+				{
+					"text": "its reading recorded",
+					"when": {
+						"item": "burette",
+						"recorded": "scale_ml"
 					}
 				}
 			],
@@ -37,6 +44,9 @@
 				},
 				{
 					"click": "item:burette"
+				},
+				{
+					"click": "record:burette:scale_ml"
 				}
 			]
 		},
@@ -251,7 +261,7 @@
 		},
 		{
 			"title": "Shut it, read it",
-			"text": "Drag the tap shut and write down the burette's reading.",
+			"text": "Drag the tap shut and record the burette's reading.",
 			"why": "The base run in is the end's reading less the start's. In moles, 0.100 mol/L times that volume; the acid's are half of them, in 25.00 mL.",
 			"checks": [
 				{
@@ -264,13 +274,42 @@
 						"compare": "below",
 						"value": 1
 					}
+				},
+				{
+					"text": "its reading recorded again",
+					"when": {
+						"item": "burette",
+						"recorded": "scale_ml",
+						"recorded_count": 2
+					}
 				}
 			],
 			"play": [
 				{
 					"click": "cap:burette@0"
+				},
+				{
+					"click": "record:burette:scale_ml"
 				}
 			]
+		}
+	],
+	"report": [
+		{
+			"label": "the base run in",
+			"unit": "mmol",
+			"truth": "2000 * flask.sodium_sulfate_aq.mol",
+			"answer": "0.100 * (last(burette.scale_ml) - first(burette.scale_ml))",
+			"tolerance": 0.05,
+			"why": "The end's reading less the start's, in litres, times the base's 0.100 mol/L: in mmol, 0.100 times the millilitres. At the end point it is all the hydroxide the acid's hydrogen took: two for each sulfuric acid."
+		},
+		{
+			"label": "the acid's concentration",
+			"unit": "M",
+			"truth": "flask.sodium_sulfate_aq.mol / 0.02500",
+			"answer": "0.100 * (last(burette.scale_ml) - first(burette.scale_ml)) / (2 * 25.00)",
+			"tolerance": 0.001,
+			"why": "Half the base's moles, sulfuric acid giving two hydrogen ions, in the pipette's 25.00 mL: H2SO4 + 2 NaOH -> Na2SO4 + 2 H2O. The truth is what the pipette delivered, over its 25.00 mL."
 		}
 	],
 	"results": [

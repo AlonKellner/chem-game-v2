@@ -8,6 +8,7 @@
 			"label": "ethanol's boiling point",
 			"unit": "C",
 			"truth": "78.3",
+			"answer": "held(ethanol.celsius, 0.1)",
 			"tolerance": 1.0,
 			"why": "NIST: 351.45 K, 78.3 C at one atmosphere."
 		},
@@ -15,6 +16,7 @@
 			"label": "the 50 % mixture's boiling point",
 			"unit": "C",
 			"truth": "81.8",
+			"answer": "held(half.celsius, 0.1)",
 			"tolerance": 1.0,
 			"predict": true,
 			"ideal": 92.0,
@@ -24,6 +26,7 @@
 			"label": "the 20 % mixture's boiling point",
 			"unit": "C",
 			"truth": "86.6",
+			"answer": "held(fifth.celsius, 0.1)",
 			"tolerance": 1.0,
 			"why": "Measured: 86.6 C at x 0.089; Raoult's ideal 97.4 C."
 		},
