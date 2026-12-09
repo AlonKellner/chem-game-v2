@@ -88,15 +88,15 @@
 			}
 		},
 		"antacid": {
-			"all_steps": 4672,
-			"most_steps": 120,
-			"samples": 74,
-			"worst": 112.3,
+			"all_steps": 4724,
+			"most_steps": 124,
+			"samples": 75,
+			"worst": 94.7,
 			"x100": {
-				"all_steps": 1013,
-				"most_steps": 93,
-				"samples": 74,
-				"worst": 196.5
+				"all_steps": 1011,
+				"most_steps": 117,
+				"samples": 75,
+				"worst": 228.1
 			}
 		},
 		"battery": {
@@ -364,15 +364,15 @@
 			}
 		},
 		"freezing_point": {
-			"all_steps": 2815,
-			"most_steps": 431,
-			"samples": 23,
-			"worst": 80.6,
+			"all_steps": 3253,
+			"most_steps": 477,
+			"samples": 22,
+			"worst": 53.0,
 			"x100": {
-				"all_steps": 2291,
-				"most_steps": 431,
-				"samples": 23,
-				"worst": 89.1
+				"all_steps": 2780,
+				"most_steps": 477,
+				"samples": 22,
+				"worst": 61.6
 			}
 		},
 		"galvanic_cell": {
