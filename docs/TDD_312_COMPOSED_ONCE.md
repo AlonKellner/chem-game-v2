@@ -158,4 +158,4 @@ unchanged (`make gate`); every experiment holds its golden record (`make verify-
 | 312.3 | Kept answers, replayed searches, kept hashes, the colour reader at rest, the images once | built (§2) |
 | 312.4 | The scene the same to the bit (tests); records unchanged | done (§4, §5) |
 | 312.5 | The gain: composing's work and ms, eight experiments; their census on the GPU against 311's | done (§3) |
-| 312.6 | The user's look | awaiting |
+| 312.6 | The user's look | signed off (2026-12-09) |
