@@ -15,7 +15,7 @@ made here.
 |---|---|---|
 | 363.1 | The three causes, each from the run's logs and the last passing run's | Done |
 | 363.2 | The fixes, and a test of the limits' costs | Done |
-| 363.3 | The user's sign-off; main's next verification | |
+| 363.3 | The user's sign-off; main's next verification | Signed off (2026-12-09) |
 
 ## 1. The causes
 
