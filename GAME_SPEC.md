@@ -4933,7 +4933,8 @@ input to them, and a session script is a list of them.
       2026-12-09), read on the wall and on the bench alike. Beyond its numbers it says, as its marks read them, its
       target's volume, each boundary between its liquids and its surface, and its capacity as printed on it ("max
       250 mL" on a 250 mL beaker, by its mark); one nearer than 14 px to another already said is left out, the
-      target's first. The target is a level line across the bar, inside it, on its liquid, wherever the pointer is.
+      target's first, each by a short stub out of the bar. The target is a level line across the bar, inside it, on its
+      liquid, wherever the pointer is. The vessel's own marks and numbers are drawn last, over all of these.
       The pointer's height on it, on the screen, is the **target: what is to be left**, from nothing to what the
       vessel holds now (the user, 2026-12-09), locked onto a mark (or the foot) within `SNAP_PX` (6) of it. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
       as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the

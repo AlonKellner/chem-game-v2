@@ -500,22 +500,6 @@ auto Ui::Impl::paint_pour_bar() -> void {
 			bounds.push_back(std::min(under, capacity));
 		}
 	}
-	// its marks, in its enamel, as printed: a plain line, a longer, the longest numbered (a vessel's volumes alone)
-	const uint32_t ink = ink_colour(g->print.ink);
-	if (g->zero <= 0.0 && !g->syringe) {
-		const float px_apart = g->marks.size() > 1 ? std::fabs(bar_y_of(g->marks[1].ml) - bar_y_of(g->marks[0].ml)) : BAR_PX;
-		for (const glass::Vessel::Mark &m : g->marks) {
-			const float y = bar_y_of(m.ml / bar_scale());
-			const float long_px = m.rank == 2 ? BAR_W * 0.6f : m.rank == 1 ? BAR_W * 0.42f : BAR_W * 0.25f;
-			if (m.rank == 0 && px_apart < 2.0f) {
-				continue; // (lines closer than two pixels: the longer ones alone)
-			}
-			edged_line(left, y, long_px, ink);
-			if (m.label >= 0.0) {
-				edged_text(left + BAR_W + 5, y + 4, text_of("%g", m.label), BAR_WRITING, 12);
-			}
-		}
-	}
 	// the target: a level line across the bar, inside it, on its liquid (the user, 2026-12-09: "always horizontal ... on
 	// the bar, along its width ... on the liquid portion"); waiting its second, or pouring to it
 	const float ty = bar_target_y();
@@ -546,9 +530,26 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	}
 	for (const Note &n : notes) {
 		if (n.y != ty) {
-			edged_line(left + BAR_W, n.y, BAR_LABELS - 4, BAR_WRITING); // (out to it from the bar)
+			edged_line(left + BAR_W, n.y, 4, BAR_WRITING); // (a stub out of the bar: never over its numbers)
 		}
 		edged_text(left + BAR_W + BAR_LABELS, n.y + 5, n.says, n.colour, 13);
+	}
+	// (the user, 2026-12-09: "The extra markers can hide the base markers") its own marks last, over all of the above
+	// its marks, in its enamel, as printed: a plain line, a longer, the longest numbered (a vessel's volumes alone)
+	const uint32_t ink = ink_colour(g->print.ink);
+	if (g->zero <= 0.0 && !g->syringe) {
+		const float px_apart = g->marks.size() > 1 ? std::fabs(bar_y_of(g->marks[1].ml) - bar_y_of(g->marks[0].ml)) : BAR_PX;
+		for (const glass::Vessel::Mark &m : g->marks) {
+			const float y = bar_y_of(m.ml / bar_scale());
+			const float long_px = m.rank == 2 ? BAR_W * 0.6f : m.rank == 1 ? BAR_W * 0.42f : BAR_W * 0.25f;
+			if (m.rank == 0 && px_apart < 2.0f) {
+				continue; // (lines closer than two pixels: the longer ones alone)
+			}
+			edged_line(left, y, long_px, ink);
+			if (m.label >= 0.0) {
+				edged_text(left + BAR_W + 5, y + 4, text_of("%g", m.label), BAR_WRITING, 12);
+			}
+		}
 	}
 }
 

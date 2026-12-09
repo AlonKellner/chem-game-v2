@@ -1643,6 +1643,54 @@ TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on it
 	b.frames(1, b.fx, b.fy, false);
 }
 
+TEST_CASE("ui: the pour bar's own marks and numbers are drawn over its other notes: nothing drawn after a number covers it, nor its \"max\" the 500 by it (Stage 345)") {
+	// (the user, 2026-12-09: "The extra markers can hide the base markers, in particular the max marker always hides the
+	// bar marker which corresponds to it")
+	BarPour b;
+	float bx = 0, by = 0;
+	REQUIRE(b.p.ui->locate("pourbar", bx, by));
+	const float left = bx - 14.0f;
+	const lab::DrawList &d = b.p.ui->draw();
+	size_t from = d.commands.size();
+	for (size_t k = 0; k < d.commands.size(); ++k) {
+		const lab::DrawCommand &c = d.commands[k];
+		from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f ? k : from;
+	}
+	REQUIRE(from < d.commands.size());
+	int numbers = 0;
+	for (size_t k = from; k < d.commands.size(); ++k) {
+		const lab::DrawCommand &n = d.commands[k];
+		const std::string says = n.type == lab::DrawCommand::Text ? std::string(d.text.c_str() + n.first) : std::string();
+		if (n.color != 0xffffffffu || says.empty() || says.find_first_not_of("0123456789.") != std::string::npos) {
+			continue;
+		}
+		++numbers;
+		// its box: a glyph some 7 px across at 12 px, from its baseline up 12
+		const float x0 = n.x - 1.0f, x1 = n.x + 7.0f * static_cast<float>(says.size()) + 1.0f, y0 = n.y - 13.0f, y1 = n.y + 3.0f;
+		for (size_t j = k + 1; j < d.commands.size(); ++j) {
+			const lab::DrawCommand &c = d.commands[j];
+			float cx0 = c.x, cx1 = c.x + c.w, cy0 = c.y, cy1 = c.y + c.h;
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string t(d.text.c_str() + c.first);
+				cx1 = c.x + 7.0f * static_cast<float>(t.size());
+				cy0 = c.y - c.h;
+				cy1 = c.y + 2.0f;
+				if (t == says && std::fabs(c.x - n.x) <= 1.0f && std::fabs(c.y - n.y) <= 1.0f) {
+					continue; // (its own edge)
+				}
+			} else if (c.type != lab::DrawCommand::Rect) {
+				continue;
+			}
+			CAPTURE(says);
+			CAPTURE(j);
+			CHECK_FALSE((cx0 < x1 && cx1 > x0 && cy0 < y1 && cy1 > y0));
+		}
+	}
+	CHECK(numbers >= 5);
+	CHECK_FALSE(std::isnan(bar_writing(d, "500")));
+	CHECK_FALSE(std::isnan(bar_writing(d, "max 500 mL")));
+}
+
 TEST_CASE("ui: a pour by hand held still waits the bar's second at the lip, nothing running, then pours all of it; moved to a mark and held there it leaves what the mark reads, the stream stopped (Stage 345)") {
 	{
 		BarPour b;
