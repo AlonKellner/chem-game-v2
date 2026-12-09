@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 364; a branch's commit gate yields to the trains)
+
+- `docs/TDD_364_GATES_YIELD.md`. Tooling alone: every digest, record and session as it was.
+  - **A commit gate runs on 4 shards at most while a train's gate runs or waits**, not 12, so the train meets free
+    runners. On 2026-12-09 the trains waited 10 to 26 minutes for runners, and branches' commit gates held 46 % of
+    the busy ones meanwhile.
+  - **No commit gate for a push that changed documents alone, or nothing (a sign-off)**, over commits whose gate passed
+    or still runs, a cancelled gate looked past. Before, 57 such runs cost 20 runner-hours in two days.
+  - **Each CI build says its own compiler cache's hits**, not the restored cache's history: what the trains' builds
+    (15 to 28 minutes) lose to misses, measured before it is changed.
+  - **A shard on a newer runner image runs as its build's**, the image its only difference from the build's kit: a
+    train failed today on that alone, while GitHub rolled out an image.
+
 ## 0.363.1 (2026-12-09, Stage 361; the dev cycle's KPI)
 
 - `docs/TDD_361_DEV_KPI.md`. Tooling alone: every digest, record and session as it was.
