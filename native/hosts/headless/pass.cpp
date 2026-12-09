@@ -14,6 +14,8 @@
 //
 // `--fresh`: each corner and pixel begun with the source's per-thread globals as they are declared, as a GPU's
 // invocation begins (these builds keep what the last pixel left): the same lines, or the source reads leftovers.
+// `--unkept` (Stage 347): every beam traced at every read, none kept (OpticsFrames::keep(false)): the picture kept beams
+// are held to (O12, test_kept.cpp), against which a change of when a kept beam is held is judged.
 // `--build single` (or `double`): that arithmetic's frames alone (tools/pass_profile.py samples one).
 // `--play data/plays/FILE.json`: that play, whether or not it is one of the study's.
 #include "lab/colour.hpp"
@@ -92,6 +94,7 @@ struct Asked {
 	int step = 8, every = 6;
 	double within = 1.0;
 	bool fresh = false; // each pixel begun with the source's per-thread globals as declared (OpticsFrames::fresh)
+	bool unkept = false; // (Stage 347) no beam kept: each traced at every read
 };
 
 // one play through both builds; false where a mark's picture is further from `against`'s than `within`
@@ -123,6 +126,7 @@ bool played(const Sample &sample, const Asked &asked) {
 	for (Build &b : builds) {
 		b.frames->split(true); // as the GPU steps a pixel read by its own rays: the lean pass first (O36)
 		b.frames->fresh(asked.fresh);
+		b.frames->keep(!asked.unkept);
 		b.on = asked.build.empty() || asked.build == b.name;
 	}
 	const bool counted = lab::work_is_instructions(); // (a thread's time is a core's speed too: no work is printed from it)
@@ -262,10 +266,12 @@ int pass_study(int argc, char **argv) {
 			asked.within = std::atof(value().c_str());
 		} else if (a == "--fresh") {
 			asked.fresh = true;
+		} else if (a == "--unkept") {
+			asked.unkept = true;
 		} else if (a == "--build" && i + 1 < argc && (std::string(argv[i + 1]) == "double" || std::string(argv[i + 1]) == "single")) {
 			asked.build = value();
 		} else {
-			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--fresh] [--build double|single] [--play data/plays/FILE.json]\n  the plays:");
+			std::fprintf(stderr, "chem_tool study pass [--only NAME] [--step N] [--every N] [--dump DIR] [--against DIR] [--within X] [--fresh] [--unkept] [--build double|single] [--play data/plays/FILE.json]\n  the plays:");
 			for (const Sample &s : SAMPLES) {
 				std::fprintf(stderr, " %s", s.name);
 			}

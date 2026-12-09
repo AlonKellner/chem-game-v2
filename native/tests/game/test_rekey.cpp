@@ -372,3 +372,93 @@ TEST_CASE("rekey: each body's content tag before is its own as the scene before 
 	CHECK(compared > 1000);
 	CHECK(shared > 1000); // (bodies of one thing, sharing an id, were compared)
 }
+
+TEST_CASE("rekey: a syringe's plunger is drawn where its scale reads to a 64th of a pixel's move: riding its gas as it warms, its shape's tag changes once a 64th, not at every step (Charles', Stage 347)") {
+	// Charles' gas syringe in its warming bath: the plunger rides the gas, 1/400 of a pixel a step of the lab; its shape's
+	// tag moved with it, and every pixel through it was traced again at every step (TDD 347: in a third of the waiting's
+	// frames). Through the census's play to its waiting: the frames in which a body's shape tag changed, the bodies as
+	// they were.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/census.json");
+	const size_t at = text.find("experiment:capillary");
+	REQUIRE(at != std::string::npos);
+	text.replace(at, std::string("experiment:capillary").size(), "experiment:charles");
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	constexpr double FRAME_S = 1.0 / 120.0;
+	const size_t block = static_cast<size_t>(L::SHAPE_BLOCK) * 4;
+	std::vector<double> lies_was;
+	int waiting = 0, compared = 0, changed = 0;
+	for (int i = 0; i < 40000 && waiting < 600 && play.next(*ui, FRAME_S); ++i) {
+		ui->frame(FRAME_S);
+		if (play.mark() != "person: waiting") {
+			lies_was.clear();
+			continue;
+		}
+		++waiting;
+		const lab::OpticsScene &scene = ui->optics();
+		if (lies_was.size() == scene.lies.size()) {
+			bool any = false;
+			for (size_t k = 28; k < scene.lies.size(); k += block) {
+				any = any || scene.lies[k] != lies_was[k];
+			}
+			++compared;
+			changed += any ? 1 : 0;
+		}
+		lies_was = scene.lies;
+	}
+	CHECK(waiting == 600);
+	MESSAGE("charles' waiting: a body's shape tag changed in " << changed << " of " << compared << " frames");
+	CHECK(changed * 100 <= 10 * compared); // (214 of 599 before, 17 now)
+}
+
+
+TEST_CASE("rekey: a change behind a clear vessel's glass, of what its reflection may meet, traces again only the beams whose rays pass its rows, and the beams kept are the beams traced afresh (O12; thermometer's, Stage 347)") {
+	// A clear vessel's first reflection walks the bodies of the other layers (Stage 109), and a change of what lies in
+	// any of them was said to be on every row: a thermometer standing in a beaker of water, its column moving at every
+	// step of the lab, had every pixel of the beaker traced again a step (TDD 347). A beam's rows are its reflections'
+	// too (Stage 133): the change is on its own rows. Through the thermometer's waiting, O12 at every frame, and the
+	// beams traced again a few of those read.
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/census.json");
+	const size_t at = text.find("experiment:capillary");
+	REQUIRE(at != std::string::npos);
+	text.replace(at, std::string("experiment:capillary").size(), "experiment:thermometer");
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	constexpr double FRAME_S = 1.0 / 120.0;
+	constexpr int STEP = 8;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	int waiting = 0;
+	int64_t traced = 0, read_pixels = 0, held_most = 0;
+	for (int i = 0; i < 20000 && waiting < 120 && play.next(*ui, FRAME_S); ++i) {
+		ui->frame(FRAME_S);
+		if (play.mark() != "person: waiting") {
+			continue;
+		}
+		const lab::OpticsScene &scene = ui->optics();
+		kept.frame(scene);
+		if (++waiting <= 20) {
+			continue; // (its first frames settle what the frames before left)
+		}
+		traced += static_cast<int64_t>(kept.beams_traced());
+		read_pixels += kept.read();
+		int64_t held = 0;
+		const std::string o12 = lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &held);
+		CHECK_MESSAGE(o12 == "", "waiting frame " << waiting << ": " << o12);
+		held_most = std::max(held_most, held);
+		if (o12 != "") {
+			break;
+		}
+	}
+	CHECK(waiting == 120);
+	CHECK(held_most > 250); // (a check that held nothing checked nothing)
+	MESSAGE("thermometer's waiting: " << traced << " beams traced again of " << read_pixels << " pixels read");
+	CHECK(traced * 100 <= 20 * read_pixels); // (33 % before, every pixel of the beaker a step; 14 % now)
+}

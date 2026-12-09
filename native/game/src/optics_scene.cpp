@@ -2373,10 +2373,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					h = fnv(&shape_tag[static_cast<size_t>(o)], sizeof(float), h);
 					now = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), now);
 					was = fnv(&content_was[static_cast<size_t>(o)], sizeof(float), was);
-					if (!near && zone_lo[static_cast<size_t>(o)] <= zone_hi[static_cast<size_t>(o)]) {
-						low = -1.0e300; // (Stage 109: what a reflection meets changed: on whichever rows it shows)
-						high = 1.0e300;
-					}
+					// (Stage 347) what a reflection meets changed only on its own rows: since Stage 133 a beam's rows are its
+					// reflections' too, the rows they crossed in bodies (Stage 109 took every row: a beaker's every pixel was
+					// traced again at each step of a thermometer's column standing in it)
 					low = std::min(low, zone_lo[static_cast<size_t>(o)]);
 					high = std::max(high, zone_hi[static_cast<size_t>(o)]);
 				}

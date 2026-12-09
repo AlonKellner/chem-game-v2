@@ -137,6 +137,42 @@ which of each body's drawn values moved since the frame before:
 - **Dumas**: no rows; 84 pixels a frame for a branch's colour (reason 4), and some 1,700 held pixels a frame still
   correcting (what the flask holds warms: their histories start again; the lean pass re-reads 20,000).
 
+**Over every experiment, on the CPU** (`chem_tool study retrace --experiment ID`, new: the census's play through the
+CPU's copy of the pass in single precision, every eighth pixel across and down, a pixel in 64; each mark's pixels
+traced again a frame and why, Stage 248's reasons; the drawn values that moved; on the runners, `make remote`, 85
+experiments, 805,512 frames). Over all frames, 20.6 sampled pixels a frame are traced again: 11.7 for their shape, 6.4
+for rows that changed under their rays, 0.3 none kept for them, 0.2 a branch's colour; and 383 corrections. In the
+waiting frames (359,024 of them, 66 experiments) 25.8: rows 13.7, shape 7.4. The most, waiting (a frame, sampled):
+
+| Experiment | traced | rows | shape | what moved most |
+|---|---|---|---|---|
+| freezing_point | 259 | 258 | 0 | a sediment's level and pile (b2 [22], [27]), a level (b1 [15]) |
+| charles | 117 | 55 | 62 | a sediment's pile (b4); a syringe's plunger (§2) |
+| peroxide | 82 | 0 | 82 | |
+| fizz | 81 | 10 | 0 | a body's place (b2 [8] to [11], in 6,611 frames) |
+| mixtures | 78 | 43 | 5 | levels (b1, b2 [15]); a branch's colour 24 |
+| molar_volume | 73 | 0 | 41 | |
+| bell_jar | 69 | 69 | 0 | its surface's shape (b0 [52] to [57]) |
+| ammine | 65 | 65 | 0 | a sediment (b6), a level (b7) |
+| hydrogen_volume | 63 | 0 | 51 | |
+| thermometer | 50 | 49 | 0 | (§2: the reflection's rows) |
+
+Two of these were not what moved in the picture:
+
+- **A change behind a clear vessel, on every row.** Thermometer's waiting traced 33 % of the pixels it read again, a
+  step: a thermometer stands in a beaker of water, and a change of what lies in a body on another layer than a clear
+  vessel's (its column, at every step) was said to be on every row of that vessel (Stage 109: its first reflection may
+  meet it). With every pixel of the beaker traced again a step.
+- **A plunger that creeps.** In charles' waiting, a body's shape tag changed in 214 of 599 frames: the gas syringe's
+  plunger and handle ride its gas as the bath warms it, 1/400 of a pixel a step, and are drawn where the gas is (not
+  to a grain, as what lies in a vessel is).
+
+The rest of the rows are drawn values moving by their grain, the picture's own: a sediment's level and its pile
+rising (the rows changed are from its foot to its pile's top: the pile's slope crosses them all), a vortex deepening,
+a level falling. A change of the rows' kind in columns too (a zone in two dimensions) spares nothing here: what moves
+is a level, a sediment or a surface across its vessel, and a pixel's zone is already its own bodies' (and its
+refractor's behind it).
+
 ## 2. What changed
 
 - **A heap drawn to a 1,024th of a pixel** (`optics_scene.cpp`, its `FORM` w and `MORE` z), as Stage 33 draws a
@@ -155,6 +191,20 @@ which of each body's drawn values moved since the frame before:
   rows changed were reckoned against body 2's. Now the n-th body with an id is the n-th with it before. On the CPU,
   thermometer's waiting frames trace 11,100 pixels again a step (from 21,152), each for rows (§6: the rest). The
   study's plays: the same bits in all 228 marks (none has bodies sharing an id whose contents move).
+
+- **What a clear vessel's reflection meets changed on its own rows** (`optics_scene.cpp`, the signature of what
+  stands behind). Since Stage 133 a beam's rows are its reflections' too (`main_r.span`: the rows they crossed in
+  bodies), so a change of a body its reflection may meet is on that body's rows, as a body behind it on its rows is;
+  Stage 109 took every row. Thermometer's waiting (`test_rekey.cpp`, new): 10,940 beams traced again of 32,898 pixels
+  read (33 %) before, 4,590 of 32,766 (14 %) now, O12 at every frame. The study's plays (`make pass-ab`): `nested` and
+  `tubes` moved at their last mark (26 and 22 pixels not the same bits, 18 over 1 on the eye metric, none visible, the
+  worst 2.9). Against the picture with no beam kept (`chem_tool study pass --unkept`, new), which a kept beam is held
+  to (O12), the new is nearer at that mark than the old: nested 18 pixels over 1 (23 before), tubes 637 (647).
+- **A syringe's plunger drawn where its scale reads to a 64th of a pixel's move** (`ui_compose.cpp`), as what lies
+  in a vessel is drawn to its grain (Stage 33). Charles' waiting: a body's shape tag changes in 17 of 599 frames (214
+  before; `test_rekey.cpp`, new), its shape's re-traces a frame 59 to 7 (the study, 40 s). A 64th of a pixel for every
+  body's place was tried first and set aside: every play's bits moved, and the bench's at 12 pixels visibly (the worst
+  200 at (20, 876); not studied further).
 
 ## 3. The gain
 
@@ -180,6 +230,18 @@ here): no gain shown on the GPU, though the CPU's traces a step are halved. Kept
 ## 5. Records
 
 ## 6. Open
+
+- **Proposed, for the user's decision: the beams traced again a frame held to a budget** (the governor's, Stage 293).
+  What is left of the waiting frames' work is the picture's own: a level, a sediment, a surface moving by its grain,
+  each change tracing again every beam whose rays pass its rows (freezing_point 259 sampled pixels a frame, bell_jar
+  69, ammine 65), and the corrections those beams take after (some 1,000 a frame sampled). The governor holds the
+  rays a pixel spends settling, not these. A budget of beams traced again a frame (and of their corrections), the rest
+  read from their kept records one frame or more late, would hold a frame's cost wherever what moves is slow; what it
+  costs is the picture: a level that moves shows its move over a few frames, not at once (a 64th of a pixel a change,
+  under a frame's worth at 120 fps). Not built: it changes what the player sees, and is the user's call.
+- Tubes' kept picture stands apart from its picture with no beam kept (`study pass --unkept`): at every mark from the
+  fifth, some 600 pixels over 1 on the eye metric and 27 to 34 visible, the worst 38.5 at (1036, 604), before this
+  stage as after. O12 (`test_kept.cpp`, Le Chatelier's tubes) holds; what keeps them apart is not known.
 
 ## 7. Phases
 

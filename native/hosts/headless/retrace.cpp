@@ -40,7 +40,12 @@ struct Mark {
 	std::string name;
 	int64_t frames = 0, read = 0, lean = 0, full = 0, traced = 0, corrections = 0;
 	int64_t reasons[9] = {};
-	std::map<std::string, int64_t> moved; // "b<body>[<field>]": the frames it moved in
+	// of those traced again for rows: the rows changed over the whole body (a liquid or a heap come or gone), else
+	// how many rows changed and how many its rays' rows spread over (pixels, in the body's own frame)
+	int64_t rows_whole = 0, rows_some = 0;
+	double rows_zone = 0.0, rows_span = 0.0;
+	std::map<std::string, int64_t> moved; // "b<body>[<field>]", "s<set>[index|glass|k]": the frames it moved in
+	std::map<std::string, double> by; // a set's row: the most it moved by in a frame
 };
 
 void row(const std::string &id, const Mark &m) {
@@ -52,6 +57,10 @@ void row(const std::string &id, const Mark &m) {
 			std::printf(" %s %.1f", REASONS[k], static_cast<double>(m.reasons[k]) / n);
 		}
 	}
+	if (m.rows_whole + m.rows_some > 0) {
+		const double some = static_cast<double>(std::max<int64_t>(m.rows_some, 1));
+		std::printf("; rows: whole body %.1f, else %.1f with %.2f rows changed, its rays over %.2f", static_cast<double>(m.rows_whole) / n, static_cast<double>(m.rows_some) / n, m.rows_zone / some, m.rows_span / some);
+	}
 	// the drawn values that moved in the most frames
 	std::vector<std::pair<int64_t, std::string>> most;
 	for (const auto &[what, frames] : m.moved) {
@@ -61,6 +70,11 @@ void row(const std::string &id, const Mark &m) {
 	std::printf("; moved:");
 	for (size_t k = 0; k < most.size() && k < 8; ++k) {
 		std::printf(" %s %lld", most[k].second.c_str(), static_cast<long long>(most[k].first));
+	}
+	for (const auto &[what, frames] : m.moved) {
+		if (what[0] == 's') {
+			std::printf("; %s %lld frames, at most %.3g", what.c_str(), static_cast<long long>(frames), m.by.at(what));
+		}
 	}
 	std::printf("\n");
 }
@@ -119,6 +133,7 @@ int retrace_study(int argc, char **argv) {
 	frames.study(&work);
 	const size_t block = static_cast<size_t>(lab::optics_layout::SHAPE_BLOCK) * 4;
 	std::vector<double> lies_was;
+	std::vector<float> rows_was;
 	std::vector<Mark> marks;
 	Mark all;
 	all.name = "all";
@@ -145,6 +160,16 @@ int retrace_study(int argc, char **argv) {
 				m->traced += p.traced ? 1 : 0;
 				m->corrections += p.corrections;
 				++m->reasons[std::clamp(p.keep + 1, 0, 8)];
+				if (p.keep == 3) {
+					const double zone = p.keep_span[3] - p.keep_span[2];
+					if (!(zone < 1.0e6)) {
+						++m->rows_whole;
+					} else {
+						++m->rows_some;
+						m->rows_zone += zone;
+						m->rows_span += p.keep_span[1] - p.keep_span[0];
+					}
+				}
 			}
 			if (lies_was.size() == scene.lies.size()) {
 				for (size_t k = 0; k < scene.lies.size(); ++k) {
@@ -155,6 +180,28 @@ int retrace_study(int argc, char **argv) {
 				}
 			}
 		}
+		// and each set's rows a body's shape is hashed with (its liquid's index and k, its glass's index): the
+		// frames each moved in, and the most it moved by at a wavelength
+		if (rows_was.size() == scene.rows.size()) {
+			const size_t sets = scene.rows.size() / static_cast<size_t>(lab::optics_layout::ROWS_PER_SET * lab::optics_layout::ROW);
+			for (size_t s = 0; s < sets; ++s) {
+				for (const auto &[r, name] : { std::pair{ lab::optics_layout::LIQUID_INDEX_ROW, "index" }, std::pair{ lab::optics_layout::WALL_INDEX_ROW, "glass" }, std::pair{ lab::optics_layout::LIQUID_K_ROW, "k" } }) {
+					const size_t from = (s * lab::optics_layout::ROWS_PER_SET + static_cast<size_t>(r)) * lab::optics_layout::ROW;
+					double most = 0.0;
+					for (size_t k = from; k < from + lab::optics_layout::ROW; ++k) {
+						most = std::max(most, static_cast<double>(std::abs(scene.rows[k] - rows_was[k])));
+					}
+					if (most > 0.0) {
+						const std::string what = "s" + std::to_string(s) + "[" + name + "]";
+						for (Mark *m : { &marks.back(), &all }) {
+							++m->moved[what];
+							m->by[what] = std::max(m->by[what], most);
+						}
+					}
+				}
+			}
+		}
+		rows_was = scene.rows;
 		lies_was = scene.lies;
 	}
 	for (Mark &m : marks) {
