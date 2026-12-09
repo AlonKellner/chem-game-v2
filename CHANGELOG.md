@@ -1,6 +1,62 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 265; the floor and its puddles)
+## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
+
+- **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance
+  1.2e-9), left alone at the screen's pace, in the user's game. A move of nickel ions down its boundary between two
+  layers carried one quantum of bicarbonate, so the charge left to carry was odd. Sulfate, the anion both layers held
+  the most of, does not divide an odd charge, so all of it went to hydrogen sulfate, a trace, which then moved far past
+  its own gradient. Now the most-held ion carries what its charge divides, and the quantum or two left goes to the
+  next (GAME_SPEC §9, A column's diffusion; `docs/TDD_351_ODD_CHARGE.md`).
+- A test plays the layers bench at the screen's pace, its steps the guide's and at most 1/60 s, every invariant
+  checked, to past step 7068 (`test_column_lab.cpp`).
+- Records: none moved. Stage 208's stream test (`lab_tests.ui.29`) leaves out the frame before a layered pour's
+  colour change lands: there it now moves 1.6 cm past its fall, the layered stream's fragility (the user's choice;
+  Stage 353 to follow).
+
+## 0.349.2 (2026-12-09, Stage 348; what a train costs on CI, said with every train)
+
+- `docs/TDD_348_TRAIN_COSTS.md`. Tooling alone: every digest, record and session as it was.
+  - **Each train's CI run is measured as its verdict comes in**: its wall minutes, those it waited for runners on
+    its longest path, its runner-minutes by part, its shards' tests and setting up, the slowest. `make land-status`
+    gives the last day's medians and what other shard counts would have come to; `tools/ci.py cost`, `costs`.
+  - **What it found** over 39 trains: a shard sets up in half a minute, so fewer shards would save almost no runner
+    time and would cost wall time; the trains waited for runners 11 % of their time (19 % since twelve shards, up to
+    20 minutes a train); the build is now a train's longest step (14 min, from 5 to 9).
+
+## 0.349.1 (2026-12-08, Stage 344; worked answers)
+
+- `docs/TDD_344_WORKED_ANSWERS.md` (GAME_SPEC §13.7 A report's answer; the roadmap's T-KNOB-4, R-KNOB-5). The
+  quantitative tutorials work their answers out of the student's own notebook, so each reason's share can be measured
+  in them. A behaviour change in 17 tutorials' records, approved by the user ahead.
+  - **The notebook's functions**: a curve's axis may be `time`, `ln(q)` or `inv(q)`; `slope`, `intercept`,
+    `x_start`, `x_above` and `x_below` (each in an optional window of x), `rebound(q)` (a supercooled liquid's
+    freezing point), `held(q, d)` (a plateau after warming).
+  - **Answers** in `freezing_point`, `boiling_point`, `heating_curve`, `vapour`, `charles`, `electroplating`,
+    `battery`, `thermometer`, `mixtures`, `copper_cycle`, `crystal_violet`, `peroxide` and `iodine_clock`, their play
+    as it was.
+  - **Records and a report** in `calorimeter` (the water made, the heat of neutralisation; each pour from the
+    cylinder waits until it is drained), `titration` (the base run in, the acid's concentration), `solution_heat`
+    (each salt's heat of solution) and `neutralisation` (the heat of neutralisation).
+  - Three tolerances widened where the student's own method misses by more: `freezing_point`'s constant (0.3; the
+    jump from deep supercooling freezes a tenth of the water at once), `boiling_point`'s (0.12; lower flames by keys),
+    `solution_heat`'s (35 %; the beaker's glass).
+  - The 17 tutorials' golden records and times made again; their shares measured.
+
+## 0.349.0 (2026-12-09, Stage 349; every body is seen while the pass compiles)
+
+- `docs/TDD_349_SEEN_WHILE_COMPILING.md` (GAME_SPEC §12.7 "Seen while compiling", §18 O38). The lab is as it was:
+  every digest, record and session. What changes is what the screen draws while the pass compiles.
+  - **No vessel vanishes while the pass compiles.** Before, once the screen's passes were compiled (about the
+    seventh of thirteen), the room stopped being drawn flat and every vessel, tube and stream showed nothing until the
+    passes that trace them were compiled, some 160 s on a cold start. A pour, or anything stood in a vessel, hid
+    them all until the last pass (some 250 s). Now each body those passes trace is drawn flat over the pass's picture
+    until they are ready.
+  - **O38 holds it**: on every bench, with each combination of the passes ready or not, and at a person's pace through
+    a flask filled, carried, poured into and stirred.
+  - A pass compiled between a frame's upload and its run waits a frame, instead of being dispatched with no set.
+
+## 0.346.1 (2026-12-08, Stage 265; the floor and its puddles)
 
 - `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
   - **The floor**: a grey painted steel plate across the bench's bottom row, its top one square up, the lowest place
@@ -40,6 +96,40 @@
     pixel whose body's shape changes at every frame, and shows five rays' estimate there. Found and filed (T-REN-4).
   - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made, again after merging main;
     every other session as it was.
+
+## 0.346.0 (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
+
+- `docs/TDD_346_FLAKES_AND_LIMITS.md`. Tooling alone: every digest, record and session as it was.
+  - **A failed entry runs once more before it counts** (CI's release tree, the train's gates; never the sanitizers'):
+    one that passes then is a flake, said against the stage that last changed its test (`make land-status`), passes
+    the run and is never cached as passed.
+  - **Each entry has its own time limit**, ten times its planned seconds, 5 to 15 minutes: a stuck entry fails named
+    in minutes, not when its shard's job ends two hours on (a train's shard ran over half an hour past its eleven
+    others on 2026-12-08).
+  - **A stage's new entries are planned by their own times**, from its branch's commit gate, not by their binary's
+    median (that shard held a new entry planned at 0.6 s).
+
+## 0.337.5 (2026-12-09, Stage 312; the scene composed without making again what did not change)
+
+- `docs/TDD_312_COMPOSED_ONCE.md` (GAME_SPEC §19; the roadmap's T-GPU-5). The scene the same to the bit; every digest,
+  record and session as it was.
+  - **Where composing went** (`chem_tool study compose`, `make compose-study PLAY=`: a census play's frames composed
+    on the CPU, milliseconds and instructions by mark): in ksp, a liquid's shape and edge made again for every vessel
+    every frame (44 %), every body's rows hashed byte by byte (18 %), a vessel's widest and level searched again, and
+    the screen reader's colour reader sending 401 rays a frame whatever the time.
+  - **Kept and replayed, to the bit**: the vessels' questions keep a bench's answers (32, where 1 to 8 missed every
+    one); where a stream lands asks for the liquid as the scene draws it; a long run's hash is kept with its bytes; a
+    vessel's widest kept by its outline; a level's bisection replays its last search's turns. The scene's images are
+    made once (with none to make they were made, and sent, again at every frame).
+  - **The colour reader** (Stage 273) rests once its name has settled, until anything it looks through changes, and
+    reads within its millisecond a frame (at least 64 rays), where it read every nanometre first whatever the time:
+    its name comes a few frames later.
+  - **What it gained**: composing the eight experiments the census found CPU-bound, 5.1 to 8.4 ms a frame on the
+    mean, is now 0.85 to 2.0 (ksp 8.4 → 1.9; dumas' heating flask 9.0 → 1.8).
+  - **As a player has it** (their census again, on the GPU): frames over 8.33 ms 67 → 46 %, the mean 11.9 → 8.4
+    ms (ksp 15.6 → 8.9); in none is the CPU's part alone over now (it was in 33 % of frames). What is over is
+    the GPU's work, the next stage's.
+
 ## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
 
 - `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a

@@ -5,6 +5,7 @@
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_trace.hpp"
+#include "lab/surface.hpp"
 
 #include <array>
 #include <cstdint>
@@ -531,6 +532,12 @@ inline constexpr double ROOM_WHITE_CD_M2 = 100.0;
 const std::array<std::array<double, 401>, 3> &optics_screen_primaries();
 void optics_screen_drive(const uint8_t code[3], float weights[3]);
 
+// (Stage 165) A vessel's liquid as the scene draws its surface: its capillary length and its angles' cosines to a part
+// in a thousand (a liquid warming keeps its pixels' histories between steps, and what was made of its shape is asked
+// again to the bit). Stage 312: what else on the screen asks for its surface (where a stream lands) asks this, so the
+// two are the one question and the answer is made once.
+surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs);
+
 // Fills the scene from the state (bodies in painting order, a nearer layer's over a further one's; those
 // past MAX_BODIES are left out). The revision moves only if the scene did.
 void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &bodies);
@@ -918,6 +925,13 @@ std::string check_O36(const OpticsFrames &whole, const OpticsFrames &split, cons
 // pixel, the frames read where they are, to rounding: each state's value and each colour within a millionth of a
 // millionth of its size (the order of a sum's terms alone differs). "" if so, else which pixel is not.
 std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
+// O38 (Stage 349), every body is seen while the pass compiles: with the host's passes over the bodies read by their own
+// rays ready or not (`rays` without groups, `groups` with), where a rectangle's are not (by its rectangle_groups, as the
+// host decides it, and then every rectangle is left to the screen's pass, where clear glass shows nothing) every body
+// with a rectangle (its slot; the body given in it by body_slot) has a command of its own painted flat over the pass
+// (`painted`: Ui::flat_painted, a body given each;
+// `rays_flat`: Ui::rays_flat, the commands over it), and where they all are, none is. "" if so, else what is unseen.
+std::string check_O38(const OpticsScene &scene, bool rays, bool groups, int32_t rays_flat, const std::vector<int32_t> &painted);
 std::string check_O35(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held = nullptr);
 // O16, the pass in single precision is the pass (GAME_SPEC §18, Stage 35): the whole per-pixel source compiled
 // with a float's arithmetic and the GPU's tolerances (`single`: OpticsFrames made so) comes, over the pixels of

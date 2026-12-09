@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.337.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.351.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1906,7 +1906,9 @@ and its own particle: H⁺, OH⁻, Cu²⁺, SO₄²⁻, HSO₄⁻, Na⁺, Ni²�
 - **A column's diffusion** between layers is Nernst and Planck's at no current: each ion by its own
   coefficient and the field that carries no charge, so a fast ion drags its slow counter-ion and a salt crosses
   at Nernst and Hartley's coefficient. An ion with a share of the layer's conductance under a thousandth (a
-  trace: H⁺ and OH⁻ in a salt) is held to its own bound.
+  trace: H⁺ and OH⁻ in a salt) is held to its own bound. What its whole quanta leave charged is carried by the
+  ion of the other sign both layers hold the most of, as much as its charge divides, and the quantum or two left by
+  the next (Stage 351: an odd charge once went whole to a trace, hydrogen sulfate, past its own gradient: T2).
 - **Transport to a grain** carries an ion with the reaction's other ions on its side, at Nernst and Hartley's
   coefficient (Σν / Σ(ν/D)).
 - **A reaction as a student writes it** (`"written"`): in formula units, CuO(s) + H₂SO₄(aq) → CuSO₄(aq) + H₂O(l),
@@ -4250,6 +4252,16 @@ in the visible range whatever the view, against the wall as painted, without the
 The web build (Stage 251) is this tier: a browser's page has no compute, so its room is always drawn flat, and its
 instruments read on the CPU as everywhere else.
 
+**Seen while compiling (Stage 349).** Nothing the hand works with goes unseen while the pass's shaders compile.
+- The room is drawn flat until the passes over the whole screen are compiled.
+- From then on, until the passes over the bodies read by their own rays are compiled too (a rectangle's corners,
+  beams and lean beams; with groups where a body stands in another), the host's pass leaves every rectangle to its
+  screen's pass, where clear glass shows nothing. Every body with a rectangle is then painted flat over the pass's
+  picture, as above: vessels, tubes and streams, carried, poured or stirred alike.
+- Once the passes are ready, none is painted flat.
+- The host says which passes are ready (`cg_ui_set_passes_ready`); the screen decides it by the scene's own
+  rectangles, as the host's pass does. O38 holds it.
+
 ## 13. Lab layer and interaction
 
 The engine-free game layer (`native/game`, namespace `lab`): a bench of equipment over one closed
@@ -6228,6 +6240,14 @@ stand on.
   `x_at_least(x, y)` and `x_at_most(x, y)`; and `at(y, x, x0)`, the curve read at `x0`, straight between its
   neighbours. A truth may read the notebook as an answer does; either may name a supply, which the notebook holds
   once it is taken out.
+  (Stage 344, `docs/TDD_344_WORKED_ANSWERS.md`) A curve's axis may also be `time` (each `y` entry's own moment, in
+  seconds; an `x` only), and either axis `ln(q)` or `inv(q)` as the notebook's plot draws it (`inv` of a temperature
+  is of kelvin). Of a curve: `slope(x, y[, lo, hi])` and `intercept(x, y[, lo, hi])`, its least-squares line's;
+  `x_start(x, y)`, its first `x`; `x_above(x, y, level)`, the first `x` where `y` is above `level`. Of a quantity's
+  entries: `rebound(q)`, the highest after the lowest (a supercooled liquid's freezing point); `held(q, d)`, the first
+  entry the next moves less than `d` from, past one that moved `d` or more (a plateau after warming: a boiling point).
+  Most experiments with a numeric report give an `answer` worked from their own notebook, and those whose readings
+  were never recorded record them (`docs/TDD_344_WORKED_ANSWERS.md` lists which).
 - **The lints** (Stage 203). Errors: a vessel holding something on a bench read by instruments has a `label`; every
   item a gesture names is on the bench. A warning: a tolerance tighter than the readings support (each entry the
   answer reads nudged by half its instrument's resolution, the answer's changes summed).
@@ -7372,6 +7392,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
 | O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
 | O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays | 1e-12 relative | 221 |
+| O38 | Every body is seen while the pass compiles (Stage 349; `lab::check_O38`, §12.7 "Seen while compiling"). With the host's passes over the bodies read by their own rays ready or not (without groups, with them), where a rectangle's are not, by its groups as the host's pass decides it (every rectangle then left to the screen's pass, where clear glass shows nothing), every body with a rectangle has a command of its own painted flat over the pass, and where they all are ready none is: on every bench, with every combination of the two ready or not, and at every fifth frame of a person-paced play that fills, carries, pours into (a stream standing in a flask: a group) and stirs a flask. And with no pass at all, every body composed is painted flat. It fires on a rectangle's body left unpainted and on bodies painted over passes that are ready | exact | 349 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
@@ -7493,6 +7514,11 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
   governor on. Of 785,302 frames 34 % are over 8.33 ms and 27 % past the governor's 9.17; 21 of 74 experiments keep
   90 % of their frames within it. The scene composed is 3.1 ms of a frame (4 to 12 in eight experiments, where the
   CPU's part alone is over); elsewhere the frames over are the GPU's, work the rays' budget does not reach.
+- **Stage 312** (`make compose-study`; `docs/TDD_312_COMPOSED_ONCE.md`): the scene is composed without making again
+  what did not change, the same to the bit: what lies in each vessel, its widest and its level kept or their searches
+  replayed, a long run's hash kept with its bytes, the images made once; the colour a screen reader is told (Stage 273)
+  read within its millisecond a frame and at rest once it has settled. In the eight experiments the census found
+  CPU-bound, composing a frame is 0.85 to 2.0 ms on the mean, from 5.1 to 8.4 (ksp 8.4 → 1.9).
 ## 20. Declared simplifications of the demo
 
 (Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)

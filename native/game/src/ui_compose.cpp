@@ -631,8 +631,9 @@ auto Ui::Impl::compose() -> void {
 		float land = to_r.y + to_r.h;
 		if (const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml); g != nullptr) {
 			const double sediment = (1.0 - (t.liquid_ml > 0.0 ? std::min(std::max(t.suspended, 0.0), 1.0) : 0.0)) * t.solid_ml;
+			// (Stage 312: its liquid as the scene draws it, so that its shape is made once for both)
 			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml, sediment, t.vortex, 1,
-					surface::Liquid{ t.capillary_cm, t.wall_cos, t.dry_cos });
+					optics_liquid(t.capillary_cm, t.wall_cos, t.dry_cos, false));
 			double top = g->floor;
 			if (l.liquid) {
 				// (its surface on the axis: under the level by its vortex, or by what a narrow surface's cap dips)
@@ -1993,6 +1994,9 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 333) and the room past the screen, while zoomed: what a view in motion shows where no view has shown it
 		optics_wall_tiles(scene, zoomed() && !flat ? room_tiles(room, whole) : std::vector<OpticsRoom>{});
 		composed_at = vw;
+	}
+	if (!flat && !(rays_ready && groups_ready)) { // (Stage 349) what may be painted flat over the pass, at the view now
+		flat_bodies = zoomed() ? at_view(bodies) : bodies;
 	}
 	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase: the lab's simulated seconds at the frame's
 	// clock (as what is in the air, Stage 208), wrapped at the texture's period; never state
