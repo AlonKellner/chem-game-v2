@@ -325,7 +325,9 @@ histories started over.
 - **Not ours**: what remains is the flask's own. Its contents' signature (IDS's y: its liquid's rows, its level and its
   surface) and its content tags move as its water warms and expands, every 50 to 500 ms at 1x on this save, and a
   pixel whose rays pass the rows that moved starts again (Stage 77's rule: its rays moved). The glass's steep sides and the
-  waterline are where the rays reach the surface. Main does the same (below).
+  waterline are where the rays reach the surface. Main does the same: on the GPU, the save played on main (10dc2f19) and on
+  this branch, its flask's sides start again at the same shots (every 30 frames or so), the speckle as large. Left to a
+  later stage: a level moved by a hair could carry its pixels' histories over.
 
 ## 3. Open
 
@@ -343,6 +345,8 @@ histories started over.
 - The turbulence is a band of twelve waves, not eddies of every size.
 - The bend's dispersion (air's index by wavelength) is not drawn: one index, at 589.3 nm.
 - The flat tier (no compute) draws no shimmer.
+- A flask's water warming moves its level by a hair every few steps, and the pixels whose rays cross those rows start
+  again: speckle on its sides that settles (main's too, Stage 77's rule).
 - Gas whose composition differs from the room's bends light at any temperature (its refractivity by its molecules, as
   its density by its heat): a gas leaving a mouth (Liquid's cloud gives its outflow's composition), carbon dioxide
   poured, a burner's unburnt gas. A later stage (the user's, 2026-12-09).
