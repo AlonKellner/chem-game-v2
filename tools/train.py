@@ -1456,6 +1456,7 @@ def self_test():
     assert [(i["branch"], i["tip"], i["at"]) for i in items] == [("stage-1", "c", 1), ("stage-2", "b", 2)], items
     assert [i["branch"] for i in dequeued(items, {"stage-1"})] == ["stage-2"]
     assert [halves(n) for n in (1, 2, 3, 4, 5, 8)] == [1, 1, 1, 2, 2, 4]
+    self_test_371()  # (Stage 371) priorities
     # (Stage 285) each change of the queue noted in queue.log, who made it; a write that changes nothing is not
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -1742,7 +1743,6 @@ def self_test():
     self_test_348()
     self_test_355()
     self_test_358()
-    self_test_371()
     print("train: self-test ok")
     return 0
 
