@@ -10,7 +10,6 @@
     time and would cost wall time; the trains waited for runners 11 % of their time (19 % since twelve shards, up to
     20 minutes a train); the build is now a train's longest step (14 min, from 5 to 9).
 
-## Unreleased (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
 ## 0.346.1 (2026-12-08, Stage 265; the floor and its puddles)
 
 - `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
