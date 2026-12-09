@@ -14,7 +14,9 @@ session's worktree, so this is 346). Stacked on Stage 337 (its `train.py`).
 - **A stuck entry holds its shard for the job's limit.** The 333+337 train's shard 5 ran over 35 minutes while its
   eleven others ended in 5 to 9 (the plan gave each 321 s). No ctest entry had a time limit but a `verify_keys`'
   900 s, and a shard's job may run 120 minutes: a hung entry holds the train, and every stage behind it, for two
-  hours, and fails unnamed.
+  hours, and fails unnamed. With the user's approval the run was cancelled at 00:05: GitHub kept no log of the
+  step cancelled while it ran (the job's log never appeared in 25 minutes of asking), so which entry hung is not
+  known. A limit of its own fails the entry named, its log kept.
 - **A new entry is planned blind.** The shard held 333's new `lab_tests.view.8`, planned at 0.6 s: an entry with no
   times of its own is planned by its binary's median. Its own branch's commit gate had timed it, but a train's gate
   takes only its stages' pre-lands' passes (Stage 285), never their times, and the pre-land is optional (Stage 306).
