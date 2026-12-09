@@ -459,12 +459,25 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	if (g == nullptr || !(capacity > 0.0)) {
 		return;
 	}
+	// (the user, 2026-12-09: "Only keep the bar outline and the liquid colors. The bar fill should be see through where
+	// it's empty", and its text "white with a black outline") Nothing behind it: what is written is white edged in
+	// black, what is marked edged in black, so each is read on the wall and on the bench alike
 	const float left = bar_x + BAR_GAP, top = bar_y - BAR_PX;
-	// (the user, 2026-12-09: its values as on the vessel) one panel under the column, its numbers and the target's: the
-	// vessel's enamel is white, unread on the room's wall
-	rect_fill(Rect{ left - 8, top - 10, 8 + BAR_W + BAR_LABELS + BAR_TEXT, BAR_PX + 20 }, PANEL_FILL);
-	outline(Rect{ left - 8, top - 10, 8 + BAR_W + BAR_LABELS + BAR_TEXT, BAR_PX + 20 }, GRID, 1);
-	rect_fill(Rect{ left, top, BAR_W, BAR_PX }, rgba(28, 34, 42, 235));
+	const auto edged_text = [&](float x, float y, const std::string &s, uint32_t colour, float size) {
+		for (int dx = -1; dx <= 1; ++dx) {
+			for (int dy = -1; dy <= 1; ++dy) {
+				if (dx != 0 || dy != 0) {
+					text(x + static_cast<float>(dx), y + static_cast<float>(dy), s, BAR_EDGE, size);
+				}
+			}
+		}
+		text(x, y, s, colour, size);
+	};
+	const auto edged_line = [&](float x, float y, float w, uint32_t colour) {
+		rect_fill(Rect{ x - 1, y - 1.5f, w + 2, 3 }, BAR_EDGE);
+		rect_fill(Rect{ x, y - 0.5f, w, 1 }, colour);
+	};
+	outline(Rect{ left, top, BAR_W, BAR_PX }, GUIDE, 1); // (first: what follows is the bar's own)
 	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it
 	std::vector<double> layers;
 	if (!v.layers.empty()) {
@@ -475,6 +488,7 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		layers.push_back(v.liquid_ml);
 	}
 	double under = 0.0;
+	std::vector<double> bounds; // (each layer's top: the boundaries between its liquids, and its surface)
 	for (size_t k = 0; k < layers.size(); ++k) {
 		const uint32_t colour = bar_colours.size() == layers.size() ? bar_colours[k] : !bar_colours.empty() ? bar_colours.back() : 0xc8dcf0ffu;
 		const float lo = bar_y_of(under), hi = bar_y_of(std::min(under + layers[k], capacity));
@@ -482,6 +496,9 @@ auto Ui::Impl::paint_pour_bar() -> void {
 			rect_fill(Rect{ left + 1, hi, BAR_W - 2, lo - hi }, colour);
 		}
 		under += layers[k];
+		if (layers[k] > 0.0) {
+			bounds.push_back(std::min(under, capacity));
+		}
 	}
 	// its marks, in its enamel, as printed: a plain line, a longer, the longest numbered (a vessel's volumes alone)
 	const uint32_t ink = ink_colour(g->print.ink);
@@ -493,22 +510,46 @@ auto Ui::Impl::paint_pour_bar() -> void {
 			if (m.rank == 0 && px_apart < 2.0f) {
 				continue; // (lines closer than two pixels: the longer ones alone)
 			}
-			rect_fill(Rect{ left, y - 0.5f, long_px, 1.0f }, ink);
+			edged_line(left, y, long_px, ink);
 			if (m.label >= 0.0) {
-				rect_fill(Rect{ left + BAR_W, y - 0.5f, 4, 1.0f }, ink); // (its number's tick, out to it)
-				text(left + BAR_W + 6, y + 4, text_of("%g", m.label), ink, 12);
+				edged_text(left + BAR_W + 5, y + 4, text_of("%g", m.label), BAR_WRITING, 12);
 			}
 		}
 	}
-	outline(Rect{ left, top, BAR_W, BAR_PX }, GUIDE, 1);
 	// the target: a line across it, and from the pointer to it; waiting its second, or pouring to it
 	const float ty = bar_y_of(bar_ml);
 	const bool held_back = hand != Hand::Pours;
-	const uint32_t mark = held_back ? GOOD : INK;
-	rect_fill(Rect{ left - 4, ty - 1, BAR_W + 8, 2 }, mark);
+	const uint32_t mark = held_back ? GOOD : BAR_WRITING;
+	line(sx(px), sy(py), left - 4, ty, BAR_EDGE, 3);
 	line(sx(px), sy(py), left - 4, ty, mark, 1);
-	const double printed = bar_ml * bar_scale(); // (what its marks read it as)
-	text(left + BAR_W + BAR_LABELS, ty + 5, bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", printed), mark, 13);
+	edged_line(left - 4, ty, BAR_W + 8, mark);
+	// (the user, 2026-12-09) beyond its numbers: the target's volume, each boundary between its liquids and its surface,
+	// and what it holds to its brim; each as its marks read it, the nearer to another left out (the target's first)
+	struct Note {
+		float y;
+		std::string says;
+		uint32_t colour;
+	};
+	std::vector<Note> notes;
+	const auto note = [&](float y, const std::string &says, uint32_t colour) {
+		for (const Note &n : notes) {
+			if (std::fabs(n.y - y) < 14.0f) {
+				return;
+			}
+		}
+		notes.push_back(Note{ y, says, colour });
+	};
+	note(ty, bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * bar_scale()), BAR_WRITING); // (its line says whether it waits)
+	note(top, text_of("max %.0f mL", capacity * bar_scale()), BAR_WRITING);
+	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
+		note(bar_y_of(*it), text_of("%.0f mL", *it * bar_scale()), BAR_WRITING);
+	}
+	for (const Note &n : notes) {
+		if (n.y != ty) {
+			edged_line(left + BAR_W, n.y, BAR_LABELS - 4, BAR_WRITING); // (out to it from the bar)
+		}
+		edged_text(left + BAR_W + BAR_LABELS, n.y + 5, n.says, n.colour, 13);
+	}
 }
 
 auto Ui::Impl::paint_room_overlays() -> void {
@@ -630,7 +671,7 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 		return true;
 	};
 	std::string_view rest;
-	if (what == "pourbar" || what == "pourbar:target" || what == "pourbar:panel" || after("pourbar:mark@", rest)) {
+	if (what == "pourbar" || what == "pourbar:target" || after("pourbar:mark@", rest)) {
 		// (Stage 345) a hand's pour bar: the bar; its target's line; a mark, by the volume printed on it
 		if (!pouring || !bar_on || drag < 0 || !(bar_capacity() > 0.0)) {
 			return false;
@@ -638,9 +679,6 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 		const float left = bar_x + BAR_GAP;
 		if (what == "pourbar") {
 			return found(Rect{ left, bar_y - BAR_PX, BAR_W, BAR_PX });
-		}
-		if (what == "pourbar:panel") { // (its column, its numbers and its target's, on one panel)
-			return found(Rect{ left - 8, bar_y - BAR_PX - 10, 8 + BAR_W + BAR_LABELS + BAR_TEXT, BAR_PX + 20 });
 		}
 		if (what == "pourbar:target") {
 			return found(Rect{ left, bar_y_of(bar_ml) - 1, BAR_W, 2 });

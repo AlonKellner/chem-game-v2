@@ -925,7 +925,8 @@ struct Ui::Impl {
 	float bar_x = 0, bar_y = 0;
 	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
 	double bar_ml = 0.0, bar_still_s = 0.0;
-	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40, BAR_TEXT = 84;
+	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40;
+	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
 	static constexpr double STILL_S = 1.0;
 	// within this of its target what is in it is at it (mL): a segment begins only for more
 	static constexpr double BAR_NEAR_ML = 0.05;

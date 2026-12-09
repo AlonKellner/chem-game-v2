@@ -4928,8 +4928,11 @@ input to them, and a session script is a list of them.
       print": the ink, the numbered ones numbered, none past its last), each where the volume its print says stands
       on this piece (a printed P at P / f); and what the vessel holds in it, each layer to its own height in its own
       colour as the pass draws it (one colour where it is mixed), falling as it empties. Painted at the screen's
-      own scale, the room seen closer or not, on a panel of its own with its numbers and its target's (the user,
-      2026-12-09: the enamel's white is not read on the wall); a powder alone shows none.
+      own scale, the room seen closer or not; a powder alone shows none. Nothing is filled behind it: its outline
+      and its liquids' colours alone, its marks edged in black and all its writing white edged in black (the user,
+      2026-12-09), read on the wall and on the bench alike. Beyond its numbers it says, as its marks read them, its
+      target's volume, each boundary between its liquids and its surface, and what it holds to its brim ("max N mL"
+      at its top); one nearer than 14 px to another already said is left out, the target's first.
       The pointer's height on it, on the screen, is the **target: what is to be left**, from nothing to what the
       vessel holds now (the user, 2026-12-09), locked onto a mark (or the foot) within `SNAP_PX` (6) of it. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
       as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
