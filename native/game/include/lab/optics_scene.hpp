@@ -5,6 +5,7 @@
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_trace.hpp"
+#include "lab/surface.hpp"
 
 #include <array>
 #include <cstdint>
@@ -531,6 +532,12 @@ inline constexpr double ROOM_WHITE_CD_M2 = 100.0;
 const std::array<std::array<double, 401>, 3> &optics_screen_primaries();
 void optics_screen_drive(const uint8_t code[3], float weights[3]);
 
+// (Stage 165) A vessel's liquid as the scene draws its surface: its capillary length and its angles' cosines to a part
+// in a thousand (a liquid warming keeps its pixels' histories between steps, and what was made of its shape is asked
+// again to the bit). Stage 312: what else on the screen asks for its surface (where a stream lands) asks this, so the
+// two are the one question and the answer is made once.
+surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs);
+
 // Fills the scene from the state (bodies in painting order, a nearer layer's over a further one's; those
 // past MAX_BODIES are left out). The revision moves only if the scene did.
 void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &bodies);
@@ -559,6 +566,10 @@ double optics_through_corrected(const OpticsScene &scene, int x, int y, double n
 double optics_band(const OpticsScene &scene, int x, int y, double u0, double u1, double t);
 double optics_share_nm(const OpticsScene &scene, double u);
 double optics_cover(const OpticsScene &scene, int x, int y);
+// (Stage 265) the pixels of a part of the screen that are read by their own rays (the pass's beamed: what bends is
+// what a pixel meets first) and stand in none of the scene's rectangles: neither of a host's passes steps them (the
+// screen's leaves them to the rectangles', which runs over its rectangles alone), so they keep what they showed
+int optics_unbeamed(const OpticsScene &scene, int x, int y, int w, int h, int *first_x = nullptr, int *first_y = nullptr);
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) the weight a source's bubbles put on its mean extinction at a point,
 // by the pass's own source (bubble_weight: its arguments there); its mean over the lanes and the phase is one.
 // `section_cm`: the round section's radius the bubbles fill (each there by the chord at its own place); 0, a chord the

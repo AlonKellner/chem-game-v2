@@ -18,6 +18,11 @@ namespace {
 
 constexpr double PI = 3.14159265358979323846;
 
+// (Stage 312) How many answers each of this file's questions keeps on a thread: a bench's vessels, each asked of a
+// frame (its liquid, its sediment, at its turn) and of a step. Kept fewer, a bench of more vessels than that asked in
+// turn missed every one (ksp's composing spent a quarter of its time making again what it had made a frame before).
+constexpr size_t KEPT = 32;
+
 // the inside's radius at each height, sampled finely once for a vessel (a level cut reads it hundreds of times)
 struct Section {
 	double floor = 0.0, height = 0.0, step = 0.0;
@@ -224,8 +229,8 @@ const Footing &footing_of(const glass::Vessel &vessel, double turn, const surfac
 		double turn = 0.0, length = 0.0, wall_cos = 0.0, dry_cos = 0.0;
 		Footing footing;
 	};
-	// (the last few: a vessel held turned is asked at one turn a frame, its bands at the same)
-	thread_local std::array<Kept, 8> kept;
+	// (the last few: a vessel held turned is asked at one turn a frame, its bands at the same; Stage 312: KEPT)
+	thread_local std::array<Kept, KEPT> kept;
 	thread_local size_t next = 0;
 	for (const Kept &k : kept) {
 		if (k.vessel == &vessel && k.turn == turn && k.length == of.length && k.wall_cos == of.wall_cos && k.dry_cos == of.dry_cos) {
@@ -567,8 +572,8 @@ double below(const glass::Vessel &vessel, double turn, double level) {
 		const glass::Vessel *vessel = nullptr;
 		double turn = 0.0, level = 0.0, answer = 0.0;
 	};
-	// (the last few: a pour asks for the lip's and the surface's in turn, Stage 36)
-	thread_local std::array<Asked, 4> kept;
+	// (the last few: a pour asks for the lip's and the surface's in turn, Stage 36; Stage 312: KEPT)
+	thread_local std::array<Asked, KEPT> kept;
 	thread_local size_t next = 0;
 	for (const Asked &a : kept) {
 		if (a.vessel == &vessel && a.turn == turn && a.level == level) {
@@ -911,10 +916,10 @@ PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3
 		double lo = 0.0, hi = 0.0, lip_level = 0.0, lip_holds = 0.0, brim = 0.0;
 		double under[N + 1] = {}, slope[N + 1] = {}; // the volume under each level, and how fast it rises there (per level between two)
 	};
-	// (Stage 207: eight, so that a hand's search for its tilt, a few tilts a frame, leaves the step's own in place)
-	constexpr int KEPT = 8;
+	// (Stage 207: eight, so that a hand's search for its tilt, a few tilts a frame, leaves the step's own in place;
+	// Stage 312: KEPT, a bench's vessels)
 	thread_local Table tables[KEPT];
-	thread_local int next = 0;
+	thread_local size_t next = 0;
 	const Table *t = nullptr;
 	for (const Table &k : tables) {
 		if (k.vessel == &vessel && k.turn == turn && k.side == side) {
@@ -1048,7 +1053,9 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 // (What was asked last is kept, on each thread: a vessel held turned over another is asked at every step of the
 // lab's clock, 300 of them a frame at 600 times its speed, and each answer is a search of sixty volumes. While
 // nothing in the vessel changes the question is the same to the bit, and so is the answer. Stage 33: a pour by
-// hand at 600x ran at ten frames a second.)
+// hand at 600x ran at ten frames a second. Stage 312: the last KEPT, not the last one: the scene is composed a frame
+// at a time and asks it of every vessel on the bench in turn, so the last alone was never the one asked, and the
+// searches were 44 % of composing ksp's scene (TDD 312).)
 Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of) {
 	struct Asked {
 		const glass::Vessel *vessel = nullptr;
@@ -1057,19 +1064,25 @@ Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 		surface::Liquid of;
 		Lying answer;
 	};
-	thread_local Asked last;
-	if (last.vessel != &vessel || last.turn != turn || last.liquid != liquid_cm3 || last.solid != solid_cm3 || last.vortex != vortex || last.side != side ||
-			last.of.length != of.length || last.of.wall_cos != of.wall_cos || last.of.dry_cos != of.dry_cos) {
-		last.answer = lying_made(vessel, turn, liquid_cm3, solid_cm3, vortex, side, of);
-		last.of = of;
-		last.vessel = &vessel;
-		last.turn = turn;
-		last.liquid = liquid_cm3;
-		last.solid = solid_cm3;
-		last.vortex = vortex;
-		last.side = side;
+	thread_local std::array<Asked, KEPT> kept;
+	thread_local size_t next = 0;
+	for (const Asked &a : kept) {
+		if (a.vessel == &vessel && a.turn == turn && a.liquid == liquid_cm3 && a.solid == solid_cm3 && a.vortex == vortex && a.side == side && a.of.length == of.length &&
+				a.of.wall_cos == of.wall_cos && a.of.dry_cos == of.dry_cos && a.of.runs == of.runs) { // (Stage 312: and runs, which the answer reads)
+			return a.answer;
+		}
 	}
-	return last.answer;
+	Asked &a = kept[next];
+	next = (next + 1) % KEPT;
+	a.answer = lying_made(vessel, turn, liquid_cm3, solid_cm3, vortex, side, of);
+	a.of = of;
+	a.vessel = &vessel;
+	a.turn = turn;
+	a.liquid = liquid_cm3;
+	a.solid = solid_cm3;
+	a.vortex = vortex;
+	a.side = side;
+	return a.answer;
 }
 
 namespace {
@@ -1136,7 +1149,7 @@ Settled settled_made(const glass::Vessel &vessel, double turn, double solid_cm3,
 			double turn = 0.0;
 			std::array<double, PEAKS + 1> bulk{};
 		};
-		thread_local std::array<Table, 4> tables;
+		thread_local std::array<Table, KEPT> tables; // (Stage 312: KEPT)
 		thread_local size_t next = 0;
 		const Table *t = nullptr;
 		for (const Table &k : tables) {
@@ -1201,7 +1214,7 @@ Settled settled(const glass::Vessel &vessel, double turn, double solid_cm3, doub
 		double turn = 0.0, solid = 0.0;
 		Settled answer;
 	};
-	thread_local std::array<Asked, 4> kept;
+	thread_local std::array<Asked, KEPT> kept; // (Stage 312: KEPT)
 	thread_local size_t next = 0;
 	for (const Asked &a : kept) {
 		if (a.vessel == &vessel && a.turn == turn && a.solid == solid_cm3) {

@@ -210,6 +210,13 @@ repository.
   once; halved as before where they pass here, the search would pass `LAND_CULPRIT_MOST_S` (900), or more than
   entries failed. `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
   and its failure is the build's, never a move to approve.
+- (Stage 346) **A flake does not fail a train; a stuck entry does not hold one.** `GATE_RETRY=1` (CI's release
+  tree, the train's gates; never the sanitizers'): the failed entries (20 at most) run once more, and one that passes
+  then is a flake: the run passes, its pass is not cached, and the train says it against the stage that last changed
+  its test (`land/flaky.jsonl`, `make land-status`). `GATE_LIMITS=1` (CI's gates, the train's): each entry's own time
+  limit, `GATE_LIMIT_FACTOR` (10) times its planned seconds, `GATE_LIMIT_MIN_S` (300) to `GATE_LIMIT_MAX_S` (900),
+  written at the end of the tree's `CTestTestfile.cmake` (a TIMEOUT of its own kept). A train's plan takes its stages'
+  new entries' times from their branches' commit gates (`ci.py train-states`, `gate_cache.union_history`).
 - (Stage 318) **No branch stops the train, and a stopped train is said.** A branch whose CHANGELOG the lint refuses
   once its version is given leaves the train with "version" (its waiter says so); the pre-land gives its merge that
   version first, so it fails there. The conductor tries an error once more, and ends the train's waits ("stopped")
