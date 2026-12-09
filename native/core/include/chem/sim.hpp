@@ -64,6 +64,11 @@ inline constexpr double GUIDE_DISSOLVED_GAS = 0.01;
 // reading resolves (the room's water as dew on a cold wall or on ice, growing and freezing by turns) changes by `share`
 // of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on
 inline constexpr double GUIDE_TRACE = 0.01;
+// (Stage 342) the same for a gas: the part of a cell's gas under which a gas is held by that part, not by itself. A
+// trace no reading resolves (two parts per million of ethanol in a dish's air, brought in by its mouth from the room's
+// as the dish cools, gone out by it, a third of itself each step) changes by its share of this part a step; the room's
+// carbon dioxide (four hundred) and what a reaction makes keep their own
+inline constexpr double GUIDE_GAS_TRACE = 1.0e-4;
 // (Stage 178) the most of a step's conducted heat a cell's transforms are taken to hide of the next step's
 inline constexpr double MOST_HIDDEN_SHARE = 0.999;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
