@@ -14,7 +14,6 @@
   the inspector.
 - Records: none moved. The shares are measured again, since the textbook preset holds three knobs more.
 
-## Unreleased (2026-12-09, Stage 360; the knobs' areas)
 ## 0.374.2 (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
 
 - `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.

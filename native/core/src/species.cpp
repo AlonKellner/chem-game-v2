@@ -459,6 +459,8 @@ SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
 	SolutionDef &model = out.solution_;
 	if (parts.electrolyte) { // (S1) gamma 1: Debye and Hückel's term, Pitzer's pairs and the mixing of like ions, none
 		model.a_phi = 0.0;
+		model.a_phi_slope = model.a_phi_curve = 0.0; // (Stage 341's change of A_phi with temperature: none either)
+		model.a_phi_by_temperature.clear();
 		model.pairs.clear();
 		model.thetas.clear();
 		model.psis.clear();

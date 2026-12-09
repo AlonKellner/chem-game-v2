@@ -100,3 +100,21 @@ preset gains S1-S3, so each experiment's shares (measured over that preset's kno
 
 - Knob-aware invariants (FEATURE_KNOBS §9): L1 told that S2 is off, and a K0, are later.
 - A model knob in an area (a shadow lab for part of the bench) is later.
+
+## After Stage 341 landed (2026-12-09)
+
+Stage 341 put temperature into the activity model. That changed two things here, found when 362's train failed and main
+was merged in:
+
+- **S1 left a Debye-Hückel term.** 341's change of A_phi with temperature (`a_phi_slope`, `a_phi_curve`) is added to
+  `a_phi`, so zeroing `a_phi` alone left gamma off 1 away from 25 C. S1 now zeroes both, and A_phi's table.
+- **A switch moves a solution's temperature.** 341 put the excess enthalpy (the heat of dilution) in a cell's energy.
+  The ideal model has none, so the same energy is another temperature: 2 mol/kg of potassium chloride in 20 % ethanol
+  at 25 C reads 0.40 K colder under S1-S3. Switched back, it is as it was, to the bit
+  (`chem_tests.ideal_solution` holds both). §1's "the model may switch at any time without moving a temperature" no
+  longer holds. Stage 370's warning names each item whose temperature a model's switch moves; 370 lands with this
+  stage.
+- `lab_tests.shares.5`: freezing_point's subjects are nucleation and, with S1 in the textbook preset, the ideal
+  electrolyte. The test was written before 362 and held one subject.
+- The shares were measured with S1's residual A_phi slope, which is small, as it acts only away from 25 C. Stage 370
+  measures every experiment again on the corrected variant.

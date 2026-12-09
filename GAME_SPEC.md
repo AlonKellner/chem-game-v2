@@ -2350,12 +2350,13 @@ taken to second order about T0 = 298.15 K:
 **Ideal solutions** (Stage 362; `docs/TDD_362_MODEL_KNOBS.md`; the model knobs S1-S3, §13.19). A table's
 solution model with parts left out (`SpeciesTable::idealised`), every species, ion and number else as its own: the
 electrolyte's (S1: `a_phi` nought, no pairs, thetas or psis, no E-theta: gamma 1 and the solvent's activity
-`exp(-M_w Σm)`, Raoult's; a salt's affinity moves by `2 RT ln` of its molality's ratio), the liquids' (S2: no NRTL
+`exp(-M_w Σm)`, Raoult's; a salt's affinity moves by `2 RT ln` of its molality's ratio; and, since Stage 341, no
+change of A_phi with temperature: `a_phi_slope`, `a_phi_curve` nought), the liquids' (S2: no NRTL
 pair: each liquid at its mole fraction, every pair one liquid) and Born's (S3: `water_dielectric` nought: a salt in
-water-ethanol as in water at its molality). Each part's parameters are held at 25 C at every temperature, so neither
-has a heat of mixing the other lacks (Born's dielectric constant is water's at 20 C, held): the same amounts and
-energy are the same temperature in both, and a world may be read by either between steps
-(`chem_tests.ideal_solution`).
+water-ethanol as in water at its molality). A world may be read by either between steps, its amounts and its energy
+held (`chem_tests.ideal_solution`). Since Stage 341 the real model's excess has an enthalpy (the heat of dilution, in
+a cell's energy) and the ideal's has none, so a solution's held energy is another temperature in each: 2 mol/kg of
+potassium chloride in 20 % ethanol at 25 C reads 0.40 K colder ideal; back, it is as it was, to the bit.
 
 **Conductivity** (Stage 65; `docs/TDD_65_TITRATIONS.md`; `chem/thermo.hpp`, `conductivity`). A solution's, read from its
 ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of the liquid at its temperature.
@@ -7121,9 +7122,9 @@ lets no water out, a pump with no losses, glass that never bursts.
   model (`SpeciesTable::idealised`, §10 "Ideal solutions": every species and number else as the table's, made once a
   lab and kept by its copies), the world and the simulation taken to it between steps (`World::set_species`,
   `Simulation::retable`: every cell's kept state worked out again); on again, on the tables it was opened on. A
-  bench opened with one off is built and settled on its model. Each part's parameters are held at 25 C, so neither
-  model carries a heat of mixing the other lacks: a state's energy is one temperature in both, and a model may change
-  at any time. What a lab is opened on, saves name and its supplies are made on stays the tables given; the study aids
+  bench opened with one off is built and settled on its model. A model may change at any time; since Stage 341 the
+  real model's excess carries a heat of dilution the ideal's lacks, so a solution's held energy is another temperature
+  in each (Stage 370 warns of a switch that moves one). What a lab is opened on, saves name and its supplies are made on stays the tables given; the study aids
   answer by the model's (`Lab::model_tables`). The preset "ideal solution" holds the three, and "textbook ideal" holds
   them too.
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
