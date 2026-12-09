@@ -112,7 +112,13 @@ TEST_CASE("compose: the scene composed with every answer kept from the frames be
 			REQUIRE(afresh.size() == kept.size());
 			CHECK(afresh == kept);
 			++compared;
-			flames += ui->optics().images.size() > 4 ? 1 : 0; // (a flame's field lies in the images)
+			// (a flame burning: a burner's open valve, or a spirit burner's wick; Stage 345: no longer the images, which hold
+			// a graduated vessel's print too)
+			bool burning = false;
+			for (const lab::ItemView &v : ui->lab().view().items) {
+				burning = burning || (v.kind == "burner" && v.lamp.empty() && !v.oven && (v.valve > 0.0 || v.burning > 0.0));
+			}
+			flames += burning ? 1 : 0;
 		}
 		CHECK(compared == 30);
 		CHECK((flames > 0) == (id == "boiling_point"));

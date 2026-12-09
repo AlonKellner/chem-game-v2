@@ -277,6 +277,78 @@ vec4 none_under(vec4 v) {
 // of the sample it covers (its outlines blend by that), and what the sample looks through there.
 // A thing of the lab at the place p (Stage 22): how far inside its outline p is (pixels; negative outside),
 // and for glowing gas the path through it there (pixels).
+// (Stage 345, GAME_SPEC §12.3 A vessel's print) its block from more.x in the images (optics_scene.cpp): a head (how many
+// strokes, the way up its vessel's axis, the longest a stroke reaches along it), a second (half a stroke's width, where
+// its first begins along the axis, its buckets' length, how many), its buckets (each the first stroke that begins at or
+// past its start), then a vec4 a stroke (its ends) in order of where each begins. The first stroke that begins at or
+// past `from` along the axis: its bucket's, then on past those that begin before it
+const int PRINT_TRIED = 96;
+int print_first(vec4 more, float from) {
+	int start = int(more.x + 0.5);
+	vec4 head = image_vec(start);
+	vec4 more_head = image_vec(start + 1);
+	int count = int(head.x + 0.5);
+	int buckets = int(more_head.w + 0.5);
+	if (count == 0 || from <= more_head.y) {
+		return 0;
+	}
+	int i = min(int(floor((from - more_head.y) / more_head.z)), buckets - 1);
+	int k = int(image_vec(start + 2 + i / 4)[i - 4 * (i / 4)] + 0.5);
+	int strokes = start + 2 + buckets / 4;
+	for (int n = 0; n < PRINT_TRIED; n++) {
+		if (k >= count) {
+			break;
+		}
+		vec4 a = image_vec(strokes + k);
+		if (min(a.x * head.y + a.y * head.z, a.z * head.y + a.w * head.z) - more_head.x >= from) {
+			break;
+		}
+		k = k + 1;
+	}
+	return k;
+}
+
+// how far within its nearest stroke a place is (pixels; under nought, outside every one): of the strokes from `first`
+// on, those that begin before it and end past it along the axis (up to PRINT_TRIED)
+float print_from(vec4 more, int first, vec2 p) {
+	int start = int(more.x + 0.5);
+	vec4 head = image_vec(start);
+	vec4 more_head = image_vec(start + 1);
+	int count = int(head.x + 0.5);
+	int strokes = start + 2 + int(more_head.w + 0.5) / 4;
+	float half_width = more_head.x;
+	float along = p.x * head.y + p.y * head.z;
+	float best = -1.0e30;
+	for (int i = 0; i < PRINT_TRIED; i++) {
+		int k = first + i;
+		if (k >= count) {
+			break;
+		}
+		vec4 a = image_vec(strokes + k);
+		float at0 = a.x * head.y + a.y * head.z;
+		float at1 = a.z * head.y + a.w * head.z;
+		if (min(at0, at1) - half_width > along) {
+			break;
+		}
+		if (max(at0, at1) + half_width < along) {
+			continue;
+		}
+		float ux = a.z - a.x;
+		float uy = a.w - a.y;
+		float t = clamp(((p.x - a.x) * ux + (p.y - a.y) * uy) / max(ux * ux + uy * uy, 1.0e-12), 0.0, 1.0);
+		float ex = p.x - (a.x + t * ux);
+		float ey = p.y - (a.y + t * uy);
+		best = max(best, half_width - sqrt(ex * ex + ey * ey));
+	}
+	return best;
+}
+
+// how far within its nearest stroke one place is (a stroke that reaches a place begins within the longest below it)
+float print_at(vec4 more, vec2 p) {
+	vec4 head = image_vec(int(more.x + 0.5));
+	return print_from(more, print_first(more, p.x * head.y + p.y * head.z - head.w), p);
+}
+
 vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 	if (form.x > 5.5) {
 		// a grating (Stage 29): a thin plate, its rectangle; it absorbs nothing and sends each ray on in its orders
@@ -771,6 +843,32 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 		float covered = 0.0;
 		float glowing = 0.0;
 		float fine = max(across, up) * 0.25;
+		if (form.x < 4.5 && form.w < -0.5) {
+			// (Stage 345) a vessel's print: none of it a sample's width outside its strokes' box (each of the sample's places
+			// there is more than its share's ramp from every stroke); a ray's point read once
+			float margin = max(across, up);
+			if (p.x < rect.x - margin || p.x > rect.x + rect.z + margin || p.y < rect.y - margin || p.y > rect.y + rect.w + margin) {
+				return l;
+			}
+			if (margin < 0.01) {
+				l.cover = clamp(print_at(more, p) / fine + 0.5, 0.0, 1.0);
+				l.solid = l.cover;
+				return l;
+			}
+			// its 4 x 4 places, from one search for them all: the first stroke that can reach the lowest of them along the axis
+			vec4 head = image_vec(int(more.x + 0.5));
+			float spread = 0.375 * (abs(across * head.y) + abs(up * head.z));
+			int first = print_first(more, p.x * head.y + p.y * head.z - spread - head.w);
+			for (int j = 0; j < 4; j++) {
+				for (int k = 0; k < 4; k++) {
+					vec2 at_k = vec2(p.x + (float(k) - 1.5) * 0.25 * across, p.y + (float(j) - 1.5) * 0.25 * up);
+					covered = covered + clamp(print_from(more, first, at_k) / fine + 0.5, 0.0, 1.0);
+				}
+			}
+			l.cover = covered / 16.0;
+			l.solid = l.cover;
+			return l;
+		}
 		// (Stage 314) a flame's field: read at the phase where one is drawn; its flame (its first body) noted where its
 		// light is cached, forced to none where its second colour is read
 		bool field = more.y > 2.5 && form.x > 4.5;
@@ -869,6 +967,16 @@ float column_open(Layer l, Path q, int c) {
 	vec4 more = scene_vec(at + 2);
 	float fine = q.size * 0.25;
 	float covered = 0.0;
+	if (form.w < -0.5) {
+		// (Stage 345) a vessel's print, read as layer_at reads it (not by thing_at): one search for the column's places
+		vec4 head = image_vec(int(more.x + 0.5));
+		float x = q.x + (float(c) - 1.5) * fine;
+		int first = print_first(more, x * head.y + q.y * head.z - 1.5 * fine * abs(head.z) - head.w);
+		for (int j = 0; j < 4; j++) {
+			covered = covered + clamp(print_from(more, first, vec2(x, q.y + (float(j) - 1.5) * fine)) / fine + 0.5, 0.0, 1.0);
+		}
+		return 1.0 - 0.25 * covered;
+	}
 	for (int j = 0; j < 4; j++) {
 		vec2 seen = thing_at(form, rect, more, vec2(q.x + (float(c) - 1.5) * fine, q.y + (float(j) - 1.5) * fine));
 		covered = covered + clamp(seen.x / fine + 0.5, 0.0, 1.0);

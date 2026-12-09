@@ -41,7 +41,8 @@ waste and not just merge speed, both are important"), so the parts count alike a
 - a session's own time on bookkeeping (merging main by hand, records made again by hand): not logged as time;
 - a failed run on a branch or a `remote` run that failed for the tooling's sake, not the code's: it is counted as
   used (a failure is usually what a gate is for, and the logs do not tell the two apart);
-- main red after a land (its verification), and the sessions' waits for the user.
+- main red after a land (its verification; counted since Stage 368, `docs/TDD_368_MAIN_RED.md`), and the sessions'
+  waits for the user.
 
 **Its records:** `make kpi` appends each measure to `~/Library/Caches/chem-game-v2/kpi/history.jsonl` (the KPI, its
 three parts, DELAY's parts in hours). A stage that claims to cut waste measures it before and after.
@@ -123,3 +124,4 @@ by this measure's rule, and a cut there is a choice of what to check, for the us
 
 - The KPI is measured, not yet held: no gate fails on it. Each stage that claims to cut waste brings its before and
   after.
+- Main red was left out: Stage 368 (`docs/TDD_368_MAIN_RED.md`) adds it, RED, as the KPI's fourth part.

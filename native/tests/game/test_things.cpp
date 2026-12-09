@@ -2,6 +2,8 @@
 // are bodies of the optical pass, a slab, a bar or a cone of glowing gas, each made of what it reflects and
 // what it emits; seen straight and through what is held, against the truth's own rays.
 #include "lab/colour.hpp"
+#include "lab/glassware.hpp"
+#include "lab/optics_print.hpp"
 #include "lab/optics_scene.hpp"
 
 #include "chem/optics.hpp"
@@ -143,6 +145,84 @@ TEST_CASE("things: a bar is every place within half its width of its line, at an
 	const double worst = worst_of(scene, 206, 156, 336, 226, 1, compared);
 	CHECK(compared > 300 / sparse());
 	MESSAGE(compared << " pixels of a bar against 64 rays each: worst " << worst);
+}
+
+// (Stage 345) a 250 mL beaker's print at `px_cm` pixels a centimetre, its foot's middle at (x, y), turned by `turn`
+// (clockwise as seen) about it, as the screen composes it (ui_compose.cpp)
+lab::OpticsPrint beaker_print(float x, float y, double px_cm, double turn) {
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
+	REQUIRE(g != nullptr);
+	lab::OpticsPrint print;
+	const double c = std::cos(turn), sn = std::sin(turn);
+	for (const lab::print::Stroke &st : lab::print::strokes(*g, 1.0)) {
+		const auto seen = [&](double sx, double sy, float &ox, float &oy) {
+			const double ux = sx * px_cm, uy = -sy * px_cm;
+			ox = x + static_cast<float>(ux * c - uy * sn);
+			oy = y + static_cast<float>(ux * sn + uy * c);
+		};
+		std::array<float, 5> at{};
+		seen(st.x0, st.y0, at[0], at[1]);
+		seen(st.x1, st.y1, at[2], at[3]);
+		at[4] = static_cast<float>(st.half * px_cm);
+		print.strokes.push_back(at);
+	}
+	print.up_x = static_cast<float>(sn);
+	print.up_y = static_cast<float>(-c);
+	return print;
+}
+
+OpticsBody print_body(const lab::OpticsPrint &print, const char *ink) {
+	OpticsBody b;
+	b.shape = OpticsBody::Print;
+	b.print = &print;
+	b.surface = ink;
+	float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
+	for (const std::array<float, 5> &st : print.strokes) {
+		lo_x = std::min({ lo_x, st[0] - st[4], st[2] - st[4] });
+		lo_y = std::min({ lo_y, st[1] - st[4], st[3] - st[4] });
+		hi_x = std::max({ hi_x, st[0] + st[4], st[2] + st[4] });
+		hi_y = std::max({ hi_y, st[1] + st[4], st[3] + st[4] });
+	}
+	b.x = lo_x;
+	b.y = lo_y;
+	b.w = hi_x - lo_x;
+	b.h = hi_y - lo_y;
+	return b;
+}
+
+TEST_CASE("things: a vessel's print is every place within half a stroke's width of one of its strokes, upright or turned, of its ink: its lines and numbers against the truth's rays (Stage 345)") {
+	for (const double turn : { 0.0, 0.7 }) {
+		CAPTURE(turn);
+		const lab::OpticsPrint print = beaker_print(300.0f, 700.0f, 40.0, turn);
+		const OpticsScene scene = scene_of({ print_body(print, "enamel_amber") });
+		// every stroke is there: the middle of each, of the ink (a stroke 0.6 mm wide, 2.4 px: its middle wholly ink)
+		int strokes = 0, inked = 0;
+		for (const std::array<float, 5> &st : print.strokes) {
+			const int x = static_cast<int>(std::floor(0.5f * (st[0] + st[2]))), y = static_cast<int>(std::floor(0.5f * (st[1] + st[3])));
+			++strokes;
+			inked += lab::optics_cover(scene, x, y) > 0.0 ? 1 : 0;
+		}
+		CHECK(inked == strokes);
+		// a line's middle is the ink lit by the room; between two lines, nothing
+		const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
+		const auto place = [&](double cm_x, double cm_y, int &x, int &y) {
+			const double ux = cm_x * 40.0, uy = -cm_y * 40.0;
+			x = static_cast<int>(std::floor(300.0 + ux * std::cos(turn) - uy * std::sin(turn)));
+			y = static_cast<int>(std::floor(700.0 + ux * std::sin(turn) + uy * std::cos(turn)));
+		};
+		int x = 0, y = 0;
+		const lab::glass::Vessel::Mark &m = g->marks[3]; // (100 mL, numbered)
+		place(0.0, m.y, x, y);
+		for (const double nm : { 450.0, 550.0, 650.0 }) {
+			CHECK(lab::optics_through(scene, x, y, nm) == doctest::Approx(surface_at("enamel_amber", nm)).epsilon(0.05));
+		}
+		place(0.0, 0.5 * (g->marks[3].y + g->marks[4].y), x, y);
+		CHECK(lab::optics_cover(scene, x, y) == 0.0);
+		int compared = 0;
+		const double worst = worst_of(scene, 220, 380, 380, 700, 2, compared);
+		CHECK(compared > 100 / sparse());
+		MESSAGE(strokes << " strokes; " << compared << " pixels of a print against 64 rays each: worst " << worst);
+	}
 }
 
 TEST_CASE("things: a lamp's face glows: the room's light off its glass and its own light (Stage 22)") {

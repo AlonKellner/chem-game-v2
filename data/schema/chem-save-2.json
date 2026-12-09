@@ -1330,6 +1330,10 @@
           "type": "integer",
           "minimum": -1.0
         },
+        "vapour": {
+          "type": "integer",
+          "minimum": -1.0
+        },
         "x_cm": {
           "type": "string"
         },

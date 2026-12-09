@@ -44,6 +44,8 @@ auto Ui::Impl::swap_face() -> void {
 	swap(flame_spikes, f.flame_spikes);
 	swap(cameras, f.cameras);
 	swap(relays_at_view, f.relays_at_view);
+	swap(prints, f.prints); // (Stage 345: a face's bodies point into its own)
+	swap(prints_at_view, f.prints_at_view);
 	swap(reading, f.reading);
 	swap(reading_ms, f.reading_ms);
 	swap(room_was, f.room_was);
