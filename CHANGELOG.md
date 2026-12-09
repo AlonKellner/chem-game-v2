@@ -12,7 +12,7 @@
     ours is kept and marked, and the train writes them on the merged source and commits them (`make budgets` in a
     worktree; the gate says so while the mark stands). Before, three branches were left out of a train for them.
 
-## Unreleased (2026-12-09, Stage 355; a branch that moves while its train runs no longer stops the land)
+## 0.355.0 (2026-12-09, Stage 355; a branch that moves while its train runs no longer stops the land)
 
 - `docs/TDD_355_MOVED_MID_TRAIN.md`. Tooling alone: every digest, record and session as it was.
   - **Main lands with every branch still where the train took it.** A branch pushed or queued again while its train
@@ -21,6 +21,30 @@
   - What the train took of a moved branch is in main. Queued again, its newer tip stays queued for the next train
     (before, the land took it out of the queue by name); only pushed, it is "landed", with a note that its newer
     commits were not.
+
+## 0.354.0 (2026-12-09, Stage 354; the flame fields solved once, not at every build)
+
+- `docs/TDD_354_GENERATED_ONCE.md`. Tooling alone: every digest, record and session as it was.
+  - **A build takes the flame fields from a cache** keyed by `chem_flamegen`'s objects (its sources, the headers
+    they include, `data/flame.json`, the flags, the compiler), kept in the compiler cache's directory. The solve was
+    10 to 13 minutes of every CI build and of every Godot job (some 20 runner-minutes a run, a third of a train's
+    time), and 4 minutes of a new worktree's build here. Changed flame data or solver code misses the cache and is
+    solved again.
+  - CI's weekly run without the result cache solves them again and stops where the cache's differ (`CHEM_GEN_CACHE=check`).
+
+## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
+
+- **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance
+  1.2e-9), left alone at the screen's pace, in the user's game. A move of nickel ions down its boundary between two
+  layers carried one quantum of bicarbonate, so the charge left to carry was odd. Sulfate, the anion both layers held
+  the most of, does not divide an odd charge, so all of it went to hydrogen sulfate, a trace, which then moved far past
+  its own gradient. Now the most-held ion carries what its charge divides, and the quantum or two left goes to the
+  next (GAME_SPEC §9, A column's diffusion; `docs/TDD_351_ODD_CHARGE.md`).
+- A test plays the layers bench at the screen's pace, its steps the guide's and at most 1/60 s, every invariant
+  checked, to past step 7068 (`test_column_lab.cpp`).
+- Records: none moved. Stage 208's stream test (`lab_tests.ui.29`) leaves out the frame before a layered pour's
+  colour change lands: there it now moves 1.6 cm past its fall, the layered stream's fragility (the user's choice;
+  Stage 353 to follow).
 
 ## 0.349.2 (2026-12-09, Stage 348; what a train costs on CI, said with every train)
 

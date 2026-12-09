@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.349.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.355.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1906,7 +1906,9 @@ and its own particle: H⁺, OH⁻, Cu²⁺, SO₄²⁻, HSO₄⁻, Na⁺, Ni²�
 - **A column's diffusion** between layers is Nernst and Planck's at no current: each ion by its own
   coefficient and the field that carries no charge, so a fast ion drags its slow counter-ion and a salt crosses
   at Nernst and Hartley's coefficient. An ion with a share of the layer's conductance under a thousandth (a
-  trace: H⁺ and OH⁻ in a salt) is held to its own bound.
+  trace: H⁺ and OH⁻ in a salt) is held to its own bound. What its whole quanta leave charged is carried by the
+  ion of the other sign both layers hold the most of, as much as its charge divides, and the quantum or two left by
+  the next (Stage 351: an odd charge once went whole to a trace, hydrogen sulfate, past its own gradient: T2).
 - **Transport to a grain** carries an ion with the reaction's other ions on its side, at Nernst and Hartley's
   coefficient (Σν / Σ(ν/D)).
 - **A reaction as a student writes it** (`"written"`): in formula units, CuO(s) + H₂SO₄(aq) → CuSO₄(aq) + H₂O(l),
