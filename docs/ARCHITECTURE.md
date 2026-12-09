@@ -683,6 +683,7 @@ paragraph: a line break inside one reads as a space.
   `RETRY_MOST`; results' `flaky`) and limits (`LIMITS_ON`, `limit_of`, `write_limits`, `LIMIT_MARK`), `union_history`;
   `tools/ci/gate_env.sh`'s `GATE_LIMITS`, `GATE_RETRY`; `tools/ci.py`'s `train_states` times (`stage.yml`'s states)
   and `run_failures`' `flaky`; `tools/train.py`'s `flaky_path`, `test_source`, `owner_of`, `flakes_of`, `note_flakes`.
+- (Stage 357, `docs/TDD_357_CONFLICTS_AT_QUEUE.md`) `tools/land.py`'s `merged_probe` (a merge by merge-tree and commit-tree, no worktree, the drivers' goldens marked in a scratch file), `queue_conflicts` (with main, then each queued branch merged as the train merges it), `conflicts_said`; `land` checks before it queues (`LAND_CONFLICTS`), `check` prints the queued branches' conflicts.
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".

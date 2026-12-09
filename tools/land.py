@@ -194,7 +194,21 @@ def check(args):
           + (f"; goldens to re-record on the merged build: {', '.join(goldens)}" if goldens else ""))
     for h in hints:
         print(f"   {h}")
-    return 1 if conflicted else 0
+    # (Stage 357) and with the branches queued (each as the train would merge it: onto main and those before it)
+    found = []
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import train
+        b = out("rev-parse", "--abbrev-ref", "HEAD")
+        with train.Queue() as q:
+            ahead = [it for it in q.items if it["branch"] != b]
+        if ahead:
+            _, found = queue_conflicts(out("rev-parse", "HEAD"), out("rev-parse", MAIN), ahead)
+            print(f"land check: with the {len(ahead)} branches queued: "
+                  + ("; ".join(f"{o} in {', '.join(f[:6])}" for o, f in found) if found else "no conflict"))
+    except (ImportError, OSError, SystemExit) as e:
+        print(f"land check: the queue not read ({e})")
+    return 1 if conflicted or found else 0
 
 
 PRE_ROUNDS = int(os.environ.get("LAND_PRE_ROUNDS", "3"))
@@ -224,6 +238,58 @@ def merge_conflicts(tip, onto, cwd=ROOT):
         return []
     lines = r.stdout.split("\n")[1:]
     return [l for l in lines if l.strip()] or ["(the merge failed)"]
+
+
+def merged_probe(base, other, cwd=ROOT, env=None):
+    """(Stage 357) BASE and OTHER merged without a worktree, by the repository's drivers: (the merge's commit, []) where
+    it is clean (a commit no ref names: a probe), else (None, the files in conflict)."""
+    r = git(*attrs(cwd), "merge-tree", "--write-tree", "--name-only", "--no-messages", base, other, cwd=cwd,
+            check=False, env=env)
+    if r.returncode != 0:
+        lines = r.stdout.split("\n")[1:]
+        return None, [l for l in lines if l.strip()] or ["(the merge failed)"]
+    tree = r.stdout.split("\n")[0].strip()
+    c = git("commit-tree", tree, "-p", base, "-p", other, "-m", "a probe of the train's merge (Stage 357)", cwd=cwd,
+            check=False)
+    return (c.stdout.strip() or None), []
+
+
+def queue_conflicts(tip, main_tip, ahead, cwd=ROOT):
+    """(Stage 357) What the train would meet when it merges TIP: the files in conflict with main, and with each branch
+    queued AHEAD of it ([{branch, tip}] in the queue's order), merged as the train merges them (each onto main and
+    the ones before it; one that conflicts with those is left out, as the train leaves it out). Returns (main's files,
+    [(branch, its files)]): the files new to the merge with that branch. A merge's goldens are marked in a scratch
+    file, never the worktree's (CHEM_GOLDEN_MARK)."""
+    mark = os.path.join(cache_dir(), f"queue_marks.{os.getpid()}")
+    env = dict(os.environ, CHEM_GOLDEN_MARK=mark)
+    try:
+        _, with_main = merged_probe(main_tip, tip, cwd, env)
+        base, before, found = main_tip, set(with_main), []
+        for e in ahead:
+            c, _ = merged_probe(base, e["tip"], cwd, env)
+            if not c:
+                continue  # (the train leaves it out: it is not what this branch merges onto)
+            _, files = merged_probe(c, tip, cwd, env)
+            new = [f for f in files if f not in before]
+            if new:
+                found.append((e["branch"], new))
+            base, before = c, before | set(files)
+        return with_main, found
+    finally:
+        if os.path.exists(mark):
+            os.unlink(mark)
+
+
+def conflicts_said(b, with_main, found):
+    """(Stage 357) The lines make land prints for a branch that would conflict: what, with whom, what to do."""
+    lines = []
+    if with_main:
+        lines.append(f"land: {b} conflicts with main in {', '.join(with_main[:8])}: merge main, then make land again")
+    for other, files in found:
+        lines.append(f"land: {b} conflicts with {other}, queued ahead of it, in {', '.join(files[:8])}: the train would "
+                     f"leave {b} out once {other} lands. Wait for it to land, merge main, then make land again "
+                     "(the sign-off stands)")
+    return lines
 
 
 def moved_on(b):
@@ -830,6 +896,16 @@ def land(args):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
         tip = out("rev-parse", "HEAD")
+        # (Stage 357) a conflict the train would meet, said now, not a train later: with main, or with a branch queued
+        # ahead (LAND_CONFLICTS=0: queued all the same)
+        if os.environ.get("LAND_CONFLICTS", "1") != "0":
+            with train.Queue() as q:
+                ahead = [it for it in q.items if it["branch"] != b]
+            with_main, found = queue_conflicts(tip, out("rev-parse", MAIN), ahead)
+            if with_main or found:
+                for line in conflicts_said(b, with_main, found):
+                    print(line)
+                return 1
         if git("remote", check=False).stdout.strip():
             git("push", "-q", "origin", b, check=False)
         since = int(time.time())
@@ -1120,6 +1196,38 @@ def self_test(args):
         assert merge_conflicts("x", "m", cwd=d) == []
         open(os.path.join(d, "a"), "w").write("3\n"); g("commit", "-qam", "clash")
         assert merge_conflicts("x", "m", cwd=d) == ["a"], merge_conflicts("x", "m", cwd=d)
+        # (Stage 357) at make land: the conflicts the train would meet, with main and with the branches queued ahead
+        saved_env = {k: os.environ.get(k) for k in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL")}
+        os.environ.update({k: env[k] for k in saved_env})
+        try:
+            base = g("rev-parse", "m")
+            def branch_from(name, f, text):
+                g("checkout", "-qb", name, base)
+                open(os.path.join(d, f), "w").write(text)
+                g("add", f); g("commit", "-qm", name)
+                return g("rev-parse", "HEAD")
+            q1 = branch_from("q1", "c", "q1\n")      # queued first: clean
+            q2 = branch_from("q2", "c", "q2\n")      # queued second: conflicts with q1 (the train leaves it out)
+            q3 = branch_from("q3", "e", "q3\n")      # queued third: clean
+            mine = branch_from("mine", "e", "mine\n")  # conflicts with q3 alone, not with q2 (left out) or main
+            ahead = [{"branch": "q1", "tip": q1}, {"branch": "q2", "tip": q2}, {"branch": "q3", "tip": q3}]
+            assert queue_conflicts(mine, base, ahead, cwd=d) == ([], [("q3", ["e"])]), queue_conflicts(mine, base, ahead, cwd=d)
+            assert queue_conflicts(mine, base, [], cwd=d) == ([], [])
+            other = branch_from("other", "c", "other\n")  # conflicts with q1, the first queued; q2 is left out, so not with it
+            assert queue_conflicts(other, base, ahead, cwd=d) == ([], [("q1", ["c"])]), queue_conflicts(other, base, ahead, cwd=d)
+            # with main: said as main's, not again as a queued branch's
+            g("checkout", "-q", "m")
+            open(os.path.join(d, "e"), "w").write("main\n"); g("add", "e"); g("commit", "-qm", "main e")
+            assert queue_conflicts(mine, g("rev-parse", "m"), ahead, cwd=d) == (["e"], []), queue_conflicts(mine, g("rev-parse", "m"), ahead, cwd=d)
+            lines = conflicts_said("mine", ["e"], [("q3", ["e"])])
+            assert "merge main" in lines[0] and "q3" in lines[1] and "sign-off stands" in lines[1], lines
+            g("reset", "-q", "--hard", base)
+        finally:
+            for k, v in saved_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
         # (Stage 292) a landed branch's worktree brought along with it; one whose changes are in the way kept, and
         # the branch with it; a branch no worktree has moved by its ref; a pre-land's tree removed once landed
         def landed_on(b, f):  # a commit past B's tip, as the train makes it (main merged, the version)
