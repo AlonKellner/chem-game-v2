@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 336; a Bunsen as strong as a real one)
+## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
 
 - `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a
   laboratory burner's gas: 105 L/h of methane through a 13 mm bore, the datasheets' rating (95 to 110 L/h, 1.2 to
