@@ -155,9 +155,20 @@ auto Ui::Impl::read_colour(int index) -> void {
 		colour_reader.same = 0;
 		colour_reader.settled = false;
 	}
+	// (Stage 312) Settled, and nothing it looks through changed since (aim restarts it where anything does): its name is
+	// read, and no ray more is sent until something changes. Read on, each frame's sweep and its millisecond were a
+	// tenth of composing ksp's scene, and a third once the rest was kept (TDD 312).
+	if (colour_reader.settled) {
+		return;
+	}
+	// (Stage 312) Its millisecond, and at least COLOUR_RAYS_FRAME rays, where it read every nanometre first at every
+	// frame whatever the time: nothing of it is drawn at a frame (a probe's spectrum is: read_probes sweeps for it), its
+	// name is the one it read last until a whole sweep reads again, and what it looks through changes the reading scene
+	// up to ten times a second (READING_EVERY_MS), each a sweep it never finished settling before the next (dumas' flask
+	// heating: 4.5 ms a frame).
 	const double until = clock_ms() + COLOUR_BUDGET_MS;
-	int read = colour_reader.probe.read(reading, SPECTRUM_NM);
-	read += colour_reader.probe.read(reading, COLOUR_RAYS_MOST - SPECTRUM_NM, [&] { return clock_ms() < until; });
+	int read = colour_reader.probe.read(reading, COLOUR_RAYS_FRAME);
+	read += colour_reader.probe.read(reading, COLOUR_RAYS_MOST - COLOUR_RAYS_FRAME, [&] { return clock_ms() < until; });
 	if (read == 0 || colour_reader.probe.read_count() < SPECTRUM_NM) {
 		return;
 	}

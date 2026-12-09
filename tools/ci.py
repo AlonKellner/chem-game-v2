@@ -462,27 +462,31 @@ def self_test():
                "branch=land/train&": {"workflow_runs": [{"id": 90, "created_at": "2026-12-08T10:00:00Z"},
                                                         {"id": 91, "created_at": "2026-12-08T08:00:00Z"}]},
                # (Stage 309) a stacked train's run, between the two
-               "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]}}
+               "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]},
+               # (Stage 346) each stage's own commit gate: a cancelled one passed over, the newest finished taken
+               "branch=stage-7&": {"workflow_runs": [{"id": 78, "conclusion": "cancelled"}, {"id": 77, "conclusion": "failure"}]},
+               "branch=stage-8&": {"workflow_runs": []}}
 
         def lookup(path):
             return next(v for k, v in api.items() if k in path)
 
         def fetch(run, name, out):
-            assert name == "gate-state-release-full"
+            assert name == ("gate-state-release-commit" if run == 77 else "gate-state-release-full"), (run, name)
             os.makedirs(out)
             open(os.path.join(out, "gate_cache.json"), "w").write("{}")
-        joined = []
+        joined, timed = [], []
         with contextlib.redirect_stdout(io.StringIO()):
-            got = train_states("t", "release", d, lookup, fetch, joined.append)
+            got = train_states("t", "release", d, lookup, fetch, joined.append, timed=timed.append)
         assert got == ([7, 8], [(7, 70), ("train", 90), ("train", 95)]), got
         assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, 90, 95)]], joined
+        assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
-                               joined.append)
+                               joined.append, timed=lambda files: None)
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
@@ -574,7 +578,7 @@ RECENT_TRAINS = 2  # (Stage 298) the newest passed trains whose states a land's 
 TRAIN_REFS = ("land/train", "land/train2")  # (Stage 309) a train, and one stacked on it
 
 
-def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS):
+def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None):
     """(Stage 285) The train's pre-lands' gate states joined to this run's: (stages, [(stage, run)]). LOOKUP(path) the
     API's JSON, FETCH(run, name, dir) an artifact downloaded, JOIN(files) the union (tests give their own).
     (Stage 298) Every land's gate (a pre-land's too) also starts from the RECENT newest passed trains' states, found
@@ -589,6 +593,12 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
         import gate_cache
         return gate_cache.union(files)
     join = join or join_default
+
+    def timed_default(files):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import gate_cache
+        return gate_cache.union_history(files)
+    timed = timed or timed_default
     commits = lookup(f"repos/{r}/compare/main...{sha}").get("commits", [])
     stages = train_stages([c.get("commit", {}).get("message", "") for c in commits])
     found, files = [], []
@@ -608,6 +618,28 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
         if os.path.exists(path):
             found.append((n, run))
             files.append(path)
+    # (Stage 346) each stage's own newest commit gate (stage.yml on stage-N): its entries' times alone (a commit pass
+    # is not a full gate's), so a new entry is planned by what it took there, not its binary's median
+    times = []
+    for n in stages:
+        try:
+            runs = lookup(f"repos/{r}/actions/workflows/stage.yml/runs?branch=stage-{n}&status=completed&per_page=3")
+        except Offline as e:
+            print(f"ci: train-states: Stage {n}: its commit gates not read ({e})", flush=True)
+            continue
+        for w in (runs.get("workflow_runs") or [])[:3]:
+            if w.get("conclusion") not in ("success", "failure") or not w.get("id"):
+                continue
+            d = os.path.join(outdir, f"times-{w['id']}")
+            try:
+                fetch(w["id"], f"gate-state-{tree}-commit", d)
+            except Offline:
+                continue
+            if os.path.exists(os.path.join(d, "gate_cache.json")):
+                times.append(os.path.join(d, "gate_cache.json"))
+                break
+    if times:
+        timed(times)
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
     runs = []
     for ref in TRAIN_REFS:
@@ -756,7 +788,8 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     if len(results) < shards:
         why.append(f"{shards - len(results)} of {shards} shards left no results")
     entries, ran = results_failed(results)
-    out = {"entries": entries, "ran": ran, "only_tests": not why, "why": why, "sha": info.get("head_sha", ""),
+    flaky = sorted({n for r_ in results for n in r_.get("flaky", [])})  # (Stage 346) passed when run once more
+    out = {"entries": entries, "ran": ran, "flaky": flaky, "only_tests": not why, "why": why, "sha": info.get("head_sha", ""),
            "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion")}
     if cache and info.get("status") == "completed":
         os.makedirs(failures_dir(), exist_ok=True)
