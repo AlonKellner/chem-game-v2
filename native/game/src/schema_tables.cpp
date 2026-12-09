@@ -106,6 +106,17 @@ const Object &knob_settings() {
 	return o;
 }
 
+// (Stage 360, GAME_SPEC §13.19) an area of a bench: a rectangle of its squares, its knobs over the bench's
+const Object &area() {
+	static const Object o{ .name = "an area",
+		.keys = {
+			K("at", ARRAY).req().el(INTEGER).len(2).d("its top-left square [column, row]"),
+			K("size", ARRAY).req().el(INTEGER).len(2).d("its squares [columns, rows], at least one each way"),
+			K("knobs", OBJECT).of_(knob_settings()).d("its knobs, over the bench's for what stands in it (an item's own over them)"),
+		} };
+	return o;
+}
+
 // (Stage 300, GAME_SPEC §13.20) how a pair's ideal lab is made: a preset's knobs off, and knobs of its own
 const Object &shadow_made() {
 	static const Object o{ .name = "shadow",
@@ -294,6 +305,7 @@ const Object &bench() {
 			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
 			K("limits", OBJECT).of_(limits()).d("(Stage 214) what it keeps from view while it is open"),
 			K("knobs", OBJECT).of_(knob_settings()).d("(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit"),
+			K("areas", ARRAY).el(OBJECT).of_(area()).d("(Stage 360, §13.19) its areas: knobs over the bench's for what stands in each; the later over one it overlaps"),
 			K("shadow", OBJECT).of_(shadow_made()).d("(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run"),
 		},
 		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
@@ -612,6 +624,7 @@ const Object &command() {
 			K("id", STRING).req().d("(Stage 269, §13.19) the knob (data/knobs.json's id)"),
 			K("on", BOOL).req().d("on, or off: its ideal limit"),
 			K("item", STRING).d("an item's own; none: the bench's"),
+			K("area", INTEGER).d("(Stage 360) an area's own (its place in the bench's areas, from 0)"),
 			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
 		} };
 	static const Object preset{ .name = "preset",
@@ -619,6 +632,19 @@ const Object &command() {
 			K("id", STRING).req().d("(Stage 271, §13.19) the preset (data/knobs.json's presets' id)"),
 			K("on", BOOL).req().d("its knobs on again, or off"),
 			K("item", STRING).d("an item's own; none: the bench's"),
+			K("area", INTEGER).d("(Stage 360) an area's own (its place in the bench's areas, from 0)"),
+			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
+		} };
+	static const Object area_made{ .name = "area",
+		.keys = {
+			K("at", ARRAY).req().el(INTEGER).len(2).d("(Stage 360, §13.19) its top-left square [column, row]"),
+			K("size", ARRAY).req().el(INTEGER).len(2).d("its squares [columns, rows]"),
+			K("knobs", OBJECT).of_(knob_settings()).d("its knobs, over the bench's"),
+			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
+		} };
+	static const Object unarea{ .name = "unarea",
+		.keys = {
+			K("area", INTEGER).req().d("(Stage 360, §13.19) the area taken away (its place in the bench's areas, from 0)"),
 			K("lab", STRING).words({ "real", "ideal" }).d("(Stage 300, §13.20) a pair's lab it is given to alone (none: both)"),
 		} };
 	static const Object shadow{ .name = "shadow",
@@ -732,6 +758,8 @@ const Object &command() {
 			{ "rules", &rules },
 			{ "knob", &knob },
 			{ "preset", &preset },
+			{ "area", &area_made }, // (Stage 360)
+			{ "unarea", &unarea },
 			{ "shadow", &shadow },
 			{ "record", &record },
 			{ "log", &log },
