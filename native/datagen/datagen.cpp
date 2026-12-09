@@ -645,6 +645,32 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			solution.pairs.push_back(chem::PairDef{ ion_of("cation"), ion_of("anion"), p.at("beta0").get<double>(), p.at("beta1").get<double>(),
 					p.value("beta2", 0.0), p.at("c_phi").get<double>(), p.at("alpha1").get<double>(), p.value("alpha2", 12.0) });
 		}
+		// (Stage 321, GAME_SPEC §10, Mixed electrolytes) Pitzer's mixing terms: theta and psi by their ions' names
+		if (solutions_json.contains("mixing")) {
+			const json &mixing = solutions_json.at("mixing");
+			const auto named = [&](const json &entry, size_t k) {
+				const std::string name = entry.at("ions").at(k).get<std::string>();
+				for (size_t i = 0; i < ions.size(); ++i) {
+					if (ions[i].name == name) {
+						return static_cast<int32_t>(i);
+					}
+				}
+				fail(solutions_file, "a mixing term names ion " + name + ", which no species is made of");
+			};
+			for (const json &t : mixing.at("theta")) {
+				if (t.at("ions").size() != 2) {
+					fail(solutions_file, "a theta names two ions");
+				}
+				solution.thetas.push_back(chem::ThetaDef{ named(t, 0), named(t, 1), t.at("theta").get<double>() });
+			}
+			for (const json &p : mixing.at("psi")) {
+				if (p.at("ions").size() != 3) {
+					fail(solutions_file, "a psi names three ions");
+				}
+				solution.psis.push_back(chem::PsiDef{ named(p, 0), named(p, 1), named(p, 2), p.at("psi").get<double>() });
+			}
+			solution.unsymmetrical = mixing.value("unsymmetrical", true);
+		}
 	}
 	const std::optional<chem::SpeciesTable> table = chem::SpeciesTable::make(element_defs, species_defs, &why, solution);
 	if (!table) {
@@ -1053,7 +1079,27 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			solution.b, solution.ionisation_h, solution.ionisation_g, solution.ionisation_cp);
 	char ion_size[160];
 	std::snprintf(ion_size, sizeof ion_size, "constexpr double ION_SIZE = %.17g, WATER_DIELECTRIC = %.17g;\n", solution.ion_size, solution.water_dielectric);
-	cpp << "};\n" << model << density_text << compressibility_text << ion_size << "constexpr size_t ION_COUNT = " << ions.size() << ", PAIR_COUNT = " << solution.pairs.size() << ", VISCOSITY_COUNT = " << solution.viscosity.size() << ", SOLVENT_COUNT = " << solution.solvent.size()
+	cpp << "};\n\nconstexpr ThetaDef THETAS[] = {\n"; // (Stage 321)
+	for (const chem::ThetaDef &t : solution.thetas) {
+		char row[120];
+		std::snprintf(row, sizeof row, "\t{ %d, %d, %.17g },\n", t.a, t.b, t.theta);
+		cpp << row;
+	}
+	if (solution.thetas.empty()) {
+		cpp << "\t{},\n";
+	}
+	cpp << "};\n\nconstexpr PsiDef PSIS[] = {\n";
+	for (const chem::PsiDef &p : solution.psis) {
+		char row[120];
+		std::snprintf(row, sizeof row, "\t{ %d, %d, %d, %.17g },\n", p.a, p.b, p.c, p.psi);
+		cpp << row;
+	}
+	if (solution.psis.empty()) {
+		cpp << "\t{},\n";
+	}
+	cpp << "};\nconstexpr size_t THETA_COUNT = " << solution.thetas.size() << ", PSI_COUNT = " << solution.psis.size() << ";\nconstexpr bool UNSYMMETRICAL = "
+		<< (solution.unsymmetrical ? "true" : "false") << ";\n";
+	cpp << "\n" << model << density_text << compressibility_text << ion_size << "constexpr size_t ION_COUNT = " << ions.size() << ", PAIR_COUNT = " << solution.pairs.size() << ", VISCOSITY_COUNT = " << solution.viscosity.size() << ", SOLVENT_COUNT = " << solution.solvent.size()
 		<< ", DIELECTRIC_COUNT = " << solution.dielectric.size() << ", GAS_VISCOSITY_COUNT = " << solution.gas_viscosity.size() << ";\n";
 	// (Stage 108) the liquids after water and the pairs of liquids
 	cpp << "\nstd::vector<LiquidDef> builtin_liquids() {\n\tstd::vector<LiquidDef> out;\n";
@@ -1142,6 +1188,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		<< "\t\t\t\tstd::vector<ViscosityPoint>(GAS_VISCOSITY, GAS_VISCOSITY + GAS_VISCOSITY_COUNT), COMPRESSIBILITY, COMPRESSIBILITY_B,\n"
 		<< "\t\t\t\tCOMPRESSIBILITY_LOW, COMPRESSIBILITY_HIGH, builtin_liquids(), builtin_liquid_pairs() };\n"
 		<< "\t\tsolution.water_dielectric = WATER_DIELECTRIC; // (Stage 130)\n"
+		<< "\t\tsolution.thetas.assign(THETAS, THETAS + THETA_COUNT); // (Stage 321)\n"
+		<< "\t\tsolution.psis.assign(PSIS, PSIS + PSI_COUNT);\n"
+		<< "\t\tsolution.unsymmetrical = UNSYMMETRICAL;\n"
 		<< "\t\tstd::optional<SpeciesTable> made = SpeciesTable::make(std::vector<ElementDef>(std::begin(ELEMENTS), std::end(ELEMENTS)),\n"
 		<< "\t\t\t\tstd::vector<SpeciesDef>(std::begin(SPECIES), std::end(SPECIES)), &why, std::move(solution));\n"
 		<< "\t\tif (!made) {\n\t\t\tbroken(why);\n\t\t}\n"
