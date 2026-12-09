@@ -35,6 +35,10 @@ recommendation's second item, measured by Stage 361's KPI (`make kpi`).
   - Stage 275's rule skipped documents alone only over a commit whose gate had *passed* (it fired in 9 of the last 150
     runs). While that gate was still running, or had been cancelled by a newer push, it ran a whole gate. An empty
     commit (no files) ran one always.
+- **A train failed on a runner's image.** Train 25616a572's build ran on runner image `ubuntu26-20261129.15.1`, one of
+  its shards on `ubuntu26-20261207.23.1` (GitHub rolls a new image out over days). The shard's kit check
+  (`CHEM_CI_IMAGE` is in every result's key, Stage 191) refused the build's plan, and the train's gate failed with no
+  test failed. The conductor ran the failed jobs again: one more build's wait.
 
 ## 2. The design
 
@@ -58,12 +62,17 @@ recommendation's second item, measured by Stage 361's KPI (`make kpi`).
   each run says what its build missed. Main's cache is saved once in four hours (Stage 308), and every gate starts
   from it. Whether the trains' 15 to 28 minute builds are misses since that save is what the next step measures.
 
+- **A shard on another runner image runs as the build's** (`tools/gate_cache.py`'s `run_plan`): where the image is
+  the only difference from the plan's kit, it says so and runs, its results keyed by the build's image. The shard
+  runs the build's own binaries, so the build's image is what made them; any other difference is refused, as before.
+
 ## 3. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 364.1 | `tools/commit_gate.py`, `stage.yml`'s `decide`; ctest `commit_gate_self_test` | built |
 | 364.2 | `gate.yml`: the build's own cache hits | built |
+| 364.2b | `gate_cache.py`: a shard on another runner image runs as the build's | built |
 | 364.3 | Live: a code push gated (`code or data changed since 7a837ee94`), a sign-off over it skipped | see §4 |
 | 364.4 | The user's sign-off ("Approved, proceed, go with your recommendations", 2026-12-09) | |
 
@@ -81,6 +90,8 @@ recommendation's second item, measured by Stage 361's KPI (`make kpi`).
   - a new branch's sign-off: its parent looked at;
   - a commit main holds: none;
   - the API down: gated, 12.
+- `tools/test_gate_cache.py`: a shard on another runner image alone runs as the build's; another image and another
+  variable: refused.
 - Live on this branch (run 48315840165): its first push, code, gated.
 
 ## 5. Open

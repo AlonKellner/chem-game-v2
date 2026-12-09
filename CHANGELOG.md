@@ -10,6 +10,8 @@
     or still runs, a cancelled gate looked past. Before, 57 such runs cost 20 runner-hours in two days.
   - **Each CI build says its own compiler cache's hits**, not the restored cache's history: what the trains' builds
     (15 to 28 minutes) lose to misses, measured before it is changed.
+  - **A shard on a newer runner image runs as its build's**, the image its only difference from the build's kit: a
+    train failed today on that alone, while GitHub rolled out an image.
 
 ## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
 
