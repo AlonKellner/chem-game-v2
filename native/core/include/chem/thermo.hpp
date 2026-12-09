@@ -44,6 +44,9 @@ struct Thermal {
 	// straight line in its energy while its matter stays; `formation`, J: the sum of n_i Hf_i
 	bool plain = false;
 	double formation = 0.0;
+	// (Stage 341) its solution's excess enthalpy at 25 °C (J) and heat capacity (J/K), in its formation and capacity
+	// (MatterSums): what a probe takes its excess's change from
+	double excess = 0.0, excess_capacity = 0.0;
 };
 
 // (Stage 75) What a cell's mixtures hold, in quanta (GAME_SPEC §4.6): its gas, its liquid (the solvent) and each
@@ -293,6 +296,7 @@ private:
 	double temperature_ = 0.0; // before
 	double capacity_ = 0.0; // J/K, before
 	double capacity_step_ = 0.0; // J/K per quantum of extent
+	double excess_ = 0.0, excess_capacity_ = 0.0; // (Stage 341) the cell's excess enthalpy and heat capacity, before
 	double formation_step_ = 0.0; // J per quantum of extent
 	// the cell's mixtures before, and what a quantum of extent adds to each
 	double gas_ = 0.0, gas_step_ = 0.0; // quanta of gas

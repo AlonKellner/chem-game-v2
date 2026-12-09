@@ -490,6 +490,8 @@ Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const Ce
 	if (!sums.known) {
 		return out;
 	}
+	out.excess = sums.excess; // (Stage 341)
+	out.excess_capacity = sums.excess_capacity;
 	const double formation = sums.formation, capacity = sums.capacity;
 	if (!(capacity > 0.0)) {
 		return out;
@@ -1471,18 +1473,23 @@ void born(const SpeciesTable &table, Mix &mix, const Subset *subset, double eps,
 	mix.mixes = true;
 }
 
-// the excess, once the mixture's amounts are known
-void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr) {
+// (Stage 341) the excess at 25 °C and its layers, once the mixture's amounts are known: what its heat is
+void excess_first(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr) {
+	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
+		excess_of(table.solution(), mix, subset);
+	}
+}
+
+// the rest of the excess, at the mixture's temperature (mix.kelvin), once excess_first has run
+void complete_at(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr) {
 	// (Stage 130) salts in a solvent of other liquids: Born's term at the mixture's dielectric constant (Debye-Hückel's A
 	// held at water's: scaled with the mixture's, its long-range term over-corrects what water's Pitzer pairs hold at a
 	// saturated salt's molality, docs/DATA_SOURCES.md)
 	const bool mixed = mix.solvent > 0.0 && mix.dissolved > 0.0 && mixed_solvent(table, mix);
 	std::array<double, MAX_LIQUIDS> slopes{}; // (Stage 132: its slopes with it, not asked twice)
 	const double eps = mixed ? mixture_dielectric(table, mix, &slopes) : 0.0;
-	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
-		const SolutionDef &model = table.solution();
-		excess_of(model, mix, subset);
-		warm(model, mix, subset); // (Stage 341)
+	if (mix.layered) {
+		warm(table.solution(), mix, subset); // (Stage 341)
 	}
 	if (mix.liquid_kinds >= 2) {
 		nrtl(table, mix); // (Stage 108) liquids that mix otherwise than ideally
@@ -1490,6 +1497,12 @@ void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullpt
 	if (mixed) {
 		born(table, mix, subset, eps, slopes);
 	}
+}
+
+// the excess, once the mixture's amounts are known
+void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr) {
+	excess_first(table, mix, subset);
+	complete_at(table, mix, subset);
 }
 
 // The cell's mixtures; with `excess`, the solution's excess too (GAME_SPEC §10)
@@ -2995,6 +3008,12 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 		}
 		total += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar;
 	}
+	// (Stage 341) the excess's: -R sum n_i ln gamma_i(T) is in the activities above, and its heat over T with it,
+	// S_ex = -d G_ex / dT (GAME_SPEC §10)
+	if (mix.layered && temperature > 0.0) {
+		const double l = -GAS_CONSTANT * T0 * T0 * mix.lambda, j = -2.0 * GAS_CONSTANT * T0 * mix.lambda - GAS_CONSTANT * T0 * T0 * mix.kappa;
+		total += (l + j * (temperature - T0)) / temperature;
+	}
 	const double over = over_room(meta, mix.pressure_ratio);
 	if (over != 0.0) { // - V_l' (p - k p^2 / 2) + V_l k' p^2 / 2: its liquids at a pressure off the room's (Stages 67 and 88)
 		const Expanding expanding = volumes_of(table, cell).expanding;
@@ -3211,6 +3230,8 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	table_ = &table;
 	temperature_ = thermal.temperature;
 	capacity_ = thermal.heat_capacity;
+	excess_ = thermal.excess; // (Stage 341)
+	excess_capacity_ = thermal.excess_capacity;
 	sealed_ = thermal.sealed && is_sealed(meta);
 	pressed_ = is_pressed(meta);
 	room_ = meta != nullptr ? meta->room : P_ATMOSPHERE; // (Stage 101)
@@ -3226,6 +3247,8 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 			formation_ += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.hf;
 			cp_ += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.cp;
 		}
+		formation_ += thermal.excess; // (Stage 341)
+		cp_ += thermal.excess_capacity;
 		energy_ = static_cast<double>(cell.energy) * JOULE_PER_QUANTUM;
 		gas_mol_ = gas_mol(table, cell);
 		volume_ = meta->volume;
@@ -3239,58 +3262,10 @@ bool AffinityProbe::at(double extent, double &a) const {
 	if (!defined_) {
 		return false;
 	}
-	// at fixed enthalpy, what the reaction takes as formation enthalpy it takes
-	// from the heat: C (T - T0) falls by extent * formation_step
-	double temperature = temperature_;
-	double ratio = room_ / P_STANDARD;
-	double over = 0.0; // Pa: a sealed cell's pressure off the room's
-	if (sealed_) {
-		// at fixed E (Sealed): what the extent makes, at the temperature that holds E with it
-		const double gas = gas_mol_ + extent * gas_step_ * MOL_PER_QUANTUM;
-		const Sealed model{ formation_ + extent * formation_step_, cp_ + extent * capacity_step_, gas > 0.0 ? gas : 0.0, volume_, fixed_ + extent * fixed_step_,
-			expanding_.plus(expanding_step_, extent), room_ };
-		Sealed::State state;
-		if (!(extent == 0.0 ? model.at(*table_, temperature_, state) : model.solve(*table_, energy_, temperature_, state)) || !(state.temperature > 0.0)) {
-			return false;
-		}
-		temperature = state.temperature;
-		ratio = state.pressure / P_STANDARD;
-		over = state.pressure - room_;
-	} else if (pressed_) {
-		// (Stage 88) a sealed vessel's layer: its energy stands, and what the extent makes stands against its cushion,
-		// at the pressure and the temperature that hold it
-		double pressure = pressure_;
-		if (extent != 0.0) {
-			const double gas = gas_mol_ + extent * gas_step_ * MOL_PER_QUANTUM;
-			const Pressed model{ formation_ + extent * formation_step_, cp_ + extent * capacity_step_, gas > 0.0 ? gas : 0.0, fixed_ + extent * fixed_step_,
-				expanding_.plus(expanding_step_, extent), over_, room_ };
-			CellMeta meta;
-			meta.room = room_;
-			meta.over = over_;
-			meta.volume = volume_;
-			meta.cushion = cushion_;
-			Pressed::State state;
-			if (!layer_state(*table_, model, Cushion(meta), energy_, temperature_, state, pressure) || !(state.temperature > 0.0)) {
-				return false;
-			}
-			temperature = state.temperature;
-		}
-		ratio = pressure / P_STANDARD;
-		over = pressure - room_;
-	} else if (extent != 0.0) {
-		const double capacity = capacity_ + extent * capacity_step_;
-		if (!(capacity > 0.0)) {
-			return false;
-		}
-		temperature = T0 + (capacity_ * (temperature_ - T0) - extent * formation_step_) / capacity;
-		if (!(temperature > 0.0)) {
-			return false;
-		}
-	}
 	const auto clamp = [](double v) { return v > 0.0 ? v : 0.0; };
+	// (Stage 341) the amounts first, then the excess at 25 °C and its heat: what the extent's temperature holds
 	// (Stage 64) the listed particles alone: every other is nought before and after, and adds nought
 	Mix mix(ions_.data(), ion_count_);
-	mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
 	mix.gas = clamp(gas_ + extent * gas_step_);
 	mix.liquid = clamp(liquid_ + extent * liquid_step_);
 	mix.solvent = clamp(solvent_ + extent * solvent_step_);
@@ -3309,7 +3284,6 @@ bool AffinityProbe::at(double extent, double &a) const {
 	if (all_pairs_) {
 		// (more pairs than a probe lists: every pair, each of an absent particle adding nought; their m read as nought)
 		Mix full(table_->solution().ions.size());
-		full.kelvin = mix.kelvin;
 		full.gas = mix.gas;
 		full.liquid = mix.liquid;
 		full.solvent = mix.solvent;
@@ -3322,10 +3296,62 @@ bool AffinityProbe::at(double extent, double &a) const {
 			full.particles[ions_[k]] = mix.particles[ions_[k]];
 		}
 		mix = full;
-		complete(*table_, mix);
-	} else {
-		complete(*table_, mix, &subset);
 	}
+	const Subset *listed = all_pairs_ ? nullptr : &subset;
+	excess_first(*table_, mix, listed);
+	// what the excess's heat has moved by from the cell's own (thermal_state's), J and J/K
+	const double excess_step = extent == 0.0 ? 0.0 : -GAS_CONSTANT * T0 * T0 * mix.lambda - excess_;
+	const double excess_capacity_step = extent == 0.0 ? 0.0 : -2.0 * GAS_CONSTANT * T0 * mix.lambda - GAS_CONSTANT * T0 * T0 * mix.kappa - excess_capacity_;
+	// at fixed enthalpy, what the reaction takes as formation enthalpy it takes
+	// from the heat: C (T - T0) falls by extent * formation_step
+	double temperature = temperature_;
+	double ratio = room_ / P_STANDARD;
+	double over = 0.0; // Pa: a sealed cell's pressure off the room's
+	if (sealed_) {
+		// at fixed E (Sealed): what the extent makes, at the temperature that holds E with it
+		const double gas = gas_mol_ + extent * gas_step_ * MOL_PER_QUANTUM;
+		const Sealed model{ formation_ + extent * formation_step_ + excess_step, cp_ + extent * capacity_step_ + excess_capacity_step, gas > 0.0 ? gas : 0.0, volume_,
+			fixed_ + extent * fixed_step_, expanding_.plus(expanding_step_, extent), room_ };
+		Sealed::State state;
+		if (!(extent == 0.0 ? model.at(*table_, temperature_, state) : model.solve(*table_, energy_, temperature_, state)) || !(state.temperature > 0.0)) {
+			return false;
+		}
+		temperature = state.temperature;
+		ratio = state.pressure / P_STANDARD;
+		over = state.pressure - room_;
+	} else if (pressed_) {
+		// (Stage 88) a sealed vessel's layer: its energy stands, and what the extent makes stands against its cushion,
+		// at the pressure and the temperature that hold it
+		double pressure = pressure_;
+		if (extent != 0.0) {
+			const double gas = gas_mol_ + extent * gas_step_ * MOL_PER_QUANTUM;
+			const Pressed model{ formation_ + extent * formation_step_ + excess_step, cp_ + extent * capacity_step_ + excess_capacity_step, gas > 0.0 ? gas : 0.0,
+				fixed_ + extent * fixed_step_, expanding_.plus(expanding_step_, extent), over_, room_ };
+			CellMeta meta;
+			meta.room = room_;
+			meta.over = over_;
+			meta.volume = volume_;
+			meta.cushion = cushion_;
+			Pressed::State state;
+			if (!layer_state(*table_, model, Cushion(meta), energy_, temperature_, state, pressure) || !(state.temperature > 0.0)) {
+				return false;
+			}
+			temperature = state.temperature;
+		}
+		ratio = pressure / P_STANDARD;
+		over = pressure - room_;
+	} else if (extent != 0.0) {
+		const double capacity = capacity_ + extent * capacity_step_ + excess_capacity_step;
+		if (!(capacity > 0.0)) {
+			return false;
+		}
+		temperature = T0 + (capacity_ * (temperature_ - T0) - extent * formation_step_ - excess_step) / capacity;
+		if (!(temperature > 0.0)) {
+			return false;
+		}
+	}
+	mix.kelvin = temperature; // (Stage 341: the excess at the extent's temperature)
+	complete_at(*table_, mix, listed);
 	mix.pressure_ratio = ratio;
 	const double ln_t = log(temperature / T0);
 	double standard = 0.0;

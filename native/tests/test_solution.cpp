@@ -862,3 +862,54 @@ TEST_CASE("solution: a part of a brine carries its share of the excess: both par
 	CHECK(thermal_state(t, left, &open).temperature == doctest::Approx(340.0).epsilon(1e-9));
 	CHECK(thermal_state(t, moved, &open).temperature == doctest::Approx(340.0).epsilon(1e-9));
 }
+
+TEST_CASE("solution: a brine's entropy holds its excess: dS/dT = (C + J) / T, and Gibbs's equation in its amounts (Stage 341)") {
+	const SpeciesTable &t = builtin_species();
+	const CellMeta open{};
+	for (const double kelvin : { 285.0, 298.15, 350.0 }) {
+		CellState cell = brine_at({ { builtin::sodium_chloride_aq, 2.0 }, { builtin::calcium_chloride_aq, 0.5 } }, kelvin);
+		const Thermal th = thermal_state(t, cell, &open);
+		const double h = 0.01;
+		const double slope = (entropy(t, cell, kelvin + h, &open) - entropy(t, cell, kelvin - h, &open)) / (2.0 * h);
+		INFO(kelvin, " K: dS/dT ", slope, " against C/T ", th.heat_capacity / kelvin);
+		CHECK(slope == doctest::Approx(th.heat_capacity / kelvin).epsilon(1e-6));
+		// at fixed T, dG = sum mu_i dn_i: G = H - T S moved by a little water is mu_water, h - T s + R T ln a
+		const double dn = 1e-3;
+		CellState more = cell;
+		more.amount[static_cast<size_t>(builtin::water.index)] += mol(dn).quanta;
+		bool ok = false;
+		const double g0 = enthalpy_at(t, cell, kelvin, ok) - kelvin * entropy(t, cell, kelvin, &open);
+		const double g1 = enthalpy_at(t, more, kelvin, ok) - kelvin * entropy(t, more, kelvin, &open);
+		const SpeciesDef &w = t.species(builtin::water);
+		const double mu = w.hf + w.cp * (kelvin - T0) - kelvin * (w.s0 + w.cp * std::log(kelvin / T0)) + GAS_CONSTANT * kelvin * std::log(activity(t, cell, builtin::water, &open));
+		CHECK((g1 - g0) / dn == doctest::Approx(mu).epsilon(1e-7));
+	}
+}
+
+TEST_CASE("solution: a probe's affinity at an extent is the moved state's, at the temperature its energy holds (Stage 341)") {
+	// NaCl crystallising from a warm brine with CaCl2 (E-theta): the excess's heat moves with the extent, so the
+	// temperature a probe works out is the one thermal_state gives the state it would leave
+	const SpeciesTable &t = builtin_species();
+	const CellMeta open{};
+	const Reaction &r = reaction(builtin::reaction::sodium_chloride_crystallization);
+	const CellState cell = brine_at({ { builtin::sodium_chloride_aq, 6.5 }, { builtin::calcium_chloride_aq, 0.5 } }, 345.0);
+	const AffinityProbe probe(t, cell, r.terms(), &open);
+	REQUIRE(probe.defined());
+	for (const double extent : { 1e9, 1e11, 5e11 }) {
+		double a = 0.0;
+		REQUIRE(probe.at(extent, a));
+		CellState moved = cell;
+		for (const Term &term : r.terms()) {
+			for (const auto &[s, count] : t.as_species(term.species)) {
+				moved.amount[static_cast<size_t>(s.index)] += static_cast<int64_t>(term.nu) * static_cast<int64_t>(extent) * count;
+			}
+		}
+		const Thermal th = thermal_state(t, moved, &open);
+		REQUIRE(th.defined);
+		bool defined = false;
+		const double expected = affinity(t, moved, r.terms(), th.temperature, defined, &open);
+		REQUIRE(defined);
+		INFO(extent, " quanta: ", a, " against ", expected, " J/mol at ", th.temperature, " K");
+		CHECK(a == doctest::Approx(expected).epsilon(1e-6));
+	}
+}
