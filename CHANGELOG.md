@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.354.0 (2026-12-09, Stage 354; the flame fields solved once, not at every build)
+
+- `docs/TDD_354_GENERATED_ONCE.md`. Tooling alone: every digest, record and session as it was.
+  - **A build takes the flame fields from a cache** keyed by `chem_flamegen`'s objects (its sources, the headers
+    they include, `data/flame.json`, the flags, the compiler), kept in the compiler cache's directory. The solve was
+    10 to 13 minutes of every CI build and of every Godot job (some 20 runner-minutes a run, a third of a train's
+    time), and 4 minutes of a new worktree's build here. Changed flame data or solver code misses the cache and is
+    solved again.
+  - CI's weekly run without the result cache solves them again and stops where the cache's differ (`CHEM_GEN_CACHE=check`).
+
 ## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
 
 - **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance
