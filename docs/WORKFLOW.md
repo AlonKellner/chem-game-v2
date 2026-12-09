@@ -217,6 +217,11 @@ repository.
   limit, `GATE_LIMIT_FACTOR` (10) times its planned seconds, `GATE_LIMIT_MIN_S` (300) to `GATE_LIMIT_MAX_S` (900),
   written at the end of the tree's `CTestTestfile.cmake` (a TIMEOUT of its own kept). A train's plan takes its stages'
   new entries' times from their branches' commit gates (`ci.py train-states`, `gate_cache.union_history`).
+- (Stage 348) **What a train costs on CI is said with every train.** The conductor logs each train's run as CI's
+  verdict comes in: its wall minutes, the minutes of them it waited for runners on its longest path, its
+  runner-minutes by part, its shards' tests and setting up, the slowest (`land/train_costs.jsonl`); `make
+  land-status` gives the last day's medians and what other shard counts would have come to (their phase and
+  runner-minutes, waits aside). `tools/ci.py cost RUN`, `tools/ci.py costs [--since DATE]`: any run, every train's.
 - (Stage 318) **No branch stops the train, and a stopped train is said.** A branch whose CHANGELOG the lint refuses
   once its version is given leaves the train with "version" (its waiter says so); the pre-land gives its merge that
   version first, so it fails there. The conductor tries an error once more, and ends the train's waits ("stopped")

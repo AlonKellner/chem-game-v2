@@ -33,6 +33,13 @@
 			"play": [{"click": "edit:compare:below"}, {"click": "edit:value:0"}, {"type": "19"}, {"click": "edit:set"}]
 		},
 		{
+			"title": "Log both temperatures",
+			"text": "Right-click the left beaker, record its temperature, and in the notebook log it every 5 s. Then the same for the right beaker.",
+			"why": "The notebook keeps each beaker's line from before its salt goes in: where it starts, and how far it goes.",
+			"checks": [{"text": "the left beaker's temperature logged", "when": {"item": "warm", "logging": "celsius"}}, {"text": "the right beaker's temperature logged", "when": {"item": "cool", "logging": "celsius"}}],
+			"play": [{"click": "item:warm"}, {"click": "record:warm:celsius"}, {"click": "notebook"}, {"click": "notebook:log:5"}, {"click": "notebook"}, {"click": "item:cool"}, {"click": "record:cool:celsius"}, {"click": "notebook"}, {"click": "notebook:log:5"}, {"click": "notebook"}]
+		},
+		{
 			"part": "Dissolve them",
 			"title": "The white salt into the left beaker",
 			"text": "Pick up the left jar, then right-click the left beaker. In the menu that opens, click \"tip in\".",
@@ -97,6 +104,26 @@
 	],
 	"goal": [
 		{"text": "every element, mass and energy unchanged", "when": {"conserved": true}}
+	],
+	"report": [
+		{
+			"label": "the white salt's heat of solution",
+			"unit": "kJ/mol",
+			"truth": "-64.59",
+			"answer": "-50 * 4.18 * (most(warm.celsius) - first(warm.celsius)) / 1000 / (8 / 159.61)",
+			"tolerance": 0.35,
+			"relative": true,
+			"why": "dH = -m c dT / n: the water's 50 g, 4.18 J/(g K), the rise to the highest, over the 8 g of CuSO4 as moles (159.61 g/mol), in kJ/mol. The model's, from its tables: Cu2+ and SO4 2- in water less the bare salt, -64.59 kJ/mol. The beaker's 80 g of glass warms with the water and takes a share, and the water starts losing heat to the room before the salt has all dissolved: the rise comes out short."
+		},
+		{
+			"label": "the blue salt's heat of solution",
+			"unit": "kJ/mol",
+			"truth": "14.56",
+			"answer": "50 * 4.18 * (first(cool.celsius) - least(cool.celsius)) / 1000 / (12.5 / 249.69)",
+			"tolerance": 0.35,
+			"relative": true,
+			"why": "The same from the fall to the lowest, positive: heat taken in. 12.5 g of CuSO4.5H2O (249.69 g/mol) is the same 0.050 mol. The model's: the ions and five waters less the crystal, +14.56 kJ/mol. Their difference, 79 kJ/mol, is the heat of five waters binding to the bare salt (Hess's law)."
+		}
 	],
 	"results": [
 		{"label": "the left beaker (white salt)", "quantity": {"item": "warm", "what": "celsius"}, "show": ["start", "most"]},

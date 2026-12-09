@@ -268,6 +268,7 @@
 			"label": "the initial rate with the 0.5 M iodide",
 			"unit": "mL/s",
 			"truth": "0.30",
+			"answer": "slope(time, s1.plunger_ml, x_above(time, s1.plunger_ml, 0), x_above(time, s1.plunger_ml, 0) + 60)",
 			"tolerance": 0.15,
 			"relative": true,
 			"why": "In the notebook: s1's volume against time, fit over the minute from when its plunger first moves: the slope. The rate of oxygen is k1 [H2O2] [I-] for each kilogram of the solution: 0.0115 /M/s x 0.63 M x 0.146 M at 25 C, about 0.36 mL/s for its 14 g; at the room's 20 C less, and the reaction's heat warms it as it goes."
@@ -276,6 +277,7 @@
 			"label": "the initial rate with the 0.25 M iodide",
 			"unit": "mL/s",
 			"truth": "0.143",
+			"answer": "slope(time, s2.plunger_ml, x_above(time, s2.plunger_ml, 0), x_above(time, s2.plunger_ml, 0) + 60)",
 			"tolerance": 0.15,
 			"relative": true,
 			"why": "s2's the same way."
@@ -284,6 +286,7 @@
 			"label": "the order in iodide",
 			"unit": "",
 			"truth": "1",
+			"answer": "ln((slope(time, s1.plunger_ml, x_above(time, s1.plunger_ml, 0), x_above(time, s1.plunger_ml, 0) + 60)) / (slope(time, s2.plunger_ml, x_above(time, s2.plunger_ml, 0), x_above(time, s2.plunger_ml, 0) + 60))) / ln(2)",
 			"tolerance": 0.15,
 			"predict": true,
 			"why": "n = ln(rate 1 / rate 2) / ln 2. The slow step is H2O2 + I- -> H2O + IO-: half the iodide, half the rate. The iodide is given back by IO- + H2O2 -> H2O + O2 + I-: none of it is used."
@@ -292,6 +295,7 @@
 			"label": "the oxygen without iodide",
 			"unit": "mL",
 			"truth": "s3.plunger_ml",
+			"answer": "last(s3.plunger_ml)",
 			"ideal": 0,
 			"tolerance": 1,
 			"why": "Without a catalyst dilute peroxide keeps for months: no oxygen comes."

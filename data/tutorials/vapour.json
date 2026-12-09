@@ -204,6 +204,7 @@
 			"label": "water's heat of vaporisation",
 			"unit": "kJ/mol",
 			"truth": "41.93",
+			"answer": "-slope(inv(flask.celsius), ln(flask.kpa)) * 8.314 / 1000",
 			"ideal": 40.65,
 			"tolerance": 0.06,
 			"relative": true,
