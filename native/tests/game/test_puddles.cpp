@@ -4,6 +4,7 @@
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
 #include "lab/bubbles.hpp"
+#include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/surface.hpp"
 #include "lab/optics_scene.hpp"
@@ -394,8 +395,14 @@ std::unique_ptr<lab::Ui> room_of(double celsius, double humidity, const std::str
 // the bottle poured into the beaker past its brim, `over` mL more than it holds, and waited for until what ran down
 // its outside has reached the floor: the one puddle
 lab::LabView::PuddleView puddle_made(lab::Ui &ui, double over) {
+	// what the beaker holds to its brim and what water stands over it (a liquid of less tension, less)
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 50.0);
+	REQUIRE(g != nullptr);
+	lab::surface::Liquid water;
+	water.length = 100.0 * std::sqrt(0.0728 / (998.2 * 9.80665));
+	const double brim = g->capacity() + lab::surface::brim(water, g->outside.back().b.r).volume;
 	frames(ui, 1);
-	must(ui, R"({"do": "pour", "from": "bottle", "to": "a", "ml": )" + std::to_string(50.0 + over) + "}");
+	must(ui, R"({"do": "pour", "from": "bottle", "to": "a", "ml": )" + std::to_string(brim + over) + "}");
 	frames(ui, 60 * 15);
 	must(ui, R"({"do": "wait", "seconds": 60})");
 	const lab::LabView view = ui.lab().view();
@@ -444,7 +451,7 @@ TEST_CASE("puddles: a water puddle evaporates into the room's air at a sessile d
 
 TEST_CASE("puddles: an acetone puddle, thin as it spreads, evaporates in minutes and is gone: its cell free, the bench as it was before it, every quantum kept in the room's air (Stage 350)") {
 	auto ui = room_of(20.0, 45.0, R"({"acetone": {"g": 100}})");
-	const lab::LabView::PuddleView p0 = puddle_made(*ui, 1.0);
+	const lab::LabView::PuddleView p0 = puddle_made(*ui, 0.5);
 	MESSAGE("an acetone puddle of " << p0.made.liquid_ml << " mL, " << p0.radius_cm << " cm round, " << p0.thick_cm << " cm thick");
 	double was = p0.made.liquid_ml;
 	int seconds = 0;
