@@ -12,6 +12,15 @@
     ours is kept and marked, and the train writes them on the merged source and commits them (`make budgets` in a
     worktree; the gate says so while the mark stands). Before, three branches were left out of a train for them.
 
+## Unreleased (2026-12-09, Stage 357; a conflict the train would meet is said when the branch is queued)
+
+- `docs/TDD_357_CONFLICTS_AT_QUEUE.md`. Tooling alone: every digest, record and session as it was.
+  - **`make land` merges the branch, before it queues it, with main and with each branch queued ahead**, as the train
+    would merge them (git merge-tree with the repository's drivers; about a second a branch). One that would conflict
+    is not queued; it is told the files, the branch, and what to do. Before, the conflict was found when the train was
+    made, a train or more later (12-07 to 12-09: 8 branches left out for conflicts, 40 minutes to 8 hours each).
+  - `make land-check` prints the same for the queued branches.
+
 ## 0.349.2 (2026-12-09, Stage 348; what a train costs on CI, said with every train)
 
 - `docs/TDD_348_TRAIN_COSTS.md`. Tooling alone: every digest, record and session as it was.
