@@ -114,6 +114,13 @@ goldens_unchanged() {
 		sed 's/^/   /' "$mark"
 		return 1
 	fi
+	# (Stage 358) the shader's budgets both sides changed (tools/merge_budget.sh): written again on the merged source
+	mark="$(git rev-parse --git-dir)/budget_rewrite"
+	if [ -s "$mark" ]; then
+		echo "!! the shader's budgets to write again on the merged source (make budgets):"
+		sed 's/^/   /' "$mark"
+		return 1
+	fi
 }
 
 # the Godot extension, then the Godot host's suite. The commit level keys the
