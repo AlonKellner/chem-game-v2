@@ -12,6 +12,7 @@ changes; elsewhere nothing does (§4).
 | 351.1 | The failure reproduced off the screen; its step's ledger entry by entry | Done |
 | 351.2 | The carriers in turn; GAME_SPEC §9 | Done |
 | 351.3 | The screen-paced test; records | Done |
+| 351.4 | The user's look and sign-off | Done (2026-12-09) |
 
 ## 1. Reproduced
 
