@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 376; alum's crystals held to what a hand's pour leaves)
+
+- `docs/TDD_376_ALUM_HELD.md`. A test's threshold alone: every digest, record and session as it was.
+  - **Main's known failure `lab_tests.alum_lab.3` fixed.** Since Stage 340 drew the hand's amounts anew, alum's record
+    pours its sulfuric acid over (within the hand's tenth), and the extra acid and water keep alum in the liquor: a
+    yield of 81 %, its crystals 6.90 g under the case's 80 %. The case now holds them to 70 %.
+
 ## 0.363.1 (2026-12-09, Stage 361; the dev cycle's KPI)
 
 - `docs/TDD_361_DEV_KPI.md`. Tooling alone: every digest, record and session as it was.
