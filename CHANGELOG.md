@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 370; model knobs: the ideal volumes)
+
+- `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,
+  R-KNOB-1). **Three model knobs more**, the whole bench's as S1-S3 are:
+  - `volume.expansion` (V1): every liquid at its 25 C volume, mercury included (no exception, the user's choice): a
+    mercury thermometer's thread stands at its 25 C mark;
+  - `volume.compressibility` (V2): no liquid gives under pressure;
+  - `surface.capillarity` (V3): no pull at a liquid's end along glass: no capillary rise, a flat meniscus.
+- **A switch is warned of, never refused** (the user's rule): V1 or V2 switched while a vessel is sealed moves its
+  temperature (its energy held, its volumes part of it); the lab takes the switch and notes a Warning naming the
+  vessel and the shift; switched back, it is as it was.
+- **A preset "ideal volumes"**, and the textbook's holds them. A thermometer's fill and marks are the opened tables'.
+- Records: none moved. The shares are measured again, since the textbook preset holds three knobs more.
+
 ## Unreleased (2026-12-09, Stage 362; model knobs: the ideal solution)
 
 - `docs/TDD_362_MODEL_KNOBS.md` (GAME_SPEC §10 Ideal solutions, §13.19 Model knobs; the roadmap's T-KNOB-2 part 1,

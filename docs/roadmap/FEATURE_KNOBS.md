@@ -112,8 +112,8 @@ the save and digest effect.
 | S2 | `activity.liquids` | model | ideal mixing; every pair miscible | anytime | world |
 | S3 | `activity.born` | model | salts as in water | anytime (verify T dependence) | world |
 | S5 | `conductivity.onsager` | observation | Kohlrausch's limit | anytime | world or meter |
-| V1 | `volume.expansion` | model | 25 °C volumes | open only | world (vessel if open) |
-| V2 | `volume.compressibility` | model | incompressible | while no vessel is pressed | world |
+| V1 | `volume.expansion` | model | 25 °C volumes | anytime, warned of while a vessel is sealed (Stage 370) | world |
+| V2 | `volume.compressibility` | model | incompressible | anytime, warned of while a vessel is pressed (Stage 370) | world |
 | V3 | `surface.capillarity` | model (flag) | no pull at a meniscus | anytime | world or tube |
 | H1 | `loss.room` (plus radiation and convection) | process | adiabatic outside | anytime | vessel or area |
 | H2 | `wall.capacity` | process | massless wall: rings frozen, a direct edge to the room | anytime (ringed vessels) | vessel or area |
@@ -155,7 +155,7 @@ the save and digest effect.
 - H2 off must add the direct edge to the room, or H1 is silently off too. Every heater's edge moves from the floor
   ring to the column's lowest cell.
 - V1 off breaks the mercury thermometer: exempt mercury from the variant, or force the thermometer to the truth.
-  R5 recommends the first.
+  R5 recommends the first. (Stage 370, the user: neither. No exception: its thread stands at its 25 C mark.)
 - K1 inert on water's vaporisation stops boiling and evaporation entirely. It is offered for isolation, never in a
   preset.
 - H6 is a reservoir added between steps, and a new set point is a new bath cell (`reservoir_temperature` has no
