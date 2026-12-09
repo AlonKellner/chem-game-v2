@@ -325,6 +325,14 @@ typedef struct cg_optics {
 	/* Stage 314 (GAME_SPEC §12.5, A flame moves): the simulated seconds the frame stands for, up to its phase (a flame
 	 * is drawn as its mean over them; 0: at its phase alone). The per-pixel source's bubble_span. */
 	float phase_span;
+	/* Stage 333 (GAME_SPEC §12.3): while zoomed, the room's wall past the screen, as the view lays it out (the wall a view
+	 * in motion shows where no view has shown it): nine vec4s, one for each place about the screen (k = (row + 1) * 3 +
+	 * column + 1, each of row and column -1, 0 or 1, each place the screen's extent across and down; k = 4 the screen's
+	 * own, none), x the first vec4 of that place's table among these (laid out as `wall` is; -1: none); then the tables.
+	 * With a revision of its own: a change past the screen restarts no pixel's history. */
+	int32_t wall_tiles_count;
+	const float *wall_tiles; /* 4 * wall_tiles_count floats */
+	uint64_t wall_tiles_revision;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames
