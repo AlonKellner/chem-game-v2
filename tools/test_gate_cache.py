@@ -282,6 +282,17 @@ with tempfile.TemporaryDirectory() as home:
     check("a shard of another tree: refused", run_with(kind="build-asan") == 2)
     check("a shard the plan has not: refused", run_with(shards=[]) == 2)
 
+# (Stage 372) an entry over the commit gate's limit that the change reaches runs all the same, the cheapest first
+cost = {"a.1": 30.0, "b.1": 200.0, "c.1": 60.0, "d.1": 900.0}.get
+chosen, over, took = gate_cache.reached_chosen([("b.1", "k"), ("a.1", "k"), ("d.1", "k"), ("c.1", "k")], cost, 300.0)
+check("reached: the cheapest first within the budget", (chosen, over, took) == (["a.1", "c.1", "b.1"], ["d.1"], 290.0))
+check("reached: none within a budget of nothing", gate_cache.reached_chosen([("a.1", "k")], cost, 0.0)[0] == [])
+check("reached: an entry that sets up or needs a fixture is not run alone",
+      gate_cache.reached_key("f.1", {}, {"FIXTURES_SETUP": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None
+      and gate_cache.reached_key("f.2", {}, {"FIXTURES_REQUIRED": ["demo"]}, ["/x"], "/b", None, {}, [], {}, True) is None)
+check("reached: a script entry (no binary of the tree) is not",
+      gate_cache.reached_key("s.1", {}, {}, ["/usr/bin/python3"], "/b", None, {}, [], {}, True) is None)
+
 # (Stage 346) each entry's own time limit, from its cost: written at the end of ctest's file, made again each run
 with tempfile.TemporaryDirectory() as home:
     check("limit: ten times its seconds, 300 to 900", (gate_cache.limit_of(1.0), gate_cache.limit_of(60.0),

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.371.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.374.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -98,7 +98,12 @@ solution, then recover pure water and grow copper sulfate crystals.
     probe needs a drop, a balance a
     milligram), and held by its own share it took the steps of the whole bench (the room's water as dew on ice
     cubes, freezing as it forms: the heating curve at 1/240 s while the cubes stood). A rated reaction held short
-    because it used up such a trace shortens no step (Stage 125's rule, `Short::trace`)) (Stage 175,
+    because it used up such a trace shortens no step (Stage 125's rule, `Short::trace`)) (Stage 342,
+    `docs/TDD_342_ALUM_PACE.md`: **a gas's trace, by its cell's gas**. A gas under a ten-thousandth of its cell's gas
+    changes by its share of that part a step, not of itself, its fraction alike where a mouth makes up the gas: two
+    parts per million of ethanol in a cooling dish's air, brought in from the room by its mouth and gone out by it, a
+    third of itself each step, held alum's dish at 4 ms; the room's carbon dioxide (four hundred parts) and what a
+    reaction makes keep their own) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
