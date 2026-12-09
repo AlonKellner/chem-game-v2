@@ -257,6 +257,17 @@ px higher) failed two entries that passed on the branch before:
   the reader is now there, halfway between the inside's left and where the lines start, at the same height (GAME_SPEC
   §13.18, A colour named). Every test that reads it (`test_a11y_colour.cpp`, `test_a11y_spectra.cpp`) passes.
 
+The full train (eleven branches) failed two more of 345's, found on the branch with main's Stage 351 merged:
+- `ui.39` (Stage 208: a layered pour's stream bluer at its lip than down it): at frame 184 the band at the lip was a
+  watery green (Ni 0.50 M where the layer is 0.80). A bit of the stream records what it carries from the cell it
+  leaves (`made_of`, `lab_pouring.cpp`); where a step drains more than that cell holds, the rest comes up from the
+  layer under it within the step, and was not recorded: a step that took 0.309 mL of the top layer and 0.230 of the
+  next was a bit of 0.539 mL holding 0.309's solute (Ni 0.456 M). It goes on down the column now (`column_under`),
+  and the bit holds both. Stage 351's thinner boundary layers put a step across a boundary at that frame; Stage 208's
+  bug, not 351's. `made` is saved, not digested: no digest moves. The layered pour's and the column's tests pass.
+- `play_person.1` (Stage 312): counted a flame by the scene's images, which hold the prints' strokes now; it reads
+  the burners instead (an open valve, a spirit burner burning).
+
 ## Open
 
 - **The print's cost while a graduated vessel is retraced** (§3): +3.5 ms a frame on the stirred flask, +1.4 at 600x,

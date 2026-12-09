@@ -3618,8 +3618,9 @@ of every ray through its area, and its colour is their average (a box filter).
     - **Of what it is made of** (Stage 208; R-LIQ-9; the user, 2026-12-05: "the color of the stream is of the bottom
       liquid or some mixture ... the visual color of the stream and drops are wrong"): each length and each drop
       carries what left with it (`Item::Aloft::made`: each liquid or dissolved species, mol, of the cell it left
-      from, by the share of that cell's liquid that left, as its drain takes it; saved, not digested: the air cell
-      holds the matter). A stretch is one body whose liquid is a band of each run of its lengths that are alike (no
+      from, by the share of that cell's liquid that left, as its drain takes it; Stage 345: more than that cell holds,
+      the rest from the layer under it, which comes up as it empties within the step, and so on down its column;
+      saved, not digested: the air cell holds the matter). A stretch is one body whose liquid is a band of each run of its lengths that are alike (no
       concentration apart by a fiftieth, `Ui::Impl::ALIKE`; sixteen at the most, a tube's slugs, the most alike
       neighbours one), each along the path from where its first bit is: so a layered vessel's stream is its top
       layer's colour, and the next layer's comes down it from the lip as that layer reaches the lip. A drop is its
