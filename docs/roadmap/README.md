@@ -39,6 +39,7 @@ players' replays loaded at once and navigated; nothing tied to a class, such as 
 | `EDITOR.md` | The in-game editor, validated formats, verification of authored work, packs, a level's rules (limits a file declares); a player edits a copy |
 | `EXPORTS_AND_REPLAY.md` | Data exports, the lab report, the exact activity journal and its replay (the instructor's view and the LMS: retired or dropped in Stage 231), privacy |
 | `TEACHING.md` | Tools without lessons (kept) and the trust page (kept); the classroom direction, **retired 2026-12-06**: assessment, analytics and lecture mode dropped or retired; accessibility, localisation and deployment moved to `COMMUNITY.md` |
+| `BURNERS.md` | **Ideas (2026-12-08):** a Bunsen's gas and air apart, its limits (flashback, lift-off), and other burners and torches (Meker, Teclu, Tirrill, safety, cartridge, oxy-fuel, wing-top); what they would need; not yet approved (T-BURN) |
 | `REDESIGN.md` | The redesign under all of it (Stage 146): one equation of state for a cell, three solves on shared links, a lab of declared parts; what every stage keeps; which roadmap stages stand on which of its stages |
 | `research/R1`–`R8` | The research notes behind each document, with sources, kept as gathered (not reviewed line by line) |
 

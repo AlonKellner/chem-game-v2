@@ -104,8 +104,14 @@ def lsf_entry_prefix(lsf):
     return f"lab_tests.{stem}."
 
 
+# (Stage 332) each reason's share (chem_tool shares --record) is measured on the runners, by the user's choice
+# (2026-12-08: shares "recorded on GitHub's runners", hours of CPU): Linux's bits are the Mac's (R-CORE-3, Stage 257),
+# and its file is merged into data/shares.json here (tools/shares.py)
+SHARES = re.compile(r"\bchem_tool shares\b[^;&|]*--record\b")
+
+
 def writes_records(command):
-    return bool(RECORDS.search(command or ""))
+    return bool(RECORDS.search(SHARES.sub("", command or "")))
 
 
 def mac_closure(listing, patterns):
@@ -738,7 +744,7 @@ def self_test():
         except SystemExit:
             pass
     for c in ("native/build-core/chem_tool verify {item}", "make sessions-check", "python3 -I tools/converge_survey.py {item}",
-              "native/build-core/chem_tool study cooling"):
+              "native/build-core/chem_tool study cooling", "native/build-core/chem_tool shares {item} --record $OUT/shares.json"):
         assert not writes_records(c), c
         assert split({"kind": "cmd", "command": c}) == {"linux": None}, c
     # items: dealt in turn, no shard empty

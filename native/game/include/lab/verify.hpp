@@ -30,6 +30,9 @@ struct Pupil {
 	const std::atomic<bool> *stop = nullptr;
 	// (Stage 229) the screen's seconds its frames passed: what a person waits through
 	double screen_s = 0.0;
+	// (Stage 311) set: each frame the pupil asks for is given to this, not run on its screen (a play's person step: the
+	// host's own frames pay it, lab/play.hpp)
+	std::function<void(double seconds)> on_frame;
 	void frame(double seconds);
 	// (Stage 299) follow_through ends once this step has passed (-1: the whole run)
 	int last_step = -1;

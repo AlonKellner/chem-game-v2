@@ -651,7 +651,7 @@ def rerecord(scratch, branch_tip, approved=False, main_rev=None):
 # Stages 300, 299 and 297 failed on CI, 299's alum points made before 297's tables). What the lab plays: a change
 # of these, between a merge and the side whose points it kept, puts the points in doubt.
 LAB_PATHS = ["native/core", "native/game", "native/datagen", "native/cmake", "native/CMakeLists.txt", "data",
-             ":(exclude)data/pace.json", ":(exclude)data/times.json", ":(exclude)data/sources.json",
+             ":(exclude)data/pace.json", ":(exclude)data/times.json", ":(exclude)data/shares.json", ":(exclude)data/sources.json",
              ":(exclude)data/simplifications.json"]
 
 

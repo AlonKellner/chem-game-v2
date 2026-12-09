@@ -15,6 +15,7 @@ to its mark, and prints a mark's median frame by pass.
   pass_times.py ... --turns N                                # each version N times, turn about (3 where there are two)
   pass_times.py ... --rays N                                 # the rays' budget (LAB_RAY_POINTS; the host's 300000)
   pass_times.py ... --fps N                                  # the frames held to N a second (the engine's --max-fps)
+  pass_times.py ... --limit S                                # (Stage 311) the window's time limit, S seconds (900)
   pass_times.py ... --whole                                  # the list whole, waited for once a frame: the passes together
   pass_times.py ... --plain                                  # no pass ended early, nothing waited for: the frame's own
   pass_times.py ... --governed                               # --plain with the governor on: the frame a player has
@@ -190,7 +191,7 @@ def compared(base, new):
 	return out, rows
 
 
-def run(godot, project, play, name, mode, rays, fps=None):
+def run(godot, project, play, name, mode, rays, fps=None, limit=LIMIT_S):
 	"""The play played once in a window, every pass compiled before its first frame: the host's output. mode: "passes"
 	(the list ended after each kind of pass), "whole" (waited for once a frame), "plain" (nothing waited for) or
 	"governed" (plain, the governor on)."""
@@ -203,7 +204,7 @@ def run(godot, project, play, name, mode, rays, fps=None):
 	if rays:
 		env["LAB_RAY_POINTS"] = str(rays)
 	command = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "gpu", "--name", name, "--",
-			"perl", "-e", "alarm %d; exec @ARGV" % LIMIT_S, godot, "--disable-vsync"] + (["--max-fps", str(fps)] if fps else []) + ["--path", project, "-s", "tools/play.gd", "--", play]
+			"perl", "-e", "alarm %d; exec @ARGV" % limit, godot, "--disable-vsync"] + (["--max-fps", str(fps)] if fps else []) + ["--path", project, "-s", "tools/play.gd", "--", play]
 	done = subprocess.run(command, env=env, capture_output=True, text=True, cwd=ROOT)
 	return done.stdout + done.stderr, done.returncode
 
@@ -311,6 +312,7 @@ def main():
 	plain = mode in ("plain", "governed")
 	rays = value("--rays")
 	fps = value("--fps")
+	limit = int(value("--limit") or LIMIT_S) # (Stage 311: a census's person runs take longer)
 	here = open(pass_compile.SOURCE).read()
 	# the versions: a base's first (what the tree's is compared with), the tree's, the tree's without some functions
 	asked = []
@@ -341,7 +343,7 @@ def main():
 			for label, text in asked:
 				with open(copy, "w") as out:
 					out.write(text)
-				log, status = run(godot, project, play, "pass-times %s %d (%s)" % (label, turn + 1, os.path.basename(ROOT)), mode, rays, fps)
+				log, status = run(godot, project, play, "pass-times %s %d (%s)" % (label, turn + 1, os.path.basename(ROOT)), mode, rays, fps, limit)
 				# (each run's own lines kept: --read reads them again, a frame at a time)
 				os.makedirs(os.path.join(ROOT, "build", "profile", "pass_times"), exist_ok=True)
 				with open(os.path.join(ROOT, "build", "profile", "pass_times", "%s_%s%s_%d_%d.log" % (os.path.splitext(os.path.basename(play))[0], mode, "_%sfps" % fps if fps else "",
