@@ -40,7 +40,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -112,6 +112,13 @@ compile-cost: native
 # list waited for once a frame (the passes together); PLAIN=1: nothing waited for, the frame's own milliseconds alone;
 # GOVERNED=1: that with the governor on, the frame a player has; RAYS=n: the rays' budget (tools/pass_times.py)
 #   make pass-times [PLAY=data/plays/tubes.json] [BASE=main] [STUB=relay_step] [TURNS=3] [WHOLE=1|PLAIN=1|GOVERNED=1] [RAYS=30000] [FPS=33]
+# (Stage 311) every experiment's frames as a person plays it, against 8.3 ms: each opened from the menu (fitted, strict),
+# its tutorial played by verify's pupil at a person's pace for CENSUS_S (120) of the screen, governed, in a window, an
+# experiment a run through the GPU's queue (tools/census.py; ONLY=a,b; READ=1: the tables from the kept logs)
+#   make census [ONLY=capillary,lechatelier] [CENSUS_S=120] [READ=1]
+.PHONY: census
+census: native
+	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,)
 pass-times: native
 	@python3 -I tools/pass_times.py --godot $(GODOT) --project $(CURDIR)/$(GODOT_PROJECT) --play $(CURDIR)/$(PLAY) $(if $(BASE),--base $(BASE),) $(if $(STUB),--stub $(STUB),) \
 		$(if $(TURNS),--turns $(TURNS),) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(filter 1,$(PLAIN)),--plain,) $(if $(filter 1,$(GOVERNED)),--governed,) $(if $(RAYS),--rays $(RAYS),) $(if $(FPS),--fps $(FPS),)
@@ -376,6 +383,14 @@ times-record: core
 	@$(SLOT) --slots 1 --kind test --name times-record --hint "it writes a record, the Mac's: LOCAL=only REASON='records' (Stage 263: no macOS runs on CI)" -- \
 		$(BUILD_CORE)/chem_tool verify --times data/times.json > $(BUILD_CORE)/times_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
+# (Stage 332, GAME_SPEC §13.7 Each reason's share) each experiment's report items measured with its reasons off in
+# every combination, kept in data/shares.json (ID=a,b: those alone; an experiment kept with the same reasons keeps its
+# players). Some hours of CPU for every experiment: on the runners, in shards (the files come back, merged here);
+# LOCAL=only REASON='...' here. shares-check: measured again with the players kept and held to it.
+shares-record: core
+	@python3 -I tools/shares.py record $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
+shares-check: core
+	@python3 -I tools/shares.py check $(if $(ID),--ids $(ID)) $(if $(filter only,$(LOCAL)),--local)
 # (Stage 299) pace's parts of bench/verify/parts.json's experiments, each played from its points side by side and
 # recorded in data/pace.json (after make verify-record: a record made again makes its points again)
 pace-parts: core

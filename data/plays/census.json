@@ -1,0 +1,30 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 311's census (tools/census.py): an experiment opened from the experiments' menu as a player opens it (fitted, strict), its tutorial played as a person plays it for at most the step's seconds of the screen. Written for capillary; the census puts each experiment's id in the row's name and its seconds in the person's step.",
+	"steps": [
+		{
+			"frames": 30,
+			"mark": "opening"
+		},
+		{
+			"to": "menu:experiments",
+			"frames": 30,
+			"button": "click",
+			"mark": "opening"
+		},
+		{
+			"to": "experiment:capillary",
+			"frames": 30,
+			"button": "click",
+			"mark": "opening"
+		},
+		{
+			"frames": 60,
+			"mark": "opening"
+		},
+		{
+			"person": 120,
+			"mark": "person"
+		}
+	]
+}
