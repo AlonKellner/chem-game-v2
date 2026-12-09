@@ -85,7 +85,8 @@ inline constexpr int FLAME_CYCLE = BUBBLES_DRAWN, FLAME_WEIGHTS = GAS_DRAWN;
 // second there (in its half widths); SHIMMER_MORE (its vec4 6): its turbulence (its column's rms, a share of its mean's),
 // its plume's excess ((T0 - T_room) / T_room), radius (its deficit's 1/e, half widths) where it begins, how far over that
 // it is drawn (half widths); FLAME_CYCLE's z, where its plume begins (a share of its box's height); REFRACT's z, its eddies
-// (cycles a radius: a flame has no floor, and FLAME_CYCLE's w is its light's tag). Its layer is REFRACT's y, every body's
+// (cycles a radius: a flame has no floor, and FLAME_CYCLE's w is its light's tag); REFRACT's x, where its turbulence
+// begins (its tip: a share of its box's height; a flame's glass none). Its layer is REFRACT's y, every body's
 inline constexpr int SHIMMER = 8, SHIMMER_MORE = 6;
 inline constexpr int FIELD_BLOCKS = 7;
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
@@ -441,9 +442,9 @@ struct OpticsBody {
 	const char *field_lwir_row = nullptr;
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its flame's shimmer is drawn by (lab/shimmer.hpp's Shape::slots:
 	// its air's refractivity a metre of its drawn box's half width, that half width (m), its plume's virtual origin and
-	// rise; its turbulence, its plume's excess, radius and reach where it begins; where it begins, its eddies; all 0:
-	// none): read off its flame's first body
-	std::array<double, 10> shimmer{};
+	// rise; its turbulence, its plume's excess, radius and reach where it begins; where it begins, its eddies, where its
+	// turbulence begins; all 0: none): read off its flame's first body
+	std::array<double, 11> shimmer{};
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)

@@ -55,11 +55,11 @@ Heat bunsen_heat(double valve, const chem::SpeciesTable &table, double vessel_w)
 	return h;
 }
 
-std::array<double, 10> Shape::slots() const {
+std::array<double, 11> Shape::slots() const {
 	if (!(half_width_m > 0.0)) {
 		return {};
 	}
-	return { refractivity / half_width_m, half_width_m, zeta, rise, fluctuation, excess, radius, reach, start, eddies };
+	return { refractivity / half_width_m, half_width_m, zeta, rise, fluctuation, excess, radius, reach, start, eddies, tip };
 }
 
 Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin, const Heat &heat) {
@@ -101,6 +101,7 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 			}
 		}
 	}
+	s.tip = tip; // (its gas turbulent from there, within its box as over it)
 	// its plume: from where its light ends, or, under a vessel, from its floor (its box's top) as wide as the vessel
 	const plume::Plume p{ heat.plume_w, room_kelvin };
 	if (!(heat.plume_w > 0.0)) {

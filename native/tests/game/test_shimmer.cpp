@@ -485,3 +485,41 @@ TEST_CASE("shimmer: its plume's bend falls as it rises and spreads, to nothing a
 	MESSAGE("at 1.2 of its half width aside, 60 px over its box: its mean bend " << b[0] << " px, its time's mean " << sum / n);
 	CHECK(sum / n == doctest::Approx(b[0]).epsilon(0.1));
 }
+
+TEST_CASE("shimmer: its gas is turbulent from where its light ends, within its box as over it, and moves at a person's frame rate (a frame of 1/60 s averages its fastest waves, not its slower ones); under its tip it stands still (Stage 319)") {
+	lab::OpticsFrames frames(0, 0, 1, 1);
+	const Flame f = flame_at("bunsen", 1.0, 1000.0f, 1900.0f, 4.0);
+	lab::OpticsScene scene = scene_of(f, 4.0, 2000.0f);
+	scene.phase_span = 1.0f / 60.0f;
+	const auto &sh = f.bodies[0].shimmer;
+	const double hw = 0.5 * f.w, axis = f.x + hw;
+	REQUIRE(sh[10] < sh[8]); // (its tip under where its plume's law begins)
+	// at a share of its box's height: its mean bend's most across, and its flicker's (its rms over time)
+	const auto at = [&](double share, double &mean, double &flicker) {
+		mean = flicker = 0.0;
+		const double y = f.y + f.h * (1.0 - share);
+		for (double d = 0.2; d < 6.0; d += 0.2) {
+			double s = 0.0, s2 = 0.0, b[2];
+			const int n = 240;
+			for (int i = 0; i < n; ++i) {
+				scene.phase = static_cast<float>(3.0 + i * 0.0137);
+				frames.bend(scene, axis + d * hw, y, b);
+				s += b[0];
+				s2 += b[0] * b[0];
+			}
+			const double m = s / n;
+			mean = std::max(mean, std::abs(m));
+			flicker = std::max(flicker, std::sqrt(std::max(s2 / n - m * m, 0.0)));
+		}
+	};
+	double mean = 0.0, flicker = 0.0;
+	at(0.5 * sh[10], mean, flicker);
+	MESSAGE("under its tip (" << 0.5 * sh[10] << " of its box): its mean bend " << mean << " px, its flicker " << flicker << " px");
+	CHECK(flicker < 1e-6);
+	for (const double share : { sh[10] + 0.15, 0.5 * (sh[10] + sh[8]) + 0.05, 1.0, 1.5 }) {
+		at(share, mean, flicker);
+		MESSAGE("at " << share << " of its box (its tip " << sh[10] << ", its plume's law from " << sh[8] << "): its mean bend " << mean << " px at 4x, its flicker " << flicker << " px");
+		CHECK(flicker > 0.05);
+		CHECK(flicker < mean + 0.1);
+	}
+}

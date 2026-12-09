@@ -787,6 +787,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 					put(at + FLAME_CYCLE, 2, body.shimmer[8]);
 					put(at + REFRACT, 2, body.shimmer[9]); // (its eddies: a flame has no floor; FLAME_CYCLE's w is its light's tag)
+					put(at + REFRACT, 0, body.shimmer[10]); // (its tip: a flame has no glass)
 				}
 				// (Stage 314) its cycle: its flame's first body, how fast it puffs (none: it stands still); each channel's weight
 				put(at + FLAME_CYCLE, 0, first);

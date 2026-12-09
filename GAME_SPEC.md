@@ -4231,10 +4231,12 @@ the frame's time.
   flame is its own). Its virtual origin is Heskestad's over its bore. Under a vessel it rises from the vessel's
   floor as wide as the vessel, carrying what the vessel did not take, and is drawn over the vessel too (the heat goes
   round it).
-- **Its turbulence.** Its column is times 1 + a N: a, its centreline's temperature fluctuation (0.38 of its excess)
-  averaged along a line of sight across its eddies (their integral scale 0.16 of its width), some 0.14; N, a band of
-  whole-hertz waves about the frequency its eddies pass at (its speed over their size), carried up with its gas,
-  each averaged over the frame's span. It does not sway: the room's air is still.
+- **Its turbulence**, from where its flame's light ends (grown over a tenth of its box), its field's gas and its
+  plume's alike. Its column is times 1 + a N: a, its centreline's temperature fluctuation (0.38 of its excess)
+  averaged along a line of sight across its eddies (their integral scale 0.16 of its width), some 0.14; N, twelve
+  whole-hertz waves (2 to 90 Hz), each its share of von Kármán's spectrum about the frequency its eddies pass at (its
+  speed over their size), a slower wave a wider eddy, carried up with its gas, each averaged over the frame's span
+  (as an eye averages what is faster). It does not sway: the room's air is still.
 - **It fades as it rises**, its bend's angle with its contrast. It is drawn while it bends a line of sight by more
   than 1e-5 rad (a twentieth of a pixel at the screen's most zoom), faded over the last fifth of that: some 2.3 m over
   a Bunsen wide open, 0.8 m over a spirit burner. The angle is the same at every zoom; the screen's pixels are its

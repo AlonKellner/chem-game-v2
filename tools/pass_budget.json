@@ -74,9 +74,9 @@
 		},
 		"SCREEN": {
 			"functions": 298,
-			"instructions": 49180,
+			"instructions": 49245,
 			"reached": 251,
-			"written_out": 482626
+			"written_out": 483025
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"

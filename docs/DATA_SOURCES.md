@@ -2523,8 +2523,10 @@ report it). Its eddies' integral scale some 0.16 of its temperature's 1/e radius
 List 1989, J. Fluid Mech. 209, 151, table 4: some 10 % of the large scale, 0.10 to 0.21 of a Gaussian half width; the
 middle taken). A line of sight across it averages over its eddies: its column's fluctuation is the intensity times
 sqrt(2 Lambda sqrt(pi / 2) / (pi b)), 0.136 of its mean's; its eddies some 1.25 cycles a radius, passing at its
-centreline's speed. Held: `plume: a line of sight's share of its turbulence ...`. Its waves are a band of whole
-hertz about that frequency (design); it does not sway: the room's air is taken still (the user, 2026-12-09: a room's
+centreline's speed. Held: `plume: a line of sight's share of its turbulence ...`. Its waves are whole hertz, 2 to 90,
+each its share of von Kármán's spectrum (its variance in a band of log frequency x / (1 + x^2)^(5/6), its most where the
+eddies pass; a slower wave a wider eddy, by Taylor's hypothesis): the spectrum's form standard, its waves design. It
+begins where the flame's light ends, as over its box within it. It does not sway: the room's air is taken still (the user, 2026-12-09: a room's
 airflow is another matter).
 
 **Where it is drawn (design).** While it bends a line of sight by more than `least_rad` = 1e-5 rad, its turbulence's

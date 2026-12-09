@@ -44,7 +44,8 @@ Heat bunsen_heat(double valve, const chem::SpeciesTable &table, double vessel_w)
 struct Shape {
 	double refractivity = 0.0; // the room's air's n - 1
 	double half_width_m = 0.0; // its drawn box's half width (m)
-	double start = 1.0; // where its plume begins, a share of its box's height: where its light ends (under a vessel: its top)
+	double start = 1.0; // where its plume begins, a share of its box's height (under a vessel: its top)
+	double tip = 1.0; // where its light ends, its gas turbulent from there: a share of its box's height
 	double zeta = 0.0; // its plume's virtual origin under where it begins
 	double excess = 0.0; // its plume's centreline's (T0 - T_room) / T_room where it begins (none: no plume)
 	double radius = 0.0; // and its deficit's 1/e radius
@@ -53,8 +54,8 @@ struct Shape {
 	double eddies = 0.0; // its eddies across: cycles a radius (lab::plume::eddy_cycles)
 	double reach = 0.0; // how far over where it begins it is drawn: while it bends light by more than lab::plume's least
 	// as the scene holds them on its first body (OpticsBody::shimmer): its refractivity a metre of its half width, its
-	// half width (m), its origin, rise; its fluctuation, excess, radius, reach; where it begins, its eddies
-	std::array<double, 10> slots() const;
+	// half width (m), its origin, rise; its fluctuation, excess, radius, reach; where it begins, its eddies, its tip
+	std::array<double, 11> slots() const;
 };
 // a flame's, at its field, drawn as `look` draws it (its size, each channel's light) in a room at `room_kelvin`,
 // carrying `heat`

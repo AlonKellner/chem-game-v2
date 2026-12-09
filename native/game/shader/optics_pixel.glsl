@@ -9213,21 +9213,21 @@ float shimmer_wave_at(int k) {
 }
 
 // its turbulence at `across` (its radii from its axis), for gas that left where its plume begins `travel` seconds before
-// the time t, its eddies passing at `hz` (`cycles` of them a radius): the waves about that hertz (each weighed by a
-// Gaussian in their logarithm's distance from it, a half octave), each averaged over the frame's span; their sum's rms 1
+// the time t, its eddies passing at `hz` (`cycles` of them a radius): its waves, each its share of von Karman's spectrum
+// (its variance in a band of the logarithm of its frequency as x / (1 + x^2)^(5/6), x its hertz over the spectrum's, its
+// most where its eddies pass), a slower wave a wider eddy (its cycles across as its hertz, Taylor's), each averaged over
+// the frame's span; their sum's rms 1
 float shimmer_noise(float across, float travel, float t, float hz, float cycles) {
-	float centre = log(max(hz, 0.5));
+	float f0 = max(hz, 0.5) / 1.22474487;
 	float sum = 0.0;
 	float weight = 0.0;
 	for (int k = 0; k < SHIMMER_WAVES; k++) {
 		float h = shimmer_wave_hz(k);
-		float d = (log(h) - centre) / 0.5;
-		float w = exp(-0.5 * d * d);
-		if (w < 1.0e-3) {
-			continue;
-		}
-		weight = weight + w * w;
-		sum = sum + w * sinc_pi(h * bubble_span) * cos(6.28318531 * (shimmer_wave_across(k) * cycles * across - h * (t - travel)) + shimmer_wave_at(k));
+		float x = h / f0;
+		float v = x / pow(1.0 + x * x, 5.0 / 6.0);
+		weight = weight + v;
+		float c = shimmer_wave_across(k) * cycles * h / max(hz, 0.5);
+		sum = sum + sqrt(v) * sinc_pi(h * bubble_span) * cos(6.28318531 * (c * across - h * (t - travel)) + shimmer_wave_at(k));
 	}
 	return weight > 0.0 ? sum / sqrt(0.5 * weight) : 0.0;
 }
@@ -9242,7 +9242,7 @@ struct PlumeAt {
 };
 PlumeAt shimmer_plume(vec4 sh, vec4 sm, float over, float u) {
 	PlumeAt o;
-	float s = (sh.z + over) / max(sh.z, 1.0e-4);
+	float s = max((sh.z + over) / max(sh.z, 1.0e-4), 0.2); // (under where it begins, within its flame's box: its turbulence's)
 	float e = sm.y * pow(s, -5.0 / 3.0);
 	o.b = max(sm.z * s * sqrt((1.0 + e) / (1.0 + sm.y)), 1.0e-4);
 	o.speed = sh.w * pow(s, -1.0 / 3.0);
@@ -9298,17 +9298,21 @@ float shimmer_column(int body, vec2 p) {
 		col = max(c, 0.0) * edge * edge * (3.0 - 2.0 * edge);
 	}
 	if (w > 0.0) {
-		PlumeAt at_p = shimmer_plume(sh, sm, over, u);
-		float plume = at_p.col;
+		float plume = shimmer_plume(sh, sm, over, u).col;
 		// (faded to nothing over the last fifth of its reach, where it bends by less than any zoom shows)
 		float fade = clamp((sm.w - over) / max(0.2 * sm.w, 1.0e-3), 0.0, 1.0);
 		plume = plume * fade * fade * (3.0 - 2.0 * fade);
-		if (t >= 0.0 && sm.x > 0.0) {
-			// its eddies pass at its speed over their size (REFRACT's z of them a radius: a flame has no floor)
-			float eddies = scene_vec(at + 5).z;
-			plume = plume * (1.0 + sm.x * shimmer_noise(u / at_p.b, at_p.travel, t, at_p.speed * eddies / at_p.b, eddies));
-		}
 		col = col + (plume - col) * w;
+	}
+	// its turbulence, from where its light ends (grown over a tenth of its box's height), its field's gas and its plume's
+	// alike: its eddies pass at its speed over their size (REFRACT's z of them a radius: a flame has no floor), their
+	// speed and size its plume's at that height
+	float tip = scene_vec(at + 5).x;
+	if (t >= 0.0 && sm.x > 0.0 && sm.y > 0.0 && up > tip && col > 0.0) {
+		PlumeAt at_p = shimmer_plume(sh, sm, over, u);
+		float eddies = scene_vec(at + 5).z;
+		float g = up >= 1.0 ? 1.0 : clamp((up - tip) / 0.1, 0.0, 1.0);
+		col = col * (1.0 + g * g * (3.0 - 2.0 * g) * sm.x * shimmer_noise(u / at_p.b, at_p.travel, t, at_p.speed * eddies / at_p.b, eddies));
 	}
 	return col * under * under * (3.0 - 2.0 * under);
 }

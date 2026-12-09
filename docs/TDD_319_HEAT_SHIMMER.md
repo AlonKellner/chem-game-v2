@@ -263,6 +263,28 @@ slow because its centreline is hot near the flame (Heskestad's 500 K at a flame'
 cooler than the room is warm. Over half a second its bend over the box moves by 0.33 px at 1x; its time's mean is its
 mean (0.1057 against 0.1056 px).
 
+**The user's look at the refactor (2026-12-09): "Now I can't see the shimmers at all. Shouldn't I expect to see a
+noticeable difference near the flame itself?"** Two causes, both mine:
+- The 900 K cap moved where the plume's law begins from the tip (0.53 of a wide-open Bunsen's box) to 0.81, and its
+  turbulence moved with it. Between them, over the flame where its contrast is greatest (its mean bend 1.6 px at 4x),
+  nothing moved (1e-8 px). The turbulence now begins at the tip again, on the field's gas as on the plume's (the cap is
+  the plume's mean's alone); its speed and size there are the plume's law's, read below where it begins.
+- Its waves were a narrow band (a Gaussian in log hertz, half an octave) about its eddies' passing frequency, some 80
+  to 140 Hz near the flame: a frame of 1/60 s averaged four fifths of it away. They are now von Kármán's spectrum, whose
+  slower part (the wider eddies, a person's visible wobble) a frame keeps.
+
+| a Bunsen wide open, at 4x, a frame of 1/60 s | its mean bend | its flicker (rms) before | now |
+|---|---|---|---|
+| under its tip (0.26 of its box) | 1.56 px | none | none |
+| 0.68 of its box | 1.64 px | none | 0.13 px |
+| 0.72 | 1.64 px | none | 0.13 px |
+| its box's top | 0.23 px | 0.066 px | 0.063 px |
+| 1.5 of its box | 0.15 px | 0.088 px | 0.065 px |
+
+At true size this is a wall moved by some 0.05 mm, 37.5 cm behind the flame: a shimmer plain to an eye looks past a
+flame at what is far (the displacement goes with the distance behind), not at a wall close behind it. Held by `shimmer:
+its gas is turbulent from where its light ends ...`.
+
 ## 3. Open
 
 - Other sources of heat, and of cold (the next stage, the user's): a hot vessel's sides (their boundary layer, from
@@ -289,4 +311,6 @@ mean (0.1057 against 0.1056 px).
 | 3 | Tests (`test_shimmer.cpp`); records; docs | done (every golden record as it was) |
 | 4 | The commit gate; the GPU's pictures; the user's looks (an eye's least; then the refactor asked) | done |
 | 5 | The refactor: `lab/plume.hpp` (`data/plume.json`), a Bunsen's heat, a vessel's share; the shader's plume, no sway; tests (its heat read back); docs, sources | done |
-| 6 | The commit gate; the GPU's pictures; the user's look | |
+| 6 | The commit gate; the GPU's pictures; the user's look ("can't see the shimmers at all") | done |
+| 7 | Turbulence from the tip again, von Kármán's spectrum; a test of it | done |
+| 8 | The commit gate; the user's look | |
