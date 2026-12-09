@@ -139,6 +139,35 @@ frame after frame, though `bend()` there came to 0.6 px. The CPU's own frames of
 - What shows depends on what is behind: a line of the wall within the plume's reach wavers; an even wall shows none,
   as in a room.
 
+**The user's look (2026-12-09): "very stable and not really shimmering".** Over a real Bunsen the air above the flame
+wavers. Here it did not, for two reasons:
+- The solver's field is laminar and axisymmetric: it kept a wide-open Bunsen's hot column still up its box's whole
+  height, some three times its visible flame's, and the turbulence began only over its box, where the bend had fallen
+  to some 0.1 to 0.6 px.
+- Over the box the bend is mostly across, and the wall there is even between its lines.
+
+So the turbulence now begins where the flame's light ends (its tip) and grows over its visible height above it, in its
+box as over it; its waves are carried up with the gas from its tip (a function of the time less how long its gas has
+been rising). And the plume sways with the room's draught (0.1 m/s, a still room's; ASHRAE 55 and ISO 7730 take
+0.2 m/s as still air), leaning by the draught over its rise as its height over its tip.
+
+| | before | now |
+|---|---|---|
+| a wide-open Bunsen's bend over half a second, its flame (4x) | still | still |
+| the same over its tip, in its box (4x) | still | 1.9 px |
+| over its box at 1x, as the time moves | 0.09 px | 0.32 px |
+| the game's scene over its box at 4x: pixels moved a level in 0.05 s | 126 | 338 |
+
+Its tip: 0.53 of a wide-open Bunsen's box. Its tilt: a wide-open Bunsen's 0.068 rad, at 0.3 open 0.081, a spirit
+burner's 0.21. The tip moves smoothly with the valve (a steep stretch near 0.44 open, some 0.02 of the box's height a
+valve step of 0.004; no step more than 1.3 times the longer beside it).
+
+The time test's pooled "biggest step at most 8 times the median" no longer held: its lowest place lies outside the
+swaying plume half the time (its median step none). It is now each place's: no step more than 1.5 times the longer
+beside it (1.05 measured).
+
+The strength stays design: its measurements (Dai, Tseng and Faeth 1994, and others) could not be read for the number.
+
 **The records.** Every experiment's strict run against its golden record (`make verify-check` on the runners, 69 min)
 passes as it was: the wall's depth and the shimmer move no reading.
 
@@ -157,8 +186,8 @@ passes as it was: the wall's depth and the shimmer move no reading.
   top row, and wherever a body covers a pixel it is not drawn.
 - Glass behind or around a flame (the wall seen through a beaker past the flame) is not moved.
 - A flame's soot absorbs a little of the wall's light; the shift through it is added whole.
-- The turbulence's intensity and the plume's spread are design values, of the order plumes measure (Shabbir and George's
-  hot-wire measurements are a scan without text; not verified).
+- The turbulence's intensity, where it begins, the plume's spread and the room's draught are design values (the
+  measurements could not be read for their numbers). Its turbulence is six waves, not eddies of every size.
 - The bend's dispersion (air's index by wavelength) is not drawn: one index, at 589.3 nm.
 - The flat tier (no compute) draws no shimmer.
 

@@ -22,6 +22,9 @@ const Constants &constants() {
 		o.froude = j.at("plume").at("froude").get<double>();
 		o.intensity = j.at("turbulence").at("intensity").get<double>();
 		o.path_share = j.at("turbulence").at("path_share").get<double>();
+		o.lit_share = j.at("turbulence").at("lit_share").get<double>();
+		o.draught_m_s = j.at("sway").at("draught_m_s").get<double>();
+		o.tilt_most = j.at("sway").at("tilt_most").get<double>();
 		o.least_px = j.at("least_px").get<double>();
 		return o;
 	}();
@@ -33,8 +36,13 @@ double refractivity(double kelvin) {
 	return kelvin > 0.0 ? c.refractivity * c.kelvin / kelvin : 0.0;
 }
 
-Shape of(const flame_field::Field &f, double drawn, double room_kelvin) {
+std::array<double, 7> Shape::slots() const {
+	return { half_width_m > 0.0 ? refractivity / half_width_m : 0.0, tilt, origin, rise, turbulence, steepest, tip };
+}
+
+Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin) {
 	using namespace flame_field;
+	const double drawn = look.drawn;
 	const Constants &c = constants();
 	Shape s;
 	if (!(f.half_width_m > 0.0) || !(f.height_m > 0.0) || !(drawn > 0.0)) {
@@ -59,6 +67,37 @@ Shape of(const flame_field::Field &f, double drawn, double room_kelvin) {
 	s.rise = c.froude * std::sqrt(9.81 * f.height_m * drawn) / s.half_width_m;
 	s.turbulence = c.intensity * std::sqrt(c.path_share);
 	s.steepest = steepest;
+	// where its light ends: each row's brightest line of sight (its channels' columns, each by its light and luminance),
+	// the highest row at lit_share of the brightest row's, between rows where it crosses (so it moves smoothly with
+	// the field)
+	std::array<double, GRID_Z> row{};
+	double brightest = 0.0;
+	for (int z = 0; z < GRID_Z; ++z) {
+		for (int x = 0; x < GRID_X; ++x) {
+			double lit = 0.0;
+			for (const int ch : { INNER, MANTLE, SOOT }) {
+				lit += std::max(static_cast<double>(f.at(x, z, ch)), 0.0) * look.light[static_cast<size_t>(ch)] * look.luminance[static_cast<size_t>(ch)];
+			}
+			row[static_cast<size_t>(z)] = std::max(row[static_cast<size_t>(z)], lit);
+		}
+		brightest = std::max(brightest, row[static_cast<size_t>(z)]);
+	}
+	s.tip = 1.0;
+	if (brightest > 0.0) {
+		const double least = c.lit_share * brightest;
+		for (int z = GRID_Z - 1; z >= 0; --z) {
+			if (row[static_cast<size_t>(z)] >= least) {
+				// (row z's centre at (z + 0.5) / GRID_Z; where it falls to `least` toward the next)
+				const double next = z + 1 < GRID_Z ? row[static_cast<size_t>(z + 1)] : 0.0;
+				const double past = row[static_cast<size_t>(z)] > next ? (row[static_cast<size_t>(z)] - least) / (row[static_cast<size_t>(z)] - next) : 0.0;
+				s.tip = std::clamp((z + 0.5 + std::clamp(past, 0.0, 1.0)) / GRID_Z, 0.0, 1.0);
+				break;
+			}
+		}
+	}
+	// its sway: the room's draught over its rise there (m/s: its rise in half widths a second times its half width)
+	const double rise_m_s = s.rise * s.half_width_m;
+	s.tilt = rise_m_s > 0.0 ? std::min(c.draught_m_s / rise_m_s, c.tilt_most) : 0.0;
 	return s;
 }
 

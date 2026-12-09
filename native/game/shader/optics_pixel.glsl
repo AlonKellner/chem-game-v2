@@ -9181,17 +9181,18 @@ vec4 wall_key() {
 // column's gradient, -(n - 1) grad C (C its column of 1 - rho / rho_room, m: its field's hot channel), and the wall it
 // meets moves by that times its depth behind the flame (pixels). In its box the column is its field's at the display's
 // phase; over it its gas rises on as a plume: its box's top row stretched to the plume's width s times its box's (s the
-// height over its virtual origin, a share of its top's), its total as s^(-1/3), its puffs carried up and fading, and
-// turbulent: times 1 + a N, N waves rising with its gas. A closed form of the frame's time, drawn as the pixel is shown;
-// never state, and nothing an instrument reads.
+// height over its virtual origin, a share of its top's), its total as s^(-1/3), its puffs carried up and fading. From
+// where its light ends (its tip) it is turbulent, in its box as over it: times 1 + a N, N waves carried up with its gas,
+// a growing over its visible flame's height; and it sways with the room's draught, leaning as its height over its tip.
+// A closed form of the frame's time, drawn as the pixel is shown; never state, and nothing an instrument reads.
 // (no pass of the beams', nor the one that finishes their pixels: a pixel that looks through flames alone is no beam's)
 #if defined(OPTICS_BEAM_PASS) || defined(OPTICS_FINISH_PASS)
 #define OPTICS_NO_SHIMMER 1
 #endif
 const int SHIMMER_VEC = 11; // the header's: up to four flames, each its first body and one more (0: none)
 const int SHIMMER_MOST = 4;
-const int SHIMMER = 8; // a flame's first body's: its refractivity, its half width (m), its plume's origin and rise
-const int SHIMMER_MORE = 6; // its turbulence's most, its column's steepest at its top, its layer, the least bend drawn
+const int SHIMMER = 8; // a flame's first body's: its refractivity a metre of its half width, its sway's tilt, its plume's origin and rise
+const int SHIMMER_MORE = 6; // its turbulence's most, its column's steepest at its top, its layer, the least bend drawn (FLAME_CYCLE's z: its tip)
 const int SHIMMER_WAVES = 6;
 
 float vec_part(vec4 v, int k) {
@@ -9210,25 +9211,28 @@ float shimmer_wave_at(int k) {
 	return k == 0 ? 0.0 : k == 1 ? 1.9 : k == 2 ? 4.1 : k == 3 ? 2.7 : k == 4 ? 5.3 : 0.9;
 }
 
-// its turbulence at u (across, in the plume's half widths, signed), s (its stretch), t (s): waves whose crests rise as
-// its gas does (their phase in s^(4/3), its rise slowing as s^(-1/3); at its box's top as fast as it rises there),
-// each averaged over the frame's span, their sum's rms 1, times a growing from nought at its box's top to its most one
-// origin's height over it
-float shimmer_noise(float u, float s, float t, vec4 sh, vec4 sm) {
-	float grow = clamp(s - 1.0, 0.0, 1.0);
-	float a = sm.x * grow * grow * (3.0 - 2.0 * grow);
+// its turbulence at u (across, in the plume's half widths, signed), for gas that left its tip `travel` seconds before the
+// time t: waves carried up with its gas (each a function of t - travel), each averaged over the frame's span, their
+// sum's rms 1, times `a`
+float shimmer_noise(float u, float travel, float t, float a) {
 	if (!(a > 0.0)) {
 		return 0.0;
 	}
-	float v = pow(s, 4.0 / 3.0) - 1.0;
 	float sum = 0.0;
 	for (int k = 0; k < SHIMMER_WAVES; k++) {
 		float hz = shimmer_wave_hz(k);
-		float up = 0.75 * sh.z * hz / max(sh.w, 1.0e-6);
-		float angle = 6.28318531 * (shimmer_wave_across(k) * u + up * v - hz * t) + shimmer_wave_at(k);
+		float angle = 6.28318531 * (shimmer_wave_across(k) * u - hz * (t - travel)) + shimmer_wave_at(k);
 		sum = sum + sinc_pi(hz * bubble_span) * cos(angle);
 	}
 	return a * sum / sqrt(0.5 * float(SHIMMER_WAVES));
+}
+
+// its sway for gas that left its tip at the time `left`: two slow waves (19 and 45 cycles in the phase's 64 s, so its
+// wrap is no step), each averaged over the frame's span, their sum's rms 1
+float shimmer_sway(float left) {
+	float a = 6.28318531 * 19.0 / 64.0;
+	float b = 6.28318531 * 45.0 / 64.0;
+	return sinc_pi(19.0 / 64.0 * bubble_span) * sin(a * left + 0.4) + sinc_pi(45.0 / 64.0 * bubble_span) * sin(b * left + 2.1);
 }
 
 // a flame's (its first body's) hot column at the place p of the screen (m, at its true size), at the display's phase
@@ -9237,8 +9241,10 @@ float shimmer_column(int body, vec2 p) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 rect = scene_vec(at);
 	vec4 sh = scene_vec(at + SHIMMER);
+	vec4 sm = scene_vec(at + SHIMMER_MORE);
 	float half_w = max(rect.z * 0.5, 1.0e-3);
-	float from_axis = (p.x - (rect.x + half_w)) / half_w;
+	float rise = max(sh.w, 1.0e-6);
+	float t = display_phase;
 	float up = (rect.y + rect.w - p.y) / max(rect.w, 1.0e-3);
 	// (under its box's bottom, its burner's mouth, faded to nothing over a twentieth of its height, not cut: what is
 	// there is its burner, and a cut's step would bend the line of sight over the mouth by more the nearer one looks)
@@ -9247,12 +9253,24 @@ float shimmer_column(int body, vec2 p) {
 		return 0.0;
 	}
 	up = max(up, 0.0);
+	// where its light ends (its tip), and how far over it p is (half widths); how long its gas there has been rising
+	// since it left its tip (s): in its box at its rise, over it as its plume slows
+	float tip = scene_vec(at + FLAME_CYCLE).z;
+	float tip_y = rect.y + rect.w * (1.0 - tip);
+	float over_tip = (tip_y - p.y) / half_w;
 	float s = 1.0; // the plume's stretch (1 within its box)
 	float over = 0.0; // its height over its box's top (half widths)
+	float travel = max(over_tip, 0.0) / rise;
 	if (up > 1.0) {
 		over = (rect.y - p.y) / half_w;
 		s = 1.0 + over / max(sh.z, 1.0e-3);
 		up = 1.0;
+		travel = max((tip_y - rect.y) / half_w, 0.0) / rise + 0.75 * sh.z / rise * (pow(s, 4.0 / 3.0) - 1.0);
+	}
+	// its sway: over its tip its gas leans with the room's draught as it was when it left its tip
+	float from_axis = (p.x - (rect.x + half_w)) / half_w;
+	if (over_tip > 0.0 && t >= 0.0) {
+		from_axis = from_axis - sh.y * over_tip * shimmer_sway(t - travel);
 	}
 	float share = abs(from_axis) / s;
 	if (share >= 1.0) {
@@ -9265,18 +9283,19 @@ float shimmer_column(int body, vec2 p) {
 	int start = int(scene_vec(at + 2).x + 0.5);
 	float col = field_quad(start, 0, i, j, fx - float(i), fz - float(j)).w;
 	float hz = scene_vec(at + FLAME_CYCLE).y;
-	float t = display_phase;
 	if (t >= 0.0 && hz > 0.0) {
 		// its puffs: over its box, as they were when its gas there left its top, fading
-		float travel = over > 0.0 ? 0.75 * sh.z / max(sh.w, 1.0e-6) * (pow(s, 4.0 / 3.0) - 1.0) : 0.0;
-		field_factors((t - travel) * hz, bubble_span * hz);
+		float carried = over > 0.0 ? 0.75 * sh.z / rise * (pow(s, 4.0 / 3.0) - 1.0) : 0.0;
+		field_factors((t - carried) * hz, bubble_span * hz);
 		col = col + field_waves(start, i, j, fx - float(i), fz - float(j)).w * exp(1.0 - s);
 	}
 	// (its box ends where its light does, its hot gas wider: faded to nothing over its box's last 0.3 across, not cut)
 	float edge = clamp((1.0 - share) / 0.3, 0.0, 1.0);
 	col = max(col, 0.0) * pow(s, -4.0 / 3.0) * edge * edge * (3.0 - 2.0 * edge) * under * under * (3.0 - 2.0 * under);
-	if (over > 0.0 && t >= 0.0) {
-		col = col * (1.0 + shimmer_noise(from_axis / s, s, t, sh, scene_vec(at + SHIMMER_MORE)));
+	if (over_tip > 0.0 && t >= 0.0) {
+		// turbulent over its tip: growing from nought there to its most over its visible flame's height above it
+		float grow = clamp(over_tip / max(tip * rect.w / half_w, 1.0), 0.0, 1.0);
+		col = col * (1.0 + shimmer_noise(from_axis / s, travel, t, sm.x * grow * grow * (3.0 - 2.0 * grow)));
 	}
 	return col;
 }
@@ -9297,7 +9316,7 @@ float shimmer_bend_px(int body) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 sh = scene_vec(at + SHIMMER);
 	float half_w = max(scene_vec(at).z * 0.5, 1.0e-3);
-	return sh.x * half_w / max(sh.y, 1.0e-9) * (scene_vec(2).x + scene_vec(at + SHIMMER_MORE).z * scene_vec(3).x);
+	return sh.x * half_w * (scene_vec(2).x + scene_vec(at + SHIMMER_MORE).z * scene_vec(3).x);
 }
 
 // whether p is within where a flame's shimmer is drawn: its box and its plume's reach over it (a pixel more)
@@ -9306,7 +9325,10 @@ bool shimmer_near(int body, vec2 p) {
 	vec4 rect = scene_vec(at);
 	float half_w = max(rect.z * 0.5, 1.0e-3);
 	float reach = shimmer_reach(scene_vec(at + SHIMMER), scene_vec(at + SHIMMER_MORE), shimmer_bend_px(body), half_w);
-	float wide = half_w * (1.0 + reach / max(scene_vec(at + SHIMMER).z, 1.0e-3)) + 1.0;
+	vec4 sh = scene_vec(at + SHIMMER);
+	// (as wide as its plume, and its sway three times its tilt over its tip's height)
+	float tip_y = rect.y + rect.w * (1.0 - scene_vec(at + FLAME_CYCLE).z);
+	float wide = half_w * (1.0 + reach / max(sh.z, 1.0e-3)) + 3.0 * sh.y * max(tip_y - rect.y + reach * half_w, 0.0) + 1.0;
 	return abs(p.x - (rect.x + half_w)) <= wide && p.y <= rect.y + 1.05 * rect.w + 1.0 && p.y >= rect.y - reach * half_w - 1.0;
 }
 

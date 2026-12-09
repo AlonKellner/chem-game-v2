@@ -2508,7 +2508,22 @@ H the box's height (some 1 m/s for a Bunsen, the order of a small flame's plume)
 share of its mean excess. Its order is that of hot-wire measurements (George, Alpert and Tamanini 1977; Shabbir and
 George 1994, NASA TM 105955, a scan without text: the number not read). `path_share` = 0.25: a line of sight through
 a plume crosses some four eddies, so their column's fluctuation is sqrt(0.25) of one eddy's. Design: the shimmer's
-waves are drawn at their order, not fitted.
+waves are drawn at their order, not fitted. Searched again 2026-12-09 (Dai, Tseng and Faeth 1994, J. Heat Transfer
+116:409, the mixture fraction's fluctuations on a plume's axis; a JFM review of pure plumes; a Stanford brief): no
+page could be read for the number, so it stays design.
+
+**Where the turbulence begins (design).** A flame's gas is laminar in its flame and turns unsteady above it: its own
+buoyant instability and the room's air. The solver's field is laminar and axisymmetric, so it keeps a wide-open
+Bunsen's hot column still up its box's whole height, some three times its visible flame's. **Used**: the turbulence
+begins where the flame's light ends (`turbulence.lit_share` = 0.05: the highest row whose brightest line of sight is a
+twentieth of the brightest row's) and grows to its most over the visible flame's height above it. Not fitted: what a
+person sees over a Bunsen (a still flame, a wavering air above it).
+
+**The sway (design, within a standard's bound).** The room's air wanders; over a flame's tip its gas leans by the
+draught's speed over its own rise. **Used**: `sway.draught_m_s` = 0.1 m/s, a still room's, under the 0.2 m/s ASHRAE
+Standard 55 and ISO 7730 take for still air in a room (their bound, not a laboratory's measured air); at most
+`sway.tilt_most` = 0.3 rad. A Bunsen wide open leans some 0.07 rad (its gas rises at about 1.5 m/s), a spirit burner's
+0.2.
 
 **The bench's depth (design, within a standard).** EN 13150:2020 (workbenches for laboratories in educational
 institutions) gives a clear work surface depth of 600 to 900 mm. **Used**: 750 mm (the user's, 2026-12-09), the placed

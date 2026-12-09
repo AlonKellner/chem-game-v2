@@ -67,8 +67,7 @@ Flame flame_at(const char *kind, double param, float cx, float base, double zoom
 		b.field_weights[static_cast<size_t>(c)] = static_cast<float>(look.light[static_cast<size_t>(c)] * look.luminance[static_cast<size_t>(c)]);
 	}
 	if (shimmers) {
-		const lab::shimmer::Shape s = lab::shimmer::of(f.field, look.drawn, 293.15);
-		b.shimmer = { s.refractivity, s.half_width_m, s.origin, s.rise, s.turbulence, s.steepest };
+		b.shimmer = lab::shimmer::of(f.field, look, 293.15).slots();
 	}
 	f.bodies.push_back(b);
 	return f;
@@ -197,7 +196,7 @@ TEST_CASE("shimmer: a closed form of the time: the same at the same moment, smoo
 	CHECK(a[1] == b[1]);
 	// it moves, and in small steps of the time by small steps
 	std::vector<double> steps;
-	double spread = 0.0;
+	double spread = 0.0, snap = 0.0;
 	for (size_t k = 0; k < places.size(); ++k) {
 		double lo = 1e30, hi = -1e30;
 		bend_at(5.0f, k, a);
@@ -210,13 +209,17 @@ TEST_CASE("shimmer: a closed form of the time: the same at the same moment, smoo
 			a[1] = b[1];
 		}
 		spread = std::max(spread, hi - lo);
+		// no snap: each step about as long as the steps either side of it (its waves are many steps a cycle)
+		for (size_t i = steps.size() - 599; i + 1 < steps.size(); ++i) {
+			snap = std::max(snap, steps[i] / std::max({ steps[i - 1], steps[i + 1], 1e-6 }));
+		}
 	}
 	std::vector<double> sorted = steps;
 	std::sort(sorted.begin(), sorted.end());
 	const double median = sorted[sorted.size() / 2], biggest = sorted.back();
-	MESSAGE("over half a second in steps of 1/1200 s: its bend moves over " << spread << " px; its biggest step " << biggest << " px, its median " << median);
-	CHECK(spread > 0.005);
-	CHECK(biggest <= 8.0 * std::max(median, 1e-6));
+	MESSAGE("over half a second in steps of 1/1200 s: its bend moves over " << spread << " px; its biggest step " << biggest << " px, its median " << median << "; a step at most " << snap << " of the longer beside it");
+	CHECK(spread > 0.05);
+	CHECK(snap < 1.5);
 	// the wrap: 64 s is a whole number of every wave's cycles, so the moment before it and the one after are a step apart
 	// as any two are
 	bend_at(64.0f - 1.0f / 1200.0f, 2, a);
@@ -230,6 +233,58 @@ TEST_CASE("shimmer: a closed form of the time: the same at the same moment, smoo
 	scene.phase_span = 0.0f;
 	MESSAGE("a frame a second long: two frames 0.37 s apart " << fast << " px apart");
 	CHECK(fast < 0.25 * spread);
+}
+
+TEST_CASE("shimmer: its gas turbulent from where its light ends, not over its box alone: still in its flame, moving over its tip within its box; and swaying with the room's draught, a stronger flame less (Stage 319)") {
+	const Flame f = flame_at("bunsen", 1.0, 300.0f, 900.0f, 4.0);
+	const lab::shimmer::Shape sh = lab::shimmer::of(f.field, ff::look("bunsen"), 293.15);
+	MESSAGE("a Bunsen wide open: its light ends " << sh.tip << " of its box's height up; its sway's tilt " << sh.tilt << " rad");
+	REQUIRE(sh.tip > 0.05);
+	REQUIRE(sh.tip < 0.95);
+	lab::OpticsScene scene = scene_of(f, 4.0, 1100.0f);
+	lab::OpticsFrames frames(0, 0, 1, 1);
+	const double tip_y = f.y + f.h * (1.0 - sh.tip), hw = 0.5 * f.w;
+	// how far the bend at (x, y) moves over half a second
+	const auto moves = [&](double x, double y) {
+		double lo = 1e30, hi = -1e30;
+		for (int i = 0; i <= 120; ++i) {
+			scene.phase = static_cast<float>(3.0 + i / 240.0);
+			double b[2];
+			frames.bend(scene, x, y, b);
+			lo = std::min(lo, b[0]);
+			hi = std::max(hi, b[0]);
+		}
+		return hi - lo;
+	};
+	const double in_flame = moves(f.x + hw * 0.6, tip_y + 0.3 * (f.y + f.h - tip_y));
+	const double over_tip = moves(f.x + hw * 0.6, tip_y - 0.5 * (tip_y - f.y));
+	MESSAGE("its bend moves over half a second by " << in_flame << " px in its flame, " << over_tip << " px over its tip in its box");
+	CHECK(in_flame < 1e-6); // (a wide-open Bunsen's flame stands still)
+	CHECK(over_tip > 0.02);
+	// its sway: the room's draught over its rise; a flame that rises faster leans less, none more than tilt_most
+	const lab::shimmer::Shape lazy = lab::shimmer::of(ff::at(*ff::kind("bunsen"), 0.3), ff::look("bunsen"), 293.15);
+	const lab::shimmer::Shape spirit = lab::shimmer::of(ff::at(*ff::kind("spirit"), 1.0), ff::look("spirit"), 293.15);
+	for (const lab::shimmer::Shape *x : { &sh, &lazy, &spirit }) {
+		const double rise_m_s = x->rise * x->half_width_m;
+		CHECK(x->tilt == doctest::Approx(std::min(lab::shimmer::constants().draught_m_s / rise_m_s, lab::shimmer::constants().tilt_most)));
+		CHECK(x->tilt > 0.0);
+	}
+	MESSAGE("its tilt: a Bunsen wide open " << sh.tilt << ", at 0.3 " << lazy.tilt << ", a spirit burner's " << spirit.tilt);
+	// and where its light ends moves smoothly with the valve: no step more than twice the longer beside it (the ladder
+	// has a steep stretch near 0.44 open, some 0.02 of its box's height a step for a few steps)
+	std::vector<double> tips;
+	for (int i = 0; i <= 200; ++i) {
+		tips.push_back(lab::shimmer::of(ff::at(*ff::kind("bunsen"), 0.2 + 0.8 * i / 200.0), ff::look("bunsen"), 293.15).tip);
+	}
+	double biggest = 0.0, snap = 0.0;
+	for (size_t i = 1; i + 1 < tips.size(); ++i) {
+		const double step = std::abs(tips[i] - tips[i - 1]), before = i >= 2 ? std::abs(tips[i - 1] - tips[i - 2]) : step, after = std::abs(tips[i + 1] - tips[i]);
+		biggest = std::max(biggest, step);
+		snap = std::max(snap, step / std::max({ before, after, 1e-3 }));
+	}
+	MESSAGE("where its light ends, over the valve in 200 steps: its biggest step " << biggest << " of its box's height, a step at most " << snap << " of the longer beside it");
+	CHECK(biggest < 0.03);
+	CHECK(snap < 2.0);
 }
 
 TEST_CASE("shimmer: a smooth turn of the valve is a smooth change of the bend, with no snap at the ladder's rungs (R-LIQ-8's row) (Stage 319)") {

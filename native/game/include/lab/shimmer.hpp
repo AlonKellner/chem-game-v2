@@ -9,6 +9,8 @@
 
 #include "lab/flame_field.hpp"
 
+#include <array>
+
 namespace lab::shimmer {
 
 // dry air's refractivity, n - 1, at a temperature (K) and one atmosphere, at 589.3 nm: Edlén's standard air's
@@ -20,6 +22,9 @@ struct Constants {
 	double refractivity = 0.0, kelvin = 288.15; // Edlén's standard air's, at its temperature
 	double spread = 0.12, froude = 1.0; // the plume's width a height over its virtual origin; its rise at its box's top a sqrt(g H)
 	double intensity = 0.4, path_share = 0.25; // its temperature fluctuations' share of its excess; its eddies' share of a line of sight
+	double lit_share = 0.05; // where its light ends: the highest a row's light is this share of its brightest row's
+	double draught_m_s = 0.1; // the room's air's wandering speed: its plume swayed by it over its rise
+	double tilt_most = 0.3; // and no more than this (radians, rms)
 	double least_px = 0.004; // a bend drawn while it is more than this (pixels)
 };
 const Constants &constants();
@@ -33,9 +38,14 @@ struct Shape {
 	double rise = 0.0; // its gas's rise at its box's top, a second
 	double turbulence = 0.0; // its plume's turbulence's most: intensity times sqrt(path_share)
 	double steepest = 0.0; // its column's steepest at its box's top (m a half width): how far up its bend is drawn
+	double tip = 0.0; // where its light ends, a share of its box's height: its gas turbulent from there, growing over that height
+	double tilt = 0.0; // how far its plume sways (rms, radians): the room's draught over its rise
+	// as the scene holds them on its first body (OpticsBody::shimmer): its refractivity a metre of its half width, its
+	// tilt, origin and rise; its turbulence, steepest; its tip
+	std::array<double, 7> slots() const;
 };
-// a flame's, at its field, drawn at `drawn` of its size in a room at `room_kelvin`
-Shape of(const flame_field::Field &f, double drawn, double room_kelvin);
+// a flame's, at its field, drawn as `look` draws it (its size, each channel's light) in a room at `room_kelvin`
+Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin);
 
 // how far over its box's top a flame's bend is drawn (in its half widths), where the wall stands `bend_px` pixels a
 // metre of column a pixel (its refractivity times its pixels a metre times the wall's depth behind it): while its bend

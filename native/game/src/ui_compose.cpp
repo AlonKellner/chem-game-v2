@@ -258,8 +258,7 @@ auto Ui::Impl::compose() -> void {
 		const size_t mantle = body("flame", flame_field::MANTLE, flame_field::HOT, "flame_blue");
 		{
 			// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its shimmer is drawn by, on its first body
-			const shimmer::Shape sh = shimmer::of(held.field, look.drawn, view.room_celsius + 273.15);
-			bodies[mantle].shimmer = { sh.refractivity, sh.half_width_m, sh.origin, sh.rise, sh.turbulence, sh.steepest };
+			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15).slots();
 		}
 		if (held.field.total(flame_field::SOOT) > 0.0) {
 			body("flame_soot", flame_field::SOOT, flame_field::SOOT, "flame_soot");
