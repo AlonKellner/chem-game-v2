@@ -413,6 +413,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			return;
 		}
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
+		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
 		if (m.zoomed() && m.room_at(x, y)) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
@@ -436,6 +437,11 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		m.px = x;
 		m.py = y;
 		m.down = down;
+		const float was_y = m.pointer_screen_y;
+		m.pointer_screen_y = screen_y;
+		if (m.pouring && m.bar_on && down && screen_y != was_y) {
+			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
+		}
 		if (pressed) {
 			m.press(x, y);
 		} else if (down) {
@@ -1503,6 +1509,12 @@ void Ui::key(Key key, uint32_t codepoint) {
 	}
 	if (!impl_->keep_question.empty()) {
 		return; // (Stage 200: no key while the closing question stands)
+	}
+	if (impl_->pouring && impl_->bar_on && (key == KeyUp || key == KeyDown)) {
+		// (Stage 345) a hand's pour bar: its target a mark up or down, its second again (recorded: a replay's pour is it)
+		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) });
+		impl_->bar_step(key == KeyUp ? 1 : -1);
+		return;
 	}
 	if (impl_->a11y_key(*this, key, codepoint)) {
 		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)

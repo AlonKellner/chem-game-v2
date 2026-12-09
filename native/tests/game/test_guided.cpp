@@ -435,3 +435,18 @@ TEST_CASE("guided: a liquid's trace is held by its cell's measure: the room's de
 	CHECK(std::fabs(now.grams - fine.grams) < 0.002); // a fifth of a balance's 0.01 g
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.05);
 }
+
+TEST_CASE("guided: a gas's trace is held by its cell's gas: a dish cooling in a room an open beaker of ethanol scents takes less than half the steps, and reads as at short steps (Stage 342)") {
+	// alum's dish cooling (its part 3): the room's ethanol, two parts per million, came in by the dish's mouth and went
+	// out by it, a third of itself a step, and held the guide to its floor; no reading resolves it. A gas's trace is
+	// held as GUIDE_GAS_TRACE of its cell's gas, as a liquid's is by its matter (Stage 256). (A small room: its ethanol
+	// rises within the two minutes; until then 185 steps)
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 10}, "items": [
+		{"id": "spirit", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "celsius": 20, "at": [4, 9], "contents": {"ethanol": {"g": 16}}},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 30, "celsius": 80, "at": [18, 9], "contents": {"water": {"g": 20}}}]})";
+	const Played now = played(bench_json, {}, 120.0, -1, "dish", "water"), fine = played(bench_json, {}, 120.0, -1, "dish", "water", -1.0, 0.1, 0.5);
+	MESSAGE("two minutes of the dish cooling: " << now.steps << " steps (" << fine.steps << " at short steps); " << now.celsius << " C (" << fine.celsius << "), its water " << now.grams << " g (" << fine.grams << ")");
+	CHECK(now.steps < 120);
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.05);
+	CHECK(std::fabs(now.grams - fine.grams) < 0.002);
+}
