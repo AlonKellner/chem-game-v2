@@ -304,8 +304,8 @@
 			"touches": [
 				"phase:aqueous"
 			],
-			"text": "Activity coefficients are those of 25 °C at every temperature; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility",
-			"error": "The solubility is within 2.6% of the handbook from 0 to 100 °C in water alone. There is no heat of dilution. The dissolved salt's fitted heat capacity (+212 J/mol·K, where real ions have strongly negative ones) carries the temperature dependence of its activity: the demo's solution holds about 4% too much heat per kelvin"
+			"text": "Activity coefficients change with temperature to second order about 25 °C, fitted from 0 to 100 °C; pairs with no source keep their 25 °C values; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility",
+			"error": "NaCl's ln γ± is within 0.012 (1 % in γ±) of PHREEQC's pitzer.dat from 0 to 100 °C up to 6 mol/kg. The heat of dilution's own heat capacity is constant at a composition. Past an ionic strength of 10 the temperature terms are the edge's. Some twenty pairs (NiSO₄, ZnSO₄, (NH₄)₂SO₄, the acetates, most phosphates, the ammines) have no temperature source. CuSO₄'s solubility is within 3 % of the handbook from 0 to 100 °C in water alone (rms 1.9 %)"
 		},
 		{
 			"id": "activity_coefficients_are_extrapolated",

@@ -3298,10 +3298,12 @@ beta0, beta1, beta2 and c_phi; a θ's or ψ's own). The game's 25 °C values are
 100 °C, about 1 % in γ±. Taking the slope and curve at 25 °C instead puts it 0.06 off at 6 mol/kg and 100 °C. Every
 parameter's fitted change is within 15 % of its own change over the range, or within 1e-4.
 
-**The range.** Past an ionic strength of 6 (the temperature fits' own range, pitzer.dat's to about 6 mol/kg of NaCl,
-Silvester and Pitzer's mostly under it), each particle's slope and curve are held at the mixture's with its solvent
-made up to I = 6. With it, every neutral salt's brine at I 1, 6, 20 and 60 keeps at least 98.7 % of its own heat
-capacity, wherever that is positive.
+**The range.** The temperature fits hold to about I = 6 (pitzer.dat's to about 6 mol/kg of NaCl, Silvester and
+Pitzer's mostly under it). Past them the slope and curve are taken with the solvent made up smoothly to an edge at
+I = 10 (`WARM_MOST_IONIC_STRENGTH`): the water counted is n_eff = (n⁸ + n_edge⁸)^⅛, one function of the amounts, so the
+excess stays a true function of state (Gibbs–Duhem, the second law) as a brine boils down. NaCl at 6 mol/kg is then
+within 0.012 of pitzer.dat's as above, and every neutral salt's brine at I 1, 6, 20 and 60 keeps at least 98 % of its
+own heat capacity, wherever that is positive.
 
 **Pairs with no temperature source** keep their 25 °C values at every temperature
 (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).

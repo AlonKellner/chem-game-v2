@@ -92,8 +92,8 @@ line is chosen differs. The coefficients are the model's exact slope and curve a
 - **A parameter.** Its A1–A5 change at every 5 °C.
 - **One fused pass in `excess_of`.** Value, P′ and P″ accumulators for B, dB/dI, C, θ and ψ, and A, A′ and A″ for
   Debye–Hückel. E-theta, which is non-linear in A, by central differences at A(1 ± h). Cost is about 1.3×.
-- **Past the model's range (I > MOST_IONIC_STRENGTH)**, the temperature layers are evaluated with the solvent scaled
-  up to the range's edge, so that L stays bounded as a film dries.
+- **Past the fits' range**, the temperature layers are evaluated with the solvent made up smoothly to an edge at I = 10
+  (§2d, Risks), so that L stays bounded as a film dries.
 
 **Sites** (the planner's survey, 2026-12-08):
 - **`matter_sums`** folds L and J into formation and capacity, and also keeps `excess` and `excess_capacity`. From it
@@ -113,8 +113,10 @@ line is chosen differs. The coefficients are the model's exact slope and curve a
 
 **Risks:** C + J > 0 must hold for every salt (a sweep test, I 1 to 60). Found: SP78's slopes taken as A3 (linear in
 T) imply an excess heat capacity, −2RT0Λ, that no source gave; a hot KNO₃ brine at I 20 went to −14 kJ/K. A slope
-alone is now carried as A1 = −P′ Tr² (its heat constant), and past I = 6 (`WARM_MOST_IONIC_STRENGTH`, the temperature
-fits' range) the layers are held at the edge's: every brine keeps at least 98.7 % of its own positive capacity. Speed: uncached `thermal_state` now runs an
+alone is now carried as A1 = −P′ Tr² (its heat constant), and past the fits' range the layers take the solvent made up
+smoothly to I = 10 (`WARM_MOST_IONIC_STRENGTH`; n_eff = (n⁸ + n_edge⁸)^⅛). A hard hold at I = 6 was tried first: it
+is not a function of the amounts alone, and T1 fired on a film drying past it. The soft edge is homogeneous in the
+amounts, so Gibbs–Duhem holds; every brine keeps at least 98 % of its own positive capacity. Speed: uncached `thermal_state` now runs an
 excess pass, and the probe and solve cost about 1.3× (the pace floors). A_φ as the excess takes it is within 1.5 %
 of Archer and Wang's from 0 to 100 °C.
 
