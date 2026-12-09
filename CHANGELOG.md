@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 379; an entry never measured is not 0 s)
+## 0.379.0 (2026-12-09, Stage 379; an entry never measured is not 0 s)
 
 - `docs/TDD_379_UNMEASURED_IS_NOT_ZERO.md` (tools only; no behaviour change).
   - **No runs is unmeasured**: ctest writes `name 0 0` for an entry it has never seen pass. `tools/gate_cache.py`
