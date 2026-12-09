@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## 0.337.3 (2026-12-08, Stage 311; the frame census: every experiment as a person plays it, against 8.3 ms)
+
+- `docs/TDD_311_CENSUS.md` (GAME_SPEC §19; the roadmap's T-GPU-5). Findings and tools: every digest, record and
+  session as it was (a play's new step is read only by plays that name it).
+  - **A play's `person` step** (chem-play/1): `{"person": S}` plays the open tutorial as `chem_tool verify`'s pupil
+    does, at a person's pace, for at most S seconds, on the play's own frames (the pupil on a thread of its own,
+    taking turns with the host's frames); its frames marked "acting" or "waiting".
+  - **`make census`** (`tools/census.py`): each of the 74 experiments with a tutorial opened from the menu as a
+    player opens it and played so for up to 120 s in a window on the GPU, the governor on; the frames counted
+    against 8.33 ms, by phase and by the CPU's parts.
+  - **What it found** (785,302 frames, Apple M3 Pro): 34 % over 8.33 ms, 27 % past the governor's 9.17; 21 of 74
+    experiments keep 90 % of their frames within it. Two causes: the scene composed on the CPU (3.1 ms a frame; 4
+    to 12 ms in ksp, redox_titration, Le Chatelier, activity_series, dumas and the titrations, where the CPU alone
+    is over in 10 to 74 % of frames), and GPU work the rays' budget does not reach (fizz at a quarter of the rays:
+    12.5 ms of passes left, the full pass 6.5 over 4,161 pixels). Stage 312 (the scene composed only where something
+    changed) is the first remedy; the GPU's fixed work split by pass the second.
+  - **A GPU run's snapshot is dated when it is taken**: a full copy kept the project's date, and another session's
+    run pruned a snapshot as a day old while it was played from.
+
 ## 0.337.2 (2026-12-08, Stage 320; a flame spreads under a floor)
 
 - `docs/TDD_320_FLAME_FLOOR.md` (GAME_SPEC §12.5 Under a floor, §20; the roadmap's T-LIQ-11, R-LIQ-12, R-LIQ-8). A

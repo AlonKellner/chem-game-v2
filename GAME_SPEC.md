@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.337.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.337.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7396,6 +7396,12 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
     view at rest where a screen fills the room's part starts every pixel's history again (its subpixels'
     stripes have moved under them): 250 ms on the GPU, the frames after 8 ms; elsewhere 40 to 60 ms
     (Open: `docs/TDD_42_VIEWER.md`).
+- **Stage 311** (`make census`, Apple M3 Pro, 1920×1080; `docs/TDD_311_CENSUS.md`): every experiment with a tutorial
+  opened from the menu and played by a person (a play's `person` step, chem-play/1: the open tutorial played by
+  `verify`'s pupil at a person's pace on the play's own frames, each frame "acting" or "waiting"), up to 120 s, the
+  governor on. Of 785,302 frames 34 % are over 8.33 ms and 27 % past the governor's 9.17; 21 of 74 experiments keep
+  90 % of their frames within it. The scene composed is 3.1 ms of a frame (4 to 12 in eight experiments, where the
+  CPU's part alone is over); elsewhere the frames over are the GPU's, work the rays' budget does not reach.
 ## 20. Declared simplifications of the demo
 
 (Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)

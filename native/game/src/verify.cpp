@@ -169,7 +169,11 @@ bool Pupil::watch(const std::function<bool()> &done, double seconds, double each
 // screen frame by frame, the clock running
 
 void Pupil::frame(double seconds) {
-	ui->frame(seconds);
+	if (on_frame) {
+		on_frame(seconds); // (Stage 311) the frame's the host's
+	} else {
+		ui->frame(seconds);
+	}
 	screen_s += seconds; // (Stage 229)
 }
 

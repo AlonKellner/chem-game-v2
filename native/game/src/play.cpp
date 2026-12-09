@@ -2,10 +2,15 @@
 #include "schema_check.hpp"
 
 #include "lab/glassware.hpp"
+#include "lab/verify.hpp"
 
 #include <nlohmann/json.hpp>
 
+#include <atomic>
 #include <cmath>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 
 namespace lab {
 
@@ -273,6 +278,8 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 				step.until = value.get<std::string>();
 			} else if (key == "arrows_to" && value.is_string()) {
 				step.arrows_to = value.get<std::string>();
+			} else if (key == "person" && value.is_number() && value.get<double>() > 0.0) {
+				step.person = value.get<double>(); // (Stage 311)
 			} else {
 				why = "a step's \"" + key + "\" is not read";
 				return false;
@@ -286,13 +293,17 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 			why = "a step of keys has no \"to\", \"button\" or \"type\"";
 			return false;
 		}
+		if (step.person > 0.0 && (step.key >= 0 || !step.arrows_to.empty() || !step.to.empty() || step.placed || step.button != Keep || !step.typed.empty() || step.zoom > 0.0f || !step.command.empty())) {
+			why = "a person's step has no gestures of its own: its pupil makes them";
+			return false;
+		}
 		play.steps_.push_back(std::move(step));
 	}
 	out = std::move(play);
 	return true;
 }
 
-bool Play::next(Ui &ui) {
+bool Play::next(Ui &ui, double seconds) {
 	if (over()) {
 		mark_.clear();
 		return false;
@@ -309,6 +320,9 @@ bool Play::next(Ui &ui) {
 		return true;
 	}
 	waited_ = 0;
+	if (step.person > 0.0) {
+		return person_frame(ui, step, seconds); // (Stage 311)
+	}
 	if (!step.until.empty() || !step.arrows_to.empty()) {
 		// (Stage 262) a key pressed a press every `frames` frames until the focus is where the step says
 		if (frame_ == 0 && presses_ == 0 && !step.command.empty()) {
@@ -324,7 +338,7 @@ bool Play::next(Ui &ui) {
 			}
 			presses_ = 0;
 			++at_;
-			return next(ui);
+			return next(ui, seconds);
 		}
 		mark_ = step.mark;
 		if (++frame_ < step.frames) {
@@ -429,6 +443,123 @@ bool Play::next(Ui &ui) {
 	}
 	frame_ = 0;
 	++at_;
+	return true;
+}
+
+// ------------------------------------------------------------- (Stage 311) a person's step
+
+namespace {
+struct Stopped {}; // thrown in the pupil's thread at the frame it asks for once its run is stopped: no gesture after it
+} // namespace
+
+// The pupil (lab/verify.hpp, the one `chem_tool verify` plays) on a thread of its own, lent the play's screen. The two
+// take turns: the pupil acts only inside a frame's `next`, while that waits for it, and gives the turn back when it
+// asks for a frame; so the screen is used by one thread at a time. Each frame it asks for is owed, and paid by the
+// frames' own seconds before it acts again.
+struct Play::PersonRun {
+	Pupil pupil;
+	std::thread thread;
+	std::mutex m;
+	std::condition_variable cv;
+	bool pupil_turn = false, finished = false, passed = false, waiting = false;
+	double owed_s = 0.0, spent_s = 0.0;
+	std::atomic<bool> stop{ false };
+	std::string why;
+
+	void run() {
+		{
+			std::unique_lock lock(m);
+			cv.wait(lock, [&] { return pupil_turn; });
+		}
+		std::string because;
+		bool ok = false;
+		try {
+			ok = !stop && play_as_person(pupil, 21600.0, because); // (verify's longest wait on a step: six hours of the lab)
+			if (stop) {
+				because = "stopped";
+			}
+		} catch (const Stopped &) {
+			because = "stopped";
+		} catch (const std::exception &e) {
+			because = e.what();
+		}
+		std::lock_guard lock(m);
+		finished = true;
+		passed = ok;
+		why = ok ? std::string() : because;
+		pupil_turn = false;
+		cv.notify_all();
+	}
+	// the play's side: the pupil acts until it asks for its next frame, or ends
+	void turn() {
+		std::unique_lock lock(m);
+		pupil_turn = true;
+		cv.notify_all();
+		cv.wait(lock, [&] { return !pupil_turn || finished; });
+	}
+	// the pupil's side: a frame asked for, owed, and the turn given back until the frames have paid it
+	void frame(double seconds) {
+		std::unique_lock lock(m);
+		if (stop) {
+			throw Stopped{};
+		}
+		owed_s += seconds;
+		waiting = seconds > 1.0 / 60.0 + 1.0e-9;
+		pupil_turn = false;
+		cv.notify_all();
+		cv.wait(lock, [&] { return pupil_turn; });
+		if (stop) {
+			throw Stopped{};
+		}
+	}
+	~PersonRun() {
+		if (thread.joinable()) {
+			{
+				std::lock_guard lock(m);
+				stop = true;
+				pupil_turn = true;
+			}
+			cv.notify_all();
+			thread.join();
+		}
+		(void)pupil.ui.release(); // the screen is the play's, lent: never the pupil's to close
+	}
+};
+
+bool Play::person_frame(Ui &ui, const Step &step, double seconds) {
+	if (person_ == nullptr) {
+		person_ended_.clear();
+		if (ui.tutorial() == nullptr) {
+			person_ended_ = "no tutorial open";
+			frame_ = 0;
+			++at_;
+			return next(ui, seconds);
+		}
+		auto run = std::make_shared<PersonRun>();
+		PersonRun *r = run.get();
+		r->pupil.ui.reset(&ui);
+		r->pupil.stop = &r->stop;
+		r->pupil.on_frame = [r](double s) { r->frame(s); };
+		r->thread = std::thread([r] { r->run(); });
+		person_ = std::move(run);
+	}
+	PersonRun &r = *person_;
+	if (r.spent_s >= step.person) {
+		r.stop = true; // its seconds spent: the turn below ends it
+	}
+	if (r.owed_s <= 1.0e-9 || r.stop) {
+		r.turn();
+	}
+	if (r.finished) {
+		person_ended_ = r.passed ? std::string() : r.why;
+		person_.reset();
+		frame_ = 0;
+		++at_;
+		return next(ui, seconds);
+	}
+	r.owed_s -= seconds;
+	r.spent_s += seconds;
+	mark_ = (step.mark.empty() ? std::string("person") : step.mark) + (r.waiting ? ": waiting" : ": acting");
 	return true;
 }
 
