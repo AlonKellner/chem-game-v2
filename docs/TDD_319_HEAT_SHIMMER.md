@@ -168,6 +168,24 @@ beside it (1.05 measured).
 
 The strength stays design: its measurements (Dai, Tseng and Faeth 1994, and others) could not be read for the number.
 
+**The user's look (2026-12-09): "the shimmer is unbounded, it goes upwards infinitely".** A plume has no top: by
+Morton, Taylor and Turner's, a Bunsen's gas 27 cm over its burner is still some 175 K over the room, its bend some
+1.5e-4 rad (0.1 px at the screen's 4x, the wall 37.5 cm behind): what was drawn there (0.07 to 0.2 px) is of that order.
+What made it look unbounded:
+- Its eddies were the same 11 to 43 Hz all the way up. They now grow with the plume and slow with it, each frequency as
+  s^(-4/3) (a plume's speed over its width): some 16 turns a second over the box, 4.5 at 22 cm.
+- It was drawn to a bend of 0.004 px, far under what a pixel shows, so at 4x it reached the cap of 64 half widths
+  (46 cm), cut there. It is now drawn while its bend could move a sharp line of the wall by a level of its colour
+  (0.02 px: the line's contrast some 43 levels), faded to nothing over the last 0.4 of that height.
+
+| over its box (4x) | its most bend | turns a second |
+|---|---|---|
+| 0.7 cm | 2.5 px | 16 |
+| 9 cm | 0.65 px | 7 |
+| 18 cm | 0.22 px | 4.8 |
+| 26 cm | 0.03 px | 3.8 |
+| 31 cm on | none | |
+
 **The records.** Every experiment's strict run against its golden record (`make verify-check` on the runners, 69 min)
 passes as it was: the wall's depth and the shimmer move no reading.
 

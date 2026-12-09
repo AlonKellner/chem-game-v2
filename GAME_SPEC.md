@@ -4223,6 +4223,10 @@ the frame's time.
 - **It sways** with the room's draught (a still room's air, 0.1 m/s): over its tip its gas leans by the draught over its
   rise, as far as its height over its tip, two slow waves carried up with it. A flame that rises faster sways less: a
   Bunsen wide open some 0.07 rad, a spirit burner's 0.2.
+- **It fades as it rises.** Its eddies grow with the plume and slow with it (their frequencies as s^(-4/3)): some 16
+  turns a second over the box, 4 at 20 cm. It is drawn while its bend could move a sharp line of the wall by a level of
+  its colour (0.02 px), faded to nothing over the top of that height, not cut: at the screen's 4x some 30 cm over a
+  Bunsen's box, less at 1x.
 - **At true size it is small.** Some 0.2 px at 1x and 1.7 px at 4x for a Bunsen wide open, with the wall 37.5 cm
   behind it. It shows where the wall has lines to move. The angle goes with the gas's temperature contrast, so a
   small flame bends about as much as a large one; a large flame moves more of the picture.

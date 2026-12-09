@@ -287,6 +287,60 @@ TEST_CASE("shimmer: its gas turbulent from where its light ends, not over its bo
 	CHECK(snap < 2.0);
 }
 
+TEST_CASE("shimmer: over its box its plume fades as it rises: its bend smaller and slower the higher (its eddies growing with its width), faded to nothing at its reach, not cut (Stage 319)") {
+	const Flame f = flame_at("bunsen", 1.0, 300.0f, 1000.0f, 4.0);
+	lab::OpticsScene scene = scene_of(f, 4.0, 1100.0f);
+	lab::OpticsFrames frames(0, 0, 1, 1);
+	const double hw = 0.5 * f.w, cx = f.x + hw;
+	// at a height over its box's top (half widths): its most bend over 4 s (beside its axis, where it is steepest), and
+	// how many times a second it turns about
+	const auto at = [&](double over, double &most, double &turns) {
+		most = 0.0;
+		int changes = 0;
+		double last = 0.0, sum = 0.0;
+		std::vector<double> xs;
+		for (int i = 0; i <= 960; ++i) {
+			scene.phase = static_cast<float>(10.0 + i / 240.0);
+			double b[2];
+			frames.bend(scene, cx + 0.5 * hw * (1.0 + over / 6.0), f.y - over * hw, b);
+			xs.push_back(b[0]);
+			sum += b[0];
+			most = std::max(most, std::hypot(b[0], b[1]));
+		}
+		const double mean = sum / static_cast<double>(xs.size());
+		for (size_t i = 0; i < xs.size(); ++i) {
+			const double d = xs[i] - mean;
+			changes += i > 0 && (d > 0.0) != (last > 0.0) ? 1 : 0;
+			last = d;
+		}
+		turns = changes / 2.0 / 4.0;
+	};
+	std::vector<double> mosts, rates;
+	double reach = 0.0;
+	for (double over = 1.0; over < 80.0; over += 1.0) {
+		double m = 0.0, r = 0.0;
+		at(over, m, r);
+		if (m > 0.0) {
+			reach = over;
+		}
+		if (static_cast<int>(over) % 6 == 1) {
+			mosts.push_back(m);
+			rates.push_back(r);
+			MESSAGE(over << " half widths over its box (" << over * f.field.half_width_m * ff::look("bunsen").drawn * 100.0 << " cm): its most bend " << m << " px, turning " << r << " times a second");
+		}
+	}
+	MESSAGE("drawn to " << reach << " half widths over its box (" << reach * f.field.half_width_m * ff::look("bunsen").drawn * 100.0 << " cm)");
+	CHECK(reach > 3.0);
+	CHECK(reach < 64.0); // (faded to nothing before the cap)
+	// smaller and slower the higher: its last sampled heights' under its first's
+	CHECK(mosts.back() < 0.25 * mosts.front());
+	CHECK(rates[rates.size() / 2] < rates.front());
+	// faded, not cut: its bend at its reach's last half width under a tenth of a pixel's tenth
+	double m = 0.0, r = 0.0;
+	at(reach, m, r);
+	CHECK(m < 0.01);
+}
+
 TEST_CASE("shimmer: a smooth turn of the valve is a smooth change of the bend, with no snap at the ladder's rungs (R-LIQ-8's row) (Stage 319)") {
 	lab::OpticsFrames frames(0, 0, 1, 1);
 	std::vector<double> steps;

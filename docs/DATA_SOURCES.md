@@ -2525,6 +2525,11 @@ Standard 55 and ISO 7730 take for still air in a room (their bound, not a labora
 `sway.tilt_most` = 0.3 rad. A Bunsen wide open leans some 0.07 rad (its gas rises at about 1.5 m/s), a spirit burner's
 0.2.
 
+**Where it is drawn (design).** `least_px` = 0.02: a bend drawn while it could move a sharp line of the wall by a level
+of its colour (a line's contrast some 43 levels of 255: 1/43 px), faded to nothing over the last 0.4 of the height it
+reaches. Its eddies' frequencies fall as s^(-4/3), a plume's speed over its width (Morton, Taylor and Turner's: its
+speed as s^(-1/3), its width as s).
+
 **The bench's depth (design, within a standard).** EN 13150:2020 (workbenches for laboratories in educational
 institutions) gives a clear work surface depth of 600 to 900 mm. **Used**: 750 mm (the user's, 2026-12-09), the placed
 layer in its middle: the wall 37.5 cm behind the bench's plane (`Ui::Impl::BENCH_DEPTH_CM`).
