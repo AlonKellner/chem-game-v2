@@ -39,7 +39,7 @@ record and session as it was.
 |---|---|---|
 | 371.0 | This queue reordered by hand (364 to 368 ahead of 350, 362, 345), the user's leave | done |
 | 371.1 | `priority_of`, `lane`, `prioritised`, `enqueue`'s priority, `train.py priority`; `LAND_PRIORITY`, `make land-priority`; `show_queue` says it; self-test | built |
-| 371.2 | The user's sign-off ("if you want to add official priorities as a stage, I approve that as well", 2026-12-09) | |
+| 371.2 | The user's sign-off ("if you want to add official priorities as a stage, I approve that as well", 2026-12-09) | done |
 
 ## 4. Tests
 
