@@ -631,8 +631,9 @@ auto Ui::Impl::compose() -> void {
 		float land = to_r.y + to_r.h;
 		if (const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml); g != nullptr) {
 			const double sediment = (1.0 - (t.liquid_ml > 0.0 ? std::min(std::max(t.suspended, 0.0), 1.0) : 0.0)) * t.solid_ml;
+			// (Stage 312: its liquid as the scene draws it, so that its shape is made once for both)
 			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml, sediment, t.vortex, 1,
-					surface::Liquid{ t.capillary_cm, t.wall_cos, t.dry_cos });
+					optics_liquid(t.capillary_cm, t.wall_cos, t.dry_cos, false));
 			double top = g->floor;
 			if (l.liquid) {
 				// (its surface on the axis: under the level by its vortex, or by what a narrow surface's cap dips)

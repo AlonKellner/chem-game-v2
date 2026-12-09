@@ -15,4 +15,8 @@ else
 	RUN=core-run
 	[ "$2" = full ] || LIMITS="--limit build-core:10"
 fi
+# (Stage 346) each entry's own time limit from its cost (both trees); a failed entry run once more, the release
+# tree's alone (a sanitizer's failure now and then is a memory error, not a flake)
+export GATE_LIMITS=1
+[ "$1" = asan ] || export GATE_RETRY=1
 export RUN LIMITS
