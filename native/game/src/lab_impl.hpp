@@ -776,6 +776,9 @@ struct Lab::Impl {
 	// misses are drawn from
 	bool instruments = false;
 	uint64_t seed = 0;
+	// (Stage 340) the hand's amounts drawn so far: the key a hand's miss is drawn with, so that it follows what the hand
+	// did and not how many steps the world took meanwhile
+	int64_t hands = 0;
 	// (Stage 269, GAME_SPEC §13.19) the bench's knobs: only those off. Not saved: `knobs_were`, what the masks were last
 	// resolved for (the world's topology, its edges, the knobs' revision); `knobbed`, what the knobs set may stand in
 	// the world though none is set now (a knob set on again, a lab loaded or built: its first step resolves them)
@@ -1468,8 +1471,8 @@ struct Lab::Impl {
 	}
 
 	// The hand (GAME_SPEC §13, Readings; Stage 50): what it moves of an amount aimed at, `1 + hand u`, u drawn from
-	// the seed, the step and the two vessels
-	double by_hand(const json &c, const std::string &what, const Item &from, const Item &to) const;
+	// the seed, the hand's count of amounts (Stage 340; the step until then) and the two vessels
+	double by_hand(const json &c, const std::string &what, const Item &from, const Item &to);
 
 	// A spectrophotometer's cell holder (GAME_SPEC §13, Stage 56): while it is set and a cuvette stands in its well, a
 	// heater along an edge from the mains to the cuvette, its power proportional to how far the cuvette is under the

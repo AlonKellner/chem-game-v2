@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.358.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.363.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3639,7 +3639,10 @@ of every ray through its area, and its colour is their average (a box filter).
       behind it by what the frame owes it, up to a step: at 45 frames a second it moves a step one frame and two the
       next. What is in the air is drawn where the frame's time has it (each bit's time since it left, and a breaking
       stream's drops' clock, moved by what is owed), so it falls as smoothly as the hand over it turns, whatever
-      steps the lab takes. (Stage 265) And what lies in a vessel: its liquid, drawn on from its step by the change its
+      steps the lab takes. A stretch's first bit, with none ahead of it in the air, is drawn landed where the lab
+      lands it within a step of the frame (Stage 264: the stream reaches its surface for the frames the step spans);
+      (Stage 353) a bit behind another is where the frame's time has it, so the colour where the next layer begins
+      does not jump to the surface while the last of the layer before still falls below it. (Stage 265) And what lies in a vessel: its liquid, drawn on from its step by the change its
       last two steps both made (the lesser, and none where they differ in sign: a flow, not a liquid poured in at once
       by a command), times what the frame owes. A hand turns its vessel at every frame; at its step's liquid, its surface
       went up toward its lip and back at every step. What the screen reads to the person is the step's.
@@ -4342,7 +4345,9 @@ integer (0 without one). By instruments:
   uniform share in [−1, 1] (FNV-1a, then SplitMix64): the same bench draws the same instruments on every
   machine.
 - **The hand**: a pour or a tip with `about` moves the amount asked times `1 + 0.10 u`, `u` the hash of the
-  seed, the step and the two vessels, and at most what there is. The screen sends `about` by instruments: a
+  seed, the hand's count of amounts drawn before it (Stage 340: saved as `hands`; until then the world's step, so a
+  change to the chemistry that changed how many steps a wait took drew every hand's miss again) and the two vessels,
+  and at most what there is. The screen sends `about` by instruments: a
   typed amount is what is aimed at, and what was taken is known by weighing it.
   A typed amount is in mL where what is in hand holds a liquid, in grams of its solids where it holds solids and
   its liquid is less than they are in volume: a damp powder or a drained filter cake is tipped by mass (Stage 138;

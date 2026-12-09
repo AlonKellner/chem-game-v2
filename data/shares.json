@@ -13,7 +13,7 @@
   },
   "alum": {
    "against": "textbook",
-   "unmeasured": "with every reason off it does not play (waited too long on step 14 (Until it has run through) [open: drained, now 11.14 mL]), and finding which reason it needs is beyond its budget",
+   "unmeasured": "with exchange.buoyancy, kinetics.nucleation, kinetics.bubbling, mixing.settling, wall.capacity, boil.floor off, it does not play: not on the screen: panel:tip:solid (step 24 (About 1 g of your alum))",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -29,15 +29,22 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [],
-   "untouched": [],
+   "subjects": [
+    "loss.room",
+    "stir.heat",
+    "exchange.diffusion",
+    "kinetics.transport"
+   ],
+   "untouched": [
+    "mixing.column",
+    "probe.capacity",
+    "burner.losses",
+    "burner.exhaust"
+   ],
    "players": [],
-   "runs": 2,
+   "runs": 32,
    "items": []
   },
   "ammine": {
@@ -57,14 +64,10 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
-    "loss.room",
-    "activity.born"
+    "loss.room"
    ],
    "untouched": [
     "kinetics.bubbling",
@@ -76,23 +79,26 @@
    ],
    "players": [
     {
-     "id": "boil.floor",
+     "id": "kinetics.secondary",
      "knobs": [
-      "boil.floor"
+      "kinetics.secondary"
+     ]
+    },
+    {
+     "id": "stir.heat",
+     "knobs": [
+      "stir.heat"
      ]
     },
     {
      "id": "the rest",
      "knobs": [
-      "stir.heat",
       "exchange.diffusion",
       "exchange.buoyancy",
       "kinetics.transport",
       "kinetics.nucleation",
-      "kinetics.secondary",
       "wall.capacity",
-      "activity.electrolyte",
-      "activity.liquids"
+      "boil.floor"
      ]
     }
    ],
@@ -103,13 +109,14 @@
      "unit": "g",
      "error": false,
      "relative": false,
-     "truth": 1.8839144959339482,
+     "truth": 1.8778720171062437,
      "tolerance": 0.005,
-     "real": 1.8839144959339482,
-     "ideal": 2.3161987995595563,
+     "real": 1.8778720171062437,
+     "ideal": 1.885203030509243,
      "shares": [
-      -0.0012197632275859904,
-      -0.4310645403980221
+      0.1474501943155039,
+      1.882604107820523e-05,
+      -0.15480003375958146
      ]
     },
     {
@@ -117,13 +124,14 @@
      "unit": "%",
      "error": false,
      "relative": false,
-     "truth": 76.56632781686437,
+     "truth": 76.32074851071911,
      "tolerance": 1.5,
-     "real": 76.56632781686437,
-     "ideal": 94.135289557389,
+     "real": 76.32074851071911,
+     "ideal": 76.61869662707754,
      "shares": [
-      -0.0495737950654771,
-      -17.51938794545915
+      5.992692311136111,
+      0.000765130708323625,
+      -6.291405558202861
      ]
     },
     {
@@ -131,13 +139,14 @@
      "unit": "mol/L",
      "error": false,
      "relative": true,
-     "truth": 0.01234798285,
-     "tolerance": 0.0003704394855,
-     "real": 0.01234798285,
-     "ideal": 0.011101318539999998,
+     "truth": 0.011249819740000002,
+     "tolerance": 0.00033749459220000006,
+     "real": 0.011249819740000002,
+     "ideal": 0.01127824356,
      "shares": [
-      0.0009533117999999995,
-      0.00029335251000000163
+      1.4037666666693222e-07,
+      8.46616666688148e-08,
+      -2.8648858333333846e-05
      ]
     }
    ]
@@ -159,16 +168,14 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room"
    ],
    "untouched": [
     "stir.heat",
+    "exchange.diffusion",
     "exchange.buoyancy",
     "kinetics.transport",
     "kinetics.nucleation",
@@ -179,31 +186,17 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
-    {
-     "id": "exchange.diffusion",
-     "knobs": [
-      "exchange.diffusion"
-     ]
-    },
     {
      "id": "wall.capacity",
      "knobs": [
       "wall.capacity"
      ]
-    },
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
     }
    ],
-   "runs": 25,
+   "runs": 18,
    "items": [
     {
      "label": "the acid the tablet neutralised",
@@ -215,9 +208,7 @@
      "real": 0.03125254899999996,
      "ideal": 0.027252548999999515,
      "shares": [
-      0.001166666666666908,
-      0.001666666666666853,
-      0.001166666666666686
+      0.004000000000000448
      ]
     },
     {
@@ -230,9 +221,7 @@
      "real": 0.10684719617126248,
      "ideal": 0.0935757960385466,
      "shares": [
-      0.003870825038709095,
-      0.00552975005529858,
-      0.003870825038708207
+      0.013271400132715883
      ]
     }
    ]
@@ -255,17 +244,12 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.electrolyte"
-   ],
+   "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 21,
+   "runs": 17,
    "items": []
   },
   "beer": {
@@ -285,10 +269,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -306,19 +287,10 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    }
-   ],
-   "runs": 20,
+   "players": [],
+   "runs": 17,
    "items": [
     {
      "label": "copper's molar absorptivity at 750 nm",
@@ -328,23 +300,19 @@
      "truth": 10.23,
      "tolerance": 0.4092,
      "real": -0.09666666666666579,
-     "ideal": -0.11333333333333329,
-     "shares": [
-      0.016666666666667496
-     ]
+     "ideal": -0.09666666666666579,
+     "shares": []
     },
     {
      "label": "the unknown's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.036206968247773155,
-     "tolerance": 0.0010862090474331946,
-     "real": 7.592648906894206e-05,
-     "ideal": 3.8828782853231325e-06,
-     "shares": [
-      7.204361078361893e-05
-     ]
+     "truth": 0.036206967742914084,
+     "tolerance": 0.0010862090322874224,
+     "real": 7.592699392801328e-05,
+     "ideal": 7.592699392801328e-05,
+     "shares": []
     }
    ]
   },
@@ -365,10 +333,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -383,10 +348,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -408,7 +370,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 21,
    "items": [
     {
      "label": "the water's temperature",
@@ -468,10 +430,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "exchange.diffusion"
@@ -487,17 +446,9 @@
     "mixing.settling",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
     {
      "id": "wall.capacity",
      "knobs": [
@@ -517,7 +468,7 @@
      ]
     }
    ],
-   "runs": 32,
+   "runs": 22,
    "items": [
     {
      "label": "how much higher the solution boils",
@@ -527,12 +478,11 @@
      "truth": 0.96,
      "tolerance": 0.25,
      "real": 0.017752241170378547,
-     "ideal": 0.08770607937018671,
+     "ideal": 0.02134831446157026,
      "shares": [
-      -0.06665116333199705,
-      0.0032339501257799457,
-      0.001014666694369263,
-      -0.007551291687960315
+      0.0019895074413417055,
+      0.0013961090885648746,
+      -0.0069816898210982945
      ]
     },
     {
@@ -543,12 +493,11 @@
      "truth": 0.48,
      "tolerance": 0.12,
      "real": 0.008876120585189273,
-     "ideal": 0.043853039685093353,
+     "ideal": 0.01067415723078513,
      "shares": [
-      -0.03332558166599853,
-      0.0016169750628899728,
-      0.0005073333471846315,
-      -0.0037756458439801577
+      0.0009947537206708528,
+      0.0006980545442824373,
+      -0.0034908449105491473
      ]
     }
    ]
@@ -571,17 +520,14 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room"
    ],
    "untouched": [],
    "players": [],
-   "runs": 38,
+   "runs": 32,
    "items": []
   },
   "buffer": {
@@ -610,10 +556,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -629,10 +572,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -648,20 +588,20 @@
      ]
     }
    ],
-   "runs": 21,
+   "runs": 5,
    "items": [
     {
      "label": "the water the reaction made",
      "unit": "mol",
      "error": true,
      "relative": false,
-     "truth": 0.048981394479999996,
+     "truth": 0.051868755612,
      "tolerance": 0.002,
-     "real": 0.0018186055200000092,
-     "ideal": 0.0018186055160000075,
+     "real": 0.0019312443880000058,
+     "ideal": 0.0019312443860000084,
      "shares": [
-      9.999986949615902e-13,
-      3.0000030237786746e-12
+      -0.0,
+      1.9999973899231804e-12
      ]
     },
     {
@@ -669,13 +609,13 @@
      "unit": "kJ/mol",
      "error": true,
      "relative": true,
-     "truth": -61.84978675894551,
-     "tolerance": 6.184978675894552,
-     "real": 1.9704639242998496,
-     "ideal": 1.3196014884142144,
+     "truth": -61.84978568857765,
+     "tolerance": 6.184978568857765,
+     "real": 1.7323730491724376,
+     "ideal": 1.1061496893049636,
      "shares": [
-      0.32543122812685255,
-      0.32543120775878265
+      0.31311172527433584,
+      0.3131116345931382
      ]
     }
    ]
@@ -698,15 +638,12 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 20,
+   "runs": 17,
    "items": []
   },
   "carbonate": {
@@ -735,10 +672,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -755,10 +689,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -768,7 +699,7 @@
      ]
     }
    ],
-   "runs": 20,
+   "runs": 3,
    "items": [
     {
      "label": "the first end point",
@@ -828,10 +759,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -848,10 +776,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -861,7 +786,7 @@
      ]
     }
    ],
-   "runs": 20,
+   "runs": 3,
    "items": [
     {
      "label": "the volume at 0 C",
@@ -908,10 +833,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -925,10 +847,7 @@
     "mixing.column",
     "mixing.settling",
     "boil.floor",
-    "probe.capacity",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "probe.capacity"
    ],
    "players": [
     {
@@ -956,7 +875,7 @@
      ]
     }
    ],
-   "runs": 31,
+   "runs": 28,
    "items": [
     {
      "label": "the ethanol burned",
@@ -979,15 +898,15 @@
      "unit": "kJ",
      "error": false,
      "relative": true,
-     "truth": 8.408750746160223,
-     "tolerance": 1.2613126119240334,
-     "real": 8.408750746160223,
-     "ideal": 8.447059537692999,
+     "truth": 8.408750853426508,
+     "tolerance": 1.2613126280139761,
+     "real": 8.408750853426508,
+     "ideal": 8.447058967851806,
      "shares": [
-      -0.1010076938102773,
-      -0.03199477022145543,
-      0.11189542652557671,
-      -0.017201754026619977
+      -0.10100761082002765,
+      -0.031994480673969,
+      0.1118955969503701,
+      -0.017201619881671792
      ]
     },
     {
@@ -995,15 +914,15 @@
      "unit": "kJ/mol",
      "error": false,
      "relative": true,
-     "truth": -240.65579601815736,
-     "tolerance": 60.16394900453934,
-     "real": -240.65579601815736,
-     "ideal": -1148.4833360602684,
+     "truth": -240.65579908808462,
+     "tolerance": 60.163949772021155,
+     "real": -240.65579908808462,
+     "ideal": -1148.4832585832348,
      "shares": [
-      625.3276048957545,
-      150.6400757524867,
-      108.6244862079825,
-      23.235373185887337
+      625.3275922823157,
+      150.64004209387255,
+      108.62446663291067,
+      23.235358486051215
      ]
     },
     {
@@ -1011,15 +930,15 @@
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 17.604666863069305,
-     "tolerance": 4.401166715767326,
-     "real": 17.604666863069305,
-     "ideal": 84.01487462035612,
+     "truth": 17.604667087643353,
+     "tolerance": 4.401166771910838,
+     "real": 17.604667087643353,
+     "ideal": 84.01486895268725,
      "shares": [
-      -45.74452120671211,
-      -11.019756821688857,
-      -7.946195040818026,
-      -1.6997346880678326
+      -45.74452028400262,
+      -11.019754359463974,
+      -7.946193608844962,
+      -1.6997336127323446
      ]
     }
    ]
@@ -1064,21 +983,21 @@
      ]
     }
    ],
-   "runs": 9,
+   "runs": 14,
    "items": [
     {
      "label": "the real flame: of the heat its burning gave, the share that went into the flask",
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 23.905077907686206,
-     "tolerance": 5.976269476921551,
-     "real": 23.905077907686206,
-     "ideal": 91.0375356986001,
+     "truth": 23.90507790378346,
+     "tolerance": 5.976269475945865,
+     "real": 23.90507790378346,
+     "ideal": 91.03753090476448,
      "shares": [
-      -13.043605874958185,
-      -54.27318878035335,
-      0.18433686439764682
+      -13.04360521868985,
+      -54.27318701307709,
+      0.18433923078593392
      ]
     },
     {
@@ -1086,14 +1005,14 @@
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 32.42426563329449,
-     "tolerance": 8.106066408323622,
-     "real": 32.42426563329449,
+     "truth": 32.4242656276677,
+     "tolerance": 8.106066406916925,
+     "real": 32.4242656276677,
      "ideal": 0.0,
      "shares": [
-      -0.023515516039774788,
-      32.5717392910971,
-      -0.12395814176284739
+      -0.023515429751892466,
+      32.571739207228525,
+      -0.1239581498089315
      ]
     },
     {
@@ -1101,14 +1020,14 @@
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 22.155946969245274,
-     "tolerance": 5.538986742311319,
-     "real": 22.155946969245274,
+     "truth": 22.155946969247047,
+     "tolerance": 5.538986742311762,
+     "real": 22.155946969247047,
      "ideal": 0.0,
      "shares": [
-      -0.0016274612747378585,
-      22.15796451407155,
-      -0.0003900835515396513
+      -0.0016274953734386104,
+      22.157964547293535,
+      -0.00039008267304770544
      ]
     },
     {
@@ -1116,14 +1035,14 @@
      "unit": "%",
      "error": false,
      "relative": true,
-     "truth": 21.51470948977402,
-     "tolerance": 5.378677372443505,
-     "real": 21.51470948977402,
-     "ideal": 8.962464301399905,
+     "truth": 21.514709499301787,
+     "tolerance": 5.378677374825447,
+     "real": 21.514709499301787,
+     "ideal": 8.96246909523552,
      "shares": [
-      13.068748852272694,
-      -0.4565150248153173,
-      -0.05998863908326513
+      13.068748143815178,
+      -0.4565167414449575,
+      -0.05999099830395238
      ]
     },
     {
@@ -1131,14 +1050,14 @@
      "unit": "kJ",
      "error": false,
      "relative": true,
-     "truth": 2.1333549051770624,
-     "tolerance": 0.32000323577655937,
-     "real": 2.1333549051770624,
-     "ideal": 2.127061887631469,
+     "truth": 2.13335490412772,
+     "tolerance": 0.320003235619158,
+     "real": 2.13335490412772,
+     "ideal": 2.1270618988533747,
      "shares": [
-      -0.013317297148722318,
-      -0.0937087152768048,
-      0.11331902997112042
+      -0.01331752971140069,
+      -0.09370866992025798,
+      0.11331920490600396
      ]
     }
    ]
@@ -1169,10 +1088,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -1190,58 +1106,43 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    }
-   ],
-   "runs": 20,
+   "players": [],
+   "runs": 17,
    "items": [
     {
      "label": "how many times hydrochloric acid conducts acetic acid",
      "unit": "times",
      "error": true,
      "relative": true,
-     "truth": 25.61582780019104,
-     "tolerance": 0.7684748340057312,
-     "real": 0.19498301061976875,
-     "ideal": 0.20636543944473118,
-     "shares": [
-      -0.011382428824962432
-     ]
+     "truth": 25.61583425142823,
+     "tolerance": 0.7684750275428468,
+     "real": 0.19497655938258163,
+     "ideal": 0.19497655938258163,
+     "shares": []
     },
     {
      "label": "the end point",
      "unit": "mL of base",
      "error": true,
      "relative": false,
-     "truth": 11.813342067182651,
+     "truth": 11.813349959131296,
      "tolerance": 0.4,
-     "real": 0.09665793281735091,
-     "ideal": 0.09665789188738394,
-     "shares": [
-      4.092996697124818e-08
-     ]
+     "real": 0.006650040868704465,
+     "ideal": 0.006650040868704465,
+     "shares": []
     },
     {
      "label": "the acid's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.04720990408190445,
-     "tolerance": 0.0014162971224571336,
-     "real": 0.0004300959180955563,
-     "ideal": 0.0004300959846783997,
-     "shares": [
-      -6.65828434054383e-11
-     ]
+     "truth": 0.04720990501366888,
+     "tolerance": 0.0014162971504100663,
+     "real": 7.00949863311276e-05,
+     "ideal": 7.00949863311276e-05,
+     "shares": []
     }
    ]
   },
@@ -1262,10 +1163,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room"
@@ -1274,22 +1172,14 @@
     "stir.heat",
     "exchange.buoyancy",
     "kinetics.secondary",
-    "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
+    "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
     {
      "id": "kinetics.transport",
      "knobs": [
@@ -1309,19 +1199,19 @@
      ]
     },
     {
+     "id": "kinetics.bubbling",
+     "knobs": [
+      "kinetics.bubbling"
+     ]
+    },
+    {
      "id": "wall.capacity",
      "knobs": [
       "wall.capacity"
      ]
-    },
-    {
-     "id": "boil.floor",
-     "knobs": [
-      "boil.floor"
-     ]
     }
    ],
-   "runs": 95,
+   "runs": 58,
    "items": [
     {
      "label": "the copper recovered",
@@ -1330,15 +1220,14 @@
      "relative": false,
      "truth": 0.4991,
      "tolerance": 0.005,
-     "real": 0.0001000000000000445,
-     "ideal": 0.0007000000000000339,
+     "real": 5.551115123125783e-17,
+     "ideal": 0.0008000000000000229,
      "shares": [
-      -0.00025333333333333317,
-      -0.00030166666666666113,
-      1.1666666666665382e-05,
-      -3.999999999999559e-05,
-      -1.4999999999998344e-05,
-      -1.6666666666664824e-06
+      -0.0007066666666666443,
+      -3.166666666666318e-05,
+      -2.3333333333330768e-05,
+      1.6666666666664824e-06,
+      -3.99999999999956e-05
      ]
     },
     {
@@ -1348,15 +1237,14 @@
      "relative": false,
      "truth": 99.82,
      "tolerance": 1.5,
-     "real": 0.020000000000010232,
-     "ideal": 0.14000000000001478,
+     "real": 1.4210854715202004e-14,
+     "ideal": 0.1600000000000108,
      "shares": [
-      -0.05066666666667056,
-      -0.06033333333333531,
-      0.0023333333333331067,
-      -0.007999999999998883,
-      -0.0029999999999998778,
-      -0.00033333333333303034
+      -0.14133333333333364,
+      -0.006333333333332074,
+      -0.004666666666665739,
+      0.0003333333333332669,
+      -0.00799999999999841
      ]
     }
    ]
@@ -1378,14 +1266,9 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.electrolyte"
-   ],
+   "subjects": [],
    "untouched": [
     "stir.heat",
     "exchange.buoyancy",
@@ -1399,9 +1282,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -1417,7 +1298,7 @@
      ]
     }
    ],
-   "runs": 22,
+   "runs": 5,
    "items": [
     {
      "label": "k' at 0.030 M hydroxide",
@@ -1507,10 +1388,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room"
@@ -1529,13 +1407,10 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [],
-   "runs": 21,
+   "runs": 18,
    "items": [
     {
      "label": "the unknown's molar mass",
@@ -1544,8 +1419,8 @@
      "relative": true,
      "truth": 58.08,
      "tolerance": 14.52,
-     "real": -12.585144614593851,
-     "ideal": -12.585144614593851,
+     "real": -12.585640065142897,
+     "ideal": -12.585640065142897,
      "shares": []
     }
    ]
@@ -1567,14 +1442,9 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.electrolyte"
-   ],
+   "subjects": [],
    "untouched": [
     "loss.room",
     "stir.heat",
@@ -1590,12 +1460,10 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [],
-   "runs": 38,
+   "runs": 17,
    "items": [
     {
      "label": "the current the meter read",
@@ -1648,15 +1516,12 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 20,
+   "runs": 17,
    "items": []
   },
   "free_lab": {
@@ -1699,14 +1564,10 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
-    "kinetics.nucleation",
-    "activity.electrolyte"
+    "kinetics.nucleation"
    ],
    "untouched": [
     "stir.heat",
@@ -1719,9 +1580,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -1743,7 +1602,7 @@
      ]
     }
    ],
-   "runs": 25,
+   "runs": 22,
    "items": [
     {
      "label": "the solution's freezing point",
@@ -1779,6 +1638,7 @@
   },
   "galvanic_cell": {
    "against": "textbook",
+   "unmeasured": "no item of its report moves with its reasons",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -1794,55 +1654,13 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
-   "untouched": [
-    "loss.room",
-    "stir.heat",
-    "exchange.diffusion",
-    "exchange.buoyancy",
-    "kinetics.transport",
-    "kinetics.nucleation",
-    "kinetics.secondary",
-    "kinetics.bubbling",
-    "mixing.column",
-    "mixing.settling",
-    "wall.capacity",
-    "boil.floor",
-    "probe.capacity",
-    "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
-   ],
-   "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    }
-   ],
-   "runs": 20,
-   "items": [
-    {
-     "label": "the cell's voltage, copper's lead on v, zinc's on com",
-     "unit": "V",
-     "error": false,
-     "relative": false,
-     "truth": 1.098,
-     "tolerance": 0.02,
-     "real": 1.098,
-     "ideal": 1.1,
-     "shares": [
-      -0.0020000000000000018
-     ]
-    }
-   ]
+   "untouched": [],
+   "players": [],
+   "runs": 17,
+   "items": []
   },
   "gravimetric": {
    "against": "textbook",
@@ -1861,10 +1679,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room",
@@ -1883,23 +1698,20 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [],
-   "runs": 21,
+   "runs": 18,
    "items": [
     {
      "label": "the chloride's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.1088359996818317,
-     "tolerance": 0.001088359996818317,
-     "real": 1.1334953948533011e-05,
-     "ideal": 1.1334953948533011e-05,
+     "truth": 0.1088359998074721,
+     "tolerance": 0.001088359998074721,
+     "real": 1.133482830813215e-05,
+     "ideal": 1.133482830813215e-05,
      "shares": []
     }
    ]
@@ -1921,10 +1733,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -1942,19 +1751,10 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    }
-   ],
-   "runs": 20,
+   "players": [],
+   "runs": 17,
    "items": [
     {
      "label": "its hardness, as calcium carbonate",
@@ -1964,10 +1764,8 @@
      "truth": 319.6138549716556,
      "tolerance": 9.588415649149667,
      "real": 2.6759450283444153,
-     "ideal": 1.0745111109866912,
-     "shares": [
-      1.6014339173577241
-     ]
+     "ideal": 2.6759450283444153,
+     "shares": []
     }
    ]
   },
@@ -1988,10 +1786,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -2006,10 +1801,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -2031,7 +1823,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 9,
    "items": [
     {
      "label": "the heat to melt a gram of ice",
@@ -2077,17 +1869,14 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room"
    ],
    "untouched": [],
    "players": [],
-   "runs": 21,
+   "runs": 18,
    "items": []
   },
   "iodide_electrolysis": {
@@ -2116,14 +1905,9 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.electrolyte"
-   ],
+   "subjects": [],
    "untouched": [
     "stir.heat",
     "exchange.diffusion",
@@ -2137,25 +1921,23 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
-    {
-     "id": "loss.room",
-     "knobs": [
-      "loss.room"
-     ]
-    },
     {
      "id": "wall.capacity",
      "knobs": [
       "wall.capacity"
      ]
+    },
+    {
+     "id": "loss.room",
+     "knobs": [
+      "loss.room"
+     ]
     }
    ],
-   "runs": 22,
+   "runs": 5,
    "items": [
     {
      "label": "clock time A",
@@ -2167,8 +1949,8 @@
      "real": 4.700000000000017,
      "ideal": 3.3666666666666742,
      "shares": [
-      1.0,
-      0.3333333333333428
+      0.3333333333333428,
+      1.0
      ]
     },
     {
@@ -2181,8 +1963,8 @@
      "real": 8.633333333333326,
      "ideal": 7.300000000000011,
      "shares": [
-      1.0,
-      0.3333333333333144
+      0.3333333333333144,
+      1.0
      ]
     },
     {
@@ -2195,8 +1977,8 @@
      "real": -0.0001343108504398829,
      "ideal": -9.812438302073036e-05,
      "shares": [
-      -2.713968688477261e-05,
-      -9.046780534379935e-06
+      -9.046780534379935e-06,
+      -2.713968688477261e-05
      ]
     },
     {
@@ -2209,14 +1991,15 @@
      "real": 0.08592025320714924,
      "ideal": -0.6466013690701047,
      "shares": [
-      0.37309940966760635,
-      0.3594222126096476
+      0.3594222126096476,
+      0.37309940966760635
      ]
     }
    ]
   },
   "kc": {
    "against": "textbook",
+   "unmeasured": "no item of its report moves with its reasons",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -2232,55 +2015,13 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
-   "untouched": [
-    "loss.room",
-    "stir.heat",
-    "exchange.diffusion",
-    "exchange.buoyancy",
-    "kinetics.transport",
-    "kinetics.nucleation",
-    "kinetics.secondary",
-    "kinetics.bubbling",
-    "mixing.column",
-    "mixing.settling",
-    "wall.capacity",
-    "boil.floor",
-    "probe.capacity",
-    "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
-   ],
-   "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    }
-   ],
-   "runs": 20,
-   "items": [
-    {
-     "label": "Kc of FeSCN2+",
-     "unit": "L/mol",
-     "error": false,
-     "relative": true,
-     "truth": 149.16430623833148,
-     "tolerance": 17.899716748599776,
-     "real": 149.16430623833148,
-     "ideal": 1316.12386421757,
-     "shares": [
-      -1166.9595579792385
-     ]
-    }
-   ]
+   "untouched": [],
+   "players": [],
+   "runs": 17,
+   "items": []
   },
   "ksp": {
    "against": "textbook",
@@ -2299,10 +2040,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -2318,17 +2056,9 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
     {
      "id": "exchange.diffusion",
      "knobs": [
@@ -2342,7 +2072,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 5,
    "items": [
     {
      "label": "[OH-] in water",
@@ -2352,11 +2082,10 @@
      "truth": 0.041468993034310585,
      "tolerance": 0.0008293798606862117,
      "real": 0.041468993034310585,
-     "ideal": 0.02398168087878047,
+     "ideal": 0.041451745120631996,
      "shares": [
-      0.017477582603177923,
-      1.1441506749073025e-05,
-      -1.7119543968853225e-06
+      1.95537199173014e-05,
+      -2.3058062387122658e-06
      ]
     },
     {
@@ -2367,11 +2096,10 @@
      "truth": 0.03256581306447728,
      "tolerance": 0.0006513162612895455,
      "real": 0.03256581306447728,
-     "ideal": 0.008131136124328019,
+     "ideal": 0.032534490149039454,
      "shares": [
-      0.02441917468888624,
-      1.8525698298134732e-05,
-      -3.0234470351176916e-06
+      3.563356605170223e-05,
+      -4.310650613879169e-06
      ]
     }
    ]
@@ -2412,10 +2140,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room",
@@ -2423,7 +2148,7 @@
    ],
    "untouched": [],
    "players": [],
-   "runs": 38,
+   "runs": 32,
    "items": []
   },
   "manometer": {
@@ -2443,10 +2168,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -2462,10 +2184,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -2481,7 +2200,7 @@
      ]
     }
    ],
-   "runs": 21,
+   "runs": 18,
    "items": [
     {
      "label": "the open leg's mercury over the flask's",
@@ -2539,14 +2258,9 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.liquids"
-   ],
+   "subjects": [],
    "untouched": [
     "stir.heat",
     "exchange.buoyancy",
@@ -2558,9 +2272,7 @@
     "mixing.settling",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -2588,7 +2300,7 @@
      ]
     }
    ],
-   "runs": 32,
+   "runs": 17,
    "items": [
     {
      "label": "ethanol's boiling point",
@@ -2657,10 +2369,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -2676,9 +2385,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -2688,33 +2395,26 @@
      ]
     },
     {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
-    {
      "id": "loss.room",
      "knobs": [
       "loss.room"
      ]
     }
    ],
-   "runs": 24,
+   "runs": 18,
    "items": [
     {
      "label": "the gas collected",
      "unit": "mL",
      "error": false,
      "relative": false,
-     "truth": 53.36970437170238,
+     "truth": 53.45090955972632,
      "tolerance": 2.0,
-     "real": 53.36970437170238,
-     "ideal": 54.2027258779222,
+     "real": 53.45090955972632,
+     "ideal": 54.58597212103719,
      "shares": [
-      -0.8284640493497429,
-      0.2418461455004864,
-      -0.2464036023705584
+      -0.8896247255873355,
+      -0.24543783572353206
      ]
     },
     {
@@ -2722,14 +2422,13 @@
      "unit": "L/mol",
      "error": false,
      "relative": false,
-     "truth": 23.604468983503928,
+     "truth": 23.64038459076794,
      "tolerance": 1.0,
-     "real": 23.604468983503928,
-     "ideal": 23.972899547953205,
+     "real": 23.64038459076794,
+     "ideal": 24.142402530312776,
      "shares": [
-      -0.36641488250762616,
-      0.10696423949601433,
-      -0.10897992143766483
+      -0.39346515948135163,
+      -0.10855278006348357
      ]
     }
    ]
@@ -2751,10 +2450,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -2769,10 +2465,7 @@
     "mixing.settling",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -2794,21 +2487,21 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 21,
    "items": [
     {
      "label": "the water boils at",
      "unit": "C",
      "error": false,
      "relative": false,
-     "truth": 89.72341391636883,
+     "truth": 89.72341391492785,
      "tolerance": 1.0,
-     "real": 89.72341391636883,
-     "ideal": 89.74424105651406,
+     "real": 89.72341391492785,
+     "ideal": 89.7442410547252,
      "shares": [
-      -0.08544558979112556,
-      -0.08281100106883817,
-      0.14742945071473437
+      -0.08544559330912685,
+      -0.08281100206475381,
+      0.14742945557653303
      ]
     }
    ]
@@ -2830,14 +2523,9 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.electrolyte"
-   ],
+   "subjects": [],
    "untouched": [
     "loss.room",
     "stir.heat",
@@ -2852,9 +2540,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -2864,7 +2550,7 @@
      ]
     }
    ],
-   "runs": 21,
+   "runs": 3,
    "items": [
     {
      "label": "the heat of neutralisation, for each mole of water",
@@ -2907,10 +2593,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -2927,9 +2610,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -2937,15 +2618,9 @@
      "knobs": [
       "wall.capacity"
      ]
-    },
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
     }
    ],
-   "runs": 21,
+   "runs": 3,
    "items": [
     {
      "label": "the initial rate with the 0.5 M iodide",
@@ -2955,10 +2630,9 @@
      "truth": 0.3,
      "tolerance": 0.045,
      "real": 0.0,
-     "ideal": 0.0,
+     "ideal": 0.020879120879120916,
      "shares": [
-      -0.020054945054945067,
-      0.020054945054945067
+      -0.020879120879120916
      ]
     },
     {
@@ -2969,10 +2643,9 @@
      "truth": 0.143,
      "tolerance": 0.021449999999999997,
      "real": 0.0004065934065934085,
-     "ideal": 0.012494505494505509,
+     "ideal": 0.011945054945054961,
      "shares": [
-      -0.010714285714285718,
-      -0.0013736263736263826
+      -0.011538461538461553
      ]
     }
    ]
@@ -3004,17 +2677,12 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.electrolyte"
-   ],
+   "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 21,
+   "runs": 17,
    "items": []
   },
   "prism": {
@@ -3052,30 +2720,24 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room"
    ],
    "untouched": [
     "exchange.buoyancy",
-    "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
-     "id": "activity.electrolyte",
+     "id": "kinetics.secondary",
      "knobs": [
-      "activity.electrolyte"
+      "kinetics.secondary"
      ]
     },
     {
@@ -3085,9 +2747,15 @@
      ]
     },
     {
-     "id": "kinetics.secondary",
+     "id": "kinetics.transport",
      "knobs": [
-      "kinetics.secondary"
+      "kinetics.transport"
+     ]
+    },
+    {
+     "id": "wall.capacity",
+     "knobs": [
+      "wall.capacity"
      ]
     },
     {
@@ -3097,21 +2765,15 @@
      ]
     },
     {
-     "id": "kinetics.transport",
-     "knobs": [
-      "kinetics.transport"
-     ]
-    },
-    {
      "id": "the rest",
      "knobs": [
       "stir.heat",
       "exchange.diffusion",
-      "wall.capacity"
+      "kinetics.bubbling"
      ]
     }
    ],
-   "runs": 96,
+   "runs": 90,
    "items": [
     {
      "label": "the crystals you handed in",
@@ -3121,14 +2783,14 @@
      "truth": 2.5247867170737424,
      "tolerance": 0.05049573434147485,
      "real": 2.5247867170737424,
-     "ideal": 2.6772755438860947,
+     "ideal": 2.512695571543192,
      "shares": [
-      -0.15759073194847306,
-      -0.02499119539634369,
-      0.013710375820262851,
-      -0.0010611371829831594,
-      -0.015316372130396758,
-      0.03276023402558147
+      0.0081303013739483,
+      -0.011274325381601431,
+      -0.006692464899406848,
+      0.02021704996768982,
+      -0.001549990230265563,
+      0.0032605747001862883
      ]
     },
     {
@@ -3139,14 +2801,14 @@
      "truth": 59.996112105553465,
      "tolerance": 3.0,
      "real": 59.996112105553465,
-     "ideal": 63.68048399105166,
+     "ideal": 59.708792104291646,
      "shares": [
-      -3.7435865667672044,
-      -0.5672695805244733,
-      0.34209100388400987,
-      -0.10527550042830164,
-      -0.35431173830461304,
-      0.7439804966423886
+      0.20014301602181708,
+      -0.2681757719156964,
+      -0.14723732948599622,
+      0.5249399050127833,
+      -0.07025529662299378,
+      0.04790547825190431
      ]
     }
    ]
@@ -3178,15 +2840,12 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 20,
+   "runs": 17,
    "items": []
   },
   "redox_titration": {
@@ -3207,15 +2866,12 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 20,
+   "runs": 17,
    "items": []
   },
   "round_flask": {
@@ -3254,18 +2910,14 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
-    "exchange.diffusion",
-    "activity.electrolyte"
+    "exchange.diffusion"
    ],
    "untouched": [],
    "players": [],
-   "runs": 21,
+   "runs": 18,
    "items": []
   },
   "separate": {
@@ -3285,14 +2937,9 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.electrolyte"
-   ],
+   "subjects": [],
    "untouched": [
     "loss.room",
     "stir.heat",
@@ -3307,9 +2954,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -3319,19 +2964,19 @@
      ]
     }
    ],
-   "runs": 21,
+   "runs": 17,
    "items": [
     {
      "label": "the copper oxide in the mixture",
      "unit": "g",
      "error": true,
      "relative": true,
-     "truth": 0.9514674753414749,
-     "tolerance": 0.00951467475341475,
-     "real": 0.00013252465852509054,
-     "ideal": 3.250898815998493e-05,
+     "truth": 0.9514665311423249,
+     "tolerance": 0.00951466531142325,
+     "real": 0.00013346885767506755,
+     "ideal": 3.3456448655044824e-05,
      "shares": [
-      0.00010001567036510561
+      0.00010001240902002273
      ]
     }
    ]
@@ -3356,7 +3001,7 @@
   },
   "solubility": {
    "against": "textbook",
-   "unmeasured": "with kinetics.transport, kinetics.nucleation, kinetics.secondary, kinetics.bubbling, activity.electrolyte, activity.liquids, activity.born off, it does not play: waited too long on step 3 (Until the last crystal goes) [open: no crystals left, now 4.862 g]",
+   "unmeasured": "no item of its report moves with its reasons",
    "reasons": [
     "loss.room",
     "stir.heat",
@@ -3372,10 +3017,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [],
@@ -3400,14 +3042,9 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.electrolyte"
-   ],
+   "subjects": [],
    "untouched": [
     "loss.room",
     "stir.heat",
@@ -3422,9 +3059,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -3434,7 +3069,7 @@
      ]
     }
    ],
-   "runs": 21,
+   "runs": 3,
    "items": [
     {
      "label": "the white salt's heat of solution",
@@ -3481,10 +3116,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -3499,10 +3131,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -3524,7 +3153,7 @@
      ]
     }
    ],
-   "runs": 24,
+   "runs": 9,
    "items": [
     {
      "label": "the metal's specific heat",
@@ -3533,12 +3162,12 @@
      "relative": true,
      "truth": 0.8968942257801498,
      "tolerance": 0.17937884515602998,
-     "real": 0.03862958374365966,
-     "ideal": 0.0338797750090718,
+     "real": 0.07379625858948213,
+     "ideal": 0.07773378465089698,
      "shares": [
-      0.06752323409740546,
-      -0.04274422263012509,
-      -0.02002920273269252
+      0.01523210132410402,
+      -0.01381726855837373,
+      -0.005352358827145131
      ]
     }
    ]
@@ -3561,15 +3190,12 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 20,
+   "runs": 17,
    "items": []
   },
   "standard": {
@@ -3598,10 +3224,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -3617,10 +3240,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -3636,20 +3256,20 @@
      ]
     }
    ],
-   "runs": 21,
+   "runs": 5,
    "items": [
     {
      "label": "the base's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.10027511145448087,
-     "tolerance": 0.0010027511145448086,
-     "real": -0.000496548325280538,
-     "ideal": -0.0005472760603394966,
+     "truth": 0.10027527737334115,
+     "tolerance": 0.0010027527737334115,
+     "real": -0.0005350611169806369,
+     "ideal": -0.0005475097611112728,
      "shares": [
-      3.933372960775172e-05,
-      1.1394005451206835e-05
+      2.692125534650702e-07,
+      1.2179431577170885e-05
      ]
     }
    ]
@@ -3671,10 +3291,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room",
@@ -3693,23 +3310,20 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [],
-   "runs": 21,
+   "runs": 18,
    "items": [
     {
      "label": "the sulfate's concentration",
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.042049320029675416,
-     "tolerance": 0.00042049320029675415,
-     "real": -8.101468468794948e-06,
-     "ideal": -8.101468468794948e-06,
+     "truth": 0.04204941481818874,
+     "tolerance": 0.0004204941481818874,
+     "real": -8.196256982118122e-06,
+     "ideal": -8.196256982118122e-06,
      "shares": []
     }
    ]
@@ -3740,10 +3354,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "probe.capacity"
@@ -3761,10 +3372,7 @@
     "mixing.settling",
     "boil.floor",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -3774,7 +3382,7 @@
      ]
     }
    ],
-   "runs": 21,
+   "runs": 18,
    "items": [
     {
      "label": "in the ice water it comes to read",
@@ -3840,13 +3448,11 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
+    "loss.room",
     "stir.heat",
     "exchange.buoyancy",
     "kinetics.transport",
@@ -3855,32 +3461,13 @@
     "kinetics.bubbling",
     "mixing.column",
     "mixing.settling",
+    "wall.capacity",
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
-    {
-     "id": "wall.capacity",
-     "knobs": [
-      "wall.capacity"
-     ]
-    },
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
-    {
-     "id": "loss.room",
-     "knobs": [
-      "loss.room"
-     ]
-    },
     {
      "id": "exchange.diffusion",
      "knobs": [
@@ -3888,7 +3475,7 @@
      ]
     }
    ],
-   "runs": 31,
+   "runs": 3,
    "items": [
     {
      "label": "the base run in",
@@ -3898,12 +3485,9 @@
      "truth": 2.59217439,
      "tolerance": 0.05,
      "real": 0.00782561000000026,
-     "ideal": 0.008825718000001093,
+     "ideal": 0.006825712000000372,
      "shares": [
-      -0.0003333333333331856,
-      0.0003333283333329939,
-      -0.0006666666666670743,
-      -0.00033343633333356626
+      0.000999897999999888
      ]
     },
     {
@@ -3914,12 +3498,9 @@
      "truth": 0.05184348779999999,
      "tolerance": 0.001,
      "real": 0.0001565122000000141,
-     "ideal": 0.00017651436000002546,
+     "ideal": 0.00013651424000001022,
      "shares": [
-      -6.666666666660614e-06,
-      6.666566666661591e-06,
-      -1.333333333334204e-05,
-      -6.668726666670307e-06
+      1.9997960000003867e-05
      ]
     }
    ]
@@ -3941,10 +3522,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -3962,23 +3540,20 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [],
-   "runs": 20,
+   "runs": 17,
    "items": [
     {
      "label": "the end point",
      "unit": "mL of base",
      "error": true,
      "relative": false,
-     "truth": 23.027373801178292,
+     "truth": 23.027373783416188,
      "tolerance": 0.4,
-     "real": 0.057626198821708385,
-     "ideal": 0.057626198821708385,
+     "real": 0.05762621658381306,
+     "ideal": 0.05762621658381306,
      "shares": []
     },
     {
@@ -3986,10 +3561,10 @@
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.046002739794151724,
-     "tolerance": 0.0013800821938245516,
-     "real": 0.00016726020584827833,
-     "ideal": 0.00016726020584827833,
+     "truth": 0.0460027397878034,
+     "tolerance": 0.001380082193634102,
+     "real": 0.00016726021219660298,
+     "ideal": 0.00016726021219660298,
      "shares": []
     }
    ]
@@ -4011,15 +3586,11 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "loss.room"
-   ],
+   "subjects": [],
    "untouched": [
+    "loss.room",
     "stir.heat",
     "exchange.diffusion",
     "exchange.buoyancy",
@@ -4032,10 +3603,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -4045,7 +3613,7 @@
      ]
     }
    ],
-   "runs": 38,
+   "runs": 17,
    "items": [
     {
      "label": "the column over the dish, at the room's pressure",
@@ -4097,10 +3665,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [
     "loss.room"
@@ -4117,10 +3682,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
     {
@@ -4136,7 +3698,7 @@
      ]
     }
    ],
-   "runs": 22,
+   "runs": 19,
    "items": [
     {
      "label": "water's heat of vaporisation",
@@ -4171,10 +3733,7 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "subjects": [],
    "untouched": [
@@ -4191,17 +3750,9 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
    "players": [
-    {
-     "id": "activity.electrolyte",
-     "knobs": [
-      "activity.electrolyte"
-     ]
-    },
     {
      "id": "wall.capacity",
      "knobs": [
@@ -4209,20 +3760,19 @@
      ]
     }
    ],
-   "runs": 21,
+   "runs": 3,
    "items": [
     {
      "label": "the end point",
      "unit": "mL of base",
      "error": true,
      "relative": false,
-     "truth": 17.7454047045231,
+     "truth": 17.745477099424377,
      "tolerance": 0.4,
-     "real": 0.13959529547689797,
-     "ideal": 0.09396690573471744,
+     "real": 0.029522900575621236,
+     "ideal": 0.09402151842358109,
      "shares": [
-      0.05508832314241907,
-      -0.00945993340023854
+      -0.06449861784795985
      ]
     },
     {
@@ -4230,13 +3780,12 @@
      "unit": "mol/L",
      "error": true,
      "relative": true,
-     "truth": 0.7064872171662459,
-     "tolerance": 0.021194616514987375,
-     "real": 0.008912782833754074,
-     "ideal": 0.004512024096284262,
+     "truth": 0.7064871198236984,
+     "tolerance": 0.02119461359471095,
+     "real": 0.004512880176301581,
+     "ideal": 0.0045128747455616125,
      "shares": [
-      0.0022008886318627408,
-      0.0021998701056070713
+      5.430739968836917e-09
      ]
     }
    ]
@@ -4259,17 +3808,12 @@
     "boil.floor",
     "probe.capacity",
     "burner.losses",
-    "burner.exhaust",
-    "activity.electrolyte",
-    "activity.liquids",
-    "activity.born"
+    "burner.exhaust"
    ],
-   "subjects": [
-    "activity.electrolyte"
-   ],
+   "subjects": [],
    "untouched": [],
    "players": [],
-   "runs": 21,
+   "runs": 17,
    "items": []
   }
  }

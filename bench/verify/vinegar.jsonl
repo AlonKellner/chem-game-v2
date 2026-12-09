@@ -6,10 +6,10 @@
 {"digest":"b748f39bf77d1049977b3ae3d8fec8cfaba7a55e0d72f6e4f8a0602824603bd4","do":"step 6: 25 mL of the diluted","i":5,"step":2087}
 {"digest":"42697221cd4bf48a8eb4a4f88824fbbef86bd5864b9b22714556cc26df5eb846","do":"step 7: Until it is empty","i":6,"step":4229}
 {"digest":"8b793a1f6c48ed97f3eafbe951bbf52a7a4bf1dab0bba9b3cf2cfd163d242604","do":"step 8: The pipette away","i":7,"step":4229}
-{"digest":"44820cab6d371d9a33ec247fa4c1877f82b02deb6517837f691c4fa9a7614d0a","do":"step 9: Fill the burette","i":8,"step":4437}
-{"digest":"44820cab6d371d9a33ec247fa4c1877f82b02deb6517837f691c4fa9a7614d0a","do":"step 10: Log the pH","i":9,"step":4437}
-{"digest":"44820cab6d371d9a33ec247fa4c1877f82b02deb6517837f691c4fa9a7614d0a","do":"step 11: Log the burette","i":10,"step":4437}
-{"digest":"72f3c6f848f3541aae9b16e994c17e011c7649d6d47a249f434ee797ad7ef8b7","do":"step 12: A slow stream","i":11,"step":4437}
-{"digest":"ce0ce3366458eac73e369f7d7481e38f51cb34430c47ee81beb3489b1cf14027","do":"step 13: Past the end point","i":12,"step":4635}
-{"digest":"553b1e6c7f633752bb00fe7254e283aad243d9e969480af49ac006d37c745ea5","do":"step 14: Shut it","i":13,"step":4635}
-{"digest":"553b1e6c7f633752bb00fe7254e283aad243d9e969480af49ac006d37c745ea5","do":"the report","i":14,"step":4635}
+{"digest":"58c3b0251366c41650a602515c139912d5c7bbe8542dfe45449d10ee9c7ea75d","do":"step 9: Fill the burette","i":8,"step":4460}
+{"digest":"58c3b0251366c41650a602515c139912d5c7bbe8542dfe45449d10ee9c7ea75d","do":"step 10: Log the pH","i":9,"step":4460}
+{"digest":"58c3b0251366c41650a602515c139912d5c7bbe8542dfe45449d10ee9c7ea75d","do":"step 11: Log the burette","i":10,"step":4460}
+{"digest":"aedad4db053daabd7e3c7651073023bd748ab11852c694f3aac6fe99f73cebe4","do":"step 12: A slow stream","i":11,"step":4460}
+{"digest":"1c4e1814ed19534738e180ae2bac35d5ab07a80a3d2a7b5201bc09b2762ae40a","do":"step 13: Past the end point","i":12,"step":4648}
+{"digest":"1eeafd7dfde29d57b96beca57c2473d97d3ce1cb2729fec6eeaebbcb0ac0863b","do":"step 14: Shut it","i":13,"step":4648}
+{"digest":"1eeafd7dfde29d57b96beca57c2473d97d3ce1cb2729fec6eeaebbcb0ac0863b","do":"the report","i":14,"step":4648}
