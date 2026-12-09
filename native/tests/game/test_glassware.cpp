@@ -10,7 +10,9 @@
 #include <cstring>
 #include <numbers>
 #include <string>
+#include <thread>
 #include <tuple>
+#include <vector>
 
 using namespace lab::glass;
 
@@ -195,6 +197,54 @@ TEST_CASE("glassware: the liquid's level is the inside's volume turned around (S
 	// a cone fills faster as it narrows: the flask's second 100 mL rise higher than its first
 	const Vessel flask = vessel("conical_flask", 250);
 	CHECK(flask.level(200.0) - flask.level(100.0) > flask.level(100.0) - flask.level(0.0));
+}
+
+namespace {
+// (Stage 312) a level and a widest asked on a thread of their own, where nothing is kept
+double level_afresh(const Vessel &v, double cm3) {
+	double out = 0.0;
+	std::thread([&] { out = v.level(cm3); }).join();
+	return out;
+}
+double widest_afresh(const Vessel &v) {
+	double out = 0.0;
+	std::thread([&] { out = v.widest(); }).join();
+	return out;
+}
+} // namespace
+
+TEST_CASE("glassware: a level asked near the last one, of vessels in turn, and of vessels made one after another where the last stood, is the level a thread that kept nothing finds, to the bit; so is the widest (Stage 312)") {
+	const std::vector<std::pair<const char *, double>> kinds{ { "beaker", 250.0 }, { "conical_flask", 250.0 }, { "measuring_cylinder", 100.0 }, { "bottle", 500.0 } };
+	std::vector<Vessel> bench;
+	for (const auto &[kind, ml] : kinds) {
+		bench.push_back(vessel(kind, ml));
+	}
+	// liquids evaporating, a frame at a time, each vessel asked in turn
+	for (int frame = 0; frame < 12; ++frame) {
+		for (size_t k = 0; k < bench.size(); ++k) {
+			CAPTURE(kinds[k].first);
+			CAPTURE(frame);
+			const double cm3 = 0.4 * kinds[k].second * (1.0 - 3e-6 * frame);
+			CHECK(bench[k].level(cm3) == level_afresh(bench[k], cm3));
+			CHECK(bench[k].widest() == widest_afresh(bench[k]));
+		}
+	}
+	// and far from the last: empty, a drop, brim full and past it
+	for (const Vessel &v : bench) {
+		for (const double cm3 : { 0.0, 1e-3, 0.999 * v.capacity(), v.capacity(), 2.0 * v.capacity() }) {
+			CHECK(v.level(cm3) == level_afresh(v, cm3));
+		}
+	}
+	// a vessel made where the last one stood (its inside perhaps in the same place too) is asked as itself
+	for (int round = 0; round < 2; ++round) {
+		for (const auto &[kind, ml] : kinds) {
+			CAPTURE(kind);
+			const Vessel v = vessel(kind, ml);
+			CHECK(v.level(0.3 * ml) == level_afresh(v, 0.3 * ml));
+			CHECK(v.widest() == widest_afresh(v));
+			CHECK(v.widest() == v.widest_made());
+		}
+	}
 }
 
 TEST_CASE("glassware: a mouth's path for a gas is its table's, the integral of dz / A(z) from what it holds to its brim (Stage 50)") {

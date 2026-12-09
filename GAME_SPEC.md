@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.337.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.337.5 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -7417,6 +7417,11 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
   governor on. Of 785,302 frames 34 % are over 8.33 ms and 27 % past the governor's 9.17; 21 of 74 experiments keep
   90 % of their frames within it. The scene composed is 3.1 ms of a frame (4 to 12 in eight experiments, where the
   CPU's part alone is over); elsewhere the frames over are the GPU's, work the rays' budget does not reach.
+- **Stage 312** (`make compose-study`; `docs/TDD_312_COMPOSED_ONCE.md`): the scene is composed without making again
+  what did not change, the same to the bit: what lies in each vessel, its widest and its level kept or their searches
+  replayed, a long run's hash kept with its bytes, the images made once; the colour a screen reader is told (Stage 273)
+  read within its millisecond a frame and at rest once it has settled. In the eight experiments the census found
+  CPU-bound, composing a frame is 0.85 to 2.0 ms on the mean, from 5.1 to 8.4 (ksp 8.4 → 1.9).
 ## 20. Declared simplifications of the demo
 
 (Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)
