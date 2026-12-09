@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.359.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.359.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3629,7 +3629,10 @@ of every ray through its area, and its colour is their average (a box filter).
       behind it by what the frame owes it, up to a step: at 45 frames a second it moves a step one frame and two the
       next. What is in the air is drawn where the frame's time has it (each bit's time since it left, and a breaking
       stream's drops' clock, moved by what is owed), so it falls as smoothly as the hand over it turns, whatever
-      steps the lab takes. (Stage 265) And what lies in a vessel: its liquid, drawn on from its step by the change its
+      steps the lab takes. A stretch's first bit, with none ahead of it in the air, is drawn landed where the lab
+      lands it within a step of the frame (Stage 264: the stream reaches its surface for the frames the step spans);
+      (Stage 353) a bit behind another is where the frame's time has it, so the colour where the next layer begins
+      does not jump to the surface while the last of the layer before still falls below it. (Stage 265) And what lies in a vessel: its liquid, drawn on from its step by the change its
       last two steps both made (the lesser, and none where they differ in sign: a flow, not a liquid poured in at once
       by a command), times what the frame owes. A hand turns its vessel at every frame; at its step's liquid, its surface
       went up toward its lip and back at every step. What the screen reads to the person is the step's.
