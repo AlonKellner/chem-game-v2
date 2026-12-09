@@ -1404,10 +1404,8 @@ CONDUCT_POLL_S = float(os.environ.get("LAND_CONDUCT_POLL_S", "5"))
 
 def main_now():
     """(Stage 375) Main's tip here, or "" where there is none (a runner's shallow checkout)."""
-    try:
-        return L.out("rev-parse", L.MAIN)
-    except Exception:
-        return ""
+    r = L.git("rev-parse", "--verify", "-q", L.MAIN, check=False)  # (land.out exits where git fails)
+    return r.stdout.strip() if r.returncode == 0 else ""
 
 
 def lane_round(which, entries, errors, stops):
