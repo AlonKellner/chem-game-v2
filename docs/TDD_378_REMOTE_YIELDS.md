@@ -48,7 +48,7 @@ for GitHub's runners is part. Tooling alone: every digest, record and session as
 |---|---|---|
 | 378.1 | `parallel_now`, the build's `parallel`, `remote.yml`'s `max-parallel` | built |
 | 378.2 | Live: run 48423150460, while trains eb663a0dc and e1639d785 gated: "a land train's gate runs or waits: 3 of the 8 shards at a time", `parallel=3`, three shards in progress and five queued | done |
-| 378.3 | The user's sign-off | |
+| 378.3 | The user's sign-off ("Approved, land and proceed", 2026-12-09) | done |
 
 ## 4. Tests
 
