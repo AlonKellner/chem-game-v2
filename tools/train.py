@@ -487,6 +487,8 @@ def ci_gate(tip, entries, stop=None, ref=None):
             if note:
                 return "ok", url
         if state in ("ok", "failed", "cancelled") or misses >= L.CI_MISSES or time.time() >= end:
+            if state in ("ok", "failed"):
+                note_cost(tip, url)
             return state, url
         if stop and stop():
             return "stopped", url
@@ -494,6 +496,30 @@ def ci_gate(tip, entries, stop=None, ref=None):
             log(f"CI's full gate on {tip[:9]}: {state} {url}")
             said = state
         time.sleep(L.CI_POLL_S)
+
+
+def costs_path():
+    return os.path.join(L.cache_dir(), "train_costs.jsonl")
+
+
+def note_cost(tip, url, cost_of=None):
+    """(Stage 348) The train's CI run's cost (ci.run_cost: its wall minutes, those it waited for runners, its
+    runner-minutes, its shards), logged and kept in land/train_costs.jsonl for make land-status. Never in the way."""
+    run = run_of(url)
+    if not run:
+        return None
+    try:
+        cost = (cost_of or ci.run_cost_of)(run)
+    except Exception as e:  # (a report: whatever it meets, the train goes on)
+        log(f"{tip[:9]}: CI's cost not read ({e})")
+        return None
+    log(f"the train {tip[:9]} on CI: {ci.cost_said(cost)}")
+    try:
+        with open(costs_path(), "a") as f:
+            f.write(json.dumps(dict(cost, tip=tip, noted=int(time.time()))) + "\n")
+    except OSError:
+        pass
+    return cost
 
 
 def ci_forgiven(tip, url, failures=None, known=None):
@@ -1170,6 +1196,14 @@ def show_queue(args=None):
     for f in [f for f in flakes if f.get("at", 0) > time.time() - 86400][-10:]:
         print(f"  {time.strftime('%H:%M', time.localtime(f['at']))} flaky: {f['entry']}"
               + (f" (its test last changed by Stage {f['owner']})" if f.get("owner") else ""))
+    # (Stage 348) the last day's trains' cost on CI: their medians, their waits for runners, other shard counts
+    try:
+        day = [c for c in (json.loads(l) for l in open(costs_path())) if c.get("noted", 0) > time.time() - 86400]
+    except (OSError, ValueError):
+        day = []
+    if day:
+        for line in ci.costs_report(day)[len(day):]:
+            print(f"  CI: {line.strip()}")
     # the outcomes of the last day's trains, the branches out of the queue (landed, left out, failed)
     queued = {it["branch"] for it in items}
     done = []
@@ -1574,8 +1608,43 @@ def self_test():
         assert bool(err.getvalue()) == said and (not said or "Stages 283" in err.getvalue() and "merge main" in err.getvalue()), (changes, err.getvalue())
     self_test_337()
     self_test_346()
+    self_test_348()
     print("train: self-test ok")
     return 0
+
+
+def self_test_348():
+    """(Stage 348) A train's CI run's cost noted and logged; make land-status's lines of the last day's."""
+    import contextlib
+    import io
+    import tempfile
+    cost = {"run": 7, "sha": "a" * 40, "at": "2026-12-09T02:00:00Z", "conclusion": "success", "wall_min": 40.0,
+            "waited_min": 12.0, "runner_min": 48.0, "by_kind": {"build": 18.0, "shard": 15.0},
+            "shards": {"n": 2, "tests_min": 13.0, "median_min": 6.5, "max_min": 8.0, "slowest": 0, "setup_min": 1.0,
+                       "waited_max_min": 10.0, "waited_min": 10.0}, "path": []}
+    with tempfile.TemporaryDirectory() as d:
+        saved_dir, saved_log = os.environ.get("LAND_STATE_DIR"), globals()["log"]
+        os.environ["LAND_STATE_DIR"] = d
+        said = []
+        globals()["log"] = said.append
+        try:
+            assert note_cost("f" * 40, "(LAND_CI=0: the local fast tier alone)", cost_of=lambda r: 1 / 0) is None
+            asked = []
+            got = note_cost("f" * 40, "https://x/actions/runs/7", cost_of=lambda r: asked.append(r) or cost)
+            assert got == cost and asked == ["7"] and "40 min, 12 of them waiting for runners" in said[-1], said
+            assert note_cost("f" * 40, "https://x/actions/runs/8", cost_of=lambda r: 1 / 0) is None  # (never in the way)
+            kept = [json.loads(l) for l in open(costs_path())]
+            assert len(kept) == 1 and kept[0]["tip"] == "f" * 40 and kept[0]["run"] == 7, kept
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                show_queue(["--offline"])
+            assert "CI: 1 trains: 40 min each" in out.getvalue() and "with  2 shards" in out.getvalue(), out.getvalue()
+        finally:
+            globals()["log"] = saved_log
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR")
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
 
 
 def self_test_346():

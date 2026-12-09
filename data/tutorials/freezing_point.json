@@ -356,17 +356,19 @@
 			"label": "the solution's freezing point",
 			"unit": "C",
 			"truth": "-1.71",
+			"answer": "rebound(solution.celsius)",
 			"ideal": -1.67,
 			"tolerance": 0.4,
 			"predict": true,
-			"why": "Read in the notebook where the solution's line starts after its jump, back to the moment its ice appeared: about -1.7 C. The International Critical Tables give -1.67 C at 0.50 mol/kg; the model's water activity, -1.71 C."
+			"why": "Read in the notebook where the solution's line starts after its jump, back to the moment its ice appeared: about -1.7 C. The International Critical Tables give -1.67 C at 0.50 mol/kg; the model's water activity, -1.71 C. Read this way it comes out near -2.0 C: at the jump a tenth of the water freezes at once, from as cold as -11 C, and the solution left is that much stronger."
 		},
 		{
 			"label": "the cryoscopic constant from it",
 			"unit": "K kg/mol",
 			"truth": "1.71",
+			"answer": "-rebound(solution.celsius) / (2 * 0.50)",
 			"ideal": 1.86,
-			"tolerance": 0.25,
+			"tolerance": 0.3,
 			"why": "The lowering over the molality of the particles: sodium chloride is two in water, Na+ and Cl-, so 1.71 K over 2 x 0.50 mol/kg. Water's own constant is 1.86 K kg/mol for an ideal solution; the ions' attraction makes a real salt solution act as a little fewer particles."
 		}
 	]

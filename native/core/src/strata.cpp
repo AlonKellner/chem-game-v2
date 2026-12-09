@@ -607,44 +607,57 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 		}
 	}
 	// each direction made neutral by a carrier that moves both ways: the charged species of the sign each lacks that
-	// both layers hold the most of
+	// both layers hold the most of, as much of the charge as it can carry; (Stage 351) what it cannot (a quantum or
+	// two of a charge its own does not divide: sulfate's 2 under an odd charge), by the next that both hold the most of.
+	// Before, an odd charge passed the most-held over whole, to a trace ion (hydrogen sulfate) that then moved far past
+	// its own gradient: the world's entropy fell (T2, the layers bench at the screen's pace).
 	const auto carry = [&](std::vector<SpeciesAmount> &moves, const CellState &from) {
 		int64_t q = 0;
 		for (const SpeciesAmount &m : moves) {
 			q += table.species(m.species).charge * m.amount.quanta;
 		}
-		if (q == 0) {
-			return;
-		}
-		size_t best = species_n;
-		int64_t most = 0;
-		for (size_t s = 0; s < species_n; ++s) {
-			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-			if (def.phase != Phase::Aqueous || def.charge * q >= 0 || (q % def.charge) != 0) {
-				continue;
-			}
-			int64_t held = std::min(upper.amount[s], lower.amount[s]);
-			for (const SpeciesAmount &m : moves) {
-				if (static_cast<size_t>(m.species.index) == s) {
-					held = std::min(held, from.amount[s] - m.amount.quanta);
+		std::vector<char> used(species_n, 0);
+		while (q != 0) {
+			size_t best = species_n;
+			int64_t most = 0;
+			for (size_t s = 0; s < species_n; ++s) {
+				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				if (used[s] || def.phase != Phase::Aqueous || def.charge * q >= 0 || (q < 0 ? -q : q) < (def.charge < 0 ? -def.charge : def.charge)) {
+					continue;
+				}
+				int64_t held = std::min(upper.amount[s], lower.amount[s]);
+				for (const SpeciesAmount &m : moves) {
+					if (static_cast<size_t>(m.species.index) == s) {
+						held = std::min(held, from.amount[s] - m.amount.quanta);
+					}
+				}
+				if (held > most) {
+					most = held;
+					best = s;
 				}
 			}
-			if (held > most) {
-				most = held;
-				best = s;
+			if (best == species_n) {
+				return; // what is left is trimmed as it moves
+			}
+			used[best] = 1;
+			const int64_t z = table.species(SpeciesId{ static_cast<int32_t>(best) }).charge;
+			const int64_t k = std::min(q / -z, most);
+			if (k <= 0) {
+				continue;
+			}
+			q += z * k;
+			bool found = false;
+			for (SpeciesAmount &m : moves) {
+				if (static_cast<size_t>(m.species.index) == best) {
+					m.amount.quanta += k;
+					found = true;
+					break;
+				}
+			}
+			if (!found) {
+				moves.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(best) }, Amount{ k } });
 			}
 		}
-		if (best == species_n) {
-			return; // what is left is trimmed as it moves
-		}
-		const int64_t k = std::min(q / -static_cast<int64_t>(table.species(SpeciesId{ static_cast<int32_t>(best) }).charge), most);
-		for (SpeciesAmount &m : moves) {
-			if (static_cast<size_t>(m.species.index) == best) {
-				m.amount.quanta += k;
-				return;
-			}
-		}
-		moves.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(best) }, Amount{ k } });
 	};
 	carry(down_moves, upper);
 	carry(up_moves, lower);
