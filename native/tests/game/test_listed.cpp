@@ -68,20 +68,31 @@ TEST_CASE("listed: what the pixels the lean pass leaves cost, Le Chatelier's bat
 	// the experiments' catalogue, as the host gives it (the play opens Le Chatelier's from the menu)
 	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
 	lab::Play play;
-	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
-	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "close"; ++i) {
-		ui->frame(1.0 / 120.0);
+	const char *play_path = std::getenv("LAB_LISTED_PLAY");
+	const std::string studied_mark = std::getenv("LAB_LISTED_MARK") != nullptr ? std::getenv("LAB_LISTED_MARK") : "close";
+	if (play_path != nullptr) {
+		std::ifstream in(play_path);
+		REQUIRE_MESSAGE(static_cast<bool>(in), play_path);
+		std::ostringstream text;
+		text << in.rdbuf();
+		REQUIRE_MESSAGE(lab::Play::read(text.str(), play, why), why);
+	} else {
+		REQUIRE_MESSAGE(lab::Play::read(read("data/plays/tubes.json"), play, why), why);
 	}
-	REQUIRE(play.mark() == "close");
+	constexpr double FRAME_S = 1.0 / 120.0;
+	for (int i = 0; i < 60000 && play.next(*ui, FRAME_S) && play.mark() != studied_mark; ++i) {
+		ui->frame(FRAME_S);
+	}
+	REQUIRE(play.mark() == studied_mark);
 	REQUIRE_MESSAGE(play.missed().empty(), "the play missed ", play.missed());
 	// the zoom come to rest, and the scene made at its view (while the view moves, the scene stands at the view it was made at)
 	for (int i = 0; i < 120 && ui->view_moving(); ++i) {
-		play.next(*ui);
-		ui->frame(1.0 / 120.0);
+		play.next(*ui, FRAME_S);
+		ui->frame(FRAME_S);
 	}
 	for (int i = 0; i < 4; ++i) {
-		play.next(*ui);
-		ui->frame(1.0 / 120.0);
+		play.next(*ui, FRAME_S);
+		ui->frame(FRAME_S);
 	}
 	REQUIRE(!ui->view_moving());
 	lab::OpticsScene scene = ui->optics();
@@ -100,18 +111,42 @@ TEST_CASE("listed: what the pixels the lean pass leaves cost, Le Chatelier's bat
 	frames.split(true);
 	frames.ray_points(env_int("LAB_LISTED_POINTS", static_cast<int>(lab::Governor::FLOOR)));
 	std::vector<lab::OpticsPixelWork> work;
-	const int settle = env_int("LAB_LISTED_SETTLE", 60), studied = env_int("LAB_LISTED_FRAMES", 8);
+	const int settle = env_int("LAB_LISTED_SETTLE", 60), studied = env_int("LAB_LISTED_FRAMES", 8), every = std::max(1, env_int("LAB_LISTED_EVERY", 1));
 	std::vector<lab::OpticsPixelWork> all;
+	std::vector<double> lies_before;
 	for (int f = 0; f < settle + studied; ++f) {
 		if (f > 0) {
-			if (play.next(*ui)) {
-				ui->frame(1.0 / 120.0);
+			if (play.next(*ui, FRAME_S)) {
+				ui->frame(FRAME_S);
 			}
 			scene = ui->optics();
 		}
-		frames.study(f >= settle ? &work : nullptr);
+		// (Stage 347) which of each body's lie values changed since the frame before (LAB_LISTED_LIES): what moves the zone
+		if (std::getenv("LAB_LISTED_LIES") != nullptr && f >= settle && !lies_before.empty() && lies_before.size() == scene.lies.size()) {
+			std::string moved;
+			const size_t block = static_cast<size_t>(lab::optics_layout::SHAPE_BLOCK) * 4;
+			for (size_t b = 0; b * block < scene.lies.size(); ++b) {
+				for (size_t k = 0; k < block && b * block + k < scene.lies.size(); ++k) {
+					const double was = lies_before[b * block + k], now = scene.lies[b * block + k];
+					if (was != now && (k < 28 || k >= 34)) {
+						char one[96];
+						std::snprintf(one, sizeof one, " b%zu[%zu] %.6g>%.6g", b, k, was, now);
+						moved += one;
+					}
+				}
+				if (b * block + 33 < scene.lies.size() && scene.lies[b * block + 32] <= scene.lies[b * block + 33]) {
+					char one[64];
+					std::snprintf(one, sizeof one, " b%zu zone %.2f..%.2f", b, scene.lies[b * block + 32], scene.lies[b * block + 33]);
+					moved += one;
+				}
+			}
+			std::printf("listed: frame %d lies:%s\n", f, moved.c_str());
+		}
+		lies_before = scene.lies;
+		const bool study = f >= settle && (f - settle) % every == 0;
+		frames.study(study ? &work : nullptr);
 		frames.frame(scene);
-		if (f < settle) {
+		if (!study) {
 			if (f % 10 == 0) {
 				std::printf("listed: settling, frame %d: %lld read, %lld lean\n", f, static_cast<long long>(frames.read()), static_cast<long long>(frames.lean()));
 			}
@@ -129,6 +164,13 @@ TEST_CASE("listed: what the pixels the lean pass leaves cost, Le Chatelier's bat
 		corrected.print("corrections taken (no beam traced)");
 		walled.print("walls found (neither)");
 		rest.print("none of these");
+		// (Stage 347) why each kept record was or was not held (OpticsPixelWork::keep, the per-pixel source's OPTICS_KEEP_HOOK)
+		int keeps[9] = {};
+		for (const lab::OpticsPixelWork &w : work) {
+			++keeps[std::clamp(w.keep + 1, 0, 8)];
+		}
+		std::printf("  keep: none asked %d, held %d, shape key %d, what lies there %d, rows %d, branch colour %d, none for it %d, none fit %d, held at a change %d\n",
+				keeps[0], keeps[1], keeps[2], keeps[3], keeps[4], keeps[5], keeps[6], keeps[7], keeps[8]);
 		all.insert(all.end(), work.begin(), work.end());
 	}
 	// the slowest steps of all the frames studied, and what each did

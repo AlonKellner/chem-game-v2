@@ -1553,8 +1553,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				if (r_base > r_wall) {
 					r_base = (heap_ml / (2.0 * PI * REPOSE) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
 				}
-				put(at + FORM, 3, r_base * REPOSE / cm_per_px);
-				put(at + MORE, 2, r_base / cm_per_px);
+				// (Stage 347) drawn to a 1,024th of a pixel, as what lies in a vessel is drawn to a grain (Stage 33): a heap that
+				// grows by a hair at every step of the lab (a seed crystal) had every pixel whose rays pass it traced again at
+				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
+				put(at + FORM, 3, std::round(r_base * REPOSE / cm_per_px * 1024.0) / 1024.0);
+				put(at + MORE, 2, std::round(r_base / cm_per_px * 1024.0) / 1024.0);
 			}
 		}
 		if (solid_g > 0.0) {
