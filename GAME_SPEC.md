@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.346.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.346.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2647,25 +2647,45 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   half as wide as `a`, as deep in the middle as `β a / 2`, `β` its angle with the dry glass: it carries `Q = 4 ρ g
   sin α β³ a⁴ / (105 μ)` (Duffy and Moffatt's, the small-flux limit at any slope; Wilson and Duffy's restatement). So its width at each place is the flow's, its liquid's and the wall's slope's; its
   mean speed `Q / A`, `A = (2/3) β a²`, but no faster than a fall from the brim would bring it (the law has no
-  inertia), coming over at 0.14 m/s (a design number). It runs at **one speed** all the way, the law's at its way's
-  mean slope, no faster than a fall's mean over the way's height, and at **one width**; a bead at the slowest
-  rivulet's speed, so nothing jumps as one becomes the other.
+  inertia), coming over at 0.14 m/s (a design number). A bead runs at the slowest rivulet's speed, so nothing jumps
+  as one becomes the other. (Stage 265, the user 2026-12-08: "one continuous rivulet") **What is on its way** is
+  kept along it, 32 equal lengths of it and where its front has come to: while liquid comes over it is one rivulet
+  from its brim to its front, however its rate goes. A change of rate is a change of its section that runs down it
+  (a kinematic wave: a section of area `A` carries the law's `Q(A)` at the way's mean slope, each length passing on
+  to the next what that carries, no faster than the fall's mean speed nor slower than a bead's, so a tail drains);
+  its front runs into the dry way at the speed of what is behind it. What comes over a step stands over its brim and
+  goes onto the way at `1 − e^(−t/0.05 s)` of it in `t` (the brim's own hold: the lab lets liquid over a step at a time,
+  unevenly as a hand's pour lands; 0.05 s a design number), evenly through a step. A stop is a tail that thins from
+  its brim down as the rest runs on. Beads only onto a dry wall: what comes over slowly onto a wet one runs down the
+  rivulet that is there.
   A liquid that wets glass wholly has no `β`: its rivulet is taken at `β` no less than 5° (a design number); one as
   wide as the wall is round is the wall's sheet (it is no wider). What runs down is **on the wall**: its matter in
   the vessel's coat (`<vessel>~coat`, made the first time it lets go; a cell its liquid passes through, like the air
-  between), its lengths as the air's are (each step's arrivals one length, its run down the wall its fall).
+  between), the beads' as the air's are (each a length, its run down the wall its fall), the rivulet's its way's.
 - **Where it ends: the first surface under it.** A vessel stood in a bath: the rivulet runs into the bath's liquid
   where it meets it. A vessel on the bench: it runs onto the bench, the tray's (Stage 265 draws it as puddles). A
   vessel stood on another (a funnel in a flask's neck): into that one. A vessel held up (on a burner's gauze, a
   stand, a balance's pan raised over the bench): it gathers at its foot, the lowest of its outside, and leaves it as
   a lip's liquid leaves (the drops and streams above, from a rim the liquid's own length), onto what is under it, or
-  the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it.
+  the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it. (Stage 265)
+  A vessel on the bench stands a square over the floor: it is held up by that much more, and what reaches its foot
+  falls to the floor the same way. A drop at a foot leaves 10 s after it began at most, whole or not, more coming or
+  not, as at a lip; one set down from over something lets what hung at its foot run on with the rest. Seen (the
+  user, 2026-12-08: "connected at the local minimum the rivulet found ... vertical from there ... The seam ...
+  invisible"): held up, the rivulet's way goes on from its foot straight down to what is under it, and what leaves
+  the foot as a stream is one body with the rivulet that reaches it, one stream's law along both (the rivulet's
+  section to its foot, a falling stream's from there).
 - **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), one
   body with its vessel's surface, as a lip's stream is: from under the surface, over the brim's top as high as it is
-  thick, round its outer edge and down the outside to where it ends, each stretch that came over with no gap one
-  body, as wide along it as what came over when; in the picture's plane, at the vessel's right silhouette. Its way and
-  its depth are laid about the brim's rate (its mean over the last quarter second, lifted toward a newest length's
-  younger than that where it is more), so as the rate changes they move a little a frame. A bead
+  thick, round its outer edge and down the outside to where it ends, one path (Stage 265, the user: "a direct
+  continuation with the stream, they should not be separate paths, but segments/sections of the same path"): held up,
+  on from its foot straight down to what is under it. The rivulet is one body along it, from its brim (from under the
+  surface while liquid comes over) to its front at the frame's time, its section along it its way's (its width the
+  law's for what each length carries, the rest its depth; its front's length no thicker than the one behind it or
+  what the brim's rate carries); reaching its foot while a stream leaves it, the same body on down as far as that
+  stream has fallen; what leaves the foot after, the same path's stretches. In the picture's plane, at the vessel's
+  right silhouette. Its path is laid about the brim's rate (its mean over the last quarter second) or its way's mean
+  section, weighed by section, where that is more, so as the rate changes it moves a little a frame. A bead
   as a drop on the wall, what gathers toward the next as a drop on the brim's edge, on its way round from the front
   to the rivulet's way (a quarter turn, as far as the more of its share of 10 s and of a whole drop); at a raised foot, a
   lip's stream (thinning and speeding as it falls) or drops, straight down. A stream poured into a full vessel lands
@@ -2677,6 +2697,44 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   its own and its brim's (V2), a column's top too (L1); nothing jumps as a vessel fills past its brim or turns
   (H3). Saved (the cell's `brim` and `spill_to`, the vessel's `coat`) and digested; a lab
   in which nothing ever went over a brim saves and digests as before.
+
+**The floor and its puddles** (Stage 265; `docs/TDD_265_PUDDLES.md`; R-LIQ-4; asked for by the user, 2026-12-08:
+"The puddles should appear at lab 'floor' ... one grid square above [the bottom of the screen] ... Items may not be
+placed below that point, it's the lowest point of the lab. The floor itself should be a solid thing ... distinct from
+the walls"; puddles "as if they are ... vessels of their own ... They should still merge upon contact").
+- **The floor** is the bench's top: a solid plate across the bench, its top one square over the grid's bottom (the
+  bottom row is the plate's), the lowest place of the lab. Everything standing on the bench stands on it; nothing is
+  placed under it (a footprint's bottom row is the plate's, as the stand's room under a vessel's foot always was).
+  Seen: a solid of its own (a grey metal plate, darker than the walls and unruled), in the optical pass as any
+  opaque body. Its top is the top of the grid's line there (a line is a pixel's strip over its square's edge), so the
+  wall is white right over the floor's edge and a puddle's colour is seen against it (the user's third look); every
+  foot stands on its line's top so, a pixel of the layout over its square's edge.
+- **A puddle is a cell of its own**, made where liquid first lands on the floor (a vessel's coat cell's way, Stage
+  264): its own matter, its temperature, its reactions, its heat to the plate under it (100 W/m²K over its area, a
+  design number). It does not yet evaporate (TDD_265 Open: an elastic cell cannot meet the room's air through an
+  exchange edge; a sessile drop's rate is a later stage's).
+  What lands on the floor lands in the puddle under the place it lands at, or makes one there: a rivulet's end at a
+  vessel's foot (at its right silhouette), what falls from a raised vessel's foot, what was in the air when the
+  vessel under it was taken away (under where it was), a burst vessel's contents (under it), and a cell's spill with
+  no place of its own (the floor's middle). The world's spill (the tray, §6) is what is left when there is no floor
+  to land on.
+- **Its shape: a pancake** (§11 Surface, Stage 165's pool): as thick as its liquid's puddle, `2 l sin(θ/2)` (water:
+  1.7 mm), its rim the law's arc, round, its volume what it holds; the floor wets as dry glass does (its angle the
+  liquid's on dry glass: a design choice, TDD_265 Open). At its true size (decision 2 of the liquids' track): a water
+  puddle is a pixel thick at the bench's zoom, four at 4x. Seen (the user, 2026-12-08: "as a vessel's pool"): a flat
+  slab its thickness all across, closed at its rim, no thinner than 1.1 px.
+- **Two puddles that touch merge at once**: all of one moves into the other (one `transfer`), at the centre their
+  volumes weigh to, and the emptied cell is free for the next puddle. Their matter meets as it would (a reaction runs
+  from that step). A bench holds at most 16 puddles (a design number); one more joins the nearest instead.
+- **A merge is drawn as it happens** (the user, 2026-12-08: "the merger should animate them from two separate puddle
+  shapes into one puddle shapes, interpolating their colors"): the lab keeps what each was (its centre, its size,
+  what it was made of) and when they merged; for 0.5 s of the lab's time (a design number) each is drawn moving from
+  its own place and size to the merged one's, made of a share of its own matter and of the merged puddle's that goes
+  over to the merged one's (so its colour goes over as its concentrations do), a closed form of the time since the
+  merge; at its end, one puddle. Nothing jumps at any speed of the clock (R-LIQ-8).
+- **Kept.** Every quantum is in a vessel, on its wall, in the air, in a puddle or in the tray (M1, E1); a merge moves
+  every quantum and no energy is made (M1, E1). Saved (each puddle's cell, place, and recent merges) and digested; a
+  lab in which nothing ever reached the floor saves and digests as before.
 
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a
@@ -3569,7 +3627,10 @@ of every ray through its area, and its colour is their average (a box filter).
       behind it by what the frame owes it, up to a step: at 45 frames a second it moves a step one frame and two the
       next. What is in the air is drawn where the frame's time has it (each bit's time since it left, and a breaking
       stream's drops' clock, moved by what is owed), so it falls as smoothly as the hand over it turns, whatever
-      steps the lab takes.
+      steps the lab takes. (Stage 265) And what lies in a vessel: its liquid, drawn on from its step by the change its
+      last two steps both made (the lesser, and none where they differ in sign: a flow, not a liquid poured in at once
+      by a command), times what the frame owes. A hand turns its vessel at every frame; at its step's liquid, its surface
+      went up toward its lip and back at every step. What the screen reads to the person is the step's.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
@@ -6861,7 +6922,9 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
     its clip); the bench's Tab comes back to a square, and the arrows from
     any of its stops but a slider's go back to the grid;
   - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
-    square's middle, said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the tubing's next point there;
+    square's middle (Stage 265: an eighth in a vessel's hollow, where a click lays its point at the height it is; the
+    points on the bench's own centimetres), said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the
+    tubing's next point there;
   - *the stops*: a wavelength's a nanometre (as a click sets it), a tap's a hundredth (a burette opened to a drip),
     the pour's share a millilitre of what the vessel holds (at most a twentieth), said in mL as the panel writes it;
   - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear

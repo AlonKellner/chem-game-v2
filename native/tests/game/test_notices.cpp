@@ -103,7 +103,7 @@ TEST_CASE("notices: warnings and dangers: a balloon nearly full, then bursting; 
 	must(*s, R"({"do": "under", "item": "cup", "of": "tube"})");
 	REQUIRE(s->advance(600, why));
 	INFO(all(*s));
-	CHECK(count(*s, Notice::Warning, "spilled into the tray") >= 1);
+	CHECK(count(*s, Notice::Warning, "spilled onto the floor") >= 1); // (Stage 265: into a puddle)
 }
 
 TEST_CASE("notices: what the signals did, and a notice part that hears warnings rings an alarm (Stage 16)") {

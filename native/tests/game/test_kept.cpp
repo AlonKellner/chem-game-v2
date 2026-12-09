@@ -239,6 +239,12 @@ TEST_CASE("kept: O12 fires where a beam is kept for what has since moved, or its
 		lab::OpticsScene dyed = scene;
 		const int count = static_cast<int>(dyed.table[0]);
 		for (int b = 0; b < count; ++b) {
+			// (Stage 265: but the floor's, the slab as wide as the bench: opaque, its pixels' beams are not kept, and a colour
+			// of its own is traced again, as the room's walls are)
+			const float *at = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4];
+			if (at[L::FORM * 4] == 3.0f && at[L::RECT * 4 + 2] > 1000.0f) {
+				continue;
+			}
 			dyed.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4 + 1] += 1.0f; // its content's tag
 		}
 		kept.frame(dyed);

@@ -110,6 +110,14 @@ TEST_CASE("threaded: the optical scene made frame after frame while the lab chan
 		const size_t made = threaded->optics().table.size();
 		CHECK(made > 0);
 		REQUIRE(threaded->lab().step() == plain->lab().step());
+		if (threaded->optics().table != plain->optics().table) {
+			const auto &ta = threaded->optics().table, &pa = plain->optics().table;
+			size_t k = 0;
+			while (k < ta.size() && k < pa.size() && ta[k] == pa[k]) {
+				++k;
+			}
+			MESSAGE("PROBE frame " << frame << ": first difference at float " << k << " (body " << (static_cast<int>(k / 4) - lab::optics_layout::HEADER_VECS) / lab::optics_layout::BODY_VECS << ", vec " << (static_cast<int>(k / 4) - lab::optics_layout::HEADER_VECS) % lab::optics_layout::BODY_VECS << "): " << (k < ta.size() ? ta[k] : -1.0f) << " against " << (k < pa.size() ? pa[k] : -1.0f) << "; sizes " << ta.size() << " " << pa.size() << "; counts " << ta[0] << " " << pa[0]);
+		}
 		REQUIRE(threaded->optics().table == plain->optics().table);
 	}
 	// the debug panel open on the flask: its lines are the lab's own, asked while the screen is painted

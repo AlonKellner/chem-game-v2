@@ -137,6 +137,7 @@ auto Ui::Impl::refresh() -> void {
 	}
 	ideal_shown = ideal_shown && paired;
 	refresh_face();
+	note_flows(); // (Stage 265: the shown lab's, as each view is taken, not as often as the screen is composed)
 	if (faced) {
 		swap_face();
 		refresh_face();

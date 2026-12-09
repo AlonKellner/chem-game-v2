@@ -1,5 +1,46 @@
 # GAME_SPEC version history
 
+## 0.346.1 (2026-12-08, Stage 265; the floor and its puddles)
+
+- `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
+  - **The floor**: a grey painted steel plate across the bench's bottom row, its top one square up, the lowest place
+    of the lab; everything on the bench stands on it (drawn 3 px higher than before; no lab digest moves).
+  - **Puddles**: what reaches the floor (a rivulet's foot, what falls from a raised foot or from the air when its
+    target is gone, a burst vessel's contents) lies in a puddle of its own, a cell, where it lands: as thick as its
+    liquid's puddle (water 1.7 mm), round, its heat to the plate. Two that touch are one at once, at the centre their
+    volumes weigh to; at most 16 a bench. Saved and digested. A puddle does not yet evaporate (TDD Open).
+  - **What runs down a vessel falls to the floor**: a vessel stands a square over the plate, so what reaches its foot
+    gathers there and falls as drops or a stream, as from a foot over a burner. A drop at a foot leaves within 10 s,
+    whole or not, as at a lip. The rivulet and the stream leaving its foot are one body: from the lowest point of
+    the vessel's outside, straight down, with no seam.
+  - **A puddle is drawn as a flat pancake**, its thickness all across, at its true size.
+  - **A merge is drawn** over half a second: the two going over to the one, the one gone sliding into it and
+    shrinking, their colours by their concentrations.
+  - **The spill notice** says "spilled onto the floor".
+  - **A pour by hand no longer flickers** on a fast screen's uneven frames: the pourer, its stream and where it stands
+    are drawn at the frame's time (its head and rate less what has run since the lab's step), not the step's volume
+    against the frame's turn.
+  - **The floor's top is the grid line's top**, so the wall is white right over its edge and a puddle's colour shows
+    against it; every foot stands a line's width higher, on its line's top.
+  - **What lies in a vessel is drawn at the frame's time**: its liquid on from its step by the flow its last two steps
+    made. A bottle turned by a hand no longer has its surface go toward its lip and back between steps.
+  - **One continuous rivulet** (the user's recording: the rivulet and the stream under it gone for a frame or two):
+    what runs down a vessel's outside is kept along its way, a section a length of it, and while liquid comes over it
+    is one rivulet from the brim to its front, however a hand's rate goes; a change of rate runs down it as a change
+    of its width, and a stop thins it from the brim down. What comes over stands over the brim for a moment (0.05 s)
+    and goes on evenly, so an uneven step sends no pulse. Beads only onto a dry wall. The rivulet and what falls from
+    a raised foot are sections of one path; what falls is drawn where the lab has it at the frame's time.
+  - **The fall under a raised foot stays while the lab runs behind its clock** (the user's look: it was gone for
+    seconds as the layers bench's beaker ran over): a stream leaving the foot at the lab's last step is drawn leaving
+    it at the frame's time, however far the frame is past that step.
+  - **Glass tubing laid by keys**: the arrows move its point an eighth of a square in a vessel's hollow (a quarter
+    elsewhere), on the bench's own centimetres, so an end's height in a liquid is reached within a fifth of a
+    centimetre (the floor's line had moved the keys' points off them: the siphon's end laid too high to run down).
+  - **A hand-poured stream's and a running rivulet's edges still flicker**: the renderer starts again the history of a
+    pixel whose body's shape changes at every frame, and shows five rays' estimate there. Found and filed (T-REN-4).
+  - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made, again after merging main;
+    every other session as it was.
+
 ## 0.346.0 (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
 
 - `docs/TDD_346_FLAKES_AND_LIMITS.md`. Tooling alone: every digest, record and session as it was.
