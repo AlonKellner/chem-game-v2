@@ -50,7 +50,7 @@ record and session as it was.
 |---|---|---|
 | 374.1 | `verify-main.yml`'s `backstop`, the daily cron, the asan job's `impact`, the smokes and the probe with the backstop | built |
 | 374.2 | Live: after the land, a run by reach (its plan's runs, its runner-hours against the 6.7 above), and the daily backstop by binary | |
-| 374.3 | The user's sign-off | |
+| 374.3 | The user's sign-off ("Approved, land and proceed", 2026-12-09) | done |
 
 ## 4. Tests
 
