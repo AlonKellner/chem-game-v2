@@ -1,5 +1,6 @@
 // The renderer's table, from the state (GAME_SPEC §12).
 #include "lab/optics_scene.hpp"
+#include "lab/shimmer.hpp"
 #include "lab/bubbles.hpp"
 #include "lab/glassware.hpp"
 
@@ -662,6 +663,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		int start, body;
 	};
 	std::vector<FieldAt> fields;
+	int shimmers = 0; // (Stage 319) the flames whose shimmer is drawn (the header's SHIMMER_VEC)
 	// (Stage 345) the vessels' prints, and where each begins in the images' buffer (its strokes written apart, below)
 	struct PrintAt {
 		const OpticsPrint *print;
@@ -709,7 +711,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(r);
 						if (body.shape == OpticsBody::Cone && (fa != nullptr || fb != nullptr)) {
 							const double from = fa ? fa->per_cm(nm) : 0.0, to = fb ? fb->per_cm(nm) : from;
-							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's)
+							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.lwir_px_per_cm > 0.0 ? room.lwir_px_per_cm : room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's; Stage 319: its own, the wall's as it was)
 						}
 					}
 				}
@@ -790,6 +792,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + MORE, 1, 3.0);
 				put(at + MORE, 2, body.field_channel + 4 * (body.field_lwir + 1));
 				put(at + MORE, 3, body.field_scale);
+				// (Stage 319) its shimmer, on its flame's first body (up to SHIMMER_MOST flames)
+				if (first == count && body.shimmer[0] > 0.0 && shimmers < SHIMMER_MOST) {
+					put(SHIMMER_VEC, shimmers++, count); // (its index and one more: `count` is past it already)
+					for (int c = 0; c < 4; ++c) {
+						put(at + SHIMMER, c, body.shimmer[static_cast<size_t>(c)]);
+						put(at + SHIMMER_MORE, c, body.shimmer[static_cast<size_t>(4 + c)]);
+					}
+					put(at + FLAME_CYCLE, 2, body.shimmer[8]);
+					put(at + REFRACT, 2, body.shimmer[9]); // (its eddies: a flame has no floor; FLAME_CYCLE's w is its light's tag)
+					put(at + REFRACT, 0, body.shimmer[10]); // (its tip: a flame has no glass)
+				}
 				// (Stage 314) its cycle: its flame's first body, how fast it puffs (none: it stands still); each channel's weight
 				put(at + FLAME_CYCLE, 0, first);
 				put(at + FLAME_CYCLE, 1, body.field_wave != nullptr ? body.field_hz : 0.0);
@@ -2112,6 +2125,30 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// shading reads (every row of its sets exactly, the long-wave's; its strata's; its glow, its bubbles; its temperatures
 	// where they show; what it holds and sees). A kept beam whose legs brought a body's light as light is
 	// traced again where that body's tag changes (the per-pixel source's guard_tag): exact, as O12 holds it.
+	// (Stage 319) a flame's shimmer is in neither tag: drawn as its pixels are shown, read by no ray, and moving with the heat
+	// its plume carries at every step (in both, every beam through a flask over a flame was traced again at each: speckle)
+	std::vector<bool> shimmering(static_cast<size_t>(count), false);
+	for (int k = 0; k < SHIMMER_MOST; ++k) {
+		const int first = static_cast<int>(t[static_cast<size_t>(SHIMMER_VEC) * 4 + static_cast<size_t>(k)]) - 1;
+		if (first >= 0 && first < count) {
+			shimmering[static_cast<size_t>(first)] = true;
+		}
+	}
+	const auto unshimmered = [&](int b, int v) {
+		std::array<float, 4> c{};
+		std::copy_n(&t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + v) * 4], 4, c.begin());
+		if (shimmering[static_cast<size_t>(b)]) {
+			if (v == SHIMMER || v == SHIMMER_MORE) {
+				c = {};
+			} else if (v == FLAME_CYCLE) {
+				c[2] = 0.0f;
+			} else if (v == REFRACT) {
+				c[0] = 0.0f;
+				c[2] = 0.0f;
+			}
+		}
+		return c;
+	};
 	for (int b = 0; b < count; ++b) {
 		const double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
 		const int at = HEADER_VECS + b * BODY_VECS;
@@ -2139,9 +2176,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			sets_rows(static_cast<size_t>(lie[STRATA_SETS + j]));
 		}
 		h = fnv(&t[vec + GLOW * 4], 3 * sizeof(float), h);
-		h = fnv(&t[vec + 6 * 4], 4 * sizeof(float), h); // (its boiling's bubbles, Stage 45)
-		h = fnv(&t[vec + 8 * 4], 4 * sizeof(float), h); // (an electrode's plume, Stage 159)
-		h = fnv(&t[vec + BUBBLES_DRAWN * 4], 3 * sizeof(float), h);
+		h = fnv(unshimmered(b, 6).data(), 4 * sizeof(float), h); // (its boiling's bubbles, Stage 45)
+		h = fnv(unshimmered(b, 8).data(), 4 * sizeof(float), h); // (an electrode's plume, Stage 159)
+		h = fnv(unshimmered(b, BUBBLES_DRAWN).data(), 3 * sizeof(float), h);
 		h = fnv(&t[vec + GAS_DRAWN * 4], 4 * sizeof(float), h);
 		if (warm) {
 			h = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float), h);
@@ -2231,7 +2268,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (!given) {
 				h = fnv(&t[at + MORE * 4], 4 * sizeof(float), h);
 			}
-			h = fnv(&t[at + REFRACT * 4], 4 * sizeof(float), h);
+			h = fnv(unshimmered(b, REFRACT).data(), 4 * sizeof(float), h);
 			if (t[at + FORM * 4] > 1.5f) {
 				h = fnv(&t[at + GLOW * 4], 4 * sizeof(float), h); // (a prism's third corner)
 			}
