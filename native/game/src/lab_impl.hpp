@@ -1156,6 +1156,21 @@ struct Lab::Impl {
 		std::vector<Air::Aloft::Part> kept_made, gone_made;
 	};
 	std::vector<PuddleMerge> merges;
+	// (Stage 350, GAME_SPEC §11 A puddle evaporates) what each puddle's liquid sends to the room's air at a step's start
+	// (a sessile drop's rate, `surface::sessile_rate`), moved once the step has run: its cell, the liquid and its
+	// vapour, mol/s (under none: the air's vapour condensing onto it); the world's ticks the step began at
+	struct PuddleVapour {
+		CellId cell{};
+		SpeciesId liquid{}, vapour{};
+		double mol_s = 0.0;
+	};
+	std::vector<PuddleVapour> puddle_vapours;
+	int64_t puddle_vapours_at = -1;
+	// each puddle's rates from the state at the step's start (before the step)
+	auto set_puddles() -> void;
+	// a liquid's vapour's pressure over a cell's liquid at a temperature (Pa): where its change of phase `terms`
+	// (liquid to gas, one to one) stands still at the cell's activities
+	double vapour_over(const CellState &cell, std::span<const Term> terms, double kelvin) const;
 	static constexpr int PUDDLES_MOST = 16; // a bench's (a design number): one more joins the nearest
 	static constexpr double MERGE_S = 0.5; // a merge drawn over this of the lab's time (a design number)
 	static constexpr double PUDDLE_W_M2K = 100.0; // a puddle's heat to the plate under it, per m^2 (a design number)

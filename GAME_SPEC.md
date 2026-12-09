@@ -2711,8 +2711,29 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   foot stands on its line's top so, a pixel of the layout over its square's edge.
 - **A puddle is a cell of its own**, made where liquid first lands on the floor (a vessel's coat cell's way, Stage
   264): its own matter, its temperature, its reactions, its heat to the plate under it (100 W/m²K over its area, a
-  design number). It does not yet evaporate (TDD_265 Open: an elastic cell cannot meet the room's air through an
-  exchange edge; a sessile drop's rate is a later stage's).
+  design number), and its evaporation to the room's air.
+- **A puddle evaporates** (Stage 350; `docs/TDD_350_PUDDLES_DRY.md`; the user's choice, 2026-12-09). A puddle
+  has no air of its own: what leaves it goes to the room's air at a sessile drop's rate, diffusion through still air
+  (Hu and Larson 2002, J. Phys. Chem. B 106, 1334, their eq. 19). For each species of its liquid with a vapour (a
+  fast change of phase in the table, liquid to gas, one to one):
+  `ṅ = π R D (c_s − c_∞) (0.27 θ² + 1.30)` mol/s. Here:
+  - R is the puddle's radius;
+  - θ is the angle of the cap with the puddle's radius and thickness, `2 atan(h/R)`: a drop's own angle while it is
+    a cap, near nothing for a pancake, where the law is the flat disc's `4 R D Δc`; held to π/2, the law's range;
+  - D is the vapour's diffusivity in air (the table's) at the mean of the puddle's and the air's temperatures;
+  - c_s is the vapour's concentration over the liquid at the puddle's temperature: its activity in the liquid times
+    its pure liquid's vapour pressure, both the table's, as the fast equilibrium has them;
+  - c_∞ is the vapour's concentration in the room's air.
+
+  Water evaporates from a puddle into air under 100 % humidity; it condenses onto one colder than the air's dew point,
+  or onto salt water whose activity is under the air's humidity, by the same law (c_s under c_∞). Each step moves the
+  rate at the step's start times its span (Stage 213), in whole quanta, no more than the puddle holds, by one
+  `transfer` through an edge made for it a moment. What leaves carries its vapour's enthalpy at the puddle's
+  temperature (the puddle cools by the heat of evaporation); what comes carries the air's. A puddle left with no
+  liquid keeps what was dissolved in it (a residue, its cell kept); one with nothing at all is free. Water at 25 °C
+  in a room at 45 %: a 10 mL puddle (8.7 cm across at its 1.7 mm) loses about 0.2 mL an hour; a drop of a hundredth of
+  a millilitre (a cap 5 mm across) is gone in about an hour. Still air is a simplification (§20): a real room's draughts and the
+  puddle's own convection evaporate a centimetres-wide puddle faster.
   What lands on the floor lands in the puddle under the place it lands at, or makes one there: a rivulet's end at a
   vessel's foot (at its right silhouette), what falls from a raised vessel's foot, what was in the air when the
   vessel under it was taken away (under where it was), a burst vessel's contents (under it), and a cell's spill with

@@ -1,7 +1,11 @@
 // The floor and its puddles (GAME_SPEC §11, Stage 265): what reaches the floor lies in a puddle of its own, a cell,
 // where it lands; two that touch are one at once, drawn becoming one.
+#include "chem/builtin_ids.hpp"
 #include "chem/sim.hpp"
+#include "chem/thermo.hpp"
+#include "lab/bubbles.hpp"
 #include "lab/lab.hpp"
+#include "lab/surface.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 
@@ -371,4 +375,126 @@ TEST_CASE("puddles: a beaker standing a square over the floor and filled past it
 	CHECK(std::fabs(pool.foot() - plate.y) < 1.0f);
 	CHECK(pool.h == doctest::Approx(p.thick_cm * px_cm).epsilon(0.25));
 	CHECK_FALSE(ui->lab().failed());
+}
+
+namespace {
+
+// (Stage 350) a 50 mL beaker on the bench and a bottle of `contents` (a bench's contents' JSON), in a room at `celsius`
+// and `humidity` %
+std::unique_ptr<lab::Ui> room_of(double celsius, double humidity, const std::string &contents) {
+	const std::string bench = std::string(R"({"format": "chem-bench/2", "grid": [56, 30], "room": {"celsius": )") + std::to_string(celsius) + R"(, "humidity_pct": )" + std::to_string(humidity) + R"(, "air_mol": 1000}, "items": [
+		{"id": "a", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [20, 23]},
+		{"id": "bottle", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [30, 22], "contents": )" + contents + "}]}";
+	std::string why;
+	auto ui = lab::Ui::open(bench, why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	return ui;
+}
+
+// the bottle poured into the beaker past its brim, `over` mL more than it holds, and waited for until what ran down
+// its outside has reached the floor: the one puddle
+lab::LabView::PuddleView puddle_made(lab::Ui &ui, double over) {
+	frames(ui, 1);
+	must(ui, R"({"do": "pour", "from": "bottle", "to": "a", "ml": )" + std::to_string(50.0 + over) + "}");
+	frames(ui, 60 * 15);
+	must(ui, R"({"do": "wait", "seconds": 60})");
+	const lab::LabView view = ui.lab().view();
+	REQUIRE(view.puddles.size() == 1);
+	return view.puddles[0];
+}
+
+double mol_of(const lab::LayerView &made, const std::string &species) {
+	double mol = 0.0;
+	for (const lab::SubstanceView &s : made.contents) {
+		mol += s.species == species ? s.mol : 0.0;
+	}
+	return mol;
+}
+
+} // namespace
+
+TEST_CASE("puddles: a water puddle evaporates into the room's air at a sessile drop's rate, from its own radius, thickness and temperature, the table's saturation and water vapour's diffusivity in air; at 25 C and 38 % those are Hu and Larson's within 1 % and 3 % (Stage 350)") {
+	const chem::SpeciesTable &table = chem::builtin_species();
+	// the lab's water at Hu and Larson's Figure 9 (25 C): its vapour's concentration at saturation, 2.32e-8 g/mm^3, and
+	// its diffusivity in air, 26.1 mm^2/s
+	const double room_k = 298.15;
+	const double saturated_g_m3 = lab::bubbles::saturation_pressure(room_k, &table) * 18.015 / (chem::GAS_CONSTANT * room_k);
+	CHECK(saturated_g_m3 == doctest::Approx(23.2).epsilon(0.01));
+	CHECK(chem::gas_diffusion(table, chem::builtin::steam, room_k) == doctest::Approx(26.1e-6).epsilon(0.03));
+	auto ui = room_of(25.0, 38.0, R"({"water": {"g": 300}})");
+	const lab::LabView::PuddleView p0 = puddle_made(*ui, 8.0);
+	const double seconds = 120.0;
+	must(*ui, R"({"do": "wait", "seconds": 120})");
+	const lab::LabView::PuddleView p1 = ui->lab().view().puddles.at(0);
+	const double lost = (mol_of(p0.made, "water") - mol_of(p1.made, "water")) / seconds;
+	// the law at the puddle's own state, half way
+	const double k = 273.15 + 0.5 * (p0.made.celsius + p1.made.celsius), r = 0.5 * (p0.radius_cm + p1.radius_cm), h = 0.5 * (p0.thick_cm + p1.thick_cm);
+	const double over = lab::bubbles::saturation_pressure(k, &table) / (chem::GAS_CONSTANT * k);
+	const double far = 0.38 * lab::bubbles::saturation_pressure(room_k, &table) / (chem::GAS_CONSTANT * room_k);
+	const double d = chem::gas_diffusion(table, chem::builtin::steam, 0.5 * (k + room_k));
+	const double law = lab::surface::sessile_rate(r * 1e-2, lab::surface::cap_angle(r, h), d, over - far);
+	MESSAGE("a puddle of " << p0.made.liquid_ml << " mL, " << r << " cm round, " << h << " cm thick, at " << k - 273.15 << " C: loses " << lost << " mol/s; the law " << law << " (" << lost * 18.015 * 3600.0 << " g an hour)");
+	CHECK(lost > 0.0);
+	CHECK(lost == doctest::Approx(law).epsilon(0.02));
+	// it cools as it evaporates, a little under the room
+	CHECK(p1.made.celsius < 25.0);
+	CHECK(p1.made.celsius > 24.0);
+	CHECK_FALSE(ui->lab().failed());
+}
+
+TEST_CASE("puddles: an acetone puddle, thin as it spreads, evaporates in minutes and is gone: its cell free, the bench as it was before it, every quantum kept in the room's air (Stage 350)") {
+	auto ui = room_of(20.0, 45.0, R"({"acetone": {"g": 100}})");
+	const lab::LabView::PuddleView p0 = puddle_made(*ui, 1.0);
+	MESSAGE("an acetone puddle of " << p0.made.liquid_ml << " mL, " << p0.radius_cm << " cm round, " << p0.thick_cm << " cm thick");
+	double was = p0.made.liquid_ml;
+	int seconds = 0;
+	for (; seconds < 3600 && !ui->lab().view().puddles.empty(); seconds += 30) {
+		must(*ui, R"({"do": "wait", "seconds": 30})");
+		const lab::LabView view = ui->lab().view();
+		if (!view.puddles.empty()) {
+			CHECK(view.puddles[0].made.liquid_ml < was); // (never back)
+			was = view.puddles[0].made.liquid_ml;
+		}
+	}
+	MESSAGE("gone in " << seconds << " s");
+	CHECK(ui->lab().view().puddles.empty());
+	CHECK(seconds > 60);
+	CHECK(seconds < 3600);
+	CHECK_FALSE(ui->lab().failed()); // (M1, E1 at every step: what left it is in the room's air)
+}
+
+TEST_CASE("puddles: from a puddle of water and ethanol the ethanol leaves first, each liquid by its own vapour's pressure over the mixture and its own diffusivity (Stage 350)") {
+	auto ui = room_of(20.0, 45.0, R"({"water": {"g": 150}, "ethanol": {"g": 120}})");
+	const lab::LabView::PuddleView p0 = puddle_made(*ui, 8.0);
+	must(*ui, R"({"do": "wait", "seconds": 1800})");
+	const lab::LabView::PuddleView p1 = ui->lab().view().puddles.at(0);
+	const double ethanol0 = mol_of(p0.made, "ethanol"), water0 = mol_of(p0.made, "water");
+	const double ethanol1 = mol_of(p1.made, "ethanol"), water1 = mol_of(p1.made, "water");
+	MESSAGE("ethanol " << ethanol0 << " -> " << ethanol1 << " mol, water " << water0 << " -> " << water1 << " mol");
+	CHECK(ethanol1 < ethanol0);
+	CHECK(water1 < water0);
+	CHECK(ethanol1 / ethanol0 < water1 / water0); // (a larger share of the ethanol gone)
+	CHECK_FALSE(ui->lab().failed());
+}
+
+TEST_CASE("puddles: in saturated air, water condenses onto a puddle of copper sulfate's solution, whose water's activity is under one; in dry air, a water puddle cools under the room as it evaporates (Stage 350)") {
+	SUBCASE("saturated air: the salt puddle gains water") {
+		auto ui = room_of(20.0, 100.0, R"({"water": {"g": 300}, "copper_sulfate_aq": {"mol": 0.3}})");
+		const lab::LabView::PuddleView p0 = puddle_made(*ui, 8.0);
+		must(*ui, R"({"do": "wait", "seconds": 600})");
+		const lab::LabView::PuddleView p1 = ui->lab().view().puddles.at(0);
+		MESSAGE("water " << mol_of(p0.made, "water") << " -> " << mol_of(p1.made, "water") << " mol");
+		CHECK(mol_of(p1.made, "water") > mol_of(p0.made, "water"));
+		CHECK_FALSE(ui->lab().failed());
+	}
+	SUBCASE("dry air: the water puddle cools") {
+		auto ui = room_of(20.0, 0.0, R"({"water": {"g": 300}})");
+		puddle_made(*ui, 8.0);
+		must(*ui, R"({"do": "wait", "seconds": 600})");
+		const lab::LabView::PuddleView p = ui->lab().view().puddles.at(0);
+		MESSAGE("the puddle at " << p.made.celsius << " C in a room at 20 C");
+		CHECK(p.made.celsius < 19.9);
+		CHECK(p.made.celsius > 18.0);
+		CHECK_FALSE(ui->lab().failed());
+	}
 }
