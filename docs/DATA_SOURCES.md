@@ -790,6 +790,7 @@ values for common materials* (non-metals) and *Emissivity of metals*, the 8–14
 | Rubber (a stopper, a tube) | 0.95 | Rubber: 0.95 |
 | The outlet's glass, a lamp's glass, the viewer's screen | 0.85 | Glass, plate: 0.85 |
 | The burner's metal | 0.8 | Steel, oxidised: 0.7–0.9 (the middle) |
+| The bench's floor, a painted steel plate (Stage 265) | 0.93 | Paint: 0.93 (the Fluke 64 Max user manual's nominal surface emissivities; the thermometer reads 8–14 µm) |
 | Water (the gate's bound) | 0.93 | Water: 0.93 (the model's own, from Hale and Querry: 0.985 at normal incidence) |
 
 Also read (unused): stainless steel 0.1–0.8, iron oxidised 0.5–0.9, aluminium oxidised 0.2–0.4, copper
@@ -2426,8 +2427,8 @@ Held by `flame: each channel's light is the cone's it replaced: ...`.
 
 **Design.** The solver: 6 cells a bore's radius, 5 radii wide, 16 to 48 radii high (twice Roper's height), the corner
 of Burke and Schumann's temperature 0.01 of its rise, a coflow of 0.02 m/s, the expansion off in its top fifth, a
-step 1.5 cells of its fastest flow, settled 0.3 s, averaged 0.4 s. The Bunsen: a 10 mm bore, 600 mL/min of methane
-wide open (a fifth of it at its least), primary air 0.85 of the stoichiometric wide open, its inner cone's shell
+step 1.5 cells of its fastest flow, settled 0.3 s, averaged 0.4 s. The Bunsen: (Stage 336: its bore and its gas a
+laboratory burner's, below; Stage 313's a 10 mm bore, 600 mL/min of methane) a fifth of its gas at its least, primary air 0.85 of the stoichiometric wide open, its inner cone's shell
 0.3 mm, drawn at its true size. Each ladder's rungs.
 
 
@@ -2443,10 +2444,56 @@ the shape of a puff, resampled to one cycle. Confidence: medium (the correlation
 `flame moves: a Bunsen's puffs are its cycle (its first three harmonics hold nineteen twentieths of its fluctuation and
 more), a flame with no cycle stands still, and it puffs at its bore's frequency to a 64th of a hertz`.
 
-**What counts as a cycle (design).** A rung is drawn puffing only where its first three harmonics hold at least
-`field/cycle_least` (0.8) of its fluctuation. Every Bunsen rung below the rich limit holds 0.95 to 0.98. The spirit
-burner's rungs hold 0.04 to 0.61: their fluctuation is the solver's noise, not a cycle (TDD 313, Open), so they are
-drawn still. Held by the same test.
+**What counts as a cycle (design).** (Stage 336) A rung is drawn puffing where its solved fluctuation's frequency is
+within `field/cycle_near` (0.3) of its bore's, the correlation's: half again its scatter of some 20 %. Its cycle's
+first three harmonics are what of the fluctuation repeats, however much of it that is; the rest, which does not, is not
+drawn. A fluctuation far from the bore's frequency (the spirit burner's at a third of its rate, 44 Hz against 19) is
+the solver's noise, drawn still. (Stage 314's rule, the first three harmonics holding 0.8 of the fluctuation, held
+every Bunsen rung at 600 mL/min; at a laboratory burner's gas the lazy flame's puffs are less regular, its harmonics
+holding 0.1 to 0.85, and that rule would have stilled it at most settings: the user chose the repeating part drawn.)
+Held by `flame moves: a flame puffs where its solved fluctuation is near its bore's frequency ...`.
+
+## A Bunsen's gas (Stage 336)
+
+**Its gas and its bore (measured: datasheets).** A laboratory Bunsen burner wide open, of natural gas: Karl Hecht's
+lab burners 110 L/h at 1.20 and 1.25 kW (the second 155 mm high); Fisher's 13 mm opening burners 107.5 L/h; Marienfeld's
+95 L/h (160 mm high); a DIN 30665 burner (analytics-shop) 1.53 kW. Read 2026-12-08 from the suppliers' pages (medicalexpo's
+listings of Hecht's, fishersci, marienfeld-superior, analytics-shop). **Used**: 105 L/h (`flame.json`
+`field/bunsen/gas_ml_min` 1750), the middle of 95 to 110, of methane through a 13 mm bore (`bore_mm`, Fisher's opening).
+Methane stands in for natural gas (some nine tenths methane, its heat by volume about a tenth less): 105 L/h of
+methane is 1.05 kW by its higher heating value, 890.6 kJ/mol. Gate: `measured: a Bunsen wide open burns a laboratory
+burner's gas: ...` (105 L/h within 95 to 110; its heat 1.2 kW within 15 %). Confidence: good for a burner's rating; a
+burner at the bench runs anywhere below it (SERC's efficiency activity estimates a classroom's at 10 mL/s, Stage 313's
+600 mL/min).
+
+**The lab's heat is a real burner's already (no change).** The kernel's Bunsen is a reservoir at 1927 C through
+0.25 W/K: some 475 W into a cold vessel wide open, 0.45 of 1.05 kW. Old workshop tests put a Bunsen's heat into water
+through a gauze at some 25 to 40 % (Engineering Association of NSW's proceedings, Sydney, an early twentieth century
+paper; its scan garbled, so indicative only). The heat is left as it was; only the flame drawn is the stronger burner's.
+
+**Where its gauze stands.** Tripods 150 to 220 mm high (Rapid's 150 mm, Fisherbrand's 210 mm, Eisco's 140 to 305 mm),
+a Bunsen 155 to 160 mm (Hecht's, Marienfeld's): a gauze some 0 to 7 cm over the burner's top; the bench's at 5.5 cm.
+Laboratory manuals set it at or near the inner cone's tip (UW-Madison's general chemistry, LibreTexts). Wide open, this
+Bunsen's inner cone is some 5 cm high.
+
+## A flame under a floor (Stage 320)
+
+**A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat
+and its radicals. The floor's dark layer is half of methane in air's quenching distance, the gap between two parallel
+walls a flame cannot pass: 1.9 mm at phi 1, 1 atm, 20 C (`flame.json` `field/quench_mm`; NPTEL course 101104014's
+table of quench distances, read 2026-12-08: a secondary figure, the table's own source not named). Half of it, about
+0.95 mm, is one wall's share of the gap two walls quench. A flame meeting a wall head-on comes nearer, about 0.2 mm (KIT's
+measurements of head-on wall quenching), and a flame running along the wall stays farther off, so the value
+lies between the two. Its use: the mantle's, the soot's and the inner cone's light fade to nothing across it
+(the hot gas does not). Confidence: low (a secondary figure, halved by reasoning, not measured at a floor). Held by
+`flame: no flame lives within a cold floor's quench layer: its mantle's light at the floor is a small part of its
+brightest row's`.
+
+**The floor ladder (design).** A floored domain 16 bore radii wide (`field/floor_across`: what spreads along the floor
+leaves at its side), and the shares of each Bunsen rung's free box's height it is solved again at
+(`field/bunsen/floors`: 0.85, 0.65, 0.45, 0.25; a gauze 5.5 cm over the Bunsen's top lies at 0.65 to 0.75 of its
+open flame's box, past its lazy flame's). Held by `flame: a sweep of the gap from past its flame to a fifth of it, and
+of the valve under a floor, in small steps, is a smooth change of each channel's light`.
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.

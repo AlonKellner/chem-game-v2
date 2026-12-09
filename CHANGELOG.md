@@ -11,6 +11,48 @@
     20 minutes a train); the build is now a train's longest step (14 min, from 5 to 9).
 
 ## Unreleased (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
+## 0.346.1 (2026-12-08, Stage 265; the floor and its puddles)
+
+- `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
+  - **The floor**: a grey painted steel plate across the bench's bottom row, its top one square up, the lowest place
+    of the lab; everything on the bench stands on it (drawn 3 px higher than before; no lab digest moves).
+  - **Puddles**: what reaches the floor (a rivulet's foot, what falls from a raised foot or from the air when its
+    target is gone, a burst vessel's contents) lies in a puddle of its own, a cell, where it lands: as thick as its
+    liquid's puddle (water 1.7 mm), round, its heat to the plate. Two that touch are one at once, at the centre their
+    volumes weigh to; at most 16 a bench. Saved and digested. A puddle does not yet evaporate (TDD Open).
+  - **What runs down a vessel falls to the floor**: a vessel stands a square over the plate, so what reaches its foot
+    gathers there and falls as drops or a stream, as from a foot over a burner. A drop at a foot leaves within 10 s,
+    whole or not, as at a lip. The rivulet and the stream leaving its foot are one body: from the lowest point of
+    the vessel's outside, straight down, with no seam.
+  - **A puddle is drawn as a flat pancake**, its thickness all across, at its true size.
+  - **A merge is drawn** over half a second: the two going over to the one, the one gone sliding into it and
+    shrinking, their colours by their concentrations.
+  - **The spill notice** says "spilled onto the floor".
+  - **A pour by hand no longer flickers** on a fast screen's uneven frames: the pourer, its stream and where it stands
+    are drawn at the frame's time (its head and rate less what has run since the lab's step), not the step's volume
+    against the frame's turn.
+  - **The floor's top is the grid line's top**, so the wall is white right over its edge and a puddle's colour shows
+    against it; every foot stands a line's width higher, on its line's top.
+  - **What lies in a vessel is drawn at the frame's time**: its liquid on from its step by the flow its last two steps
+    made. A bottle turned by a hand no longer has its surface go toward its lip and back between steps.
+  - **One continuous rivulet** (the user's recording: the rivulet and the stream under it gone for a frame or two):
+    what runs down a vessel's outside is kept along its way, a section a length of it, and while liquid comes over it
+    is one rivulet from the brim to its front, however a hand's rate goes; a change of rate runs down it as a change
+    of its width, and a stop thins it from the brim down. What comes over stands over the brim for a moment (0.05 s)
+    and goes on evenly, so an uneven step sends no pulse. Beads only onto a dry wall. The rivulet and what falls from
+    a raised foot are sections of one path; what falls is drawn where the lab has it at the frame's time.
+  - **The fall under a raised foot stays while the lab runs behind its clock** (the user's look: it was gone for
+    seconds as the layers bench's beaker ran over): a stream leaving the foot at the lab's last step is drawn leaving
+    it at the frame's time, however far the frame is past that step.
+  - **Glass tubing laid by keys**: the arrows move its point an eighth of a square in a vessel's hollow (a quarter
+    elsewhere), on the bench's own centimetres, so an end's height in a liquid is reached within a fifth of a
+    centimetre (the floor's line had moved the keys' points off them: the siphon's end laid too high to run down).
+  - **A hand-poured stream's and a running rivulet's edges still flicker**: the renderer starts again the history of a
+    pixel whose body's shape changes at every frame, and shows five rays' estimate there. Found and filed (T-REN-4).
+  - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made, again after merging main;
+    every other session as it was.
+
+## 0.346.0 (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
 
 - `docs/TDD_346_FLAKES_AND_LIMITS.md`. Tooling alone: every digest, record and session as it was.
   - **A failed entry runs once more before it counts** (CI's release tree, the train's gates; never the sanitizers'):
@@ -21,6 +63,96 @@
     others on 2026-12-08).
   - **A stage's new entries are planned by their own times**, from its branch's commit gate, not by their binary's
     median (that shard held a new entry planned at 0.6 s).
+
+## 0.337.5 (2026-12-09, Stage 312; the scene composed without making again what did not change)
+
+- `docs/TDD_312_COMPOSED_ONCE.md` (GAME_SPEC §19; the roadmap's T-GPU-5). The scene the same to the bit; every digest,
+  record and session as it was.
+  - **Where composing went** (`chem_tool study compose`, `make compose-study PLAY=`: a census play's frames composed
+    on the CPU, milliseconds and instructions by mark): in ksp, a liquid's shape and edge made again for every vessel
+    every frame (44 %), every body's rows hashed byte by byte (18 %), a vessel's widest and level searched again, and
+    the screen reader's colour reader sending 401 rays a frame whatever the time.
+  - **Kept and replayed, to the bit**: the vessels' questions keep a bench's answers (32, where 1 to 8 missed every
+    one); where a stream lands asks for the liquid as the scene draws it; a long run's hash is kept with its bytes; a
+    vessel's widest kept by its outline; a level's bisection replays its last search's turns. The scene's images are
+    made once (with none to make they were made, and sent, again at every frame).
+  - **The colour reader** (Stage 273) rests once its name has settled, until anything it looks through changes, and
+    reads within its millisecond a frame (at least 64 rays), where it read every nanometre first whatever the time:
+    its name comes a few frames later.
+  - **What it gained**: composing the eight experiments the census found CPU-bound, 5.1 to 8.4 ms a frame on the
+    mean, is now 0.85 to 2.0 (ksp 8.4 → 1.9; dumas' heating flask 9.0 → 1.8).
+  - **As a player has it** (their census again, on the GPU): frames over 8.33 ms 67 → 46 %, the mean 11.9 → 8.4
+    ms (ksp 15.6 → 8.9); in none is the CPU's part alone over now (it was in 33 % of frames). What is over is
+    the GPU's work, the next stage's.
+
+## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
+
+- `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a
+  laboratory burner's gas: 105 L/h of methane through a 13 mm bore, the datasheets' rating (95 to 110 L/h, 1.2 to
+  1.5 kW). Before, it was drawn at 600 mL/min through 10 mm. The lab is as it was: its heat (some 475 W wide open) is
+  already about 0.45 of a real burner's, as old tests through a gauze put it.
+  - The flame is two to three times taller. Wide open, its inner cone is some 5 cm high and its tip stands at a
+    tripod's gauze, where a laboratory sets it, so a flame under a floor (Stage 320) shows.
+  - **What puffs**: a flame puffs where its solved fluctuation is near its bore's frequency, within three tenths of
+    it. Its cycle is what of the fluctuation repeats. At this gas the lazy flame's puffs are less regular: Stage 314's
+    rule (its harmonics holding 0.8 of it) would have stilled it at most settings.
+  - `chem_flamegen` takes some 5 minutes on this machine (2.5 before): the faster stream takes more steps.
+
+## 0.337.3 (2026-12-08, Stage 311; the frame census: every experiment as a person plays it, against 8.3 ms)
+
+- `docs/TDD_311_CENSUS.md` (GAME_SPEC §19; the roadmap's T-GPU-5). Findings and tools: every digest, record and
+  session as it was (a play's new step is read only by plays that name it).
+  - **A play's `person` step** (chem-play/1): `{"person": S}` plays the open tutorial as `chem_tool verify`'s pupil
+    does, at a person's pace, for at most S seconds, on the play's own frames (the pupil on a thread of its own,
+    taking turns with the host's frames); its frames marked "acting" or "waiting".
+  - **`make census`** (`tools/census.py`): each of the 74 experiments with a tutorial opened from the menu as a
+    player opens it and played so for up to 120 s in a window on the GPU, the governor on; the frames counted
+    against 8.33 ms, by phase and by the CPU's parts.
+  - **What it found** (785,302 frames, Apple M3 Pro): 34 % over 8.33 ms, 27 % past the governor's 9.17; 21 of 74
+    experiments keep 90 % of their frames within it. Two causes: the scene composed on the CPU (3.1 ms a frame; 4
+    to 12 ms in ksp, redox_titration, Le Chatelier, activity_series, dumas and the titrations, where the CPU alone
+    is over in 10 to 74 % of frames), and GPU work the rays' budget does not reach (fizz at a quarter of the rays:
+    12.5 ms of passes left, the full pass 6.5 over 4,161 pixels). Stage 312 (the scene composed only where something
+    changed) is the first remedy; the GPU's fixed work split by pass the second.
+  - **A GPU run's snapshot is dated when it is taken**: a full copy kept the project's date, and another session's
+    run pruned a snapshot as a day old while it was played from.
+
+## 0.337.2 (2026-12-08, Stage 320; a flame spreads under a floor)
+
+- `docs/TDD_320_FLAME_FLOOR.md` (GAME_SPEC §12.5 Under a floor, §20; the roadmap's T-LIQ-11, R-LIQ-12, R-LIQ-8). A
+  Bunsen's flame that meets what stands over it spreads along its bottom. The lab is as it was: every digest, record
+  and session.
+  - **Solved ahead**: each Bunsen rung is solved again with a cold wall across its top at 0.85, 0.65, 0.45 and 0.25
+    of its free height. The flow does not pass through the wall or slip along it, the gas leaves at the side, and no
+    flame lives within half of methane's quenching distance of the wall. `chem_flamegen` now solves 44 rungs (155 s
+    on this machine, 65 s before).
+  - **Read at the gap**: a floor past the free flame changes nothing. Under it, the field is read between the floors,
+    its box's top the floor. A smooth change of the gap or of the valve is a smooth change of the flame.
+  - **The floor**: the lowest bottom of what stands on the bench over the free flame, such as a beaker on its gauze or
+    a crucible. Wide open under a beaker on its tripod, the flame stands 50 px high at 1x instead of 67.5, and wider.
+  - A floor stills a lazy flame's puffing: under half its height no rung puffs.
+  - Each field's mean column is clamped at nought. The solver's undershoot at a sharp edge had drawn as light taken
+    away, by up to 3.7 % of a free flame's soot and 12 % under a floor.
+  - **Zoomed, every bar is where the view puts it.** A tripod's legs, a retort stand's rod and clamp, and a probe's
+    ring, handle and cable had stayed at their 1x places since Stage 290.
+
+## 0.337.1 (2026-12-08, Stage 332; each reason's share)
+
+- `docs/TDD_332_SHARES.md` (GAME_SPEC §13.7 Each reason's share, §13.20, §18 D34; the roadmap's T-KNOB-4, R-KNOB-5).
+  How far an experiment's result is off, and why, measured. The lab is as it was: every digest, record and session.
+  - **Measured by playing**: each report item that is a number of the real lab is read off the strict run. For an
+    answer that is the student's error, the answer less the truth; otherwise it is the truth's value. Each is read
+    with the experiment's reasons off in every combination. The reasons are the `textbook` preset's knobs, or a pair
+    experiment's own.
+  - **The shares**: each reason's share is its Shapley value. The shares and the method's own (what is left with
+    every reason off) add up to the value as it is (D34). A reason that stops the tutorial playing is the experiment's
+    subject, left on (nucleation in freezing point). A reason that moves nothing is left out.
+  - **Kept ahead**: `data/shares.json` (`chem-shares/1`), measured by `chem_tool shares` on GitHub's runners
+    (`make shares-record`, at most 64 runs an experiment) and held by ctest `shares_drift` to the golden records.
+  - **Shown**: the trust page's "Where it differs from the textbook" and the lab report's Discussion get a table for
+    each item: each reason's share, in its unit and of the whole, and the method's own.
+  - Measured where a report works out an answer or reads the lab: 34 experiments. Worked answers for the other
+    quantitative tutorials come next.
 
 ## 0.337.0 (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
 

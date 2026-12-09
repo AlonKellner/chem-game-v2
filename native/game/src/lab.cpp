@@ -1014,6 +1014,7 @@ LabView Lab::view() const {
 	for (const Lab::Impl::Lead &l : m.leads) { // (Stage 110)
 		out.leads.push_back({ l.a, l.b });
 	}
+	m.puddle_views(out); // (Stage 265) the floor's puddles, and the merges drawn still
 	for (const Impl::Tubing &t : m.tubings) { // (Stage 97) the glass tubing laid
 		if (!t.off) {
 			out.tubings.push_back(m.tubing_view(t));

@@ -63,6 +63,7 @@ int trust(int argc, char **argv) {
 		*into = *t;
 	}
 	files.times = text_of(data / "times.json").value_or(std::string()); // (Stage 229: where it is kept)
+	files.shares = text_of(data / "shares.json").value_or(std::string()); // (Stage 332: where it is kept)
 	const nlohmann::json c = catalogue ? nlohmann::json::parse(*catalogue, nullptr, false) : nlohmann::json();
 	if (!c.is_object() || !c.contains("experiments")) {
 		std::fprintf(stderr, "chem_tool trust: %s is not a catalogue\n", (data / "experiments.json").string().c_str());

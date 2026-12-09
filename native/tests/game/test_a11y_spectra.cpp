@@ -396,7 +396,7 @@ TEST_CASE("D31's keys way, the screen's part: the cabinet scrolled by its arrows
 	SUBCASE("glass tubing laid: the arrows move its point a quarter of a square, said in cm; Enter lays it there") {
 		std::unique_ptr<lab::Ui> ui = bench_alone("siphon");
 		REQUIRE(ui->press("tubing:new"));
-		ui->focus("square:23,26");
+		ui->focus("square:23,12"); // (over the bench's air)
 		ui->key(lab::Ui::KeyRight);
 		const std::string a = ui->focus_means();
 		REQUIRE(a.rfind("tubing-point:", 0) == 0);
@@ -406,5 +406,18 @@ TEST_CASE("D31's keys way, the screen's part: the cabinet scrolled by its arrows
 		CHECK(step > 0.5);
 		CHECK(step < 1.5); // (a quarter of a square: some 0.85 cm)
 		CHECK(ui->take_spoken().find("cm across") != std::string::npos);
+	}
+	SUBCASE("glass tubing laid in a vessel's hollow: the arrows move its point an eighth of a square, on the bench's centimetres (Stage 265)") {
+		std::unique_ptr<lab::Ui> ui = bench_alone("siphon");
+		REQUIRE(ui->press("tubing:new"));
+		ui->focus("square:23,26"); // (in the higher beaker)
+		ui->key(lab::Ui::KeyRight);
+		const std::string a = ui->focus_means();
+		REQUIRE(a.rfind("tubing-point:", 0) == 0);
+		ui->key(lab::Ui::KeyDown);
+		const std::string b = ui->focus_means();
+		const double z_a = std::atof(a.c_str() + a.find(',') + 1), z_b = std::atof(b.c_str() + b.find(',') + 1);
+		CHECK(z_a - z_b == doctest::Approx(0.425).epsilon(0.05)); // (an eighth of 3.4 cm)
+		CHECK(std::fabs(z_b / 0.425 - std::round(z_b / 0.425)) < 0.05); // (on the bench's eighths, the floor's line no offset)
 	}
 }
