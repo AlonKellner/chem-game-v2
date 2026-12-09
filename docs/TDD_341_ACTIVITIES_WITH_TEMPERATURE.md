@@ -259,7 +259,7 @@ The readings that moved the most, and why:
   compared.
 
 Pace floors made again (`data/pace.json`): alum's four parts from its new points, steps [13520, 4980, 4503, 7484]
-(they were [14114, 4140, 4274, 5575]); antacid, its busiest 100x sample 93 → 117 steps; freezing_point 2815 → 3253
+(they were [13994, 4860, 4371, 7624]); antacid, its busiest 100x sample 93 → 117 steps; freezing_point 2815 → 3253
 steps, as its colder bath melts more ice, the worst sample 80.6 → 53.0 lab seconds a CPU second (10x still within).
 The yields' floors in `test_alum_lab.cpp` are held to the approved model's: alum's crystals 77 % of the foil's (80 %
 before), and ammine's 74.8 % (75 %). Alum in water alone still saturates within 0.06 of Seidell's at every 10 °C.
