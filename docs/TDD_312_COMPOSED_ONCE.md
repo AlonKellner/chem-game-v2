@@ -68,7 +68,28 @@ what it called (a call's own and what it called):
 
 ## 3. What it gained
 
-FILL
+`make compose-study` on the eight experiments' census plays, 6,000 frames (50 s of the screen) each, the base (d8e09766
+with the study alone) and the branch one after the other, the screen's clock the host's. Composing a frame, every mark:
+its milliseconds (mean, 95th percentile) and its work (millions of instructions; the machine shared with other
+sessions' runs, so the work compares where milliseconds wander):
+
+| Experiment | Base ms | Branch ms | Base work | Branch work | Its person's waiting frames, mean ms |
+|---|---|---|---|---|---|
+| ksp | 8.4 / 12.6 | 1.9 / 4.4 | 86 | 23 | 11.7 → 3.2 |
+| redox_titration | 7.8 / 12.4 | 1.9 / 3.5 | 80 | 25 | 10.1 → 2.6 |
+| lechatelier | 5.7 / 9.3 | 0.85 / 1.8 | 58 | 11 | (none) |
+| activity_series | 6.2 / 9.4 | 1.1 / 2.2 | 56 | 15 | 10.0 → 5.0 |
+| dumas | 5.1 / 9.1 | 0.94 / 2.1 | 45 | 11 | 9.0 → 1.8 |
+| vinegar | 6.6 / 11.5 | 2.0 / 4.4 | 65 | 26 | 7.6 → 2.5 |
+| titration | 6.3 / 10.8 | 1.9 / 4.1 | 63 | 25 | 7.3 → 2.4 |
+| titration_curve | 6.3 / 10.8 | 1.9 / 3.9 | 63 | 25 | 7.3 → 2.4 |
+
+(dumas' branch row is after the colour reader's millisecond, §2; before it, dumas' waiting frames were 6.3 ms, its
+reader 86 % of composing. The base's milliseconds here are under the census's 4 to 12 ms: the census's are a
+window's, beside the GPU's work and the host's own.)
+
+Composing is a third to a seventh of what it was. In ksp, the census's worst, the scene now takes 1.9 ms of the
+8.33, where it took all of it.
 
 ## 4. Invariants and tests
 
@@ -88,11 +109,25 @@ No invariant changes. New tests:
 
 ## 5. Records
 
-FILL
+None made again. Every session reproduces its record digest for digest (`make sessions-check`); the goldens are
+unchanged (`make gate`); every experiment holds its golden record (`make verify-check` on GitHub's runners). One,
+`thermometer_ideal`, holds it with a digest moved, every reading within 3.2e-7 of its resolution: main's own build
+(3cbfe6d6) moves it the same, so it is not this stage's (a merge's, re-made on a train within resolution, Stage
+277). Every ctest entry passed on the runners, the long tier and the new equivalence test's three parts with it.
 
 ## 6. Open
 
-FILL
+- **A liquid evaporating is asked again at every step.** `lying`'s search is by false position: its midpoints follow
+  the volume, so a volume a hair from the last one's takes other turns from the first, and none can be replayed as
+  the level's bisection is. What it holds of the scene's 1.9 ms in the titrations was not split. Drawn to a
+  sixty-fourth of a pixel already (Stage 33), a volume stepped to what that shows would keep its answer: a change of
+  bits (and of how often a pixel's history starts again), not made here.
+- **activity_series' waiting frames** are 5.0 ms of composing (from 10.0), the most left in the eight: not looked
+  into.
+- **A probe's sweep**: the spectral viewer's probe still reads every nanometre at every frame whatever the time (its
+  spectrum is drawn at every frame, Stage 42); in a scene as costly to read as dumas' flask that is milliseconds.
+  None of the eight has a probe on its bench.
+- The GPU's fixed work (TDD 311 §5 (2)) is the next stage.
 
 ## 7. Phases
 
