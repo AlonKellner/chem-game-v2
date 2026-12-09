@@ -5,6 +5,7 @@
 #include "chem/math.hpp"
 #include "lab/plume.hpp"
 #include "lab/shimmer_data.hpp"
+#include "lab/walls.hpp"
 #include "nlohmann/json.hpp"
 
 #include <algorithm>
@@ -24,6 +25,8 @@ const Constants &constants() {
 		o.methane_hf_j_mol = j.at("bunsen").at("methane_hf_kj_mol").get<double>() * 1e3;
 		o.radiant_premixed = j.at("bunsen").at("radiant_premixed").get<double>();
 		o.radiant_diffusion = j.at("bunsen").at("radiant_diffusion").get<double>();
+		o.layer_thickness = j.at("layer").at("thickness").get<double>();
+		o.layer_pr_offset = j.at("layer").at("pr_offset").get<double>();
 		return o;
 	}();
 	return c;
@@ -55,11 +58,11 @@ Heat bunsen_heat(double valve, const chem::SpeciesTable &table, double vessel_w)
 	return h;
 }
 
-std::array<double, 11> Shape::slots() const {
+std::array<double, 13> Shape::slots() const {
 	if (!(half_width_m > 0.0)) {
 		return {};
 	}
-	return { refractivity / half_width_m, half_width_m, zeta, rise, fluctuation, excess, radius, reach, start, eddies, tip };
+	return { refractivity / half_width_m, half_width_m, zeta, rise, fluctuation, excess, radius, reach, start, eddies, tip, side_delta, side_growth };
 }
 
 Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin, const Heat &heat) {
@@ -130,6 +133,50 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 	s.fluctuation = plume::fluctuation();
 	s.eddies = plume::eddy_cycles();
 	// drawn while it bends light by more than lab::plume's least, its turbulence's peaks (some 2.5 of its rms) too; to 4 m
+	s.reach = std::clamp(plume::reach_m(p, s.refractivity, 2.5 * s.fluctuation) - zeta_m, 0.0, 4.0) / s.half_width_m;
+	return s;
+}
+
+double layer_m(double x_m, double wall_k, double room_k) {
+	const Constants &c = constants();
+	const double dt = std::abs(wall_k - room_k);
+	if (!(x_m > 0.0) || !(dt > 0.0) || !(room_k > 0.0)) {
+		return 0.0;
+	}
+	const walls::Air air = walls::air_at(0.5 * (wall_k + room_k));
+	const double gr = plume::constants().g * dt / room_k * x_m * x_m * x_m / (air.nu * air.nu); // (an ideal gas's beta, 1 / T_room)
+	return x_m * c.layer_thickness * pm::pow(air.pr, -0.5) * pm::pow(c.layer_pr_offset + air.pr, 0.25) * pm::pow(gr, -0.25);
+}
+
+Shape of_wall(const Wall &w, double room_kelvin) {
+	Shape s;
+	if (!(w.half_width_m > 0.0) || !(w.height_m > 0.0) || !(w.wall_k > 0.0) || !(room_kelvin > 0.0)) {
+		return s;
+	}
+	s.refractivity = refractivity(room_kelvin);
+	s.half_width_m = w.half_width_m;
+	s.tip = 0.0;
+	// its sides: their layer's deficit at the wall, and its growth (its thickness at one half width from where it begins)
+	s.side_delta = 1.0 - room_kelvin / w.wall_k;
+	s.side_growth = layer_m(w.half_width_m, w.wall_k, room_kelvin) / w.half_width_m;
+	// its plume: all its convective heat, from its top as wide as it (a cold one's from its floor, sinking)
+	const plume::Plume p{ w.convective_w, room_kelvin };
+	if (w.convective_w == 0.0) {
+		return s;
+	}
+	s.start = w.convective_w > 0.0 ? 1.0 : 0.0;
+	s.tip = s.start;
+	const double zeta_m = plume::zeta_for_radius(p, w.half_width_m);
+	if (!(zeta_m > 0.0)) {
+		return s;
+	}
+	const plume::Slice at = plume::at(p, zeta_m);
+	s.zeta = zeta_m / s.half_width_m;
+	s.excess = at.excess;
+	s.radius = at.radius_m / s.half_width_m;
+	s.rise = std::abs(at.speed_m_s) / s.half_width_m;
+	s.fluctuation = plume::fluctuation();
+	s.eddies = plume::eddy_cycles();
 	s.reach = std::clamp(plume::reach_m(p, s.refractivity, 2.5 * s.fluctuation) - zeta_m, 0.0, 4.0) / s.half_width_m;
 	return s;
 }

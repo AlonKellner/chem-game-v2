@@ -25,6 +25,9 @@ struct Constants {
 	double lit_share = 0.05; // where a flame's light ends: the highest a row's light is this share of its brightest row's
 	double methane_hf_j_mol = -74.87e3; // a Bunsen's gas's enthalpy of formation
 	double radiant_premixed = 0.045, radiant_diffusion = 0.12; // its light's share of its heat, its primary air wide open and shut
+	// (Stage 380) a vertical wall's laminar boundary layer in air, Squire and Eckert's integral solution (its excess
+	// (1 - y / delta)^2 across it): delta / x = thickness Pr^(-1/2) (pr_offset + Pr)^(1/4) Gr_x^(-1/4)
+	double layer_thickness = 3.93, layer_pr_offset = 0.952;
 };
 const Constants &constants();
 
@@ -53,12 +56,31 @@ struct Shape {
 	double fluctuation = 0.0; // its turbulence: its column's rms, a share of its mean's (lab::plume::fluctuation)
 	double eddies = 0.0; // its eddies across: cycles a radius (lab::plume::eddy_cycles)
 	double reach = 0.0; // how far over where it begins it is drawn: while it bends light by more than lab::plume's least
-	// as the scene holds them on its first body (OpticsBody::shimmer): its refractivity a metre of its half width, its
-	// half width (m), its origin, rise; its fluctuation, excess, radius, reach; where it begins, its eddies, its tip
-	std::array<double, 11> slots() const;
+	// (Stage 380) its sides' boundary layer (a vessel's): its deficit at its wall, 1 - rho / rho_room (a cold wall's
+	// negative), and how thick it grows: delta = growth x^(1/4), both in half widths, x from where it begins (a warm
+	// wall's bottom, a cold one's top)
+	double side_delta = 0.0, side_growth = 0.0;
+	// as the scene holds them (OpticsBody::shimmer): its refractivity a metre of its half width, its half width (m), its
+	// origin, rise; its fluctuation, excess, radius, reach; where it begins, its eddies, its tip; its sides' layer
+	std::array<double, 13> slots() const;
 };
 // a flame's, at its field, drawn as `look` draws it (its size, each channel's light) in a room at `room_kelvin`,
 // carrying `heat`
 Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin, const Heat &heat);
+
+// (Stage 380) A vessel's outside in the room's still air: its height and half width (m), its wall's mean temperature
+// outside (K), what its outside gives the room's air by convection (W: its sides' and its floor's; a cold one's
+// negative)
+struct Wall {
+	double height_m = 0.0, half_width_m = 0.0;
+	double wall_k = 0.0;
+	double convective_w = 0.0;
+};
+// the boundary layer's thickness on a vertical wall in air at `x_m` from where it begins (Squire and Eckert), m: its
+// air's at the film's temperature
+double layer_m(double x_m, double wall_k, double room_k);
+// its shimmer: its sides' boundary layer, and a plume carrying all its convective heat, rising from its top as wide
+// as it (a warm one's) or sinking from its floor (a cold one's)
+Shape of_wall(const Wall &w, double room_kelvin);
 
 } // namespace lab::shimmer
