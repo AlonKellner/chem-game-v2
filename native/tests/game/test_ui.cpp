@@ -1438,29 +1438,59 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 
 // (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08) A hand's pour with its bar: the bottle carried over the
 // flask and pressed there; the bar's foot at the press, BAR_PX (300) tall for what the bottle holds to its brim.
+// (Stage 381) where a lock onto stops at heights ys puts a pointer at y: the nearest within 6 px and within a third of
+// the way to its nearest other stop (one within a pixel of it is one with it); none: y
+float bar_lock(const std::vector<float> &ys, float y) {
+	float best = y, off = 1e9f;
+	for (size_t k = 0; k < ys.size(); ++k) {
+		float reach = 6.0f;
+		for (size_t j = 0; j < ys.size(); ++j) {
+			const float apart = std::fabs(ys[j] - ys[k]);
+			reach = j != k && apart >= 1.0f ? std::min(reach, apart / 3.0f) : reach;
+		}
+		if (std::fabs(y - ys[k]) <= reach && std::fabs(y - ys[k]) < off) {
+			off = std::fabs(y - ys[k]);
+			best = ys[k];
+		}
+	}
+	return best;
+}
+
 struct BarPour {
 	Player p;
 	float fx = 0, fy = 0;
-	explicit BarPour(float zoom = 0.0f) {
-		p.drag("item:flask", "square:25,23");
-		p.drag("item:acid", "square:18,23");
+	// (Stage 381) the pour bar's foot, at the pivot the bottle turns about; what the bottle and the flask held at the press
+	float foot = 0;
+	double from0 = 0.0, into0 = 0.0;
+	std::string into = "flask"; // (Stage 381) what it pours into
+	// (`press_dx`: pressed that far right of the target's middle; the bottle hung there pours from its left lip)
+	explicit BarPour(float zoom = 0.0f, int acid_col = 18, const std::string &target = "flask", float press_dx = 0.0f) : into(target) {
+		p.drag("item:" + into, "square:25,23");
+		p.drag("item:acid", "square:" + std::to_string(acid_col) + ",23");
 		if (zoom > 0.0f) { // (the room seen closer, at the flask)
 			float zx = 0, zy = 0;
-			p.at("item:flask", zx, zy);
+			p.at("item:" + into, zx, zy);
 			p.ui->zoom(zx, zy, zoom);
 			p.ui->frame(1.0 / 60.0);
 		}
 		float ax = 0, ay = 0;
 		p.at("item:acid", ax, ay);
-		p.at("item:flask", fx, fy);
+		p.at("item:" + into, fx, fy);
+		fx += press_dx;
 		p.ui->pointer(ax, ay, true); // picked up
 		p.ui->pointer(ax, ay, false);
 		for (int k = 1; k <= 20; ++k) {
 			p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
 			p.ui->frame(1.0 / 60.0);
 		}
+		from0 = p.item("acid").liquid_ml;
+		into0 = p.item(into).liquid_ml;
 		p.ui->pointer(fx, fy, true);
 		p.ui->frame(1.0 / 60.0);
+		float bx = 0, by = 0;
+		if (p.ui->locate("pourbar", bx, by)) {
+			foot = by + 150.0f;
+		}
 	}
 	void frames(int n, float x, float y, bool down = true) {
 		for (int k = 0; k < n; ++k) {
@@ -1479,60 +1509,96 @@ struct BarPour {
 		return y;
 	}
 	double flow() { return p.item("acid").pours_ml_s + p.item("acid").drips_ml_s; }
+	// (Stage 381) every target either bar locks onto, true mL to be left in the bottle, from the bottom up: its foot,
+	// the bottle's marks, the flask's marks at what would leave it there, and what the bottle holds now
+	std::vector<double> stops() {
+		const lab::glass::Vessel *from = lab::glass::find("bottle", 500);
+		const ItemView flask = p.item(into);
+		const lab::glass::Vessel *to = lab::glass::find(flask.glassware, flask.nominal_ml);
+		const double most = p.item("acid").liquid_ml;
+		std::vector<double> out{ 0.0, most };
+		for (const lab::glass::Vessel::Mark &m : from->marks) {
+			const double at = m.ml / p.item("acid").print_scale;
+			if (at > 0.0 && at < most) {
+				out.push_back(at);
+			}
+		}
+		for (const lab::glass::Vessel::Mark &m : to->marks) {
+			const double at = into0 + from0 - m.ml / flask.print_scale;
+			if (at > 0.0 && at < most) {
+				out.push_back(at);
+			}
+		}
+		std::sort(out.begin(), out.end());
+		return out;
+	}
+	float bar_y(double ml) { return foot - static_cast<float>(ml / lab::glass::find("bottle", 500)->capacity() * 300.0); }
+	// where the pour bar's target stands with the pointer at a height on it (under what the bottle holds)
+	float expect_at(float y) {
+		std::vector<float> ys;
+		for (const double at : stops()) {
+			ys.push_back(bar_y(at));
+		}
+		return bar_lock(ys, y);
+	}
 	// what it holds, as its marks read it (a value printed stands at its true volume over its print's scale)
 	double printed() { return p.item("acid").liquid_ml * p.item("acid").print_scale; }
 };
 
-TEST_CASE("ui: pressed to pour by hand, a bar in mL stands with its foot at the press, as tall as the bottle holds to its brim; its marks the bottle's own, its last its nominal volume and none above it; gone when let go (Stage 345)") {
+TEST_CASE("ui: pressed to pour by hand, a bar in mL stands beside the bottle, its foot at the pivot it turns about, as tall as the bottle holds to its brim; its marks the bottle's own, its last its nominal volume and none above it; gone when let go (Stage 381)") {
 	BarPour b;
 	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
 	REQUIRE(g != nullptr);
-	float bx = 0, by = 0;
+	float bx = 0, by = 0, ix = 0, iy = 0;
 	REQUIRE(b.p.ui->locate("pourbar", bx, by));
-	CHECK(by + 150.0f == doctest::Approx(b.fy)); // (its middle: half of its 300 px over its foot)
-	CHECK(bx > b.fx); // (beside the pointer, not under it)
+	REQUIRE(b.p.ui->locate("intobar", ix, iy));
+	CHECK(b.foot == doctest::Approx(iy - 150.0f - 10.0f)); // (its foot the lip's, LIP_GAP over the flask's top: the target bar's)
+	CHECK(b.foot < b.fy); // (over the press, on the flask)
+	CHECK(bx < b.fx); // (the bottle came from the left: its bar on its far side, the flask's on its other)
+	CHECK(ix > b.fx);
 	const double f = b.p.item("acid").print_scale;
 	MESSAGE("the bottle holds " << g->capacity() << " mL to its brim; its print's scale " << f);
 	// its marks: every 50 mL to 500, at their true volumes on a scale linear in mL; none past 500 (the brim's some 590)
 	for (const double printed : { 50.0, 100.0, 250.0, 500.0 }) {
 		CAPTURE(printed);
-		CHECK(b.mark_y(printed) == doctest::Approx(b.fy - static_cast<float>(printed / f / g->capacity() * 300.0)).epsilon(1e-4));
+		CHECK(b.mark_y(printed) == doctest::Approx(b.foot - static_cast<float>(printed / f / g->capacity() * 300.0)).epsilon(1e-4));
 	}
 	float x = 0, y = 0;
 	CHECK_FALSE(b.p.ui->locate("pourbar:mark@550", x, y));
 	CHECK(g->capacity() > 520.0);
 	CHECK(b.mark_y(500.0) > by - 150.0f); // (the last mark under the brim's top)
 	// the target at its foot: all of it
-	CHECK(b.target_y() == doctest::Approx(b.fy).epsilon(1e-4));
+	CHECK(b.target_y() == doctest::Approx(b.foot).epsilon(1e-4));
 	b.frames(5, b.fx, b.fy, false);
 	CHECK_FALSE(b.p.ui->locate("pourbar", x, y));
+	CHECK_FALSE(b.p.ui->locate("intobar", x, y));
 }
 
-TEST_CASE("ui: the pour bar's target follows the pointer's height on the screen, the room seen closer as at 1x; it goes no higher than what the bottle holds, by the pointer or by its arrows (Stage 345)") {
+TEST_CASE("ui: the pour bar's target follows the pointer's height on the screen, the room seen closer as at 1x; it goes no higher than what the bottle holds, by the pointer or by its arrows (Stage 381)") {
 	// (the user, 2026-12-09: "The cursor height is not in sync with the bar target line"; "limited to ... 0ml and
-	// current ml in vessel")
+	// current ml in vessel"; Stage 381: its foot at the pivot, over the press)
 	for (const float zoom : { 0.0f, 2.0f }) {
 		CAPTURE(zoom);
 		BarPour b(zoom);
-		float bx = 0, by = 0;
-		REQUIRE(b.p.ui->locate("pourbar", bx, by));
-		CHECK(by + 150.0f == doctest::Approx(b.fy)); // (its foot at the press, on the screen)
+		REQUIRE(b.foot > 0.0f);
+		CHECK(b.foot < b.fy);
 		const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
 		REQUIRE(g != nullptr);
 		const double held = b.p.item("acid").liquid_ml;
-		const float top_of_liquid = b.fy - static_cast<float>(held / g->capacity() * 300.0);
-		MESSAGE("the bottle holds " << held << " mL: " << b.fy - top_of_liquid << " px up its bar");
+		const float top_of_liquid = b.foot - static_cast<float>(held / g->capacity() * 300.0);
+		MESSAGE("the bottle holds " << held << " mL: " << b.foot - top_of_liquid << " px up its bar");
 		// under what it holds, the target where the pointer is (or on a mark within its few pixels)
 		for (const float up : { 20.0f, 47.0f, 83.0f }) {
 			CAPTURE(up);
-			REQUIRE(b.fy - up > top_of_liquid);
-			b.frames(2, b.fx, b.fy - up);
-			CHECK(std::fabs(b.target_y() - (b.fy - up)) <= 6.0f);
+			REQUIRE(b.foot - up > top_of_liquid);
+			b.frames(2, b.fx, b.foot - up);
+			CHECK(std::fabs(b.target_y() - (b.foot - up)) <= 6.0f);
+			CHECK(b.target_y() == doctest::Approx(b.expect_at(b.foot - up)).epsilon(1e-4));
 		}
 		// over it: what it holds, no more
 		for (const float up : { 299.0f, 260.0f }) {
 			CAPTURE(up);
-			b.frames(2, b.fx, b.fy - up);
+			b.frames(2, b.fx, b.foot - up);
 			CHECK(b.target_y() == doctest::Approx(top_of_liquid).epsilon(1e-4));
 		}
 		b.p.ui->key(lab::Ui::KeyUp);
@@ -1748,13 +1814,20 @@ TEST_CASE("ui: moved while it pours, the hand's pour stops at the lip until the 
 	CHECK(b.p.item("acid").pours_into >= 0);
 }
 
-TEST_CASE("ui: the pour bar's target locks onto a mark within a few pixels of it, not further; a move across that leaves the target where it was does not start its second again (Stage 345)") {
+TEST_CASE("ui: the pour bar's target locks onto a mark of either bar within a few pixels of it, not further; a move across that leaves the target where it was does not start its second again (Stage 381)") {
 	BarPour b;
 	const float y = b.mark_y(100.0);
 	b.frames(1, b.fx, y - 4.0f);
-	CHECK(b.target_y() == doctest::Approx(y).epsilon(1e-4)); // 4 px off: on the mark
-	b.frames(1, b.fx, y - 10.0f);
-	CHECK(std::fabs(b.target_y() - (y - 10.0f)) < 0.5f); // 10 px off: where the pointer is
+	CHECK(b.target_y() == doctest::Approx(b.expect_at(y - 4.0f)).epsilon(1e-4)); // 4 px off: on the mark, or a nearer stop
+	CHECK(std::fabs(b.target_y() - (y - 4.0f)) <= 6.0f);
+	// a height more than its few pixels from every stop of either bar: where the pointer is
+	float free_y = -1.0f;
+	for (float off = 7.0f; off < 60.0f && free_y < 0.0f; off += 0.5f) {
+		free_y = b.expect_at(y - off) == y - off ? y - off : -1.0f;
+	}
+	REQUIRE(free_y > 0.0f);
+	b.frames(1, b.fx, free_y);
+	CHECK(std::fabs(b.target_y() - free_y) < 0.5f);
 	b.frames(1, b.fx, y + 3.0f); // back onto the mark
 	// a hand that shakes a pixel or two about the mark, and moves sideways: the second runs on
 	for (int k = 0; k < 90; ++k) {
@@ -1763,7 +1836,7 @@ TEST_CASE("ui: the pour bar's target locks onto a mark within a few pixels of it
 	CHECK(b.flow() > 0.0); // (it pours: its second held)
 }
 
-TEST_CASE("ui: the pour bar is filled with what is in the bottle, to its volume on the bar, and falls as it pours; its arrows step its target a mark at a time and start its second again (Stage 345)") {
+TEST_CASE("ui: the pour bar is filled with what is in the bottle, to its volume on the bar, and falls as it pours; its arrows step its target a mark of either bar at a time and start its second again (Stage 381)") {
 	BarPour b;
 	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
 	float bx = 0, by = 0;
@@ -1780,19 +1853,265 @@ TEST_CASE("ui: the pour bar is filled with what is in the bottle, to its volume 
 		return top;
 	};
 	const double held = b.p.item("acid").liquid_ml;
-	CHECK(fill_top() == doctest::Approx(b.fy - static_cast<float>(held / g->capacity() * 300.0)).epsilon(1e-3));
-	// the arrows: up a mark (50 by its marks), up again (100), down (50); each starts the second again
+	CHECK(fill_top() == doctest::Approx(b.foot - static_cast<float>(held / g->capacity() * 300.0)).epsilon(1e-3));
+	// the arrows: up a stop (the lowest of either bar's marks), up again, down; each starts the second again
+	const std::vector<double> stops = b.stops();
+	REQUIRE(stops.size() > 3);
 	b.p.ui->key(lab::Ui::KeyUp);
+	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[1])).epsilon(1e-4));
 	b.p.ui->key(lab::Ui::KeyUp);
+	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[2])).epsilon(1e-4));
 	b.p.ui->key(lab::Ui::KeyDown);
-	CHECK(b.target_y() == doctest::Approx(b.mark_y(50.0)).epsilon(1e-4));
+	CHECK(b.target_y() == doctest::Approx(b.bar_y(stops[1])).epsilon(1e-4));
 	b.frames(50, b.fx, b.fy);
 	CHECK(b.flow() == 0.0); // (its second, from the last key)
 	b.frames(150, b.fx, b.fy);
 	CHECK(b.flow() > 0.0);
-	CHECK(fill_top() > b.fy - static_cast<float>(held / g->capacity() * 300.0) + 5.0f); // (fallen as it pours)
+	CHECK(fill_top() > b.foot - static_cast<float>(held / g->capacity() * 300.0) + 5.0f); // (fallen as it pours)
 	b.frames(300, b.fx, b.fy);
-	CHECK(std::fabs(b.printed() - 50.0) < std::max(1.0, 0.01 * g->capacity()));
+	CHECK(std::fabs(b.p.item("acid").liquid_ml - stops[1]) < std::max(1.0, 0.01 * g->capacity()));
+}
+
+// (Stage 381, GAME_SPEC §13, To a mark; the user, 2026-12-09: "a bar for the target vessel, where it visualizes a
+// simplified view of the target vessel, exactly like the pouring vessel bar ... the target line should be the expected
+// volume after the pour, it should be reversly synced to the pouring bar target line, and be in the empty section")
+// The target bar: what is poured into, as the pour bar is the bottle.
+struct IntoBar {
+	BarPour &b;
+	const lab::glass::Vessel *to = nullptr;
+	double scale = 1.0;
+	float foot = 0;
+	explicit IntoBar(BarPour &pour) : b(pour) {
+		const ItemView v = b.p.item(b.into);
+		to = lab::glass::find(v.glassware, v.nominal_ml);
+		REQUIRE(to != nullptr);
+		scale = v.print_scale;
+		float x = 0, y = 0;
+		REQUIRE(b.p.ui->locate("intobar", x, y));
+		foot = y + 150.0f;
+	}
+	float y_of(double ml) const { return foot - static_cast<float>(ml / to->capacity() * 300.0); }
+	// the target bar's height for what is to be left in the bottle: what the flask will hold then
+	float y_left(double left_ml) const { return y_of(b.into0 + b.from0 - left_ml); }
+	float target() {
+		float x = 0, y = 0;
+		REQUIRE(b.p.ui->locate("intobar:target", x, y));
+		return y;
+	}
+	float mark(double printed) {
+		float x = 0, y = 0;
+		REQUIRE_MESSAGE(b.p.ui->locate("intobar:mark@" + std::to_string(printed), x, y), "no mark " << printed);
+		return y;
+	}
+	double printed() { return b.p.item(b.into).liquid_ml * scale; }
+	// where its target stands with the pointer at a height on it
+	float expect_at(float y) {
+		std::vector<float> ys;
+		for (const double at : b.stops()) {
+			ys.push_back(y_left(at));
+		}
+		return bar_lock(ys, y);
+	}
+};
+
+// a text the screen draws in a colour (its baseline's height; none: NAN)
+float drawn_text(const lab::DrawList &d, const std::string &says, uint32_t colour) {
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Text && c.color == colour && std::string(d.text.c_str() + c.first) == says) {
+			return c.y;
+		}
+	}
+	return std::nanf("");
+}
+
+TEST_CASE("ui: the target bar stands beside what is poured into, its top at its top, on its side away from the bottle; the pour bar on the bottle's far side, its foot at the pivot; their heights apart, from either side, the room seen closer or not; both still as it pours (Stage 381)") {
+	// (the user, 2026-12-09: "The bottom of the pouring bar should align with the tip tilt rotation pivot point. The top
+	// of the target bar should be the top of the target vessel. This way - both don't overlap")
+	for (const float zoom : { 0.0f, 2.0f }) {
+		for (const int col : { 18, 32 }) {
+			CAPTURE(zoom);
+			CAPTURE(col);
+			const bool from_left = col < 25;
+			BarPour b(zoom, col, "flask", from_left ? 0.0f : 12.0f); // (from the right: pressed right of the flask's middle)
+			float px = 0, py = 0, ix = 0, iy = 0;
+			REQUIRE(b.p.ui->locate("pourbar", px, py));
+			REQUIRE(b.p.ui->locate("intobar", ix, iy));
+			// heights: the pour bar over the lip, the target bar from the flask's top down, the lip's gap apart
+			const float gap = (iy - 150.0f) - (py + 150.0f);
+			CHECK(gap > 5.0f);
+			CHECK(gap < 30.0f);
+			CHECK(iy - 150.0f < b.fy); // (the press on the flask, under its top)
+			// sides: the target bar away from the bottle, the pour bar on the bottle's far side
+			CHECK((from_left ? ix > b.fx + 14.0f : ix < b.fx - 14.0f));
+			CHECK((from_left ? px < b.fx - 14.0f : px > b.fx + 14.0f));
+			// still as it pours
+			b.frames(150, b.fx, b.fy);
+			REQUIRE(b.flow() > 0.0);
+			float qx = 0, qy = 0, jx = 0, jy = 0;
+			REQUIRE(b.p.ui->locate("pourbar", qx, qy));
+			REQUIRE(b.p.ui->locate("intobar", jx, jy));
+			CHECK(qx == doctest::Approx(px).epsilon(1e-5));
+			CHECK(qy == doctest::Approx(py).epsilon(1e-5));
+			CHECK(jx == doctest::Approx(ix).epsilon(1e-5));
+			CHECK(jy == doctest::Approx(iy).epsilon(1e-5));
+			b.frames(1, b.fx, b.fy, false);
+		}
+	}
+}
+
+TEST_CASE("ui: the target bar's line is what the flask will hold after the pour, over what it holds, moving against the pour bar's by the bars' capacities; it says so as the flask's marks read it, and holds still as the flask fills to it (Stage 381)") {
+	BarPour b;
+	IntoBar into(b);
+	const lab::glass::Vessel *from = lab::glass::find("bottle", 500);
+	// at the press: all of it, added to what the flask holds
+	REQUIRE(b.into0 + b.from0 < into.to->capacity());
+	CHECK(into.target() == doctest::Approx(into.y_of(b.into0 + b.from0)).epsilon(1e-4));
+	// two heights on the pour bar clear of every stop of either bar
+	std::vector<float> free;
+	for (float up = 30.0f; up < 200.0f && free.size() < 2; up += 1.0f) {
+		const float y = b.foot - up;
+		if (b.expect_at(y) == y && (free.empty() || up - (b.foot - free.back()) > 25.0f)) {
+			free.push_back(y);
+		}
+	}
+	REQUIRE(free.size() == 2);
+	b.frames(2, b.fx, free[0]);
+	const float t1 = into.target(), p1 = b.target_y();
+	b.frames(2, b.fx, free[1]);
+	const float t2 = into.target(), p2 = b.target_y();
+	CHECK(p2 < p1); // (the pour bar's line up: less poured)
+	CHECK(t2 - t1 == doctest::Approx((p1 - p2) * from->capacity() / into.to->capacity()).epsilon(1e-3)); // (the target's down)
+	const double left = (b.foot - p2) / 300.0 * from->capacity(), after = b.into0 + b.from0 - left;
+	CHECK(t2 == doctest::Approx(into.y_of(after)).epsilon(1e-4));
+	CHECK(t2 <= into.y_of(b.p.item("flask").liquid_ml) + 0.01f); // (in its empty part)
+	char says[64];
+	std::snprintf(says, sizeof says, "%.0f mL after", after * into.scale);
+	CHECK_FALSE(std::isnan(bar_writing(b.p.ui->draw(), says)));
+	// poured: the line where it was, the flask filled to it
+	b.frames(480, b.fx, free[1]);
+	CHECK(into.target() == doctest::Approx(t2).epsilon(1e-4));
+	MESSAGE("expected " << after << " mL in the flask; it holds " << b.p.item("flask").liquid_ml);
+	CHECK(std::fabs(b.p.item("flask").liquid_ml - after) < std::max(1.0, 0.01 * from->capacity()));
+}
+
+TEST_CASE("ui: at the target bar's height the pointer drives its line, the pour bar's following: held at the flask's 100 mark, the flask ends at 100 by its marks (Stage 381)") {
+	// (the user, 2026-12-09: "if it's at the height of the target bar, it should move the target bar target line")
+	BarPour b;
+	IntoBar into(b);
+	const float m100 = into.mark(100.0);
+	b.frames(30, b.fx, m100);
+	CHECK(into.target() == doctest::Approx(m100).epsilon(1e-4));
+	const double left = b.into0 + b.from0 - 100.0 / into.scale;
+	CHECK(b.target_y() == doctest::Approx(b.bar_y(left)).epsilon(1e-4));
+	b.frames(480, b.fx, m100);
+	MESSAGE("the flask by its marks: " << into.printed() << " mL; the bottle " << b.p.item("acid").liquid_ml << " true mL, " << left << " meant");
+	CHECK(std::fabs(into.printed() - 100.0) < 1.0);
+	CHECK(b.flow() == 0.0);
+}
+
+TEST_CASE("ui: both bars lock onto both vessels' marks, whichever the pointer drives: on the pour bar near where the flask reads 100, on the target bar near where the bottle reads 100; the nearer wins (Stage 381)") {
+	// (the user, 2026-12-09: "both should snap to markers regardless of which is the \"driver\"")
+	BarPour b;
+	IntoBar into(b);
+	const double flask100 = b.into0 + b.from0 - 100.0 / into.scale; // (left in the bottle for the flask's 100)
+	const float on_pour = b.bar_y(flask100);
+	b.frames(2, b.fx, on_pour + 3.0f);
+	CHECK(b.target_y() == doctest::Approx(b.expect_at(on_pour + 3.0f)).epsilon(1e-4));
+	CHECK(std::fabs(b.target_y() - (on_pour + 3.0f)) <= 3.0f + 1e-3f); // (on it, or a stop nearer still)
+	const double bottle100 = 100.0 / b.p.item("acid").print_scale;
+	const float on_into = into.y_left(bottle100);
+	b.frames(2, b.fx, on_into - 3.0f);
+	CHECK(into.target() == doctest::Approx(into.expect_at(on_into - 3.0f)).epsilon(1e-4));
+	CHECK(std::fabs(into.target() - (on_into - 3.0f)) <= 3.0f + 1e-3f);
+	if (into.expect_at(on_into - 3.0f) == on_into) {
+		CHECK(b.target_y() == doctest::Approx(b.mark_y(100.0)).epsilon(1e-4)); // (the pour bar's line on its own 100 mark)
+	}
+}
+
+TEST_CASE("ui: a pour that would overflow what it pours into says so: the target bar's line at its brim in red, its outline red, a warning over it, \"spills N mL\"; driven under its brim, none; the pour is not refused (Stage 381)") {
+	// (the user, 2026-12-09: "If the liquid will overflow, the target line should visually indicate so, perhaps with a
+	// change of color or a spill warning icon")
+	BarPour b(0.0f, 18, "phenolphthalein");
+	IntoBar into(b);
+	const double over = b.into0 + b.from0 + b.p.item("phenolphthalein").solid_ml - into.to->capacity();
+	MESSAGE("the 50 mL beaker holds " << b.into0 << " mL, the bottle " << b.from0 << ": " << over << " mL over its brim");
+	REQUIRE(over > 0.0);
+	float x = 0, y = 0;
+	CHECK(b.p.ui->locate("intobar:spill", x, y));
+	CHECK(y < into.foot - 300.0f); // (over the bar)
+	CHECK(into.target() == doctest::Approx(into.foot - 300.0f).epsilon(1e-4)); // (at its brim)
+	const lab::DrawList &d = b.p.ui->draw();
+	char says[64];
+	std::snprintf(says, sizeof says, "spills %.0f mL", over);
+	CHECK_FALSE(std::isnan(drawn_text(d, says, 0xf05a5affu)));
+	bool red = false;
+	for (const lab::DrawCommand &c : d.commands) {
+		red = red || (c.type == lab::DrawCommand::Outline && c.color == 0xf05a5affu && std::fabs(c.h - 300.0f) < 0.01f && std::fabs(c.y - (into.foot - 300.0f)) < 0.01f);
+	}
+	CHECK(red);
+	// to the beaker's 50 mark from the target bar: no warning
+	const float m50 = into.mark(50.0);
+	b.frames(30, b.fx, m50);
+	CHECK_FALSE(b.p.ui->locate("intobar:spill", x, y));
+	CHECK(into.target() == doctest::Approx(m50).epsilon(1e-4));
+	// to all of it, between the bars: the warning again, and the pour runs
+	b.frames(2, b.fx, into.foot - 305.0f);
+	CHECK(b.p.ui->locate("intobar:spill", x, y));
+	b.frames(150, b.fx, into.foot - 305.0f);
+	CHECK(b.flow() > 0.0);
+	CHECK_FALSE(b.p.ui->lab().failed());
+}
+
+TEST_CASE("ui: a hand that shakes a few pixels at the press keeps its target at all of it: held so, it pours all of it (Stage 381)") {
+	BarPour b;
+	const auto shake = [](int k) { return static_cast<float>((k * 7919) % 7 - 3); }; // -3 .. 3 px
+	for (int k = 0; k < 60; ++k) {
+		b.frames(1, b.fx + shake(k + 2), b.fy + shake(k));
+	}
+	CHECK(b.target_y() == doctest::Approx(b.foot).epsilon(1e-5));
+	for (int k = 0; k < 420; ++k) {
+		b.frames(1, b.fx + shake(k + 2), b.fy + shake(k));
+	}
+	CHECK(b.p.item("acid").liquid_ml < 0.01 * 240.0);
+}
+
+TEST_CASE("ui: a person pours to the flask's 100 mark by the target bar, brought there in half a second and shaking, then corrected mid-pour to its 150 mark: the flask ends at 150 by its marks; every invariant held (Stage 381)") {
+	BarPour b;
+	IntoBar into(b);
+	const auto shake = [](int f) { return static_cast<float>((f * 7919) % 5 - 2) * 0.5f; }; // -1 .. 1 px
+	int f = 0;
+	const auto hold = [&](int n, float y) {
+		for (int k = 0; k < n; ++k, ++f) {
+			b.p.ui->pointer(b.fx + shake(f), y + shake(f + 3), true);
+			b.p.ui->frame(1.0 / 60.0);
+			REQUIRE_MESSAGE(!b.p.ui->lab().failed(), b.p.ui->message());
+		}
+	};
+	const auto move = [&](float from, float to, int n) {
+		for (int k = 1; k <= n; ++k, ++f) {
+			b.p.ui->pointer(b.fx + shake(f), from + (to - from) * static_cast<float>(k) / static_cast<float>(n) + shake(f + 3), true);
+			b.p.ui->frame(1.0 / 60.0);
+		}
+	};
+	hold(18, b.fy); // a moment's look at the bars
+	const float m100 = into.mark(100.0), m150 = into.mark(150.0);
+	move(b.fy, m100, 30); // to the 100 mark in half a second
+	hold(60 + 30 + 60, m100); // its second, then a second into the pour
+	CHECK(b.flow() > 0.0);
+	const double pouring = into.printed();
+	CHECK(pouring > b.into0 * into.scale + 1.0);
+	move(m100, m150, 15); // a correction: no, to the 150 mark
+	hold(600, m150);
+	MESSAGE("the flask: " << pouring << " mL by its marks a second into the pour to 100, then corrected to the 150 mark: " << into.printed());
+	CHECK(std::fabs(into.printed() - 150.0) < 0.01 * lab::glass::find("bottle", 500)->capacity()); // (1 % of the bottle's brim, as Stage 345's)
+	CHECK(b.flow() == 0.0);
+	b.p.ui->pointer(b.fx, m150, false); // let go
+	for (int k = 0; k < 120; ++k) {
+		b.p.ui->frame(1.0 / 60.0);
+	}
+	CHECK_FALSE(b.p.ui->lab().failed());
+	float x = 0, y = 0;
+	CHECK_FALSE(b.p.ui->locate("intobar", x, y));
 }
 
 TEST_CASE("ui: a hand pouring asks its vessel's law at a few tilts a frame, not forty: what a frame of a held pour costs is its own pour's, not a search's (Stage 207)") {

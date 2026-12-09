@@ -759,9 +759,79 @@ auto Ui::Impl::bar_scale() const -> double {
 	return f > 0.0 ? f : 1.0;
 }
 
+auto Ui::Impl::bar_anchor() -> void {
+	// (Stage 381) where the vessel in hand will pour from, as `drawn` places it: its lip's tip, the pivot it turns about,
+	// over the middle of the other's mouth; and its farthest corner from that pivot, upright (at any turn, no further)
+	bar_pivot_x = bar_pivot_y = bar_turn_r = 0.0f;
+	float lx = 0, ly = 0, tx = 0, ty = 0, w = 0, h = 0;
+	if (drag < 0 || pour_over < 0 || !lip_in(drag, pour_side, lx, ly, tx, ty)) {
+		return;
+	}
+	size_of(view.items[static_cast<size_t>(drag)], w, h);
+	const Rect over = rect(pour_over);
+	bar_pivot_x = over.cx() - stream_reach(drag);
+	bar_pivot_y = over.y - LIP_GAP;
+	for (const float cx : { 0.0f, w }) {
+		for (const float cy : { 0.0f, h }) {
+			bar_turn_r = std::max(bar_turn_r, std::hypot(cx - tx, cy - ty));
+		}
+	}
+}
+
+auto Ui::Impl::pour_bar() const -> std::optional<Bar> {
+	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return std::nullopt;
+	}
+	Bar bar;
+	bar.item = drag;
+	bar.g = glass_of(view.items[static_cast<size_t>(drag)]);
+	bar.capacity = bar_capacity();
+	bar.scale = bar_scale();
+	if (bar.g == nullptr || !(bar.capacity > 0.0)) {
+		return std::nullopt;
+	}
+	// (Stage 381) its foot at the pivot it turns about; on its side away from what it pours into, clear of the circle
+	// its farthest corner turns on
+	bar.out = -pour_side;
+	bar.foot = sy(bar_pivot_y);
+	const float pivot = sx(bar_pivot_x), r = std::fabs(sx(bar_pivot_x + bar_turn_r) - pivot);
+	bar.left = bar.out > 0 ? pivot + r + BAR_GAP : pivot - r - BAR_GAP - BAR_W;
+	return bar;
+}
+
+auto Ui::Impl::into_bar() const -> std::optional<Bar> {
+	if (!pour_bar() || pour_over < 0 || pour_over >= static_cast<int>(view.items.size())) {
+		return std::nullopt;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(pour_over)];
+	Bar bar;
+	bar.item = pour_over;
+	bar.g = glass_of(v);
+	bar.capacity = bar.g != nullptr ? bar.g->capacity() : 0.0;
+	bar.scale = v.print_scale > 0.0 ? v.print_scale : 1.0;
+	if (bar.g == nullptr || !(bar.capacity > 0.0)) {
+		return std::nullopt;
+	}
+	// (Stage 381) its top at the vessel's top, on its side away from the vessel in hand
+	const Rect over = rect(pour_over);
+	bar.out = pour_side;
+	bar.foot = sy(over.y) + BAR_PX;
+	bar.left = bar.out > 0 ? sx(over.x + over.w) + BAR_GAP : sx(over.x) - BAR_GAP - BAR_W;
+	return bar;
+}
+
+auto Ui::Impl::into_spills(double &over_ml) const -> bool {
+	const std::optional<Bar> into = into_bar();
+	if (!into) {
+		return false;
+	}
+	over_ml = into_expected() + std::max(view.items[static_cast<size_t>(into->item)].solid_ml, 0.0) - into->capacity;
+	return over_ml > 0.0;
+}
+
 auto Ui::Impl::bar_y_of(double ml) const -> float {
-	const double capacity = bar_capacity();
-	return capacity > 0.0 ? bar_y - static_cast<float>(ml / capacity) * BAR_PX : bar_y;
+	const std::optional<Bar> bar = pour_bar();
+	return bar ? bar->y_of(ml) : bar_y;
 }
 
 auto Ui::Impl::bar_target_y() const -> float {
@@ -770,32 +840,95 @@ auto Ui::Impl::bar_target_y() const -> float {
 	return bar_y_of(std::min(bar_ml, held));
 }
 
+auto Ui::Impl::into_target_y() const -> float {
+	const std::optional<Bar> into = into_bar();
+	return into ? into->y_of(std::min(into_expected(), into->capacity)) : bar_y;
+}
+
+auto Ui::Impl::bar_stops() const -> std::vector<double> {
+	// what is to be left in the vessel in hand: its foot (all of it out), what it holds now, each of its marks, and each
+	// mark of what it pours into at what would leave it there; each within those two
+	std::vector<double> stops;
+	const std::optional<Bar> pour = pour_bar();
+	if (!pour) {
+		return stops;
+	}
+	const double most = std::min(pour->capacity, std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0));
+	stops.push_back(0.0);
+	for (size_t k = 0; pour->marked() && k < pour->g->marks.size(); ++k) {
+		const double at = pour->g->marks[k].ml / pour->scale;
+		if (at > 0.0 && at < most) {
+			stops.push_back(at);
+		}
+	}
+	const std::optional<Bar> into = into_bar();
+	for (size_t k = 0; into && into->marked() && k < into->g->marks.size(); ++k) {
+		const double at = into0 + from0 - into->g->marks[k].ml / into->scale;
+		if (at > 0.0 && at < most) {
+			stops.push_back(at);
+		}
+	}
+	stops.push_back(most);
+	std::sort(stops.begin(), stops.end());
+	return stops;
+}
+
 auto Ui::Impl::bar_target(float y) const -> double {
-	const double capacity = bar_capacity();
-	if (!(capacity > 0.0)) {
+	const std::optional<Bar> pour = pour_bar();
+	if (!pour) {
 		return 0.0;
 	}
 	// (the user, 2026-12-09: "limited to ... 0ml and current ml in vessel")
-	const double most = std::min(capacity, std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0));
-	double ml = std::clamp(static_cast<double>(bar_y - y) / BAR_PX * capacity, 0.0, most);
-	// to the nearest of its own marks within SNAP_PX (and its foot, nothing left in it), each at its true volume
-	float nearest = std::fabs(y - bar_y) <= SNAP_PX ? std::fabs(y - bar_y) : SNAP_PX + 1.0f;
-	ml = nearest <= SNAP_PX ? 0.0 : ml;
-	const glass::Vessel *g = glass_of(view.items[static_cast<size_t>(drag)]);
-	if (g != nullptr && g->zero <= 0.0 && !g->syringe) { // (a vessel's marks are its volumes: not a burette's scale, a syringe's)
-		for (const glass::Vessel::Mark &m : g->marks) {
-			const double at = m.ml / bar_scale();
-			const float off = std::fabs(y - bar_y_of(at));
-			if (off <= SNAP_PX && off < nearest && at <= most) {
-				nearest = off;
-				ml = at;
-			}
+	const double most = std::min(pour->capacity, std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0));
+	// (Stage 381; the user, 2026-12-09: "if the cursor is at the height of the pouring bar, it should move the pouring
+	// bar target line, if it's at the height of the target bar, it should move the target bar target line ... both
+	// should snap to markers regardless of which is the driver") over the pivot the pour bar is read; under the top of
+	// what it pours into, the target bar (what it is to hold after, so what is to be left); between them, its foot
+	const std::optional<Bar> into = into_bar();
+	const bool by_into = into && y >= into->top();
+	const auto y_on = [&](double left_ml) { return by_into ? into->y_of(into0 + from0 - left_ml) : pour->y_of(left_ml); };
+	double ml = 0.0;
+	if (by_into) {
+		ml = into0 + from0 - std::min(into->ml_at(y), into->capacity);
+	} else if (y < pour->foot) {
+		ml = pour->ml_at(y);
+	}
+	ml = std::clamp(ml, 0.0, most);
+	// to the nearest of either bar's marks on the bar it is read on (and its foot, nothing left in it): within SNAP_PX,
+	// and within a third of the way to the next stop either side of it, so that between any two there is room for a
+	// target of one's own (two vessels' marks together may stand a few pixels apart)
+	const std::vector<double> stops = bar_stops();
+	std::vector<float> ys;
+	for (const double at : stops) {
+		ys.push_back(y_on(at));
+	}
+	float nearest = SNAP_PX + 1.0f;
+	for (size_t k = 0; k < stops.size(); ++k) {
+		const float off = std::fabs(y - ys[k]);
+		if (off <= lock_px(ys, k) && off < nearest) {
+			nearest = off;
+			ml = stops[k];
 		}
 	}
 	return ml;
 }
 
+auto Ui::Impl::lock_px(const std::vector<float> &ys, size_t k) -> float {
+	float reach = SNAP_PX;
+	for (size_t j = 0; j < ys.size(); ++j) {
+		const float apart = std::fabs(ys[j] - ys[k]);
+		if (j != k && apart >= 1.0f) { // (stops within a pixel of it are one with it)
+			reach = std::min(reach, apart / 3.0f);
+		}
+	}
+	return reach;
+}
+
 auto Ui::Impl::bar_follow(float y) -> void {
+	if (!bar_armed && std::fabs(y - bar_y) <= SNAP_PX) {
+		return; // (Stage 381: a hand's shake at the press is no choice; held still, it pours all of it)
+	}
+	bar_armed = true;
 	const double ml = bar_target(y);
 	if (ml != bar_ml) {
 		bar_ml = ml;
@@ -804,16 +937,8 @@ auto Ui::Impl::bar_follow(float y) -> void {
 }
 
 auto Ui::Impl::bar_step(int way) -> void {
-	const glass::Vessel *g = drag >= 0 ? glass_of(view.items[static_cast<size_t>(drag)]) : nullptr;
-	// its foot (nothing left), its marks at their true volumes, and what it holds now, from the bottom up
-	const double most = std::min(bar_capacity(), std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0));
-	std::vector<double> stops{ 0.0 };
-	for (size_t k = 0; g != nullptr && g->zero <= 0.0 && !g->syringe && k < g->marks.size(); ++k) {
-		if (g->marks[k].ml / bar_scale() < most) {
-			stops.push_back(g->marks[k].ml / bar_scale());
-		}
-	}
-	stops.push_back(most);
+	// its foot (nothing left), either bar's marks at their true volumes, and what it holds now, from the bottom up
+	const std::vector<double> stops = bar_stops();
 	double next = bar_ml;
 	if (way > 0) {
 		for (const double s : stops) {
@@ -831,7 +956,14 @@ auto Ui::Impl::bar_step(int way) -> void {
 		bar_ml = next;
 		bar_still_s = 0.0;
 	}
+	bar_armed = true;
 	spoken = bar_ml <= 0.0 ? std::string("pour all of it") : text_of("%.0f mL to be left", bar_ml * bar_scale());
+	if (const std::optional<Bar> into = into_bar()) {
+		double over = 0.0;
+		std::string name = view.items[static_cast<size_t>(into->item)].glassware;
+		std::replace(name.begin(), name.end(), '_', ' ');
+		spoken += into_spills(over) ? text_of(", %.0f mL spills from the ", over) + name : text_of(", %.0f mL in the ", into_expected() * into->scale) + name + " after";
+	}
 }
 
 auto Ui::Impl::hand_frame(double seconds) -> void {
@@ -845,10 +977,14 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_ml = liquid ? v->liquid_ml : 0.0;
 		pour_to = 0.0;
 		bar_on = liquid && bar_capacity() > 0.0;
-		bar_x = sx(px); // (on the screen: the bar is drawn there, unzoomed, and followed by the pointer's height there)
+		bar_x = sx(px); // (on the screen: the bars are drawn there, unzoomed, and follow the pointer's height there)
 		bar_y = sy(py);
 		bar_ml = 0.0;
 		bar_still_s = 0.0;
+		bar_armed = false;
+		from0 = pour_ml;
+		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? std::max(view.items[static_cast<size_t>(pour_over)].liquid_ml, 0.0) : 0.0;
+		bar_anchor();
 		aim_tilt = -1.0;
 		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
