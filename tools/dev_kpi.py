@@ -45,6 +45,7 @@ MADE = re.compile(r"the train ([0-9a-f]{9}) on (?:main's [0-9a-f]+|the train [0-
 VERDICT = re.compile(r"the train ([0-9a-f]{9}): CI (ok|failed) \S*?/runs/(\d+)")
 LANDED = re.compile(r"landed ((?:stage-\d+(?:, )?)+): main at ([0-9a-f]{9})")
 LEFT = re.compile(r"^(stage-\d+): (conflict|records|build|version) \(")
+PUSHED = re.compile(r"([0-9a-f]{9}) pushed to land/train")
 REASONS = ("conflict", "records", "build", "version")
 
 
@@ -76,6 +77,8 @@ def parse_train_log(lines, now):
             landed.append((at, x.group(1).split(", "), x.group(2)))
         elif (x := LEFT.match(text)):
             left.append((at, x.group(1), x.group(2)))
+        elif (x := PUSHED.match(text)) and x.group(1) in trains:
+            trains[x.group(1)]["pushed"] = at
     return trains, landed, left
 
 
@@ -113,8 +116,17 @@ def stage_delay(b, landed_at, train_sha, queue, trains, left, floor_s):
                  if b in t["members"] and t["result"] == "failed" and t["result_at"] and start <= t["at"] <= landed_at)
     total = landed_at - start
     floor = min(floor_s, total)
-    rest = max(0.0, total - floor - sum(out.values()) - failed)
-    parts = {**out, "failed trains": failed, "queue and the train": rest}
+    # the train that landed it: its making (merges, records, the estimate), its CI beyond the floor (the build, the
+    # runners' waits, the shards' setting up, the slowest shard past the floor), its landing (the push)
+    own = {}
+    t = trains.get(train_sha)
+    if t and start <= t["at"] <= landed_at:
+        pushed = t.get("pushed") or t["at"]
+        verdict = t.get("result_at") or landed_at
+        own = {"train: making": max(0.0, pushed - t["at"]), "train: CI beyond the floor": max(0.0, verdict - pushed - floor),
+               "train: landing": max(0.0, landed_at - verdict)}
+    rest = max(0.0, total - floor - sum(out.values()) - failed - sum(own.values()))
+    parts = {**out, "failed trains": failed, **own, "queue": rest}
     return {"branch": b, "start": start, "landed": landed_at, "train": train_sha, "total": total, "floor": floor,
             "waste": total - floor, "parts": parts}
 
@@ -182,11 +194,23 @@ def kpi(rows, ci_min, local_s):
 
 # ------------------------------------------------------------------ gathering (the logs, GitHub)
 
+def covered_since(train_lines, queue, now):
+    """The first moment every log covers: the train's log's first line and the queue's first change, whichever is later
+    (a window reaching before them would count runs and waits for stages it cannot measure)."""
+    first_train = next((when(*m.groups()[:5], now) for m in map(LINE.match, train_lines) if m), None)
+    first_queue = queue[0][0] if queue else None
+    known = [t for t in (first_train, first_queue) if t is not None]
+    return max(known) if known else None
+
+
 def gather(since, until, offline=False):
     import ci
     land = os.path.join(cache_root(), "land")
-    trains, landed, left = parse_train_log(open(os.path.join(land, "train.log"), errors="replace"), until)
+    train_lines = open(os.path.join(land, "train.log"), errors="replace").read().splitlines()
+    trains, landed, left = parse_train_log(train_lines, until)
     queue = parse_queue_log(open(os.path.join(land, "queue.log"), errors="replace"))
+    asked = since
+    since = max(since, covered_since(train_lines, queue, until) or since)
     floors = {}
 
     def floor_of(sha):
@@ -210,7 +234,8 @@ def gather(since, until, offline=False):
         if not floor_of(r["train"]):
             r["floor"] = min(typical, r["total"])
             r["waste"] = r["total"] - r["floor"]
-            r["parts"]["queue and the train"] = max(0.0, r["parts"]["queue and the train"] - r["floor"])
+            key = "train: CI beyond the floor" if "train: CI beyond the floor" in r["parts"] else "queue"
+            r["parts"][key] = max(0.0, r["parts"][key] - r["floor"])
     ci_min, by_workflow = {"total": 0.0, "waste": 0.0, "cancelled": 0.0, "superseded": 0.0, "failed train": 0.0}, {}
     if not offline:
         day = time.strftime("%Y-%m-%d", time.gmtime(since - 86400))
@@ -227,7 +252,7 @@ def gather(since, until, offline=False):
             except ValueError:
                 pass
     local_s, local_by_kind, refused = local_waits(history, since, until)
-    return {"since": since, "until": until, "rows": rows, "ci": ci_min, "ci_by_workflow": by_workflow,
+    return {"since": since, "asked": asked, "until": until, "rows": rows, "ci": ci_min, "ci_by_workflow": by_workflow,
             "local_s": local_s, "local_by_kind": local_by_kind, "refused": refused,
             "kpi": kpi(rows, ci_min, local_s)}
 
@@ -235,6 +260,9 @@ def gather(since, until, offline=False):
 def said(g):
     k, h = g["kpi"], lambda s: f"{s / 3600:.1f} h"
     span = (g["until"] - g["since"]) / 3600
+    if g.get("asked", g["since"]) < g["since"] - 60:
+        print(f"(the logs begin {time.strftime('%m-%d %H:%M', time.localtime(g['since']))}: the window is the "
+              f"{span:.0f} h they cover, not the {(g['until'] - g['asked']) / 3600:.0f} h asked)")
     print(f"dev KPI over the last {span:.0f} h: {k['kpi'] if k['kpi'] is not None else '-'} h wasted per landed stage "
           f"({k['landed']} landed)")
     print(f"  delay {k['delay_h']:.1f} h ({k['delay_per_stage_h'] or 0:.2f} a stage) + CI {k['ci_h']:.1f} runner-h "
@@ -250,7 +278,8 @@ def said(g):
         if s > 0:
             print(f"    {p:28} {h(s):>8}")
     c = g["ci"]
-    print(f"\n  CI: {c['total'] / 60:.1f} runner-h in all, {c['waste'] / 60:.1f} bought nothing: cancelled "
+    print(f"\n  CI: {c['total'] / 60:.1f} runner-h in all ({c['total'] / 60 / max(1, k['landed']):.1f} a landed stage, "
+          f"used or not), {c['waste'] / 60:.1f} bought nothing: cancelled "
           f"{c['cancelled'] / 60:.1f}, superseded {c['superseded'] / 60:.1f}, failed trains {c['failed train'] / 60:.1f}")
     for name, w in sorted(g["ci_by_workflow"].items(), key=lambda kv: -kv[1]["waste"])[:6]:
         print(f"    {name:16} {w['runs']:4d} runs {w['minutes'] / 60:7.1f} runner-h, {w['waste'] / 60:6.1f} waste")
@@ -295,6 +324,7 @@ def self_test():
         "12-09 08:00:01 train: stage-3: conflict (x.cpp): left out",
         "12-09 08:30:00 train: the train aaaaaaaaa: CI failed https://github.com/o/r/actions/runs/11",
         "12-09 08:31:00 train: the train bbbbbbbbb on main's 000000000: stage-1",
+        "12-09 08:35:00 train: bbbbbbbbb pushed to land/train: CI's full gate runs on it",
         "12-09 09:00:00 train: the train bbbbbbbbb: CI ok https://github.com/o/r/actions/runs/12",
         "12-09 09:00:05 train: landed stage-1: main at bbbbbbbbb",
         "12-09 10:00:00 train: the train ccccccccc on main's bbbbbbbbb: stage-3",
@@ -319,7 +349,9 @@ def self_test():
     by = {r["branch"]: r for r in rows}
     s1 = by.get("stage-1")
     if not s1 or s1["total"] != T(9) + 5 - T(7, 50) or s1["floor"] != 600 or s1["parts"]["failed trains"] != 1800 \
-            or abs(s1["parts"]["queue and the train"] - (s1["total"] - 600 - 1800)) > 1e-6:
+            or s1["parts"]["train: making"] != 240 or s1["parts"]["train: CI beyond the floor"] != 25 * 60 - 600 \
+            or s1["parts"]["train: landing"] != 5 \
+            or abs(s1["parts"]["queue"] - (s1["total"] - 600 - 1800 - 240 - 900 - 5)) > 1e-6:
         bad.append(f"stage-1's wait: {s1}")
     s3 = by.get("stage-3")
     if not s3 or s3["parts"].get("left out: conflict") != T(9, 30) - T(8) or s3["parts"]["failed trains"] != 0:
@@ -348,6 +380,8 @@ def self_test():
         bad.append(f"the KPI: {k} (want {want:.3f})")
     if kpi([], c, 0)["kpi"] is not None:
         bad.append("no stage landed: no KPI")
+    if covered_since(log, queue, now) != T(8):  # (the train log's first line, after the queue's first change)
+        bad.append(f"the logs' cover: {covered_since(log, queue, now)}")
     print("dev_kpi --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0
 
@@ -374,7 +408,8 @@ def main(argv):
     if a.record:
         os.makedirs(os.path.dirname(history_path()), exist_ok=True)
         with open(history_path(), "a") as f:
-            f.write(json.dumps({"at": int(time.time()), "since": g["since"], "until": g["until"], "hours": a.hours,
+            f.write(json.dumps({"at": int(time.time()), "since": g["since"], "until": g["until"],
+                                "hours": round((g["until"] - g["since"]) / 3600, 1),
                                 "kpi": g["kpi"], "ci": g["ci"], "local_s": g["local_s"],
                                 "parts": {p: round(sum(r["parts"].get(p, 0) for r in g["rows"]) / 3600, 2)
                                           for p in sorted({p for r in g["rows"] for p in r["parts"]})}}) + "\n")
