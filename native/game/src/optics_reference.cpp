@@ -2427,8 +2427,11 @@ std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, cons
 			apart.colour(scene, x, y, c1);
 			bool same = true;
 			for (int k = 0; k < 4; ++k) {
-				same = same && near(h0[k], h1[k]) && near(p0[k], p1[k]) && near(a0[k], a1[k]);
+				same = same && near(h0[k], h1[k]) && near(p0[k], p1[k]) && (k == 0 || near(a0[k], a1[k]));
 			}
+			// (Stage 345) its noise, the square of the eye's distance between two estimates near each other (history_take):
+			// the estimates' rounding divided by that distance, held to it (a print's thin strokes: 1.1e-12 of 1.5)
+			same = same && std::abs(a0[0] - a1[0]) <= 1.0e-10 * std::max({ 1.0, std::abs(a0[0]), std::abs(a1[0]) });
 			for (int k = 0; k < 3; ++k) {
 				same = same && near(c0[k], c1[k]);
 			}

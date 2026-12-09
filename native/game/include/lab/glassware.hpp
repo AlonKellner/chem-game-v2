@@ -107,6 +107,30 @@ struct Vessel {
 	// and its isothermal efficiency
 	bool chamber = false;
 	double stopcock_bore = 0.0, stopcock_length = 0.0, pump_sweep = 0.0, pump_least = 0.0, pump_efficiency = 0.0;
+	// (Stage 345, GAME_SPEC §12.3, A vessel's print) the graduations printed on its outside (data/glassware.json: a kind's
+	// `print`): the enamel it is printed in (a surface of data/optics/media.json; empty: none printed); each line's length
+	// along the glass at a plain mark, a major one and a numbered one, its width and the digits' height, cm; or one ring
+	// round the glass at its mark (a pipette's, a volumetric flask's)
+	struct Print {
+		std::string ink;
+		double minor = 0.0, major = 0.0, label = 0.0, line = 0.0, digit = 0.0;
+		bool ring = false;
+	};
+	Print print;
+	// Its marks, from the lowest up: the volume each stands for, mL (a burette's its scale's reading, counted down from
+	// its zero line; a syringe's what its plunger's face holds there); its height on the glass, cm over the base; its rank
+	// (0 a plain line, 1 a major one, 2 numbered); and the number printed beside it (under 0: none). None past its last:
+	// the nominal volume (a burette's scale's end), never the brim. A piece's print is off its true volumes by a scale `f`
+	// of its own (its marks' error, its class's tolerance, drawn from the lab's seed: Lab's readings by them): a value
+	// printed stands at its true volume over f, at the height y + slope (1 / f - 1) (to the first order: f is within a
+	// few hundredths of 1).
+	struct Mark {
+		double ml = 0.0, y = 0.0, slope = 0.0;
+		int rank = 0;
+		double label = -1.0;
+	};
+	std::vector<Mark> marks;
+	void make_marks(double label_ml, double major_ml); // (from its print and its spacing: in make)
 	double plunger_area() const; // the bore's, cm^2
 	double plunger_y(double cm3) const; // its face's height holding cm3 under it (from fully in, the dead volume)
 	static constexpr size_t PATHS = 256; // (Stage 52: a slender pipette's bore changes too fast for 64)
