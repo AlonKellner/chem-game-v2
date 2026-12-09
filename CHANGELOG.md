@@ -11,6 +11,7 @@
 - `lab_tests.ui.29` (Stage 208) checks every frame again, to the last before the change lands (Stage 351 left it out).
 
 ## Unreleased (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
+## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
 
 - **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance
   1.2e-9), left alone at the screen's pace, in the user's game. A move of nickel ions down its boundary between two
@@ -23,6 +24,7 @@
 - Records: none moved. Stage 208's stream test (`lab_tests.ui.29`) leaves out the frame before a layered pour's
   colour change lands: there it now moves 1.6 cm past its fall, the layered stream's fragility (the user's choice;
   Stage 353 to follow).
+
 ## 0.349.2 (2026-12-09, Stage 348; what a train costs on CI, said with every train)
 
 - `docs/TDD_348_TRAIN_COSTS.md`. Tooling alone: every digest, record and session as it was.
