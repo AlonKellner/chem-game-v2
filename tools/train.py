@@ -191,16 +191,44 @@ def sh(*args, cwd):
     return L.git(*args, cwd=cwd, check=False)
 
 
-def make_train(entries, main_tip, scratch):
+# (Stage 367) a train's points (Stage 310) and the records both sides made (Stage 359) checked once, on its tip, not
+# at each stage's merge: each merge's build and parts took some three minutes a stage (2026-12-09: a train of eleven
+# made in 30 minutes). LAND_POINTS_ONCE=0: at each merge, as before.
+POINTS_ONCE = os.environ.get("LAND_POINTS_ONCE", "1")
+TRAIN_SUBJECT = "The train: "  # (Stage 367) the trailing commit's subject: never "Merge Stage" (prefixes, ci.train_stages)
+
+
+def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None):
     """The train on MAIN_TIP for ENTRIES in order: (tip, [(entry, its landed commit)], [(entry, why, what)]): those
-    left out, why ('conflict', 'records', (Stage 337) 'build' or, Stage 318, 'version') and what (the files, or the lint's lines)."""
+    left out, why ('conflict', 'records', (Stage 337) 'build' or, Stage 318, 'version') and what (the files, or the
+    lint's lines). (Stage 367) Each merge's parted experiments in doubt and marked records collected, then checked and
+    made again once on the train's tip (points_once: one build, one commit after the last merge); where they cannot be
+    made right there (a record beyond its resolution, the build failed), the train made again with them at each merge
+    (PER_ENTRY, as before Stage 367), which leaves out the branch whose merge moved them. RUN, HOLD: points_checked's
+    (tests give their own)."""
+    per_entry = POINTS_ONCE == "0" if per_entry is None else per_entry
+    tip, carried, left, doubt, marked = merged_train(entries, main_tip, scratch, per_entry, run, hold)
+    if per_entry or not (doubt or marked):
+        return tip, carried, left
+    top, why = points_once(scratch, main_tip, carried, doubt, marked, run, hold)
+    if not why:
+        return top, carried, left
+    log(f"the train {tip[:9]}: {why[0][:200]}: made again with its points and records checked at each stage's merge, "
+        "to find whose")
+    tip, carried, more, _, _ = merged_train([e for e, _ in carried], main_tip, scratch, True, run, hold)
+    return tip, carried, left + more
+
+
+def merged_train(entries, main_tip, scratch, per_entry, run=None, hold=None):
+    """make_train's merges: (tip, carried, left, doubt, marked); (Stage 367) DOUBT [(entry, parted ids its merge put
+    in doubt)] and MARKED [(entry, ids its merge marked records of)], collected where not PER_ENTRY."""
     if not os.path.isdir(scratch):
         L.git("worktree", "add", "--detach", scratch, main_tip)
     sh("merge", "--abort", cwd=scratch)
     L.git("reset", "--hard", "-q", cwd=scratch)
     L.git("clean", "-fdq", "-e", "native/build*", "-e", "engines/godot/bin", "-e", "engines/godot/.godot", cwd=scratch)
     subprocess.run(["tools/setup_git.sh"], cwd=scratch, capture_output=True)
-    tip, carried, left = main_tip, [], []
+    tip, carried, left, doubt, marked = main_tip, [], [], [], []
     git_dir = L.out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch)
     for e in entries:
         b, n = e["branch"], e["stage"]
@@ -211,12 +239,15 @@ def make_train(entries, main_tip, scratch):
         budgets = os.path.join(git_dir, "budget_rewrite")  # (Stage 358)
         if os.path.exists(budgets):
             os.unlink(budgets)
+        records = os.path.join(git_dir, L.RECORDS_MARK)  # (Stage 359)
+        if os.path.exists(records):
+            os.unlink(records)
         if sh("merge-base", "--is-ancestor", tip, "HEAD", cwd=scratch).returncode != 0:
             landed = re.findall(r"Merge Stage (\d+)", L.out("log", "--format=%s", "--merges", "--first-parent",
                                                             f"{L.out('merge-base', 'HEAD', tip, cwd=scratch)}..{tip}", cwd=scratch))
             msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
-            attrs = [] if sh("cat-file", "-e", "HEAD:.gitattributes", cwd=scratch).returncode == 0 else [f"--attr-source={tip}"]
-            r = sh(*attrs, "merge", "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
+            # (Stage 359) by the train's attributes, the branch's own aside: the newest rules, the drivers registered
+            r = sh(*L.attrs(scratch, tip), "merge", "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
             if r.returncode != 0:
                 files = L.out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
                 sh("merge", "--abort", cwd=scratch)
@@ -246,15 +277,37 @@ def make_train(entries, main_tip, scratch):
                     left.append((e, "conflict", files + [why]))
                     continue
                 log(f"{b}: {', '.join(files)} written again on the merged source")
+            # (Stage 359) the experiments both sides made records of (tools/merge_records.py): made again on the
+            # train's build (the golden record within its readings' resolutions; else left out, as a session's)
+            if os.path.exists(records) and os.path.getsize(records) > 0:
+                ids = L.marked_records(open(records).read())
+                os.unlink(records)
+                if not per_entry:  # (Stage 367) made again once, on the train's tip
+                    log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's tip")
+                    marked.append((e, ids))
+                else:
+                    log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's build")
+                    remade, moved = L.records_remade(scratch, b, ids, run=run, sides=(tip, e["tip"]))
+                    if moved:
+                        sh("reset", "--hard", "-q", cwd=scratch)
+                        left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
+                        continue
             # (Stage 310) the parted experiments' points the merge may have left behind: checked by their parts on
-            # the train's build, made again where they do not hold (within the record's resolution; else left out)
-            remade, moved = L.points_remade(scratch, b, [tip, e["tip"]])
-            if moved:
-                sh("reset", "--hard", "-q", cwd=scratch)
-                left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
-                continue
-            if remade:
-                log(f"{b}: {', '.join(remade)}'s points did not hold on the train's build: made again")
+            # the train's build, made again where they do not hold (within the record's resolution; else left out).
+            # (Stage 367) Not at each merge: those in doubt (git alone) checked once on the train's tip
+            if not per_entry:
+                ids = L.parts_in_doubt(scratch, [tip, e["tip"]])
+                if ids:
+                    log(f"{b}: its merge puts {', '.join(ids)}'s points in doubt: checked on the train's tip")
+                    doubt.append((e, ids))
+            else:
+                remade, moved = L.points_remade(scratch, b, [tip, e["tip"]], run, hold)
+                if moved:
+                    sh("reset", "--hard", "-q", cwd=scratch)
+                    left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
+                    continue
+                if remade:
+                    log(f"{b}: {', '.join(remade)}'s points did not hold on the train's build: made again")
         version, refused = versioned(scratch, n)
         if refused:  # (Stage 318) left out, the train goes on without it
             sh("reset", "--hard", "-q", cwd=scratch)
@@ -272,7 +325,49 @@ def make_train(entries, main_tip, scratch):
             continue
         tip = L.out("rev-parse", "HEAD", cwd=scratch)
         carried.append((e, branch_landed))
-    return tip, carried, left
+    return tip, carried, left, doubt, marked
+
+
+def ids_of(pairs, carried):
+    """(Stage 367) The ids of PAIRS [(entry, ids)] whose entry the train carried, once each, in order."""
+    on = {e["branch"] for e, _ in carried}
+    return list(dict.fromkeys(i for e, ids in pairs if e["branch"] in on for i in ids))
+
+
+def points_once(scratch, main_tip, carried, doubt, marked, run=None, hold=None):
+    """(Stage 367) The train's tip (SCRATCH's HEAD, every merge made) put right once: one build; the records its merges
+    marked (MARKED) made again (records_remade, held to main's tip's and each carried branch's); the parted
+    experiments in doubt (DOUBT) checked by their parts side by side and made again where they do not hold
+    (points_checked); what changed, one commit after the last merge. (tip, []), or (the tip as it was, what moved:
+    a record beyond its readings' resolution, or the build failed), nothing committed."""
+    tip = L.out("rev-parse", "HEAD", cwd=scratch)
+    records, points = ids_of(marked, carried), ids_of(doubt, carried)
+    if not records and not points:
+        return tip, []
+    t0 = time.time()
+    code, said = (run or L.records_run)(["make", "-s", "core"], scratch)
+    if code != 0:
+        return tip, [f"{L.BUILD_FAILED}: {said[-400:]}"]
+    made, moved = L.records_remade(scratch, "the train", records, run=run, commit=False, build=False,
+                                   sides=(main_tip, *[e["tip"] for e, _ in carried])) if records else ([], [])
+    if not moved:  # (a record made again made its points on this build too)
+        stale, moved = L.points_checked(scratch, [i for i in points if i not in made], run, hold, build=False)
+    if moved:
+        sh("reset", "--hard", "-q", cwd=scratch)
+        return tip, moved
+    checked = f"the train {tip[:9]}: " + ", ".join(dict.fromkeys(records + points)) + f" on its tip ({time.time() - t0:.0f} s)"
+    what = " and ".join(([f"{', '.join(made)}'s records"] if made else [])
+                        + ([f"{', '.join(stale)}'s points and pace parts"] if stale else []))
+    if not what:
+        log(f"{checked}: held")
+        return tip, []
+    if not L.committed(scratch, ("bench/verify", "data/pace.json", "data/times.json"), f"{TRAIN_SUBJECT}{what} made "
+                       "again on the merged build (each record within its readings' resolutions)"):
+        log(f"{checked}: {what} made again the same (what failed is another's: CI's gate says)")
+        return tip, []
+    top = L.out("rev-parse", "HEAD", cwd=scratch)
+    log(f"{checked}: {what} made again, {top[:9]}")
+    return top, []
 
 
 BUDGET_WRITERS = (("tools/check_shader_budget.py", "--write"), ("tools/pass_compile.py", "--write"))
@@ -755,20 +850,33 @@ def train_failures(tip, local, url):
 
 def prefixes(main_tip, tip, carried):
     """(Stage 337) The train's tip after each branch's merge, in CARRIED's order: its first-parent "Merge Stage N"
-    commits (None where one is not found)."""
-    by = {}
-    for line in L.out("log", "--first-parent", "--format=%H %s", f"{main_tip}..{tip}").splitlines():
+    commits (None where one is not found). (Stage 367) The last merge's is the tip where only the train's own
+    commits ("The train: ...", its points made again once) follow it."""
+    by, top = {}, None
+    for k, line in enumerate(L.out("log", "--first-parent", "--format=%H %s", f"{main_tip}..{tip}").splitlines()):
         sha, _, subject = line.partition(" ")
+        if subject.startswith(TRAIN_SUBJECT) and (k == 0 or top):
+            top = top or sha
+            continue
         m = re.match(r"Merge Stage (\d+)", subject)
         if m:
-            by.setdefault(m.group(1), sha)
+            by.setdefault(m.group(1), top or sha)
+        top = None
     return [by.get(str(e["stage"])) for e, _ in carried]
+
+
+def present(entries, listing):
+    """(Stage 366) Which of ENTRIES a build has, from its `ctest -N` LISTING ("  Test #586: name" lines): a case a
+    later branch adds (an entry is its file's n-th case) is not in an earlier merge's build, so it cannot fail there."""
+    have = set(re.findall(r"^\s*Test\s+#\d+:\s+(\S+)\s*$", listing, re.M))
+    return [n for n in entries if n in have]
 
 
 def probe(scratch, commit, entries):
     """(Stage 337) ENTRIES run on COMMIT, built in SCRATCH (the train's tree, built already: what differs is built
     again), as CI's full gate runs them (every sample): ("pass" | "fail" | "error", seconds, its log). The build and run
-    wait for the slots (LOCAL=only: the train's, every waiting stage's)."""
+    wait for the slots (LOCAL=only: the train's, every waiting stage's). (Stage 366) Only those its build has: one
+    it has not cannot fail on it (none: "pass"); before, one missing stopped the search and the train was halved."""
     t0 = time.time()
     logf = os.path.join(L.cache_dir(), f"train.culprit.{commit[:9]}.log")
     env = dict(os.environ, LOCAL="only", REASON="the train: its failed entries on each branch's merge", LAB_SPARSE="1")
@@ -782,6 +890,14 @@ def probe(scratch, commit, entries):
         if subprocess.run(["make", "core"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode != 0:
             return "error", time.time() - t0, logf
         os.makedirs(os.path.dirname(listed), exist_ok=True)
+        r = subprocess.run(["ctest", "--test-dir", "native/build-core", "-N"], cwd=scratch, env=env,
+                           capture_output=True, text=True)
+        here = present(entries, r.stdout) if r.returncode == 0 else list(entries)
+        if len(here) < len(entries):
+            f.write(f"train: not in this build (a later merge adds them): {', '.join(sorted(set(entries) - set(here)))}\n")
+        if not here:
+            return "pass", time.time() - t0, logf
+        entries = here
         open(listed, "w").write("".join(n + "\n" for n in entries))
         slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(jobs()), "--kind",
                  "test", "--name", "train-culprit", "--"]
@@ -1743,6 +1859,7 @@ def self_test():
     self_test_348()
     self_test_355()
     self_test_358()
+    self_test_367()
     print("train: self-test ok")
     return 0
 
@@ -1845,6 +1962,137 @@ def self_test_355():
             assert run("rev-parse", "main") == tip, "the main checkout brought to the train"
         finally:
             L.git, L.out, L.worktrees, L.advance, L.MAIN = saved
+
+
+def self_test_367():
+    """(Stage 367) A train's points checked once on its tip: every merge in doubt, one build and each id's parts once;
+    one that does not hold made again in one commit after the last merge; one beyond its resolution, the train made
+    again with them at each merge, the branch that moved it left out; none in doubt, nothing built. The records its
+    merges marked made again once, with the points, on the same build."""
+    import tempfile
+    names = ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL")
+    saved_env, saved_log, saved_out = {k: os.environ.get(k) for k in names}, globals()["log"], L.out
+    said = []
+    os.environ.update({k: ("t@t" if "EMAIL" in k else "t") for k in names})
+    globals()["log"] = said.append
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            g = lambda *a: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True, text=True).stdout.strip()
+
+            def put(path, text):
+                os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
+                open(os.path.join(d, path), "w").write(text)
+                g("add", path)
+            g("init", "-q", "-b", "m")
+            put("tools/setup_git.sh", "#!/bin/sh\n")
+            os.chmod(os.path.join(d, "tools", "setup_git.sh"), 0o755)
+            g("add", "tools/setup_git.sh")
+            put("CHANGELOG.md", "# h\n"); put("GAME_SPEC.md", "# s\n\nVersion 0.1.0\n")
+            put("bench/verify/parts.json", '{"alum": 4, "ksp": 2, "one": 1}')
+            put("bench/verify/alum.points.jsonl", "a\n"); put("bench/verify/ksp.points.jsonl", "k\n")
+            put("data/tables.json", "1"); put("data/experiments.json", '{"experiments": [{"id": "ksp"}, {"id": "dry"}]}')
+            g("commit", "-qm", "base")
+            base = g("rev-parse", "HEAD")
+
+            def branches(where):
+                """stage-1..3 from base, each changing WHERE (data: the lab; docs: not), and main moved the same way."""
+                out = []
+                for k in (1, 2, 3):
+                    g("checkout", "-q", "-B", f"stage-{k}", base)
+                    put(f"{where}/b{k}.json", str(k)); g("commit", "-qm", f"Stage {k}: b{k}")
+                    out.append({"branch": f"stage-{k}", "stage": k, "tip": g("rev-parse", "HEAD")})
+                g("checkout", "-q", "-B", "m", base)
+                put(f"{where}/main.json", "2"); g("commit", "-qm", "main moved")
+                return out, g("rev-parse", "HEAD")
+
+            def fakes(stale=(), beyond=lambda cwd: False):
+                """RUN and HOLD: STALE's parts do not hold; BEYOND(cwd): the record moves beyond its resolution."""
+                calls = []
+
+                def run(argv, cwd):
+                    calls.append(" ".join(os.path.basename(a) if a.startswith(d) or a == sys.executable else a for a in argv))
+                    if argv[1:2] == ["verify"]:
+                        if beyond(cwd):
+                            return 1, "MOVED"
+                        for i in argv[2:argv.index("--record")]:
+                            open(os.path.join(cwd, "bench", "verify", f"{i}.points.jsonl"), "w").write(i + " again\n")
+                    return 0, ""
+
+                def hold(scratch, i, n, tool):
+                    calls.append(f"hold {i} {n}")
+                    return [f"{i} part 0"] if i in stale or beyond(scratch) and i == "alum" else []
+                return run, hold, calls
+            subjects = lambda tip, main_tip: L.git("log", "--first-parent", "--format=%s", f"{main_tip}..{tip}", cwd=d).stdout.split("\n")[:-1]
+            # (a) every merge in doubt, every part holds: one build, each id's parts once, no commit after the last merge
+            entries, main_tip = branches("data")
+            run, hold, calls = fakes()
+            tip, carried, left = make_train(entries, main_tip, d, run=run, hold=hold)
+            assert [e["branch"] for e, _ in carried] == ["stage-1", "stage-2", "stage-3"] and not left, (carried, left)
+            assert calls == ["make -s core", "hold alum 4", "hold ksp 2"], calls
+            assert subjects(tip, main_tip)[0].startswith("Merge Stage 3:"), subjects(tip, main_tip)
+            assert sum("points in doubt" in x for x in said) == 3, said
+            # (b) alum does not hold, within its resolution: made again once, one commit after the last merge
+            run, hold, calls = fakes(stale=("alum",))
+            tip, carried, left = make_train(entries, main_tip, d, run=run, hold=hold)
+            assert len(carried) == 3 and not left, (carried, left)
+            assert calls == ["make -s core", "hold alum 4", "hold ksp 2", "chem_tool verify alum --record bench/verify",
+                             f"{os.path.basename(sys.executable)} -I tools/check_pace.py --make-parts chem_tool alum"], calls
+            got = subjects(tip, main_tip)
+            assert got[0] == ("The train: alum's points and pace parts made again on the merged build (each record within its "
+                              "readings' resolutions)") and got[1].startswith("Merge Stage 3:"), got
+            assert L.git("show", f"{tip}:bench/verify/alum.points.jsonl", cwd=d).stdout == "alum again\n"
+            assert ci.train_stages(reversed(got)) == [1, 2, 3]  # (the trailing commit is not a stage)
+            L.out = lambda *a, cwd=None: saved_out(*a, cwd=d)
+            heads = prefixes(main_tip, tip, carried)
+            assert heads[-1] == tip and heads[1] == L.git("rev-parse", f"{tip}^1^1", cwd=d).stdout.strip(), heads
+            L.out = saved_out
+            # (c) beyond its resolution where stage-2's merge is in: the train made again with the points at each
+            # merge, stage-2 left out with what moved, the others carried
+            said.clear()
+            run, hold, calls = fakes(beyond=lambda cwd: os.path.exists(os.path.join(cwd, "data", "b2.json")))
+            tip, carried, left = make_train(entries, main_tip, d, run=run, hold=hold)
+            assert [e["branch"] for e, _ in carried] == ["stage-1", "stage-3"], carried
+            assert [(e["branch"], why) for e, why, _ in left] == [("stage-2", "records")] and "beyond" in left[0][2][0], left
+            assert sum("made again with its points and records checked at each stage's merge" in x for x in said) == 1, said
+            assert calls.count("make -s core") == 4, calls  # (once on the tip, then at each of the three merges)
+            assert not any(x.startswith("The train:") for x in subjects(tip, main_tip))
+            # (LAND_POINTS_ONCE=0: at each merge, as before)
+            run, hold, calls = fakes()
+            make_train(entries, main_tip, d, per_entry=True, run=run, hold=hold)
+            assert calls.count("make -s core") == 3, calls
+            # (d) none in doubt (the lab untouched): nothing built, nothing checked
+            entries, main_tip = branches("docs")
+            run, hold, calls = fakes()
+            tip, carried, left = make_train(entries, main_tip, d, run=run, hold=hold)
+            assert len(carried) == 3 and not left and calls == [], calls
+            # (e) the records two merges marked, with a point in doubt: one build, the records made once (sides: main's
+            # tip and each carried branch's), the point checked; one commit for both. A branch not carried: not made.
+            g("checkout", "-q", "--detach", tip)
+            run, hold, calls = fakes(stale=("alum",))
+            e1, e2, e9 = carried[0][0], carried[1][0], {"branch": "stage-9", "tip": base}
+
+            def run_records(argv, cwd):
+                if argv[1:2] == ["verify"] and "--times" in argv:
+                    calls.append(" ".join(argv[1:]))
+                    open(os.path.join(cwd, "bench", "verify", "ksp.jsonl"), "w").write("k2\n")
+                    return 0, ""
+                return run(argv, cwd)
+            top, moved = points_once(d, main_tip, carried, [(e1, ["alum", "ksp"])], [(e1, ["ksp"]), (e2, ["ksp", "dry"]), (e9, ["one"])],
+                                     run_records, hold)
+            assert not moved and calls[:3] == ["make -s core", "verify ksp dry --record bench/verify --times data/times.json", "hold alum 4"], calls
+            assert L.git("log", "-1", "--format=%s", top, cwd=d).stdout.startswith("The train: ksp, dry's records and alum's points"), top
+            assert L.git("rev-parse", f"{top}^", cwd=d).stdout.strip() == tip
+            # its build failed: nothing committed, said
+            g("checkout", "-q", "--detach", tip)
+            top, moved = points_once(d, main_tip, carried, [(e1, ["alum"])], [], lambda argv, cwd: (2, "no cmake"), hold)
+            assert top == tip and L.build_failed(moved) and g("rev-parse", "HEAD") == tip, moved
+    finally:
+        globals()["log"], L.out = saved_log, saved_out
+        for k, v in saved_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def self_test_358():
@@ -1994,6 +2242,11 @@ def self_test_337():
                     return ("fail" if commit in failing else "pass"), 10.0, f"log.{commit}"
                 got = culprit_of("s", "T", "M", carried, ["x.1"], run)
                 assert (got[0]["branch"] if got else None) == want and ran == runs, (failing, got, ran)
+            # (Stage 366) the entries a build has, by its listing; one a later merge adds is not looked for there
+            listing = "Test project /x\n  Test  #586: lab_tests.a11y_colour.6\n  Test #1989: lab_tests.ui.3\n\nTotal Tests: 2\n"
+            assert present(["lab_tests.ui.39", "lab_tests.a11y_colour.6", "lab_tests.ui.3"], listing) == [
+                "lab_tests.a11y_colour.6", "lab_tests.ui.3"]
+            assert present(["lab_tests.ui.39"], listing) == [] and present([], listing) == []
             assert culprit_of("s", "T", "M", carried, ["x.1"], lambda *a: ("fail", CULPRIT_MOST_S, "l")) is None  # too long
             assert culprit_of("s", "T", "M", carried, ["x.1"], lambda sc, c, e: ("error" if c == "p2" else "fail", 1.0, "l")) is None
             # the search: only what is new to main is looked for; more than entries failed: halved

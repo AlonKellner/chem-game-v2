@@ -159,13 +159,12 @@ def save_state(b, s):
     os.replace(tmp, state_path(b))
 
 
-def attrs(cwd=ROOT):
-    """Where a merge reads its attributes: the branch's own .gitattributes when it has one, else main's (a branch from
-    before the drivers merging main for the first time); [] when neither has any."""
-    if git("cat-file", "-e", "HEAD:.gitattributes", cwd=cwd, check=False).returncode == 0:
-        return []
-    if git("cat-file", "-e", "main:.gitattributes", cwd=cwd, check=False).returncode == 0:
-        return ["--attr-source=main"]
+def attrs(cwd=ROOT, rev="main"):
+    """Where a merge reads its attributes: (Stage 359) main's .gitattributes (REV's: main, or a train's tip), whatever
+    the branch's own: main's rules are the newest and its drivers the ones registered, so a branch from before a new
+    driver merges by it too (Stage 118: a branch from before the drivers); [] when it has none."""
+    if git("cat-file", "-e", f"{rev}:.gitattributes", cwd=cwd, check=False).returncode == 0:
+        return [f"--attr-source={rev}"]
     return []
 
 
@@ -243,7 +242,7 @@ def merge_conflicts(tip, onto, cwd=ROOT):
 def merged_probe(base, other, cwd=ROOT, env=None):
     """(Stage 357) BASE and OTHER merged without a worktree, by the repository's drivers: (the merge's commit, []) where
     it is clean (a commit no ref names: a probe), else (None, the files in conflict)."""
-    r = git(*attrs(cwd), "merge-tree", "--write-tree", "--name-only", "--no-messages", base, other, cwd=cwd,
+    r = git(*attrs(cwd, base), "merge-tree", "--write-tree", "--name-only", "--no-messages", base, other, cwd=cwd,
             check=False, env=env)
     if r.returncode != 0:
         lines = r.stdout.split("\n")[1:]
@@ -259,9 +258,10 @@ def queue_conflicts(tip, main_tip, ahead, cwd=ROOT):
     queued AHEAD of it ([{branch, tip}] in the queue's order), merged as the train merges them (each onto main and
     the ones before it; one that conflicts with those is left out, as the train leaves it out). Returns (main's files,
     [(branch, its files)]): the files new to the merge with that branch. A merge's goldens are marked in a scratch
-    file, never the worktree's (CHEM_GOLDEN_MARK, CHEM_BUDGET_MARK)."""
+    file, never the worktree's (CHEM_GOLDEN_MARK, CHEM_BUDGET_MARK, CHEM_RECORDS_MARK)."""
     mark = os.path.join(cache_dir(), f"queue_marks.{os.getpid()}")
-    env = dict(os.environ, CHEM_GOLDEN_MARK=mark, CHEM_BUDGET_MARK=mark)  # (Stage 358's budget driver marks too)
+    env = dict(os.environ, CHEM_GOLDEN_MARK=mark, CHEM_BUDGET_MARK=mark,  # (Stage 358's budget driver marks too)
+               CHEM_RECORDS_MARK=mark)  # (and Stage 359's records driver)
     try:
         _, with_main = merged_probe(main_tip, tip, cwd, env)
         base, before, found = main_tip, set(with_main), []
@@ -497,7 +497,7 @@ def pre_once(args):
         landed = [m for m in re.findall(r"Merge Stage (\d+)", out("log", "--format=%s", "--merges", "--first-parent",
                                                                    f"{out('merge-base', 'HEAD', MAIN)}..{MAIN}"))]
         msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
-        r = git(*attrs(scratch), "merge", "--no-ff", "--no-edit", "-m", msg, MAIN, cwd=scratch, check=False)
+        r = git(*attrs(scratch, MAIN), "merge", "--no-ff", "--no-edit", "-m", msg, MAIN, cwd=scratch, check=False)
         if r.returncode != 0:
             files = out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
             git("merge", "--abort", cwd=scratch, check=False)
@@ -526,6 +526,17 @@ def pre_once(args):
             git("add", "bench/sessions", cwd=scratch)
             git("commit", "-q", "-m", f"Stage {stage_of(b)}: the sessions re-recorded on the merged build (every "
                 "measured result main's or the branch's)", cwd=scratch)
+        # (Stage 359) the experiments both sides made records of, as the train does
+        records = records_mark(out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch))
+        if os.path.exists(records) and os.path.getsize(records) > 0:
+            remade, moved = records_remade(scratch, b, marked_records(open(records).read()), sides=(MAIN, tip))
+            open(records, "w").close()
+            if moved:
+                save_state(b, {**load_state(b), "result": "build" if build_failed(moved) else "goldens", "goldens": remade,
+                               "moved": moved[:40], "ended": int(time.time())})
+                print("land pre: " + "; ".join(moved[:5]) + ("" if build_failed(moved) else
+                      ": with the user's approval, make verify-record APPROVED=1 on the branch, main merged"))
+                return 1
         # (Stage 310) the parted experiments' points, as the train does
         remade, moved = points_remade(scratch, b, [MAIN, tip])
         if build_failed(moved):  # (Stage 337) as above
@@ -761,25 +772,28 @@ def parts_hold(scratch, i, n, tool):
     return failed
 
 
-def points_remade(scratch, branch, sides, run=None, hold=None):
-    """(Stage 310) A merge's points put right on its build (SCRATCH's HEAD): each parted experiment in doubt
-    (parts_in_doubt; SIDES the merge's two: main or the train, the branch) checked by its parts; where one does not hold, its golden record and points made again (held to the
+def records_run(argv, cwd):
+    """A records step's run on the merged build: (code, its output), waiting for the slots as long as it must."""
+    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def points_checked(scratch, doubt, run=None, hold=None, build=True):
+    """(Stage 310; Stage 367 its own, for the train's tip) The parted experiments DOUBT checked by their parts on
+    SCRATCH's build (made first: BUILD); where one does not hold, its golden record and points made again (held to the
     record within its readings' resolutions, never approved here) and its pace parts (tools/check_pace.py
-    --make-parts). (remade ids, [] or what moved). RUN(argv, cwd): a run's (code, output); HOLD(scratch, id, n, tool):
-    parts_hold's (tests give their own)."""
-    def run_default(argv, cwd):
-        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
-        return r.returncode, (r.stdout + r.stderr).strip()
-    run, hold = run or run_default, hold or parts_hold
-    doubt = parts_in_doubt(scratch, sides)
+    --make-parts), nothing committed. (remade ids, [] or what moved). RUN(argv, cwd): a run's (code, output);
+    HOLD(scratch, id, n, tool): parts_hold's (tests give their own)."""
+    run, hold = run or records_run, hold or parts_hold
     if not doubt:
         return [], []
-    code, said = run(["make", "-s", "core"], scratch)
-    if code != 0:
-        return [], [f"{BUILD_FAILED}: {said[-400:]}"]
+    if build:
+        code, said = run(["make", "-s", "core"], scratch)
+        if code != 0:
+            return [], [f"{BUILD_FAILED}: {said[-400:]}"]
     tool = os.path.join(scratch, "native", "build-core", "chem_tool")
     counts = parted("HEAD", scratch)
-    stale = [i for i in doubt if hold(scratch, i, counts[i], tool)]
+    stale = [i for i in doubt if i in counts and hold(scratch, i, counts[i], tool)]
     if not stale:
         return [], []
     code, said = run([tool, "verify", *stale, "--record", "bench/verify"], scratch)
@@ -789,12 +803,140 @@ def points_remade(scratch, branch, sides, run=None, hold=None):
     code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *stale], scratch)
     if code != 0:
         return stale, [f"{', '.join(stale)}: pace's parts not made: {said[-300:]}"]
-    git("add", *[f for f in ("bench/verify", "data/pace.json") if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
-    if git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode == 0:
-        return stale, []  # (made again the same: the parts failed for another reason, CI's gate says which)
-    git("commit", "-q", "-m", f"Stage {stage_of(branch)}: {', '.join(stale)}'s points and pace parts made again on "
-        "the merged build (its record within its readings' resolutions)", cwd=scratch)
     return stale, []
+
+
+def committed(scratch, paths, subject):
+    """SCRATCH's PATHS (those there) committed as SUBJECT: whether anything was (made again the same: nothing)."""
+    git("add", *[f for f in paths if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
+    if git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode == 0:
+        return False
+    git("commit", "-q", "-m", subject, cwd=scratch)
+    return True
+
+
+def points_remade(scratch, branch, sides, run=None, hold=None):
+    """(Stage 310) A merge's points put right on its build (SCRATCH's HEAD): each parted experiment in doubt
+    (parts_in_doubt; SIDES the merge's two: main or the train, the branch) checked by its parts and made again where
+    it does not hold (points_checked), committed as the branch's. (remade ids, [] or what moved); RUN, HOLD as
+    points_checked's."""
+    doubt = parts_in_doubt(scratch, sides)
+    stale, moved = points_checked(scratch, doubt, run, hold)
+    if stale and not moved:  # (made again the same: the parts failed for another reason, CI's gate says which)
+        committed(scratch, ("bench/verify", "data/pace.json"), f"Stage {stage_of(branch)}: {', '.join(stale)}'s points "
+                  "and pace parts made again on the merged build (its record within its readings' resolutions)")
+    return stale, moved
+
+
+# (Stage 359) an experiment both sides of a merge made records of (tools/merge_records.py marks it: its golden
+# record, readings or points, its pace floor, its time or its shares): one side's kept, none the merged build's
+RECORDS_MARK = "records_remake"
+
+
+def records_mark(git_dir):
+    return os.environ.get("CHEM_RECORDS_MARK") or os.path.join(git_dir, RECORDS_MARK)
+
+
+def marked_records(text):
+    """The experiments a records mark names, once each (tools/merge_records.py's `marked`)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
+    import merge_records
+    return merge_records.marked(text)
+
+
+def json_in(cwd, path):
+    """A file of CWD's working tree as JSON ({} where it is missing or not JSON): a merge's, committed or not."""
+    try:
+        return json.load(open(os.path.join(cwd, path)))
+    except (OSError, ValueError):
+        return {}
+
+
+def records_remade(scratch, branch, ids, run=None, commit=True, sides=(), build=True):
+    """(Stage 359) The marked experiments IDS' records made again on SCRATCH's build: the golden record (held to the
+    kept one within its readings' resolutions, else to each of SIDES' (revs: the merge's two; (Stage 367) a train's
+    tip: main's and every branch's, each record once) in turn, as a session is held to one side's; never approved
+    here: `verify --record`), its time (`--times`, its person run), its pace floor (tools/pace_survey.py on those alone, `check_pace.py --update`) and a parted one's
+    parts; committed (COMMIT) as the branch's. A share is not measured here (hours on the runners): main's is kept,
+    held to the merged record by ctest shares_drift. (made, [] or what failed); RUN as points_checked's; (Stage 367)
+    BUILD false: SCRATCH built already."""
+    run = run or records_run
+    known = {e.get("id") for e in json_in(scratch, "data/experiments.json").get("experiments", [])}
+    ids = [i for i in ids if i in known]  # (one the merge removed has nothing to make)
+    if not ids:
+        return [], []
+    if build:
+        code, said = run(["make", "-s", "core"], scratch)
+        if code != 0:
+            return [], [f"{BUILD_FAILED}: {said[-400:]}"]
+    tool = os.path.join(scratch, "native", "build-core", "chem_tool")
+    def record(these):
+        return run([tool, "verify", *these, "--record", "bench/verify", "--times", "data/times.json"], scratch)
+    code, said = record(ids)
+    if code != 0:  # each alone, held to the kept record, then to each side's (2026-12-09's replay of 340's merge:
+        moved = []  # copper_cycle's answers main's, its kept record the branch's)
+        for i in ids:
+            tried = set()  # (Stage 367) a train's sides are many: each record held to once, not to each side that has it
+            for rev in (None, *sides):
+                files = [f for f in git("ls-tree", "--name-only", rev or "HEAD", "bench/verify/", cwd=scratch).stdout.split()
+                         if re.fullmatch(rf"bench/verify/{re.escape(i)}(\.readings|\.points)?\.jsonl", f)]
+                kept = tuple(zip(files, git("rev-parse", *[f"{rev or 'HEAD'}:{f}" for f in files], cwd=scratch,
+                                            check=False).stdout.split()))
+                if rev and (not files or kept in tried):
+                    continue
+                tried.add(kept)
+                if rev:
+                    git("checkout", rev, "--", *files, cwd=scratch)
+                code, said = record([i])
+                if code == 0:
+                    break
+            else:
+                moved.append(f"{i}: the golden record moved beyond its readings' resolution of both sides' on the "
+                             f"merged build (or a run failed): {said[-300:]}")
+        if moved:
+            return ids, moved
+    paced = [i for i in ids if i in json_in(scratch, "data/pace.json").get("experiments", {})]
+    if paced:
+        survey = os.path.join(scratch, "native", "build-core", "pace_remade.json")
+        code, said = run([sys.executable, "-I", "tools/pace_survey.py", "--out", survey, *paced], scratch)
+        if code == 0:
+            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey], scratch)
+        if code != 0:
+            return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
+        split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
+        if split:
+            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *split], scratch)
+            if code != 0:
+                return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
+    if commit:
+        git("add", *[f for f in ("bench/verify", "data/pace.json", "data/times.json")
+                     if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
+        if git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode != 0:
+            git("commit", "-q", "-m", f"Stage {stage_of(branch)}: {', '.join(ids)}'s records made again on the merged "
+                "build (both sides had made them; the golden record within its readings' resolutions)", cwd=scratch)
+    return ids, []
+
+
+def remake(args):
+    """(Stage 359, make remake) The experiments a merge marked (tools/merge_records.py), their records made again on
+    this worktree's build, the mark emptied; left for a commit (make gate first)."""
+    mark = records_mark(out("rev-parse", "--path-format=absolute", "--git-dir"))
+    ids = marked_records(open(mark).read()) if os.path.exists(mark) else []
+    if not ids:
+        print("land remake: nothing marked")
+        return 0
+    print(f"land remake: {', '.join(ids)}: their records made again on this build (some minutes each)")
+    sides = [r for r in ("HEAD^1", "HEAD^2") if git("rev-parse", "-q", "--verify", r, check=False).returncode == 0]
+    made, failed = records_remade(ROOT, branch(), ids, commit=False, sides=sides if len(sides) == 2 else ())
+    if failed:
+        for line in failed:
+            print(f"!! {line}")
+        print("   a reading beyond its resolution is a behaviour change: with the user's approval, make verify-record "
+              "APPROVED=1, then make remake again")
+        return 1
+    open(mark, "w").close()
+    print(f"land remake: {', '.join(made) or 'nothing'} made again: git add bench/verify data, then commit")
+    return 0
 
 
 def next_version(spec_text, n):
@@ -1273,6 +1415,45 @@ def self_test(args):
         got = points_remade(d, "stage-7", ["m", "q"], lambda argv, cwd: (1 if argv[1:2] == ["verify"] else 0, "MOVED"),
                             hold=lambda *a: ["alum part 1"])
         assert got[0] == ["alum"] and "beyond its readings' resolution" in got[1][0] and g("rev-parse", "HEAD") == head, got
+        # (Stage 359) the experiments a merge marked: made again (the golden record and time in one run, the pace
+        # survey of those alone, a parted one's parts), committed; one not in the catalogue left; a move beyond the
+        # resolution, nothing committed
+        put("data/experiments.json", '{"experiments": [{"id": "alum"}, {"id": "ksp"}, {"id": "dry"}]}')
+        put("data/pace.json", '{"experiments": {"alum": {}, "ksp": {}}}'); g("commit", "-qm", "catalogue")
+        head, ran = g("rev-parse", "HEAD"), []
+        def run2(argv, cwd):
+            ran.append(" ".join(a if not a.startswith(cwd) else os.path.basename(a) for a in argv[1:]))
+            if argv[1:2] == ["verify"]:
+                open(os.path.join(cwd, "bench", "verify", "ksp.jsonl"), "w").write("k2\n")
+            return 0, ""
+        assert records_remade(d, "stage-7", ["ksp", "gone", "alum", "dry"], run2) == (["ksp", "alum", "dry"], [])
+        assert ran == ["-s core", "verify ksp alum dry --record bench/verify --times data/times.json",
+                       "-I tools/pace_survey.py --out pace_remade.json ksp alum", "-I tools/check_pace.py --update pace_remade.json",
+                       "-I tools/check_pace.py --make-parts chem_tool alum"], ran
+        assert g("log", "-1", "--format=%s").startswith("Stage 7: ksp, alum, dry's records made again") and g("rev-parse", "HEAD^") == head
+        g("reset", "-q", "--hard", head)
+        got = records_remade(d, "stage-7", ["ksp"], lambda argv, cwd: (1 if argv[1:2] == ["verify"] else 0, "MOVED"))
+        assert got[0] == ["ksp"] and "beyond its readings' resolution" in got[1][0] and g("rev-parse", "HEAD") == head, got
+        assert records_remade(d, "stage-7", ["gone"], run2) == ([], [])
+        # held to the kept record, then to a side's: ksp moved from ours, within main's (m)
+        put("bench/verify/ksp.jsonl", "mine\n"); g("commit", "-qm", "ours"); head = g("rev-parse", "HEAD")
+        tries = []
+        def run3(argv, cwd):
+            if argv[1:2] != ["verify"]:
+                return 0, ""
+            kept = open(os.path.join(cwd, "bench", "verify", "ksp.jsonl")).read() if os.path.exists(os.path.join(cwd, "bench", "verify", "ksp.jsonl")) else ""
+            tries.append(" ".join(argv[2:-4]) + ":" + kept.strip())
+            return (0, "") if kept != "mine\n" else (1, "MOVED")
+        g("checkout", "-q", "m")
+        put("bench/verify/ksp.jsonl", "main's\n"); g("commit", "-qm", "main's ksp"); mside = g("rev-parse", "HEAD")
+        g("checkout", "-q", head)
+        got = records_remade(d, "stage-7", ["ksp"], run3, sides=(mside, head))
+        assert got == (["ksp"], []) and tries == ["ksp:mine", "ksp:mine", "ksp:main's"], (got, tries)
+        # (Stage 367) a side whose record is one tried already is not tried again (a train's sides are many)
+        g("reset", "-q", "--hard", head); tries.clear()
+        got = records_remade(d, "stage-7", ["ksp"], run3, sides=(head, head, mside, mside))
+        assert got == (["ksp"], []) and tries == ["ksp:mine", "ksp:mine", "ksp:main's"], (got, tries)
+        assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
     print("land: self-test ok")
     return 0
 
@@ -1303,7 +1484,7 @@ def status(args):
 
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["check", "pre", "land", "status", "results", "refresh", "self-test"])
+    p.add_argument("command", choices=["check", "pre", "land", "status", "results", "refresh", "remake", "self-test"])
     p.add_argument("--no-push", action="store_true")
     p.add_argument("--no-refresh", action="store_true", help="land: leave the other branches' pre-lands as they are")
     p.add_argument("--exclude", help="refresh: a branch to leave (the one just landed)")
@@ -1318,7 +1499,7 @@ def main(argv):
             return 1
         print("\n".join(lines))
         return 0
-    rc = {"check": check, "pre": pre, "land": land, "status": status, "refresh": refresh,
+    rc = {"check": check, "pre": pre, "land": land, "status": status, "refresh": refresh, "remake": remake,
           "self-test": self_test}[args.command](args)
     if args.command == "pre" and os.environ.get("LAND_REFRESHING") != "1":
         print(verdict_line(branch(), load_state(branch()), rc))

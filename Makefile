@@ -326,9 +326,21 @@ land-check:
 .PHONY: budgets
 budgets:
 	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && tools/merge_budget.sh --clear
+# (Stage 359) the experiments a merge marked (both sides made their records: tools/merge_records.py), their golden
+# records (within their readings' resolutions), times and pace floors made again on this tree's build, the mark emptied
+.PHONY: remake
+remake:
+	@python3 -I tools/land.py remake
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
+# (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
+# (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
+.PHONY: kpi kpi-trend
+kpi:
+	@python3 -I tools/dev_kpi.py --hours $(or $(HOURS),72) --record
+kpi-trend:
+	@python3 -I tools/dev_kpi.py --trend
 # (Stage 193) the slots are taken by land.py around its local tier alone: the wait for CI's full gate holds none
 pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
