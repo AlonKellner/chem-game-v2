@@ -1071,6 +1071,8 @@ Record<Lab::Impl> make_bench_record() {
 			return j.is_string();
 		}).since(50));
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
+	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
+	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
 	f.push_back(knobs_field<M>().since(269)); // (Stage 269, GAME_SPEC §13.19) the bench's knobs: a lab with none saves as before
 	// (Stage 214, GAME_SPEC §13.10) a file's limits: the screen's change only what is shown, not digested; `sensing`
 	// changes what parts read, digested
