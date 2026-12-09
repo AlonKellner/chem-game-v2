@@ -3,6 +3,8 @@
 
     python3 tools/check_pace.py TOOL EXPERIMENT        a ctest entry each: `TOOL pace EXPERIMENT`, held to data/pace.json
     python3 tools/check_pace.py --record SURVEY...     data/pace.json from tools/pace_survey.py's JSON (a behaviour change)
+    python3 tools/check_pace.py --update SURVEY...     (Stage 359) the same for the surveyed experiments alone, the
+                                                       others kept (a merge's: tools/land.py records_remade)
     python3 tools/check_pace.py --self-test            the rule fires on a slower run
     python3 tools/check_pace.py TOOL EXPERIMENT --part K   (Stage 299) its play's part K, held to the record's part
     python3 tools/check_pace.py --record-parts RUN...      (Stage 299) the parts' steps into the record, from their
@@ -244,7 +246,8 @@ def make_parts(tool, ids=None):
 	return record_parts(paths) if paths else 0
 
 
-def record(survey_paths):
+def record(survey_paths, update=False):
+	"""data/pace.json's experiments from the surveys; (Stage 359) UPDATE: those surveyed alone, the others kept."""
 	surveys = [json.load(open(p)) for p in survey_paths]
 	experiments, refused = recorded(surveys)
 	if refused:
@@ -256,6 +259,8 @@ def record(survey_paths):
 	for i, row in pace.get('experiments', {}).items():  # (Stage 299)
 		if row.get('parts') and i in experiments:
 			print(f"check_pace: {i}: its parts' record dropped (their steps the old record's): make pace-parts")
+	if update:
+		experiments = dict(sorted({**pace.get('experiments', {}), **experiments}.items()))
 	out = {
 		'about': pace.get('about', "Stage 132: each experiment's pace, held by tools/check_pace.py (a ctest entry each)"),
 		'rules': pace.get('rules', {'steps_over': 0.10, 'cpu_share': 0.5}),
@@ -383,6 +388,8 @@ if __name__ == '__main__':
 		sys.exit(self_test())
 	if len(a) >= 2 and a[0] == '--record':
 		sys.exit(record(a[1:]))
+	if len(a) >= 2 and a[0] == '--update':
+		sys.exit(record(a[1:], update=True))
 	if len(a) >= 2 and a[0] == '--make-parts':
 		sys.exit(make_parts(a[1], a[2:]))
 	if len(a) >= 2 and a[0] == '--record-parts':
