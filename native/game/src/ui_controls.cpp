@@ -773,7 +773,7 @@ auto Ui::Impl::bar_anchor() -> void {
 	bar_pivot_y = over.y - LIP_GAP;
 	for (const float cx : { 0.0f, w }) {
 		for (const float cy : { 0.0f, h }) {
-			bar_turn_r = std::max(bar_turn_r, std::hypot(cx - tx, cy - ty));
+			bar_turn_r = std::max(bar_turn_r, static_cast<float>(chem::portable::hypot(cx - tx, cy - ty)));
 		}
 	}
 }
