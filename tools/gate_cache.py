@@ -588,46 +588,116 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, res
     if os.environ.get("GATE_DRY_RUN") == "1":  # (Stage 123) what would run, and nothing run
         print("gate_cache: dry run: " + " ".join(chosen.run), flush=True)
         return 0
-    return execute(chosen.build, chosen.run, chosen.keys, chosen.ident, jobs, results_out)
+    cost = plan_costs(chosen, os.path.basename(chosen.build)) if LIMITS_ON == "1" and chosen.run else None
+    return execute(chosen.build, chosen.run, chosen.keys, chosen.ident, jobs, results_out, cost)
 
 
-def execute(build, run, keys, ident, jobs, results_out=None):
+# (Stage 346) Each entry's own time limit, from what it costs: LIMIT_FACTOR times its seconds, LIMIT_MIN_S at least
+# and LIMIT_MAX_S at most (an entry's own TIMEOUT, a verify_keys' 900, kept). An entry that hangs fails in minutes,
+# named, instead of holding its shard until the job's limit (two hours: on 2026-12-08 a train's shard ran half an
+# hour past its eleven others). GATE_LIMITS=1 (CI's gates, tools/ci/gate_env.sh; the train's): on.
+LIMITS_ON = os.environ.get("GATE_LIMITS", "0")
+LIMIT_FACTOR = float(os.environ.get("GATE_LIMIT_FACTOR", "10"))
+LIMIT_MIN_S = float(os.environ.get("GATE_LIMIT_MIN_S", "300"))
+LIMIT_MAX_S = float(os.environ.get("GATE_LIMIT_MAX_S", "900"))
+LIMIT_MARK = "# gate_cache: each entry's time limit (Stage 346)"
+# (Stage 346) A failed entry run once more before it counts: one that passes then is a flake, said ("!! flaky") and
+# in the results, and does not fail the run; its pass is not cached (it runs again next time). More than RETRY_MOST
+# failed: something is broken, not flaky, and none is run again. GATE_RETRY=1 (CI's release tree, the train's gates;
+# never the sanitizers': a memory error that shows now and then is a bug, not a flake).
+RETRY = os.environ.get("GATE_RETRY", "0")
+RETRY_MOST = int(os.environ.get("GATE_RETRY_MOST", "20"))
+
+
+def limit_of(seconds):
+    """(Stage 346) An entry's time limit from its seconds (None: not measured, the most)."""
+    if seconds is None:
+        return LIMIT_MAX_S
+    return min(LIMIT_MAX_S, max(LIMIT_MIN_S, LIMIT_FACTOR * seconds))
+
+
+def write_limits(build, names, cost):
+    """(Stage 346) NAMES' time limits (COST: their seconds) written at the end of BUILD's CTestTestfile.cmake, where
+    ctest reads them over the test's own properties (between LIMIT_MARK and the file's end: made again each run, and
+    by cmake at its next configure). An entry with a TIMEOUT of its own keeps it. Returns {entry: limit}."""
+    path = os.path.join(build, "CTestTestfile.cmake")
+    try:
+        text = open(path).read()
+    except OSError:
+        return {}
+    head = text.split("\n" + LIMIT_MARK + "\n")[0].rstrip("\n")
+    # (a name as cmake writes it: [=[name]=] (this Mac's cmake), or "name" (the runners'))
+    name = r'(?:\[=\[([^\]]+)\]=\]|"([^"]+)")'
+    defined = {a or b for a, b in re.findall(r"add_test\(" + name, head)}
+    own = {a or b for a, b in re.findall(r"set_tests_properties\(" + name + r" PROPERTIES[^\n]*\bTIMEOUT\b", head)}
+    limits = {n: limit_of((cost or {}).get(n)) for n in names if n in defined and n not in own}
+    body = "".join(f"set_tests_properties([=[{n}]=] PROPERTIES TIMEOUT {t:.0f})\n" for n, t in sorted(limits.items()))
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w") as f:
+        f.write(head + "\n" + LIMIT_MARK + "\n" + body)
+    os.replace(tmp, path)
+    return limits
+
+
+def run_ctest(build, names, jobs, tag=""):
+    """One ctest run of NAMES in BUILD: (its code, the entries seen, those passed, their seconds), from its junit."""
+    junit = os.path.join(build, "Testing", f"gate_cache_junit{tag}.xml")
+    # (Stage 190) the entries by a file of their names, not a regular expression of them: past about 1,500 names
+    # ctest's expression is "too big", it finds no tests and returns 0 (main's verification ran no release entry
+    # from 2026-12-03 11:28 on, its list grown past that)
+    listed = os.path.join(build, "Testing", f"gate_cache_run{tag}.txt")
+    os.makedirs(os.path.dirname(listed), exist_ok=True)
+    with open(listed, "w") as f:
+        f.write("".join(n + "\n" for n in names))
+    try:
+        os.unlink(junit)  # (a run that writes none leaves no earlier run's)
+    except OSError:
+        pass
+    # (Stage 68) GATE_TEST_LOAD=n: no entry started while the machine's load is over n. Off unless asked: ctest
+    # then starts none at all, its own first among them, while another's run keeps the load up, and a gate
+    # waited out another worktree's whole run
+    most_load = os.environ.get("GATE_TEST_LOAD", "")
+    code = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
+                          + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit]).returncode
+    seen, ok, times = set(), set(), {}
+    try:
+        text = open(junit).read()
+        seen = set(re.findall(r'<testcase name="([^"]+)"', text))
+        ok = set(re.findall(r'<testcase name="([^"]+)"[^>]*status="run"', text))
+        ok -= set(re.findall(r'<testcase name="([^"]+)"[^>]*status="fail"', text))
+        for tag_ in re.findall(r"<testcase [^>]*>", text):
+            n, t = re.search(r'name="([^"]+)"', tag_), re.search(r'time="([\d.]+)"', tag_)
+            if n and t and n.group(1) in ok:
+                times[n.group(1)] = float(t.group(1))
+    except OSError:
+        pass
+    return code, seen, ok, times
+
+
+def execute(build, run, keys, ident, jobs, results_out=None, cost=None):
     """Runs RUN in BUILD's ctest (a file of their names), records each entry's pass or failure by its key at this
     run's level, its time in the history, the tree's costs; (Stage 191) RESULTS_OUT: the same as a file, for
-    merge-state (a CI shard's)."""
+    merge-state (a CI shard's). (Stage 346) COST, each entry's seconds: their time limits (GATE_LIMITS=1); a failed
+    entry run once more (GATE_RETRY=1)."""
     status = 0
-    ok, times = set(), {}
+    ok, times, flaky = set(), {}, []
     if run:
-        junit = os.path.join(build, "Testing", "gate_cache_junit.xml")
-        # (Stage 190) the entries by a file of their names, not a regular expression of them: past about 1,500 names
-        # ctest's expression is "too big", it finds no tests and returns 0 (main's verification ran no release entry
-        # from 2026-12-03 11:28 on, its list grown past that)
-        listed = os.path.join(build, "Testing", "gate_cache_run.txt")
-        os.makedirs(os.path.dirname(listed), exist_ok=True)
-        with open(listed, "w") as f:
-            f.write("".join(n + "\n" for n in run))
-        try:
-            os.unlink(junit)  # (a run that writes none leaves no earlier run's)
-        except OSError:
-            pass
-        # (Stage 68) GATE_TEST_LOAD=n: no entry started while the machine's load is over n. Off unless asked: ctest
-        # then starts none at all, its own first among them, while another's run keeps the load up, and a gate
-        # waited out another worktree's whole run
-        most_load = os.environ.get("GATE_TEST_LOAD", "")
-        status = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
-                                + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit]).returncode
-        seen = set()
-        try:
-            text = open(junit).read()
-            seen = set(re.findall(r'<testcase name="([^"]+)"', text))
-            ok = set(re.findall(r'<testcase name="([^"]+)"[^>]*status="run"', text))
-            ok -= set(re.findall(r'<testcase name="([^"]+)"[^>]*status="fail"', text))
-            for tag in re.findall(r"<testcase [^>]*>", text):
-                n, t = re.search(r'name="([^"]+)"', tag), re.search(r'time="([\d.]+)"', tag)
-                if n and t and n.group(1) in ok:
-                    times[n.group(1)] = float(t.group(1))
-        except OSError:
-            pass
+        if LIMITS_ON == "1":
+            limits = write_limits(build, run, cost)
+            if limits:
+                print(f"gate_cache: time limits for {len(limits)} entries, {min(limits.values()):.0f} to "
+                      f"{max(limits.values()):.0f} s", flush=True)
+        status, seen, ok, times = run_ctest(build, run, jobs)
+        failed = [n for n in run if n in seen and n not in ok]
+        if RETRY == "1" and failed and len(failed) <= RETRY_MOST:
+            print(f"gate_cache: {len(failed)} failed: run once more ({', '.join(failed[:6])}"
+                  + (", ..." if len(failed) > 6 else "") + ")", flush=True)
+            _, _, again_ok, _ = run_ctest(build, failed, jobs, tag="_retry")
+            flaky = sorted(n for n in failed if n in again_ok)
+            for n in flaky:
+                print(f"!! flaky: {n} failed, then passed", flush=True)
+            if len(flaky) == len(failed):
+                status = 0
         # (Stage 190) every entry asked for ran, or the run fails: an entry not run is not a pass
         missing = [n for n in run if n not in seen]
         if missing:
@@ -638,11 +708,11 @@ def execute(build, run, keys, ident, jobs, results_out=None):
         def changes(cache):
             for name in run:
                 if name in keys:
-                    record(cache, entry_of(build, name), keys[name], name in ok)
+                    record(cache, entry_of(build, name), keys[name], name in ok)  # (a flake's pass is not kept)
         update(changes)
         share_costs(build)
     if results_out:
-        write_results(results_out, build, run, keys, ident, ok, times)
+        write_results(results_out, build, run, keys, ident, ok, times, flaky)
     return status
 
 
@@ -828,7 +898,42 @@ def run_plan(build, path, index, jobs, results_out):
     run = plan["shards"][index]
     print(f"gate_cache: shard {index + 1} of {len(plan['shards'])}: {len(run)} entries, about "
           f"{plan['loads'][index]:.0f} s on {plan['cores']} cores", flush=True)
-    return execute(build, run, plan["keys"], plan["ident"], jobs, results_out)
+    return execute(build, run, plan["keys"], plan["ident"], jobs, results_out, plan.get("cost"))
+
+
+def union_history(files):
+    """(Stage 346) Other gate states' recent seconds (their costs/<kind>.history.json beside each state's
+    gate_cache.json) taken for every entry this one has none of: a stage's new entry, timed on its own branch's run,
+    is planned by its own time, not its binary's median (2026-12-08: a new entry planned at 0.6 s held its shard half
+    an hour). Ours are kept where we have them. Returns the entries taken."""
+    theirs = {}
+    for f in files:
+        for path in glob.glob(os.path.join(os.path.dirname(os.path.abspath(f)), "costs", "*.history.json")):
+            try:
+                got = json.load(open(path))
+            except (OSError, ValueError):
+                continue
+            kind = os.path.basename(path)[:-len(".history.json")]
+            for ident, v in got.items():
+                if isinstance(v, list) and v:
+                    theirs.setdefault(kind, {}).setdefault(ident, v)
+    taken = 0
+    for kind, hist in theirs.items():
+        try:
+            ours = json.load(open(history_path(kind)))
+        except (OSError, ValueError):
+            ours = {}
+        new = {i: v for i, v in hist.items() if not ours.get(i)}
+        if new:
+            os.makedirs(COSTS, exist_ok=True)
+            tmp = f"{history_path(kind)}.{os.getpid()}.tmp"
+            with open(tmp, "w") as out:
+                json.dump({**ours, **new}, out, sort_keys=True)
+            os.replace(tmp, history_path(kind))
+            taken += len(new)
+    if taken:
+        print(f"gate_cache: union: {taken} entries' times taken from other states", flush=True)
+    return taken
 
 
 def union(files):
@@ -855,14 +960,17 @@ def union(files):
                     added.extend(new)
     update(changes)
     print(f"gate_cache: union of {len(others)} states: {len(added)} passes added", flush=True)
+    union_history(files)  # (Stage 346) and their entries' times where we have none
     return len(added)
 
 
-def write_results(path, build, run, keys, ident, ok, times):
+def write_results(path, build, run, keys, ident, ok, times, flaky=()):
     """(Stage 191) A run's outcome for merge-state: each entry run, its key, whether it passed; the passed entries'
-    seconds by case; the tree's measured costs of what ran."""
+    seconds by case; the tree's measured costs of what ran. (Stage 346) FLAKY: failed, then passed when run once
+    more: passed for the run's verdict (in "ok"), said apart ("flaky"), never cached as passed."""
     entries, _ = read_cost_file(tree_costs(build))
-    out = {"version": 1, "kind": os.path.basename(build), "level": LEVEL, "ran": list(run), "ok": sorted(ok),
+    out = {"version": 1, "kind": os.path.basename(build), "level": LEVEL, "ran": list(run), "ok": sorted(set(ok) | set(flaky)),
+           "flaky": sorted(flaky),
            "keys": {n: keys[n] for n in run if n in keys}, "times": {ident.get(n, n): t for n, t in times.items()},
            "costs": {n: list(entries[n]) for n in run if n in entries}}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -882,11 +990,13 @@ def merge_state(files, plan_path=None, summary=None):
             results.append(json.load(open(f)))
         except (OSError, ValueError) as e:
             print(f"!! gate_cache: no results in {f} ({e})", flush=True)
-    ran, failed, times = {}, [], {}
+    ran, failed, times, flaky = {}, [], {}, []
     for r in results:
         LEVEL = r["level"]
         kind, ok = r["kind"], set(r["ok"])
-        update(lambda cache: [record(cache, entry_of(kind, n), r["keys"][n], n in ok) for n in r["ran"] if n in r["keys"]])
+        flaky += r.get("flaky", [])  # (Stage 346) passed when run once more: the verdict's pass, never the cache's
+        kept = ok - set(r.get("flaky", []))
+        update(lambda cache: [record(cache, entry_of(kind, n), r["keys"][n], n in kept) for n in r["ran"] if n in r["keys"]])
         record_history(kind, r["times"])
         if r["costs"]:
             os.makedirs(COSTS, exist_ok=True)
@@ -910,6 +1020,8 @@ def merge_state(files, plan_path=None, summary=None):
           flush=True)
     for n in failed:
         print(f"!! failed: {n}", flush=True)
+    for n in flaky:
+        print(f"!! flaky: {n} (failed, then passed when run once more)", flush=True)
     if missing:
         print("!! never ran: " + ", ".join(missing[:20]) + (", ..." if len(missing) > 20 else ""), flush=True)
     if summary:
@@ -918,6 +1030,8 @@ def merge_state(files, plan_path=None, summary=None):
                     + f"**; {sum(times.values()):.0f} s summed\n\n")
             for n in failed:
                 f.write(f"- failed: `{n}`\n")
+            for n in flaky:
+                f.write(f"- flaky (failed, then passed): `{n}`\n")
             for n in missing[:50]:
                 f.write(f"- never ran: `{n}`\n")
             if slowest:

@@ -66,6 +66,11 @@ lab-tests chem-tests chem-tool: core-config
 #   make pass-ab BASE=main WHOLE=1          # BASE built whole (Stage 242 on), not its shader in this tree
 pass-study: chem-tool
 	@$(SLOT) --slots 6 --kind test --name "study pass" -- $(BUILD_CORE)/chem_tool study pass $(if $(ONLY),--only $(ONLY),)
+# (Stage 312) what composing the optical scene costs the CPU, a play's marks (a census play: build/census/plays/)
+.PHONY: compose-study
+compose-study: chem-tool
+	@test -n "$(PLAY)" || { echo "make compose-study PLAY=build/census/plays/census_ksp.json"; exit 2; }
+	@$(SLOT) --slots 1 --kind test --name "study compose $(notdir $(PLAY)) $(FRAMES)" -- $(BUILD_CORE)/chem_tool study compose --play $(CURDIR)/$(PLAY) $(if $(FRAMES),--frames $(FRAMES),) $(if $(filter 1,$(STILL)),--still,)
 pass-ab:
 	@test -n "$(BASE)" || { echo "make pass-ab BASE=<commit>"; exit 2; }
 	@python3 -I tools/pass_ab.py $(BASE) $(if $(ONLY),--only $(ONLY),) $(if $(filter 1,$(PICTURE)),--picture,) $(if $(filter 1,$(WHOLE)),--whole,) $(if $(WITHIN),--within $(WITHIN),)
