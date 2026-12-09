@@ -684,6 +684,8 @@ paragraph: a line break inside one reads as a space.
   `main_known`, `forgiven`, `local_failures`, `local_forgiven`, `ci_forgiven`, `FORGIVEN`, `results_path`,
   `train_failures`, `prefixes`, `probe`, `culprit_of`, `culprit_search` (in `settle`, before halving); `gates.sh`'s
   `GATE_RESULTS_OUT`; `tools/land.py`'s `records_env`, `BUILD_FAILED`, `build_failed`.
+- (Stage 366, `docs/TDD_366_CULPRIT_MISSING_ENTRY.md`) `tools/train.py`'s `present` (in `probe`: a merge's build asked
+  which of the failed entries it has, `ctest -N`; none: a pass).
 - (Stage 346, `docs/TDD_346_FLAKES_AND_LIMITS.md`) `tools/gate_cache.py`'s `run_ctest`, `execute`'s retry (`RETRY`,
   `RETRY_MOST`; results' `flaky`) and limits (`LIMITS_ON`, `limit_of`, `write_limits`, `LIMIT_MARK`), `union_history`;
   `tools/ci/gate_env.sh`'s `GATE_LIMITS`, `GATE_RETRY`; `tools/ci.py`'s `train_states` times (`stage.yml`'s states)
