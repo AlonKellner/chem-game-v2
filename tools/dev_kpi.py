@@ -7,7 +7,7 @@
 
 Over a window (the last 72 hours), from what is logged already:
 
-  KPI = (DELAY + CI + LOCAL) / the stages landed in the window      (hours; lower is better)
+  KPI = (DELAY + CI + LOCAL + RED) / the stages landed in the window      (hours; lower is better)
 
 - DELAY, a landed stage's wait beyond what its tests need: from its branch's first queuing (the land queue's log) to
   its land (the train's log), less its floor, the tests' own minutes on the slowest shard of the train that landed it
@@ -16,10 +16,13 @@ Over a window (the last 72 hours), from what is logged already:
 - CI, runner-hours whose result bought nothing: runs cancelled, runs superseded (tools/ci.py's rule: a passed gate on a
   merge that never landed), and trains that failed (their every shard run again on the next train).
 - LOCAL, hours this machine's runs waited for its slots (tools/slots.py's history), the train's own aside (in DELAY).
+- RED (Stage 368, docs/TDD_368_MAIN_RED.md), hours main was red: from a failed run of its verifications (main.yml,
+  verify-main.yml) on main to the next of the same workflow that passed, the two merged as wall time; the hours red
+  for the runner's sake alone (a failure in setting up: infrastructure) said apart, counted all the same.
 
 Each part is an hour of something: a stage waiting to land, a runner busy for nothing, a session waiting on this
-machine. The user, 2026-12-09: "prioritize reducing CI resource usage waste and not just merge speed, both are
-important": the three count alike. What is not in it (a session's own work, main's merges by hand) is said in the TDD.
+machine, main red for every session that lands on it. The user, 2026-12-09: "prioritize reducing CI resource usage
+waste and not just merge speed, both are important": the parts count alike. What is not in it (a session's own work, main's merges by hand) is said in the TDD.
 """
 import argparse
 import datetime
@@ -179,17 +182,139 @@ def local_waits(history, since, until):
     return total, by_kind, refused
 
 
-def kpi(rows, ci_min, local_s):
-    """The KPI and its parts, in hours: (DELAY + CI + LOCAL) per landed stage."""
+# ------------------------------------------------------------------ (Stage 368) main red
+
+FAILED = ("failure", "timed_out", "startup_failure")
+# a step of GitHub's own frame or of setting a runner up (checkout, the toolchain's apt, caches and artifacts brought
+# in): a job that failed only there failed for the runner's sake, not the code's
+SETUP_STEP = re.compile(r"^(Set up |Initialize containers|Run actions/(checkout|cache/restore|download-artifact|setup-)"
+                        r"|Run \./\.github/actions/setup-|Post |Complete job|Stop containers)")
+
+
+def infra_failure(jobs):
+    """(Stage 368) Whether a failed run failed for the runner's sake (infrastructure): every job that failed (its
+    verdict aside, which fails because the others did) failed in a setup step (SETUP_STEP) or before any step ran.
+    JOBS: the API's, steps and all (ci.run_jobs). Returns (infra, why: the failed jobs and steps)."""
+    import ci
+    failed = [j for j in jobs if j.get("conclusion") in FAILED and ci.job_kind(j.get("name", "")) != "verdict"]
+    why, infra = [], bool(failed)
+    for j in failed:
+        steps = [s.get("name", "") for s in j.get("steps", []) if s.get("conclusion") in FAILED]
+        why.append(f"{j.get('name')}: {', '.join(steps) or 'no step ran'}")
+        infra = infra and all(SETUP_STEP.match(s) for s in steps)
+    return infra, why
+
+
+def main_runs(api_runs, workflows, judged_of=lambda r: True, infra_of=lambda r: (False, [])):
+    """(Stage 368) Main's runs of WORKFLOWS (file names: main.yml, verify-main.yml) among the API's runs, as red_spans
+    takes them. A run that ran no job beyond deciding whether to (JUDGED_OF(run) false: verify-main's `decide` when main
+    is not quiet or is verified already) judges nothing, nor does a cancelled or skipped one; INFRA_OF(run) a failed
+    run's (infra, why)."""
+    import ci
+    out = []
+    for r in api_runs:
+        wf = os.path.basename(r.get("path") or "")
+        if r.get("head_branch") != "main" or wf not in workflows or r.get("status") != "completed":
+            continue
+        c = r.get("conclusion")
+        if c not in FAILED and c != "success":
+            continue
+        if c == "success" and not judged_of(r):
+            continue
+        infra, why = infra_of(r) if c in FAILED else (False, [])
+        out.append({"workflow": wf.removesuffix(".yml"), "sha": r.get("head_sha", ""), "run": r["id"],
+                    "url": r.get("html_url", ""), "created": ci.iso_s(r["created_at"]),
+                    "completed": ci.iso_s(r.get("updated_at") or r["created_at"]),
+                    "ok": c == "success", "infra": infra, "why": why})
+    return out
+
+
+def red_spans(runs, since, until):
+    """(Stage 368) The spans main was red in [SINCE, UNTIL]. RUNS: main_runs' (workflow, sha, run, url, created,
+    completed, ok, infra). A workflow is red from a failed run's completion until a later run of the same workflow
+    (created after it, any commit) completes passed: at each moment its verdict is the newest-created of its runs
+    completed by then (what `make` and tools/ci.py's known failures read). The workflows' spans are merged: main's red
+    is wall time, not their sum. Each span: start, end, open (still red at UNTIL), infra_s (its seconds when every
+    workflow red then was red for the runner's sake alone), parts: each workflow's span with what opened it, the
+    failures in it and what closed it."""
+    per = []
+    for wf in sorted({r["workflow"] for r in runs}):
+        span, newest = None, None
+        for r in sorted((r for r in runs if r["workflow"] == wf), key=lambda r: (r["completed"], r["created"])):
+            if r["completed"] > until:
+                break
+            if newest is not None and r["created"] < newest["created"]:
+                continue  # (an older run finishing late: the newer verdict stands)
+            newest = r
+            if not r["ok"] and span is None:
+                span = {"workflow": wf, "start": r["completed"], "opened": r, "failures": [r], "closed": None}
+            elif not r["ok"]:
+                span["failures"].append(r)
+            elif span is not None:
+                span.update(end=r["completed"], closed=r)
+                per.append(span)
+                span = None
+        if span is not None:
+            span["end"] = until
+            per.append(span)
+    for s in per:
+        s["open"] = s["closed"] is None
+        s["infra"] = all(f["infra"] for f in s["failures"])
+        s["start"], s["end"] = max(s["start"], since), min(s["end"], until)
+    per = sorted((s for s in per if s["end"] > s["start"]), key=lambda s: s["start"])
+
+    def length(spans):  # the union's seconds
+        total, at = 0.0, None
+        for a, b in sorted(spans):
+            if at is None or a > at:
+                total, at = total + b - a, b
+            elif b > at:
+                total, at = total + b - at, b
+        return total
+    merged = []
+    for s in per:
+        if merged and s["start"] <= merged[-1]["end"]:
+            m = merged[-1]
+            m["end"] = max(m["end"], s["end"])
+            m["parts"].append(s)
+        else:
+            merged.append({"start": s["start"], "end": s["end"], "parts": [s]})
+    for m in merged:
+        m["open"] = any(p["open"] for p in m["parts"])
+        m["red_s"] = m["end"] - m["start"]
+        m["infra_s"] = m["red_s"] - length([(p["start"], p["end"]) for p in m["parts"] if not p["infra"]])
+    return merged
+
+
+def run_said(r):
+    return {k: r[k] for k in ("workflow", "sha", "run", "url", "completed", "infra", "why") if k in r}
+
+
+def red_json(spans):
+    """red_spans' spans as JSON: each part's runs said by what identifies them."""
+    return [{**{k: m[k] for k in ("start", "end", "open", "red_s", "infra_s")},
+             "parts": [{"workflow": p["workflow"], "start": p["start"], "end": p["end"], "open": p["open"],
+                        "infra": p["infra"], "opened": run_said(p["opened"]),
+                        "failures": [f["run"] for f in p["failures"]],
+                        "closed": run_said(p["closed"]) if p["closed"] else None} for p in m["parts"]]}
+            for m in spans]
+
+
+def kpi(rows, ci_min, local_s, red_s=None):
+    """The KPI and its parts, in hours: (DELAY + CI + LOCAL + RED) per landed stage. RED_S (Stage 368): the seconds main
+    was red in the window, None where unknown (offline): the KPI then sums the parts known."""
     n = len(rows)
     delay_h = sum(r["waste"] for r in rows) / 3600
     ci_h = ci_min["waste"] / 60
     local_h = local_s / 3600
+    red_h = red_s / 3600 if red_s is not None else None
     return {"landed": n, "delay_h": round(delay_h, 2), "ci_h": round(ci_h, 2), "local_h": round(local_h, 2),
-            "kpi": round((delay_h + ci_h + local_h) / n, 3) if n else None,
+            "red_h": round(red_h, 2) if red_h is not None else None,
+            "kpi": round((delay_h + ci_h + local_h + (red_h or 0)) / n, 3) if n else None,
             "delay_per_stage_h": round(delay_h / n, 3) if n else None,
             "ci_per_stage_h": round(ci_h / n, 3) if n else None,
-            "local_per_stage_h": round(local_h / n, 3) if n else None}
+            "local_per_stage_h": round(local_h / n, 3) if n else None,
+            "red_per_stage_h": round(red_h / n, 3) if n and red_h is not None else None}
 
 
 # ------------------------------------------------------------------ gathering (the logs, GitHub)
@@ -237,12 +362,15 @@ def gather(since, until, offline=False):
             key = "train: CI beyond the floor" if "train: CI beyond the floor" in r["parts"] else "queue"
             r["parts"][key] = max(0.0, r["parts"][key] - r["floor"])
     ci_min, by_workflow = {"total": 0.0, "waste": 0.0, "cancelled": 0.0, "superseded": 0.0, "failed train": 0.0}, {}
+    red = None
     if not offline:
         day = time.strftime("%Y-%m-%d", time.gmtime(since - 86400))
-        runs = [r for r in ci.runs_since(day) if r.get("status") == "completed"
-                and since <= ci.iso_s(r["created_at"]) <= until]
+        every = [r for r in ci.runs_since(day) if r.get("status") == "completed"]
+        runs = [r for r in every if since <= ci.iso_s(r["created_at"]) <= until]
         use = ci.classify(runs, ci.lands_since(day), ci.on_main_of())
         ci_min, by_workflow = ci_waste(runs, use, lambda r: sum(j[1] for j in ci.jobs_of(r)))
+        # (Stage 368) main red: its verifications' runs from a day before the window (a red it opened in)
+        red = red_spans(main_runs(every, ci.KNOWN_WORKFLOWS, judged_of, infra_of), since, until)
     history = []
     path = os.path.join(cache_root(), "slots", "history.jsonl")
     if os.path.exists(path):
@@ -252,9 +380,34 @@ def gather(since, until, offline=False):
             except ValueError:
                 pass
     local_s, local_by_kind, refused = local_waits(history, since, until)
+    red_s = sum(m["red_s"] for m in red) if red is not None else None
     return {"since": since, "asked": asked, "until": until, "rows": rows, "ci": ci_min, "ci_by_workflow": by_workflow,
             "local_s": local_s, "local_by_kind": local_by_kind, "refused": refused,
-            "kpi": kpi(rows, ci_min, local_s)}
+            "red": red_json(red) if red is not None else None, "red_s": red_s,
+            "red_infra_s": sum(m["infra_s"] for m in red) if red is not None else None,
+            "kpi": kpi(rows, ci_min, local_s, red_s)}
+
+
+def judged_of(run):
+    """(Stage 368) A passed run judged main: some job beyond `decide` ran (verify-main's decide alone, when main is
+    not quiet or its commit is verified already, judges nothing). ci.jobs_of's (kept once read): a skipped job's 0 min."""
+    import ci
+    return any(m > 0 for name, m, _ in ci.jobs_of(run) if name != "decide")
+
+
+def infra_of(run):
+    """(Stage 368) infra_failure of a failed run, its jobs read once and kept (ci_usage/infra-<id>.json)."""
+    import ci
+    path = os.path.join(ci.usage_dir(), f"infra-{run['id']}.json")
+    try:
+        got = json.load(open(path))
+        return got["infra"], got["why"]
+    except (OSError, ValueError, KeyError):
+        pass
+    infra, why = infra_failure(ci.run_jobs(run["id"]))
+    os.makedirs(ci.usage_dir(), exist_ok=True)
+    json.dump({"infra": infra, "why": why}, open(path, "w"))
+    return infra, why
 
 
 def said(g):
@@ -265,8 +418,10 @@ def said(g):
               f"{span:.0f} h they cover, not the {(g['until'] - g['asked']) / 3600:.0f} h asked)")
     print(f"dev KPI over the last {span:.0f} h: {k['kpi'] if k['kpi'] is not None else '-'} h wasted per landed stage "
           f"({k['landed']} landed)")
+    red = (f"red {k['red_h']:.1f} h ({k['red_per_stage_h'] or 0:.2f})" if k.get("red_h") is not None
+           else "red unknown (offline: not in the sum)")
     print(f"  delay {k['delay_h']:.1f} h ({k['delay_per_stage_h'] or 0:.2f} a stage) + CI {k['ci_h']:.1f} runner-h "
-          f"({k['ci_per_stage_h'] or 0:.2f}) + local {k['local_h']:.1f} h ({k['local_per_stage_h'] or 0:.2f})")
+          f"({k['ci_per_stage_h'] or 0:.2f}) + local {k['local_h']:.1f} h ({k['local_per_stage_h'] or 0:.2f}) + main {red}")
     parts = {}
     for r in g["rows"]:
         for p, s in r["parts"].items():
@@ -286,12 +441,32 @@ def said(g):
     print(f"\n  local: {h(g['local_s'])} waited for this machine's slots ({g['refused']} runs refused after a wait)")
     for k2, s in sorted(g["local_by_kind"].items(), key=lambda kv: -kv[1])[:6]:
         print(f"    {k2:28} {h(s):>8}")
+    if g.get("red") is not None:
+        red_said(g)
     worst = sorted(g["rows"], key=lambda r: -r["waste"])[:8]
     if worst:
         print("\n  the stages that waited longest (waste, its largest part):")
         for r in worst:
             p, s = max(r["parts"].items(), key=lambda kv: kv[1])
             print(f"    {r['branch']:10} {h(r['waste']):>7}  ({p}: {h(s)})")
+
+
+def red_said(g):
+    """(Stage 368) Main's red spans, each with what opened and what closed it."""
+    h = lambda s: f"{s / 3600:.1f} h"
+    at = lambda t: time.strftime("%m-%d %H:%M", time.localtime(t))
+    run = lambda r: (f"{r['workflow']} on {r['sha'][:9]} ({r['url'] or r['run']})"
+                     + (" (the runner's: " + "; ".join(r.get("why") or []) + ")" if r.get("infra") else ""))
+    print(f"\n  main red: {h(g['red_s'])} of wall time in {len(g['red'])} spans, {h(g['red_infra_s'])} of it the "
+          f"runner's alone (infrastructure: every failed job failed setting up)")
+    for m in g["red"]:
+        print(f"    {at(m['start'])} to {at(m['end']) if not m['open'] else 'now (still red)'}  {h(m['red_s'])}"
+              + (f", {h(m['infra_s'])} infrastructure" if m["infra_s"] > 0 else ""))
+        for p in m["parts"]:
+            print(f"      opened {at(p['start'])} by {run(p['opened'])}"
+                  + (f", {len(p['failures'])} failed runs in all" if len(p["failures"]) > 1 else ""))
+            print(f"      closed {at(p['closed']['completed'])} by {run(p['closed'])}" if p["closed"] else
+                  f"      still red ({p['workflow']})")
 
 
 def history_path():
@@ -304,13 +479,21 @@ def trend():
     except OSError:
         print("dev KPI: nothing recorded yet (make kpi records one)")
         return 0
-    print(f"{'when':16} {'hours':>5} {'landed':>6} {'KPI':>6} {'delay':>6} {'CI':>6} {'local':>6}")
+    print(f"{'when':16} {'hours':>5} {'landed':>6} {'KPI':>6} {'delay':>6} {'CI':>6} {'local':>6} {'red':>6}")
     for e in lines:
-        k = e["kpi"]
-        print(f"{time.strftime('%m-%d %H:%M', time.localtime(e['until'])):16} {e['hours']:5.0f} {k['landed']:6d} "
-              f"{k['kpi'] if k['kpi'] is not None else '-':>6} {k['delay_per_stage_h'] or 0:6.2f} "
-              f"{k['ci_per_stage_h'] or 0:6.2f} {k['local_per_stage_h'] or 0:6.2f}")
+        print(trend_line(e))
+    print("(red '?': recorded before Stage 368 or offline, its KPI without main's red)")
     return 0
+
+
+def trend_line(e):
+    """One recorded measure as the trend's row; a record without main's red (before Stage 368, or offline) says '?'."""
+    k = e["kpi"]
+    red = k.get("red_per_stage_h")
+    return (f"{time.strftime('%m-%d %H:%M', time.localtime(e['until'])):16} {e['hours']:5.0f} {k['landed']:6d} "
+            f"{k['kpi'] if k['kpi'] is not None else '-':>6} {k['delay_per_stage_h'] or 0:6.2f} "
+            f"{k['ci_per_stage_h'] or 0:6.2f} {k['local_per_stage_h'] or 0:6.2f} "
+            f"{f'{red:.2f}' if red is not None else '?':>6}")
 
 
 # ------------------------------------------------------------------ self-test
@@ -382,8 +565,92 @@ def self_test():
         bad.append("no stage landed: no KPI")
     if covered_since(log, queue, now) != T(8):  # (the train log's first line, after the queue's first change)
         bad.append(f"the logs' cover: {covered_since(log, queue, now)}")
+    bad += self_test_368()
     print("dev_kpi --self-test:", "ok" if not bad else "; ".join(bad))
     return 1 if bad else 0
+
+
+def self_test_368():
+    """(Stage 368) Main red: its spans, which pass closes which, merged, open at the window's end, cancelled and
+    decide-only runs judging nothing, a runner's failure told apart. Synthetic runs: no GitHub."""
+    bad = []
+    T = lambda h, m=0: time.mktime((2026, 12, 9, h, m, 0, 0, 0, -1))
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    ids = iter(range(100, 1000))
+
+    def run(wf, sha, conclusion, created, done, status="completed", branch="main"):
+        return {"id": next(ids), "path": f".github/workflows/{wf}.yml", "head_branch": branch, "head_sha": sha * 9,
+                "status": status, "conclusion": conclusion, "created_at": iso(created), "updated_at": iso(done),
+                "html_url": f"https://github.com/o/r/actions/runs/{sha}"}
+    wfs = ("main.yml", "verify-main.yml")
+    since, until = T(0), T(23)
+    # a failure then a pass of the same workflow: one span, from the failure's end to the pass's
+    one = red_spans(main_runs([run("main", "a", "success", T(1), T(2)), run("main", "b", "failure", T(3), T(4)),
+                               run("main", "c", "success", T(5), T(6)),
+                               run("main", "x", "cancelled", T(6, 30), T(7))], wfs), since, until)  # (no verdict)
+    if len(one) != 1 or (one[0]["start"], one[0]["end"], one[0]["open"]) != (T(4), T(6), False) \
+            or one[0]["parts"][0]["opened"]["sha"] != "b" * 9 or one[0]["parts"][0]["closed"]["sha"] != "c" * 9:
+        bad.append(f"a failure then a pass: {red_json(one)}")
+    # main's failure closed by main's pass alone, not verify-main's; verify-main's own failure overlapping, merged
+    two = red_spans(main_runs([run("main", "b", "failure", T(3), T(4)),
+                               run("verify-main", "b", "success", T(4), T(5)),
+                               run("verify-main", "c", "failure", T(5), T(7)),
+                               run("main", "d", "success", T(6), T(8)),
+                               run("verify-main", "d", "success", T(9), T(10))], wfs), since, until)
+    if len(two) != 1 or (two[0]["start"], two[0]["end"], two[0]["red_s"]) != (T(4), T(10), 6 * 3600.0) \
+            or [p["workflow"] for p in two[0]["parts"]] != ["main", "verify-main"] \
+            or two[0]["parts"][0]["closed"]["sha"] != "d" * 9 or two[0]["parts"][0]["end"] != T(8):
+        bad.append(f"main closed by main alone, the two merged: {red_json(two)}")
+    # still red at the window's end; a cancelled run and a decide-only pass judge nothing; a branch's run is not main's
+    runs = [run("verify-main", "e", "failure", T(12), T(13)), run("verify-main", "f", "cancelled", T(14), T(15)),
+            run("verify-main", "g", "success", T(16), T(16, 1)), run("verify-main", "h", "success", T(17), T(18),
+                                                                     branch="stage-1"),
+            run("verify-main", "i", "success", T(19), T(20), status="in_progress")]
+    decide_only = {runs[2]["id"]}
+    three = red_spans(main_runs(runs, wfs, judged_of=lambda r: r["id"] not in decide_only), since, until)
+    if len(three) != 1 or (three[0]["start"], three[0]["end"], three[0]["open"]) != (T(13), until, True) \
+            or three[0]["parts"][0]["closed"] is not None:
+        bad.append(f"still red at the end, cancelled and decide-only ignored: {red_json(three)}")
+    # an older run finishing after a newer one passed does not turn main red; a red before the window is clipped
+    four = red_spans(main_runs([run("main", "j", "failure", T(0) - 7200, T(0) - 3600),
+                                run("main", "k", "success", T(1), T(3)), run("main", "l", "failure", T(0, 30), T(4))],
+                               wfs), since, until)
+    if len(four) != 1 or (four[0]["start"], four[0]["end"]) != (since, T(3)):
+        bad.append(f"an older failure finishing late, the window's edge: {red_json(four)}")
+    # the runner's failure told apart: a job failed setting up (apt in setup-linux), the verdict after it
+    jobs_infra = [{"name": "main (asan) / shard-linux (0)", "conclusion": "failure",
+                   "steps": [{"name": "Set up job", "conclusion": "success"},
+                             {"name": "Run ./.github/actions/setup-linux", "conclusion": "failure"}]},
+                  {"name": "main (asan) / shard-linux (1)", "conclusion": "success", "steps": []},
+                  {"name": "main (asan) / verdict", "conclusion": "failure",
+                   "steps": [{"name": "merge", "conclusion": "failure"}, {"name": "verdict", "conclusion": "failure"}]}]
+    jobs_code = [{"name": "asan (full) / shard-linux (2)", "conclusion": "failure",
+                  "steps": [{"name": "run", "conclusion": "failure"}]},
+                 {"name": "asan (full) / verdict", "conclusion": "failure", "steps": [{"name": "verdict",
+                                                                                       "conclusion": "failure"}]}]
+    jobs_lost = [{"name": "gate / build-linux", "conclusion": "failure", "steps": []}]
+    if infra_failure(jobs_infra)[0] is not True or infra_failure(jobs_code)[0] is not False \
+            or infra_failure(jobs_lost)[0] is not True or infra_failure(jobs_code[1:])[0] is not False:
+        bad.append(f"infrastructure: {infra_failure(jobs_infra)} {infra_failure(jobs_code)} {infra_failure(jobs_lost)}")
+    runs = [run("main", "m", "failure", T(1), T(2)), run("verify-main", "n", "failure", T(3), T(4)),
+            run("verify-main", "o", "success", T(5), T(6)), run("main", "p", "success", T(7), T(8))]
+    jobs = {runs[0]["id"]: jobs_infra, runs[1]["id"]: jobs_code}
+    five = red_spans(main_runs(runs, wfs, infra_of=lambda r: infra_failure(jobs[r["id"]])), since, until)
+    if len(five) != 1 or five[0]["red_s"] != 6 * 3600 or five[0]["infra_s"] != 4 * 3600 \
+            or not five[0]["parts"][0]["infra"] or five[0]["parts"][1]["infra"]:
+        bad.append(f"the runner's hours, red for the code's sake meanwhile not: {red_json(five)}")
+    # the KPI with main's red; unknown (offline) is not 0 in the record, and the trend reads an old record
+    k = kpi([{"waste": 3600.0}, {"waste": 3600.0}], {"waste": 60.0}, 0.0, red_s=2 * 3600.0)
+    if (k["red_h"], k["red_per_stage_h"], k["kpi"]) != (2.0, 1.0, 2.5):
+        bad.append(f"the KPI with main's red: {k}")
+    k0 = kpi([{"waste": 3600.0}], {"waste": 0.0}, 0.0)
+    if k0["red_h"] is not None or k0["red_per_stage_h"] is not None or k0["kpi"] != 1.0:
+        bad.append(f"main's red unknown: {k0}")
+    old = {"until": T(12), "hours": 44, "kpi": {"landed": 51, "kpi": 2.42, "delay_per_stage_h": 1.51,
+                                                 "ci_per_stage_h": 0.42, "local_per_stage_h": 0.49}}
+    if not trend_line(old).rstrip().endswith("?") or not trend_line({**old, "kpi": k}).rstrip().endswith("1.00"):
+        bad.append(f"the trend: {trend_line(old)!r} {trend_line({**old, 'kpi': k})!r}")
+    return bad
 
 
 def main(argv):
@@ -392,7 +659,8 @@ def main(argv):
     p.add_argument("--until", type=float, default=None, help="the window's end (epoch; now)")
     p.add_argument("--json", help="the whole measure written here")
     p.add_argument("--record", action="store_true", help="appended to the KPI's history (--trend)")
-    p.add_argument("--offline", action="store_true", help="the logs alone: no GitHub (no CI part, median floors 0)")
+    p.add_argument("--offline", action="store_true",
+                   help="the logs alone: no GitHub (no CI part, median floors 0, main's red unknown)")
     p.add_argument("--trend", action="store_true")
     p.add_argument("--self-test", action="store_true")
     a = p.parse_args(argv)
@@ -411,6 +679,8 @@ def main(argv):
             f.write(json.dumps({"at": int(time.time()), "since": g["since"], "until": g["until"],
                                 "hours": round((g["until"] - g["since"]) / 3600, 1),
                                 "kpi": g["kpi"], "ci": g["ci"], "local_s": g["local_s"],
+                                "red_s": g.get("red_s"), "red_infra_s": g.get("red_infra_s"),
+                                "red_spans": len(g["red"]) if g.get("red") is not None else None,
                                 "parts": {p: round(sum(r["parts"].get(p, 0) for r in g["rows"]) / 3600, 2)
                                           for p in sorted({p for r in g["rows"] for p in r["parts"]})}}) + "\n")
     return 0
