@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 365; the flame fields kept on CI by a branch and a train, not only by main)
+## 0.365.0 (2026-12-09, Stage 365; the flame fields kept on CI by a branch and a train, not only by main)
 
 - `docs/TDD_365_GEN_CACHE_ON_CI.md`. Tooling alone: every digest, record and session as it was.
   - **A CI build takes the flame fields from a small cache of their own** (some 8 MB), which a branch's or a train's
