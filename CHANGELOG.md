@@ -10,7 +10,6 @@
   At the frame's clock; `docs/TDD_353_LAYERED_STREAM_BAND.md`).
 - `lab_tests.ui.29` (Stage 208) checks every frame again, to the last before the change lands (Stage 351 left it out).
 
-## Unreleased (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
 ## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
 
 - **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance
