@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 357; a conflict the train would meet is said when the branch is queued)
+## 0.358.1 (2026-12-09, Stage 357; a conflict the train would meet is said when the branch is queued)
 
 - `docs/TDD_357_CONFLICTS_AT_QUEUE.md`. Tooling alone: every digest, record and session as it was.
   - **`make land` merges the branch, before it queues it, with main and with each branch queued ahead**, as the train
@@ -8,6 +8,7 @@
     is not queued; it is told the files, the branch, and what to do. Before, the conflict was found when the train was
     made, a train or more later (12-07 to 12-09: 8 branches left out for conflicts, 40 minutes to 8 hours each).
   - `make land-check` prints the same for the queued branches.
+
 ## 0.358.0 (2026-12-09, Stage 358; CHANGELOG.md and the shader's budgets merge without a hand)
 
 - `docs/TDD_358_MERGED_NOT_CONFLICTED.md`. Tooling alone: every digest, record and session as it was.
