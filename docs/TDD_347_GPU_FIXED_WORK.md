@@ -225,6 +225,13 @@ here): no gain shown on the GPU, though the CPU's traces a step are halved. Kept
 - `test_rekey.cpp`, new: through thermometer's census play to 240 frames of its waiting, each body's content tag
   before is its own as the scene before had it (or the scene stood), and over a thousand comparisons are of bodies
   sharing an id. With the fix undone it fails 548 checks. Some 4 s.
+- `test_rekey.cpp`, new: through thermometer's waiting, O12 at every frame and the beams traced again under a fifth
+  of the pixels read (33 % with the reflection's every row, 14 % now).
+- `test_rekey.cpp`, new: through charles' waiting, a body's shape tag changes in under a tenth of the frames (214 of
+  599 with the plunger where its gas is, 17 now).
+- `chem_tool study retrace` (not a test): each mark's pixels traced again, by reason and by the reason their record
+  gave (a record held and traced all the same: a guard's), the rows changed, and what moved: the drawn values, each
+  body's place in the table and its light's tag, its sets' rows.
 - `test_listed.cpp`: the study takes any play and mark, and prints the keep reasons and the moved drawn values (§1).
 
 ## 5. Records
@@ -239,6 +246,13 @@ here): no gain shown on the GPU, though the CPU's traces a step are halved. Kept
   read from their kept records one frame or more late, would hold a frame's cost wherever what moves is slow; what it
   costs is the picture: a level that moves shows its move over a few frames, not at once (a 64th of a pixel a change,
   under a frame's worth at 120 fps). Not built: it changes what the player sees, and is the user's call.
+- **Fizz: a colour that deepens, and the beams whose later legs met it.** Its waiting traces 82 sampled pixels a
+  frame again, 72 of them with their record held for what they look through: Stage 281's guard, a later leg's body's
+  light changed. The flask's light tag changes in 1,706 of 4,001 frames: its solution turns blue as the malachite
+  dissolves (its liquid's row, in 1,057 frames, by 0.0125 at most), and with what else the tag hashes (its long-wave
+  rows, not tallied). The picture's own change, at the exactness O12 holds. Drawing a solution's rows to a grain
+  coarse enough to spare these steps its colour visibly: the user's call, as the budget above is. (The balloon's
+  size and scale drawn to a grain were tried: no pixel fewer traced; not kept.)
 - Tubes' kept picture stands apart from its picture with no beam kept (`study pass --unkept`): at every mark from the
   fifth, some 600 pixels over 1 on the eye metric and 27 to 34 visible, the worst 38.5 at (1036, 604), before this
   stage as after. O12 (`test_kept.cpp`, Le Chatelier's tubes) holds; what keeps them apart is not known.
