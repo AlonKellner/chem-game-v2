@@ -1,7 +1,7 @@
 # (Stage 372) A branch's commit gate on the branch merged with main (REV: main's commit, the same for every job of
 # the run, stage.yml's decide), as the train will merge it: what it breaks with the stages landed since it last
-# merged main, and their entries' failures with its change, are met on the branch, not in a train of ten. The
-# repository's merge drivers are registered first (tools/setup_git.sh), as the train's merges use them. Where the
+# merged main, and their entries' failures with its change, are met on the branch, not in a train of ten. Main's
+# merge drivers are registered first (its tools/setup_git.sh) and main's attributes used, as the train merges. Where the
 # merge conflicts, or marks records, sessions or budgets to be made again on the merged build (the train makes them;
 # a gate cannot), the branch is gated alone, and the run says why. REV empty: the checkout as it is.
 name: merge-main
@@ -23,10 +23,16 @@ runs:
           exit 0
         fi
         git fetch -q --no-tags --filter=blob:none origin "$rev" || { echo "::warning::main's ${rev:0:9} not fetched: the branch gated alone"; exit 0; }
-        tools/setup_git.sh > /dev/null
+        # main's merge drivers and attributes, as the train merges (Stage 359): a branch's own may be older than main's
+        drivers="$RUNNER_TEMP/main-tools"
+        git worktree add -q --no-checkout --detach "$drivers" "$rev"
+        git -C "$drivers" sparse-checkout set --no-cone /tools/ > /dev/null
+        git -C "$drivers" checkout -q
+        "$drivers/tools/setup_git.sh" > /dev/null
+        git worktree remove --force "$drivers"
         gd=$(git rev-parse --path-format=absolute --git-dir)
         rm -f "$gd/golden_rerecord" "$gd/budget_rewrite" "$gd/records_remake"
-        if ! git -c user.name="commit gate" -c user.email="gate@ci.invalid" merge -q --no-edit --no-ff \
+        if ! git --attr-source="$rev" -c user.name="commit gate" -c user.email="gate@ci.invalid" merge -q --no-edit --no-ff \
             -m "the commit gate: main ${rev:0:9} merged" "$rev"; then
           git merge --abort || true
           echo "::warning::the branch conflicts with main's ${rev:0:9}: gated alone (merge main into it before make land)"

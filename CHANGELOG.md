@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 372; a branch's commit gate on its merge with main, with the long entries it reaches)
+
+- `docs/TDD_372_GATE_THE_MERGE.md`. Tooling alone: every digest, record and session as it was.
+  - **A branch's commit gate runs on the branch merged with main**, as the train will merge it (main's merge
+    drivers and attributes), where it merges cleanly; else on the branch alone, and the run says why. What a branch
+    breaks with the stages landed since it last merged main is met on the branch, not in a train of ten.
+  - **The commit gate runs the long entries the change reaches**: an entry over its 10-second limit runs all the same
+    where it is keyed by what it reaches and has not passed at that key, the cheapest first, 1200 s of their cost at
+    most (`GATE_REACHED_MOST_S`). On 2026-12-09 an 11-stage train failed on four entries one branch brought; three
+    of them were such entries, which its own gates had never run.
+
 ## Unreleased (2026-12-09, Stage 364; a branch's commit gate yields to the trains)
 
 - `docs/TDD_364_GATES_YIELD.md`. Tooling alone: every digest, record and session as it was.
