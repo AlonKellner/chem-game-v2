@@ -19,4 +19,7 @@ fi
 # tree's alone (a sanitizer's failure now and then is a memory error, not a flake)
 export GATE_LIMITS=1
 [ "$1" = asan ] || export GATE_RETRY=1
+# (Stage 363) the sanitizers' tree's limits at most its job's two hours, not the release tree's 900 s: its long entries
+# run for an hour (ten times an entry's own cost still stops one that hangs)
+[ "$1" = asan ] && export GATE_LIMIT_MAX_S=7200
 export RUN LIMITS

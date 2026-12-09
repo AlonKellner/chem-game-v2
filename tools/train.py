@@ -178,12 +178,15 @@ def make_train(entries, main_tip, scratch):
         budgets = os.path.join(git_dir, "budget_rewrite")  # (Stage 358)
         if os.path.exists(budgets):
             os.unlink(budgets)
+        records = os.path.join(git_dir, L.RECORDS_MARK)  # (Stage 359)
+        if os.path.exists(records):
+            os.unlink(records)
         if sh("merge-base", "--is-ancestor", tip, "HEAD", cwd=scratch).returncode != 0:
             landed = re.findall(r"Merge Stage (\d+)", L.out("log", "--format=%s", "--merges", "--first-parent",
                                                             f"{L.out('merge-base', 'HEAD', tip, cwd=scratch)}..{tip}", cwd=scratch))
             msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
-            attrs = [] if sh("cat-file", "-e", "HEAD:.gitattributes", cwd=scratch).returncode == 0 else [f"--attr-source={tip}"]
-            r = sh(*attrs, "merge", "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
+            # (Stage 359) by the train's attributes, the branch's own aside: the newest rules, the drivers registered
+            r = sh(*L.attrs(scratch, tip), "merge", "--no-ff", "--no-edit", "-m", msg, tip, cwd=scratch)
             if r.returncode != 0:
                 files = L.out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
                 sh("merge", "--abort", cwd=scratch)
@@ -213,6 +216,17 @@ def make_train(entries, main_tip, scratch):
                     left.append((e, "conflict", files + [why]))
                     continue
                 log(f"{b}: {', '.join(files)} written again on the merged source")
+            # (Stage 359) the experiments both sides made records of (tools/merge_records.py): made again on the
+            # train's build (the golden record within its readings' resolutions; else left out, as a session's)
+            if os.path.exists(records) and os.path.getsize(records) > 0:
+                ids = L.marked_records(open(records).read())
+                os.unlink(records)
+                log(f"{b}: its merge marks {', '.join(ids)}'s records (made on both sides): made again on the train's build")
+                remade, moved = L.records_remade(scratch, b, ids, sides=(tip, e["tip"]))
+                if moved:
+                    sh("reset", "--hard", "-q", cwd=scratch)
+                    left.append((e, "build" if L.build_failed(moved) else "records", moved[:20]))
+                    continue
             # (Stage 310) the parted experiments' points the merge may have left behind: checked by their parts on
             # the train's build, made again where they do not hold (within the record's resolution; else left out)
             remade, moved = L.points_remade(scratch, b, [tip, e["tip"]])
