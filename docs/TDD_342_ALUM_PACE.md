@@ -64,10 +64,12 @@ every limit at a tenth and checked them against the records.
 
 The user approved re-recording them (2026-12-09):
 
-- **Golden records**, `bench/verify/`: alum (and alum's points), ammine, quota.
-- **Pace**, `data/pace.json`: alum's parts. Their points moved with the record (each part a quarter of the run's
-  CPU), so the parts are not comparable one by one: [13574, 5100, 4723, 7684] steps before, [28174, 3737, 5040,
-  6438] now. At 100x's cap, part 3 rose from 2825 to 6371 steps, as the part now covers more of the run.
+- **Golden records**, `bench/verify/`: alum (and alum's points), ammine, quota. Made last on Stage 340's final records
+  (340 merged after Stage 344 landed): those three beyond resolution as before; battery, carbonate_curve,
+  crystal_violet, electroplating, iodide_electrolysis and yield moved within it (the most 0.51 of a resolution).
+- **Pace**, `data/pace.json`: alum's parts, on 340's points then this stage's: [13994, 4860, 4371, 7624] steps on
+  340, [14114, 4140, 4274, 5575] now (28103 against 30849: 9 % fewer).
+- **Shares**, `data/shares.json`: ammine's and quota's measured again on the runners (`make shares-record`).
 - **Alum's whole run** (`chem_tool pace alum`, on 340 and on this stage, the same main under both): 31195 steps
   before, 28174 now (100x's cap: 19475 → 16529). The guide's most frequent reason at 340, "dish ethanol_vapour"
   (1156 samples' worst step), is gone; the first three now are the flask's alum, the beaker's potassium sulfate and
