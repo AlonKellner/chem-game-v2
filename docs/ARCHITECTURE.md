@@ -148,6 +148,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 314) `chem_flamegen` writes each rung's cycle too: its harmonics' grids (none where it stands still) and what they hold (`captured`); the log says so for each rung.
 - (Stage 345) `chem_glassgen` writes each shape's print and marks (`VESSEL_SIZE` 592 under libc++, 608 under libstdc++).
 - (Stage 320) `chem_flamegen` solves each Bunsen rung again against a floor at each of `floors`' shares of its free box's height, after the free rungs, into `Kind::floor_shares` and `Kind::floors`; `FLAMEGEN_PREVIEW` draws a row a list, each floor a grey line.
+- (Stage 354, `docs/TDD_354_GENERATED_ONCE.md`) `cmake/cached_gen.cmake`: the flame fields' rule runs `chem_flamegen` through it, keyed by the generator's objects (`$<TARGET_OBJECTS>`), the system and the compiler; kept in `CHEM_GEN_CACHE_DIR` (`chem-gen/` in the compiler cache's directory, the newest six); `CHEM_GEN_CACHE` on, off or check (`gate.yml`: check on the run without the result cache); `cmake/cached_gen_test.cmake` (ctest `cached_gen_self_test`). Not under Emscripten (an imported host tool).
 - (Stage 336) `chem_flamegen`'s cycle rule: a rung's harmonics kept where its fluctuation's frequency is within `cycle_near` of its bore's (`flame_field.cpp`'s `solve`).
 
 ## `native/game/include/lab/`
@@ -686,6 +687,9 @@ paragraph: a line break inside one reads as a space.
   `RETRY_MOST`; results' `flaky`) and limits (`LIMITS_ON`, `limit_of`, `write_limits`, `LIMIT_MARK`), `union_history`;
   `tools/ci/gate_env.sh`'s `GATE_LIMITS`, `GATE_RETRY`; `tools/ci.py`'s `train_states` times (`stage.yml`'s states)
   and `run_failures`' `flaky`; `tools/train.py`'s `flaky_path`, `test_source`, `owner_of`, `flakes_of`, `note_flakes`.
+- (Stage 357, `docs/TDD_357_CONFLICTS_AT_QUEUE.md`) `tools/land.py`'s `merged_probe` (a merge by merge-tree and commit-tree, no worktree, the drivers' goldens marked in a scratch file), `queue_conflicts` (with main, then each queued branch merged as the train merges it), `conflicts_said`; `land` checks before it queues (`LAND_CONFLICTS`), `check` prints the queued branches' conflicts.
+- (Stage 358, `docs/TDD_358_MERGED_NOT_CONFLICTED.md`) `tools/merge_changelog.py` (the `changelog` driver: union, then `settle`; `land.settled_changelog` calls it), `tools/merge_budget.sh` (the `budget` driver: ours kept, `budget_rewrite` marked; `--clear`); `tools/train.py`'s `budgets_rewritten`, `BUDGET_WRITERS` (in `make_train`, after a merge's mark); `gates.sh`'s `goldens_unchanged` says the budgets' mark; `make budgets`.
+- (Stage 355, `docs/TDD_355_MOVED_MID_TRAIN.md`) `tools/train.py`'s `remote_heads`, `held_back`, `contains_commit`, `queued_again`; `land_train`'s `held` (a branch whose remote moved on is left out of the push, every other leased at its remote tip); `settle` keeps a branch queued again at a newer tip (`train_partly`, said by `make land`'s wait).
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".
