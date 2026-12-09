@@ -308,7 +308,7 @@ TEST_CASE("shadow: the settings' presets make the pair (\"ideal\") and end it; a
 	p.frames(5);
 	REQUIRE_MESSAGE(p.click("menu:settings", why), why);
 	p.frames(5);
-	CHECK(p.drawn("the ideal lab's knobs"));
+	CHECK(p.drawn("the ideal bench")); // (Stage 360: the knobs' scope)
 	REQUIRE_MESSAGE(p.click("settings:knobs:kinetics", why), why);
 	p.frames(2);
 	REQUIRE_MESSAGE(p.click("settings:knob:kinetics.nucleation", why), why);
