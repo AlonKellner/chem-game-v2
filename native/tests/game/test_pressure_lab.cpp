@@ -126,7 +126,11 @@ TEST_CASE("pressure: a bottle's screw cap seals it, a control like any other; he
 	const lab::ItemView b = item(*l, "bottle");
 	CHECK(b.place == "outbox"); // (Stage 61: a shattered vessel goes to storage, the outbox, not the cabinet)
 	CHECK(b.liquid_ml == 0.0);
-	CHECK(item(*l, "tray").liquid_ml > 150.0);
+	double floor_ml = 0.0; // (Stage 265: on the floor under it, a puddle)
+	for (const lab::LabView::PuddleView &p : l->view().puddles) {
+		floor_ml += p.made.liquid_ml;
+	}
+	CHECK(floor_ml > 150.0);
 	CHECK_FALSE(l->command(R"({"do": "place", "item": "bottle", "at": [10, 6]})", why));
 	CHECK(why.find("broken") != std::string::npos);
 	CHECK_FALSE(l->failed());
