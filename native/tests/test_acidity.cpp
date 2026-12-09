@@ -160,7 +160,10 @@ TEST_CASE("acidity: an acid and a base mixed neutralise in the step, the solutio
 		const auto mol = [&](SpeciesId s) { return static_cast<double>(end.amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM; };
 		const double acid_left = mol(builtin::hydrogen_ion) + mol(builtin::hydrogen_sulfate_ion);
 		const double base_left = mol(builtin::hydroxide_ion);
-		CHECK(acid_left - base_left == doctest::Approx(0.05 - base).epsilon(1e-6));
+		// (Stage 321: their difference in whole quanta; in moles, three sums' rounding is not nought at the equivalence)
+		const auto quanta_of = [&](SpeciesId s) { return end.amount[static_cast<size_t>(s.index)]; };
+		const double difference = static_cast<double>(quanta_of(builtin::hydrogen_ion) + quanta_of(builtin::hydrogen_sulfate_ion) - quanta_of(builtin::hydroxide_ion)) * MOL_PER_QUANTUM;
+		CHECK(difference == doctest::Approx(0.05 - base).epsilon(1e-6));
 		CHECK(std::min(acid_left, base_left) < (base == 0.05 ? 1e-7 : 1e-11));
 		INFO("left: acid " << acid_left << " mol, base " << base_left << " mol");
 		// the closed form: the heat of what the step made and used, at 20 C, over what the beaker holds now
