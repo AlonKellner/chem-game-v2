@@ -1,5 +1,25 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
+
+- `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.
+  - **Pitzer's model at the solution's temperature**: until now, every solution's activity coefficients were taken at
+    25 °C. Now Debye and Hückel's slope follows Archer and Wang's table, and each pair's, θ's and ψ's parameters follow
+    pitzer.dat's changes with temperature. All are fitted to two functions of T over 0–100 °C, held at a soft edge
+    past I 10.
+  - **The heat of dilution**: a solution's excess enthalpy, L + J (T − T0), is in its energy, entropy and heat
+    capacity. A solute moved alone carries its partial molar excess, so its heat shows where it is diluted.
+  - **ψ past the range** (Stage 343 folded in, the user's choice): ψ's terms are held at their fit's edge. An acid
+    salt's film stays supersaturated in potassium sulfate to the model's range.
+  - **Calibrations made again**: alum's pair, alum's growth, KHP's anchor, persulfate's apparent Ea and the cuprate's
+    rate. Cu²⁺'s heat moves near NBS's, so a boiled dilute copper sulfate drops a thousandth of its copper as the
+    hydroxide.
+  - **Sodium chloride's freezing points** are within 1.4 % of the measured to 4 mol/kg (they were up to 9 % off). With
+    no hydrohalite, the salt-ice bath reaches −26 °C (§20's ice entry).
+  - Records made again with the user's approval: 30 golden records and the demo session moved beyond resolution, and
+    42 within it. Also made again: the settled corpus, the pace floors, the times and the shares of the experiments
+    that moved. The studies' closed forms take each state's excess.
+
 ## Unreleased (2026-12-09, Stage 340; a hand's miss follows what the hand did)
 
 - `docs/TDD_340_HAND_DRAWS.md` (GAME_SPEC §13.1, Readings). A behaviour change: every amount poured, tipped or moved

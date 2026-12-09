@@ -182,19 +182,94 @@ other terms are added at the mixture's own molalities. The film's K₂SO₄ is t
 
 | Phase | What | State |
 |---|---|---|
-| P1 | A_φ(T) and ε_r(T), the temperature passed in; tests against Archer and Wang | planned |
-| P2 | the pairs' and mixing terms' temperature functions (data/solutions.json `t`), tests at the sources' conditions | planned |
-| P3 | calibrations made again (§3) | planned |
-| P4 | records (sessions, golden, pace, corpus), docs | planned |
+| P1 | A_φ(T) from Archer and Wang's table, the temperature passed in; tests against their values | done |
+| P2 | the pairs', θ's and ψ's temperature terms (`data/solutions.json` `t`), fitted to u and v; tests against pitzer.dat | done |
+| P2a | the heat of dilution: H_ex = L + J(T − T0) in the cell's energy, entropy and capacity; a parcel carries its giver's partial molar excess (§3a) | done |
+| P3 | calibrations made again (§3); ψ past the range (§3b, Stage 343 folded in) | done |
+| P4 | records: the corpus, sessions, golden records, pace, times, shares (§6); the studies' closed forms; docs | done |
+| P5 | the user's look | waiting |
 
 ## 5. Tests
 
-To come.
+- `test_solution.cpp` (Stage 341):
+  - Debye and Hückel's slope with temperature against Archer and Wang's;
+  - u and v, and a change fitted to them;
+  - each parameter's change with temperature against pitzer.dat's;
+  - the excess's slope and curve in T as each species' share of its heat;
+  - NaCl's mean activity coefficient from 0 to 100 °C against pitzer.dat's own;
+  - a brine built at 60 °C reads 60 °C, its capacity C + J;
+  - a part of a brine carries its share of the excess, both parts keeping their temperature;
+  - a brine's entropy: dS/dT = (C + J)/T, and Gibbs's equation in its amounts;
+  - a probe's affinity at an extent is the moved state's, at the temperature its energy holds;
+  - every salt's brine keeps a positive heat capacity, to the range's edge and past it.
+- `test_mixed_electrolytes.cpp`: ψ at its edge past the range; Gibbs and Duhem at ionic strengths 20 and 40; the
+  acid salt's film supersaturated in potassium sulfate at I 4, 10 and 20 (§3b).
+- Measured tests made to the new model, each at its source's conditions:
+  - `test_ice.cpp`: sodium chloride's freezing points held to 2 % to 4 mol/kg (they were held to 4, 7 and 10 %);
+  - `test_solution_kinetics.cpp`: persulfate–iodide's apparent Ea with γ's share;
+  - `test_acidity.cpp`: the neutralisation's heat with the excess;
+  - `test_displacement.cpp`, `test_complexes.cpp`, `test_alum.cpp`.
+- Lab tests made to the model's numbers:
+  - `test_calculator.cpp`: copper sulfate's solubility, 1.2318 mol/kg at 20 °C (19.7 g on the reference page);
+  - `test_tables.cpp`: a boiled flask of copper sulfate drops a thousandth of its copper as the hydroxide. Cu²⁺'s
+    heat, near NBS's, makes the hydroxide less soluble hot. The reading is held to 0.3 %, and its two ways equal.
+- `chem_tool study` (solution_heat, neutralisation, precipitation): the closed forms take each state's excess
+  (`enthalpy_at`). solution_heat is within 0.02 K again; it had been 1 K off.
 
 ## 6. Records
 
-To come.
+Approved by the user (2026-12-09, "Approve (Recommended)"): 30 experiments' golden records and the demo session
+moved beyond their instruments' resolution; 42 experiments and the pressure session moved within it and were made
+again. Every test was then made to the new numbers.
+
+Report results (before → 341, against the truth):
+
+| Experiment | Result | Truth | Before | 341 |
+|---|---|---|---|---|
+| calorimeter | heat of neutralisation, kJ/mol | −61.85 | −62.92 (+1.7 %) | −62.17 (+0.5 %) |
+| solution_heat | anhydrous CuSO₄'s heat of solution, kJ/mol | −64.59 | −68.29 (+5.7 %) | −67.55 (+4.6 %) |
+| freezing_point | the solution's freezing point, °C | −1.71 | −1.975 | −1.935 |
+| boiling_point | the boiling point's rise, K | 0.96 | 0.978 | 0.969 |
+| neutralisation | heat of neutralisation, kJ/mol | −62.0 | −61.71 (−0.5 %) | −61.04 (−1.5 %) |
+| solution_heat | the pentahydrate's heat of solution, kJ/mol | +14.56 | +13.96 (−4.1 %) | +13.89 (−4.6 %) |
+| iodine_clock | activation energy, kJ/mol | 50.6 | 50.64 | 50.10 |
+| ammine | the salt collected | | 1.878 g (76.3 %) | 1.855 g (75.4 %) |
+
+ksp, molar_volume, quota and separate move by less than 0.4 %.
+
+The readings that moved the most, and why:
+
+- **The salt-ice baths** (freezing_point, freezing_ideal, up to 1480 resolutions of the bath's ice): the bath reaches
+  −26.3 °C, not −23.0. With water's activity right at its temperature, the model's known gap (no hydrohalite, so the
+  anhydrous salt's own eutectic) shows whole. Sodium chloride's freezing points come to +0.7 % at 1 mol/kg, +1.0 % at
+  2 and +1.4 % at 4 (they were +3.1, +5.7 and +8.7 %). §20's ice entry says so.
+- **ksp** (61 resolutions of pH): pH drops 0.6 just past the end point, where 0.26 g in the burette swings it.
+- **Sulfuric acid at 20 °C** (rate, dilution, calorimeter, precipitate, redox_titration, 9 to 16 resolutions of a
+  speciation's grams): the split between HSO₄⁻ and SO₄²⁻ moves about 1 %. The activities are now taken at the room's
+  20 °C, not 25 °C.
+- **The demo session** (up to 300 resolutions of the flask's water): the flask keeps 3 g more water through stage 2,
+  as the copper oxide dissolves sooner in warm acid.
+- **quota** (82 resolutions of conductivity): boiling at 104 °C, its conductivity reads 70 % higher, at the edge of the
+  model's range, with no measurement to hold it to (§7). It reads as before once cooled.
+- **alum** (187 resolutions of the bath's water) and **ammine** (31 of the crucible's conductivity): the solubilities'
+  calibrations made again (§3) move the liquors' amounts.
+- **copper_cycle** (34 resolutions of pH) and **sulfate** (30 of conductivity): Cu²⁺'s heat near NBS's, and sulfate's
+  activities with temperature.
+- **solution_heat** has a further command: step 12 is met separately, so its record is made again rather than
+  compared.
+
+Also made again: the settled corpus (`native/tests/data/corpus/settled.jsonl`, 1543 states, played with the new
+model), the pace floors (`data/pace.json`), the person's times (`data/times.json`), and the shares
+(`data/shares.json`) of the experiments whose golden records moved past a tenth of their gap.
+
 
 ## 7. Open
 
 - **Pairs with no temperature source** (§2b).
+- **Hydrohalite** (NaCl·2H₂O, stable below 0.1 °C): with no hydrohalite, ice and salt meet at −26 °C, not −21.1 °C.
+  Water's activity is right now, so the gap shows whole in the salt-ice baths. Modelling it means a further solid and
+  its data.
+- **quota's boiling conductivity**: 70 % higher at 104 °C than before. This is at the range's edge and has no
+  measurement to check it against.
+- **Pitzer's parameters below 0 °C** are their 0–100 °C fit extended. Freezing points to 4 mol/kg agree within 1.4 %,
+  but nothing colder has been checked.
