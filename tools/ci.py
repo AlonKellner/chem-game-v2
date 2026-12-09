@@ -556,8 +556,9 @@ def self_test_348():
     assert run_cost(run, [])["wall_min"] == 0.0 and job_kind_of("main / asan-shard (2)") == "shard"
     # the run read once and kept while finished; its jobs' pages
     with tempfile.TemporaryDirectory() as d:
-        saved = os.environ.get("XDG_CACHE_HOME"), globals()["usage_dir"]
+        saved = globals()["repo"], globals()["usage_dir"]
         globals()["usage_dir"] = lambda: d
+        globals()["repo"] = lambda: "o/r"  # (no gh asked: a runner has none logged in)
         try:
             api = {"/runs/1/jobs": {"jobs": jobs}, "/runs/1": dict(run, status="completed")}
             asked = []
@@ -568,7 +569,7 @@ def self_test_348():
             assert run_cost_of(1, lookup)["waited_min"] == 12 and run_cost_of(1, lookup)["wall_min"] == 40
             assert len(asked) == 2, asked
         finally:
-            globals()["usage_dir"] = saved[1]
+            globals()["repo"], globals()["usage_dir"] = saved
 
 
 def self_test_337():
