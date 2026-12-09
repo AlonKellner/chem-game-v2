@@ -29,7 +29,7 @@ digest, record and session as it was.
 | Phase | What | State |
 |---|---|---|
 | 366.1 | `train.present`, `probe` runs what its build has; self-test | built |
-| 366.2 | The user's sign-off ("Proceed to those next stages", 2026-12-09) | |
+| 366.2 | The user's sign-off ("Approved": 365-368 signed off together, 2026-12-09) | done |
 
 ## 4. Tests
 
