@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 379; an entry never measured is not 0 s)
+
+- `docs/TDD_379_UNMEASURED_IS_NOT_ZERO.md` (tools only; no behaviour change).
+  - **No runs is unmeasured**: ctest writes `name 0 0` for an entry it has never seen pass. `tools/gate_cache.py`
+    read that as 0 s, which put 16 entries in main's ASan short tier on the least limit, 300 s; they timed out, and
+    their lines stayed at 0 0. Cost files now leave such a line out, on reading and on merging.
+  - **The self-test in any tree**: `gate_cache_fingerprint` pins the limits' bounds (300 to 900 s), which the
+    sanitizers' `GATE_LIMIT_MAX_S=7200` no longer moves.
+
 ## 0.374.2 (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
 
 - `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.
