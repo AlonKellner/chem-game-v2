@@ -480,6 +480,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
+	if (item.kind == Kind::Burner) {
+		v.vessel_w = m.vessel_w(item); // (Stage 319)
+	}
 	v.capacity_ml = item.capacity * 1e6;
 	v.wall_mm = item.wall_mm;
 	v.floor_mm = item.floor_mm;
@@ -691,6 +694,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			// (Stage 313) what it burns, a share of what its wick gives: its flame's size
 			const double kg_mol = static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-9;
 			v.burning = m.released_w(item.cell) / (flame::wick_kg_s(flame::spirit()) / kg_mol * m.spirit_heat_j_mol());
+			v.released_w = m.released_w(item.cell); // (Stage 319)
+			v.plume_w = m.edge_w(item.spirit.plume, item.cell);
 		}
 		std::map<int32_t, int64_t> held;
 		double kelvin = 0.0;

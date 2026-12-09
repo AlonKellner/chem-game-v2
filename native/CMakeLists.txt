@@ -159,7 +159,7 @@ if(EMSCRIPTEN)
     add_executable(chem_datagen IMPORTED)
     set_target_properties(chem_datagen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_datagen")
 else()
-    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp)
+    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp core/src/math.cpp) # (Stage 341: species.cpp fits with chem::log)
     target_include_directories(chem_datagen PRIVATE core/include datagen)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
@@ -208,6 +208,15 @@ configure_file(game/thermal_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/thermal
 file(READ "${CHEM_DATA_DIR}/flame.json" CHEM_FLAME_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/flame.json")
 configure_file(game/flame_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" @ONLY)
+# Heat shimmer's constants (data/shimmer.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way (apart
+# from data/flame.json, so they are not chem_flamegen's: a change to them solves no flame again).
+file(READ "${CHEM_DATA_DIR}/shimmer.json" CHEM_SHIMMER_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/shimmer.json")
+configure_file(game/shimmer_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/shimmer_data.hpp" @ONLY)
+# A buoyant plume's laws (data/plume.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/plume.json" CHEM_PLUME_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/plume.json")
+configure_file(game/plume_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/plume_data.hpp" @ONLY)
 # Discharge lamps' lines (data/lamps.json, GAME_SPEC §12.5, Stage 85), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/lamps.json" CHEM_LAMPS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/lamps.json")
