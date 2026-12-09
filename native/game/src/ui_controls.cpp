@@ -768,7 +768,9 @@ auto Ui::Impl::bar_target(float y) const -> double {
 	if (!(capacity > 0.0)) {
 		return 0.0;
 	}
-	double ml = std::clamp(static_cast<double>(bar_y - y) / BAR_PX * capacity, 0.0, capacity);
+	// (the user, 2026-12-09: "limited to ... 0ml and current ml in vessel")
+	const double most = std::min(capacity, std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0));
+	double ml = std::clamp(static_cast<double>(bar_y - y) / BAR_PX * capacity, 0.0, most);
 	// to the nearest of its own marks within SNAP_PX (and its foot, nothing left in it), each at its true volume
 	float nearest = std::fabs(y - bar_y) <= SNAP_PX ? std::fabs(y - bar_y) : SNAP_PX + 1.0f;
 	ml = nearest <= SNAP_PX ? 0.0 : ml;
@@ -777,7 +779,7 @@ auto Ui::Impl::bar_target(float y) const -> double {
 		for (const glass::Vessel::Mark &m : g->marks) {
 			const double at = m.ml / bar_scale();
 			const float off = std::fabs(y - bar_y_of(at));
-			if (off <= SNAP_PX && off < nearest) {
+			if (off <= SNAP_PX && off < nearest && at <= most) {
 				nearest = off;
 				ml = at;
 			}
@@ -796,13 +798,15 @@ auto Ui::Impl::bar_follow(float y) -> void {
 
 auto Ui::Impl::bar_step(int way) -> void {
 	const glass::Vessel *g = drag >= 0 ? glass_of(view.items[static_cast<size_t>(drag)]) : nullptr;
-	const double capacity = bar_capacity();
-	// its foot (nothing left), its marks at their true volumes, and its brim, from the bottom up
+	// its foot (nothing left), its marks at their true volumes, and what it holds now, from the bottom up
+	const double most = std::min(bar_capacity(), std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0));
 	std::vector<double> stops{ 0.0 };
 	for (size_t k = 0; g != nullptr && g->zero <= 0.0 && !g->syringe && k < g->marks.size(); ++k) {
-		stops.push_back(g->marks[k].ml / bar_scale());
+		if (g->marks[k].ml / bar_scale() < most) {
+			stops.push_back(g->marks[k].ml / bar_scale());
+		}
 	}
-	stops.push_back(capacity);
+	stops.push_back(most);
 	double next = bar_ml;
 	if (way > 0) {
 		for (const double s : stops) {
@@ -834,8 +838,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		pour_ml = liquid ? v->liquid_ml : 0.0;
 		pour_to = 0.0;
 		bar_on = liquid && bar_capacity() > 0.0;
-		bar_x = px;
-		bar_y = py;
+		bar_x = sx(px); // (on the screen: the bar is drawn there, unzoomed, and followed by the pointer's height there)
+		bar_y = sy(py);
 		bar_ml = 0.0;
 		bar_still_s = 0.0;
 		aim_tilt = -1.0;

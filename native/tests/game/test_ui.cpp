@@ -1441,9 +1441,15 @@ TEST_CASE("ui: a hand's pour takes five seconds of the lab's clock from the pres
 struct BarPour {
 	Player p;
 	float fx = 0, fy = 0;
-	BarPour() {
+	explicit BarPour(float zoom = 0.0f) {
 		p.drag("item:flask", "square:25,23");
 		p.drag("item:acid", "square:18,23");
+		if (zoom > 0.0f) { // (the room seen closer, at the flask)
+			float zx = 0, zy = 0;
+			p.at("item:flask", zx, zy);
+			p.ui->zoom(zx, zy, zoom);
+			p.ui->frame(1.0 / 60.0);
+		}
 		float ax = 0, ay = 0;
 		p.at("item:acid", ax, ay);
 		p.at("item:flask", fx, fy);
@@ -1500,6 +1506,76 @@ TEST_CASE("ui: pressed to pour by hand, a bar in mL stands with its foot at the 
 	CHECK(b.target_y() == doctest::Approx(b.fy).epsilon(1e-4));
 	b.frames(5, b.fx, b.fy, false);
 	CHECK_FALSE(b.p.ui->locate("pourbar", x, y));
+}
+
+TEST_CASE("ui: the pour bar's target follows the pointer's height on the screen, the room seen closer as at 1x; it goes no higher than what the bottle holds, by the pointer or by its arrows (Stage 345)") {
+	// (the user, 2026-12-09: "The cursor height is not in sync with the bar target line"; "limited to ... 0ml and
+	// current ml in vessel")
+	for (const float zoom : { 0.0f, 2.0f }) {
+		CAPTURE(zoom);
+		BarPour b(zoom);
+		float bx = 0, by = 0;
+		REQUIRE(b.p.ui->locate("pourbar", bx, by));
+		CHECK(by + 150.0f == doctest::Approx(b.fy)); // (its foot at the press, on the screen)
+		const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
+		REQUIRE(g != nullptr);
+		const double held = b.p.item("acid").liquid_ml;
+		const float top_of_liquid = b.fy - static_cast<float>(held / g->capacity() * 300.0);
+		MESSAGE("the bottle holds " << held << " mL: " << b.fy - top_of_liquid << " px up its bar");
+		// under what it holds, the target where the pointer is (or on a mark within its few pixels)
+		for (const float up : { 20.0f, 47.0f, 83.0f }) {
+			CAPTURE(up);
+			REQUIRE(b.fy - up > top_of_liquid);
+			b.frames(2, b.fx, b.fy - up);
+			CHECK(std::fabs(b.target_y() - (b.fy - up)) <= 6.0f);
+		}
+		// over it: what it holds, no more
+		for (const float up : { 299.0f, 260.0f }) {
+			CAPTURE(up);
+			b.frames(2, b.fx, b.fy - up);
+			CHECK(b.target_y() == doctest::Approx(top_of_liquid).epsilon(1e-4));
+		}
+		b.p.ui->key(lab::Ui::KeyUp);
+		CHECK(b.target_y() == doctest::Approx(top_of_liquid).epsilon(1e-4));
+		b.frames(1, b.fx, b.fy, false);
+	}
+}
+
+TEST_CASE("ui: the pour bar's numbers are the bottle's own, on its panel, in its enamel (Stage 345)") {
+	// (the user, 2026-12-09: "The bar doesn't have the values which are visible on the vessel itself": white enamel
+	// on the room's wall, unread)
+	BarPour b;
+	float cx = 0, cy = 0;
+	REQUIRE(b.p.ui->locate("pourbar:panel", cx, cy));
+	const lab::DrawList &d = b.p.ui->draw();
+	// the panel: a rect filled around (cx, cy); every number of the bottle's marks drawn on it
+	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
+	REQUIRE(g != nullptr);
+	const lab::DrawCommand *panel = nullptr;
+	for (const lab::DrawCommand &c : d.commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.x + 0.5f * c.w - cx) < 1.0f && std::fabs(c.y + 0.5f * c.h - cy) < 1.0f && c.h > 300.0f) {
+			panel = &c;
+		}
+	}
+	REQUIRE(panel != nullptr);
+	int numbers = 0;
+	for (const lab::glass::Vessel::Mark &m : g->marks) {
+		if (m.label < 0.0) {
+			continue;
+		}
+		char label[32];
+		std::snprintf(label, sizeof label, "%g", m.label);
+		bool seen = false;
+		for (const lab::DrawCommand &c : d.commands) {
+			if (c.type == lab::DrawCommand::Text && std::string(d.text.c_str() + c.first) == label && c.x > panel->x && c.x < panel->x + panel->w && c.y > panel->y && c.y < panel->y + panel->h && &c > panel) {
+				seen = true;
+			}
+		}
+		CAPTURE(label);
+		CHECK(seen);
+		numbers += seen ? 1 : 0;
+	}
+	CHECK(numbers >= 5);
 }
 
 TEST_CASE("ui: a pour by hand held still waits the bar's second at the lip, nothing running, then pours all of it; moved to a mark and held there it leaves what the mark reads, the stream stopped (Stage 345)") {

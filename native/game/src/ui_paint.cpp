@@ -460,6 +460,10 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		return;
 	}
 	const float left = bar_x + BAR_GAP, top = bar_y - BAR_PX;
+	// (the user, 2026-12-09: its values as on the vessel) one panel under the column, its numbers and the target's: the
+	// vessel's enamel is white, unread on the room's wall
+	rect_fill(Rect{ left - 8, top - 10, 8 + BAR_W + BAR_LABELS + BAR_TEXT, BAR_PX + 20 }, PANEL_FILL);
+	outline(Rect{ left - 8, top - 10, 8 + BAR_W + BAR_LABELS + BAR_TEXT, BAR_PX + 20 }, GRID, 1);
 	rect_fill(Rect{ left, top, BAR_W, BAR_PX }, rgba(28, 34, 42, 235));
 	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it
 	std::vector<double> layers;
@@ -491,7 +495,8 @@ auto Ui::Impl::paint_pour_bar() -> void {
 			}
 			rect_fill(Rect{ left, y - 0.5f, long_px, 1.0f }, ink);
 			if (m.label >= 0.0) {
-				text(left + BAR_W + 5, y + 4, text_of("%g", m.label), ink, 12);
+				rect_fill(Rect{ left + BAR_W, y - 0.5f, 4, 1.0f }, ink); // (its number's tick, out to it)
+				text(left + BAR_W + 6, y + 4, text_of("%g", m.label), ink, 12);
 			}
 		}
 	}
@@ -499,11 +504,11 @@ auto Ui::Impl::paint_pour_bar() -> void {
 	// the target: a line across it, and from the pointer to it; waiting its second, or pouring to it
 	const float ty = bar_y_of(bar_ml);
 	const bool held_back = hand != Hand::Pours;
-	const uint32_t mark = held_back ? BUTTON_ON : INK;
+	const uint32_t mark = held_back ? GOOD : INK;
 	rect_fill(Rect{ left - 4, ty - 1, BAR_W + 8, 2 }, mark);
-	line(px, py, left - 4, ty, mark, 1);
+	line(sx(px), sy(py), left - 4, ty, mark, 1);
 	const double printed = bar_ml * bar_scale(); // (what its marks read it as)
-	text(left + BAR_W + 5, ty - 6, bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", printed), mark, 13);
+	text(left + BAR_W + BAR_LABELS, ty + 5, bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", printed), mark, 13);
 }
 
 auto Ui::Impl::paint_room_overlays() -> void {
@@ -625,7 +630,7 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 		return true;
 	};
 	std::string_view rest;
-	if (what == "pourbar" || what == "pourbar:target" || after("pourbar:mark@", rest)) {
+	if (what == "pourbar" || what == "pourbar:target" || what == "pourbar:panel" || after("pourbar:mark@", rest)) {
 		// (Stage 345) a hand's pour bar: the bar; its target's line; a mark, by the volume printed on it
 		if (!pouring || !bar_on || drag < 0 || !(bar_capacity() > 0.0)) {
 			return false;
@@ -633,6 +638,9 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 		const float left = bar_x + BAR_GAP;
 		if (what == "pourbar") {
 			return found(Rect{ left, bar_y - BAR_PX, BAR_W, BAR_PX });
+		}
+		if (what == "pourbar:panel") { // (its column, its numbers and its target's, on one panel)
+			return found(Rect{ left - 8, bar_y - BAR_PX - 10, 8 + BAR_W + BAR_LABELS + BAR_TEXT, BAR_PX + 20 });
 		}
 		if (what == "pourbar:target") {
 			return found(Rect{ left, bar_y_of(bar_ml) - 1, BAR_W, 2 });

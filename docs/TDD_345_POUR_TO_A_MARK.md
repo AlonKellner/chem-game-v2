@@ -101,7 +101,20 @@ bar's second). That test's fragility was there before this stage (see Open).
   - A burette or a syringe gets no lock onto its marks, which are too dense; it does lock onto the foot.
 - The fill comes from the composed scene (`bar_capture`, `ui_flat.cpp`): each liquid band's colour (`through_code` of
   its `LIQUID_ROW`) bottom-up, against `ItemView::layers`. Where the counts differ, the body's one colour is used.
-- Locator names, for tests: `pourbar`, `pourbar:target`, `pourbar:mark@N` (N the printed value).
+- Locator names, for tests: `pourbar`, `pourbar:target`, `pourbar:panel`, `pourbar:mark@N` (N the printed value).
+
+**The user's first look (2026-12-09)**, three notes, each fixed and tested:
+
+- "The bar doesn't have the values which are visible on the vessel itself." They were drawn: each numbered mark's
+  value beside the bar, in the vessel's enamel. But beside the bar is the room's wall (`0xdedede`) and the enamel is
+  white, so they could not be read; nor could the target's "N mL left". Now the column, its numbers (each with a tick
+  out to it) and the target's text stand on one panel (`PANEL_FILL`, `BAR_LABELS` 40 and `BAR_TEXT` 84 px wide).
+- "The cursor height is not in sync with the bar target line." The bar is painted on the screen, unzoomed, but its
+  foot and the pointer's height were the room's layout's: with the room seen closer (the user's view was at 2.2x)
+  the target moved by 1/2.2 of the pointer's move, from a foot not under the press. Now the bar's foot is the press
+  on the screen (`sx`, `sy`) and it follows the pointer's height on the screen (`pointer_screen_y`), only as it moves.
+- "The bar target line should be limited to ... 0ml and current ml in vessel." The target is clamped to what the
+  vessel holds now, a mark above it not locked onto, and Up stops there; it was clamped to the brim.
 
 **Tests** (`test_ui.cpp`, Stage 345):
 
@@ -112,6 +125,8 @@ bar's second). That test's fragility was there before this stage (see Open).
 | Moved mid-pour | stopped at the lip within 0.6 s; nothing runs in the rest of its second; then on to the new mark; a target above what is left runs nothing |
 | Snapping | within 6 px the mark, 10 px off the pointer; a move that keeps the target keeps its second |
 | Fill and keys | layers' heights; Up and Down by marks |
+| The pointer on the screen (the user's look) | at 1x and 2x: the target within the 6 px lock of the pointer under what it holds; over it, at what it holds; Up stops there |
+| Its numbers on its panel (the user's look) | every number of the bottle's marks drawn on the bar's panel, after it |
 | A person's pace, layered | 165.8 mL; a second into a pour to 50, corrected to the 100 mark: 99.96; none of the blue under it poured; every invariant |
 | The 5-second plan, the layered stream, the over-brim tests | shifted by the bar's second, otherwise as they were |
 

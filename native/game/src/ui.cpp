@@ -413,6 +413,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			return;
 		}
 		// over the room, a point of the view: where it is in the room's layout (Stage 42; at 1x, itself)
+		const float screen_y = y; // (Stage 345: the pour bar is the screen's, unzoomed)
 		if (m.zoomed() && m.room_at(x, y)) {
 			x = layout_x(m.vw, Impl::VIEW_ROOM, x);
 			y = layout_y(m.vw, Impl::VIEW_ROOM, y);
@@ -426,12 +427,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		if (m.drag >= 0 && !m.carrying && down && (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4)) {
 			m.moved = true; // a drag, not a click: a hand shakes a little
 		}
-		const float was_y = m.py;
 		m.px = x;
 		m.py = y;
 		m.down = down;
-		if (m.pouring && m.bar_on && down && y != was_y) {
-			m.bar_follow(y); // (Stage 345) a hand's pour: the bar's target at the pointer's height, as it moves
+		const float was_y = m.pointer_screen_y;
+		m.pointer_screen_y = screen_y;
+		if (m.pouring && m.bar_on && down && screen_y != was_y) {
+			m.bar_follow(screen_y); // (Stage 345) a hand's pour: the bar's target at the pointer's height on the screen, as it moves
 		}
 		if (pressed) {
 			m.press(x, y);
