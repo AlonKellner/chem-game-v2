@@ -881,6 +881,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
+    add_test(NAME dev_kpi_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/dev_kpi.py --self-test)
     # (Stage 332) tools/shares.py: each reason's share merged from the runners' files, by id
     add_test(NAME shares_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/shares.py --self-test)
     # (Stage 194) tools/converge_survey.py: a remote survey's groups, its shards' rows merged, two surveys compared
