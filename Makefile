@@ -40,7 +40,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve census pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -116,6 +116,7 @@ compile-cost: native
 # its tutorial played by verify's pupil at a person's pace for CENSUS_S (120) of the screen, governed, in a window, an
 # experiment a run through the GPU's queue (tools/census.py; ONLY=a,b; READ=1: the tables from the kept logs)
 #   make census [ONLY=capillary,lechatelier] [CENSUS_S=120] [READ=1]
+.PHONY: census
 census: native
 	@python3 -I tools/census.py --godot $(GODOT) $(if $(ONLY),--only $(ONLY),) $(if $(CENSUS_S),--seconds $(CENSUS_S),) $(if $(filter 1,$(READ)),--read,)
 pass-times: native
