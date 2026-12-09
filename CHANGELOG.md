@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 320; a flame spreads under a floor)
+## 0.337.2 (2026-12-08, Stage 320; a flame spreads under a floor)
 
 - `docs/TDD_320_FLAME_FLOOR.md` (GAME_SPEC §12.5 Under a floor, §20; the roadmap's T-LIQ-11, R-LIQ-12, R-LIQ-8). A
   Bunsen's flame that meets what stands over it spreads along its bottom. The lab is as it was: every digest, record
@@ -18,6 +18,7 @@
     away, by up to 3.7 % of a free flame's soot and 12 % under a floor.
   - **Zoomed, every bar is where the view puts it.** A tripod's legs, a retort stand's rod and clamp, and a probe's
     ring, handle and cable had stayed at their 1x places since Stage 290.
+
 ## 0.337.1 (2026-12-08, Stage 332; each reason's share)
 
 - `docs/TDD_332_SHARES.md` (GAME_SPEC §13.7 Each reason's share, §13.20, §18 D34; the roadmap's T-KNOB-4, R-KNOB-5).
