@@ -44,12 +44,17 @@ enum class Knob : uint8_t {
 	ActivityElectrolyte = 23, // S1: gamma 1, the solvent Raoult's
 	ActivityLiquids = 24, // S2: liquids mix ideally, every pair miscible
 	ActivityBorn = 25, // S3: salts in other solvents as in water
+	// (Stage 370) the model's volumes: ideal volumes
+	VolumeExpansion = 26, // V1: every liquid at its 25 C volume
+	VolumeCompressibility = 27, // V2: no liquid gives under pressure
+	SurfaceCapillarity = 28, // V3: no pull at a liquid's end along glass
 };
-inline constexpr size_t KNOBS = 26;
+inline constexpr size_t KNOBS = 29;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
-	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born" };
+	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "volume.compressibility",
+	"surface.capillarity" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue
@@ -60,7 +65,7 @@ const std::vector<Def> &catalogue();
 // a knob's entry, or null
 const Def *find(std::string_view id);
 // (Stage 270) the panels' groups, by a knob's code's letter: heat (H), kinetics (K), mixing (M), mechanics (W), (Stage
-// 362) the model (S); a panel shows one at a time (ctest lab_tests.knobs.*: every knob in one)
+// 362) the model (S; Stage 370: V); a panel shows one at a time (ctest lab_tests.knobs.*: every knob in one)
 inline constexpr size_t KNOB_GROUPS = 5;
 inline constexpr const char *GROUP_IDS[KNOB_GROUPS] = { "heat", "kinetics", "mixing", "mechanics", "model" };
 // (Stage 362, GAME_SPEC §13.19 "Model knobs") whether a knob is the model's: what a state means, the whole bench's

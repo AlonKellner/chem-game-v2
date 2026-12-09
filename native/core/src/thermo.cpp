@@ -1983,6 +1983,9 @@ double cell_liquid_tension(const SpeciesTable &table, const CellState &cell, dou
 }
 
 double liquid_wetting(const SpeciesTable &table, int32_t liquid, double temperature) {
+	if (!table.solution().capillarity) {
+		return 0.0; // (Stage 370, V3) no pull at its end
+	}
 	const LiquidDef *l = liquid_def(table, liquid);
 	return liquid_tension(table, liquid, temperature) * (l != nullptr ? l->contact_cos : 1.0);
 }

@@ -7,19 +7,33 @@ namespace lab {
 
 using knobs::Knob;
 
-auto Lab::Impl::model_parts() const -> chem::IdealParts {
-	const auto off = [&](Knob k) { return knobs.count(knobs::id_of(k)) != 0; };
-	return chem::IdealParts{ .electrolyte = off(Knob::ActivityElectrolyte), .liquids = off(Knob::ActivityLiquids), .born = off(Knob::ActivityBorn) };
+namespace {
+// (Stage 370) the least a model's switch moves a temperature to be told of, K (what a switch of S1-S3 moves: nothing)
+constexpr double MOVED_K = 1e-6;
+} // namespace
+
+auto Lab::Impl::ideal_parts(const std::function<bool(const char *)> &off) -> chem::IdealParts {
+	const auto is = [&](Knob k) { return off(knobs::id_of(k)); };
+	return chem::IdealParts{ .electrolyte = is(Knob::ActivityElectrolyte),
+		.liquids = is(Knob::ActivityLiquids),
+		.born = is(Knob::ActivityBorn),
+		.expansion = is(Knob::VolumeExpansion),
+		.compressibility = is(Knob::VolumeCompressibility),
+		.capillarity = is(Knob::SurfaceCapillarity) };
 }
 
-auto Lab::Impl::retable(chem::IdealParts ideal) -> void {
+auto Lab::Impl::model_parts() const -> chem::IdealParts {
+	return ideal_parts([&](const char *id) { return knobs.count(id) != 0; });
+}
+
+auto Lab::Impl::retable(chem::IdealParts ideal, bool warn) -> void {
 	const SpeciesTable *table = opened_table;
 	const std::vector<Reaction> *reactions = &opened_reactions;
 	if (ideal.any() && opened_table != nullptr) {
 		if (!models) {
 			models = std::make_shared<Models>();
 		}
-		const int bits = (ideal.electrolyte ? 1 : 0) | (ideal.liquids ? 2 : 0) | (ideal.born ? 4 : 0);
+		const int bits = ideal.bits();
 		const std::lock_guard<std::mutex> held(models->lock);
 		std::unique_ptr<Models::Made> &kept = models->made[bits];
 		if (!kept) {
@@ -41,9 +55,38 @@ auto Lab::Impl::retable(chem::IdealParts ideal) -> void {
 	}
 	own_table = table;
 	own_reactions = *reactions;
-	if (sim) {
-		const bool taken = sim->retable(*own_table, own_reactions);
-		CHEM_ASSERT(taken, "the simulation taken to its model's table");
+	if (!sim) {
+		return;
+	}
+	// (Stage 370) each cell's temperature before, to tell of those the switch moves
+	std::vector<double> before;
+	if (warn) {
+		before.assign(static_cast<size_t>(world().cell_count()), 0.0);
+		for (int c = 0; c < world().cell_count(); ++c) {
+			world().temperature(CellId{ c }, before[static_cast<size_t>(c)]);
+		}
+	}
+	const bool taken = sim->retable(*own_table, own_reactions);
+	CHEM_ASSERT(taken, "the simulation taken to its model's table");
+	if (!warn) {
+		return;
+	}
+	for (const Item &x : items) {
+		double was = 0.0, now = 0.0, most = 0.0;
+		for (const CellId c : own_cells(x)) {
+			double k = 0.0;
+			const double old = before[static_cast<size_t>(c.index)];
+			if (old > 0.0 && world().temperature(c, k) && std::fabs(k - old) > most) {
+				most = std::fabs(k - old);
+				was = old;
+				now = k;
+			}
+		}
+		if (most > MOVED_K) {
+			note(Notice::Warning, x.id,
+				x.id + text_of(": the model's change moved its temperature from %.2f C by %+.3g K.", was - 273.15, now - was) +
+					" Its energy is held, and a sealed vessel's volumes are part of it, so the new model reads it as another temperature. Switch the knob back to undo it");
+		}
 	}
 }
 
@@ -538,7 +581,7 @@ bool Lab::Impl::cmd_knob(const json &c, std::string &why) {
 		knobs[id] = false;
 	}
 	if (knobs::is_model(id)) {
-		retable(); // (Stage 362) the world read by its model's tables from the next step
+		retable(true); // (Stage 362) the world read by its model's tables from the next step; (Stage 370) what it moves warned of
 	}
 	++knob_revision;
 	knobbed = true;
