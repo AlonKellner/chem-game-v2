@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 371; priorities in the land queue)
+## 0.371.0 (2026-12-09, Stage 371; priorities in the land queue)
 
 - `docs/TDD_371_PRIORITIES.md`. Tooling alone: every digest, record and session as it was.
   - **A stage can go first.** `make land PRIORITY=n` queues a branch at a priority (`make land-priority B=stage-N
