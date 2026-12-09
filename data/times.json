@@ -103,7 +103,7 @@
 			"minutes": 5
 		},
 		"crystal_violet": {
-			"screen_s": 680.4,
+			"screen_s": 681.7,
 			"reading_s": 141.0,
 			"minutes": 14
 		},
@@ -188,7 +188,7 @@
 			"minutes": 3
 		},
 		"iodine_clock": {
-			"screen_s": 740.0,
+			"screen_s": 761.3,
 			"reading_s": 252.0,
 			"minutes": 17
 		},

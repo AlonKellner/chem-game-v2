@@ -1,9 +1,9 @@
 {"digest":"bb78988971c325368c6b99f28435b6d542bf01d5dbc69bb4bff836973bc0f191","do":"step 1: A burner under the flask","i":0,"step":0}
 {"digest":"14f0246eabb41a07bc2d9b5fee1b54ca35c48700652059e853b0aa23ef5c8a63","do":"step 2: Full flame, and hurry","i":1,"step":0}
-{"digest":"2eb8fa205876ba029b94586a7499a4fe4d8cbe6ac1203da1d939818a0034de8f","do":"step 3: Boil the air out","i":2,"step":294}
-{"digest":"e69ff5b64ba49b655252e4bdcf3316ed58f0c70b42302e09ce9f95f212a69dc2","do":"step 4: Off","i":3,"step":294}
-{"digest":"dede569b3c703ce71ab0cc37413045c0dbfb767557fd183ef1e8f74f7473fe32","do":"step 5: Stoppered","i":4,"step":294}
-{"digest":"dede569b3c703ce71ab0cc37413045c0dbfb767557fd183ef1e8f74f7473fe32","do":"step 6: Log its temperature","i":5,"step":294}
-{"digest":"dede569b3c703ce71ab0cc37413045c0dbfb767557fd183ef1e8f74f7473fe32","do":"step 7: Log its pressure","i":6,"step":294}
-{"digest":"79108d893fbdca5eb481c3afb207868a7f958b37a3f187d82f208d608145e780","do":"step 8: Let it cool","i":7,"step":3503}
-{"digest":"79108d893fbdca5eb481c3afb207868a7f958b37a3f187d82f208d608145e780","do":"the report","i":8,"step":3503}
+{"digest":"71783ae2fa3e5393f4b3f6feff5b2c6498f68beb5d0ccc5ab286d3643f4122a4","do":"step 3: Boil the air out","i":2,"step":294}
+{"digest":"1d22f1f61eaa45e537d188dc54a0f3ca2b43db97fd169acc02b4fddfb191e8df","do":"step 4: Off","i":3,"step":294}
+{"digest":"3bfd404278208fda132a5a66a57690ec95911a4183056dd209efb1b26cfd7a04","do":"step 5: Stoppered","i":4,"step":294}
+{"digest":"3bfd404278208fda132a5a66a57690ec95911a4183056dd209efb1b26cfd7a04","do":"step 6: Log its temperature","i":5,"step":294}
+{"digest":"3bfd404278208fda132a5a66a57690ec95911a4183056dd209efb1b26cfd7a04","do":"step 7: Log its pressure","i":6,"step":294}
+{"digest":"081b86fbd5e87a806e487ff3a7db58ea35e090ef46a41f0d2e235bbcb9defa37","do":"step 8: Let it cool","i":7,"step":3503}
+{"digest":"081b86fbd5e87a806e487ff3a7db58ea35e090ef46a41f0d2e235bbcb9defa37","do":"the report","i":8,"step":3503}
