@@ -91,6 +91,26 @@ window's, beside the GPU's work and the host's own.)
 Composing is a third to a seventh of what it was. In ksp, the census's worst, the scene now takes 1.9 ms of the
 8.33, where it took all of it.
 
+**On the GPU, as a player has it**: the eight experiments' census again (`make census ONLY=...`, Apple M3 Pro,
+1920×1080, 2026-12-09, the branch at 54e7f038; each played as in Stage 311, the same frames), against Stage 311's:
+
+| Experiment | Mean ms | Over 8.33 | CPU's part alone over | Composed, mean ms | Its person's waiting frames, mean ms |
+|---|---|---|---|---|---|
+| ksp | 15.6 → 8.9 | 84 → 48 % | 74 → 0 % | 11.0 → 2.2 | 18.3 → 9.3 |
+| redox_titration | 13.7 → 6.3 | 66 → 27 % | 41 → 0 % | 8.8 → 1.5 | 13.9 → 7.9 |
+| lechatelier | 9.7 → 6.7 | 59 → 34 % | 43 → 0 % | 6.0 → 0.9 | 14.6 → 10.3 |
+| activity_series | 12.4 → 9.1 | 75 → 63 % | 32 → 0 % | 6.5 → 2.3 | 14.5 → 10.5 |
+| dumas | 12.6 → 12.2 | 83 → 74 % | 30 → 0 % | 5.7 → 1.5 | 14.4 → 14.5 |
+| vinegar | 10.2 → 8.0 | 54 → 42 % | 12 → 0 % | 5.2 → 1.6 | 10.9 → 8.5 |
+| titration | 9.7 → 7.8 | 63 → 41 % | 10 → 0 % | 4.5 → 1.5 | 10.1 → 8.5 |
+| titration_curve | 9.1 → 6.6 | 43 → 28 % | 10 → 0 % | 4.3 → 1.2 | 9.8 → 8.0 |
+| all eight (100,730 frames) | 11.9 → 8.4 | 67 → 46 % | 33 → 0 % | 6.7 → 1.6 | |
+
+In none of the eight is the CPU's part alone over the budget in any frame now. Of TDD 311 §4 (a)'s question (the CPU's
+and the GPU's parts in series or overlapped), the answer is between: the frames over fell by a third (67 → 46 %),
+more than the 14 % the overlapped reading gave and less than the 56 % in series. What is over now is the GPU's: dumas'
+waiting frames are as long as before (14.5 ms) with composing 1.5, the cause (b) of TDD 311 §4, the next stage's.
+
 ## 4. Invariants and tests
 
 No invariant changes. New tests:
@@ -136,6 +156,6 @@ unchanged (`make gate`); every experiment holds its golden record (`make verify-
 | 312.1 | `chem_tool study compose`, `make compose-study`: composing's ms and work by a play's mark | built |
 | 312.2 | Where composing's time goes (ksp sampled) | done (§1) |
 | 312.3 | Kept answers, replayed searches, kept hashes, the colour reader at rest, the images once | built (§2) |
-| 312.4 | The scene the same to the bit (tests); records unchanged | FILL |
-| 312.5 | The gain: composing's work and ms, eight experiments; their census on the GPU against 311's | FILL |
+| 312.4 | The scene the same to the bit (tests); records unchanged | done (§4, §5) |
+| 312.5 | The gain: composing's work and ms, eight experiments; their census on the GPU against 311's | done (§3) |
 | 312.6 | The user's look | awaiting |
