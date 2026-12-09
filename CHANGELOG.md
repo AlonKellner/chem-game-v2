@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
+
+- **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance
+  1.2e-9), left alone at the screen's pace, in the user's game. A move of nickel ions down its boundary between two
+  layers carried one quantum of bicarbonate, so the charge left to carry was odd. Sulfate, the anion both layers held
+  the most of, does not divide an odd charge, so all of it went to hydrogen sulfate, a trace, which then moved far past
+  its own gradient. Now the most-held ion carries what its charge divides, and the quantum or two left goes to the
+  next (GAME_SPEC §9, A column's diffusion; `docs/TDD_351_ODD_CHARGE.md`).
+- A test plays the layers bench at the screen's pace, its steps the guide's and at most 1/60 s, every invariant
+  checked, to past step 7068 (`test_column_lab.cpp`).
+
 ## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
 
 - `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a
