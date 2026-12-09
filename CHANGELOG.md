@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 311; the frame census: every experiment as a person plays it, against 8.3 ms)
+## 0.337.3 (2026-12-08, Stage 311; the frame census: every experiment as a person plays it, against 8.3 ms)
 
 - `docs/TDD_311_CENSUS.md` (GAME_SPEC §19; the roadmap's T-GPU-5). Findings and tools: every digest, record and
   session as it was (a play's new step is read only by plays that name it).
@@ -18,6 +18,7 @@
     changed) is the first remedy; the GPU's fixed work split by pass the second.
   - **A GPU run's snapshot is dated when it is taken**: a full copy kept the project's date, and another session's
     run pruned a snapshot as a day old while it was played from.
+
 ## 0.337.2 (2026-12-08, Stage 320; a flame spreads under a floor)
 
 - `docs/TDD_320_FLAME_FLOOR.md` (GAME_SPEC §12.5 Under a floor, §20; the roadmap's T-LIQ-11, R-LIQ-12, R-LIQ-8). A
