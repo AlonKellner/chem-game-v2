@@ -87,6 +87,7 @@ jobs:
       - uses: ./.github/actions/gen-cache  # (Stage 365) the flame fields, a branch's or a train's own once solved
         with:
           do: restore
+          kind: ${{ inputs.tree }}
       - uses: actions/cache/restore@v4
         with:
           path: .ci/gate-state
@@ -132,6 +133,7 @@ jobs:
       - uses: ./.github/actions/gen-cache
         with:
           do: save
+          kind: ${{ inputs.tree }}
       # (Stage 308) main's compiler cache saved once in four hours a tree, not at every land: 1.4-1.9 GB a save, the
       # repo's caches 10 GB, and saves at every land evicted every branch's gate state within the hour (TDD 305). A save
       # of a key already there does nothing.
@@ -270,6 +272,7 @@ jobs:
       - uses: ./.github/actions/gen-cache
         with:
           do: restore
+          kind: ext
       - name: Godot
         run: |
           v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
@@ -287,6 +290,7 @@ jobs:
       - uses: ./.github/actions/gen-cache
         with:
           do: save
+          kind: ext
       - id: bucket
         if: always() && inputs.save-ccache
         run: echo "b=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 4 ))" >> "$GITHUB_OUTPUT"
