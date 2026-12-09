@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.371.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.371.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2713,8 +2713,31 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   foot stands on its line's top so, a pixel of the layout over its square's edge.
 - **A puddle is a cell of its own**, made where liquid first lands on the floor (a vessel's coat cell's way, Stage
   264): its own matter, its temperature, its reactions, its heat to the plate under it (100 W/m²K over its area, a
-  design number). It does not yet evaporate (TDD_265 Open: an elastic cell cannot meet the room's air through an
-  exchange edge; a sessile drop's rate is a later stage's).
+  design number), and its evaporation to the room's air.
+- **A puddle evaporates** (Stage 350; `docs/TDD_350_PUDDLES_DRY.md`; the user's choice, 2026-12-09). A puddle
+  has no air of its own: what leaves it goes to the room's air at a sessile drop's rate, diffusion through still air
+  (Hu and Larson 2002, J. Phys. Chem. B 106, 1334, their eq. 19). For each species of its liquid with a vapour, and
+  each gas dissolved in it (a fast change of phase in the table, liquid or dissolved to gas, one to one):
+  `ṅ = π R D (c_s − c_∞) (0.27 θ² + 1.30)` mol/s. Here:
+  - R is the puddle's radius;
+  - θ is the angle of the cap with the puddle's radius and thickness, `2 atan(h/R)`: a drop's own angle while it is
+    a cap, near nothing for a pancake, where the law is the flat disc's `4 R D Δc`; held to π/2, the law's range;
+  - D is the vapour's diffusivity in air (the table's) at the mean of the puddle's and the air's temperatures;
+  - c_s is the vapour's concentration over the liquid at the puddle's temperature: its activity in the liquid times
+    its pure liquid's vapour pressure, both the table's, as the fast equilibrium has them;
+  - c_∞ is the vapour's concentration in the room's air.
+
+  Water evaporates from a puddle into air under 100 % humidity; it condenses onto one colder than the air's dew point,
+  or onto salt water whose activity is under the air's humidity, by the same law (c_s under c_∞). As each step
+  begins, the rate at its start times its length (Stage 213), in whole quanta, no more than is there, moves as gas
+  alone through the puddle's own edge to the room's air: going, made gas in the puddle by its change of phase;
+  coming, made liquid in it by its change run back. The puddle pays the heat of the change of phase, up to a fifth of
+  what a step may change a temperature by; the room's air the rest. The plate under it holds it where what it conducts
+  in pays that heat, and a step longer than the puddle's own time takes its rate at the mean of its way there. A
+  puddle left with no liquid keeps its solids (a residue, its cell kept); one with nothing at all is free. Water at 25 °C
+  in a room at 45 %: a 10 mL puddle (8.7 cm across at its 1.7 mm) loses about 0.2 mL an hour; a drop of a hundredth of
+  a millilitre (a cap 5 mm across) is gone in about an hour. Still air is a simplification (§20): a real room's draughts and the
+  puddle's own convection evaporate a centimetres-wide puddle faster.
   What lands on the floor lands in the puddle under the place it lands at, or makes one there: a rivulet's end at a
   vessel's foot (at its right silhouette), what falls from a raised vessel's foot, what was in the air when the
   vessel under it was taken away (under where it was), a burst vessel's contents (under it), and a cell's spill with
@@ -7549,6 +7572,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
 | Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature | Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this |
 | A lip's hold and a stream as drawn (Stage 172): a lip holds a puddle's thickness whatever its turn and its shape, dry again the moment none stands over it, and lets go at once along its whole wet width; a stream's middle falls straight from its shoulder, which is a quarter of a circle of constant thickness, 1.5 cm at most; an outlet's stream is a thread at once, whatever its rate (no drops: T-LIQ-3) | A real lip's edge pins more than a puddle's thickness (some 3 to 5 mm of water over a sharp rim) and stays wet (the next pour starts at once, a drop hangs); a real stream keeps its sideways speed (an arc: 4 cm out in a fall of 10 cm from a head of 5 mm), clings under a lip at a trickle, and is a sheet as wide as the wet lip before it draws into a thread |
+| A puddle on the floor evaporates by diffusion through still air (Stage 350: a sessile drop's rate, Hu and Larson's), at one temperature through it, its shape its pool's as it dries; the heat of its evaporation in a step past what cools it by 1 K is the room's air's | Right for a drop of a few millimetres in still air; a puddle of centimetres in a room's air evaporates faster, by a factor of up to a few, by its own convection and the room's draughts; a real drop's edge is cooler than its middle and its contact line stays pinned before it recedes |
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |

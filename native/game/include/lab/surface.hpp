@@ -93,4 +93,15 @@ struct Brim {
 };
 Brim brim(const Liquid &liquid, double radius);
 
+// (Stage 350, GAME_SPEC §11 A puddle evaporates) A sessile drop's evaporation by diffusion through still air (Hu and
+// Larson 2002, J. Phys. Chem. B 106, 1334, eq. 19: within 1 % of Picknett and Bexon's exact solution, exact for a
+// hemisphere and a flat disc): pi R D dc (a theta^2 + b), a and b `data/surface.json`'s. mol/s from a cap of contact
+// radius `radius` (m) at the angle `theta` (rad, held to [0, pi/2], the law's range), a vapour of diffusivity
+// `diffusivity` (m^2/s) in the air, `excess` its concentration over the liquid less the air's (mol/m^3; under none:
+// the air's vapour condenses onto it, a negative rate).
+double sessile_rate(double radius, double theta, double diffusivity, double excess);
+// The angle of the cap of a contact radius and a height (any length): 2 atan(h / R), a drop's own while it is a cap,
+// near none for a pancake (the flat disc's).
+double cap_angle(double radius, double height);
+
 } // namespace lab::surface
