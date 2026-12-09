@@ -588,14 +588,16 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, res
     if os.environ.get("GATE_DRY_RUN") == "1":  # (Stage 123) what would run, and nothing run
         print("gate_cache: dry run: " + " ".join(chosen.run), flush=True)
         return 0
-    cost = plan_costs(chosen, os.path.basename(chosen.build)) if LIMITS_ON == "1" and chosen.run else None
+    cost = plan_costs(chosen, os.path.basename(chosen.build), known_only=True) if LIMITS_ON == "1" and chosen.run else None
     return execute(chosen.build, chosen.run, chosen.keys, chosen.ident, jobs, results_out, cost)
 
 
 # (Stage 346) Each entry's own time limit, from what it costs: LIMIT_FACTOR times its seconds, LIMIT_MIN_S at least
 # and LIMIT_MAX_S at most (an entry's own TIMEOUT, a verify_keys' 900, kept). An entry that hangs fails in minutes,
 # named, instead of holding its shard until the job's limit (two hours: on 2026-12-08 a train's shard ran half an
-# hour past its eleven others). GATE_LIMITS=1 (CI's gates, tools/ci/gate_env.sh; the train's): on.
+# hour past its eleven others). GATE_LIMITS=1 (CI's gates, tools/ci/gate_env.sh; the train's): on. (Stage 363) The
+# sanitizers' tree's most is its job's two hours (GATE_LIMIT_MAX_S, gate_env.sh): its entries run ten to thirty times
+# the release tree's, alum_lab.4 an hour, and 900 s cut eleven of them in main's verification of 2026-12-09
 LIMITS_ON = os.environ.get("GATE_LIMITS", "0")
 LIMIT_FACTOR = float(os.environ.get("GATE_LIMIT_FACTOR", "10"))
 LIMIT_MIN_S = float(os.environ.get("GATE_LIMIT_MIN_S", "300"))
@@ -761,9 +763,12 @@ def fixture_groups(listing, names):
     return sorted((sorted(g) for g in groups.values()), key=lambda g: g[0])
 
 
-def plan_costs(chosen, kind):
+def plan_costs(chosen, kind, known_only=False):
     """Each entry's seconds for a plan: its quietest measured (this machine's history and costs), else the seed's
-    (tools/ci/costs_seed.json, by its case), else the median of its binary's entries, else UNMEASURED_S."""
+    (tools/ci/costs_seed.json, by its case), else the median of its binary's entries, else UNMEASURED_S. (Stage 363)
+    KNOWN_ONLY: the measured and the seed's alone, what a time limit is made from (a guess, a median of a binary's
+    entries, sets none: an entry of `sh` was given ten times the median of the lints, verify_golden.alum.person's
+    2168 s under the sanitizers cut at it)"""
     measured = chosen.costs_for(kind)
     if os.environ.get("GATE_PLAN_COST") == "median":  # (Stage 308) by case, as costs_for's quiet ones
         typical = median_costs(kind)
@@ -776,6 +781,8 @@ def plan_costs(chosen, kind):
             cost[n] = measured[n]
         elif chosen.ident.get(n, n) in seed:
             cost[n] = seed[chosen.ident.get(n, n)]
+    if known_only:
+        return cost
     for n in chosen.run:
         if n not in cost:
             same = sorted(c for m, c in cost.items() if binary.get(m) == binary.get(n))
@@ -842,7 +849,7 @@ def write_plan(path, chosen, shards, cores):
             "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
             "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
             "ident": {n: chosen.ident.get(n, n) for n in chosen.run},
-            "cost": {n: round(cost[n], 3) for n in chosen.run}, "shards": parts, "loads": [round(l, 1) for l in loads]}
+            "cost": {n: round(c, 3) for n, c in plan_costs(chosen, kind, known_only=True).items()}, "shards": parts, "loads": [round(l, 1) for l in loads]}
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:
         json.dump(plan, f, indent=0, sort_keys=True)
@@ -884,6 +891,16 @@ def run_plan(build, path, index, jobs, results_out):
         wrong.append(f"the tree is {os.path.basename(build)}, the plan's {plan['kind']}")
     if plan["level"] != LEVEL:
         wrong.append(f"the level is {LEVEL}, the plan's {plan['level']}")
+    mine, planned = dict(rc_env()), {k: v for k, v in plan["env"]}
+    image = "CHEM_CI_IMAGE"
+    if mine != planned and {k for k in set(mine) | set(planned) if mine.get(k) != planned.get(k)} == {image} \
+            and image in planned:
+        # (Stage 364) the runner's image alone differs (GitHub rolling a new one out: 2026-12-09, a train's shard on
+        # 20261207 under a build on 20261129 refused, the train failed): the image is a key's word for what built the
+        # binaries, read by no entry, so the shard runs as the plan's, its passes kept under the build's image
+        print(f"gate_cache: this runner's image is {mine.get(image)}, the build's {planned[image]}: run as the "
+              f"build's", flush=True)
+        os.environ[image] = planned[image]
     if [list(e) for e in rc_env()] != [list(e) for e in plan["env"]]:
         wrong.append(f"the CHEM_/LAB_ environment is {rc_env()}, the plan's {plan['env']}")
     for rel, sha in plan["binaries"].items():
