@@ -729,6 +729,74 @@ TEST_CASE("view: zoomed, a ray bent past the view's part of the screen comes to 
 	}
 }
 
+// (Stage 333) a wall's table (lab/optics_scene.hpp), its vec4s from `at` on: the radiance at a place, the cell it is in
+// on its row's profile (as the per-pixel source's wall_at reads it)
+double wall_read(const std::vector<float> &t, size_t at, double x, double y) {
+	using namespace lab::optics_layout;
+	const auto v = [&](int i) { return static_cast<double>(t[(at + static_cast<size_t>(i)) * 4]); };
+	const int m = static_cast<int>(v(0));
+	const int profile = static_cast<int>(v(WALL_ROW_BASE + std::clamp(static_cast<int>(std::floor(y)), -1, WALL_ROWS)));
+	int j = 0;
+	while (j < m && v(WALL_BREAK_BASE + j) <= x) {
+		++j;
+	}
+	return v(WALL_BREAK_BASE + m + profile * (m + 1) + j);
+}
+
+TEST_CASE("view: zoomed, the room past the screen is the room at 1x laid out by the view, what a view in motion shows where none has been (its self-test: the screen's edge, as Stage 330 read it) (Stage 333)") {
+	using namespace lab::optics_layout;
+	Hand h;
+	set_up(h);
+	h.pause(0.2);
+	const lab::OpticsScene whole = h.ui->optics();
+	REQUIRE(whole.wall_tiles.size() == 36); // (at 1x: none, the room's table holds the screen)
+	for (int k = 0; k < 9; ++k) {
+		CHECK(whole.wall_tiles[static_cast<size_t>(4 * k)] == -1.0f);
+	}
+	const uint64_t wall_revision = whole.wall_revision;
+	for (const float z : { 2.0f, 4.0f }) {
+		CAPTURE(z);
+		float ax = 0, ay = 0;
+		h.point("item:acid", ax, ay);
+		h.ui->zoom(ax, ay, z / h.ui->view().scale);
+		h.pause(0.2);
+		const lab::View v = h.ui->view();
+		REQUIRE(v.scale == z);
+		const lab::OpticsScene zoomed = h.ui->optics();
+		REQUIRE(zoomed.wall_revision != wall_revision);
+		CHECK(zoomed.wall_tiles[16] == -1.0f); // (the screen's own: the room's table)
+		const lab::ViewRoom room = lab::Ui::view_room();
+		const lab::View at1 = lab::view_whole(room);
+		int samples = 0, same = 0, before = 0, room_seen = 0;
+		for (int k = 0; k < 9; ++k) {
+			if (k == 4) {
+				continue;
+			}
+			const float first = zoomed.wall_tiles[static_cast<size_t>(4 * k)];
+			REQUIRE(first >= 9.0f);
+			const double ox = (k % 3 - 1) * WALL_COLUMNS, oy = (k / 3 - 1) * WALL_ROWS;
+			for (double y = 0.5; y < WALL_ROWS; y += 37.0) {
+				for (double x = 0.5; x < WALL_COLUMNS; x += 41.0) {
+					const double px = x + ox, py = y + oy;
+					const double lx = lab::layout_x(v, room, static_cast<float>(px)), ly = lab::layout_y(v, room, static_cast<float>(py));
+					const double wx = lab::screen_x(at1, room, static_cast<float>(lx)), wy = lab::screen_y(at1, room, static_cast<float>(ly));
+					const double truth = wall_read(whole.wall, 0, wx, wy);
+					const double got = wall_read(zoomed.wall_tiles, static_cast<size_t>(first), x, y);
+					const double edge = wall_read(zoomed.wall, 0, px, std::clamp(py, -1.0, static_cast<double>(WALL_ROWS)));
+					++samples;
+					same += std::abs(got - truth) < 1.0e-6 ? 1 : 0;
+					before += std::abs(edge - truth) < 1.0e-6 ? 1 : 0;
+					room_seen += wx >= 0.0 && wx < WALL_COLUMNS && wy >= 0.0 && wy < WALL_ROWS ? 1 : 0;
+				}
+			}
+		}
+		INFO("samples " << samples << ", as at 1x " << same << ", the screen's edge as at 1x " << before << ", of the room at 1x " << room_seen);
+		CHECK(room_seen > samples / 10); // (the room at 1x lies past the screen)
+		CHECK(same >= samples * 99 / 100);
+		CHECK(samples - before > room_seen / 4); // (the self-test: the screen's edge, read past it, is not the room)
+	}
+}
+
 TEST_CASE("view: zoomed, a person carries across the view's edge as at 1x: a supply out of the cabinet onto the bench, to the trash, to the outbox and back (Stage 290)") {
 	std::vector<std::string> outcomes;
 	for (const float zoom : { 1.0f, 3.0f }) {
@@ -756,4 +824,73 @@ TEST_CASE("view: zoomed, a person carries across the view's edge as at 1x: a sup
 		outcomes.push_back(b.place + " " + std::to_string(b.col) + "," + std::to_string(b.row) + " trash " + std::to_string(h.ui->lab().view().trash.size()));
 	}
 	CHECK(outcomes[0] == outcomes[1]);
+}
+
+TEST_CASE("view: zoomed, a bar is where the view puts its ends: a tripod's legs under its gauze, the room the same room larger over them (O18) (Stage 320)") {
+	// the user's look (Stage 320): a beaker on its gauze over a burner, zoomed, showed its tripod's legs at the bench's
+	// 1x places; a bar's rectangle is none, so the view took it for one past what it shows
+	Hand h;
+	h.must(R"({"do":"place","item":"beaker","at":[26, 18]})");
+	h.must(R"({"do":"place","item":"burner","at":[26, 26]})");
+	h.must(R"({"do":"heat","burner":"burner","vessel":"beaker"})");
+	h.frame();
+	const lab::OpticsScene whole = h.ui->optics();
+	float bx = 0, by = 0;
+	h.point("item:burner", bx, by);
+	h.ui->zoom(bx, by, 3.0f);
+	h.pause(0.2);
+	const lab::View v = h.ui->view();
+	REQUIRE(v.scale == 3.0f);
+	const lab::OpticsScene zoomed = h.ui->optics();
+	// over the burner, its tripod's legs and the gauze, within what the view shows
+	const float x0 = std::max(bx - 60, v.x + 1), x1 = std::min(bx + 60, v.x + ROOM_W / v.scale - 1);
+	const float y0 = std::max(by - 80, v.y + 1), y1 = std::min(by + 20, v.y + ROOM_H / v.scale - 1);
+	REQUIRE(x1 - x0 > 60);
+	REQUIRE(y1 - y0 > 40);
+	CHECK(lab::check_O18(whole, zoomed, v.scale, v.x, v.y, ROOM_X, ROOM_Y, x0, y0, x1, y1, 1.0) == "");
+}
+
+TEST_CASE("flame: a beaker on its gauze over a lit burner is its flame's floor: the flame's box ends at the beaker's bottom and spreads wider than it stands free (Stage 320)") {
+	// where a flame's name reaches along a row and up its axis, by the screen's names (its box, flame_open)
+	const auto reach = [](Hand &h, float x, float y, float dx, float dy) {
+		float at = 0.0f;
+		while (at < 400.0f && h.ui->name_at(x + dx * (at + 1.0f), y + dy * (at + 1.0f)) == "flame:burner") {
+			at += 1.0f;
+		}
+		return at;
+	};
+	const auto widest = [&](Hand &h, float x, float y0, float y1) {
+		float most = 0.0f;
+		for (float y = y0; y <= y1; y += 1.0f) {
+			if (h.ui->name_at(x, y) == "flame:burner") {
+				most = std::max(most, reach(h, x, y, 1.0f, 0.0f));
+			}
+		}
+		return most;
+	};
+	Hand free;
+	free.must(R"({"do":"place","item":"burner","at":[26, 26]})");
+	free.must(R"({"do":"valve","burner":"burner","to":1.0})");
+	free.frame();
+	float fx = 0, fy = 0;
+	free.point("flame:burner", fx, fy);
+	const float free_top = fy - reach(free, fx, fy, 0.0f, -1.0f);
+	const float free_wide = widest(free, fx, free_top, fy + 10.0f);
+	Hand h;
+	h.must(R"({"do":"place","item":"beaker","at":[26, 18]})");
+	h.must(R"({"do":"place","item":"burner","at":[26, 26]})");
+	h.must(R"({"do":"heat","burner":"burner","vessel":"beaker"})");
+	h.must(R"({"do":"valve","burner":"burner","to":1.0})");
+	h.frame();
+	float x = 0, y = 0;
+	h.point("flame:burner", x, y);
+	CHECK(x == doctest::Approx(fx));
+	const float top = y - reach(h, x, y, 0.0f, -1.0f);
+	// (locate's point is 0.6 of its box down from its top: its box's height the reach up from it over 0.4; the burner
+	// stands higher under its tripod, so their heights are compared, not their tops)
+	const float free_high = (fy - free_top) / 0.4f, high = (y - top) / 0.4f, wide = widest(h, x, top, y + 10.0f);
+	MESSAGE("free: " << free_high << " px high, " << free_wide << " px from its axis; under the beaker: " << high << " px high, " << wide << " px from its axis");
+	CHECK(high < 0.9f * free_high); // (the beaker stands within its free flame)
+	CHECK(h.ui->name_at(x, top - 1.5f) == "item:beaker"); // (what is over it is the beaker)
+	CHECK(wide > free_wide); // (it goes out along the floor)
 }

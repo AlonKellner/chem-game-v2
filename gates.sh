@@ -160,8 +160,10 @@ if [ "$LEVEL" = commit ] && [ -z "${GATE_TEST_BUDGET_S+set}" ]; then
 	GATE_TEST_BUDGET_S=30
 fi
 [ "${GATE_TEST_BUDGET_S:-0}" = 0 ] && GATE_TEST_BUDGET_S=
+# (Stage 337) GATE_RESULTS_OUT=file: what ran and what passed, as a CI shard's (the train reads a failure's entries)
 gate_bg ctest env LAB_SPARSE="$GATE_SPARSE" python3 -I tools/gate_cache.py ctest native/build-core \
-	${GATE_FAST_S:+--limit build-core:$GATE_FAST_S} ${GATE_TEST_BUDGET_S:+--budget $GATE_TEST_BUDGET_S}
+	${GATE_FAST_S:+--limit build-core:$GATE_FAST_S} ${GATE_TEST_BUDGET_S:+--budget $GATE_TEST_BUDGET_S} \
+	${GATE_RESULTS_OUT:+--results-out "$GATE_RESULTS_OUT"}
 if [ -z "${SKIP_GODOT:-}" ]; then
 	gate_bg godot godot_gate
 fi
