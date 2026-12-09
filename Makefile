@@ -40,7 +40,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check schema screenshots
+.PHONY: web-serve pass-study pass-ab pass-cpu-profile pass-coverage shader-profile compile-cost pass-times local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-priority land-check land-status pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check shares-record shares-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -215,6 +215,8 @@ native:
 # (Stage 93) Kept in a store every worktree shares, by key (~/Library/Caches/chem-game-v2/pictures; PICTURES_STORE
 # over it): a tree captures only what no tree has, each missing picture alone, side by side, and its file (gitignored,
 # what the Godot host reads) is assembled from the store (tools/pictures.py). Only chem_tool is built for it.
+# (Stage 373) Asked first on two slots with --stored (most runs find every picture stored and take a second or two);
+# the six slots of a whole run only when a picture is missing.
 PICTURES_FILE ?= $(GODOT_PROJECT)/pictures/supplies.json
 PICTURE_BENCHES := $(wildcard data/benches/*.json)
 pictures:
@@ -222,6 +224,8 @@ pictures:
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON
 	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind build --name chem_tool --build $(BUILD_CORE) --targets chem_tool -- \
 		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target chem_tool
+	LOCAL=gpu $(SLOT) --slots 2 --kind pictures --name pictures-stored -- \
+		python3 -I tools/pictures.py --stored --tool $(BUILD_CORE)/chem_tool --out $(PICTURES_FILE) --jobs 2 $(PICTURE_BENCHES) || \
 	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind pictures --name pictures -- \
 		python3 -I tools/pictures.py --tool $(BUILD_CORE)/chem_tool --out $(PICTURES_FILE) --jobs $(JOBS) $(PICTURE_BENCHES)
 
@@ -322,14 +326,33 @@ impact-map: cov-build
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
+# (Stage 358) the shader's budgets written again on this tree's source (after a merge marked them: tools/merge_budget.sh)
+.PHONY: budgets
+budgets:
+	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && tools/merge_budget.sh --clear
+# (Stage 359) the experiments a merge marked (both sides made their records: tools/merge_records.py), their golden
+# records (within their readings' resolutions), times and pace floors made again on this tree's build, the mark emptied
+.PHONY: remake
+remake:
+	@python3 -I tools/land.py remake
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue
+# (Stage 361) the dev cycle's KPI: hours wasted per landed stage over the last HOURS (72), by part, recorded
+# (make kpi-trend: its history); docs/TDD_361_DEV_KPI.md
+.PHONY: kpi kpi-trend
+kpi:
+	@python3 -I tools/dev_kpi.py --hours $(or $(HOURS),72) --record
+kpi-trend:
+	@python3 -I tools/dev_kpi.py --trend
 # (Stage 193) the slots are taken by land.py around its local tier alone: the wait for CI's full gate holds none
 pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
-	JOBS=$(JOBS) python3 -I tools/land.py land
+	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) python3 -I tools/land.py land
+# (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
+land-priority:
+	@python3 -I tools/train.py priority $(B) $(P)
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare

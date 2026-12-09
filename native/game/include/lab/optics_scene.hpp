@@ -168,6 +168,7 @@ inline constexpr int WALL_ROW_BASE = 2, WALL_COLUMN_BASE = WALL_ROW_BASE + WALL_
 // (Stage 96) a piece of a path's shape in the shapes' buffer: vec4s (optics_shapes lays them out)
 inline constexpr int PIECE_VECS = 5;
 inline constexpr int OUTLINE_BANDS = 32;
+inline constexpr int PRINT_BUCKETS = 256; // (Stage 345) a print's buckets along its axis: where the pass begins to read its strokes
 // The rays' budget (Stage 33): the points a frame gives, over the whole screen, to the pixels read by their own
 // rays, whose points are rays (a correction each, or one in four where a beam's rays go one way). Asks above it
 // are scaled down as the screen's budget scales the others': a vessel that has just come to rest takes its first
@@ -351,6 +352,14 @@ struct OpticsTube {
 	std::vector<Slug> slugs;
 };
 
+// (Stage 345, GAME_SPEC §12.3 A vessel's print) a vessel's print on the screen: each stroke's ends and half its width
+// (pixels; lab/optics_print.hpp lays them out in the vessel's frame), and the way up its axis as seen (a unit vector)
+struct OpticsPrint {
+	std::vector<std::array<float, 5>> strokes;
+	float up_x = 0.0f, up_y = -1.0f;
+	uint64_t hash = 0;
+};
+
 struct OpticsBody {
 	const ItemView *item = nullptr;
 	float x = 0, y = 0, w = 0, h = 0; // its rectangle, in pixels
@@ -388,7 +397,10 @@ struct OpticsBody {
 	//           the screen's black glass. The screen drives its three primaries to show each pixel's colour
 	//           (optics_screen_drive). It is made again only when `image_hash` changes.
 	//   Sensor: a slab that shows what a sensor reads (Stage 46: a thermal camera's screen), by its `relay`.
-	enum Shape : int { Item = 0, Slab = 3, Bar = 4, Cone = 5, Grating = 6, Screen = 7, Sensor = 8 };
+	//   Print: (Stage 345) a vessel's print, `print`'s strokes: every place within half a stroke's width of it; opaque,
+	//          of its ink's surface, over its rectangle (their box). The pass reads it as a bar is read, of many strokes.
+	enum Shape : int { Item = 0, Slab = 3, Bar = 4, Cone = 5, Grating = 6, Screen = 7, Sensor = 8, Print = 9 };
+	const OpticsPrint *print = nullptr;
 	Shape shape = Item;
 	float size = 0.0f;
 	float dash = 0.0f; // a bar's dash and gap together (pixels); 0: unbroken

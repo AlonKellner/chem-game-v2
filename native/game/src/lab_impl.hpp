@@ -771,6 +771,9 @@ struct Lab::Impl {
 	// misses are drawn from
 	bool instruments = false;
 	uint64_t seed = 0;
+	// (Stage 340) the hand's amounts drawn so far: the key a hand's miss is drawn with, so that it follows what the hand
+	// did and not how many steps the world took meanwhile
+	int64_t hands = 0;
 	// (Stage 269, GAME_SPEC §13.19) the bench's knobs: only those off. Not saved: `knobs_were`, what the masks were last
 	// resolved for (the world's topology, its edges, the knobs' revision); `knobbed`, what the knobs set may stand in
 	// the world though none is set now (a knob set on again, a lab loaded or built: its first step resolves them)
@@ -1182,6 +1185,7 @@ struct Lab::Impl {
 	struct Puddle {
 		CellId cell{};
 		EdgeId heat{};
+		EdgeId vapour{}; // (Stage 350) its gas's to the room's air: made once, what it sends and takes alone crosses it
 		double x_cm = 0.0;
 		bool used = false;
 	};
@@ -1193,6 +1197,15 @@ struct Lab::Impl {
 		std::vector<Air::Aloft::Part> kept_made, gone_made;
 	};
 	std::vector<PuddleMerge> merges;
+	// (Stage 350, GAME_SPEC §11 A puddle evaporates) what each puddle sends to the room's air over the coming step, or
+	// takes from it, at a sessile drop's rate (`surface::sessile_rate`) from the state at the step's start, moved as the
+	// step begins
+	auto set_puddles() -> void;
+	// each puddle's heat to the plate under it, by its area: where the world takes it (no move since the last step closed)
+	auto set_puddle_heat() -> void;
+	// a liquid's vapour's pressure over a cell's liquid at a temperature (Pa): where its change of phase `terms`
+	// (liquid to gas, one to one) stands still at the cell's activities
+	double vapour_over(const CellState &cell, std::span<const Term> terms, double kelvin) const;
 	static constexpr int PUDDLES_MOST = 16; // a bench's (a design number): one more joins the nearest
 	static constexpr double MERGE_S = 0.5; // a merge drawn over this of the lab's time (a design number)
 	static constexpr double PUDDLE_W_M2K = 100.0; // a puddle's heat to the plate under it, per m^2 (a design number)
@@ -1226,6 +1239,7 @@ struct Lab::Impl {
 
 	// the column's edge from a layer up to the cell over it
 	EdgeId column_edge(CellId lower, CellId upper) const;
+	CellId column_under(CellId upper) const; // (Stage 345) the layer under a column's cell, none at its bottom
 	// A vessel's liquid pushed down a place (Stage 47), so that what lands on it next is a layer of its own: its
 	// layers each down one (the lowest must be spare), then its own cell's liquid, with what is dissolved and lies in
 	// it, into the layer under it. Nothing to push, or no spare layer: nothing is done.
@@ -1463,8 +1477,8 @@ struct Lab::Impl {
 	}
 
 	// The hand (GAME_SPEC §13, Readings; Stage 50): what it moves of an amount aimed at, `1 + hand u`, u drawn from
-	// the seed, the step and the two vessels
-	double by_hand(const json &c, const std::string &what, const Item &from, const Item &to) const;
+	// the seed, the hand's count of amounts (Stage 340; the step until then) and the two vessels
+	double by_hand(const json &c, const std::string &what, const Item &from, const Item &to);
 
 	// A spectrophotometer's cell holder (GAME_SPEC §13, Stage 56): while it is set and a cuvette stands in its well, a
 	// heater along an edge from the mains to the cuvette, its power proportional to how far the cuvette is under the

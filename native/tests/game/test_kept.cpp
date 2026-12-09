@@ -253,8 +253,11 @@ TEST_CASE("kept: O12 fires where a beam is kept for what has since moved, or its
 		CHECK(kept.read() > 500);
 		// with none kept each pixel traced its beam again, twenty rays and one; kept, only the frame's corrections
 		// (but for the few whose spectrum is read in more stretches than a record holds: more of them at the bench's
-		// half scale, where more of the glass is its edges, Stage 134: 18.4 rays a pixel saved, 20 before)
-		CHECK(afresh.rays() - kept.rays() >= 18 * kept.read());
+		// half scale, where more of the glass is its edges, Stage 134: 18.4 rays a pixel saved, 20 before; Stage 345:
+		// a ray that meets a vessel's print ends there, 19.5 rays a pixel afresh against 20.2, 18.0 saved against 18.7,
+		// the share kept as it was, 7.5 % of afresh against 7.7 %)
+		CHECK(afresh.rays() - kept.rays() >= 17 * kept.read());
+		CHECK(kept.rays() * 10 <= afresh.rays());
 		CHECK(kept.rays() <= 17 * kept.read());
 		CHECK(lab::check_O12(kept, dyed, STEP / 2, STEP / 2, 1920, 1080, STEP) == "");
 	}

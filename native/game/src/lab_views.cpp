@@ -129,11 +129,13 @@ auto Lab::Impl::light_into(const Item &vessel, ItemView &v) const -> void {
 	v.lightness = to_lab(optics::colour(through)).l;
 }
 
-auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from, const Item &to) const -> double {
+auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from, const Item &to) -> double {
 	if (!c.value("about", false)) {
 		return 1.0;
 	}
-	const std::string key = "hand:" + what + ":" + std::to_string(world().step()) + ":" + from.id + ":" + to.id;
+	// (Stage 340) the hand's count, not the world's step: a change to the chemistry that changes the steps the world
+	// takes no longer draws every hand's miss again
+	const std::string key = "hand:" + what + ":" + std::to_string(hands++) + ":" + from.id + ":" + to.id;
 	return 1.0 + instruments::hand() * instruments::share(seed, key);
 }
 
@@ -643,11 +645,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			if (g != nullptr && g->marks_ml > 0.0) {
 				v.marks_ml = g->marks_ml;
 				v.read_ml = instruments::marks_ml(v.liquid_ml, g->marks_ml, g->marks_error, instruments::share(m.seed, item.id + ":marks"));
+				v.print_scale = 1.0 + g->marks_error * instruments::share(m.seed, item.id + ":marks"); // (Stage 345: its print, as read)
 			}
 			if (g != nullptr && g->syringe) {
 				// (Stage 79) a syringe's scale at its plunger, read to half a division
 				v.graduation_ml = g->graduation_ml;
 				v.read_ml = instruments::rounded(v.plunger_ml, 0.5 * g->graduation_ml);
+				v.print_scale = 1.0; // (its scale true)
 			}
 			// volumetric glass (Stage 52): its class's tolerance; a mark's true volume; a burette's scale, read down from
 			// its zero line; a graduated cylinder's; each read by instruments with its scale's error, in proportion to
@@ -659,6 +663,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 					v.mark_ml = m.mark_ml(item);
 				}
 				const double share = instruments::share(m.seed, item.id + ":scale");
+				// (Stage 345) its print where its readings have it: a mark's at its true volume; a scale's off in proportion
+				v.print_scale = g->mark && v.mark_ml && *v.mark_ml > 0.0 ? g->nominal_ml / *v.mark_ml : 1.0 + g->tolerance_ml * share / g->nominal_ml;
 				if (g->zero > 0.0) {
 					v.scale_ml = g->volume_below(g->zero) - v.condensed_ml;
 					v.read_ml = instruments::rounded(*v.scale_ml + g->tolerance_ml * share * std::clamp(*v.scale_ml / g->nominal_ml, 0.0, 1.0), g->graduation_ml / 10.0);

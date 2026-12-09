@@ -176,13 +176,14 @@ Record<Item::Aloft::Part> make_aloft_part_record() {
 	return unread<T>("what liquid in the air is made of", { text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
 }
 
-// (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its centre along
-// the bench (cm) and whether it holds anything
+// (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
+// the room's air (Stage 350: made at its first evaporation), its centre along the bench (cm) and whether it holds anything
 Record<Lab::Impl::Puddle> make_puddle_record() {
 	using T = Lab::Impl::Puddle;
 	std::vector<Field<T>> f;
 	f.push_back(ref<T>("cell", &T::cell, "cell").always().req());
 	f.push_back(ref<T>("heat", &T::heat, "heat").always().req());
+	f.push_back(ref<T>("vapour", &T::vapour, "vapour").when([](const T &p) { return p.vapour.index >= 0; }).since(350));
 	f.push_back(num<T>("x_cm", &T::x_cm, "x_cm").always().req());
 	f.push_back(truth<T>("used", &T::used, "used").always().req());
 	return Record<T>("a puddle on the floor", std::move(f));
@@ -1104,6 +1105,8 @@ Record<Lab::Impl> make_bench_record() {
 			return j.is_string();
 		}).since(50));
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
+	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
+	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
 	f.push_back(knobs_field<M>().since(269)); // (Stage 269, GAME_SPEC §13.19) the bench's knobs: a lab with none saves as before
 	// (Stage 360, GAME_SPEC §13.19) the bench's areas, in their order (the later over one it overlaps): a lab with none
 	// saves as before

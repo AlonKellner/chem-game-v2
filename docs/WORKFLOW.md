@@ -69,7 +69,10 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 
 - **CHANGELOG.md** by git's union (`.gitattributes`): both entries kept. A branch heads its entry `## Unreleased
   (DATE, Stage N; ...)`; `make land` gives it its version. ctest `changelog_form` holds what a union cannot judge:
-  the headings' form, no stage heading two entries, no markers, the newest version GAME_SPEC's.
+  the headings' form, no stage heading two entries, no markers, the newest version GAME_SPEC's. (Stage 358) Then
+  settled by `tools/merge_changelog.py`, the train's own rule (`settle`): an Unreleased entry of a stage main
+  released goes where nothing of it is new (the heading a union left alone above the released entry: 348's and 352's
+  on 2026-12-09); the Unreleased entries of stages not released go first. What is still wrong, the lint says.
 - **GAME_SPEC.md's Version line** is not edited on a branch: landing writes it (0.N.0 when N is past main's minor
   version, else main's next patch: the history's own rule, as 0.91.1 was Stage 89's after Stage 91).
 - **The data's JSON** (`data/**/*.json`) by `tools/merge_tables.py`: a three-way merge of the values written as
@@ -81,6 +84,19 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   51 times in 51, 16 of them merges git's line merge could not make.
 - **A session's record** (`bench/sessions/*.jsonl`) by `tools/merge_golden.sh`: ours kept and marked
   (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
+- (Stage 358) **The shader's budgets** (`tools/shader_budget.json`, `tools/pass_budget.json`) by
+  `tools/merge_budget.sh`: ours kept and marked (`.git/.../budget_rewrite`). The train writes them again on the
+  merged source (six seconds) and commits them; in a worktree, `make budgets` does, and the gate fails while the mark
+  stands. Before, two stages that each grew the shader conflicted on the same numbers (three branches left out of a
+  train, 12-07 to 12-09).
+- (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
+  `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
+  both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
+  `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
+  golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
+  its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
+  remake` does, and the gate fails while the mark stands. Shares are not measured on a merge: `shares_drift` holds
+  them, and `make shares-record ID=...` measures them again on the runners.
 - **CLAUDE.md** is a map; what each directory holds, stage by stage, is `docs/ARCHITECTURE.md`, a clause a line, so
   two stages add different lines.
 - (Stage 275) **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** by `tools/merge_added.py`: git's own
@@ -94,7 +110,8 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 The drivers are registered in the clone's git config by `tools/setup_git.sh` (every make runs it; it also checks out
 a new worktree's godot-cpp) and run from a copy in the shared git directory (`.git/chem-drivers/`): a branch merging
 main for the first time has no `tools/merge_tables.py` of its own yet. Such a branch merges with main's attributes,
-`git --attr-source=main merge main` (what `make land` does). ctest `merge_drivers` holds them in a scratch
+`git --attr-source=main merge main` (what `make land` does). (Stage 359) The train, `make pre-land` and `make land`'s
+probe merge by main's attributes always (the train's tip's), so a branch from before a new driver merges by it too. ctest `merge_drivers` holds them in a scratch
 repository.
 
 ## Landing
@@ -136,29 +153,44 @@ repository.
   `LAND_CI=shadow`: Stage 192's (CI beside, the local tier decides); `LAND_CI=0`: the local fast tier alone, nothing
   pushed (GitHub down; the user's call). Run `make pre-land` and `make land` in the background: each may wait half an
   hour.
+- (Stage 371) **Priorities, the user's say** (2026-12-09: "some PRs are more important than other and should go
+  first on the train queue"): `make land PRIORITY=n` queues a branch at priority n (0 where none; queued again, it
+  keeps its priority unless it gives one), `make land-priority B=stage-N P=n` sets a queued one's. The conductor takes
+  the highest priority queued alone, in the queue's order, as a train of their own, and the same for the train it
+  stacks while one is gated; the rest wait for the train after. A train under way is never changed. Stages that make
+  every other's land faster or main green again go first (priority 1); the user decides the rest.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
   time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
   branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
   the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
-  conductor takes every branch in the queue at once: on main's tip, in a scratch worktree (`.claude/worktrees/train`),
+  conductor takes every branch in the queue at once (Stage 371: those of the highest priority queued alone, below):
+  on main's tip, in a scratch worktree (`.claude/worktrees/train`),
   each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
   that conflicts with main or with one before it is left out with its reason and hint. (Stage 277) Where its merge
   marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
   sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
   instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
   `make pre-land APPROVED=1` on the branch). (Stage 310) **An experiment played in parts** (`bench/verify/parts.json`)
-  has its points checked on the train's build where its merge put them in doubt (no side has both the merged points
+  has its points checked on the train's build where a merge put them in doubt (no side has both the merged points
   and the merged lab: `land.parts_in_doubt`): its parts side by side (about 100 s); where one does not hold, its
-  golden record and points are made again and its pace parts (`Stage N: alum's points and pace parts made again on
-  the merged build`), the record held within its readings' resolutions, else the branch is left out (`records`). A
-  pre-land does the same. The train's fast tier runs here (if the machine's slots are free within a minute,
+  golden record and points are made again and its pace parts, the record held within its readings' resolutions.
+  (Stage 367) **Once, on the train's tip**: each merge's doubt is collected (git alone), and after the last merge one
+  build checks them all (with the records Stage 359's driver marked) and one commit holds what was made again (`The
+  train: alum's points and pace parts made again on the merged build ...`). Before, each merge had a build and a
+  check: some three minutes a stage, 30 minutes for a train of eleven. Where one moves beyond its resolution on the
+  tip (or the build fails), the train is made again with the check at each merge, which leaves out the branch whose
+  merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
-  (`--atomic`, `--force-with-lease` on main's tip), the primary checkout fast-forwarded, the verifier told, the others'
+  (`--atomic`, `--force-with-lease` on main's tip and on each branch's remote tip), the primary checkout fast-forwarded,
+  the verifier told, the others'
   pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
   half gated alone next and the rest waiting for the train after it; a branch failing alone has its failed jobs run
-  once more (a runner's failure), then leaves the queue with its log's command. `make land` waits for its branch's
+  once more (a runner's failure), then leaves the queue with its log's command. (Stage 355) A branch pushed or queued
+  again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in
+  main. Queued again, its newer tip stays queued for the next train (`make land` says so); only pushed, it is
+  "landed", with a note that its newer commits were not. `make land` waits for its branch's
   outcome and prints it (`LAND_WAIT=0`: returns at once; **`make land-status`** (Stage 277): the queue, the
   conductor's last lines, the last day's outcomes). (Stage 277) **Every make says a branch's outcome** in its
   worktree: a land once (`!! land: stage-N landed at ...`), a conflict, a records' move or a failure at every make
@@ -208,7 +240,8 @@ repository.
   of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,
   `LOCAL=only`), the branch whose merge first fails them leaves the queue with them, and the rest are made a train at
   once; halved as before where they pass here, the search would pass `LAND_CULPRIT_MOST_S` (900), or more than
-  entries failed. `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
+  entries failed. (Stage 366) A merge's build is asked which of them it has (`ctest -N`): one a later branch adds is
+  not looked for there, as it cannot fail there (before, it stopped the search, and the train was halved). `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
   and its failure is the build's, never a move to approve.
 - (Stage 346) **A flake does not fail a train; a stuck entry does not hold one.** `GATE_RETRY=1` (CI's release
   tree, the train's gates; never the sanitizers'): the failed entries (20 at most) run once more, and one that passes
@@ -272,6 +305,11 @@ repository.
   in the main checkout, a push, and the verifier told. Lands go one at a time (a lock).
 - **`make land-check`**: what merging main would leave (git's merge-tree with the drivers), and a hint where git
   merges silently wrong (the scene file's size assert when both sides grew `OpticsScene`). Every gate prints it.
+  (Stage 357) It also merges the branch with each queued branch as the train would (onto main and the ones before it)
+  and names any that would conflict. **`make land` does the same before it queues**: a branch that would conflict with
+  main or with a branch queued ahead is not queued, and is told the files, the branch, and what to do (merge main; or
+  wait for that branch to land, merge main, then make land again; the sign-off stands). About a second a branch;
+  `LAND_CONFLICTS=0` queues it all the same.
 - **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
   every entry, in `.claude/worktrees/verify-main`, niced. It starts ten minutes (Stage 189: thirty) after the last
   merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
@@ -343,7 +381,8 @@ always run. `make gate-clear-cache` empties it.
   (Stage 305) **CI's gates key by reach too**: `gate.yml`'s plan fetches the newest map `impact.yml` made on main
   (the map alone, a few MB; `impact.py fetch --cover` the sanitizers' cover too). A pre-land, a train and main's
   gate after a land run what their change reaches; **`verify-main`'s full sanitizer run stays keyed by binary**
-  (`impact: false`), the backstop for what a map a day old misses. `make quick`'s fetch, which timed out on the
+  (`impact: false`), the backstop for what a map a day old misses; (Stage 374) once a day (the backstop, before
+  `impact.yml`'s new map) and Sundays uncached, every two quiet hours between by reach. `make quick`'s fetch, which timed out on the
   map and the cover together (64 MB in 20 s) from 2026-12-05 on, takes the map alone; a failure is said and tried
   again in ten minutes, a map over two days old said.
 
@@ -417,14 +456,14 @@ CI's twenty).
 
 | When | Workflow | The check | What |
 |---|---|---|---|
-| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed |
+| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed; (Stage 364, `tools/commit_gate.py`) none for documents alone or no change at all (a sign-off) over commits whose gate passed or still runs, a cancelled gate looked past; while a train's gate runs or waits, 4 shards at most (the train first on the runners); (Stage 372, `.github/actions/merge-main`) on the branch merged with main's tip as the train will merge it (main's merge drivers and attributes), or on the branch alone where the merge conflicts or a driver marks a record to make again (a warning says which); the long entries the change reaches (keyed by `reach:`, not passed at that key) run too, the cheapest first, 1200 s of their cost at most (`GATE_REACHED_MOST_S`) |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
 | a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards) |
-| main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 263) the macOS smoke, CI's one macOS run |
+| main quiet 30 min (checked every 2 h); (Stage 374) daily at 01:11 UTC where main moved that day; Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 374) every two hours keyed by reach (what the lands reached), daily and Sundays by binary (the backstop: `backstop=true` by hand); (Stage 263) the macOS smoke, CI's one macOS run, (Stage 374) with the backstop alone |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
-| (Stage 275) main quiet 30 min, from `verify-main.yml` | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
+| (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
-| (Stage 275) main quiet 30 min, from `verify-main.yml`; a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
+| (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop); a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`); (Stage 274) on Linux in 8 shards, each shard's map checked whole (`impact.py check-map`: sources ran and files read traced); `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
@@ -474,6 +513,14 @@ CI's twenty).
   pass (`make pass-cost`, `screenshots`, `gpu-parity`, `prism-shots`) hold this machine's one GPU lock, one at a time
   across every worktree; a run waits for it (the GPU is the five-minute rule's exception), says who holds it, and says
   when a Godot outside the lock (`make run`) shares the GPU. `tools/slots.py status` names its holder.
+  (Stage 373, `docs/TDD_373_GPU_SHORT_FIRST.md`) Its waiters take it from a **queue, short runs before long ones**: a
+  ticket a waiter (`gpu_queue/` in the slots directory), the head taking the same exclusive lock (nothing runs beside a
+  measurement, and a holder is never interrupted). Short: `screenshots`, `gpu-parity`, `prism-shots`; long:
+  `pass-times` (census too), `pass-cost`, `compile-cost`; another name short when its past runs' median is under
+  120 s; `--class` or `SLOTS_GPU_CLASS` over all. A long run is passed over at most 15 minutes
+  (`SLOTS_GPU_STARVE_S`, 900) or by 3 runs that asked after it (`SLOTS_GPU_PASS_MOST`), then it goes next by the
+  time it asked. One run alone takes it at once. `slots.py status` and `report` show the queue and the waits by class.
+  `make pictures` (no GPU: six CPU slots) reads the store on two slots first and takes six only to capture.
   (Stage 286) Each plays from a **snapshot of the project** taken when it is asked (`tools/gpu_snapshot.py`: an APFS
   clone of `engines/godot`, its extension, data and shaders as built then, at `~/Library/Caches/chem-game-v2/gpu/`,
   removed after, any left a day pruned; `GPU_PROJECT` its path), with the tree's own `build/` for its outputs: the
@@ -512,6 +559,20 @@ Every tree compiles through the project's own ccache, `~/Library/Caches/chem-gam
 for the plain one): its paths relative to the worktree's root and the working directory left out of
 its key, so a new worktree compiles from what another already compiled, godot-cpp's 1,100 files among
 them. The compiler's version is in the key (`/usr/bin/c++` is a shim).
+
+**What a generator makes is kept there too** (Stage 354, `native/cmake/cached_gen.cmake`): the flame fields
+(`chem_flamegen`, 4 minutes and 21 CPU-minutes here, 10 to 13 minutes of a runner's build and of its Godot job) are
+taken from `chem-gen/` in that directory by a key of the generator's objects (the same in every worktree: its sources,
+the headers they include, `data/flame.json`'s text, the flags, the compiler), the system and the compiler's name. A
+new worktree, and every CI build after main's compiler cache was saved, take them in a moment. `CHEM_GEN_CACHE=off`:
+always solved; `check`: always solved, and the build stops where the cache's are not what was solved (CI's weekly run
+without the result cache; ctest `cached_gen_self_test`).
+
+**On GitHub the generators' directory is a cache of its own** (Stage 365, `.github/actions/gen-cache`): restored by
+its prefix (`chem-gen-linux-`, the newest a run's branch or main holds) before the build and the Godot job's
+extension, and saved after them where the build added an entry, keyed by what it holds (`tools/gen_cache.py`, some
+8 MB). Main's compiler cache is saved once in four hours (Stage 308) and a branch's or a train's runs cannot save
+into it: without this each of their builds solved the flame fields again until main's next save.
 
 ## What keeps the gates quick
 

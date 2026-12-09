@@ -15,6 +15,212 @@
 - Records: none moved. The shares are measured again, since the textbook preset holds three knobs more.
 
 ## Unreleased (2026-12-09, Stage 360; the knobs' areas)
+## 0.374.2 (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
+
+- `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.
+  - **Pitzer's model at the solution's temperature**: until now, every solution's activity coefficients were taken at
+    25 °C. Now Debye and Hückel's slope follows Archer and Wang's table, and each pair's, θ's and ψ's parameters follow
+    pitzer.dat's changes with temperature. All are fitted to two functions of T over 0–100 °C, held at a soft edge
+    past I 10.
+  - **The heat of dilution**: a solution's excess enthalpy, L + J (T − T0), is in its energy, entropy and heat
+    capacity. A solute moved alone carries its partial molar excess, so its heat shows where it is diluted.
+  - **ψ past the range** (Stage 343 folded in, the user's choice): ψ's terms are held at their fit's edge. An acid
+    salt's film stays supersaturated in potassium sulfate to the model's range.
+  - **Calibrations made again**: alum's pair, alum's growth, KHP's anchor, persulfate's apparent Ea and the cuprate's
+    rate. Cu²⁺'s heat moves near NBS's, so a boiled dilute copper sulfate drops a thousandth of its copper as the
+    hydroxide.
+  - **Sodium chloride's freezing points** are within 1.4 % of the measured to 4 mol/kg (they were up to 9 % off). With
+    no hydrohalite, the salt-ice bath reaches −26 °C (§20's ice entry).
+  - Records made again with the user's approval: 30 golden records and the demo session moved beyond resolution, and
+    42 within it. Also made again: the settled corpus, the pace floors, the times and the shares of the experiments
+    that moved. The studies' closed forms take each state's excess.
+
+## 0.374.1 (2026-12-09, Stage 342; a gas's trace is held by its cell's gas: alum's dish cools at the guide's pace)
+
+- `docs/TDD_342_ALUM_PACE.md` (GAME_SPEC §3, The step's length). A behaviour change in the guide's steps.
+  - **The cause**: two parts per million of ethanol, brought into alum's cooling dish from the room by its mouth and
+    gone out by it, changed by a third of themselves each step, and the guide held the dish at 4 ms for minutes.
+  - **The fix**: `GUIDE_GAS_TRACE` (1e-4): a gas under a ten-thousandth of its cell's gas changes by its share of that
+    part a step, as a liquid's trace by its cell's matter since Stage 256. The room's carbon dioxide and what a
+    reaction makes keep their own. Alum's whole run: 31195 steps before, 28174 now (100x's cap: 19475 → 16529).
+  - Every guide limit at a tenth (a scratch run on the runners): the readings it moves most were as far off before.
+  - The records made again with the user's approval: alum's, ammine's and quota's golden records, alum's parts' pace.
+    Sessions unchanged.
+
+## 0.374.0 (2026-12-09, Stage 374; main's sanitizers by reach between daily backstops)
+
+- `docs/TDD_374_VERIFY_BY_REACH.md`. CI alone: every digest, record and session as it was.
+  - **Main's verification every two quiet hours runs under the sanitizers what the lands reached**, keyed by the
+    impact map as main's gate after a land is; **once a day** (01:11 UTC, where main moved that day; by hand:
+    `backstop=true`) and Sundays uncached, every entry a binary change touches, as before: what a map misses is met
+    within a day. On 2026-12-07 to 09 its 17 full runs took 6.7 runner-hours each in their shards.
+  - **The smokes (macOS, Windows, Linux) and the determinism probe run with the daily backstop**, not at every
+    verification (some 1.2 runner-hours a run).
+
+## 0.373.0 (2026-12-09, Stage 373; short GPU runs before long measurements)
+
+- `docs/TDD_373_GPU_SHORT_FIRST.md`. Tooling alone: every digest, record and session as it was.
+  - **The GPU's waiters take it from a queue, short runs before long ones** (`tools/slots.py gpu`): before, they
+    blocked in one `flock`, let in in whatever order the OS woke them; over 48 hours 417 GPU runs waited 8.7 h, most
+    behind batches of `pass-times` (344 runs, 17.5 h of running). Short: `screenshots`, `gpu-parity`, `prism-shots`;
+    long: `pass-times`, `pass-cost`, `compile-cost`; `--class` / `SLOTS_GPU_CLASS` over them. The hold is the same
+    exclusive lock: nothing runs beside a measurement, and a holder is never interrupted.
+  - **A long run is passed over at most 15 minutes, or by 3 runs**, then it goes next. A dead waiter's ticket is
+    dropped; one run alone takes the GPU at once. `slots.py status` and `report` show the queue and the waits by class;
+    the log's record adds `class` and `passed`.
+  - **`make pictures` was not waiting for the GPU but for six CPU slots**, 2.9 h in 48 hours, 2.2 h of it by runs
+    that then took under two seconds (every picture already stored). It now reads the store on two slots first
+    (`pictures.py --stored`) and takes six only when a picture must be captured.
+
+## 0.372.0 (2026-12-09, Stage 372; a branch's commit gate on its merge with main, with the long entries it reaches)
+
+- `docs/TDD_372_GATE_THE_MERGE.md`. Tooling alone: every digest, record and session as it was.
+  - **A branch's commit gate runs on the branch merged with main**, as the train will merge it (main's merge
+    drivers and attributes), where it merges cleanly; else on the branch alone, and the run says why. What a branch
+    breaks with the stages landed since it last merged main is met on the branch, not in a train of ten.
+  - **The commit gate runs the long entries the change reaches**: an entry over its 10-second limit runs all the same
+    where it is keyed by what it reaches and has not passed at that key, the cheapest first, 1200 s of their cost at
+    most (`GATE_REACHED_MOST_S`). On 2026-12-09 an 11-stage train failed on four entries one branch brought; three
+    of them were such entries, which its own gates had never run.
+
+## 0.371.2 (2026-12-09, Stage 345; graduations printed on the glass, and a hand's pour to a mark by its pour bar)
+
+- `docs/TDD_345_POUR_TO_A_MARK.md` (GAME_SPEC §12.3 "A vessel's print", §13 "To a mark"; the user, 2026-12-08). A
+  behaviour change: what a person's held pour does, and every graduated vessel's picture.
+  - **A vessel's print.** Every graduated kind's marks are printed on the outside of its glass in an enamel (a white;
+    a burette's amber; a syringe's black: `data/optics/media.json`), as real glassware is: a line at each mark, longer
+    at each major one, longest and numbered at each numbered one, none past the last (the 250 mL beaker's 250); a
+    pipette's and a volumetric flask's mark a ring. Each piece's print is off by its own scale, as its readings by its
+    marks are (a value printed stands at its true volume over the scale). The marks are made with the shape at build
+    time (`glass::Vessel::marks`); the print is a thing of the lab in front of its vessel (`OpticsBody::Print`: its
+    strokes, read by the pass as a bar's line is, the truth through the same source), drawn flat too. Stage 52's one
+    black fill mark is its ring now.
+  - **To a mark.** A hand's pour of a liquid shows a **pour bar** on the press: a column 300 px tall from the press
+    up, 0 mL at its foot and what the vessel holds to its brim at its top, with the vessel's own marks and numbers,
+    and what it holds in its own colours, each layer to its height, falling as it pours. The pointer's height is what
+    is to be left, locked onto a mark within 6 px; held still for a second, the pour runs to it in its five seconds;
+    moved while it pours, it stops at the lip until the pointer is still a second again. Held still from the press,
+    it pours all of it, as before, a second later. Up and Down step the target by a mark.
+  - **A colour read beside the print.** The readout's colour of a printed vessel is read halfway between its inside's
+    left and where its scale's lines start, through clear glass, not through a white line (GAME_SPEC §13.18).
+  - **Fixed: a layered pour's stream drawn watery at a boundary** (Stage 208). A bit of a stream that a step drained
+    past the bottom of the layer it left from recorded only that layer's solute; it now records what came up from the
+    layer under it too (GAME_SPEC §12.3, The air between). Saved, not digested.
+
+## 0.371.1 (2026-12-09, Stage 350; puddles evaporate)
+
+- **A puddle evaporates into the room's air**, and the room's vapour condenses onto it, at a sessile drop's rate:
+  diffusion through still air, Hu and Larson 2002's law (`ṅ = π R D Δc (0.27 θ² + 1.30)`, `data/surface.json`), for
+  each liquid with a vapour and each gas dissolved in it (GAME_SPEC §11 A puddle evaporates;
+  `docs/TDD_350_PUDDLES_DRY.md`). A water puddle 8 mL and 4 cm round at 25 °C and 38 % loses 0.21 g an hour, within
+  1 % of the law; ethanol leaves a mixture first; a salt puddle in saturated air gains water; a 2 mL acetone spill is
+  gone within the hour in dry air, and in damp air takes up the room's water as it goes. Still air is a
+  simplification (§20, `puddle_still_air`): a real room's draughts are faster.
+- What a puddle sends or takes moves as each step begins, as gas, through an edge of its own to the room's air.
+- **Fixed (Stage 265): a puddle's heat to the plate never followed its size.** The conductance was set after the
+  merges' moves, where the world refuses a change of an edge until the step closes; a puddle kept its first drops'
+  (an 8 mL puddle had 0.022 W/K, not 0.51). Now set as a step closes and as one begins.
+- On screen, a drying puddle shrinks a little each frame and leaves through nothing (a person-paced test at 600 times).
+- The pressure session re-made: nine readings moved within their resolution, the most by 0.000337 of one.
+
+## 0.371.0 (2026-12-09, Stage 371; priorities in the land queue)
+
+- `docs/TDD_371_PRIORITIES.md`. Tooling alone: every digest, record and session as it was.
+  - **A stage can go first.** `make land PRIORITY=n` queues a branch at a priority (`make land-priority B=stage-N
+    P=n` sets a queued one's), and the conductor makes the highest priority queued a train of their own, before the
+    rest; a riskier stage's failure does not hold them. The user's: stages that speed every other's land go first.
+
+## 0.368.0 (2026-12-09, Stage 368; the KPI counts the time main is red)
+
+- `docs/TDD_368_MAIN_RED.md`. Tooling alone: every digest, record and session as it was.
+  - **`make kpi`'s fourth part, main red:** the hours main's verifications (`main`, `verify-main`) were red. Each
+    workflow is red from a failed run to the next pass of the same workflow, and the two are merged as wall time.
+    Each span is said with what opened and what closed it. A failure in setting a runner up (infrastructure) is
+    counted and said apart. The KPI over the 47 hours the logs cover: 2.98 hours a stage (delay 1.51, CI 0.61, local
+    0.50, main red 0.37: 18.8 h in 3 spans, none of it the runner's alone; 51 landed).
+  - **A `verify-main` pass that ran only `decide`** (main not quiet, or its commit verified already) judges nothing.
+    Run 48324521698 on 7a837ee94 was one: 7a837ee94's verification failed, and main is red as of 12-09 15:37.
+  - `make kpi-trend` has a red column; a record from before this stage says `?` there.
+
+## 0.367.0 (2026-12-09, Stage 367; a train's points checked once on its tip, not at each stage's merge)
+
+- `docs/TDD_367_TRAIN_POINTS_ONCE.md`. Tooling alone: every digest, record and session as it was.
+  - **The train checks its parted experiments' points once, on its tip**: each merge's doubt is collected (git
+    alone), then one build and one check of their parts after the last merge. Where one does not hold, it is made
+    again there (within its readings' resolutions) in one commit, `The train: ...`, after the last merge. Before,
+    each merge had a build and a check of its own: the 11-stage train of 2026-12-09 took 30 minutes to make, about
+    three minutes a stage, and nothing failed to hold. Now it takes one build and one check, some 2 to 8 minutes.
+  - The records a merge marked (Stage 359) are made again in the same way, once on the tip, on the same build.
+  - **Where something moves beyond its resolution on the tip** (or the build fails), the train is made again with
+    the check at each merge, as before, which leaves out the branch that moved it. `LAND_POINTS_ONCE=0`: at each
+    merge always.
+
+## 0.366.0 (2026-12-09, Stage 366; a train's culprit search looks past an entry a later branch adds)
+
+- `docs/TDD_366_CULPRIT_MISSING_ENTRY.md`. Tooling alone: every digest, record and session as it was.
+  - **A failed train's culprit is found where one of its failed entries is a case a later branch adds.** The search
+    runs the failed entries on each branch's merge; an entry is its file's n-th case, so an earlier merge may not have
+    it. That stopped the search, and the train was halved blind: on 2026-12-09 an 11-stage train failed on six
+    entries, `lab_tests.ui.39` among them, and the halving cost a CI gate of some 55 minutes. Now a merge's build is
+    asked which of them it has, and one it has not cannot fail there.
+
+## 0.365.0 (2026-12-09, Stage 365; the flame fields kept on CI by a branch and a train, not only by main)
+
+- `docs/TDD_365_GEN_CACHE_ON_CI.md`. Tooling alone: every digest, record and session as it was.
+  - **A CI build takes the flame fields from a small cache of their own** (some 8 MB), which a branch's or a train's
+    build saves once it has solved them. Before, Stage 354's cache reached CI only through main's compiler cache,
+    saved once in four hours, so every build solved them until then: on 2026-12-09, 522 s of a train's 16.4-minute
+    build and 601 s of its Godot job; 447 s of a branch's 7.8-minute build.
+
+## 0.364.0 (2026-12-09, Stage 364; a branch's commit gate yields to the trains)
+
+- `docs/TDD_364_GATES_YIELD.md`. Tooling alone: every digest, record and session as it was.
+  - **A commit gate runs on 4 shards at most while a train's gate runs or waits**, not 12, so the train meets free
+    runners. On 2026-12-09 the trains waited 10 to 26 minutes for runners, and branches' commit gates held 46 % of
+    the busy ones meanwhile.
+  - **No commit gate for a push that changed documents alone, or nothing (a sign-off)**, over commits whose gate passed
+    or still runs, a cancelled gate looked past. Before, 57 such runs cost 20 runner-hours in two days.
+  - **Each CI build says its own compiler cache's hits**, not the restored cache's history: what the trains' builds
+    (15 to 28 minutes) lose to misses, measured before it is changed.
+  - **A shard on a newer runner image runs as its build's**, the image its only difference from the build's kit: a
+    train failed today on that alone, while GitHub rolled out an image.
+
+## 0.363.1 (2026-12-09, Stage 361; the dev cycle's KPI)
+
+- `docs/TDD_361_DEV_KPI.md`. Tooling alone: every digest, record and session as it was.
+  - **`make kpi`: hours wasted per landed stage** (`tools/dev_kpi.py`), from what is logged already: each landed
+    stage's wait from its queuing to its land beyond its tests' own time, by part (the queue, the train's CI, left
+    out and why, failed trains); CI runner-hours that bought nothing (cancelled, superseded, failed trains); waits for
+    this machine's slots. Recorded each time (`make kpi-trend`). The baseline, over the 44 hours the logs cover: 2.42
+    hours a stage (delay 1.51, CI 0.42, local 0.49; 51 landed).
+  - **`tools/ci.py`'s waste was overcounted:** a stacked train's run that landed was counted superseded.
+  - **`make remote` items with a colon** (`session:demo`) lost their shard's every file to the artifact upload: their
+    directories are now named as it takes them.
+
+## 0.363.0 (2026-12-09, Stage 363; main's verification of b2cfaaaf7 passed again)
+
+- `docs/TDD_363_MAIN_VERIFIED.md`. Tooling, plus two casts that change nothing on this Mac: every digest, record and
+  session is as it was.
+  - **The sanitizers' tree's time limits are at most its job's two hours**, not the release tree's 900 s, which cut
+    eleven entries of an hour or half an hour (Stage 346). A limit is made only from an entry's measured or seeded
+    seconds; an entry whose cost is a guess gets the most.
+  - **The web's build compiles again**: a scene's bucket hash narrowed to a 32-bit `size_t` (Stage 312).
+  - **A surface reaction's transport probe holds a fellow past int64's range at its largest**, as arm64 converts
+    it; x86 left it undefined (UBSan in alum's tests).
+
+## 0.360.1 (2026-12-09, Stage 340; a hand's miss follows what the hand did)
+
+- `docs/TDD_340_HAND_DRAWS.md` (GAME_SPEC §13.1, Readings). A behaviour change: every amount poured, tipped or moved
+  by hand is drawn anew once.
+  - **The cause**: a hand's miss (Stage 50, ±10 %) was keyed on the world's step count, so any change to the steps
+    before a gesture (a faster solve, a new guide rule, a new activity model) drew it again. Records moved by what the
+    hand did, not by what a stage changed.
+  - **The fix**: it is keyed on the lab's own count of amounts drawn by hand, `hands`, saved in chem-save-2 (only
+    once it is not nought).
+  - The records made again with the user's approval: 32 golden records; the pace floors of alum's parts and of
+    calorimeter (100x's cap: 48 → 55 steps); six experiments' shares (Stage 332). Sessions unchanged.
+
+## 0.360.0 (2026-12-09, Stage 360; the knobs' areas)
 
 - `docs/TDD_360_KNOB_AREAS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-4, R-KNOB-4). Knobs set over an area of the
   bench: a beaker that loses no heat beside one that does, on one bench. Where no area is set the lab is as it was:
@@ -27,6 +233,70 @@
     one over the bench's squares (or a corner, then the other: by the keys too). Each area a faint outline, its label
     and a tint where its outline is hovered, tinted while its knobs are shown; held in a published level, as its
     knobs are.
+
+## 0.359.1 (2026-12-09, Stage 353; a layered stream's next colour comes down to the surface by its fall)
+
+- **Fixed: a layered pour's next colour jumped down its stream in the frame before it landed** (at 60 frames a second:
+  moves of 1.43, 1.72, then 3.60 cm). Where the lab's step had run ahead of the frame, every bit of a stream that
+  would land within that step was drawn landed, the stream's first bit as Stage 264 meant, and also the bits
+  behind it. So the next layer's colour reached the surface while the last of the layer before it still fell below it.
+  Now only the stretch's first bit is drawn landed early; the rest are where the frame's time has them (GAME_SPEC §13,
+  At the frame's clock; `docs/TDD_353_LAYERED_STREAM_BAND.md`).
+- `lab_tests.ui.29` (Stage 208) checks every frame again, to the last before the change lands (Stage 351 left it out).
+
+## 0.359.0 (2026-12-09, Stage 359; an experiment both sides made records of is made again on the merge)
+
+- `docs/TDD_359_RECORDS_BY_EXPERIMENT.md`. Tooling alone: every digest, record and session as it was.
+  - **An experiment's records merge by experiment** (`tools/merge_records.py`): its golden record, pace floor, time
+    and shares. Where both sides made the same experiment's, one side's is kept (no conflict) and the experiment is
+    marked. The train makes its golden record (within its readings' resolutions; else the user's, as before), time
+    and pace floor again on the merged build and commits them; `make remake` does in a worktree, and the gate says
+    so while the mark stands. Before, a pace floor made on both sides was a conflict (340 left out of a train on
+    2026-12-09), and a golden record made on both sides kept the branch's, unchecked until CI.
+  - **The train and `make land`'s probe merge by main's `.gitattributes`**, whatever the branch's own, so a branch
+    from before a new driver merges by it too.
+
+## 0.358.1 (2026-12-09, Stage 357; a conflict the train would meet is said when the branch is queued)
+
+- `docs/TDD_357_CONFLICTS_AT_QUEUE.md`. Tooling alone: every digest, record and session as it was.
+  - **`make land` merges the branch, before it queues it, with main and with each branch queued ahead**, as the train
+    would merge them (git merge-tree with the repository's drivers; about a second a branch). One that would conflict
+    is not queued; it is told the files, the branch, and what to do. Before, the conflict was found when the train was
+    made, a train or more later (12-07 to 12-09: 8 branches left out for conflicts, 40 minutes to 8 hours each).
+  - `make land-check` prints the same for the queued branches.
+
+## 0.358.0 (2026-12-09, Stage 358; CHANGELOG.md and the shader's budgets merge without a hand)
+
+- `docs/TDD_358_MERGED_NOT_CONFLICTED.md`. Tooling alone: every digest, record and session as it was.
+  - **CHANGELOG.md is merged by union, then settled** (`tools/merge_changelog.py`, the train's own rule): an
+    Unreleased entry of a stage main released goes where nothing of it is new, and the Unreleased entries of stages
+    not released go first. Before, a merge of main left a released stage's Unreleased heading behind; the train's
+    lint refused it (12-07 to 12-09: two branches left out, one for 141 minutes; a train held 40 minutes; seven
+    commits by hand, 348's and 352's among them).
+  - **The shader's budgets are written again, not merged** (`tools/merge_budget.sh`): where both sides changed them,
+    ours is kept and marked, and the train writes them on the merged source and commits them (`make budgets` in a
+    worktree; the gate says so while the mark stands). Before, three branches were left out of a train for them.
+
+## 0.355.0 (2026-12-09, Stage 355; a branch that moves while its train runs no longer stops the land)
+
+- `docs/TDD_355_MOVED_MID_TRAIN.md`. Tooling alone: every digest, record and session as it was.
+  - **Main lands with every branch still where the train took it.** A branch pushed or queued again while its train
+    ran is left out of the push. Before, one such branch made the atomic push refuse main and every other branch
+    after CI had passed: on 2026-12-09 the 349 + 344 train passed at 10:53 and landed only on the next train, at 11:32.
+  - What the train took of a moved branch is in main. Queued again, its newer tip stays queued for the next train
+    (before, the land took it out of the queue by name); only pushed, it is "landed", with a note that its newer
+    commits were not.
+
+## 0.354.0 (2026-12-09, Stage 354; the flame fields solved once, not at every build)
+
+- `docs/TDD_354_GENERATED_ONCE.md`. Tooling alone: every digest, record and session as it was.
+  - **A build takes the flame fields from a cache** keyed by `chem_flamegen`'s objects (its sources, the headers
+    they include, `data/flame.json`, the flags, the compiler), kept in the compiler cache's directory. The solve was
+    10 to 13 minutes of every CI build and of every Godot job (some 20 runner-minutes a run, a third of a train's
+    time), and 4 minutes of a new worktree's build here. Changed flame data or solver code misses the cache and is
+    solved again.
+  - CI's weekly run without the result cache solves them again and stops where the cache's differ (`CHEM_GEN_CACHE=check`).
+
 ## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
 
 - **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance

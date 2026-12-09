@@ -2,6 +2,7 @@
 #include "lab/drops.hpp"
 #include "chem/math.hpp"
 #include "lab/rivulet.hpp"
+#include "lab/optics_print.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -347,9 +348,40 @@ auto Ui::Impl::compose() -> void {
 					const float y = r.y + r.h - static_cast<float>(0.1 + 0.075 * g->height) * px_cm;
 					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 2.5f * r.w, y - 3.0f * ks, 5.0f * r.w, 6.0f * ks }, 2.0f * ks, "cap_plastic", nullptr, in_hand);
 				}
-				if (g->mark && v.mark_ml) {
-					const float y = r.y + r.h - static_cast<float>(g->level(*v.mark_ml)) * px_cm, half = static_cast<float>(g->radius_inside(g->level(*v.mark_ml))) * px_cm + 2.0f * ks;
-					bar(who, "mark", r.cx() - half, y, r.cx() + half, y, 1.0f * ks, "lcd_black", in_hand);
+			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && !g->marks.empty() && !g->print.ink.empty() && g->height > 0.0) {
+				// (Stage 345, GAME_SPEC §12.3 A vessel's print) its graduations and their numbers, enamel on the outside of its
+				// glass facing the eye, as it stands, is carried or is turned (a mark it is filled to: a ring, at its true volume)
+				OpticsPrint &print = prints[who];
+				const std::vector<print::Stroke> cm = print::strokes(*g, v.print_scale);
+				const double px_cm = static_cast<double>(r.h) / g->height;
+				const bool turn = body.flipped || body.angle != 0.0f;
+				const double a = body.flipped ? M_PI : static_cast<double>(body.angle), c = chem::portable::cos(a), sn = chem::portable::sin(a);
+				const double pivot_x = body.flipped ? static_cast<double>(r.cx()) : static_cast<double>(body.pivot_x), pivot_y = body.flipped ? static_cast<double>(r.cy()) : static_cast<double>(body.pivot_y);
+				const auto seen = [&](double x, double y, float &sx, float &sy) {
+					const double ux = static_cast<double>(r.cx()) + x * px_cm, uy = static_cast<double>(r.y + r.h) - y * px_cm;
+					sx = static_cast<float>(turn ? pivot_x + (ux - pivot_x) * c - (uy - pivot_y) * sn : ux);
+					sy = static_cast<float>(turn ? pivot_y + (ux - pivot_x) * sn + (uy - pivot_y) * c : uy);
+				};
+				print.strokes.clear();
+				float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
+				for (const print::Stroke &st : cm) {
+					std::array<float, 5> at{};
+					seen(st.x0, st.y0, at[0], at[1]);
+					seen(st.x1, st.y1, at[2], at[3]);
+					at[4] = static_cast<float>(st.half * px_cm);
+					lo_x = std::min({ lo_x, at[0] - at[4], at[2] - at[4] });
+					lo_y = std::min({ lo_y, at[1] - at[4], at[3] - at[4] });
+					hi_x = std::max({ hi_x, at[0] + at[4], at[2] + at[4] });
+					hi_y = std::max({ hi_y, at[1] + at[4], at[3] + at[4] });
+					print.strokes.push_back(at);
+				}
+				print.up_x = static_cast<float>(turn ? sn : 0.0);
+				print.up_y = static_cast<float>(turn ? -c : -1.0);
+				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
+				if (!print.strokes.empty()) {
+					const size_t k = thing(who, "print", OpticsBody::Print, Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y }, 0.0f, g->print.ink.c_str(), nullptr, in_hand);
+					bodies[k].print = &print;
 				}
 			}
 		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {
@@ -1193,6 +1225,11 @@ auto Ui::Impl::compose() -> void {
 			// from where its last bit is (leaving still: from within its vessel) to where its first is
 			const double top = leaves_still ? -w.back : drawn_along(exit_of(a), run, run_under, (a.ended_s + ahead), a.falls_s, -1.0);
 			const ItemView::Aloft &oldest = v.aloft[first];
+			// (Stage 353) how long ago a bit of it left, at the frame's clock: landed early (front_s) only where it is its first,
+			// the bit with none ahead of it in the air; one behind another is where the frame's time has it, so the colour
+			// where one layer gives way to the next does not jump to the surface while what poured before it is still
+			// falling below it
+			const auto in_air_s = [&](size_t j) { return j == first ? front_s(v.aloft[j]) : v.aloft[j].began_s + ahead; };
 			const double front = drawn_along(exit_of(oldest), run, run_under, front_s(oldest), oldest.falls_s, -1.0);
 			// its length before it breaks: a lip's from its shoulder's foot, by the thread it is there; a tip's from its tip
 			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip ? pours_now(v) : v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
@@ -1213,7 +1250,7 @@ auto Ui::Impl::compose() -> void {
 					along.clear(); // (what left before Stage 208 says not: its vessel's)
 					break;
 				}
-				const double to_cm = w.back + drawn_along(exit_of(bit), run, run_under, front_s(bit), bit.falls_s, -1.0);
+				const double to_cm = w.back + drawn_along(exit_of(bit), run, run_under, in_air_s(j), bit.falls_s, -1.0);
 				if (along.empty() || unlike(along.back().made, *its) > ALIKE) {
 					along.push_back(Along{ to_cm, *its });
 				} else {
@@ -1247,7 +1284,7 @@ auto Ui::Impl::compose() -> void {
 					const ItemView::Aloft &bit = v.aloft[j];
 					const stream::Exit e = exit_of(bit);
 					const double bit_s = bit.began_s - bit.ended_s;
-					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, front_s(bit), bit.falls_s, -1.0);
+					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, in_air_s(j), bit.falls_s, -1.0);
 					bits.push_back({ 0.5 * (lo + hi), bit_s > 0.0 ? bit.ml / bit_s : 0.0, e.head });
 				}
 				if (leaves_still && !bits.empty()) {
@@ -1994,6 +2031,7 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 333) and the room past the screen, while zoomed: what a view in motion shows where no view has shown it
 		optics_wall_tiles(scene, zoomed() && !flat ? room_tiles(room, whole) : std::vector<OpticsRoom>{});
 		composed_at = vw;
+		bar_capture(bodies); // (Stage 345) the pour bar's colours, from the scene as made
 	}
 	if (!flat && !(rays_ready && groups_ready)) { // (Stage 349) what may be painted flat over the pass, at the view now
 		flat_bodies = zoomed() ? at_view(bodies) : bodies;

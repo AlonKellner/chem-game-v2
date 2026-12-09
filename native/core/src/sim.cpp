@@ -279,7 +279,7 @@ double solution_rate(const SpeciesTable &table, const CellState &cell, const Kin
 	if (!(liquid > 0.0) || !(temperature > 0.0)) {
 		return 0.0;
 	}
-	const double rest = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics));
+	const double rest = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics, temperature));
 	const double n = order_of(kinetics, kinetics.in);
 	const double m = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) / (liquid * WATER_KG_PER_MOL);
 	return rest * (n == 1.0 ? m : pow(m, n));
@@ -295,7 +295,7 @@ double solution_extent(const SpeciesTable &table, const CellState &cell, const K
 	const double m = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) / per;
 	const double n = order_of(kinetics, kinetics.in);
 	// k', mol/kg/s per m^n: the activities as they are at the step's start (Brønsted and Bjerrum's salt effect)
-	const double held = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics)) * factor;
+	const double held = solution_rate_without(cell, kinetics, temperature, liquid, kinetics.in) * exp(rate_activity(table, cell, kinetics, temperature)) * factor;
 	if (!forward) {
 		return held * (n == 1.0 ? m : pow(m, n)) * seconds * per;
 	}
@@ -538,7 +538,9 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		for (size_t f = 0; f < fellows; ++f) {
 			const auto j = static_cast<size_t>(with[f].species.index);
 			const double moved = static_cast<double>(cell.amount[j]) + change * with[f].nu / nu_signed;
-			here.amount[j] = j == x ? static_cast<int64_t>(amount) : moved < 1.0 ? 1 : static_cast<int64_t>(moved);
+			// (Stage 363) a fellow past int64's range held at its top (a probe near the carried's 9e18 guard, with a fellow of
+			// a larger coefficient: arm64 converts so, x86 left it undefined)
+			here.amount[j] = j == x ? static_cast<int64_t>(amount) : moved < 1.0 ? 1 : moved >= 9.2e18 ? INT64_MAX : static_cast<int64_t>(moved);
 		}
 	};
 	put(static_cast<double>(n));
@@ -628,7 +630,7 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	if (kinetics.law == Kinetics::Law::Solution) {
 		const double liquid = liquid_quanta(table, state);
 		if (liquid > 0.0) {
-			driver = solution_rate_without(state, kinetics, probe.temperature(), liquid, kinetics.in) * exp(rate_activity(table, state, kinetics)) * factor;
+			driver = solution_rate_without(state, kinetics, probe.temperature(), liquid, kinetics.in) * exp(rate_activity(table, state, kinetics, probe.temperature())) * factor;
 			if (!forward) { // (made, not used up: nothing of it is integrated)
 				const double m = static_cast<double>(state.amount[in]) / (liquid * WATER_KG_PER_MOL), n = order_of(kinetics, kinetics.in);
 				driver *= n == 1.0 ? m : pow(m, n);
@@ -4250,6 +4252,18 @@ void Simulation::guide_after() {
 			}
 			const int64_t whole_gas = std::max(gas_was, gas_is);
 			const bool open_made_up = whole_gas > 0 && made_up_open;
+			// (Stage 342) its gas, the more of before and after, whatever its mouth: what a gas's trace is a part of
+			int64_t cell_gas = whole_gas;
+			if (cell_gas == 0) {
+				int64_t was = 0, is = 0;
+				for (const int32_t gas : guide_gases_) {
+					if (static_cast<size_t>(gas) < n) {
+						was += g.amount[static_cast<size_t>(gas)];
+						is += now[static_cast<size_t>(gas)];
+					}
+				}
+				cell_gas = std::max(was, is);
+			}
 			// What the cell's own reactions made or took of each gas in the step (its settling's, a solve's, the rated
 			// ones': quanta, each way counted): that much of a gas's change keeps the share of the gas itself. A liquid
 			// that takes a gas as its mouth brings it (water the room's carbon dioxide) drains the difference the mouth's
@@ -4288,13 +4302,14 @@ void Simulation::guide_after() {
 					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
 					if (is_gas && whole_gas > 0) {
-						const double own = gas_limit * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])));
+						// (Stage 342) a trace of the gas by the gas's measure (GUIDE_GAS_TRACE)
+						const double own = gas_limit * std::max({ floor, GUIDE_GAS_TRACE * static_cast<double>(whole_gas), static_cast<double>(std::max(now[s], g.amount[s])) });
 						if (open_made_up) {
 							// its fraction of the gas, of itself (the floor as a fraction of the gas; gas where there was
 							// none, or none where there was: no fraction changed)
 							if (static_cast<double>(gas_was) >= floor && static_cast<double>(gas_is) >= floor) {
 								const double was = static_cast<double>(g.amount[s]) / static_cast<double>(gas_was), is = static_cast<double>(now[s]) / static_cast<double>(gas_is);
-								note(std::fabs(is - was) / (gas_limit * std::max({ was, is, floor / static_cast<double>(whole_gas) })), static_cast<int32_t>(s));
+								note(std::fabs(is - was) / (gas_limit * std::max({ was, is, floor / static_cast<double>(whole_gas), GUIDE_GAS_TRACE })), static_cast<int32_t>(s));
 							}
 						} else {
 							// of itself, what its cell's reactions made of the change; the change as a part of the whole
@@ -4304,8 +4319,9 @@ void Simulation::guide_after() {
 						}
 						continue;
 					}
-					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter
-					note(d / (limit * std::max(trace_floor(s, floor, total), static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter; (Stage 342) a gas's by its gas's
+					const double least = is_gas ? std::max(floor, GUIDE_GAS_TRACE * static_cast<double>(cell_gas)) : trace_floor(s, floor, total);
+					note(d / (limit * std::max(least, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
 			if (guide_made_any_) {

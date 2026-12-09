@@ -23,9 +23,9 @@ namespace {
 // (Vessel's size where this was written: a member added there is one to write here, then set its size)
 // (Stage 212) libc++ (the Mac's) lays a std::string out in 24 bytes, libstdc++ and MSVC's library in 32
 #ifdef _LIBCPP_VERSION
-inline constexpr size_t VESSEL_SIZE = 496;
+inline constexpr size_t VESSEL_SIZE = 592;
 #else
-inline constexpr size_t VESSEL_SIZE = 504;
+inline constexpr size_t VESSEL_SIZE = 608;
 #endif
 template <size_t N>
 struct VesselSize {
@@ -106,6 +106,19 @@ std::string shape(const Vessel &v) {
 	d("pump_sweep", v.pump_sweep);
 	d("pump_least", v.pump_least);
 	d("pump_efficiency", v.pump_efficiency);
+	// (Stage 345) its print and its marks
+	o << "\t\tv.print.ink = \"" << v.print.ink << "\";\n";
+	d("print.minor", v.print.minor);
+	d("print.major", v.print.major);
+	d("print.label", v.print.label);
+	d("print.line", v.print.line);
+	d("print.digit", v.print.digit);
+	b("print.ring", v.print.ring);
+	o << "\t\tv.marks = {";
+	for (const Vessel::Mark &m : v.marks) {
+		o << "{" << hex(m.ml) << ", " << hex(m.y) << ", " << hex(m.slope) << ", " << m.rank << ", " << hex(m.label) << "}, ";
+	}
+	o << "};\n";
 	o << "\t\tv.paths = {";
 	for (const double x : v.paths) {
 		o << hex(x) << ", ";
