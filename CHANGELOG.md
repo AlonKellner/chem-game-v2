@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 354; the flame fields solved once, not at every build)
+
+- `docs/TDD_354_GENERATED_ONCE.md`. Tooling alone: every digest, record and session as it was.
+  - **A build takes the flame fields from a cache** keyed by `chem_flamegen`'s objects (its sources, the headers
+    they include, `data/flame.json`, the flags, the compiler), kept in the compiler cache's directory. The solve was
+    10 to 13 minutes of every CI build and of every Godot job (some 20 runner-minutes a run, a third of a train's
+    time), and 4 minutes of a new worktree's build here. Changed flame data or solver code misses the cache and is
+    solved again.
+  - CI's weekly run without the result cache solves them again and stops where the cache's differ (`CHEM_GEN_CACHE=check`).
+
 ## 0.346.1 (2026-12-08, Stage 265; the floor and its puddles)
 
 - `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
