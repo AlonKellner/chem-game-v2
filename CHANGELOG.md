@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 364; a branch's commit gate yields to the trains)
+## 0.364.0 (2026-12-09, Stage 364; a branch's commit gate yields to the trains)
 
 - `docs/TDD_364_GATES_YIELD.md`. Tooling alone: every digest, record and session as it was.
   - **A commit gate runs on 4 shards at most while a train's gate runs or waits**, not 12, so the train meets free
