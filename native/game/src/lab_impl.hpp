@@ -679,11 +679,34 @@ struct Lab::Impl {
 	std::optional<Simulation> sim;
 	// (Stage 148, GAME_SPEC §13, A lab's tables) what the lab was opened on: its species table (the caller's to keep
 	// alive) and its own copy of the reactions, in the order given (the simulation keeps only its rated and its fast)
+	// (Stage 362) the tables it runs on: those opened on, or their model's (the bench's model knobs off: an ideal
+	// solution, SpeciesTable::idealised), what the world and the simulation read
 	const SpeciesTable *own_table = nullptr;
 	std::vector<Reaction> own_reactions;
+	// (Stage 362) the tables the lab was opened on (what a save names, a supply's pattern is built on, a lab opened from
+	// this one is given), and each model of them made: built when first asked, kept while a lab or a copy of it holds them
+	// (a world's and a view's pointer to one stays good)
+	const SpeciesTable *opened_table = nullptr;
+	std::vector<Reaction> opened_reactions;
+	struct Models {
+		struct Made {
+			SpeciesTable table;
+			std::vector<Reaction> reactions;
+		};
+		std::mutex lock;
+		std::map<int, std::unique_ptr<Made>> made; // by the parts' bits: electrolyte 1, liquids 2, Born 4
+	};
+	std::shared_ptr<Models> models;
+	// the parts of the solution model the bench's model knobs leave out
+	chem::IdealParts model_parts() const;
+	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the tables run on made those of `parts`, the world and the simulation
+	// taken to them between steps where they change (chem::Simulation::retable)
+	void retable(chem::IdealParts ideal);
+	void retable() { retable(model_parts()); }
 	// takes what it is opened on; false, with the reason: no species table, or a reaction of another
 	bool take_tables(const Tables &given, std::string &why);
-	Tables tables() const { return Tables{ own_table, own_reactions }; }
+	Tables tables() const { return Tables{ opened_table, opened_reactions }; }
+	Tables run_tables() const { return Tables{ own_table, own_reactions }; }
 	std::span<const Reaction> reactions() const { return own_reactions; }
 	// a view of nothing that names the lab's table (what a quantity's label reads a species' name by)
 	LabView named_view() const {

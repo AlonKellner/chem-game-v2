@@ -2329,6 +2329,16 @@ The parameters do not depend on temperature, so neither does `G_ex / T`. That me
 - The excess is all entropy, `S_ex = −G_ex / T`. That is the `−R ln γ` of each species in §4.6's
   sum.
 
+**Ideal solutions** (Stage 362; `docs/TDD_362_MODEL_KNOBS.md`; the model knobs S1-S3, §13.19). A table's
+solution model with parts left out (`SpeciesTable::idealised`), every species, ion and number else as its own: the
+electrolyte's (S1: `a_phi` nought, no pairs, thetas or psis, no E-theta: gamma 1 and the solvent's activity
+`exp(-M_w Σm)`, Raoult's; a salt's affinity moves by `2 RT ln` of its molality's ratio), the liquids' (S2: no NRTL
+pair: each liquid at its mole fraction, every pair one liquid) and Born's (S3: `water_dielectric` nought: a salt in
+water-ethanol as in water at its molality). Each part's parameters are held at 25 C at every temperature, so neither
+has a heat of mixing the other lacks (Born's dielectric constant is water's at 20 C, held): the same amounts and
+energy are the same temperature in both, and a world may be read by either between steps
+(`chem_tests.ideal_solution`).
+
 **Conductivity** (Stage 65; `docs/TDD_65_TITRATIONS.md`; `chem/thermo.hpp`, `conductivity`). A solution's, read from its
 ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of the liquid at its temperature.
 - Each ion's limiting molar conductivity is Nernst and Einstein's from its diffusion coefficient, `λ°_i = z_i² F² D_i /
@@ -6992,6 +7002,26 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `burner.losses` | H9 | a spirit burner's whole heat to the vessel over it: its plume's and its light's conductances added to its edge to the vessel's floor, their own edges held off for Heat (alone, it loses as it does) |
   | `burner.exhaust` | H10 | (Stage 302) its gases cooled to what it heats before they leave: its air's edge's exhaust (§6) its edge to the vessel's floor, or, the vessel's wall massless (H2), its massless wall's edge from its zone to that vessel's column with the most conductance. With H9 too (no_losses, textbook), all but some tenth of what it releases reaches the vessel: what boils its fuel at its wick and warms the burner. What its steam carries as vapour still leaves (the table's 1367 kJ/mol is to liquid water) |
 
+- (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
+  Three, the ideal solution (`kind` "model", group "model", code S):
+
+  | Id | Code | Off |
+  |---|---|---|
+  | `activity.electrolyte` | S1 | an ideal electrolyte: every ion's activity its molality (gamma 1), the solvent's Raoult's (phi 1): no Debye-Hückel term, no Pitzer pairs, no mixing of like ions (theta, psi, E-theta), nor the activated complex's Debye-Hückel part (§10) |
+  | `activity.liquids` | S2 | ideal mixing: each liquid's activity its mole fraction, no NRTL pair, so none splits (water and cyclohexane one liquid) |
+  | `activity.born` | S3 | salts in a solvent of other liquids as in water: no Born term at the mixture's dielectric constant (§10, Salts in mixed solvents) |
+
+  A model knob is the whole bench's, never an item's or an area's (refused: `model_knob_bench`; an item's or an
+  area's preset leaves them to the bench): an entropy that changed meaning across a pour would fail T2 on an honest
+  step, so theory against reality for a model is two labs, a pair's (§13.20). Off, the lab runs on its tables'
+  model (`SpeciesTable::idealised`, §10 "Ideal solutions": every species and number else as the table's, made once a
+  lab and kept by its copies), the world and the simulation taken to it between steps (`World::set_species`,
+  `Simulation::retable`: every cell's kept state worked out again); on again, on the tables it was opened on. A
+  bench opened with one off is built and settled on its model. Each part's parameters are held at 25 C, so neither
+  model carries a heat of mixing the other lacks: a state's energy is one temperature in both, and a model may change
+  at any time. What a lab is opened on, saves name and its supplies are made on stays the tables given; the study aids
+  answer by the model's (`Lab::model_tables`). The preset "ideal solution" holds the three, and "textbook ideal" holds
+  them too.
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
   What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
@@ -7022,7 +7052,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **On the screen**: the author mode's inspector (§13.11) shows the bench's knobs under its rules, a row each, "on"
   or "off: ideal"; a chosen item's "knobs" shows its own in its contents' place ("as the bench", or its own the
   other way). (Stage 270) Each panel shows one group at a time, by a tab a group, the group by its code's letter: heat
-  (H), kinetics (K), mixing (M), mechanics (W); the settings' tab says how many of its group are off. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
+  (H), kinetics (K), mixing (M), mechanics (W), (Stage 362) the model (S); the settings' tab says how many of its group are off. A model knob's row in an area's scope is the bench's ("(bench)"), and sets the bench's; an item's knobs in the inspector show none. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
   (Stage 360) Both panels' knobs are "knobs of" a scope: the bench's, or each area's in turn (a button that steps
@@ -7041,8 +7071,8 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later**: a bath's set point of its own (H6 at another temperature); model knobs, and a model knob in an area of
-  the bench (T-KNOB-2).
+- **Later**: a bath's set point of its own (H6 at another temperature); the volumes' model knobs (V1-V3) and the
+  instant reactions (K1, K6) (T-KNOB-2); a model knob in an area of the bench (a shadow lab for part of it).
 
 ### 13.20 The shadow lab: theory beside reality
 

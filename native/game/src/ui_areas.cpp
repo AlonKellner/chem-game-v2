@@ -188,7 +188,7 @@ auto Ui::Impl::set_area_preset(const std::string &id) -> void {
 	bool all_off = true;
 	for (const std::string &k : p->off) {
 		const auto own = area.knobs.find(k);
-		all_off = all_off && (own != area.knobs.end() ? !own->second : seen().view().knobs.count(k) != 0);
+		all_off = all_off && (knobs::is_model(k) || (own != area.knobs.end() ? !own->second : seen().view().knobs.count(k) != 0)); // (Stage 362: the model's left to the bench)
 	}
 	json c{ { "do", "preset" }, { "id", id }, { "on", all_off }, { "area", a } };
 	if (lab->ideal() != nullptr) {
@@ -212,9 +212,10 @@ auto Ui::Impl::area_label(const LabView::AreaView &a) const -> std::string {
 	}
 	if (on.empty() && !off.empty()) {
 		for (const knobs::Preset &p : knobs::presets()) {
-			std::vector<std::string> members(p.off.begin(), p.off.end());
+			std::vector<std::string> members; // (Stage 362) its knobs an area holds: the model's are the bench's
+			std::copy_if(p.off.begin(), p.off.end(), std::back_inserter(members), [](const std::string &k) { return !knobs::is_model(k); });
 			std::sort(members.begin(), members.end());
-			if (members == off) {
+			if (!members.empty() && members == off) {
 				return p.label;
 			}
 		}

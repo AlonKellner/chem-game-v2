@@ -364,6 +364,25 @@ std::vector<std::pair<SpeciesId, int32_t>> SpeciesTable::as_species(SpeciesId s)
 	return out;
 }
 
+SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
+	SpeciesTable out = *this;
+	SolutionDef &model = out.solution_;
+	if (parts.electrolyte) { // (S1) gamma 1: Debye and Hückel's term, Pitzer's pairs and the mixing of like ions, none
+		model.a_phi = 0.0;
+		model.pairs.clear();
+		model.thetas.clear();
+		model.psis.clear();
+		model.unsymmetrical = false;
+	}
+	if (parts.liquids) { // (S2) every pair of liquids mixes ideally: no NRTL pair, none that splits
+		model.liquid_pairs.clear();
+	}
+	if (parts.born) { // (S3) salts as in water: no water's dielectric constant, no Born term
+		model.water_dielectric = 0.0;
+	}
+	return out;
+}
+
 SpeciesId SpeciesTable::find(std::string_view id) const {
 	for (size_t i = 0; i < species_.size(); ++i) {
 		if (species_[i].id == id) {
