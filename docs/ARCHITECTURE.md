@@ -685,6 +685,7 @@ paragraph: a line break inside one reads as a space.
   `tools/ci/gate_env.sh`'s `GATE_LIMITS`, `GATE_RETRY`; `tools/ci.py`'s `train_states` times (`stage.yml`'s states)
   and `run_failures`' `flaky`; `tools/train.py`'s `flaky_path`, `test_source`, `owner_of`, `flakes_of`, `note_flakes`.
 - (Stage 361, `docs/TDD_361_DEV_KPI.md`) `tools/dev_kpi.py` (the dev cycle's KPI: `parse_train_log`, `parse_queue_log`, `stage_delay` and `delays` (a landed stage's wait by part), `ci_waste`, `local_waits`, `kpi`, `covered_since`; `make kpi`, `kpi-trend`, its history in the cache's `kpi/`); `tools/ci.py`'s `classify` takes `land/train2` as a train's; `tools/remote.py`'s `out_name` names what the artifact upload refuses apart.
+- (Stage 368, `docs/TDD_368_MAIN_RED.md`) `tools/dev_kpi.py`'s fourth part, main red: `main_runs` (main's runs of `main.yml` and `verify-main.yml` that judged it), `red_spans` (each workflow red from a failure to its next pass, merged as wall time), `infra_failure` (a failure in setting a runner up), `judged_of`, `infra_of` (`ci_usage/infra-<id>.json`), `red_json`, `red_said`, `trend_line`.
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".
