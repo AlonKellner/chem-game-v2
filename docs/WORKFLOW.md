@@ -69,7 +69,10 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 
 - **CHANGELOG.md** by git's union (`.gitattributes`): both entries kept. A branch heads its entry `## Unreleased
   (DATE, Stage N; ...)`; `make land` gives it its version. ctest `changelog_form` holds what a union cannot judge:
-  the headings' form, no stage heading two entries, no markers, the newest version GAME_SPEC's.
+  the headings' form, no stage heading two entries, no markers, the newest version GAME_SPEC's. (Stage 358) Then
+  settled by `tools/merge_changelog.py`, the train's own rule (`settle`): an Unreleased entry of a stage main
+  released goes where nothing of it is new (the heading a union left alone above the released entry: 348's and 352's
+  on 2026-12-09); the Unreleased entries of stages not released go first. What is still wrong, the lint says.
 - **GAME_SPEC.md's Version line** is not edited on a branch: landing writes it (0.N.0 when N is past main's minor
   version, else main's next patch: the history's own rule, as 0.91.1 was Stage 89's after Stage 91).
 - **The data's JSON** (`data/**/*.json`) by `tools/merge_tables.py`: a three-way merge of the values written as
@@ -81,6 +84,11 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   51 times in 51, 16 of them merges git's line merge could not make.
 - **A session's record** (`bench/sessions/*.jsonl`) by `tools/merge_golden.sh`: ours kept and marked
   (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
+- (Stage 358) **The shader's budgets** (`tools/shader_budget.json`, `tools/pass_budget.json`) by
+  `tools/merge_budget.sh`: ours kept and marked (`.git/.../budget_rewrite`). The train writes them again on the
+  merged source (six seconds) and commits them; in a worktree, `make budgets` does, and the gate fails while the mark
+  stands. Before, two stages that each grew the shader conflicted on the same numbers (three branches left out of a
+  train, 12-07 to 12-09).
 - **CLAUDE.md** is a map; what each directory holds, stage by stage, is `docs/ARCHITECTURE.md`, a clause a line, so
   two stages add different lines.
 - (Stage 275) **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** by `tools/merge_added.py`: git's own
