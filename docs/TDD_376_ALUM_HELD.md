@@ -5,13 +5,15 @@ crystals held, 6.90 g, under the case's floor of 80 % of the foil's 8.791 g (7.0
 known failure since 7a837ee94; its window would close at 12:00 UTC on 2026-12-10, after which every train fails on it.
 Dev asked this session to take it (2026-12-09).
 
-**Bit:** a test's threshold. No code, record or session changes.
+**Bit:** a finding alone, in the end. Stage 341 (landed f5a58d90e) changed the same check to its own floor, 75 %, for
+its own model (its crystals 77 % of the foil's alum); main's full gate passes the case since. This stage's 70 % was
+taken out at its merge with main: no code, test, record or session changes. It lands the cause below.
 
 | Phase | What | Status |
 |---|---|---|
 | 376.1 | The cause: the suspects, then the record | Done |
-| 376.2 | The case's floor, with its reason | Done |
-| 376.3 | The user's sign-off; the land (PRIORITY=1) | Awaiting |
+| 376.2 | The case's floor, with its reason | Superseded by Stage 341's (75 %) |
+| 376.3 | The user's sign-off (2026-12-09); the land | Done |
 
 ## 1. The cause
 
@@ -28,9 +30,9 @@ Dev asked this session to take it (2026-12-09).
   chemistry is right.
 - Why it was not seen at 340's land: the case runs 85 s, in the long tier; main's verification is what runs it.
 
-## 2. The floor
+## 2. The floor (superseded)
 
-`test_alum_lab.cpp`: the crystals held to 70 % of the foil's yield (6.15 g), not 80 %: a hand's tenth over on its acid
+What this stage held, before Stage 341 landed its own: `test_alum_lab.cpp`: the crystals held to 70 % of the foil's yield (6.15 g), not 80 %: a hand's tenth over on its acid
 must pass. 80 % held only while the record's draw poured short. The other checks are as they were: the balance weighs
 the crystals and the liquor's salts dried on them, the water driven off, x = 12 within 0.4, the report holds.
 
