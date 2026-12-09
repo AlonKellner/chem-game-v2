@@ -52,7 +52,7 @@ runner-hours. Tooling alone: every digest, record and session as it was.
 | 365.2 | Live: a push's build saves its entry (run 48318410381: both jobs solved and saved, one prefix) | done |
 | 365.2b | A cache a kind (`core`, `asan`, `ext`): found on 365.2's run | built |
 | 365.2c | Live: the next push's builds take the flame fields from their kind's cache | |
-| 365.3 | The user's sign-off ("Approved, proceed, go with your recommendations", 2026-12-09) | |
+| 365.3 | The user's sign-off ("Approved": 365-368 signed off together, 2026-12-09) | done |
 
 ## 4. Tests
 
