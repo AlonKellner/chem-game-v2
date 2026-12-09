@@ -74,7 +74,7 @@ recommendation's second item, measured by Stage 361's KPI (`make kpi`).
 | 364.2 | `gate.yml`: the build's own cache hits | built |
 | 364.2b | `gate_cache.py`: a shard on another runner image runs as the build's | built |
 | 364.3 | Live: a code push gated (`code or data changed since 7a837ee94`), a sign-off over it skipped | see §4 |
-| 364.4 | The user's sign-off ("Approved, proceed, go with your recommendations", 2026-12-09) | |
+| 364.4 | The user's sign-off ("Approved, proceed, go with your recommendations", 2026-12-09) | done |
 
 ## 4. Tests
 
@@ -93,6 +93,11 @@ recommendation's second item, measured by Stage 361's KPI (`make kpi`).
 - `tools/test_gate_cache.py`: a shard on another runner image alone runs as the build's; another image and another
   variable: refused.
 - Live on this branch (run 48315840165): its first push, code, gated.
+
+- Live (run 48316827343, bf51b78f): the build's own cache: **413 of 413 compiles hit**, none missed. A CI build's
+  minutes are not compiler-cache misses: they are the flame fields' solve (447 s of this branch's 7.8-minute build;
+  522 s of train 25616a572's 16.4-minute build, 601 s of its Godot job), Stage 354's cache reaching CI only through
+  main's compiler cache, saved once in four hours. Stage 365 keeps it on CI by a cache of its own.
 
 ## 5. Open
 
