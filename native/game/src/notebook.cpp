@@ -320,7 +320,8 @@ struct Parser {
 	// (Stage 203, GAME_SPEC §13.7, A report's answer) what a student works out from the notebook: a function of the
 	// entries of a quantity, oldest first
 	static bool noted(const std::string &name) {
-		static const char *const names[] = { "first", "last", "entry", "least", "most", "count", "endpoint", "at", "x_at_least", "x_at_most" };
+		static const char *const names[] = { "first", "last", "entry", "least", "most", "count", "endpoint", "at", "x_at_least", "x_at_most",
+			"slope", "intercept", "x_above", "x_below", "x_start", "rebound", "held" }; // (Stage 344: the last seven)
 		return std::any_of(std::begin(names), std::end(names), [&](const char *n) { return name == n; });
 	}
 	// a quantity named item.what[.measure], its entries' indices
@@ -409,19 +410,63 @@ struct Parser {
 	struct Point {
 		double x = 0.0, y = 0.0;
 	};
-	std::vector<Point> curve(const std::vector<size_t> &xs, const std::vector<size_t> &ys) {
+	// (Stage 344) a curve's axis: a quantity, `time` (each y entry's moment, in seconds), or either as ln(...) or inv(...)
+	// (the plot's own: ln, and 1/K of a temperature)
+	struct Axis {
+		std::string name;
+		std::vector<size_t> entries;
+		bool time = false;
+		AxisTransform t = AxisTransform::Plain;
+	};
+	bool axis(Axis &a) {
+		space();
+		for (const auto &[word, t] : { std::pair<std::string_view, AxisTransform>{ "ln", AxisTransform::Log }, { "inv", AxisTransform::Inverse } }) {
+			if (s.compare(at, word.size(), word) == 0 && at + word.size() < s.size() && s[at + word.size()] == '(') {
+				at += word.size() + 1;
+				if (!axis(a) || !closed()) {
+					return false;
+				}
+				if (a.t != AxisTransform::Plain) {
+					why = refuse("one_transform", "\"{name}\": an axis takes one of ln and inv", { { "name", a.name } });
+					return false;
+				}
+				a.t = t;
+				a.name = std::string(word) + "(" + a.name + ")";
+				return true;
+			}
+		}
+		const auto ends = [&](size_t i) { return i >= s.size() || !(std::isalnum(static_cast<unsigned char>(s[i])) || s[i] == '_' || s[i] == '.'); };
+		if (s.compare(at, 4, "time") == 0 && ends(at + 4)) {
+			at += 4;
+			a.name = "time";
+			a.time = true;
+			return true;
+		}
+		return noted_quantity(a.name, a.entries);
+	}
+	std::optional<double> on_axis(const Axis &a, double value, size_t entry) {
+		return transformed(value, a.t, !a.time && notes()[entry].quantity.what == "celsius");
+	}
+	// a curve as the notebook's plot pairs it (Stage 55): each y entry with the x recorded at the same moment (its step),
+	// or else the last x recorded before it (Stage 344: or its own moment, x being time); each on its axis; in x's order
+	std::vector<Point> curve(const Axis &x, const Axis &y) {
 		std::vector<Point> out;
-		for (const size_t iy : ys) {
+		for (const size_t iy : y.entries) {
 			const int64_t step = notes()[iy].step;
 			std::optional<size_t> paired;
-			for (const size_t ix : xs) {
+			for (const size_t ix : x.entries) {
 				if (ix > iy && notes()[ix].step != step) {
 					break;
 				}
 				paired = ix;
 			}
-			if (paired) {
-				out.push_back(Point{ noted_value(*paired), noted_value(iy) });
+			if (!x.time && !paired) {
+				continue;
+			}
+			const std::optional<double> px = x.time ? on_axis(x, seconds_of_ticks(notes()[iy].ticks), iy) : on_axis(x, noted_value(*paired), *paired);
+			const std::optional<double> py = on_axis(y, noted_value(iy), iy);
+			if (px && py) {
+				out.push_back(Point{ *px, *py });
 			}
 		}
 		std::stable_sort(out.begin(), out.end(), [](const Point &a, const Point &b) { return a.x < b.x; });
@@ -435,20 +480,21 @@ struct Parser {
 		} kept{ book, book };
 		book = nullptr;
 		std::string qname, xname;
-		std::vector<size_t> q, x;
-		if (f == "endpoint" || f == "at" || f == "x_at_least" || f == "x_at_most") {
+		std::vector<size_t> q;
+		if (f == "endpoint" || f == "at" || f == "x_at_least" || f == "x_at_most" || f == "slope" || f == "intercept" || f == "x_above" || f == "x_below" || f == "x_start") {
 			// (x, y...) for a curve's; at(y, x, x0) as a curve read: y of x
-			std::vector<size_t> first_entries;
-			if (!noted_quantity(xname, first_entries) || !comma() || !noted_quantity(qname, q)) {
+			Axis first_axis, second_axis;
+			if (!axis(first_axis) || !comma() || !axis(second_axis)) {
 				return false;
 			}
-			if (f == "at") {
-				x = q; // its second is the x
-				q = first_entries;
-			} else {
-				x = first_entries;
+			const Axis &xa = f == "at" ? second_axis : first_axis, &ya = f == "at" ? first_axis : second_axis;
+			if (ya.time) {
+				why = refuse("time_is_x", "time is a curve's x, not its y");
+				return false;
 			}
-			const std::vector<Point> points = curve(x, q);
+			xname = xa.name;
+			qname = ya.name;
+			const std::vector<Point> points = curve(xa, ya);
 			if (points.size() < 2) {
 				why = refuse("curve_too_short", "\"{name}\" has fewer than two points against \"{x}\"", { { "name", f == "at" ? xname : qname }, { "x", f == "at" ? qname : xname } });
 				return false;
@@ -468,6 +514,48 @@ struct Parser {
 				why = refuse("outside_curve", "{x0} is outside the curve's {lo} to {hi}", { { "x0", std::to_string(x0) }, { "lo", std::to_string(points.front().x) }, { "hi", std::to_string(points.back().x) } });
 				return false;
 			}
+			// (Stage 344) a window [lo, hi] of x, where given: what reads a curve's part (a second run logged after a first)
+			const auto window = [&](double &lo, double &hi) {
+				lo = -std::numeric_limits<double>::infinity();
+				hi = std::numeric_limits<double>::infinity();
+				space();
+				if (at < s.size() && s[at] == ',') {
+					++at;
+					if (!expression(lo) || !comma() || !expression(hi)) {
+						return false;
+					}
+				}
+				return closed();
+			};
+			if (f == "x_start") { // (Stage 344) the curve's first x (in the window)
+				double lo = 0.0, hi = 0.0;
+				if (!window(lo, hi)) {
+					return false;
+				}
+				for (const Point &p : points) {
+					if (p.x >= lo && p.x <= hi) {
+						v = p.x;
+						return true;
+					}
+				}
+				why = refuse("none_between", "\"{name}\" has no point between {lo} and {hi}", { { "name", qname }, { "lo", std::to_string(lo) }, { "hi", std::to_string(hi) } });
+				return false;
+			}
+			if (f == "x_above" || f == "x_below") { // (Stage 344) the first x (in x's order, in the window) where y is above (below) the level
+				double level = 0.0, lo = 0.0, hi = 0.0;
+				if (!comma() || !expression(level) || !window(lo, hi)) {
+					return false;
+				}
+				for (const Point &p : points) {
+					if (p.x >= lo && p.x <= hi && (f == "x_above" ? p.y > level : p.y < level)) {
+						v = p.x;
+						return true;
+					}
+				}
+				why = f == "x_above" ? refuse("never_above", "\"{name}\" is never above {level}", { { "name", qname }, { "level", std::to_string(level) } })
+									 : refuse("never_below", "\"{name}\" is never below {level}", { { "name", qname }, { "level", std::to_string(level) } });
+				return false;
+			}
 			if (f == "x_at_least" || f == "x_at_most") {
 				if (!closed()) {
 					return false;
@@ -477,16 +565,25 @@ struct Parser {
 				return true;
 			}
 			// endpoint(x, y[, lo, hi]): the middle of the neighbouring points with the steepest change of y over x
-			double lo = -std::numeric_limits<double>::infinity(), hi = std::numeric_limits<double>::infinity();
-			space();
-			if (at < s.size() && s[at] == ',') {
-				++at;
-				if (!expression(lo) || !comma() || !expression(hi)) {
+			double lo = 0.0, hi = 0.0;
+			if (!window(lo, hi)) {
+				return false;
+			}
+			if (f == "slope" || f == "intercept") { // (Stage 344) the least-squares line through its points in [lo, hi]
+				std::vector<double> xs, ys;
+				for (const Point &p : points) {
+					if (p.x >= lo && p.x <= hi) {
+						xs.push_back(p.x);
+						ys.push_back(p.y);
+					}
+				}
+				const LineFit fit = fit_line(xs, ys);
+				if (!fit.ok) {
+					why = refuse("no_line", "\"{name}\" has no line against \"{x}\" there", { { "name", qname }, { "x", xname } });
 					return false;
 				}
-			}
-			if (!closed()) {
-				return false;
+				v = f == "slope" ? fit.slope : fit.intercept;
+				return true;
 			}
 			double steepest = -1.0;
 			const Point *before = nullptr;
@@ -512,6 +609,25 @@ struct Parser {
 		if (!noted_quantity(qname, q)) {
 			return false;
 		}
+		if (f == "held") { // (Stage 344) held(q, d): where it first holds still, after moving: the first entry the next moves less than d from, past one that moved d or more
+			double d = 0.0;
+			if (!comma() || !expression(d) || !closed()) {
+				return false;
+			}
+			bool moved = false;
+			for (size_t k = 0; k + 1 < q.size(); ++k) {
+				const double step = notes()[q[k + 1]].value - notes()[q[k]].value;
+				const double size = step < 0.0 ? -step : step;
+				if (moved && size < d) {
+					v = noted_value(q[k]);
+					noted_value(q[k + 1]);
+					return true;
+				}
+				moved = moved || size >= d;
+			}
+			why = refuse("never_held", "\"{name}\" never holds still within {d}", { { "name", qname }, { "d", std::to_string(d) } });
+			return false;
+		}
 		if (f == "entry") {
 			double k = 0.0;
 			if (!comma() || !expression(k) || !closed()) {
@@ -534,6 +650,23 @@ struct Parser {
 		}
 		if (f == "first" || f == "last") {
 			v = noted_value(f == "first" ? q.front() : q.back());
+			return true;
+		}
+		if (f == "rebound") { // (Stage 344) the highest entry after the lowest: where a supercooled liquid's temperature jumps back to
+			size_t low = 0;
+			for (size_t k = 0; k < q.size(); ++k) {
+				low = notes()[q[k]].value < notes()[q[low]].value ? k : low;
+			}
+			if (low + 1 >= q.size()) {
+				why = refuse("no_rebound", "\"{name}\" has nothing after its lowest", { { "name", qname } });
+				return false;
+			}
+			size_t high = low + 1;
+			for (size_t k = low + 1; k < q.size(); ++k) {
+				high = notes()[q[k]].value > notes()[q[high]].value ? k : high;
+			}
+			noted_value(q[low]);
+			v = noted_value(q[high]);
 			return true;
 		}
 		size_t best = q.front();

@@ -2028,6 +2028,9 @@ auto Ui::Impl::compose() -> void {
 		composed_at = vw;
 		bar_capture(bodies); // (Stage 345) the pour bar's colours, from the scene as made
 	}
+	if (!flat && !(rays_ready && groups_ready)) { // (Stage 349) what may be painted flat over the pass, at the view now
+		flat_bodies = zoomed() ? at_view(bodies) : bodies;
+	}
 	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase: the lab's simulated seconds at the frame's
 	// clock (as what is in the air, Stage 208), wrapped at the texture's period; never state
 	// (LAB_BUBBLES_STILL=1: none, the mean haze as before Stage 233, for a cost's comparison)

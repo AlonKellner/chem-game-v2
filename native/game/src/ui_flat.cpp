@@ -122,7 +122,7 @@ auto Ui::Impl::ink_colour(const std::string &ink) -> uint32_t {
 	return surface_colour(ink.c_str());
 }
 
-auto Ui::Impl::paint_flat() -> void {
+auto Ui::Impl::paint_flat(bool only_rays) -> void {
 	using namespace optics_layout;
 	// what is drawn flat goes where the pass's picture would be: after what is under it, before what is over it
 	DrawList drawn;
@@ -147,7 +147,21 @@ auto Ui::Impl::paint_flat() -> void {
 		order[i] = i;
 	}
 	std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return flat_bodies[a].layer < flat_bodies[b].layer; });
+	// (Stage 349) only the bodies read by their own rays (each rectangle's: the table's slot, each body given found by
+	// its own), their passes not ready: the rest is the pass's
+	std::vector<char> traced;
+	if (only_rays) {
+		traced.assign(flat_bodies.size(), 0);
+		for (size_t b = 0; b < traced.size() && b < scene.body_slot.size(); ++b) {
+			traced[b] = scene.body_slot[b] >= 0 && std::find(scene.rectangle_bodies.begin(), scene.rectangle_bodies.end(), scene.body_slot[b]) != scene.rectangle_bodies.end() ? 1 : 0;
+		}
+	}
+	flat_painted.assign(flat_bodies.size(), 0);
 	for (const size_t b : order) {
+		if (only_rays && traced[b] == 0) {
+			continue;
+		}
+		const size_t commands_before = drawn.commands.size();
 		const OpticsBody &body = flat_bodies[b];
 		switch (body.shape) {
 		case OpticsBody::Slab:
@@ -325,12 +339,18 @@ auto Ui::Impl::paint_flat() -> void {
 		default:
 			break;
 		}
+		flat_painted[b] = static_cast<int32_t>(drawn.commands.size() - commands_before); // (Stage 349)
 	}
-	// spliced in at `above`: the flat picture is under what is painted over the pass
+	// spliced in at `above`: the flat picture is under what is painted over the pass; (Stage 349) the rectangles' bodies,
+	// their passes not ready, the first of what is painted over it (the pass's picture is there, plain under them)
 	const auto at = static_cast<std::ptrdiff_t>(std::clamp<int32_t>(list.above, 0, static_cast<int32_t>(list.commands.size())));
 	list.points.insert(list.points.end(), drawn.points.begin(), drawn.points.end());
 	list.images.insert(list.images.end(), drawn.images.begin(), drawn.images.end());
 	list.commands.insert(list.commands.begin() + at, drawn.commands.begin(), drawn.commands.end());
+	if (only_rays) {
+		rays_flat_count = static_cast<int32_t>(drawn.commands.size());
+		return;
+	}
 	list.above += static_cast<int32_t>(drawn.commands.size());
 	flat_from = static_cast<int32_t>(at);
 	flat_count = static_cast<int32_t>(drawn.commands.size());

@@ -946,8 +946,12 @@ void Ui::Impl::draw_lab() {
 	}
 	m.paint();
 	m.flat_count = 0;
+	m.rays_flat_count = 0;
+	m.flat_painted.clear();
 	if (m.flat) {
 		m.paint_flat();
+	} else if (m.rays_unready()) { // (Stage 349) the pass leaves its rectangles plain: their bodies flat over it
+		m.paint_flat(true);
 	}
 	m.paint_preparing(); // (Stage 197)
 	m.paint_focus(); // (Stage 262: over everything)
@@ -1027,6 +1031,37 @@ void Ui::set_flat(bool flat) {
 
 bool Ui::flat() const {
 	return impl_->flat;
+}
+
+void Ui::set_passes_ready(bool rays, bool groups) {
+	impl_->rays_ready = rays;
+	impl_->groups_ready = groups;
+	if (rays && groups && !impl_->flat) {
+		impl_->flat_bodies.clear();
+	}
+}
+
+int32_t Ui::rays_flat() const {
+	return impl_->rays_flat_count;
+}
+
+const std::vector<int32_t> &Ui::flat_painted() const {
+	return impl_->flat_painted;
+}
+
+// (Stage 349) as the host's pass decides that its rectangles are left to the screen's pass (OpticsCompute::run's
+// `plain`): any rectangle whose passes are not ready, with groups where a body stands in another and it may reach one
+bool Ui::Impl::rays_unready() const {
+	if (flat || (rays_ready && groups_ready)) {
+		return false;
+	}
+	for (size_t i = 0; i < scene.rectangle_bodies.size(); ++i) {
+		const bool grouped = scene.groups && i < scene.rectangle_groups.size() && scene.rectangle_groups[i] != 0;
+		if (!(grouped ? groups_ready : rays_ready)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 void Ui::set_preparing(int32_t ready, int32_t total) {

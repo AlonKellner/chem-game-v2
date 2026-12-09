@@ -18,6 +18,48 @@
     is to be left, locked onto a mark within 6 px; held still for a second, the pour runs to it in its five seconds;
     moved while it pours, it stops at the lip until the pointer is still a second again. Held still from the press,
     it pours all of it, as before, a second later. Up and Down step the target by a mark.
+## 0.349.2 (2026-12-09, Stage 348; what a train costs on CI, said with every train)
+
+- `docs/TDD_348_TRAIN_COSTS.md`. Tooling alone: every digest, record and session as it was.
+  - **Each train's CI run is measured as its verdict comes in**: its wall minutes, those it waited for runners on
+    its longest path, its runner-minutes by part, its shards' tests and setting up, the slowest. `make land-status`
+    gives the last day's medians and what other shard counts would have come to; `tools/ci.py cost`, `costs`.
+  - **What it found** over 39 trains: a shard sets up in half a minute, so fewer shards would save almost no runner
+    time and would cost wall time; the trains waited for runners 11 % of their time (19 % since twelve shards, up to
+    20 minutes a train); the build is now a train's longest step (14 min, from 5 to 9).
+
+## 0.349.1 (2026-12-08, Stage 344; worked answers)
+
+- `docs/TDD_344_WORKED_ANSWERS.md` (GAME_SPEC §13.7 A report's answer; the roadmap's T-KNOB-4, R-KNOB-5). The
+  quantitative tutorials work their answers out of the student's own notebook, so each reason's share can be measured
+  in them. A behaviour change in 17 tutorials' records, approved by the user ahead.
+  - **The notebook's functions**: a curve's axis may be `time`, `ln(q)` or `inv(q)`; `slope`, `intercept`,
+    `x_start`, `x_above` and `x_below` (each in an optional window of x), `rebound(q)` (a supercooled liquid's
+    freezing point), `held(q, d)` (a plateau after warming).
+  - **Answers** in `freezing_point`, `boiling_point`, `heating_curve`, `vapour`, `charles`, `electroplating`,
+    `battery`, `thermometer`, `mixtures`, `copper_cycle`, `crystal_violet`, `peroxide` and `iodine_clock`, their play
+    as it was.
+  - **Records and a report** in `calorimeter` (the water made, the heat of neutralisation; each pour from the
+    cylinder waits until it is drained), `titration` (the base run in, the acid's concentration), `solution_heat`
+    (each salt's heat of solution) and `neutralisation` (the heat of neutralisation).
+  - Three tolerances widened where the student's own method misses by more: `freezing_point`'s constant (0.3; the
+    jump from deep supercooling freezes a tenth of the water at once), `boiling_point`'s (0.12; lower flames by keys),
+    `solution_heat`'s (35 %; the beaker's glass).
+  - The 17 tutorials' golden records and times made again; their shares measured.
+
+## 0.349.0 (2026-12-09, Stage 349; every body is seen while the pass compiles)
+
+- `docs/TDD_349_SEEN_WHILE_COMPILING.md` (GAME_SPEC §12.7 "Seen while compiling", §18 O38). The lab is as it was:
+  every digest, record and session. What changes is what the screen draws while the pass compiles.
+  - **No vessel vanishes while the pass compiles.** Before, once the screen's passes were compiled (about the
+    seventh of thirteen), the room stopped being drawn flat and every vessel, tube and stream showed nothing until the
+    passes that trace them were compiled, some 160 s on a cold start. A pour, or anything stood in a vessel, hid
+    them all until the last pass (some 250 s). Now each body those passes trace is drawn flat over the pass's picture
+    until they are ready.
+  - **O38 holds it**: on every bench, with each combination of the passes ready or not, and at a person's pace through
+    a flask filled, carried, poured into and stirred.
+  - A pass compiled between a frame's upload and its run waits a frame, instead of being dispatched with no set.
+
 ## 0.346.1 (2026-12-08, Stage 265; the floor and its puddles)
 
 - `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
