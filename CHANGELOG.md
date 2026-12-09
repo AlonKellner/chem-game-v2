@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.359.0 (2026-12-09, Stage 359; an experiment both sides made records of is made again on the merge)
+
+- `docs/TDD_359_RECORDS_BY_EXPERIMENT.md`. Tooling alone: every digest, record and session as it was.
+  - **An experiment's records merge by experiment** (`tools/merge_records.py`): its golden record, pace floor, time
+    and shares. Where both sides made the same experiment's, one side's is kept (no conflict) and the experiment is
+    marked. The train makes its golden record (within its readings' resolutions; else the user's, as before), time
+    and pace floor again on the merged build and commits them; `make remake` does in a worktree, and the gate says
+    so while the mark stands. Before, a pace floor made on both sides was a conflict (340 left out of a train on
+    2026-12-09), and a golden record made on both sides kept the branch's, unchecked until CI.
+  - **The train and `make land`'s probe merge by main's `.gitattributes`**, whatever the branch's own, so a branch
+    from before a new driver merges by it too.
+
 ## 0.358.1 (2026-12-09, Stage 357; a conflict the train would meet is said when the branch is queued)
 
 - `docs/TDD_357_CONFLICTS_AT_QUEUE.md`. Tooling alone: every digest, record and session as it was.
