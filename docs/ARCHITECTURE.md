@@ -704,6 +704,11 @@ paragraph: a line break inside one reads as a space.
   commit from `stage.yml`'s decide); `tools/gate_cache.py`'s `REACHED_MOST_S`, `reached_key`, `reached_chosen` (`tools/ci/gate_env.sh`: 1200 s at the commit level).
 - (Stage 371, `docs/TDD_371_PRIORITIES.md`) `tools/train.py`'s `priority_of`, `lane` (in `conduct` and `newer_entries`),
   `prioritised` (`train.py priority`, `make land-priority`), `enqueue`'s priority; `tools/land.py`'s `LAND_PRIORITY` (`make land PRIORITY=`).
+- (Stage 375, `docs/TDD_375_TOOLING_LANE.md`) `tools/train.py`'s lanes: `LANES`, `tooling_path`, `cmake_self_tests_only`,
+  `lane_of_change`, `lane_between`, `lane_of_entry`, `in_lane`, `lane_of_ref`, `scratch_dir`'s and `train_ref`'s lane,
+  `carried_over`, `remade_on` (in `settle`, under `PUSH_LOCK`), `lane_round` and `conduct` (a thread a lane),
+  `enqueue`'s lane (`tools/land.py`'s `LAND_LANE_OF`, `make land LANE=`); `tools/ci.py`'s `TRAIN_REFS`;
+  `tools/worktrees.py` keeps every train's scratch.
 - (Stage 366, `docs/TDD_366_CULPRIT_MISSING_ENTRY.md`) `tools/train.py`'s `present` (in `probe`: a merge's build asked
   which of the failed entries it has, `ctest -N`; none: a pass).
 - (Stage 346, `docs/TDD_346_FLAKES_AND_LIMITS.md`) `tools/gate_cache.py`'s `run_ctest`, `execute`'s retry (`RETRY`,

@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## 0.376.2 (2026-12-09, Stage 375; the tooling lane: a dev-cycle stage lands beside the game's trains)
+
+- `docs/TDD_375_TOOLING_LANE.md`. Tooling alone: every digest, record and session as it was.
+  - **A branch whose change is the tooling's alone rides a lane of its own** (the user: a change to the train "shouldn't
+    run the full CI of shaders and invariants"): files under `tools/`, `.github/`, `docs/`, the Makefile, the
+    documents; in `native/CMakeLists.txt` only a tool's self-test. Its trains (`land/train-tools`) are made and gated
+    while a game train is, on CI alone, by what they reach; `make land-status` says which lane a branch rides;
+    `make land LANE=game` keeps one on the game's.
+  - **A game train's verdict holds over a tooling train's land** where main moved by the tooling's files alone and none
+    is the train's: it lands, made again on the new main, not gated again. A tooling train is gated again over a game
+    train's land. One push of main at a time.
+  - **Every train's scratch is kept** by `tools/worktrees.py` (the stacked train's `train2` too, which it took for a
+    merged worktree).
+
 ## 0.376.1 (2026-12-09, Stage 319; heat shimmer over a flame, and the bench's depth)
 
 - `docs/TDD_319_HEAT_SHIMMER.md` (GAME_SPEC §12.3, §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11, R-LIQ-8).

@@ -474,6 +474,7 @@ def self_test():
                                                         {"id": 91, "created_at": "2026-12-08T08:00:00Z"}]},
                # (Stage 309) a stacked train's run, between the two
                "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]},
+               "branch=land/train-tools": {},  # (Stage 375) the tooling lane's trains: none here
                # (Stage 346) each stage's own commit gate: a cancelled one passed over, the newest finished taken
                "branch=stage-7&": {"workflow_runs": [{"id": 78, "conclusion": "cancelled"}, {"id": 77, "conclusion": "failure"}]},
                "branch=stage-8&": {"workflow_runs": []}}
@@ -493,7 +494,7 @@ def self_test():
         assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
-               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}}
+               "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}, "branch=land/train-tools": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
@@ -638,7 +639,7 @@ def train_stages(messages):
 
 
 RECENT_TRAINS = 2  # (Stage 298) the newest passed trains whose states a land's gate starts from
-TRAIN_REFS = ("land/train", "land/train2")  # (Stage 309) a train, and one stacked on it
+TRAIN_REFS = ("land/train", "land/train2", "land/train-tools", "land/train-tools2")  # (Stage 309) a train, and one stacked on it; (Stage 375) the tooling lane's
 
 
 def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None):
