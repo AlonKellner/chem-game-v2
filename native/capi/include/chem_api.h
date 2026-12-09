@@ -202,6 +202,10 @@ CG_API void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total);
 /* (Stage 244) The host has no optical pass (no compute, or its pass not yet compiled): nonzero, cg_ui_draw composes
  * the room itself (the instruments read) and paints what takes space flat, under `above` (lab::Ui::set_flat). */
 CG_API void cg_ui_set_flat(cg_ui *ui, int32_t flat);
+/* (Stage 349) The host's passes over the bodies read by their own rays, ready or not: `rays` those without groups,
+ * `groups` those with. Where a rectangle's are not, cg_ui_draw paints every body with a rectangle flat, the first of
+ * what is over the pass (at `above`), so nothing is unseen while the pass compiles (lab::Ui::set_passes_ready). */
+CG_API void cg_ui_set_passes_ready(cg_ui *ui, int32_t rays, int32_t groups);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */

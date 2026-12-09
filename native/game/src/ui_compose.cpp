@@ -1995,6 +1995,9 @@ auto Ui::Impl::compose() -> void {
 		optics_wall_tiles(scene, zoomed() && !flat ? room_tiles(room, whole) : std::vector<OpticsRoom>{});
 		composed_at = vw;
 	}
+	if (!flat && !(rays_ready && groups_ready)) { // (Stage 349) what may be painted flat over the pass, at the view now
+		flat_bodies = zoomed() ? at_view(bodies) : bodies;
+	}
 	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase: the lab's simulated seconds at the frame's
 	// clock (as what is in the air, Stage 208), wrapped at the texture's period; never state
 	// (LAB_BUBBLES_STILL=1: none, the mean haze as before Stage 233, for a cost's comparison)

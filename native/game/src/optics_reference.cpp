@@ -3234,3 +3234,33 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 
 } // namespace lab
 
+
+namespace lab {
+
+// (Stage 349, GAME_SPEC §18 O38) every body is seen while the pass compiles
+std::string check_O38(const OpticsScene &scene, bool rays, bool groups, int32_t rays_flat, const std::vector<int32_t> &painted) {
+	bool plain = false;
+	for (size_t i = 0; i < scene.rectangle_bodies.size(); ++i) {
+		const bool grouped = scene.groups && i < scene.rectangle_groups.size() && scene.rectangle_groups[i] != 0;
+		plain = plain || !(grouped ? groups : rays);
+	}
+	if (!plain) {
+		return rays_flat == 0 ? "" : "O38: painted flat over passes that are ready";
+	}
+	if (rays_flat <= 0) {
+		return "O38: the rectangles left to the screen's pass, and nothing painted over them";
+	}
+	// (a rectangle's body is the table's slot; each body given has its own, body_slot)
+	for (const int slot : scene.rectangle_bodies) {
+		bool seen = false;
+		for (size_t b = 0; b < scene.body_slot.size() && !seen; ++b) {
+			seen = scene.body_slot[b] == slot && b < painted.size() && painted[b] > 0;
+		}
+		if (!seen) {
+			return "O38: the body in slot " + std::to_string(slot) + " has a rectangle, its passes not ready, and is not painted";
+		}
+	}
+	return "";
+}
+
+} // namespace lab

@@ -296,17 +296,19 @@
 			"label": "how much higher the solution boils",
 			"unit": "K",
 			"truth": "0.96",
+			"answer": "held(solution.celsius, 0.005) - held(water.celsius, 0.005)",
 			"ideal": 0.96,
 			"tolerance": 0.25,
 			"predict": true,
-			"why": "Read in the notebook: the gap between the two lines where the solution's first goes flat, about 1 K. Clarke and Glew's tables give 0.960 K at 1.00 mol/kg; the model's water activity, 0.96 K. Later the gap widens, as the solution's water boils away."
+			"why": "Read in the notebook: the gap between the two lines where the solution's first goes flat, about 1 K. Clarke and Glew's tables give 0.960 K at 1.00 mol/kg; the model's water activity, 0.96 K. Later the gap widens, as the solution's water boils away. With lower flames each line creeps up to its boil more slowly, and where the solution's goes flat reads a little lower."
 		},
 		{
 			"label": "the ebullioscopic constant from it",
 			"unit": "K kg/mol",
 			"truth": "0.48",
+			"answer": "(held(solution.celsius, 0.005) - held(water.celsius, 0.005)) / (2 * 1.00)",
 			"ideal": 0.512,
-			"tolerance": 0.1,
+			"tolerance": 0.12,
 			"why": "The rise over the molality of the particles: sodium chloride is two in water, Na+ and Cl-, so 0.96 K over 2 x 1.00 mol/kg. Water's own constant is 0.512 K kg/mol for an ideal solution; the ions' attraction makes a real salt solution act as a little fewer particles."
 		}
 	]
