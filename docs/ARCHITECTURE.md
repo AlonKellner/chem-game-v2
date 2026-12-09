@@ -698,6 +698,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".
+- (Stage 374, `docs/TDD_374_VERIFY_BY_REACH.md`) `.github/workflows/verify-main.yml`'s `backstop` (decide's output: the
+  daily run, Sundays', one asked for): by binary, with the smokes and the determinism probe; else by reach.
 - (Stage 310, `docs/TDD_310_POINTS_ON_THE_TRAIN.md`) `tools/land.py`'s `LAB_PATHS`, `parted`, `parts_in_doubt`,
   `parts_hold`, `points_remade` (in a pre-land and in `train.make_train`, after the sessions' re-record).
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in

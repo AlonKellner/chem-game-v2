@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 374; main's sanitizers by reach between daily backstops)
+
+- `docs/TDD_374_VERIFY_BY_REACH.md`. CI alone: every digest, record and session as it was.
+  - **Main's verification every two quiet hours runs under the sanitizers what the lands reached**, keyed by the
+    impact map as main's gate after a land is; **once a day** (01:11 UTC, where main moved that day; by hand:
+    `backstop=true`) and Sundays uncached, every entry a binary change touches, as before: what a map misses is met
+    within a day. On 2026-12-07 to 09 its 17 full runs took 6.7 runner-hours each in their shards.
+  - **The smokes (macOS, Windows, Linux) and the determinism probe run with the daily backstop**, not at every
+    verification (some 1.2 runner-hours a run).
+
 ## 0.363.1 (2026-12-09, Stage 361; the dev cycle's KPI)
 
 - `docs/TDD_361_DEV_KPI.md`. Tooling alone: every digest, record and session as it was.
