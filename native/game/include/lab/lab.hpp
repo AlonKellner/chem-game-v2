@@ -435,6 +435,13 @@ struct LabView {
 	double air_kg_m3 = 0.0;
 	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	std::map<std::string, bool> knobs; // (Stage 269, GAME_SPEC §13.19) the bench's knobs: those off
+	// (Stage 360, GAME_SPEC §13.19) the bench's areas: a rectangle of its squares each, its knobs over the bench's for
+	// what stands in it; the later listed over one it overlaps
+	struct AreaView {
+		int col = 0, row = 0, w = 1, h = 1;
+		std::map<std::string, bool> knobs;
+	};
+	std::vector<AreaView> areas;
 	// the equipment, then the signal parts, in the order they were made (one restored from the trash comes last),
 	// then the parts in the trash (Stage 34: place "trash"; with a circuit, what it holds, their `part.in` its id)
 	std::vector<ItemView> items;
