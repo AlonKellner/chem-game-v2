@@ -15,7 +15,7 @@ or session moves: what a mouth sends is read from the state each frame.
 | 369.2 | The plume (Morton, Taylor and Turner) and the mixing line's fog (`lab/cloud.hpp`) | Done |
 | 369.3 | The cloud as a field: its box, its puffs, its 16 phases' transform; the pass's cloud (a cone's field read as haze) | Done |
 | 369.4 | Smooth (R-LIQ-8's row), the pass against the truth, a person-paced screen test; the cost | Done |
-| 369.5 | Two fixes found on the way: a field's first body; a tall body's place in a zoomed view | Done |
+| 369.5 | Fixes found on the way: a field's first body; a tall body's place in a zoomed view; a cloud with nothing drawn | Done |
 | 369.6 | Docs, the roadmap's rows for the next stages | Done |
 | 369.7 | The user's look and sign-off | Awaiting |
 
@@ -111,7 +111,7 @@ leaves it out.
   at 1x frame by frame for a minute: its cloud appears at 4.8 s, grows to 19 beaker widths, stays on its mouth, and
   the clouds the screen makes move the haze by 0.0056 at most a frame.
 
-## 5. Two fixes found on the way
+## 5. Three fixes found on the way
 
 - **A field's first body** (`optics_scene.cpp`, Stage 314's): a field's "first body", read by a pixel's frames, was
   taken after `count` had counted the body already: the body after it. A flame's next body is its next part (the same
@@ -121,6 +121,12 @@ leaves it out.
   within the viewed part, as laid out beyond it): a cloud's middle is far over its mouth, and as it grew it went in and
   out of the viewed part, drawn at the view one frame and as laid out the next (its box a quarter the size). A cloud
   now goes by its foot's middle: its mouth.
+- **A box with nothing drawn in it** (CI's `flat.9.3`, the charles and lechatelier benches). The box is sized by
+  where a puff at its most would reach SEEN. The grid keeps less than that: near the mouth the puffs have not grown,
+  and a harmonic fades where its rows cannot hold it. Over a hot flask of air, or a little vapour, the grid drew
+  nothing at any phase: the pass showed nothing, and the flat outline (while the passes compile) had nothing to draw.
+  `make` now returns no cloud when no cell is deeper than SEEN at any phase, judged by the mean plus each faded
+  harmonic's amplitude.
 
 ## Open
 

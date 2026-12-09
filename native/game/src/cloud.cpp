@@ -261,6 +261,7 @@ Cloud make(const Source &source, uint64_t seed) {
 			dft_s[static_cast<size_t>(n)][static_cast<size_t>(k)] = pm::sin(angle);
 		}
 	}
+	double deepest_drawn = 0.0; // the deepest line of sight its grid draws, at any phase
 	for (int j = 0; j < flame_field::GRID_Z; ++j) {
 		const double u = (static_cast<double>(j) + 0.5) / flame_field::GRID_Z, z = u * u * height; // (its rows the closer the nearer its mouth)
 		const double b = p.gauss_at(z), s_axis = axis(z), lag = out.hz * p.rise_s(z);
@@ -310,6 +311,7 @@ Cloud make(const Source &source, uint64_t seed) {
 				mean += t;
 			}
 			out.field.grid[at] = static_cast<float>(mean / PHASES);
+			double drawn_most = mean / PHASES; // (the mean and each harmonic as drawn, at their most)
 			for (int n = 0; n < flame_field::HARMONICS; ++n) {
 				double c = 0.0, s = 0.0;
 				for (size_t k = 0; k < static_cast<size_t>(PHASES); ++k) {
@@ -318,8 +320,15 @@ Cloud make(const Source &source, uint64_t seed) {
 				}
 				out.field.wave[static_cast<size_t>(2 * n)][at] = static_cast<float>(held[static_cast<size_t>(n)] * 2.0 * c / PHASES);
 				out.field.wave[static_cast<size_t>(2 * n + 1)][at] = static_cast<float>(held[static_cast<size_t>(n)] * 2.0 * s / PHASES);
+				drawn_most += held[static_cast<size_t>(n)] * 2.0 * std::sqrt(c * c + s * s) / PHASES;
 			}
+			deepest_drawn = std::max(deepest_drawn, drawn_most);
 		}
+	}
+	// (a box its puffs' most reach, its grid at no phase deeper than SEEN: its puffs faded near the mouth, or a row's
+	// sampling past a thin band; the pass and the flat outline would draw nothing in it) none
+	if (!(deepest_drawn > SEEN)) {
+		return Cloud{};
 	}
 	return out;
 }
