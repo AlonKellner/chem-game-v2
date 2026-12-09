@@ -362,9 +362,6 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 		return vec2(r - sqrt(max(qx, 0.0) * max(qx, 0.0) + max(qy, 0.0) * max(qy, 0.0)) - min(max(qx, qy), 0.0), 0.0);
 	}
 	if (form.x < 4.5) {
-		if (form.w < -0.5) {
-			return vec2(print_at(more, p), 0.0); // (Stage 345) a vessel's print
-		}
 		// a bar: within half its width of its line
 		float ux = more.z - more.x;
 		float uy = more.w - more.y;
@@ -970,6 +967,16 @@ float column_open(Layer l, Path q, int c) {
 	vec4 more = scene_vec(at + 2);
 	float fine = q.size * 0.25;
 	float covered = 0.0;
+	if (form.w < -0.5) {
+		// (Stage 345) a vessel's print, read as layer_at reads it (not by thing_at): one search for the column's places
+		vec4 head = image_vec(int(more.x + 0.5));
+		float x = q.x + (float(c) - 1.5) * fine;
+		int first = print_first(more, x * head.y + q.y * head.z - 1.5 * fine * abs(head.z) - head.w);
+		for (int j = 0; j < 4; j++) {
+			covered = covered + clamp(print_from(more, first, vec2(x, q.y + (float(j) - 1.5) * fine)) / fine + 0.5, 0.0, 1.0);
+		}
+		return 1.0 - 0.25 * covered;
+	}
 	for (int j = 0; j < 4; j++) {
 		vec2 seen = thing_at(form, rect, more, vec2(q.x + (float(c) - 1.5) * fine, q.y + (float(j) - 1.5) * fine));
 		covered = covered + clamp(seen.x / fine + 0.5, 0.0, 1.0);

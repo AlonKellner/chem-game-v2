@@ -2,51 +2,51 @@
 	"passes": {
 		"BEAMS": {
 			"functions": 283,
-			"instructions": 47963,
+			"instructions": 48049,
 			"reached": 283,
-			"written_out": 1696930
+			"written_out": 1675906
 		},
 		"BEAMS_GROUPS": {
 			"functions": 303,
-			"instructions": 53448,
+			"instructions": 53534,
 			"reached": 303,
-			"written_out": 2136999
+			"written_out": 2115975
 		},
 		"BEAMS_GROUPS_LEAN": {
 			"functions": 302,
-			"instructions": 53218,
+			"instructions": 53304,
 			"reached": 201,
-			"written_out": 311884
+			"written_out": 306470
 		},
 		"BEAMS_LEAN": {
 			"functions": 282,
-			"instructions": 47733,
+			"instructions": 47819,
 			"reached": 201,
-			"written_out": 311881
+			"written_out": 306467
 		},
 		"CORNERS": {
 			"functions": 172,
-			"instructions": 30352,
+			"instructions": 30438,
 			"reached": 172,
-			"written_out": 195361
+			"written_out": 191921
 		},
 		"CORNERS_GROUPS": {
 			"functions": 192,
-			"instructions": 35837,
+			"instructions": 35923,
 			"reached": 192,
-			"written_out": 305378
+			"written_out": 301938
 		},
 		"CORRECT": {
 			"functions": 202,
-			"instructions": 35431,
+			"instructions": 35517,
 			"reached": 202,
-			"written_out": 439923
+			"written_out": 432915
 		},
 		"CORRECT_GROUPS": {
 			"functions": 222,
-			"instructions": 40916,
+			"instructions": 41002,
 			"reached": 222,
-			"written_out": 549940
+			"written_out": 542932
 		},
 		"EXPOSE": {
 			"functions": 3,
@@ -68,15 +68,15 @@
 		},
 		"RESAMPLE": {
 			"functions": 66,
-			"instructions": 7555,
+			"instructions": 7641,
 			"reached": 66,
-			"written_out": 18342
+			"written_out": 18024
 		},
 		"SCREEN": {
 			"functions": 285,
-			"instructions": 47837,
+			"instructions": 47923,
 			"reached": 238,
-			"written_out": 476997
+			"written_out": 472029
 		}
 	},
 	"tools": "glslang 11:16.7.0, spirv-opt v2026.4"

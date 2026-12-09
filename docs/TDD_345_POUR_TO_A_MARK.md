@@ -158,9 +158,43 @@ So the print is one thing of the lab (`OpticsBody::Print`) in front of its vesse
   at its marks, each its rank's length (as seen, a little shorter), all on its outside. At a scale of 1.04 the 100
   mark stands where 100 / 1.04 mL does. A pipette's ring spans its whole width at its mark; a round flask has none.
 
-**Budgets** (raised in the open, `tools/shader_budget.json`, `tools/pass_budget.json`): 7618 lines of code (+45), 322
-functions (+1). Written out: `step_pixel` 552130 (+0.8 %), the lean beams passes 293577 (+2.2 %), the resample pass
-16343 (+8 %, 7134 instructions: +3.8 %).
+**What it costs on the GPU** (`make pass-times BASE=main`, `data/plays/cost.json`, ms per frame, the passes summed,
+each mark's median over 3 turns, alternating):
+
+| Mark | main | first | outside its box, a point once | one search a pixel | a stroke a vec4, buckets | `print_at` stubbed |
+|---|---|---|---|---|---|---|
+| settled | 5.3–5.5 | +0.78 | +0.76 | +0.65 | +0.66 | ≈ 0 |
+| carry | 8.4 | −0.16 | −0.16 | −0.12 | −0.30 | |
+| pour | 16.2 | +0.36 | +0.03 | +0.01 | −0.14 | ≈ 0 |
+| rest | 58 | +1.38 | +0.60 | +0.96 | −0.44 | |
+| stir | 24.3 | +6.87 | +4.53 | +4.14 | **+3.53** | +1.5 |
+| fast | 11.7 | +2.17 | +1.93 | +1.72 | **+1.41** | ≈ 0 |
+| infrared | 3.6 | +1.69 | +1.34 | +1.17 | **+0.75** | +0.1 |
+| restart | 9.3 | +1.63 | +0.01 | +0.31 | +0.48 | |
+
+- **First version.** Every traced ray walking a layer called `layer_at` on the print body of its grid cell, as on any
+  thing. That meant 16 places, each with a 13-step binary search whose reads wait on one another, then a window of
+  two vec4s per stroke.
+- **Stubbing `print_at`** (`STUB=print_at`) brought settled, fast and infrared back to main's. So the cost is the
+  reading of the strokes, not the source's size, nor the extra body in the layers (that is stir's +1.5).
+- **The reads now**:
+  - nothing outside the print's box, padded by a sample's width;
+  - a ray's point query (a sample under 0.01 px) read once;
+  - one search for a pixel's 16 places;
+  - one vec4 per stroke (a print's strokes all share one width, the head's);
+  - 256 buckets along the axis instead of the search.
+  
+  Every picture stayed the same through each change, to the last digit of the things test's worst pixel.
+- **What is left** is the stirred flask (+3.5 ms; the frame from 36.3 to 39.3 ms), its fast clock (+1.4) and the
+  infrared view (+0.75). All three are a graduated vessel's pixels retraced every frame, each of its rays reading the
+  print where they cross the print's box. The user decides whether that is accepted (§Open).
+
+**Budgets** (raised in the open, `tools/shader_budget.json`, `tools/pass_budget.json`): 7666 lines of code, 324
+functions; `step_pixel` written out 561613. Each pass written out against main's: the beams passes +3.4 % (lean +6.7 %),
+the screen pass +4.0 %, the corners +5.6 %, the resample pass +19.6 % (a small pass: 15073 to 18024), 770 more
+instructions each. The print is read by `layer_at` and the edge's column (`column_open`) alone, each with one search
+for its places, never through `thing_at`: inside `thing_at` the print's loops were written out again under every 4x4
+loop that calls it (up to 11.6 % more of the written-out code, for no change in the picture).
 
 ## 4. Records
 
@@ -181,6 +215,9 @@ itself, and everything else to 1e-12 as before. Its self-test still fires.
 
 ## Open
 
+- **The print's cost while a graduated vessel is retraced** (§3): +3.5 ms a frame on the stirred flask, +1.4 at 600x,
+  +0.75 in the infrared view, +0.66 settled. A cheaper read could skip a ray's crossing of the print's plane where that
+  ray left the vessel's own front, or cache each pixel's print coverage with its beam.
 - **The layered stream's fragility** (from Stage 208): at peak flow a layer of a millilitre or so leaves within one lab
   step, so where the stream's colour changes depends on where the plan's steps fall. Stage 345 keeps the old course
   (§2), so nothing here moved, but any change to the 5 s plan's timing may bring it back.
