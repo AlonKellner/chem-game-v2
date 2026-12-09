@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 376; why alum's crystals fell under their floor)
+## 0.376.0 (2026-12-09, Stage 376; why alum's crystals fell under their floor)
 
 - `docs/TDD_376_ALUM_HELD.md`. A finding alone: every digest, record, session and test as it was.
   - **Main's known failure `lab_tests.alum_lab.3`: the cause.** Since Stage 340 drew the hand's amounts anew, alum's
