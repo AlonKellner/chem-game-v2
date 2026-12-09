@@ -811,34 +811,13 @@ def entries_of(changelog):
 
 def settled_changelog(changelog, n):
     """(Stage 306) CHANGELOG.md as the train lands Stage N, settled where a merge left it so: (text, [what was done]).
-    An Unreleased entry the same as a versioned one of its stage goes: the copy a branch carries of another's entry
-    it merged before that one landed (2026-12-08: Stage 297 carried Stage 299's and stopped the train). Stage N's own
-    Unreleased entry goes first, above every versioned one (a hand put Stage 299's below two newer versions). What is
-    still wrong, the lint says."""
-    head, entries = entries_of(changelog)
-
-    def stage(e):
-        m = re.match(r"## \S+ \(.*?Stages? (\d+)", e)
-        return int(m.group(1)) if m else None
-
-    def body(e):
-        return e.split("\n", 1)[1].strip() if "\n" in e else ""
-    released = {(stage(e), body(e)) for e in entries if not e.startswith("## Unreleased ")}
-    done, kept = [], []
-    for e in entries:
-        if e.startswith("## Unreleased ") and (stage(e), body(e)) in released:
-            done.append(f"Stage {stage(e)}'s Unreleased entry dropped: a copy of its versioned one")
-            continue
-        kept.append(e)
-    own = [i for i, e in enumerate(kept) if e.startswith("## Unreleased ") and stage(e) == n]
-    if own and any(not e.startswith("## Unreleased ") for e in kept[:own[0]]):
-        kept.insert(0, kept.pop(own[0]))
-        done.append(f"Stage {n}'s entry moved first")
-    # (a union merge can join two entries with no blank line between them: 0.318.0's and 0.303.2's, 2026-12-08)
-    text = (head + "".join(e.rstrip("\n") + "\n\n" for e in kept)).rstrip("\n") + "\n"
-    if text != changelog and not done:
-        done.append("a blank line put between entries")
-    return text, done
+    (Stage 358) The rule is the merge driver's (tools/merge_changelog.py's `settle`): an Unreleased entry of a stage
+    released too goes where nothing of it is new (a copy a branch carried, 2026-12-08's 297 with 299's; a heading the
+    union left alone, 2026-12-09's 348 and 352); the Unreleased entries first, Stage N's first of all; a blank line
+    between entries. What is still wrong, the lint says."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
+    import merge_changelog
+    return merge_changelog.settle(changelog, own=n)
 
 
 def versioned_texts(changelog, spec, n):

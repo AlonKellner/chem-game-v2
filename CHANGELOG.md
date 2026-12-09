@@ -8,6 +8,51 @@
     is not queued; it is told the files, the branch, and what to do. Before, the conflict was found when the train was
     made, a train or more later (12-07 to 12-09: 8 branches left out for conflicts, 40 minutes to 8 hours each).
   - `make land-check` prints the same for the queued branches.
+## 0.358.0 (2026-12-09, Stage 358; CHANGELOG.md and the shader's budgets merge without a hand)
+
+- `docs/TDD_358_MERGED_NOT_CONFLICTED.md`. Tooling alone: every digest, record and session as it was.
+  - **CHANGELOG.md is merged by union, then settled** (`tools/merge_changelog.py`, the train's own rule): an
+    Unreleased entry of a stage main released goes where nothing of it is new, and the Unreleased entries of stages
+    not released go first. Before, a merge of main left a released stage's Unreleased heading behind; the train's
+    lint refused it (12-07 to 12-09: two branches left out, one for 141 minutes; a train held 40 minutes; seven
+    commits by hand, 348's and 352's among them).
+  - **The shader's budgets are written again, not merged** (`tools/merge_budget.sh`): where both sides changed them,
+    ours is kept and marked, and the train writes them on the merged source and commits them (`make budgets` in a
+    worktree; the gate says so while the mark stands). Before, three branches were left out of a train for them.
+
+## 0.355.0 (2026-12-09, Stage 355; a branch that moves while its train runs no longer stops the land)
+
+- `docs/TDD_355_MOVED_MID_TRAIN.md`. Tooling alone: every digest, record and session as it was.
+  - **Main lands with every branch still where the train took it.** A branch pushed or queued again while its train
+    ran is left out of the push. Before, one such branch made the atomic push refuse main and every other branch
+    after CI had passed: on 2026-12-09 the 349 + 344 train passed at 10:53 and landed only on the next train, at 11:32.
+  - What the train took of a moved branch is in main. Queued again, its newer tip stays queued for the next train
+    (before, the land took it out of the queue by name); only pushed, it is "landed", with a note that its newer
+    commits were not.
+
+## 0.354.0 (2026-12-09, Stage 354; the flame fields solved once, not at every build)
+
+- `docs/TDD_354_GENERATED_ONCE.md`. Tooling alone: every digest, record and session as it was.
+  - **A build takes the flame fields from a cache** keyed by `chem_flamegen`'s objects (its sources, the headers
+    they include, `data/flame.json`, the flags, the compiler), kept in the compiler cache's directory. The solve was
+    10 to 13 minutes of every CI build and of every Godot job (some 20 runner-minutes a run, a third of a train's
+    time), and 4 minutes of a new worktree's build here. Changed flame data or solver code misses the cache and is
+    solved again.
+  - CI's weekly run without the result cache solves them again and stops where the cache's differ (`CHEM_GEN_CACHE=check`).
+
+## 0.351.0 (2026-12-09, Stage 351; an odd charge in a layer's diffusion carried by sulfate, not by a trace)
+
+- **Fixed: the layers bench stopped at its step 7068 with T2** (the world's entropy fell by 4.9e-8 J/K, the tolerance
+  1.2e-9), left alone at the screen's pace, in the user's game. A move of nickel ions down its boundary between two
+  layers carried one quantum of bicarbonate, so the charge left to carry was odd. Sulfate, the anion both layers held
+  the most of, does not divide an odd charge, so all of it went to hydrogen sulfate, a trace, which then moved far past
+  its own gradient. Now the most-held ion carries what its charge divides, and the quantum or two left goes to the
+  next (GAME_SPEC §9, A column's diffusion; `docs/TDD_351_ODD_CHARGE.md`).
+- A test plays the layers bench at the screen's pace, its steps the guide's and at most 1/60 s, every invariant
+  checked, to past step 7068 (`test_column_lab.cpp`).
+- Records: none moved. Stage 208's stream test (`lab_tests.ui.29`) leaves out the frame before a layered pour's
+  colour change lands: there it now moves 1.6 cm past its fall, the layered stream's fragility (the user's choice;
+  Stage 353 to follow).
 
 ## 0.349.2 (2026-12-09, Stage 348; what a train costs on CI, said with every train)
 

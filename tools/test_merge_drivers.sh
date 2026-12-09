@@ -16,7 +16,7 @@ cd repo
 git config user.email t@t
 git config user.name t
 mkdir -p tools data bench/sessions
-cp "$src/tools/merge_tables.py" "$src/tools/merge_golden.sh" "$src/tools/merge_added.py" "$src/tools/setup_git.sh" tools/
+cp "$src/tools/merge_tables.py" "$src/tools/merge_golden.sh" "$src/tools/merge_added.py" "$src/tools/merge_changelog.py" "$src/tools/merge_budget.sh" "$src/tools/setup_git.sh" tools/
 cp "$src/.gitattributes" .
 cat > CHANGELOG.md << 'EOF'
 # Changelog
@@ -120,4 +120,25 @@ git switch -q stage-5
 git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "docs/ARCHITECTURE.md: both added at one place, a conflict"; }
 grep -q "(Stage 4) main's" docs/ARCHITECTURE.md && grep -q "(Stage 5) the branch's" docs/ARCHITECTURE.md \
 	|| fail "docs/ARCHITECTURE.md: a side's line lost"
+# (Stage 358) the shader's budgets, both sides grown: ours kept and marked, never a conflict; and CHANGELOG.md, where
+# main released an entry the branch held as Unreleased: settled (the Unreleased copy gone, the branch's own first)
+git switch -q main
+printf '{\n\t"code_lines": 100\n}\n' > tools/shader_budget.json
+printf '# Changelog\n\n## Unreleased (Stage 6)\n- six\n\n## 0.1.0 (Stage 1)\n- first\n' > CHANGELOG.md
+git add tools/shader_budget.json CHANGELOG.md && git commit -qm "the budget; Stage 6 unreleased"
+git switch -q -c stage-7
+printf '{\n\t"code_lines": 120\n}\n' > tools/shader_budget.json
+printf '# Changelog\n\n## Unreleased (Stage 7)\n- seven\n\n## Unreleased (Stage 6)\n- six\n\n## 0.1.0 (Stage 1)\n- first\n' > CHANGELOG.md
+git commit -qam "Stage 7"
+git switch -q main
+printf '{\n\t"code_lines": 130\n}\n' > tools/shader_budget.json
+printf '# Changelog\n\n## 0.6.0 (Stage 6)\n- six\n\n## 0.1.0 (Stage 1)\n- first\n' > CHANGELOG.md
+git commit -qam "Stage 6 landed"
+git switch -q stage-7
+git merge -q --no-edit main > merge.out 2>&1 || { cat merge.out; fail "the budgets or CHANGELOG.md conflicted"; }
+grep -q '"code_lines": 120' tools/shader_budget.json || fail "the budget is not ours"
+grep -qx "tools/shader_budget.json" "$(git rev-parse --git-dir)/budget_rewrite" || fail "the budget is not marked"
+[ "$(grep -c '^## ' CHANGELOG.md)" = 3 ] || { cat CHANGELOG.md; fail "CHANGELOG.md not settled"; }
+head -3 CHANGELOG.md | grep -q "Unreleased (Stage 7)" || { cat CHANGELOG.md; fail "the branch's entry is not first"; }
+grep -q "Unreleased (Stage 6)" CHANGELOG.md && { cat CHANGELOG.md; fail "Stage 6's Unreleased copy kept"; }
 echo "merge drivers: ok"

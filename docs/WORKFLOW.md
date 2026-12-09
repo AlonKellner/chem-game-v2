@@ -69,7 +69,10 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 
 - **CHANGELOG.md** by git's union (`.gitattributes`): both entries kept. A branch heads its entry `## Unreleased
   (DATE, Stage N; ...)`; `make land` gives it its version. ctest `changelog_form` holds what a union cannot judge:
-  the headings' form, no stage heading two entries, no markers, the newest version GAME_SPEC's.
+  the headings' form, no stage heading two entries, no markers, the newest version GAME_SPEC's. (Stage 358) Then
+  settled by `tools/merge_changelog.py`, the train's own rule (`settle`): an Unreleased entry of a stage main
+  released goes where nothing of it is new (the heading a union left alone above the released entry: 348's and 352's
+  on 2026-12-09); the Unreleased entries of stages not released go first. What is still wrong, the lint says.
 - **GAME_SPEC.md's Version line** is not edited on a branch: landing writes it (0.N.0 when N is past main's minor
   version, else main's next patch: the history's own rule, as 0.91.1 was Stage 89's after Stage 91).
 - **The data's JSON** (`data/**/*.json`) by `tools/merge_tables.py`: a three-way merge of the values written as
@@ -81,6 +84,11 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   51 times in 51, 16 of them merges git's line merge could not make.
 - **A session's record** (`bench/sessions/*.jsonl`) by `tools/merge_golden.sh`: ours kept and marked
   (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
+- (Stage 358) **The shader's budgets** (`tools/shader_budget.json`, `tools/pass_budget.json`) by
+  `tools/merge_budget.sh`: ours kept and marked (`.git/.../budget_rewrite`). The train writes them again on the
+  merged source (six seconds) and commits them; in a worktree, `make budgets` does, and the gate fails while the mark
+  stands. Before, two stages that each grew the shader conflicted on the same numbers (three branches left out of a
+  train, 12-07 to 12-09).
 - **CLAUDE.md** is a map; what each directory holds, stage by stage, is `docs/ARCHITECTURE.md`, a clause a line, so
   two stages add different lines.
 - (Stage 275) **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** by `tools/merge_added.py`: git's own
@@ -155,10 +163,14 @@ repository.
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
-  (`--atomic`, `--force-with-lease` on main's tip), the primary checkout fast-forwarded, the verifier told, the others'
+  (`--atomic`, `--force-with-lease` on main's tip and on each branch's remote tip), the primary checkout fast-forwarded,
+  the verifier told, the others'
   pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
   half gated alone next and the rest waiting for the train after it; a branch failing alone has its failed jobs run
-  once more (a runner's failure), then leaves the queue with its log's command. `make land` waits for its branch's
+  once more (a runner's failure), then leaves the queue with its log's command. (Stage 355) A branch pushed or queued
+  again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in
+  main. Queued again, its newer tip stays queued for the next train (`make land` says so); only pushed, it is
+  "landed", with a note that its newer commits were not. `make land` waits for its branch's
   outcome and prints it (`LAND_WAIT=0`: returns at once; **`make land-status`** (Stage 277): the queue, the
   conductor's last lines, the last day's outcomes). (Stage 277) **Every make says a branch's outcome** in its
   worktree: a land once (`!! land: stage-N landed at ...`), a conflict, a records' move or a failure at every make
@@ -517,6 +529,14 @@ Every tree compiles through the project's own ccache, `~/Library/Caches/chem-gam
 for the plain one): its paths relative to the worktree's root and the working directory left out of
 its key, so a new worktree compiles from what another already compiled, godot-cpp's 1,100 files among
 them. The compiler's version is in the key (`/usr/bin/c++` is a shim).
+
+**What a generator makes is kept there too** (Stage 354, `native/cmake/cached_gen.cmake`): the flame fields
+(`chem_flamegen`, 4 minutes and 21 CPU-minutes here, 10 to 13 minutes of a runner's build and of its Godot job) are
+taken from `chem-gen/` in that directory by a key of the generator's objects (the same in every worktree: its sources,
+the headers they include, `data/flame.json`'s text, the flags, the compiler), the system and the compiler's name. A
+new worktree, and every CI build after main's compiler cache was saved, take them in a moment. `CHEM_GEN_CACHE=off`:
+always solved; `check`: always solved, and the build stops where the cache's are not what was solved (CI's weekly run
+without the result cache; ctest `cached_gen_self_test`).
 
 ## What keeps the gates quick
 
