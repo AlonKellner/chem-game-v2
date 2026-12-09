@@ -178,7 +178,9 @@ TEST_CASE("measured: iron(III) thiocyanate at Below, Connick and Coppel's and Li
 			CHECK(a == doctest::Approx(alpha).epsilon(0.03));
 			// warmer, bluer (its formation takes in heat: 22.57 kJ)
 			const CellState warm = testing::settled(Cell().put(hydrochloric_acid_aq, m).put(cobalt_chloride_aq, 0.0004).state, T0 + 40.0);
-			CHECK(mol_of(warm, cobalt_tetrachloro) > 1.4 * mol_of(e, cobalt_tetrachloro)); // (0.50 to 0.74 of it, 40 K warmer)
+			// (0.50 to 0.69 of it, 40 K warmer; Stage 341: the chloride's activity falls as the acid warms, pitzer.dat's HCl,
+			// where 0.74 had it held at 25 C's)
+			CHECK(mol_of(warm, cobalt_tetrachloro) > 1.35 * mol_of(e, cobalt_tetrachloro));
 		}
 		last = a;
 	}
