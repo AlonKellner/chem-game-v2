@@ -426,9 +426,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		if (m.drag >= 0 && !m.carrying && down && (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4)) {
 			m.moved = true; // a drag, not a click: a hand shakes a little
 		}
+		const float was_y = m.py;
 		m.px = x;
 		m.py = y;
 		m.down = down;
+		if (m.pouring && m.bar_on && down && y != was_y) {
+			m.bar_follow(y); // (Stage 345) a hand's pour: the bar's target at the pointer's height, as it moves
+		}
 		if (pressed) {
 			m.press(x, y);
 		} else if (down) {
@@ -1459,6 +1463,12 @@ void Ui::key(Key key, uint32_t codepoint) {
 	}
 	if (!impl_->keep_question.empty()) {
 		return; // (Stage 200: no key while the closing question stands)
+	}
+	if (impl_->pouring && impl_->bar_on && (key == KeyUp || key == KeyDown)) {
+		// (Stage 345) a hand's pour bar: its target a mark up or down, its second again (recorded: a replay's pour is it)
+		impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) });
+		impl_->bar_step(key == KeyUp ? 1 : -1);
+		return;
 	}
 	if (impl_->a11y_key(*this, key, codepoint)) {
 		return; // (Stage 262) the keyboard's focus moved, or pressed (its press the pointer's, and recorded as it)

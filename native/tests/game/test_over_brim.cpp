@@ -272,10 +272,10 @@ TEST_CASE("over the brim: poured by hand past a dish's brim, the hand's stream r
 	ui->pointer(tx, ty, true); // held over it: pouring by hand
 	float foot = -1.0f, most_foot = 0.0f, top = -1.0f, most_top = 0.0f;
 	int ran = 0;
-	for (int f = 0; f < 300; ++f) {
+	for (int f = 0; f < 330; ++f) { // (Stage 345: held still, its pour half a second of the lab's clock later)
 		ui->frame(1.0 / 60.0);
 		const Box s = box(ui->optics(), "cold~stream");
-		if (f >= 40) { // (its first bit landed)
+		if (f >= 70) { // (its first bit landed)
 			REQUIRE_MESSAGE(s.body >= 0, "frame " << f << ": no stream");
 			if (foot >= 0.0f) {
 				most_foot = std::max(most_foot, std::fabs(s.foot() - foot));
@@ -399,8 +399,8 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 	std::vector<Box> was;
 	float most_front = 0.0f, most_top = 0.0f;
 	int detached = 0;
-	for (int f = 0; f < 420; ++f) {
-		if (f == 300) {
+	for (int f = 0; f < 450; ++f) { // (Stage 345: held still, its pour half a second of the lab's clock later)
+		if (f == 330) {
 			ui->pointer(tx, ty, false); // (let go: its pour slows to drips, then stops)
 		}
 		ui->frame(1.0 / 60.0);
@@ -422,10 +422,10 @@ TEST_CASE("over the brim: what comes over as a hand's pour slows to drips is dra
 					step_front = std::min(step_front, b.foot() - a.foot());
 				}
 			}
-			if (f < 300 && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
+			if (f < 330 && step_front < 1e8f && b.foot() < dish.foot() - 3.0f) {
 				most_front = std::max(most_front, step_front);
 			}
-			if (f > 300 && b.y > dish.y + 3.0f && step_top < 1e8f) {
+			if (f > 330 && b.y > dish.y + 3.0f && step_top < 1e8f) {
 				++detached;
 				most_top = std::max(most_top, step_top);
 			}

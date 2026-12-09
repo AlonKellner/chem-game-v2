@@ -441,6 +441,69 @@ auto Ui::Impl::paint() -> void {
 	paint_room_overlays();
 	room_paint = 0; // (the room seen closer: what of it lies past the view's part of the screen is not drawn, Stage 290)
 	paint_screen_own();
+	paint_pour_bar(); // (Stage 345: over everything while a hand pours)
+}
+
+// (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08: "Basically it's a simplified view of the vessel itself,
+// including the markings") The pour bar: a straight column beside the press, linear in mL from nothing at its foot to
+// the vessel's brim at its top; its liquid's layers in their colours, each to its own volume; the vessel's own marks
+// in its own enamel at their true volumes, numbered as on the glass (none past its last); the target, and a line from
+// the pointer to it.
+auto Ui::Impl::paint_pour_bar() -> void {
+	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	const glass::Vessel *g = glass_of(v);
+	const double capacity = bar_capacity();
+	if (g == nullptr || !(capacity > 0.0)) {
+		return;
+	}
+	const float left = bar_x + BAR_GAP, top = bar_y - BAR_PX;
+	rect_fill(Rect{ left, top, BAR_W, BAR_PX }, rgba(28, 34, 42, 235));
+	// its liquid: its layers from the bottom (the view's are from the top), each its colour as the pass has it
+	std::vector<double> layers;
+	if (!v.layers.empty()) {
+		for (auto it = v.layers.rbegin(); it != v.layers.rend(); ++it) {
+			layers.push_back(it->liquid_ml);
+		}
+	} else {
+		layers.push_back(v.liquid_ml);
+	}
+	double under = 0.0;
+	for (size_t k = 0; k < layers.size(); ++k) {
+		const uint32_t colour = bar_colours.size() == layers.size() ? bar_colours[k] : !bar_colours.empty() ? bar_colours.back() : 0xc8dcf0ffu;
+		const float lo = bar_y_of(under), hi = bar_y_of(std::min(under + layers[k], capacity));
+		if (lo - hi > 0.0f) {
+			rect_fill(Rect{ left + 1, hi, BAR_W - 2, lo - hi }, colour);
+		}
+		under += layers[k];
+	}
+	// its marks, in its enamel, as printed: a plain line, a longer, the longest numbered (a vessel's volumes alone)
+	const uint32_t ink = ink_colour(g->print.ink);
+	if (g->zero <= 0.0 && !g->syringe) {
+		const float px_apart = g->marks.size() > 1 ? std::fabs(bar_y_of(g->marks[1].ml) - bar_y_of(g->marks[0].ml)) : BAR_PX;
+		for (const glass::Vessel::Mark &m : g->marks) {
+			const float y = bar_y_of(m.ml / bar_scale());
+			const float long_px = m.rank == 2 ? BAR_W * 0.6f : m.rank == 1 ? BAR_W * 0.42f : BAR_W * 0.25f;
+			if (m.rank == 0 && px_apart < 2.0f) {
+				continue; // (lines closer than two pixels: the longer ones alone)
+			}
+			rect_fill(Rect{ left, y - 0.5f, long_px, 1.0f }, ink);
+			if (m.label >= 0.0) {
+				text(left + BAR_W + 5, y + 4, text_of("%g", m.label), ink, 12);
+			}
+		}
+	}
+	outline(Rect{ left, top, BAR_W, BAR_PX }, GUIDE, 1);
+	// the target: a line across it, and from the pointer to it; waiting its second, or pouring to it
+	const float ty = bar_y_of(bar_ml);
+	const bool held_back = hand != Hand::Pours;
+	const uint32_t mark = held_back ? BUTTON_ON : INK;
+	rect_fill(Rect{ left - 4, ty - 1, BAR_W + 8, 2 }, mark);
+	line(px, py, left - 4, ty, mark, 1);
+	const double printed = bar_ml * bar_scale(); // (what its marks read it as)
+	text(left + BAR_W + 5, ty - 6, bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", printed), mark, 13);
 }
 
 auto Ui::Impl::paint_room_overlays() -> void {
@@ -562,6 +625,27 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 		return true;
 	};
 	std::string_view rest;
+	if (what == "pourbar" || what == "pourbar:target" || after("pourbar:mark@", rest)) {
+		// (Stage 345) a hand's pour bar: the bar; its target's line; a mark, by the volume printed on it
+		if (!pouring || !bar_on || drag < 0 || !(bar_capacity() > 0.0)) {
+			return false;
+		}
+		const float left = bar_x + BAR_GAP;
+		if (what == "pourbar") {
+			return found(Rect{ left, bar_y - BAR_PX, BAR_W, BAR_PX });
+		}
+		if (what == "pourbar:target") {
+			return found(Rect{ left, bar_y_of(bar_ml) - 1, BAR_W, 2 });
+		}
+		const glass::Vessel *g = glass_of(view.items[static_cast<size_t>(drag)]);
+		const double printed = std::atof(std::string(rest).c_str());
+		for (size_t k = 0; g != nullptr && g->zero <= 0.0 && !g->syringe && k < g->marks.size(); ++k) {
+			if (std::fabs(g->marks[k].ml - printed) < 1e-9) {
+				return found(Rect{ left, bar_y_of(g->marks[k].ml / bar_scale()) - 1, BAR_W, 2 });
+			}
+		}
+		return false;
+	}
 	if (after("drawer:", rest)) { // (Stage 241) a part's box in the cabinet (named for the drawer it was in)
 		for (int k = 0; k < DRAWN_KINDS; ++k) {
 			if (rest == DRAWN[k]) {

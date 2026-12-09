@@ -1685,6 +1685,7 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 		composed_at = vw;
+		bar_capture(bodies); // (Stage 345) the pour bar's colours, from the scene as made
 	}
 	// (Stage 233, GAME_SPEC §11 Bubbles as a texture) the animation's phase: the lab's simulated seconds at the frame's
 	// clock (as what is in the air, Stage 208), wrapped at the texture's period; never state

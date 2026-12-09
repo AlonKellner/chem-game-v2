@@ -746,19 +746,111 @@ auto Ui::Impl::begin_move(Hand goal, double rate) -> void {
 	move_s = 0.0;
 }
 
+// (Stage 345, GAME_SPEC §13, To a mark) the pour bar
+
+auto Ui::Impl::bar_capacity() const -> double {
+	const glass::Vessel *g = drag >= 0 && drag < static_cast<int>(view.items.size()) ? glass_of(view.items[static_cast<size_t>(drag)]) : nullptr;
+	return g != nullptr ? g->capacity() : 0.0;
+}
+
+auto Ui::Impl::bar_scale() const -> double {
+	const double f = drag >= 0 && drag < static_cast<int>(view.items.size()) ? view.items[static_cast<size_t>(drag)].print_scale : 1.0;
+	return f > 0.0 ? f : 1.0;
+}
+
+auto Ui::Impl::bar_y_of(double ml) const -> float {
+	const double capacity = bar_capacity();
+	return capacity > 0.0 ? bar_y - static_cast<float>(ml / capacity) * BAR_PX : bar_y;
+}
+
+auto Ui::Impl::bar_target(float y) const -> double {
+	const double capacity = bar_capacity();
+	if (!(capacity > 0.0)) {
+		return 0.0;
+	}
+	double ml = std::clamp(static_cast<double>(bar_y - y) / BAR_PX * capacity, 0.0, capacity);
+	// to the nearest of its own marks within SNAP_PX (and its foot, nothing left in it), each at its true volume
+	float nearest = std::fabs(y - bar_y) <= SNAP_PX ? std::fabs(y - bar_y) : SNAP_PX + 1.0f;
+	ml = nearest <= SNAP_PX ? 0.0 : ml;
+	const glass::Vessel *g = glass_of(view.items[static_cast<size_t>(drag)]);
+	if (g != nullptr && g->zero <= 0.0 && !g->syringe) { // (a vessel's marks are its volumes: not a burette's scale, a syringe's)
+		for (const glass::Vessel::Mark &m : g->marks) {
+			const double at = m.ml / bar_scale();
+			const float off = std::fabs(y - bar_y_of(at));
+			if (off <= SNAP_PX && off < nearest) {
+				nearest = off;
+				ml = at;
+			}
+		}
+	}
+	return ml;
+}
+
+auto Ui::Impl::bar_follow(float y) -> void {
+	const double ml = bar_target(y);
+	if (ml != bar_ml) {
+		bar_ml = ml;
+		bar_still_s = 0.0; // (moved: its second again)
+	}
+}
+
+auto Ui::Impl::bar_step(int way) -> void {
+	const glass::Vessel *g = drag >= 0 ? glass_of(view.items[static_cast<size_t>(drag)]) : nullptr;
+	const double capacity = bar_capacity();
+	// its foot (nothing left), its marks at their true volumes, and its brim, from the bottom up
+	std::vector<double> stops{ 0.0 };
+	for (size_t k = 0; g != nullptr && g->zero <= 0.0 && !g->syringe && k < g->marks.size(); ++k) {
+		stops.push_back(g->marks[k].ml / bar_scale());
+	}
+	stops.push_back(capacity);
+	double next = bar_ml;
+	if (way > 0) {
+		for (const double s : stops) {
+			if (s > bar_ml + 1e-9) {
+				next = s;
+				break;
+			}
+		}
+	} else {
+		for (const double s : stops) {
+			next = s < bar_ml - 1e-9 ? s : next;
+		}
+	}
+	if (next != bar_ml) {
+		bar_ml = next;
+		bar_still_s = 0.0;
+	}
+	spoken = bar_ml <= 0.0 ? std::string("pour all of it") : text_of("%.0f mL to be left", bar_ml * bar_scale());
+}
+
 auto Ui::Impl::hand_frame(double seconds) -> void {
 	const double rate = paused ? 0.0 : clock_speed(), lab_seconds = seconds * rate;
 	const ItemView *v = drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)] : nullptr;
 	const bool liquid = v != nullptr && v->liquid_ml > 0.0;
 	if (down && pour_since < 0.0) {
-		// pressed: its five seconds begin, and it goes to where what it holds first leaves its lip, from wherever it is
+		// pressed: it goes to where what it holds first leaves its lip, from wherever it is; (Stage 345) a liquid's bar
+		// stands with its foot at the press, nothing left in it its target, its second counted from now
 		pour_since = 0.0;
 		pour_ml = liquid ? v->liquid_ml : 0.0;
+		pour_to = 0.0;
+		bar_on = liquid && bar_capacity() > 0.0;
+		bar_x = px;
+		bar_y = py;
+		bar_ml = 0.0;
+		bar_still_s = 0.0;
 		aim_tilt = -1.0;
 		const double go = v != nullptr ? seen().pour_starts(v->id) : -1.0;
 		go_tilt = go >= 0.0 ? go : 1.0;
-		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours)) {
-			hand = Hand::Pours; // (pressed again as what it poured died away: it pours on from there)
+		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours || hand == Hand::Waits)) {
+			// (pressed again as what it poured died away: it pours on from there; with a bar, once it has held)
+			if (bar_on) {
+				back_ml_s = v->pours_ml_s + v->drips_ml_s;
+				back_tilt = tilt;
+				wait_since = hand == Hand::Back ? back_since : BACK_SECONDS;
+				hand = Hand::Waits;
+			} else {
+				hand = Hand::Pours;
+			}
 		} else {
 			if (hand == Hand::Approach || eased <= 0.0) {
 				reach_cm = lead_cm(drag); // (from the hand: what it will begin with)
@@ -766,12 +858,14 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			}
 			begin_move(Hand::Approach, rate);
 		}
-	} else if (!down && (hand == Hand::Approach || hand == Hand::Pours)) {
-		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand
+	} else if (!down && (hand == Hand::Approach || hand == Hand::Pours || hand == Hand::Waits)) {
+		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand; (Stage 345)
+		// its bar gone with the hand's hold
 		pour_since = -1.0;
+		bar_on = false;
 		back_since = 0.0;
 		back_tilt = tilt;
-		back_ml_s = v != nullptr && hand == Hand::Pours ? v->pours_ml_s + v->drips_ml_s : 0.0;
+		back_ml_s = v != nullptr && (hand == Hand::Pours || hand == Hand::Waits) ? v->pours_ml_s + v->drips_ml_s : 0.0;
 		if (liquid && back_ml_s > 0.0) {
 			hand = Hand::Back;
 			tilt_v = std::min(tilt_v, 0.0); // (let go, it turns on no further: what runs dies away from now)
@@ -786,16 +880,49 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		tilt = target + (c1 + c2 * lab_seconds) * e;
 		tilt_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
 	};
-	if (hand == Hand::Pours) {
+	if (bar_on) {
+		bar_still_s += seconds; // (Stage 345: the screen's clock, a person's stillness)
+	}
+	if (hand == Hand::Pours && bar_on && bar_ml != pour_to) {
+		// (Stage 345) the bar's target moved: the pour stops (what runs dies away, as let go), until it holds again
+		hand = Hand::Waits;
+		wait_since = 0.0;
+		back_ml_s = v != nullptr ? v->pours_ml_s + v->drips_ml_s : 0.0;
+		back_tilt = tilt;
+	}
+	if (hand == Hand::Waits) {
+		wait_since += lab_seconds;
+		if (lab_seconds > 0.0 && liquid && back_ml_s > 0.0) {
+			// what runs dies away as let go, the vessel staying at its pouring place; then held where nothing runs
+			const double at = std::min(wait_since / BACK_SECONDS, 1.0), means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
+			aim_tilt = seen().pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
+			follow(std::min(back_tilt, aim_tilt));
+		} else if (lab_seconds > 0.0) {
+			follow(tilt); // (held as it is: it comes to rest there)
+		}
+		if (bar_still_s >= STILL_S && (wait_since >= BACK_SECONDS || !(back_ml_s > 0.0)) && liquid && v->liquid_ml > bar_ml + BAR_NEAR_ML) {
+			// held its second: a segment to it, from what is in it now, its five seconds as a press's were (Stage 174: from the
+			// press, the hand's half second to the lip within them), so that a pour held still runs as it did before the bar
+			hand = Hand::Pours;
+			pour_since = MOVE_SECONDS;
+			pour_ml = v->liquid_ml;
+			pour_to = bar_ml;
+		}
+	} else if (hand == Hand::Pours) {
 		pour_since += lab_seconds;
 		if (lab_seconds > 0.0 && liquid) {
-			// to the tilt its law gives the rate the hand means now, never back while it is held
+			// to the tilt its law gives the rate the hand means now, never back while it is held to empty it; (Stage 345)
+			// back as well where it is to leave some in it (a rate falling with liquid still in it is a tilt back)
 			const double was = tilt;
 			aim_tilt = seen().pour_tilt(v->id, pour_means(v->liquid_ml), aim_tilt >= 0.0 ? aim_tilt : tilt);
-			follow(std::max(aim_tilt, tilt)); // (its full tilt, 1, eased into as any target)
-			if (tilt < was) {
-				tilt = was;
-				tilt_v = 0.0;
+			if (pour_to > 0.0) {
+				follow(aim_tilt);
+			} else {
+				follow(std::max(aim_tilt, tilt)); // (its full tilt, 1, eased into as any target)
+				if (tilt < was) {
+					tilt = was;
+					tilt_v = 0.0;
+				}
 			}
 		} else if (lab_seconds > 0.0 && v != nullptr && v->solid_ml > 0.0) {
 			tilt_v = tilt_pace(); // (a powder alone)
@@ -834,7 +961,10 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 			eased = eased_to;
 			move_v = move_ev = tilt_v = 0.0;
 			if (toward) {
-				hand = Hand::Pours;
+				// (Stage 345) a liquid's, with its bar: it waits there for the bar's second
+				hand = bar_on ? Hand::Waits : Hand::Pours;
+				wait_since = BACK_SECONDS;
+				back_ml_s = 0.0;
 			}
 		}
 	}
@@ -953,7 +1083,9 @@ auto Ui::Impl::stop_pouring() -> void {
 	pouring = false;
 	pour_over = -1;
 	tilt = eased = 0.0;
-	pour_since = back_since = -1.0;
+	pour_since = back_since = wait_since = -1.0;
+	pour_to = 0.0;
+	bar_on = false; // (Stage 345)
 	hand = Hand::Approach;
 	tilt_v = move_v = move_ev = 0.0;
 	reach_cm = reach_v = 0.0;
