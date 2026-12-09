@@ -1,0 +1,7 @@
+{
+	"note": "(Stage 319) Heat shimmer (GAME_SPEC §12.5, Heat shimmer; lab/shimmer.hpp): what is seen past a flame's hot gas, bent by it. Air's index is Gladstone and Dale's: n - 1 goes as its density, Edlén's standard air's (`air`: its refractivity at `kelvin` and one atmosphere, dry, at `nm`) times the room's density's share of it. A line of sight through hot gas is bent by its column's gradient: the bend (rad) is -(n - 1) grad C, C its column of 1 - rho / rho_room (the flame's field's hot channel, m). The wall seen moves by the bend times its depth behind the flame. Over its box the flame's gas rises on as a plume (Morton, Taylor and Turner's: its width as its height over a virtual origin, `spread` of it; its column's total as that height's -1/3 power), its box's top row stretched to its width, at a speed `froude` times sqrt(g H) at its box's top (H its box's height), its puffs carried up with it and fading, and from its top on turbulent: its column times 1 + a N, N a sum of waves rising with it, a growing from nought at its top to `intensity` times sqrt(`path_share`) one origin's height over it (a plume's temperature fluctuations, `intensity` of its excess, averaged along a line of sight `path_share` of its eddies' size of its width). Drawn while its bend is more than `least_px` of a pixel.",
+	"air": {"refractivity": 2.77134e-4, "kelvin": 288.15, "nm": 589.3},
+	"plume": {"spread": 0.12, "froude": 1.0},
+	"turbulence": {"intensity": 0.4, "path_share": 0.25},
+	"least_px": 0.004
+}

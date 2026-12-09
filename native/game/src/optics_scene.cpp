@@ -1,5 +1,6 @@
 // The renderer's table, from the state (GAME_SPEC §12).
 #include "lab/optics_scene.hpp"
+#include "lab/shimmer.hpp"
 #include "lab/bubbles.hpp"
 #include "lab/glassware.hpp"
 
@@ -600,6 +601,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		int start, body;
 	};
 	std::vector<FieldAt> fields;
+	int shimmers = 0; // (Stage 319) the flames whose shimmer is drawn (the header's SHIMMER_VEC)
 	constexpr int FIELD_VECS = 16 * 48 * FIELD_BLOCKS; // (Stage 314: its mean and its harmonics)
 	for (const OpticsBody *each : ordered) {
 		const OpticsBody &body = *each;
@@ -641,7 +643,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(r);
 						if (body.shape == OpticsBody::Cone && (fa != nullptr || fb != nullptr)) {
 							const double from = fa ? fa->per_cm(nm) : 0.0, to = fb ? fb->per_cm(nm) : from;
-							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's)
+							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.lwir_px_per_cm > 0.0 ? room.lwir_px_per_cm : room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's; Stage 319: its own, the wall's as it was)
 						}
 					}
 				}
@@ -714,6 +716,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + MORE, 1, 3.0);
 				put(at + MORE, 2, body.field_channel + 4 * (body.field_lwir + 1));
 				put(at + MORE, 3, body.field_scale);
+				// (Stage 319) its shimmer, on its flame's first body (up to SHIMMER_MOST flames)
+				if (first == count && body.shimmer[0] > 0.0 && shimmers < SHIMMER_MOST) {
+					put(SHIMMER_VEC, shimmers++, count); // (its index and one more: `count` is past it already)
+					for (int c = 0; c < 4; ++c) {
+						put(at + SHIMMER, c, body.shimmer[static_cast<size_t>(c)]);
+					}
+					put(at + SHIMMER_MORE, 0, body.shimmer[4]);
+					put(at + SHIMMER_MORE, 1, body.shimmer[5]);
+					put(at + SHIMMER_MORE, 2, layer_of(body));
+					put(at + SHIMMER_MORE, 3, shimmer::constants().least_px);
+				}
 				// (Stage 314) its cycle: its flame's first body, how fast it puffs (none: it stands still); each channel's weight
 				put(at + FLAME_CYCLE, 0, first);
 				put(at + FLAME_CYCLE, 1, body.field_wave != nullptr ? body.field_hz : 0.0);

@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 319; heat shimmer over a flame, and the bench's depth)
+
+- `docs/TDD_319_HEAT_SHIMMER.md` (GAME_SPEC §12.3, §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11, R-LIQ-8).
+  What is seen past a flame's hot gas wavers, at its true size. The lab is as it was: shimmer is drawn only as a pixel is
+  shown, and instruments read the mean.
+  - **The bend** is Gladstone and Dale's: air's index as its density (Edlén's standard air at the room's temperature),
+    through the flame's own hot column (its field's hot channel), so a hotter, wider or stronger flame bends more by
+    itself. Over the flame's box its gas rises on as a plume (Morton, Taylor and Turner's), its puffs carried up with
+    it, turbulent: waves rising with the gas. A closed form of the frame's time: any speed, forwards or back.
+  - At true size it is small: some 0.2 px at 1x and 1.7 px at 4x for a Bunsen wide open, where the wall has lines to
+    move. A larger flame moves more of the picture; a hotter one bends further. The bare wall is shown where the bend takes it; a pixel through the flame adds the wall moved there.
+  - **The bench's depth**: a laboratory bench's 750 mm, its placed layer in the middle and the wall flush at its back.
+    The wall now stands 37.5 cm behind the bench's plane, 220 px at 1x (before: 284 px, 48 cm since Stage 134). What is
+    seen through glass moves a little. A flame's long-wave is read at the scale it was calibrated at, so the thermal
+    camera reads as before.
+
 ## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
 
 - `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a

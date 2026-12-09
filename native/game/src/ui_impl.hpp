@@ -1634,6 +1634,11 @@ struct Ui::Impl {
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
+	// (Stage 319, GAME_SPEC §12.3) the bench's depth: a laboratory bench's (EN 13150's 750 mm; docs/DATA_SOURCES.md,
+	// "The bench's depth"), its placed layer in the middle of it and the wall flush at its back; so the wall stands half
+	// of it behind the bench's plane, at the bench's scale (pixels at 1x)
+	static constexpr double BENCH_DEPTH_CM = 75.0;
+	double wall_px() const { return 0.5 * BENCH_DEPTH_CM * glass_px_per_cm(); }
 	// (Stage 183) the drawn sizes, the displays and the jacks of the kinds written as components: their entries
 	// (ui_kinds.cpp; Stage 185 the instruments': a balance, a spectrophotometer, a viewer, a thermal camera)
 	static bool jack_at(const std::string &kind, const Rect &r, std::string_view name, Jack &out) {

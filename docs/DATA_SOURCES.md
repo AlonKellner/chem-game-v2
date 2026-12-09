@@ -2475,6 +2475,44 @@ a Bunsen 155 to 160 mm (Hecht's, Marienfeld's): a gauze some 0 to 7 cm over the 
 Laboratory manuals set it at or near the inner cone's tip (UW-Madison's general chemistry, LibreTexts). Wide open, this
 Bunsen's inner cone is some 5 cm high.
 
+## Heat shimmer (Stage 319)
+
+**Air's refractivity (measured: Edlén's formula).** Edlén, B. (1966), "The refractive index of air", Metrologia 2,
+71-80: standard air (dry, 15 C, 101.325 kPa, 0.03 % CO2), (n - 1) 10^8 = 8342.13 + 2406030 / (130 - sigma^2) + 15997 /
+(38.9 - sigma^2), sigma the vacuum wavenumber in inverse micrometres. Its form read 2026-12-09 from secondary sources
+(SDSU's "Refractivity of air", the arXiv "Terrascope" paper); NIST's metrology toolbox lists it with Ciddor's (1996),
+which supersedes it at the parts in 10^8 nothing here reads. **Used**: at 589.3 nm, n - 1 = 2.77134e-4 at 288.15 K
+(`shimmer.json` `air`), as the density at the room's temperature (Gladstone and Dale's: n - 1 goes as the density; the
+ideal gas's, at one atmosphere). PDG's dry air at 0 C, 1 atm, the Na D line, gives (n - 1) 10^6 = 289; Edlén's at 0 C
+is 292.4, and the common 1.000293. Gate: `measured: dry air's refractivity is Edlen's standard air's ...` (the formula at
+its own conditions within 1e-8; the density's share exact). Confidence: high; humidity and CO2 move it by parts in
+10^6 of n, under a thousandth of the shimmer.
+
+**The bend (derived).** A line of sight through gas of density rho has optical path more than vacuum's by
+integral (n0 - 1) rho / rho_room ds, which is (n0 - 1) (L - C). Here C is the column of 1 - rho / rho_room: the flame's
+field's hot channel (Stage 313's solver: rho from its Burke and Schumann temperature). The ray turns by its gradient
+across the line, theta = -(n0 - 1) grad C. The wall seen moves by theta times its depth behind the flame. **Measured
+here** (`test_shimmer.cpp`): a Bunsen wide open bends by some 0.2 px at 1x, about 1e-3 rad (2e-3 at 4x, its edge
+resolved). That is the order a schlieren picture of a small flame shows (1e-4 to some 1e-3 rad; not a fitted source),
+which the test holds it to at 1x.
+
+**The plume over the flame (design).** Morton, Taylor and Turner's (1956) buoyant plume from a point: its width grows
+as its height over a virtual origin, and the total of its density deficit across it as that height's -1/3 power (its
+speed as the -1/3 power, its buoyancy flux conserved). **Used**: `plume.spread` = 0.12, the box's top row's e-width over
+its height above the origin. Its order is that of a plume's measured spreading (some 0.1 to 0.15 of the height for
+Gaussian widths), not verified against a source here. `plume.froude` = 1: the gas's rise at the box's top as sqrt(g H),
+H the box's height (some 1 m/s for a Bunsen, the order of a small flame's plume). Both design.
+
+**Its turbulence (design).** `turbulence.intensity` = 0.4: a round plume's centreline temperature fluctuations as a
+share of its mean excess. Its order is that of hot-wire measurements (George, Alpert and Tamanini 1977; Shabbir and
+George 1994, NASA TM 105955, a scan without text: the number not read). `path_share` = 0.25: a line of sight through
+a plume crosses some four eddies, so their column's fluctuation is sqrt(0.25) of one eddy's. Design: the shimmer's
+waves are drawn at their order, not fitted.
+
+**The bench's depth (design, within a standard).** EN 13150:2020 (workbenches for laboratories in educational
+institutions) gives a clear work surface depth of 600 to 900 mm. **Used**: 750 mm (the user's, 2026-12-09), the placed
+layer in its middle: the wall 37.5 cm behind the bench's plane (`Ui::Impl::BENCH_DEPTH_CM`).
+
 ## A flame under a floor (Stage 320)
 
 **A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat

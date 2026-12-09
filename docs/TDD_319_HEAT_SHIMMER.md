@@ -1,0 +1,147 @@
+# Stage 319: heat shimmer over a flame, and the bench's depth
+
+The user, 2026-12-08: what is behind a flame's hot plume wavers (R-LIQ-11). It is deterministic at every timestamp, with
+no simulation at run time, so any speed of the clock, forwards or back, shows a frame of its own. The user's approach:
+noise times the flame's heat, as the index's change, read by an offset resample of the settled pixels. The bench's depth
+belongs to this stage too: a standard laboratory bench, its placed layer in the middle of its depth and the wall flush at
+its back. 2026-12-09: "Go ahead with 319, 750 mm bench". On the shimmer's size, the user chose **true size**. Then: "for
+a hotter or larger flame it might have a greater effect, the effect should scale realistically."
+
+GAME_SPEC §12.3 (One world, in pixels), §12.5 (Heat shimmer); the roadmap's T-LIQ-10, R-LIQ-11, R-LIQ-8.
+
+## 0. What was there
+
+- The wall stood 284 px behind the bench's plane at every scale: "20 cm at a 250 mL vessel's scale" (Stage 22's
+  calibration). Since Stage 134 halved the bench's scale (5.875 px a centimetre at 1x), 284 px was 48 cm.
+- A flame's field (Stage 313) holds a hot channel: the column of 1 - rho / rho_room through each line of sight (m),
+  its mean and its puffs' harmonics (Stage 314). Only the thermal camera read it (the long-wave).
+- Nothing bent what is seen past a flame.
+
+## 1. The design
+
+### The bench's depth
+
+- `Ui::Impl::BENCH_DEPTH_CM` = 75 (EN 13150's clear depth is 600 to 900 mm; 750 mm the user's). The wall stands half of
+  it behind the bench's plane, at the bench's scale: `wall_px()` = 37.5 cm x 5.875 px/cm = 220.3 px at 1x, times the
+  view's scale. The panels' depth while zoomed (Stage 290) is the same.
+- A flame's long-wave was read at the wall's scale (`wall_px / 20`: 14.2 px a cm, as the cone's calibration had it).
+  It keeps that scale (`OpticsRoom::lwir_px_per_cm`), so the thermal camera reads every flame as before.
+- A scene made by hand keeps 284 px (the demos', the tests').
+
+### Heat shimmer
+
+**The physics.** Air's index goes as its density (Gladstone and Dale): n - 1 = (n0 - 1) rho / rho_room, where n0 - 1 is
+dry air's at the room's temperature (Edlén's standard air at 589.3 nm, 2.7713e-4 at 15 C, times 288.15 / T). A line of
+sight through the flame's gas has optical path (n0 - 1) (L - C) more than vacuum's, C its column of 1 - rho / rho_room:
+the field's hot channel. The ray is bent by the path's gradient: theta = -(n0 - 1) grad C, away from the hot core. The
+wall it meets moves by theta times its depth behind the flame: the wall's behind the bench's plane, and a gap for each
+layer the flame is nearer.
+
+So the bend **scales with the flame** by itself (the user's ask): a hotter flame has a deeper column, a wider flame a
+longer one, and a Bunsen with more gas both. Nothing is tuned per flame.
+
+**Over the box: the plume.** A flame's box ends where its light ends; its hot gas rises on as a buoyant plume (Morton,
+Taylor and Turner). Its width grows as its height over a virtual origin (`spread`, 0.12, the box's top row's e-width over
+it). The total of its column across it goes as that height's -1/3 power, so a point's column goes as s^(-4/3) (s the
+height over the origin as a share of the top's). The box's top row is stretched to that width. Its puffs are carried up
+with its gas (at its rise speed, slowing as s^(-1/3)) and fade (exp(1 - s)).
+
+**Turbulence** (the user's noise times heat). From its box's top the plume's column is times 1 + a N, where:
+- N is six waves whose crests rise with the gas. Each is a whole number of hertz, so the pass's 64 s wrap is no step,
+  and each is averaged over the frame's span (sinc).
+- a grows from nought at the box's top to `intensity` (0.4) x sqrt(`path_share`) (0.25) over one origin's height. The
+  intensity is a plume's temperature fluctuations as a share of its excess; the path share is how much a line of sight
+  through many eddies averages them down.
+
+**Where it is drawn: the screen's pass, never the trace.** Shimmer moves the picture by a fraction of a pixel. So it
+is drawn as each pixel is shown, from what the screen already has; nothing is traced again:
+- **Bare wall** (no body covers the pixel): the wall shown at the pixel plus its bend. The wall is a closed form of the
+  place (`wall_shown`), so this is exact. On the GPU such a pixel is shown again every frame while a flame's shimmer
+  reaches it. It is keyed apart from the wall's own key, so once nothing shimmers there it is shown as the wall again.
+- **Through the flame** (a pixel whose cache names a flame): its settled colour plus the wall where the bend takes it,
+  less the wall at the pixel. The flame lets nearly all the wall's light through.
+- **Anything else** (a vessel over the flame, the burner, a held thing): unmoved. A body at the flame's own layer is
+  as near as the flame is, so its bend moves it by next to nothing; one in front is met before the plume.
+
+**What is drawn where.** The header's twelfth vec4 lists up to four flames (their first bodies). Each flame's first
+body carries in its vec4s 8 and 6 everything the shader needs, free of the view's scale:
+- its refractivity;
+- its drawn half width (m);
+- its plume's origin and rise (half widths, and half widths a second);
+- its turbulence;
+- its column's steepest at its top;
+- its layer;
+- the least bend drawn.
+
+A pixel within a flame's box, or within the plume's reach over it, is within its shimmer. The reach is how far the
+bend at the box's top, falling as s^(-7/3), stays above `least_px` (0.004 px).
+
+**What is not state, and what instruments read.** Shimmer is drawn only as a pixel is shown. No pixel's history, key or
+estimate holds it, and `colour()` (what an instrument's probe reads) is the mean scene's, without it. Every digest and
+record stays as it was.
+
+## 2. Findings
+
+All on the CPU's frames, `test_shimmer.cpp`, the screen's 1x (5.875 px a cm, the wall 220 px behind).
+
+**The bend at true size.** Its most, each flame at its mean:
+
+| Flame | Most bend at 1x | Sum over the screen (px^3) |
+|---|---|---|
+| Bunsen, wide open | 0.22 px | 174 |
+| Bunsen, 0.3 open | 0.18 px | 216 |
+| Bunsen, at its least | 0.19 px | 188 |
+| Spirit burner | 0.24 px | 47 |
+
+- At 4x a Bunsen wide open bends by 1.74 px, at 8x by 3.62 px: twice the zoom, twice the bend, once its edge is
+  resolved. At 1x its box is 8 px wide, so a pixel's bend averages a sub-pixel edge: 0.22 px there, not 1.74 / 4.
+- Its angle at 4x is 1.74 / (4 x 220) = 2.0e-3 rad, at the box's top, a third of its width from its axis. A small
+  flame's schlieren shows 1e-4 to 1e-3 rad over most of it, more at a sharp edge.
+- **What scales with the flame** (the user's "hotter or larger"): the angle goes with the gas's temperature contrast,
+  -(n - 1) grad C. Its column grows with the path, and its gradient shrinks with the width, so a small flame bends a
+  line of sight about as much as a large one. A spirit burner's most bend is the Bunsen's. What grows with the flame is
+  how much of the picture moves: the Bunsen's sum is 3.5 to 4.6 times the spirit burner's.
+- **The valve.** Closing a Bunsen's air makes its flame taller and lazier, so the least moves about as much as the most
+  (the valve is no measure of size). Over a turn of the valve in 160 steps, the sum's biggest step is 1.3 % of its most,
+  4 times its median step.
+
+**In time.** Over its plume, in steps of 1/1200 s: the bend moves over 0.09 px; the biggest step is 4.3 times the
+median. The wrap at 64 s is no bigger a step. A frame a second long shows its waves averaged to nothing (two such
+frames 0.37 s apart are 5e-11 px apart).
+
+**At 4x over a striped wall** (3 px stripes): 195 bare pixels and 2237 seen through the flame move by more than 0.02
+(of the display's range). The most is 0.39. What an instrument reads (`colour()`) is the same with or without it,
+pixel for pixel.
+
+**Two cuts that were steps.** Both were found by the bend at 8x being four times that at 4x (a step's gradient is the
+same in pixels at every zoom):
+- The field's box ends where its light ends, but its hot gas is wider. Its column is now faded to nothing over the
+  box's last 0.3 across, not cut.
+- Under the burner's mouth the column was cut. It is now faded over a twentieth of the box's height; what is there is
+  the burner itself.
+
+**Bugs on the way.**
+- The scene's body counter is past a body when its slots are written: the header named the next body.
+- The least bend drawn was not written.
+- A wide-open Bunsen stands still, so its pixels have no animated cache. Whether a pixel looks through flames alone is
+  now read from its path's layers.
+
+## 3. Open
+
+- A vessel over a flame: its hot gas goes round the vessel's sides. The plume is drawn rising straight from the floor's
+  top row, and wherever a body covers a pixel it is not drawn.
+- Glass behind or around a flame (the wall seen through a beaker past the flame) is not moved.
+- A flame's soot absorbs a little of the wall's light; the shift through it is added whole.
+- The turbulence's intensity and the plume's spread are design values, of the order plumes measure (Shabbir and George's
+  hot-wire measurements are a scan without text; not verified).
+- The bend's dispersion (air's index by wavelength) is not drawn: one index, at 589.3 nm.
+- The flat tier (no compute) draws no shimmer.
+
+## 4. Phases
+
+| Phase | What | State |
+|---|---|---|
+| 1 | The bench's depth: `wall_px()` from 750 mm; the flame's long-wave at its own scale | done |
+| 2 | `lab/shimmer.hpp` (`data/shimmer.json`); the scene's shimmer slots; the shader's `shimmer_bend`; the screen pass's bare wall and a flame's pixels | done |
+| 3 | Tests (`test_shimmer.cpp`); records; docs | done (records: see the gate) |
+| 4 | The commit gate; the GPU's pictures; the user's look | |

@@ -2,6 +2,7 @@
 #include "lab/drops.hpp"
 #include "chem/math.hpp"
 #include "lab/rivulet.hpp"
+#include "lab/shimmer.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -198,6 +199,11 @@ auto Ui::Impl::compose() -> void {
 			return k;
 		};
 		const size_t mantle = body("flame", flame_field::MANTLE, flame_field::HOT, "flame_blue");
+		{
+			// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its shimmer is drawn by, on its first body
+			const shimmer::Shape sh = shimmer::of(held.field, look.drawn, view.room_celsius + 273.15);
+			bodies[mantle].shimmer = { sh.refractivity, sh.half_width_m, sh.origin, sh.rise, sh.turbulence, sh.steepest };
+		}
 		if (held.field.total(flame_field::SOOT) > 0.0) {
 			body("flame_soot", flame_field::SOOT, flame_field::SOOT, "flame_soot");
 		}
@@ -1580,7 +1586,8 @@ auto Ui::Impl::compose() -> void {
 	room.y = qy(ROOM.y);
 	room.w = ROOM.w * scale;
 	room.h = ROOM.h * scale;
-	room.wall_px *= scale;
+	room.wall_px = wall_px() * scale; // (Stage 319: the bench's depth)
+	room.lwir_px_per_cm = OpticsRoom().wall_px / 20.0 * scale; // (Stage 319: a flame's long-wave at the scale it was calibrated at)
 	room.gap_px *= scale;
 	room.px_per_cm = glass_px_per_cm() * scale; // (Stage 97: a tubing at the glassware's scale; Stage 102: the bench's)
 	room.cube_x = qx(960.0f);
@@ -1675,7 +1682,7 @@ auto Ui::Impl::compose() -> void {
 		room.view_rect[2] = s * VIEWED.w;
 		room.view_rect[3] = s * VIEWED.h;
 		room.panel_pixel = s;
-		room.panel_wall_px = OpticsRoom().wall_px * s;
+		room.panel_wall_px = wall_px() * s;
 		room.panel_gap_px = OpticsRoom().gap_px * s;
 	}
 	// (Stage 61) behind glass the panels are the wall as the bench rules it: its grid continued over them
