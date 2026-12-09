@@ -2930,6 +2930,39 @@ angle's hysteresis (one angle advancing, one at wetted glass), its change with w
 with the glass's cleanliness (Batchelor's 25 to 29° for glass not clean lies under it). Confidence: fair, for washed
 borosilicate glass at room temperature; a sheet's, not a beaker's floor.
 
+## Puddles evaporate (Stage 350)
+
+GAME_SPEC §11, A puddle evaporates. Read 2026-12-09. `data/surface.json`'s `sessile_evaporation`; `lab/surface.hpp`
+(`sessile_rate`, `cap_angle`).
+
+**A sessile drop's rate (measured, through a fit).** H. Hu and R. G. Larson, "Evaporation of a Sessile Droplet on a
+Substrate", J. Phys. Chem. B 106 (2002) 1334–1344. Read from NASA NTRS 20020063555, the grant's final report, which
+reprints it; its text read from the scan's OCR.
+- The premise: evaporation limited by the vapour's diffusion in still air, quasi-steady, since `R²/D t_f = c_v (1 − H)/ρ = 1.4×10⁻⁵`.
+- Eq. 19: `−ṁ = π R D (1 − H) c_v (0.27 θ² + 1.30)`, "for any initial contact angle θ between 0 and π/2", θ in
+  radians, R the contact line's radius. It is their finite elements fitted. §5.1: "the averaged relative error between
+  the two predictions [eq. 19 and Picknett and Bexon's] is less than 1%".
+- Eqs. 20 and 21 are its ends: `2π R D Δc` for a hemisphere and `4 R D Δc` for a flat disc.
+- Figure 9 is a water drop: R = 0.95 mm, h₀ = 0.364 mm, D = 26.1 mm²/s, H = 0.38, c_v = 2.32×10⁻⁸ g/mm³ at 25 °C.
+  §5.1: "The relative error between eq 21 and the experiments is 3.6%", and FEM and Picknett and Bexon's drying times
+  agree "less than 1.3%".
+
+**Used**: 0.27 and 1.30, `angle_squared` and `flat`. Against the exact solution in closed form (Popov 2005, Phys. Rev.
+E 71, 036313), computed in the test, eq. 19 is within 2.3 % at every angle from 0 to 90° (1.5 % on average, 2.1 % at
+the flat disc's end, where 1.30 stands for 4/π). Gates:
+- `surface: derived, a sessile drop's evaporation is Hu and Larson's eq. 19 ...`: within 2.5 % of the exact solution
+  at every angle.
+- `surface: measured, Hu and Larson's water drop ...`: Figure 9's drop dried with its contact line pinned takes 358 s
+  by eq. 19, within 6 % of eq. 21's 379 s. The 6 % is their 3.6 % to the experiment plus the law's own 2.3 %.
+
+A puddle's θ is its cap's angle `2 atan(h/R)`: a drop's own while it is a cap, near nothing for a pancake. There the law
+is the flat disc's, which is exact for a disc of any size.
+
+Not modelled: the air's convection (a puddle centimetres wide in a room evaporates faster: §20), the liquid's cooling
+at its own edge (the puddle has one temperature), and a contact line that recedes or stays pinned (the puddle keeps its
+pool's shape as it dries). Confidence: good for a drop to a few millimetres in still air. For a puddle of centimetres
+it is a lower bound, by a factor of up to a few in a room's air.
+
 ## Drops (Stage 174)
 
 GAME_SPEC §11, Drops. Read 2026-12-04. `data/drops.json`; `lab/drops.hpp`.
