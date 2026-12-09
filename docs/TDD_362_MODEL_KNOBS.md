@@ -19,7 +19,7 @@ preset gains S1-S3, so each experiment's shares (measured over that preset's kno
 | 362.1 | The core: `SpeciesTable::idealised`, `World::set_species`, `Simulation::retable`; `chem_tests.ideal_solution` | Done |
 | 362.2 | The lab: the catalogue's S1-S3, the bench's alone, its tables switched; the presets; `lab_tests.model_knobs` | Done |
 | 362.3 | The screen: the "model" tab, a model knob in an area's scope the bench's, an item's none | Done |
-| 362.4 | Shares measured again on the runners (`make shares-record`); the user's look | |
+| 362.4 | Shares measured again on the runners (`make shares-record`): 85 merged, the model's knobs a share in 23; the user's look | Shares done |
 
 ## 1. The core
 
