@@ -10,7 +10,9 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 	for (OpticsBody b : bodies) {
 		// (Stage 290) a body by where its middle is: the view's within VIEWED, the panels' (and what is in hand over them)
 		// as they are
-		const bool by_view = in_view(b.x + b.w / 2.0f, b.y + b.h / 2.0f);
+		// (Stage 320) a bar by its ends' middle: its rectangle is none
+		const bool bar = b.shape == OpticsBody::Bar;
+		const bool by_view = bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.y + b.h / 2.0f);
 		const float scale = (by_view ? vw.scale : 1.0f) * s;
 		const auto qx = [&](float x) { return s * (by_view ? sx(x) : x); };
 		const auto qy = [&](float y) { return s * (by_view ? sy(y) : y); };
@@ -153,9 +155,20 @@ auto Ui::Impl::read_colour(int index) -> void {
 		colour_reader.same = 0;
 		colour_reader.settled = false;
 	}
+	// (Stage 312) Settled, and nothing it looks through changed since (aim restarts it where anything does): its name is
+	// read, and no ray more is sent until something changes. Read on, each frame's sweep and its millisecond were a
+	// tenth of composing ksp's scene, and a third once the rest was kept (TDD 312).
+	if (colour_reader.settled) {
+		return;
+	}
+	// (Stage 312) Its millisecond, and at least COLOUR_RAYS_FRAME rays, where it read every nanometre first at every
+	// frame whatever the time: nothing of it is drawn at a frame (a probe's spectrum is: read_probes sweeps for it), its
+	// name is the one it read last until a whole sweep reads again, and what it looks through changes the reading scene
+	// up to ten times a second (READING_EVERY_MS), each a sweep it never finished settling before the next (dumas' flask
+	// heating: 4.5 ms a frame).
 	const double until = clock_ms() + COLOUR_BUDGET_MS;
-	int read = colour_reader.probe.read(reading, SPECTRUM_NM);
-	read += colour_reader.probe.read(reading, COLOUR_RAYS_MOST - SPECTRUM_NM, [&] { return clock_ms() < until; });
+	int read = colour_reader.probe.read(reading, COLOUR_RAYS_FRAME);
+	read += colour_reader.probe.read(reading, COLOUR_RAYS_MOST - COLOUR_RAYS_FRAME, [&] { return clock_ms() < until; });
 	if (read == 0 || colour_reader.probe.read_count() < SPECTRUM_NM) {
 		return;
 	}

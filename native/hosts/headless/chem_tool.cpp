@@ -9,6 +9,7 @@
 
 int run_study(const char *name); // study.cpp
 int pass_study(int argc, char **argv); // pass.cpp
+int compose_study(int argc, char **argv); // compose.cpp (Stage 312)
 int run_session(int argc, char **argv, bool bench); // run.cpp
 int converge(int argc, char **argv); // converge.cpp (Stage 116)
 int run_capture(int argc, char **argv); // capture.cpp (Stage 61)
@@ -19,6 +20,7 @@ int record(int argc, char **argv); // replay.cpp (Stage 186)
 int replay(int argc, char **argv); // replay.cpp (Stage 186)
 int verify(int argc, char **argv); // verify.cpp (Stage 199)
 int trust(int argc, char **argv); // trust.cpp (Stage 223)
+int shares(int argc, char **argv); // shares.cpp (Stage 332)
 int levels(int argc, char **argv); // levels.cpp (Stage 236)
 int pack(int argc, char **argv); // pack.cpp (Stage 245)
 
@@ -55,6 +57,7 @@ int usage() {
 						 "  study frames          the renderer's false positives and negatives, with and without band cuts\n"
 						 "  study speed           what a frame of the screen costs the CPU at 1x, 60x and 600x, scene by scene\n"
 						 "  study pass            the optical pass's digest and work, play by play and mark by mark (--dump, --against, --fresh, --build, --play)\n"
+						 "  study compose --play FILE  what composing the optical scene costs the CPU, mark by mark (Stage 312)\n"
 						 "  pace EXPERIMENT [-v] [--to N]  the lab's seconds a second of the CPU through its tutorial, at the 10x step (Stage 132)\n"
 						 "  schema [FORMAT]       the formats an author writes; one as JSON Schema 2020-12 (Stage 143)\n"
 						 "  schema --write DIR    every format's JSON Schema, into DIR (data/schema)\n"
@@ -70,6 +73,7 @@ int usage() {
 						 "             --record, --check DIR: the strict run's golden record, a step a line (Stage 204);\n"
 						 "             --times FILE: each person run's time kept in FILE (chem-times/1); --times-check FILE: held to it (Stage 229)\n"
 						 "  trust [ID...] [--data DIR] [--format html|md|tex|docx] [--out DIR]  each experiment's trust page (all where none is named; Stage 223, D16)\n"
+						 "  shares [ID...] [--data DIR] [--record|--check|--drift FILE] [--golden DIR] [--jobs N] [--budget S]  each reason's share of each experiment's report items (Stage 332, D34)\n"
 						 "  levels [--data DIR]  each level's id, identity (SHA-256 of its files as played) and title (Stage 236, D20)\n"
 						 "  pack make DIR NAME [ID ...]  NAME.zip, a level pack of DIR's catalogue; pack check FILE.zip  each level as the game reads it (Stage 245, D24)\n");
 	return 2;
@@ -112,6 +116,9 @@ int main(int argc, char **argv) {
 	if (std::strcmp(argv[1], "trust") == 0) {
 		return trust(argc - 2, argv + 2);
 	}
+	if (std::strcmp(argv[1], "shares") == 0) {
+		return shares(argc - 2, argv + 2);
+	}
 	if (std::strcmp(argv[1], "levels") == 0) {
 		return levels(argc - 2, argv + 2);
 	}
@@ -123,6 +130,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "study") == 0 && argc >= 3 && std::strcmp(argv[2], "pass") == 0) {
 		return pass_study(argc - 3, argv + 3);
+	}
+	if (std::strcmp(argv[1], "study") == 0 && argc >= 3 && std::strcmp(argv[2], "compose") == 0) {
+		return compose_study(argc - 3, argv + 3);
 	}
 	if (std::strcmp(argv[1], "study") == 0 && argc >= 3) {
 		return run_study(argv[2]);

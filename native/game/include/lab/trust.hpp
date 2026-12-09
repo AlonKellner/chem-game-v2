@@ -50,6 +50,7 @@ std::vector<std::string> unknown_facts(const std::vector<Simplification> &all, c
 struct Data {
 	std::string simplifications, sources, instruments;
 	std::string times; // (Stage 229) data/times.json, each experiment's time at a person's pace ("": none known)
+	std::string shares; // (Stage 332) data/shares.json, each reason's share ("": none known)
 };
 struct Experiment {
 	std::string id, title, summary;

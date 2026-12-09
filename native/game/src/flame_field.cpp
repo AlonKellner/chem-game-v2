@@ -35,8 +35,9 @@ struct Data {
 	double soot_form = 40, soot_burn = 300, soot_from = 1350, soot_over = 300;
 	Fuel methane, ethanol;
 	double bore_mm = 10, gas_ml_min = 600, least = 0.2, primary_air = 0.85, cone_mm = 0.3;
-	double puff_hz_sqrt_m = 1.5, cycle_least = 0.8; // (Stage 314) Cetegen and Ahmed's; what a cycle holds at least
+	double puff_hz_sqrt_m = 1.5, cycle_near = 0.3; // (Stage 314) Cetegen and Ahmed's; (Stage 336) how near it a cycle puffs
 	double wick_kg_s = 0.0, wick_radius = 0.0;
+	double floor_across = 16, quench_m = 0.00095; // (Stage 320) a floored domain's width (bore radii); a cold wall's quench
 };
 
 const Data &data() {
@@ -54,7 +55,9 @@ const Data &data() {
 		o.settle = f.at("settle_s").get<double>();
 		o.average = f.at("average_s").get<double>();
 		o.puff_hz_sqrt_m = f.at("puff_hz_sqrt_m").get<double>();
-		o.cycle_least = f.at("cycle_least").get<double>();
+		o.cycle_near = f.at("cycle_near").get<double>();
+		o.floor_across = f.at("floor_across").get<double>();
+		o.quench_m = 0.5 * f.at("quench_mm").get<double>() * 1e-3; // (one wall's layer: half the gap two walls quench)
 		const nlohmann::json &a = f.at("air");
 		o.air_k = a.at("kelvin").get<double>();
 		o.air_m = a.at("molar_mass").get<double>();
@@ -108,6 +111,12 @@ double smooth(double x) {
 	return x * x * (3.0 - 2.0 * x);
 }
 
+} // namespace
+
+double quench_share(double from_wall_m) { return smooth(from_wall_m / data().quench_m); }
+
+namespace {
+
 // ---- the solver: an axisymmetric buoyant jet at low Mach number (GAME_SPEC §12.5)
 // u the radial speed at the radial faces, w the axial at the axial faces, the mixture fraction Z, the soot Y and the
 // pressure at the centres; r across from the axis, z up from the burner. Each step: Z and Y carried by MacCormack's
@@ -117,16 +126,19 @@ double smooth(double x) {
 // the domain, open at its top; a tridiagonal solve across it, open at its side).
 class Solver {
 public:
-	explicit Solver(const Stream &s) : st(s), d(data()) {
+	explicit Solver(const Stream &s, double floor_m = 0.0) : st(s), d(data()), floored(floor_m > 0.0) {
 		zst = st.stoichiometric_z();
 		R0 = st.bore_radius_m;
 		h = R0 / d.cells;
-		Nr = static_cast<int>(d.across * d.cells + 0.5);
+		Nr = static_cast<int>((floored ? d.floor_across : d.across) * d.cells + 0.5);
 		// twice Roper's height of the stream (its volume flow, the air it needs a volume of it)
 		const double area = PI * R0 * R0, q = st.speed_m_s * area;
 		const double air_need = std::max((1.0 / std::max(zst, 1e-6) - 1.0) * (d.air_m / st.molar_mass) * (st.kelvin / d.air_k), 1e-3);
 		const double roper = 1330.0 * q * (d.air_k / st.kelvin) / pm::log(1.0 + 1.0 / air_need);
 		Nz = static_cast<int>(std::clamp(2.0 * roper / R0, d.least_high, d.most_high) * d.cells + 0.5);
+		if (floored) {
+			Nz = std::max(static_cast<int>(floor_m / h + 0.5), 4); // (Stage 320) the wall across its top at the floor
+		}
 		Z.assign(static_cast<size_t>(Nr * Nz), 0.0);
 		Y = Z;
 		p = Z;
@@ -142,15 +154,16 @@ public:
 		for (int i = 0; i <= Nr; ++i) {
 			rf[static_cast<size_t>(i)] = i * h;
 		}
+		// up the domain: open at its top, a cosine transform of the fourth kind (nought past the top); (Stage 320) closed by
+		// a floor, of the second (no flux through it)
 		cosines.resize(static_cast<size_t>(Nz * Nz));
-		for (int k = 0; k < Nz; ++k) {
-			for (int j = 0; j < Nz; ++j) {
-				cosines[static_cast<size_t>(k * Nz + j)] = std::sqrt(2.0 / Nz) * pm::cos(PI * (k + 0.5) * (j + 0.5) / Nz);
-			}
-		}
 		lambda.resize(static_cast<size_t>(Nz));
 		for (int k = 0; k < Nz; ++k) {
-			lambda[static_cast<size_t>(k)] = -(2.0 - 2.0 * pm::cos(PI * (k + 0.5) / Nz)) / (h * h);
+			const double wave = floored ? static_cast<double>(k) : k + 0.5;
+			for (int j = 0; j < Nz; ++j) {
+				cosines[static_cast<size_t>(k * Nz + j)] = std::sqrt((floored && k == 0 ? 1.0 : 2.0) / Nz) * pm::cos(PI * wave * (j + 0.5) / Nz);
+			}
+			lambda[static_cast<size_t>(k)] = -(2.0 - 2.0 * pm::cos(PI * wave / Nz)) / (h * h);
 		}
 		for (int i = 0; i < Nr; ++i) {
 			for (int j = 0; j <= Nz; ++j) {
@@ -161,6 +174,7 @@ public:
 
 	const Stream st;
 	const Data &d;
+	const bool floored; // (Stage 320) a wall across its top
 	double zst = 0.0, R0 = 0.0, h = 0.0;
 	int Nr = 0, Nz = 0;
 	std::vector<double> Z, Y, p, p_old, rho, u, w, rc, rf, cosines, lambda;
@@ -294,7 +308,8 @@ public:
 		}
 		for (int i = 0; i < Nr; ++i) {
 			for (int j = 0; j < Nz; ++j) {
-				expands[static_cast<size_t>(i * Nz + j)] *= std::clamp((Nz - 1 - j) / (d.sponge * Nz), 0.0, 1.0);
+				// (left off where the gas leaves: its open top; Stage 320: under a floor, its open side)
+				expands[static_cast<size_t>(i * Nz + j)] *= floored ? std::clamp((Nr - 1 - i) / (d.sponge * Nr), 0.0, 1.0) : std::clamp((Nz - 1 - j) / (d.sponge * Nz), 0.0, 1.0);
 			}
 		}
 		// the speeds carried
@@ -346,7 +361,7 @@ public:
 			for (int j = 0; j < Nz; ++j) {
 				const auto at = [&](int a, int b) { return us[static_cast<size_t>(a * Nz + b)]; };
 				const double m = at(i, j), e = at(i + 1, j), wv = at(i - 1, j);
-				const double n = j + 1 < Nz ? at(i, j + 1) : m, s = j > 0 ? at(i, j - 1) : -m;
+				const double n = j + 1 < Nz ? at(i, j + 1) : (floored ? -m : m), s = j > 0 ? at(i, j - 1) : -m; // (a floor: no slip)
 				const double r = rf[static_cast<size_t>(i)];
 				const double lap = (rc[static_cast<size_t>(i)] * (e - m) - rc[static_cast<size_t>(i - 1)] * (m - wv)) / (r * h * h) + (n - 2.0 * m + s) / (h * h) - m / (r * r);
 				un[static_cast<size_t>(i * Nz + j)] = m + dt * d.nu * grows(0.5 * (tk(i, j) + tk(i - 1, j))) * lap;
@@ -364,7 +379,8 @@ public:
 				const double rho_f = 0.5 * (c(rho, i, j) + c(rho, i, j - 1));
 				wn[static_cast<size_t>(i * (Nz + 1) + j)] = m + dt * (d.nu * grows(0.5 * (tk(i, j) + tk(i, j - 1))) * lap + G * (1.0 - rho_f) / rho_f);
 			}
-			wn[static_cast<size_t>(i * (Nz + 1) + Nz)] = std::max(wn[static_cast<size_t>(i * (Nz + 1) + Nz - 1)], 0.0); // open at its top: nothing comes in
+			// open at its top: nothing comes in; (Stage 320) a floor: nothing goes through
+			wn[static_cast<size_t>(i * (Nz + 1) + Nz)] = floored ? 0.0 : std::max(wn[static_cast<size_t>(i * (Nz + 1) + Nz - 1)], 0.0);
 		}
 		project(un, wn, expands, dt);
 		u = std::move(un);
@@ -383,7 +399,7 @@ public:
 				return -q[static_cast<size_t>((Nr - 1) * Nz + j)];
 			}
 			if (j >= Nz) {
-				return -q[static_cast<size_t>(i * Nz + Nz - 1)];
+				return floored ? q[static_cast<size_t>(i * Nz + Nz - 1)] : -q[static_cast<size_t>(i * Nz + Nz - 1)]; // (a floor: no flux)
 			}
 			return q[static_cast<size_t>(i * Nz + std::max(j, 0))];
 		};
@@ -411,7 +427,7 @@ public:
 			}
 		}
 		for (int i = 0; i < Nr; ++i) {
-			for (int j = 1; j <= Nz; ++j) {
+			for (int j = 1; j <= (floored ? Nz - 1 : Nz); ++j) { // (a floor's face stays none)
 				const double r = j < Nz ? 0.5 * (c(rho, i, j) + c(rho, i, j - 1)) : c(rho, i, j - 1);
 				const double gp = (at(p, i, j) - at(p, i, j - 1)) / h, gg = (at(guess, i, j) - at(guess, i, j - 1)) / h;
 				wn[static_cast<size_t>(i * (Nz + 1) + j)] -= dt * (gp / rho0 + (1.0 / r - 1.0 / rho0) * gg);
@@ -486,9 +502,11 @@ public:
 				const double ln = pm::log(std::max(st.phi(z), 1e-9)) / d.sheet;
 				const double zr = ((i + 1 < Nr ? c(Z, i + 1, j) : 0.0) - (i > 0 ? c(Z, i - 1, j) : z)) / (2.0 * h);
 				const double zz = ((j + 1 < Nz ? c(Z, i, j + 1) : z) - (j > 0 ? c(Z, i, j - 1) : 2.0 * inlet_z(rc[static_cast<size_t>(i)]) - z)) / (2.0 * h);
-				mantle[k] = pm::exp(-ln * ln) * 2.0 * diffusivity(z) * (zr * zr + zz * zz);
+				// (Stage 320) within a cold floor's quench layer no flame lives: its light faded to nothing at the wall
+				const double lives = floored ? quench_share((Nz - (j + 0.5)) * h) : 1.0;
+				mantle[k] = lives * pm::exp(-ln * ln) * 2.0 * diffusivity(z) * (zr * zr + zz * zz);
 				const double t = temperature(z);
-				soot[k] = rho[k] * Y[k] * pm::exp(14387.77 / 0.6 / 2000.0 - 14387.77 / 0.6 / t);
+				soot[k] = lives * rho[k] * Y[k] * pm::exp(14387.77 / 0.6 / 2000.0 - 14387.77 / 0.6 / t);
 				hot[k] = 1.0 - rho[k];
 			}
 		}
@@ -594,9 +612,9 @@ Stream spirit(double share) {
 	return s;
 }
 
-Rung solve(const Stream &s, double param) {
+Rung solve(const Stream &s, double param, double floor_m) {
 	const Data &d = data();
-	Solver sv(s);
+	Solver sv(s, floor_m);
 	Rung out;
 	out.param = param;
 	std::vector<double> mantle(sv.Z.size(), 0.0), soot = mantle, hot = mantle, sum_m = mantle, sum_s = mantle, sum_h = mantle, axis_z(static_cast<size_t>(sv.Nz), 0.0);
@@ -761,8 +779,11 @@ Rung solve(const Stream &s, double param) {
 			out.captured.push_back(whole > 0.0 ? 1.0 - left[static_cast<size_t>(n)] / whole : 1.0);
 		}
 	}
-	// a fluctuation its harmonics hold too little of is no cycle (the solver's noise): it is drawn standing still
-	const bool cycle = out.flicker_hz > 0.0 && out.captured.size() >= static_cast<size_t>(HARMONICS) && out.captured[static_cast<size_t>(HARMONICS - 1)] >= d.cycle_least;
+	// (Stage 336) a flame puffs where its fluctuation's frequency is near its bore's (Cetegen and Ahmed's, within
+	// `cycle_near` of it): its cycle's harmonics are what of it repeats, however much of it that is (the rest, which
+	// does not, is not drawn); a fluctuation far from it is the solver's noise, not a puff, and it is drawn standing still
+	const double bore_hz = d.puff_hz_sqrt_m / std::sqrt(2.0 * s.bore_radius_m);
+	const bool cycle = out.flicker_hz > 0.0 && out.captured.size() >= static_cast<size_t>(HARMONICS) && std::abs(out.flicker_hz - bore_hz) <= d.cycle_near * bore_hz;
 	frames.clear();
 	for (int j = 0; j < sv.Nz; ++j) {
 		if (axis_z[static_cast<size_t>(j)] / means > sv.zst) {
@@ -794,7 +815,9 @@ Rung solve(const Stream &s, double param) {
 		const double zf = front[static_cast<size_t>(k)] + (fk - k) * (front[static_cast<size_t>(k + 1)] - front[static_cast<size_t>(k)]);
 		const double slope = (front[static_cast<size_t>(k + 1)] - front[static_cast<size_t>(k)]) * cone_n / R0;
 		const double dn = (z - zf) / std::sqrt(1.0 + slope * slope) / thick;
-		return r > R0 ? 0.0 : pm::exp(-dn * dn);
+		// (Stage 320) under a floor, faded to nothing within its quench layer of it, as the mantle
+		const double lives = floor_m > 0.0 ? quench_share(floor_m - z) : 1.0;
+		return r > R0 ? 0.0 : lives * pm::exp(-dn * dn);
 	};
 	// its box: where any channel's column passes 1 % of its most, a tenth more
 	double most_m = 0.0, most_s = 0.0, most_h = 0.0;
@@ -815,6 +838,9 @@ Rung solve(const Stream &s, double param) {
 	}
 	out.half_width_m = std::min(1.1 * wide, sv.Nr * sv.h);
 	out.height_m = std::min(1.1 * high, sv.Nz * sv.h);
+	if (floor_m > 0.0) {
+		out.height_m = floor_m; // (Stage 320) its box's top the floor (its wall within half a cell of it)
+	}
 	// each output cell the mean of 4 x 4 samples of the projections (bilinear between the solver's cells) and of the
 	// cone's column (its shell integrated along the line of sight)
 	const auto sample = [&](const std::vector<double> &col, double x, double z) {
@@ -845,7 +871,9 @@ Rung solve(const Stream &s, double param) {
 				}
 			}
 			for (int ch = 0; ch < CHANNELS; ++ch) {
-				out.mean[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + ch)] = static_cast<float>(acc[ch] / 16.0);
+				// (Stage 320) none under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is no
+				// light taken away
+				out.mean[static_cast<size_t>((gz * GRID_X + gx) * CHANNELS + ch)] = static_cast<float>(std::max(acc[ch] / 16.0, 0.0));
 			}
 			for (int w = 0; w < WAVES && cycle; ++w) {
 				// (Stage 314) its harmonics on the same grid (the inner cone stands still: none)
@@ -918,12 +946,14 @@ double Field::total(int c) const {
 	return s / (GRID_X * GRID_Z);
 }
 
-Field at(const Kind &k, double param) {
+namespace {
+
+// a list of rungs (by their parameter, rising) read at a parameter
+Field at_rungs(const std::vector<Rung> &r, double param) {
 	Field f;
-	if (k.rungs.empty()) {
+	if (r.empty()) {
 		return f;
 	}
-	const std::vector<Rung> &r = k.rungs;
 	size_t hi = 0;
 	while (hi < r.size() && r[hi].param < param) {
 		++hi;
@@ -953,6 +983,53 @@ Field at(const Kind &k, double param) {
 		}
 	}
 	return f;
+}
+
+// two fields of one burner mixed: t of the way from a to b, their boxes and their grids
+Field mixed(const Field &a, const Field &b, double t) {
+	Field f;
+	f.half_width_m = a.half_width_m + t * (b.half_width_m - a.half_width_m);
+	f.height_m = a.height_m + t * (b.height_m - a.height_m);
+	for (size_t i = 0; i < f.grid.size(); ++i) {
+		f.grid[i] = static_cast<float>(a.grid[i] + t * (b.grid[i] - a.grid[i]));
+		for (size_t w = 0; w < static_cast<size_t>(WAVES); ++w) {
+			f.wave[w][i] = static_cast<float>(a.wave[w][i] + t * (b.wave[w][i] - a.wave[w][i]));
+		}
+	}
+	return f;
+}
+
+} // namespace
+
+Field at(const Kind &k, double param) {
+	return at_rungs(k.rungs, param);
+}
+
+Field at(const Kind &k, double param, double gap_m) {
+	const Field free = at_rungs(k.rungs, param);
+	if (!(gap_m > 0.0) || k.floors.empty() || k.floors.size() != k.floor_shares.size() || !(free.height_m > 0.0)) {
+		return free;
+	}
+	const double share = gap_m / free.height_m;
+	if (share >= 1.0) {
+		return free;
+	}
+	// its levels: the free field at a share of 1, then each floor's, falling
+	double upper = 1.0;
+	Field above = free;
+	for (size_t n = 0; n < k.floors.size(); ++n) {
+		const double lower = k.floor_shares[n];
+		Field below = at_rungs(k.floors[n], param);
+		if (share >= lower) {
+			Field f = mixed(above, below, (upper - share) / (upper - lower));
+			f.height_m = gap_m; // (its top the floor: each level's is its share of the free box's, so this is theirs mixed)
+			return f;
+		}
+		upper = lower;
+		above = std::move(below);
+	}
+	above.height_m = gap_m; // (under its last floor: the last's, its box's top the floor)
+	return above;
 }
 
 double sinc_pi(double x) {
