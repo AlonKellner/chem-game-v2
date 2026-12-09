@@ -1,0 +1,153 @@
+# The generators' cache held to a made-up generator (Stage 354; ctest cached_gen_self_test):
+#
+#   cmake -DDIR=<a scratch directory> -DGEN=<cached_gen.cmake> -P cached_gen_test.cmake
+#
+# A miss runs the generator and keeps its output; a hit does not run it and writes the same bytes; an object changed
+# misses; a salt changed misses; off runs it and keeps nothing; check runs it and stops where the cache's is not what
+# it makes; a failed run keeps nothing and leaves no output; the oldest past KEEP are removed.
+file(REMOVE_RECURSE "${DIR}")
+file(MAKE_DIRECTORY "${DIR}/cache")
+set(tool "${DIR}/gen.sh")
+# the made-up generator: counts its runs, writes what the content file says ("FAIL": fails)
+file(WRITE "${tool}" "#!/bin/sh\necho run >> \"${DIR}/runs\"\nif [ \"$(cat \"${DIR}/content\")\" = FAIL ]; then exit 3; fi\ncat \"${DIR}/content\" > \"$1\"\n")
+file(CHMOD "${tool}" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+file(WRITE "${DIR}/a.o" "object a")
+file(WRITE "${DIR}/b.o" "object b")
+set(ENV{CHEM_GEN_CACHE} "")
+
+function(gen result) # extra arguments: -D definitions
+	file(REMOVE "${DIR}/out.inc")
+	execute_process(COMMAND ${CMAKE_COMMAND} "-DTOOL=${tool}" "-DOUT=${DIR}/out.inc" "-DOBJECTS=${DIR}/a.o|${DIR}/b.o"
+		"-DSALT=test" "-DCACHE=${DIR}/cache" ${ARGN} -P "${GEN}" RESULT_VARIABLE ran OUTPUT_QUIET ERROR_QUIET)
+	set(${result} "${ran}" PARENT_SCOPE)
+endfunction()
+function(runs n)
+	set(count 0)
+	if(EXISTS "${DIR}/runs")
+		file(STRINGS "${DIR}/runs" lines)
+		list(LENGTH lines count)
+	endif()
+	set(${n} ${count} PARENT_SCOPE)
+endfunction()
+function(expect what got want)
+	if(NOT "${got}" STREQUAL "${want}")
+		message(FATAL_ERROR "cached_gen_test: ${what}: ${got}, not ${want}")
+	endif()
+endfunction()
+function(out_is want)
+	if(NOT EXISTS "${DIR}/out.inc")
+		message(FATAL_ERROR "cached_gen_test: no output")
+	endif()
+	file(READ "${DIR}/out.inc" got)
+	expect("the output" "${got}" "${want}")
+endfunction()
+function(entries n)
+	file(GLOB all "${DIR}/cache/*")
+	list(LENGTH all count)
+	set(${n} ${count} PARENT_SCOPE)
+endfunction()
+
+# a miss: run, kept
+file(WRITE "${DIR}/content" "the fields, solved")
+gen(rc)
+expect("a miss's status" "${rc}" 0)
+runs(n)
+expect("a miss's runs" ${n} 1)
+out_is("the fields, solved")
+entries(n)
+expect("entries after a miss" ${n} 1)
+
+# a hit: not run, the same bytes (the generator would now write another thing: the cache's is taken)
+file(WRITE "${DIR}/content" "something else")
+gen(rc)
+expect("a hit's status" "${rc}" 0)
+runs(n)
+expect("a hit's runs" ${n} 1)
+out_is("the fields, solved")
+
+# check: run, and the cache's is not what it makes: stopped
+gen(rc -DMODE=check)
+if(rc EQUAL 0)
+	message(FATAL_ERROR "cached_gen_test: check passed a cache that is not what its generator makes")
+endif()
+runs(n)
+expect("check's runs" ${n} 2)
+# and through the environment too
+set(ENV{CHEM_GEN_CACHE} check)
+gen(rc)
+if(rc EQUAL 0)
+	message(FATAL_ERROR "cached_gen_test: CHEM_GEN_CACHE=check passed a cache that is not what its generator makes")
+endif()
+set(ENV{CHEM_GEN_CACHE} "")
+# check where they agree: passes
+file(WRITE "${DIR}/content" "the fields, solved")
+gen(rc -DMODE=check)
+expect("check's status where they agree" "${rc}" 0)
+out_is("the fields, solved")
+
+# an object changed: a miss
+file(WRITE "${DIR}/content" "the fields, solved again")
+file(WRITE "${DIR}/b.o" "object b, its header changed")
+runs(before)
+gen(rc)
+runs(n)
+math(EXPR want "${before} + 1")
+expect("an object changed: runs" ${n} ${want})
+out_is("the fields, solved again")
+entries(n)
+expect("entries after a second key" ${n} 2)
+
+# the salt changed: a miss
+gen(rc -DSALT=another)
+runs(n)
+math(EXPR want "${want} + 1")
+expect("a salt changed: runs" ${n} ${want})
+
+# off: run, nothing kept
+file(WRITE "${DIR}/b.o" "object b, a third time")
+entries(kept)
+gen(rc -DMODE=off)
+runs(n)
+math(EXPR want "${want} + 1")
+expect("off: runs" ${n} ${want})
+entries(n)
+expect("off keeps nothing" ${n} ${kept})
+gen(rc -DMODE=off)
+runs(n)
+math(EXPR want "${want} + 1")
+expect("off runs every time" ${n} ${want})
+
+# a failed run: an error, no output, nothing kept
+file(WRITE "${DIR}/content" "FAIL")
+gen(rc)
+if(rc EQUAL 0)
+	message(FATAL_ERROR "cached_gen_test: a failed generator passed")
+endif()
+if(EXISTS "${DIR}/out.inc")
+	message(FATAL_ERROR "cached_gen_test: a failed generator left an output")
+endif()
+entries(n)
+expect("a failure keeps nothing" ${n} ${kept})
+
+# the oldest past KEEP removed
+file(WRITE "${DIR}/content" "one more")
+foreach(i RANGE 1 4)
+	file(WRITE "${DIR}/a.o" "object a, version ${i}")
+	gen(rc -DKEEP=3)
+	expect("a kept run's status" "${rc}" 0)
+endforeach()
+entries(n)
+expect("entries past KEEP" ${n} 3)
+file(READ "${DIR}/out.inc" last)
+gen(rc -DKEEP=3)
+runs(before)
+gen(rc -DKEEP=3)
+runs(n)
+expect("the newest is kept past KEEP" ${n} ${before})
+
+# a bad mode stops
+gen(rc -DMODE=maybe)
+if(rc EQUAL 0)
+	message(FATAL_ERROR "cached_gen_test: a mode not on, off or check passed")
+endif()
+message(STATUS "cached_gen_test: every case holds")
