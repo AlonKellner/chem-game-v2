@@ -1,0 +1,27 @@
+{
+	"format": "chem-play/1",
+	"note": "Stage 319: a Bunsen alone, wide open, at 1x; then zoomed about its burner's top to some 4x (its plume over it), at rest, three pictures five frames apart (its shimmer moving), then at 0.3 open; pictures (LAB_SHOTS).",
+	"steps": [
+		{"to": "menu:experiments", "button": "click"},
+		{"to": "experiment:free_lab", "button": "click"},
+		{"do": {"do": "place", "item": "burner", "at": [26, 26]}},
+		{"do": {"do": "valve", "burner": "burner", "to": 1.0}},
+		{"frames": 120, "mark": "1x", "shot": "shimmer-1x"},
+		{"frames": 4},
+		{"to": "item:burner@0.5,0.0", "frames": 4},
+		{"frames": 6, "zoom": 1.25},
+		{"frames": 6, "zoom": 1.25},
+		{"frames": 6, "zoom": 1.25},
+		{"frames": 6, "zoom": 1.25},
+		{"frames": 6, "zoom": 1.25},
+		{"frames": 6, "zoom": 1.25},
+		{"rest": true, "frames": 180, "mark": "4x", "shot": "shimmer-4x-a"},
+		{"frames": 5, "shot": "shimmer-4x-b"},
+		{"frames": 5, "shot": "shimmer-4x-c"},
+		{"frames": 5},
+		{"do": {"do": "valve", "burner": "burner", "to": 0.3}},
+		{"frames": 180, "mark": "4x-lazy", "shot": "shimmer-4x-lazy"},
+		{"frames": 5, "shot": "shimmer-4x-lazy-b"},
+		{"frames": 5}
+	]
+}
