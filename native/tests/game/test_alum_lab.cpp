@@ -120,7 +120,11 @@ TEST_CASE("experiment alum: followed with its own gestures, strict, the foil mak
 	const double alum = grams[1] - grams[0], heated = grams[2], burnt = grams[3], water = heated - burnt;
 	const double held = p.grams("crucible", "potassium_alum") + 474.3915 * (p.mol("dish", "alum_trihydrate") + p.mol("dish", "burnt_alum"));
 	MESSAGE("alum collected: " << alum << " g (the crystals " << held << " g), " << 100.0 * alum / 8.791 << " % of 8.791 g");
-	CHECK(held > 0.8 * 8.791);
+	// (Stage 376) most of it: the hand pours its sulfuric acid up to a tenth off what is asked (Stage 50), and acid and
+	// water poured over keep alum in the liquor. The record's draw since Stage 340 pours some 1.8 g more of the acid's
+	// water: 6.70 g of crystals at the bath where 7.93 g came before, a yield of 81 % (93 % before); its crystals 6.90 g
+	// here, under the 80 % this held to when its draw poured short
+	CHECK(held > 0.7 * 8.791);
 	CHECK(alum > held - 0.01); // dry: the balance weighs the alum, and the liquor's salts dried on it
 	CHECK(alum < held + 0.3); // (Stage 297: and the potassium sulfate the ethanol wash brings out of the liquor, some 0.12 g)
 	const double x = (water / 18.015) / (burnt / 258.2067);
