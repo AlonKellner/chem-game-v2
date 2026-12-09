@@ -164,11 +164,15 @@ repository.
   sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
   instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
   `make pre-land APPROVED=1` on the branch). (Stage 310) **An experiment played in parts** (`bench/verify/parts.json`)
-  has its points checked on the train's build where its merge put them in doubt (no side has both the merged points
+  has its points checked on the train's build where a merge put them in doubt (no side has both the merged points
   and the merged lab: `land.parts_in_doubt`): its parts side by side (about 100 s); where one does not hold, its
-  golden record and points are made again and its pace parts (`Stage N: alum's points and pace parts made again on
-  the merged build`), the record held within its readings' resolutions, else the branch is left out (`records`). A
-  pre-land does the same. The train's fast tier runs here (if the machine's slots are free within a minute,
+  golden record and points are made again and its pace parts, the record held within its readings' resolutions.
+  (Stage 367) **Once, on the train's tip**: each merge's doubt is collected (git alone), and after the last merge one
+  build checks them all (with the records Stage 359's driver marked) and one commit holds what was made again (`The
+  train: alum's points and pace parts made again on the merged build ...`). Before, each merge had a build and a
+  check: some three minutes a stage, 30 minutes for a train of eleven. Where one moves beyond its resolution on the
+  tip (or the build fails), the train is made again with the check at each merge, which leaves out the branch whose
+  merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
