@@ -196,6 +196,10 @@ instructions each. The print is read by `layer_at` and the edge's column (`colum
 for its places, never through `thing_at`: inside `thing_at` the print's loops were written out again under every 4x4
 loop that calls it (up to 11.6 % more of the written-out code, for no change in the picture).
 
+**The cold compile on the device** (`make compile-cost BASE=main`, two passes side by side): 290 s on the clock against
+main's 250 s (+16 %; 499 s summed against 433). The beams-and-groups pass, the longest, 245.7 s against 211.3. With the
+print still read through `thing_at` it was 312 s against 240 (+30 %).
+
 ## 4. Records
 
 **Every record is as it was.** On Linux's runners (`make remote-check AREA=all RE='verify_golden|session|^pace_'`, 161
