@@ -126,6 +126,18 @@ same in pixels at every zoom):
 - A wide-open Bunsen stands still, so its pixels have no animated cache. Whether a pixel looks through flames alone is
   now read from its path's layers.
 
+**The records.** Every experiment's strict run against its golden record (`make verify-check` on the runners, 69 min)
+passes as it was: the wall's depth and the shimmer move no reading.
+
+**O18 at half the pixels** (`lab_tests.view.3`), once merged with Stage 265 (everything on the bench 3 px higher):
+48 of 4201 rays apart, the allowance 42.
+- Each was a ray through the acid's jar, which is a lens: a layout's pixel's ray lands some pixels from its
+  neighbour's on the wall.
+- The check took a pass's pixel as whole when its layout's four rays brought one light. The pass's own ray, read
+  between them, met a line on the wall that all four missed.
+- The check now reads the layout at the pass's own point too: an edge there is an edge within the pass's pixel.
+- It still fires on a pass whose wall stands at the screen's depth.
+
 ## 3. Open
 
 - A vessel over a flame: its hot gas goes round the vessel's sides. The plume is drawn rising straight from the floor's
@@ -143,5 +155,5 @@ same in pixels at every zoom):
 |---|---|---|
 | 1 | The bench's depth: `wall_px()` from 750 mm; the flame's long-wave at its own scale | done |
 | 2 | `lab/shimmer.hpp` (`data/shimmer.json`); the scene's shimmer slots; the shader's `shimmer_bend`; the screen pass's bare wall and a flame's pixels | done |
-| 3 | Tests (`test_shimmer.cpp`); records; docs | done (records: see the gate) |
+| 3 | Tests (`test_shimmer.cpp`); records; docs | done (every golden record as it was) |
 | 4 | The commit gate; the GPU's pictures; the user's look | |
