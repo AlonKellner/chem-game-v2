@@ -843,6 +843,9 @@ public:
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) where the wall seen at the place (x, y) of the screen moves to past the
 	// flames' shimmer at the scene's phase (pixels: x, y), as optics_pixel's shimmer_bend
 	void bend(const OpticsScene &scene, double x, double y, double out[2]) const;
+	// and where a pixel's box (`size` wide at (x, y)) is seen on the wall past it (x0, x1, y0, y1), as shimmer_box: its
+	// edges its neighbours', so the boxes tile the wall
+	void seen_box(const OpticsScene &scene, double x, double y, double size, double out[4]) const;
 	double points() const; // the points spent in the last frame, all pixels
 	double asked() const; // the points asked for in the last frame
 	double beams_traced() const { return beams_traced_; } // the pixels whose beams the last frame traced

@@ -2302,6 +2302,10 @@ void OpticsFrames::bend(const OpticsScene &scene, double x, double y, double out
 	core_->bend(scene, x, y, out);
 }
 
+void OpticsFrames::seen_box(const OpticsScene &scene, double x, double y, double size, double out[4]) const {
+	core_->seen_box(scene, x, y, size, out);
+}
+
 void OpticsFrames::resample(const OpticsFrames &anchor, const OpticsScene &scene, const double now[3], const double from[3], bool full_key, const double *view) {
 	const double n[4] = { now[0], now[1], now[2], 0.0 }, f[4] = { from[0], from[1], from[2], 0.0 };
 	core_->resample(scene, *anchor.core_, n, f, full_key, view);

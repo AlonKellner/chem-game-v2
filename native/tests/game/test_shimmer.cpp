@@ -186,7 +186,7 @@ TEST_CASE("shimmer: a flame bends what is seen past it at its true size, by its 
 	scene.phase = 3.0f;
 	frames.bend(scene, f.x - 8.0 * f.w, f.y + 0.5 * f.h, bend);
 	CHECK(length(bend) == 0.0);
-	frames.bend(scene, f.x + 0.5 * f.w, f.y + 1.05 * f.h + 3.0, bend);
+	frames.bend(scene, f.x + 0.5 * f.w, f.y + 1.1 * f.h + 3.0, bend);
 	CHECK(length(bend) == 0.0);
 	// none drawn for a flame that has none
 	const Flame none = flame_at("bunsen", 1.0, 200.0f, 390.0f, 1.0, false);
@@ -522,4 +522,66 @@ TEST_CASE("shimmer: its gas is turbulent from where its light ends, within its b
 		CHECK(flicker > 0.05);
 		CHECK(flicker < mean + 0.1);
 	}
+}
+
+TEST_CASE("shimmer: no tear, no step: each pixel reads the wall over where its box is seen past the shimmer, its edges its neighbours' (so the boxes tile the wall: none of its light missed or seen twice), and the bend changes smoothly from pixel to pixel, its flame's gas handed to its plume over a quarter of its box at least whatever its heat (a Bunsen all but shut, the user's), under a vessel too, still or moving (Stage 319)") {
+	lab::OpticsFrames frames(0, 0, 1, 1);
+	struct Case {
+		const char *name, *kind;
+		double param, gap_m, radius_m, vessel_w;
+	};
+	double worst = 0.0, apart = 0.0, least = 1e9, most_side = 0.0;
+	for (const Case &k : { Case{ "a Bunsen all but shut (0.03)", "bunsen", 0.03, 0.0, 0.0, 0.0 }, Case{ "a Bunsen at 0.2", "bunsen", 0.2, 0.0, 0.0, 0.0 }, Case{ "a Bunsen at 0.5", "bunsen", 0.5, 0.0, 0.0, 0.0 }, Case{ "a Bunsen wide open", "bunsen", 1.0, 0.0, 0.0, 0.0 }, Case{ "a spirit burner", "spirit", 1.0, 0.0, 0.0, 0.0 }, Case{ "a Bunsen under a beaker", "bunsen", 1.0, 0.06, 0.035, 300.0 } }) {
+		const double zoom = 7.0;
+		const Flame f = flame_at(k.kind, k.param, 1500.0f, 2900.0f, zoom, true, k.gap_m, k.radius_m, k.vessel_w);
+		lab::OpticsScene scene = scene_of(f, zoom, 3000.0f);
+		const double hw = 0.5 * f.w, cx = f.x + hw;
+		for (const float phase : { -1.0f, 4.0f }) {
+			scene.phase = phase;
+			scene.phase_span = phase < 0.0f ? 0.0f : 1.0f / 60.0f;
+			// from under its box to three of its heights over it: the bend's change from a pixel to the next, across and up;
+			// each pixel's box seen against its neighbours'
+			double most = 0.0, step = 0.0, step_u = 0.0, step_up = 0.0;
+			std::vector<std::array<double, 2>> was;
+			std::vector<std::array<double, 4>> was_box;
+			for (double y = f.y + 1.15 * f.h; y > f.y - 3.0 * f.h; y -= 1.0) {
+				std::vector<std::array<double, 2>> row;
+				std::vector<std::array<double, 4>> row_box;
+				for (double x = cx - 8.0 * hw; x <= cx + 8.0 * hw; x += 1.0) {
+					double b[2], r[4];
+					frames.bend(scene, x, y, b);
+					frames.seen_box(scene, x, y, 1.0, r);
+					most = std::max(most, std::hypot(b[0], b[1]));
+					const double aside = row.empty() ? 0.0 : std::hypot(b[0] - row.back()[0], b[1] - row.back()[1]);
+					const double under = was.empty() ? 0.0 : std::hypot(b[0] - was[row.size()][0], b[1] - was[row.size()][1]);
+					if (std::max(aside, under) > step) {
+						step = std::max(aside, under);
+						step_u = (x - cx) / hw;
+						step_up = (f.y + f.h - y) / f.h;
+					}
+					// its left edge its left neighbour's right, its lower (larger y) edge the row under's upper
+					if (!row_box.empty()) {
+						apart = std::max(apart, std::abs(r[0] - row_box.back()[1]));
+					}
+					if (!was_box.empty()) {
+						apart = std::max(apart, std::abs(r[3] - was_box[row_box.size()][2]));
+					}
+					least = std::min({ least, r[1] - r[0], r[3] - r[2] });
+					most_side = std::max({ most_side, r[1] - r[0], r[3] - r[2] });
+					row.push_back({ b[0], b[1] });
+					row_box.push_back({ r[0], r[1], r[2], r[3] });
+				}
+				was = row;
+				was_box = row_box;
+			}
+			MESSAGE((std::string(k.name) + (phase < 0.0f ? ", still" : ", moving")) << ": its most bend " << most << " px at 7x, its most change from a pixel to the next " << step << " px (at " << step_u << " of its half width aside, " << step_up << " of its box's height up)");
+			worst = std::max(worst, step);
+			CHECK(step < 0.6);
+			CHECK(step < 0.5 * most + 0.02);
+		}
+	}
+	MESSAGE("every case: the bend's most change from a pixel to the next " << worst << " px; a pixel's box seen from " << least << " to " << most_side << " px a side; its edges and its neighbours' apart by at most " << apart << " px");
+	CHECK(apart < 1e-3); // (the pass's single precision at some 1500 px)
+	CHECK(least > 0.3);
+	CHECK(most_side < 1.7);
 }

@@ -4243,9 +4243,14 @@ the frame's time.
   true size's.
 - **At true size it is small.** Some 0.2 px at 1x and 1.7 px at 4x for a Bunsen wide open in its box, with the wall
   37.5 cm behind it; 0.23 px at 4x just over its box, 0.09 px 27 cm higher. It shows where the wall has lines to move.
-- **Drawn as a pixel is shown, never traced.** The bare wall is shown where the bend takes it. A pixel through the flame
-  adds the wall moved there less the wall at it. A body covering the pixel, at the flame's layer or nearer, is not
-  moved.
+- **Drawn as a pixel is shown, never traced.** Each pixel's box is seen on the wall with each of its edges moved by the
+  bend there (from the columns either side of it): a pixel's edge is its neighbour's, so the boxes tile the wall, none
+  of its light missed or seen twice (radiance kept along a line of sight), however fast the bend changes. The bare
+  wall is shown as the wall's mean over that box. A pixel through the flame adds the wall over it less the wall over
+  its own box. A body covering the pixel, at the flame's layer or nearer, is not moved.
+- **Smooth everywhere.** The flame's hot gas is read by a quadratic B-spline of its grid (its gradient, the bend,
+  continuous), carried past its box's sides and under its bottom and faded there; it is handed to the plume over a
+  quarter of its box at least whatever its heat; every fade's first and second derivatives are nought at its ends.
 - **Neither state nor anything an instrument reads**, which is the mean scene's. The flat tier draws none.
 
 ### 12.6 Discharge lamps (Stage 85)

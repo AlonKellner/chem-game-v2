@@ -9251,6 +9251,35 @@ PlumeAt shimmer_plume(vec4 sh, vec4 sm, float over, float u) {
 	return o;
 }
 
+// (Stage 319) 0 to 1 as x goes 0 to 1, its first and second derivatives nought at both ends (a bend is a column's
+// gradient, and the wall's motion across a pixel that gradient's: neither steps nor creases)
+float shimmer_ease(float x) {
+	float g = clamp(x, 0.0, 1.0);
+	return g * g * g * (g * (g * 6.0 - 15.0) + 10.0);
+}
+
+// a field's hot channel (its block b: its mean, or a harmonic's) at (fx, fz), its grid's own coordinates (a cell's centre
+// at a whole number), by a quadratic B-spline over its nine nearest cells: its gradient continuous (a bilinear read's
+// steps at every cell's edge, and a bend is that gradient); its cells mirrored over its axis and carried on past its
+// edges
+float shimmer_field(int first, int b, float fx, float fz) {
+	int i = int(floor(fx + 0.5));
+	int j = int(floor(fz + 0.5));
+	float tx = fx - float(i) + 0.5;
+	float tz = fz - float(j) + 0.5;
+	float sum = 0.0;
+	for (int dj = 0; dj < 3; dj++) {
+		float wz = dj == 0 ? 0.5 * (1.0 - tz) * (1.0 - tz) : (dj == 1 ? 0.75 - (tz - 0.5) * (tz - 0.5) : 0.5 * tz * tz);
+		int jj = min(max(j + dj - 1, 0), FIELD_Z - 1);
+		for (int di = 0; di < 3; di++) {
+			float wx = di == 0 ? 0.5 * (1.0 - tx) * (1.0 - tx) : (di == 1 ? 0.75 - (tx - 0.5) * (tx - 0.5) : 0.5 * tx * tx);
+			int ii = min(max(i + di - 1, 0), FIELD_X - 1);
+			sum = sum + wx * wz * image_vec(first + b * FIELD_X * FIELD_Z + jj * FIELD_X + ii).w;
+		}
+	}
+	return sum;
+}
+
 // a flame's (its first body's) hot column at the place p of the screen (m, at its true size), at the display's phase
 // (with none: its mean)
 float shimmer_column(int body, vec2 p) {
@@ -9259,62 +9288,63 @@ float shimmer_column(int body, vec2 p) {
 	vec4 sh = scene_vec(at + SHIMMER);
 	vec4 sm = scene_vec(at + SHIMMER_MORE);
 	vec4 cycle = scene_vec(at + FLAME_CYCLE);
+	vec4 refract = scene_vec(at + 5);
 	float half_w = max(rect.z * 0.5, 1.0e-3);
 	float t = display_phase;
 	float up = (rect.y + rect.w - p.y) / max(rect.w, 1.0e-3);
-	// (under its box's bottom, its burner's mouth, faded to nothing over a twentieth of its height, not cut: what is
-	// there is its burner, and a cut's step would bend the line of sight over the mouth by more the nearer one looks)
-	float under = clamp(1.0 + up / 0.05, 0.0, 1.0);
+	// (under its box's bottom, its burner's mouth, faded to nothing over a tenth of its height, not cut: what is there is
+	// its burner, and a cut's step would bend the line of sight over the mouth by more the nearer one looks)
+	float under = shimmer_ease(1.0 + up / 0.1);
 	if (!(under > 0.0)) {
 		return 0.0;
 	}
 	float start = cycle.z;
+	float tip = refract.x;
 	float over = (rect.y + rect.w * (1.0 - start) - p.y) / half_w;
 	float u = (p.x - (rect.x + half_w)) / half_w;
-	// its plume's share: none under where it begins, all over its box, growing between (its gas turbulent from its tip)
+	// its plume's share: none under its tip (or a quarter of its box under its top, if that is lower: its field's gas is
+	// never cut at its box's top, whatever where its plume begins), all over its box, growing between; its plume read
+	// under where it begins as its law goes on
 	float w = 0.0;
-	if (over > 0.0 && sm.y > 0.0) {
+	float lo = min(min(start, tip), 0.75);
+	if (up > lo && sm.y > 0.0) {
 		if (!(over < sm.w)) {
 			return 0.0;
 		}
-		float g = up >= 1.0 ? 1.0 : clamp((up - start) / max(1.0 - start, 1.0e-3), 0.0, 1.0);
-		w = g * g * (3.0 - 2.0 * g);
+		w = up >= 1.0 ? 1.0 : shimmer_ease((up - lo) / (1.0 - lo));
 	}
 	float col = 0.0;
 	float share = abs(u);
-	if (up <= 1.0 && w < 1.0 && share < 1.0) {
-		// its field's hot channel (its box ends where its light does, its hot gas wider: faded over its last 0.3 across)
-		float fx = clamp(share * float(FIELD_X) - 0.5, 0.0, float(FIELD_X - 1));
-		float fz = clamp(max(up, 0.0) * float(FIELD_Z) - 0.5, 0.0, float(FIELD_Z - 1));
-		int i = min(int(fx), FIELD_X - 2);
-		int j = min(int(fz), FIELD_Z - 2);
+	if (up <= 1.0 && w < 1.0 && share < 1.3) {
+		// its field's hot channel (its box ends where its light does, its hot gas wider: its edge's column carried past it,
+		// faded from 0.7 of its half width to 1.3)
+		float fx = share * float(FIELD_X) - 0.5;
+		float fz = up * float(FIELD_Z) - 0.5; // (under its box, its bottom row carried on: the spline's)
 		int first = int(scene_vec(at + 2).x + 0.5);
-		float c = field_quad(first, 0, i, j, fx - float(i), fz - float(j)).w;
+		float c = shimmer_field(first, 0, fx, fz);
 		if (t >= 0.0 && cycle.y > 0.0) {
 			field_factors(t * cycle.y, bubble_span * cycle.y);
-			c = c + field_waves(first, i, j, fx - float(i), fz - float(j)).w;
+			for (int n = 0; n < FIELD_HARMONICS; n++) {
+				c = c + shimmer_field(first, 1 + 2 * n, fx, fz) * field_cos[n] + shimmer_field(first, 2 + 2 * n, fx, fz) * field_sin[n];
+			}
 		}
-		float edge = clamp((1.0 - share) / 0.3, 0.0, 1.0);
-		col = max(c, 0.0) * edge * edge * (3.0 - 2.0 * edge);
+		col = max(c, 0.0) * shimmer_ease((1.3 - share) / 0.6);
 	}
 	if (w > 0.0) {
 		float plume = shimmer_plume(sh, sm, over, u).col;
 		// (faded to nothing over the last fifth of its reach, where it bends by less than any zoom shows)
-		float fade = clamp((sm.w - over) / max(0.2 * sm.w, 1.0e-3), 0.0, 1.0);
-		plume = plume * fade * fade * (3.0 - 2.0 * fade);
+		plume = plume * shimmer_ease((sm.w - over) / max(0.2 * sm.w, 1.0e-3));
 		col = col + (plume - col) * w;
 	}
 	// its turbulence, from where its light ends (grown over a tenth of its box's height), its field's gas and its plume's
 	// alike: its eddies pass at its speed over their size (REFRACT's z of them a radius: a flame has no floor), their
 	// speed and size its plume's at that height
-	float tip = scene_vec(at + 5).x;
 	if (t >= 0.0 && sm.x > 0.0 && sm.y > 0.0 && up > tip && col > 0.0) {
 		PlumeAt at_p = shimmer_plume(sh, sm, over, u);
-		float eddies = scene_vec(at + 5).z;
-		float g = up >= 1.0 ? 1.0 : clamp((up - tip) / 0.1, 0.0, 1.0);
-		col = col * (1.0 + g * g * (3.0 - 2.0 * g) * sm.x * shimmer_noise(u / at_p.b, at_p.travel, t, at_p.speed * eddies / at_p.b, eddies));
+		float g = shimmer_ease((up - tip) / 0.1);
+		col = col * (1.0 + g * sm.x * shimmer_noise(u / at_p.b, at_p.travel, t, at_p.speed * refract.z / at_p.b, refract.z));
 	}
-	return col * under * under * (3.0 - 2.0 * under);
+	return col * under;
 }
 
 // a flame's pixels a metre of column a pixel the wall moves by: its refractivity, its pixels a metre, its wall's depth
@@ -9325,25 +9355,27 @@ float shimmer_bend_px(int body) {
 	return scene_vec(at + SHIMMER).x * half_w * (scene_vec(2).x + scene_vec(at + 5).y * scene_vec(3).x);
 }
 
-// whether p is within where a flame's shimmer is drawn: its box, and its plume to its reach, three of its radii either
-// side at p's height (a pixel more)
+// whether p is within where a flame's shimmer is drawn: its box, and its plume to its reach, three and a half of its
+// radii either side at p's height (a pixel more), wherever its plume is (from where it is blended in: shimmer_column)
 bool shimmer_near(int body, vec2 p) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 rect = scene_vec(at);
 	vec4 sh = scene_vec(at + SHIMMER);
 	vec4 sm = scene_vec(at + SHIMMER_MORE);
 	float half_w = max(rect.z * 0.5, 1.0e-3);
-	float start_y = rect.y + rect.w * (1.0 - scene_vec(at + FLAME_CYCLE).z);
+	float start = scene_vec(at + FLAME_CYCLE).z;
+	float start_y = rect.y + rect.w * (1.0 - start);
 	float reach = sm.y > 0.0 ? sm.w : 0.0;
-	if (p.y > rect.y + 1.05 * rect.w + 1.0 || p.y < start_y - reach * half_w - 1.0) {
+	if (p.y > rect.y + 1.1 * rect.w + 1.0 || p.y < start_y - reach * half_w - 1.0) {
 		return false;
 	}
-	float wide = half_w;
-	float over = (start_y - p.y) / half_w;
-	if (over > 0.0 && reach > 0.0) {
-		float s = (sh.z + min(over + 1.0 / half_w, reach)) / max(sh.z, 1.0e-4);
+	float wide = 1.3 * half_w;
+	float lo = min(min(start, scene_vec(at + 5).x), 0.75);
+	if (reach > 0.0 && p.y < rect.y + rect.w * (1.0 - lo) + 1.0) {
+		float over = (start_y - p.y) / half_w;
+		float s = max((sh.z + min(over + 1.0 / half_w, reach)) / max(sh.z, 1.0e-4), 0.2);
 		float e = sm.y * pow(s, -5.0 / 3.0);
-		wide = max(wide, 3.0 * half_w * sm.z * s * sqrt((1.0 + e) / (1.0 + sm.y)));
+		wide = max(wide, 3.5 * half_w * sm.z * s * sqrt((1.0 + e) / (1.0 + sm.y)));
 	}
 	return abs(p.x - (rect.x + half_w)) <= wide + 1.0;
 }
@@ -9386,6 +9418,76 @@ vec2 shimmer_bend(vec2 p) {
 	return vec2(bx, by);
 }
 
+// (Stage 319) where a pixel's box (`size` wide, at p) is seen on the wall past the flames' shimmer: each of its edges
+// moved by the bend there, from the columns either side of it (x0, x1, y0, y1). A pixel's edge is its neighbour's, read
+// from the same two columns, so the pixels' boxes tile the wall: none of its light is seen twice or missed, however fast
+// the bend changes (radiance kept along each line of sight, as refraction keeps it)
+vec4 shimmer_box(vec2 p, float size) {
+	float x0 = p.x - 0.5 * size;
+	float x1 = p.x + 0.5 * size;
+	float y0 = p.y - 0.5 * size;
+	float y1 = p.y + 0.5 * size;
+	vec4 list = scene_vec(SHIMMER_VEC);
+	for (int k = 0; k < SHIMMER_MOST; k++) {
+		int body = int(vec_part(list, k) + 0.5) - 1;
+		if (body < 0 || !shimmer_near(body, p)) {
+			continue;
+		}
+		float k_px = shimmer_bend_px(body) / size;
+		float c = shimmer_column(body, p);
+		x0 = x0 - k_px * (c - shimmer_column(body, vec2(p.x - size, p.y)));
+		x1 = x1 - k_px * (shimmer_column(body, vec2(p.x + size, p.y)) - c);
+		y0 = y0 - k_px * (c - shimmer_column(body, vec2(p.x, p.y - size)));
+		y1 = y1 - k_px * (shimmer_column(body, vec2(p.x, p.y + size)) - c);
+	}
+	return vec4(x0, x1, y0, y1);
+}
+
+// (Stage 319) the wall's mean over a box (x0, x1, y0, y1) that need not stand on its rows: each row it covers by how
+// much of it it covers (a box folded over, its edges crossed, read as its edges span)
+float wall_box(vec4 r) {
+	float a = min(r.x, r.y);
+	float b = max(r.x, r.y);
+	float lo = min(r.z, r.w);
+	float hi = max(r.z, r.w);
+	if (b - a < 1.0e-3) {
+		a = 0.5 * (a + b) - 5.0e-4;
+		b = a + 1.0e-3;
+	}
+	if (hi - lo < 1.0e-3) {
+		lo = 0.5 * (lo + hi) - 5.0e-4;
+		hi = lo + 1.0e-3;
+	}
+	if (hi - lo > 3.0) {
+		return wall_span(wall_profile(0.5 * (lo + hi)), a, b);
+	}
+	float sum = 0.0;
+	float row = floor(lo);
+	for (int k = 0; k < 4; k++) {
+		float top = max(lo, row);
+		float bottom = min(hi, row + 1.0);
+		if (bottom > top) {
+			sum = sum + (bottom - top) * wall_span(wall_profile(row + 0.5), a, b);
+		}
+		row = row + 1.0;
+	}
+	return sum / (hi - lo);
+}
+
+// (Stage 319) the wall as shown over a box past the flames' shimmer (shimmer_box)
+vec4 wall_box_shown(vec4 r) {
+	vec2 c = vec2(0.5 * (r.x + r.y), 0.5 * (r.z + r.w));
+	wall_base = wall_from(c, false);
+	if (in_panels(c)) {
+		return vec4(0.0);
+	}
+	if (scene_vec(4).w > 0.5) {
+		return infrared_shown(1.0);
+	}
+	float v = encode1(min(display_exposure() * wall_box(r), 1.0));
+	return vec4(v, v, v, 1.0);
+}
+
 // (Stage 319) the wall's mean over a pixel's box at p that need not stand on its rows (a line of sight bent by a
 // flame's shimmer): each row it covers by how much of it it covers (the wall's rows are whole pixels: a row read at
 // p.y alone moves by none of a bend under half a pixel)
@@ -9408,23 +9510,9 @@ float wall_rows(vec2 p, float size) {
 	return sum / size;
 }
 
-// (Stage 319) the wall as shown at p where a line of sight is bent: read over the rows its box covers
-vec4 wall_bent_shown(vec2 p, float size) {
-	wall_base = wall_from(p, false);
-	if (in_panels(p)) {
-		return vec4(0.0);
-	}
-	if (scene_vec(4).w > 0.5) {
-		return infrared_shown(1.0);
-	}
-	float v = encode1(min(display_exposure() * wall_rows(p, size), 1.0));
-	return vec4(v, v, v, 1.0);
-}
-
 // the wall as it is seen at p, past what shimmers there (where shimmer_any)
 vec4 wall_seen(vec2 p, float size) {
-	vec2 b = shimmer_bend(p);
-	return wall_bent_shown(vec2(p.x + b.x, p.y + b.y), size);
+	return wall_box_shown(shimmer_box(p, size));
 }
 
 // whether a pixel looks through nothing but flames (a flame's field's Cones), the wall behind them
@@ -9444,15 +9532,14 @@ bool through_flames(Path q) {
 	return true;
 }
 
-// what the wall seen through a flame at p adds, bent by b (linear, before the exposure): the wall where the bend takes
-// the line of sight less the wall at p (its flame lets nearly all of it through)
-vec3 shimmer_through(vec2 p, vec2 b, float size) {
+// what the wall seen through a flame at p adds, its box seen at r (shimmer_box; linear, before the exposure): the wall
+// over that box less the wall over its own (its flame lets nearly all of it through)
+vec3 shimmer_through(vec2 p, vec4 r, float size) {
 	if (scene_vec(4).w > 0.5 || in_panels(p)) {
 		return vec3(0.0);
 	}
-	vec2 q = vec2(p.x + b.x, p.y + b.y);
-	wall_base = wall_from(q, false);
-	float moved = wall_rows(q, size);
+	wall_base = wall_from(vec2(0.5 * (r.x + r.y), 0.5 * (r.z + r.w)), false);
+	float moved = wall_box(r);
 	wall_base = wall_from(p, false);
 	float was = wall_rows(p, size);
 	return vec3(moved - was);
@@ -9556,18 +9643,18 @@ PixelState anchor_state(vec2 p, vec4 now, vec4 from, float key_z) {
 // what the pixel shows: the fixed estimate and what its history adds, sRGB-encoded; where no body is, the wall
 vec4 shown(Path q, PixelState s) {
 	// (Stage 319) past what shimmers there: the bare wall, or the wall through flames alone (no beamed pixel's)
-	vec2 bend = vec2(0.0, 0.0);
+	vec4 seen = vec4(0.0);
 	bool shimmers = false;
 #ifndef OPTICS_NO_SHIMMER
 	shimmers = shimmer_any(vec2(q.x, q.y)) && (q.cover <= 0.0 || through_flames(q));
 	if (shimmers) {
-		bend = shimmer_bend(vec2(q.x, q.y));
+		seen = shimmer_box(vec2(q.x, q.y), q.size);
 	}
 #endif
 	if (q.cover <= 0.0) {
 #ifndef OPTICS_NO_SHIMMER
 		if (shimmers) {
-			return wall_bent_shown(vec2(q.x + bend.x, q.y + bend.y), q.size);
+			return wall_box_shown(seen);
 		}
 #endif
 		return wall_shown(vec2(q.x, q.y), q.size);
@@ -9582,7 +9669,7 @@ vec4 shown(Path q, PixelState s) {
 	vec3 shimmer = vec3(0.0);
 #ifndef OPTICS_NO_SHIMMER
 	if (shimmers) {
-		shimmer = shimmer_through(vec2(q.x, q.y), bend, q.size);
+		shimmer = shimmer_through(vec2(q.x, q.y), seen, q.size);
 	}
 #endif
 	vec3 c = gamut(display_exposure() * (vec3(s.prox.x + s.hist.x, s.prox.y + s.hist.y, s.prox.z + s.hist.z) + bubbles_shown(s) + relay_light(q) + shimmer)); // (Stage 90: its exposure)

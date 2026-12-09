@@ -285,6 +285,33 @@ At true size this is a wall moved by some 0.05 mm, 37.5 cm behind the flame: a s
 flame at what is far (the displacement goes with the distance behind), not at a wall close behind it. Held by `shimmer:
 its gas is turbulent from where its light ends ...`.
 
+**The user's look (2026-12-09): "It looks good. My single issue is that in some cases the refraction index can change
+so abruptly that whiskers and hairlines start to appear ... just above the flame there's a thin line"** (a save: the
+vapour bench at 6.8x, a Bunsen all but shut, its valve 0.03). Then: "shouldn't it have been smooth already ... the
+energy must be conserved, so light cannot be missed, right?"
+- **The line**: a flame that small gives its plume's law nowhere in its box to begin (its excess under 900 K only over
+  its box's top), so it began at the top, and the field's hot gas under it gave way to the plume in one row: a bend of
+  14 px there against 1.7 elsewhere. Now the field is handed to the plume over a quarter of its box at least (from its
+  tip, or 0.75 of its box if lower), the plume read under where it begins as its law goes on; the region drawn is as
+  wide as the plume wherever it is blended in.
+- **Light missed (the user's point)**: each pixel read a pixel's box of the wall moved by the bend at its centre, so
+  where two neighbours' bends differed by more than a pixel the wall between their boxes was seen by none (or by
+  both): a tear. Now each pixel reads the wall over where its own box is seen, each edge moved by the bend there from
+  the columns either side of it; an edge is its neighbour's, so the boxes tile the wall (`shimmer_box`, `wall_box`;
+  held to 2e-5 px, the pass's single precision). One more column read a pixel.
+- **Smoothness**: a bilinear read of the field's grid has a gradient that steps at every cell's edge, and the bend is
+  that gradient: the hot gas is now read by a quadratic B-spline (nine cells), mirrored over its axis, carried past
+  its box's sides (faded from 0.7 of its half width to 1.3, not cut at 1) and under its bottom. Every fade is C2.
+  The turbulence under a vessel grew from the floor in one row (its tip at the box's top): its ramp now goes on over it.
+
+| at 7x, its bend's most change from a pixel to the next | before | now |
+|---|---|---|
+| the user's save, a Bunsen at 0.03 | 14.3 px (its box's top) | 0.35 px |
+| a Bunsen under a beaker, moving | 5.0 px (its floor) | 0.20 px |
+| a Bunsen wide open | 0.53 px | 0.48 px (its base: the burner's mouth) |
+
+A pixel's box is seen from 0.43 to 1.56 px a side (no fold). Held by `shimmer: no tear, no step ...`.
+
 ## 3. Open
 
 - Other sources of heat, and of cold (the next stage, the user's): a hot vessel's sides (their boundary layer, from
@@ -313,4 +340,6 @@ its gas is turbulent from where its light ends ...`.
 | 5 | The refactor: `lab/plume.hpp` (`data/plume.json`), a Bunsen's heat, a vessel's share; the shader's plume, no sway; tests (its heat read back); docs, sources | done |
 | 6 | The commit gate; the GPU's pictures; the user's look ("can't see the shimmers at all") | done |
 | 7 | Turbulence from the tip again, von Kármán's spectrum; a test of it | done |
-| 8 | The commit gate; the user's look | |
+| 8 | The commit gate; the user's look (whiskers and a line over a small flame) | done |
+| 9 | Light kept (`shimmer_box`: the pixels' boxes tile the wall); the hot gas by a B-spline, carried past its box; the field handed to the plume over a quarter of its box at least; C2 fades | done |
+| 10 | The commit gate; the user's look | |

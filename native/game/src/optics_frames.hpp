@@ -75,6 +75,7 @@ struct OpticsFramesCore {
 	virtual void colour(const OpticsScene &scene, int x, int y, double rgb[3]) const = 0;
 	virtual void shown(const OpticsScene &scene, int x, int y, double rgba[4]) const = 0;
 	virtual void bend(const OpticsScene &scene, double x, double y, double out[2]) const = 0; // (Stage 319)
+	virtual void seen_box(const OpticsScene &scene, double x, double y, double size, double out[4]) const = 0; // (Stage 319)
 	virtual bool kept_fresh(const OpticsScene &scene, int x, int y, bool &holds) const = 0;
 	virtual bool walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const = 0; // (Stage 201: O35)
 	virtual void corrupt_walls(const OpticsScene &scene, int x, int y, int how) = 0;
