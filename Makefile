@@ -345,7 +345,7 @@ kpi-trend:
 pre-land:
 	JOBS=$(JOBS) python3 -I tools/land.py pre
 land:
-	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) python3 -I tools/land.py land
+	JOBS=$(JOBS) LAND_PRIORITY=$(PRIORITY) LAND_LANE_OF=$(LANE) python3 -I tools/land.py land
 # (Stage 371) a queued branch's priority, the user's say: the highest queued make the next train of their own
 land-priority:
 	@python3 -I tools/train.py priority $(B) $(P)

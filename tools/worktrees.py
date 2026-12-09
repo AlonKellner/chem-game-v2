@@ -16,6 +16,7 @@ hours that is not a landed stage's (a session's fresh tree from main, a comparis
 """
 import glob
 import os
+import re
 import subprocess
 import sys
 import time
@@ -122,7 +123,7 @@ def describe(t, primary, used=(), now=None, states=None, branches=None):
         return "main checkout"
     if path.endswith("/verify-main"):
         return "verifier"
-    if path.endswith("/train") or path.endswith("/train-dry"):
+    if re.search(r"/train(-dry)?(-tools)?2?$", path):  # (Stage 375: the stacked train's and the tooling lane's too)
         return "the train's"
     if not os.path.isdir(path):
         return "missing"
@@ -207,6 +208,7 @@ def self_test():
             trees["scratch"] = tree("stage-7.land", "--detach", "stage-7")
             g("commit", "--allow-empty", "-qm", "the pre-land's merge", cwd=trees["scratch"])
             trees["train"] = tree("train", "--detach", "main")
+            trees["train-tools2"] = tree("train-tools2", "--detach", "main")  # (Stage 375) the tooling lane's, stacked
             # a landed stage's pre-land tree whose state was forgotten and whose branch is gone: its name says; one of
             # a branch not landed: not touched; one made from a tree whose branch is another stage's: that stage's
             g("branch", "stage-6", "stage-7"); g("commit", "--allow-empty", "-qm", "Merge Stage 6: z")
@@ -218,7 +220,7 @@ def self_test():
             trees["renamed.land"] = tree("stage-5.land", "--detach", "stage-11")
             trees["elsewhere"] = os.path.join(d, "scratch", "base")
             g("worktree", "add", "-q", "--detach", trees["elsewhere"], "main")
-            for name in ("old", "landed", "own", "scratch", "forgotten", "renamed", "renamed.land", "elsewhere"):
+            for name in ("old", "landed", "own", "scratch", "forgotten", "renamed", "renamed.land", "elsewhere", "train-tools2"):
                 gd = g("rev-parse", "--absolute-git-dir", cwd=trees[name])
                 os.utime(os.path.join(gd, "logs", "HEAD"), (old, old))
             states = {"stage-7": {"scratch": trees["scratch"]}}
@@ -226,7 +228,7 @@ def self_test():
             branches = {p: t.get("branch", "") for p, t in heads.items()}
             said = {k: describe(heads[p], d, (), states=states, branches=branches) for k, p in trees.items()}
             assert said == {"landed": "merged", "own": "uncommitted work", "fresh": "fresh", "old": "merged",
-                            "scratch": "merged", "train": "the train's", "forgotten": "merged", "renamed": "open",
+                            "scratch": "merged", "train": "the train's", "train-tools2": "the train's", "forgotten": "merged", "renamed": "open",
                             "renamed.land": "open", "elsewhere": "elsewhere"}, said
             assert describe(heads[trees["old"]], d, (trees["old"] + "/sub",), states=states) == "in use"
         finally:
