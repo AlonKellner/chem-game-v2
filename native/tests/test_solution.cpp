@@ -138,7 +138,8 @@ TEST_CASE("solution: saturation is the same from above and from below (Stage 6)"
 }
 
 TEST_CASE("solution: dissolving the pentahydrate cools the solution (Stage 6)") {
-	// adiabatic: the heat of solution, +14.56 kJ/mol (Stage 19's fit), comes out of the water
+	// adiabatic: the heat of solution comes out of the water (Stage 341: +7.39 kJ/mol to infinite dilution, the fit's;
+	// and its heat of dilution back to 0.47 mol/kg)
 	World::Builder b(builtin_species());
 	const CellId cell = b.add_cell("beaker");
 	b.set_amount(cell, builtin::water, mol(100.0 / 18.015)).set_amount(cell, builtin::copper_sulfate_pentahydrate, mol(0.05));
@@ -154,11 +155,16 @@ TEST_CASE("solution: dissolving the pentahydrate cools the solution (Stage 6)") 
 	CHECK(sim.world().amount(cell, builtin::copper_sulfate_pentahydrate).quanta == 0); // all of it: 0.47 mol/kg is under saturation
 	CHECK(sim.world().particles(cell, builtin::copper_sulfate_pentahydrate) == 0); // X1
 	CHECK(held(sim.world(), cell, builtin::copper_sulfate_aq) == doctest::Approx(0.05).epsilon(1e-12));
-	// 0.05 mol * 14.56 kJ/mol over the solution's heat capacity
-	const double heat = -835990.0 + 5.0 * -285830.0 - -2279700.0;
-	CHECK(heat == doctest::Approx(14560.0));
-	const double capacity = thermal_state(builtin_species(), sim.world().snapshot_cell(cell)).heat_capacity;
-	CHECK(298.15 - temperature(sim.world(), cell) == doctest::Approx(0.05 * heat / capacity).epsilon(0.01));
+	// 0.05 mol * its heat of solution at infinite dilution, and (Stage 341) the solution's excess heat, its heat of
+	// dilution from there, over the solution's heat capacity (its excess's with it)
+	const double heat = -843165.0 + 5.0 * -285830.0 - -2279700.0;
+	CHECK(heat == doctest::Approx(7385.0));
+	const CellState after = sim.world().snapshot_cell(cell);
+	const MatterSums sums = matter_sums(builtin_species(), after);
+	const double capacity = thermal_state(builtin_species(), after).heat_capacity;
+	MESSAGE("the excess's heat at 0.47 mol/kg: " << sums.excess / 0.05 << " J per mol of the salt; the water cools " << 298.15 - temperature(sim.world(), cell) << " K");
+	CHECK(sums.excess > 0.0); // (a 2:2 salt's dilution gives out heat: L_phi above nought)
+	CHECK(298.15 - temperature(sim.world(), cell) == doctest::Approx((0.05 * heat + sums.excess) / capacity).epsilon(0.01));
 	CHECK(totals(builtin_species(), sim.world().snapshot()) == genesis);
 }
 
@@ -954,3 +960,4 @@ TEST_CASE("solution: every salt's brine keeps a positive heat capacity with its 
 	CHECK(salts > 30);
 	MESSAGE("the least share of a brine's own heat capacity kept with its excess: " << least);
 }
+

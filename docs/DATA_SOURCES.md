@@ -62,7 +62,7 @@ appendix reproduces the NBS tables (Wagman et al. 1982).
 |---|---|---|---|---|
 | CuSO4·5H2O(s) | −2279.7 | 300.4 | 280 | Atkins. Its ΔGf° there, −1879.7, is not used. Density 2.286 g/cm³: CRC Handbook, 92nd ed., p. 4.62, as cited by Wikipedia |
 | H2SO4(aq) | −909.27 | 20.1 | 138.9 (stand-in) | ΔHf° and S° are Atkins's SO4²⁻(aq) (with H⁺(aq) at zero: the acid fully ionised). **Cp is a stand-in**: Atkins's value for the pure liquid acid, since the game treats the acid as one neutral dissolved species |
-| CuSO4(aq) | −835.990 (fitted) | −51.520 (fitted) | 211.81 (fitted) | **Fitted, not tabulated**, in Stage 19 with the activities of GAME_SPEC §10 (below). Stage 6 fitted −839.382, −10.095 and chose −96.875 for an ideal-dilute neutral solute. For reference, Atkins's ions give Cu²⁺(aq) + SO4²⁻(aq) = −844.50 kJ/mol and −79.5 J/mol·K |
+| CuSO4(aq) | −843.165 (fitted) | −75.626 (fitted) | 15.09 (fitted) | **Fitted, not tabulated**, in Stage 19 with the activities of GAME_SPEC §10 (below), and again in Stage 341 with their temperature terms (Stage 19's: −835.990, −51.520, 211.81). Stage 6 fitted −839.382, −10.095 and chose −96.875 for an ideal-dilute neutral solute. For reference, Atkins's ions give Cu²⁺(aq) + SO4²⁻(aq) = −844.50 kJ/mol and −79.5 J/mol·K |
 
 **The fit of CuSO4(aq) in Stage 6**, replaced in Stage 19. The game treated the dissolved salt as one neutral species in an
 ideal-dilute solution. With the tabulated ionic values that model puts saturation near
@@ -164,13 +164,17 @@ olympiads-xyz-bg.vercel.app (edition not shown). The row is "CuSO4 12.4 14.4 16.
   (as listed by Höffler 2017, Table 12): the transition under the saturated solution is
   **95.9 °C**. Höffler's model puts it at 93.75 °C.
 
-**The fit of CuSO4(aq)**, refitted in Stage 19:
-- Its `Hf`, `S°` and `Cp` are fitted, by least squares in ln m, to make
+**The fit of CuSO4(aq)**, refitted in Stage 19 and again in Stage 341:
+- Its `Hf`, `S°` and `Cp` are fitted, by least squares in ln m (Stage 341: each point's ln K over R T times its own d ln Q / d ln m, 0.90 at 0 °C to 2.22 at 90 °C), to make
   `CuSO4·5H2O(s) ⇌ CuSO4(aq) + 5 H2O(l)` with the activities above reproduce the eleven points
-  from 0 to 90 °C: **−835.990 kJ/mol, −51.520 J/mol·K and 211.81 J/mol·K** (rms 1.49 % in molality).
-- For reference, the ions' sum in NBS is −844.50 kJ/mol and −79.5 J/mol·K.
-- The positive Cp is an effective value. It carries the temperature dependence of the activity
-  coefficients, which the model holds at 25 °C.
+  from 0 to 90 °C.
+- Stage 341, the activities with their temperature terms (Höffler's β′ for the pair, A_φ by Archer and Wang):
+  **−843.165 kJ/mol, −75.626 J/mol·K and 15.09 J/mol·K**. The ions' sum in NBS is −844.50 kJ/mol and −79.5 J/mol·K:
+  with the activity coefficients' own change with temperature, the fit comes to the measured ions within 1 kJ/mol
+  and 3 J/mol·K.
+- Stage 19's, with 25 °C activities at every temperature: −835.990 kJ/mol, −51.520 J/mol·K and 211.81 J/mol·K (rms
+  1.49 % in molality). Its positive Cp was an effective value that carried the activity coefficients' temperature
+  dependence.
 - **Its heats of solution** (Stage 41, `chem_tool study solution_heat`; derived, not fitted, and no new data):
   - CuSO₄(s) → CuSO₄(aq) gives **−64.59 kJ/mol**, so the water warms.
   - CuSO₄·5H₂O(s) → CuSO₄(aq) + 5 H₂O(l) gives **+14.56 kJ/mol**, so the water cools.
@@ -474,7 +478,7 @@ Green nickel sulfate in solution, `nickel_sulfate_aq`: the second coloured liqui
 |---|---|---|---|
 | Ni's atomic weight | 58.693 (abridged; 58.6934(4)) | CIAAW | molar masses |
 | NiSO4 "ai" ΔfH°, S° | −963.2 kJ/mol, −108.8 J/mol·K (ΔfG° −790.3) | NBS 1982, p. 2-167; the sum of Ni²⁺ "ao" (−54.0, −128.9, p. 2-166) and SO₄²⁻ | the cited rows |
-| Its heat capacity | 211.81 J/mol·K, a stand-in | NBS gives none: copper sulfate's (calibrated) | |
+| Its heat capacity | 15.09 J/mol·K, a stand-in (211.81 until Stage 341) | NBS gives none: copper sulfate's (calibrated) | |
 | Pitzer's pair Ni²⁺/SO₄²⁻ | β0 0.1702, β1 2.907, β2 −40.06, Cφ 0.0366, α1 1.4, α2 12 | Pitzer and Mayorga 1974 (LBL-2282, Table I), to 2.5 mol/kg | γ± against the CRC's 0.150, 0.105, 0.063, 0.043 at 0.1, 0.2, 0.5, 1.0 mol/kg, within 5 % |
 | Ni²⁺'s diffusion at infinite dilution | 6.61e-10 m²/s | the CRC (Vanýsek): ½Ni²⁺ λ 49.6, D 0.661e-5 cm²/s, read second-hand (a search snippet); RTλ/zF² gives 6.60e-10 | |
 | Its apparent molar volume | 0.81 cm³/mol | Krumgalz, Pogorelsky and Pitzer 1996 (JPCRD 25, 663), Table 5: V° −15.22 and its Pitzer volume terms, at 1 mol/kg (the game holds one volume; at 0.5 mol/kg the source's is −2.66) | density at 1 mol/kg 1.1504 g/cm³, within 0.3 % |
@@ -1240,10 +1244,10 @@ ion's apparent volume may be negative.
 |---|---|---|---|---|
 | H⁺ | 0 | 0 | 0 | 0 |
 | SO₄²⁻ | −909.27 | 20.1 | 138.9 | 35.7 |
-| Cu²⁺ | 73.28 | −71.62 | 72.91 | −33.0 |
+| Cu²⁺ | 66.105 | −95.726 | −123.81 | −33.0 |
 | Na⁺ | −240.12 | 59.0 | −169.95 | −17.85 |
 | OH⁻ | −229.994 | −10.9 | 67.85 | 17.85 |
-| Ni²⁺ | −53.93 | −128.9 | 72.91 | −34.89 |
+| Ni²⁺ | −53.93 | −128.9 | −123.81 | −34.89 |
 
 Water's ionisation follows from them: H⁺ + OH⁻ → H₂O gives out 55.836 kJ (NBS's), log Kw 14.005 at 25 °C; its heat
 capacity is the formula units' (the old fit's: −7.5 J/K·mol), not the measured −224, so pKw is 12.05 at 100 °C

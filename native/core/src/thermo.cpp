@@ -1095,8 +1095,9 @@ struct Subset {
 constexpr size_t LAYERS = 3;
 // (Stage 341) the temperature terms' range: their sources' fits (pitzer.dat's to about 6 mol/kg of NaCl, Silvester and
 // Pitzer's to each salt's own, mostly under it) hold to an ionic strength of about 6; past it extrapolated, a nitrate's
-// m^2 terms took a brine's heat capacity below nought (KNO3 at 20 mol/kg: J -17 kJ/K against its 3 kJ/K)
-constexpr double WARM_MOST_IONIC_STRENGTH = 6.0;
+// m^2 terms took a brine's heat capacity below nought (KNO3 at 20 mol/kg). excess_of makes it a soft edge, put at 10 so
+// that it leaves the fits' own range as it is (NaCl at 6 mol/kg: its layers' molality 0.2 % under its own)
+constexpr double WARM_MOST_IONIC_STRENGTH = 10.0;
 constexpr double E_THETA_STEP = 1.0e-3; // (A_phi's share, each way: truncation ~1e-7, rounding ~1e-9 of E-theta's curve)
 
 double layer_of(size_t layer, double value, const Warm &w) {
@@ -1308,28 +1309,60 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 	}
 }
 
-// The excess at 25 °C and its layers (Stage 341): past the temperature terms' range (WARM_MOST_IONIC_STRENGTH) the
-// layers are of the mixture with its solvent made up to the range's edge: each particle's share of the excess's heat
-// held at the edge's, so that its heat stays bounded as a solution thickens and a film dries. Lambda and
-// Kappa, mol/K and mol/K^2: sum_i n_i slope_i and sum_i n_i curve_i, the solvent's with them
+// The excess at 25 °C and its layers (Stage 341). Past the temperature terms' range (WARM_MOST_IONIC_STRENGTH) the
+// layers are the model's of the mixture with its solvent made up toward the range's edge: n_eff = (n^8 + n_edge^8)^(1/8),
+// n_edge the solvent that would put it at the edge. One function of the amounts (each particle's slope its share's
+// exact derivative, Gibbs-Duhem held, so the second law holds at every strength), smooth, and within 1e-7 of the
+// model's own at I 3 (2e-3 at I 6): its heat bounded as a solution thickens and a film dries. Lambda and Kappa, mol/K
+// and mol/K^2: sum_i n_i slope_i and sum_i n_i curve_i, the solvent's with them
 void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
 	const size_t n = subset ? subset->ion_count : model.ions.size();
-	double ionic = 0.0;
+	const auto ion = [&](size_t k) { return subset ? static_cast<size_t>(subset->ions[k]) : k; };
+	double charged = 0.0; // sum of z^2 / 2 over the particles, quanta
 	for (size_t k = 0; k < n; ++k) {
-		const size_t j = subset ? static_cast<size_t>(subset->ions[k]) : k;
+		const size_t j = ion(k);
 		const double z = static_cast<double>(model.ions[j].charge);
-		ionic += 0.5 * mix.particles[j] * z * z;
+		charged += 0.5 * mix.particles[j] * z * z;
 	}
-	ionic *= SOLVENT_MOL_PER_UNIT / mix.solvent;
-	if (ionic > WARM_MOST_IONIC_STRENGTH) {
+	// the solvent at the edge, quanta, over the solvent's: r; n_eff / n = (1 + r^8)^(1/8)
+	const double r = SOLVENT_MOL_PER_UNIT * charged / WARM_MOST_IONIC_STRENGTH / mix.solvent;
+	const auto eighth = [](double x) { return std::sqrt(std::sqrt(std::sqrt(x))); };
+	double share = 1.0, edge = 0.0; // n / n_eff, and n_edge / n_eff
+	if (r > 1.0) {
+		const double q = 1.0 / r, q4 = q * q * q * q;
+		const double over = eighth(1.0 + q4 * q4); // n_eff / n_edge
+		share = q / over;
+		edge = 1.0 / over;
+	} else if (r > 0.0) {
+		const double r4 = r * r * r * r;
+		const double grow = eighth(1.0 + r4 * r4); // n_eff / n
+		share = 1.0 / grow;
+		edge = r / grow;
+	}
+	if (share != 1.0) {
 		excess_pass(model, mix, subset, 0, 1, 1.0);
-		excess_pass(model, mix, subset, 1, LAYERS, WARM_MOST_IONIC_STRENGTH / ionic);
+		excess_pass(model, mix, subset, 1, LAYERS, share);
 	} else {
 		excess_pass(model, mix, subset, 0, LAYERS, 1.0);
 	}
-	double lambda = mix.solvent * mix.solvent_slope, kappa = mix.solvent * mix.solvent_curve;
+	// each layer's derivatives through n_eff: d n_eff / d n = share^7, d n_eff / d p_j = edge^7 (S z_j^2 / 2) / I_edge
+	const double share7 = share * share * share * share * share * share * share, edge7 = edge * edge * edge * edge * edge * edge * edge;
+	const double by_charge = edge7 * SOLVENT_MOL_PER_UNIT / WARM_MOST_IONIC_STRENGTH;
+	double lambda = 0.0, kappa = 0.0;
+	if (edge7 != 0.0) {
+		for (size_t k = 0; k < n; ++k) {
+			const size_t j = ion(k);
+			const double z = static_cast<double>(model.ions[j].charge);
+			mix.ln_gamma_slope[j] += mix.solvent_slope * by_charge * 0.5 * z * z;
+			mix.ln_gamma_curve[j] += mix.solvent_curve * by_charge * 0.5 * z * z;
+		}
+	}
+	mix.solvent_slope *= share7;
+	mix.solvent_curve *= share7;
+	lambda = mix.solvent * mix.solvent_slope;
+	kappa = mix.solvent * mix.solvent_curve;
 	for (size_t k = 0; k < n; ++k) {
-		const size_t j = subset ? static_cast<size_t>(subset->ions[k]) : k;
+		const size_t j = ion(k);
 		lambda += mix.particles[j] * mix.ln_gamma_slope[j];
 		kappa += mix.particles[j] * mix.ln_gamma_curve[j];
 	}
