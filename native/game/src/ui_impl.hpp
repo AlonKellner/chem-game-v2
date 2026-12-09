@@ -793,6 +793,7 @@ struct Ui::Impl {
 	std::map<std::string, std::array<double, 401>> flame_glows; // (Stage 82) each lit burner's metals' light, by its id
 	struct FlameField { // (Stage 313) each lit burner's flame's field, at its parameter, and its hash
 		double param = -1.0;
+		double gap = -1.0; // (Stage 320) its floor's gap (0: none)
 		uint64_t hash = 0;
 		flame_field::Field field;
 		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
@@ -1702,7 +1703,8 @@ struct Ui::Impl {
 	// wick's rate: a step's burning moves by less, and a pixel keeps its history while its flame is the same)
 	static const char *flame_kind(const ItemView &v) { return v.spirit ? "spirit" : "bunsen"; }
 	static double flame_param(const ItemView &v) { return v.spirit ? std::round(v.burning * 200.0) / 200.0 : v.valve; }
-	static Rect flame_rect(const Rect &r, const ItemView &v);
+	// (Stage 320) under a floor `gap_m` over its bore (0: none): its field there, its box's top the floor
+	static Rect flame_rect(const Rect &r, const ItemView &v, double gap_m = 0.0);
 	// (Stage 124) a spirit burner's cap over its collar
 	static Rect spirit_cap_rect(const Rect &r) {
 		const float k = r.w / 40.0f;
@@ -1714,6 +1716,9 @@ struct Ui::Impl {
 	// crucible, a gauze: what is there is the thing, not the flame behind it); the tripod and the burner stand on
 	// the bench and do not cut it
 	Rect flame_open(int i) const;
+	// (Stage 320, GAME_SPEC §12.5 "Under a floor") the gap from burner i's bore to that lowest bottom over its free flame
+	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
+	double flame_gap_m(int i) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home
@@ -2445,6 +2450,10 @@ struct Ui::Impl {
 	// past the view's part of the screen as the view lays out the whole room (`whole`, at 1x) wherever it lands; one from
 	// past the view the screen's own wall (`screen`: the room at 1x, at the pass's scale)
 	void room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsRoom screen) const;
+	// (Stage 333) while zoomed, the room past the screen as the view lays it out, at each of the nine places about it
+	// (OpticsScene::wall_tiles): `room` (the room at the view) shifted by the place's extent, the whole room's shapes
+	// (`whole`, at 1x) laid out by the view within it
+	std::vector<OpticsRoom> room_tiles(const OpticsRoom &room, const OpticsRoom &whole) const;
 
 	// The bodies at the view (Stage 42): placed and sized by it, their depths with them; every one of them, those past
 	// the room's part of the screen too (Stage 46: the scene is the whole room at any view)
