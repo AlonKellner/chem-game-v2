@@ -478,7 +478,8 @@ TEST_CASE("optics: through the demo the screen's scene holds O1 and O2, and the 
 		int n = 0;
 		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 			const float *r = &scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::RECT) * 4];
-			n += r[0] + r[2] > 255.0f ? 1 : 0;
+			const bool print = r[(lab::optics_layout::FORM - lab::optics_layout::RECT) * 4 + 3] < -0.5f; // (Stage 345: a vessel's print, with its vessel)
+			n += r[0] + r[2] > 255.0f && !print ? 1 : 0;
 		}
 		return n;
 	};

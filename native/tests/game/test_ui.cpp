@@ -265,7 +265,11 @@ TEST_CASE("ui: an item carried by a person is the hand's layer, and what stands 
 	REQUIRE(lab::check_O1(held) == "");
 	const int jar = body_of(held, 1.0f);
 	REQUIRE(jar >= 0);
-	CHECK(jar == static_cast<int>(held.table[0]) - 1); // painted over everything that stands
+	int last = static_cast<int>(held.table[0]) - 1;
+	while (last > jar && held.table[static_cast<size_t>(L::HEADER_VECS + last * L::BODY_VECS + L::FORM) * 4 + 3] < -0.5f) {
+		--last; // (Stage 345: its print, in front of it on its layer)
+	}
+	CHECK(jar == last); // painted over everything that stands
 	// its rectangle is within one of those the pass over what bends runs on
 	const float *rect = &held.table[static_cast<size_t>(L::HEADER_VECS + jar * L::BODY_VECS + L::RECT) * 4];
 	bool within = false;
@@ -298,17 +302,20 @@ TEST_CASE("ui: everything on the bench that takes space is a body of the optical
 	p.ui->frame(1.0 / 60.0);
 	const lab::OpticsScene &scene = p.ui->optics();
 	REQUIRE(lab::check_O1(scene) == "");
-	int slabs = 0, bars = 0, cones = 0, vessels = 0;
+	int slabs = 0, bars = 0, cones = 0, vessels = 0, prints = 0;
 	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 		const float kind = scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4];
+		const bool print = scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4 + 3] < -0.5f; // (Stage 345: a bar of many strokes)
 		slabs += kind == 3.0f ? 1 : 0;
-		bars += kind == 4.0f ? 1 : 0;
+		bars += kind == 4.0f && !print ? 1 : 0;
+		prints += kind == 4.0f && print ? 1 : 0;
 		cones += kind == 5.0f ? 1 : 0;
 		vessels += kind == 0.0f ? 1 : 0;
 	}
 	CHECK(vessels == 6 + 1); // the flask, and the vessels in the cabinet, as they always were; (Stage 61) and the flask's own box in Supplies, which never runs out
 	CHECK(cones == 2); // the burner's flame: (Stage 313) its mantle and, at 0.7 open, its inner cone
 	CHECK(slabs == 1 + 2 * 2 + 1 + 1 + 1 + 1 + 1 + 3 + 2 + 3 + 1); // (Stage 61: the last, the burner's own box in Supplies, which never runs out) the burner; two faces and two lamps; the monitor's port and sensing port; the rig's knob; the gauze (Stage 27); the stopper, in the cabinet (Stage 28); the spectral viewer's case, screen and holder, in the cabinet (Stage 42); the thermal camera's case and its dark screen, in the cabinet (Stage 48); the balance's case, pan and dark display, in the cabinet (Stage 50)
+	CHECK(prints == 6); // (Stage 345) the graduated vessels' prints: the flask's and the cabinet's
 	CHECK(bars == 3 + 2 + 6 + 1 + 6); // the wire and the rig; the condenser's outlet, in the cabinet; the tripod's two legs (Stage 27); the viewer's probe in its holder: its ring, its handle, its cable (Stage 42)
 	// the flame's light is the burner's valve's: half way to blue at 0.7, between the sooty and the blue
 	MESSAGE("bodies: " << vessels << " vessel, " << slabs << " slabs, " << bars << " bars, " << cones << " cone");

@@ -1,6 +1,7 @@
 // A vessel in its whole shape (GAME_SPEC §12.3, Stage 24): glassware to its standard, one profile.
 #include "lab/glassware.hpp"
 #include "lab/glassware_data.hpp"
+#include "lab/optics_print.hpp"
 #include "../support/approx.hpp"
 
 #include <doctest/doctest.h>
@@ -429,4 +430,62 @@ TEST_CASE("glassware: a graduated vessel's marks stand at their volumes' levels,
 	REQUIRE(syringe.marks.size() == 101);
 	CHECK(syringe.marks.front().y == testing_support::within(syringe.plunger_least, 1e-15, 1e-9));
 	CHECK(syringe.marks.back().y == testing_support::within(syringe.plunger_most, 1e-15, 1e-6));
+}
+
+TEST_CASE("glassware: a vessel's print is a line at each mark, as long as its rank's, a number after each numbered one, all on its outside as the eye sees it; a pipette's ring across its whole width; at a piece's print scale, each where its value stands (Stage 345)") {
+	namespace print = lab::print;
+	// the digits: a number's strokes are its digits' (one, eight and nought: 3, 15 and 8 strokes)
+	std::vector<print::Stroke> n;
+	print::number(n, 180.0, 0.0, 0.0, 1.0, 0.05);
+	CHECK(n.size() == 3 + 15 + 8);
+	for (const print::Stroke &st : n) {
+		CHECK(std::min(st.x0, st.x1) >= 0.0);
+		CHECK(std::max(st.x0, st.x1) <= 2.0 * 0.8 + 0.6 + 1e-12); // (three digits, one every 0.8, each 0.6 wide)
+		CHECK(std::min(st.y0, st.y1) >= 0.0);
+		CHECK(std::max(st.y0, st.y1) <= 1.0 + 1e-12);
+	}
+	const lab::glass::Vessel *beaker = lab::glass::find("beaker", 250);
+	REQUIRE(beaker != nullptr);
+	const std::vector<print::Stroke> s = print::strokes(*beaker, 1.0);
+	int lines = 0;
+	for (const print::Stroke &st : s) {
+		CHECK(std::fabs(st.x0) <= beaker->radius_outside(st.y0) + 1e-9); // (on its outside, as seen)
+		CHECK(std::fabs(st.x1) <= beaker->radius_outside(st.y1) + 1e-9);
+		if (st.y0 == st.y1 && st.x1 - st.x0 > 0.5) {
+			++lines;
+			// a line: at a mark, as long as its rank's (its arc's ends, as seen: a little shorter)
+			bool at_mark = false;
+			for (const lab::glass::Vessel::Mark &m : beaker->marks) {
+				if (std::fabs(m.y - st.y0) < 1e-12) {
+					at_mark = true;
+					const double length = m.rank >= 2 ? beaker->print.label : beaker->print.minor;
+					CHECK(st.x1 - st.x0 <= length + 1e-12);
+					CHECK(st.x1 - st.x0 > 0.97 * length);
+				}
+			}
+			CHECK(at_mark);
+		}
+	}
+	CHECK(lines == 10); // 25 to 250 every 25 mL
+	CHECK(s.size() > 10 + 5 * 8); // and 50, 100, 150, 200, 250's digits
+	// at a piece's print scale 1.04, its 100 mark where 100 / 1.04 mL stands
+	const std::vector<print::Stroke> off = print::strokes(*beaker, 1.04);
+	const double y100 = beaker->level(100.0 / 1.04);
+	bool found = false;
+	for (const print::Stroke &st : off) {
+		found = found || (st.y0 == st.y1 && std::fabs(st.y0 - y100) < 2e-3 && st.x1 - st.x0 > 0.97 * beaker->print.label);
+	}
+	CHECK(found);
+	// a pipette: one ring at its mark, across its whole width as seen; a flask with no marks: nothing
+	const lab::glass::Vessel *pipette = lab::glass::find("pipette", 25);
+	REQUIRE(pipette != nullptr);
+	const std::vector<print::Stroke> ring = print::strokes(*pipette, 1.0);
+	REQUIRE(ring.size() == 1);
+	CHECK(ring[0].x0 == doctest::Approx(-pipette->radius_outside(ring[0].y0)));
+	CHECK(ring[0].x1 == doctest::Approx(pipette->radius_outside(ring[0].y0)));
+	CHECK(ring[0].y0 == doctest::Approx(pipette->level(25.0)));
+	const lab::glass::Vessel *flask = lab::glass::find("round_flask", 250);
+	if (flask != nullptr) {
+		CHECK(print::strokes(*flask, 1.0).empty());
+	}
 }

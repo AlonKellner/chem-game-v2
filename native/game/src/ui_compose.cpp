@@ -2,6 +2,7 @@
 #include "lab/drops.hpp"
 #include "chem/math.hpp"
 #include "lab/rivulet.hpp"
+#include "lab/optics_print.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -286,9 +287,40 @@ auto Ui::Impl::compose() -> void {
 					const float y = r.y + r.h - static_cast<float>(0.1 + 0.075 * g->height) * px_cm;
 					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 2.5f * r.w, y - 3.0f * ks, 5.0f * r.w, 6.0f * ks }, 2.0f * ks, "cap_plastic", nullptr, in_hand);
 				}
-				if (g->mark && v.mark_ml) {
-					const float y = r.y + r.h - static_cast<float>(g->level(*v.mark_ml)) * px_cm, half = static_cast<float>(g->radius_inside(g->level(*v.mark_ml))) * px_cm + 2.0f * ks;
-					bar(who, "mark", r.cx() - half, y, r.cx() + half, y, 1.0f * ks, "lcd_black", in_hand);
+			}
+			if (const glass::Vessel *g = glass_of(v); g != nullptr && !g->marks.empty() && !g->print.ink.empty() && g->height > 0.0) {
+				// (Stage 345, GAME_SPEC §12.3 A vessel's print) its graduations and their numbers, enamel on the outside of its
+				// glass facing the eye, as it stands, is carried or is turned (a mark it is filled to: a ring, at its true volume)
+				OpticsPrint &print = prints[who];
+				const std::vector<print::Stroke> cm = print::strokes(*g, v.print_scale);
+				const double px_cm = static_cast<double>(r.h) / g->height;
+				const bool turn = body.flipped || body.angle != 0.0f;
+				const double a = body.flipped ? M_PI : static_cast<double>(body.angle), c = chem::portable::cos(a), sn = chem::portable::sin(a);
+				const double pivot_x = body.flipped ? static_cast<double>(r.cx()) : static_cast<double>(body.pivot_x), pivot_y = body.flipped ? static_cast<double>(r.cy()) : static_cast<double>(body.pivot_y);
+				const auto seen = [&](double x, double y, float &sx, float &sy) {
+					const double ux = static_cast<double>(r.cx()) + x * px_cm, uy = static_cast<double>(r.y + r.h) - y * px_cm;
+					sx = static_cast<float>(turn ? pivot_x + (ux - pivot_x) * c - (uy - pivot_y) * sn : ux);
+					sy = static_cast<float>(turn ? pivot_y + (ux - pivot_x) * sn + (uy - pivot_y) * c : uy);
+				};
+				print.strokes.clear();
+				float lo_x = 1e30f, lo_y = 1e30f, hi_x = -1e30f, hi_y = -1e30f;
+				for (const print::Stroke &st : cm) {
+					std::array<float, 5> at{};
+					seen(st.x0, st.y0, at[0], at[1]);
+					seen(st.x1, st.y1, at[2], at[3]);
+					at[4] = static_cast<float>(st.half * px_cm);
+					lo_x = std::min({ lo_x, at[0] - at[4], at[2] - at[4] });
+					lo_y = std::min({ lo_y, at[1] - at[4], at[3] - at[4] });
+					hi_x = std::max({ hi_x, at[0] + at[4], at[2] + at[4] });
+					hi_y = std::max({ hi_y, at[1] + at[4], at[3] + at[4] });
+					print.strokes.push_back(at);
+				}
+				print.up_x = static_cast<float>(turn ? sn : 0.0);
+				print.up_y = static_cast<float>(turn ? -c : -1.0);
+				print.hash = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char *>(print.strokes.data()), print.strokes.size() * sizeof(std::array<float, 5>)));
+				if (!print.strokes.empty()) {
+					const size_t k = thing(who, "print", OpticsBody::Print, Rect{ lo_x, lo_y, hi_x - lo_x, hi_y - lo_y }, 0.0f, g->print.ink.c_str(), nullptr, in_hand);
+					bodies[k].print = &print;
 				}
 			}
 		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {

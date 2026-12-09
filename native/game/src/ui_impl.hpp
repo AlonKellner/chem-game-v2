@@ -780,6 +780,7 @@ struct Ui::Impl {
 		bool moving = false; // (Stage 314) whether it has a cycle (any harmonic not none)
 	};
 	std::map<std::string, FlameField> flame_fields;
+	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
 	std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes; // (Stage 82) and where it spikes
 	// a thermal camera's (Stage 48): its search, what it last read, the span it shows, what its screen is given
 	struct CameraState {
@@ -794,6 +795,7 @@ struct Ui::Impl {
 	};
 	std::map<std::string, CameraState> cameras;
 	mutable std::deque<OpticsRelay> relays_at_view; // (its relay at the view: the scene points at these)
+	mutable std::deque<OpticsPrint> prints_at_view; // (Stage 345) each print where the view puts it (a deque: its bodies point into it)
 	static constexpr int CAMERA_READS = 600; // a frame's reads of the scene for a camera's search
 	// a camera's frame in hand (Stage 48): which camera's, and where on it the pointer took it
 	int framing = -1;
@@ -1440,6 +1442,8 @@ struct Ui::Impl {
 		std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes;
 		std::map<std::string, CameraState> cameras;
 		std::deque<OpticsRelay> relays_at_view;
+		std::map<std::string, OpticsPrint> prints; // (Stage 345)
+		std::deque<OpticsPrint> prints_at_view;
 		OpticsScene reading;
 		double reading_ms = -1.0e30;
 		OpticsRoom room_was, room_drawn;

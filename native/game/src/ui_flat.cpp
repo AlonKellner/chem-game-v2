@@ -157,6 +157,11 @@ auto Ui::Impl::paint_flat() -> void {
 		case OpticsBody::Bar:
 			line(body.x0, body.y0, body.x1, body.y1, surface_colour(body.surface), std::max(body.size, 1.0f));
 			break;
+		case OpticsBody::Print: // (Stage 345) a vessel's print: its strokes, each a line no thinner than a pixel
+			for (const std::array<float, 5> &st : body.print != nullptr ? body.print->strokes : std::vector<std::array<float, 5>>{}) {
+				line(st[0], st[1], st[2], st[3], surface_colour(body.surface), std::max(2.0f * st[4], 1.0f));
+			}
+			break;
 		case OpticsBody::Cone: // a flame: its apex at the top's middle, its base the bottom
 			if (body.field != nullptr) {
 				// (Stage 313) a flame's field: the outline where its channel's column passes a sixth of its most (each

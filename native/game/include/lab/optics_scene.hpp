@@ -350,6 +350,14 @@ struct OpticsTube {
 	std::vector<Slug> slugs;
 };
 
+// (Stage 345, GAME_SPEC §12.3 A vessel's print) a vessel's print on the screen: each stroke's ends and half its width
+// (pixels; lab/optics_print.hpp lays them out in the vessel's frame), and the way up its axis as seen (a unit vector)
+struct OpticsPrint {
+	std::vector<std::array<float, 5>> strokes;
+	float up_x = 0.0f, up_y = -1.0f;
+	uint64_t hash = 0;
+};
+
 struct OpticsBody {
 	const ItemView *item = nullptr;
 	float x = 0, y = 0, w = 0, h = 0; // its rectangle, in pixels
@@ -387,7 +395,10 @@ struct OpticsBody {
 	//           the screen's black glass. The screen drives its three primaries to show each pixel's colour
 	//           (optics_screen_drive). It is made again only when `image_hash` changes.
 	//   Sensor: a slab that shows what a sensor reads (Stage 46: a thermal camera's screen), by its `relay`.
-	enum Shape : int { Item = 0, Slab = 3, Bar = 4, Cone = 5, Grating = 6, Screen = 7, Sensor = 8 };
+	//   Print: (Stage 345) a vessel's print, `print`'s strokes: every place within half a stroke's width of it; opaque,
+	//          of its ink's surface, over its rectangle (their box). The pass reads it as a bar is read, of many strokes.
+	enum Shape : int { Item = 0, Slab = 3, Bar = 4, Cone = 5, Grating = 6, Screen = 7, Sensor = 8, Print = 9 };
+	const OpticsPrint *print = nullptr;
 	Shape shape = Item;
 	float size = 0.0f;
 	float dash = 0.0f; // a bar's dash and gap together (pixels); 0: unbroken

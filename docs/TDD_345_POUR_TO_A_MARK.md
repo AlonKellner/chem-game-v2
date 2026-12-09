@@ -36,8 +36,8 @@ markings. Basically it's a simplified view of the vessel itself, including the m
 | 345.1 | The print as data: `print` on each graduated kind (`data/glassware.json`); the enamels (`data/optics/media.json`); their `sources.json` entries | Done |
 | 345.2 | `glass::Vessel::marks`: each mark's volume, height, rank and number, and its height's slope in the piece's print scale. Made at build time (`chem_glassgen`), the same bits as `glass::make` | Done |
 | 345.3 | The pour bar: `Hand::Waits`, segments to a target, the bar painted from the vessel's marks and liquids, snapping, the keys; tests, the person's pace on a layered beaker | Done |
-| 345.4 | The print in the pass and in the truth's tracer, held ray by ray. Budgets; `pass-ab` declared | |
-| 345.5 | The print flat (`ui_flat.cpp`) | |
+| 345.4 | The print in the pass and the truth (one source): `OpticsBody::Print`, `print_at`. Budgets; the GPU's cost | Done |
+| 345.5 | The print flat (`ui_flat.cpp`) | Done |
 | 345.6 | Records, the person's-pace play, docs | |
 | 345.7 | The user's look and sign-off | |
 
@@ -120,9 +120,47 @@ leaves after the move: moved at 157 mL, it stopped at 126. A person correcting a
 flow will overshoot. This is what a real pour's let-go does, and the user asked that the pour "stops until the cursor
 stops".
 
-## 3. The print in the pass (345.4)
+## 3. The print in the pass (345.4, 345.5)
 
-(to be written)
+**The design: a thing of the lab, not a surface of the tracer.** The plan was to read a mask where a traced ray meets
+the outer glass and end it there, as sediment ends one. Reading the pass changed that:
+- That route runs through `trace_one`, `trace_group`, the met records (`met_put`'s codes), `slot_does`, the beams'
+  layers and the CPU's twin tracer. An enamel would need its own code in each, and a colour row of its own, and every
+  set's ten rows are taken.
+- The print faces the eye on the outside of the glass, so it is seen before anything refracts. That makes it the same
+  as Stage 52's fill mark, already a bar thing in front of its vessel.
+
+So the print is one thing of the lab (`OpticsBody::Print`) in front of its vessel, on its layer:
+- It is opaque, of its ink's surface (the set's `SOLID_ROW`, from `data/optics/media.json`), and lit by the room as a
+  slab or a bar is.
+- **Its strokes**, ticks and digits alike, are straight segments. `print::strokes` lays them out in the vessel's frame
+  in cm, each place on the arc seen at `r sin(s / r)`. `ui_compose.cpp` maps them to the screen each frame: the
+  vessel's turn about its pivot, or half a turn when it is upside down. `at_view` then maps them to the view
+  (`prints_at_view`, as a sensor's relay is).
+- **In the scene**, it is written to the table as a bar with `FORM.w = -1`, and its strokes go into the images buffer:
+  a head (the count, the way up the axis, the longest stroke along it), then two vec4s per stroke, sorted by where each
+  begins along the axis. The block is written apart from the screens' and the flames' blocks, compared before it is
+  copied, as the sensor displays' are. A carried vessel therefore never rewrites a screen's image.
+- **In the pass**, `print_at` (inside `thing_at`) binary-searches for the first stroke that can reach a place: one
+  whose start along the axis is within the longest stroke's length below it. It then reads those that begin before the
+  place, at most `PRINT_TRIED` (64), and returns the greatest of half-width minus distance. `layer_at` samples it at
+  4 × 4 places, as it does a bar. The truth reads `layer_at` through the same source.
+- **Flat**: each stroke is drawn as a line at least a pixel wide.
+- **What it leaves out**: the print on the far side of the glass, seen through the vessel. The print faces the eye,
+  and so it is drawn only where the eye meets it first.
+
+**Tests**:
+- `test_things.cpp` (Stage 345): the 250 mL beaker's print at 40 px/cm, upright and turned 0.7 rad. Every stroke's
+  middle is inked; a numbered line's middle is the ink's reflectance within 5 %; nothing between two lines. Every
+  pixel is held against 64 of the truth's rays: worst 4.1 upright and 2.0 turned on the eye metric, under
+  `EYE_VISIBLE`.
+- `test_glassware.cpp` (Stage 345): a number's strokes are its digits' (180: 3 + 15 + 8). The beaker's 10 lines stand
+  at its marks, each its rank's length (as seen, a little shorter), all on its outside. At a scale of 1.04 the 100
+  mark stands where 100 / 1.04 mL does. A pipette's ring spans its whole width at its mark; a round flask has none.
+
+**Budgets** (raised in the open, `tools/shader_budget.json`, `tools/pass_budget.json`): 7618 lines of code (+45), 322
+functions (+1). Written out: `step_pixel` 552130 (+0.8 %), the lean beams passes 293577 (+2.2 %), the resample pass
+16343 (+8 %, 7134 instructions: +3.8 %).
 
 ## 4. Records
 

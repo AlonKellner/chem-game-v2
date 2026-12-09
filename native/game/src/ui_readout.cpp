@@ -5,6 +5,7 @@ namespace lab {
 
 auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> std::vector<OpticsBody> {
 	relays_at_view.clear();
+	prints_at_view.clear();
 	std::vector<OpticsBody> out;
 	out.reserve(bodies.size());
 	for (OpticsBody b : bodies) {
@@ -35,6 +36,14 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 			relays_at_view.back().frame_x = qx(b.relay->frame_x);
 			relays_at_view.back().frame_y = qy(b.relay->frame_y);
 			b.relay = &relays_at_view.back();
+		}
+		if (b.print != nullptr) {
+			// (Stage 345) a vessel's print: its strokes where the view puts them
+			OpticsPrint &at = prints_at_view.emplace_back(*b.print);
+			for (std::array<float, 5> &st : at.strokes) {
+				st = { qx(st[0]), qy(st[1]), qx(st[2]), qy(st[3]), st[4] * scale };
+			}
+			b.print = &at;
 		}
 		out.push_back(b); // (Stage 46: every body, on the screen or off it: a sensor's frame may be anywhere in the room)
 	}

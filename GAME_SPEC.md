@@ -3652,11 +3652,18 @@ of every ray through its area, and its colour is their average (a box filter).
       Readings; Stage 50, 52): by its marks' error or its class's tolerance, as drawn from the lab's seed, one scale
       `f` for the piece; a value printed stands at its true volume over `f`, so that what the liquid is seen against
       is what it is read as.
-    - **In the pass** the print lies on the glass's outer surface, as thin as nothing: a ray that meets that surface
-      where the print is ends there, on the enamel, lit by the room as a sediment is (its reflectance the enamel's).
-      Its lines run along the glass about its axis, its numbers beside its numbered lines; it turns, tilts and is
-      seen through what stands before it as the glass is. Seen from inside (a ray turned back to the front) it is
-      the same enamel.
+    - **Its look**: a line at each mark from a place a little left of the middle facing the eye, its rank's length
+      round the glass (`minor_mm`, `major_mm`, `label_mm`), `line_mm` thick; a numbered line's number after it,
+      `digit_mm` tall, its middle on the line, its digits a plain sans of strokes (`lab/optics_print.hpp`). Each place
+      round the outside is seen where the eye sees it, `r sin(s / r)` across (its ends drawn nearer each other as the
+      glass curves away).
+    - **In the pass** the print is a thing of the lab in front of its vessel, on its layer (Stage 22: `OpticsBody::Print`):
+      opaque, of its enamel's surface, lit by the room; every place within half a stroke's width of one of its strokes.
+      Its strokes are laid out each frame where the vessel stands, carried, turned or upside down, in the screen's
+      pixels; the pass reads them in order along the vessel's axis as seen (a search for the first that can reach a
+      place, then those that begin before it), each of a pixel's 4 x 4 places as a bar's are. The truth reads it
+      through the same source, and against its own 64 rays a pixel (a print's test, Stage 345). Seen through the glass
+      from the back, the print on the far side is not drawn: the print faces the eye.
 - **The truth** for the GPU (`O4`) and the two invariants is independent of the renderer: a
   brute-force average of a fine grid of sub-pixel rays, each traced exactly, every band read.
   From Stage 24 each ray is traced in three dimensions through the body's own surfaces by the

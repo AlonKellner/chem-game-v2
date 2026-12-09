@@ -277,6 +277,53 @@ vec4 none_under(vec4 v) {
 // of the sample it covers (its outlines blend by that), and what the sample looks through there.
 // A thing of the lab at the place p (Stage 22): how far inside its outline p is (pixels; negative outside),
 // and for glowing gas the path through it there (pixels).
+// (Stage 345, GAME_SPEC §12.3 A vessel's print) how far within its nearest stroke a place is (pixels; under nought,
+// outside every one): its strokes from more.x in the images (a head: how many, the way up its vessel's axis, the longest
+// along it; then each stroke's ends, and half its width with where it begins and ends along the axis, in order of where
+// it begins). Those that begin within the longest below the place are tried, up to PRINT_TRIED
+const int PRINT_TRIED = 64;
+float print_at(vec4 more, vec2 p) {
+	int start = int(more.x + 0.5);
+	vec4 head = image_vec(start);
+	int count = int(head.x + 0.5);
+	float along = p.x * head.y + p.y * head.z;
+	int lo = 0;
+	int hi = count;
+	for (int k = 0; k < 13; k++) {
+		if (lo >= hi) {
+			break;
+		}
+		int mid = (lo + hi) / 2;
+		if (image_vec(start + 2 + 2 * mid).y < along - head.w) {
+			lo = mid + 1;
+		} else {
+			hi = mid;
+		}
+	}
+	float best = -1.0e30;
+	for (int i = 0; i < PRINT_TRIED; i++) {
+		int k = lo + i;
+		if (k >= count) {
+			break;
+		}
+		vec4 b = image_vec(start + 2 + 2 * k);
+		if (b.y > along) {
+			break;
+		}
+		if (b.z < along) {
+			continue;
+		}
+		vec4 a = image_vec(start + 1 + 2 * k);
+		float ux = a.z - a.x;
+		float uy = a.w - a.y;
+		float t = clamp(((p.x - a.x) * ux + (p.y - a.y) * uy) / max(ux * ux + uy * uy, 1.0e-12), 0.0, 1.0);
+		float ex = p.x - (a.x + t * ux);
+		float ey = p.y - (a.y + t * uy);
+		best = max(best, b.x - sqrt(ex * ex + ey * ey));
+	}
+	return best;
+}
+
 vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 	if (form.x > 5.5) {
 		// a grating (Stage 29): a thin plate, its rectangle; it absorbs nothing and sends each ray on in its orders
@@ -290,6 +337,9 @@ vec2 thing_at(vec4 form, vec4 rect, vec4 more, vec2 p) {
 		return vec2(r - sqrt(max(qx, 0.0) * max(qx, 0.0) + max(qy, 0.0) * max(qy, 0.0)) - min(max(qx, qy), 0.0), 0.0);
 	}
 	if (form.x < 4.5) {
+		if (form.w < -0.5) {
+			return vec2(print_at(more, p), 0.0); // (Stage 345) a vessel's print
+		}
 		// a bar: within half its width of its line
 		float ux = more.z - more.x;
 		float uy = more.w - more.y;
@@ -771,6 +821,19 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 		float covered = 0.0;
 		float glowing = 0.0;
 		float fine = max(across, up) * 0.25;
+		if (form.x < 4.5 && form.w < -0.5) {
+			// (Stage 345) a vessel's print: none of it a sample's width outside its strokes' box (each of the sample's places
+			// there is more than its share's ramp from every stroke); a ray's point read once
+			float margin = max(across, up);
+			if (p.x < rect.x - margin || p.x > rect.x + rect.z + margin || p.y < rect.y - margin || p.y > rect.y + rect.w + margin) {
+				return l;
+			}
+			if (margin < 0.01) {
+				l.cover = clamp(print_at(more, p) / fine + 0.5, 0.0, 1.0);
+				l.solid = l.cover;
+				return l;
+			}
+		}
 		// (Stage 314) a flame's field: read at the phase where one is drawn; its flame (its first body) noted where its
 		// light is cached, forced to none where its second colour is read
 		bool field = more.y > 2.5 && form.x > 4.5;
