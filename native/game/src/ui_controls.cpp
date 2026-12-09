@@ -764,6 +764,12 @@ auto Ui::Impl::bar_y_of(double ml) const -> float {
 	return capacity > 0.0 ? bar_y - static_cast<float>(ml / capacity) * BAR_PX : bar_y;
 }
 
+auto Ui::Impl::bar_target_y() const -> float {
+	// the target where it is drawn: on what the vessel holds (a pour's last drops may leave a little under the target)
+	const double held = drag >= 0 && drag < static_cast<int>(view.items.size()) ? std::max(view.items[static_cast<size_t>(drag)].liquid_ml, 0.0) : bar_ml;
+	return bar_y_of(std::min(bar_ml, held));
+}
+
 auto Ui::Impl::bar_target(float y) const -> double {
 	const double capacity = bar_capacity();
 	if (!(capacity > 0.0)) {

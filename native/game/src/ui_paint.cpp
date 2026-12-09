@@ -516,13 +516,12 @@ auto Ui::Impl::paint_pour_bar() -> void {
 			}
 		}
 	}
-	// the target: a line across it, and from the pointer to it; waiting its second, or pouring to it
-	const float ty = bar_y_of(bar_ml);
+	// the target: a level line across the bar, inside it, on its liquid (the user, 2026-12-09: "always horizontal ... on
+	// the bar, along its width ... on the liquid portion"); waiting its second, or pouring to it
+	const float ty = bar_target_y();
 	const bool held_back = hand != Hand::Pours;
 	const uint32_t mark = held_back ? GOOD : BAR_WRITING;
-	line(sx(px), sy(py), left - 4, ty, BAR_EDGE, 3);
-	line(sx(px), sy(py), left - 4, ty, mark, 1);
-	edged_line(left - 4, ty, BAR_W + 8, mark);
+	edged_line(left + 1, ty, BAR_W - 2, mark);
 	// (the user, 2026-12-09) beyond its numbers: the target's volume, each boundary between its liquids and its surface,
 	// and what it holds to its brim; each as its marks read it, the nearer to another left out (the target's first)
 	struct Note {
@@ -540,7 +539,8 @@ auto Ui::Impl::paint_pour_bar() -> void {
 		notes.push_back(Note{ y, says, colour });
 	};
 	note(ty, bar_ml <= 0.0 ? std::string("all") : text_of("%.0f mL left", bar_ml * bar_scale()), BAR_WRITING); // (its line says whether it waits)
-	note(top, text_of("max %.0f mL", capacity * bar_scale()), BAR_WRITING);
+	// (the user, 2026-12-09) its capacity as it is printed on it (250 on a 250 mL beaker), where its print has it
+	note(bar_y_of(g->nominal_ml / bar_scale()), text_of("max %g mL", g->nominal_ml), BAR_WRITING);
 	for (auto it = bounds.rbegin(); it != bounds.rend(); ++it) {
 		note(bar_y_of(*it), text_of("%.0f mL", *it * bar_scale()), BAR_WRITING);
 	}
@@ -681,7 +681,7 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 			return found(Rect{ left, bar_y - BAR_PX, BAR_W, BAR_PX });
 		}
 		if (what == "pourbar:target") {
-			return found(Rect{ left, bar_y_of(bar_ml) - 1, BAR_W, 2 });
+			return found(Rect{ left + 1, bar_target_y() - 1, BAR_W - 2, 2 });
 		}
 		const glass::Vessel *g = glass_of(view.items[static_cast<size_t>(drag)]);
 		const double printed = std::atof(std::string(rest).c_str());

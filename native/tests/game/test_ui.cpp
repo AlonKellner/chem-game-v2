@@ -1582,11 +1582,9 @@ TEST_CASE("ui: the pour bar's numbers are the bottle's own, written white edged 
 		numbers += std::isnan(bar_writing(d, label)) ? 0 : 1;
 	}
 	CHECK(numbers >= 5);
-	// what it holds to its brim, at its top, as its marks read it
-	char most[32];
-	std::snprintf(most, sizeof most, "max %.0f mL", g->capacity() * b.p.item("acid").print_scale);
+	// (the user, 2026-12-09) its capacity as printed on it, beside its mark: 500 on the 500 mL bottle, not its brim's
+	CHECK(bar_writing(d, "max 500 mL") == doctest::Approx(b.mark_y(500.0) + 5.0f).epsilon(1e-4));
 	const float top = by - 150.0f;
-	CHECK(bar_writing(d, most) == doctest::Approx(top + 5.0f).epsilon(1e-4));
 	// over its liquid, under its brim: nothing of the bar's (from its outline on) filled across it but a mark's line
 	const float empty_y = top + 12.0f;
 	size_t from = d.commands.size();
@@ -1603,6 +1601,46 @@ TEST_CASE("ui: the pour bar's numbers are the bottle's own, written white edged 
 			CHECK_FALSE((bx >= c.x && bx <= c.x + c.w && empty_y >= c.y && empty_y <= c.y + c.h));
 		}
 	}
+}
+
+TEST_CASE("ui: the pour bar's target is a level line across the bar alone, on its liquid, wherever the pointer is: past the bar's sides, over its top, under its foot (Stage 345)") {
+	// (the user, 2026-12-09: "when the cursor is beyond the bar limits the target line becomes longer than the bar width
+	// and non horizontal ... always horizontal ... on the bar, along its width ... on the liquid portion of the bar")
+	BarPour b;
+	float bx = 0, by = 0;
+	REQUIRE(b.p.ui->locate("pourbar", bx, by));
+	const float left = bx - 14.0f, foot = by + 150.0f;
+	const lab::glass::Vessel *g = lab::glass::find("bottle", 500);
+	REQUIRE(g != nullptr);
+	for (const auto &[x, y] : std::vector<std::pair<float, float>>{ { left - 200.0f, foot - 60.0f }, { left + 300.0f, foot - 90.0f }, { b.fx, foot - 400.0f }, { left + 250.0f, foot - 500.0f }, { b.fx, foot + 80.0f } }) {
+		CAPTURE(x);
+		CAPTURE(y);
+		b.frames(2, x, y);
+		const lab::DrawList &d = b.p.ui->draw();
+		size_t from = d.commands.size();
+		for (size_t k = 0; k < d.commands.size(); ++k) {
+			const lab::DrawCommand &c = d.commands[k];
+			from = c.type == lab::DrawCommand::Outline && std::fabs(c.x - left) < 0.5f && std::fabs(c.w - 28.0f) < 0.5f && c.h == 300.0f ? k : from;
+		}
+		REQUIRE(from < d.commands.size());
+		for (size_t k = from; k < d.commands.size(); ++k) {
+			CHECK(d.commands[k].type != lab::DrawCommand::Line); // (nothing slanted: no line to the pointer)
+		}
+		float tx = 0, ty = 0;
+		REQUIRE(b.p.ui->locate("pourbar:target", tx, ty));
+		CHECK(tx == doctest::Approx(bx));
+		const float liquid = foot - static_cast<float>(b.p.item("acid").liquid_ml / g->capacity() * 300.0);
+		CHECK(ty >= liquid - 0.01f); // (on its liquid, not over it)
+		CHECK(ty <= foot + 0.01f);
+		// its line: across the bar, inside its outline
+		bool level = false;
+		for (size_t k = from; k < d.commands.size(); ++k) {
+			const lab::DrawCommand &c = d.commands[k];
+			level = level || (c.type == lab::DrawCommand::Rect && std::fabs(c.y + 0.5f * c.h - ty) < 0.01f && c.x >= left - 0.01f && c.x + c.w <= left + 28.0f + 0.01f && c.w >= 26.0f - 0.01f);
+		}
+		CHECK(level);
+	}
+	b.frames(1, b.fx, b.fy, false);
 }
 
 TEST_CASE("ui: a pour by hand held still waits the bar's second at the lip, nothing running, then pours all of it; moved to a mark and held there it leaves what the mark reads, the stream stopped (Stage 345)") {
@@ -2173,7 +2211,7 @@ TEST_CASE("ui: the pour bar of a layered beaker says the volume at each boundary
 	REQUIRE(g != nullptr);
 	const auto height = [&](double ml) { return foot - static_cast<float>(ml / g->capacity() * 300.0); };
 	// each layer's top from the bottom: said at its height, or left out for a note said within 14 px of it
-	std::vector<float> said{ foot, height(g->capacity()) }; // (the target, all of it; and the brim)
+	std::vector<float> said{ foot, height(g->nominal_ml / f) }; // (the target, all of it; and its printed capacity)
 	std::vector<std::pair<double, float>> tops; // (each top's volume, and where it is said: NAN where it is not)
 	double under = 0.0;
 	int shown = 0;

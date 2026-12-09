@@ -112,7 +112,10 @@ bar's second). That test's fragility was there before this stage (see Open).
   liquids' colours alone, its writing white edged in black (`BAR_WRITING`, `BAR_EDGE`: eight black copies a pixel
   off), its marks edged in black; and beyond its numbers (`BAR_LABELS` 40 px out), the target's volume, each
   boundary between its liquids and its surface, and "max N mL" at its brim, a note nearer than 14 px to another
-  left out.
+  left out. The third look: "max" is the capacity printed on the vessel ("max 500 mL" by the bottle's 500 mark), not
+  its brim's; and the line from the pointer to the target, which slanted and ran past the bar when the pointer was
+  beyond it, is gone: the target is a level line across the bar alone (`bar_target_y`), on its liquid even where a
+  pour's last drops leave a little under the target.
 - "The cursor height is not in sync with the bar target line." The bar is painted on the screen, unzoomed, but its
   foot and the pointer's height were the room's layout's: with the room seen closer (the user's view was at 2.2x)
   the target moved by 1/2.2 of the pointer's move, from a foot not under the press. Now the bar's foot is the press
@@ -130,7 +133,8 @@ bar's second). That test's fragility was there before this stage (see Open).
 | Snapping | within 6 px the mark, 10 px off the pointer; a move that keeps the target keeps its second |
 | Fill and keys | layers' heights; Up and Down by marks |
 | The pointer on the screen (the user's look) | at 1x and 2x: the target within the 6 px lock of the pointer under what it holds; over it, at what it holds; Up stops there |
-| Its writing, see-through (the user's looks) | every number of the bottle's marks written white edged in black; "max N mL" at its top; nothing filled across the bar over its liquid |
+| Its writing, see-through (the user's looks) | every number of the bottle's marks written white edged in black; "max 500 mL" by its 500 mark; nothing filled across the bar over its liquid |
+| The target level, on the bar (the user's third look) | the pointer past either side, over the top, under the foot: no slanted line; the target's line across the bar inside its outline, on its liquid |
 | A layered beaker's volumes (the user's second look) | the boundary's and the surface's volumes at their heights; "all", then "100 mL left" at the 100 mark |
 | A person's pace, layered | 165.8 mL; a second into a pour to 50, corrected to the 100 mark: 99.96; none of the blue under it poured; every invariant |
 | The 5-second plan, the layered stream, the over-brim tests | shifted by the bar's second, otherwise as they were |

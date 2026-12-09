@@ -934,7 +934,8 @@ struct Ui::Impl {
 	std::vector<uint32_t> bar_colours;
 	double bar_capacity() const; // what the vessel in hand holds to its brim, mL (0: no bar)
 	double bar_scale() const; // its print's scale: a value printed stands at its true volume over it
-	float bar_y_of(double ml) const; // the bar's height for a true volume, the layout's pixels
+	float bar_y_of(double ml) const; // the bar's height for a true volume, the screen's pixels
+	float bar_target_y() const; // the target's line's height on the bar: on what the vessel holds
 	double bar_target(float y) const; // the target at the pointer's height: true mL, drawn to a mark within SNAP_PX
 	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
 	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
