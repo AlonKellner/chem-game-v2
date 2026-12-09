@@ -460,7 +460,7 @@ TEST_CASE("lab: a balloon filled past its capacity bursts, and its gas is the ro
 	CHECK(why.find("burst") != std::string::npos);
 }
 
-TEST_CASE("lab: a vessel filled past its brim overflows into the tray (Stage 8)") {
+TEST_CASE("lab: a vessel filled past its brim overflows onto the floor (Stage 8; a puddle since Stage 265)") {
 	// 60 g of water distilled into a 20 mL cup
 	auto lab = small_bench();
 	std::string why;
@@ -475,8 +475,15 @@ TEST_CASE("lab: a vessel filled past its brim overflows into the tray (Stage 8)"
 	const json cup = item(report, "cup"), tray = item(report, "tray");
 	CHECK(cup.at("condensed_ml").get<double>() == doctest::Approx(20.0).epsilon(1e-6)); // full to the brim
 	CHECK(cup.at("gas_ml").get<double>() < 1e-6);
-	CHECK(grams(tray, "water") + grams(tray, "steam") > 30.0); // the rest ran over
-	CHECK(grams(cup, "water") + grams(tray, "water") + grams(tray, "steam") + grams(item(report, "flask"), "water") > 59.0); // nearly all accounted for as liquid
+	// (on the floor: the tray's, and each puddle's)
+	double floor_g = grams(tray, "water") + grams(tray, "steam");
+	for (const lab::LabView::PuddleView &p : lab->view().puddles) {
+		for (const lab::SubstanceView &s : p.made.contents) {
+			floor_g += s.species == "water" || s.species == "steam" ? s.g : 0.0;
+		}
+	}
+	CHECK(floor_g > 30.0); // the rest ran over
+	CHECK(grams(cup, "water") + floor_g + grams(item(report, "flask"), "water") > 59.0); // nearly all accounted for as liquid
 	CHECK(tray.at("kind") == "tray");
 	CHECK(report.at("conserved").at("unchanged").get<bool>());
 }

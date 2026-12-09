@@ -27,12 +27,23 @@ std::string read(const std::string &relative) {
 constexpr int STEP = 8;
 namespace L = lab::optics_layout;
 
-// every body's colour changed as the scene's composing changes it: its rows of light, and its content's tag
+// (Stage 265) the floor: the slab as wide as the bench (opaque, its pixels' beams not kept: a colour of its own is
+// traced again, as the room's walls are)
+bool floor_body(const lab::OpticsScene &scene, int b) {
+	const float *at = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS) * 4];
+	return at[L::FORM * 4] == 3.0f && at[L::RECT * 4 + 2] > 1000.0f;
+}
+
+// every body's colour changed as the scene's composing changes it: its rows of light, and its content's tag (but the
+// floor's)
 lab::OpticsScene dyed(const lab::OpticsScene &scene, float by) {
 	lab::OpticsScene out = scene;
 	const size_t row = static_cast<size_t>(L::ROW), set_rows = static_cast<size_t>(L::ROWS_PER_SET) * row;
 	const int count = static_cast<int>(out.table[0]);
 	for (int b = 0; b < count; ++b) {
+		if (floor_body(scene, b)) {
+			continue;
+		}
 		const size_t set = static_cast<size_t>(out.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]);
 		if ((set + 1) * set_rows <= out.rows.size()) {
 			for (size_t i = 0; i < row; ++i) {
