@@ -3,6 +3,7 @@
 #include "lab/glassware.hpp"
 #include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
+#include "chem/math.hpp"
 
 #include <doctest/doctest.h>
 
@@ -93,4 +94,147 @@ TEST_CASE("rivulet: its way runs down a beaker's outside from its brim to its fo
 	MESSAGE("down a 250 mL beaker's outside: " << slow << " s at 0.1 mL/s, " << fast << " s at 10 mL/s");
 	CHECK(slow > fast);
 	CHECK(fast > 0.0);
+}
+namespace {
+
+struct Run {
+	std::vector<rivulet::Place> places;
+	rivulet::Law law;
+};
+
+Run beaker_run() {
+	const glass::Vessel *g = glass::find("beaker", 250.0);
+	REQUIRE(g != nullptr);
+	Run r;
+	r.places = rivulet::down(*g);
+	const rivulet::Liquid water = rivulet::of(RHO, MU, std::cos(30.0 * PI / 180.0));
+	r.law = rivulet::law_of(water, r.places, rivulet::run_speed(water, r.places, 1e-7));
+	return r;
+}
+
+// the wet stretch: whether every length from the first wet one to the front's is wet (no gap in it)
+bool one_stretch(const rivulet::Way &w, const rivulet::Law &law, int &first, int &last) {
+	first = -1;
+	last = -1;
+	for (int i = 0; i < rivulet::WAY_CELLS; ++i) {
+		if (rivulet::area_at(w, law, i) > 0.0) {
+			first = first < 0 ? i : first;
+			if (last >= 0 && last != i - 1) {
+				return false;
+			}
+			last = i;
+		}
+	}
+	return true;
+}
+
+} // namespace
+
+TEST_CASE("rivulet: what is on its way is kept to the last bit, however its rate goes, and what reaches its end leaves it (Stage 265)") {
+	const Run r = beaker_run();
+	rivulet::Way w;
+	const double dt = 1.0 / 60.0;
+	double in = 0.0, out = 0.0;
+	for (int s = 0; s < 60 * 20; ++s) {
+		const double t = s * dt;
+		const double q = t < 8.0 ? 20e-6 * (1.0 + 0.8 * std::sin(2.0 * PI * 2.7 * t)) : 0.0;
+		out += rivulet::run(w, r.law, dt);
+		rivulet::comes_over(w, q * dt);
+		in += q * dt;
+		CHECK(w.held() + out == doctest::Approx(in).epsilon(1e-12));
+	}
+	MESSAGE(in * 1e6 << " mL came over; " << out * 1e6 << " mL left its end; " << w.held() * 1e6 << " mL on it 12 s after the last");
+	CHECK(w.dry()); // (dried in its time: a tail drains as a bead runs, at the least)
+	CHECK(out == doctest::Approx(in).epsilon(1e-12));
+}
+
+TEST_CASE("rivulet: at a steady rate its front runs down at the law's speed, as one length did, its section the same all its way, and what leaves its end its rate (Stage 265)") {
+	const Run r = beaker_run();
+	const rivulet::Liquid water = r.law.liquid;
+	const double dt = 1.0 / 60.0, length = rivulet::along(r.places).length;
+	for (const double q : { 0.5e-6, 5e-6, 50e-6 }) {
+		rivulet::Way w;
+		// (at that rate from the first: what stands over its brim, with a step's, as much as a run lets a step's on of, HOLD_S)
+		rivulet::comes_over(w, q * dt / -chem::portable::expm1(-dt / rivulet::HOLD_S));
+		std::vector<double> fronts;
+		double last_out = 0.0;
+		for (int s = 0; s < 60 * 6; ++s) {
+			last_out = rivulet::run(w, r.law, dt);
+			rivulet::comes_over(w, q * dt);
+			fronts.push_back(w.front);
+		}
+		// the front's mean speed down the middle of its way (when it passed a fifth and four fifths of it, between frames
+		// as its steps go), against run_speed's
+		int a = -1, b = -1;
+		for (size_t s = 0; s < fronts.size(); ++s) {
+			a = a < 0 && fronts[s] >= 0.2 ? static_cast<int>(s) : a;
+			b = b < 0 && fronts[s] >= 0.8 ? static_cast<int>(s) : b;
+		}
+		REQUIRE(a >= 1);
+		REQUIRE(b > a);
+		const auto passed = [&](int s, double share) {
+			const double f0 = fronts[static_cast<size_t>(s) - 1], f1 = fronts[static_cast<size_t>(s)];
+			return (s - 1 + (share - f0) / (f1 - f0)) * dt;
+		};
+		const double runs = 0.6 * length / (passed(b, 0.8) - passed(a, 0.2)), law = rivulet::run_speed(water, r.places, q);
+		// its steps down, frame to frame, alike (no jumps at a length's end)
+		double most = 0.0, least = 1.0;
+		for (int s = a + 1; s <= b; ++s) {
+			most = std::max(most, fronts[static_cast<size_t>(s)] - fronts[static_cast<size_t>(s) - 1]);
+			least = std::min(least, fronts[static_cast<size_t>(s)] - fronts[static_cast<size_t>(s) - 1]);
+		}
+		const double section = rivulet::area_for(r.law, q);
+		double off = 0.0;
+		int worst = -1;
+		for (int i = 0; i < rivulet::WAY_CELLS; ++i) {
+			const double o = std::fabs(rivulet::area_at(w, r.law, i) / section - 1.0);
+			worst = o > off ? i : worst;
+			off = std::max(off, o);
+		}
+		MESSAGE("the worst length " << worst << ": " << rivulet::area_at(w, r.law, worst) << " m^2, the law's " << section << "; the first " << rivulet::area_at(w, r.law, 0) << ", the last " << rivulet::area_at(w, r.law, rivulet::WAY_CELLS - 1) << ", front " << w.front);
+		MESSAGE(q * 1e6 << " mL/s: its front " << runs * 100.0 << " cm/s (the law's " << law * 100.0 << "); its steps " << least * length * 1e3 << " to " << most * length * 1e3 << " mm a frame; its section at most " << off * 100.0 << " % off the law's; leaving " << last_out / dt * 1e6 << " mL/s");
+		CHECK(runs == doctest::Approx(law).epsilon(0.05));
+		CHECK(most < 1.25 * least + 1e-9);
+		CHECK(off < 0.02);
+		CHECK(last_out / dt == doctest::Approx(q).epsilon(0.01));
+	}
+}
+
+TEST_CASE("rivulet: while liquid comes over it is one stretch from its brim to its front, however a hand's rate wobbles; stopped, it thins from its brim down (Stage 265)") {
+	const Run r = beaker_run();
+	rivulet::Way w;
+	const double dt = 1.0 / 60.0;
+	int broken = 0, off_brim = 0, frames = 0;
+	double was0 = -1.0;
+	int rose = 0;
+	for (int s = 0; s < 60 * 12; ++s) {
+		const double t = s * dt;
+		// a hand's pour: a rate that goes from a trickle to a flood and back, three times a second and slower
+		const double q = t < 6.0 ? 30e-6 * (0.55 + 0.45 * std::sin(2.0 * PI * 3.1 * t)) * (0.6 + 0.4 * std::sin(2.0 * PI * 0.4 * t)) : 0.0;
+		rivulet::run(w, r.law, dt);
+		rivulet::comes_over(w, q * dt);
+		if (w.dry()) {
+			continue;
+		}
+		int first = 0, last = 0;
+		const bool one = one_stretch(w, r.law, first, last);
+		if (first < 0) {
+			continue; // (come over, not yet run onto it: the first step's)
+		}
+		if (t < 6.0) {
+			++frames;
+			broken += one ? 0 : 1;
+			off_brim += first == 0 ? 0 : 1;
+		} else if (t > 6.2) {
+			// stopped: its first length's section never grows again, and it is one stretch as it runs off
+			const double a0 = rivulet::area_at(w, r.law, 0);
+			rose += was0 >= 0.0 && a0 > was0 * (1.0 + 1e-9) ? 1 : 0;
+			was0 = a0;
+			broken += one ? 0 : 1;
+		}
+	}
+	MESSAGE(frames << " frames coming over: broken in " << broken << ", away from its brim in " << off_brim << "; its brim's section rose again " << rose << " times once stopped");
+	CHECK(broken == 0);
+	CHECK(off_brim == 0);
+	CHECK(rose == 0);
 }

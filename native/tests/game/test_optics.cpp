@@ -473,7 +473,7 @@ TEST_CASE("optics: through the demo the screen's scene holds O1 and O2, and the 
 	CHECK(list.above > 0);
 	CHECK(list.above < static_cast<int32_t>(list.commands.size()));
 	// five vessels, the jar, the balloon; the burner and the condenser's outlet (Stage 22); (Stage 246) the bench's, right
-	// of the cabinet, whose parts' boxes are bodies until their pictures are captured
+	// of the cabinet, whose parts' boxes are bodies until their pictures are captured; (Stage 265) the floor's plate
 	const auto benched = [](const lab::OpticsScene &scene) {
 		int n = 0;
 		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
@@ -482,7 +482,7 @@ TEST_CASE("optics: through the demo the screen's scene holds O1 and O2, and the 
 		}
 		return n;
 	};
-	CHECK(benched(ui->optics()) == 9);
+	CHECK(benched(ui->optics()) == 10);
 	const lab::CieLab empty = [&] {
 		float x = 0, y = 0;
 		REQUIRE(ui->locate("item:flask", x, y));
