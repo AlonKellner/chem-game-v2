@@ -884,7 +884,9 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		// an amount hangs on a small difference of large ones (the steam of a cell at its boiling point, by its
 		// enthalpy), the steps stop falling at a share of a quantum and two rounds no better than the best are rest.
 		if (take < 1.0) {
-			stale = 0;
+			// (Stage 321) a part step at the numbers' floor, no better than the best, is no progress either: rounds that
+			// take a part, then a whole, about the same fraction of a quantum come to rest as two whole ones do
+			stale = moved < 2.0 && moved > 0.5 * best ? stale + 1 : 0;
 			crawled = take < 1e-3 ? crawled + 1 : 0;
 			if (crawled >= CRAWL) {
 				out.why = "the rounds take next to nothing of their steps";

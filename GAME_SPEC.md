@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.334.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.337.4 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1815,7 +1815,8 @@ The solve's answer is made a state, and a step can take it:
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
   has left. A series that turns back each round (the second against the first, a share of −4 to −0.05: coefficients
   that turn faster than the slope, as an acid salt's film at the range's edge) is taken the same way, to where its
-  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest.
+  swing turns (Stage 297). A full round that moves nothing by a tenth of a quantum is rest; so are rounds at the
+  numbers' floor, under two quanta and no better than the best, two in a row whether whole or part (Stage 321).
 **A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
 what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real
 numbers: the solve's answer of the cell as it stands, where the solve is the cell's (an open cell, solving on, an
@@ -1944,7 +1945,7 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   25 °C, half an hour under boiling water, seconds dry above 150 °C. The oxide keeps its grains.
 - **A gas from a solid.** Malachite dissolves in sulfuric acid at its surface (Nicol's rate: order 0.65 in the
   acid, Ea 53.6 kJ/mol; Stage 63: refitted at his conditions in the free hydrogen ions, order 0.6822 and
-  55.4 kJ/mol; Stage 129), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
+  55.4 kJ/mol; Stage 129; Stage 321, with the mixing terms, 0.6792 and 55.4), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
   3 H₂O(l), written Cu₂CO₃(OH)₂(s) + 2 H₂SO₄(aq) → 2 CuSO₄(aq) + CO₂(g) + 3 H₂O(l).
 - The pH is read only within the activity model's range: past 6 mol/kg left over of an acid or a base (one
   boiled nearly dry), a solution has none.
@@ -2301,6 +2302,20 @@ mixture's measured dielectric constant, each measured salt's residual in its ion
 - `C_ca = C^φ / (2 √|z_c z_a|)`.
 - The sum runs over the pairs of a cation and an anion that `data/solutions.json` gives
   parameters for.
+
+**Mixed electrolytes** *(Stage 321; `docs/TDD_321_MIXED_ELECTROLYTES.md`)*. Two ions of one sign add
+`Σ_{i<j} m_i m_j (2 Φ_ij + Σ_k m_k ψ_ijk)`, `k` over the ions of the other sign, to `G_ex / (w R T)`.
+- `Φ_ij = θ_ij + Eθ_ij(I)`.
+- θ and ψ are `data/solutions.json`'s "mixing" section: PHREEQC's `pitzer.dat`, Harvie, Moller and Weare's set,
+  each at 25 °C. Two ions with none listed have θ and ψ nought.
+- Eθ is the unsymmetrical mixing of unlike charges of one sign, from `A_φ` alone (Pitzer 1991, Appendix B; Harvie's
+  fit of J). It acts between every two such ions, listed or not. It is summed by charge: one J for each product of
+  charges.
+- The derivatives of the same function give every ion's ln γ and the water's share, so Gibbs and Duhem hold with the
+  mixing terms.
+- An ion that is absent takes no mixing term, as it takes no pair term.
+- Gated (`native/tests/test_mixed_electrolytes.cpp`): Harned's HCl–NaCl mixtures, NaCl and KCl in HCl, NaCl with
+  Na₂SO₄, K₂SO₄ in H₂SO₄, and the pentahydrate in H₂SO₄.
 
 The derivatives of `G_ex` are the activity coefficients: `ln γ_j = ∂(G_ex/RT)/∂n_j`. Its
 derivative by the water is the solvent's share, `−φ` of §4.6. Both are taken from one function,
@@ -3676,7 +3691,8 @@ same frames at every run, Stage 280) the scene stands at the view it was made at
 (`OPTICS_RESAMPLE_PASS`, the same source) shows them carried to the view now (between pixels' middles
 closer, the mean over a pixel's span further out; beyond what the anchor holds, the room's picture at
 1× where some view has shown it, every anchor folded into it as the view starts to move, and the bare
-wall where none has, Stage 330), tracing nothing. The screen past the view (the panels, the top bar)
+wall where none has, Stage 330; zoomed, past the screen's edge too, the room there as the view lays it out,
+its ruling continued, Stage 333), tracing nothing. The screen past the view (the panels, the top bar)
 is left as it is: a panel's pixel the pass leaves clear stays clear (Stage 330: written opaque, it
 showed black while the view moved). At rest the scene is made once at the view and each pixel starts from
 its anchor's state carried to it (its estimate and corrections, the fewest of its points, its noise),
@@ -4072,8 +4088,9 @@ draws the same flame at the same moment:
   phase is its share of the way between the light's two rises through its mean around it, so each cycle runs 0 to 1
   however long it is. Each rung keeps its first three harmonics over its mean (`Rung::wave`: each one's cosine and
   sine grids, projected as the mean is). Phase nought is where the light rises, so every rung's puff leaves at the
-  same phase and the harmonics morph between rungs as the mean does. A rung whose harmonics hold less than
-  `cycle_least` of its fluctuation is no cycle and stands still (the spirit burner's: TDD 313, Open). Wide open,
+  same phase and the harmonics morph between rungs as the mean does. (Stage 336) A rung whose fluctuation's
+  frequency is within `cycle_near` of its bore's puffs, its harmonics what of it repeats; farther, it is the solver's
+  noise and stands still (the spirit burner's at a third of its rate). Wide open,
   where the Bunsen's inner cone stands stiff, there is no cycle, and the cycle fades out between the rungs.
 - **Its time**: φ = f t, t the pass's phase (the lab's simulated seconds, wrapped at 64 s), f the burner's bore's
   frequency (Cetegen and Ahmed, to a 64th of a hertz: a whole number of cycles in 64 s, so its wrap is no step). One
@@ -4096,6 +4113,30 @@ draws the same flame at the same moment:
 - **The flat tier** draws each channel's outline at the frame's phase, its level the mean's.
 - **The Godot host**: the push constant is at its 128 bytes, so its word for whether the phase moved is now a
   float (`phase_step`): −1 if it did not, otherwise the span. The C API gains `cg_optics.phase_span`.
+
+**Under a floor** (Stage 320; `docs/TDD_320_FLAME_FLOOR.md`; `docs/DATA_SOURCES.md`, "A flame under a floor (Stage
+320)"). A flame that meets what stands over it spreads along its bottom, as a Bunsen's flame spreads under a gauze:
+- **Solved ahead** (`chem_flamegen`): each Bunsen rung is solved again with a cold wall across its top at `floors`
+  shares of its free box's height. At the wall: no flow through it, no slip along it, no flux of pressure or of its
+  scalars; the expansion's sponge at the side, where the gas leaves; a domain `floor_across` bore radii wide. No
+  flame lives within half the quenching distance of the wall (`quench_mm`): the mantle's, the soot's and the inner
+  cone's light fade to nothing across it, the hot gas does not. The spirit burner's flame is short of any floor the
+  bench puts over it, so its ladder has none.
+- **Read at the gap** (`flame_field::at(kind, param, gap)`): at a share of its free box's height of 1 or more, the
+  free field as it is; under it, between the free field and each floor's, bilinear in the parameter and the share;
+  under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
+  flame (R-LIQ-8).
+- **The floor** (`Ui::Impl::flame_gap_m`): the lowest bottom of what stands on the bench over its free flame (a beaker
+  on its gauze, a crucible), the rule `flame_open` already cut its box by; to a 20th of a millimetre. The field is made
+  again only where the parameter or the gap moved.
+- No column is under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is clamped where the
+  grid is written.
+
+**A laboratory burner's gas** (Stage 336; `docs/TDD_336_BUNSEN_GAS.md`; `docs/DATA_SOURCES.md`, "A Bunsen's gas (Stage
+336)"). The Bunsen's flame is solved at a laboratory burner's rating, 105 L/h of methane through a 13 mm bore (Stage
+313's: 600 mL/min through 10 mm). Its flame is two to three times taller: wide open, an inner cone some 5 cm high in a
+mantle some 15 cm high; its tip at a tripod's gauze, as a laboratory sets it. Its heat in the lab is as it was (some 475
+W into a cold vessel, 0.45 of the burner's 1.05 kW): only the flame drawn changes.
 
 ### 12.6 Discharge lamps (Stage 85)
 
@@ -7370,6 +7411,12 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
     view at rest where a screen fills the room's part starts every pixel's history again (its subpixels'
     stripes have moved under them): 250 ms on the GPU, the frames after 8 ms; elsewhere 40 to 60 ms
     (Open: `docs/TDD_42_VIEWER.md`).
+- **Stage 311** (`make census`, Apple M3 Pro, 1920×1080; `docs/TDD_311_CENSUS.md`): every experiment with a tutorial
+  opened from the menu and played by a person (a play's `person` step, chem-play/1: the open tutorial played by
+  `verify`'s pupil at a person's pace on the play's own frames, each frame "acting" or "waiting"), up to 120 s, the
+  governor on. Of 785,302 frames 34 % are over 8.33 ms and 27 % past the governor's 9.17; 21 of 74 experiments keep
+  90 % of their frames within it. The scene composed is 3.1 ms of a frame (4 to 12 in eight experiments, where the
+  CPU's part alone is over); elsewhere the frames over are the GPU's, work the rays' budget does not reach.
 ## 20. Declared simplifications of the demo
 
 (Written from `data/simplifications.json` by `tools/simplifications.py --write`: edit the data, where each row also says what it is about and which experiments it touches; Stage 223, an experiment's trust page.)
@@ -7450,7 +7497,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
-| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths); a Bunsen puffs at its bore's frequency, but a spirit burner's flame stands still (its solved fluctuation is noise, not a cycle), and where soot and mantle mix as it puffs their hue is off by a few units; a flame that meets a vessel's floor passes through it, unspread |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

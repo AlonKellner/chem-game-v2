@@ -143,17 +143,41 @@ auto Ui::Impl::flame_px_m(const Rect &r, const ItemView &v) -> float {
 	return r.w / (v.spirit ? 40.0f : 56.0f) * GLASS_PX_PER_CM * 100.0f * static_cast<float>(flame_field::look(flame_kind(v)).drawn);
 }
 
-auto Ui::Impl::flame_rect(const Rect &r, const ItemView &v) -> Rect {
+auto Ui::Impl::flame_rect(const Rect &r, const ItemView &v, double gap_m) -> Rect {
 	const flame_field::Kind *k = flame_field::kind(flame_kind(v));
-	const flame_field::Field f = k != nullptr ? flame_field::at(*k, flame_param(v)) : flame_field::Field{};
+	const flame_field::Field f = k != nullptr ? flame_field::at(*k, flame_param(v), gap_m) : flame_field::Field{};
 	const float px = flame_px_m(r, v), wide = static_cast<float>(f.half_width_m) * px, high = static_cast<float>(f.height_m) * px;
 	const float base = v.spirit ? r.y - 4.0f * r.w / 40.0f : r.y; // (a spirit burner's wick's top, Stage 124)
 	return Rect{ r.cx() - wide, base - high, 2.0f * wide, high };
 }
 
+auto Ui::Impl::flame_gap_m(int i) const -> double {
+	if (i < 0 || i >= supply_base) { // (a supply's in the cabinet: nothing stands over it)
+		return 0.0;
+	}
+	const Rect r = drawn(i);
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const Rect f = flame_rect(r, v);
+	const float base = f.y + f.h;
+	float lowest = f.y;
+	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
+		const ItemView &o = view.items[static_cast<size_t>(j)];
+		if (j == i || o.place != "bench" || !visible(j)) {
+			continue;
+		}
+		const Rect a = drawn(j);
+		const float bottom = a.y + a.h;
+		if (bottom > lowest && bottom < base && a.x < f.x + f.w && a.x + a.w > f.x) {
+			lowest = bottom;
+		}
+	}
+	const double per_m = flame_px_m(r, v);
+	return lowest > f.y && per_m > 0.0 ? std::round((base - lowest) / per_m * 2e4) / 2e4 : 0.0;
+}
+
 auto Ui::Impl::flame_open(int i) const -> Rect {
 	const Rect r = drawn(i);
-	Rect f = flame_rect(r, view.items[static_cast<size_t>(i)]);
+	Rect f = flame_rect(r, view.items[static_cast<size_t>(i)], flame_gap_m(i)); // (Stage 320: its field under its floor)
 	const float base = f.y + f.h;
 	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
 		const ItemView &o = view.items[static_cast<size_t>(j)];

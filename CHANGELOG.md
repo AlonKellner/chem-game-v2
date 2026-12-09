@@ -20,6 +20,58 @@
   - The 17 tutorials' golden records and times made again; their shares measured.
 
 ## Unreleased (2026-12-08, Stage 332; each reason's share)
+## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
+
+- `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a
+  laboratory burner's gas: 105 L/h of methane through a 13 mm bore, the datasheets' rating (95 to 110 L/h, 1.2 to
+  1.5 kW). Before, it was drawn at 600 mL/min through 10 mm. The lab is as it was: its heat (some 475 W wide open) is
+  already about 0.45 of a real burner's, as old tests through a gauze put it.
+  - The flame is two to three times taller. Wide open, its inner cone is some 5 cm high and its tip stands at a
+    tripod's gauze, where a laboratory sets it, so a flame under a floor (Stage 320) shows.
+  - **What puffs**: a flame puffs where its solved fluctuation is near its bore's frequency, within three tenths of
+    it. Its cycle is what of the fluctuation repeats. At this gas the lazy flame's puffs are less regular: Stage 314's
+    rule (its harmonics holding 0.8 of it) would have stilled it at most settings.
+  - `chem_flamegen` takes some 5 minutes on this machine (2.5 before): the faster stream takes more steps.
+
+## 0.337.3 (2026-12-08, Stage 311; the frame census: every experiment as a person plays it, against 8.3 ms)
+
+- `docs/TDD_311_CENSUS.md` (GAME_SPEC §19; the roadmap's T-GPU-5). Findings and tools: every digest, record and
+  session as it was (a play's new step is read only by plays that name it).
+  - **A play's `person` step** (chem-play/1): `{"person": S}` plays the open tutorial as `chem_tool verify`'s pupil
+    does, at a person's pace, for at most S seconds, on the play's own frames (the pupil on a thread of its own,
+    taking turns with the host's frames); its frames marked "acting" or "waiting".
+  - **`make census`** (`tools/census.py`): each of the 74 experiments with a tutorial opened from the menu as a
+    player opens it and played so for up to 120 s in a window on the GPU, the governor on; the frames counted
+    against 8.33 ms, by phase and by the CPU's parts.
+  - **What it found** (785,302 frames, Apple M3 Pro): 34 % over 8.33 ms, 27 % past the governor's 9.17; 21 of 74
+    experiments keep 90 % of their frames within it. Two causes: the scene composed on the CPU (3.1 ms a frame; 4
+    to 12 ms in ksp, redox_titration, Le Chatelier, activity_series, dumas and the titrations, where the CPU alone
+    is over in 10 to 74 % of frames), and GPU work the rays' budget does not reach (fizz at a quarter of the rays:
+    12.5 ms of passes left, the full pass 6.5 over 4,161 pixels). Stage 312 (the scene composed only where something
+    changed) is the first remedy; the GPU's fixed work split by pass the second.
+  - **A GPU run's snapshot is dated when it is taken**: a full copy kept the project's date, and another session's
+    run pruned a snapshot as a day old while it was played from.
+
+## 0.337.2 (2026-12-08, Stage 320; a flame spreads under a floor)
+
+- `docs/TDD_320_FLAME_FLOOR.md` (GAME_SPEC §12.5 Under a floor, §20; the roadmap's T-LIQ-11, R-LIQ-12, R-LIQ-8). A
+  Bunsen's flame that meets what stands over it spreads along its bottom. The lab is as it was: every digest, record
+  and session.
+  - **Solved ahead**: each Bunsen rung is solved again with a cold wall across its top at 0.85, 0.65, 0.45 and 0.25
+    of its free height. The flow does not pass through the wall or slip along it, the gas leaves at the side, and no
+    flame lives within half of methane's quenching distance of the wall. `chem_flamegen` now solves 44 rungs (155 s
+    on this machine, 65 s before).
+  - **Read at the gap**: a floor past the free flame changes nothing. Under it, the field is read between the floors,
+    its box's top the floor. A smooth change of the gap or of the valve is a smooth change of the flame.
+  - **The floor**: the lowest bottom of what stands on the bench over the free flame, such as a beaker on its gauze or
+    a crucible. Wide open under a beaker on its tripod, the flame stands 50 px high at 1x instead of 67.5, and wider.
+  - A floor stills a lazy flame's puffing: under half its height no rung puffs.
+  - Each field's mean column is clamped at nought. The solver's undershoot at a sharp edge had drawn as light taken
+    away, by up to 3.7 % of a free flame's soot and 12 % under a floor.
+  - **Zoomed, every bar is where the view puts it.** A tripod's legs, a retort stand's rod and clamp, and a probe's
+    ring, handle and cable had stayed at their 1x places since Stage 290.
+
+## 0.337.1 (2026-12-08, Stage 332; each reason's share)
 
 - `docs/TDD_332_SHARES.md` (GAME_SPEC §13.7 Each reason's share, §13.20, §18 D34; the roadmap's T-KNOB-4, R-KNOB-5).
   How far an experiment's result is off, and why, measured. The lab is as it was: every digest, record and session.
@@ -36,6 +88,63 @@
     each item: each reason's share, in its unit and of the whole, and the method's own.
   - Measured where a report works out an answer or reads the lab: 34 experiments. Worked answers for the other
     quantitative tutorials come next.
+
+## 0.337.0 (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
+
+- `docs/TDD_337_TRAIN_FAILURES.md`. Tooling alone: every digest, record and session as it was.
+  - **Main's known failures are not a train's.** An entry main's own verification fails (`tools/ci.py known`: the
+    newest run of main's gate and sanitizers, traced back to where it began, with the stages landed between) no longer
+    fails a train, in CI's gate or the local ones, for a day from main's first failing it (`LAND_KNOWN_MOST_H`); a
+    build's, the Godot suite's or any other failure still does. `make land-status` lists them.
+  - **A failed train's culprit is found, not halved.** The entries new to main run here on the train's merges,
+    bisected; the branch whose merge first fails them leaves the queue with them, and the rest are made a train again
+    at once. Halved as before where they pass here, would take past 15 minutes, or more than entries failed.
+  - **A busy machine is not moved readings.** The records' merged build waits for the slots (`LOCAL=only`); a failure
+    of it is told as the build's, never with the approval's hint (321 and 333 were left out so on 2026-12-08).
+
+## 0.335.2 (2026-12-08, Stage 333; the wall's ruling past the screen's edge while the view moves)
+
+- `docs/TDD_333_WALL_PAST_SCREEN.md` (GAME_SPEC §12.3, §13; Stage 330's first Open item). The lab is as it was: every
+  digest, record and session. On the screen at rest every pass is as before.
+  - **The room past the screen**: zoomed, the scene now also holds eight wall tables, one for each place about the
+    screen, laid out by the view from the whole room at 1x (`OpticsScene::wall_tiles`). They have their own revision,
+    so they restart no pixel's history, and are made only when the view rests somewhere new (0.5 to 0.7 ms).
+  - **Read while the view moves**: past the screen's edge the resample pass reads its place's table, so the wall's
+    ruling runs on instead of stopping at the edge. `cg_optics::wall_tiles`; the Godot host puts them after the wall's
+    own table in its buffer.
+
+## 0.335.1 (2026-12-08, Stage 321; mixed electrolytes: Pitzer's theta, psi and E-theta)
+
+- `docs/TDD_321_MIXED_ELECTROLYTES.md` (GAME_SPEC §10, "Mixed electrolytes"; docs/DATA_SOURCES.md, "Mixed
+  electrolytes (Stage 321)"). A behaviour change: every solution of more than one salt has new activity coefficients.
+  - **The mixing terms**: θ for two ions of one sign, ψ for those with one of the other sign (PHREEQC v3's
+    `pitzer.dat`, its 25 °C values, every entry whose ions the tables hold: 21 θ, 49 ψ), and E-θ, the unsymmetrical
+    mixing of unlike charges of one sign, from A_phi alone (Pitzer 1991, App. B; Harvie's J). Gibbs–Duhem holds by
+    construction.
+  - **Held to mixtures**: Harned's rule for HCl–NaCl (Lietzke and Stoughton, I 0.2 to 3), NaCl and KCl saturating
+    hydrochloric acid (Ingham, Linke), NaCl with Na₂SO₄ (Chrétien), K₂SO₄ and CuSO₄·5H₂O in sulfuric acid (Babajewa,
+    D'Ans; Bell and Taber, Foote). Potassium sulfate at D'Ans's point: +0.30 → −0.03.
+  - **Calibrations made again** in the model's own activities: the Al–SO₄ pair (Seidell's alum), Cu²⁺–HSO₄⁻ β0 (0.60),
+    KHSO₄'s S°, FeSCN²⁺'s and Fe(SCN)₂⁺'s constants and FeSCN²⁺–NO₃⁻ β0, Eriochrome Black T's four constants, the
+    acid surface rates in free hydrogen ions (Majima, Nicol), the persulfate's rate, the base route to copper oxide.
+  - Sulfuric acid's mean activity coefficient reads 2.5 to 4 % under Staples's (the bisulfate's and sulfate's E-θ;
+    `pitzer.dat`'s acid kept whole).
+  - **The solve's rest**: a part round no better than the best counts as no progress, as a whole one does. Rounds at
+    the numbers' floor that alternate part and whole steps had run out (`equilibrium.cpp`).
+  - The records re-made with the user's approval: both sessions (the demo's beyond resolution: its oxide dissolves
+    225 s slower, its distillate 24.9 g, its check lowered to 24 g; its crop 9.51 g); 38 of 77 golden records beyond
+    resolution, none failing its checks; the settlings' corpus harvested again.
+  - Stage 302's freezing_ideal recorded again: its bath pH 0.03 higher (the same cause).
+  - Pace floors: alum's parts recorded again (fewer steps); precipitate's most steps in a sample 83 → 135 (copper
+    hydroxide back out of the cuprate on cooling), its speed 81.8x.
+
+## 0.335.0 (2026-12-08, Stage 335; O2 reads a flame's field only from a cone)
+
+- `docs/TDD_335_O2_FLAME_READ.md`. A check's fix after Stage 313 (main's sanitizers on Linux): every digest, record and
+  session as it was. O2's bound read a flame's field from any body whose `MORE.y` passed 2.5, and a bar keeps its ends
+  there, so a bar's column was read past the images' end. It now reads a cone's alone, as the pass does. A scene
+  file's empty vector no longer calls `memcpy` with null.
+
 ## 0.334.0 (2026-12-08, Stage 334; the land train's conductor starts again on main's tools when a land changes them)
 
 - `docs/TDD_334_CONDUCTOR_RELOADS.md`. Tooling alone: every digest, record and session as it was.

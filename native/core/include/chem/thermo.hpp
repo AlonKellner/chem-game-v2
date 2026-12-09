@@ -323,6 +323,10 @@ private:
 // in it. 0 for a gas or a solute that is absent.
 double activity(const SpeciesTable &table, const CellState &cell, SpeciesId species, const CellMeta *meta = nullptr);
 
+// (Stage 321, GAME_SPEC §10, Mixed electrolytes) the integral J(x) of the unsymmetrical mixing of ions of one sign and
+// x J'(x) (Pitzer 1991, Appendix B: Harvie's Chebyshev fit), x = 6 z_i z_j A_phi sqrt(I)
+void unsymmetrical_mixing(double x, double &j, double &x_derivative);
+
 // Water's ionisation constant at temperature T (GAME_SPEC §9, Stage 43): Kw = a(H+) a(OH-) / a(H2O), from the
 // table's ionisation at 25 C and its heat capacity held constant. 0 for a table without it.
 double water_ionisation(const SpeciesTable &table, double temperature);

@@ -1194,6 +1194,7 @@ const Object &play() {
 			K("key", STRING).words({ "tab", "backtab", "up", "down", "left", "right", "enter", "space", "menu", "escape", "backspace" }).d("(Stage 262) a key pressed at its end"),
 			K("until", STRING).d("(Stage 262) the key pressed until the focus is on this name, in this group, or on a square it stands on"),
 			K("arrows_to", STRING).d("(Stage 262) the arrows towards this name pressed until the focus is on it"),
+			K("person", NUMBER).in(1, 1e6).u("s").d("(Stage 311) the tutorial open played as a person plays it, at most this many seconds of the screen"),
 		} };
 	static const Object o{ .name = "a play",
 		.keys = {
