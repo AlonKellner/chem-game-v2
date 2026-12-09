@@ -214,6 +214,7 @@
 			"label": "the volume at 0 C",
 			"unit": "mL",
 			"truth": "28.0",
+			"answer": "intercept(s.celsius, s.plunger_ml)",
 			"ideal": 27.9,
 			"tolerance": 0.6,
 			"predict": true,
@@ -223,6 +224,7 @@
 			"label": "absolute zero, from your line",
 			"unit": "C",
 			"truth": "-276",
+			"answer": "-intercept(s.celsius, s.plunger_ml) / slope(s.celsius, s.plunger_ml)",
 			"ideal": -273.15,
 			"tolerance": 15,
 			"why": "The line through the two readings, run back to no volume. The model's: about -276 C, the plunger's friction holding each reading a little short of the bath's own."

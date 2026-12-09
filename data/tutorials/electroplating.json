@@ -4,9 +4,9 @@
 	"title": "Experiment: copper plated by a current",
 	"bench": "../benches/electroplating.json",
 	"report": [
-		{"label": "the current the meter read", "unit": "mA", "truth": "200", "tolerance": 10, "why": "The supply holds its current at its limit, 0.200 A: the cell, a few tenths of a volt, asks far less than its 6 V. The meter in series reads the same current, within its own accuracy."},
-		{"label": "the copper plated onto the cathode", "unit": "mg", "truth": "39.8", "tolerance": 3, "why": "Its mass after less its mass before. Ten minutes at 0.200 A is 120 C; each copper ion takes two electrons, so 120 C / (2 x 96485 C/mol) = 0.622 mmol, 39.5 mg."},
-		{"label": "Faraday's constant, from Q M / (2 dm)", "unit": "C/mol", "truth": "96485", "tolerance": 5000, "predict": true, "why": "The charge a mole of electrons carries: the current times the time, Q = I t, over twice the moles of copper plated (two electrons each). The anode lost what the cathode gained: copper went into the solution there as Cu2+ and came out as copper at the cathode."}
+		{"label": "the current the meter read", "unit": "mA", "truth": "200", "answer": "1000 * first(meter.amps)", "tolerance": 10, "why": "The supply holds its current at its limit, 0.200 A: the cell, a few tenths of a volt, asks far less than its 6 V. The meter in series reads the same current, within its own accuracy."},
+		{"label": "the copper plated onto the cathode", "unit": "mg", "truth": "39.8", "answer": "1000 * (last(scale.reads_g) - first(scale.reads_g))", "tolerance": 3, "why": "Its mass after less its mass before. Ten minutes at 0.200 A is 120 C; each copper ion takes two electrons, so 120 C / (2 x 96485 C/mol) = 0.622 mmol, 39.5 mg."},
+		{"label": "Faraday's constant, from Q M / (2 dm)", "unit": "C/mol", "truth": "96485", "answer": "first(meter.amps) * 600 * 63.546 / (2 * (last(scale.reads_g) - first(scale.reads_g)))", "tolerance": 5000, "predict": true, "why": "The charge a mole of electrons carries: the current times the time, Q = I t, over twice the moles of copper plated (two electrons each). The anode lost what the cathode gained: copper went into the solution there as Cu2+ and came out as copper at the cathode."}
 	],
 	"steps": [
 		{

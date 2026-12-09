@@ -57,6 +57,7 @@
 			"label": "the zinc lost in the discharge",
 			"unit": "mg",
 			"truth": "6.2",
+			"answer": "1000 * (first(scale.reads_g) - last(scale.reads_g))",
 			"tolerance": 1.0,
 			"why": "Its mass before less its mass after. Some 30 mA for ten minutes is 18 C; each zinc atom gives two electrons: 18 C / (2 x 96485 C/mol) x 65.38 g/mol = 6.2 mg."
 		}
