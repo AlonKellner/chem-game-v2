@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 353; a layered stream's next colour comes down to the surface by its fall)
+## 0.359.1 (2026-12-09, Stage 353; a layered stream's next colour comes down to the surface by its fall)
 
 - **Fixed: a layered pour's next colour jumped down its stream in the frame before it landed** (at 60 frames a second:
   moves of 1.43, 1.72, then 3.60 cm). Where the lab's step had run ahead of the frame, every bit of a stream that
@@ -9,6 +9,7 @@
   Now only the stretch's first bit is drawn landed early; the rest are where the frame's time has them (GAME_SPEC §13,
   At the frame's clock; `docs/TDD_353_LAYERED_STREAM_BAND.md`).
 - `lab_tests.ui.29` (Stage 208) checks every frame again, to the last before the change lands (Stage 351 left it out).
+
 ## 0.359.0 (2026-12-09, Stage 359; an experiment both sides made records of is made again on the merge)
 
 - `docs/TDD_359_RECORDS_BY_EXPERIMENT.md`. Tooling alone: every digest, record and session as it was.
