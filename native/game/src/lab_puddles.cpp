@@ -19,48 +19,74 @@ namespace {
 constexpr double PUDDLE_PI = 3.14159265358979323846;
 
 // (Stage 350) the most a step's evaporation (or condensation) heats or cools what stays in a puddle; the heat of
-// changing phase past it is the room's air's (a design number: on a long step the plate under it would have brought
-// its temperature back; at a step of the clock's own, never reached but by a puddle's last drops)
-constexpr double PUDDLE_MOST_K = 1.0;
+// changing phase past it is the room's air's. A fifth of what the step's guide lets a temperature change by
+// (GUIDE_KELVIN): the plate warms back within the next step what the puddle paid, and a swing past the guide's would
+// hold every step of a bench to its shortest while a puddle's last drops dry. Reached on a long step alone: there the
+// puddle's rate is taken at the temperature the plate holds it at (set_puddles), so its pace is the same
+constexpr double PUDDLE_MOST_K = 0.2 * GUIDE_KELVIN;
+// the bisection's halvings for that temperature, from 40 K either side of the plate's (to some 1e-5 K)
+constexpr int PUDDLE_HALVINGS = 23;
+constexpr double PUDDLE_SPAN_K = 40.0;
 
 } // namespace
 
 double Lab::Impl::vapour_over(const CellState &cell, std::span<const Term> terms, double kelvin) const {
 	// where the change stands still: its affinity A at the cell's activities is RT ln(p* / p) for the gas's own
-	// pressure p there (a quantum of it alone where it has none: the cell's pressure)
+	// pressure p there (a quantum of each side alone where it has none: the gas at the cell's pressure, the condensed
+	// form at a quantum's activity). -1 where it is not defined there (a dissolved gas with no solvent)
 	SpeciesId gas{ -1 };
-	for (const Term &t : terms) {
-		if (t.nu > 0) {
-			gas = t.species;
-		}
-	}
-	if (gas.index < 0 || static_cast<size_t>(gas.index) >= cell.amount.size()) {
-		return 0.0;
-	}
 	CellState with = cell;
-	if (with.amount[static_cast<size_t>(gas.index)] <= 0) {
-		with.amount[static_cast<size_t>(gas.index)] = 1;
+	for (const Term &t : terms) {
+		gas = t.nu > 0 ? t.species : gas;
+		if (t.species.index < 0 || static_cast<size_t>(t.species.index) >= with.amount.size()) {
+			return -1.0;
+		}
+		with.amount[static_cast<size_t>(t.species.index)] = std::max<int64_t>(with.amount[static_cast<size_t>(t.species.index)], 1);
+	}
+	if (gas.index < 0) {
+		return -1.0;
 	}
 	bool defined = true;
 	const double a = affinity(table(), with, terms, kelvin, defined);
 	const double own = activity(table(), with, gas) * P_STANDARD;
 	if (!defined || !(own > 0.0) || !(a > -1e300) || !(a < 1e300)) {
-		return 0.0;
+		return -1.0;
 	}
 	return own * chem::portable::exp(std::min(a / (GAS_CONSTANT * kelvin), 50.0));
 }
 
+auto Lab::Impl::set_puddle_heat() -> void {
+	// (Stage 265) A conductance changes only where no move has been made since the last step closed (World::stepping).
+	// (Stage 350) So as a step closes, before the merges' moves, and again as one begins, before the evaporation's: at
+	// the end of follow_puddles, after its merges, the world refused it, and a puddle kept the conductance of its first
+	// drops (a 4 cm puddle 0.02 W/K, not 0.5)
+	for (const Puddle &p : puddles) {
+		const double r = p.used ? puddle_radius_cm(p) : 0.0, g = PUDDLE_W_M2K * PUDDLE_PI * r * r * 1e-4;
+		if (p.heat.index >= 0 && std::fabs(world().edges()[static_cast<size_t>(p.heat.index)].conductance - g) > 1e-6 * std::max(g, 1e-9)) {
+			world().set_conductance(p.heat, g);
+		}
+	}
+}
+
 auto Lab::Impl::set_puddles() -> void {
-	puddle_vapours.clear();
-	puddle_vapours_at = world().ticks();
+	set_puddle_heat();
 	if (air.index < 0 || puddles.empty()) {
 		return;
 	}
 	const CellState &around = world().snapshot_cell(air);
-	const double air_k = kelvin(air);
+	const double air_k = kelvin(air), plate_k = kelvin(room);
+	const double step_s = static_cast<double>(sim->step_ticks()) / TICKS_PER_SECOND;
 	// (D in air is at one atmosphere: as the pressure's inverse)
 	const double thinner = P_ATMOSPHERE / world().room_pressure();
-	for (const Puddle &p : puddles) {
+	struct Change {
+		size_t ri = 0;
+		std::span<const Term> terms;
+		SpeciesId liquid{}, vapour{}; // (its condensed form: a liquid, or a gas dissolved)
+		double far = 0.0; // its vapour's concentration in the air, mol/m^3
+	};
+	std::vector<Change> changes;
+	std::vector<double> rates;
+	for (Puddle &p : puddles) {
 		if (!p.used) {
 			continue;
 		}
@@ -71,29 +97,125 @@ auto Lab::Impl::set_puddles() -> void {
 		}
 		const CellState &c = world().snapshot_cell(p.cell);
 		const double k = kelvin(p.cell), theta = surface::cap_angle(radius_cm, thick_cm);
-		// each change of phase of the table's from one liquid to one gas: its vapour's concentration over the puddle's
-		// liquid less the air's, by a sessile drop's law
-		for (const Reaction &r : reactions()) {
-			const std::span<const Term> terms = r.terms();
+		// each change of phase of the table's from one liquid, or one gas dissolved, to one gas: whose condensed form it holds
+		// or whose gas the air does, and that is defined in it (no dissolved gas in a puddle with no solvent)
+		changes.clear();
+		for (size_t ri = 0; ri < reactions().size(); ++ri) {
+			const std::span<const Term> terms = reactions()[ri].terms();
 			if (terms.size() != 2) {
 				continue;
 			}
 			const Term &l = terms[0].nu < 0 ? terms[0] : terms[1], &g = terms[0].nu < 0 ? terms[1] : terms[0];
-			if (l.nu != -1 || g.nu != 1 || table().species(l.species).phase != Phase::Liquid || table().species(g.species).phase != Phase::Gas) {
+			const Phase condensed = table().species(l.species).phase;
+			if (l.nu != -1 || g.nu != 1 || (condensed != Phase::Liquid && condensed != Phase::Aqueous) || table().species(g.species).phase != Phase::Gas) {
 				continue;
 			}
 			const size_t li = static_cast<size_t>(l.species.index), gi = static_cast<size_t>(g.species.index);
-			if (li >= c.amount.size() || gi >= around.amount.size() || (c.amount[li] <= 0 && around.amount[gi] <= 0)) {
+			if (li >= c.amount.size() || gi >= around.amount.size() || (c.amount[li] <= 0 && around.amount[gi] <= 0) || vapour_over(c, terms, k) < 0.0) {
 				continue;
 			}
-			const double over = c.amount[li] > 0 ? vapour_over(c, terms, k) : 0.0;
-			const double far = activity(table(), around, g.species) * P_STANDARD;
-			const double excess = over / (GAS_CONSTANT * k) - far / (GAS_CONSTANT * air_k);
-			const double d = gas_diffusion(table(), g.species, 0.5 * (k + air_k)) * thinner;
-			const double mol_s = surface::sessile_rate(radius_cm * 1e-2, theta, d, excess);
-			if (mol_s != 0.0 && std::isfinite(mol_s)) {
-				puddle_vapours.push_back(PuddleVapour{ p.cell, l.species, g.species, mol_s });
+			changes.push_back(Change{ ri, terms, l.species, g.species, activity(table(), around, g.species) * P_STANDARD / (GAS_CONSTANT * air_k) });
+		}
+		if (changes.empty()) {
+			continue;
+		}
+		// each one's rate with the puddle at `at` K: its vapour's concentration over the puddle's liquid less the air's, by
+		// a sessile drop's law; and the heat they take, W
+		const auto rates_at = [&](double at) {
+			rates.assign(changes.size(), 0.0);
+			double heat = 0.0;
+			for (size_t n = 0; n < changes.size(); ++n) {
+				const Change &x = changes[n];
+				const double over = std::max(vapour_over(c, x.terms, at), 0.0) / (GAS_CONSTANT * at);
+				const double d = gas_diffusion(table(), x.vapour, 0.5 * (at + air_k)) * thinner;
+				rates[n] = surface::sessile_rate(radius_cm * 1e-2, theta, d, over - x.far);
+				const SpeciesDef &liquid = table().species(x.liquid), &vapour = table().species(x.vapour);
+				heat += rates[n] * (vapour.hf - liquid.hf + (vapour.cp - liquid.cp) * (at - T0));
 			}
+			return heat;
+		};
+		// The temperature the rates are taken at. The plate holds a puddle at the temperature where what it conducts in is
+		// what the change of phase takes, and a puddle comes to it over its own time, its capacity over its conductance. A
+		// step that long or longer: the mean over the step of a temperature on its way from the puddle's own to that one
+		// (on a short step, the puddle's own: it pays its heat itself, PUDDLE_MOST_K)
+		double at = k;
+		bool ok = true;
+		const double capacity = enthalpy_at(table(), c, k + 1.0, ok) - enthalpy_at(table(), c, k, ok);
+		const double conductance = PUDDLE_W_M2K * PUDDLE_PI * radius_cm * radius_cm * 1e-4;
+		const double own_s = ok && capacity > 0.0 && conductance > 0.0 ? capacity / conductance : 0.0;
+		const double kept = own_s > 0.0 && step_s > 0.0 ? own_s / step_s * (1.0 - chem::portable::exp(-step_s / own_s)) : 1.0;
+		if (kept < 0.999) {
+			double low = plate_k - PUDDLE_SPAN_K, high = plate_k + PUDDLE_SPAN_K;
+			for (int n = 0; n < PUDDLE_HALVINGS; ++n) {
+				const double mid = 0.5 * (low + high);
+				(conductance * (plate_k - mid) > rates_at(mid) ? low : high) = mid;
+			}
+			const double held = 0.5 * (low + high);
+			at = held + (k - held) * kept;
+		}
+		rates_at(at);
+		// What each moves over the coming step, at its rate now, in whole quanta, held to what is there: as gas alone, through
+		// the puddle's own edge to the air (made once; the step moves nothing along it, both its ends roots of the air).
+		// Going, made gas in the puddle by its change of phase first; coming, made liquid (or dissolved) in the puddle by its
+		// change of phase run back. A puddle keeps no gas, and the air is never given a liquid or a solute to make gas of.
+		// As the step begins, as a pour's is: moved after it, the world's ledger would hold it until the next step closed,
+		// and refuse every command's change of an edge between
+		if (p.vapour.index < 0) {
+			const Refusal joined = world().connect(p.cell, air, PHASES_GAS, &p.vapour);
+			CHEM_ASSERT(joined == Refusal::None, refusal_text(joined));
+		}
+		for (size_t n = 0; n < changes.size() && p.vapour.index >= 0; ++n) {
+			const Change &x = changes[n];
+			if (!(rates[n] != 0.0) || !std::isfinite(rates[n])) {
+				continue;
+			}
+			const bool going = rates[n] > 0.0;
+			const CellId from = going ? p.cell : air;
+			const CellState &f = world().snapshot_cell(from);
+			const int64_t q = std::min<int64_t>(f.amount[static_cast<size_t>((going ? x.liquid : x.vapour).index)], static_cast<int64_t>(std::fabs(rates[n]) * step_s / MOL_PER_QUANTUM + 0.5));
+			if (q <= 0) {
+				continue;
+			}
+			const SpeciesAmount as_liquid[1] = { SpeciesAmount{ x.liquid, Amount{ q } } };
+			const SpeciesAmount as_vapour[1] = { SpeciesAmount{ x.vapour, Amount{ q } } };
+			// its enthalpy as liquid at where it was, and the heat of its change of phase as far as the puddle pays it (going)
+			// or is given it (coming), no more than PUDDLE_MOST_K of what stays in the puddle or was there; the rest the
+			// air's. A puddle emptied gives all it has (T3)
+			CellState rest = world().snapshot_cell(p.cell);
+			rest.amount[static_cast<size_t>(x.liquid.index)] -= going ? q : 0;
+			Energy carried{ 0 };
+			if (going && std::all_of(rest.amount.begin(), rest.amount.end(), [](int64_t a) { return a == 0; })) {
+				carried = Energy{ f.energy };
+			} else {
+				const double from_k = kelvin(from), puddle_k = kelvin(p.cell);
+				const double liquid = enthalpy_carried(table(), as_liquid, from_k).joule(), vapour = enthalpy_carried(table(), as_vapour, from_k).joule();
+				bool fine = true;
+				const double held = enthalpy_at(table(), rest, puddle_k + 1.0, fine) - enthalpy_at(table(), rest, puddle_k, fine);
+				const double most = fine && held > 0.0 ? held * PUDDLE_MOST_K : 0.0;
+				carried = energy_from_joule(liquid + std::min(std::max(vapour - liquid, 0.0), most), fine);
+			}
+			// (going: the gas the puddle holds already first, a puddle past its boiling point's own; then what its change of
+			// phase makes of the rest, where no gas of it is left to stand against it, T1. The energy by their shares)
+			const int64_t there = going ? std::min<int64_t>(q, world().snapshot_cell(p.cell).amount[static_cast<size_t>(x.vapour.index)]) : 0;
+			Refusal why = Refusal::None;
+			if (there > 0 && there < q) {
+				const SpeciesAmount held_gas[1] = { SpeciesAmount{ x.vapour, Amount{ there } } };
+				const Energy share{ static_cast<int64_t>(static_cast<double>(carried.quanta) * static_cast<double>(there) / static_cast<double>(q)) };
+				why = world().transfer(p.vapour, from, held_gas, share);
+				CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+				carried.quanta -= share.quanta;
+			}
+			const int64_t making = going ? q - there : 0;
+			const SpeciesAmount rest_gas[1] = { SpeciesAmount{ x.vapour, Amount{ there > 0 && there < q ? making : q } } };
+			why = making > 0 ? world().transform(p.cell, reactions()[x.ri], making) : Refusal::None;
+			CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+			why = world().transfer(p.vapour, from, rest_gas, carried);
+			CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+			if (!going) {
+				why = world().transform(p.cell, reactions()[x.ri], -q);
+				CHEM_ASSERT(why == Refusal::None, refusal_text(why));
+			}
+			mid_step = true; // (moved before the step: a trace begun after it cannot start where the last one ended)
 		}
 	}
 }
@@ -172,51 +294,7 @@ auto Lab::Impl::puddle_at(double x_cm) -> CellId {
 
 auto Lab::Impl::follow_puddles() -> void {
 	const int64_t now = world().ticks();
-	// (Stage 350) what each puddle sent to the room's air over the step (or took from it), at the rate of its start:
-	// one transfer a liquid, through an edge made for it a moment
-	const double span_s = puddle_vapours_at >= 0 ? static_cast<double>(now - puddle_vapours_at) / TICKS_PER_SECOND : 0.0;
-	for (const PuddleVapour &v : span_s > 0.0 ? puddle_vapours : std::vector<PuddleVapour>{}) {
-		const bool going = v.mol_s > 0.0;
-		const CellId from = going ? v.cell : air, to = going ? air : v.cell;
-		const SpeciesId moved = going ? v.liquid : v.vapour, became = going ? v.vapour : v.liquid;
-		const CellState &c = world().snapshot_cell(from);
-		const int64_t held = c.amount[static_cast<size_t>(moved.index)];
-		const int64_t q = std::min<int64_t>(held, static_cast<int64_t>(std::fabs(v.mol_s) * span_s / MOL_PER_QUANTUM + 0.5));
-		if (q <= 0) {
-			continue;
-		}
-		const SpeciesAmount amounts[1] = { SpeciesAmount{ moved, Amount{ q } } };
-		const SpeciesAmount as_became[1] = { SpeciesAmount{ became, Amount{ q } } };
-		const double k = kelvin(from);
-		// what leaves takes its own enthalpy and the heat of its change of phase (the vapour's enthalpy, leaving as
-		// vapour; the liquid's, coming as liquid), the puddle's share of that heat no more than PUDDLE_MOST_K of what stays
-		// or was there; a puddle emptied gives all it has (T3)
-		Energy carried{ 0 };
-		CellState rest = c;
-		rest.amount[static_cast<size_t>(moved.index)] -= q;
-		const bool empty = std::all_of(rest.amount.begin(), rest.amount.end(), [](int64_t a) { return a == 0; });
-		if (going && empty) {
-			carried = Energy{ c.energy };
-		} else {
-			const double own = enthalpy_carried(table(), amounts, k).joule(), changed = enthalpy_carried(table(), as_became, k).joule();
-			bool ok = true;
-			const CellState &puddle = going ? rest : world().snapshot_cell(v.cell);
-			const double capacity = enthalpy_at(table(), puddle, kelvin(v.cell) + 1.0, ok) - enthalpy_at(table(), puddle, kelvin(v.cell), ok);
-			const double most = ok && capacity > 0.0 ? capacity * PUDDLE_MOST_K : 0.0;
-			// as liquid, and the heat of the change of phase as far as the puddle pays it (leaving) or is given it (coming,
-			// at the air's temperature); the rest the air's
-			const double liquid = going ? own : changed, vapour = going ? changed : own;
-			carried = energy_from_joule(liquid + std::min(std::max(vapour - liquid, 0.0), most), ok);
-		}
-		EdgeId edge;
-		Refusal why = world().connect(from, to, HANDLED, &edge);
-		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
-		why = world().transfer(edge, from, amounts, carried);
-		CHEM_ASSERT(why == Refusal::None, refusal_text(why));
-		world().disconnect(edge);
-		mid_step = true;
-	}
-	puddle_vapours.clear();
+	set_puddle_heat();
 	merges.erase(std::remove_if(merges.begin(), merges.end(), [&](const PuddleMerge &m) { return static_cast<double>(now - m.at) / TICKS_PER_SECOND >= MERGE_S; }), merges.end());
 	// all of a cell's but its glass and its gas into another, through an edge made for it a moment
 	const auto pour_all = [&](CellId from, CellId to) {
@@ -297,13 +375,9 @@ auto Lab::Impl::follow_puddles() -> void {
 			}
 		}
 	}
-	// each one's heat to the plate under it, by its area; one that holds nothing, and that nothing drains into, free
+	// one that holds nothing, and that nothing drains into, free (its heat to the plate: set_puddles, as a step begins)
 	const std::span<const Edge> edges = world().edges();
 	for (Puddle &p : puddles) {
-		const double r = puddle_radius_cm(p), g = PUDDLE_W_M2K * PUDDLE_PI * r * r * 1e-4;
-		if (p.heat.index >= 0 && std::fabs(edges[static_cast<size_t>(p.heat.index)].conductance - g) > 1e-6 * std::max(g, 1e-9)) {
-			world().set_conductance(p.heat, g);
-		}
 		if (!p.used) {
 			continue;
 		}

@@ -31,18 +31,62 @@ from the paper (NASA NTRS 20020063555, the grant's final report, which reprints 
 
 ### The lab
 
-`Lab::Impl::follow_puddles`, after the merges, runs once a step, between steps. For each puddle with liquid:
+`set_puddles`, after the knobs, as each step begins (as a pour's move is: before the step, part of its trace):
 
-- the rate of each volatile species from the state at the step's start (Stage 213's rule), times the span of the step
-  just run, made into whole quanta;
-- held to what the puddle holds (going) or to what the air holds (coming);
-- moved by one `transfer` between the puddle and the room's air, through an edge made for it a moment, as a merge's is.
+- **What changes phase.** For each puddle, each of the table's changes of phase from one liquid, or one gas dissolved,
+  to one gas (ν −1 and +1: water, ethanol, acetone, cyclohexane, mercury, dodecane; carbon dioxide, ammonia and the
+  rest dissolved). Taken where the puddle holds its condensed form or the air holds its gas, and where it is defined
+  in the puddle (no dissolved gas in a puddle with no solvent).
+- **Its rate** by the law, from the state at the step's start (Stage 213's rule), times the coming step's length, in
+  whole quanta, held to what the puddle holds (going) or the air holds (coming).
+- **Moved as gas alone**, by one `transfer` through the puddle's own edge to the room's air (`Puddle::vapour`, saved;
+  made at its first evaporation). Both ends of that edge are elastic cells, roots of the air, so the step itself moves
+  nothing along it. Going, the change of phase runs in the puddle first (`transform(puddle, change, q)`); coming, it
+  runs back in the puddle after (`−q`). The puddle never keeps gas, and the air is never given a liquid or a solute
+  to make gas of. (In the air the condensing transform broke T1: water from 45 % air condensing onto an acetone
+  puddle ran against the air's own affinity.)
 
-The energy moved is the vapour's enthalpy at the source's temperature. Leaving, that is the puddle's, so the puddle
-pays the heat of evaporation. Coming, it is the air's, and the puddle gains that heat as its new liquid settles.
+**The energy moved.** The liquid's enthalpy, plus the heat of the change of phase as far as the puddle pays it (going)
+or is given it (coming): no more than `PUDDLE_MOST_K` of what stays in the puddle, a fifth of what the step's guide
+lets a temperature change (0.1 K). The room's air pays or takes the rest. A puddle emptied gives all its energy (T3).
+
+**The temperature the rates are taken at.** The plate under a puddle (`PUDDLE_W_M2K`, Stage 265) holds it where what
+it conducts in pays the change of phase's heat: the root of `G (T_plate − T) = Σ L ṅ(T)`, by bisection. A puddle comes
+to it over its own time, its capacity over `G`. At a person's pace a step is much shorter, the limit is never reached,
+and the puddle cools by itself. A step as long as that time or longer takes the mean over the step of a temperature
+on its way from the puddle's own to the plate's balance. So the pace of drying does not hang on the step's length,
+though on a long step the puddle reads within 0.1 K of the plate.
 
 A puddle with no liquid left keeps what was dissolved in it, a residue in its cell (still `used`). A puddle with nothing
 at all is free, as before.
+
+### What was found
+
+- **A puddle's heat to the plate never followed its size (Stage 265).** `follow_puddles` set each puddle's
+  conductance at its end, after its merges' moves, and the world refuses a change of an edge until the step's ledger
+  closes (`World::stepping`). So a puddle kept the conductance of its first drops: an 8 mL water puddle 4 cm round
+  had 0.022 W/K, not 0.51, and cooled 2.6 K under the room in dry air where the plate holds it at 0.34 K. Now set as
+  a step closes, before any move, and again as one begins (`set_puddle_heat`).
+- **A move after the step blocks every command.** The first version moved each step's evaporation after the step,
+  through an edge made for it a moment. The ledger then held that move until the next step closed. Every disconnect
+  in between was refused: the moment's edge stayed open (one more edge each step, without end), and a pour's own
+  end could not take its drain off, so a pour of 90 mL past a brim poured the whole bottle (Stage 265's tests caught
+  it). Hence the move at the step's start, through one edge a puddle kept.
+- **Condensation must pass gas.** Through `HANDLED`, an edge for liquids and solids, the transfer was refused, the
+  transform found nothing to condense, and the release build's assert let both pass in silence: the salt puddle in
+  saturated air gained nothing. The test now holds the gain (2.8×10⁻⁵ mol of water in ten minutes at 20 °C).
+- **A drying puddle must not hold the step short.** The guide holds a cell's temperature to 0.5 K a step where its
+  matter changed (`GUIDE_KELVIN`). With the puddle's share of the heat at up to 1 K a step, a shrinking acetone
+  puddle's last drops (capacity going to nothing, the rate only as its radius) held every step of the bench at the
+  guide's shortest, 4 ms: a test ran three hours. At a fifth of the guide's, the step grows as it would.
+- **What dissolved in it leaves too.** A dry-air acetone puddle kept 2×10⁻⁸ mol of dissolved carbon dioxide (from
+  the bottle's air) for ever, as a residue: a gas dissolved now leaves by the same law.
+- **Acetone in still air.** A 2 mL spill spreads 8 cm round and 0.1 mm thick, a quarter of a kelvin under the room.
+  In dry air it is gone within the hour (5.5 mL: 50 minutes). In 45 % air it takes up the room's water as it goes:
+  water's activity in acetone is low, so the room's water condenses into it (3×10⁻⁴ to 1.3×10⁻³ mol in 15 minutes).
+  A brim-full beaker over it feeds it: cooled by its own evaporation and warmed again, what its acetone grows by runs
+  over (1.5×10⁻³ /K, 0.07 mL a kelvin). A real room's draughts take a spill of acetone in minutes (§20,
+  `puddle_still_air`).
 
 ## 2. Sources
 

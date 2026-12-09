@@ -422,7 +422,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	set_knobs(); // (Stage 269, §13.19: last, over the edges every pass above left)
-	set_puddles(); // (Stage 350) each puddle's evaporation at the step's start, moved once it has run (follow_puddles)
+	set_puddles(); // (Stage 350) what each puddle sends to the room's air over the step, or takes from it: moved now
 	const bool traceable = !(untraced && mid_step);
 	mid_step = false;
 	const double before = now();

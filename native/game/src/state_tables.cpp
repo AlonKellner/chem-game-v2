@@ -176,13 +176,14 @@ Record<Item::Aloft::Part> make_aloft_part_record() {
 	return unread<T>("what liquid in the air is made of", { text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
 }
 
-// (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its centre along
-// the bench (cm) and whether it holds anything
+// (Stage 265, GAME_SPEC §11 The floor and its puddles) a puddle: its cell, its heat's edge to the room, its gas's to
+// the room's air (Stage 350: made at its first evaporation), its centre along the bench (cm) and whether it holds anything
 Record<Lab::Impl::Puddle> make_puddle_record() {
 	using T = Lab::Impl::Puddle;
 	std::vector<Field<T>> f;
 	f.push_back(ref<T>("cell", &T::cell, "cell").always().req());
 	f.push_back(ref<T>("heat", &T::heat, "heat").always().req());
+	f.push_back(ref<T>("vapour", &T::vapour, "vapour").when([](const T &p) { return p.vapour.index >= 0; }).since(350));
 	f.push_back(num<T>("x_cm", &T::x_cm, "x_cm").always().req());
 	f.push_back(truth<T>("used", &T::used, "used").always().req());
 	return Record<T>("a puddle on the floor", std::move(f));
@@ -1305,7 +1306,6 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));
-	f.push_back(derived<M>({ "puddle_vapours", "puddle_vapours_at" }, "each puddle's evaporation at a step's start (Stage 350): worked out before each step, moved after it"));
 	f.push_back(derived<M>({ "bath" }, "the lab's bath for isothermal vessels (Stage 271): found again by its cell's name"));
 	f.push_back(derived<M>({ "knob_revision", "knobs_were", "knobbed" }, "what the knobs' masks were last resolved for (Stage 269): resolved again at a loaded lab's first step"));
 	f.push_back(derived<M>({ "refusal_kept" }, "the last command's reason, where it was refused (Stage 180): for the screen and a replay's reader, not state"));
