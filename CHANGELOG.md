@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.366.0 (2026-12-09, Stage 366; a train's culprit search looks past an entry a later branch adds)
+
+- `docs/TDD_366_CULPRIT_MISSING_ENTRY.md`. Tooling alone: every digest, record and session as it was.
+  - **A failed train's culprit is found where one of its failed entries is a case a later branch adds.** The search
+    runs the failed entries on each branch's merge; an entry is its file's n-th case, so an earlier merge may not have
+    it. That stopped the search, and the train was halved blind: on 2026-12-09 an 11-stage train failed on six
+    entries, `lab_tests.ui.39` among them, and the halving cost a CI gate of some 55 minutes. Now a merge's build is
+    asked which of them it has, and one it has not cannot fail there.
+
 ## 0.365.0 (2026-12-09, Stage 365; the flame fields kept on CI by a branch and a train, not only by main)
 
 - `docs/TDD_365_GEN_CACHE_ON_CI.md`. Tooling alone: every digest, record and session as it was.

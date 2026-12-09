@@ -229,7 +229,8 @@ repository.
   of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,
   `LOCAL=only`), the branch whose merge first fails them leaves the queue with them, and the rest are made a train at
   once; halved as before where they pass here, the search would pass `LAND_CULPRIT_MOST_S` (900), or more than
-  entries failed. `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
+  entries failed. (Stage 366) A merge's build is asked which of them it has (`ctest -N`): one a later branch adds is
+  not looked for there, as it cannot fail there (before, it stopped the search, and the train was halved). `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
   and its failure is the build's, never a move to approve.
 - (Stage 346) **A flake does not fail a train; a stuck entry does not hold one.** `GATE_RETRY=1` (CI's release
   tree, the train's gates; never the sanitizers'): the failed entries (20 at most) run once more, and one that passes

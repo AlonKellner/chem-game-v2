@@ -746,10 +746,18 @@ def prefixes(main_tip, tip, carried):
     return [by.get(str(e["stage"])) for e, _ in carried]
 
 
+def present(entries, listing):
+    """(Stage 366) Which of ENTRIES a build has, from its `ctest -N` LISTING ("  Test #586: name" lines): a case a
+    later branch adds (an entry is its file's n-th case) is not in an earlier merge's build, so it cannot fail there."""
+    have = set(re.findall(r"^\s*Test\s+#\d+:\s+(\S+)\s*$", listing, re.M))
+    return [n for n in entries if n in have]
+
+
 def probe(scratch, commit, entries):
     """(Stage 337) ENTRIES run on COMMIT, built in SCRATCH (the train's tree, built already: what differs is built
     again), as CI's full gate runs them (every sample): ("pass" | "fail" | "error", seconds, its log). The build and run
-    wait for the slots (LOCAL=only: the train's, every waiting stage's)."""
+    wait for the slots (LOCAL=only: the train's, every waiting stage's). (Stage 366) Only those its build has: one
+    it has not cannot fail on it (none: "pass"); before, one missing stopped the search and the train was halved."""
     t0 = time.time()
     logf = os.path.join(L.cache_dir(), f"train.culprit.{commit[:9]}.log")
     env = dict(os.environ, LOCAL="only", REASON="the train: its failed entries on each branch's merge", LAB_SPARSE="1")
@@ -763,6 +771,14 @@ def probe(scratch, commit, entries):
         if subprocess.run(["make", "core"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode != 0:
             return "error", time.time() - t0, logf
         os.makedirs(os.path.dirname(listed), exist_ok=True)
+        r = subprocess.run(["ctest", "--test-dir", "native/build-core", "-N"], cwd=scratch, env=env,
+                           capture_output=True, text=True)
+        here = present(entries, r.stdout) if r.returncode == 0 else list(entries)
+        if len(here) < len(entries):
+            f.write(f"train: not in this build (a later merge adds them): {', '.join(sorted(set(entries) - set(here)))}\n")
+        if not here:
+            return "pass", time.time() - t0, logf
+        entries = here
         open(listed, "w").write("".join(n + "\n" for n in entries))
         slots = [sys.executable, "-I", os.path.join(ROOT, "tools", "slots.py"), "run", "--slots", str(jobs()), "--kind",
                  "test", "--name", "train-culprit", "--"]
@@ -1938,6 +1954,11 @@ def self_test_337():
                     return ("fail" if commit in failing else "pass"), 10.0, f"log.{commit}"
                 got = culprit_of("s", "T", "M", carried, ["x.1"], run)
                 assert (got[0]["branch"] if got else None) == want and ran == runs, (failing, got, ran)
+            # (Stage 366) the entries a build has, by its listing; one a later merge adds is not looked for there
+            listing = "Test project /x\n  Test  #586: lab_tests.a11y_colour.6\n  Test #1989: lab_tests.ui.3\n\nTotal Tests: 2\n"
+            assert present(["lab_tests.ui.39", "lab_tests.a11y_colour.6", "lab_tests.ui.3"], listing) == [
+                "lab_tests.a11y_colour.6", "lab_tests.ui.3"]
+            assert present(["lab_tests.ui.39"], listing) == [] and present([], listing) == []
             assert culprit_of("s", "T", "M", carried, ["x.1"], lambda *a: ("fail", CULPRIT_MOST_S, "l")) is None  # too long
             assert culprit_of("s", "T", "M", carried, ["x.1"], lambda sc, c, e: ("error" if c == "p2" else "fail", 1.0, "l")) is None
             # the search: only what is new to main is looked for; more than entries failed: halved
