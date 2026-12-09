@@ -261,4 +261,84 @@ with tempfile.TemporaryDirectory() as home:
     check("a shard of another tree: refused", run_with(kind="build-asan") == 2)
     check("a shard the plan has not: refused", run_with(shards=[]) == 2)
 
+# (Stage 346) each entry's own time limit, from its cost: written at the end of ctest's file, made again each run
+with tempfile.TemporaryDirectory() as home:
+    check("limit: ten times its seconds, 300 to 900", (gate_cache.limit_of(1.0), gate_cache.limit_of(60.0),
+          gate_cache.limit_of(500.0), gate_cache.limit_of(None)) == (300.0, 600.0, 900.0, 900.0))
+    f = os.path.join(home, "CTestTestfile.cmake")
+    open(f, "w").write('add_test([=[a.1]=] "x")\nset_tests_properties([=[a.1]=] PROPERTIES  LABELS "c")\n'
+                       'add_test([=[k.1]=] "x")\nset_tests_properties([=[k.1]=] PROPERTIES  TIMEOUT "900")\n'
+                       'add_test([=[b.1]=] "x")\n')
+    got = gate_cache.write_limits(home, ["a.1", "b.1", "k.1", "gone.1"], {"a.1": 45.0})
+    check("limit: each entry asked for that is defined, its own TIMEOUT kept", got == {"a.1": 450.0, "b.1": 900.0})
+    os.makedirs(os.path.join(home, "quoted"))
+    open(os.path.join(home, "quoted", "CTestTestfile.cmake"), "w").write(  # (the runners' cmake quotes a name)
+        'add_test("a.1" "x")\nset_tests_properties("a.1" PROPERTIES  LABELS "c")\n'
+        'add_test("k.1" "x")\nset_tests_properties("k.1" PROPERTIES  TIMEOUT "900" LABELS "c")\n')
+    check("limit: a quoted name as one in brackets", gate_cache.write_limits(os.path.join(home, "quoted"), ["a.1", "k.1"],
+                                                                             {"a.1": 45.0}) == {"a.1": 450.0})
+    gate_cache.write_limits(home, ["a.1"], {"a.1": 2.0})
+    text = open(f).read()
+    check("limit: written again, not added to", text.count(gate_cache.LIMIT_MARK) == 1 and "TIMEOUT 300" in text
+          and "[=[b.1]=] PROPERTIES TIMEOUT" not in text and text.startswith('add_test([=[a.1]=]'))
+
+# (Stage 346) a failed entry run once more: a flake passes the run, is said, and its pass is not cached
+with tempfile.TemporaryDirectory() as home:
+    import json
+    saved = gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.RETRY_MOST
+    gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "gate_cache.json"), os.path.join(home, "costs")
+    build = os.path.join(home, "build-core")
+    os.makedirs(build)
+    try:
+        for first, again, retry, most, want_status, want_flaky, runs in (
+                ({"a", "c"}, {"b"}, "1", 20, 0, ["b"], 2),             # b failed, then passed: a flake
+                ({"a"}, set(), "1", 20, 1, [], 2),                      # b and c failed twice: failed
+                ({"a"}, {"b"}, "1", 20, 1, ["b"], 2),                   # b a flake, c failed twice
+                ({"a"}, {"b", "c"}, "0", 20, 1, [], 1),                 # no retry asked
+                ({"a"}, {"b", "c"}, "1", 1, 1, [], 1)):                 # more failed than RETRY_MOST: none again
+            calls = []
+
+            def fake(build_, names, jobs, tag="", first=first, again=again):
+                calls.append(list(names))
+                ok = first if not tag else again & set(names)
+                return (0 if set(names) <= ok else 8), set(names), set(ok) & set(names), {n: 1.0 for n in ok}
+            gate_cache.run_ctest, gate_cache.RETRY, gate_cache.RETRY_MOST = fake, retry, most
+            out = os.path.join(home, "results.json")
+            status = gate_cache.execute(build, ["a", "b", "c"], {n: "k-" + n for n in "abc"}, {}, 1, out)
+            r = json.load(open(out))
+            cache = gate_cache.load()
+            check(f"retry {first}/{again}/{retry}/{most}: status {want_status}, flaky {want_flaky}",
+                  (status != 0) == (want_status != 0) and r["flaky"] == want_flaky and len(calls) == runs
+                  and all(n in r["ok"] for n in want_flaky)
+                  and not any("k-" + n in gate_cache.keys_of(cache, gate_cache.entry_of(build, n)) for n in want_flaky))
+        # merged: a shard's flake passes the run, never the cache
+        gate_cache.CACHE = os.path.join(home, "gate_cache2.json")
+        res = os.path.join(home, "shard.json")
+        json.dump({"version": 1, "kind": "build-core", "level": "merge", "ran": ["a", "b"], "ok": ["a", "b"],
+                   "flaky": ["b"], "keys": {"a": "k-a", "b": "k-b"}, "times": {}, "costs": {}}, open(res, "w"))
+        check("merged: a flake passes the run", gate_cache.merge_state([res]) == 0)
+        cache = gate_cache.load()
+        check("merged: a flake's pass is not cached", cache.get("merge|ctest:build-core:a") == ["k-a"]
+              and not cache.get("merge|ctest:build-core:b"))
+    finally:
+        gate_cache.CACHE, gate_cache.COSTS, gate_cache.run_ctest, gate_cache.RETRY, gate_cache.RETRY_MOST = saved
+
+# (Stage 346) another state's entry times taken where ours have none: a new entry planned by its own time
+with tempfile.TemporaryDirectory() as home:
+    import json
+    saved = gate_cache.CACHE, gate_cache.COSTS
+    gate_cache.CACHE, gate_cache.COSTS = os.path.join(home, "gate_cache.json"), os.path.join(home, "costs")
+    try:
+        os.makedirs(gate_cache.COSTS)
+        json.dump({"case:old": [2.0]}, open(gate_cache.history_path("build-core"), "w"))
+        other = os.path.join(home, "other")
+        os.makedirs(os.path.join(other, "costs"))
+        json.dump({}, open(os.path.join(other, "gate_cache.json"), "w"))
+        json.dump({"case:old": [9.0], "case:new": [120.0, 130.0]}, open(os.path.join(other, "costs", "build-core.history.json"), "w"))
+        check("times: a new entry's taken, ours kept", gate_cache.union_history([os.path.join(other, "gate_cache.json")]) == 1
+              and gate_cache.median_costs("build-core") == {"case:old": 2.0, "case:new": 125.0})
+        check("times: the same again takes nothing", gate_cache.union_history([os.path.join(other, "gate_cache.json")]) == 0)
+    finally:
+        gate_cache.CACHE, gate_cache.COSTS = saved
+
 sys.exit(1 if failed else 0)

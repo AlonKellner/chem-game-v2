@@ -855,12 +855,16 @@ auto Ui::Impl::a11y_key(Ui &ui, Ui::Key key, uint32_t codepoint) -> bool {
 	}
 	if (laying && e.role == a11y::Role::Grid && e.group == "bench") {
 		// (Stage 288) glass tubing being laid: a fine point, a quarter of a square a press, from the square's middle
-		const float step = square() / 4.0f;
 		if (!kb_point_on) {
 			const int c0 = std::atoi(kb_focus.c_str() + 7), r0 = std::atoi(kb_focus.c_str() + kb_focus.find(',') + 1);
 			kb_point_x = square_rect(c0, r0).cx();
-			kb_point_y = square_rect(c0, r0).cy();
+			// (Stage 265) up by the grid line the floor stands on: the points the arrows reach are the bench's own
+			// centimetres, its half squares and their quarters
+			kb_point_y = square_rect(c0, r0).cy() - LINE_PX;
 		}
+		// (Stage 265, the user's choice) in a vessel's hollow, where a click lays its point at the height it is, an eighth:
+		// an end's height in the liquid reached within a fifth of a centimetre
+		const float step = square() / (vessel_holding(bench_cm_x(kb_point_x), bench_cm_z(kb_point_y)) >= 0 ? 8.0f : 4.0f);
 		kb_point_x = std::clamp(kb_point_x + static_cast<float>(dx) * step, BENCH.x + 1.0f, BENCH.x + BENCH.w - 1.0f);
 		kb_point_y = std::clamp(kb_point_y + static_cast<float>(dy) * step, BENCH.y + 1.0f, BENCH.y + BENCH.h - 1.0f);
 		const int c = static_cast<int>((kb_point_x - BENCH.x) / square()), r = static_cast<int>((kb_point_y - BENCH.y) / square());

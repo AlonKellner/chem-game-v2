@@ -436,6 +436,18 @@
             "$ref": "#/$defs/item"
           }
         },
+        "puddles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/puddle_on_the_floor"
+          }
+        },
+        "merges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/two_puddles_becoming_one"
+          }
+        },
         "events": {
           "type": "array",
           "items": {
@@ -1115,6 +1127,9 @@
         },
         "owed_began": {
           "type": "integer"
+        },
+        "let_go": {
+          "type": "integer"
         }
       },
       "required": [
@@ -1265,6 +1280,21 @@
         },
         "foot_owed_began": {
           "type": "integer"
+        },
+        "way": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "front": {
+          "type": "string"
+        },
+        "coming": {
+          "type": "string"
+        },
+        "foot_let_go": {
+          "type": "integer"
         }
       },
       "required": [
@@ -1279,6 +1309,83 @@
         "foot_exits",
         "foot_lands",
         "foot_into"
+      ],
+      "additionalProperties": false
+    },
+    "puddle_on_the_floor": {
+      "type": "object",
+      "description": "a puddle on the floor",
+      "properties": {
+        "cell": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "heat": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "x_cm": {
+          "type": "string"
+        },
+        "used": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "cell",
+        "heat",
+        "x_cm",
+        "used"
+      ],
+      "additionalProperties": false
+    },
+    "two_puddles_becoming_one": {
+      "type": "object",
+      "description": "two puddles becoming one",
+      "properties": {
+        "at": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        },
+        "into": {
+          "type": "integer"
+        },
+        "kept_cm": {
+          "type": "string"
+        },
+        "kept_ml": {
+          "type": "string"
+        },
+        "gone_cm": {
+          "type": "string"
+        },
+        "gone_ml": {
+          "type": "string"
+        },
+        "kept_made": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/what_liquid_in_the_air_is_made_of"
+          }
+        },
+        "gone_made": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/what_liquid_in_the_air_is_made_of"
+          }
+        }
+      },
+      "required": [
+        "at",
+        "into",
+        "kept_cm",
+        "kept_ml",
+        "gone_cm",
+        "gone_ml",
+        "kept_made",
+        "gone_made"
       ],
       "additionalProperties": false
     },

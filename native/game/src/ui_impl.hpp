@@ -761,6 +761,9 @@ struct Ui::Impl {
 	static constexpr int COLOUR_RAYS_LEAST = 16;
 	static constexpr int64_t COLOUR_RAYS_MOST = 4096; // a frame's
 	static constexpr double COLOUR_BUDGET_MS = 1.0;
+	// (Stage 312) the rays a frame reads whatever the time (a slow machine's frames still name it), where every
+	// nanometre was read at every frame: 401 rays through dumas' flask were some 4.5 ms
+	static constexpr int64_t COLOUR_RAYS_FRAME = 64;
 	int colour_item() const; // the vessel the readout shows (-1 none)
 	bool colour_point(int index, float &x, float &y) const;
 	void read_colour(int index);
@@ -769,6 +772,24 @@ struct Ui::Impl {
 	static constexpr float SPECTRUM_W = 160.0f, SPECTRUM_H = 40.0f;
 	void paint_spectrum(const ItemView &v, float x, float y);
 	std::map<std::string, Picture> balances; // each balance's display as it last showed (Stage 50)
+	// (Stage 265, GAME_SPEC §12.3 Drawn at the frame's time; the user: the rivulet and the stream flickered as a hand
+	// poured) What a vessel holds, drawn at the frame's time, not at its last step's: the lab takes its steps whole, the
+	// hand turns it at every frame, and what lies in it went up toward its lip and back at every step. Each vessel's
+	// liquid as its last two steps left it changing (mL a lab second): the frame's is the step's on by the lesser of the
+	// two where they go the same way, and none where they do not (a liquid poured in at once by a command is not drawn
+	// running on: a flow is what has run so for two steps). What the screen reads to the person (a balance, a readout)
+	// is the step's.
+	struct Flowing {
+		int64_t ticks = -1;
+		double ml = 0.0, rate = 0.0, was = 0.0;
+	};
+	std::map<std::string, Flowing> flowing;
+	void note_flows(); // a step's changes, once a step (as the shown lab's view is taken: refresh)
+	double flows_ml(const ItemView &v) const; // what the frame adds to its liquid, mL (ahead_s's share of its flow)
+	std::deque<ItemView> drawn_items; // (each frame's: a vessel as drawn at the frame's time, where that is not its step's)
+	static constexpr double SEEN_FLOW_PX = 0.05; // (Stage 265) a frame's change of a surface drawn, px at the least (a design number)
+	uint64_t drawn_frame = ~0ull;
+	const ItemView &drawn_item(const ItemView &v); // v, or its copy at the frame's time
 	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
 	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
 	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)
@@ -916,7 +937,7 @@ struct Ui::Impl {
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
 	static constexpr int DROPS_MOST = 6; // (Stage 174) so many of a tip's drops in the air are drawn, the first that left first
 	static constexpr int TAILS_MOST = 6; // (Stage 174) and so many stretches of its streams in the air at once
-	static constexpr int COATS_MOST = 4; // (Stage 264) and so many stretches of its rivulet down its outside
+	static constexpr int COATS_MOST = 4; // (Stage 264) and so many stretches of the stream falling from a raised foot (Stage 265: its rivulet one body)
 	static constexpr double LEAVES_STILL_S = 0.05; // (Stage 264) a rivulet comes over its brim still while its last bit came over within this (a step's gaps)
 	static constexpr int BROKEN_MOST = 16; // and so many of the drops a stream has broken into, from where it breaks
 	// (Stage 208) two bits of a stream are one liquid on the screen where no concentration differs by more than this
@@ -1630,7 +1651,15 @@ struct Ui::Impl {
 	Rect square_rect(int col, int row) const { return Rect{ BENCH.x + static_cast<float>(col) * square(), BENCH.y + static_cast<float>(row) * square(), square(), square() }; }
 	// an item's footprint on the bench
 	Rect foot(const ItemView &v) const { return Rect{ BENCH.x + static_cast<float>(v.col) * square(), BENCH.y + static_cast<float>(v.row) * square(), static_cast<float>(v.w) * square(), static_cast<float>(v.h) * square() }; }
-	static constexpr float STAND = 34; // a vessel's foot above its footprint's floor; with a burner under it, 34 + 94
+	// a vessel's foot above its footprint's floor: the floor's plate, a square at half scale (Stage 265: the user's,
+	// "one grid square above" the bench's bottom; 34 before); with a burner under it, 40 + 94
+	static constexpr float STAND = 40;
+	// (Stage 265, the user: "the background white directly on the floor's edge") the bench's grid line, a pixel's strip
+	// over each square's edge (ui_paint.cpp `ruled`): the floor's top, and so every foot, stands on the line's top, the
+	// line under the plate, not over it
+	static constexpr float LINE_PX = 1;
+	// a foot's height over its footprint's bottom edge, in the screen's pixels
+	float stand_px(float lift = STAND) const { return lift * px_scale() + LINE_PX; }
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
@@ -2027,9 +2056,15 @@ struct Ui::Impl {
 	std::optional<Rect> tubing_button() const { return drawn_box(DRAWN_KINDS); }
 	// (Stage 134: at the bench's scale, as everything drawn on it)
 	float bench_px_x(double cm) const { return BENCH.x + static_cast<float>(cm) * glass_px_per_cm(); }
-	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale() - static_cast<float>(cm) * glass_px_per_cm(); }
+	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - stand_px() - static_cast<float>(cm) * glass_px_per_cm(); }
 	double bench_cm_x(float at) const { return static_cast<double>(at - BENCH.x) / glass_px_per_cm(); }
-	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale() - at) / glass_px_per_cm(); }
+	// (Stage 208) the lab's seconds the frame's clock is past its last step's (below 0: before it)
+	double ahead_s() const { return paused || owed_speed != clock_speed() ? 0.0 : owed / TICKS_PER_SECOND; }
+	// (Stage 265) a vessel poured by hand at the frame's time: its head over its lip and what runs, the step's less what
+	// has run since
+	double head_now(const ItemView &v) const { return v.head_cm + v.head_cm_ml * v.pours_ml_s * ahead_s(); }
+	double pours_now(const ItemView &v) const { return std::max(v.pours_ml_s + v.pours_ml_s_ml * v.pours_ml_s * ahead_s(), 0.0); }
+	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - stand_px() - at) / glass_px_per_cm(); }
 	// the vessel on the bench whose hollow holds a place (-1: none), and that vessel's brim's height
 	int vessel_holding(double x, double z, double *brim = nullptr) const;
 	// a point of the screen as a point of a tubing: on the lattice of half squares; in a vessel, at the height it is
