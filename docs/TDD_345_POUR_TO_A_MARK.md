@@ -245,6 +245,18 @@ That noise is the square of the eye's distance between two estimates near each o
 own rounding, from the order of a sum's terms, divided by that small distance. O37 now holds the noise to 1e-10 of
 itself, and everything else to 1e-12 as before. Its self-test still fires.
 
+**After the sign-off: the train** (2026-12-09). The train with main's Stage 265 (the floor: everything on the bench 3
+px higher) failed two entries that passed on the branch before:
+- `kept.3`: with every body's colour changed, kept beams save at least 18 rays a pixel. With the print they saved 17.99
+  (9807 for 545 pixels): a ray that meets the print ends there, so each pixel traces 19.5 rays afresh against 20.2
+  (10602 against 11035; main's at the merge), and its corrections fewer too (795 against 850). The share kept is as
+  it was (7.5 % of afresh against 7.7 %). The check now asks 17 a pixel, and kept at most a tenth of afresh.
+- `a11y_colour.6`: the fizz flask's copper colour named "white, lightness 86". The colour reader's disc (4 px) was
+  at the middle of what the flask holds, and the print's lines start half a label left of the middle: on the floor's
+  3 px, a white line and its number fell in the disc. A person reads a colour through clear glass, beside the scale:
+  the reader is now there, halfway between the inside's left and where the lines start, at the same height (GAME_SPEC
+  §13.18, A colour named). Every test that reads it (`test_a11y_colour.cpp`, `test_a11y_spectra.cpp`) passes.
+
 ## Open
 
 - **The print's cost while a graduated vessel is retraced** (§3): +3.5 ms a frame on the stirred flask, +1.4 at 600x,
