@@ -86,7 +86,7 @@ Everything else is the game's: the native code, data, benches, the Godot project
 | 375.2 | `carried_over`, `remade_on` in `settle` under `PUSH_LOCK`; `make land LANE=`; `make land-status`'s lane | built |
 | 375.3 | `ci.py`'s `TRAIN_REFS`, `worktrees.py`'s scratch kinds | built |
 | 375.4 | Live: the first tooling train beside a game train; a game train's verdict carried over a tooling land | |
-| 375.5 | The user's sign-off | |
+| 375.5 | The user's sign-off ("Approved, land and proceed", 2026-12-09) | done |
 
 ## 4. Tests
 
