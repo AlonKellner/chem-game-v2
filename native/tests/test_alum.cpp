@@ -318,7 +318,9 @@ TEST_CASE("a solution dried out: the film alum's liquor leaves on its beaker, in
 	// (the room's humidity's). (Stage 321) With Pitzer's mixing terms the acid salt is far under its saturation at the
 	// edge (-2.9: psi of HSO4-, K+ and SO4 2-, cubic in the molalities, past the range it was fitted in): the film is
 	// let dry from five times its water, gives potassium sulfate on the way, and rests at the edge, each step's
-	// settling the solve's (docs/TDD_321_MIXED_ELECTROLYTES.md, Open)
+	// settling the solve's (docs/TDD_321_MIXED_ELECTROLYTES.md, Open). (Stage 341) psi is taken at the fits' edge, I 10,
+	// past it: the film is supersaturated in potassium sulfate all the way to the range (+2.3 at I 20), its crystals
+	// an equilibrium's, where until then they were the edge-held solve's on its way
 	using namespace builtin;
 	World::Builder b(builtin_species());
 	const CellId cell = b.add_cell("beaker");

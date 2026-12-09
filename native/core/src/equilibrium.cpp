@@ -461,8 +461,9 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 	const std::vector<size_t> &maybe = plan.held; // (what can be over nought)
 	const double energy = static_cast<double>(cell.energy) * JOULE_PER_QUANTUM;
 	// the cell's temperature by its enthalpy (thermal_state's, of real amounts), and its heat capacity
-	const auto temperature = [&](double &kelvin, double &capacity) {
-		double formation = 0.0;
+	// (Stage 341) the species' own sum of n Hf and of n Cp (the excess's heat is the activities')
+	const auto own_sums = [&](double &formation, double &capacity) {
+		formation = 0.0;
 		capacity = 0.0;
 		for (const size_t s : maybe) {
 			if (out.quanta[s] > 0.0) {
@@ -474,8 +475,15 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 				capacity += out.quanta[s] * MOL_PER_QUANTUM * def.cp;
 			}
 		}
-		kelvin = capacity > 0.0 ? T0 + (energy - formation) / capacity : 0.0;
-		return capacity > 0.0 && kelvin > 0.0;
+		return capacity > 0.0;
+	};
+	const auto temperature = [&](double &kelvin, double &capacity) {
+		double formation = 0.0;
+		if (!own_sums(formation, capacity)) {
+			return false;
+		}
+		kelvin = T0 + (energy - formation) / capacity; // (a first look: the rounds' own has the excess's heat)
+		return kelvin > 0.0;
 	};
 	double kelvin = 0.0, capacity = 0.0;
 	if (!temperature(kelvin, capacity)) {
@@ -529,7 +537,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		}
 	}
 
-	std::vector<double> ln_activity(count, 0.0), g(reacting), h(reacting), theta(reacting), m(reacting), step(reacting);
+	std::vector<double> ln_activity(count, 0.0), excess_enthalpy(count, 0.0), g(reacting), h(reacting), theta(reacting), m(reacting), step(reacting);
 	std::vector<detail::Presence> presence(count, detail::Presence::Present);
 	std::vector<std::array<double, SUMS>> k(reacting), w(reacting);
 	std::vector<double> a, x;
@@ -569,12 +577,21 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 	bool paired = false;
 	const bool trace = std::getenv("CHEM_EQ_TRACE") != nullptr; // (a look at the rounds, while the solve is made)
 	for (out.rounds = 1; out.rounds <= ROUNDS; ++out.rounds) {
-		if (!temperature(kelvin, capacity)) {
+		// (Stage 341) the species' own sums, then the temperature the energy holds with the solution's excess heat
+		double formation = 0.0;
+		if (!own_sums(formation, capacity)) {
 			out.why = "the cell has no temperature";
 			return out;
 		}
+		detail::Heat heat{ energy, formation, capacity };
+		const detail::Totals sums = detail::activities(table, out.quanta, room_pressure / P_STANDARD, heat, ln_activity, presence, excess_enthalpy, maybe, at);
+		if (!heat.defined) {
+			out.why = "the cell has no temperature";
+			return out;
+		}
+		kelvin = heat.kelvin;
+		capacity = heat.total_capacity;
 		out.temperature = kelvin;
-		const detail::Totals sums = detail::activities(table, out.quanta, room_pressure / P_STANDARD, ln_activity, presence, maybe, at);
 		const double rt = GAS_CONSTANT * kelvin;
 		const std::array<double, SUMS> total = { sums.gas * MOL_PER_QUANTUM, sums.solvent * MOL_PER_QUANTUM, sums.liquid * MOL_PER_QUANTUM, sums.dissolved * MOL_PER_QUANTUM };
 		double matter = 0.0; // the reacting mixtures' matter, mol
@@ -596,9 +613,12 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		}
 		for (size_t r = 0; r < reacting; ++r) {
 			const SpeciesDef &d = *def[r];
-			h[r] = d.hf + d.cp * (kelvin - T0);
+			const double standard = d.hf + d.cp * (kelvin - T0);
+			g[r] = (standard - kelvin * (d.s0 + d.cp * log(kelvin / T0))) / rt;
+			// (Stage 341) its partial molar enthalpy, the excess's with its own: what the energy row keeps, and its
+			// potential's change with T (theta = h / R T^2)
+			h[r] = standard + (solid[r] ? 0.0 : excess_enthalpy[at[r]]);
 			theta[r] = h[r] / (GAS_CONSTANT * kelvin * kelvin);
-			g[r] = (h[r] - kelvin * (d.s0 + d.cp * log(kelvin / T0))) / rt;
 			k[r] = {};
 			w[r] = {};
 			if (solid[r]) {
