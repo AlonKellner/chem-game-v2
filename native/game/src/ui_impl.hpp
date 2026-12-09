@@ -2413,6 +2413,10 @@ struct Ui::Impl {
 	// past the view's part of the screen as the view lays out the whole room (`whole`, at 1x) wherever it lands; one from
 	// past the view the screen's own wall (`screen`: the room at 1x, at the pass's scale)
 	void room_continued(OpticsRoom &room, const OpticsRoom &whole, OpticsRoom screen) const;
+	// (Stage 333) while zoomed, the room past the screen as the view lays it out, at each of the nine places about it
+	// (OpticsScene::wall_tiles): `room` (the room at the view) shifted by the place's extent, the whole room's shapes
+	// (`whole`, at 1x) laid out by the view within it
+	std::vector<OpticsRoom> room_tiles(const OpticsRoom &room, const OpticsRoom &whole) const;
 
 	// The bodies at the view (Stage 42): placed and sized by it, their depths with them; every one of them, those past
 	// the room's part of the screen too (Stage 46: the scene is the whole room at any view)

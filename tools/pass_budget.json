@@ -68,9 +68,9 @@
 		},
 		"RESAMPLE": {
 			"functions": 63,
-			"instructions": 6798,
+			"instructions": 6871,
 			"reached": 63,
-			"written_out": 15001
+			"written_out": 15073
 		},
 		"SCREEN": {
 			"functions": 282,
