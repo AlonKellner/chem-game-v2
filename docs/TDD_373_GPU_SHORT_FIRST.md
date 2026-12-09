@@ -90,7 +90,7 @@ slots are had at once nearly always (a gate holds six of ten; a one-second run b
 | 1 | The GPU's queue: tickets, short before long, a dead ticket dropped, the two bounds; class in the log, status, report | done |
 | 2 | `make pictures`: the store read on two slots first | done |
 | 3 | Docs: this, CHANGELOG, ARCHITECTURE, WORKFLOW | done |
-| 4 | The user's sign-off | |
+| 4 | The user's sign-off ("Approved, land and proceed", 2026-12-09) | done |
 
 ## 4. Tests
 
