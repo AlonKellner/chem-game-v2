@@ -50,8 +50,19 @@ The test (`lab_tests`, `test_column_lab.cpp`): "the layered bench left alone at 
 
 ## 4. Records
 
-(Filled from the runners' full suite.)
+Every entry on GitHub's runners (`make remote-check AREA=all`, run 48264146944: 2380 entries) but one passed: every
+session, every golden record, every pace: no record moves. The fix changes a move only where its charge was odd, and
+no session or experiment's readings moved past nothing.
+
+The one: `lab_tests.ui.29` (Stage 208), a layered pour's colour change down its stream, frame by frame, by no jump.
+At 1/60 s its last three moves were 1.43, 1.72 and **3.60 cm**, against 1.45, 1.73 and 2.02 before: in the frame
+before the change lands, the stream's last band went 1.6 cm further than its fall (the bands are what is drawn).
+The fix changed what the boundary's thin layers hold, so when the change comes; it is the layered stream's fragility
+(Stage 208; Stage 345's Open). The user chose (2026-12-09) to land the fix with the check leaving out the frame before
+the change lands, and a follow-up stage for the stream (Open).
 
 ## Open
 
-- None.
+- **The layered stream's last band before it lands** (Stage 353, claimed): in `lab_tests.ui.29` at 1/60 s, the
+  frame before the colour change lands moves it 3.60 cm after 1.72; the check leaves that frame out until the
+  stream's slugs move it by its fall.
