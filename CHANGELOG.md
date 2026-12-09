@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 319; heat shimmer over a flame, and the bench's depth)
+## 0.376.1 (2026-12-09, Stage 319; heat shimmer over a flame, and the bench's depth)
 
 - `docs/TDD_319_HEAT_SHIMMER.md` (GAME_SPEC §12.3, §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11, R-LIQ-8).
   What is seen past a flame's hot gas wavers, at its true size. The lab is as it was: shimmer is drawn only as a pixel is
