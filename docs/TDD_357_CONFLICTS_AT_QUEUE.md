@@ -20,8 +20,8 @@ From the train's log, 12-07 to 12-09 (the friction analysis behind Stages 355 to
   - `ui_flat.cpp`: 345.
 - **Each was found only when the train was made.** For a branch behind a running train that is 25 to 60 minutes after
   its `make land`; the session learned of it from the train's outcome, then merged main and queued again.
-- **Most were between two queued branches, not with main.** The second was bound to conflict once the first
-  landed, and that was knowable when it was queued.
+- **Some were between two queued branches, not with main** (345 against 349's `ui_flat.cpp`, both queued at once).
+  The second was bound to conflict once the first landed, and that was knowable when it was queued.
 
 ## 2. The design
 
