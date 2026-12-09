@@ -418,8 +418,14 @@
         "seed": {
           "type": "integer"
         },
+        "hands": {
+          "type": "integer"
+        },
         "knobs": {
           "type": "object"
+        },
+        "areas": {
+          "type": "array"
         },
         "limits": {
           "type": "object"
@@ -1321,6 +1327,10 @@
           "minimum": -1.0
         },
         "heat": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "vapour": {
           "type": "integer",
           "minimum": -1.0
         },

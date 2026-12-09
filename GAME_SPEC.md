@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.358.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.371.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2713,8 +2713,31 @@ the walls"; puddles "as if they are ... vessels of their own ... They should sti
   foot stands on its line's top so, a pixel of the layout over its square's edge.
 - **A puddle is a cell of its own**, made where liquid first lands on the floor (a vessel's coat cell's way, Stage
   264): its own matter, its temperature, its reactions, its heat to the plate under it (100 W/m²K over its area, a
-  design number). It does not yet evaporate (TDD_265 Open: an elastic cell cannot meet the room's air through an
-  exchange edge; a sessile drop's rate is a later stage's).
+  design number), and its evaporation to the room's air.
+- **A puddle evaporates** (Stage 350; `docs/TDD_350_PUDDLES_DRY.md`; the user's choice, 2026-12-09). A puddle
+  has no air of its own: what leaves it goes to the room's air at a sessile drop's rate, diffusion through still air
+  (Hu and Larson 2002, J. Phys. Chem. B 106, 1334, their eq. 19). For each species of its liquid with a vapour, and
+  each gas dissolved in it (a fast change of phase in the table, liquid or dissolved to gas, one to one):
+  `ṅ = π R D (c_s − c_∞) (0.27 θ² + 1.30)` mol/s. Here:
+  - R is the puddle's radius;
+  - θ is the angle of the cap with the puddle's radius and thickness, `2 atan(h/R)`: a drop's own angle while it is
+    a cap, near nothing for a pancake, where the law is the flat disc's `4 R D Δc`; held to π/2, the law's range;
+  - D is the vapour's diffusivity in air (the table's) at the mean of the puddle's and the air's temperatures;
+  - c_s is the vapour's concentration over the liquid at the puddle's temperature: its activity in the liquid times
+    its pure liquid's vapour pressure, both the table's, as the fast equilibrium has them;
+  - c_∞ is the vapour's concentration in the room's air.
+
+  Water evaporates from a puddle into air under 100 % humidity; it condenses onto one colder than the air's dew point,
+  or onto salt water whose activity is under the air's humidity, by the same law (c_s under c_∞). As each step
+  begins, the rate at its start times its length (Stage 213), in whole quanta, no more than is there, moves as gas
+  alone through the puddle's own edge to the room's air: going, made gas in the puddle by its change of phase;
+  coming, made liquid in it by its change run back. The puddle pays the heat of the change of phase, up to a fifth of
+  what a step may change a temperature by; the room's air the rest. The plate under it holds it where what it conducts
+  in pays that heat, and a step longer than the puddle's own time takes its rate at the mean of its way there. A
+  puddle left with no liquid keeps its solids (a residue, its cell kept); one with nothing at all is free. Water at 25 °C
+  in a room at 45 %: a 10 mL puddle (8.7 cm across at its 1.7 mm) loses about 0.2 mL an hour; a drop of a hundredth of
+  a millilitre (a cap 5 mm across) is gone in about an hour. Still air is a simplification (§20): a real room's draughts and the
+  puddle's own convection evaporate a centimetres-wide puddle faster.
   What lands on the floor lands in the puddle under the place it lands at, or makes one there: a rivulet's end at a
   vessel's foot (at its right silhouette), what falls from a raised vessel's foot, what was in the air when the
   vessel under it was taken away (under where it was), a burst vessel's contents (under it), and a cell's spill with
@@ -3630,7 +3653,10 @@ of every ray through its area, and its colour is their average (a box filter).
       behind it by what the frame owes it, up to a step: at 45 frames a second it moves a step one frame and two the
       next. What is in the air is drawn where the frame's time has it (each bit's time since it left, and a breaking
       stream's drops' clock, moved by what is owed), so it falls as smoothly as the hand over it turns, whatever
-      steps the lab takes. (Stage 265) And what lies in a vessel: its liquid, drawn on from its step by the change its
+      steps the lab takes. A stretch's first bit, with none ahead of it in the air, is drawn landed where the lab
+      lands it within a step of the frame (Stage 264: the stream reaches its surface for the frames the step spans);
+      (Stage 353) a bit behind another is where the frame's time has it, so the colour where the next layer begins
+      does not jump to the surface while the last of the layer before still falls below it. (Stage 265) And what lies in a vessel: its liquid, drawn on from its step by the change its
       last two steps both made (the lesser, and none where they differ in sign: a flow, not a liquid poured in at once
       by a command), times what the frame owes. A hand turns its vessel at every frame; at its step's liquid, its surface
       went up toward its lip and back at every step. What the screen reads to the person is the step's.
@@ -4361,7 +4387,9 @@ integer (0 without one). By instruments:
   uniform share in [−1, 1] (FNV-1a, then SplitMix64): the same bench draws the same instruments on every
   machine.
 - **The hand**: a pour or a tip with `about` moves the amount asked times `1 + 0.10 u`, `u` the hash of the
-  seed, the step and the two vessels, and at most what there is. The screen sends `about` by instruments: a
+  seed, the hand's count of amounts drawn before it (Stage 340: saved as `hands`; until then the world's step, so a
+  change to the chemistry that changed how many steps a wait took drew every hand's miss again) and the two vessels,
+  and at most what there is. The screen sends `about` by instruments: a
   typed amount is what is aimed at, and what was taken is known by weighing it.
   A typed amount is in mL where what is in hand holds a liquid, in grams of its solids where it holds solids and
   its liquid is less than they are in volume: a damp powder or a drained filter cake is tipped by mass (Stage 138;
@@ -7055,6 +7083,19 @@ lets no water out, a pump with no losses, glass that never bursts.
   What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
   bench's knob set on again takes its items' "on" with it). An unknown id, or a value not true or false, is refused
   with a reason (`no_such_knob`, `knob_is_on_or_off`, `no_such_item_knob`).
+- (Stage 360, R-KNOB-4) **An area of the bench**: a rectangle of its squares with knobs of its own, over the bench's
+  for what stands in it. A bench's `"areas": [{"at": [col, row], "size": [w, h], "knobs": {...}}]`, and the commands
+  `area {at, size, knobs?}` (listed after those there are), `unarea {area}` and `knob`'s and `preset`'s `area` (its
+  place in the list, from 0), each journalled. An item's knob is its own, else its area's, else its bench's, else on:
+  its area the last listed that holds the square under its footprint's centre and sets that knob (one with no square
+  of its own, a bag on a mouth, a vessel in a bath, a burner under a vessel, its host's). An item's and an area's
+  "on" is kept where the bench's or any area's is off (over nothing off, it is none), and a bench's knob set on again
+  takes the items' and the areas' "on" with it where no area holds it off; an area's "on" over a bench's "off" is a
+  real patch on an ideal bench, and a later area's or an item's own "on" over an area's "off" its own. An area off the grid or of no squares is refused
+  (`area_off_grid`), as are an area's knob of no such id (`area_knobs`) and an area there is not (`no_such_area`). An item carried across an area's edge takes its new
+  knobs at the next step: the masks are resolved again where any item's area changes. Saved and digested where there
+  are areas (`areas`, since 360): a lab whose areas are all taken away is a lab with none. Process knobs alone; a model
+  knob in an area (a shadow lab for part of the bench) is later.
 - **Resolved at the step's head** (`set_knobs`), after every pass that sets the world: the masks each knob makes, on
   the edges as they stand this step (resolved again only when the world's edges or a knob change), and a running
   pump's efficiency; (Stage 270) each vessel's ideal limits, in its cell and its layers (§4.7), and a split vessel's
@@ -7070,6 +7111,15 @@ lets no water out, a pump with no losses, glass that never bursts.
   (H), kinetics (K), mixing (M), mechanics (W); the settings' tab says how many of its group are off. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
+  (Stage 360) Both panels' knobs are "knobs of" a scope: the bench's, or each area's in turn (a button that steps
+  through them: "area 1 of 2"); "+ an area" lets go of the settings and takes the next drag over the bench's squares
+  as an area, snapped to them, both corners in it (a corner pressed and let go in place is in hand, and the next press
+  ends it: the keys' twin, D30, Enter on a square, the arrows, Enter; Esc lets it go), then shows its knobs; "remove"
+  takes the scope's area away. An area's row is its own value, or the bench's ("(bench)"); a press sets it the other
+  way. In the inspector the area is the file's (`areas`), as its knobs are. On the bench (flat, an overlay under the
+  items) each area is a faint outline; where its outline is hovered (within 6 px of it), a tint and its label (the
+  preset its knobs off are, else how many off and on, the first named); tinted while its knobs are shown, and as the
+  brush draws it.
 - **Presets** (Stage 271; `data/knobs.json`'s `presets`, R5 §5): a named set of knobs, set off together, or on again
   where every one is off, by the command `preset {id, on, item?}` (journalled once) and on the screen by its own tab
   beside the groups' ("presets"), in the settings and the inspector. A preset sets knobs and is not one: its members'
@@ -7077,8 +7127,8 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later**: a bath's set point of its own (H6 at another temperature); an area of the bench as a knob's scope; model
-  knobs and shadow labs (T-KNOB-2, -3).
+- **Later**: a bath's set point of its own (H6 at another temperature); model knobs, and a model knob in an area of
+  the bench (T-KNOB-2).
 
 ### 13.20 The shadow lab: theory beside reality
 
@@ -7580,6 +7630,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
 | Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature | Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this |
 | A lip's hold and a stream as drawn (Stage 172): a lip holds a puddle's thickness whatever its turn and its shape, dry again the moment none stands over it, and lets go at once along its whole wet width; a stream's middle falls straight from its shoulder, which is a quarter of a circle of constant thickness, 1.5 cm at most; an outlet's stream is a thread at once, whatever its rate (no drops: T-LIQ-3) | A real lip's edge pins more than a puddle's thickness (some 3 to 5 mm of water over a sharp rim) and stays wet (the next pour starts at once, a drop hangs); a real stream keeps its sideways speed (an arc: 4 cm out in a fall of 10 cm from a head of 5 mm), clings under a lip at a trickle, and is a sheet as wide as the wet lip before it draws into a thread |
+| A puddle on the floor evaporates by diffusion through still air (Stage 350: a sessile drop's rate, Hu and Larson's), at one temperature through it, its shape its pool's as it dries; the heat of its evaporation in a step past what cools it by 1 K is the room's air's | Right for a drop of a few millimetres in still air; a puddle of centimetres in a room's air evaporates faster, by a factor of up to a few, by its own convection and the room's draughts; a real drop's edge is cooler than its middle and its contact line stays pinned before it recedes |
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |

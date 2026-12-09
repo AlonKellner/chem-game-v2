@@ -424,6 +424,13 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.press_x = x;
 			m.press_y = y;
 		}
+		if (m.brushing) { // (Stage 360, GAME_SPEC §13.19) an area being drawn takes every press and let-go
+			m.px = x;
+			m.py = y;
+			m.down = down;
+			m.brush_pointer(x, y, pressed, released);
+			return;
+		}
 		if (m.drag >= 0 && !m.carrying && down && (std::fabs(x - m.press_x) > 4 || std::fabs(y - m.press_y) > 4)) {
 			m.moved = true; // a drag, not a click: a hand shakes a little
 		}
@@ -557,6 +564,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			if (at >= 0) {
 				m.hover = at;
 			}
+			m.hover_area = m.area_edge_at(x, y); // (Stage 360) an area's outline under the pointer
 		}
 		m.follow();
 	}();
