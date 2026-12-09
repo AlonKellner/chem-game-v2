@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.376.0 (2026-12-09, Stage 376; why alum's crystals fell under their floor)
+
+- `docs/TDD_376_ALUM_HELD.md`. A finding alone: every digest, record, session and test as it was.
+  - **Main's known failure `lab_tests.alum_lab.3`: the cause.** Since Stage 340 drew the hand's amounts anew, alum's
+    record pours its sulfuric acid over (within the hand's tenth), and the extra acid and water keep alum in the liquor:
+    a yield of 81 %. Stage 341's floor (75 %) holds the case since; this stage's own (70 %) was dropped at the merge.
+
 ## 0.374.3 (2026-12-09, Stage 347; what a frame traces again)
 
 - `docs/TDD_347_GPU_FIXED_WORK.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Where the GPU's time goes in the experiments whose
