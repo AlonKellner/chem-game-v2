@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 380; heat shimmer from a warm or cold vessel)
+
+- `docs/TDD_380_SHIMMER_SOURCES.md` (GAME_SPEC §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11). A vessel
+  warmer or colder than the room bends what is seen past its air, at its true size, as a flame's does. Display only:
+  the lab is as it was.
+  - **Its sides' boundary layer**: Squire's laminar integral solution (its thickness as the quarter power of the height,
+    its excess (1 - y / delta)^2), seen beside its glass, thicker up a warm wall and down a cold one; it passes the heat
+    the walls' own law does within 9 %.
+  - **Its plume** carries the heat its outside gives the room's air: the kernel's rings' loss to the room less what
+    they radiate, its sides' and its floor's. It rises from its top as wide as its top; a cold vessel's sinks from its
+    floor. Read back from what it bends, its heat is its outside's within 3 %. A beaker a few degrees off the room's
+    bends less than any zoom shows, and draws none.
+  - Each source of heat is now a block of the scene's header (up to eight, flames first), in no body's vectors.
+
 ## Unreleased (2026-12-09, Stage 319; heat shimmer over a flame, and the bench's depth)
 
 - `docs/TDD_319_HEAT_SHIMMER.md` (GAME_SPEC §12.3, §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11, R-LIQ-8).
