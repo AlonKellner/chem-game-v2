@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 378; a remote run's shards give way to a land train)
+## 0.379.1 (2026-12-09, Stage 378; a remote run's shards give way to a land train)
 
 - `docs/TDD_378_REMOTE_YIELDS.md`. Tooling alone: every digest, record and session as it was.
   - **`make remote` and `make remote-check` run three shards at a time while a land train's gate runs or waits**, not
