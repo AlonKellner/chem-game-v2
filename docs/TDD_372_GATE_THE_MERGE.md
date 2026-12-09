@@ -53,7 +53,7 @@ the runner-hours a failed train spends. Tooling alone: every digest, record and 
 | 372.2 | `.github/actions/merge-main`; `gate.yml`'s input and five jobs; `stage.yml`'s decide gives main | built |
 | 372.2b | The merge with main's drivers and attributes (a newer `setup_git.sh` on an older branch named a driver its attributes did not have) | built |
 | 372.3 | Live: a push's gate merges main and its plan names the reached entries | |
-| 372.4 | The user's sign-off | |
+| 372.4 | The user's sign-off ("Approved, land and proceed", 2026-12-09) | done |
 
 ## 4. Tests
 
