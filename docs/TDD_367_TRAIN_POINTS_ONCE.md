@@ -70,7 +70,7 @@ Dev tooling for the land train, from the friction measured on 2026-12-09: a trai
 | 367.1 | `land.points_checked`, `committed` and `records_run` split out of `points_remade`; `records_remade(build=False)`; a side's record tried once | built |
 | 367.2 | `train.make_train` -> `merged_train` (doubt and marks collected) + `points_once` (one build, one commit); the per-entry fallback; `LAND_POINTS_ONCE`; `prefixes` past the trailing commit | built |
 | 367.3 | The docs: WORKFLOW's "Landing", ARCHITECTURE, CHANGELOG | built |
-| 367.4 | The user's sign-off | |
+| 367.4 | The user's sign-off ("Approved": 365-368 signed off together, 2026-12-09) | done |
 
 ## 4. Tests
 
