@@ -284,6 +284,11 @@ repository.
   in the main checkout, a push, and the verifier told. Lands go one at a time (a lock).
 - **`make land-check`**: what merging main would leave (git's merge-tree with the drivers), and a hint where git
   merges silently wrong (the scene file's size assert when both sides grew `OpticsScene`). Every gate prints it.
+  (Stage 357) It also merges the branch with each queued branch as the train would (onto main and the ones before it)
+  and names any that would conflict. **`make land` does the same before it queues**: a branch that would conflict with
+  main or with a branch queued ahead is not queued, and is told the files, the branch, and what to do (merge main; or
+  wait for that branch to land, merge main, then make land again; the sign-off stands). About a second a branch;
+  `LAND_CONFLICTS=0` queues it all the same.
 - **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
   every entry, in `.claude/worktrees/verify-main`, niced. It starts ten minutes (Stage 189: thirty) after the last
   merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
