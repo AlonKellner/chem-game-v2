@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
+## 0.374.2 (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
 
 - `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.
   - **Pitzer's model at the solution's temperature**: until now, every solution's activity coefficients were taken at
