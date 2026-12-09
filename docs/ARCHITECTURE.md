@@ -688,6 +688,7 @@ paragraph: a line break inside one reads as a space.
   `RETRY_MOST`; results' `flaky`) and limits (`LIMITS_ON`, `limit_of`, `write_limits`, `LIMIT_MARK`), `union_history`;
   `tools/ci/gate_env.sh`'s `GATE_LIMITS`, `GATE_RETRY`; `tools/ci.py`'s `train_states` times (`stage.yml`'s states)
   and `run_failures`' `flaky`; `tools/train.py`'s `flaky_path`, `test_source`, `owner_of`, `flakes_of`, `note_flakes`.
+- (Stage 364, `docs/TDD_364_GATES_YIELD.md`) `tools/commit_gate.py` (stage.yml's `decide`: `gated_tree`, an earlier gate that covers a push but its documents; `train_running`, the commit gate's shards cut while a train's gate runs or waits; `decide`); `gate.yml`'s build says its own compiler cache's hits.
 - (Stage 361, `docs/TDD_361_DEV_KPI.md`) `tools/dev_kpi.py` (the dev cycle's KPI: `parse_train_log`, `parse_queue_log`, `stage_delay` and `delays` (a landed stage's wait by part), `ci_waste`, `local_waits`, `kpi`, `covered_since`; `make kpi`, `kpi-trend`, its history in the cache's `kpi/`); `tools/ci.py`'s `classify` takes `land/train2` as a train's; `tools/remote.py`'s `out_name` names what the artifact upload refuses apart.
 - (Stage 363, `docs/TDD_363_MAIN_VERIFIED.md`) `tools/gate_cache.py`'s `plan_costs(known_only)` (a limit's costs: no
   guess); `tools/ci/gate_env.sh`'s `GATE_LIMIT_MAX_S` for the sanitizers' tree (its job's two hours).

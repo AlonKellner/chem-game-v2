@@ -891,6 +891,16 @@ def run_plan(build, path, index, jobs, results_out):
         wrong.append(f"the tree is {os.path.basename(build)}, the plan's {plan['kind']}")
     if plan["level"] != LEVEL:
         wrong.append(f"the level is {LEVEL}, the plan's {plan['level']}")
+    mine, planned = dict(rc_env()), {k: v for k, v in plan["env"]}
+    image = "CHEM_CI_IMAGE"
+    if mine != planned and {k for k in set(mine) | set(planned) if mine.get(k) != planned.get(k)} == {image} \
+            and image in planned:
+        # (Stage 364) the runner's image alone differs (GitHub rolling a new one out: 2026-12-09, a train's shard on
+        # 20261207 under a build on 20261129 refused, the train failed): the image is a key's word for what built the
+        # binaries, read by no entry, so the shard runs as the plan's, its passes kept under the build's image
+        print(f"gate_cache: this runner's image is {mine.get(image)}, the build's {planned[image]}: run as the "
+              f"build's", flush=True)
+        os.environ[image] = planned[image]
     if [list(e) for e in rc_env()] != [list(e) for e in plan["env"]]:
         wrong.append(f"the CHEM_/LAB_ environment is {rc_env()}, the plan's {plan['env']}")
     for rel, sha in plan["binaries"].items():
