@@ -126,6 +126,19 @@ same in pixels at every zoom):
 - A wide-open Bunsen stands still, so its pixels have no animated cache. Whether a pixel looks through flames alone is
   now read from its path's layers.
 
+**On the GPU** (`data/plays/shimmer.json`, `make pass-cost`: a Bunsen at the screen's 4x, wide open, then at 0.3):
+the frame 6.9 ms, as a settled frame was. Its first pictures showed the wall over a wide-open flame's box unmoved,
+frame after frame, though `bend()` there came to 0.6 px. The CPU's own frames of the game's scene showed the same:
+- The wall is drawn row by row, each row a whole pixel: a pixel read at a place bent by less than half a pixel read
+  the same row, and moved only across (`wall_span` is continuous along its row). Over a flame its bend is mostly
+  across, and the wall there is even between its lines: nothing showed.
+- A bent pixel now reads the wall over the rows its box covers, each by how much of it (`wall_rows`); an unbent one
+  as before, bit for bit (`wall_shown` is untouched).
+- Held by a test of the game's own scene (the play to its 8x mark): over the box, 126 pixels move a level or more in
+  0.05 s (none before).
+- What shows depends on what is behind: a line of the wall within the plume's reach wavers; an even wall shows none,
+  as in a room.
+
 **The records.** Every experiment's strict run against its golden record (`make verify-check` on the runners, 69 min)
 passes as it was: the wall's depth and the shimmer move no reading.
 

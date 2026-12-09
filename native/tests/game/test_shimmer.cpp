@@ -3,14 +3,18 @@
 // frame's time drawn as a pixel is shown, never state: an instrument reads none of it.
 #include "lab/flame_field.hpp"
 #include "lab/optics_scene.hpp"
+#include "lab/play.hpp"
 #include "lab/shimmer.hpp"
+#include "lab/ui.hpp"
 
 #include "approx.hpp"
+#include "pupil.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <vector>
 
 namespace ff = lab::flame_field;
@@ -286,4 +290,50 @@ TEST_CASE("shimmer: the wall seen past a flame is moved by its bend, the wall se
 	CHECK(moved_bare > 0);
 	CHECK(moved_flame > 0);
 	CHECK(apart_colour == 0);
+}
+
+TEST_CASE("shimmer: in the game's own scene the wall over a flame's box moves with its plume: the wall's rows read over a bent pixel's box, so a bend under half a pixel moves a line across them (Stage 319)") {
+	// (data/plays/shimmer.json: a Bunsen wide open at the screen's 4x, its plume over it in view)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/shimmer.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "8x"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(play.mark() == "8x");
+	const lab::OpticsScene scene = ui->optics();
+	namespace L = lab::optics_layout;
+	const int body = static_cast<int>(scene.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] + 0.5f) - 1;
+	REQUIRE(body >= 0);
+	const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS) * 4];
+	// over its box: its plume, as wide as its box and more, up to 150 px over it
+	const int x0 = static_cast<int>(rect[0] - rect[2]), w = static_cast<int>(3.0f * rect[2]), y0 = std::max(0, static_cast<int>(rect[1]) - 150), h = static_cast<int>(rect[1]) - y0;
+	REQUIRE(h > 40);
+	lab::OpticsScene a = scene, b = scene, none = scene;
+	a.phase = 4.0f;
+	b.phase = 4.05f;
+	none.phase = 4.0f;
+	none.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] = 0.0f; // (no flame shimmers)
+	lab::OpticsFrames fa(x0, y0, w, h), fb(x0, y0, w, h), fn(x0, y0, w, h);
+	for (int k = 0; k < 4; ++k) {
+		fa.frame(a);
+		fb.frame(b);
+		fn.frame(none);
+	}
+	int moving = 0, bent = 0;
+	for (int y = y0; y < y0 + h; ++y) {
+		for (int x = x0; x < x0 + w; ++x) {
+			double p[4], q[4], n[4];
+			fa.shown(a, x, y, p);
+			fb.shown(b, x, y, q);
+			fn.shown(none, x, y, n);
+			moving += std::max({ std::abs(p[0] - q[0]), std::abs(p[1] - q[1]), std::abs(p[2] - q[2]) }) > 1.0 / 255.0 ? 1 : 0;
+			bent += std::max({ std::abs(p[0] - n[0]), std::abs(p[1] - n[1]), std::abs(p[2] - n[2]) }) > 1.0 / 255.0 ? 1 : 0;
+		}
+	}
+	MESSAGE("over its box (" << w << " x " << h << " px): " << moving << " pixels moved a level or more in 0.05 s, " << bent << " apart from the wall unbent");
+	CHECK(moving > 20);
+	CHECK(bent > 20);
 }

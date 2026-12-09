@@ -9348,10 +9348,45 @@ vec2 shimmer_bend(vec2 p) {
 	return vec2(bx, by);
 }
 
+// (Stage 319) the wall's mean over a pixel's box at p that need not stand on its rows (a line of sight bent by a
+// flame's shimmer): each row it covers by how much of it it covers (the wall's rows are whole pixels: a row read at
+// p.y alone moves by none of a bend under half a pixel)
+float wall_rows(vec2 p, float size) {
+	float lo = p.y - 0.5 * size;
+	float hi = p.y + 0.5 * size;
+	if (!(size > 0.0) || size > 3.0) {
+		return wall_span(wall_profile(p.y), p.x - 0.5 * size, p.x + 0.5 * size);
+	}
+	float sum = 0.0;
+	float r = floor(lo);
+	for (int k = 0; k < 4; k++) {
+		float a = max(lo, r);
+		float b = min(hi, r + 1.0);
+		if (b > a) {
+			sum = sum + (b - a) * wall_span(wall_profile(r + 0.5), p.x - 0.5 * size, p.x + 0.5 * size);
+		}
+		r = r + 1.0;
+	}
+	return sum / size;
+}
+
+// (Stage 319) the wall as shown at p where a line of sight is bent: read over the rows its box covers
+vec4 wall_bent_shown(vec2 p, float size) {
+	wall_base = wall_from(p, false);
+	if (in_panels(p)) {
+		return vec4(0.0);
+	}
+	if (scene_vec(4).w > 0.5) {
+		return infrared_shown(1.0);
+	}
+	float v = encode1(min(display_exposure() * wall_rows(p, size), 1.0));
+	return vec4(v, v, v, 1.0);
+}
+
 // the wall as it is seen at p, past what shimmers there (where shimmer_any)
 vec4 wall_seen(vec2 p, float size) {
 	vec2 b = shimmer_bend(p);
-	return wall_shown(vec2(p.x + b.x, p.y + b.y), size);
+	return wall_bent_shown(vec2(p.x + b.x, p.y + b.y), size);
 }
 
 // whether a pixel looks through nothing but flames (a flame's field's Cones), the wall behind them
@@ -9379,9 +9414,9 @@ vec3 shimmer_through(vec2 p, vec2 b, float size) {
 	}
 	vec2 q = vec2(p.x + b.x, p.y + b.y);
 	wall_base = wall_from(q, false);
-	float moved = wall_span(wall_profile(q.y), q.x - 0.5 * size, q.x + 0.5 * size);
+	float moved = wall_rows(q, size);
 	wall_base = wall_from(p, false);
-	float was = wall_span(wall_profile(p.y), p.x - 0.5 * size, p.x + 0.5 * size);
+	float was = wall_rows(p, size);
 	return vec3(moved - was);
 }
 
@@ -9492,7 +9527,12 @@ vec4 shown(Path q, PixelState s) {
 	}
 #endif
 	if (q.cover <= 0.0) {
-		return wall_shown(vec2(q.x + bend.x, q.y + bend.y), q.size);
+#ifndef OPTICS_NO_SHIMMER
+		if (shimmers) {
+			return wall_bent_shown(vec2(q.x + bend.x, q.y + bend.y), q.size);
+		}
+#endif
+		return wall_shown(vec2(q.x, q.y), q.size);
 	}
 	if (scene_vec(4).w > 0.5) {
 		// the debug infrared view (Stage 46): the band signal's mean, its temperature, its colour
