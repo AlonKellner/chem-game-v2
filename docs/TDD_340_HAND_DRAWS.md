@@ -45,6 +45,12 @@ Every hand's amount is drawn anew once. The user approved re-recording them all 
 - **Shares**, `data/shares.json` (Stage 332, merged from main after the records): ammine, conductivity, quota,
   specific_heat, standardise and vinegar measured again on the runners (`make shares-record`), as `shares_drift`
   asked of their moved records.
+- **After Stage 344 landed** (2026-12-09): 344 had made its 17 tutorials' golden records again with the old draws,
+  and git mixed the lines of the two files both stages made (calorimeter, copper_cycle). Main's files were taken whole
+  and every record made again on the merged code (the same approval): calorimeter and copper_cycle beyond resolution,
+  boyle, siphon, syringes, quota and separate within it; alum's parts [13994, 4860, 4371, 7624] steps; seven
+  experiments' shares measured again (ammine, calorimeter, conductivity, copper_cycle, specific_heat, standardise,
+  vinegar). Calorimeter's pace holds main's floor (423 steps against 419).
 - **Sessions:** unchanged. They read the truth, and their hands are typed amounts.
 
 ## 5. Phases
