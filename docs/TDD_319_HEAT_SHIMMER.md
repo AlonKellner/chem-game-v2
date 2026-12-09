@@ -40,18 +40,20 @@ layer the flame is nearer.
 So the bend **scales with the flame** by itself (the user's ask): a hotter flame has a deeper column, a wider flame a
 longer one, and a Bunsen with more gas both. Nothing is tuned per flame.
 
-**Over the box: the plume.** A flame's box ends where its light ends; its hot gas rises on as a buoyant plume (Morton,
-Taylor and Turner). Its width grows as its height over a virtual origin (`spread`, 0.12, the box's top row's e-width over
-it). The total of its column across it goes as that height's -1/3 power, so a point's column goes as s^(-4/3) (s the
-height over the origin as a share of the top's). The box's top row is stretched to that width. Its puffs are carried up
-with its gas (at its rise speed, slowing as s^(-1/3)) and fade (exp(1 - s)).
+**Over the box: a plume whose heat is kept** (§2's refactor; `lab/plume.hpp`, `data/plume.json`). For an ideal gas at
+the room's pressure, rho c_p (T - T_room) = rho_room c_p T_room delta, so a plume's heat flux through a height is
+rho_room c_p T_room times the integral of delta w over it, and the air it draws in carries none: the same at every
+height, its flame's heat to the air. Its speed and its widths are Heskestad's (as CFAST gives them); its centreline's
+delta is solved from its heat at each height, so it can be no hotter than its heat allows, and its contrast falls as it
+spreads. Its heat is its burner's: a Bunsen's gas burnt, less its light and less what its vessel takes; a spirit
+burner's the kernel's. It begins where the flame's light ends, or where its centreline falls to 900 K over the room if
+that is higher, and is blended in from the field's hot gas up to the box's top. Under a vessel it rises from the
+vessel's floor as wide as the vessel.
 
-**Turbulence** (the user's noise times heat). From its box's top the plume's column is times 1 + a N, where:
-- N is six waves whose crests rise with the gas. Each is a whole number of hertz, so the pass's 64 s wrap is no step,
-  and each is averaged over the frame's span (sinc).
-- a grows from nought at the box's top to `intensity` (0.4) x sqrt(`path_share`) (0.25) over one origin's height. The
-  intensity is a plume's temperature fluctuations as a share of its excess; the path share is how much a line of sight
-  through many eddies averages them down.
+**Turbulence.** The plume's column is times 1 + a N: a, its centreline's temperature fluctuation (0.38 of its excess)
+averaged along a line of sight across its eddies (0.136); N, twelve whole-hertz waves (2 to 90 Hz, so the 64 s wrap is
+no step) weighed by a Gaussian in their logarithm about the frequency its eddies pass at (its speed over their size),
+carried up with its gas, each averaged over the frame's span. No sway: the room's air is still (the user).
 
 **Where it is drawn: the screen's pass, never the trace.** Shimmer moves the picture by a fraction of a pixel. So it
 is drawn as each pixel is shown, from what the screen already has; nothing is traced again:
@@ -64,18 +66,13 @@ is drawn as each pixel is shown, from what the screen already has; nothing is tr
   as near as the flame is, so its bend moves it by next to nothing; one in front is met before the plume.
 
 **What is drawn where.** The header's twelfth vec4 lists up to four flames (their first bodies). Each flame's first
-body carries in its vec4s 8 and 6 everything the shader needs, free of the view's scale:
-- its refractivity;
-- its drawn half width (m);
-- its plume's origin and rise (half widths, and half widths a second);
-- its turbulence;
-- its column's steepest at its top;
-- its layer;
-- the least bend drawn.
-
-A pixel within a flame's box, or within the plume's reach over it, is within its shimmer. The reach is how far the
-bend at the box's top (its turbulence's too, eight times over), falling as s^(-7/3), stays above the least a person at
-the bench sees (`shimmer::least_px`: the eye's resolution on the wall, and never under `least_px`, 0.02 px).
+body carries everything the shader needs, free of the view's scale: in its vec4 8 its refractivity a metre of its
+half width, that half width (m), its plume's height over its virtual origin where it begins and its rise a second
+there (half widths); in its vec4 6 its turbulence, its excess, radius where it begins and its reach (half widths);
+FLAME_CYCLE's z where it begins (a share of its box); REFRACT's z its eddies a radius (a flame has no floor;
+FLAME_CYCLE's w is its light's tag, Stage 281); REFRACT's y its layer. A pixel within the flame's box, or within the
+plume's reach over it and three of its radii aside, is within its shimmer. The reach is where its steepest bend, its
+turbulence's peaks (2.5 rms) included, falls to 1e-5 rad, the same at every zoom.
 
 **What is not state, and what instruments read.** Shimmer is drawn only as a pixel is shown. No pixel's history, key or
 estimate holds it, and `colour()` (what an instrument's probe reads) is the mean scene's, without it. Every digest and
@@ -225,18 +222,61 @@ passes as it was: the wall's depth and the shimmer move no reading.
 - The check now reads the layout at the pass's own point too: an edge there is an edge within the pass's pixel.
 - It still fires on a pass whose wall stands at the screen's depth.
 
+### The refactor: a plume whose heat is kept (the user, 2026-12-09)
+
+**The user's look**: "It's still strange, especially when it's below a vessel. I want the shimmer to be driven by a
+temperature contrast, which can't be so extreme at the height it reaches." Then: "The actual thing I want is for the
+heat in the air and the shimmer to follow the energy conservation laws. The heat density is limited ... if the heat
+disperses - there must be less heat concentration." A general heat-differential shimmer, a flame one case; this stage
+the flame's, the next the other sources (a hot vessel's sides and mouth, a hot plate, a cold sinking plume). "Take
+whatever the physics give"; "source the values"; no sway, the room's air still.
+
+**Phase 0: what was there.** A Bunsen wide open (its box 22 cm, 973 W at the valve) bent by 1.1e-3 rad 20 cm up in
+its turbulence's flicker, where a plume carrying its heat bends by some 3 to 4e-4: three to fourteen times over. Its
+mean matched such a plume within 1.3; its turbulence did not, and nothing held the heat. The solver's box is cut at its
+sides (its hot gas is wider than its light), so the plume takes over from its tip.
+
+**What was built.**
+- `lab/plume.hpp` (`data/plume.json`): a Gaussian plume in still air, its heat flux the source's at every height
+  (closed form: its excess H / A(zeta), A going as zeta^(5/3); delta = e / (1 + e), never 1). Its centreline excess is
+  within 5 % of Heskestad's at every height. `check_heat` holds it, and fires on one that is not.
+- `shimmer::bunsen_heat`: its methane at the valve burnt to steam (802.3 kJ/mol), less its radiant fraction and what
+  a vessel takes (`ItemView::vessel_w`, the kernel's flows from the flame's cell into the vessel). A spirit burner:
+  the kernel's `released_w` and its plume edge's flow (`ItemView::plume_w`).
+- The shader's plume from those numbers; its turbulence about its eddies' frequency; no sway; drawn while it bends
+  by 1e-5 rad.
+- Found on the way: FLAME_CYCLE's w is the light's tag (Stage 281), so the eddies went to REFRACT's z.
+
+**Measured** (`test_shimmer.cpp`, its heat read back from what it bends: the column from the bend's sum across, times
+the room's heat a unit of delta, its speed, over 1 + lambda^2):
+
+| burner | to its plume | read back at 0.1, 0.3, 0.6 of its reach | its reach |
+|---|---|---|---|
+| Bunsen wide open | 907.8 W | 907.4, 907.4, 907.4 W | 2.24 m |
+| Bunsen at 0.3 | 377.5 W | 377.3, 377.3, 377.3 W | 1.57 m |
+| spirit burner | 63.0 W | 63.0, 63.0, 63.0 W | 0.80 m |
+| Bunsen under a beaker taking 300 W | 607.8 W | 607.5, 607.5, 607.5 W | 1.83 m |
+
+A Bunsen wide open releases 950.6 W (its light 4.5 %, 907.8 W to the air); at 0.2, 342 W. Its bend over its box at 4x:
+0.23 px 2 mm up, 0.22 at 1.7 cm, 0.18 at 6.8 cm, 0.09 at 27 cm, a hundredth at 1x past a metre. Its contrast's fall is
+slow because its centreline is hot near the flame (Heskestad's 500 K at a flame's tip) and falls as z^(-5/3) only once
+cooler than the room is warm. Over half a second its bend over the box moves by 0.33 px at 1x; its time's mean is its
+mean (0.1057 against 0.1056 px).
+
 ## 3. Open
 
-- A vessel over a flame: its hot gas goes round the vessel's sides. The plume is drawn rising straight from the floor's
-  top row, and wherever a body covers a pixel it is not drawn.
+- Other sources of heat, and of cold (the next stage, the user's): a hot vessel's sides (their boundary layer, from
+  its rings' losses) and its mouth, a hot plate, an oven, a cold vessel's sinking plume; laminar or turbulent by its
+  Rayleigh number. `lab/plume.hpp` takes a cold source's heat already.
+- A vessel over a flame: its hot gas goes round the vessel's sides; the plume rises from its floor as wide as it,
+  drawn over it.
 - Glass behind or around a flame (the wall seen through a beaker past the flame) is not moved.
 - A flame's soot absorbs a little of the wall's light; the shift through it is added whole.
-- Its waves are some twice as many across a half width as a plume's eddies (its size of its width), so the turbulent
-  bend is about twice a measured plume's; near the flame the user found it right, so it stays.
-- A line's motion is seen at less than its static acuity (hyperacuity); the eye's one minute of arc is where the shimmer
-  is plain, not where a careful eye loses it.
-- The turbulence's intensity, where it begins, the plume's spread and the room's draught are design values (the
-  measurements could not be read for their numbers). Its turbulence is six waves, not eddies of every size.
+- Heskestad's laws are a fire's far field; near a small flame they are taken from where its light ends, no hotter than
+  900 K over the room. His profiles carry some 0.75 of the heat in their mean (Tamanini 2018); here the mean carries
+  it all.
+- A Bunsen's radiant fraction is a diffusion flame's and a premixed one's, not a Bunsen's measured.
+- The turbulence is a band of twelve waves, not eddies of every size.
 - The bend's dispersion (air's index by wavelength) is not drawn: one index, at 589.3 nm.
 - The flat tier (no compute) draws no shimmer.
 
@@ -247,4 +287,6 @@ passes as it was: the wall's depth and the shimmer move no reading.
 | 1 | The bench's depth: `wall_px()` from 750 mm; the flame's long-wave at its own scale | done |
 | 2 | `lab/shimmer.hpp` (`data/shimmer.json`); the scene's shimmer slots; the shader's `shimmer_bend`; the screen pass's bare wall and a flame's pixels | done |
 | 3 | Tests (`test_shimmer.cpp`); records; docs | done (every golden record as it was) |
-| 4 | The commit gate; the GPU's pictures; the user's look | |
+| 4 | The commit gate; the GPU's pictures; the user's looks (an eye's least; then the refactor asked) | done |
+| 5 | The refactor: `lab/plume.hpp` (`data/plume.json`), a Bunsen's heat, a vessel's share; the shader's plume, no sway; tests (its heat read back); docs, sources | done |
+| 6 | The commit gate; the GPU's pictures; the user's look | |

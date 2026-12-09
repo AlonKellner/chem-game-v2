@@ -4204,8 +4204,8 @@ draws the same flame at the same moment:
 mantle some 15 cm high; its tip at a tripod's gauze, as a laboratory sets it. Its heat in the lab is as it was (some 475
 W into a cold vessel, 0.45 of the burner's 1.05 kW): only the flame drawn changes.
 
-**Heat shimmer** (Stage 319; `docs/TDD_319_HEAT_SHIMMER.md`; `docs/DATA_SOURCES.md`, "Heat shimmer (Stage 319)";
-`lab/shimmer.hpp`, `data/shimmer.json`). What is seen past a flame's hot gas wavers, at its true size, a closed form of
+**Heat shimmer** (Stage 319; `docs/TDD_319_HEAT_SHIMMER.md`; `docs/DATA_SOURCES.md`, "Heat shimmer (Stage 319)",
+"Buoyant plume (Stage 319)"; `lab/shimmer.hpp`, `data/shimmer.json`, `lab/plume.hpp`, `data/plume.json`). What is seen past a flame's hot gas wavers, at its true size, a closed form of
 the frame's time.
 
 - **The bend.** Air's index goes as its density (Gladstone and Dale): n - 1 is dry air's at the room's temperature
@@ -4213,24 +4213,31 @@ the frame's time.
   gradient, -(n - 1) grad C, away from its hot core. C is the field's hot channel, the column of 1 - rho / rho_room. The
   wall it meets moves by the bend times its depth behind the flame. So a hotter, wider or stronger flame bends more by
   itself, and nothing is tuned per flame.
-- **Over the flame's box** its gas rises on as a plume (Morton, Taylor and Turner). The plume widens as its height over
-  a virtual origin, and the total of its column goes as that height's -1/3 power. Its puffs are carried up with it and
-  fade.
-- **From where its light ends** (its tip: the highest a row's brightest line of sight is a twentieth of its brightest
-  row's) its gas is turbulent, within the box as over it. Its column is times 1 + a N, where N is waves carried up with
-  the gas and a grows, over the visible flame's height above its tip, to a plume's temperature fluctuations averaged
-  along the line of sight. Below its tip a wide-open Bunsen's bend stands still; over it, it wavers.
-- **It sways** with the room's draught (a still room's air, 0.1 m/s): over its tip its gas leans by the draught over its
-  rise, as far as its height over its tip, two slow waves carried up with it. A flame that rises faster sways less: a
-  Bunsen wide open some 0.07 rad, a spirit burner's 0.2.
-- **It fades as it rises.** Its eddies grow with the plume and slow with it (their frequencies as s^(-4/3)): some 16
-  turns a second over the box, 8 at its top. It is drawn while it moves the wall by more than a person at the bench
-  sees: an eye's resolution (one minute of arc) at the wall's distance from it, some 1 m, so 0.29 mm on the wall (and
-  more than 0.02 px, what moves a sharp line by a level of its colour). That height is the same at every zoom: some
-  6 cm over a Bunsen's box, faded to nothing over its top 0.4, not cut.
-- **At true size it is small.** Some 0.2 px at 1x and 1.7 px at 4x for a Bunsen wide open, with the wall 37.5 cm
-  behind it. It shows where the wall has lines to move. The angle goes with the gas's temperature contrast, so a
-  small flame bends about as much as a large one; a large flame moves more of the picture.
+- **Its heat is kept.** What a flame gives the room's air rises as a plume (`lab/plume.hpp`, `data/plume.json`;
+  Heskestad's laws as NIST's CFAST gives them): for an ideal gas at the room's pressure its heat flux through every
+  height is rho_room c_p T_room times the integral of its deficit delta times its speed, and the air it draws in
+  carries none, so that flux is the same at every height. Its speed and widths are Heskestad's; its centreline's
+  deficit is solved from its heat at each height. So as it spreads its contrast falls: no plume is hotter than its
+  heat allows.
+- **Its heat** is its source's: a Bunsen's, its methane at its valve burnt to steam, less its light (its radiant
+  fraction, a diffusion flame's 0.12 with its air shut, premixed 0.045 wide open) and less what a vessel over it takes
+  (the kernel's flows from its flame into the vessel); a spirit burner's, the kernel's own flame's and its plume's.
+- **Where it begins.** Within the flame's box the field's hot channel (its solved gas), blended into the plume from
+  where its light ends (its tip: the highest a row's brightest line of sight is a twentieth of its brightest row's)
+  to the box's top; no lower than where its centreline falls to 900 K over the room (Heskestad's hottest: nearer, a
+  flame is its own). Its virtual origin is Heskestad's over its bore. Under a vessel it rises from the vessel's
+  floor as wide as the vessel, carrying what the vessel did not take, and is drawn over the vessel too (the heat goes
+  round it).
+- **Its turbulence.** Its column is times 1 + a N: a, its centreline's temperature fluctuation (0.38 of its excess)
+  averaged along a line of sight across its eddies (their integral scale 0.16 of its width), some 0.14; N, a band of
+  whole-hertz waves about the frequency its eddies pass at (its speed over their size), carried up with its gas,
+  each averaged over the frame's span. It does not sway: the room's air is still.
+- **It fades as it rises**, its bend's angle with its contrast. It is drawn while it bends a line of sight by more
+  than 1e-5 rad (a twentieth of a pixel at the screen's most zoom), faded over the last fifth of that: some 2.3 m over
+  a Bunsen wide open, 0.8 m over a spirit burner. The angle is the same at every zoom; the screen's pixels are its
+  true size's.
+- **At true size it is small.** Some 0.2 px at 1x and 1.7 px at 4x for a Bunsen wide open in its box, with the wall
+  37.5 cm behind it; 0.23 px at 4x just over its box, 0.09 px 27 cm higher. It shows where the wall has lines to move.
 - **Drawn as a pixel is shown, never traced.** The bare wall is shown where the bend takes it. A pixel through the flame
   adds the wall moved there less the wall at it. A body covering the pixel, at the flame's layer or nearer, is not
   moved.
@@ -7614,7 +7621,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
 | A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
-| What is seen past a flame's hot gas is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, over its box a plume (Morton, Taylor and Turner's), turbulent from where its light ends as waves carried up with it, swaying with the room's draught, drawn while it moves the wall by more than an eye at the bench resolves (one minute of arc), as a pixel is shown, a closed form of the time | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its gas rises straight from the floor's top, not round its sides; the turbulence's strength, where it begins, the plume's spread, the room's draught and the eye's distance are design values; where it ends is the eye's static acuity, not its motion's; the turbulence is a few waves, not eddies of every size; one index for every wavelength (589.3 nm); the flat tier draws none |
+| What is seen past a flame's hot gas is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); only flames have plumes (a hot vessel, a hot plate, a cold one: not yet); one index for every wavelength (589.3 nm); the flat tier draws none |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

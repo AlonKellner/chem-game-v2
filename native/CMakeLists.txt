@@ -213,6 +213,10 @@ configure_file(game/flame_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/flame_dat
 file(READ "${CHEM_DATA_DIR}/shimmer.json" CHEM_SHIMMER_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/shimmer.json")
 configure_file(game/shimmer_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/shimmer_data.hpp" @ONLY)
+# A buoyant plume's laws (data/plume.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/plume.json" CHEM_PLUME_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/plume.json")
+configure_file(game/plume_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/plume_data.hpp" @ONLY)
 # Discharge lamps' lines (data/lamps.json, GAME_SPEC §12.5, Stage 85), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/lamps.json" CHEM_LAMPS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/lamps.json")

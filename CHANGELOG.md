@@ -7,8 +7,14 @@
   shown, and instruments read the mean.
   - **The bend** is Gladstone and Dale's: air's index as its density (Edlén's standard air at the room's temperature),
     through the flame's own hot column (its field's hot channel), so a hotter, wider or stronger flame bends more by
-    itself. Over the flame's box its gas rises on as a plume (Morton, Taylor and Turner's), its puffs carried up with
-    it, turbulent: waves rising with the gas. A closed form of the frame's time: any speed, forwards or back.
+    itself. A closed form of the frame's time: any speed, forwards or back.
+  - **Its plume keeps its heat** (`lab/plume.hpp`, `data/plume.json`): over the flame its gas rises as a plume whose
+    heat flux is the same at every height, the heat its flame gives the air (a Bunsen's gas burnt, less its light and
+    what a vessel over it takes; a spirit burner's flame's). Heskestad's speed and widths (NIST's CFAST), its contrast
+    solved from its heat, so it falls as it spreads; no hotter than 900 K over the room where it begins. Read back from
+    what it bends, its heat is its flame's within 0.05 % at every height. Turbulent about its eddies' frequency
+    (sourced: 0.38 of its excess, its eddies 0.16 of its width), with no sway; drawn while it bends light by 1e-5 rad,
+    the same height at every zoom. Under a vessel it rises from the vessel's floor, drawn over it.
   - At true size it is small: some 0.2 px at 1x and 1.7 px at 4x for a Bunsen wide open, where the wall has lines to
     move. A larger flame moves more of the picture; a hotter one bends further. The bare wall is shown where the bend takes it; a pixel through the flame adds the wall moved there.
   - **The bench's depth**: a laboratory bench's 750 mm, its placed layer in the middle and the wall flush at its back.

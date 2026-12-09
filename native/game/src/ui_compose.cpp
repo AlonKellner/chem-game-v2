@@ -3,6 +3,7 @@
 #include "chem/math.hpp"
 #include "lab/rivulet.hpp"
 #include "lab/shimmer.hpp"
+#include "lab/tables.hpp"
 #include "ui_kinds.hpp"
 #include <cstdlib>
 #include <algorithm>
@@ -207,7 +208,7 @@ auto Ui::Impl::compose() -> void {
 	// emitters, its soot by heat (Kirchhoff's: it darkens what is behind it as it glows); its hot gas the mantle's
 	// long-wave, its soot the soot's. Each channel at its look's light. Its mantle's body is the one returned.
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") under what stands over it, its field at that gap, its box's top there
-	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap) -> size_t {
+	const auto flame_bodies = [&](const std::string &who, const ItemView &v, const Rect &r, bool in_hand, double gap, double over_m) -> size_t {
 		const flame_field::Look &look = flame_field::look(flame_kind(v));
 		FlameField &held = flame_fields[v.id];
 		const double param = flame_param(v);
@@ -257,8 +258,12 @@ auto Ui::Impl::compose() -> void {
 		};
 		const size_t mantle = body("flame", flame_field::MANTLE, flame_field::HOT, "flame_blue");
 		{
-			// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its shimmer is drawn by, on its first body
-			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15).slots();
+			// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its shimmer is drawn by, on its first body: the heat its gas
+			// carries to the room's air (a spirit burner's the lab's account; a Bunsen's its gas burnt, less its light and
+			// the vessel's), its plume rising from the vessel over it as wide as it
+			shimmer::Heat heat = v.spirit ? shimmer::Heat{ v.released_w, v.plume_w, 2.0 * flame::spirit().wick_radius, 0.0 } : shimmer::bunsen_heat(v.valve, table_of(v.table), v.vessel_w);
+			heat.vessel_radius_m = gap > 0.0 ? over_m : 0.0;
+			bodies[mantle].shimmer = shimmer::of(held.field, look, view.room_celsius + 273.15, heat).slots();
 		}
 		if (held.field.total(flame_field::SOOT) > 0.0) {
 			body("flame_soot", flame_field::SOOT, flame_field::SOOT, "flame_soot");
@@ -395,14 +400,14 @@ auto Ui::Impl::compose() -> void {
 				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
 			if (v.lit) {
-				flame_bodies(who, v, r, in_hand, flame_gap_m(i)); // (Stage 313) its field's (Stage 320: under its floor)
+				flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i)); // (Stage 313) its field's (Stage 320: under its floor)
 			}
 		} else if (v.kind == "burner") {
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
 			if (v.valve > 0.0) {
 				// its flame: from a sooty yellow, barely open, to a blue, wide open (Stage 313: its field's, its mantle the body
 				// its metals glow in)
-				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i));
+				const size_t k = flame_bodies(who, v, r, in_hand, flame_gap_m(i), flame_over_m(i));
 				if (!v.flame_load.empty()) {
 					// (Stage 82) the metals in it: their light, from their amounts to 5 % (a flame's pixels keep their history
 					// while what fades in it moves by less)

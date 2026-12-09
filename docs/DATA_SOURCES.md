@@ -2493,47 +2493,54 @@ its own conditions within 1e-8; the density's share exact). Confidence: high; hu
 integral (n0 - 1) rho / rho_room ds, which is (n0 - 1) (L - C). Here C is the column of 1 - rho / rho_room: the flame's
 field's hot channel (Stage 313's solver: rho from its Burke and Schumann temperature). The ray turns by its gradient
 across the line, theta = -(n0 - 1) grad C. The wall seen moves by theta times its depth behind the flame. **Measured
-here** (`test_shimmer.cpp`): a Bunsen wide open bends by some 0.2 px at 1x, about 1e-3 rad (2e-3 at 4x, its edge
-resolved). That is the order a schlieren picture of a small flame shows (1e-4 to some 1e-3 rad; not a fitted source),
-which the test holds it to at 1x.
+here** (`test_shimmer.cpp`): a Bunsen wide open bends by some 0.2 px at 1x, about 1e-3 rad, in its flame's box (its
+field's); over it its plume's bend falls with its contrast as it spreads (0.23 px at 4x just over its box, 0.09 at
+27 cm). That is the order a schlieren picture of a small flame shows (1e-4 to some 1e-3 rad; not a fitted source).
 
-**The plume over the flame (design).** Morton, Taylor and Turner's (1956) buoyant plume from a point: its width grows
-as its height over a virtual origin, and the total of its density deficit across it as that height's -1/3 power (its
-speed as the -1/3 power, its buoyancy flux conserved). **Used**: `plume.spread` = 0.12, the box's top row's e-width over
-its height above the origin. Its order is that of a plume's measured spreading (some 0.1 to 0.15 of the height for
-Gaussian widths), not verified against a source here. `plume.froude` = 1: the gas's rise at the box's top as sqrt(g H),
-H the box's height (some 1 m/s for a Bunsen, the order of a small flame's plume). Both design.
+**Buoyant plume (Stage 319)** (`data/plume.json`, `lab/plume.hpp`): what carries a flame's heat into the room, its
+energy kept. For an ideal gas at the room's pressure, rho c_p (T - T_room) = rho_room c_p T_room delta (delta = 1 -
+rho / rho_room), so a plume's heat flux through any height is rho_room c_p T_room times the integral of delta w over
+it; the room's entrained air carries none, so it is the same at every height (held: `plume: its heat flux through
+every height is its source's heat ...`, the check firing on a plume that is not). **Measured** (Heskestad's
+correlations, as NIST TN 1889v1, CFAST's technical reference, gives them, eqs. 3.16 and 3.20 to 3.23; read 2026-12-09):
+the centreline's speed u0 = 3.4 (g / (c_p rho T))^(1/3) Q_c^(1/3) (z - z0)^(-1/3) (`speed`); its temperature's 1/e
+radius 0.14 sqrt(T0 / T) (z - z0) (`width`), its speed's some 1.1 times that (`ratio`); its virtual origin z0 = D (1.4
+Q*^(2/5) - 1.02) (`origin_q`, `origin_bore`; Q* = Q / (rho c_p T sqrt(g D) D^2), Q all the source releases), some
+7 cm over a 1 kW Bunsen's 13 mm bore; its centreline excess 9.1 (T / (g c_p^2 rho^2))^(1/3) Q_c^(2/3) (z - z0)^(-5/3)
+(`excess`), at most 900 K (`most_k`, Heskestad's, CFAST's cap: nearer its source a fire's flame is its own). **Used**:
+the speed and the widths as given, the centreline's deficit solved from the heat at each height, so the heat is
+exact and the excess what the three give: within 5 % of Heskestad's 9.1 law at every height (`plume: Heskestad's
+centreline excess ...`; 876 W at 30 cm, 162 K). Tamanini (2018, on extracting a fire's convective heat release from a
+plume) finds Heskestad's profiles carry some 0.75 of the convective heat in their mean flux, the rest turbulent; here
+the mean carries it all. The width with sqrt(T0 / T) (the non-Boussinesq form) keeps delta under 1 at every height.
+Confidence: high for a fire's far field; the law's start near a small flame is an extrapolation, so it begins where
+the flame's light ends or where its excess falls to 900 K, whichever is higher, and over the flame's box the solved
+field's hot gas is blended into it.
 
-**Its turbulence (design).** `turbulence.intensity` = 0.4: a round plume's centreline temperature fluctuations as a
-share of its mean excess. Its order is that of hot-wire measurements (George, Alpert and Tamanini 1977; Shabbir and
-George 1994, NASA TM 105955, a scan without text: the number not read). `path_share` = 0.25: a line of sight through
-a plume crosses some four eddies, so their column's fluctuation is sqrt(0.25) of one eddy's. Design: the shimmer's
-waves are drawn at their order, not fitted. Searched again 2026-12-09 (Dai, Tseng and Faeth 1994, J. Heat Transfer
-116:409, the mixture fraction's fluctuations on a plume's axis; a JFM review of pure plumes; a Stanford brief): no
-page could be read for the number, so it stays design.
+**Its turbulence (measured, calibrated).** A round plume's centreline temperature fluctuation, its rms 0.38 of its
+mean excess (`turbulence.intensity`; George, Alpert and Tamanini 1977, as Shabbir and George 1994, NASA TM 105955,
+report it). Its eddies' integral scale some 0.16 of its temperature's 1/e radius (`turbulence.eddy`; Papantoniou and
+List 1989, J. Fluid Mech. 209, 151, table 4: some 10 % of the large scale, 0.10 to 0.21 of a Gaussian half width; the
+middle taken). A line of sight across it averages over its eddies: its column's fluctuation is the intensity times
+sqrt(2 Lambda sqrt(pi / 2) / (pi b)), 0.136 of its mean's; its eddies some 1.25 cycles a radius, passing at its
+centreline's speed. Held: `plume: a line of sight's share of its turbulence ...`. Its waves are a band of whole
+hertz about that frequency (design); it does not sway: the room's air is taken still (the user, 2026-12-09: a room's
+airflow is another matter).
 
-**Where the turbulence begins (design).** A flame's gas is laminar in its flame and turns unsteady above it: its own
-buoyant instability and the room's air. The solver's field is laminar and axisymmetric, so it keeps a wide-open
-Bunsen's hot column still up its box's whole height, some three times its visible flame's. **Used**: the turbulence
-begins where the flame's light ends (`turbulence.lit_share` = 0.05: the highest row whose brightest line of sight is a
-twentieth of the brightest row's) and grows to its most over the visible flame's height above it. Not fitted: what a
-person sees over a Bunsen (a still flame, a wavering air above it).
+**Where it is drawn (design).** While it bends a line of sight by more than `least_rad` = 1e-5 rad, its turbulence's
+peaks (2.5 of its rms) included: at the screen's most zoom (16x) a twentieth of a pixel past the wall's depth, so no
+zoom shows where it ends. The angle is the same at every zoom; a Bunsen wide open is drawn some 2.3 m up, a spirit
+burner some 0.8 m, its bend there a hundredth of a pixel at 1x.
 
-**The sway (design, within a standard's bound).** The room's air wanders; over a flame's tip its gas leans by the
-draught's speed over its own rise. **Used**: `sway.draught_m_s` = 0.1 m/s, a still room's, under the 0.2 m/s ASHRAE
-Standard 55 and ISO 7730 take for still air in a room (their bound, not a laboratory's measured air); at most
-`sway.tilt_most` = 0.3 rad. A Bunsen wide open leans some 0.07 rad (its gas rises at about 1.5 m/s), a spirit burner's
-0.2.
-
-**Where it is drawn (design, within a standard).** A bend is drawn while it moves the wall by more than a person at the
-bench sees. That is `eye.acuity_rad` = 2.909e-4 (one minute of arc: the minimum angle of resolution of normal
-acuity, 20/20 or 6/6, the Snellen chart's letter detail, ISO 8596) at `eye.to_wall_m` = 1.0 m (design: an eye some
-60 cm before a flame at the bench's middle, the wall 37.5 cm behind it), so 0.29 mm on the wall, in the flame's own
-half widths, so the same height at every zoom. It is also drawn only while the bend is more than `least_px` = 0.02 px,
-what moves a sharp line of the wall by a level of its colour (a line's contrast some 43 levels of 255: 1/43 px). It is
-faded to nothing over the last 0.4 of the height it reaches. A line's motion can be seen at less than its static
-acuity (hyperacuity), so this is where shimmer is plain to see, not where it ends. Its eddies' frequencies fall as s^(-4/3), a plume's speed over its width (Morton, Taylor and Turner's: its
-speed as s^(-1/3), its width as s).
+**A Bunsen's heat (Stage 319)** (`shimmer.json` `bunsen`). **Measured**: methane's enthalpy of formation, -74.87
+kJ/mol (NIST Chemistry WebBook, Chase 1998); with the table's carbon dioxide and steam its lower heating value is 802.3
+kJ/mol (held: `measured: a Bunsen's heat is its gas burnt ...`). The burner's gas at its valve (Stage 313's stream)
+burnt so gives some 950 W wide open, a laboratory Bunsen's kilowatt. **Calibrated**: its light's share, the radiant
+fraction: 0.12 with no primary air (a methane diffusion flame's 0.10 to 0.14, NIST TN 1926), 0.045 wide open (premixed
+methane-air 2.7 to 6 %, Ranganathan 2018, WPI's thesis on premixed flames), between them as its air's share. Low to
+medium confidence: neither was measured on a Bunsen. What a vessel over it takes (the kernel's flows from its flame's
+cell into the vessel) is not in its plume; a spirit burner's heat, its light (0.22, NIST TN 2082's ethanol 0.19 to
+0.21) and its plume are the kernel's own.
 
 **The bench's depth (design, within a standard).** EN 13150:2020 (workbenches for laboratories in educational
 institutions) gives a clear work surface depth of 600 to 900 mm. **Used**: 750 mm (the user's, 2026-12-09), the placed

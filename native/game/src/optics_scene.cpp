@@ -783,12 +783,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					put(SHIMMER_VEC, shimmers++, count); // (its index and one more: `count` is past it already)
 					for (int c = 0; c < 4; ++c) {
 						put(at + SHIMMER, c, body.shimmer[static_cast<size_t>(c)]);
+						put(at + SHIMMER_MORE, c, body.shimmer[static_cast<size_t>(4 + c)]);
 					}
-					put(at + SHIMMER_MORE, 0, body.shimmer[4]);
-					put(at + SHIMMER_MORE, 1, body.shimmer[5]);
-					put(at + SHIMMER_MORE, 2, layer_of(body));
-					put(at + SHIMMER_MORE, 3, std::max(shimmer::constants().least_px, body.shimmer[7] * 0.5 * body.w)); // (its least: lab::shimmer::least_px)
-					put(at + FLAME_CYCLE, 2, body.shimmer[6]);
+					put(at + FLAME_CYCLE, 2, body.shimmer[8]);
+					put(at + REFRACT, 2, body.shimmer[9]); // (its eddies: a flame has no floor; FLAME_CYCLE's w is its light's tag)
 				}
 				// (Stage 314) its cycle: its flame's first body, how fast it puffs (none: it stands still); each channel's weight
 				put(at + FLAME_CYCLE, 0, first);

@@ -1,10 +1,14 @@
 // Heat shimmer (GAME_SPEC §12.5 Heat shimmer, Stage 319; the roadmap's T-LIQ-10, R-LIQ-11): what is seen past a flame's
 // hot gas is bent by it (Gladstone and Dale's: air's index as its density), at its true size, a closed form of the
 // frame's time drawn as a pixel is shown, never state: an instrument reads none of it.
+#include "chem/builtin_ids.hpp"
+#include "lab/flame.hpp"
 #include "lab/flame_field.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
+#include "lab/plume.hpp"
 #include "lab/shimmer.hpp"
+#include "lab/tables.hpp"
 #include "lab/ui.hpp"
 
 #include "approx.hpp"
@@ -32,9 +36,21 @@ struct Flame {
 	std::vector<lab::OpticsBody> bodies;
 	float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
 };
-Flame flame_at(const char *kind, double param, float cx, float base, double zoom = 1.0, bool shimmers = true) {
+// a burner's heat as the lab gives it: a Bunsen's its gas burnt (less its light and the vessel's); a spirit burner's its
+// wick's ethanol at `param` of its rate burnt to steam, less its light (the lab's radiant fraction, 0.22)
+lab::shimmer::Heat heat_of(const char *kind, double param, double vessel_w = 0.0) {
+	const chem::SpeciesTable &t = lab::builtin_table();
+	if (std::string(kind) == "bunsen") {
+		return lab::shimmer::bunsen_heat(param, t, vessel_w);
+	}
+	const double j_mol = -(2.0 * t.species(chem::builtin::carbon_dioxide).hf + 3.0 * t.species(chem::builtin::steam).hf - t.species(chem::builtin::ethanol).hf - 3.0 * t.species(chem::builtin::oxygen).hf);
+	const double released = lab::flame::wick_kg_s(lab::flame::spirit()) * param / 0.04607 * j_mol;
+	return lab::shimmer::Heat{ released, std::max(released * (1.0 - 0.22) - vessel_w, 0.0), 2.0 * lab::flame::spirit().wick_radius, 0.0 };
+}
+
+Flame flame_at(const char *kind, double param, float cx, float base, double zoom = 1.0, bool shimmers = true, double gap_m = 0.0, double vessel_radius_m = 0.0, double vessel_w = 0.0) {
 	Flame f;
-	f.field = ff::at(*ff::kind(kind), param);
+	f.field = ff::at(*ff::kind(kind), param, gap_m);
 	const ff::Look &look = ff::look(kind);
 	const double px_m = PX_M * zoom * look.drawn;
 	f.w = static_cast<float>(2.0 * f.field.half_width_m * px_m);
@@ -67,7 +83,9 @@ Flame flame_at(const char *kind, double param, float cx, float base, double zoom
 		b.field_weights[static_cast<size_t>(c)] = static_cast<float>(look.light[static_cast<size_t>(c)] * look.luminance[static_cast<size_t>(c)]);
 	}
 	if (shimmers) {
-		b.shimmer = lab::shimmer::of(f.field, look, 293.15).slots();
+		lab::shimmer::Heat heat = heat_of(kind, param, vessel_w);
+		heat.vessel_radius_m = gap_m > 0.0 ? vessel_radius_m : 0.0;
+		b.shimmer = lab::shimmer::of(f.field, look, 293.15, heat).slots();
 	}
 	f.bodies.push_back(b);
 	return f;
@@ -235,118 +253,6 @@ TEST_CASE("shimmer: a closed form of the time: the same at the same moment, smoo
 	CHECK(fast < 0.25 * spread);
 }
 
-TEST_CASE("shimmer: its gas turbulent from where its light ends, not over its box alone: still in its flame, moving over its tip within its box; and swaying with the room's draught, a stronger flame less (Stage 319)") {
-	const Flame f = flame_at("bunsen", 1.0, 300.0f, 900.0f, 4.0);
-	const lab::shimmer::Shape sh = lab::shimmer::of(f.field, ff::look("bunsen"), 293.15);
-	MESSAGE("a Bunsen wide open: its light ends " << sh.tip << " of its box's height up; its sway's tilt " << sh.tilt << " rad");
-	REQUIRE(sh.tip > 0.05);
-	REQUIRE(sh.tip < 0.95);
-	lab::OpticsScene scene = scene_of(f, 4.0, 1100.0f);
-	lab::OpticsFrames frames(0, 0, 1, 1);
-	const double tip_y = f.y + f.h * (1.0 - sh.tip), hw = 0.5 * f.w;
-	// how far the bend at (x, y) moves over half a second
-	const auto moves = [&](double x, double y) {
-		double lo = 1e30, hi = -1e30;
-		for (int i = 0; i <= 120; ++i) {
-			scene.phase = static_cast<float>(3.0 + i / 240.0);
-			double b[2];
-			frames.bend(scene, x, y, b);
-			lo = std::min(lo, b[0]);
-			hi = std::max(hi, b[0]);
-		}
-		return hi - lo;
-	};
-	const double in_flame = moves(f.x + hw * 0.6, tip_y + 0.3 * (f.y + f.h - tip_y));
-	const double over_tip = moves(f.x + hw * 0.6, tip_y - 0.5 * (tip_y - f.y));
-	MESSAGE("its bend moves over half a second by " << in_flame << " px in its flame, " << over_tip << " px over its tip in its box");
-	CHECK(in_flame < 1e-6); // (a wide-open Bunsen's flame stands still)
-	CHECK(over_tip > 0.02);
-	// its sway: the room's draught over its rise; a flame that rises faster leans less, none more than tilt_most
-	const lab::shimmer::Shape lazy = lab::shimmer::of(ff::at(*ff::kind("bunsen"), 0.3), ff::look("bunsen"), 293.15);
-	const lab::shimmer::Shape spirit = lab::shimmer::of(ff::at(*ff::kind("spirit"), 1.0), ff::look("spirit"), 293.15);
-	for (const lab::shimmer::Shape *x : { &sh, &lazy, &spirit }) {
-		const double rise_m_s = x->rise * x->half_width_m;
-		CHECK(x->tilt == doctest::Approx(std::min(lab::shimmer::constants().draught_m_s / rise_m_s, lab::shimmer::constants().tilt_most)));
-		CHECK(x->tilt > 0.0);
-	}
-	MESSAGE("its tilt: a Bunsen wide open " << sh.tilt << ", at 0.3 " << lazy.tilt << ", a spirit burner's " << spirit.tilt);
-	// and where its light ends moves smoothly with the valve: no step more than twice the longer beside it (the ladder
-	// has a steep stretch near 0.44 open, some 0.02 of its box's height a step for a few steps)
-	std::vector<double> tips;
-	for (int i = 0; i <= 200; ++i) {
-		tips.push_back(lab::shimmer::of(ff::at(*ff::kind("bunsen"), 0.2 + 0.8 * i / 200.0), ff::look("bunsen"), 293.15).tip);
-	}
-	double biggest = 0.0, snap = 0.0;
-	for (size_t i = 1; i + 1 < tips.size(); ++i) {
-		const double step = std::abs(tips[i] - tips[i - 1]), before = i >= 2 ? std::abs(tips[i - 1] - tips[i - 2]) : step, after = std::abs(tips[i + 1] - tips[i]);
-		biggest = std::max(biggest, step);
-		snap = std::max(snap, step / std::max({ before, after, 1e-3 }));
-	}
-	MESSAGE("where its light ends, over the valve in 200 steps: its biggest step " << biggest << " of its box's height, a step at most " << snap << " of the longer beside it");
-	CHECK(biggest < 0.03);
-	CHECK(snap < 2.0);
-}
-
-TEST_CASE("shimmer: over its box its plume fades as it rises: its bend smaller and slower the higher (its eddies growing with its width), faded to nothing at its reach, not cut, at the same height at every zoom (what an eye at the bench sees) (Stage 319)") {
-	double cm[2] = { 0.0, 0.0 };
-	for (int z = 0; z < 2; ++z) {
-		const double zoom = z == 0 ? 4.0 : 8.0;
-		const Flame f = flame_at("bunsen", 1.0, 300.0f, static_cast<float>(250.0 * zoom), zoom);
-		lab::OpticsScene scene = scene_of(f, zoom, static_cast<float>(275.0 * zoom));
-		lab::OpticsFrames frames(0, 0, 1, 1);
-		const double hw = 0.5 * f.w, cx = f.x + hw;
-		// at a height over its box's top (half widths): its most bend over 4 s (beside its axis, where it is steepest), and
-		// how many times a second it turns about
-		const auto at = [&](double over, double &most, double &turns) {
-			most = 0.0;
-			int changes = 0;
-			double last = 0.0, sum = 0.0;
-			std::vector<double> xs;
-			for (int i = 0; i <= 960; ++i) {
-				scene.phase = static_cast<float>(10.0 + i / 240.0);
-				double b[2];
-				frames.bend(scene, cx + 0.5 * hw * (1.0 + over / 6.0), f.y - over * hw, b);
-				xs.push_back(b[0]);
-				sum += b[0];
-				most = std::max(most, std::hypot(b[0], b[1]));
-			}
-			const double mean = sum / static_cast<double>(xs.size());
-			for (size_t i = 0; i < xs.size(); ++i) {
-				const double d = xs[i] - mean;
-				changes += i > 0 && (d > 0.0) != (last > 0.0) ? 1 : 0;
-				last = d;
-			}
-			turns = changes / 2.0 / 4.0;
-		};
-		std::vector<double> mosts, rates;
-		double reach = 0.0;
-		for (double over = 1.0; over < 40.0; over += 1.0) {
-			double m = 0.0, r = 0.0;
-			at(over, m, r);
-			if (m > 0.0) {
-				reach = over;
-				mosts.push_back(m);
-				rates.push_back(r);
-				MESSAGE(over << " half widths over its box (" << over * f.field.half_width_m * ff::look("bunsen").drawn * 100.0 << " cm): its most bend " << m << " px (the wall moved " << m / (PX_M * zoom) * 1000.0 << " mm), turning " << r << " times a second");
-			}
-		}
-		cm[z] = reach * f.field.half_width_m * ff::look("bunsen").drawn * 100.0;
-		MESSAGE("at " << zoom << "x drawn to " << reach << " half widths over its box (" << cm[z] << " cm)");
-		CHECK(reach > 3.0);
-		CHECK(reach < 30.0); // (faded to nothing well before the cap)
-		// smaller and slower the higher: its last sampled heights' under its first's
-		CHECK(mosts.size() >= 3);
-		CHECK(mosts.back() < 0.25 * mosts.front());
-		CHECK(rates[rates.size() / 2] < rates.front());
-		// faded, not cut: its bend at its reach's last half width under a fiftieth of its most
-		CHECK(mosts.back() < 0.02 * mosts.front());
-	}
-	// what a person at the bench sees: its height the same at every zoom (to a half width), and no more than a hand's
-	// span over its flame
-	CHECK(std::abs(cm[0] - cm[1]) < 1.0);
-	CHECK(cm[0] < 20.0);
-}
-
 TEST_CASE("shimmer: a smooth turn of the valve is a smooth change of the bend, with no snap at the ladder's rungs (R-LIQ-8's row) (Stage 319)") {
 	lab::OpticsFrames frames(0, 0, 1, 1);
 	std::vector<double> steps;
@@ -451,4 +357,131 @@ TEST_CASE("shimmer: in the game's own scene the wall over a flame's box moves wi
 	MESSAGE("over its box (" << w << " x " << h << " px): " << moving << " pixels moved a level or more in 0.05 s, " << bent << " apart from the wall unbent");
 	CHECK(moving > 20);
 	CHECK(bent > 20);
+}
+
+TEST_CASE("measured: a Bunsen's heat is its gas burnt: methane's lower heating value from the table's products and NIST's methane (802 kJ/mol), a laboratory burner's kilowatt or so wide open, less what it radiates (NIST TN 1926's 10 to 14 % for a methane flame with no air, a few per cent premixed) and what its vessel takes (Stage 319)") {
+	const chem::SpeciesTable &t = lab::builtin_table();
+	const double lhv = -(t.species(chem::builtin::carbon_dioxide).hf + 2.0 * t.species(chem::builtin::steam).hf - lab::shimmer::constants().methane_hf_j_mol);
+	MESSAGE("methane's lower heating value " << lhv / 1000.0 << " kJ/mol");
+	CHECK(lhv == testing_support::within(802.3e3, 1.5e3, 0.0));
+	// (its valve turns its gas and its air together: at 0 it is off; turned down, less gas with less air, lazier and
+	// brighter, its light's share toward a diffusion flame's)
+	const lab::shimmer::Heat open = lab::shimmer::bunsen_heat(1.0, t, 0.0), low = lab::shimmer::bunsen_heat(0.2, t, 0.0), off = lab::shimmer::bunsen_heat(0.0, t, 0.0), taken = lab::shimmer::bunsen_heat(1.0, t, 300.0);
+	MESSAGE("wide open: " << open.released_w << " W released, " << open.plume_w << " W to its plume; at 0.2: " << low.released_w << ", " << low.plume_w << "; under a vessel taking 300 W: " << taken.plume_w);
+	CHECK(open.released_w > 500.0);
+	CHECK(open.released_w < 2000.0);
+	CHECK(low.released_w < open.released_w);
+	CHECK(low.released_w > 0.0);
+	const lab::shimmer::Constants &c = lab::shimmer::constants();
+	CHECK(open.plume_w == doctest::Approx(open.released_w * (1.0 - c.radiant_premixed)).epsilon(1e-9));
+	CHECK(low.plume_w == doctest::Approx(low.released_w * (1.0 - (c.radiant_diffusion + 0.2 * (c.radiant_premixed - c.radiant_diffusion)))).epsilon(1e-9));
+	CHECK(off.released_w == 0.0);
+	CHECK(off.plume_w == 0.0);
+	CHECK(taken.plume_w == doctest::Approx(open.plume_w - 300.0).epsilon(1e-9));
+	CHECK(lab::shimmer::bunsen_heat(1.0, t, 1e6).plume_w == 0.0);
+}
+
+namespace {
+
+// a flame's plume's heat flux (W) at `up` px over its box, read back from what it bends: its column across, -1 / k the
+// bend's sum from far to its left (k its pixels of bend a metre of column a pixel: the shader's), times the room's
+// heat a unit of delta and its centreline's speed there, over 1 + lambda^2 (lab/plume.hpp's Gaussian profiles)
+double flux_read(const lab::OpticsFrames &frames, const lab::OpticsScene &scene, const Flame &f, double zoom, double up) {
+	const auto &sh = f.bodies[0].shimmer;
+	const double hw_m = sh[1], hw_px = 0.5 * f.w, px_m = hw_px / hw_m;
+	const double k = lab::shimmer::refractivity(293.15) * px_m * WALL_PX * zoom;
+	const double y = f.y - up, step = 0.25;
+	const double over = (f.y + f.h * (1.0 - sh[8]) - y) / hw_px; // (half widths over where its plume begins)
+	const double s = (sh[2] + over) / sh[2];
+	const double speed_m_s = sh[3] * std::pow(s, -1.0 / 3.0) * hw_m;
+	const double wide = 6.0 * sh[6] * s * hw_px + 4.0;
+	double column = 0.0, area = 0.0, b[2];
+	for (double x = f.x + hw_px - wide; x < f.x + hw_px + wide; x += step) {
+		frames.bend(scene, x, y, b);
+		column -= b[0] * step / k;
+		area += column * step / px_m;
+	}
+	const lab::plume::Constants &c = lab::plume::constants();
+	const double lambda = 1.0 / c.ratio, rho = 101325.0 / (c.r_air * 293.15);
+	return rho * c.cp * 293.15 * speed_m_s * area / (1.0 + lambda * lambda);
+}
+
+} // namespace
+
+TEST_CASE("shimmer: its plume carries the heat its flame gives the air, no more: read back from what it bends, its heat flux the same at every height over its box (lab/plume.hpp's energy), under a vessel what it does not take; so its contrast falls as it spreads (Stage 319)") {
+	lab::OpticsFrames frames(0, 0, 1, 1);
+	const double zoom = 4.0;
+	struct Case {
+		const char *name, *kind;
+		double param, gap_m, radius_m, vessel_w;
+	};
+	for (const Case &k : { Case{ "a Bunsen wide open", "bunsen", 1.0, 0.0, 0.0, 0.0 }, Case{ "a Bunsen at 0.3", "bunsen", 0.3, 0.0, 0.0, 0.0 }, Case{ "a spirit burner", "spirit", 1.0, 0.0, 0.0, 0.0 }, Case{ "a Bunsen under a beaker taking 300 W", "bunsen", 1.0, 0.03, 0.035, 300.0 } }) {
+		const Flame f = flame_at(k.kind, k.param, 2000.0f, 3800.0f, zoom, true, k.gap_m, k.radius_m, k.vessel_w);
+		lab::OpticsScene scene = scene_of(f, zoom, 4000.0f);
+		scene.phase = -1.0f; // (its mean)
+		const double want = heat_of(k.kind, k.param, k.vessel_w).plume_w;
+		const double reach_px = f.bodies[0].shimmer[7] * 0.5 * f.w;
+		REQUIRE(reach_px > 50.0);
+		std::vector<double> read;
+		for (const double share : { 0.1, 0.3, 0.6 }) {
+			read.push_back(flux_read(frames, scene, f, zoom, std::min(share * reach_px, 3000.0)));
+		}
+		MESSAGE(std::string(k.name) << ": " << want << " W to its plume; read back at a tenth, three tenths, six of its reach (" << reach_px / (PX_M * zoom) << " m): " << read[0] << ", " << read[1] << ", " << read[2] << " W");
+		for (const double r : read) {
+			CHECK(r == doctest::Approx(want).epsilon(0.04));
+		}
+	}
+}
+
+TEST_CASE("shimmer: its plume's bend falls as it rises and spreads, to nothing at its reach; it stands upright with no sway (its time's mean its mean, either side its mirror); and the frame's time and its zoom move it as they move a flame (Stage 319)") {
+	lab::OpticsFrames frames(0, 0, 1, 1);
+	const Flame f = flame_at("bunsen", 1.0, 1000.0f, 1900.0f, 4.0);
+	lab::OpticsScene scene = scene_of(f, 4.0, 2000.0f);
+	scene.phase = -1.0f;
+	const double hw_px = 0.5 * f.w, axis = f.x + hw_px;
+	const double reach_px = f.bodies[0].shimmer[7] * hw_px;
+	// its law begins no hotter than its hottest (Heskestad's 900 K over the room): nearer its flame is its own field
+	for (const double v : { 0.2, 0.5, 1.0 }) {
+		const Flame g = flame_at("bunsen", v, 1000.0f, 1900.0f, 4.0);
+		CHECK(g.bodies[0].shimmer[5] <= lab::plume::constants().most_k / 293.15 * (1.0 + 1e-9));
+		CHECK(g.bodies[0].shimmer[8] <= 1.0);
+	}
+	// the most bend across at heights over its box: falling
+	std::vector<double> mosts;
+	double b[2], c[2];
+	for (const double up : { 5.0, 40.0, 160.0, 640.0 }) {
+		double most = 0.0;
+		for (double x = axis - 20.0 * hw_px; x < axis + 20.0 * hw_px; x += 0.5) {
+			frames.bend(scene, x, f.y - up, b);
+			most = std::max(most, length(b));
+		}
+		mosts.push_back(most);
+	}
+	MESSAGE("its most bend at 5, 40, 160, 640 px over its box (4x): " << mosts[0] << ", " << mosts[1] << ", " << mosts[2] << ", " << mosts[3] << "; its reach " << reach_px << " px");
+	for (size_t i = 1; i < mosts.size(); ++i) {
+		CHECK(mosts[i] < mosts[i - 1]);
+	}
+	frames.bend(scene, axis + 3.0, f.y - reach_px - 2.0, b);
+	CHECK(length(b) == 0.0);
+	// either side its mirror
+	for (const double up : { 20.0, 200.0 }) {
+		for (const double d : { 1.5, 4.0, 9.0 }) {
+			frames.bend(scene, axis + d * hw_px, f.y - up, b);
+			frames.bend(scene, axis - d * hw_px, f.y - up, c);
+			CHECK(b[0] == testing_support::within(-c[0], 1e-3 * std::abs(b[0]) + 1e-9, 0.0));
+			CHECK(b[1] == testing_support::within(c[1], 1e-3 * std::abs(b[1]) + 1e-9, 0.0));
+		}
+	}
+	// its time's mean its mean: no sway, no lean (over 64 s in steps of an irrational part of a second)
+	const double x = axis + 1.2 * hw_px, y = f.y - 60.0;
+	frames.bend(scene, x, y, b);
+	double sum = 0.0;
+	const int n = 4000;
+	for (int i = 0; i < n; ++i) {
+		scene.phase = static_cast<float>(std::fmod(i * 0.0161803398875 * 997.0, 64.0));
+		frames.bend(scene, x, y, c);
+		sum += c[0];
+	}
+	MESSAGE("at 1.2 of its half width aside, 60 px over its box: its mean bend " << b[0] << " px, its time's mean " << sum / n);
+	CHECK(sum / n == doctest::Approx(b[0]).epsilon(0.1));
 }

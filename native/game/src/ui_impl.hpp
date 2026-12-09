@@ -1735,6 +1735,8 @@ struct Ui::Impl {
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") the gap from burner i's bore to that lowest bottom over its free flame
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
 	double flame_gap_m(int i) const;
+	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
+	double flame_over_m(int i) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home

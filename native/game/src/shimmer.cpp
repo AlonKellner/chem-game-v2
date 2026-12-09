@@ -1,7 +1,9 @@
 // Heat shimmer (GAME_SPEC §12.5, Heat shimmer; Stage 319): what each flame's shimmer is drawn by.
 #include "lab/shimmer.hpp"
 
+#include "chem/builtin_ids.hpp"
 #include "chem/math.hpp"
+#include "lab/plume.hpp"
 #include "lab/shimmer_data.hpp"
 #include "nlohmann/json.hpp"
 
@@ -18,16 +20,10 @@ const Constants &constants() {
 		const nlohmann::json j = nlohmann::json::parse(SHIMMER_JSON);
 		o.refractivity = j.at("air").at("refractivity").get<double>();
 		o.kelvin = j.at("air").at("kelvin").get<double>();
-		o.spread = j.at("plume").at("spread").get<double>();
-		o.froude = j.at("plume").at("froude").get<double>();
-		o.intensity = j.at("turbulence").at("intensity").get<double>();
-		o.path_share = j.at("turbulence").at("path_share").get<double>();
-		o.lit_share = j.at("turbulence").at("lit_share").get<double>();
-		o.draught_m_s = j.at("sway").at("draught_m_s").get<double>();
-		o.tilt_most = j.at("sway").at("tilt_most").get<double>();
-		o.least_px = j.at("least_px").get<double>();
-		o.eye_rad = j.at("eye").at("acuity_rad").get<double>();
-		o.eye_to_wall_m = j.at("eye").at("to_wall_m").get<double>();
+		o.lit_share = j.at("tip").at("lit_share").get<double>();
+		o.methane_hf_j_mol = j.at("bunsen").at("methane_hf_kj_mol").get<double>() * 1e3;
+		o.radiant_premixed = j.at("bunsen").at("radiant_premixed").get<double>();
+		o.radiant_diffusion = j.at("bunsen").at("radiant_diffusion").get<double>();
 		return o;
 	}();
 	return c;
@@ -38,11 +34,35 @@ double refractivity(double kelvin) {
 	return kelvin > 0.0 ? c.refractivity * c.kelvin / kelvin : 0.0;
 }
 
-std::array<double, 8> Shape::slots() const {
-	return { half_width_m > 0.0 ? refractivity / half_width_m : 0.0, tilt, origin, rise, turbulence, steepest, tip, least };
+Heat bunsen_heat(double valve, const chem::SpeciesTable &table, double vessel_w) {
+	const Constants &c = constants();
+	Heat h;
+	if (!(valve > 0.0)) {
+		return h;
+	}
+	// its gas's methane, mol/s: its stream's cold flow (at the solver's air: its valve shut's stream is pure methane at
+	// it), its methane's share of its moles
+	const flame_field::Stream s = flame_field::bunsen(valve), shut = flame_field::bunsen(0.0);
+	const double area = 3.14159265358979323846 * s.bore_radius_m * s.bore_radius_m;
+	const double mol_s = s.cold_speed_m_s * area * 101325.0 / (8.314462618 * shut.kelvin) * s.fuel * s.molar_mass / shut.molar_mass;
+	// burnt to steam: CH4 + 2 O2 -> CO2 + 2 H2O(g)
+	const double j_mol = -(table.species(chem::builtin::carbon_dioxide).hf + 2.0 * table.species(chem::builtin::steam).hf - c.methane_hf_j_mol - 2.0 * table.species(chem::builtin::oxygen).hf);
+	h.released_w = mol_s * j_mol;
+	// its light: premixed's share with its primary air wide open, a diffusion flame's with none, between as its air's share
+	const double air = std::clamp(valve, 0.0, 1.0), light = c.radiant_diffusion + (c.radiant_premixed - c.radiant_diffusion) * air;
+	h.plume_w = std::max(h.released_w * (1.0 - light) - vessel_w, 0.0);
+	h.bore_m = 2.0 * s.bore_radius_m;
+	return h;
 }
 
-Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin) {
+std::array<double, 10> Shape::slots() const {
+	if (!(half_width_m > 0.0)) {
+		return {};
+	}
+	return { refractivity / half_width_m, half_width_m, zeta, rise, fluctuation, excess, radius, reach, start, eddies };
+}
+
+Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin, const Heat &heat) {
 	using namespace flame_field;
 	const double drawn = look.drawn;
 	const Constants &c = constants();
@@ -50,25 +70,9 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 	if (!(f.half_width_m > 0.0) || !(f.height_m > 0.0) || !(drawn > 0.0)) {
 		return s;
 	}
-	s.refractivity = refractivity(room_kelvin) * drawn;
+	s.refractivity = refractivity(room_kelvin);
 	s.half_width_m = f.half_width_m * drawn;
-	// its top row's width: a Gaussian's e-width from its second moment (<x^2> = b^2 / 2), in half widths; its plume's
-	// virtual origin that width over its spread under it
-	double sum = 0.0, moment = 0.0, steepest = 0.0;
-	for (int x = 0; x < GRID_X; ++x) {
-		const double share = (x + 0.5) / GRID_X, col = std::max(static_cast<double>(f.at(x, GRID_Z - 1, HOT)), 0.0);
-		sum += col;
-		moment += col * share * share;
-		if (x > 0) {
-			steepest = std::max(steepest, std::abs(col - std::max(static_cast<double>(f.at(x - 1, GRID_Z - 1, HOT)), 0.0)) * GRID_X);
-		}
-	}
-	const double width = sum > 0.0 ? std::sqrt(2.0 * moment / sum) : 1.0;
-	s.origin = std::max(width, 0.05) / c.spread;
-	// its rise at its box's top: froude times sqrt(g H), in its half widths a second
-	s.rise = c.froude * std::sqrt(9.81 * f.height_m * drawn) / s.half_width_m;
-	s.turbulence = c.intensity * std::sqrt(c.path_share);
-	s.steepest = steepest;
+	const double height_m = f.height_m * drawn;
 	// where its light ends: each row's brightest line of sight (its channels' columns, each by its light and luminance),
 	// the highest row at lit_share of the brightest row's, between rows where it crosses (so it moves smoothly with
 	// the field)
@@ -84,7 +88,7 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 		}
 		brightest = std::max(brightest, row[static_cast<size_t>(z)]);
 	}
-	s.tip = 1.0;
+	double tip = 1.0;
 	if (brightest > 0.0) {
 		const double least = c.lit_share * brightest;
 		for (int z = GRID_Z - 1; z >= 0; --z) {
@@ -92,36 +96,41 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 				// (row z's centre at (z + 0.5) / GRID_Z; where it falls to `least` toward the next)
 				const double next = z + 1 < GRID_Z ? row[static_cast<size_t>(z + 1)] : 0.0;
 				const double past = row[static_cast<size_t>(z)] > next ? (row[static_cast<size_t>(z)] - least) / (row[static_cast<size_t>(z)] - next) : 0.0;
-				s.tip = std::clamp((z + 0.5 + std::clamp(past, 0.0, 1.0)) / GRID_Z, 0.0, 1.0);
+				tip = std::clamp((z + 0.5 + std::clamp(past, 0.0, 1.0)) / GRID_Z, 0.0, 1.0);
 				break;
 			}
 		}
 	}
-	// its sway: the room's draught over its rise there (m/s: its rise in half widths a second times its half width)
-	const double rise_m_s = s.rise * s.half_width_m;
-	s.tilt = rise_m_s > 0.0 ? std::min(c.draught_m_s / rise_m_s, c.tilt_most) : 0.0;
-	// the least the wall moves that is seen: an eye's resolution at the wall's distance (m), in its half widths
-	s.least = c.eye_rad * c.eye_to_wall_m / s.half_width_m;
+	// its plume: from where its light ends, or, under a vessel, from its floor (its box's top) as wide as the vessel
+	const plume::Plume p{ heat.plume_w, room_kelvin };
+	if (!(heat.plume_w > 0.0)) {
+		return s; // (all its heat taken: no plume; its field's hot channel alone)
+	}
+	double zeta_m = 0.0;
+	if (heat.vessel_radius_m > 0.0) {
+		s.start = 1.0;
+		zeta_m = plume::zeta_for_radius(p, heat.vessel_radius_m);
+	} else {
+		// (from where its light ends, or higher, where its centreline's excess falls to its law's hottest: under it its
+		// flame is its own, its field's; within its box)
+		const double tip_m = tip * height_m, origin = plume::origin_m(p, heat.released_w, heat.bore_m);
+		zeta_m = std::max({ tip_m - origin, 0.25 * tip_m, plume::zeta_for_excess(p, plume::constants().most_k / room_kelvin) });
+		zeta_m = std::min(zeta_m, std::max(height_m - origin, 0.25 * tip_m));
+		s.start = std::clamp((zeta_m + origin) / height_m, tip, 1.0);
+	}
+	if (!(zeta_m > 0.0)) {
+		return s;
+	}
+	const plume::Slice at = plume::at(p, zeta_m);
+	s.zeta = zeta_m / s.half_width_m;
+	s.excess = at.excess;
+	s.radius = at.radius_m / s.half_width_m;
+	s.rise = at.speed_m_s / s.half_width_m;
+	s.fluctuation = plume::fluctuation();
+	s.eddies = plume::eddy_cycles();
+	// drawn while it bends light by more than lab::plume's least, its turbulence's peaks (some 2.5 of its rms) too; to 4 m
+	s.reach = std::clamp(plume::reach_m(p, s.refractivity, 2.5 * s.fluctuation) - zeta_m, 0.0, 4.0) / s.half_width_m;
 	return s;
-}
-
-double least_px(const Shape &s, double half_width_px) {
-	return std::max(constants().least_px, s.least * half_width_px);
-}
-
-double reach(const Shape &s, double bend_px, double half_width_px) {
-	const double least = least_px(s, half_width_px);
-	if (!(half_width_px > 0.0) || !(s.origin > 0.0)) {
-		return 0.0;
-	}
-	// its bend at its top, at its steepest (pixels), its turbulence's (its waves' steepest a width: some 2 pi) on it
-	const double top = bend_px * s.steepest / half_width_px * (1.0 + 8.0 * s.turbulence * 6.2831853);
-	if (!(top > least)) {
-		return 0.0;
-	}
-	// s^(-7/3) of it at s = 1 + h / origin
-	const double most = pm::pow(top / least, 3.0 / 7.0);
-	return std::min((most - 1.0) * s.origin, 64.0);
 }
 
 } // namespace lab::shimmer
