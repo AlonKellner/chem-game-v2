@@ -539,6 +539,14 @@ for the plain one): its paths relative to the worktree's root and the working di
 its key, so a new worktree compiles from what another already compiled, godot-cpp's 1,100 files among
 them. The compiler's version is in the key (`/usr/bin/c++` is a shim).
 
+**What a generator makes is kept there too** (Stage 354, `native/cmake/cached_gen.cmake`): the flame fields
+(`chem_flamegen`, 4 minutes and 21 CPU-minutes here, 10 to 13 minutes of a runner's build and of its Godot job) are
+taken from `chem-gen/` in that directory by a key of the generator's objects (the same in every worktree: its sources,
+the headers they include, `data/flame.json`'s text, the flags, the compiler), the system and the compiler's name. A
+new worktree, and every CI build after main's compiler cache was saved, take them in a moment. `CHEM_GEN_CACHE=off`:
+always solved; `check`: always solved, and the build stops where the cache's are not what was solved (CI's weekly run
+without the result cache; ctest `cached_gen_self_test`).
+
 ## What keeps the gates quick
 
 - **A ctest entry for each test case of the lab's tests** (`lab_tests.<file>.<n>`, the n-th case of the
