@@ -4,7 +4,8 @@
 
 - `docs/TDD_369_STEAM.md`. A picture of the state, never state: every digest, record and session as it was.
   - **What a mouth sends out** (`ItemView::cloud`): each gas at the kernel's exchange law at the state now, and a
-    boil's out-flow from settling; its vapours (gases whose liquid the table holds), their heat and lightness.
+    boil's out-flow from settling; its vapours (gases whose liquid the table holds), their heat and lightness; every
+    gas sent with its flow and fractions (`Source::gases`, for what reads a gas's composition over a mouth).
   - **A cloud over it** (`lab/cloud.hpp`): Morton, Taylor and Turner's plume; the fog where its mixing line with the
     room's air (45 % RH) passes saturation, droplets of 5 µm; its puffs at the mouth's frequency, faded where the
     grid cannot hold them. Drawn through the optical pass as a haze (the scatterer `fog`, white), from a pixel's two

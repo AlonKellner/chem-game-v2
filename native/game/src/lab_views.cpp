@@ -932,6 +932,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 		const double mass = static_cast<double>(t.molar_mass_ug(id)) * 1e-9;
 		src.sensible_w += mol_s * d.cp * (tin - tout);
 		src.light_kg_s += mol_s * (air_molar - mass);
+		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
 		// a liquid's vapour: the table's liquid of the same atoms
 		for (size_t l = 0; l < in.amount.size(); ++l) {
 			const chem::SpeciesDef &liquid = t.species(SpeciesId{ static_cast<int32_t>(l) });

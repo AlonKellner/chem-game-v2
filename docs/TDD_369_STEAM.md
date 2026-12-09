@@ -48,6 +48,11 @@ Below the boil the mouth sends what diffusion and the kernel's convection carry:
 10 times more (a hot surface's evaporation is driven by its own buoyant flow). That is the kernel's choice of
 2026-12-01 (diffusion through a mouth, no surface rating); it is the first Open item below.
 
+`cloud::Source::gases` lists every gas sent out, condensable or not: its species, mol/s, and its fractions in the mouth
+and the room. Flame asked for it (2026-12-09) for a later stage that bends light by a gas's composition. Stage 380's
+shimmer over a mouth reads `sensible_w` and `light_kg_s`. The cloud itself reads none of it, so the screen's key
+leaves it out.
+
 ## 2. The plume and the fog
 
 `lab/cloud.hpp` (namespace `lab::cloud`; the plume folded in, not its own header, beside Stage 319's `lab::plume`):

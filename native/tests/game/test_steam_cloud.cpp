@@ -283,6 +283,19 @@ TEST_CASE("steam: a beaker of water heated to its boil sends out more steam the 
 				CHECK(cloud.field.height_m > 0.2);
 				// a haze of a sixth over its mouth: a column some 5 cm across at a share of a fifth, its fog some 3 a metre
 				CHECK(depth_at(cloud, 0.0, 0.02) > 0.1);
+				// every gas sent is listed, each vapour among them (for what reads the composition over a mouth)
+				CHECK(v->cloud.gases.size() >= v->cloud.vapours.size());
+				for (const cl::Source::Gas &gas : v->cloud.gases) {
+					CHECK(gas.species >= 0);
+					CHECK(gas.mol_s > 0.0); // (its fraction may be the room's or under it: what the boil drives out carries the vessel's air)
+				}
+				for (const cl::Vapour &vap : v->cloud.vapours) {
+					bool listed = false;
+					for (const cl::Source::Gas &gas : v->cloud.gases) {
+						listed = listed || (gas.mol_s == vap.mol_s && gas.x_mouth == vap.x_mouth);
+					}
+					CHECK(listed);
+				}
 				CHECK(cloud.share_mouth > 0.1);
 			}
 		}

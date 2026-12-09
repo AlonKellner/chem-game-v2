@@ -88,6 +88,14 @@ struct Source {
 	double light_kg_s = 0.0; // what those gases weigh less than as many moles of the room's air (kg/s)
 	double air_kg_m3 = 1.2, air_cp = 1005.0; // the room's air
 	std::vector<Vapour> vapours;
+	// every gas the mouth sends out, condensable or not (a vapour is here too): its species' index in the table, mol/s
+	// out, its mole fractions in the mouth's gas and the room's. For what reads a gas's composition over a mouth (its
+	// light's bending); the cloud itself reads only the vapours and the sums above, so its key leaves these out
+	struct Gas {
+		int32_t species = -1;
+		double mol_s = 0.0, x_mouth = 0.0, x_room = 0.0;
+	};
+	std::vector<Gas> gases;
 	bool any() const;
 };
 
