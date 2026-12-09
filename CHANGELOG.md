@@ -18,6 +18,11 @@
     is to be left, locked onto a mark within 6 px; held still for a second, the pour runs to it in its five seconds;
     moved while it pours, it stops at the lip until the pointer is still a second again. Held still from the press,
     it pours all of it, as before, a second later. Up and Down step the target by a mark.
+  - **A colour read beside the print.** The readout's colour of a printed vessel is read halfway between its inside's
+    left and where its scale's lines start, through clear glass, not through a white line (GAME_SPEC §13.18).
+  - **Fixed: a layered pour's stream drawn watery at a boundary** (Stage 208). A bit of a stream that a step drained
+    past the bottom of the layer it left from recorded only that layer's solute; it now records what came up from the
+    layer under it too (GAME_SPEC §12.3, The air between). Saved, not digested.
 ## 0.358.1 (2026-12-09, Stage 357; a conflict the train would meet is said when the branch is queued)
 
 - `docs/TDD_357_CONFLICTS_AT_QUEUE.md`. Tooling alone: every digest, record and session as it was.
