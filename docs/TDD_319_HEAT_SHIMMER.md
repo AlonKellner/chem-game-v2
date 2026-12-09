@@ -312,6 +312,21 @@ energy must be conserved, so light cannot be missed, right?"
 
 A pixel's box is seen from 0.43 to 1.56 px a side (no fold). Held by `shimmer: no tear, no step ...`.
 
+**The user's look (2026-12-09): "a strange pixelated artifact which appears for some of the flicker loop, it's on the
+sides"** (a save: the vapour bench at 6.4x, a Bunsen at 0.46 under a flask on gauze, its water warming). On the GPU the
+flask's glass, its sides and its waterline, broke into speckle every few tenths of a second and settled again: its pixels'
+histories started over.
+- **Ours**: a flame's shimmer lies in its body's vec4s 6 and 8, FLAME_CYCLE's z and REFRACT's x and z, and those were in
+  its light's tag (Stage 281) and its shape's tag (Stage 33). Its plume carries what the flask does not take, which moves
+  at every step as the water warms, so both tags moved at every step and every kept beam that met the flame was traced
+  again. The shimmer is drawn as a pixel is shown and read by no ray: it is now in neither tag. Held by `shimmer: a
+  flame's shimmer is in no tag a kept beam is held to ...` (the light's tag moved between two moments before, 595804 to
+  352241).
+- **Not ours**: what remains is the flask's own. Its contents' signature (IDS's y: its liquid's rows, its level and its
+  surface) and its content tags move as its water warms and expands, every 50 to 500 ms at 1x on this save, and a
+  pixel whose rays pass the rows that moved starts again (Stage 77's rule: its rays moved). The glass's steep sides and the
+  waterline are where the rays reach the surface. Main does the same (below).
+
 ## 3. Open
 
 - Other sources of heat, and of cold (the next stage, the user's): a hot vessel's sides (their boundary layer, from
@@ -328,6 +343,9 @@ A pixel's box is seen from 0.43 to 1.56 px a side (no fold). Held by `shimmer: n
 - The turbulence is a band of twelve waves, not eddies of every size.
 - The bend's dispersion (air's index by wavelength) is not drawn: one index, at 589.3 nm.
 - The flat tier (no compute) draws no shimmer.
+- Gas whose composition differs from the room's bends light at any temperature (its refractivity by its molecules, as
+  its density by its heat): a gas leaving a mouth (Liquid's cloud gives its outflow's composition), carbon dioxide
+  poured, a burner's unburnt gas. A later stage (the user's, 2026-12-09).
 
 ## 4. Phases
 
@@ -342,4 +360,6 @@ A pixel's box is seen from 0.43 to 1.56 px a side (no fold). Held by `shimmer: n
 | 7 | Turbulence from the tip again, von Kármán's spectrum; a test of it | done |
 | 8 | The commit gate; the user's look (whiskers and a line over a small flame) | done |
 | 9 | Light kept (`shimmer_box`: the pixels' boxes tile the wall); the hot gas by a B-spline, carried past its box; the field handed to the plume over a quarter of its box at least; C2 fades | done |
-| 10 | The commit gate; the user's look | |
+| 10 | The commit gate; the user's look (speckle on a flask's sides) | done |
+| 11 | The shimmer out of the light's and shape's tags; a test of it | done |
+| 12 | The commit gate; the user's look | |

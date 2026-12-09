@@ -2052,6 +2052,30 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// shading reads (every row of its sets exactly, the long-wave's; its strata's; its glow, its bubbles; its temperatures
 	// where they show; what it holds and sees). A kept beam whose legs brought a body's light as light is
 	// traced again where that body's tag changes (the per-pixel source's guard_tag): exact, as O12 holds it.
+	// (Stage 319) a flame's shimmer is in neither tag: drawn as its pixels are shown, read by no ray, and moving with the heat
+	// its plume carries at every step (in both, every beam through a flask over a flame was traced again at each: speckle)
+	std::vector<bool> shimmering(static_cast<size_t>(count), false);
+	for (int k = 0; k < SHIMMER_MOST; ++k) {
+		const int first = static_cast<int>(t[static_cast<size_t>(SHIMMER_VEC) * 4 + static_cast<size_t>(k)]) - 1;
+		if (first >= 0 && first < count) {
+			shimmering[static_cast<size_t>(first)] = true;
+		}
+	}
+	const auto unshimmered = [&](int b, int v) {
+		std::array<float, 4> c{};
+		std::copy_n(&t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + v) * 4], 4, c.begin());
+		if (shimmering[static_cast<size_t>(b)]) {
+			if (v == SHIMMER || v == SHIMMER_MORE) {
+				c = {};
+			} else if (v == FLAME_CYCLE) {
+				c[2] = 0.0f;
+			} else if (v == REFRACT) {
+				c[0] = 0.0f;
+				c[2] = 0.0f;
+			}
+		}
+		return c;
+	};
 	for (int b = 0; b < count; ++b) {
 		const double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
 		const int at = HEADER_VECS + b * BODY_VECS;
@@ -2079,9 +2103,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			sets_rows(static_cast<size_t>(lie[STRATA_SETS + j]));
 		}
 		h = fnv(&t[vec + GLOW * 4], 3 * sizeof(float), h);
-		h = fnv(&t[vec + 6 * 4], 4 * sizeof(float), h); // (its boiling's bubbles, Stage 45)
-		h = fnv(&t[vec + 8 * 4], 4 * sizeof(float), h); // (an electrode's plume, Stage 159)
-		h = fnv(&t[vec + BUBBLES_DRAWN * 4], 3 * sizeof(float), h);
+		h = fnv(unshimmered(b, 6).data(), 4 * sizeof(float), h); // (its boiling's bubbles, Stage 45)
+		h = fnv(unshimmered(b, 8).data(), 4 * sizeof(float), h); // (an electrode's plume, Stage 159)
+		h = fnv(unshimmered(b, BUBBLES_DRAWN).data(), 3 * sizeof(float), h);
 		h = fnv(&t[vec + GAS_DRAWN * 4], 4 * sizeof(float), h);
 		if (warm) {
 			h = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float), h);
@@ -2171,7 +2195,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (!given) {
 				h = fnv(&t[at + MORE * 4], 4 * sizeof(float), h);
 			}
-			h = fnv(&t[at + REFRACT * 4], 4 * sizeof(float), h);
+			h = fnv(unshimmered(b, REFRACT).data(), 4 * sizeof(float), h);
 			if (t[at + FORM * 4] > 1.5f) {
 				h = fnv(&t[at + GLOW * 4], 4 * sizeof(float), h); // (a prism's third corner)
 			}

@@ -585,3 +585,35 @@ TEST_CASE("shimmer: no tear, no step: each pixel reads the wall over where its b
 	CHECK(least > 0.3);
 	CHECK(most_side < 1.7);
 }
+
+TEST_CASE("shimmer: a flame's shimmer is in no tag a kept beam is held to: as the heat its vessel takes moves its plume at every step, what is seen through the vessel over it is not traced again (the user's speckle on a flask's sides) (Stage 319)") {
+	// (data/plays/shimmer_vessel.json: a Bunsen wide open under a beaker of water warming, its plume carrying what the beaker
+	// does not take)
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/shimmer_vessel.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "8x"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	REQUIRE(play.mark() == "8x");
+	namespace L = lab::optics_layout;
+	const lab::OpticsScene a = ui->optics();
+	for (int i = 0; i < 240; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	const lab::OpticsScene b = ui->optics();
+	const int body = static_cast<int>(a.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] + 0.5f) - 1;
+	REQUIRE(body >= 0);
+	REQUIRE(static_cast<int>(b.table[static_cast<size_t>(L::SHIMMER_VEC) * 4] + 0.5f) - 1 == body);
+	const auto vec = [&](const lab::OpticsScene &s, int v, int c) { return s.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + v) * 4 + static_cast<size_t>(c)]; };
+	bool moved = false;
+	for (int c = 0; c < 4; ++c) {
+		moved = moved || vec(a, L::SHIMMER, c) != vec(b, L::SHIMMER, c) || vec(a, L::SHIMMER_MORE, c) != vec(b, L::SHIMMER_MORE, c);
+	}
+	moved = moved || vec(a, L::REFRACT, 2) != vec(b, L::REFRACT, 2);
+	CHECK_MESSAGE(moved, "its plume as it was two seconds before: the check holds nothing");
+	CHECK(vec(a, L::BUBBLES_DRAWN, 3) == vec(b, L::BUBBLES_DRAWN, 3)); // (its light's tag, Stage 281)
+	CHECK(a.lies[static_cast<size_t>(body) * L::SHAPE_BLOCK * 4 + 28] == b.lies[static_cast<size_t>(body) * L::SHAPE_BLOCK * 4 + 28]); // (its shape's)
+}
