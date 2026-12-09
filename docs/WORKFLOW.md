@@ -153,22 +153,33 @@ repository.
   `LAND_CI=shadow`: Stage 192's (CI beside, the local tier decides); `LAND_CI=0`: the local fast tier alone, nothing
   pushed (GitHub down; the user's call). Run `make pre-land` and `make land` in the background: each may wait half an
   hour.
+- (Stage 371) **Priorities, the user's say** (2026-12-09: "some PRs are more important than other and should go
+  first on the train queue"): `make land PRIORITY=n` queues a branch at priority n (0 where none; queued again, it
+  keeps its priority unless it gives one), `make land-priority B=stage-N P=n` sets a queued one's. The conductor takes
+  the highest priority queued alone, in the queue's order, as a train of their own, and the same for the train it
+  stacks while one is gated; the rest wait for the train after. A train under way is never changed. Stages that make
+  every other's land faster or main green again go first (priority 1); the user decides the rest.
 - (Stage 276) **Lands go by a queue and a train** (`LAND_TRAIN=1`, the default; the user, 2026-12-07: no session's
   time spent waiting its turn, and no CI spent on what is not used): `make land` checks the sign-off, pushes the
   branch, puts it in the land queue (`~/Library/Caches/chem-game-v2/land/queue.json`, every worktree's) and starts
   the conductor if none runs (`tools/train.py conduct`, one at a time, `train.lock`; its log `land/train.log`). The
-  conductor takes every branch in the queue at once: on main's tip, in a scratch worktree (`.claude/worktrees/train`),
+  conductor takes every branch in the queue at once (Stage 371: those of the highest priority queued alone, below):
+  on main's tip, in a scratch worktree (`.claude/worktrees/train`),
   each merged in turn (`Stage N: main merged`, its version, `Merge Stage N: ...`, as a land alone makes them); a branch
   that conflicts with main or with one before it is left out with its reason and hint. (Stage 277) Where its merge
   marks sessions' records for re-recording, they are played on the train's build and re-recorded there (`Stage N: the
   sessions re-recorded on the merged build`) if every reading is the train's or the branch's, or within its
   instrument's resolution of one; else the branch is left out (`records`, what moved: the user's approval, then
   `make pre-land APPROVED=1` on the branch). (Stage 310) **An experiment played in parts** (`bench/verify/parts.json`)
-  has its points checked on the train's build where its merge put them in doubt (no side has both the merged points
+  has its points checked on the train's build where a merge put them in doubt (no side has both the merged points
   and the merged lab: `land.parts_in_doubt`): its parts side by side (about 100 s); where one does not hold, its
-  golden record and points are made again and its pace parts (`Stage N: alum's points and pace parts made again on
-  the merged build`), the record held within its readings' resolutions, else the branch is left out (`records`). A
-  pre-land does the same. The train's fast tier runs here (if the machine's slots are free within a minute,
+  golden record and points are made again and its pace parts, the record held within its readings' resolutions.
+  (Stage 367) **Once, on the train's tip**: each merge's doubt is collected (git alone), and after the last merge one
+  build checks them all (with the records Stage 359's driver marked) and one commit holds what was made again (`The
+  train: alum's points and pace parts made again on the merged build ...`). Before, each merge had a build and a
+  check: some three minutes a stage, 30 minutes for a train of eleven. Where one moves beyond its resolution on the
+  tip (or the build fails), the train is made again with the check at each merge, which leaves out the branch whose
+  merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
@@ -229,7 +240,8 @@ repository.
   of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,
   `LOCAL=only`), the branch whose merge first fails them leaves the queue with them, and the rest are made a train at
   once; halved as before where they pass here, the search would pass `LAND_CULPRIT_MOST_S` (900), or more than
-  entries failed. `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
+  entries failed. (Stage 366) A merge's build is asked which of them it has (`ctest -N`): one a later branch adds is
+  not looked for there, as it cannot fail there (before, it stopped the search, and the train was halved). `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
   and its failure is the build's, never a move to approve.
 - (Stage 346) **A flake does not fail a train; a stuck entry does not hold one.** `GATE_RETRY=1` (CI's release
   tree, the train's gates; never the sanitizers'): the failed entries (20 at most) run once more, and one that passes
@@ -443,7 +455,7 @@ CI's twenty).
 
 | When | Workflow | The check | What |
 |---|---|---|---|
-| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed |
+| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed; (Stage 364, `tools/commit_gate.py`) none for documents alone or no change at all (a sign-off) over commits whose gate passed or still runs, a cancelled gate looked past; while a train's gate runs or waits, 4 shards at most (the train first on the runners); (Stage 372, `.github/actions/merge-main`) on the branch merged with main's tip as the train will merge it (main's merge drivers and attributes), or on the branch alone where the merge conflicts or a driver marks a record to make again (a warning says which); the long entries the change reaches (keyed by `reach:`, not passed at that key) run too, the cheapest first, 1200 s of their cost at most (`GATE_REACHED_MOST_S`) |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
 | a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards) |
 | main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 263) the macOS smoke, CI's one macOS run |
@@ -554,6 +566,12 @@ the headers they include, `data/flame.json`'s text, the flags, the compiler), th
 new worktree, and every CI build after main's compiler cache was saved, take them in a moment. `CHEM_GEN_CACHE=off`:
 always solved; `check`: always solved, and the build stops where the cache's are not what was solved (CI's weekly run
 without the result cache; ctest `cached_gen_self_test`).
+
+**On GitHub the generators' directory is a cache of its own** (Stage 365, `.github/actions/gen-cache`): restored by
+its prefix (`chem-gen-linux-`, the newest a run's branch or main holds) before the build and the Godot job's
+extension, and saved after them where the build added an entry, keyed by what it holds (`tools/gen_cache.py`, some
+8 MB). Main's compiler cache is saved once in four hours (Stage 308) and a branch's or a train's runs cannot save
+into it: without this each of their builds solved the flame fields again until main's next save.
 
 ## What keeps the gates quick
 

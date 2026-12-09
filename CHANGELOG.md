@@ -15,6 +15,119 @@
     that then took under two seconds (every picture already stored). It now reads the store on two slots first
     (`pictures.py --stored`) and takes six only when a picture must be captured.
 
+## 0.372.0 (2026-12-09, Stage 372; a branch's commit gate on its merge with main, with the long entries it reaches)
+
+- `docs/TDD_372_GATE_THE_MERGE.md`. Tooling alone: every digest, record and session as it was.
+  - **A branch's commit gate runs on the branch merged with main**, as the train will merge it (main's merge
+    drivers and attributes), where it merges cleanly; else on the branch alone, and the run says why. What a branch
+    breaks with the stages landed since it last merged main is met on the branch, not in a train of ten.
+  - **The commit gate runs the long entries the change reaches**: an entry over its 10-second limit runs all the same
+    where it is keyed by what it reaches and has not passed at that key, the cheapest first, 1200 s of their cost at
+    most (`GATE_REACHED_MOST_S`). On 2026-12-09 an 11-stage train failed on four entries one branch brought; three
+    of them were such entries, which its own gates had never run.
+
+## 0.371.2 (2026-12-09, Stage 345; graduations printed on the glass, and a hand's pour to a mark by its pour bar)
+
+- `docs/TDD_345_POUR_TO_A_MARK.md` (GAME_SPEC §12.3 "A vessel's print", §13 "To a mark"; the user, 2026-12-08). A
+  behaviour change: what a person's held pour does, and every graduated vessel's picture.
+  - **A vessel's print.** Every graduated kind's marks are printed on the outside of its glass in an enamel (a white;
+    a burette's amber; a syringe's black: `data/optics/media.json`), as real glassware is: a line at each mark, longer
+    at each major one, longest and numbered at each numbered one, none past the last (the 250 mL beaker's 250); a
+    pipette's and a volumetric flask's mark a ring. Each piece's print is off by its own scale, as its readings by its
+    marks are (a value printed stands at its true volume over the scale). The marks are made with the shape at build
+    time (`glass::Vessel::marks`); the print is a thing of the lab in front of its vessel (`OpticsBody::Print`: its
+    strokes, read by the pass as a bar's line is, the truth through the same source), drawn flat too. Stage 52's one
+    black fill mark is its ring now.
+  - **To a mark.** A hand's pour of a liquid shows a **pour bar** on the press: a column 300 px tall from the press
+    up, 0 mL at its foot and what the vessel holds to its brim at its top, with the vessel's own marks and numbers,
+    and what it holds in its own colours, each layer to its height, falling as it pours. The pointer's height is what
+    is to be left, locked onto a mark within 6 px; held still for a second, the pour runs to it in its five seconds;
+    moved while it pours, it stops at the lip until the pointer is still a second again. Held still from the press,
+    it pours all of it, as before, a second later. Up and Down step the target by a mark.
+  - **A colour read beside the print.** The readout's colour of a printed vessel is read halfway between its inside's
+    left and where its scale's lines start, through clear glass, not through a white line (GAME_SPEC §13.18).
+  - **Fixed: a layered pour's stream drawn watery at a boundary** (Stage 208). A bit of a stream that a step drained
+    past the bottom of the layer it left from recorded only that layer's solute; it now records what came up from the
+    layer under it too (GAME_SPEC §12.3, The air between). Saved, not digested.
+
+## 0.371.1 (2026-12-09, Stage 350; puddles evaporate)
+
+- **A puddle evaporates into the room's air**, and the room's vapour condenses onto it, at a sessile drop's rate:
+  diffusion through still air, Hu and Larson 2002's law (`ṅ = π R D Δc (0.27 θ² + 1.30)`, `data/surface.json`), for
+  each liquid with a vapour and each gas dissolved in it (GAME_SPEC §11 A puddle evaporates;
+  `docs/TDD_350_PUDDLES_DRY.md`). A water puddle 8 mL and 4 cm round at 25 °C and 38 % loses 0.21 g an hour, within
+  1 % of the law; ethanol leaves a mixture first; a salt puddle in saturated air gains water; a 2 mL acetone spill is
+  gone within the hour in dry air, and in damp air takes up the room's water as it goes. Still air is a
+  simplification (§20, `puddle_still_air`): a real room's draughts are faster.
+- What a puddle sends or takes moves as each step begins, as gas, through an edge of its own to the room's air.
+- **Fixed (Stage 265): a puddle's heat to the plate never followed its size.** The conductance was set after the
+  merges' moves, where the world refuses a change of an edge until the step closes; a puddle kept its first drops'
+  (an 8 mL puddle had 0.022 W/K, not 0.51). Now set as a step closes and as one begins.
+- On screen, a drying puddle shrinks a little each frame and leaves through nothing (a person-paced test at 600 times).
+- The pressure session re-made: nine readings moved within their resolution, the most by 0.000337 of one.
+
+## 0.371.0 (2026-12-09, Stage 371; priorities in the land queue)
+
+- `docs/TDD_371_PRIORITIES.md`. Tooling alone: every digest, record and session as it was.
+  - **A stage can go first.** `make land PRIORITY=n` queues a branch at a priority (`make land-priority B=stage-N
+    P=n` sets a queued one's), and the conductor makes the highest priority queued a train of their own, before the
+    rest; a riskier stage's failure does not hold them. The user's: stages that speed every other's land go first.
+
+## 0.368.0 (2026-12-09, Stage 368; the KPI counts the time main is red)
+
+- `docs/TDD_368_MAIN_RED.md`. Tooling alone: every digest, record and session as it was.
+  - **`make kpi`'s fourth part, main red:** the hours main's verifications (`main`, `verify-main`) were red. Each
+    workflow is red from a failed run to the next pass of the same workflow, and the two are merged as wall time.
+    Each span is said with what opened and what closed it. A failure in setting a runner up (infrastructure) is
+    counted and said apart. The KPI over the 47 hours the logs cover: 2.98 hours a stage (delay 1.51, CI 0.61, local
+    0.50, main red 0.37: 18.8 h in 3 spans, none of it the runner's alone; 51 landed).
+  - **A `verify-main` pass that ran only `decide`** (main not quiet, or its commit verified already) judges nothing.
+    Run 48324521698 on 7a837ee94 was one: 7a837ee94's verification failed, and main is red as of 12-09 15:37.
+  - `make kpi-trend` has a red column; a record from before this stage says `?` there.
+
+## 0.367.0 (2026-12-09, Stage 367; a train's points checked once on its tip, not at each stage's merge)
+
+- `docs/TDD_367_TRAIN_POINTS_ONCE.md`. Tooling alone: every digest, record and session as it was.
+  - **The train checks its parted experiments' points once, on its tip**: each merge's doubt is collected (git
+    alone), then one build and one check of their parts after the last merge. Where one does not hold, it is made
+    again there (within its readings' resolutions) in one commit, `The train: ...`, after the last merge. Before,
+    each merge had a build and a check of its own: the 11-stage train of 2026-12-09 took 30 minutes to make, about
+    three minutes a stage, and nothing failed to hold. Now it takes one build and one check, some 2 to 8 minutes.
+  - The records a merge marked (Stage 359) are made again in the same way, once on the tip, on the same build.
+  - **Where something moves beyond its resolution on the tip** (or the build fails), the train is made again with
+    the check at each merge, as before, which leaves out the branch that moved it. `LAND_POINTS_ONCE=0`: at each
+    merge always.
+
+## 0.366.0 (2026-12-09, Stage 366; a train's culprit search looks past an entry a later branch adds)
+
+- `docs/TDD_366_CULPRIT_MISSING_ENTRY.md`. Tooling alone: every digest, record and session as it was.
+  - **A failed train's culprit is found where one of its failed entries is a case a later branch adds.** The search
+    runs the failed entries on each branch's merge; an entry is its file's n-th case, so an earlier merge may not have
+    it. That stopped the search, and the train was halved blind: on 2026-12-09 an 11-stage train failed on six
+    entries, `lab_tests.ui.39` among them, and the halving cost a CI gate of some 55 minutes. Now a merge's build is
+    asked which of them it has, and one it has not cannot fail there.
+
+## 0.365.0 (2026-12-09, Stage 365; the flame fields kept on CI by a branch and a train, not only by main)
+
+- `docs/TDD_365_GEN_CACHE_ON_CI.md`. Tooling alone: every digest, record and session as it was.
+  - **A CI build takes the flame fields from a small cache of their own** (some 8 MB), which a branch's or a train's
+    build saves once it has solved them. Before, Stage 354's cache reached CI only through main's compiler cache,
+    saved once in four hours, so every build solved them until then: on 2026-12-09, 522 s of a train's 16.4-minute
+    build and 601 s of its Godot job; 447 s of a branch's 7.8-minute build.
+
+## 0.364.0 (2026-12-09, Stage 364; a branch's commit gate yields to the trains)
+
+- `docs/TDD_364_GATES_YIELD.md`. Tooling alone: every digest, record and session as it was.
+  - **A commit gate runs on 4 shards at most while a train's gate runs or waits**, not 12, so the train meets free
+    runners. On 2026-12-09 the trains waited 10 to 26 minutes for runners, and branches' commit gates held 46 % of
+    the busy ones meanwhile.
+  - **No commit gate for a push that changed documents alone, or nothing (a sign-off)**, over commits whose gate passed
+    or still runs, a cancelled gate looked past. Before, 57 such runs cost 20 runner-hours in two days.
+  - **Each CI build says its own compiler cache's hits**, not the restored cache's history: what the trains' builds
+    (15 to 28 minutes) lose to misses, measured before it is changed.
+  - **A shard on a newer runner image runs as its build's**, the image its only difference from the build's kit: a
+    train failed today on that alone, while GitHub rolled out an image.
+
 ## 0.363.1 (2026-12-09, Stage 361; the dev cycle's KPI)
 
 - `docs/TDD_361_DEV_KPI.md`. Tooling alone: every digest, record and session as it was.
