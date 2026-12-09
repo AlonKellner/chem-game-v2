@@ -34,6 +34,13 @@
     Run 48324521698 on 7a837ee94 was one: 7a837ee94's verification failed, and main is red as of 12-09 15:37.
   - `make kpi-trend` has a red column; a record from before this stage says `?` there.
 
+## Unreleased (2026-12-09, Stage 371; priorities in the land queue)
+
+- `docs/TDD_371_PRIORITIES.md`. Tooling alone: every digest, record and session as it was.
+  - **A stage can go first.** `make land PRIORITY=n` queues a branch at a priority (`make land-priority B=stage-N
+    P=n` sets a queued one's), and the conductor makes the highest priority queued a train of their own, before the
+    rest; a riskier stage's failure does not hold them. The user's: stages that speed every other's land go first.
+
 ## 0.363.1 (2026-12-09, Stage 361; the dev cycle's KPI)
 
 ## Unreleased (2026-12-09, Stage 361; the dev cycle's KPI)
