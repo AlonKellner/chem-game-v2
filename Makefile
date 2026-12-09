@@ -326,6 +326,11 @@ land-check:
 .PHONY: budgets
 budgets:
 	@python3 -I tools/check_shader_budget.py --write && python3 -I tools/pass_compile.py --write && tools/merge_budget.sh --clear
+# (Stage 359) the experiments a merge marked (both sides made their records: tools/merge_records.py), their golden
+# records (within their readings' resolutions), times and pace floors made again on this tree's build, the mark emptied
+.PHONY: remake
+remake:
+	@python3 -I tools/land.py remake
 # (Stage 277) the land queue, the train on its way, the last day's outcomes
 land-status:
 	@python3 -I tools/train.py queue

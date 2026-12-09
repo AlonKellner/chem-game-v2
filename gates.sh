@@ -121,6 +121,13 @@ goldens_unchanged() {
 		sed 's/^/   /' "$mark"
 		return 1
 	fi
+	# (Stage 359) the experiments both sides made records of (tools/merge_records.py): made again on the merged build
+	mark="$(git rev-parse --git-dir)/records_remake"
+	if [ -s "$mark" ]; then
+		echo "!! experiments' records to make again on the merged build (make remake; make land does it on the train):"
+		sed 's/^/   /' "$mark"
+		return 1
+	fi
 }
 
 # the Godot extension, then the Godot host's suite. The commit level keys the
