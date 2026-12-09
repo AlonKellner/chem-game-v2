@@ -13,14 +13,18 @@ The user's choices (2026-12-09):
   in general prefer to not refuse but warn, and let the player decide whether they take the simulation violation or
   not." R5 had said to refuse it.
 
+- **V2 left for a later stage** (2026-12-09, after the sign-off): the shares' run found that V2 off stops five
+  experiments with tubes (below, Open). The user chose to land V1 and V3, with V2 left.
+
 **Bit:** a lab with no model knob set is as it was. Every digest, golden record and session is unchanged. The textbook
-preset gains V1-V3, so each experiment's shares, which are measured over that preset's knobs, are measured again.
+preset gains V1 and V3, so each experiment's shares, which are measured over that preset's knobs, are measured again.
 
 | Phase | What | Status |
 |---|---|---|
 | 370.1 | The core: `IdealParts`' volumes, `SolutionDef::capillarity`, read by `liquid_wetting`; `chem_tests.ideal_volumes` | Done |
 | 370.2 | The lab: the catalogue's V1-V3 and the presets; the warning; the thermometer's fill and marks by the opened tables; `lab_tests.ideal_volumes` | Done |
-| 370.3 | Shares measured again on the runners (`make shares-record`); the user's look | |
+| 370.3 | Shares measured again on the runners (`make shares-record`); the user's look (signed off 2026-12-09) | Done |
+| 370.4 | V2 out of the catalogue: off, a tube's liquid-full slug fails V2 of §18 (the shares' run); the user: land V1 and V3 | Done |
 
 ## 1. The core
 
@@ -62,7 +66,7 @@ open cell they enter nothing, to the bit.
     temperature. Switch the knob back to undo it".
   - A load and an open are never warned of: what was made under a model is read by it.
 - The check is general. Any model knob that moves a temperature is warned of; S1-S3 move none (tested).
-- The catalogue's `when` for V1 and V2 is "warns", a new word in the schema: any time, with a warning naming each
+- The catalogue's `when` for V1 is "warns", a new word in the schema: any time, with a warning naming each
   vessel whose temperature it moves.
 - **How large.** A flask of 100 g of water sealed at 20 C and heated to 94.7 C (209 kPa) moves by −0.0079 K under V1.
   A liquid-full sealed vessel's pressure is MPa, so it moves more, a few hundredths of a kelvin.
@@ -89,13 +93,24 @@ facts of its making. They read the opened tables, whatever the bench's model.
   - V3: no pull for any liquid, and tension unchanged.
   - Each part leaves the others' numbers as the table's.
 - `native/tests/game/test_ideal_volumes.cpp` (`lab_tests`):
-  - The catalogue and the presets.
+  - The catalogue and the presets, and V2 absent from them.
   - The sealed flask: S1's switch warns of nothing. V1's switch moves the flask, by −0.0079 K, and warns of it, while
     the open beaker stays unmoved to the bit. Switched back, the flask is as it was. The lab runs on, conserving.
   - The thermometer with V1 off: 26.3 C in ice water and 23.0 C in hot water. On, it reads 1.3 C and 58.5 C.
   - The capillaries with V3 off: 0.00002 mm of rise, where Jurin's heights are 15, 30 and 59 mm.
 
 ## Open
+
+- **V2, incompressible liquids, is not yet a knob.** The core makes and tests it (`IdealParts::compressibility`), but
+  the lab does not offer it. Off, a tube's slug full of liquid fails: it is a rigid sealed cell with no gas, and its
+  only pressure is its liquid's squeeze (`fill_of`'s sealed branch: `Sealed::pressure_at` finds none). The closure
+  moves liquid into it as if it gave, and V2 of §18 fires ("rigid cell 15 of 7.11e-08 m^3 holds 7.12e-08 m^3", on the
+  capillary bench at its first step).
+  - Five experiments stop: capillary, galvanic_cell, manometer, thermometer and torricelli. They are the shares' run's
+    subjects of V2 off alone.
+  - A sealed vessel's layers, when pressed, stand on a cushion for this (world.hpp, the 5/3 law). A slug has none.
+  - The fix: give a liquid-full slug a pressure that does not need its liquid to give (a cushion as the layers' is, or
+    the closure holding its volume), or scope V2 to the layers alone, as R5 §3.V (d) wrote it.
 
 - A pressed vessel full of liquid switched under V2 is tested only through the core's numbers; no lab test seals a
   vessel full of liquid.

@@ -44,17 +44,16 @@ enum class Knob : uint8_t {
 	ActivityElectrolyte = 23, // S1: gamma 1, the solvent Raoult's
 	ActivityLiquids = 24, // S2: liquids mix ideally, every pair miscible
 	ActivityBorn = 25, // S3: salts in other solvents as in water
-	// (Stage 370) the model's volumes: ideal volumes
+	// (Stage 370) the model's volumes: ideal volumes (V2, no liquid giving, left: a tube's liquid-full slug has no
+	// pressure without it, docs/TDD_370_IDEAL_VOLUMES.md)
 	VolumeExpansion = 26, // V1: every liquid at its 25 C volume
-	VolumeCompressibility = 27, // V2: no liquid gives under pressure
-	SurfaceCapillarity = 28, // V3: no pull at a liquid's end along glass
+	SurfaceCapillarity = 27, // V3: no pull at a liquid's end along glass
 };
-inline constexpr size_t KNOBS = 29;
+inline constexpr size_t KNOBS = 28;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
-	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "volume.compressibility",
-	"surface.capillarity" };
+	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "surface.capillarity" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue

@@ -1,5 +1,5 @@
 // Ideal volumes in the lab (GAME_SPEC §13.19 "Model knobs"; Stage 370, docs/TDD_370_IDEAL_VOLUMES.md): V1
-// volume.expansion, V2 volume.compressibility and V3 surface.capillarity, the model's, the whole bench's. A switch of
+// volume.expansion and V3 surface.capillarity, the model's, the whole bench's (V2 is left: Open). A switch of
 // them is never refused: where it moves a sealed vessel's temperature (its energy held, its volumes part of it) the lab
 // warns of it, naming the vessel and the shift, and the person decides; switched back, it is as it was. With V1 off a
 // mercury thermometer's thread stands at its 25 C mark; with V3 off a capillary's water stands at the beaker's.
@@ -71,8 +71,8 @@ const char *const BENCH = R"({"format": "chem-bench/2", "grid": [28, 15], "room"
 
 } // namespace
 
-TEST_CASE("ideal volumes: V1-V3 are the model's, the group \"model\", in a preset of their own and the textbook's; V1 and V2 warn, V3 changes any time (Stage 370)") {
-	for (const char *id : { "volume.expansion", "volume.compressibility", "surface.capillarity" }) {
+TEST_CASE("ideal volumes: V1 and V3 are the model's, the group \"model\", in a preset of their own and the textbook's; V1 warns, V3 changes any time; V2 is no knob yet (Stage 370)") {
+	for (const char *id : { "volume.expansion", "surface.capillarity" }) {
 		CAPTURE(id);
 		const lab::knobs::Def *d = lab::knobs::find(id);
 		REQUIRE(d != nullptr);
@@ -85,6 +85,8 @@ TEST_CASE("ideal volumes: V1-V3 are the model's, the group \"model\", in a prese
 			CHECK(std::find(p->off.begin(), p->off.end(), id) != p->off.end());
 		}
 	}
+	// (V2 off fails a tube's liquid-full slug, which has no pressure but its squeeze: docs/TDD_370_IDEAL_VOLUMES.md, Open)
+	CHECK(lab::knobs::find("volume.compressibility") == nullptr);
 }
 
 TEST_CASE("ideal volumes: V1 switched while a heated flask is sealed is taken, never refused: the flask's temperature moves (its energy held) and a warning names it and the shift; an open beaker's stays to the bit, unwarned; switched back, the flask is at its temperature again; S1's switch warns of nothing (Stage 370)") {
@@ -177,3 +179,4 @@ TEST_CASE("ideal volumes: V3 off, three capillaries standing in a beaker of wate
 	CHECK(a.conserved);
 	CHECK_FALSE(off->failed());
 }
+

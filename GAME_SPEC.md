@@ -2339,7 +2339,7 @@ has a heat of mixing the other lacks (Born's dielectric constant is water's at 2
 energy are the same temperature in both, and a world may be read by either between steps
 (`chem_tests.ideal_solution`).
 
-**Ideal volumes** (Stage 370; `docs/TDD_370_IDEAL_VOLUMES.md`; the model knobs V1-V3, §13.19). The same variant table's
+**Ideal volumes** (Stage 370; `docs/TDD_370_IDEAL_VOLUMES.md`; the model knobs V1 and V3, §13.19; V2 the core's alone as yet). The same variant table's
 volumes' parts: every liquid at its 25 C density at every temperature (V1: each Kell row a constant, its value at 25 C,
 water's, mercury's and every liquid's alike: `expansion` 1, its slopes nought; every molar volume its 25 C one, so no
 warm layer stands over a cold one, nothing overflows on warming, and a mercury thermometer's thread stands where its
@@ -7021,7 +7021,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 
 - (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
   Three, the ideal solution (`kind` "model", group "model", code S), and (Stage 370, `docs/TDD_370_IDEAL_VOLUMES.md`)
-  three, the ideal volumes (code V, group "model" too):
+  two of the ideal volumes (code V, group "model" too; V2, incompressible liquids, left, Open in the TDD):
 
   | Id | Code | Off |
   |---|---|---|
@@ -7029,7 +7029,6 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `activity.liquids` | S2 | ideal mixing: each liquid's activity its mole fraction, no NRTL pair, so none splits (water and cyclohexane one liquid) |
   | `activity.born` | S3 | salts in a solvent of other liquids as in water: no Born term at the mixture's dielectric constant (§10, Salts in mixed solvents) |
   | `volume.expansion` | V1 | every liquid at its 25 C volume at every temperature (§10, Ideal volumes): no warm layer over a cold one, no overflow on warming; a mercury thermometer's thread at its 25 C mark (its glass's own growth aside: it reads about 26 C in ice water, 23 C in hot). No liquid is exempt, mercury included (the user, 2026-12-09) |
-  | `volume.compressibility` | V2 | incompressible liquids: a sealed vessel's layers take their volume at the room's pressure at any pressure |
   | `surface.capillarity` | V3 | no pull at a liquid's end along glass: no capillary rise, no depression of mercury, a meniscus square to the glass |
 
   A model knob is the whole bench's, never an item's or an area's (refused: `model_knob_bench`; an item's or an
@@ -7044,15 +7043,17 @@ lets no water out, a pump with no losses, glass that never bursts.
   answer by the model's (`Lab::model_tables`). The preset "ideal solution" holds the three, and "textbook ideal" holds
   them too.
 
-  (Stage 370) A switch of V1 or V2 (their `when` "warns") is never refused: in an open vessel neither moves a thing,
-  but a sealed or pressed vessel's energy holds its volumes' terms, so the new model reads its held energy as another
+  (Stage 370) A switch of V1 (its `when` "warns") is never refused: in an open vessel it moves nothing, but a sealed
+  or pressed vessel's energy holds its volumes' terms, so the new model reads its held energy as another
   temperature. The switch is taken, and for each item whose temperature it moved (by over a microkelvin) the lab notes
   a Warning naming it and the shift ("flask: the model's change moved its temperature from 94.70 C by -0.00795 K. ...
   Switch the knob back to undo it"): the person decides whether to take the model's break with their vessel. Switched
   back, its temperature is what it was. A load or an open is never warned of: what was made under a model is read by
   it. (The user's rule, 2026-12-09: warn, and let the player decide, rather than refuse.) A thermometer's mercury fill
-  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1-V3, and "textbook
-  ideal" holds them too.
+  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1 and V3, and
+  "textbook ideal" holds them too. (V2 is no knob yet: off, a tube's slug full of liquid, a rigid sealed cell with no
+  gas, has no pressure but its liquid's squeeze, so the closure overfills it and V2 of §18 fails; the core's
+  `IdealParts::compressibility` is made and tested, the lab offers it once a slug has a pressure without it.)
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
   What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
