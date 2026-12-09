@@ -1,7 +1,11 @@
 {
 	"format": "chem-surface/1",
-	"note": "A liquid's surface as a shape (GAME_SPEC §11, Stage 165): what its edge needs beyond the liquid's own surface tension, density and angle of contact with glass it has wetted (data/liquids.json). dry_glass_deg: a liquid's advancing angle of contact with dry glass, degrees, by its species (the angle a pool's edge stands at on a floor; a liquid with none advances at its angle with wetted glass: the alcohols and the oils spread). Sources: docs/DATA_SOURCES.md.",
+	"note": "A liquid's surface as a shape (GAME_SPEC §11, Stage 165): what its edge needs beyond the liquid's own surface tension, density and angle of contact with glass it has wetted (data/liquids.json). dry_glass_deg: a liquid's advancing angle of contact with dry glass, degrees, by its species (the angle a pool's edge stands at on a floor; a liquid with none advances at its angle with wetted glass: the alcohols and the oils spread). sessile_evaporation (Stage 350, A puddle evaporates): a sessile drop's evaporation through still air, pi R D dc (angle_squared theta^2 + flat), theta in radians from 0 to pi/2 (Hu and Larson 2002, eq. 19). Sources: docs/DATA_SOURCES.md.",
 	"dry_glass_deg": {
 		"water": 36.1
+	},
+	"sessile_evaporation": {
+		"angle_squared": 0.27,
+		"flat": 1.30
 	}
 }
