@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.337.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.337.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4113,6 +4113,24 @@ draws the same flame at the same moment:
 - **The Godot host**: the push constant is at its 128 bytes, so its word for whether the phase moved is now a
   float (`phase_step`): −1 if it did not, otherwise the span. The C API gains `cg_optics.phase_span`.
 
+**Under a floor** (Stage 320; `docs/TDD_320_FLAME_FLOOR.md`; `docs/DATA_SOURCES.md`, "A flame under a floor (Stage
+320)"). A flame that meets what stands over it spreads along its bottom, as a Bunsen's flame spreads under a gauze:
+- **Solved ahead** (`chem_flamegen`): each Bunsen rung is solved again with a cold wall across its top at `floors`
+  shares of its free box's height. At the wall: no flow through it, no slip along it, no flux of pressure or of its
+  scalars; the expansion's sponge at the side, where the gas leaves; a domain `floor_across` bore radii wide. No
+  flame lives within half the quenching distance of the wall (`quench_mm`): the mantle's, the soot's and the inner
+  cone's light fade to nothing across it, the hot gas does not. The spirit burner's flame is short of any floor the
+  bench puts over it, so its ladder has none.
+- **Read at the gap** (`flame_field::at(kind, param, gap)`): at a share of its free box's height of 1 or more, the
+  free field as it is; under it, between the free field and each floor's, bilinear in the parameter and the share;
+  under the last floor, the last's. Its box's top is the floor. A smooth change of the gap is a smooth change of the
+  flame (R-LIQ-8).
+- **The floor** (`Ui::Impl::flame_gap_m`): the lowest bottom of what stands on the bench over its free flame (a beaker
+  on its gauze, a crucible), the rule `flame_open` already cut its box by; to a 20th of a millimetre. The field is made
+  again only where the parameter or the gap moved.
+- No column is under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is clamped where the
+  grid is written.
+
 ### 12.6 Discharge lamps (Stage 85)
 
 A discharge lamp (a bench's `lamp`, its `gas`: H, He, Hg or Ne) is its gas's lines in the visible, NIST's at the relative
@@ -7458,7 +7476,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
-| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths); a Bunsen puffs at its bore's frequency, but a spirit burner's flame stands still (its solved fluctuation is noise, not a cycle), and where soot and mantle mix as it puffs their hue is off by a few units; a flame that meets a vessel's floor passes through it, unspread |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths); a Bunsen puffs at its bore's frequency, but a spirit burner's flame stands still (its solved fluctuation is noise, not a cycle), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); a spirit burner's flame is not spread by a floor, only cut at it |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

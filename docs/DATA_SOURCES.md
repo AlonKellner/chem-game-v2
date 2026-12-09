@@ -2447,6 +2447,25 @@ more), a flame with no cycle stands still, and it puffs at its bore's frequency 
 `field/cycle_least` (0.8) of its fluctuation. Every Bunsen rung below the rich limit holds 0.95 to 0.98. The spirit
 burner's rungs hold 0.04 to 0.61: their fluctuation is the solver's noise, not a cycle (TDD 313, Open), so they are
 drawn still. Held by the same test.
+
+## A flame under a floor (Stage 320)
+
+**A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat
+and its radicals. The floor's dark layer is half of methane in air's quenching distance, the gap between two parallel
+walls a flame cannot pass: 1.9 mm at phi 1, 1 atm, 20 C (`flame.json` `field/quench_mm`; NPTEL course 101104014's
+table of quench distances, read 2026-12-08: a secondary figure, the table's own source not named). Half of it, about
+0.95 mm, is one wall's share of the gap two walls quench. A flame meeting a wall head-on comes nearer, about 0.2 mm (KIT's
+measurements of head-on wall quenching), and a flame running along the wall stays farther off, so the value
+lies between the two. Its use: the mantle's, the soot's and the inner cone's light fade to nothing across it
+(the hot gas does not). Confidence: low (a secondary figure, halved by reasoning, not measured at a floor). Held by
+`flame: no flame lives within a cold floor's quench layer: its mantle's light at the floor is a small part of its
+brightest row's`.
+
+**The floor ladder (design).** A floored domain 16 bore radii wide (`field/floor_across`: what spreads along the floor
+leaves at its side), and the shares of each Bunsen rung's free box's height it is solved again at
+(`field/bunsen/floors`: 0.85, 0.65, 0.45, 0.25; a gauze 5.5 cm over the Bunsen's top lies at 0.65 to 0.75 of its
+open flame's box, past its lazy flame's). Held by `flame: a sweep of the gap from past its flame to a fifth of it, and
+of the valve under a floor, in small steps, is a smooth change of each channel's light`.
 ## A liquid's end in glass (Stage 100)
 
 GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.
