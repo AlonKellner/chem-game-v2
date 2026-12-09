@@ -355,18 +355,58 @@ double Vessel::level(double cm3) const {
 	if (cm3 <= 0.0) {
 		return floor;
 	}
-	if (cm3 >= capacity()) {
+	// (Stage 312) The last search kept, on each thread, for each of the last few insides asked (by the inside itself,
+	// its floor and its height: a vessel made in a loop may stand where the last one stood): its capacity, and each
+	// step's midpoint with the volume under it. A search for a volume near the last (a liquid evaporating, asked at
+	// every step and every frame) takes the same first turns at the same midpoints: their volumes are read back, and
+	// from where it turns otherwise they are computed. The same turns, the same level, to the bit (composing ksp's
+	// scene spent 5 % of its time here, a quarter once the rest was kept).
+	struct Search {
+		Chain inside;
+		double floor = 0.0, height = 0.0, capacity = 0.0;
+		std::vector<std::pair<double, double>> steps; // (each step's midpoint, and the volume under it)
+	};
+	thread_local std::array<Search, 32> kept;
+	thread_local size_t next = 0;
+	Search *s = nullptr;
+	for (Search &k : kept) {
+		if (!k.inside.empty() && k.floor == floor && k.height == height && k.inside == inside) {
+			s = &k;
+			break;
+		}
+	}
+	if (s == nullptr) {
+		s = &kept[next];
+		next = (next + 1) % kept.size();
+		s->inside = inside;
+		s->floor = floor;
+		s->height = height;
+		s->capacity = capacity();
+		s->steps.clear();
+	}
+	if (cm3 >= s->capacity) {
 		return height;
 	}
 	// (Stage 68) the volume under each height from one table of the pieces' running sum, the same numbers as
 	// volume_below's; and once the midpoint is an end, the search stands still: that step's choice is made and every
 	// later one would make it again, so it stops there, at the same answer
-	const VolumeBelow below(inside);
+	std::optional<VolumeBelow> below;
 	double lo = floor, hi = height;
-	for (int i = 0; i < 70; ++i) {
+	for (size_t i = 0; i < 70; ++i) {
 		const double mid = 0.5 * (lo + hi);
 		const bool still = mid == lo || mid == hi;
-		(below(mid) < cm3 ? lo : hi) = mid;
+		double v = 0.0;
+		if (i < s->steps.size() && s->steps[i].first == mid) {
+			v = s->steps[i].second;
+		} else {
+			if (!below) {
+				below.emplace(inside);
+			}
+			v = (*below)(mid);
+			s->steps.resize(i);
+			s->steps.emplace_back(mid, v);
+		}
+		(v < cm3 ? lo : hi) = mid;
 		if (still) {
 			break;
 		}
@@ -490,7 +530,29 @@ double Vessel::radius_inside(double y) const {
 	return y < floor ? 0.0 : radius_on(inside, y);
 }
 
+// (Stage 312) The answer kept, on each thread, for the last few outlines asked (by the outline itself, piece for piece:
+// a vessel made in a loop may stand where the last one stood): the screen asks it of every vessel a frame, several
+// times each, and each answer is some sixty-five places along each piece of its outline (composing ksp's scene spent
+// 6 % of its time on it).
 double Vessel::widest() const {
+	struct Asked {
+		Chain outside;
+		double answer = 0.0;
+	};
+	thread_local std::array<Asked, 32> kept;
+	thread_local size_t next = 0;
+	for (const Asked &a : kept) {
+		if (!a.outside.empty() && a.outside == outside) {
+			return a.answer;
+		}
+	}
+	kept[next] = Asked{ outside, widest_made() };
+	const double answer = kept[next].answer;
+	next = (next + 1) % kept.size();
+	return answer;
+}
+
+double Vessel::widest_made() const {
 	double r = 0.0;
 	for (const Piece &p : outside) {
 		for (int i = 0; i <= 64; ++i) {

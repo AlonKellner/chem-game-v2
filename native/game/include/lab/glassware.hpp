@@ -13,6 +13,7 @@ namespace lab::glass {
 // A place in the half-plane of a section: r from the axis, y up from the base.
 struct Point {
 	double r = 0.0, y = 0.0;
+	bool operator==(const Point &) const = default;
 };
 
 // A piece of a profile: a straight piece from a to b, or an arc of the circle (centre, radius) from angle
@@ -23,6 +24,7 @@ struct Piece {
 	Point centre;
 	double radius = 0.0, t0 = 0.0, t1 = 0.0;
 	Point at(double s) const; // s from 0 (a) to 1 (b)
+	bool operator==(const Piece &) const = default; // (Stage 312: a shape's answers kept by the shape)
 };
 using Chain = std::vector<Piece>;
 
@@ -58,6 +60,7 @@ struct Vessel {
 	double radius_outside(double y) const; // 0 outside [0, height]
 	double radius_inside(double y) const; // 0 outside [floor, height]
 	double widest() const; // the outside's greatest radius: a beaker's brim, a flask's base
+	double widest_made() const; // (Stage 312) the same, made again: widest() keeps its answers
 	// Pouring (GAME_SPEC §13, Stage 27): a held pour's rate at full tilt, mL/s; the bore of the cap that fits
 	// its mouth, cm; its mouth's inside radius, cm; and, upside down with a volume in it, how deep the liquid
 	// stands over its mouth (the head an orifice there pours under), cm.

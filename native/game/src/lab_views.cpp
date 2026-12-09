@@ -336,6 +336,36 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
 		const std::vector<rivulet::Place> way = g != nullptr ? rivulet::down(*g, end.stop_cm) : std::vector<rivulet::Place>{};
 		const rivulet::Along along = rivulet::along(way);
+		// (Stage 265) its rivulet along its way
+		if (!item.coat_way.dry()) {
+			const CoatLaw law = coat_law(static_cast<size_t>(&item - items.data()), end);
+			// (its front's length, a short stretch wet with what it holds, drawn no thicker than the length behind it or
+			// what its brim's rate carries at the law's section: what has just come onto a dry way is not a blot)
+			const double steady = rivulet::area_for(law.law, item.coat_rate);
+			double behind = 0.0;
+			for (int i = 0; i < rivulet::WAY_CELLS; ++i) {
+				ItemView::WayPlace p;
+				const double area = rivulet::area_at(item.coat_way, law.law, i);
+				const bool front = item.coat_way.front < 1.0 && i == std::min(static_cast<int>(item.coat_way.front * rivulet::WAY_CELLS), rivulet::WAY_CELLS - 1);
+				rivulet::drawn_at(law.law, front ? std::min(area, std::max(behind, steady)) : area, p.half_cm, p.deep_cm);
+				behind = area;
+				p.half_cm *= 100.0;
+				p.deep_cm *= 100.0;
+				v.coat_way.push_back(p);
+			}
+			v.coat_front = item.coat_way.front;
+			if (item.coat_way.front < 1.0 && law.law.length > 0.0) {
+				const int k = std::min(static_cast<int>(item.coat_way.front * rivulet::WAY_CELLS), rivulet::WAY_CELLS - 1);
+				for (const int c : { k, k - 1 }) {
+					const double a = rivulet::area_at(item.coat_way, law.law, c);
+					if (a > 0.0) {
+						v.coat_front_s = rivulet::flux(law.law, a) / a / law.law.length;
+						break;
+					}
+				}
+			}
+			v.coat_comes = item.coat_way.coming > 0.0;
+		}
 		for (const Item::Aloft &a : item.coat_runs) {
 			ItemView::Coat c;
 			c.ml = a.all_m3 * 1e6;
@@ -351,17 +381,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			v.coat.push_back(c);
 		}
 		// (the user's look, 2026-12-08: the rivulet flickered as the flow changed) its width and depth at its brim's rate,
-		// a mean over the last COAT_RATE_S, lifted toward its newest length's where that is more, the more the younger it
-		// is (to nothing as it is COAT_RATE_S old, as the mean has caught it up): what it is drawn about, which falls a
-		// little a step as a pour slows and rises with a rising one as its lengths begin (a mean alone lagged a pour's
-		// start, and drew its newest lengths wider than its way had room for: they were not drawn)
+		// a mean over the last COAT_RATE_S: what its way is drawn about (Stage 265: its sections along it by its way's)
 		{
-			double rate = item.coat_rate;
-			if (!item.coat_runs.empty() && !item.coat_runs.back().drop) {
-				const Air::Aloft &newest = item.coat_runs.back();
-				const double age = static_cast<double>(world().ticks() - newest.began) / TICKS_PER_SECOND;
-				rate += std::max(1.0 - age / COAT_RATE_S, 0.0) * std::max(newest.cm_s - rate, 0.0);
-			}
+			const double rate = item.coat_rate;
 			const double half = rivulet::half_width(riv, rate, along.sin_alpha, along.most), fast = rivulet::run_speed(riv, way, rate);
 			v.coat_half_cm = 100.0 * half;
 			v.coat_deep_cm = half > 0.0 && fast > 0.0 ? 100.0 * 0.75 * rate / (half * fast) : 0.0;
@@ -378,6 +400,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			out.falls_s = static_cast<double>(a.falls) / TICKS_PER_SECOND;
 			out.open = a.open;
 			out.drop = a.drop;
+			out.follows = !a.drop && a.began == item.foot.let_go;
 			out.cm_s = a.cm_s;
 			out.made.liquid_ml = a.m3 * 1e6;
 			v.foot_aloft.push_back(out);
@@ -400,6 +423,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			// this but by what the lab has aloft)
 			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : item.drips_m3_s > 0.0 ? 0.0 : p.runs_ml_s;
 			v.pours_solid_ml_s = item.pour_left_m3 >= 0.0 ? 0.0 : p.solids * 1e6;
+			// (Stage 265) as it would be a step's run on: its head's and its rate's change a mL poured, for the frame's time
+			if (item.pour_left_m3 < 0.0 && !(item.drips_m3_s > 0.0) && p.runs_ml_s > 0.0) {
+				const double next = std::max(p.runs_ml_s * sim->step_seconds(), 1e-3);
+				const ByHand on = by_hand(item, *g, next);
+				v.head_cm_ml = (on.head_cm - p.head_cm) / next;
+				v.pours_ml_s_ml = (on.runs_ml_s - p.runs_ml_s) / next;
+			}
 		}
 	}
 	v.stirred = item.stirred;
@@ -1173,6 +1203,68 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 	}
 	mid_step = true;
 	return true;
+}
+
+// (Stage 265, GAME_SPEC §11 The floor and its puddles) each puddle that holds anything, its shape and what it is made
+// of; each merge the screen draws still, its two as they were (their shapes of what each held, of the liquid they are
+// now; what each was made of, at the temperature they are now)
+auto Lab::Impl::puddle_views(LabView &out) const -> void {
+	const int64_t now = world().ticks();
+	const auto view_of = [&](const Puddle &p) {
+		LabView::PuddleView v;
+		v.id = world().cell_name(p.cell);
+		v.x_cm = p.x_cm;
+		v.made = cell_layer(p.cell);
+		puddle_shape(p.cell, liquid_m3(p.cell) * 1e6, v.radius_cm, v.thick_cm);
+		return v;
+	};
+	std::vector<int> shown(puddles.size(), -1);
+	for (size_t k = 0; k < puddles.size(); ++k) {
+		const Puddle &p = puddles[k];
+		if (p.used && liquid_m3(p.cell) > 0.0) {
+			shown[k] = static_cast<int>(out.puddles.size());
+			out.puddles.push_back(view_of(p));
+		}
+	}
+	static const char PHASE[] = { 's', 'l', 'g', 'a' };
+	for (const PuddleMerge &m : merges) {
+		if (m.into < 0 || static_cast<size_t>(m.into) >= puddles.size() || shown[static_cast<size_t>(m.into)] < 0) {
+			continue;
+		}
+		const LabView::PuddleView &now_is = out.puddles[static_cast<size_t>(shown[static_cast<size_t>(m.into)])];
+		const CellId cell = puddles[static_cast<size_t>(m.into)].cell;
+		const double t = kelvin(cell);
+		LabView::MergeView v;
+		v.into = shown[static_cast<size_t>(m.into)];
+		v.since_s = static_cast<double>(now - m.at) / TICKS_PER_SECOND;
+		const auto was = [&](double x_cm, double ml, const std::vector<Air::Aloft::Part> &of) {
+			LabView::PuddleView p;
+			p.id = now_is.id;
+			p.x_cm = x_cm;
+			puddle_shape(cell, ml, p.radius_cm, p.thick_cm);
+			p.made.liquid_ml = ml;
+			p.made.celsius = now_is.made.celsius;
+			for (const Air::Aloft::Part &part : of) {
+				const SpeciesId id = table().find(part.species);
+				if (id.index < 0) {
+					continue;
+				}
+				const SpeciesDef &def = table().species(id);
+				SubstanceView row;
+				row.species = part.species;
+				row.formula = chem::written(def.formula);
+				row.phase = PHASE[static_cast<int>(def.phase)];
+				row.mol = part.mol;
+				row.g = part.mol * static_cast<double>(table().molar_mass_ug(id)) * 1e-6;
+				row.ml = part.mol * molar_volume_at(table(), def, t > 0.0 ? t : T0) * 1e6;
+				p.made.contents.push_back(row);
+			}
+			return p;
+		};
+		v.kept = was(m.kept_cm, m.kept_ml, m.kept_made);
+		v.gone = was(m.gone_cm, m.gone_ml, m.gone_made);
+		out.merges.push_back(std::move(v));
+	}
 }
 
 } // namespace lab

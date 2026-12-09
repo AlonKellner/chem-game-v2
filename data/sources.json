@@ -363,8 +363,8 @@
 			"tests": ["measured: glass's long-wave reflectance peaks as Kitamura's fused silica does"]
 		},
 		{
-			"data": ["optics/media.json/lwir/emissivity/{timer_face,monitor_face,alarm_face,notice_face,writer_face,controller_face,part_face,circuit_face,wire,sense,rig,cap_plastic,viewer_case,probe_head,probe_cable,rubber,burner_metal,outlet_glass,lamp_glass,lcd_black}"],
-			"measured": "Fluke Process Instruments' emissivity tables, 8-14 um: plastic, opaque; rubber; glass, plate; steel, oxidised",
+			"data": ["optics/media.json/lwir/emissivity/{timer_face,monitor_face,alarm_face,notice_face,writer_face,controller_face,part_face,circuit_face,wire,sense,rig,cap_plastic,viewer_case,probe_head,probe_cable,rubber,burner_metal,bench_plate,outlet_glass,lamp_glass,lcd_black}"],
+			"measured": "Fluke Process Instruments' emissivity tables, 8-14 um: plastic, opaque; rubber; glass, plate; steel, oxidised; and the Fluke 64 Max manual's nominal emissivities (8-14 um): paint, 0.93 (the bench's plate, Stage 265)",
 			"doc": ["Grey emissivities over 8–14 µm", "Fluke Process Instruments"],
 			"tests": ["measured: each long-wave emissivity is its table's"]
 		},
@@ -389,8 +389,9 @@
 		},
 		{
 			"data": [
-				"optics/media.json/surfaces/{timer_face,monitor_face,alarm_face,notice_face,writer_face,controller_face,part_face,circuit_face,wire,sense,rig,burner_metal,outlet_glass,lamp_glass,rubber,cap_plastic}/**",
-				"optics/media.json/emitters/{lamp_green,lamp_amber,flame_sooty,flame_blue}/**", "optics/media.json/emitters/{flame_mantle,flame_soot}/**"
+				"optics/media.json/surfaces/{timer_face,monitor_face,alarm_face,notice_face,writer_face,controller_face,part_face,circuit_face,wire,sense,rig,burner_metal,bench_plate,outlet_glass,lamp_glass,rubber,cap_plastic}/**",
+				"optics/media.json/emitters/{lamp_green,lamp_amber,flame_sooty,flame_blue}/**",
+				"optics/media.json/emitters/{flame_mantle,flame_soot}/**"
 			],
 			"calibrated": "the lab's things that are no substance: the colours the screen drew them in, until measured",
 			"doc": ["Calibrated things of the lab"]

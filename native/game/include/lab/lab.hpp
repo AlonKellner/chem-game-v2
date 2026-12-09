@@ -96,6 +96,10 @@ struct ItemView {
 	// what a held pour's tilt is in the room (Stage 31): the vessel's turn about its lip, radians (its tilt's share
 	// of the turn at which it is poured out), and how far its liquid stands over the lip, cm (0 or less: not at it)
 	double turn = 0.0, head_cm = 0.0;
+	// (Stage 265) poured by hand: how its head (cm) and what runs (mL/s) change for each mL more it has poured, at its turn
+	// now. The screen draws it as it is at the frame's time, the lab's step's less what has run since (a frame's turn
+	// against the step's volume rose until the step and fell at it: the stream flickered, the more the faster it ran)
+	double head_cm_ml = 0.0, pours_ml_s_ml = 0.0;
 	// what runs down its pour now: liquid with what is dissolved and suspended in it, and sediment by itself (its
 	// solids' own volume)
 	double pours_ml_s = 0.0, pours_solid_ml_s = 0.0;
@@ -117,6 +121,9 @@ struct ItemView {
 	struct Aloft {
 		double ml = 0.0, began_s = 0.0, ended_s = 0.0, falls_s = 0.0;
 		bool open = false, drop = false, solid = false;
+		// (Stage 265) it began as a length the lab has let go of landed had left: the stream goes on from that one, which,
+		// drawn behind the lab's step, is in the air ahead of it still
+		bool follows = false;
 		double head_cm = 0.0, turn = 0.0, cm_s = 0.0;
 		// (Stage 208) what it is made of: its liquid (liquid_ml, of the liquid itself) and each liquid or dissolved
 		// species that left with it, of the cell it left from (a layered vessel's layer at its lip or its tip): its colour
@@ -141,6 +148,15 @@ struct ItemView {
 		bool drop = false;
 	};
 	std::vector<Coat> coat;
+	// (Stage 265, the user 2026-12-08: "one continuous rivulet") Its rivulet, what is on its way (lab/rivulet.hpp): at
+	// each of its equal lengths from its brim, its half-width and its middle's depth by the law (cm; none: dry there);
+	// its front, a share of its way; whether liquid comes onto it (it came over in the last step); `coat` holds its beads
+	struct WayPlace {
+		double half_cm = 0.0, deep_cm = 0.0;
+	};
+	std::vector<WayPlace> coat_way;
+	double coat_front = 0.0, coat_front_s = 0.0; // (and how fast it goes on, a share of its way a second)
+	bool coat_comes = false;
 	double coat_stop_cm = -1.0, liquid_over_ml = 0.0, foot_lift_cm = -1.0, coat_hangs_ml = 0.0, coat_hangs_along = 0.0, coat_half_cm = 0.0, coat_deep_cm = 0.0;
 	std::vector<Aloft> foot_aloft;
 	bool condenser = false; // a vessel with a coolant
@@ -430,6 +446,22 @@ struct LabView {
 	std::vector<ItemView> supplies;
 	std::vector<int> copies;
 	std::vector<TubingView> tubings; // (Stage 97) the glass tubing laid, in the order laid
+	// (Stage 265, GAME_SPEC §11 The floor and its puddles) each puddle on the floor that holds anything: its id (its
+	// cell's, "floor~N"), its centre along the bench (cm from the bench's left), its round and its thickness (cm) and
+	// what it is made of; and each merge the screen draws still: the puddle they are (`into`, an index of `puddles`),
+	// the time since (s) and each of the two as it was (where, its round and thickness, what it was made of)
+	struct PuddleView {
+		std::string id;
+		double x_cm = 0.0, radius_cm = 0.0, thick_cm = 0.0;
+		LayerView made;
+	};
+	std::vector<PuddleView> puddles;
+	struct MergeView {
+		int into = -1;
+		double since_s = 0.0;
+		PuddleView kept, gone;
+	};
+	std::vector<MergeView> merges;
 	std::vector<std::pair<std::string, std::string>> leads; // (Stage 110) each lead's two terminals (an electrode's id, "meter.com")
 	// the trash's elements, oldest first, as indices into `items`: the last is the newest, what `restore` brings
 	// back; a circuit is one element, with what it holds

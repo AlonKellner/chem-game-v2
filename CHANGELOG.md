@@ -18,6 +18,80 @@
     is to be left, locked onto a mark within 6 px; held still for a second, the pour runs to it in its five seconds;
     moved while it pours, it stops at the lip until the pointer is still a second again. Held still from the press,
     it pours all of it, as before, a second later. Up and Down step the target by a mark.
+## 0.346.1 (2026-12-08, Stage 265; the floor and its puddles)
+
+- `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
+  - **The floor**: a grey painted steel plate across the bench's bottom row, its top one square up, the lowest place
+    of the lab; everything on the bench stands on it (drawn 3 px higher than before; no lab digest moves).
+  - **Puddles**: what reaches the floor (a rivulet's foot, what falls from a raised foot or from the air when its
+    target is gone, a burst vessel's contents) lies in a puddle of its own, a cell, where it lands: as thick as its
+    liquid's puddle (water 1.7 mm), round, its heat to the plate. Two that touch are one at once, at the centre their
+    volumes weigh to; at most 16 a bench. Saved and digested. A puddle does not yet evaporate (TDD Open).
+  - **What runs down a vessel falls to the floor**: a vessel stands a square over the plate, so what reaches its foot
+    gathers there and falls as drops or a stream, as from a foot over a burner. A drop at a foot leaves within 10 s,
+    whole or not, as at a lip. The rivulet and the stream leaving its foot are one body: from the lowest point of
+    the vessel's outside, straight down, with no seam.
+  - **A puddle is drawn as a flat pancake**, its thickness all across, at its true size.
+  - **A merge is drawn** over half a second: the two going over to the one, the one gone sliding into it and
+    shrinking, their colours by their concentrations.
+  - **The spill notice** says "spilled onto the floor".
+  - **A pour by hand no longer flickers** on a fast screen's uneven frames: the pourer, its stream and where it stands
+    are drawn at the frame's time (its head and rate less what has run since the lab's step), not the step's volume
+    against the frame's turn.
+  - **The floor's top is the grid line's top**, so the wall is white right over its edge and a puddle's colour shows
+    against it; every foot stands a line's width higher, on its line's top.
+  - **What lies in a vessel is drawn at the frame's time**: its liquid on from its step by the flow its last two steps
+    made. A bottle turned by a hand no longer has its surface go toward its lip and back between steps.
+  - **One continuous rivulet** (the user's recording: the rivulet and the stream under it gone for a frame or two):
+    what runs down a vessel's outside is kept along its way, a section a length of it, and while liquid comes over it
+    is one rivulet from the brim to its front, however a hand's rate goes; a change of rate runs down it as a change
+    of its width, and a stop thins it from the brim down. What comes over stands over the brim for a moment (0.05 s)
+    and goes on evenly, so an uneven step sends no pulse. Beads only onto a dry wall. The rivulet and what falls from
+    a raised foot are sections of one path; what falls is drawn where the lab has it at the frame's time.
+  - **The fall under a raised foot stays while the lab runs behind its clock** (the user's look: it was gone for
+    seconds as the layers bench's beaker ran over): a stream leaving the foot at the lab's last step is drawn leaving
+    it at the frame's time, however far the frame is past that step.
+  - **Glass tubing laid by keys**: the arrows move its point an eighth of a square in a vessel's hollow (a quarter
+    elsewhere), on the bench's own centimetres, so an end's height in a liquid is reached within a fifth of a
+    centimetre (the floor's line had moved the keys' points off them: the siphon's end laid too high to run down).
+  - **A hand-poured stream's and a running rivulet's edges still flicker**: the renderer starts again the history of a
+    pixel whose body's shape changes at every frame, and shows five rays' estimate there. Found and filed (T-REN-4).
+  - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made, again after merging main;
+    every other session as it was.
+
+## 0.346.0 (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
+
+- `docs/TDD_346_FLAKES_AND_LIMITS.md`. Tooling alone: every digest, record and session as it was.
+  - **A failed entry runs once more before it counts** (CI's release tree, the train's gates; never the sanitizers'):
+    one that passes then is a flake, said against the stage that last changed its test (`make land-status`), passes
+    the run and is never cached as passed.
+  - **Each entry has its own time limit**, ten times its planned seconds, 5 to 15 minutes: a stuck entry fails named
+    in minutes, not when its shard's job ends two hours on (a train's shard ran over half an hour past its eleven
+    others on 2026-12-08).
+  - **A stage's new entries are planned by their own times**, from its branch's commit gate, not by their binary's
+    median (that shard held a new entry planned at 0.6 s).
+
+## 0.337.5 (2026-12-09, Stage 312; the scene composed without making again what did not change)
+
+- `docs/TDD_312_COMPOSED_ONCE.md` (GAME_SPEC §19; the roadmap's T-GPU-5). The scene the same to the bit; every digest,
+  record and session as it was.
+  - **Where composing went** (`chem_tool study compose`, `make compose-study PLAY=`: a census play's frames composed
+    on the CPU, milliseconds and instructions by mark): in ksp, a liquid's shape and edge made again for every vessel
+    every frame (44 %), every body's rows hashed byte by byte (18 %), a vessel's widest and level searched again, and
+    the screen reader's colour reader sending 401 rays a frame whatever the time.
+  - **Kept and replayed, to the bit**: the vessels' questions keep a bench's answers (32, where 1 to 8 missed every
+    one); where a stream lands asks for the liquid as the scene draws it; a long run's hash is kept with its bytes; a
+    vessel's widest kept by its outline; a level's bisection replays its last search's turns. The scene's images are
+    made once (with none to make they were made, and sent, again at every frame).
+  - **The colour reader** (Stage 273) rests once its name has settled, until anything it looks through changes, and
+    reads within its millisecond a frame (at least 64 rays), where it read every nanometre first whatever the time:
+    its name comes a few frames later.
+  - **What it gained**: composing the eight experiments the census found CPU-bound, 5.1 to 8.4 ms a frame on the
+    mean, is now 0.85 to 2.0 (ksp 8.4 → 1.9; dumas' heating flask 9.0 → 1.8).
+  - **As a player has it** (their census again, on the GPU): frames over 8.33 ms 67 → 46 %, the mean 11.9 → 8.4
+    ms (ksp 15.6 → 8.9); in none is the CPU's part alone over now (it was in 33 % of frames). What is over is
+    the GPU's work, the next stage's.
+
 ## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
 
 - `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a

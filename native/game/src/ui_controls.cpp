@@ -132,13 +132,13 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	float lift = STAND; // (Stage 102: at the bench's scale, below)
 	for (const ItemView &other : view.items) {
 		if (other.kind == "burner" && other.under == index) {
-			lift = 34 + 94; // the burner, and its flame, under it
+			lift = STAND + 94; // the burner, and its flame, under it
 		}
 		if (const UiKind *on = stand_kind(other.kind); on != nullptr && other.under == index) {
 			lift = STAND + on->h; // on a balance's pan (Stage 50), in a spectrophotometer's well (Stage 55; Stage 185: its entry's height)
 		}
 	}
-	return Rect{ c.cx() - w / 2, c.y + c.h - lift * px_scale() - h, w, h };
+	return Rect{ c.cx() - w / 2, c.y + c.h - stand_px(lift) - h, w, h };
 }
 
 auto Ui::Impl::mouth_px(int index) const -> float {
@@ -673,7 +673,8 @@ auto Ui::Impl::lead_cm(int index) const -> double {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
 	const bool liquid = v.liquid_ml > 0.0 && !(v.pours_solid_ml_s > 0.0 && !(v.pours_ml_s > 0.0));
-	return g != nullptr && liquid && !v.inverted ? stream::lip(*g, side_of(index), v.turn, v.head_cm, v.pours_ml_s + v.drips_ml_s).reach : 0.0;
+	// (Stage 265: at the frame's time, as its stream is drawn)
+	return g != nullptr && liquid && !v.inverted ? stream::lip(*g, side_of(index), v.turn, head_now(v), pours_now(v) + v.drips_ml_s).reach : 0.0;
 }
 
 auto Ui::Impl::stream_reach(int index) const -> float {
