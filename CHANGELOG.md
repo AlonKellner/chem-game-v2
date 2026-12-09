@@ -9,6 +9,72 @@
   - **The self-test in any tree**: `gate_cache_fingerprint` pins the limits' bounds (300 to 900 s), which the
     sanitizers' `GATE_LIMIT_MAX_S=7200` no longer moves.
 
+## 0.376.2 (2026-12-09, Stage 375; the tooling lane: a dev-cycle stage lands beside the game's trains)
+
+- `docs/TDD_375_TOOLING_LANE.md`. Tooling alone: every digest, record and session as it was.
+  - **A branch whose change is the tooling's alone rides a lane of its own** (the user: a change to the train "shouldn't
+    run the full CI of shaders and invariants"): files under `tools/`, `.github/`, `docs/`, the Makefile, the
+    documents; in `native/CMakeLists.txt` only a tool's self-test. Its trains (`land/train-tools`) are made and gated
+    while a game train is, on CI alone, by what they reach; `make land-status` says which lane a branch rides;
+    `make land LANE=game` keeps one on the game's.
+  - **A game train's verdict holds over a tooling train's land** where main moved by the tooling's files alone and none
+    is the train's: it lands, made again on the new main, not gated again. A tooling train is gated again over a game
+    train's land. One push of main at a time.
+  - **Every train's scratch is kept** by `tools/worktrees.py` (the stacked train's `train2` too, which it took for a
+    merged worktree).
+
+## 0.376.1 (2026-12-09, Stage 319; heat shimmer over a flame, and the bench's depth)
+
+- `docs/TDD_319_HEAT_SHIMMER.md` (GAME_SPEC §12.3, §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11, R-LIQ-8).
+  What is seen past a flame's hot gas wavers, at its true size. The lab is as it was: shimmer is drawn only as a pixel is
+  shown, and instruments read the mean.
+  - **The bend** is Gladstone and Dale's: air's index as its density (Edlén's standard air at the room's temperature),
+    through the flame's own hot column (its field's hot channel), so a hotter, wider or stronger flame bends more by
+    itself. A closed form of the frame's time: any speed, forwards or back.
+  - **Its plume keeps its heat** (`lab/plume.hpp`, `data/plume.json`): over the flame its gas rises as a plume whose
+    heat flux is the same at every height, the heat its flame gives the air (a Bunsen's gas burnt, less its light and
+    what a vessel over it takes; a spirit burner's flame's). Heskestad's speed and widths (NIST's CFAST), its contrast
+    solved from its heat, so it falls as it spreads; no hotter than 900 K over the room where it begins. Read back from
+    what it bends, its heat is its flame's within 0.05 % at every height. Turbulent about its eddies' frequency
+    (sourced: 0.38 of its excess, its eddies 0.16 of its width), with no sway; drawn while it bends light by 1e-5 rad,
+    the same height at every zoom. Under a vessel it rises from the vessel's floor, drawn over it.
+  - At true size it is small: some 0.2 px at 1x and 1.7 px at 4x for a Bunsen wide open, where the wall has lines to
+    move. A larger flame moves more of the picture; a hotter one bends further. The bare wall is shown where the bend takes it; a pixel through the flame adds the wall moved there.
+  - **The bench's depth**: a laboratory bench's 750 mm, its placed layer in the middle and the wall flush at its back.
+    The wall now stands 37.5 cm behind the bench's plane, 220 px at 1x (before: 284 px, 48 cm since Stage 134). What is
+    seen through glass moves a little. A flame's long-wave is read at the scale it was calibrated at, so the thermal
+    camera reads as before.
+
+## 0.376.0 (2026-12-09, Stage 376; why alum's crystals fell under their floor)
+
+- `docs/TDD_376_ALUM_HELD.md`. A finding alone: every digest, record, session and test as it was.
+  - **Main's known failure `lab_tests.alum_lab.3`: the cause.** Since Stage 340 drew the hand's amounts anew, alum's
+    record pours its sulfuric acid over (within the hand's tenth), and the extra acid and water keep alum in the liquor:
+    a yield of 81 %. Stage 341's floor (75 %) holds the case since; this stage's own (70 %) was dropped at the merge.
+
+## 0.374.3 (2026-12-09, Stage 347; what a frame traces again)
+
+- `docs/TDD_347_GPU_FIXED_WORK.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Where the GPU's time goes in the experiments whose
+  frames are most over 8.33 ms, and four things a frame traced again that were not what moved in the picture. Every
+  digest, record and session as it was; the study's pictures the same bits but at the last mark of two plays (below).
+  - **A heap drawn to a 1,024th of a pixel**, as what lies in a vessel is drawn to a grain: seed's crystal grew by a
+    hair at every step of the lab and traced again every pixel through its rows (seed's census: 41 % of frames over
+    to 16 %).
+  - **Each body found in the scene before by its id and its place among those sharing it**: a thermometer's parts
+    share its id, and each took the first's content tag as its own before (every pixel through it traced again).
+  - **A change of what a clear vessel's reflection may meet is on that body's rows** (a beam's rows are its
+    reflections' since Stage 133), not on every row: a thermometer standing in a beaker of water, 33 % of the pixels
+    read traced again a step to 14 %. `nested` and `tubes` moved at their last mark, none visibly, nearer the picture
+    with no beam kept than before.
+  - **A syringe's plunger drawn where its scale reads to a 64th of a pixel's move**: riding its warming gas, it
+    changed its shape's tag in a third of charles' waiting frames (3 % now). With the reflection's rows, charles'
+    census turn about: its frames 0.5 to 0.7 ms shorter, 52 to 53 % over from 57 to 58; thermometer's no shorter
+    (its waiting is in its corrections: the next question, TDD §6).
+  - **`chem_tool study retrace --experiment ID`**: why the census play's pixels are traced again, mark by mark, on the
+    CPU; `chem_tool study pass --unkept`: a play with no beam kept.
+  - Proposed, not built (the user's call): the beams traced again a frame held to a budget; a solution's colour rows
+    drawn to a grain (fizz).
+
 ## 0.374.2 (2026-12-09, Stage 341; activity coefficients with temperature, and the heat of dilution)
 
 - `docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md` (GAME_SPEC §10, The excess with temperature). A behaviour change.

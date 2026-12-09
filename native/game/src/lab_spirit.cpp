@@ -12,6 +12,39 @@ auto Lab::Impl::spirit_heat_j_mol() const -> double {
 	return -(2.0 * t.species(builtin::carbon_dioxide).hf + 3.0 * t.species(builtin::steam).hf - t.species(builtin::ethanol).hf - 3.0 * t.species(builtin::oxygen).hf);
 }
 
+auto Lab::Impl::edge_w(EdgeId e, CellId from) const -> double {
+	const StepFlows &flows = sim->flows();
+	const std::span<const Edge> edges = world().edges();
+	if (e.index < 0 || static_cast<size_t>(e.index) >= edges.size() || !(sim->flows_seconds() > 0.0)) {
+		return 0.0;
+	}
+	const size_t at = static_cast<size_t>(e.index) * PROCESSES;
+	int64_t q = 0;
+	for (size_t p = 0; p < PROCESSES && at + p < flows.energy.size(); ++p) {
+		q += flows.energy[at + p];
+	}
+	return static_cast<double>(edges[static_cast<size_t>(e.index)].a == from ? q : -q) * JOULE_PER_QUANTUM / sim->flows_seconds();
+}
+
+auto Lab::Impl::vessel_w(const Item &burner) const -> double {
+	if (burner.under < 0 || static_cast<size_t>(burner.under) >= items.size()) {
+		return 0.0;
+	}
+	const Item &v = items[static_cast<size_t>(burner.under)];
+	std::vector<CellId> cells = layers_of(v);
+	cells.push_back(v.cell);
+	cells.insert(cells.end(), v.rings.begin(), v.rings.end());
+	const std::span<const Edge> edges = world().edges();
+	double w = 0.0;
+	for (const int32_t e : world().edges_of(burner.cell)) {
+		const Edge &edge = edges[static_cast<size_t>(e)];
+		if (std::find(cells.begin(), cells.end(), edge.a == burner.cell ? edge.b : edge.a) != cells.end()) {
+			w += edge_w(EdgeId{ e }, burner.cell);
+		}
+	}
+	return w;
+}
+
 auto Lab::Impl::released_w(CellId cell) const -> double {
 	const StepFlows &flows = sim->flows();
 	double w = 0.0;
