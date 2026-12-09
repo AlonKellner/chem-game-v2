@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 372; a branch's commit gate on its merge with main, with the long entries it reaches)
+## 0.372.0 (2026-12-09, Stage 372; a branch's commit gate on its merge with main, with the long entries it reaches)
 
 - `docs/TDD_372_GATE_THE_MERGE.md`. Tooling alone: every digest, record and session as it was.
   - **A branch's commit gate runs on the branch merged with main**, as the train will merge it (main's merge
