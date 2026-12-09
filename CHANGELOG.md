@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 344; worked answers)
+## 0.349.1 (2026-12-08, Stage 344; worked answers)
 
 - `docs/TDD_344_WORKED_ANSWERS.md` (GAME_SPEC §13.7 A report's answer; the roadmap's T-KNOB-4, R-KNOB-5). The
   quantitative tutorials work their answers out of the student's own notebook, so each reason's share can be measured
@@ -18,6 +18,7 @@
     jump from deep supercooling freezes a tenth of the water at once), `boiling_point`'s (0.12; lower flames by keys),
     `solution_heat`'s (35 %; the beaker's glass).
   - The 17 tutorials' golden records and times made again; their shares measured.
+
 ## 0.349.0 (2026-12-09, Stage 349; every body is seen while the pass compiles)
 
 - `docs/TDD_349_SEEN_WHILE_COMPILING.md` (GAME_SPEC §12.7 "Seen while compiling", §18 O38). The lab is as it was:
