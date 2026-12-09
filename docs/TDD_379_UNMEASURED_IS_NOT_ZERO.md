@@ -48,7 +48,7 @@ the short tier, as before. That is a one-time cost, against a red main at every 
 |---|---|---|
 | 379.1 | `read_cost_file`, `costs_of`, `merge_state`: no runs is unmeasured; the self-test's bounds pinned; tests | built |
 | 379.2 | Live: main's next verification after the land: the 16 entries pass or are left out; `gate_cache_fingerprint` passes under the sanitizers | |
-| 379.3 | The user's sign-off | |
+| 379.3 | The user's sign-off ("Approved, land and proceed", 2026-12-09) | done |
 
 ## 4. Tests (`tools/test_gate_cache.py`, ctest `gate_cache_fingerprint`)
 
