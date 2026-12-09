@@ -38,8 +38,8 @@ markings. Basically it's a simplified view of the vessel itself, including the m
 | 345.3 | The pour bar: `Hand::Waits`, segments to a target, the bar painted from the vessel's marks and liquids, snapping, the keys; tests, the person's pace on a layered beaker | Done |
 | 345.4 | The print in the pass and the truth (one source): `OpticsBody::Print`, `print_at`. Budgets; the GPU's cost | Done |
 | 345.5 | The print flat (`ui_flat.cpp`) | Done |
-| 345.6 | Records, the person's-pace play, docs | |
-| 345.7 | The user's look and sign-off | |
+| 345.6 | Records, the person's-pace play, docs | Done |
+| 345.7 | The user's look and sign-off | Done (2026-12-09, after four looks: "Looks perfect! Approved") |
 
 ## 1. The marks (345.1, 345.2)
 
@@ -253,3 +253,11 @@ itself, and everything else to 1e-12 as before. Its self-test still fires.
 - **The layered stream's fragility** (from Stage 208): at peak flow a layer of a millilitre or so leaves within one lab
   step, so where the stream's colour changes depends on where the plan's steps fall. Stage 345 keeps the old course
   (§2), so nothing here moved, but any change to the 5 s plan's timing may bring it back.
+
+## Sign-off
+
+The user signed off on 2026-12-09 ("Looks perfect! Approved, land and proceed"), after four looks at the bar. With it
+the questions put at the first look stand as built: the print is a thing of the lab in front of the glass (not a mask
+read in the tracer); its enamel stays white on the glass (the bar's writing white edged in black); and its cost on the
+GPU (§3: +3.5 ms a frame on the stirred flask, +1.4 at 600x, +0.75 in the infrared view, +0.66 settled; the cold
+compile +16 %) is accepted, its cheaper reads Open.
