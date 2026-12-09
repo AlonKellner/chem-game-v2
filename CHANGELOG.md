@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 265; the floor and its puddles)
+## 0.346.1 (2026-12-08, Stage 265; the floor and its puddles)
 
 - `docs/TDD_265_PUDDLES.md` (GAME_SPEC §11 The floor and its puddles; the roadmap's T-LIQ-4, R-LIQ-4).
   - **The floor**: a grey painted steel plate across the bench's bottom row, its top one square up, the lowest place
@@ -40,6 +40,7 @@
     pixel whose body's shape changes at every frame, and shows five rays' estimate there. Found and filed (T-REN-4).
   - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made, again after merging main;
     every other session as it was.
+
 ## 0.346.0 (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
 
 - `docs/TDD_346_FLAKES_AND_LIMITS.md`. Tooling alone: every digest, record and session as it was.
