@@ -175,6 +175,9 @@ def make_train(entries, main_tip, scratch):
         mark = os.path.join(git_dir, "golden_rerecord")
         if os.path.exists(mark):
             os.unlink(mark)
+        budgets = os.path.join(git_dir, "budget_rewrite")  # (Stage 358)
+        if os.path.exists(budgets):
+            os.unlink(budgets)
         if sh("merge-base", "--is-ancestor", tip, "HEAD", cwd=scratch).returncode != 0:
             landed = re.findall(r"Merge Stage (\d+)", L.out("log", "--format=%s", "--merges", "--first-parent",
                                                             f"{L.out('merge-base', 'HEAD', tip, cwd=scratch)}..{tip}", cwd=scratch))
@@ -199,6 +202,17 @@ def make_train(entries, main_tip, scratch):
                 L.git("add", "bench/sessions", cwd=scratch)
                 L.git("commit", "-q", "-m", f"Stage {n}: the sessions re-recorded on the merged build (every "
                       "measured result main's or the branch's)", cwd=scratch)
+            # (Stage 358) the shader's budgets both sides changed (tools/merge_budget.sh): written again on the merged
+            # source and committed; where they cannot be written, left out as a conflict in them
+            if os.path.exists(budgets) and os.path.getsize(budgets) > 0:
+                files = open(budgets).read().split()
+                os.unlink(budgets)
+                why = budgets_rewritten(scratch, n)
+                if why:
+                    sh("reset", "--hard", "-q", cwd=scratch)
+                    left.append((e, "conflict", files + [why]))
+                    continue
+                log(f"{b}: {', '.join(files)} written again on the merged source")
             # (Stage 310) the parted experiments' points the merge may have left behind: checked by their parts on
             # the train's build, made again where they do not hold (within the record's resolution; else left out)
             remade, moved = L.points_remade(scratch, b, [tip, e["tip"]])
@@ -226,6 +240,22 @@ def make_train(entries, main_tip, scratch):
         tip = L.out("rev-parse", "HEAD", cwd=scratch)
         carried.append((e, branch_landed))
     return tip, carried, left
+
+
+BUDGET_WRITERS = (("tools/check_shader_budget.py", "--write"), ("tools/pass_compile.py", "--write"))
+
+
+def budgets_rewritten(scratch, n, writers=BUDGET_WRITERS):
+    """(Stage 358) The shader's budgets written again on SCRATCH's merged source and committed: '' when done (or
+    nothing changed), else why not."""
+    for w in writers:
+        r = subprocess.run([sys.executable, "-I", *w], cwd=scratch, capture_output=True, text=True)
+        if r.returncode != 0:
+            return f"{w[0]} --write failed: {(r.stderr or r.stdout).strip()[-200:]}"
+    L.git("add", "tools/shader_budget.json", "tools/pass_budget.json", cwd=scratch)
+    if L.git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode != 0:
+        L.git("commit", "-q", "-m", f"Stage {n}: the shader's budgets written again on the merged source", cwd=scratch)
+    return ""
 
 
 def versioned(scratch, n):
@@ -1675,6 +1705,7 @@ def self_test():
     self_test_346()
     self_test_348()
     self_test_355()
+    self_test_358()
     print("train: self-test ok")
     return 0
 
@@ -1744,6 +1775,38 @@ def self_test_355():
             assert run("rev-parse", "main") == tip, "the main checkout brought to the train"
         finally:
             L.git, L.out, L.worktrees, L.advance, L.MAIN = saved
+
+
+def self_test_358():
+    """(Stage 358) The shader's budgets written again on a merged source and committed; a writer that fails said."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        g = lambda *a: subprocess.run(["git", *a], cwd=d, env=env, check=True, capture_output=True, text=True).stdout.strip()
+        g("init", "-q", "-b", "m")
+        os.makedirs(os.path.join(d, "tools"))
+        for f in ("shader_budget.json", "pass_budget.json"):
+            open(os.path.join(d, "tools", f), "w").write("{}\n")
+        open(os.path.join(d, "tools", "w.py"), "w").write(
+            "import sys\nopen('tools/' + sys.argv[1], 'w').write('{\"merged\": 1}\\n')\n")
+        open(os.path.join(d, "tools", "bad.py"), "w").write("import sys\nprint('no glslang'); sys.exit(3)\n")
+        g("add", "-A"); g("commit", "-qm", "base")
+        saved = {k: os.environ.get(k) for k in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL")}
+        os.environ.update({k: env[k] for k in saved})
+        try:
+            writers = (("tools/w.py", "shader_budget.json"), ("tools/w.py", "pass_budget.json"))
+            assert budgets_rewritten(d, 7, writers) == ""
+            assert g("log", "-1", "--format=%s") == "Stage 7: the shader's budgets written again on the merged source"
+            assert "merged" in open(os.path.join(d, "tools", "pass_budget.json")).read()
+            assert budgets_rewritten(d, 7, writers) == "" and g("rev-list", "--count", "HEAD") == "2"  # (nothing new: no commit)
+            why = budgets_rewritten(d, 7, (("tools/bad.py",),))
+            assert "tools/bad.py --write failed" in why and "no glslang" in why, why
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 def self_test_348():

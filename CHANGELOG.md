@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.358.0 (2026-12-09, Stage 358; CHANGELOG.md and the shader's budgets merge without a hand)
+
+- `docs/TDD_358_MERGED_NOT_CONFLICTED.md`. Tooling alone: every digest, record and session as it was.
+  - **CHANGELOG.md is merged by union, then settled** (`tools/merge_changelog.py`, the train's own rule): an
+    Unreleased entry of a stage main released goes where nothing of it is new, and the Unreleased entries of stages
+    not released go first. Before, a merge of main left a released stage's Unreleased heading behind; the train's
+    lint refused it (12-07 to 12-09: two branches left out, one for 141 minutes; a train held 40 minutes; seven
+    commits by hand, 348's and 352's among them).
+  - **The shader's budgets are written again, not merged** (`tools/merge_budget.sh`): where both sides changed them,
+    ours is kept and marked, and the train writes them on the merged source and commits them (`make budgets` in a
+    worktree; the gate says so while the mark stands). Before, three branches were left out of a train for them.
+
 ## 0.355.0 (2026-12-09, Stage 355; a branch that moves while its train runs no longer stops the land)
 
 - `docs/TDD_355_MOVED_MID_TRAIN.md`. Tooling alone: every digest, record and session as it was.
