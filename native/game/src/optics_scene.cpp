@@ -1571,8 +1571,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				if (r_base > r_wall) {
 					r_base = (heap_ml / (2.0 * PI * REPOSE) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
 				}
-				put(at + FORM, 3, r_base * REPOSE / cm_per_px);
-				put(at + MORE, 2, r_base / cm_per_px);
+				// (Stage 347) drawn to a 1,024th of a pixel, as what lies in a vessel is drawn to a grain (Stage 33): a heap that
+				// grows by a hair at every step of the lab (a seed crystal) had every pixel whose rays pass it traced again at
+				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
+				put(at + FORM, 3, std::round(r_base * REPOSE / cm_per_px * 1024.0) / 1024.0);
+				put(at + MORE, 2, std::round(r_base / cm_per_px * 1024.0) / 1024.0);
 			}
 		}
 		if (solid_g > 0.0) {
@@ -2324,8 +2327,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// follows the vessel's condensed volume, not what lies in it, so a level that stands while the volume
 			// moves left a kept ray's route as it was)
 			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&t[at + FORM * 4 + 2], sizeof(float), lying)) : 0.0f;
+			// (Stage 347) the n-th body with its id is the n-th with it before: bodies of one thing share its id (a
+			// thermometer's), and each found the first's, its content's tag before never its own, and every pixel through it
+			// was traced again at every step of the lab
+			int nth = 0;
+			for (int e = 0; e < b; ++e) {
+				nth += t[static_cast<size_t>(HEADER_VECS + e * BODY_VECS + IDS) * 4] == t[at + IDS * 4] ? 1 : 0;
+			}
 			for (int o = 0; o < count_was; ++o) {
-				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4]) {
+				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4] && nth-- == 0) {
 					before[static_cast<size_t>(b)] = o;
 					break;
 				}
@@ -2480,10 +2490,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					h = fnv(&shape_tag[static_cast<size_t>(o)], sizeof(float), h);
 					now = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), now);
 					was = fnv(&content_was[static_cast<size_t>(o)], sizeof(float), was);
-					if (!near && zone_lo[static_cast<size_t>(o)] <= zone_hi[static_cast<size_t>(o)]) {
-						low = -1.0e300; // (Stage 109: what a reflection meets changed: on whichever rows it shows)
-						high = 1.0e300;
-					}
+					// (Stage 347) what a reflection meets changed only on its own rows: since Stage 133 a beam's rows are its
+					// reflections' too, the rows they crossed in bodies (Stage 109 took every row: a beaker's every pixel was
+					// traced again at each step of a thermometer's column standing in it)
 					low = std::min(low, zone_lo[static_cast<size_t>(o)]);
 					high = std::max(high, zone_hi[static_cast<size_t>(o)]);
 				}
