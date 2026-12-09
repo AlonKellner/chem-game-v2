@@ -149,6 +149,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 314) `chem_flamegen` writes each rung's cycle too: its harmonics' grids (none where it stands still) and what they hold (`captured`); the log says so for each rung.
 - (Stage 320) `chem_flamegen` solves each Bunsen rung again against a floor at each of `floors`' shares of its free box's height, after the free rungs, into `Kind::floor_shares` and `Kind::floors`; `FLAMEGEN_PREVIEW` draws a row a list, each floor a grey line.
 - (Stage 354, `docs/TDD_354_GENERATED_ONCE.md`) `cmake/cached_gen.cmake`: the flame fields' rule runs `chem_flamegen` through it, keyed by the generator's objects (`$<TARGET_OBJECTS>`), the system and the compiler; kept in `CHEM_GEN_CACHE_DIR` (`chem-gen/` in the compiler cache's directory, the newest six); `CHEM_GEN_CACHE` on, off or check (`gate.yml`: check on the run without the result cache); `cmake/cached_gen_test.cmake` (ctest `cached_gen_self_test`). Not under Emscripten (an imported host tool).
+- (Stage 365, `docs/TDD_365_GEN_CACHE_ON_CI.md`) `.github/actions/gen-cache`: `chem-gen/` restored before a CI build (the build job's and the Godot job's) and saved after it, keyed by its entries, where it added one; `tools/gen_cache.py` (`list`, `key`; ctest `gen_cache_self_test`).
 - (Stage 336) `chem_flamegen`'s cycle rule: a rung's harmonics kept where its fluctuation's frequency is within `cycle_near` of its bore's (`flame_field.cpp`'s `solve`).
 
 ## `native/game/include/lab/`
