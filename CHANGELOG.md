@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 342; a gas's trace is held by its cell's gas: alum's dish cools at the guide's pace)
+
+- `docs/TDD_342_ALUM_PACE.md` (GAME_SPEC §3, The step's length). A behaviour change in the guide's steps.
+  - **The cause**: two parts per million of ethanol, brought into alum's cooling dish from the room by its mouth and
+    gone out by it, changed by a third of themselves each step, and the guide held the dish at 4 ms for minutes.
+  - **The fix**: `GUIDE_GAS_TRACE` (1e-4): a gas under a ten-thousandth of its cell's gas changes by its share of that
+    part a step, as a liquid's trace by its cell's matter since Stage 256. The room's carbon dioxide and what a
+    reaction makes keep their own. Alum's whole run: 31195 steps before, 28174 now (100x's cap: 19475 → 16529).
+  - Every guide limit at a tenth (a scratch run on the runners): the readings it moves most were as far off before.
+  - The records made again with the user's approval: alum's, ammine's and quota's golden records, alum's parts' pace.
+    Sessions unchanged.
+
 ## 0.337.0 (2026-12-08, Stage 337; a stage's failure stays its own: the train lands past main's known failures and leaves a failed train's culprit out)
 
 - `docs/TDD_337_TRAIN_FAILURES.md`. Tooling alone: every digest, record and session as it was.
