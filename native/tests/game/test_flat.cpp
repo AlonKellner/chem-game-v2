@@ -3,6 +3,7 @@
 // instruments read with no host asking for the scene, and paints every body flat where the pass's picture would be:
 // after what is under the pass, before what is over it, everything else the same.
 #include "lab/optics_scene.hpp"
+#include "lab/play.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/ui.hpp"
 
@@ -320,4 +321,119 @@ TEST_CASE("ui: a tutorial holding the clock shows no speed the frame keeps (Stag
 	const lab::DrawList list = ui->draw();
 	CHECK(list.text.find("keeping") == std::string::npos);
 	CHECK(list.text.find("inf") == std::string::npos);
+}
+
+namespace {
+
+// (Stage 349, GAME_SPEC §12.3 "Seen while compiling") a frame as a host with a pass makes it, its passes over the
+// bodies read by their own rays ready or not: every body is seen, drawn by a ready pass or flat. Where a rectangle's
+// passes are not ready, the host's pass leaves every rectangle to its screen's pass (clear glass shows nothing there):
+// each rectangle's body is then painted flat over the pass; where they all are, nothing is. What is wrong, or "".
+std::string unseen(lab::Ui &ui, bool rays, bool groups) {
+	ui.set_passes_ready(rays, groups);
+	const lab::OpticsScene &scene = ui.optics();
+	ui.draw();
+	return lab::check_O38(scene, rays, groups, ui.rays_flat(), ui.flat_painted());
+}
+
+} // namespace
+
+// ctest: parts 4
+TEST_CASE("flat: whatever of the pass is compiled, every body of every bench is seen: by a pass that is ready, or flat (Stage 349)") {
+	std::vector<std::string> benches;
+	for (const auto &e : std::filesystem::directory_iterator(std::string(CHEM_REPO_ROOT) + "/data/benches")) {
+		if (e.path().extension() == ".json") {
+			benches.push_back("data/benches/" + e.path().filename().string());
+		}
+	}
+	std::sort(benches.begin(), benches.end());
+	REQUIRE(benches.size() > 10);
+	int rectangles = 0;
+	for (size_t b = 0; b < benches.size(); ++b) {
+		if (static_cast<int>(b) % part().count != part().index) {
+			continue;
+		}
+		CAPTURE(benches[b]);
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read(benches[b]), why);
+		if (ui == nullptr) {
+			continue;
+		}
+		ui->set_budget(3.0);
+		for (int f = 0; f < 3; ++f) {
+			ui->pointer(960, 20, false);
+			ui->frame(1.0 / 60.0);
+			ui->optics();
+			ui->draw();
+		}
+		rectangles += static_cast<int>(ui->optics().rectangle_bodies.size());
+		for (const bool rays : { true, false }) {
+			for (const bool groups : { true, false }) {
+				CAPTURE(rays);
+				CAPTURE(groups);
+				CHECK(unseen(*ui, rays, groups) == "");
+			}
+		}
+		// and with no pass at all (the screen's passes still compiling): every body composed painted flat
+		ui->set_passes_ready(true, true);
+		ui->set_flat(true);
+		frames(*ui, 1);
+		const std::vector<int32_t> &painted = ui->flat_painted();
+		for (size_t k = 0; k < painted.size(); ++k) {
+			CAPTURE(k);
+			CHECK(painted[k] > 0);
+		}
+	}
+	CHECK(rectangles > 0);
+}
+
+TEST_CASE("flat: a vessel carried, poured and stirred at a person's pace is seen at every frame, its passes compiled or not (Stage 349)") {
+	// the cost play (data/plays/cost.json): a flask filled, carried, poured into (a stream in the flask: a group), stirred
+	std::string why;
+	for (const bool rays : { false, true }) {
+		CAPTURE(rays);
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->set_budget(3.0);
+		lab::Play play;
+		REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+		int checked = 0, grouped = 0, painted = 0;
+		for (int i = 0; i < 4000 && play.next(*ui, 1.0 / 60.0) && play.mark() != "fast"; ++i) {
+			ui->frame(1.0 / 60.0);
+			if (i % 5 != 0) {
+				continue;
+			}
+			CAPTURE(i);
+			CAPTURE(play.mark());
+			// (the groups' passes the last to compile: the screen's and the rays' without groups ready, or neither)
+			REQUIRE(unseen(*ui, rays, false) == "");
+			++checked;
+			grouped += ui->optics().groups ? 1 : 0;
+			painted += ui->rays_flat() > 0 ? 1 : 0;
+		}
+		CHECK(play.missed() == "");
+		CHECK(checked > 100);
+		CHECK(grouped > 0); // (the pour: its stream stands in the flask)
+		CHECK(painted > 0);
+	}
+}
+
+TEST_CASE("flat: O38 fires on a body with a rectangle left unpainted, and on bodies painted over passes that are ready (Stage 349)") {
+	lab::OpticsScene scene;
+	scene.rectangle_bodies = { 0, 2 }; // (slots)
+	scene.rectangle_groups = { 1, 0 };
+	scene.body_slot = { 0, 1, 2 }; // (each body given in its own)
+	scene.groups = true;
+	CHECK(lab::check_O38(scene, true, true, 0, {}) == "");
+	CHECK(lab::check_O38(scene, true, true, 3, { 1, 0, 2 }) != ""); // (over passes that are ready)
+	CHECK(lab::check_O38(scene, true, false, 3, { 1, 0, 2 }) == ""); // (the groups' not: every rectangle's body painted)
+	CHECK(lab::check_O38(scene, true, false, 0, {}) != "");
+	CHECK(lab::check_O38(scene, true, false, 1, { 1, 0, 0 }) != ""); // (body 2 unpainted)
+	CHECK(lab::check_O38(scene, false, true, 2, { 0, 0, 2 }) != ""); // (body 0 unpainted)
+	// slots not in the order the bodies were given (a tube's echoes, a body not placed): each found by its own
+	scene.body_slot = { 2, -1, 0 };
+	CHECK(lab::check_O38(scene, false, false, 2, { 1, 0, 1 }) == "");
+	CHECK(lab::check_O38(scene, false, false, 1, { 0, 0, 1 }) != ""); // (slot 2's body, the first given, unpainted)
+	scene.groups = false; // (no body stands in another: the groups' passes are not read)
+	CHECK(lab::check_O38(scene, true, false, 0, {}) == "");
 }

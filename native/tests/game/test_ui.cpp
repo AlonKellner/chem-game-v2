@@ -1969,7 +1969,9 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 			}
 		}
 		REQUIRE(fronts.size() >= 5);
-		// past its shoulder (a centimetre down), each frame further than the last, and by no more than twice as far
+		// past its shoulder (a centimetre down), each frame further than the last, and by no more than twice as far, to
+		// the last frame before the change lands (Stage 353: there a bit behind another was drawn landed, 3.60 cm after
+		// 1.72)
 		int checked = 0;
 		for (size_t k = 2; k < fronts.size(); ++k) {
 			const double was = fronts[k - 1] - fronts[k - 2], now = fronts[k] - fronts[k - 1];

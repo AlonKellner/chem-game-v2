@@ -120,6 +120,8 @@ jobs:
         run: python3 -I tools/ci.py branch-states "${{ github.ref_name }}" "${{ inputs.tree }}" "${{ inputs.level }}" .ci/branch-states || true
       - name: build
         run: |
+          # (Stage 364) this build's own hits and misses, not the restored cache's history: the stats zeroed first
+          ccache -z -d ~/.cache/chem-game-v2/ccache > /dev/null 2>&1 || true
           if [ "${{ inputs.tree }}" = asan ]; then
             cmake -S native -B native/build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCHEM_BUILD_EXTENSION=OFF \
               -DCHEM_BUILD_TESTS=ON -DCHEM_SANITIZE=address,undefined -DCHEM_CCACHE_SIZE=2500M > /dev/null
@@ -129,6 +131,7 @@ jobs:
               -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
             make core JOBS=4
           fi
+          echo "this build's compiler cache:"
           ccache -s -d ~/.cache/chem-game-v2/ccache | head -12 || true
       - uses: ./.github/actions/gen-cache
         with:

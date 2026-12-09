@@ -43,7 +43,7 @@
 			"minutes": 6
 		},
 		"boiling_point": {
-			"screen_s": 56.5,
+			"screen_s": 55.2,
 			"reading_s": 188.0,
 			"minutes": 4
 		},
@@ -58,9 +58,9 @@
 			"minutes": 5
 		},
 		"calorimeter": {
-			"screen_s": 34.8,
-			"reading_s": 128.5,
-			"minutes": 3
+			"screen_s": 76.0,
+			"reading_s": 149.0,
+			"minutes": 4
 		},
 		"capillary": {
 			"screen_s": 9.7,
@@ -98,12 +98,12 @@
 			"minutes": 5
 		},
 		"copper_cycle": {
-			"screen_s": 89.7,
+			"screen_s": 83.5,
 			"reading_s": 245.5,
-			"minutes": 6
+			"minutes": 5
 		},
 		"crystal_violet": {
-			"screen_s": 680.4,
+			"screen_s": 681.7,
 			"reading_s": 141.0,
 			"minutes": 14
 		},
@@ -168,7 +168,7 @@
 			"minutes": 9
 		},
 		"heating_curve": {
-			"screen_s": 132.7,
+			"screen_s": 136.4,
 			"reading_s": 241.5,
 			"minutes": 6
 		},
@@ -188,7 +188,7 @@
 			"minutes": 3
 		},
 		"iodine_clock": {
-			"screen_s": 740.0,
+			"screen_s": 761.3,
 			"reading_s": 252.0,
 			"minutes": 17
 		},
@@ -233,9 +233,9 @@
 			"minutes": 2
 		},
 		"neutralisation": {
-			"screen_s": 37.0,
-			"reading_s": 135.5,
-			"minutes": 3
+			"screen_s": 49.1,
+			"reading_s": 175.0,
+			"minutes": 4
 		},
 		"oil_and_water": {
 			"screen_s": 22.1,
@@ -308,9 +308,9 @@
 			"minutes": 79
 		},
 		"solution_heat": {
-			"screen_s": 57.0,
-			"reading_s": 228.5,
-			"minutes": 5
+			"screen_s": 80.1,
+			"reading_s": 257.5,
+			"minutes": 6
 		},
 		"specific_heat": {
 			"screen_s": 175.9,
@@ -353,8 +353,8 @@
 			"minutes": 3
 		},
 		"titration": {
-			"screen_s": 70.7,
-			"reading_s": 159.0,
+			"screen_s": 75.1,
+			"reading_s": 161.5,
 			"minutes": 4
 		},
 		"titration_curve": {

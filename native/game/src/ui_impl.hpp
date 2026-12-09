@@ -438,6 +438,14 @@ struct Ui::Impl {
 	std::vector<OpticsBody> flat_bodies;
 	uint64_t frames_made = 0, flat_composed = ~0ull; // (a host paints twice a frame, under and over: composed once)
 	int32_t flat_from = 0, flat_count = 0; // the list's flat commands (none of the wall: compose reads it as painted)
+	// (Stage 349, GAME_SPEC §12.3 "Seen while compiling") the host's passes over the bodies read by their own rays (a
+	// rectangle's corners, beams and lean beams; and with groups), whether ready; where a rectangle's are not, the host's
+	// pass leaves every rectangle to its screen's pass, where clear glass shows nothing: each body with a rectangle is
+	// then painted flat over the pass's picture (rays_flat_count: those commands, over `above`)
+	bool rays_ready = true, groups_ready = true;
+	int32_t rays_flat_count = 0;
+	std::vector<int32_t> flat_painted; // the last paint_flat's commands, a body (flat_bodies') each
+	bool rays_unready() const;
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
@@ -535,6 +543,29 @@ struct Ui::Impl {
 	// (Stage 270) the knobs' group the settings and the inspector show (knobs::GROUP_IDS), one at a time
 	std::string knob_group = "heat";
 	bool knob_shown(const knobs::Def &d) const { return knobs::group_of(d) == knob_group; }
+	// (Stage 360, GAME_SPEC §13.19) the knob rows' scope, the settings' and the inspector's: -1 the bench's, N the bench's
+	// area N's (src/ui_areas.cpp); its areas on the bench, a faint outline each, hovered by their outline (its label, a
+	// tint), tinted while their knobs are shown; the brush that makes one: a rectangle of squares pressed and let go (or
+	// a corner pressed and let go in place, in hand, and the next press ends it: the keys' twin, D30)
+	int knob_scope = -1;
+	bool brushing = false, brush_down = false, brush_in_hand = false, brush_from_settings = false;
+	int brush_col = -1, brush_row = -1;
+	int hover_area = -1;
+	const std::vector<LabView::AreaView> &areas_now() const;
+	int scope_shown() const; // knob_scope where there is that area, else -1
+	void start_brush();
+	bool brush_pointer(float x, float y, bool pressed, bool released);
+	bool brush_square(float x, float y, int &col, int &row) const;
+	void make_area(int col0, int row0, int col1, int row1);
+	void remove_area();
+	Rect area_rect(int col, int row, int w, int h) const;
+	std::string area_label(const LabView::AreaView &a) const;
+	int area_edge_at(float x, float y) const;
+	bool area_edited(int a) const;
+	void paint_areas();
+	// (Stage 360) a knob's or a preset's press where the scope is an area: the area's own, as the bench's is set
+	void set_area_knob(const std::string &id);
+	void set_area_preset(const std::string &id);
 	void rules_taken(const LevelView &level);
 	bool settings_press(float x, float y);
 	bool type_settings(Ui::Key key, uint32_t codepoint);
@@ -552,7 +583,7 @@ struct Ui::Impl {
 	void paint_replays();
 	void paint_keep();
 	void paint_preparing(); // (Stage 197)
-	void paint_flat(); // (Stage 244)
+	void paint_flat(bool only_rays = false); // (Stage 244; Stage 349: only the bodies read by their own rays, over the pass)
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the

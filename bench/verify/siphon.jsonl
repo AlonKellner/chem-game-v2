@@ -1,6 +1,6 @@
 {"digest":"dfe40cc4bb5be4a027ef217544585f11a2f17e169d76e3c4baa4d532830d02c6","do":"step 1: Glass tubing","i":0,"step":0}
 {"digest":"2b66733ff94789c276f7a9d89d85c8335884b1ce8dbacc6c3797d3773ae535b4","do":"step 2: The syringe on the lower beaker","i":1,"step":0}
-{"digest":"1aac7093e49e13db6891080ef08d07ae0b1633372d0e067b258c989b020858d0","do":"step 3: Draw the air out","i":2,"step":263}
-{"digest":"89ebfd35201a786d1e96ca6d5876baad31b66550b4b09eeb1fa98606fd3cb804","do":"step 4: The beaker open again","i":3,"step":263}
-{"digest":"29407efa2a3337aa90ec6c823fd04b8f129a2ecb91570d2cab50ca21515f5747","do":"step 5: Until the tubing's end","i":4,"step":1165}
-{"digest":"29407efa2a3337aa90ec6c823fd04b8f129a2ecb91570d2cab50ca21515f5747","do":"the report","i":5,"step":1165}
+{"digest":"def475c41cae1abbbefcbabb93e193229c293622569a2b1e076e2907a8447a23","do":"step 3: Draw the air out","i":2,"step":263}
+{"digest":"b0c3fb3cc312d3aee1021b347be01ad6b6478342747f191f68f5010735725886","do":"step 4: The beaker open again","i":3,"step":263}
+{"digest":"92d405b9b106ca79a0ecdd626f8994bad5af042c4691e124cc90d5588eae0d92","do":"step 5: Until the tubing's end","i":4,"step":1165}
+{"digest":"92d405b9b106ca79a0ecdd626f8994bad5af042c4691e124cc90d5588eae0d92","do":"the report","i":5,"step":1165}
