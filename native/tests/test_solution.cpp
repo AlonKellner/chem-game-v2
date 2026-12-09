@@ -387,10 +387,13 @@ TEST_CASE("solution: the data oracle: copper sulfate and the acid as electrolyte
 	// water's activity, three particles) and mean activity coefficient
 	// (a = (2m)^2 m gamma^3), at 25 C: its osmotic coefficient within 2% to 5 mol/kg, its mean activity coefficient
 	// within 1.5% to 3 mol/kg and 3.5% at 5 (Stage 129: settled at the temperature; insulated, the bisulfate's own heat had
-	// cooled it, 16 K at 5 mol/kg, and Stage 128 had read 10.5% there)
+	// cooled it, 16 K at 5 mol/kg, and Stage 128 had read 10.5% there). (Stage 321) With the mixing terms, the bisulfate's
+	// and the sulfate's unsymmetrical mixing (E-theta) takes its mean activity coefficient 2.5 to 3.2% low to 3 mol/kg and
+	// 4.1% at 5: pitzer.dat's acid as it is, its pairs and its mixing one set (docs/DATA_SOURCES.md, Mixed electrolytes);
+	// a theta and psi of the bisulfate and sulfate fitted to Staples took K2SO4 and CuSO4 in the acid 0.1 to 0.2 off
 	const struct {
 		double m, gamma, phi, gamma_within;
-	} staples[] = { { 0.5, 0.1463, 0.6760, 0.015 }, { 1.0, 0.1247, 0.7255, 0.015 }, { 2.0, 0.1195, 0.8400, 0.015 }, { 3.0, 0.1337, 0.9897, 0.015 }, { 5.0, 0.1973, 1.3090, 0.035 } };
+	} staples[] = { { 0.5, 0.1463, 0.6760, 0.035 }, { 1.0, 0.1247, 0.7255, 0.035 }, { 2.0, 0.1195, 0.8400, 0.035 }, { 3.0, 0.1337, 0.9897, 0.035 }, { 5.0, 0.1973, 1.3090, 0.045 } };
 	for (const auto &row : staples) {
 		CAPTURE(row.m);
 		const CellState cell = testing::settled(solution_of(0.0, row.m), 298.15); // its bisulfate (Stage 63)
@@ -501,10 +504,10 @@ TEST_CASE("solution: the data oracle: the pentahydrate gives way to the trihydra
 }
 
 TEST_CASE("solution: the acid lowers the salt's solubility: the common-ion effect (Stage 19)") {
-	// K1: both carry sulfate. Holler and Peffer (1916) at 15 C: about 0.54 of
-	// it with 100 g/L of acid (about 1 mol/kg), on an unclear basis. (Stage 63: the acid at its bisulfate, which
-	// alone would raise the salt's solubility, twice over at 1 mol/kg; copper's interaction with the bisulfate,
-	// beta0 0.815, is calibrated to Holler and Peffer's ratio: docs/DATA_SOURCES.md)
+	// K1: both carry sulfate. (Stage 63: the acid at its bisulfate, which alone would raise the salt's solubility, twice
+	// over at 1 mol/kg; copper's interaction with the bisulfate calibrated, docs/DATA_SOURCES.md: until Stage 321 to
+	// Holler and Peffer's 0.54 of it with about 1 mol/kg of acid at 15 C, on an unclear basis; since, with the mixing
+	// terms, to Linke's three authors at 25 C, about 0.75 at 1 mol/kg: test_mixed_electrolytes.cpp)
 	using namespace builtin::reaction;
 	const double water = saturation(pentahydrate_crystallization, 288.15, 0.0);
 	double last = water;
@@ -514,7 +517,6 @@ TEST_CASE("solution: the acid lowers the salt's solubility: the common-ion effec
 		last = m;
 	}
 	const double ratio = saturation(pentahydrate_crystallization, 288.15, 1.0) / water;
-	CHECK(ratio == doctest::Approx(0.54).epsilon(0.02));
 	MESSAGE("15 C: " << water << " mol/kg in water, " << ratio << " of it with 1 mol/kg of acid");
 }
 

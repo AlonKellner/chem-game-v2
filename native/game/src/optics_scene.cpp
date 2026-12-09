@@ -2710,4 +2710,41 @@ void optics_wall(OpticsScene &scene, const OpticsRoom &room) {
 	scene.wall_revision = next_revision();
 }
 
+void optics_wall_tiles(OpticsScene &scene, const std::vector<OpticsRoom> &tiles) {
+	// (Stage 333) what the tables are made from, as the wall's own key (optics_compose): each place's room and shapes
+	uint64_t key = fnv(tiles.empty() ? "none" : "tiles", 5);
+	for (const OpticsRoom &r : tiles) {
+		key = fnv(&r.x, 4 * sizeof(float), key ^ 0x9e3779b97f4a7c15ull);
+		key = fnv(&r.bench, 2 * sizeof(double), key);
+		key = fnv(&r.level, sizeof r.level, key);
+		key = fnv(&r.beyond, sizeof r.beyond, key);
+		for (const OpticsShape &sh : r.shapes) {
+			key = fnv(&sh.x, 4 * sizeof(float), key);
+			key = fnv(&sh.radiance, sizeof(double), key);
+		}
+	}
+	key |= 1u;
+	if (key == scene.wall_tiles_key && !scene.wall_tiles.empty()) {
+		return;
+	}
+	std::vector<float> out(9 * 4, 0.0f);
+	for (int k = 0; k < 9; ++k) {
+		out[static_cast<size_t>(4 * k)] = -1.0f;
+	}
+	if (tiles.size() == 9) {
+		OpticsScene made; // (a table of its own: the scene's `drawn`, its far cells and its revision are the screen's)
+		for (int k = 0; k < 9; ++k) {
+			if (k == 4) {
+				continue;
+			}
+			optics_wall(made, tiles[static_cast<size_t>(k)]);
+			out[static_cast<size_t>(4 * k)] = static_cast<float>(out.size() / 4);
+			out.insert(out.end(), made.wall.begin(), made.wall.end());
+		}
+	}
+	scene.wall_tiles = std::move(out);
+	scene.wall_tiles_key = key;
+	scene.wall_tiles_revision = next_revision();
+}
+
 } // namespace lab
