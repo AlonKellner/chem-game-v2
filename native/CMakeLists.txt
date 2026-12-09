@@ -270,11 +270,29 @@ else()
     chem_apply_flags(chem_flamegen)
 endif()
 set(CHEM_FLAME_FIELD_BUILT "${CHEM_GEN_DIR}/lab_include/lab/flame_field_built.inc")
-add_custom_command(
-    OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
-    COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}"
-    DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
-    COMMENT "Solving every burner's ladder of flame fields (data/flame.json)")
+# (Stage 354) The solve is the build's longest step on a runner (10 to 13 minutes of 4 cores, every CI build from a
+# clean tree): its output is kept in a cache keyed by chem_flamegen's objects (its sources, the headers they include,
+# data/flame.json's text, the flags and the compiler: the same in every worktree, cmake/cached_gen.cmake), the
+# system and the compiler's name. Inside the compiler cache's directory, so CI's cache of it carries it too.
+# CHEM_GEN_CACHE=off: always solved; check: always solved, and held to the cache's (verify-main's weekly run).
+set(CHEM_GEN_CACHE_DIR "${CHEM_CCACHE_DIR}/chem-gen" CACHE PATH "the generators' outputs kept by their objects (Stage 354)")
+if(EMSCRIPTEN)
+    add_custom_command(
+        OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
+        COMMAND chem_flamegen "${CHEM_FLAME_FIELD_BUILT}"
+        DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json"
+        COMMENT "Solving every burner's ladder of flame fields (data/flame.json)")
+else()
+    add_custom_command(
+        OUTPUT "${CHEM_FLAME_FIELD_BUILT}"
+        COMMAND ${CMAKE_COMMAND} "-DTOOL=$<TARGET_FILE:chem_flamegen>" "-DOUT=${CHEM_FLAME_FIELD_BUILT}"
+            "-DOBJECTS=$<JOIN:$<TARGET_OBJECTS:chem_flamegen>,|>"
+            "-DSALT=${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}-${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}"
+            "-DCACHE=${CHEM_GEN_CACHE_DIR}" -P "${CMAKE_SOURCE_DIR}/cmake/cached_gen.cmake"
+        DEPENDS chem_flamegen "${CHEM_DATA_DIR}/flame.json" "${CMAKE_SOURCE_DIR}/cmake/cached_gen.cmake"
+        COMMENT "Solving every burner's ladder of flame fields (data/flame.json), or taking them from the cache"
+        VERBATIM)
+endif()
 # The renderer's key (Stage 86): a hash of the files a supply's picture is rendered by, in each picture's key, so the
 # pictures built ahead are captured again once the renderer changes (ui.cpp's own part, what bodies a view composes,
 # is the key's version, "pictures"). A new file of the optics is taken in by its name.
@@ -715,6 +733,9 @@ if(CHEM_BUILD_TESTS)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_budget.py" "reads:tools/shader_budget.json" "reads:native/game/shader")
     endforeach()
     # (Stage 247) the per-thread globals' statements under their declarations' conditionals: the generator on made-up sources
+    # (Stage 354) a generator's output from the cache: a miss runs it, a hit does not and is the same bytes, an object
+    # changed misses, off and check run it, check stops on a cache that is not what it makes, a failed run keeps nothing
+    add_test(NAME cached_gen_self_test COMMAND ${CMAKE_COMMAND} "-DDIR=${CMAKE_BINARY_DIR}/cached_gen_self_test" "-DGEN=${CMAKE_SOURCE_DIR}/cmake/cached_gen.cmake" -P "${CMAKE_SOURCE_DIR}/cmake/cached_gen_test.cmake")
     add_test(NAME optics_globals_self_test COMMAND ${CMAKE_COMMAND} "-DDIR=${CMAKE_BINARY_DIR}/optics_globals_self_test" "-DGENERATOR=${CMAKE_SOURCE_DIR}/cmake/optics_globals.cmake" -P "${CMAKE_SOURCE_DIR}/cmake/optics_globals_test.cmake")
     set_property(TEST optics_globals_self_test APPEND PROPERTY LABELS "reads:native/cmake/optics_globals.cmake" "reads:native/cmake/optics_globals_test.cmake")
     # (Stage 247) the CPU profile's reading of a sampler's call trees, on a made-up one
@@ -874,6 +895,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
+    # (Stage 365) tools/gen_cache.py: the generators' cache on GitHub saved only where a build added an entry
+    add_test(NAME gen_cache_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gen_cache.py --self-test)
     # (Stage 283) tools/docs_only.py: documents alone need no commit gate
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome
@@ -883,12 +906,15 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
+    add_test(NAME dev_kpi_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/dev_kpi.py --self-test)
     # (Stage 332) tools/shares.py: each reason's share merged from the runners' files, by id
     add_test(NAME shares_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/shares.py --self-test)
     # (Stage 194) tools/converge_survey.py: a remote survey's groups, its shards' rows merged, two surveys compared
     add_test(NAME converge_survey_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/converge_survey.py --self-test)
     # (Stage 239) tools/package.py: every res:// file the host reads in each export preset, the tests out; the MSI's version
     add_test(NAME package_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/package.py --self-test)
+    # (Stage 364) tools/commit_gate.py: a push's commit gate run, skipped, or on fewer shards while a train runs
+    add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)

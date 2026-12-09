@@ -187,6 +187,12 @@ with tempfile.TemporaryDirectory() as h:
         planned = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "b"}]},
                                         run=["a", "b"], ident={"a": "a", "b": "b"}, costs_for=lambda k: {"a": 10.0, "b": 5.0})
         check("the plan: the quietest by default", gate_cache.plan_costs(planned, "build-core")["a"] == 10.0)
+        # (Stage 363) an entry neither measured nor seeded: planned at its binary's median, its limit made from nothing
+        guessed = types.SimpleNamespace(build="/x/build-core", listing={"tests": [{"name": "a"}, {"name": "c"}]},
+                                        run=["a", "c"], ident={"a": "a", "c": "c"}, costs_for=lambda k: {"a": 10.0})
+        check("the plan: a guess at the binary's median", gate_cache.plan_costs(guessed, "build-core").get("c") == 10.0)
+        check("a limit's costs: the guess left out (the most, not ten times a median)",
+              "c" not in gate_cache.plan_costs(guessed, "build-core", known_only=True))
         os.environ["GATE_PLAN_COST"] = "median"
         check("the plan on CI: the median", gate_cache.plan_costs(planned, "build-core")["a"] == 50.0)
     finally:
@@ -257,6 +263,21 @@ with tempfile.TemporaryDirectory() as home:
     check("a shard on its plan's kit: runs (its empty shard passes)", run_with() == 0)
     check("a shard on another binary: refused", run_with(binaries={"tool": "0" * 64}) == 2)
     check("a shard in another environment: refused", run_with(env=[["LAB_SPARSE", "99"]]) == 2)
+    # (Stage 364) the runner's image alone differs: run as the build's
+    saved_image = os.environ.get("CHEM_CI_IMAGE")
+    os.environ["CHEM_CI_IMAGE"] = "ubuntu-new"
+    try:
+        built = [list(e) for e in gate_cache.rc_env() if e[0] != "CHEM_CI_IMAGE"] + [["CHEM_CI_IMAGE", "ubuntu-old"]]
+        check("a shard on another runner image alone: runs as the build's",
+              run_with(env=sorted(built)) == 0 and os.environ["CHEM_CI_IMAGE"] == "ubuntu-old")
+        os.environ["CHEM_CI_IMAGE"] = "ubuntu-new"
+        other = sorted(built + [["LAB_SPARSE", "99"]])
+        check("another image and another variable: refused", run_with(env=other) == 2)
+    finally:
+        if saved_image is None:
+            os.environ.pop("CHEM_CI_IMAGE", None)
+        else:
+            os.environ["CHEM_CI_IMAGE"] = saved_image
     check("a shard at another level: refused", run_with(level="other") == 2)
     check("a shard of another tree: refused", run_with(kind="build-asan") == 2)
     check("a shard the plan has not: refused", run_with(shards=[]) == 2)

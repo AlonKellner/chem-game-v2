@@ -233,7 +233,8 @@ repository.
   of two or more that fails on entries new to main is not halved: they run here on its merges, bisected (`probe`,
   `LOCAL=only`), the branch whose merge first fails them leaves the queue with them, and the rest are made a train at
   once; halved as before where they pass here, the search would pass `LAND_CULPRIT_MOST_S` (900), or more than
-  entries failed. `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
+  entries failed. (Stage 366) A merge's build is asked which of them it has (`ctest -N`): one a later branch adds is
+  not looked for there, as it cannot fail there (before, it stopped the search, and the train was halved). `LAND_KNOWN=0`, `LAND_CULPRIT=0`: off. The records' merged build waits for the slots (`LOCAL=only`),
   and its failure is the build's, never a move to approve.
 - (Stage 346) **A flake does not fail a train; a stuck entry does not hold one.** `GATE_RETRY=1` (CI's release
   tree, the train's gates; never the sanitizers'): the failed entries (20 at most) run once more, and one that passes
@@ -447,7 +448,7 @@ CI's twenty).
 
 | When | Workflow | The check | What |
 |---|---|---|---|
-| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed |
+| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed; (Stage 364, `tools/commit_gate.py`) none for documents alone or no change at all (a sign-off) over commits whose gate passed or still runs, a cancelled gate looked past; while a train's gate runs or waits, 4 shards at most (the train first on the runners) |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
 | a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards) |
 | main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 263) the macOS smoke, CI's one macOS run |
@@ -542,6 +543,20 @@ Every tree compiles through the project's own ccache, `~/Library/Caches/chem-gam
 for the plain one): its paths relative to the worktree's root and the working directory left out of
 its key, so a new worktree compiles from what another already compiled, godot-cpp's 1,100 files among
 them. The compiler's version is in the key (`/usr/bin/c++` is a shim).
+
+**What a generator makes is kept there too** (Stage 354, `native/cmake/cached_gen.cmake`): the flame fields
+(`chem_flamegen`, 4 minutes and 21 CPU-minutes here, 10 to 13 minutes of a runner's build and of its Godot job) are
+taken from `chem-gen/` in that directory by a key of the generator's objects (the same in every worktree: its sources,
+the headers they include, `data/flame.json`'s text, the flags, the compiler), the system and the compiler's name. A
+new worktree, and every CI build after main's compiler cache was saved, take them in a moment. `CHEM_GEN_CACHE=off`:
+always solved; `check`: always solved, and the build stops where the cache's are not what was solved (CI's weekly run
+without the result cache; ctest `cached_gen_self_test`).
+
+**On GitHub the generators' directory is a cache of its own** (Stage 365, `.github/actions/gen-cache`): restored by
+its prefix (`chem-gen-linux-`, the newest a run's branch or main holds) before the build and the Godot job's
+extension, and saved after them where the build added an entry, keyed by what it holds (`tools/gen_cache.py`, some
+8 MB). Main's compiler cache is saved once in four hours (Stage 308) and a branch's or a train's runs cannot save
+into it: without this each of their builds solved the flame fields again until main's next save.
 
 ## What keeps the gates quick
 
