@@ -824,6 +824,9 @@ void ChemLab::_process(double delta) {
 	// the room flat and its instruments read without it
 	if (ui_ != nullptr) {
 		cg_ui_set_flat(ui_, compute_.ready() ? 0 : 1);
+		// (Stage 349) and, the screen's passes ready, whether those over the bodies read by their own rays are: where not,
+		// the lab paints those bodies flat over the pass (nothing the hand works with unseen while the pass compiles)
+		cg_ui_set_passes_ready(ui_, compute_.rays_built(false) ? 1 : 0, compute_.rays_built(true) ? 1 : 0);
 		if (pass_scale_ != 1.0f) {
 			cg_ui_set_pass_scale(ui_, pass_scale_); // (Stage 255: LAB_PASS_SCALE's probe)
 		}
@@ -1690,6 +1693,7 @@ void ChemLab::show_sides() {
 		const bool passed = screen != nullptr && side_compute_[k] && side_compute_[k]->ready();
 		if (screen != nullptr) {
 			cg_ui_set_flat(screen, passed ? 0 : 1);
+			cg_ui_set_passes_ready(screen, passed && side_compute_[k]->rays_built(false) ? 1 : 0, passed && side_compute_[k]->rays_built(true) ? 1 : 0); // (Stage 349)
 			if (passed) {
 				// (its rays' budget the lab's governor's, by its share of the screen's pixels)
 				side_compute_[k]->set_ray_points(compute_.ray_points() * side_compute_[k]->width() * side_compute_[k]->height() / (double(OpticsCompute::WIDTH) * OpticsCompute::HEIGHT));

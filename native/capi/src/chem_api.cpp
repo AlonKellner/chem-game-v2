@@ -446,6 +446,12 @@ void cg_ui_set_flat(cg_ui *ui, int32_t flat) {
 	}
 }
 
+void cg_ui_set_passes_ready(cg_ui *ui, int32_t rays, int32_t groups) {
+	if (ui != nullptr) {
+		ui->ui->set_passes_ready(rays != 0, groups != 0);
+	}
+}
+
 void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total) {
 	if (ui != nullptr) {
 		ui->ui->set_preparing(ready, total);
