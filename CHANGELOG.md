@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.368.0 (2026-12-09, Stage 368; the KPI counts the time main is red)
+
+- `docs/TDD_368_MAIN_RED.md`. Tooling alone: every digest, record and session as it was.
+  - **`make kpi`'s fourth part, main red:** the hours main's verifications (`main`, `verify-main`) were red. Each
+    workflow is red from a failed run to the next pass of the same workflow, and the two are merged as wall time.
+    Each span is said with what opened and what closed it. A failure in setting a runner up (infrastructure) is
+    counted and said apart. The KPI over the 47 hours the logs cover: 2.98 hours a stage (delay 1.51, CI 0.61, local
+    0.50, main red 0.37: 18.8 h in 3 spans, none of it the runner's alone; 51 landed).
+  - **A `verify-main` pass that ran only `decide`** (main not quiet, or its commit verified already) judges nothing.
+    Run 48324521698 on 7a837ee94 was one: 7a837ee94's verification failed, and main is red as of 12-09 15:37.
+  - `make kpi-trend` has a red column; a record from before this stage says `?` there.
+
 ## 0.367.0 (2026-12-09, Stage 367; a train's points checked once on its tip, not at each stage's merge)
 
 - `docs/TDD_367_TRAIN_POINTS_ONCE.md`. Tooling alone: every digest, record and session as it was.
