@@ -74,6 +74,13 @@
           "description": "(Stage 269, §13.19) its knobs: each phenomenon on, or off as its ideal limit",
           "$ref": "#/$defs/knobs"
         },
+        "areas": {
+          "description": "(Stage 360, §13.19) its areas: knobs over the bench's for what stands in each; the later over one it overlaps",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/area"
+          }
+        },
         "shadow": {
           "description": "(Stage 300, §13.20) it begins as a pair: its ideal lab so made once its setup has run",
           "$ref": "#/$defs/shadow"
@@ -2952,6 +2959,10 @@
               "description": "an item's own; none: the bench's",
               "type": "string"
             },
+            "area": {
+              "description": "(Stage 360) an area's own (its place in the bench's areas, from 0)",
+              "type": "integer"
+            },
             "lab": {
               "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
               "type": "string",
@@ -2987,6 +2998,10 @@
               "description": "an item's own; none: the bench's",
               "type": "string"
             },
+            "area": {
+              "description": "(Stage 360) an area's own (its place in the bench's areas, from 0)",
+              "type": "integer"
+            },
             "lab": {
               "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
               "type": "string",
@@ -3000,6 +3015,77 @@
             "do",
             "id",
             "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "area",
+          "properties": {
+            "do": {
+              "const": "area"
+            },
+            "at": {
+              "description": "(Stage 360, §13.19) its top-left square [column, row]",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its squares [columns, rows]",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "knobs": {
+              "description": "its knobs, over the bench's",
+              "$ref": "#/$defs/knobs"
+            },
+            "lab": {
+              "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "at",
+            "size"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unarea",
+          "properties": {
+            "do": {
+              "const": "unarea"
+            },
+            "area": {
+              "description": "(Stage 360, §13.19) the area taken away (its place in the bench's areas, from 0)",
+              "type": "integer"
+            },
+            "lab": {
+              "description": "(Stage 300, §13.20) a pair's lab it is given to alone (none: both)",
+              "type": "string",
+              "enum": [
+                "real",
+                "ideal"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "area"
           ],
           "additionalProperties": false
         },
@@ -3332,6 +3418,39 @@
       "additionalProperties": {
         "type": "boolean"
       }
+    },
+    "area": {
+      "type": "object",
+      "description": "an area",
+      "properties": {
+        "at": {
+          "description": "its top-left square [column, row]",
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "size": {
+          "description": "its squares [columns, rows], at least one each way",
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "knobs": {
+          "description": "its knobs, over the bench's for what stands in it (an item's own over them)",
+          "$ref": "#/$defs/knobs"
+        }
+      },
+      "required": [
+        "at",
+        "size"
+      ],
+      "additionalProperties": false
     },
     "shadow": {
       "type": "object",

@@ -159,13 +159,12 @@ def save_state(b, s):
     os.replace(tmp, state_path(b))
 
 
-def attrs(cwd=ROOT):
-    """Where a merge reads its attributes: the branch's own .gitattributes when it has one, else main's (a branch from
-    before the drivers merging main for the first time); [] when neither has any."""
-    if git("cat-file", "-e", "HEAD:.gitattributes", cwd=cwd, check=False).returncode == 0:
-        return []
-    if git("cat-file", "-e", "main:.gitattributes", cwd=cwd, check=False).returncode == 0:
-        return ["--attr-source=main"]
+def attrs(cwd=ROOT, rev="main"):
+    """Where a merge reads its attributes: (Stage 359) main's .gitattributes (REV's: main, or a train's tip), whatever
+    the branch's own: main's rules are the newest and its drivers the ones registered, so a branch from before a new
+    driver merges by it too (Stage 118: a branch from before the drivers); [] when it has none."""
+    if git("cat-file", "-e", f"{rev}:.gitattributes", cwd=cwd, check=False).returncode == 0:
+        return [f"--attr-source={rev}"]
     return []
 
 
@@ -194,7 +193,21 @@ def check(args):
           + (f"; goldens to re-record on the merged build: {', '.join(goldens)}" if goldens else ""))
     for h in hints:
         print(f"   {h}")
-    return 1 if conflicted else 0
+    # (Stage 357) and with the branches queued (each as the train would merge it: onto main and those before it)
+    found = []
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import train
+        b = out("rev-parse", "--abbrev-ref", "HEAD")
+        with train.Queue() as q:
+            ahead = [it for it in q.items if it["branch"] != b]
+        if ahead:
+            _, found = queue_conflicts(out("rev-parse", "HEAD"), out("rev-parse", MAIN), ahead)
+            print(f"land check: with the {len(ahead)} branches queued: "
+                  + ("; ".join(f"{o} in {', '.join(f[:6])}" for o, f in found) if found else "no conflict"))
+    except (ImportError, OSError, SystemExit) as e:
+        print(f"land check: the queue not read ({e})")
+    return 1 if conflicted or found else 0
 
 
 PRE_ROUNDS = int(os.environ.get("LAND_PRE_ROUNDS", "3"))
@@ -224,6 +237,59 @@ def merge_conflicts(tip, onto, cwd=ROOT):
         return []
     lines = r.stdout.split("\n")[1:]
     return [l for l in lines if l.strip()] or ["(the merge failed)"]
+
+
+def merged_probe(base, other, cwd=ROOT, env=None):
+    """(Stage 357) BASE and OTHER merged without a worktree, by the repository's drivers: (the merge's commit, []) where
+    it is clean (a commit no ref names: a probe), else (None, the files in conflict)."""
+    r = git(*attrs(cwd, base), "merge-tree", "--write-tree", "--name-only", "--no-messages", base, other, cwd=cwd,
+            check=False, env=env)
+    if r.returncode != 0:
+        lines = r.stdout.split("\n")[1:]
+        return None, [l for l in lines if l.strip()] or ["(the merge failed)"]
+    tree = r.stdout.split("\n")[0].strip()
+    c = git("commit-tree", tree, "-p", base, "-p", other, "-m", "a probe of the train's merge (Stage 357)", cwd=cwd,
+            check=False)
+    return (c.stdout.strip() or None), []
+
+
+def queue_conflicts(tip, main_tip, ahead, cwd=ROOT):
+    """(Stage 357) What the train would meet when it merges TIP: the files in conflict with main, and with each branch
+    queued AHEAD of it ([{branch, tip}] in the queue's order), merged as the train merges them (each onto main and
+    the ones before it; one that conflicts with those is left out, as the train leaves it out). Returns (main's files,
+    [(branch, its files)]): the files new to the merge with that branch. A merge's goldens are marked in a scratch
+    file, never the worktree's (CHEM_GOLDEN_MARK, CHEM_BUDGET_MARK, CHEM_RECORDS_MARK)."""
+    mark = os.path.join(cache_dir(), f"queue_marks.{os.getpid()}")
+    env = dict(os.environ, CHEM_GOLDEN_MARK=mark, CHEM_BUDGET_MARK=mark,  # (Stage 358's budget driver marks too)
+               CHEM_RECORDS_MARK=mark)  # (and Stage 359's records driver)
+    try:
+        _, with_main = merged_probe(main_tip, tip, cwd, env)
+        base, before, found = main_tip, set(with_main), []
+        for e in ahead:
+            c, _ = merged_probe(base, e["tip"], cwd, env)
+            if not c:
+                continue  # (the train leaves it out: it is not what this branch merges onto)
+            _, files = merged_probe(c, tip, cwd, env)
+            new = [f for f in files if f not in before]
+            if new:
+                found.append((e["branch"], new))
+            base, before = c, before | set(files)
+        return with_main, found
+    finally:
+        if os.path.exists(mark):
+            os.unlink(mark)
+
+
+def conflicts_said(b, with_main, found):
+    """(Stage 357) The lines make land prints for a branch that would conflict: what, with whom, what to do."""
+    lines = []
+    if with_main:
+        lines.append(f"land: {b} conflicts with main in {', '.join(with_main[:8])}: merge main, then make land again")
+    for other, files in found:
+        lines.append(f"land: {b} conflicts with {other}, queued ahead of it, in {', '.join(files[:8])}: the train would "
+                     f"leave {b} out once {other} lands. Wait for it to land, merge main, then make land again "
+                     "(the sign-off stands)")
+    return lines
 
 
 def moved_on(b):
@@ -431,7 +497,7 @@ def pre_once(args):
         landed = [m for m in re.findall(r"Merge Stage (\d+)", out("log", "--format=%s", "--merges", "--first-parent",
                                                                    f"{out('merge-base', 'HEAD', MAIN)}..{MAIN}"))]
         msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
-        r = git(*attrs(scratch), "merge", "--no-ff", "--no-edit", "-m", msg, MAIN, cwd=scratch, check=False)
+        r = git(*attrs(scratch, MAIN), "merge", "--no-ff", "--no-edit", "-m", msg, MAIN, cwd=scratch, check=False)
         if r.returncode != 0:
             files = out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
             git("merge", "--abort", cwd=scratch, check=False)
@@ -460,6 +526,17 @@ def pre_once(args):
             git("add", "bench/sessions", cwd=scratch)
             git("commit", "-q", "-m", f"Stage {stage_of(b)}: the sessions re-recorded on the merged build (every "
                 "measured result main's or the branch's)", cwd=scratch)
+        # (Stage 359) the experiments both sides made records of, as the train does
+        records = records_mark(out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch))
+        if os.path.exists(records) and os.path.getsize(records) > 0:
+            remade, moved = records_remade(scratch, b, marked_records(open(records).read()), sides=(MAIN, tip))
+            open(records, "w").close()
+            if moved:
+                save_state(b, {**load_state(b), "result": "build" if build_failed(moved) else "goldens", "goldens": remade,
+                               "moved": moved[:40], "ended": int(time.time())})
+                print("land pre: " + "; ".join(moved[:5]) + ("" if build_failed(moved) else
+                      ": with the user's approval, make verify-record APPROVED=1 on the branch, main merged"))
+                return 1
         # (Stage 310) the parted experiments' points, as the train does
         remade, moved = points_remade(scratch, b, [MAIN, tip])
         if build_failed(moved):  # (Stage 337) as above
@@ -731,6 +808,114 @@ def points_remade(scratch, branch, sides, run=None, hold=None):
     return stale, []
 
 
+# (Stage 359) an experiment both sides of a merge made records of (tools/merge_records.py marks it: its golden
+# record, readings or points, its pace floor, its time or its shares): one side's kept, none the merged build's
+RECORDS_MARK = "records_remake"
+
+
+def records_mark(git_dir):
+    return os.environ.get("CHEM_RECORDS_MARK") or os.path.join(git_dir, RECORDS_MARK)
+
+
+def marked_records(text):
+    """The experiments a records mark names, once each (tools/merge_records.py's `marked`)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
+    import merge_records
+    return merge_records.marked(text)
+
+
+def json_in(cwd, path):
+    """A file of CWD's working tree as JSON ({} where it is missing or not JSON): a merge's, committed or not."""
+    try:
+        return json.load(open(os.path.join(cwd, path)))
+    except (OSError, ValueError):
+        return {}
+
+
+def records_remade(scratch, branch, ids, run=None, commit=True, sides=()):
+    """(Stage 359) The marked experiments IDS' records made again on SCRATCH's build: the golden record (held to the
+    kept one within its readings' resolutions, else to each of SIDES' (revs: the merge's two) in turn, as a session is
+    held to one side's; never approved here: `verify --record`), its time (`--times`, its
+    person run), its pace floor (tools/pace_survey.py on those alone, `check_pace.py --update`) and a parted one's
+    parts; committed (COMMIT) as the branch's. A share is not measured here (hours on the runners): main's is kept,
+    held to the merged record by ctest shares_drift. (made, [] or what failed); RUN as points_remade's."""
+    def run_default(argv, cwd):
+        r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, env=records_env())
+        return r.returncode, (r.stdout + r.stderr).strip()
+    run = run or run_default
+    known = {e.get("id") for e in json_in(scratch, "data/experiments.json").get("experiments", [])}
+    ids = [i for i in ids if i in known]  # (one the merge removed has nothing to make)
+    if not ids:
+        return [], []
+    code, said = run(["make", "-s", "core"], scratch)
+    if code != 0:
+        return [], [f"{BUILD_FAILED}: {said[-400:]}"]
+    tool = os.path.join(scratch, "native", "build-core", "chem_tool")
+    def record(these):
+        return run([tool, "verify", *these, "--record", "bench/verify", "--times", "data/times.json"], scratch)
+    code, said = record(ids)
+    if code != 0:  # each alone, held to the kept record, then to each side's (2026-12-09's replay of 340's merge:
+        moved = []  # copper_cycle's answers main's, its kept record the branch's)
+        for i in ids:
+            for rev in (None, *sides):
+                if rev:
+                    files = [f for f in git("ls-tree", "--name-only", rev, "bench/verify/", cwd=scratch).stdout.split()
+                             if re.fullmatch(rf"bench/verify/{re.escape(i)}(\.readings|\.points)?\.jsonl", f)]
+                    if not files:
+                        continue
+                    git("checkout", rev, "--", *files, cwd=scratch)
+                code, said = record([i])
+                if code == 0:
+                    break
+            else:
+                moved.append(f"{i}: the golden record moved beyond its readings' resolution of both sides' on the "
+                             f"merged build (or a run failed): {said[-300:]}")
+        if moved:
+            return ids, moved
+    paced = [i for i in ids if i in json_in(scratch, "data/pace.json").get("experiments", {})]
+    if paced:
+        survey = os.path.join(scratch, "native", "build-core", "pace_remade.json")
+        code, said = run([sys.executable, "-I", "tools/pace_survey.py", "--out", survey, *paced], scratch)
+        if code == 0:
+            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--update", survey], scratch)
+        if code != 0:
+            return ids, [f"{', '.join(paced)}: the pace floor not made: {said[-300:]}"]
+        split = [i for i in paced if json_in(scratch, "bench/verify/parts.json").get(i, 1) > 1]
+        if split:
+            code, said = run([sys.executable, "-I", "tools/check_pace.py", "--make-parts", tool, *split], scratch)
+            if code != 0:
+                return ids, [f"{', '.join(split)}: pace's parts not made: {said[-300:]}"]
+    if commit:
+        git("add", *[f for f in ("bench/verify", "data/pace.json", "data/times.json")
+                     if os.path.exists(os.path.join(scratch, f))], cwd=scratch)
+        if git("diff", "--cached", "--quiet", cwd=scratch, check=False).returncode != 0:
+            git("commit", "-q", "-m", f"Stage {stage_of(branch)}: {', '.join(ids)}'s records made again on the merged "
+                "build (both sides had made them; the golden record within its readings' resolutions)", cwd=scratch)
+    return ids, []
+
+
+def remake(args):
+    """(Stage 359, make remake) The experiments a merge marked (tools/merge_records.py), their records made again on
+    this worktree's build, the mark emptied; left for a commit (make gate first)."""
+    mark = records_mark(out("rev-parse", "--path-format=absolute", "--git-dir"))
+    ids = marked_records(open(mark).read()) if os.path.exists(mark) else []
+    if not ids:
+        print("land remake: nothing marked")
+        return 0
+    print(f"land remake: {', '.join(ids)}: their records made again on this build (some minutes each)")
+    sides = [r for r in ("HEAD^1", "HEAD^2") if git("rev-parse", "-q", "--verify", r, check=False).returncode == 0]
+    made, failed = records_remade(ROOT, branch(), ids, commit=False, sides=sides if len(sides) == 2 else ())
+    if failed:
+        for line in failed:
+            print(f"!! {line}")
+        print("   a reading beyond its resolution is a behaviour change: with the user's approval, make verify-record "
+              "APPROVED=1, then make remake again")
+        return 1
+    open(mark, "w").close()
+    print(f"land remake: {', '.join(made) or 'nothing'} made again: git add bench/verify data, then commit")
+    return 0
+
+
 def next_version(spec_text, n):
     m = re.search(r"^Version (\d+)\.(\d+)\.(\d+)", spec_text, re.M)
     major, minor, patch = (int(x) for x in m.groups())
@@ -745,34 +930,13 @@ def entries_of(changelog):
 
 def settled_changelog(changelog, n):
     """(Stage 306) CHANGELOG.md as the train lands Stage N, settled where a merge left it so: (text, [what was done]).
-    An Unreleased entry the same as a versioned one of its stage goes: the copy a branch carries of another's entry
-    it merged before that one landed (2026-12-08: Stage 297 carried Stage 299's and stopped the train). Stage N's own
-    Unreleased entry goes first, above every versioned one (a hand put Stage 299's below two newer versions). What is
-    still wrong, the lint says."""
-    head, entries = entries_of(changelog)
-
-    def stage(e):
-        m = re.match(r"## \S+ \(.*?Stages? (\d+)", e)
-        return int(m.group(1)) if m else None
-
-    def body(e):
-        return e.split("\n", 1)[1].strip() if "\n" in e else ""
-    released = {(stage(e), body(e)) for e in entries if not e.startswith("## Unreleased ")}
-    done, kept = [], []
-    for e in entries:
-        if e.startswith("## Unreleased ") and (stage(e), body(e)) in released:
-            done.append(f"Stage {stage(e)}'s Unreleased entry dropped: a copy of its versioned one")
-            continue
-        kept.append(e)
-    own = [i for i, e in enumerate(kept) if e.startswith("## Unreleased ") and stage(e) == n]
-    if own and any(not e.startswith("## Unreleased ") for e in kept[:own[0]]):
-        kept.insert(0, kept.pop(own[0]))
-        done.append(f"Stage {n}'s entry moved first")
-    # (a union merge can join two entries with no blank line between them: 0.318.0's and 0.303.2's, 2026-12-08)
-    text = (head + "".join(e.rstrip("\n") + "\n\n" for e in kept)).rstrip("\n") + "\n"
-    if text != changelog and not done:
-        done.append("a blank line put between entries")
-    return text, done
+    (Stage 358) The rule is the merge driver's (tools/merge_changelog.py's `settle`): an Unreleased entry of a stage
+    released too goes where nothing of it is new (a copy a branch carried, 2026-12-08's 297 with 299's; a heading the
+    union left alone, 2026-12-09's 348 and 352); the Unreleased entries first, Stage N's first of all; a blank line
+    between entries. What is still wrong, the lint says."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
+    import merge_changelog
+    return merge_changelog.settle(changelog, own=n)
 
 
 def versioned_texts(changelog, spec, n):
@@ -830,6 +994,16 @@ def land(args):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves the script's own directory out
         import train
         tip = out("rev-parse", "HEAD")
+        # (Stage 357) a conflict the train would meet, said now, not a train later: with main, or with a branch queued
+        # ahead (LAND_CONFLICTS=0: queued all the same)
+        if os.environ.get("LAND_CONFLICTS", "1") != "0":
+            with train.Queue() as q:
+                ahead = [it for it in q.items if it["branch"] != b]
+            with_main, found = queue_conflicts(tip, out("rev-parse", MAIN), ahead)
+            if with_main or found:
+                for line in conflicts_said(b, with_main, found):
+                    print(line)
+                return 1
         if git("remote", check=False).stdout.strip():
             git("push", "-q", "origin", b, check=False)
         since = int(time.time())
@@ -1120,6 +1294,38 @@ def self_test(args):
         assert merge_conflicts("x", "m", cwd=d) == []
         open(os.path.join(d, "a"), "w").write("3\n"); g("commit", "-qam", "clash")
         assert merge_conflicts("x", "m", cwd=d) == ["a"], merge_conflicts("x", "m", cwd=d)
+        # (Stage 357) at make land: the conflicts the train would meet, with main and with the branches queued ahead
+        saved_env = {k: os.environ.get(k) for k in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL")}
+        os.environ.update({k: env[k] for k in saved_env})
+        try:
+            base = g("rev-parse", "m")
+            def branch_from(name, f, text):
+                g("checkout", "-qb", name, base)
+                open(os.path.join(d, f), "w").write(text)
+                g("add", f); g("commit", "-qm", name)
+                return g("rev-parse", "HEAD")
+            q1 = branch_from("q1", "c", "q1\n")      # queued first: clean
+            q2 = branch_from("q2", "c", "q2\n")      # queued second: conflicts with q1 (the train leaves it out)
+            q3 = branch_from("q3", "e", "q3\n")      # queued third: clean
+            mine = branch_from("mine", "e", "mine\n")  # conflicts with q3 alone, not with q2 (left out) or main
+            ahead = [{"branch": "q1", "tip": q1}, {"branch": "q2", "tip": q2}, {"branch": "q3", "tip": q3}]
+            assert queue_conflicts(mine, base, ahead, cwd=d) == ([], [("q3", ["e"])]), queue_conflicts(mine, base, ahead, cwd=d)
+            assert queue_conflicts(mine, base, [], cwd=d) == ([], [])
+            other = branch_from("other", "c", "other\n")  # conflicts with q1, the first queued; q2 is left out, so not with it
+            assert queue_conflicts(other, base, ahead, cwd=d) == ([], [("q1", ["c"])]), queue_conflicts(other, base, ahead, cwd=d)
+            # with main: said as main's, not again as a queued branch's
+            g("checkout", "-q", "m")
+            open(os.path.join(d, "e"), "w").write("main\n"); g("add", "e"); g("commit", "-qm", "main e")
+            assert queue_conflicts(mine, g("rev-parse", "m"), ahead, cwd=d) == (["e"], []), queue_conflicts(mine, g("rev-parse", "m"), ahead, cwd=d)
+            lines = conflicts_said("mine", ["e"], [("q3", ["e"])])
+            assert "merge main" in lines[0] and "q3" in lines[1] and "sign-off stands" in lines[1], lines
+            g("reset", "-q", "--hard", base)
+        finally:
+            for k, v in saved_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
         # (Stage 292) a landed branch's worktree brought along with it; one whose changes are in the way kept, and
         # the branch with it; a branch no worktree has moved by its ref; a pre-land's tree removed once landed
         def landed_on(b, f):  # a commit past B's tip, as the train makes it (main merged, the version)
@@ -1185,6 +1391,41 @@ def self_test(args):
         got = points_remade(d, "stage-7", ["m", "q"], lambda argv, cwd: (1 if argv[1:2] == ["verify"] else 0, "MOVED"),
                             hold=lambda *a: ["alum part 1"])
         assert got[0] == ["alum"] and "beyond its readings' resolution" in got[1][0] and g("rev-parse", "HEAD") == head, got
+        # (Stage 359) the experiments a merge marked: made again (the golden record and time in one run, the pace
+        # survey of those alone, a parted one's parts), committed; one not in the catalogue left; a move beyond the
+        # resolution, nothing committed
+        put("data/experiments.json", '{"experiments": [{"id": "alum"}, {"id": "ksp"}, {"id": "dry"}]}')
+        put("data/pace.json", '{"experiments": {"alum": {}, "ksp": {}}}'); g("commit", "-qm", "catalogue")
+        head, ran = g("rev-parse", "HEAD"), []
+        def run2(argv, cwd):
+            ran.append(" ".join(a if not a.startswith(cwd) else os.path.basename(a) for a in argv[1:]))
+            if argv[1:2] == ["verify"]:
+                open(os.path.join(cwd, "bench", "verify", "ksp.jsonl"), "w").write("k2\n")
+            return 0, ""
+        assert records_remade(d, "stage-7", ["ksp", "gone", "alum", "dry"], run2) == (["ksp", "alum", "dry"], [])
+        assert ran == ["-s core", "verify ksp alum dry --record bench/verify --times data/times.json",
+                       "-I tools/pace_survey.py --out pace_remade.json ksp alum", "-I tools/check_pace.py --update pace_remade.json",
+                       "-I tools/check_pace.py --make-parts chem_tool alum"], ran
+        assert g("log", "-1", "--format=%s").startswith("Stage 7: ksp, alum, dry's records made again") and g("rev-parse", "HEAD^") == head
+        g("reset", "-q", "--hard", head)
+        got = records_remade(d, "stage-7", ["ksp"], lambda argv, cwd: (1 if argv[1:2] == ["verify"] else 0, "MOVED"))
+        assert got[0] == ["ksp"] and "beyond its readings' resolution" in got[1][0] and g("rev-parse", "HEAD") == head, got
+        assert records_remade(d, "stage-7", ["gone"], run2) == ([], [])
+        # held to the kept record, then to a side's: ksp moved from ours, within main's (m)
+        put("bench/verify/ksp.jsonl", "mine\n"); g("commit", "-qm", "ours"); head = g("rev-parse", "HEAD")
+        tries = []
+        def run3(argv, cwd):
+            if argv[1:2] != ["verify"]:
+                return 0, ""
+            kept = open(os.path.join(cwd, "bench", "verify", "ksp.jsonl")).read() if os.path.exists(os.path.join(cwd, "bench", "verify", "ksp.jsonl")) else ""
+            tries.append(" ".join(argv[2:-4]) + ":" + kept.strip())
+            return (0, "") if kept != "mine\n" else (1, "MOVED")
+        g("checkout", "-q", "m")
+        put("bench/verify/ksp.jsonl", "main's\n"); g("commit", "-qm", "main's ksp"); mside = g("rev-parse", "HEAD")
+        g("checkout", "-q", head)
+        got = records_remade(d, "stage-7", ["ksp"], run3, sides=(mside, head))
+        assert got == (["ksp"], []) and tries == ["ksp:mine", "ksp:mine", "ksp:main's"], (got, tries)
+        assert marked_records("data/pace.json ksp\nbench/verify/ksp.jsonl ksp\ndata/times.json alum\n") == ["ksp", "alum"]
     print("land: self-test ok")
     return 0
 
@@ -1215,7 +1456,7 @@ def status(args):
 
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["check", "pre", "land", "status", "results", "refresh", "self-test"])
+    p.add_argument("command", choices=["check", "pre", "land", "status", "results", "refresh", "remake", "self-test"])
     p.add_argument("--no-push", action="store_true")
     p.add_argument("--no-refresh", action="store_true", help="land: leave the other branches' pre-lands as they are")
     p.add_argument("--exclude", help="refresh: a branch to leave (the one just landed)")
@@ -1230,7 +1471,7 @@ def main(argv):
             return 1
         print("\n".join(lines))
         return 0
-    rc = {"check": check, "pre": pre, "land": land, "status": status, "refresh": refresh,
+    rc = {"check": check, "pre": pre, "land": land, "status": status, "refresh": refresh, "remake": remake,
           "self-test": self_test}[args.command](args)
     if args.command == "pre" and os.environ.get("LAND_REFRESHING") != "1":
         print(verdict_line(branch(), load_state(branch()), rc))

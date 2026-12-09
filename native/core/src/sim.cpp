@@ -521,7 +521,9 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 		for (size_t f = 0; f < fellows; ++f) {
 			const auto j = static_cast<size_t>(with[f].species.index);
 			const double moved = static_cast<double>(cell.amount[j]) + change * with[f].nu / nu_signed;
-			here.amount[j] = j == x ? static_cast<int64_t>(amount) : moved < 1.0 ? 1 : static_cast<int64_t>(moved);
+			// (Stage 363) a fellow past int64's range held at its top (a probe near the carried's 9e18 guard, with a fellow of
+			// a larger coefficient: arm64 converts so, x86 left it undefined)
+			here.amount[j] = j == x ? static_cast<int64_t>(amount) : moved < 1.0 ? 1 : moved >= 9.2e18 ? INT64_MAX : static_cast<int64_t>(moved);
 		}
 	};
 	put(static_cast<double>(n));

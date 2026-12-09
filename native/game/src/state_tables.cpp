@@ -1107,6 +1107,45 @@ Record<Lab::Impl> make_bench_record() {
 	// (Stage 340) the hand's count of amounts, its misses' key: a lab without one saves as before
 	f.push_back(whole<M>("hands", LAB(hands)).when([](const M &m) { return m.hands != 0; }).since(340));
 	f.push_back(knobs_field<M>().since(269)); // (Stage 269, GAME_SPEC §13.19) the bench's knobs: a lab with none saves as before
+	// (Stage 360, GAME_SPEC §13.19) the bench's areas, in their order (the later over one it overlaps): a lab with none
+	// saves as before
+	f.push_back(custom<M>(
+		"areas", { "areas" }, schema::ARRAY, [](const M &m) { return !m.areas.empty(); },
+		[](const M &m, const Ctx &) {
+			json out = json::array();
+			for (const M::Area &a : m.areas) {
+				json one{ { "at", { a.col, a.row } }, { "size", { a.w, a.h } } };
+				if (!a.knobs.empty()) {
+					one["knobs"] = knobs::to_json(a.knobs);
+				}
+				out.push_back(std::move(one));
+			}
+			return out;
+		},
+		[](const json &j, M &m, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			m.areas.clear();
+			for (const json &one : j) {
+				M::Area a;
+				if (!one.is_object() || !one.contains("at") || !one.contains("size")) {
+					return false;
+				}
+				a.col = one.at("at").at(0).get<int>();
+				a.row = one.at("at").at(1).get<int>();
+				a.w = one.at("size").at(0).get<int>();
+				a.h = one.at("size").at(1).get<int>();
+				std::string why;
+				if (one.contains("knobs") && !knobs::read(one.at("knobs"), a.knobs, why)) {
+					return false;
+				}
+				m.areas.push_back(std::move(a));
+			}
+			return true;
+		})
+			.refused_as("the save's areas are not rectangles of squares with data/knobs.json's knobs")
+			.since(360));
 	// (Stage 214, GAME_SPEC §13.10) a file's limits: the screen's change only what is shown, not digested; `sensing`
 	// changes what parts read, digested
 	f.push_back(custom<M>(
