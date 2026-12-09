@@ -133,7 +133,8 @@ TEST_CASE("wall pixels: signal parts side by side are each seen whole, a sensing
 	// the sensing line is one body, however long
 	int bars = 0;
 	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
-		bars += scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::FORM) * 4] == 4.0f ? 1 : 0;
+		const size_t form = static_cast<size_t>(lab::optics_layout::HEADER_VECS + b * lab::optics_layout::BODY_VECS + lab::optics_layout::FORM) * 4;
+		bars += scene.table[form] == 4.0f && !(scene.table[form + 3] < -0.5f) ? 1 : 0; // (Stage 345: a print is a bar of many strokes, not one)
 	}
 	CHECK(bars == 2 + 13); // the sensing line; the condenser's outlet, in the cabinet; the spectral viewer's probe in its holder, in the cabinet: its ring, its handle, its cable (Stage 42)
 }
