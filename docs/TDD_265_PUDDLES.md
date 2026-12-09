@@ -258,5 +258,5 @@ visually reaching the tray"; "the rivulet can still flicker, especially when the
 | 265.8 | Records (dumas's warnings: the user's approval) | Done (5e3963e4) |
 | 265.9 | The user's fourth look (the recording): one continuous rivulet, one path with the stream under it; the brim's hold; a foot's fall at the frame's time | Built: `test_rivulet.cpp` 5-7, `test_over_brim.cpp`'s wobbling hand |
 | 265.10 | Records after 265.9 (none moved: `verify_golden`, `verify_keys`, the sessions on the runners); the siphon's keys (the user's choice: an eighth in a vessel) | Done (685e452a) |
-| 265.11 | The user's fifth look: the fall under the foot gone while the lab ran behind its clock; found by a diagnostic on the user's machine, mended, tested | Built: `test_over_brim.cpp`'s lab behind the screen's clock |
-| 265.12 | The commit gate; play-ready; the user's look | |
+| 265.11 | The user's fifth look: the fall under the foot gone while the lab ran behind its clock; found by a diagnostic on the user's machine, mended, tested | Done (06be17d1; `test_over_brim.cpp`'s lab behind the screen's clock) |
+| 265.12 | The commit gate; play-ready; the user's look; main merged (Stage 321's records taken whole, dumas's made again on the merged build) | Done: signed off by the user, 2026-12-09 |
