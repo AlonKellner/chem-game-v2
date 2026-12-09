@@ -1137,6 +1137,47 @@ const Object &times() {
 	return o;
 }
 
+// (Stage 332, GAME_SPEC §13.7 Each reason's share) each reason's share of each experiment's report items (lab/shares.hpp)
+const Object &shares() {
+	static const Object player{ .name = "a player",
+		.keys = {
+			K("id", STRING).req().d("a knob's id, or a group's name (\"the rest\", \"heat\", ...)"),
+			K("knobs", ARRAY).req().el(STRING).d("its knobs' ids (one, its own, for a knob alone)"),
+		} };
+	static const Object item{ .name = "an item measured",
+		.keys = {
+			K("label", STRING).req().d("the report item's label"),
+			K("unit", STRING).req().d("its unit"),
+			K("error", BOOL).req().d("its value the answer less the truth (false: the truth's value)"),
+			K("relative", BOOL).req().d("its tolerance relative"),
+			K("truth", NUMBER).req().in(-1e15, 1e15).d("the real lab's truth"),
+			K("tolerance", NUMBER).req().in(0, 1e15).d("its tolerance, in its unit"),
+			K("real", NUMBER).req().in(-1e15, 1e15).d("its value with every knob on, f(∅)"),
+			K("ideal", NUMBER).req().in(-1e15, 1e15).d("its value with every reason off, f(P): the method's own"),
+			K("shares", ARRAY).req().el(NUMBER).d("each player's share, in the players' order: real = ideal + their sum (D34)"),
+		} };
+	static const Object experiment{ .name = "an experiment's shares",
+		.keys = {
+			K("against", STRING).words({ "textbook", "pair" }).d("its reasons: the textbook preset's knobs, or its pair's own (none where it was not played)"),
+			K("unmeasured", STRING).d("why it was not measured"),
+			K("reasons", ARRAY).req().el(STRING).d("its reasons, knobs' ids"),
+			K("subjects", ARRAY).req().el(STRING).d("left on: with one off alone, its tutorial does not play"),
+			K("untouched", ARRAY).req().el(STRING).d("off alone, no item moved"),
+			K("players", ARRAY).req().el(OBJECT).of_(player).d("the players, a knob or a group"),
+			K("runs", INTEGER).req().in(0, 1e6).d("the strict runs it took"),
+			K("items", ARRAY).req().el(OBJECT).of_(item).d("its items measured"),
+		} };
+	static const Object by_id{ .name = "shares by experiment", .free = OBJECT, .free_of = &experiment, .doc = "an experiment's id: its shares" };
+	static const Object o{ .name = "each reason's share",
+		.keys = {
+			K("format", STRING).req().words({ "chem-shares/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("experiments", OBJECT).req().of_(by_id).d("each experiment's, by its id (chem_tool shares --record)"),
+		},
+		.doc = "chem-shares/1 (GAME_SPEC §13.7; Stage 332)" };
+	return o;
+}
+
 const Object &play() {
 	static const Object step{ .name = "a play's step",
 		.keys = {
@@ -1437,6 +1478,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-experiments/1", [] { return &experiments(); } },
 		{ "chem-simplifications/1", [] { return &simplifications(); } }, // (Stage 223)
 		{ "chem-times/1", [] { return &times(); } }, // (Stage 229)
+		{ "chem-shares/1", [] { return &shares(); } }, // (Stage 332)
 		{ "chem-about/1", [] { return &about(); } }, // (Stage 246)
 		{ "chem-colour-names/1", [] { return &colour_names(); } }, // (Stage 273)
 		{ "chem-knobs/1", [] { return &knobs_catalogue(); } }, // (Stage 269)

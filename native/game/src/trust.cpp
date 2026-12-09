@@ -1,6 +1,7 @@
 // The trust page (Stage 223, GAME_SPEC §13.7, §18 D16; docs/TDD_223_TRUST_PAGE.md)
 #include "lab/trust.hpp"
 #include "lab/times.hpp"
+#include "lab/shares.hpp"
 
 #include "lab/calculator.hpp"
 #include "lab/glassware.hpp"
@@ -592,6 +593,16 @@ bool page(const Experiment &e, const Data &data, const Tables &tables, Document 
 	} else {
 		out.blocks.push_back(para("What its report's items say of the textbook's value and what a real measurement gives:"));
 		out.blocks.push_back(List{ false, std::move(whys) });
+	}
+	if (!data.shares.empty()) { // (Stage 332, GAME_SPEC §13.7 Each reason's share) measured, where it was
+		shares::Shares all;
+		std::string no;
+		if (!shares::read(data.shares, all, no)) {
+			why = "data/shares.json: " + no;
+			return false;
+		}
+		const auto it = all.find(e.id);
+		shares::blocks(it != all.end() ? &it->second : nullptr, out.blocks);
 	}
 
 	// 3. where it differs from reality

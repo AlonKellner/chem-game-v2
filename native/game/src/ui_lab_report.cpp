@@ -2,6 +2,7 @@
 // report and procedure as one document a student hands in
 #include "ui_impl.hpp"
 
+#include "lab/shares.hpp"
 #include "lab/report_doc.hpp"
 
 #include <algorithm>
@@ -198,6 +199,15 @@ Document report_of(const Ui::Impl &m) {
 		d.blocks.push_back(results);
 	}
 	d.blocks.push_back(Heading{ 1, "Discussion" });
+	if (experiment != nullptr && !m.trust_data.shares.empty()) { // (Stage 332, GAME_SPEC §13.7 Each reason's share) where it was measured
+		shares::Shares all;
+		std::string no;
+		const auto it = shares::read(m.trust_data.shares, all, no) ? all.find(experiment->id) : all.end();
+		if (it != all.end() && it->second.unmeasured.empty()) {
+			d.blocks.push_back(Paragraph{ { text("What makes this method miss, measured in its strict run (the experiment as its tutorial plays it, not this session):") } });
+			shares::blocks(&it->second, d.blocks);
+		}
+	}
 	d.blocks.push_back(Paragraph{ { text("(what the results mean, their uncertainty, and what could be done better)") } });
 
 	// ---- the appendix: what the lab refused, and its warnings

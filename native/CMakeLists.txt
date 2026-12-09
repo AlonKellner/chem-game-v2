@@ -590,6 +590,10 @@ if(CHEM_BUILD_TESTS)
     # (Stage 223) every experiment's trust page written, in HTML and in Word (D16); an id not in the catalogue refused
     add_test(NAME chem_tool_trust COMMAND sh -c "rm -rf trust_pages && \"$<TARGET_FILE:chem_tool>\" trust --data ../../data --out trust_pages --format html && test $(ls trust_pages | wc -l) -ge 80 && grep -q 'How far to trust it' trust_pages/trust_beer.html && \"$<TARGET_FILE:chem_tool>\" trust beer --data ../../data --out trust_pages --format docx && test -s trust_pages/trust_beer.docx && ! \"$<TARGET_FILE:chem_tool>\" trust no_such_experiment --data ../../data --out trust_pages")
     set_property(TEST chem_tool_trust APPEND PROPERTY LABELS "reads:data")
+    # (Stage 332, GAME_SPEC §13.7 Each reason's share, §18 D34) data/shares.json held to the golden records' report lines
+    # and to D34, nothing played
+    add_test(NAME shares_drift COMMAND "$<TARGET_FILE:chem_tool>" shares --drift ../../data/shares.json --golden ../../bench/verify)
+    set_property(TEST shares_drift APPEND PROPERTY LABELS "reads:data" "reads:bench/verify")
     # (Stage 236, GAME_SPEC §18: D20) each level's identity: a line a level, its id, 64 hex digits and its title; the same twice
     add_test(NAME chem_tool_levels COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_a.txt && \"$<TARGET_FILE:chem_tool>\" levels --data ../../data > levels_b.txt && cmp levels_a.txt levels_b.txt && test $(wc -l < levels_a.txt) -ge 70 && grep -Eq '^dilution [0-9a-f]{64} Diluting an acid$' levels_a.txt && ! \"$<TARGET_FILE:chem_tool>\" levels --data no_such_folder")
     set_property(TEST chem_tool_levels APPEND PROPERTY LABELS "reads:data")
@@ -873,6 +877,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
+    # (Stage 332) tools/shares.py: each reason's share merged from the runners' files, by id
+    add_test(NAME shares_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/shares.py --self-test)
     # (Stage 194) tools/converge_survey.py: a remote survey's groups, its shards' rows merged, two surveys compared
     add_test(NAME converge_survey_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/converge_survey.py --self-test)
     # (Stage 239) tools/package.py: every res:// file the host reads in each export preset, the tests out; the MSI's version

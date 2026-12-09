@@ -1201,7 +1201,8 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 	m.trust_data = trust::Data{};
 	if (read) {
 		for (auto [name, into] : { std::pair{ "simplifications.json", &m.trust_data.simplifications }, std::pair{ "sources.json", &m.trust_data.sources },
-				 std::pair{ "instruments.json", &m.trust_data.instruments }, std::pair{ "times.json", &m.trust_data.times } }) {
+				 std::pair{ "instruments.json", &m.trust_data.instruments }, std::pair{ "times.json", &m.trust_data.times },
+				 std::pair{ "shares.json", &m.trust_data.shares } }) { // (Stage 332: shares)
 			if (const std::optional<std::string> text = read(name)) {
 				*into = *text;
 			}

@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-shares/1",
+  "$ref": "#/$defs/each_reason_s_share",
+  "$defs": {
+    "each_reason_s_share": {
+      "type": "object",
+      "description": "chem-shares/1 (GAME_SPEC §13.7; Stage 332)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-shares/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "experiments": {
+          "description": "each experiment's, by its id (chem_tool shares --record)",
+          "$ref": "#/$defs/shares_by_experiment"
+        }
+      },
+      "required": [
+        "format",
+        "experiments"
+      ],
+      "additionalProperties": false
+    },
+    "shares_by_experiment": {
+      "type": "object",
+      "description": "an experiment's id: its shares",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/experiment_s_shares"
+      }
+    },
+    "experiment_s_shares": {
+      "type": "object",
+      "description": "an experiment's shares",
+      "properties": {
+        "against": {
+          "description": "its reasons: the textbook preset's knobs, or its pair's own (none where it was not played)",
+          "type": "string",
+          "enum": [
+            "textbook",
+            "pair"
+          ]
+        },
+        "unmeasured": {
+          "description": "why it was not measured",
+          "type": "string"
+        },
+        "reasons": {
+          "description": "its reasons, knobs' ids",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subjects": {
+          "description": "left on: with one off alone, its tutorial does not play",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "untouched": {
+          "description": "off alone, no item moved",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "players": {
+          "description": "the players, a knob or a group",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/player"
+          }
+        },
+        "runs": {
+          "description": "the strict runs it took",
+          "type": "integer",
+          "minimum": 0.0,
+          "maximum": 1000000.0
+        },
+        "items": {
+          "description": "its items measured",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item_measured"
+          }
+        }
+      },
+      "required": [
+        "reasons",
+        "subjects",
+        "untouched",
+        "players",
+        "runs",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "player": {
+      "type": "object",
+      "description": "a player",
+      "properties": {
+        "id": {
+          "description": "a knob's id, or a group's name (\"the rest\", \"heat\", ...)",
+          "type": "string"
+        },
+        "knobs": {
+          "description": "its knobs' ids (one, its own, for a knob alone)",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "knobs"
+      ],
+      "additionalProperties": false
+    },
+    "item_measured": {
+      "type": "object",
+      "description": "an item measured",
+      "properties": {
+        "label": {
+          "description": "the report item's label",
+          "type": "string"
+        },
+        "unit": {
+          "description": "its unit",
+          "type": "string"
+        },
+        "error": {
+          "description": "its value the answer less the truth (false: the truth's value)",
+          "type": "boolean"
+        },
+        "relative": {
+          "description": "its tolerance relative",
+          "type": "boolean"
+        },
+        "truth": {
+          "description": "the real lab's truth",
+          "type": "number",
+          "minimum": -1e+15,
+          "maximum": 1e+15
+        },
+        "tolerance": {
+          "description": "its tolerance, in its unit",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1e+15
+        },
+        "real": {
+          "description": "its value with every knob on, f(∅)",
+          "type": "number",
+          "minimum": -1e+15,
+          "maximum": 1e+15
+        },
+        "ideal": {
+          "description": "its value with every reason off, f(P): the method's own",
+          "type": "number",
+          "minimum": -1e+15,
+          "maximum": 1e+15
+        },
+        "shares": {
+          "description": "each player's share, in the players' order: real = ideal + their sum (D34)",
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "unit",
+        "error",
+        "relative",
+        "truth",
+        "tolerance",
+        "real",
+        "ideal",
+        "shares"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
