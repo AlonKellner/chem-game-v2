@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 347; what a frame traces again)
+## 0.374.3 (2026-12-09, Stage 347; what a frame traces again)
 
 - `docs/TDD_347_GPU_FIXED_WORK.md` (GAME_SPEC §19, R-GPU-5; T-GPU-5). Where the GPU's time goes in the experiments whose
   frames are most over 8.33 ms, and four things a frame traced again that were not what moved in the picture. Every
