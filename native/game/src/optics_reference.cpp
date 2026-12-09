@@ -178,6 +178,35 @@ double optics_cover(const OpticsScene &scene, int x, int y) {
 	return shader::at(x, y).cover;
 }
 
+int optics_unbeamed(const OpticsScene &scene, int x, int y, int w, int h, int *first_x, int *first_y) {
+	if (!shader::ready(scene)) {
+		return 0;
+	}
+	const shader::Use use(scene);
+	int n = 0;
+	for (int py = std::max(y, 0); py < std::min(y + h, 1080); ++py) {
+		for (int px = std::max(x, 0); px < std::min(x + w, 1920); ++px) {
+			if (!shader::beamed(shader::at(px, py))) {
+				continue;
+			}
+			bool in = false;
+			for (size_t r = 0; r + 3 < scene.rectangles.size() && !in; r += 4) {
+				// (as a host clips its dispatches: whole pixels, left and top in, right and bottom out)
+				in = px >= std::max(0, static_cast<int>(scene.rectangles[r])) && py >= std::max(0, static_cast<int>(scene.rectangles[r + 1])) &&
+						px < static_cast<int>(scene.rectangles[r + 2]) && py < static_cast<int>(scene.rectangles[r + 3]);
+			}
+			if (!in) {
+				if (n == 0 && first_x != nullptr && first_y != nullptr) {
+					*first_x = px;
+					*first_y = py;
+				}
+				++n;
+			}
+		}
+	}
+	return n;
+}
+
 namespace {
 
 // the shares of the light the truth is read at: all of them where narrow lines are, else a quarter (the
@@ -3205,3 +3234,33 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 
 } // namespace lab
 
+
+namespace lab {
+
+// (Stage 349, GAME_SPEC §18 O38) every body is seen while the pass compiles
+std::string check_O38(const OpticsScene &scene, bool rays, bool groups, int32_t rays_flat, const std::vector<int32_t> &painted) {
+	bool plain = false;
+	for (size_t i = 0; i < scene.rectangle_bodies.size(); ++i) {
+		const bool grouped = scene.groups && i < scene.rectangle_groups.size() && scene.rectangle_groups[i] != 0;
+		plain = plain || !(grouped ? groups : rays);
+	}
+	if (!plain) {
+		return rays_flat == 0 ? "" : "O38: painted flat over passes that are ready";
+	}
+	if (rays_flat <= 0) {
+		return "O38: the rectangles left to the screen's pass, and nothing painted over them";
+	}
+	// (a rectangle's body is the table's slot; each body given has its own, body_slot)
+	for (const int slot : scene.rectangle_bodies) {
+		bool seen = false;
+		for (size_t b = 0; b < scene.body_slot.size() && !seen; ++b) {
+			seen = scene.body_slot[b] == slot && b < painted.size() && painted[b] > 0;
+		}
+		if (!seen) {
+			return "O38: the body in slot " + std::to_string(slot) + " has a rectangle, its passes not ready, and is not painted";
+		}
+	}
+	return "";
+}
+
+} // namespace lab

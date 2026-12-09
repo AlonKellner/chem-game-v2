@@ -46,6 +46,10 @@ public:
 	bool open_beside(const OpticsCompute &programs, int width, int height, godot::String &why);
 	bool ready() const;
 	bool complete() const;
+	// (Stage 349) whether the passes over a rectangle's pixels are compiled: its corners', its beams' and (Stage 201's,
+	// LAB_LEAN) its lean beams'; `groups`: those compiled with OPTICS_GROUPS. Where a frame's rectangle's are not, run()
+	// leaves every rectangle to the screen's pass, and the lab paints their bodies flat over it (cg_ui_set_passes_ready)
+	bool rays_built(bool groups) const;
 	int compiled() const { return programs_ != nullptr ? programs_->compiled() : built_count_.load(std::memory_order_acquire); }
 	int width() const { return width_; }
 	int height() const { return height_; }
@@ -128,6 +132,8 @@ private:
 	double opened_at_ = 0.0;
 	bool timed_ = false;
 	void compile(int pass);
+	// (Stage 349) a pass compiled and its set made (upload makes one for each pass compiled: a pass compiled since, not)
+	bool usable(int pass) const { return built(pass) && uniforms_[pass].is_valid(); }
 	bool built(int pass) const { return programs_ != nullptr ? programs_->built(pass) : built_[pass].load(std::memory_order_acquire); }
 	// (Stage 255) a pass's shader and pipeline: its own, or those of the pass it stands beside (read once built)
 	const godot::RID &shader(int pass) const { return programs_ != nullptr ? programs_->shader_[pass] : shader_[pass]; }

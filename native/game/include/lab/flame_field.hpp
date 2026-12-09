@@ -130,6 +130,9 @@ Stream spirit(double share);
 // flame's light faded to nothing within its quench layer of the wall; its box's top the floor
 Rung solve(const Stream &s, double param, double floor_m = 0.0);
 
+// (Stage 320) what of a flame's light lives at a distance from a cold wall (m): nothing at it, all of it from its quench
+// layer on (half of methane in air's quenching distance), smoothly between
+double quench_share(double from_wall_m);
 // methane's laminar flame speed at an equivalence ratio (m/s): a parabola in its logarithm through the measured points
 // (data/flame.json "field"), nought past the rich limit
 double flame_speed(double phi);

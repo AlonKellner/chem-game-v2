@@ -48,8 +48,16 @@
       sanitizers (main.yml, verify-main.yml) up to SHA (origin/main) failed, each with the run it first failed in, the
       commit that last passed it and the stages landed between (the train lands past them: tools/train.py)
 
+  ci.py cost RUN
+      (Stage 348) what a gate's run cost: its wall minutes and those it waited for runners on its longest path, its
+      runner-minutes by part, its shards' tests and setting up, the slowest (a finished run's kept in ci_usage/)
+  ci.py costs [--since DATE]
+      (Stage 348) every train's run since DATE (default: two days ago) so, their medians, and what other shard counts
+      would have come to
+
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
+import calendar
 import json
 import os
 import re
@@ -462,27 +470,31 @@ def self_test():
                "branch=land/train&": {"workflow_runs": [{"id": 90, "created_at": "2026-12-08T10:00:00Z"},
                                                         {"id": 91, "created_at": "2026-12-08T08:00:00Z"}]},
                # (Stage 309) a stacked train's run, between the two
-               "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]}}
+               "branch=land/train2&": {"workflow_runs": [{"id": 95, "created_at": "2026-12-08T09:00:00Z"}]},
+               # (Stage 346) each stage's own commit gate: a cancelled one passed over, the newest finished taken
+               "branch=stage-7&": {"workflow_runs": [{"id": 78, "conclusion": "cancelled"}, {"id": 77, "conclusion": "failure"}]},
+               "branch=stage-8&": {"workflow_runs": []}}
 
         def lookup(path):
             return next(v for k, v in api.items() if k in path)
 
         def fetch(run, name, out):
-            assert name == "gate-state-release-full"
+            assert name == ("gate-state-release-commit" if run == 77 else "gate-state-release-full"), (run, name)
             os.makedirs(out)
             open(os.path.join(out, "gate_cache.json"), "w").write("{}")
-        joined = []
+        joined, timed = [], []
         with contextlib.redirect_stdout(io.StringIO()):
-            got = train_states("t", "release", d, lookup, fetch, joined.append)
+            got = train_states("t", "release", d, lookup, fetch, joined.append, timed=timed.append)
         assert got == ([7, 8], [(7, 70), ("train", 90), ("train", 95)]), got
         assert joined == [[os.path.join(d, str(n), "gate_cache.json") for n in (70, 90, 95)]], joined
+        assert timed == [[os.path.join(d, "times-77", "gate_cache.json")]], timed
     with tempfile.TemporaryDirectory() as d:  # (Stage 298) a pre-land: no stages of its own, the newest trains' states
         api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
                "branch=land/train&": {"workflow_runs": [{"id": 92}]}, "branch=land/train2&": {}}
         joined = []
         with contextlib.redirect_stdout(io.StringIO()):
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
-                               joined.append)
+                               joined.append, timed=lambda files: None)
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
@@ -504,8 +516,60 @@ def self_test():
         assert fetched == [(40, "gate-state-core-full"), (30, "gate-state-core-commit")], fetched
         assert joined == [[os.path.join(d, n, "gate_cache.json") for n in ("40", "30")]], joined
     self_test_337()
+    self_test_348()
     print("ci: self-test ok")
     return 0
+
+
+def self_test_348():
+    """(Stage 348) A run's cost from its jobs: the wait on its longest path, its parts, its shards; the report."""
+    import tempfile
+    def at(m, s=0):
+        return f"2026-12-09T02:{m:02d}:{s:02d}Z"
+
+    def job(name, created, started, completed, run=None, conclusion="success"):
+        steps = [{"name": "run", "started_at": at(*run[0]), "completed_at": at(*run[1])}] if run else []
+        return {"name": name, "created_at": at(*created), "started_at": at(*started), "completed_at": at(*completed),
+                "conclusion": conclusion, "steps": steps}
+    run = {"id": 1, "created_at": at(0), "updated_at": at(40), "head_sha": "a" * 40, "conclusion": "success"}
+    jobs = [job("gate (full) / build-linux", (0,), (2,), (20,)),                     # 2 min waited
+            job("gate (full) / godot", (1,), (1,), (15,)),                            # (beside: not on the path)
+            job("gate (full) / shard-linux (0)", (20,), (30,), (39,), ((30, 30), (38, 30))),  # 10 waited
+            job("gate (full) / shard-linux (1)", (20,), (21,), (27,), ((21, 30), (26, 30))),
+            job("gate (full) / impact", (0,), (0,), (0,), conclusion="skipped"),
+            job("gate (full) / verdict", (39,), (39,), (40,))]
+    c = run_cost(run, jobs)
+    assert c["wall_min"] == 40 and c["waited_min"] == 12, c                         # build's 2 and shard 0's 10
+    assert c["path"] == ["gate (full) / build-linux", "gate (full) / shard-linux (0)", "gate (full) / verdict"], c
+    assert c["by_kind"] == {"build": 18, "godot": 14, "shard": 15, "verdict": 1}, c
+    sh = c["shards"]
+    assert sh["n"] == 2 and sh["tests_min"] == 13 and sh["max_min"] == 8 and sh["slowest"] == 0, sh
+    assert sh["setup_min"] == 1 and sh["waited_max_min"] == 10, sh
+    said = cost_said(c)
+    assert said.startswith("40 min, 12 of them waiting for runners; 48 runner-minutes: 2 shards 15") and "(0) 8.0" in said and "6.5 min a shard" in said, said
+    lines = costs_report([c, dict(c, wall_min=30, waited_min=2)])
+    assert lines[2].startswith("2 trains: 35 min each") and "14 min in all" in lines[2] and "the build 18 min" in lines[2], lines
+    assert "past the median one 1.5 min" in lines[2], lines
+    rows = shard_counts([c], counts=[1, 2, 4])
+    # (tests 13 min, the slowest 8 of a mean 6.5: as uneven split anew; a minute to set up each shard)
+    assert rows == [(1, 17.0, 14.0), (2, 9.0, 15.0), (4, 5.0, 17.0)], rows
+    assert run_cost(run, [])["wall_min"] == 0.0 and job_kind_of("main / asan-shard (2)") == "shard"
+    # the run read once and kept while finished; its jobs' pages
+    with tempfile.TemporaryDirectory() as d:
+        saved = globals()["repo"], globals()["usage_dir"]
+        globals()["usage_dir"] = lambda: d
+        globals()["repo"] = lambda: "o/r"  # (no gh asked: a runner has none logged in)
+        try:
+            api = {"/runs/1/jobs": {"jobs": jobs}, "/runs/1": dict(run, status="completed")}
+            asked = []
+
+            def lookup(path):
+                asked.append(path)
+                return next(v for k, v in api.items() if k in path)
+            assert run_cost_of(1, lookup)["waited_min"] == 12 and run_cost_of(1, lookup)["wall_min"] == 40
+            assert len(asked) == 2, asked
+        finally:
+            globals()["repo"], globals()["usage_dir"] = saved
 
 
 def self_test_337():
@@ -574,7 +638,7 @@ RECENT_TRAINS = 2  # (Stage 298) the newest passed trains whose states a land's 
 TRAIN_REFS = ("land/train", "land/train2")  # (Stage 309) a train, and one stacked on it
 
 
-def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS):
+def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=RECENT_TRAINS, timed=None):
     """(Stage 285) The train's pre-lands' gate states joined to this run's: (stages, [(stage, run)]). LOOKUP(path) the
     API's JSON, FETCH(run, name, dir) an artifact downloaded, JOIN(files) the union (tests give their own).
     (Stage 298) Every land's gate (a pre-land's too) also starts from the RECENT newest passed trains' states, found
@@ -589,6 +653,12 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
         import gate_cache
         return gate_cache.union(files)
     join = join or join_default
+
+    def timed_default(files):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import gate_cache
+        return gate_cache.union_history(files)
+    timed = timed or timed_default
     commits = lookup(f"repos/{r}/compare/main...{sha}").get("commits", [])
     stages = train_stages([c.get("commit", {}).get("message", "") for c in commits])
     found, files = [], []
@@ -608,6 +678,28 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
         if os.path.exists(path):
             found.append((n, run))
             files.append(path)
+    # (Stage 346) each stage's own newest commit gate (stage.yml on stage-N): its entries' times alone (a commit pass
+    # is not a full gate's), so a new entry is planned by what it took there, not its binary's median
+    times = []
+    for n in stages:
+        try:
+            runs = lookup(f"repos/{r}/actions/workflows/stage.yml/runs?branch=stage-{n}&status=completed&per_page=3")
+        except Offline as e:
+            print(f"ci: train-states: Stage {n}: its commit gates not read ({e})", flush=True)
+            continue
+        for w in (runs.get("workflow_runs") or [])[:3]:
+            if w.get("conclusion") not in ("success", "failure") or not w.get("id"):
+                continue
+            d = os.path.join(outdir, f"times-{w['id']}")
+            try:
+                fetch(w["id"], f"gate-state-{tree}-commit", d)
+            except Offline:
+                continue
+            if os.path.exists(os.path.join(d, "gate_cache.json")):
+                times.append(os.path.join(d, "gate_cache.json"))
+                break
+    if times:
+        timed(times)
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
     runs = []
     for ref in TRAIN_REFS:
@@ -756,7 +848,8 @@ def run_failures(run, lookup=None, fetch=None, cache=True):
     if len(results) < shards:
         why.append(f"{shards - len(results)} of {shards} shards left no results")
     entries, ran = results_failed(results)
-    out = {"entries": entries, "ran": ran, "only_tests": not why, "why": why, "sha": info.get("head_sha", ""),
+    flaky = sorted({n for r_ in results for n in r_.get("flaky", [])})  # (Stage 346) passed when run once more
+    out = {"entries": entries, "ran": ran, "flaky": flaky, "only_tests": not why, "why": why, "sha": info.get("head_sha", ""),
            "created_at": info.get("created_at", ""), "conclusion": info.get("conclusion")}
     if cache and info.get("status") == "completed":
         os.makedirs(failures_dir(), exist_ok=True)
@@ -808,6 +901,185 @@ def known_failures(main_sha, lookup=None, failures=None, ancestor=None, log=None
                 if n not in known or info["since_at"] < known[n]["since_at"]:
                     known[n] = info
     return known
+
+
+# ------------------------------------------------------------------------------------------------ (Stage 348) a run's cost
+
+def iso_s(t):
+    return calendar.timegm(time.strptime(t, "%Y-%m-%dT%H:%M:%SZ"))
+
+
+def run_jobs(run_id, lookup=None):
+    """A run's jobs as the API gives them (its latest attempt's), steps and all."""
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+    jobs, page = [], 1
+    while True:
+        got = lookup(f"repos/{repo()}/actions/runs/{run_id}/jobs?per_page=100&page={page}&filter=latest")
+        jobs += got.get("jobs", [])
+        if len(got.get("jobs", [])) < 100 or page >= 10:
+            return jobs
+        page += 1
+
+
+def job_kind_of(name):
+    """A job's part of a gate: build, shard, godot, verdict or its own name ("gate (full) / shard-linux (3)": shard)."""
+    leaf = name.rsplit(" / ", 1)[-1]
+    for kind in ("shard", "build", "godot", "verdict"):
+        if leaf.startswith(kind) or f"-{kind}" in leaf.split(" ")[0]:
+            return kind
+    return leaf.split(" ")[0]
+
+
+def median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    return 0.0 if not n else xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+
+
+def run_cost(run, jobs):
+    """(Stage 348) What a gate's run cost, from its jobs' times: its wall minutes (its creation to its last job's end),
+    the minutes of them it waited for runners on its longest path (from the job that ended last back through the job
+    whose end let each start: each one's creation to its start), its runner-minutes by part, and its shards: each one's
+    tests (its step "run") and its setting up (the rest of its job), the slowest, the median, and their waits. RUN:
+    the run's dict (id, name, created_at, updated_at, head_sha); JOBS: run_jobs's."""
+    done = [j for j in jobs if j.get("started_at") and j.get("completed_at") and j.get("conclusion") != "skipped"]
+    t0 = iso_s(run["created_at"])
+    if not done:
+        return {"run": run["id"], "sha": run.get("head_sha", ""), "wall_min": 0.0, "waited_min": 0.0,
+                "runner_min": 0.0, "by_kind": {}, "shards": {}, "path": []}
+    c, s, k = ({id(j): iso_s(j[f]) for j in done} for f in ("created_at", "started_at", "completed_at"))
+    last = max(done, key=lambda j: k[id(j)])
+    waited, path, j, first = 0.0, [], last, last
+    while j is not None:
+        waited += max(0, s[id(j)] - c[id(j)])
+        path.append(j["name"])
+        first = j
+        before = [i for i in done if i is not j and k[id(i)] <= c[id(j)] + 2]
+        j = max(before, key=lambda i: k[id(i)]) if before else None
+    waited += max(0, c[id(first)] - t0)  # (the run's own wait for its first job)
+    by_kind = {}
+    for j in done:
+        kind = job_kind_of(j["name"])
+        by_kind[kind] = round(by_kind.get(kind, 0.0) + (k[id(j)] - s[id(j)]) / 60, 2)
+    shards = []
+    for j in done:
+        if job_kind_of(j["name"]) != "shard":
+            continue
+        run_s = sum(iso_s(st["completed_at"]) - iso_s(st["started_at"]) for st in j.get("steps", [])
+                    if st.get("name") == "run" and st.get("started_at") and st.get("completed_at"))
+        m = re.search(r"\((\d+)\)", j["name"])
+        shards.append({"index": int(m.group(1)) if m else -1, "tests_min": round(run_s / 60, 2),
+                       "setup_min": round((k[id(j)] - s[id(j)] - run_s) / 60, 2),
+                       "waited_min": round(max(0, s[id(j)] - c[id(j)]) / 60, 2)})
+    sh = {}
+    if shards:
+        tests = sorted(x["tests_min"] for x in shards)
+        slowest = max(shards, key=lambda x: x["tests_min"])
+        sh = {"n": len(shards), "tests_min": round(sum(tests), 2), "median_min": round(median(tests), 2),
+              "max_min": slowest["tests_min"], "slowest": slowest["index"],
+              "setup_min": round(median(x["setup_min"] for x in shards), 2),
+              "waited_max_min": max(x["waited_min"] for x in shards),
+              "waited_min": round(sum(x["waited_min"] for x in shards), 2)}
+    return {"run": run["id"], "sha": run.get("head_sha", ""), "at": run.get("created_at", ""),
+            "conclusion": run.get("conclusion") or "",
+            "wall_min": round((k[id(last)] - t0) / 60, 2), "waited_min": round(waited / 60, 2),
+            "runner_min": round(sum(by_kind.values()), 2), "by_kind": by_kind, "shards": sh, "path": path[::-1]}
+
+
+def cost_said(cost):
+    """A run's cost as one line."""
+    sh, kinds = cost.get("shards") or {}, cost.get("by_kind") or {}
+    parts = [f"{kind} {m:.0f}" for kind, m in sorted(kinds.items(), key=lambda kv: -kv[1]) if kind != "shard"]
+    if sh:
+        parts.insert(0, f"{sh['n']} shards {kinds.get('shard', 0):.0f} (tests {sh['median_min']:.1f} min a shard, "
+                        f"the slowest ({sh['slowest']}) {sh['max_min']:.1f}; {sh['setup_min']:.1f} to set each up)")
+    return (f"{cost['wall_min']:.0f} min, {cost['waited_min']:.0f} of them waiting for runners; "
+            f"{cost['runner_min']:.0f} runner-minutes: " + ", ".join(parts))
+
+
+def run_cost_of(run_id, lookup=None, cache=True):
+    """(Stage 348) run_cost of a run by its id: a finished run's kept in ci_usage/cost-<id>.json."""
+    path = os.path.join(usage_dir(), f"cost-{run_id}.json")
+    if cache:
+        try:
+            return json.load(open(path))
+        except (OSError, ValueError):
+            pass
+    lookup = lookup or (lambda p: json.loads(gh("api", p)))
+    run = lookup(f"repos/{repo()}/actions/runs/{run_id}")
+    cost = run_cost(run, run_jobs(run_id, lookup))
+    if cache and run.get("status") == "completed":
+        os.makedirs(usage_dir(), exist_ok=True)
+        json.dump(cost, open(path, "w"))
+    return cost
+
+
+def train_runs(since, lookup=None):
+    """The trains' gate runs (the pre-land workflow on land/train*) finished since SINCE (YYYY-MM-DD), oldest first."""
+    lookup = lookup or (lambda p: json.loads(gh("api", p)))
+    out, page = [], 1
+    while page <= 10:
+        got = lookup(f"repos/{repo()}/actions/workflows/preland.yml/runs?status=completed&per_page=100&page={page}"
+                     f"&created=>={since}")
+        runs = got.get("workflow_runs", [])
+        out += [r for r in runs if (r.get("head_branch") or "").startswith("land/train")
+                and r.get("conclusion") in ("success", "failure")]
+        if len(runs) < 100:
+            break
+        page += 1
+    return sorted(out, key=lambda r: r.get("created_at", ""))
+
+
+def shard_counts(costs, counts=None):
+    """(Stage 348) What the trains' shards would have come to with other counts, from their own: each count's median
+    shard phase (setting up and the slowest shard's tests: the tests split evenly, as unevenly as they were) and its
+    runner-minutes a train (the tests, and a setting up a shard). Queues are not in it: fewer jobs wait less, as the
+    costs' waits say. [(count, phase minutes, runner-minutes)]."""
+    rows = [c["shards"] for c in costs if c.get("shards")]
+    if not rows:
+        return []
+    n = int(median(r["n"] for r in rows))
+    counts = counts or sorted({max(1, n // 2), max(1, (2 * n) // 3), n, n + n // 3})
+    out = []
+    for k in counts:
+        phase, runner = [], []
+        for r in rows:
+            mean = r["tests_min"] / max(1, r["n"])
+            spread = r["max_min"] / mean if mean > 0 else 1.0
+            phase.append(r["setup_min"] + spread * r["tests_min"] / k)
+            runner.append(r["tests_min"] + k * r["setup_min"])
+        out.append((k, round(median(phase), 1), round(median(runner), 1)))
+    return out
+
+
+def costs_report(costs):
+    """(Stage 348) The trains' costs: a line each, then their medians and what other shard counts would have come to."""
+    lines = []
+    for c in costs:
+        lines.append(f"{c.get('at', '')[5:16].replace('T', ' ')} {str(c.get('sha', ''))[:9]} "
+                     f"{'ok  ' if c.get('conclusion') == 'success' else 'FAIL'} {cost_said(c)}")
+    if costs:
+        med = median
+        wall, waited = med([c["wall_min"] for c in costs]), [c["waited_min"] for c in costs]
+        runner = med([c["runner_min"] for c in costs])
+        build = med([(c.get("by_kind") or {}).get("build", 0.0) for c in costs])
+        slow = [c["shards"]["max_min"] - c["shards"]["median_min"] for c in costs if c.get("shards")]
+        lines.append(f"{len(costs)} trains: {wall:.0f} min each (the median), {med(waited):.0f} of them waiting for "
+                     f"runners ({sum(waited):.0f} min in all, {100 * sum(waited) / max(1, sum(c['wall_min'] for c in costs)):.0f} %); "
+                     f"{runner:.0f} runner-minutes a train; the build {build:.0f} min"
+                     + (f"; the slowest shard past the median one {med(slow):.1f} min (at most {max(slow):.1f})"
+                        if slow else ""))
+        for k, phase, run_m in shard_counts(costs):
+            lines.append(f"  with {k:2d} shards: their phase {phase:.1f} min, {run_m:.0f} runner-minutes a train "
+                         "(waits aside)")
+    return lines
+
+
+def costs(since, lookup=None):
+    got = [run_cost_of(r["id"], lookup) for r in train_runs(since, lookup)]
+    for line in costs_report(got):
+        print(line)
+    return 0
 
 
 def queue_depth():
@@ -878,6 +1150,12 @@ def main(argv):
         if argv[0] == "known" and len(argv) in (1, 2):
             print(json.dumps(known_failures(argv[1] if len(argv) == 2 else git_out("rev-parse", "origin/main")), indent=1))
             return 0
+        if argv[0] == "cost" and len(argv) == 2:
+            for line in costs_report([run_cost_of(run_id_of(argv[1]) or argv[1])]):
+                print(line)
+            return 0
+        if argv[0] == "costs" and len(argv) in (1, 3) and (len(argv) == 1 or argv[1] == "--since"):
+            return costs(argv[2] if len(argv) == 3 else time.strftime("%Y-%m-%d", time.gmtime(time.time() - 2 * 86400)))
         if argv[0] == "queue" and len(argv) == 1:
             print(queue_depth())
             return 0

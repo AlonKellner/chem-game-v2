@@ -307,7 +307,11 @@ TEST_CASE("pour: poured past its brim, a solution spills into the tray and leave
 	CHECK(jar.condensed_ml < jar.volume_ml + 10.0);
 	std::string why;
 	REQUIRE(l->advance(300, why));
-	CHECK(item(l->view(), "tray").liquid_ml > 100.0);
+	double floor_ml = 0.0; // (Stage 265: on the floor, a puddle at its foot)
+	for (const lab::LabView::PuddleView &p : l->view().puddles) {
+		floor_ml += p.made.liquid_ml;
+	}
+	CHECK(floor_ml > 100.0);
 	CHECK_FALSE(l->failed()); // V1: full, not under-full
 }
 

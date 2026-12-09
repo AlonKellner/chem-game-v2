@@ -20,6 +20,13 @@
 			"play": [{"click": "edit:compare:above"}, {"click": "edit:value:0"}, {"type": "7"}, {"click": "edit:set"}]
 		},
 		{
+			"title": "Its temperature",
+			"text": "Right-click the beaker and record its temperature: the start.",
+			"why": "The acid stands at the room's temperature: what the neutralisation warms it from.",
+			"checks": [{"text": "the beaker's temperature recorded", "when": {"item": "beaker", "recorded": "celsius"}}],
+			"play": [{"click": "item:beaker"}, {"click": "record:beaker:celsius"}]
+		},
+		{
 			"part": "Neutralise",
 			"title": "40 mL of the base",
 			"text": "Pick up the base, then right-click the beaker. Drag the menu's slider to about 40 mL, then click \"pour\".",
@@ -55,6 +62,25 @@
 				{"text": "the monitor signals", "when": {"part": {"kind": "monitor", "item": "beaker", "signals": true}}}
 			],
 			"play": [{"drag": ["item:base", "item:beaker"]}, {"click": "panel:slider@0.0247"}, {"click": "panel:pour"}]
+		},
+		{
+			"title": "How warm, and how much",
+			"text": "Right-click the beaker and record its temperature again, and its liquid's volume.",
+			"why": "About 78 mL: the solution the heat warmed, about a gram a millilitre. All the acid is neutralised now: the heat of all of it is in the rise.",
+			"checks": [{"text": "its temperature recorded again", "when": {"item": "beaker", "recorded": "celsius", "recorded_count": 2}}, {"text": "its volume recorded", "when": {"item": "beaker", "recorded": "liquid_ml"}}],
+			"play": [{"click": "item:beaker"}, {"click": "record:beaker:celsius"}, {"click": "record:beaker:liquid_ml"}]
+		}
+	],
+	"report": [
+		{
+			"label": "the heat of neutralisation, for each mole of water",
+			"unit": "kJ/mol",
+			"truth": "-62.0",
+			"answer": "-4.18 * last(beaker.liquid_ml) * (last(beaker.celsius) - first(beaker.celsius)) / 1000 / (2 * 0.025)",
+			"ideal": -55.84,
+			"tolerance": 0.15,
+			"relative": true,
+			"why": "dH = -m c dT / n: the solution's mass (a gram a millilitre), 4.18 J/(g K), the rise, over the water made: all the acid's hydrogen, twice its 0.025 mol, in kJ/mol. H+ + OH- -> H2O gives out 55.84 kJ/mol; 1 M sulfuric acid holds three quarters of its second hydrogen as hydrogen sulfate, and letting each go gives out 16.1 kJ/mol more: the model's -62.0 kJ/mol. The beaker's 80 g of glass takes a share of the heat: the rise comes out short."
 		}
 	],
 	"fails": [],

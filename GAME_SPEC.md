@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.337.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.351.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1906,7 +1906,9 @@ and its own particle: H⁺, OH⁻, Cu²⁺, SO₄²⁻, HSO₄⁻, Na⁺, Ni²�
 - **A column's diffusion** between layers is Nernst and Planck's at no current: each ion by its own
   coefficient and the field that carries no charge, so a fast ion drags its slow counter-ion and a salt crosses
   at Nernst and Hartley's coefficient. An ion with a share of the layer's conductance under a thousandth (a
-  trace: H⁺ and OH⁻ in a salt) is held to its own bound.
+  trace: H⁺ and OH⁻ in a salt) is held to its own bound. What its whole quanta leave charged is carried by the
+  ion of the other sign both layers hold the most of, as much as its charge divides, and the quantum or two left by
+  the next (Stage 351: an odd charge once went whole to a trace, hydrogen sulfate, past its own gradient: T2).
 - **Transport to a grain** carries an ion with the reaction's other ions on its side, at Nernst and Hartley's
   coefficient (Σν / Σ(ν/D)).
 - **A reaction as a student writes it** (`"written"`): in formula units, CuO(s) + H₂SO₄(aq) → CuSO₄(aq) + H₂O(l),
@@ -2647,25 +2649,45 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   half as wide as `a`, as deep in the middle as `β a / 2`, `β` its angle with the dry glass: it carries `Q = 4 ρ g
   sin α β³ a⁴ / (105 μ)` (Duffy and Moffatt's, the small-flux limit at any slope; Wilson and Duffy's restatement). So its width at each place is the flow's, its liquid's and the wall's slope's; its
   mean speed `Q / A`, `A = (2/3) β a²`, but no faster than a fall from the brim would bring it (the law has no
-  inertia), coming over at 0.14 m/s (a design number). It runs at **one speed** all the way, the law's at its way's
-  mean slope, no faster than a fall's mean over the way's height, and at **one width**; a bead at the slowest
-  rivulet's speed, so nothing jumps as one becomes the other.
+  inertia), coming over at 0.14 m/s (a design number). A bead runs at the slowest rivulet's speed, so nothing jumps
+  as one becomes the other. (Stage 265, the user 2026-12-08: "one continuous rivulet") **What is on its way** is
+  kept along it, 32 equal lengths of it and where its front has come to: while liquid comes over it is one rivulet
+  from its brim to its front, however its rate goes. A change of rate is a change of its section that runs down it
+  (a kinematic wave: a section of area `A` carries the law's `Q(A)` at the way's mean slope, each length passing on
+  to the next what that carries, no faster than the fall's mean speed nor slower than a bead's, so a tail drains);
+  its front runs into the dry way at the speed of what is behind it. What comes over a step stands over its brim and
+  goes onto the way at `1 − e^(−t/0.05 s)` of it in `t` (the brim's own hold: the lab lets liquid over a step at a time,
+  unevenly as a hand's pour lands; 0.05 s a design number), evenly through a step. A stop is a tail that thins from
+  its brim down as the rest runs on. Beads only onto a dry wall: what comes over slowly onto a wet one runs down the
+  rivulet that is there.
   A liquid that wets glass wholly has no `β`: its rivulet is taken at `β` no less than 5° (a design number); one as
   wide as the wall is round is the wall's sheet (it is no wider). What runs down is **on the wall**: its matter in
   the vessel's coat (`<vessel>~coat`, made the first time it lets go; a cell its liquid passes through, like the air
-  between), its lengths as the air's are (each step's arrivals one length, its run down the wall its fall).
+  between), the beads' as the air's are (each a length, its run down the wall its fall), the rivulet's its way's.
 - **Where it ends: the first surface under it.** A vessel stood in a bath: the rivulet runs into the bath's liquid
   where it meets it. A vessel on the bench: it runs onto the bench, the tray's (Stage 265 draws it as puddles). A
   vessel stood on another (a funnel in a flask's neck): into that one. A vessel held up (on a burner's gauze, a
   stand, a balance's pan raised over the bench): it gathers at its foot, the lowest of its outside, and leaves it as
   a lip's liquid leaves (the drops and streams above, from a rim the liquid's own length), onto what is under it, or
-  the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it.
+  the tray. Where it ends is the vessel's place now: one moved with liquid on its wall takes it with it. (Stage 265)
+  A vessel on the bench stands a square over the floor: it is held up by that much more, and what reaches its foot
+  falls to the floor the same way. A drop at a foot leaves 10 s after it began at most, whole or not, more coming or
+  not, as at a lip; one set down from over something lets what hung at its foot run on with the rest. Seen (the
+  user, 2026-12-08: "connected at the local minimum the rivulet found ... vertical from there ... The seam ...
+  invisible"): held up, the rivulet's way goes on from its foot straight down to what is under it, and what leaves
+  the foot as a stream is one body with the rivulet that reaches it, one stream's law along both (the rivulet's
+  section to its foot, a falling stream's from there).
 - **Seen** (§12): the rivulet on the outside wall at its width (no thinner than anything is drawn, §12.3), one
   body with its vessel's surface, as a lip's stream is: from under the surface, over the brim's top as high as it is
-  thick, round its outer edge and down the outside to where it ends, each stretch that came over with no gap one
-  body, as wide along it as what came over when; in the picture's plane, at the vessel's right silhouette. Its way and
-  its depth are laid about the brim's rate (its mean over the last quarter second, lifted toward a newest length's
-  younger than that where it is more), so as the rate changes they move a little a frame. A bead
+  thick, round its outer edge and down the outside to where it ends, one path (Stage 265, the user: "a direct
+  continuation with the stream, they should not be separate paths, but segments/sections of the same path"): held up,
+  on from its foot straight down to what is under it. The rivulet is one body along it, from its brim (from under the
+  surface while liquid comes over) to its front at the frame's time, its section along it its way's (its width the
+  law's for what each length carries, the rest its depth; its front's length no thicker than the one behind it or
+  what the brim's rate carries); reaching its foot while a stream leaves it, the same body on down as far as that
+  stream has fallen; what leaves the foot after, the same path's stretches. In the picture's plane, at the vessel's
+  right silhouette. Its path is laid about the brim's rate (its mean over the last quarter second) or its way's mean
+  section, weighed by section, where that is more, so as the rate changes it moves a little a frame. A bead
   as a drop on the wall, what gathers toward the next as a drop on the brim's edge, on its way round from the front
   to the rivulet's way (a quarter turn, as far as the more of its share of 10 s and of a whole drop); at a raised foot, a
   lip's stream (thinning and speeding as it falls) or drops, straight down. A stream poured into a full vessel lands
@@ -2677,6 +2699,44 @@ user's choices, 2026-12-06: one rivulet, not a sheet; the tray's puddles a stage
   its own and its brim's (V2), a column's top too (L1); nothing jumps as a vessel fills past its brim or turns
   (H3). Saved (the cell's `brim` and `spill_to`, the vessel's `coat`) and digested; a lab
   in which nothing ever went over a brim saves and digests as before.
+
+**The floor and its puddles** (Stage 265; `docs/TDD_265_PUDDLES.md`; R-LIQ-4; asked for by the user, 2026-12-08:
+"The puddles should appear at lab 'floor' ... one grid square above [the bottom of the screen] ... Items may not be
+placed below that point, it's the lowest point of the lab. The floor itself should be a solid thing ... distinct from
+the walls"; puddles "as if they are ... vessels of their own ... They should still merge upon contact").
+- **The floor** is the bench's top: a solid plate across the bench, its top one square over the grid's bottom (the
+  bottom row is the plate's), the lowest place of the lab. Everything standing on the bench stands on it; nothing is
+  placed under it (a footprint's bottom row is the plate's, as the stand's room under a vessel's foot always was).
+  Seen: a solid of its own (a grey metal plate, darker than the walls and unruled), in the optical pass as any
+  opaque body. Its top is the top of the grid's line there (a line is a pixel's strip over its square's edge), so the
+  wall is white right over the floor's edge and a puddle's colour is seen against it (the user's third look); every
+  foot stands on its line's top so, a pixel of the layout over its square's edge.
+- **A puddle is a cell of its own**, made where liquid first lands on the floor (a vessel's coat cell's way, Stage
+  264): its own matter, its temperature, its reactions, its heat to the plate under it (100 W/m²K over its area, a
+  design number). It does not yet evaporate (TDD_265 Open: an elastic cell cannot meet the room's air through an
+  exchange edge; a sessile drop's rate is a later stage's).
+  What lands on the floor lands in the puddle under the place it lands at, or makes one there: a rivulet's end at a
+  vessel's foot (at its right silhouette), what falls from a raised vessel's foot, what was in the air when the
+  vessel under it was taken away (under where it was), a burst vessel's contents (under it), and a cell's spill with
+  no place of its own (the floor's middle). The world's spill (the tray, §6) is what is left when there is no floor
+  to land on.
+- **Its shape: a pancake** (§11 Surface, Stage 165's pool): as thick as its liquid's puddle, `2 l sin(θ/2)` (water:
+  1.7 mm), its rim the law's arc, round, its volume what it holds; the floor wets as dry glass does (its angle the
+  liquid's on dry glass: a design choice, TDD_265 Open). At its true size (decision 2 of the liquids' track): a water
+  puddle is a pixel thick at the bench's zoom, four at 4x. Seen (the user, 2026-12-08: "as a vessel's pool"): a flat
+  slab its thickness all across, closed at its rim, no thinner than 1.1 px.
+- **Two puddles that touch merge at once**: all of one moves into the other (one `transfer`), at the centre their
+  volumes weigh to, and the emptied cell is free for the next puddle. Their matter meets as it would (a reaction runs
+  from that step). A bench holds at most 16 puddles (a design number); one more joins the nearest instead.
+- **A merge is drawn as it happens** (the user, 2026-12-08: "the merger should animate them from two separate puddle
+  shapes into one puddle shapes, interpolating their colors"): the lab keeps what each was (its centre, its size,
+  what it was made of) and when they merged; for 0.5 s of the lab's time (a design number) each is drawn moving from
+  its own place and size to the merged one's, made of a share of its own matter and of the merged puddle's that goes
+  over to the merged one's (so its colour goes over as its concentrations do), a closed form of the time since the
+  merge; at its end, one puddle. Nothing jumps at any speed of the clock (R-LIQ-8).
+- **Kept.** Every quantum is in a vessel, on its wall, in the air, in a puddle or in the tray (M1, E1); a merge moves
+  every quantum and no energy is made (M1, E1). Saved (each puddle's cell, place, and recent merges) and digested; a
+  lab in which nothing ever reached the floor saves and digests as before.
 
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a
@@ -3569,7 +3629,10 @@ of every ray through its area, and its colour is their average (a box filter).
       behind it by what the frame owes it, up to a step: at 45 frames a second it moves a step one frame and two the
       next. What is in the air is drawn where the frame's time has it (each bit's time since it left, and a breaking
       stream's drops' clock, moved by what is owed), so it falls as smoothly as the hand over it turns, whatever
-      steps the lab takes.
+      steps the lab takes. (Stage 265) And what lies in a vessel: its liquid, drawn on from its step by the change its
+      last two steps both made (the lesser, and none where they differ in sign: a flow, not a liquid poured in at once
+      by a command), times what the frame owes. A hand turns its vessel at every frame; at its step's liquid, its surface
+      went up toward its lip and back at every step. What the screen reads to the person is the step's.
     So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
     back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
     a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
@@ -4088,8 +4151,9 @@ draws the same flame at the same moment:
   phase is its share of the way between the light's two rises through its mean around it, so each cycle runs 0 to 1
   however long it is. Each rung keeps its first three harmonics over its mean (`Rung::wave`: each one's cosine and
   sine grids, projected as the mean is). Phase nought is where the light rises, so every rung's puff leaves at the
-  same phase and the harmonics morph between rungs as the mean does. A rung whose harmonics hold less than
-  `cycle_least` of its fluctuation is no cycle and stands still (the spirit burner's: TDD 313, Open). Wide open,
+  same phase and the harmonics morph between rungs as the mean does. (Stage 336) A rung whose fluctuation's
+  frequency is within `cycle_near` of its bore's puffs, its harmonics what of it repeats; farther, it is the solver's
+  noise and stands still (the spirit burner's at a third of its rate). Wide open,
   where the Bunsen's inner cone stands stiff, there is no cycle, and the cycle fades out between the rungs.
 - **Its time**: φ = f t, t the pass's phase (the lab's simulated seconds, wrapped at 64 s), f the burner's bore's
   frequency (Cetegen and Ahmed, to a 64th of a hertz: a whole number of cycles in 64 s, so its wrap is no step). One
@@ -4131,6 +4195,12 @@ draws the same flame at the same moment:
 - No column is under nought: the scheme's undershoot at a sharp edge (soot's, most under a floor) is clamped where the
   grid is written.
 
+**A laboratory burner's gas** (Stage 336; `docs/TDD_336_BUNSEN_GAS.md`; `docs/DATA_SOURCES.md`, "A Bunsen's gas (Stage
+336)"). The Bunsen's flame is solved at a laboratory burner's rating, 105 L/h of methane through a 13 mm bore (Stage
+313's: 600 mL/min through 10 mm). Its flame is two to three times taller: wide open, an inner cone some 5 cm high in a
+mantle some 15 cm high; its tip at a tripod's gauze, as a laboratory sets it. Its heat in the lab is as it was (some 475
+W into a cold vessel, 0.45 of the burner's 1.05 kW): only the flame drawn changes.
+
 ### 12.6 Discharge lamps (Stage 85)
 
 A discharge lamp (a bench's `lamp`, its `gas`: H, He, Hg or Ne) is its gas's lines in the visible, NIST's at the relative
@@ -4160,6 +4230,16 @@ in the visible range whatever the view, against the wall as painted, without the
 
 The web build (Stage 251) is this tier: a browser's page has no compute, so its room is always drawn flat, and its
 instruments read on the CPU as everywhere else.
+
+**Seen while compiling (Stage 349).** Nothing the hand works with goes unseen while the pass's shaders compile.
+- The room is drawn flat until the passes over the whole screen are compiled.
+- From then on, until the passes over the bodies read by their own rays are compiled too (a rectangle's corners,
+  beams and lean beams; with groups where a body stands in another), the host's pass leaves every rectangle to its
+  screen's pass, where clear glass shows nothing. Every body with a rectangle is then painted flat over the pass's
+  picture, as above: vessels, tubes and streams, carried, poured or stirred alike.
+- Once the passes are ready, none is painted flat.
+- The host says which passes are ready (`cg_ui_set_passes_ready`); the screen decides it by the scene's own
+  rectangles, as the host's pass does. O38 holds it.
 
 ## 13. Lab layer and interaction
 
@@ -6139,6 +6219,14 @@ stand on.
   `x_at_least(x, y)` and `x_at_most(x, y)`; and `at(y, x, x0)`, the curve read at `x0`, straight between its
   neighbours. A truth may read the notebook as an answer does; either may name a supply, which the notebook holds
   once it is taken out.
+  (Stage 344, `docs/TDD_344_WORKED_ANSWERS.md`) A curve's axis may also be `time` (each `y` entry's own moment, in
+  seconds; an `x` only), and either axis `ln(q)` or `inv(q)` as the notebook's plot draws it (`inv` of a temperature
+  is of kelvin). Of a curve: `slope(x, y[, lo, hi])` and `intercept(x, y[, lo, hi])`, its least-squares line's;
+  `x_start(x, y)`, its first `x`; `x_above(x, y, level)`, the first `x` where `y` is above `level`. Of a quantity's
+  entries: `rebound(q)`, the highest after the lowest (a supercooled liquid's freezing point); `held(q, d)`, the first
+  entry the next moves less than `d` from, past one that moved `d` or more (a plateau after warming: a boiling point).
+  Most experiments with a numeric report give an `answer` worked from their own notebook, and those whose readings
+  were never recorded record them (`docs/TDD_344_WORKED_ANSWERS.md` lists which).
 - **The lints** (Stage 203). Errors: a vessel holding something on a bench read by instruments has a `label`; every
   item a gesture names is on the bench. A warning: a tolerance tighter than the readings support (each entry the
   answer reads nudged by half its instrument's resolution, the answer's changes summed).
@@ -6854,7 +6942,9 @@ liquid absorbs is shown, said and logged, and every tutorial is played to its en
     its clip); the bench's Tab comes back to a square, and the arrows from
     any of its stops but a slider's go back to the grid;
   - *glass tubing being laid*: on the bench the arrows move a fine point, a quarter of a square a press from the
-    square's middle, said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the tubing's next point there;
+    square's middle (Stage 265: an eighth in a vessel's hollow, where a click lays its point at the height it is; the
+    points on the bench's own centimetres), said in cm ("80.0 cm across, 8.2 cm up, in high"); Enter lays the
+    tubing's next point there;
   - *the stops*: a wavelength's a nanometre (as a click sets it), a tap's a hundredth (a burette opened to a drip),
     the pour's share a millilitre of what the vessel holds (at most a twentieth), said in mL as the panel writes it;
   - *an element's own point*: Enter presses where the element names its point within its area (the cabinet's, clear
@@ -7281,6 +7371,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
 | O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
 | O37 | A kept beam's parts read apart are its parts read in place (Stage 221; `lab::check_O37`). Frames whose kept beams' band parts are put apart, read a part at a time and summed in a finish are, pixel for pixel, state and colour, the frames read with the parts in place, to a relative 1e-12: settled, at a change of colour alone, and through a play in motion, with the lean pass first. It fires on parts read apart without their corrections' rays | 1e-12 relative | 221 |
+| O38 | Every body is seen while the pass compiles (Stage 349; `lab::check_O38`, §12.7 "Seen while compiling"). With the host's passes over the bodies read by their own rays ready or not (without groups, with them), where a rectangle's are not, by its groups as the host's pass decides it (every rectangle then left to the screen's pass, where clear glass shows nothing), every body with a rectangle has a command of its own painted flat over the pass, and where they all are ready none is: on every bench, with every combination of the two ready or not, and at every fifth frame of a person-paced play that fills, carries, pours into (a stream standing in a flask: a group) and stirs a flask. And with no pass at all, every body composed is painted flat. It fires on a rectangle's body left unpainted and on bodies painted over passes that are ready | exact | 349 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; Stage 215: upright, the glass under the edge's foot, the column from the foot to the middle and the edge's band); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
@@ -7487,7 +7578,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Glass, the acid and gases are perfectly clear; water absorbs as measured, and what it scatters is counted only as lost from the beam; nothing refracts (until Stage 11) | A clear liquid is seen by what it does to the light: it bends the view behind it otherwise than the air above it (until Stage 21 a line was drawn at its surface); metres of water would be blue, but the in-scattered light that makes a pool glow is not added |
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
-| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a spirit burner's up to two fifths); a Bunsen puffs at its bore's frequency, but a spirit burner's flame stands still (its solved fluctuation is noise, not a cycle), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); a spirit burner's flame is not spread by a floor, only cut at it |
+| A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

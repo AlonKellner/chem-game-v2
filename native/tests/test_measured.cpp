@@ -390,6 +390,7 @@ TEST_CASE("measured: each long-wave emissivity is its table's: Fluke's for plast
 	const double steel = optics::lwir_emissivity("burner_metal").value_or(-1.0);
 	CHECK(steel >= 0.7); // steel, oxidised: 0.7 to 0.9
 	CHECK(steel <= 0.9);
+	CHECK(optics::lwir_emissivity("bench_plate").value_or(-1.0) == 0.93); // (Stage 265) the floor, a painted plate: paint, 0.93 (Fluke 64 Max's table)
 	CHECK(!optics::lwir_emissivity("no such thing").has_value());
 }
 

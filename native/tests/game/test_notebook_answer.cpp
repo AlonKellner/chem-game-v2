@@ -114,3 +114,70 @@ TEST_CASE("notebook answer: a titration's curve from two loggers: its end point,
 	note(one, "flask", "ph", 7.0, 0);
 	CHECK(refused(one, "endpoint(burette.scale_ml, flask.ph)").find("fewer than two points") != std::string::npos);
 }
+
+TEST_CASE("notebook answer: a curve against time, a line's slope and intercept, ln and inv axes, where it rises, rebounds and holds (Stage 344)") {
+	lab::LabView v = view_of();
+	// a cooling of 0.5 °C a second from 80 °C, from its 10th second
+	for (int s = 10; s <= 40; ++s) {
+		note(v, "flask", "celsius", 80.0 - 0.5 * (s - 10), s * SECOND);
+	}
+	CHECK(answer(v, "x_start(time, flask.celsius)") == doctest::Approx(10.0));
+	CHECK(answer(v, "slope(time, flask.celsius)") == doctest::Approx(-0.5));
+	CHECK(answer(v, "intercept(time, flask.celsius)") == doctest::Approx(85.0));
+	CHECK(answer(v, "slope(time, flask.celsius, 20, 30)") == doctest::Approx(-0.5));
+	CHECK(answer(v, "at(flask.celsius, time, 20.5)") == doctest::Approx(74.75));
+	// time is a curve's x; one transform an axis
+	CHECK(refused(v, "slope(flask.celsius, time)").find("time is a curve's x") != std::string::npos);
+	CHECK(refused(v, "slope(time, ln(inv(flask.celsius)))").find("one of ln and inv") != std::string::npos);
+	CHECK(refused(v, "slope(time, flask.celsius, 50, 60)").find("has no line") != std::string::npos);
+	// a first-order decay: ln A against time, its slope -k
+	lab::LabView d = view_of();
+	for (int s = 0; s <= 20; ++s) {
+		note(d, "flask", "absorbance", 1.2 * std::exp(-0.01 * 10.0 * s), 10 * s * SECOND);
+	}
+	CHECK(answer(d, "slope(time, ln(flask.absorbance))") == doctest::Approx(-0.01));
+	CHECK(answer(d, "intercept(time, ln(flask.absorbance))") == doctest::Approx(std::log(1.2)));
+	// a clock: where the absorbance first passes a level, from the curve's start
+	lab::LabView c = view_of();
+	for (int s = 5; s <= 30; ++s) {
+		note(c, "flask", "absorbance", s < 18 ? 0.0 : 0.3 * (s - 17), s * SECOND);
+	}
+	CHECK(answer(c, "x_above(time, flask.absorbance, 0.1) - x_start(time, flask.absorbance)") == doctest::Approx(13.0));
+	CHECK(refused(c, "x_above(time, flask.absorbance, 99)").find("never above") != std::string::npos);
+	// a second run logged after the first (the absorbance back to nought): read in a window after the first's clock
+	for (int s = 100; s <= 140; ++s) {
+		note(c, "flask", "absorbance", s < 121 ? 0.0 : 0.3 * (s - 120), s * SECOND);
+	}
+	CHECK(answer(c, "x_below(time, flask.absorbance, 0.1, x_above(time, flask.absorbance, 0.1), 1e9)") == doctest::Approx(100.0));
+	CHECK(answer(c, "x_start(time, flask.absorbance, 50, 1e9)") == doctest::Approx(100.0));
+	CHECK(answer(c, "x_above(time, flask.absorbance, 0.1, 100, 1e9) - x_start(time, flask.absorbance, 50, 1e9)") == doctest::Approx(21.0));
+	CHECK(refused(c, "x_start(time, flask.absorbance, 50, 60)").find("no point between") != std::string::npos);
+	CHECK(refused(c, "x_below(time, flask.absorbance, -1)").find("never below") != std::string::npos);
+	// a vapour's pressure: ln p against 1/K, its slope -ΔH/R (a temperature's inverse is of kelvin)
+	lab::LabView p = view_of();
+	for (int k = 0; k <= 8; ++k) {
+		const double c_ = 20.0 + 5.0 * k;
+		note(p, "flask", "celsius", c_, k * SECOND);
+		note(p, "burette", "kpa", std::exp(20.0 - 4000.0 / (c_ + 273.15)), k * SECOND);
+	}
+	CHECK(answer(p, "slope(inv(flask.celsius), ln(burette.kpa))") == doctest::Approx(-4000.0));
+	// a supercooled liquid: down past its freezing point, back up to it, then slowly down
+	lab::LabView f = view_of();
+	const double cooling[] = { 5.0, 2.0, -1.0, -3.5, -2.1, -1.86, -1.87, -1.9 };
+	for (int s = 0; s < 8; ++s) {
+		note(f, "flask", "celsius", cooling[s], s * SECOND);
+	}
+	CHECK(answer(f, "rebound(flask.celsius)") == doctest::Approx(-1.86));
+	lab::LabView fall = view_of();
+	note(fall, "flask", "celsius", 5.0, 0);
+	note(fall, "flask", "celsius", 2.0, SECOND);
+	CHECK(refused(fall, "rebound(flask.celsius)").find("nothing after its lowest") != std::string::npos);
+	// a boil: still at first, warming, then held at its boiling point
+	lab::LabView b = view_of();
+	const double heating[] = { 20.0, 20.01, 40.0, 60.0, 78.4, 78.42, 78.43, 78.43 };
+	for (int s = 0; s < 8; ++s) {
+		note(b, "flask", "celsius", heating[s], s * SECOND);
+	}
+	CHECK(answer(b, "held(flask.celsius, 0.1)") == doctest::Approx(78.4));
+	CHECK(refused(b, "held(flask.celsius, 0)").find("never holds still") != std::string::npos);
+}
