@@ -4233,6 +4233,18 @@ void Simulation::guide_after() {
 			}
 			const int64_t whole_gas = std::max(gas_was, gas_is);
 			const bool open_made_up = whole_gas > 0 && made_up_open;
+			// (Stage 342) its gas, the more of before and after, whatever its mouth: what a gas's trace is a part of
+			int64_t cell_gas = whole_gas;
+			if (cell_gas == 0) {
+				int64_t was = 0, is = 0;
+				for (const int32_t gas : guide_gases_) {
+					if (static_cast<size_t>(gas) < n) {
+						was += g.amount[static_cast<size_t>(gas)];
+						is += now[static_cast<size_t>(gas)];
+					}
+				}
+				cell_gas = std::max(was, is);
+			}
 			// What the cell's own reactions made or took of each gas in the step (its settling's, a solve's, the rated
 			// ones': quanta, each way counted): that much of a gas's change keeps the share of the gas itself. A liquid
 			// that takes a gas as its mouth brings it (water the room's carbon dioxide) drains the difference the mouth's
@@ -4271,13 +4283,14 @@ void Simulation::guide_after() {
 					const double limit = is_gas ? gas_limit : loose ? loosely : dissolved_gas(s) ? std::min(SHARE, guide_limits_.dissolved_gas) : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
 					if (is_gas && whole_gas > 0) {
-						const double own = gas_limit * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])));
+						// (Stage 342) a trace of the gas by the gas's measure (GUIDE_GAS_TRACE)
+						const double own = gas_limit * std::max({ floor, GUIDE_GAS_TRACE * static_cast<double>(whole_gas), static_cast<double>(std::max(now[s], g.amount[s])) });
 						if (open_made_up) {
 							// its fraction of the gas, of itself (the floor as a fraction of the gas; gas where there was
 							// none, or none where there was: no fraction changed)
 							if (static_cast<double>(gas_was) >= floor && static_cast<double>(gas_is) >= floor) {
 								const double was = static_cast<double>(g.amount[s]) / static_cast<double>(gas_was), is = static_cast<double>(now[s]) / static_cast<double>(gas_is);
-								note(std::fabs(is - was) / (gas_limit * std::max({ was, is, floor / static_cast<double>(whole_gas) })), static_cast<int32_t>(s));
+								note(std::fabs(is - was) / (gas_limit * std::max({ was, is, floor / static_cast<double>(whole_gas), GUIDE_GAS_TRACE })), static_cast<int32_t>(s));
 							}
 						} else {
 							// of itself, what its cell's reactions made of the change; the change as a part of the whole
@@ -4287,8 +4300,9 @@ void Simulation::guide_after() {
 						}
 						continue;
 					}
-					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter
-					note(d / (limit * std::max(trace_floor(s, floor, total), static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+					// (Stage 256) a liquid's trace by the cell's measure: `trace` of its matter; (Stage 342) a gas's by its gas's
+					const double least = is_gas ? std::max(floor, GUIDE_GAS_TRACE * static_cast<double>(cell_gas)) : trace_floor(s, floor, total);
+					note(d / (limit * std::max(least, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
 			if (guide_made_any_) {
