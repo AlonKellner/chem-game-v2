@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 348; what a train costs on CI, said with every train)
+
+- `docs/TDD_348_TRAIN_COSTS.md`. Tooling alone: every digest, record and session as it was.
+  - **Each train's CI run is measured as its verdict comes in**: its wall minutes, those it waited for runners on
+    its longest path, its runner-minutes by part, its shards' tests and setting up, the slowest. `make land-status`
+    gives the last day's medians and what other shard counts would have come to; `tools/ci.py cost`, `costs`.
+  - **What it found** over 39 trains: a shard sets up in half a minute, so fewer shards would save almost no runner
+    time and would cost wall time; the trains waited for runners 11 % of their time (19 % since twelve shards, up to
+    20 minutes a train); the build is now a train's longest step (14 min, from 5 to 9).
+
 ## Unreleased (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
 
 - `docs/TDD_346_FLAKES_AND_LIMITS.md`. Tooling alone: every digest, record and session as it was.
