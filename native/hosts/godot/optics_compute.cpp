@@ -985,6 +985,17 @@ bool OpticsCompute::ready() const {
 	return rd_ != nullptr && built(SCREEN) && built(RESAMPLE) && built(METER) && built(EXPOSE);
 }
 
+// (Stage 201) the lean pass over a rectangle's pixels first, the full pass over what it left (LAB_LEAN=0: the full alone)
+static bool lean_on() {
+	static const bool lean = std::getenv("LAB_LEAN") == nullptr || std::string(std::getenv("LAB_LEAN")) != "0";
+	return lean;
+}
+
+bool OpticsCompute::rays_built(bool groups) const {
+	return rd_ != nullptr && built(groups ? CORNERS_GROUPS : CORNERS) && built(groups ? BEAMS_GROUPS : BEAMS) &&
+			(!lean_on() || built(groups ? BEAMS_GROUPS_LEAN : BEAMS_LEAN));
+}
+
 bool OpticsCompute::complete() const {
 	return rd_ != nullptr && compiled() == PASSES;
 }
@@ -1270,7 +1281,7 @@ void OpticsCompute::run(double budget, bool again) {
 	// as it gave them (set_frame_seconds): a play's exposure steps alike at every run
 	const float dt = again || !ran_ ? 0.0f : static_cast<float>(std::clamp(frame_s_, 0.0, 0.1));
 	ran_ = true;
-	static const bool lean = std::getenv("LAB_LEAN") == nullptr || std::string(std::getenv("LAB_LEAN")) != "0";
+	const bool lean = lean_on();
 	if (lean) {
 		// (Stage 201) the lean pass's lists empty: no groups, one and one, nothing in them
 		static const uint32_t empty[8] = { 0, 1, 1, 0, 0, 1, 1, 0 };
@@ -1298,8 +1309,9 @@ void OpticsCompute::run(double budget, bool again) {
 	bool plain = false;
 	for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
 		const bool grouped = groups_ && i / 4 < rectangle_groups_.size() && rectangle_groups_[i / 4] != 0;
-		plain = plain || !built(grouped ? CORNERS_GROUPS : CORNERS) || !built(grouped ? BEAMS_GROUPS : BEAMS) ||
-				(lean && !built(grouped ? BEAMS_GROUPS_LEAN : BEAMS_LEAN));
+		// (Stage 349: a pass usable, its set made: one compiled between upload() and here bound none, its frame lost)
+		plain = plain || !usable(grouped ? CORNERS_GROUPS : CORNERS) || !usable(grouped ? BEAMS_GROUPS : BEAMS) ||
+				(lean && !usable(grouped ? BEAMS_GROUPS_LEAN : BEAMS_LEAN));
 	}
 	if (plain != plain_) {
 		plain_ = plain;
