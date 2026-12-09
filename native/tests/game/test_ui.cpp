@@ -1969,12 +1969,11 @@ TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's w
 			}
 		}
 		REQUIRE(fronts.size() >= 5);
-		// past its shoulder (a centimetre down), each frame further than the last, and by no more than twice as far;
-		// (Stage 351, the user's choice 2026-12-09) but for the last frame before the change lands: there the stream's
-		// last band moved 3.60 cm after 1.72 (1.45, 1.73, 2.02 before Stage 351 changed what the boundary's thin layers
-		// hold), the layered stream's fragility (TDD_351 Open; the follow-up stage)
+		// past its shoulder (a centimetre down), each frame further than the last, and by no more than twice as far, to
+		// the last frame before the change lands (Stage 353: there a bit behind another was drawn landed, 3.60 cm after
+		// 1.72)
 		int checked = 0;
-		for (size_t k = 2; k + 1 < fronts.size(); ++k) {
+		for (size_t k = 2; k < fronts.size(); ++k) {
 			const double was = fronts[k - 1] - fronts[k - 2], now = fronts[k] - fronts[k - 1];
 			if (fronts[k - 2] < 1.0) {
 				continue;

@@ -20,7 +20,30 @@
     42 within it. Also made again: the settled corpus, the pace floors, the times and the shares of the experiments
     that moved. The studies' closed forms take each state's excess.
 
-## Unreleased (2026-12-09, Stage 340; a hand's miss follows what the hand did)
+## 0.363.1 (2026-12-09, Stage 361; the dev cycle's KPI)
+
+- `docs/TDD_361_DEV_KPI.md`. Tooling alone: every digest, record and session as it was.
+  - **`make kpi`: hours wasted per landed stage** (`tools/dev_kpi.py`), from what is logged already: each landed
+    stage's wait from its queuing to its land beyond its tests' own time, by part (the queue, the train's CI, left
+    out and why, failed trains); CI runner-hours that bought nothing (cancelled, superseded, failed trains); waits for
+    this machine's slots. Recorded each time (`make kpi-trend`). The baseline, over the 44 hours the logs cover: 2.42
+    hours a stage (delay 1.51, CI 0.42, local 0.49; 51 landed).
+  - **`tools/ci.py`'s waste was overcounted:** a stacked train's run that landed was counted superseded.
+  - **`make remote` items with a colon** (`session:demo`) lost their shard's every file to the artifact upload: their
+    directories are now named as it takes them.
+
+## 0.363.0 (2026-12-09, Stage 363; main's verification of b2cfaaaf7 passed again)
+
+- `docs/TDD_363_MAIN_VERIFIED.md`. Tooling, plus two casts that change nothing on this Mac: every digest, record and
+  session is as it was.
+  - **The sanitizers' tree's time limits are at most its job's two hours**, not the release tree's 900 s, which cut
+    eleven entries of an hour or half an hour (Stage 346). A limit is made only from an entry's measured or seeded
+    seconds; an entry whose cost is a guess gets the most.
+  - **The web's build compiles again**: a scene's bucket hash narrowed to a 32-bit `size_t` (Stage 312).
+  - **A surface reaction's transport probe holds a fellow past int64's range at its largest**, as arm64 converts
+    it; x86 left it undefined (UBSan in alum's tests).
+
+## 0.360.1 (2026-12-09, Stage 340; a hand's miss follows what the hand did)
 
 - `docs/TDD_340_HAND_DRAWS.md` (GAME_SPEC §13.1, Readings). A behaviour change: every amount poured, tipped or moved
   by hand is drawn anew once.
@@ -31,6 +54,43 @@
     once it is not nought).
   - The records made again with the user's approval: 32 golden records; the pace floors of alum's parts and of
     calorimeter (100x's cap: 48 → 55 steps); six experiments' shares (Stage 332). Sessions unchanged.
+
+## 0.360.0 (2026-12-09, Stage 360; the knobs' areas)
+
+- `docs/TDD_360_KNOB_AREAS.md` (GAME_SPEC §13.19; the roadmap's T-KNOB-4, R-KNOB-4). Knobs set over an area of the
+  bench: a beaker that loses no heat beside one that does, on one bench. Where no area is set the lab is as it was:
+  every digest, record and session.
+  - **An area**: a rectangle of the bench's squares with knobs of its own (a preset's, or any), over the bench's for
+    what stands in it; an item's own over its area's; the later area over one it overlaps. A bench's `areas`, the
+    commands `area`, `unarea` and `knob`'s and `preset`'s `area`; an item carried across an area's edge takes its new
+    knobs at the next step.
+  - **On the screen**: the settings' and the inspector's knobs are "knobs of" the bench or an area; "+ an area" drags
+    one over the bench's squares (or a corner, then the other: by the keys too). Each area a faint outline, its label
+    and a tint where its outline is hovered, tinted while its knobs are shown; held in a published level, as its
+    knobs are.
+
+## 0.359.1 (2026-12-09, Stage 353; a layered stream's next colour comes down to the surface by its fall)
+
+- **Fixed: a layered pour's next colour jumped down its stream in the frame before it landed** (at 60 frames a second:
+  moves of 1.43, 1.72, then 3.60 cm). Where the lab's step had run ahead of the frame, every bit of a stream that
+  would land within that step was drawn landed, the stream's first bit as Stage 264 meant, and also the bits
+  behind it. So the next layer's colour reached the surface while the last of the layer before it still fell below it.
+  Now only the stretch's first bit is drawn landed early; the rest are where the frame's time has them (GAME_SPEC §13,
+  At the frame's clock; `docs/TDD_353_LAYERED_STREAM_BAND.md`).
+- `lab_tests.ui.29` (Stage 208) checks every frame again, to the last before the change lands (Stage 351 left it out).
+
+## 0.359.0 (2026-12-09, Stage 359; an experiment both sides made records of is made again on the merge)
+
+- `docs/TDD_359_RECORDS_BY_EXPERIMENT.md`. Tooling alone: every digest, record and session as it was.
+  - **An experiment's records merge by experiment** (`tools/merge_records.py`): its golden record, pace floor, time
+    and shares. Where both sides made the same experiment's, one side's is kept (no conflict) and the experiment is
+    marked. The train makes its golden record (within its readings' resolutions; else the user's, as before), time
+    and pace floor again on the merged build and commits them; `make remake` does in a worktree, and the gate says
+    so while the mark stands. Before, a pace floor made on both sides was a conflict (340 left out of a train on
+    2026-12-09), and a golden record made on both sides kept the branch's, unchecked until CI.
+  - **The train and `make land`'s probe merge by main's `.gitattributes`**, whatever the branch's own, so a branch
+    from before a new driver merges by it too.
+
 ## 0.358.1 (2026-12-09, Stage 357; a conflict the train would meet is said when the branch is queued)
 
 - `docs/TDD_357_CONFLICTS_AT_QUEUE.md`. Tooling alone: every digest, record and session as it was.

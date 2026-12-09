@@ -87,6 +87,8 @@ const Command COMMANDS[] = {
 	{ "rules", &Lab::Impl::cmd_rules, 0 },
 	{ "knob", &Lab::Impl::cmd_knob, TRASH_OK },
 	{ "preset", &Lab::Impl::cmd_preset, TRASH_OK },
+	{ "area", &Lab::Impl::cmd_area, TRASH_OK }, // (Stage 360)
+	{ "unarea", &Lab::Impl::cmd_unarea, TRASH_OK }, // (Stage 360)
 	{ "shadow", &Lab::Impl::cmd_shadow, TRASH_OK }, // (Stage 300)
 	{ "record", &Lab::Impl::cmd_record, 0 },
 	{ "log", &Lab::Impl::cmd_record, 0 },
