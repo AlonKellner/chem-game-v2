@@ -84,6 +84,9 @@ jobs:
       - uses: ./.github/actions/setup-linux
         with:
           cache: ${{ inputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}
+      - uses: ./.github/actions/gen-cache  # (Stage 365) the flame fields, a branch's or a train's own once solved
+        with:
+          do: restore
       - uses: actions/cache/restore@v4
         with:
           path: .ci/gate-state
@@ -126,6 +129,9 @@ jobs:
             make core JOBS=4
           fi
           ccache -s -d ~/.cache/chem-game-v2/ccache | head -12 || true
+      - uses: ./.github/actions/gen-cache
+        with:
+          do: save
       # (Stage 308) main's compiler cache saved once in four hours a tree, not at every land: 1.4-1.9 GB a save, the
       # repo's caches 10 GB, and saves at every land evicted every branch's gate state within the hour (TDD 305). A save
       # of a key already there does nothing.
@@ -261,6 +267,9 @@ jobs:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-ext-linux-${{ github.run_id }}
           restore-keys: ccache-ext-linux-
+      - uses: ./.github/actions/gen-cache
+        with:
+          do: restore
       - name: Godot
         run: |
           v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
@@ -275,6 +284,9 @@ jobs:
             -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M \
             -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
           make native PICTURES=0 JOBS_EXT=4
+      - uses: ./.github/actions/gen-cache
+        with:
+          do: save
       - id: bucket
         if: always() && inputs.save-ccache
         run: echo "b=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 4 ))" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,34 @@
+# (Stage 365) The generators' outputs (native/cmake/cached_gen.cmake's directory: the flame fields, 7.5 to 8.7
+# minutes of a build on a runner) kept on GitHub by their own small cache (some 8 MB), not only in main's compiler
+# cache (saved once in four hours, Stage 308): a build that adds an entry saves the directory, keyed by what it holds,
+# so a branch's or a train's next build finds it. GitHub's caches are a branch's own and main's: a branch or a train
+# solves a generator once, not at every push. `do: restore` before the build (after the compiler cache's restore: it
+# adds to that), `do: save` after it.
+name: gen-cache
+description: the generators' outputs restored before a build and saved after it where it added one
+inputs:
+  do:
+    description: restore | save
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@v4
+      if: inputs.do == 'restore'
+      with:
+        path: ~/.cache/chem-game-v2/ccache/chem-gen
+        key: chem-gen-linux-${{ github.run_id }}-${{ github.job }}
+        restore-keys: chem-gen-linux-
+    - if: inputs.do == 'restore'
+      shell: bash
+      run: python3 -I tools/gen_cache.py list ~/.cache/chem-game-v2/ccache/chem-gen > "$RUNNER_TEMP/chem-gen.before"
+    - id: key
+      if: inputs.do == 'save'
+      shell: bash
+      run: python3 -I tools/gen_cache.py key ~/.cache/chem-game-v2/ccache/chem-gen "$RUNNER_TEMP/chem-gen.before" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/save@v4
+      if: inputs.do == 'save' && steps.key.outputs.key != ''
+      continue-on-error: true
+      with:
+        path: ~/.cache/chem-game-v2/ccache/chem-gen
+        key: ${{ steps.key.outputs.key }}

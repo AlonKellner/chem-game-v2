@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 365; the flame fields kept on CI by a branch and a train, not only by main)
+
+- `docs/TDD_365_GEN_CACHE_ON_CI.md`. Tooling alone: every digest, record and session as it was.
+  - **A CI build takes the flame fields from a small cache of their own** (some 8 MB), which a branch's or a train's
+    build saves once it has solved them. Before, Stage 354's cache reached CI only through main's compiler cache,
+    saved once in four hours, so every build solved them until then: on 2026-12-09, 522 s of a train's 16.4-minute
+    build and 601 s of its Godot job; 447 s of a branch's 7.8-minute build.
+
 ## Unreleased (2026-12-09, Stage 354; the flame fields solved once, not at every build)
 
 - `docs/TDD_354_GENERATED_ONCE.md`. Tooling alone: every digest, record and session as it was.

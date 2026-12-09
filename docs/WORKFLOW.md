@@ -516,6 +516,12 @@ new worktree, and every CI build after main's compiler cache was saved, take the
 always solved; `check`: always solved, and the build stops where the cache's are not what was solved (CI's weekly run
 without the result cache; ctest `cached_gen_self_test`).
 
+**On GitHub the generators' directory is a cache of its own** (Stage 365, `.github/actions/gen-cache`): restored by
+its prefix (`chem-gen-linux-`, the newest a run's branch or main holds) before the build and the Godot job's
+extension, and saved after them where the build added an entry, keyed by what it holds (`tools/gen_cache.py`, some
+8 MB). Main's compiler cache is saved once in four hours (Stage 308) and a branch's or a train's runs cannot save
+into it: without this each of their builds solved the flame fields again until main's next save.
+
 ## What keeps the gates quick
 
 - **A ctest entry for each test case of the lab's tests** (`lab_tests.<file>.<n>`, the n-th case of the
