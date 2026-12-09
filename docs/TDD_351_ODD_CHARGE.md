@@ -66,4 +66,5 @@ the change lands, and a follow-up stage for the stream (Open).
 
 - **The layered stream's last band before it lands** (Stage 353, claimed): in `lab_tests.ui.29` at 1/60 s, the
   frame before the colour change lands moves it 3.60 cm after 1.72; the check leaves that frame out until the
-  stream's slugs move it by its fall.
+  stream's slugs move it by its fall. Closed by Stage 353 (`docs/TDD_353_LAYERED_STREAM_BAND.md`): a bit
+  behind another was drawn landed.

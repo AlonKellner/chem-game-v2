@@ -15,8 +15,13 @@ data/**/*.json merge=tables
 # A session's record: kept, marked, re-recorded on the merged build.
 bench/sessions/*.jsonl merge=golden
 # (Stage 204) an experiment's golden record: ours kept; its check (verify_golden.ID, the long tier) holds the merged
-# build to it by its readings, so a record is made again only where what a player reads moved.
-bench/verify/*.jsonl merge=keep
+# build to it by its readings. (Stage 359) And marked: an experiment both sides made records of, its golden record,
+# pace floor, time or shares, is made again on the merged build (the train; `make remake` in a worktree), its
+# records' other files merged by experiment, never a conflict (tools/merge_records.py)
+bench/verify/*.jsonl merge=records
+data/pace.json merge=records
+data/times.json merge=records
+data/shares.json merge=records
 # (Stage 358) The shader's budgets, written from the source: ours kept and marked, written again on the merged source
 # (the train; `make budgets` in a worktree), never a conflict (tools/merge_budget.sh)
 tools/shader_budget.json merge=budget

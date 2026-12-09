@@ -138,6 +138,10 @@ auto Ui::Impl::set_rule(const std::string &key) -> void {
 // (Stage 269, GAME_SPEC §13.19) a knob of the bench's, from the panel: as a rule, open where the rules are, the command
 // the lab's (journalled), the screen's bench and level as a rule leaves them
 auto Ui::Impl::set_knob(const std::string &id) -> void {
+	if (scope_shown() >= 0) { // (Stage 360) the scope's area's
+		set_area_knob(id);
+		return;
+	}
 	const LevelView level = level_view();
 	if (!rules_open() && !showing_ideal()) {
 		message = "held while this level is played as published: \"edit a copy\" to change it";
@@ -162,6 +166,10 @@ auto Ui::Impl::set_knob(const std::string &id) -> void {
 auto Ui::Impl::set_preset(const std::string &id) -> void {
 	const knobs::Preset *p = knobs::find_preset(id);
 	if (p == nullptr) {
+		return;
+	}
+	if (scope_shown() >= 0) { // (Stage 360) the scope's area's
+		set_area_preset(id);
 		return;
 	}
 	const LevelView level = level_view();
@@ -198,6 +206,19 @@ auto Ui::Impl::rules_taken(const LevelView &level) -> void {
 			b.erase("knobs");
 		} else {
 			b["knobs"] = lab->view().knobs;
+		}
+		if (lab->view().areas.empty()) { // (Stage 360) its areas, as the lab has them
+			b.erase("areas");
+		} else {
+			json areas = json::array();
+			for (const LabView::AreaView &a : lab->view().areas) {
+				json one{ { "at", { a.col, a.row } }, { "size", { a.w, a.h } } };
+				if (!a.knobs.empty()) {
+					one["knobs"] = a.knobs;
+				}
+				areas.push_back(std::move(one));
+			}
+			b["areas"] = areas;
 		}
 		bench = b.dump();
 	}
@@ -273,6 +294,19 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 				return true;
 			}
 		}
+		if (pressed("settings:scope")) { // (Stage 360) the knobs' scope: the bench's, then each area's in turn
+			const int n = static_cast<int>(areas_now().size());
+			knob_scope = n == 0 ? -1 : scope_shown() + 1 >= n ? -1 : scope_shown() + 1;
+			return true;
+		}
+		if (pressed("settings:scope:new")) {
+			start_brush();
+			return true;
+		}
+		if (pressed("settings:scope:remove")) {
+			remove_area();
+			return true;
+		}
 		for (const char *g : knobs::GROUP_IDS) { // (Stage 270)
 			if (pressed((std::string("settings:knobs:") + g).c_str())) {
 				knob_group = g;
@@ -338,6 +372,11 @@ auto Ui::Impl::settings_names() const -> std::vector<std::string> {
 	for (const RuleRow &r : rule_rows()) {
 		out.push_back(std::string("settings:rule:") + r.key);
 	}
+	out.push_back("settings:scope"); // (Stage 360)
+	out.push_back("settings:scope:new");
+	if (scope_shown() >= 0) {
+		out.push_back("settings:scope:remove");
+	}
 	for (const char *g : knobs::GROUP_IDS) {
 		out.push_back(std::string("settings:knobs:") + g);
 	}
@@ -395,6 +434,16 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 		if (name == std::string("settings:knobs:") + (g < knobs::KNOB_GROUPS ? knobs::GROUP_IDS[g] : knobs::PRESETS_TAB)) {
 			return Rect{ r.x + 470 + 104 * static_cast<float>(g), knobs_at - 46, 98, 30 };
 		}
+	}
+	// (Stage 360) the knobs' scope, left of the tabs: the bench's or an area's, a new area, the area taken away
+	if (name == "settings:scope") {
+		return Rect{ r.x + 96, knobs_at - 46, 150, 30 };
+	}
+	if (name == "settings:scope:new") {
+		return Rect{ r.x + 252, knobs_at - 46, 110, 30 };
+	}
+	if (name == "settings:scope:remove") {
+		return scope_shown() >= 0 ? Rect{ r.x + 368, knobs_at - 46, 90, 30 } : Rect{};
 	}
 	if (knob_group == knobs::PRESETS_TAB) { // (Stage 271) the presets, as the knobs are
 		const std::vector<knobs::Preset> &all = knobs::presets();
@@ -478,8 +527,15 @@ auto Ui::Impl::paint_settings() -> void {
 	// (Stage 269, GAME_SPEC §13.19) the bench's knobs: each phenomenon on, or off as its ideal limit
 	{
 		const Rect tab = settings_rect(std::string("settings:knobs:") + knobs::GROUP_IDS[0]);
-		text(r.x + 20, tab.y + 22, showing_ideal() ? "the ideal lab's knobs" : "this lab's knobs", INK, 18);
-		text(r.x + 170, tab.y + 22, "off: at its ideal limit", DIM, 15);
+		// (Stage 360) the knobs of: the bench, or one of its areas (its own over the bench's), a new area, none
+		const int scope = scope_shown();
+		text(r.x + 20, tab.y + 22, "knobs of", INK, 17);
+		const std::string bench_is = showing_ideal() ? "the ideal bench" : "the bench"; // (Stage 300: a pair's, the lab drawn's)
+		button(settings_rect("settings:scope"), scope < 0 ? bench_is : "area " + std::to_string(scope + 1) + " of " + std::to_string(areas_now().size()), scope >= 0, 15);
+		button(settings_rect("settings:scope:new"), "+ an area", brushing, 15);
+		if (scope >= 0) {
+			button(settings_rect("settings:scope:remove"), "remove", false, 15);
+		}
 		for (const char *g : knobs::GROUP_IDS) {
 			size_t off = 0; // (how many of the group's are off, on its tab)
 			for (const knobs::Def &d : knobs::catalogue()) {
@@ -495,7 +551,13 @@ auto Ui::Impl::paint_settings() -> void {
 			}
 			bool all_off = true;
 			for (const std::string &k : p.off) {
-				all_off = all_off && kv.knobs.count(k) != 0;
+				bool off = kv.knobs.count(k) != 0;
+				if (scope >= 0) { // (Stage 360) an area's: its own, or as the bench
+					const std::map<std::string, bool> &own = areas_now()[static_cast<size_t>(scope)].knobs;
+					const auto set = own.find(k);
+					off = set != own.end() ? !set->second : off;
+				}
+				all_off = all_off && off;
 			}
 			text(c.x - 200, c.y + 21, p.label, INK, 15);
 			const bool here = open || showing_ideal(); // (Stage 300: the ideal lab's knobs no rule)
@@ -509,10 +571,17 @@ auto Ui::Impl::paint_settings() -> void {
 				continue;
 			}
 			const Rect c = settings_rect("settings:knob:" + d.id);
-			const bool off = kv.knobs.count(d.id) != 0;
+			const bool bench_off = kv.knobs.count(d.id) != 0;
 			text(c.x - 276, c.y + 21, d.label, INK, 15);
 			const bool here = open || showing_ideal();
-			button(c, std::string(off ? "off: ideal" : "on") + (here ? "" : " (held)"), here && off, 15);
+			if (scope >= 0) { // (Stage 360) an area's: its own, or as the bench
+				const std::map<std::string, bool> &own = areas_now()[static_cast<size_t>(scope)].knobs;
+				const auto set = own.find(d.id);
+				const bool off = set != own.end() ? !set->second : bench_off;
+				button(c, std::string(off ? "off: ideal" : "on") + (set != own.end() ? "" : " (bench)") + (here ? "" : " (held)"), here && off, 15);
+				continue;
+			}
+			button(c, std::string(bench_off ? "off: ideal" : "on") + (here ? "" : " (held)"), here && bench_off, 15);
 		}
 	}
 }
