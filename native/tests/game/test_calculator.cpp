@@ -76,9 +76,10 @@ TEST_CASE("calculator: the reference's solubility is the model's own equilibrium
 	const chem::SpeciesTable &t = chem::builtin_species();
 	const chem::Reaction &r = reaction(chem::builtin::reaction::pentahydrate_crystallization);
 	const double m20 = solubility(t, r, chem::builtin::copper_sulfate_aq, 293.15);
-	// Stage 57's measured run settled to 1.2375 mol/kg at 20 C (19.75 g per 100 g)
-	CHECK(m20 == doctest::Approx(1.2375).epsilon(0.002));
-	CHECK(solubility(t, r, chem::builtin::copper_sulfate_aq, 333.15) == doctest::Approx(2.5824).epsilon(0.003));
+	// Stage 57's measured run settled to 1.2375 mol/kg at 20 C (19.75 g per 100 g); (Stage 341) with the activities at
+	// their temperature and copper sulfate's heat fitted again to its solubility from 0 to 100 C, 1.2318 (19.66 g)
+	CHECK(m20 == doctest::Approx(1.2318).epsilon(0.002));
+	CHECK(solubility(t, r, chem::builtin::copper_sulfate_aq, 333.15) == doctest::Approx(2.5969).epsilon(0.003));
 }
 
 #include "lab/ui.hpp"
@@ -99,7 +100,7 @@ TEST_CASE("calculator screen: the notebook's tabs, the reference's pages from th
 	CHECK(p.drawn("CuO(s) + H2SO4(aq) -> CuSO4(aq) + H2O(l)"));
 	CHECK(p.drawn("first order, Ea 147.6 kJ/mol"));
 	p.click("notebook:ref:solubility");
-	CHECK(p.drawn("19.8")); // g per 100 g of water at 20 C: the model's own 19.75
+	CHECK(p.drawn("19.7")); // g per 100 g of water at 20 C: the model's own 19.66 (Stage 341)
 	p.click("notebook:tab:calculator");
 	p.click("notebook:calc:mass");
 	p.click("notebook:calc:field:0");
