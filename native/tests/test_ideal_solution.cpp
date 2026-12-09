@@ -137,7 +137,7 @@ TEST_CASE("ideal solution: with Born's part out (S3) a salt in water-ethanol is 
 	CHECK(std::fabs(crystallizing(real, kcl(1.0, 0.3)) - in_water) > 100.0); // (the table's: ethanol salts it out)
 }
 
-TEST_CASE("ideal solution: a simulation taken to the ideal table between steps keeps every amount and the energy, its temperature the same, its invariants held; a table of other species refused (Stage 362)") {
+TEST_CASE("ideal solution: a simulation taken to the ideal table between steps keeps every amount and the energy, its invariants held; since Stage 341 its temperature moves by the excess enthalpy the real model holds and the ideal does not, and back again exactly; a table of other species refused (Stage 362)") {
 	const SpeciesTable &real = builtin_species();
 	const SpeciesTable ideal = real.idealised({ .electrolyte = true, .liquids = true, .born = true });
 	World::Builder b(real);
@@ -171,7 +171,21 @@ TEST_CASE("ideal solution: a simulation taken to the ideal table between steps k
 	CHECK(after.energy == before.energy);
 	double t_after = 0.0;
 	REQUIRE(sim.world().temperature(cell, t_after));
-	CHECK(t_after == t_before); // (no heat of mixing in either: a state's energy is one temperature in both)
+	// (Stage 341: the real model's excess enthalpy, L + J (T - T0), is in its energy; the ideal's has none, so the same
+	// energy is another temperature: what the lab warns of, Stage 370)
+	MESSAGE("2 mol/kg of KCl in 20 % ethanol: " << t_before << " K real, " << t_after << " K ideal");
+	CHECK(std::fabs(t_after - t_before) > 0.1);
+	CHECK(std::fabs(t_after - t_before) < 5.0);
+	// back at once: its temperature as it was, to the bit (its energy was held); then to the ideal again
+	REQUIRE(sim.retable(real, std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end())));
+	double t_back = 0.0;
+	REQUIRE(sim.world().temperature(cell, t_back));
+	CHECK(t_back == t_before);
+	REQUIRE(sim.retable(ideal, remade(ideal)));
+	// (Stage 341) the ideal electrolyte has no Debye-Hückel slope at any temperature: its change with T is none too
+	CHECK(real.solution().a_phi_slope != 0.0);
+	CHECK(ideal.solution().a_phi_slope == 0.0);
+	CHECK(ideal.solution().a_phi_curve == 0.0);
 	for (int i = 0; i < 20; ++i) {
 		const StepTrace trace = sim.step();
 		const Violations v = check_all(ideal, trace, sim.equilibria());

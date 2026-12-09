@@ -177,6 +177,9 @@ TEST_CASE("acidity: an acid and a base mixed neutralise in the step, the solutio
 		}
 		const double made = std::min(0.05, base);
 		CHECK(reaction_heat < -0.9 * made * 55.836e3); // the waters' heat, less the bisulfate's in the acid left
+		// (Stage 341) and the solution's heat of dilution: its excess enthalpy at 20 C after, less before
+		const Thermal was = thermal_state(table, start), is = thermal_state(table, end);
+		reaction_heat += (is.excess + is.excess_capacity * (293.15 - T0)) - (was.excess + was.excess_capacity * (293.15 - T0));
 		double before = 0.0, after = 0.0;
 		REQUIRE(sim.world().temperature(beaker, after));
 		before = 293.15;

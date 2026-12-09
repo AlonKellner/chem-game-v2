@@ -288,6 +288,9 @@ struct ItemView {
 	// a volumetric flask's); a burette's reading down from its zero line, the truth (`read_ml` the instrument's)
 	double tolerance_ml = 0.0, graduation_ml = 0.0;
 	std::optional<double> mark_ml, scale_ml;
+	// (Stage 345, GAME_SPEC §12.3, A vessel's print) its print's scale: a value printed on it stands at its true volume
+	// over this, as its readings by its marks have it (its marks' error, its class's tolerance, from the seed); 1: true
+	double print_scale = 1.0;
 	// a balance (Stage 50): its model and what it states; its load's conventional mass (what I1 holds its display
 	// to), its tare; its display (none: off the bench), and whether its load is past its capacity
 	std::string model;

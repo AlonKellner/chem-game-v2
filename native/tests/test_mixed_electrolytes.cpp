@@ -220,3 +220,53 @@ TEST_CASE("measured: copper sulfate's pentahydrate saturates sulfuric acid at Be
 	}
 }
 
+
+TEST_CASE("past the fits' range psi is taken at its edge: the mixed solution keeps Gibbs and Duhem at ionic strengths 20 and 40, and an acid salt's film stays supersaturated in potassium sulfate to the model's range (Stage 341)") {
+	// (GAME_SPEC §10, The excess with temperature) psi's m^3 terms with the solvent made up toward I 10: one function
+	// of the amounts, so sum n_i d ln a_i = 0 still; and Stage 297's film (K+, SO4 2-, HSO4-) dried from I 4 to the
+	// range's edge, where psi(HSO4-, SO4 2-, K+) extrapolated read its potassium sulfate a tenth saturated
+	using namespace builtin;
+	const SpeciesId kinds[] = { water, hydrogen_ion, potassium_ion, sodium_ion, calcium_ion, chloride_ion, hydrogen_sulfate_ion, sulfate_ion };
+	const double base[] = { 1.0 / 0.018015, 0.8, 0.6, 1.1, 0.05, 1.5, 0.4, 0.375 }; // mol
+	for (const double thicker : { 5.0, 10.0 }) {
+		const auto ln_a = [&](size_t moved, double by) {
+			CellState state{ std::vector<int64_t>(static_cast<size_t>(builtin_species().species_count()), 0), 0,
+				std::vector<int64_t>(static_cast<size_t>(builtin_species().species_count()), 0) };
+			for (size_t i = 0; i < std::size(kinds); ++i) {
+				testing::put_amount(builtin_species(), state, kinds[i], quanta(base[i] * (i == 0 ? 1.0 / thicker : 1.0) * (i == moved ? 1.0 + by : 1.0)));
+			}
+			std::vector<double> out;
+			for (const SpeciesId s : kinds) {
+				out.push_back(std::log(activity(builtin_species(), state, s)));
+			}
+			return out;
+		};
+		for (size_t moved = 0; moved < std::size(kinds); ++moved) {
+			const double delta = 1e-3;
+			const std::vector<double> up = ln_a(moved, delta), down = ln_a(moved, -delta);
+			double sum = 0.0, scale = 0.0;
+			for (size_t i = 0; i < std::size(kinds); ++i) {
+				const double n = base[i] * (i == 0 ? 1.0 / thicker : 1.0);
+				sum += n * (up[i] - down[i]);
+				scale += std::abs(n * (up[i] - down[i]));
+			}
+			INFO("water a " << thicker << "th, moving " << builtin_species().species(kinds[moved]).id << ": sum n d ln a " << sum << " of " << scale);
+			CHECK(std::abs(sum) < 1e-5 * scale);
+		}
+	}
+	const double k = 4.89e-8, so4 = 1.89e-8, hso4 = 1.11e-8;
+	for (const double water_mol : { 5.0 * 1.88e-7, 2.0 * 1.88e-7, 1.88e-7 }) {
+		CellState state{ std::vector<int64_t>(static_cast<size_t>(builtin_species().species_count()), 0), 0,
+			std::vector<int64_t>(static_cast<size_t>(builtin_species().species_count()), 0) };
+		testing::put_amount(builtin_species(), state, water, quanta(water_mol));
+		testing::put_amount(builtin_species(), state, potassium_ion, quanta(k));
+		testing::put_amount(builtin_species(), state, sulfate_ion, quanta(so4));
+		testing::put_amount(builtin_species(), state, hydrogen_sulfate_ion, quanta(hso4));
+		bool defined = false;
+		const double a = affinity(builtin_species(), state, builtin_reactions()[reaction::potassium_sulfate_crystallization].terms(), 293.15, defined);
+		REQUIRE(defined);
+		const double si = a / (GAS_CONSTANT * 293.15 * std::log(10.0));
+		MESSAGE("the film at I " << ionic_strength(builtin_species(), state) << ": potassium sulfate's saturation index " << si);
+		CHECK(si > 0.3);
+	}
+}

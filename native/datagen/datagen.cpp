@@ -35,6 +35,28 @@ using json = nlohmann::json;
 	throw std::runtime_error(file + ": " + message);
 }
 
+// (Stage 341) a parameter's change with temperature, pitzer.dat's A1 to A5: absent, none; fewer, the rest nought
+chem::Tempered tempered(const json &entry, const char *key) {
+	chem::Tempered t{};
+	if (!entry.contains(key)) {
+		return t;
+	}
+	const json &a = entry.at(key);
+	if (!a.is_array() || a.size() > t.size()) {
+		fail("data/solutions.json", std::string("a temperature term \"") + key + "\" is A1 to A5: at most five numbers");
+	}
+	for (size_t i = 0; i < a.size(); ++i) {
+		t[i] = a[i].get<double>();
+	}
+	return t;
+}
+
+std::string tempered_text(const chem::Tempered &t) {
+	char text[160];
+	std::snprintf(text, sizeof text, "{ %.17g, %.17g, %.17g, %.17g, %.17g }", t[0], t[1], t[2], t[3], t[4]);
+	return text;
+}
+
 json load(const std::filesystem::path &path, const char *format) {
 	std::ifstream in(path);
 	if (!in) {
@@ -409,6 +431,16 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			fail(liquids_file, "the first liquid is water: what a liquid with no entry of its own, and every solute, is");
 		}
 		solution.a_phi = solutions_json.at("a_phi").get<double>();
+		if (solutions_json.contains("a_phi_by_temperature")) { // (Stage 341) Archer and Wang's A_phi by temperature
+			const json &t = solutions_json.at("a_phi_by_temperature");
+			const json &celsius = t.at("celsius"), &values = t.at("a_phi");
+			if (celsius.size() != values.size()) {
+				fail("data/solutions.json", "a_phi_by_temperature's celsius and a_phi are of one length");
+			}
+			for (size_t i = 0; i < celsius.size(); ++i) {
+				solution.a_phi_by_temperature.emplace_back(celsius[i].get<double>() + 273.15, values[i].get<double>());
+			}
+		}
 		solution.b = solutions_json.at("b").get<double>();
 		solution.water_dielectric = water_json.empty() ? 0.0 : water_json.value("dielectric", 0.0); // (Stage 130)
 		// (Stage 130) each ion's Born radius: its own, or the default; plus the offset (Angstrom in the data, m here)
@@ -642,8 +674,16 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				}
 				fail(solutions_file, "a pair names ion " + name + ", which no species is made of");
 			};
-			solution.pairs.push_back(chem::PairDef{ ion_of("cation"), ion_of("anion"), p.at("beta0").get<double>(), p.at("beta1").get<double>(),
-					p.value("beta2", 0.0), p.at("c_phi").get<double>(), p.at("alpha1").get<double>(), p.value("alpha2", 12.0) });
+			chem::PairDef pair{ ion_of("cation"), ion_of("anion"), p.at("beta0").get<double>(), p.at("beta1").get<double>(), p.value("beta2", 0.0),
+				p.at("c_phi").get<double>(), p.at("alpha1").get<double>(), p.value("alpha2", 12.0) };
+			if (p.contains("t")) { // (Stage 341) each parameter's change with temperature, pitzer.dat's A1 to A5
+				const json &t = p.at("t");
+				pair.t_beta0 = tempered(t, "beta0");
+				pair.t_beta1 = tempered(t, "beta1");
+				pair.t_beta2 = tempered(t, "beta2");
+				pair.t_c_phi = tempered(t, "c_phi");
+			}
+			solution.pairs.push_back(pair);
 		}
 		// (Stage 321, GAME_SPEC §10, Mixed electrolytes) Pitzer's mixing terms: theta and psi by their ions' names
 		if (solutions_json.contains("mixing")) {
@@ -661,13 +701,13 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				if (t.at("ions").size() != 2) {
 					fail(solutions_file, "a theta names two ions");
 				}
-				solution.thetas.push_back(chem::ThetaDef{ named(t, 0), named(t, 1), t.at("theta").get<double>() });
+				solution.thetas.push_back(chem::ThetaDef{ named(t, 0), named(t, 1), t.at("theta").get<double>(), tempered(t, "t") });
 			}
 			for (const json &p : mixing.at("psi")) {
 				if (p.at("ions").size() != 3) {
 					fail(solutions_file, "a psi names three ions");
 				}
-				solution.psis.push_back(chem::PsiDef{ named(p, 0), named(p, 1), named(p, 2), p.at("psi").get<double>() });
+				solution.psis.push_back(chem::PsiDef{ named(p, 0), named(p, 1), named(p, 2), p.at("psi").get<double>(), tempered(p, "t") });
 			}
 			solution.unsymmetrical = mixing.value("unsymmetrical", true);
 		}
@@ -1058,9 +1098,9 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	cpp << "};\n\nconstexpr PairDef PAIRS[] = {\n";
 	for (const chem::PairDef &p : solution.pairs) {
 		char pair[300];
-		std::snprintf(pair, sizeof pair, "\t{ %d, %d, %.17g, %.17g, %.17g, %.17g, %.17g, %.17g },\n", p.cation, p.anion, p.beta0, p.beta1, p.beta2, p.c_phi, p.alpha1,
+		std::snprintf(pair, sizeof pair, "\t{ %d, %d, %.17g, %.17g, %.17g, %.17g, %.17g, %.17g, ", p.cation, p.anion, p.beta0, p.beta1, p.beta2, p.c_phi, p.alpha1,
 				p.alpha2);
-		cpp << pair;
+		cpp << pair << tempered_text(p.t_beta0) << ", " << tempered_text(p.t_beta1) << ", " << tempered_text(p.t_beta2) << ", " << tempered_text(p.t_c_phi) << " },\n";
 	}
 	if (solution.pairs.empty()) {
 		cpp << "\t{},\n";
@@ -1079,11 +1119,17 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			solution.b, solution.ionisation_h, solution.ionisation_g, solution.ionisation_cp);
 	char ion_size[160];
 	std::snprintf(ion_size, sizeof ion_size, "constexpr double ION_SIZE = %.17g, WATER_DIELECTRIC = %.17g;\n", solution.ion_size, solution.water_dielectric);
+	std::string a_phi_text; // (Stage 341)
+	for (const auto &[kelvin, a] : solution.a_phi_by_temperature) {
+		char row[80];
+		std::snprintf(row, sizeof row, "%s{ %.17g, %.17g }", a_phi_text.empty() ? "" : ", ", kelvin, a);
+		a_phi_text += row;
+	}
 	cpp << "};\n\nconstexpr ThetaDef THETAS[] = {\n"; // (Stage 321)
 	for (const chem::ThetaDef &t : solution.thetas) {
 		char row[120];
-		std::snprintf(row, sizeof row, "\t{ %d, %d, %.17g },\n", t.a, t.b, t.theta);
-		cpp << row;
+		std::snprintf(row, sizeof row, "\t{ %d, %d, %.17g, ", t.a, t.b, t.theta);
+		cpp << row << tempered_text(t.t) << " },\n";
 	}
 	if (solution.thetas.empty()) {
 		cpp << "\t{},\n";
@@ -1091,8 +1137,8 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	cpp << "};\n\nconstexpr PsiDef PSIS[] = {\n";
 	for (const chem::PsiDef &p : solution.psis) {
 		char row[120];
-		std::snprintf(row, sizeof row, "\t{ %d, %d, %d, %.17g },\n", p.a, p.b, p.c, p.psi);
-		cpp << row;
+		std::snprintf(row, sizeof row, "\t{ %d, %d, %d, %.17g, ", p.a, p.b, p.c, p.psi);
+		cpp << row << tempered_text(p.t) << " },\n";
 	}
 	if (solution.psis.empty()) {
 		cpp << "\t{},\n";
@@ -1188,6 +1234,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		<< "\t\t\t\tstd::vector<ViscosityPoint>(GAS_VISCOSITY, GAS_VISCOSITY + GAS_VISCOSITY_COUNT), COMPRESSIBILITY, COMPRESSIBILITY_B,\n"
 		<< "\t\t\t\tCOMPRESSIBILITY_LOW, COMPRESSIBILITY_HIGH, builtin_liquids(), builtin_liquid_pairs() };\n"
 		<< "\t\tsolution.water_dielectric = WATER_DIELECTRIC; // (Stage 130)\n"
+		<< "\t\tsolution.a_phi_by_temperature = { " << a_phi_text << " }; // (Stage 341)\n"
 		<< "\t\tsolution.thetas.assign(THETAS, THETAS + THETA_COUNT); // (Stage 321)\n"
 		<< "\t\tsolution.psis.assign(PSIS, PSIS + PSI_COUNT);\n"
 		<< "\t\tsolution.unsymmetrical = UNSYMMETRICAL;\n"

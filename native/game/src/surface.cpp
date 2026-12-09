@@ -43,7 +43,31 @@ const std::map<std::string, double, std::less<>> &dry() {
 	return made;
 }
 
+// (Stage 350) Hu and Larson's coefficients of a sessile drop's evaporation: a theta^2 + b
+struct Sessile {
+	double angle_squared = 0.0, flat = 0.0;
+};
+const Sessile &sessile() {
+	static const Sessile made = [] {
+		const nlohmann::json j = nlohmann::json::parse(SURFACE_JSON).at("sessile_evaporation");
+		return Sessile{ j.at("angle_squared").get<double>(), j.at("flat").get<double>() };
+	}();
+	return made;
+}
+
 } // namespace
+
+double sessile_rate(double radius, double theta, double diffusivity, double excess) {
+	if (!(radius > 0.0) || !(diffusivity > 0.0)) {
+		return 0.0;
+	}
+	const double angle = std::min(std::max(theta, 0.0), 0.5 * PI);
+	return PI * radius * diffusivity * excess * (sessile().angle_squared * angle * angle + sessile().flat);
+}
+
+double cap_angle(double radius, double height) {
+	return radius > 0.0 && height > 0.0 ? 2.0 * chem::portable::atan(height / radius) : 0.0;
+}
 
 Liquid of(const chem::SpeciesTable &table, const chem::CellState &cell, double kelvin) {
 	Liquid out;
