@@ -5,6 +5,7 @@
 #   no conflict; both CHANGELOG entries; main's species first, then the branch's; the {a,b} list holding both; the
 #   prose holding both; the golden ours and marked; and an edit both sides made unlike, a conflict (git's markers).
 # Then a branch from before the drivers (no .gitattributes) merging main: by main's attributes (--attr-source).
+# (Stage 358) the shader's budgets and CHANGELOG.md; (Stage 359) an experiment's records, one both sides made marked.
 set -euo pipefail
 src=$(cd "$(dirname "$0")/.." && pwd)
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/merge_drivers.XXXXXX")

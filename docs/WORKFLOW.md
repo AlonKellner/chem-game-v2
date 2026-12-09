@@ -89,6 +89,14 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
   merged source (six seconds) and commits them; in a worktree, `make budgets` does, and the gate fails while the mark
   stands. Before, two stages that each grew the shader conflicted on the same numbers (three branches left out of a
   train, 12-07 to 12-09).
+- (Stage 359) **An experiment's records** (`bench/verify/ID*.jsonl`, `data/pace.json`, `data/times.json`,
+  `data/shares.json`) by `tools/merge_records.py`: the data files by value, as `merge_tables.py` merges them; where
+  both sides made the same experiment's, and not alike, one side's is kept (main's in a data file, ours in
+  `bench/verify`) and the experiment marked (`.git/.../records_remake`). The train (and `make pre-land`) makes its
+  golden record, time and pace floor again on the merged build (`tools/land.py`'s `records_remade`: the record within
+  its readings' resolutions of the kept one, else left out for the user) and commits them; in a worktree, `make
+  remake` does, and the gate fails while the mark stands. Shares are not measured on a merge: `shares_drift` holds
+  them, and `make shares-record ID=...` measures them again on the runners.
 - **CLAUDE.md** is a map; what each directory holds, stage by stage, is `docs/ARCHITECTURE.md`, a clause a line, so
   two stages add different lines.
 - (Stage 275) **`docs/ARCHITECTURE.md` and `docs/roadmap/REQUIREMENTS.md`** by `tools/merge_added.py`: git's own
@@ -102,7 +110,8 @@ a stage, nearly all of it bookkeeping. The files two stages both change now merg
 The drivers are registered in the clone's git config by `tools/setup_git.sh` (every make runs it; it also checks out
 a new worktree's godot-cpp) and run from a copy in the shared git directory (`.git/chem-drivers/`): a branch merging
 main for the first time has no `tools/merge_tables.py` of its own yet. Such a branch merges with main's attributes,
-`git --attr-source=main merge main` (what `make land` does). ctest `merge_drivers` holds them in a scratch
+`git --attr-source=main merge main` (what `make land` does). (Stage 359) The train, `make pre-land` and `make land`'s
+probe merge by main's attributes always (the train's tip's), so a branch from before a new driver merges by it too. ctest `merge_drivers` holds them in a scratch
 repository.
 
 ## Landing
