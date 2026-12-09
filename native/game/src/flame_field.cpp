@@ -35,7 +35,7 @@ struct Data {
 	double soot_form = 40, soot_burn = 300, soot_from = 1350, soot_over = 300;
 	Fuel methane, ethanol;
 	double bore_mm = 10, gas_ml_min = 600, least = 0.2, primary_air = 0.85, cone_mm = 0.3;
-	double puff_hz_sqrt_m = 1.5, cycle_least = 0.8; // (Stage 314) Cetegen and Ahmed's; what a cycle holds at least
+	double puff_hz_sqrt_m = 1.5, cycle_near = 0.3; // (Stage 314) Cetegen and Ahmed's; (Stage 336) how near it a cycle puffs
 	double wick_kg_s = 0.0, wick_radius = 0.0;
 	double floor_across = 16, quench_m = 0.00095; // (Stage 320) a floored domain's width (bore radii); a cold wall's quench
 };
@@ -55,7 +55,7 @@ const Data &data() {
 		o.settle = f.at("settle_s").get<double>();
 		o.average = f.at("average_s").get<double>();
 		o.puff_hz_sqrt_m = f.at("puff_hz_sqrt_m").get<double>();
-		o.cycle_least = f.at("cycle_least").get<double>();
+		o.cycle_near = f.at("cycle_near").get<double>();
 		o.floor_across = f.at("floor_across").get<double>();
 		o.quench_m = 0.5 * f.at("quench_mm").get<double>() * 1e-3; // (one wall's layer: half the gap two walls quench)
 		const nlohmann::json &a = f.at("air");
@@ -110,6 +110,12 @@ double smooth(double x) {
 	x = std::clamp(x, 0.0, 1.0);
 	return x * x * (3.0 - 2.0 * x);
 }
+
+} // namespace
+
+double quench_share(double from_wall_m) { return smooth(from_wall_m / data().quench_m); }
+
+namespace {
 
 // ---- the solver: an axisymmetric buoyant jet at low Mach number (GAME_SPEC §12.5)
 // u the radial speed at the radial faces, w the axial at the axial faces, the mixture fraction Z, the soot Y and the
@@ -497,7 +503,7 @@ public:
 				const double zr = ((i + 1 < Nr ? c(Z, i + 1, j) : 0.0) - (i > 0 ? c(Z, i - 1, j) : z)) / (2.0 * h);
 				const double zz = ((j + 1 < Nz ? c(Z, i, j + 1) : z) - (j > 0 ? c(Z, i, j - 1) : 2.0 * inlet_z(rc[static_cast<size_t>(i)]) - z)) / (2.0 * h);
 				// (Stage 320) within a cold floor's quench layer no flame lives: its light faded to nothing at the wall
-				const double lives = floored ? smooth((Nz - (j + 0.5)) * h / d.quench_m) : 1.0;
+				const double lives = floored ? quench_share((Nz - (j + 0.5)) * h) : 1.0;
 				mantle[k] = lives * pm::exp(-ln * ln) * 2.0 * diffusivity(z) * (zr * zr + zz * zz);
 				const double t = temperature(z);
 				soot[k] = lives * rho[k] * Y[k] * pm::exp(14387.77 / 0.6 / 2000.0 - 14387.77 / 0.6 / t);
@@ -773,8 +779,11 @@ Rung solve(const Stream &s, double param, double floor_m) {
 			out.captured.push_back(whole > 0.0 ? 1.0 - left[static_cast<size_t>(n)] / whole : 1.0);
 		}
 	}
-	// a fluctuation its harmonics hold too little of is no cycle (the solver's noise): it is drawn standing still
-	const bool cycle = out.flicker_hz > 0.0 && out.captured.size() >= static_cast<size_t>(HARMONICS) && out.captured[static_cast<size_t>(HARMONICS - 1)] >= d.cycle_least;
+	// (Stage 336) a flame puffs where its fluctuation's frequency is near its bore's (Cetegen and Ahmed's, within
+	// `cycle_near` of it): its cycle's harmonics are what of it repeats, however much of it that is (the rest, which
+	// does not, is not drawn); a fluctuation far from it is the solver's noise, not a puff, and it is drawn standing still
+	const double bore_hz = d.puff_hz_sqrt_m / std::sqrt(2.0 * s.bore_radius_m);
+	const bool cycle = out.flicker_hz > 0.0 && out.captured.size() >= static_cast<size_t>(HARMONICS) && std::abs(out.flicker_hz - bore_hz) <= d.cycle_near * bore_hz;
 	frames.clear();
 	for (int j = 0; j < sv.Nz; ++j) {
 		if (axis_z[static_cast<size_t>(j)] / means > sv.zst) {
@@ -807,7 +816,7 @@ Rung solve(const Stream &s, double param, double floor_m) {
 		const double slope = (front[static_cast<size_t>(k + 1)] - front[static_cast<size_t>(k)]) * cone_n / R0;
 		const double dn = (z - zf) / std::sqrt(1.0 + slope * slope) / thick;
 		// (Stage 320) under a floor, faded to nothing within its quench layer of it, as the mantle
-		const double lives = floor_m > 0.0 ? smooth((floor_m - z) / d.quench_m) : 1.0;
+		const double lives = floor_m > 0.0 ? quench_share(floor_m - z) : 1.0;
 		return r > R0 ? 0.0 : lives * pm::exp(-dn * dn);
 	};
 	// its box: where any channel's column passes 1 % of its most, a tenth more
