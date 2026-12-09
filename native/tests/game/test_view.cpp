@@ -729,6 +729,74 @@ TEST_CASE("view: zoomed, a ray bent past the view's part of the screen comes to 
 	}
 }
 
+// (Stage 333) a wall's table (lab/optics_scene.hpp), its vec4s from `at` on: the radiance at a place, the cell it is in
+// on its row's profile (as the per-pixel source's wall_at reads it)
+double wall_read(const std::vector<float> &t, size_t at, double x, double y) {
+	using namespace lab::optics_layout;
+	const auto v = [&](int i) { return static_cast<double>(t[(at + static_cast<size_t>(i)) * 4]); };
+	const int m = static_cast<int>(v(0));
+	const int profile = static_cast<int>(v(WALL_ROW_BASE + std::clamp(static_cast<int>(std::floor(y)), -1, WALL_ROWS)));
+	int j = 0;
+	while (j < m && v(WALL_BREAK_BASE + j) <= x) {
+		++j;
+	}
+	return v(WALL_BREAK_BASE + m + profile * (m + 1) + j);
+}
+
+TEST_CASE("view: zoomed, the room past the screen is the room at 1x laid out by the view, what a view in motion shows where none has been (its self-test: the screen's edge, as Stage 330 read it) (Stage 333)") {
+	using namespace lab::optics_layout;
+	Hand h;
+	set_up(h);
+	h.pause(0.2);
+	const lab::OpticsScene whole = h.ui->optics();
+	REQUIRE(whole.wall_tiles.size() == 36); // (at 1x: none, the room's table holds the screen)
+	for (int k = 0; k < 9; ++k) {
+		CHECK(whole.wall_tiles[static_cast<size_t>(4 * k)] == -1.0f);
+	}
+	const uint64_t wall_revision = whole.wall_revision;
+	for (const float z : { 2.0f, 4.0f }) {
+		CAPTURE(z);
+		float ax = 0, ay = 0;
+		h.point("item:acid", ax, ay);
+		h.ui->zoom(ax, ay, z / h.ui->view().scale);
+		h.pause(0.2);
+		const lab::View v = h.ui->view();
+		REQUIRE(v.scale == z);
+		const lab::OpticsScene zoomed = h.ui->optics();
+		REQUIRE(zoomed.wall_revision != wall_revision);
+		CHECK(zoomed.wall_tiles[16] == -1.0f); // (the screen's own: the room's table)
+		const lab::ViewRoom room = lab::Ui::view_room();
+		const lab::View at1 = lab::view_whole(room);
+		int samples = 0, same = 0, before = 0, room_seen = 0;
+		for (int k = 0; k < 9; ++k) {
+			if (k == 4) {
+				continue;
+			}
+			const float first = zoomed.wall_tiles[static_cast<size_t>(4 * k)];
+			REQUIRE(first >= 9.0f);
+			const double ox = (k % 3 - 1) * WALL_COLUMNS, oy = (k / 3 - 1) * WALL_ROWS;
+			for (double y = 0.5; y < WALL_ROWS; y += 37.0) {
+				for (double x = 0.5; x < WALL_COLUMNS; x += 41.0) {
+					const double px = x + ox, py = y + oy;
+					const double lx = lab::layout_x(v, room, static_cast<float>(px)), ly = lab::layout_y(v, room, static_cast<float>(py));
+					const double wx = lab::screen_x(at1, room, static_cast<float>(lx)), wy = lab::screen_y(at1, room, static_cast<float>(ly));
+					const double truth = wall_read(whole.wall, 0, wx, wy);
+					const double got = wall_read(zoomed.wall_tiles, static_cast<size_t>(first), x, y);
+					const double edge = wall_read(zoomed.wall, 0, px, std::clamp(py, -1.0, static_cast<double>(WALL_ROWS)));
+					++samples;
+					same += std::abs(got - truth) < 1.0e-6 ? 1 : 0;
+					before += std::abs(edge - truth) < 1.0e-6 ? 1 : 0;
+					room_seen += wx >= 0.0 && wx < WALL_COLUMNS && wy >= 0.0 && wy < WALL_ROWS ? 1 : 0;
+				}
+			}
+		}
+		INFO("samples " << samples << ", as at 1x " << same << ", the screen's edge as at 1x " << before << ", of the room at 1x " << room_seen);
+		CHECK(room_seen > samples / 10); // (the room at 1x lies past the screen)
+		CHECK(same >= samples * 99 / 100);
+		CHECK(samples - before > room_seen / 4); // (the self-test: the screen's edge, read past it, is not the room)
+	}
+}
+
 TEST_CASE("view: zoomed, a person carries across the view's edge as at 1x: a supply out of the cabinet onto the bench, to the trash, to the outbox and back (Stage 290)") {
 	std::vector<std::string> outcomes;
 	for (const float zoom : { 1.0f, 3.0f }) {

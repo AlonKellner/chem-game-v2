@@ -98,7 +98,8 @@ median of 8.3 ms in the window.
 
 - **Past the screen's edge the wall is plain.** The scene's wall table covers the anchor's screen. A place past its
   edge, as when the view is panned by more than the screen's room, reads the edge's column, so the wall's ruling stops
-  there until the view rests. `pan-moving-past` shows it on the left.
+  there until the view rests. `pan-moving-past` shows it on the left. (Stage 333: zoomed, the room past the edge as
+  the view lays it out, `docs/TDD_333_WALL_PAST_SCREEN.md`.)
 - **The room's picture is 1x.** Zoomed in, what it shows is 1x upscaled, softer than the view. The wall's ruling,
   1 pixel at 1x, is faint in it.
 - The room's picture at 1x is as each part was last seen. If the bench changes in a part out of view (a vessel moved by
