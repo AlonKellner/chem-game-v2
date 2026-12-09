@@ -726,8 +726,8 @@
 				"kind:burner",
 				"kind:spirit_burner"
 			],
-			"text": "What is seen past a flame's hot gas is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, over its box a plume (Morton, Taylor and Turner's), turbulent from where its light ends as waves carried up with it, swaying with the room's draught, drawn as a pixel is shown, a closed form of the time",
-			"error": "Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its gas rises straight from the floor's top, not round its sides; the turbulence's strength, where it begins, the plume's spread and the room's draught are design values; the turbulence is a few waves, not eddies of every size; one index for every wavelength (589.3 nm); the flat tier draws none"
+			"text": "What is seen past a flame's hot gas is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, over its box a plume (Morton, Taylor and Turner's), turbulent from where its light ends as waves carried up with it, swaying with the room's draught, drawn while it moves the wall by more than an eye at the bench resolves (one minute of arc), as a pixel is shown, a closed form of the time",
+			"error": "Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its gas rises straight from the floor's top, not round its sides; the turbulence's strength, where it begins, the plume's spread, the room's draught and the eye's distance are design values; where it ends is the eye's static acuity, not its motion's; the turbulence is a few waves, not eddies of every size; one index for every wavelength (589.3 nm); the flat tier draws none"
 		},
 		{
 			"id": "flame_test_drop",

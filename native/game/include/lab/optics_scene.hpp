@@ -440,8 +440,9 @@ struct OpticsBody {
 	const char *field_lwir_row = nullptr;
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) what its flame's shimmer is drawn by (lab/shimmer.hpp's Shape::slots:
 	// its air's refractivity a metre of its drawn box's half width, its sway's tilt, its plume's virtual origin and rise,
-	// its turbulence, its column's steepest at its top, where its light ends; all 0: none): read off its flame's first body
-	std::array<double, 7> shimmer{};
+	// its turbulence, its column's steepest at its top, where its light ends, the least the wall moves that is seen (its
+	// half widths); all 0: none): read off its flame's first body
+	std::array<double, 8> shimmer{};
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)

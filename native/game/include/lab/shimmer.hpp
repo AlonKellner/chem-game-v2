@@ -25,7 +25,8 @@ struct Constants {
 	double lit_share = 0.05; // where its light ends: the highest a row's light is this share of its brightest row's
 	double draught_m_s = 0.1; // the room's air's wandering speed: its plume swayed by it over its rise
 	double tilt_most = 0.3; // and no more than this (radians, rms)
-	double least_px = 0.004; // a bend drawn while it is more than this (pixels)
+	double least_px = 0.02; // a bend drawn while it is more than this (pixels), and more than what an eye sees:
+	double eye_rad = 2.909e-4, eye_to_wall_m = 1.0; // the least a line moves that an eye resolves (radians), seen from this far
 };
 const Constants &constants();
 
@@ -40,12 +41,18 @@ struct Shape {
 	double steepest = 0.0; // its column's steepest at its box's top (m a half width): how far up its bend is drawn
 	double tip = 0.0; // where its light ends, a share of its box's height: its gas turbulent from there, growing over that height
 	double tilt = 0.0; // how far its plume sways (rms, radians): the room's draught over its rise
+	double least = 0.0; // the least the wall moves that a person at the bench sees: an eye's resolution at the wall's distance
 	// as the scene holds them on its first body (OpticsBody::shimmer): its refractivity a metre of its half width, its
-	// tilt, origin and rise; its turbulence, steepest; its tip
-	std::array<double, 7> slots() const;
+	// tilt, origin and rise; its turbulence, steepest; its tip; the least it is drawn by
+	std::array<double, 8> slots() const;
 };
 // a flame's, at its field, drawn as `look` draws it (its size, each channel's light) in a room at `room_kelvin`
 Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin);
+
+// the least bend a flame's shimmer is drawn by (pixels), its box `half_width_px` pixels wide a half: what moves the
+// wall by what a person at the bench resolves (its eye's resolution at the wall's distance), and never under least_px
+// (what moves a sharp line by a level): the same height of it at every zoom
+double least_px(const Shape &s, double half_width_px);
 
 // how far over its box's top a flame's bend is drawn (in its half widths), where the wall stands `bend_px` pixels a
 // metre of column a pixel (its refractivity times its pixels a metre times the wall's depth behind it): while its bend

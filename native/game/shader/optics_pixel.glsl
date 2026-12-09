@@ -9310,7 +9310,7 @@ float shimmer_column(int body, vec2 p, float reach) {
 // how far over its box's top a flame's bend is drawn (its half widths): while it is more than its least (its turbulence's
 // at its steepest too), as it falls with its height (s^(-7/3)); lab/shimmer.hpp's reach
 float shimmer_reach(vec4 sh, vec4 sm, float bend_px, float half_w) {
-	float top = bend_px * sm.y / max(half_w, 1.0e-3) * (1.0 + 4.0 * sm.x * 6.2831853);
+	float top = bend_px * sm.y / max(half_w, 1.0e-3) * (1.0 + 8.0 * sm.x * 6.2831853);
 	if (!(top > sm.w) || !(sm.w > 0.0)) {
 		return 0.0;
 	}

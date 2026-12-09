@@ -74,7 +74,8 @@ body carries in its vec4s 8 and 6 everything the shader needs, free of the view'
 - the least bend drawn.
 
 A pixel within a flame's box, or within the plume's reach over it, is within its shimmer. The reach is how far the
-bend at the box's top, falling as s^(-7/3), stays above `least_px` (0.004 px).
+bend at the box's top (its turbulence's too, eight times over), falling as s^(-7/3), stays above the least a person at
+the bench sees (`shimmer::least_px`: the eye's resolution on the wall, and never under `least_px`, 0.02 px).
 
 **What is not state, and what instruments read.** Shimmer is drawn only as a pixel is shown. No pixel's history, key or
 estimate holds it, and `colour()` (what an instrument's probe reads) is the mean scene's, without it. Every digest and
@@ -186,6 +187,32 @@ What made it look unbounded:
 | 26 cm | 0.03 px | 3.8 |
 | 31 cm on | none | |
 
+**The user's looks (2026-12-09): "it looks huge, very unrealistic"; "close to the flame it looks fine, the problem is
+that it stretches too high"; "too extreme on large heights, I expect the effect to fade almost completely after some
+height".** The bend falls slowly with height: by McCaffrey's plume correlation a 1 kW Bunsen's gas is still some 160 K
+over the room 30 cm up, its bend half its bend at 10 cm. What keeps a real shimmer near its flame is the eye. A bend is
+seen where it moves the wall by more than the eye resolves there: some one minute of arc, 0.29 mm on a wall 1 m away.
+Near a Bunsen the wall moves 0.6 to 1 mm; higher up, under a tenth of a millimetre. The cut was in the screen's pixels
+(0.02 px), so the more the screen zoomed, the higher it reached: it drew what no one at the bench could see.
+- It is now drawn while it moves the wall by more than the eye resolves (one minute of arc at 1 m: `eye` in
+  `data/shimmer.json`), in the flame's own half widths, so it ends at the same height at every zoom.
+- Where it ends is estimated from the bend at the box's top. That estimate held its turbulence four times over and fell
+  short of the turbulent bend actually drawn (2.5 px over the box against some 1.5): with the eye's least it ended 2.9 cm
+  over the box, under bends the eye resolves. It is now eight times over: its height ends where what is drawn falls under
+  the eye's least.
+
+| over its box | its most bend (4x) | the wall moved | turns a second |
+|---|---|---|---|
+| 0.7 cm | 2.5 px | 1.1 mm | 16 |
+| 2.9 cm | 1.6 px | 0.68 mm | 13 |
+| 4.3 cm | 0.97 px | 0.41 mm | 11 |
+| 5.0 cm | 0.33 px | 0.14 mm | 10 |
+| 5.7 cm | 0.01 px | | 8 |
+| 6.4 cm on | none | | |
+
+At 8x the same heights (5.7 cm). A finer grid of pixels shows more of its finest waves (the wall moved 1.2 to 2.2 mm
+near the box at 8x), which a pixel's width averages at 4x.
+
 **The records.** Every experiment's strict run against its golden record (`make verify-check` on the runners, 69 min)
 passes as it was: the wall's depth and the shimmer move no reading.
 
@@ -204,6 +231,10 @@ passes as it was: the wall's depth and the shimmer move no reading.
   top row, and wherever a body covers a pixel it is not drawn.
 - Glass behind or around a flame (the wall seen through a beaker past the flame) is not moved.
 - A flame's soot absorbs a little of the wall's light; the shift through it is added whole.
+- Its waves are some twice as many across a half width as a plume's eddies (its size of its width), so the turbulent
+  bend is about twice a measured plume's; near the flame the user found it right, so it stays.
+- A line's motion is seen at less than its static acuity (hyperacuity); the eye's one minute of arc is where the shimmer
+  is plain, not where a careful eye loses it.
 - The turbulence's intensity, where it begins, the plume's spread and the room's draught are design values (the
   measurements could not be read for their numbers). Its turbulence is six waves, not eddies of every size.
 - The bend's dispersion (air's index by wavelength) is not drawn: one index, at 589.3 nm.

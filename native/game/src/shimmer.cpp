@@ -26,6 +26,8 @@ const Constants &constants() {
 		o.draught_m_s = j.at("sway").at("draught_m_s").get<double>();
 		o.tilt_most = j.at("sway").at("tilt_most").get<double>();
 		o.least_px = j.at("least_px").get<double>();
+		o.eye_rad = j.at("eye").at("acuity_rad").get<double>();
+		o.eye_to_wall_m = j.at("eye").at("to_wall_m").get<double>();
 		return o;
 	}();
 	return c;
@@ -36,8 +38,8 @@ double refractivity(double kelvin) {
 	return kelvin > 0.0 ? c.refractivity * c.kelvin / kelvin : 0.0;
 }
 
-std::array<double, 7> Shape::slots() const {
-	return { half_width_m > 0.0 ? refractivity / half_width_m : 0.0, tilt, origin, rise, turbulence, steepest, tip };
+std::array<double, 8> Shape::slots() const {
+	return { half_width_m > 0.0 ? refractivity / half_width_m : 0.0, tilt, origin, rise, turbulence, steepest, tip, least };
 }
 
 Shape of(const flame_field::Field &f, const flame_field::Look &look, double room_kelvin) {
@@ -98,16 +100,22 @@ Shape of(const flame_field::Field &f, const flame_field::Look &look, double room
 	// its sway: the room's draught over its rise there (m/s: its rise in half widths a second times its half width)
 	const double rise_m_s = s.rise * s.half_width_m;
 	s.tilt = rise_m_s > 0.0 ? std::min(c.draught_m_s / rise_m_s, c.tilt_most) : 0.0;
+	// the least the wall moves that is seen: an eye's resolution at the wall's distance (m), in its half widths
+	s.least = c.eye_rad * c.eye_to_wall_m / s.half_width_m;
 	return s;
 }
 
+double least_px(const Shape &s, double half_width_px) {
+	return std::max(constants().least_px, s.least * half_width_px);
+}
+
 double reach(const Shape &s, double bend_px, double half_width_px) {
-	const double least = constants().least_px;
+	const double least = least_px(s, half_width_px);
 	if (!(half_width_px > 0.0) || !(s.origin > 0.0)) {
 		return 0.0;
 	}
 	// its bend at its top, at its steepest (pixels), its turbulence's (its waves' steepest a width: some 2 pi) on it
-	const double top = bend_px * s.steepest / half_width_px * (1.0 + 4.0 * s.turbulence * 6.2831853);
+	const double top = bend_px * s.steepest / half_width_px * (1.0 + 8.0 * s.turbulence * 6.2831853);
 	if (!(top > least)) {
 		return 0.0;
 	}

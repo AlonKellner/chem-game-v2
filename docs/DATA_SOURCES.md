@@ -2525,9 +2525,14 @@ Standard 55 and ISO 7730 take for still air in a room (their bound, not a labora
 `sway.tilt_most` = 0.3 rad. A Bunsen wide open leans some 0.07 rad (its gas rises at about 1.5 m/s), a spirit burner's
 0.2.
 
-**Where it is drawn (design).** `least_px` = 0.02: a bend drawn while it could move a sharp line of the wall by a level
-of its colour (a line's contrast some 43 levels of 255: 1/43 px), faded to nothing over the last 0.4 of the height it
-reaches. Its eddies' frequencies fall as s^(-4/3), a plume's speed over its width (Morton, Taylor and Turner's: its
+**Where it is drawn (design, within a standard).** A bend is drawn while it moves the wall by more than a person at the
+bench sees. That is `eye.acuity_rad` = 2.909e-4 (one minute of arc: the minimum angle of resolution of normal
+acuity, 20/20 or 6/6, the Snellen chart's letter detail, ISO 8596) at `eye.to_wall_m` = 1.0 m (design: an eye some
+60 cm before a flame at the bench's middle, the wall 37.5 cm behind it), so 0.29 mm on the wall, in the flame's own
+half widths, so the same height at every zoom. It is also drawn only while the bend is more than `least_px` = 0.02 px,
+what moves a sharp line of the wall by a level of its colour (a line's contrast some 43 levels of 255: 1/43 px). It is
+faded to nothing over the last 0.4 of the height it reaches. A line's motion can be seen at less than its static
+acuity (hyperacuity), so this is where shimmer is plain to see, not where it ends. Its eddies' frequencies fall as s^(-4/3), a plume's speed over its width (Morton, Taylor and Turner's: its
 speed as s^(-1/3), its width as s).
 
 **The bench's depth (design, within a standard).** EN 13150:2020 (workbenches for laboratories in educational
