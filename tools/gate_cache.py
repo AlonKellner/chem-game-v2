@@ -90,6 +90,10 @@ def cache_file():
 
 CACHE = cache_file()
 LEVEL = os.environ.get("GATE_LEVEL", "commit")
+# (Stage 372) GATE_REACHED_MOST_S=S: an entry over a --limit runs all the same where it is keyed by what it reaches and
+# has not passed at that key (the change reaches it: its sources, headers, data), the cheapest first, S seconds of
+# their measured cost at most; CI's commit gate (tools/ci/gate_env.sh). 0 (the default): every entry over a limit left
+REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
 KEEP = 16  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached)
 # what the native tests read from the repo (CHEM_REPO_ROOT)
 DATA = ["data", "bench"]
@@ -406,6 +410,34 @@ class Selection:
         self.run, self.skipped, self.costs_for = run, skipped, costs_for
 
 
+def reached_chosen(reached, cost_of, most):
+    """(Stage 372) Of REACHED [(name, key)], the cheapest first while their cost stays within MOST seconds:
+    (chosen, the rest, the chosen's seconds)."""
+    took, chosen, over = 0.0, [], []
+    for n, _ in sorted(reached, key=lambda nk: (cost_of(nk[0]), nk[0])):
+        if took + cost_of(n) <= most:
+            took += cost_of(n)
+            chosen.append(n)
+        else:
+            over.append(n)
+    return chosen, over, took
+
+
+def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache):
+    """(Stage 372) An entry over a limit, its key where the change reaches it: keyed by what it reaches (the impact
+    map has it), not passed at that key, and setting up no fixture (an entry that needs one runs it). Else None."""
+    import impact
+    if props.get("FIXTURES_SETUP") or props.get("FIXTURES_REQUIRED"):
+        return None
+    if not (cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep)):
+        return None
+    reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+    if reach is None:
+        return None
+    key = "reach:" + reach
+    return None if use_cache and passed(cache, entry_of(build, name), key) else key
+
+
 def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
@@ -465,18 +497,23 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         impact_map = impact.load()
         if impact_map:
             deps = impact.Deps(build)
+    reached = []  # (Stage 372) over a limit, reached by the change: (name, key)
     for t in listing["tests"]:
         name = t["name"]
         if regex and not re.search(regex, name):
             continue
         if name in left_main:
             continue
-        if measured and (too_long(name) or
-                         any(f in gone for f in ({p["name"]: p["value"] for p in t.get("properties", [])}.get("FIXTURES_REQUIRED", []) or []))):
-            left.append(name)
-            continue
         cmd = t.get("command") or []
         props = {p["name"]: p["value"] for p in t.get("properties", [])}
+        if measured and (too_long(name) or any(f in gone for f in (props.get("FIXTURES_REQUIRED", []) or []))):
+            key = reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_cache) \
+                if REACHED_MOST_S > 0 and too_long(name) and deps is not None else None
+            if key:
+                reached.append((name, key))
+            else:
+                left.append(name)
+            continue
         if cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep):
             if cmd[0] not in lib_memo:
                 lib_memo[cmd[0]] = [(os.path.relpath(l, build), sha_binary(l)) for l in linked_libs(cmd[0], build)]
@@ -505,6 +542,16 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
                 skipped.append(name)
                 continue
         run.append(name)
+    if reached:  # (Stage 372) the long entries the change reaches: the cheapest first, within GATE_REACHED_MOST_S
+        cost_of = lambda n: max([m.get(n, 0.0) for m, _ in measured] + [UNMEASURED_S])
+        chosen, over, took = reached_chosen(reached, cost_of, REACHED_MOST_S)
+        keys.update({n: k for n, k in reached if n in chosen})
+        left += over
+        run += chosen
+        print(f"gate_cache: {len(chosen)} of the {len(reached)} entries over the limit the change reaches run all the same "
+              f"({took:.0f} s of their measured cost, at most {REACHED_MOST_S:g} s)"
+              + (": " + ", ".join(f"{n} {cost_of(n):.0f}s" for n in chosen[:6]) + (", ..." if len(chosen) > 6 else "") if chosen else ""),
+              flush=True)
     print(f"gate_cache: {len(run)} ctest entries to run, {len(skipped)} unchanged since they passed"
           + (f" at the {LEVEL} level" if use_cache else " (cache off)") + f" ({os.path.basename(build)})"
           + (f"; {by_reach} keyed by what they reach" if by_reach else "")

@@ -6,7 +6,8 @@
 # push slept 180 s on a runner and cancelled the run before it (2026-12-05 to 07: 16 runner-hours asleep, 42 in
 # gates cancelled part way; tools/ci.py usage). (Stage 364, tools/commit_gate.py) Nor a push of documents alone (a
 # sign-off: none) over commits whose gate passed or still runs; and while a train's gate runs or waits, 4 shards at
-# most, so the train meets free runners.
+# most, so the train meets free runners. (Stage 372) Gated on the branch merged with main (where it merges cleanly),
+# as the train will merge it, with the long entries the change reaches (tools/ci/gate_env.sh).
 name: stage
 on:
   push:
@@ -27,6 +28,7 @@ jobs:
     outputs:
       go: ${{ steps.decide.outputs.go }}
       shards: ${{ steps.decide.outputs.shards }}
+      main: ${{ steps.main.outputs.sha }}
     steps:
       # (Stage 364) tools/commit_gate.py decides: nothing where main holds the commit or its tree but its documents
       # was gated already (passed, or running); a train's gate running or waiting, 4 shards at most
@@ -38,6 +40,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/commit_gate.py decide "${{ github.sha }}" "${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+      # (Stage 372) main's commit now, the one every job of the gate merges the branch with (actions/merge-main)
+      - id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "sha=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha 2> /dev/null || true)" >> "$GITHUB_OUTPUT"
 
   gate:
     name: gate (commit)
@@ -47,3 +54,4 @@ jobs:
     with:
       level: commit
       linux-shards: ${{ fromJSON(needs.decide.outputs.shards) }}
+      merge-main: ${{ needs.decide.outputs.main }}  # (Stage 372) gated on its merge with main

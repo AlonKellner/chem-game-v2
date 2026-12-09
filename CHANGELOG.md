@@ -7,6 +7,54 @@
     pours its sulfuric acid over (within the hand's tenth), and the extra acid and water keep alum in the liquor: a
     yield of 81 %, its crystals 6.90 g under the case's 80 %. The case now holds them to 70 %.
 
+## 0.374.1 (2026-12-09, Stage 342; a gas's trace is held by its cell's gas: alum's dish cools at the guide's pace)
+
+- `docs/TDD_342_ALUM_PACE.md` (GAME_SPEC §3, The step's length). A behaviour change in the guide's steps.
+  - **The cause**: two parts per million of ethanol, brought into alum's cooling dish from the room by its mouth and
+    gone out by it, changed by a third of themselves each step, and the guide held the dish at 4 ms for minutes.
+  - **The fix**: `GUIDE_GAS_TRACE` (1e-4): a gas under a ten-thousandth of its cell's gas changes by its share of that
+    part a step, as a liquid's trace by its cell's matter since Stage 256. The room's carbon dioxide and what a
+    reaction makes keep their own. Alum's whole run: 31195 steps before, 28174 now (100x's cap: 19475 → 16529).
+  - Every guide limit at a tenth (a scratch run on the runners): the readings it moves most were as far off before.
+  - The records made again with the user's approval: alum's, ammine's and quota's golden records, alum's parts' pace.
+    Sessions unchanged.
+
+## 0.374.0 (2026-12-09, Stage 374; main's sanitizers by reach between daily backstops)
+
+- `docs/TDD_374_VERIFY_BY_REACH.md`. CI alone: every digest, record and session as it was.
+  - **Main's verification every two quiet hours runs under the sanitizers what the lands reached**, keyed by the
+    impact map as main's gate after a land is; **once a day** (01:11 UTC, where main moved that day; by hand:
+    `backstop=true`) and Sundays uncached, every entry a binary change touches, as before: what a map misses is met
+    within a day. On 2026-12-07 to 09 its 17 full runs took 6.7 runner-hours each in their shards.
+  - **The smokes (macOS, Windows, Linux) and the determinism probe run with the daily backstop**, not at every
+    verification (some 1.2 runner-hours a run).
+
+## 0.373.0 (2026-12-09, Stage 373; short GPU runs before long measurements)
+
+- `docs/TDD_373_GPU_SHORT_FIRST.md`. Tooling alone: every digest, record and session as it was.
+  - **The GPU's waiters take it from a queue, short runs before long ones** (`tools/slots.py gpu`): before, they
+    blocked in one `flock`, let in in whatever order the OS woke them; over 48 hours 417 GPU runs waited 8.7 h, most
+    behind batches of `pass-times` (344 runs, 17.5 h of running). Short: `screenshots`, `gpu-parity`, `prism-shots`;
+    long: `pass-times`, `pass-cost`, `compile-cost`; `--class` / `SLOTS_GPU_CLASS` over them. The hold is the same
+    exclusive lock: nothing runs beside a measurement, and a holder is never interrupted.
+  - **A long run is passed over at most 15 minutes, or by 3 runs**, then it goes next. A dead waiter's ticket is
+    dropped; one run alone takes the GPU at once. `slots.py status` and `report` show the queue and the waits by class;
+    the log's record adds `class` and `passed`.
+  - **`make pictures` was not waiting for the GPU but for six CPU slots**, 2.9 h in 48 hours, 2.2 h of it by runs
+    that then took under two seconds (every picture already stored). It now reads the store on two slots first
+    (`pictures.py --stored`) and takes six only when a picture must be captured.
+
+## 0.372.0 (2026-12-09, Stage 372; a branch's commit gate on its merge with main, with the long entries it reaches)
+
+- `docs/TDD_372_GATE_THE_MERGE.md`. Tooling alone: every digest, record and session as it was.
+  - **A branch's commit gate runs on the branch merged with main**, as the train will merge it (main's merge
+    drivers and attributes), where it merges cleanly; else on the branch alone, and the run says why. What a branch
+    breaks with the stages landed since it last merged main is met on the branch, not in a train of ten.
+  - **The commit gate runs the long entries the change reaches**: an entry over its 10-second limit runs all the same
+    where it is keyed by what it reaches and has not passed at that key, the cheapest first, 1200 s of their cost at
+    most (`GATE_REACHED_MOST_S`). On 2026-12-09 an 11-stage train failed on four entries one branch brought; three
+    of them were such entries, which its own gates had never run.
+
 ## 0.371.2 (2026-12-09, Stage 345; graduations printed on the glass, and a hand's pour to a mark by its pour bar)
 
 - `docs/TDD_345_POUR_TO_A_MARK.md` (GAME_SPEC §12.3 "A vessel's print", §13 "To a mark"; the user, 2026-12-08). A

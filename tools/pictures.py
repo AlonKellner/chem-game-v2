@@ -10,7 +10,10 @@ merged already there, one taken back still there. Each missing picture is captur
 host reads) is assembled from the store, this renderer's pictures of the benches given, sorted by key (as Ui::pictures
 writes them). A renderer's directory is touched whenever it is used; one unused for --days (30) is removed.
 
-  pictures.py --tool CHEM_TOOL --out FILE [--store DIR] [--jobs N] [--days D] BENCH...
+(Stage 373) --stored: the file assembled only if the store has every picture already, else exit 3 with nothing written
+(the Makefile asks so first, on two slots, and takes its six for the captures only when one is missing).
+
+  pictures.py --tool CHEM_TOOL --out FILE [--store DIR] [--jobs N] [--days D] [--stored] BENCH...
 """
 import argparse
 import json
@@ -93,6 +96,7 @@ def main(argv):
     ap.add_argument("--store", default=None)
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--days", type=float, default=30.0)
+    ap.add_argument("--stored", action="store_true")
     ap.add_argument("benches", nargs="+")
     a = ap.parse_args(argv)
     store = a.store or default_store()
@@ -113,6 +117,9 @@ def main(argv):
         folder = os.path.join(store, renderer)
         os.makedirs(folder, exist_ok=True)
         missing = [(key, bench, supply) for key, (bench, supply) in wanted.items() if not os.path.exists(os.path.join(folder, f"{key}.json"))]
+        if missing and a.stored:
+            print(f"pictures: {len(missing)} of {len(wanted)} pictures not in the store: captured on the slots of a whole run")
+            return 3
         with ThreadPoolExecutor(max_workers=a.jobs) as pool:
             for f in [pool.submit(capture, a.tool, bench, supply, key, renderer, folder) for key, bench, supply in missing]:
                 f.result()

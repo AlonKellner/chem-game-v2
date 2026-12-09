@@ -47,6 +47,10 @@ on:
       impact:
         type: boolean
         default: true
+      # (Stage 372) main's commit to gate the checkout merged with (stage.yml: a branch's commit gate); empty: as it is
+      merge-main:
+        type: string
+        default: ""
 
 env:
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
@@ -81,6 +85,12 @@ jobs:
       empty: ${{ steps.plan.outputs.empty }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ inputs.merge-main != '' && '0' || '1' }}  # (Stage 372) a merge needs the history
+          filter: ${{ inputs.merge-main != '' && 'blob:none' || '' }}
+      - uses: ./.github/actions/merge-main  # (Stage 372) a branch's commit gate: on its merge with main
+        with:
+          rev: ${{ inputs.merge-main }}
       - uses: ./.github/actions/setup-linux
         with:
           cache: ${{ inputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}
@@ -193,6 +203,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true  # (godot_api_matches_binary reads godot-cpp's extension_api-*.json)
+          fetch-depth: ${{ inputs.merge-main != '' && '0' || '1' }}  # (Stage 372) a merge needs the history
+          filter: ${{ inputs.merge-main != '' && 'blob:none' || '' }}
+      - uses: ./.github/actions/merge-main  # (Stage 372) a branch's commit gate: on its merge with main
+        with:
+          rev: ${{ inputs.merge-main }}
       - uses: ./.github/actions/setup-linux
         with:
           ccache: "false"
@@ -241,6 +256,12 @@ jobs:
       hit: ${{ steps.passed.outputs.cache-hit }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ inputs.merge-main != '' && '0' || '1' }}  # (Stage 372) a merge needs the history
+          filter: ${{ inputs.merge-main != '' && 'blob:none' || '' }}
+      - uses: ./.github/actions/merge-main  # (Stage 372) a branch's commit gate: on its merge with main
+        with:
+          rev: ${{ inputs.merge-main }}
       - id: key
         run: |
           k=$(git rev-parse HEAD:native HEAD:engines HEAD:data HEAD:Makefile HEAD:run_tests_parallel.sh HEAD:.github \
@@ -264,6 +285,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: ${{ inputs.merge-main != '' && '0' || '1' }}  # (Stage 372) a merge needs the history
+          filter: ${{ inputs.merge-main != '' && 'blob:none' || '' }}
+      - uses: ./.github/actions/merge-main  # (Stage 372) a branch's commit gate: on its merge with main
+        with:
+          rev: ${{ inputs.merge-main }}
       - uses: ./.github/actions/setup-linux
         with:
           libcxx: "false"
@@ -320,6 +346,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ inputs.merge-main != '' && '0' || '1' }}  # (Stage 372) a merge needs the history
+          filter: ${{ inputs.merge-main != '' && 'blob:none' || '' }}
+      - uses: ./.github/actions/merge-main  # (Stage 372) a branch's commit gate: on its merge with main
+        with:
+          rev: ${{ inputs.merge-main }}
       - uses: actions/cache/restore@v4
         with:
           path: .ci/gate-state

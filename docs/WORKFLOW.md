@@ -381,7 +381,8 @@ always run. `make gate-clear-cache` empties it.
   (Stage 305) **CI's gates key by reach too**: `gate.yml`'s plan fetches the newest map `impact.yml` made on main
   (the map alone, a few MB; `impact.py fetch --cover` the sanitizers' cover too). A pre-land, a train and main's
   gate after a land run what their change reaches; **`verify-main`'s full sanitizer run stays keyed by binary**
-  (`impact: false`), the backstop for what a map a day old misses. `make quick`'s fetch, which timed out on the
+  (`impact: false`), the backstop for what a map a day old misses; (Stage 374) once a day (the backstop, before
+  `impact.yml`'s new map) and Sundays uncached, every two quiet hours between by reach. `make quick`'s fetch, which timed out on the
   map and the cover together (64 MB in 20 s) from 2026-12-05 on, takes the map alone; a failure is said and tried
   again in ten minutes, a map over two days old said.
 
@@ -455,14 +456,14 @@ CI's twenty).
 
 | When | Workflow | The check | What |
 |---|---|---|---|
-| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed; (Stage 364, `tools/commit_gate.py`) none for documents alone or no change at all (a sign-off) over commits whose gate passed or still runs, a cancelled gate looked past; while a train's gate runs or waits, 4 shards at most (the train first on the runners) |
+| a branch's push | `stage.yml` | `gate (commit) / verdict` | the commit gate; (Stage 275) a newer push replaces a run still waiting, never one running (no 3-minute wait, no gate cancelled part way); none for documents alone (`docs/`, `CHANGELOG.md`) over a commit whose gate passed; (Stage 364, `tools/commit_gate.py`) none for documents alone or no change at all (a sign-off) over commits whose gate passed or still runs, a cancelled gate looked past; while a train's gate runs or waits, 4 shards at most (the train first on the runners); (Stage 372, `.github/actions/merge-main`) on the branch merged with main's tip as the train will merge it (main's merge drivers and attributes), or on the branch alone where the merge conflicts or a driver marks a record to make again (a warning says which); the long entries the change reaches (keyed by `reach:`, not passed at that key) run too, the cheapest first, 1200 s of their cost at most (`GATE_REACHED_MOST_S`) |
 | `make pre-land` | `preland.yml` | `gate (full) / verdict` | the full release gate and the Godot suite on the pre-land's merge, pushed to `land/<branch>` |
 | a merge to main | `main.yml` | `main (full) / verdict`, `main (asan) / verdict` | the full gate from the land's gate state (only what the version changed), then the sanitizers' short tier (Stage 235: on Linux, 4 shards) |
-| main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 263) the macOS smoke, CI's one macOS run |
+| main quiet 30 min (checked every 2 h); (Stage 374) daily at 01:11 UTC where main moved that day; Sundays uncached | `verify-main.yml` | `asan (full) / verdict`, `macos smoke` | every entry under the sanitizers (Stage 235: on Linux, 10 shards); (Stage 374) every two hours keyed by reach (what the lands reached), daily and Sundays by binary (the backstop: `backstop=true` by hand); (Stage 263) the macOS smoke, CI's one macOS run, (Stage 374) with the backstop alone |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=10` (Linux shards) |
-| (Stage 275) main quiet 30 min, from `verify-main.yml` | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
+| (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop) | `determinism.yml` | (never a gate) | Linux x64 and wasm32 (Node): the sessions against their records (it ran after every land) |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
-| (Stage 275) main quiet 30 min, from `verify-main.yml`; a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
+| (Stage 275) main quiet 30 min, from `verify-main.yml` (Stage 374: its daily backstop); a push to `smoke/**` | `smoke.yml` | `smoke` (in main's verification) | (Stage 212) the game on Windows and Linux: "The smoke" below (`os=macos\|all` by hand) |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`); (Stage 274) on Linux in 8 shards, each shard's map checked whole (`impact.py check-map`: sources ran and files read traced); `tools/impact.py fetch` (every `make quick`) takes it where newer; `make impact-map` makes it here |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
@@ -512,6 +513,14 @@ CI's twenty).
   pass (`make pass-cost`, `screenshots`, `gpu-parity`, `prism-shots`) hold this machine's one GPU lock, one at a time
   across every worktree; a run waits for it (the GPU is the five-minute rule's exception), says who holds it, and says
   when a Godot outside the lock (`make run`) shares the GPU. `tools/slots.py status` names its holder.
+  (Stage 373, `docs/TDD_373_GPU_SHORT_FIRST.md`) Its waiters take it from a **queue, short runs before long ones**: a
+  ticket a waiter (`gpu_queue/` in the slots directory), the head taking the same exclusive lock (nothing runs beside a
+  measurement, and a holder is never interrupted). Short: `screenshots`, `gpu-parity`, `prism-shots`; long:
+  `pass-times` (census too), `pass-cost`, `compile-cost`; another name short when its past runs' median is under
+  120 s; `--class` or `SLOTS_GPU_CLASS` over all. A long run is passed over at most 15 minutes
+  (`SLOTS_GPU_STARVE_S`, 900) or by 3 runs that asked after it (`SLOTS_GPU_PASS_MOST`), then it goes next by the
+  time it asked. One run alone takes it at once. `slots.py status` and `report` show the queue and the waits by class.
+  `make pictures` (no GPU: six CPU slots) reads the store on two slots first and takes six only to capture.
   (Stage 286) Each plays from a **snapshot of the project** taken when it is asked (`tools/gpu_snapshot.py`: an APFS
   clone of `engines/godot`, its extension, data and shaders as built then, at `~/Library/Caches/chem-game-v2/gpu/`,
   removed after, any left a day pruned; `GPU_PROJECT` its path), with the tree's own `build/` for its outputs: the

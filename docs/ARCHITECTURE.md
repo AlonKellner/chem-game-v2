@@ -23,6 +23,7 @@ paragraph: a line break inside one reads as a space.
   (Stage 302) `world.hpp`: `Edge::exhaust` (a mouth's: the edge its leaving gas gives its heat along first, GAME_SPEC §6), `World::set_exhaust`. `sim.hpp`: `Simulation::exhaust` (that heat, hot to cold, the gas's enthalpy over the colder cell's), in `exchange_gases` and `equalize`.
   (Stage 213) `sim.hpp`: `Simulation::rate_driver`'s cell as given (`at`, its `Thermal` and mixtures): `react` keeps the cell as the step began once a reaction of it moves it, and reads the later reactions' rates, nuclei and the drivers the step's end is read against from it (what each may take from the cell as it stands); the guide's note of a foretold cell's warming, `pinned` (species -3, the trace's and the reason's word).
   (Stage 195) `sim.hpp`: `GUIDE_GAS`, `GuideLimits::gas` (a gas's share a step, 6 %; `share` in a vessel a pump draws on and within it, and for a vapour over its own liquid: `guide_vapour_bit_`, `guide_liquid_under_`); `Lab::set_guide_limits`' `gas`, the journal's `guide` record's `gas`.
+  (Stage 342) `sim.hpp`: `GUIDE_GAS_TRACE` (the part of a cell's gas under which a gas is held by that part, not by itself: `Simulation::guide_after`'s `cell_gas`, the more of its gas before and after, whatever its mouth).
   (Stage 178) `sim.hpp`: `Simulation::foretell_hidden` and `hides_` (each cell's share of the last step's conducted heat its fast equilibria hid, from that step's flows: the heat solve's capacity `C / (1 - share)`), `react(again)` (the rated reactions that took nothing before the step's heat, or were cut at their end, asked once more after it), `GuideLimits::pinned` (`GUIDE_PINNED`: a foretold cell's warming a step; 0: nothing foretold, no second pass), `MOST_HIDDEN_SHARE`.
   (Stage 175) `sim.hpp`: `Simulation::rate_driver` (what a rated law holds over a step: its rate but for its own species), `close_rates` (each read again as the step ends: the trapezoid's correction into the reaction's remainder), `GuideLimits::rate` and `measured` (`GUIDE_RATE`, `GUIDE_MEASURED`: a driver's share of itself a step; the share of what is condensed in a cell whose rates are measured). `invariants.cpp`: P1 takes a direction with no more left than its slack as spent.
   (Stage 161) `sim.hpp`: `Simulation::speciation` (a cell's species in real numbers: the solve's answer, or its whole amounts), `GUIDE_APART` and `GuideLimits::apart` (the share of what is condensed in a cell that took it from an outlet and that no rate read: `guide_after`), hidden heat by the cell's transforms; `thermo.hpp`: `ph` and `conductivity` of real amounts; the lab: `lab_impl.hpp`'s `Impl::speciation` (a vessel's, kept by its cells' revisions: its pH and conductivity are read of it), `guide_scale` (`LAB_GUIDE_SCALE`: a session against its converged run); `pace.cpp` waits on a step as long as the tests do.
@@ -670,6 +671,9 @@ paragraph: a line break inside one reads as a space.
 - (Stage 283) `tools/slots.py`'s estimates for every run (`typical`, `with_estimates`), a refusal at once naming the
   holders (`held_text`), `GRACE_S`, a build's slots by its objects, backfill (`backfills`); `tools/docs_only.py` (the
   commit gate with documents alone).
+- (Stage 373) `tools/slots.py gpu`'s queue (`GpuQueue`: a waiter's ticket in `gpu_queue/`; `gpu_order`: short runs
+  before long ones, a long one ranked short past `GPU_STARVE_S` or `GPU_PASS_MOST` runs; `gpu_class`; `gpu_waits` and
+  `gpu_queue_lines` in `status` and `report`); `tools/pictures.py --stored` (the store alone, `make pictures`' first ask).
 - (Stage 285) `tools/land.py`'s `merge_conflicts` and `moved_on` (a pre-land under the train once: a main that moved
   checked by `git merge-tree`); `tools/ci.py train-states` (`train_stages`, `train_states`) and `tools/gate_cache.py
   union` (a train's gate from its pre-lands' states; gate.yml's step in its plan and verdict jobs); `tools/train.py`'s
@@ -688,6 +692,8 @@ paragraph: a line break inside one reads as a space.
   `main_known`, `forgiven`, `local_failures`, `local_forgiven`, `ci_forgiven`, `FORGIVEN`, `results_path`,
   `train_failures`, `prefixes`, `probe`, `culprit_of`, `culprit_search` (in `settle`, before halving); `gates.sh`'s
   `GATE_RESULTS_OUT`; `tools/land.py`'s `records_env`, `BUILD_FAILED`, `build_failed`.
+- (Stage 372, `docs/TDD_372_GATE_THE_MERGE.md`) `.github/actions/merge-main` (in each of `gate.yml`'s jobs, `merge-main`: main's
+  commit from `stage.yml`'s decide); `tools/gate_cache.py`'s `REACHED_MOST_S`, `reached_key`, `reached_chosen` (`tools/ci/gate_env.sh`: 1200 s at the commit level).
 - (Stage 371, `docs/TDD_371_PRIORITIES.md`) `tools/train.py`'s `priority_of`, `lane` (in `conduct` and `newer_entries`),
   `prioritised` (`train.py priority`, `make land-priority`), `enqueue`'s priority; `tools/land.py`'s `LAND_PRIORITY` (`make land PRIORITY=`).
 - (Stage 366, `docs/TDD_366_CULPRIT_MISSING_ENTRY.md`) `tools/train.py`'s `present` (in `probe`: a merge's build asked
@@ -709,6 +715,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".
+- (Stage 374, `docs/TDD_374_VERIFY_BY_REACH.md`) `.github/workflows/verify-main.yml`'s `backstop` (decide's output: the
+  daily run, Sundays', one asked for): by binary, with the smokes and the determinism probe; else by reach.
 - (Stage 310, `docs/TDD_310_POINTS_ON_THE_TRAIN.md`) `tools/land.py`'s `LAB_PATHS`, `parted`, `parts_in_doubt`,
   `parts_hold`, `points_remade` (in a pre-land and in `train.make_train`, after the sessions' re-record).
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in
