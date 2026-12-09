@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 373; short GPU runs before long measurements)
+## 0.373.0 (2026-12-09, Stage 373; short GPU runs before long measurements)
 
 - `docs/TDD_373_GPU_SHORT_FIRST.md`. Tooling alone: every digest, record and session as it was.
   - **The GPU's waiters take it from a queue, short runs before long ones** (`tools/slots.py gpu`): before, they
