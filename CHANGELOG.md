@@ -13,7 +13,6 @@
     through the pour play; a sensor's display traces none, and is what it was, bit for bit.
   - `LAB_APART` (parts apart off) is retired.
 
-## Unreleased (2026-12-09, Stage 349; every body is seen while the pass compiles)
 ## 0.349.2 (2026-12-09, Stage 348; what a train costs on CI, said with every train)
 
 - `docs/TDD_348_TRAIN_COSTS.md`. Tooling alone: every digest, record and session as it was.
