@@ -685,6 +685,7 @@ paragraph: a line break inside one reads as a space.
   `RETRY_MOST`; results' `flaky`) and limits (`LIMITS_ON`, `limit_of`, `write_limits`, `LIMIT_MARK`), `union_history`;
   `tools/ci/gate_env.sh`'s `GATE_LIMITS`, `GATE_RETRY`; `tools/ci.py`'s `train_states` times (`stage.yml`'s states)
   and `run_failures`' `flaky`; `tools/train.py`'s `flaky_path`, `test_source`, `owner_of`, `flakes_of`, `note_flakes`.
+- (Stage 355, `docs/TDD_355_MOVED_MID_TRAIN.md`) `tools/train.py`'s `remote_heads`, `held_back`, `contains_commit`, `queued_again`; `land_train`'s `held` (a branch whose remote moved on is left out of the push, every other leased at its remote tip); `settle` keeps a branch queued again at a newer tip (`train_partly`, said by `make land`'s wait).
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".

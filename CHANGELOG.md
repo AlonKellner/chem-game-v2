@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## 0.355.0 (2026-12-09, Stage 355; a branch that moves while its train runs no longer stops the land)
+
+- `docs/TDD_355_MOVED_MID_TRAIN.md`. Tooling alone: every digest, record and session as it was.
+  - **Main lands with every branch still where the train took it.** A branch pushed or queued again while its train
+    ran is left out of the push. Before, one such branch made the atomic push refuse main and every other branch
+    after CI had passed: on 2026-12-09 the 349 + 344 train passed at 10:53 and landed only on the next train, at 11:32.
+  - What the train took of a moved branch is in main. Queued again, its newer tip stays queued for the next train
+    (before, the land took it out of the queue by name); only pushed, it is "landed", with a note that its newer
+    commits were not.
+
 ## 0.354.0 (2026-12-09, Stage 354; the flame fields solved once, not at every build)
 
 - `docs/TDD_354_GENERATED_ONCE.md`. Tooling alone: every digest, record and session as it was.

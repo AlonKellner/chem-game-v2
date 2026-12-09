@@ -109,6 +109,12 @@ def dequeued(items, branches):
     return [it for it in items if it["branch"] not in branches]
 
 
+def queued_again(items, carried):
+    """(Stage 355) The branches a train carried that were queued again at another tip while it ran: {branch: tip}."""
+    now = {it["branch"]: it["tip"] for it in items}
+    return {e["branch"]: now[e["branch"]] for e, _ in carried if e["branch"] in now and now[e["branch"]] != e["tip"]}
+
+
 # (Stage 318) a train's outcomes for a branch that end its wait: 'version' (its CHANGELOG refused once versioned),
 # 'stopped' (the conductor stopped on its train twice running)
 FINAL = ("landed", "conflict", "records", "failed", "version", "stopped")
@@ -127,7 +133,7 @@ def enqueue(b, tip, worktree):
         q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
                                      "at": int(time.time())})
         place = [it["branch"] for it in q.items].index(b) + 1
-    outcome(b, "queued", train_tip=tip)
+    outcome(b, "queued", train_tip=tip, train_partly=None)
     return place
 
 
@@ -591,13 +597,56 @@ def rerun_failed(url):
 
 # ------------------------------------------------------------------------------------------------ landed
 
-def land_train(tip, main_tip, carried, moved=None, ref=None):
+def remote_heads(branches):
+    """(Stage 355) Each branch's tip on origin, as ls-remote says ({branch: sha}; a branch not there: absent)."""
+    if not branches:
+        return {}
+    r = L.git("ls-remote", "origin", *[f"refs/heads/{b}" for b in branches], check=False)
+    got = {}
+    for line in r.stdout.splitlines():
+        sha, _, name = line.partition("\t")
+        if name.startswith("refs/heads/"):
+            got[name[len("refs/heads/"):]] = sha.strip()
+    return got
+
+
+def held_back(carried, heads, contains):
+    """(Stage 355) The branches whose push would not move them forward: their remote moved on since the train took
+    them (pushed again, or queued again at a newer tip), so their merge does not contain it. They are left out of the
+    push and main lands with the rest; what each had when the train took it is in main. HEADS {branch: remote sha},
+    CONTAINS(ancestor, commit) -> bool."""
+    out = []
+    for e, c in carried:
+        r = heads.get(e["branch"])
+        if r and r != e["tip"] and not contains(r, c):
+            out.append(e["branch"])
+    return out
+
+
+def contains_commit(a, c):
+    """(Stage 355) Whether commit C has A in its history (A fetched first where it is not here)."""
+    if L.git("cat-file", "-e", f"{a}^{{commit}}", check=False).returncode != 0:
+        L.git("fetch", "-q", "origin", a, check=False)
+    return L.git("merge-base", "--is-ancestor", a, c, check=False).returncode == 0
+
+
+def land_train(tip, main_tip, carried, moved=None, ref=None, held=None):
     """Main and every branch at its merge, at once; the main checkout brought to TIP, and each branch's worktree to
-    its merge (Stage 292: MOVED, {branch: what land.advance did})."""
+    its merge (Stage 292: MOVED, {branch: what land.advance did}). (Stage 355) A branch whose remote moved on since
+    the train took it is left out of the push (HELD, a list, says which), each other branch leased at its remote tip:
+    one session's push no longer refuses main and every other branch after CI passed."""
     # (a dry run's branches stay here: pushed, each would start a commit gate of its own)
-    refs = [f"{tip}:refs/heads/{L.MAIN}"] + ([] if DRY else [f"{c}:refs/heads/{e['branch']}" for e, c in carried])
-    if L.git("remote", check=False).stdout.strip():
-        r = L.git("push", "-q", "--atomic", f"--force-with-lease={L.MAIN}:{main_tip}", "origin", *refs, check=False)
+    remote = bool(L.git("remote", check=False).stdout.strip())
+    heads = remote_heads([e["branch"] for e, _ in carried]) if remote and not DRY else {}
+    back = held_back(carried, heads, contains_commit) if heads else []
+    if held is not None:
+        held.extend(back)
+    pushed = [(e, c) for e, c in carried if e["branch"] not in back]
+    refs = [f"{tip}:refs/heads/{L.MAIN}"] + ([] if DRY else [f"{c}:refs/heads/{e['branch']}" for e, c in pushed])
+    leases = [f"--force-with-lease={L.MAIN}:{main_tip}"] + [f"--force-with-lease=refs/heads/{e['branch']}:{heads.get(e['branch'], '')}"
+                                                           for e, _ in pushed if not DRY]
+    if remote:
+        r = L.git("push", "-q", "--atomic", *leases, "origin", *refs, check=False)
         if r.returncode != 0:
             return f"the push was refused: {r.stderr.strip()[-300:]}"
         L.git("push", "-q", "origin", f":refs/heads/{ref or TRAIN_REF}", check=False)
@@ -920,20 +969,33 @@ def settle(tip, main_tip, carried, names, local, state, url, ref, search=None):
         if L.out("rev-parse", L.MAIN) != main_tip:
             log("main moved while the train was gated: made again on it")
             return None
-        moved = {}
-        err = land_train(tip, main_tip, carried, moved, ref)
+        moved, held = {}, []
+        err = land_train(tip, main_tip, carried, moved, ref, held)
         if err:
             log(f"not landed: {err}")
             for e, _ in carried:
                 outcome(e["branch"], "queued", train_error=err)
             return []
         with Queue() as q:
-            q.items = dequeued(q.items, set(names))
+            again = queued_again(q.items, carried)
+            q.items = dequeued(q.items, set(names) - set(again))
         for e, c in carried:
+            b = e["branch"]
+            if b in again:
+                # (Stage 355) queued again at a newer tip while its train ran: what the train took is in main, the rest
+                # waits for the next train (its wait, the newer make land's, goes on)
+                outcome(b, "queued", train_tip=again[b], train_partly=f"{e['tip'][:9]} landed in main at {tip[:9]}; "
+                        f"{again[b][:9]} waits for the next train")
+                log(f"{b}: its tip {e['tip'][:9]} landed; queued again at {again[b][:9]}, it waits for the next train")
+                continue
+            hint = (f"its remote moved on after the train took {e['tip'][:9]}: that landed, its newer commits did not "
+                    "(make land again if they should)") if b in held else None
+            if hint:
+                log(f"{b}: {hint}")
             # (Stage 292) the worktree brought to its branch, the pre-land's tree removed
-            outcome(e["branch"], "landed", train_main=tip, train_url=url, train_commit=c,
-                    train_tree=moved.get(e["branch"], ""), train_scratch=L.drop_scratch(e["branch"]),
-                    train_known=FORGIVEN.get(tip))
+            outcome(b, "landed", train_main=tip, train_url=url, train_commit=c,
+                    train_tree=moved.get(b, ""), train_scratch=L.drop_scratch(b),
+                    train_known=FORGIVEN.get(tip), train_hint=hint)
         log(f"landed {', '.join(names)}: main at {tip[:9]}" + (f" (past main's known failures: {FORGIVEN[tip]})"
                                                               if tip in FORGIVEN else ""))
         if L.MAIN == "main":
@@ -1157,12 +1219,15 @@ def wait_for(b, since, tip=None, poll_s=15, landed=landed_tip, queued=in_queue, 
                   + (": one started" if started else ": one is starting") + f" ({L.cache_dir()}/train.log)", flush=True)
         train = s.get("train", "")
         line = f"land: {b}: {train}" + (f" with {', '.join(s['train_with'])}" if train == "on its way" and s.get("train_with") else "")
+        line += f" ({s['train_partly']})" if train == "queued" and s.get("train_partly") else ""
         if line != said and s.get("train_at", 0) >= since:
             print(f"{time.strftime('%H:%M:%S')} {line}", flush=True)
             said = line
         if s.get("train_at", 0) >= since and train in FINAL:
             if train == "landed":
                 print(f"land: Stage {L.stage_of(b)} on main at {s.get('train_main', '')[:9]} {s.get('train_url', '')}")
+                if s.get("train_hint"):  # (Stage 355: its remote moved on while the train ran)
+                    print(f"   {s['train_hint']}")
                 return 0
             print(f"   {s.get('train_hint', '')}" + (f" {s.get('train_url')}" if s.get("train_url") else ""))
             return 1
@@ -1609,8 +1674,76 @@ def self_test():
     self_test_337()
     self_test_346()
     self_test_348()
+    self_test_355()
     print("train: self-test ok")
     return 0
+
+
+def self_test_355():
+    """(Stage 355) A train whose branch moved on its remote while the train ran: main and the other branches land,
+    the moved one is left out of the push; a branch queued again at a newer tip stays queued (on a scratch remote)."""
+    import tempfile
+    # the pure rules first
+    e1, e2 = {"branch": "stage-1", "tip": "a1"}, {"branch": "stage-2", "tip": "b1"}
+    carried = [(e1, "m1"), (e2, "m2")]
+    assert held_back(carried, {"stage-1": "a1", "stage-2": "b1"}, lambda a, c: False) == []
+    assert held_back(carried, {"stage-1": "a1", "stage-2": "b2"}, lambda a, c: False) == ["stage-2"]
+    assert held_back(carried, {"stage-1": "a1", "stage-2": "b2"}, lambda a, c: (a, c) == ("b2", "m2")) == []  # (in its merge)
+    assert held_back(carried, {"stage-1": "a1"}, lambda a, c: False) == []  # (not on the remote: pushed new)
+    assert queued_again([{"branch": "stage-1", "tip": "a1"}, {"branch": "stage-2", "tip": "b2"}], carried) == {"stage-2": "b2"}
+    assert queued_again([{"branch": "stage-1", "tip": "a1"}], carried) == {}
+    # then on a scratch remote: stage-2 pushed again after the train took it
+    saved = (L.git, L.out, L.worktrees, L.advance, L.MAIN)
+    with tempfile.TemporaryDirectory() as d:
+        bare, work = os.path.join(d, "remote.git"), os.path.join(d, "work")
+        run = lambda *a, cwd=work: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", bare], check=True)
+        subprocess.run(["git", "clone", "-q", bare, work], check=True, capture_output=True)
+        run("config", "user.email", "t@t")
+        run("config", "user.name", "t")
+        commit = lambda name: (open(os.path.join(work, name), "w").write(name), run("add", name), run("commit", "-qm", name), run("rev-parse", "HEAD"))[-1]
+        run("checkout", "-qb", "main")
+        main_tip = commit("base")
+        run("push", "-q", "origin", "main")
+        tips = {}
+        for b in ("stage-1", "stage-2"):
+            run("checkout", "-qb", b, main_tip)
+            tips[b] = commit(b)
+            run("push", "-q", "origin", b)
+        # the train: main with both merged, each branch's merge
+        run("checkout", "-q", "main")
+        run("merge", "-q", "--no-ff", "-m", "m1", "stage-1")
+        m1 = run("rev-parse", "HEAD")
+        run("merge", "-q", "--no-ff", "-m", "m2", "stage-2")
+        tip = run("rev-parse", "HEAD")
+        run("reset", "-q", "--hard", main_tip)
+        # while it ran, stage-2 moved on its remote
+        run("checkout", "-q", "stage-2")
+        newer = commit("stage-2-more")
+        run("push", "-q", "origin", "stage-2")
+        run("checkout", "-q", "main")
+        try:
+            L.git = lambda *a, cwd=None, check=True, env=None: saved[0](*a, cwd=work, check=check, env=env)
+            L.out = lambda *a, cwd=None: saved[1](*a, cwd=work)
+            L.worktrees = lambda: ({}, work)
+            L.advance = lambda b, new, old, trees=None, cwd=None: "ref"
+            L.MAIN = "main"
+            global DRY
+            dry = DRY
+            DRY = False
+            held = []
+            err = land_train(tip, main_tip, [({"branch": "stage-1", "tip": tips["stage-1"]}, m1),
+                                             ({"branch": "stage-2", "tip": tips["stage-2"]}, tip)], {}, "land/train", held)
+            DRY = dry
+            assert err == "", err
+            assert held == ["stage-2"], held
+            remote = lambda r: subprocess.run(["git", "rev-parse", r], cwd=bare, check=True, capture_output=True, text=True).stdout.strip()
+            assert remote("main") == tip, "main landed"
+            assert remote("stage-1") == m1, "stage-1 at its merge"
+            assert remote("stage-2") == newer, "stage-2 left as its session pushed it"
+            assert run("rev-parse", "main") == tip, "the main checkout brought to the train"
+        finally:
+            L.git, L.out, L.worktrees, L.advance, L.MAIN = saved
 
 
 def self_test_348():
