@@ -128,7 +128,7 @@ TEST_CASE("listed: what the pixels the lean pass leaves cost, Le Chatelier's bat
 			for (size_t b = 0; b * block < scene.lies.size(); ++b) {
 				for (size_t k = 0; k < block && b * block + k < scene.lies.size(); ++k) {
 					const double was = lies_before[b * block + k], now = scene.lies[b * block + k];
-					if (was != now && (k < 28 || k >= 34)) {
+					if (was != now && k != 32 && k != 33) {
 						char one[96];
 						std::snprintf(one, sizeof one, " b%zu[%zu] %.6g>%.6g", b, k, was, now);
 						moved += one;

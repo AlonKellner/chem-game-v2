@@ -147,6 +147,15 @@ which of each body's drawn values moved since the frame before:
   bits in all 228 marks of the 13 plays**, in double and in single precision. So the change moves no picture the
   study holds, and only spares tracing.
 
+- **Each body found as it was by its id and its place among those sharing it** (`optics_scene.cpp`, `before`).
+  Thermometer's waiting frames traced every one of their 21,152 listed pixels again at every step of the lab, for
+  what lies there (reason 2: the record's content tag was neither the tag now nor the one before). Bodies of one
+  thing share its id (the thermometer's five: 2, 3, 27, 28, 29), and the scene found each body's place in the scene
+  before by its id alone, the first with it: bodies 3, 27, 28 and 29 took body 2's tag as their own before, and their
+  rows changed were reckoned against body 2's. Now the n-th body with an id is the n-th with it before. On the CPU,
+  thermometer's waiting frames trace 11,100 pixels again a step (from 21,152), each for rows (§6: the rest). The
+  study's plays: the same bits in all 228 marks (none has bodies sharing an id whose contents move).
+
 ## 3. The gain
 
 Seed's census (governed: a player's frames), turn about, the merged tree with and without the change:
@@ -157,7 +166,16 @@ Seed's census (governed: a player's frames), turn about, the merged tree with an
 | drawn to a 64th (three turns; not kept) | 5.2 / 5.3 / 5.4 | 12 / 11 / 13 % | 5.2 to 5.3 ms, 4 to 5 % |
 | drawn to a 1,024th (two turns; kept) | 5.8 / 5.7 | 16 / 16 % | 6.0 ms, 11 to 12 % |
 
+Thermometer's census, turn about, the bodies found by their id's first (as before) and by their place (the fix):
+60 and 48 % of frames over before, 45 and 61 % after. Within the census's own spread between runs (some 15 points
+here): no gain shown on the GPU, though the CPU's traces a step are halved. Kept for what it is, an error.
+
 ## 4. Tests
+
+- `test_rekey.cpp`, new: through thermometer's census play to 240 frames of its waiting, each body's content tag
+  before is its own as the scene before had it (or the scene stood), and over a thousand comparisons are of bodies
+  sharing an id. With the fix undone it fails 548 checks. Some 4 s.
+- `test_listed.cpp`: the study takes any play and mark, and prints the keep reasons and the moved drawn values (§1).
 
 ## 5. Records
 

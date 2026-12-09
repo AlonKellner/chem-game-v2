@@ -2210,8 +2210,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// follows the vessel's condensed volume, not what lies in it, so a level that stands while the volume
 			// moves left a kept ray's route as it was)
 			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&t[at + FORM * 4 + 2], sizeof(float), lying)) : 0.0f;
+			// (Stage 347) the n-th body with its id is the n-th with it before: bodies of one thing share its id (a
+			// thermometer's), and each found the first's, its content's tag before never its own, and every pixel through it
+			// was traced again at every step of the lab
+			int nth = 0;
+			for (int e = 0; e < b; ++e) {
+				nth += t[static_cast<size_t>(HEADER_VECS + e * BODY_VECS + IDS) * 4] == t[at + IDS * 4] ? 1 : 0;
+			}
 			for (int o = 0; o < count_was; ++o) {
-				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4]) {
+				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4] && nth-- == 0) {
 					before[static_cast<size_t>(b)] = o;
 					break;
 				}

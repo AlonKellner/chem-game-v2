@@ -322,3 +322,53 @@ TEST_CASE("rekey: at a change of what lies in a tube of Le Chatelier's bath seen
 	CHECK(traced_at_changes * 100 <= 8 * read_at_changes);
 	CHECK(beside == 0);
 }
+
+TEST_CASE("rekey: each body's content tag before is its own as the scene before had it, where bodies of one thing share an id (thermometer's, Stage 347)") {
+	// Bodies of one thing share its id (a thermometer's parts). Each found the first's tag as its own before, so its
+	// content's tag before was never its own: every pixel through it was traced again at every step of the lab (all of
+	// the thermometer's 21,152 a step, TDD 347). Here, through its census's play to its waiting, each body's tag before
+	// (lie 31) is its own tag now as the scene before had it (lie 30), or the scene stood (both as they were).
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/census.json");
+	const size_t at = text.find("experiment:capillary");
+	REQUIRE(at != std::string::npos);
+	text.replace(at, std::string("experiment:capillary").size(), "experiment:thermometer");
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	constexpr double FRAME_S = 1.0 / 120.0;
+	const size_t block = static_cast<size_t>(L::SHAPE_BLOCK) * 4;
+	const auto id_of = [](const lab::OpticsScene &s, size_t b) { return s.table[(static_cast<size_t>(L::HEADER_VECS) + b * L::BODY_VECS + L::IDS) * 4]; };
+	std::vector<double> lies_was;
+	std::vector<float> ids_was;
+	int compared = 0, shared = 0, waiting = 0;
+	for (int i = 0; i < 20000 && waiting < 240 && play.next(*ui, FRAME_S); ++i) {
+		ui->frame(FRAME_S);
+		const lab::OpticsScene &scene = ui->optics();
+		const size_t count = scene.lies.size() / block;
+		std::vector<float> ids(count);
+		for (size_t b = 0; b < count; ++b) {
+			ids[b] = id_of(scene, b);
+		}
+		if (ids == ids_was) {
+			for (size_t b = 0; b < count; ++b) {
+				const double *now = &scene.lies[b * block], *was = &lies_was[b * block];
+				if (!(now[2] > 0.5)) {
+					continue;
+				}
+				shared += std::count(ids.begin(), ids.end(), ids[b]) > 1 ? 1 : 0;
+				++compared;
+				CHECK_MESSAGE((now[31] == was[30] || (now[30] == was[30] && now[31] == was[31])), "frame ", i, ", body ", b, ": its tag before ", now[31],
+						", its own as the scene before had it ", was[30]);
+			}
+		}
+		lies_was = scene.lies;
+		ids_was = ids;
+		waiting += play.mark() == "person: waiting" ? 1 : 0;
+	}
+	CHECK(waiting == 240);
+	CHECK(compared > 1000);
+	CHECK(shared > 1000); // (bodies of one thing, sharing an id, were compared)
+}
