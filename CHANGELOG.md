@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 375; the tooling lane: a dev-cycle stage lands beside the game's trains)
+## 0.376.2 (2026-12-09, Stage 375; the tooling lane: a dev-cycle stage lands beside the game's trains)
 
 - `docs/TDD_375_TOOLING_LANE.md`. Tooling alone: every digest, record and session as it was.
   - **A branch whose change is the tooling's alone rides a lane of its own** (the user: a change to the train "shouldn't
