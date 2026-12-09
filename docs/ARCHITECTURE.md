@@ -674,6 +674,10 @@ paragraph: a line break inside one reads as a space.
   `main_known`, `forgiven`, `local_failures`, `local_forgiven`, `ci_forgiven`, `FORGIVEN`, `results_path`,
   `train_failures`, `prefixes`, `probe`, `culprit_of`, `culprit_search` (in `settle`, before halving); `gates.sh`'s
   `GATE_RESULTS_OUT`; `tools/land.py`'s `records_env`, `BUILD_FAILED`, `build_failed`.
+- (Stage 346, `docs/TDD_346_FLAKES_AND_LIMITS.md`) `tools/gate_cache.py`'s `run_ctest`, `execute`'s retry (`RETRY`,
+  `RETRY_MOST`; results' `flaky`) and limits (`LIMITS_ON`, `limit_of`, `write_limits`, `LIMIT_MARK`), `union_history`;
+  `tools/ci/gate_env.sh`'s `GATE_LIMITS`, `GATE_RETRY`; `tools/ci.py`'s `train_states` times (`stage.yml`'s states)
+  and `run_failures`' `flaky`; `tools/train.py`'s `flaky_path`, `test_source`, `owner_of`, `flakes_of`, `note_flakes`.
 - (Stage 310, `docs/TDD_310_POINTS_ON_THE_TRAIN.md`) `tools/land.py`'s `LAB_PATHS`, `parted`, `parts_in_doubt`,
   `parts_hold`, `points_remade` (in a pre-land and in `train.make_train`, after the sessions' re-record).
 - (Stage 306, `docs/TDD_306_ONE_GATE.md`) `tools/land.py`'s `entries_of` and `settled_changelog` (in
