@@ -27,4 +27,17 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, double kelvin, std::span<double> ln_activity, std::span<Presence> presence,
 		std::span<const size_t> held, std::span<const size_t> wanted);
 
+// (Stage 341, GAME_SPEC §10, The excess with temperature) A composition's energy and its species' own sums (J: sum
+// n Hf; J/K: sum n Cp), and what its solution's excess makes of them: the temperature its energy holds, the heat
+// capacity there (the excess's with the species'), `defined` false where it has none.
+struct Heat {
+	double energy = 0.0, formation = 0.0, capacity = 0.0; // given
+	bool defined = false;
+	double kelvin = 0.0, total_capacity = 0.0; // found
+};
+// The same as the above at the temperature `heat`'s energy holds; each wanted species' partial molar excess enthalpy
+// there too, J/mol (`excess_enthalpy[s]`: the change of its ln gamma with T, times -R T^2).
+Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, Heat &heat, std::span<double> ln_activity, std::span<Presence> presence,
+		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted);
+
 } // namespace chem::detail

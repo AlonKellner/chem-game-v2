@@ -1776,6 +1776,74 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
 
+Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, Heat &heat, std::span<double> ln_activity, std::span<Presence> presence,
+		std::span<double> excess_enthalpy, std::span<const size_t> held, std::span<const size_t> wanted) {
+	Mix mix(table.solution().ions.size());
+	for (const size_t s : held) {
+		const double q = quanta[s];
+		if (!(q > 0.0)) {
+			continue;
+		}
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall) {
+			continue;
+		}
+		if (def.phase == Phase::Gas) {
+			mix.gas += q;
+		} else if (def.phase == Phase::Liquid) {
+			mix.liquid += q;
+			if (def.dissolves) {
+				mix.solvent += q * def.solvent_weight;
+			}
+			mix.add_liquid(def, static_cast<int32_t>(s), q);
+		} else if (def.phase == Phase::Aqueous) {
+			add_particles(def, q, mix);
+		}
+	}
+	mix.pressure_ratio = pressure_ratio;
+	excess_first(table, mix);
+	const double l = -GAS_CONSTANT * T0 * T0 * mix.lambda, j = -2.0 * GAS_CONSTANT * T0 * mix.lambda - GAS_CONSTANT * T0 * T0 * mix.kappa;
+	heat.total_capacity = heat.capacity + j;
+	heat.kelvin = heat.total_capacity > 0.0 ? T0 + (heat.energy - heat.formation - l) / heat.total_capacity : 0.0;
+	heat.defined = heat.total_capacity > 0.0 && heat.kelvin > 0.0;
+	if (!heat.defined) {
+		return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
+	}
+	mix.kelvin = heat.kelvin;
+	complete_at(table, mix);
+	// -R T^2 d ln gamma / dT of a slope l and a curve c: l (-R T0^2 - 2 R T0 (T - T0)) + c (-R T0^2 (T - T0))
+	const double by_slope = -GAS_CONSTANT * T0 * T0 - 2.0 * GAS_CONSTANT * T0 * (heat.kelvin - T0), by_curve = -GAS_CONSTANT * T0 * T0 * (heat.kelvin - T0);
+	const SolutionDef &model = table.solution();
+	for (const size_t s : wanted) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall) {
+			continue;
+		}
+		double ln = 0.0;
+		const chem::Presence p = log_activity(def, quanta[s] > 0.0 ? quanta[s] : 0.0, mix, ln);
+		ln_activity[s] = ln;
+		presence[s] = p == chem::Presence::Present ? Presence::Present : p == chem::Presence::Absent ? Presence::Absent : Presence::Undefined;
+		double h = 0.0;
+		if (mix.layered) {
+			if (def.phase == Phase::Aqueous) {
+				for (const IonCount &ion : def.ions) {
+					if (ion.count <= 0) {
+						break;
+					}
+					const auto k = static_cast<size_t>(ion.ion);
+					if (k < model.ions.size()) {
+						h += static_cast<double>(ion.count) * (mix.ln_gamma_slope[k] * by_slope + mix.ln_gamma_curve[k] * by_curve);
+					}
+				}
+			} else if (def.phase == Phase::Liquid && def.dissolves && mix.solvent > 0.0) {
+				h = def.solvent_weight * (mix.solvent_slope * by_slope + mix.solvent_curve * by_curve);
+			}
+		}
+		excess_enthalpy[s] = h;
+	}
+	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
+}
+
 } // namespace detail
 
 Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {
