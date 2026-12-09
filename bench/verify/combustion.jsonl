@@ -2,11 +2,11 @@
 {"digest":"2a9045c553fe3fd6d7eac1adf602ce9ab03469a31d2e447c20fd10ac1c895c5a","do":"step 2: Back to the bench","i":1,"step":0}
 {"digest":"2a948acbf53a7eae2f5d0004d557a382fba3667de6afce87b4cb5daef9b5334d","do":"step 3: The flask over the burner","i":2,"step":0}
 {"digest":"2a948acbf53a7eae2f5d0004d557a382fba3667de6afce87b4cb5daef9b5334d","do":"step 4: The water's temperature","i":3,"step":0}
-{"digest":"7225a3465e0ac4ccc49cee54fb6f0e9935c70edc9601e751c9f9d1cbf5c5efa9","do":"step 5: Light it","i":4,"step":157}
-{"digest":"7225a3465e0ac4ccc49cee54fb6f0e9935c70edc9601e751c9f9d1cbf5c5efa9","do":"step 6: Speed up time","i":5,"step":157}
-{"digest":"a0ad8b3b8680c77a5120a66036903d244d9be5503c427752e29578d24b3bef1a","do":"step 7: Twenty degrees warmer","i":6,"step":128078}
-{"digest":"14f4548f916948eb64ce52b3f04a4384d832bf6da30814f12e6f1bba54ebff98","do":"step 8: Cap it","i":7,"step":128568}
-{"digest":"14f4548f916948eb64ce52b3f04a4384d832bf6da30814f12e6f1bba54ebff98","do":"step 9: The water's highest temperature","i":8,"step":128568}
-{"digest":"f916188cf27fd3666e5a946d4f78bbacd10446092d96d8a422c2e940940ba994","do":"step 10: The burner out","i":9,"step":128568}
-{"digest":"716554914d1e6daf20c0c3f90f160514f22c21e4689d8ee3db5a3acead7042c9","do":"step 11: Weigh it again","i":10,"step":128568}
-{"digest":"716554914d1e6daf20c0c3f90f160514f22c21e4689d8ee3db5a3acead7042c9","do":"the report","i":11,"step":128568}
+{"digest":"24fe37ffe9c03bac3ecbef7caeb81757a8860bced49f6c2b6078ec28863aad93","do":"step 5: Light it","i":4,"step":157}
+{"digest":"24fe37ffe9c03bac3ecbef7caeb81757a8860bced49f6c2b6078ec28863aad93","do":"step 6: Speed up time","i":5,"step":157}
+{"digest":"6d616fd9efcc40a8ce111f34463fe2ac51eedabb7e4a396052f82921172522ec","do":"step 7: Twenty degrees warmer","i":6,"step":128078}
+{"digest":"8902142e9cb506281d8d9c14fa94138ce474699240b49dccb659d8315a99a884","do":"step 8: Cap it","i":7,"step":128568}
+{"digest":"8902142e9cb506281d8d9c14fa94138ce474699240b49dccb659d8315a99a884","do":"step 9: The water's highest temperature","i":8,"step":128568}
+{"digest":"ac8b1b8ca13ff65de49e5b24438622a3eecfdc456069b859ce44dd0a9a1b5755","do":"step 10: The burner out","i":9,"step":128568}
+{"digest":"0f114f0bf22dd581b859bb6ff1dfbabd61c54fa379b3ecebb6378534d20f1a0f","do":"step 11: Weigh it again","i":10,"step":128568}
+{"digest":"0f114f0bf22dd581b859bb6ff1dfbabd61c54fa379b3ecebb6378534d20f1a0f","do":"the report","i":11,"step":128568}

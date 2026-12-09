@@ -51,7 +51,9 @@ struct Reader {
 			return;
 		}
 		v.resize(n);
-		std::memcpy(v.data(), in.data() + at, n * sizeof(T));
+		if (n > 0) { // (Stage 335: an empty vector's data may be null, and memcpy's pointers may never be)
+			std::memcpy(v.data(), in.data() + at, n * sizeof(T));
+		}
 		at += n * sizeof(T);
 	}
 };
