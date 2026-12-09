@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.363.0 (2026-12-09, Stage 363; main's verification of b2cfaaaf7 passed again)
+
+- `docs/TDD_363_MAIN_VERIFIED.md`. Tooling, plus two casts that change nothing on this Mac: every digest, record and
+  session is as it was.
+  - **The sanitizers' tree's time limits are at most its job's two hours**, not the release tree's 900 s, which cut
+    eleven entries of an hour or half an hour (Stage 346). A limit is made only from an entry's measured or seeded
+    seconds; an entry whose cost is a guess gets the most.
+  - **The web's build compiles again**: a scene's bucket hash narrowed to a 32-bit `size_t` (Stage 312).
+  - **A surface reaction's transport probe holds a fellow past int64's range at its largest**, as arm64 converts
+    it; x86 left it undefined (UBSan in alum's tests).
+
 ## 0.360.1 (2026-12-09, Stage 340; a hand's miss follows what the hand did)
 
 - `docs/TDD_340_HAND_DRAWS.md` (GAME_SPEC §13.1, Readings). A behaviour change: every amount poured, tipped or moved
