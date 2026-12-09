@@ -646,3 +646,35 @@ TEST_CASE("solution: Debye and Hückel's slope follows water's density and diele
 		before = a;
 	}
 }
+
+TEST_CASE("solution: Debye and Hückel's slope's change with temperature at 25 °C, of water's own (Stage 341)") {
+	// Archer and Wang 1990, Table 5: A_phi 0.38819, 0.39148, 0.39492 at 20, 25 and 30 °C: central differences
+	const double slope = (0.39492 - 0.38819) / 10.0, curve = (0.39492 - 2.0 * 0.39148 + 0.38819) / 25.0;
+	const SolutionDef &model = builtin_species().solution();
+	INFO("slope ", model.a_phi_slope, " curve ", model.a_phi_curve);
+	CHECK(model.a_phi_slope == doctest::Approx(slope).epsilon(0.03));
+	CHECK(model.a_phi_curve == doctest::Approx(curve).epsilon(0.25)); // (the table's last digit is a tenth of it)
+}
+
+TEST_CASE("solution: a parameter's slope and curve at 25 °C are its temperature terms' (Stage 341)") {
+	// pitzer.dat's form, P(T) - P(Tr) = A1 (1/T - 1/Tr) + A2 ln(T/Tr) + A3 (T - Tr) + A4 (T^2 - Tr^2) + A5 (1/T^2 - 1/Tr^2),
+	// differenced about Tr
+	const auto change = [](const Tempered &a, double t) {
+		const double r = 298.15;
+		return a[0] * (1.0 / t - 1.0 / r) + a[1] * std::log(t / r) + a[2] * (t - r) + a[3] * (t * t - r * r) + a[4] * (1.0 / (t * t) - 1.0 / (r * r));
+	};
+	int tempered = 0;
+	for (const PairDef &p : builtin_species().solution().pairs) {
+		for (const Tempered &a : { p.t_beta0, p.t_beta1, p.t_beta2, p.t_c_phi }) {
+			if (a == Tempered{}) {
+				continue;
+			}
+			++tempered;
+			const double h = 0.05, slope = (change(a, 298.15 + h) - change(a, 298.15 - h)) / (2.0 * h);
+			const double curve = (change(a, 298.15 + h) - 2.0 * change(a, 298.15) + change(a, 298.15 - h)) / (h * h);
+			CHECK(tempered_slope(a) == doctest::Approx(slope).epsilon(1e-5)); // (A1 and A2 large and of opposite sign: the difference loses digits)
+			CHECK(tempered_curve(a) == doctest::Approx(curve).epsilon(1e-3));
+		}
+	}
+	CHECK(tempered > 40); // (pitzer.dat's sixteen pairs, Silvester and Pitzer's eleven, Höffler's copper sulfate)
+}

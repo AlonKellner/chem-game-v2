@@ -1,6 +1,8 @@
 #include "chem/species.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <utility>
 
 namespace chem {
@@ -14,6 +16,51 @@ void set_why(std::string *why, std::string text) {
 }
 
 } // namespace
+
+void debye_temperature_terms(const SolutionDef &model, double &slope, double &curve) {
+	slope = curve = 0.0;
+	const std::vector<std::pair<double, double>> &rows = model.a_phi_by_temperature;
+	if (rows.size() < 4) {
+		return;
+	}
+	// the normal equations of a cubic in x = (T - T0) / 50 (scaled: the sums kept near one)
+	constexpr double KELVIN = 298.15, SCALE = 50.0;
+	std::array<std::array<double, 5>, 4> m{};
+	for (const auto &[kelvin, a] : rows) {
+		const double x = (kelvin - KELVIN) / SCALE;
+		const std::array<double, 4> p = { 1.0, x, x * x, x * x * x };
+		for (size_t r = 0; r < 4; ++r) {
+			for (size_t k = 0; k < 4; ++k) {
+				m[r][k] += p[r] * p[k];
+			}
+			m[r][4] += p[r] * a;
+		}
+	}
+	for (size_t col = 0; col < 4; ++col) { // Gauss-Jordan, pivoting on the largest
+		size_t best = col;
+		for (size_t r = col + 1; r < 4; ++r) {
+			best = std::abs(m[r][col]) > std::abs(m[best][col]) ? r : best;
+		}
+		std::swap(m[col], m[best]);
+		if (!(std::abs(m[col][col]) > 0.0)) {
+			return;
+		}
+		for (size_t r = 0; r < 4; ++r) {
+			if (r != col) {
+				const double f = m[r][col] / m[col][col];
+				for (size_t k = col; k < 5; ++k) {
+					m[r][k] -= f * m[col][k];
+				}
+			}
+		}
+	}
+	const double c0 = m[0][4] / m[0][0], c1 = m[1][4] / m[1][1], c2 = m[2][4] / m[2][2];
+	if (!(c0 > 0.0)) {
+		return;
+	}
+	slope = model.a_phi * c1 / SCALE / c0;
+	curve = model.a_phi * 2.0 * c2 / (SCALE * SCALE) / c0;
+}
 
 std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements, std::vector<SpeciesDef> species, std::string *why, SolutionDef solution) {
 	if (elements.empty() || elements.size() > static_cast<size_t>(MAX_ELEMENTS)) {
@@ -336,6 +383,8 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	}
 	table.species_ = std::move(species);
 	table.solution_ = std::move(solution);
+	// (Stage 341) A_phi's slope and curve at 25 C, of the table's own water (its density and dielectric constant)
+	debye_temperature_terms(table.solution_, table.solution_.a_phi_slope, table.solution_.a_phi_curve);
 	return table;
 }
 

@@ -431,6 +431,16 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			fail(liquids_file, "the first liquid is water: what a liquid with no entry of its own, and every solute, is");
 		}
 		solution.a_phi = solutions_json.at("a_phi").get<double>();
+		if (solutions_json.contains("a_phi_by_temperature")) { // (Stage 341) Archer and Wang's A_phi by temperature
+			const json &t = solutions_json.at("a_phi_by_temperature");
+			const json &celsius = t.at("celsius"), &values = t.at("a_phi");
+			if (celsius.size() != values.size()) {
+				fail("data/solutions.json", "a_phi_by_temperature's celsius and a_phi are of one length");
+			}
+			for (size_t i = 0; i < celsius.size(); ++i) {
+				solution.a_phi_by_temperature.emplace_back(celsius[i].get<double>() + 273.15, values[i].get<double>());
+			}
+		}
 		solution.b = solutions_json.at("b").get<double>();
 		solution.water_dielectric = water_json.empty() ? 0.0 : water_json.value("dielectric", 0.0); // (Stage 130)
 		// (Stage 130) each ion's Born radius: its own, or the default; plus the offset (Angstrom in the data, m here)
@@ -1109,6 +1119,12 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			solution.b, solution.ionisation_h, solution.ionisation_g, solution.ionisation_cp);
 	char ion_size[160];
 	std::snprintf(ion_size, sizeof ion_size, "constexpr double ION_SIZE = %.17g, WATER_DIELECTRIC = %.17g;\n", solution.ion_size, solution.water_dielectric);
+	std::string a_phi_text; // (Stage 341)
+	for (const auto &[kelvin, a] : solution.a_phi_by_temperature) {
+		char row[80];
+		std::snprintf(row, sizeof row, "%s{ %.17g, %.17g }", a_phi_text.empty() ? "" : ", ", kelvin, a);
+		a_phi_text += row;
+	}
 	cpp << "};\n\nconstexpr ThetaDef THETAS[] = {\n"; // (Stage 321)
 	for (const chem::ThetaDef &t : solution.thetas) {
 		char row[120];
@@ -1218,6 +1234,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		<< "\t\t\t\tstd::vector<ViscosityPoint>(GAS_VISCOSITY, GAS_VISCOSITY + GAS_VISCOSITY_COUNT), COMPRESSIBILITY, COMPRESSIBILITY_B,\n"
 		<< "\t\t\t\tCOMPRESSIBILITY_LOW, COMPRESSIBILITY_HIGH, builtin_liquids(), builtin_liquid_pairs() };\n"
 		<< "\t\tsolution.water_dielectric = WATER_DIELECTRIC; // (Stage 130)\n"
+		<< "\t\tsolution.a_phi_by_temperature = { " << a_phi_text << " }; // (Stage 341)\n"
 		<< "\t\tsolution.thetas.assign(THETAS, THETAS + THETA_COUNT); // (Stage 321)\n"
 		<< "\t\tsolution.psis.assign(PSIS, PSIS + PSI_COUNT);\n"
 		<< "\t\tsolution.unsymmetrical = UNSYMMETRICAL;\n"
