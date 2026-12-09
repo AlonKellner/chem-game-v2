@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.363.1 (2026-12-09, Stage 361; the dev cycle's KPI)
+
+- `docs/TDD_361_DEV_KPI.md`. Tooling alone: every digest, record and session as it was.
+  - **`make kpi`: hours wasted per landed stage** (`tools/dev_kpi.py`), from what is logged already: each landed
+    stage's wait from its queuing to its land beyond its tests' own time, by part (the queue, the train's CI, left
+    out and why, failed trains); CI runner-hours that bought nothing (cancelled, superseded, failed trains); waits for
+    this machine's slots. Recorded each time (`make kpi-trend`). The baseline, over the 44 hours the logs cover: 2.42
+    hours a stage (delay 1.51, CI 0.42, local 0.49; 51 landed).
+  - **`tools/ci.py`'s waste was overcounted:** a stacked train's run that landed was counted superseded.
+  - **`make remote` items with a colon** (`session:demo`) lost their shard's every file to the artifact upload: their
+    directories are now named as it takes them.
+
 ## 0.363.0 (2026-12-09, Stage 363; main's verification of b2cfaaaf7 passed again)
 
 - `docs/TDD_363_MAIN_VERIFIED.md`. Tooling, plus two casts that change nothing on this Mac: every digest, record and
