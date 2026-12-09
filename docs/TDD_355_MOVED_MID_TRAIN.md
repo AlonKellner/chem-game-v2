@@ -14,8 +14,9 @@ On 2026-12-09 the train b2de79a21 (Stages 349 and 344) passed CI's full gate at 
 10:53:37 train: not landed: the push was refused: ... Updates were rejected because a pushed branch tip is behind its remote
 ```
 
-- The train took stage-344 at e7750d733. At 09:52 its session queued it again at 49729c318, after a merge of main,
-  and pushed it.
+- The conductor read the queue at 09:31:41, stage-344 at e7750d733, and spent until 09:49 putting the train together
+  (merges, records checked). At 09:32:19 the session pushed stage-344 at 49729c318, a merge of main, and queued it
+  again (GitHub's activity for the branch; `queue.log`).
 - The land pushes main and each branch at its merge in one atomic push. stage-344's merge did not contain the remote's
   newer tip, so the branch's push was refused, and with it main's and 349's.
 - The conductor made the train again: 349, 344 and 348 landed at 11:32, about 40 minutes and a second full gate later.
