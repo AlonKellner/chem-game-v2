@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 368; the KPI counts the time main is red)
+## 0.368.0 (2026-12-09, Stage 368; the KPI counts the time main is red)
 
 - `docs/TDD_368_MAIN_RED.md`. Tooling alone: every digest, record and session as it was.
   - **`make kpi`'s fourth part, main red:** the hours main's verifications (`main`, `verify-main`) were red. Each
