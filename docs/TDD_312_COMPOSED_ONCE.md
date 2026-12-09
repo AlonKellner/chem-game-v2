@@ -8,8 +8,8 @@ stage finds where composing's time goes and takes away what was made again with 
 The scene is the same to the bit (§4): every answer kept is the answer asked afresh, held by tests that compose on a
 thread that kept nothing. Two things change that are not the scene's numbers: a stream lands where the scene draws
 the liquid's surface (its capillary length stepped as the scene steps it, Stage 165), and a vessel's colour named
-for a screen reader (Stage 273) stops sending rays once its name has settled, until anything it looks through
-changes. Every digest, record and golden is as it was (§5).
+for a screen reader (Stage 273) is read within its millisecond a frame and rests once its name has settled, until
+anything it looks through changes. Every digest, record and golden is as it was (§5).
 
 ## 1. Where composing's time went
 
@@ -19,15 +19,17 @@ its work (instructions, `lab/work.hpp`) by mark. The screen's clock is the play'
 within a frame, as the host's; `--still` stands it within a frame, so work compares between versions (what reads for a
 share of a frame, the colour reader, reads to its most).
 
-Sampled on ksp's census play (macOS `sample`, 25 s from 40 s in), the base's composing, by what it called:
+Sampled on ksp's census play (macOS `sample`, 25 s from 40 s in; the base, d8e09766), composing's 14,072 samples by
+what it called (a call's own and what it called):
 
-| Share of composing | What | Why it was made again |
+| Share | What | Why it was made again |
 |---|---|---|
-| 28 % | `contents::lying`, its `footing_of` (a liquid's edge along the glass: hundreds of arcs) | kept answers for the last 1 to 8 questions; a bench asks round a dozen vessels each frame, and where a stream lands (`lands_at`) asked with the raw capillary length, moving by parts in 10⁵ each step |
-| ~20 % | FNV over each body's rows (16 KB of spectra and 12 KB long-wave), for its tags | hashed byte by byte every frame, changed or not |
+| 44 % | `contents::lying` (40 % from the scene, 4 % from where a stream lands); of it, `footing_of` 25 % (a liquid's edge along the glass: hundreds of arcs) | each kept the last 1 to 8 answers on a thread, and a bench asks round a dozen vessels each frame; where a stream lands asked with the raw capillary length and contact cosines, which move by parts in 10⁵ at every step |
+| 18 % | FNV over each body's rows (16 KB of spectra, 12 KB long-wave) for its tags | hashed byte by byte every frame, changed or not |
+| 7 % | the things' spectral sets, by what they are made of | a flame's metals' light (3 KB) hashed into the name every frame |
 | 6 % | `Vessel::widest()` | some 65 places along each piece of the outline, several times a vessel a frame |
-| 6 % | `Vessel::level()` | a 70-step bisection, its volume table built each time |
-| ~30 % | `read_colour` (Stage 273: the vessel pointed at, its colour named) | a 401-ray sweep and up to 1 ms more of rays every frame, settled or not |
+| 5 % | `Vessel::level()` | a 70-step bisection, its volume table made each time |
+| 14 % | `read_probes`; of it, `read_colour` 9 % (Stage 273: the vessel pointed at, its colour named) | a 401-ray sweep and up to 1 ms more of rays every frame, settled or not |
 
 ## 2. What was changed
 
@@ -52,6 +54,13 @@ Sampled on ksp's census play (macOS `sample`, 25 s from 40 s in), the base's com
 - **The colour reader rests when settled** (`ui_readout.cpp`): settled, and nothing it looks through changed since
   (`Spectrometer::aim` restarts it at any move or any change of the scene's key under its disc), it sends no ray
   more until something does. Its name is the one it settled on, as before.
+- **The colour reader within its millisecond** (`COLOUR_RAYS_FRAME`): it read every nanometre (401 rays) at every
+  frame whatever the time, then its millisecond. Where what it looks through changes (dumas' flask heating), the
+  reading scene is made again up to ten times a second (`READING_EVERY_MS`), and each time the reader started again
+  and never settled: 401 rays through dumas' flask were some 4.5 ms of every frame. It now reads its millisecond, and
+  at least 64 rays (a slow machine's frames still come to a name). Nothing of it is drawn at a frame (a probe's
+  spectrum is, and keeps its sweep); its name is the one it read last until a whole sweep reads again, a few frames
+  later than before.
 - **The images made once** (`optics_scene.cpp`): with no screen, sensor display or flame field, the scene's images
   are one empty place, never empty; asked whether there were none as they were empty, they were made again at every
   frame and their revision moved, so a host uploaded them again at every frame. They are made when their key moves,

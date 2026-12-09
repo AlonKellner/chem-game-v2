@@ -1055,7 +1055,7 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 // nothing in the vessel changes the question is the same to the bit, and so is the answer. Stage 33: a pour by
 // hand at 600x ran at ten frames a second. Stage 312: the last KEPT, not the last one: the scene is composed a frame
 // at a time and asks it of every vessel on the bench in turn, so the last alone was never the one asked, and the
-// searches were half of composing the scene (TDD 312).)
+// searches were 44 % of composing ksp's scene (TDD 312).)
 Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of) {
 	struct Asked {
 		const glass::Vessel *vessel = nullptr;

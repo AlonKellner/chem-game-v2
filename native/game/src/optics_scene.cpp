@@ -74,7 +74,7 @@ uint64_t fnv_made(const void *data, size_t size, uint64_t h) {
 // bytes it was made of and the hash it went on from: asked again of the same place, the same bytes and the same hash
 // (a body's rows as they were a frame before), its answer is the one made then, to the bit. The bytes are compared,
 // many a cycle, where hashing them takes several cycles each: composing ksp's scene hashed some 30 KB a body a frame,
-// a third of optics_compose. What was not asked since the store last filled is let go when it fills again.
+// 18 % of composing. What was not asked since the store last filled is let go when it fills again.
 constexpr size_t FNV_KEPT_LEAST = 1024, FNV_KEPT_MOST = size_t{ 16 } << 20; // bytes
 uint64_t fnv(const void *data, size_t size, uint64_t h = 1469598103934665603ull) {
 	if (size < FNV_KEPT_LEAST) {

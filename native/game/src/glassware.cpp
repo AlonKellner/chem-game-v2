@@ -360,7 +360,7 @@ double Vessel::level(double cm3) const {
 	// step's midpoint with the volume under it. A search for a volume near the last (a liquid evaporating, asked at
 	// every step and every frame) takes the same first turns at the same midpoints: their volumes are read back, and
 	// from where it turns otherwise they are computed. The same turns, the same level, to the bit (composing ksp's
-	// scene spent a fifth of its time here).
+	// scene spent 5 % of its time here, a quarter once the rest was kept).
 	struct Search {
 		Chain inside;
 		double floor = 0.0, height = 0.0, capacity = 0.0;
@@ -533,7 +533,7 @@ double Vessel::radius_inside(double y) const {
 // (Stage 312) The answer kept, on each thread, for the last few outlines asked (by the outline itself, piece for piece:
 // a vessel made in a loop may stand where the last one stood): the screen asks it of every vessel a frame, several
 // times each, and each answer is some sixty-five places along each piece of its outline (composing ksp's scene spent
-// a tenth of its time on it).
+// 6 % of its time on it).
 double Vessel::widest() const {
 	struct Asked {
 		Chain outside;
