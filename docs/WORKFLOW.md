@@ -155,10 +155,14 @@ repository.
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
-  (`--atomic`, `--force-with-lease` on main's tip), the primary checkout fast-forwarded, the verifier told, the others'
+  (`--atomic`, `--force-with-lease` on main's tip and on each branch's remote tip), the primary checkout fast-forwarded,
+  the verifier told, the others'
   pre-lands refreshed (locally: **a refresh pushes nothing to CI** under the train). Failed: **halved**, the first
   half gated alone next and the rest waiting for the train after it; a branch failing alone has its failed jobs run
-  once more (a runner's failure), then leaves the queue with its log's command. `make land` waits for its branch's
+  once more (a runner's failure), then leaves the queue with its log's command. (Stage 355) A branch pushed or queued
+  again while its train ran is left out of the push, and main lands with the rest. What the train took of it is in
+  main. Queued again, its newer tip stays queued for the next train (`make land` says so); only pushed, it is
+  "landed", with a note that its newer commits were not. `make land` waits for its branch's
   outcome and prints it (`LAND_WAIT=0`: returns at once; **`make land-status`** (Stage 277): the queue, the
   conductor's last lines, the last day's outcomes). (Stage 277) **Every make says a branch's outcome** in its
   worktree: a land once (`!! land: stage-N landed at ...`), a conflict, a records' move or a failure at every make
