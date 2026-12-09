@@ -418,8 +418,14 @@
         "seed": {
           "type": "integer"
         },
+        "hands": {
+          "type": "integer"
+        },
         "knobs": {
           "type": "object"
+        },
+        "areas": {
+          "type": "array"
         },
         "limits": {
           "type": "object"

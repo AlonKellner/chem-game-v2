@@ -1230,6 +1230,11 @@ auto Ui::Impl::compose() -> void {
 			// from where its last bit is (leaving still: from within its vessel) to where its first is
 			const double top = leaves_still ? -w.back : drawn_along(exit_of(a), run, run_under, (a.ended_s + ahead), a.falls_s, -1.0);
 			const ItemView::Aloft &oldest = v.aloft[first];
+			// (Stage 353) how long ago a bit of it left, at the frame's clock: landed early (front_s) only where it is its first,
+			// the bit with none ahead of it in the air; one behind another is where the frame's time has it, so the colour
+			// where one layer gives way to the next does not jump to the surface while what poured before it is still
+			// falling below it
+			const auto in_air_s = [&](size_t j) { return j == first ? front_s(v.aloft[j]) : v.aloft[j].began_s + ahead; };
 			const double front = drawn_along(exit_of(oldest), run, run_under, front_s(oldest), oldest.falls_s, -1.0);
 			// its length before it breaks: a lip's from its shoulder's foot, by the thread it is there; a tip's from its tip
 			const double seconds = a.began_s - a.ended_s, ml_s = leaves_still ? (lip ? pours_now(v) : v.inverted ? v.pours_ml_s : v.drains_ml_s) : seconds > 0.0 ? a.ml / seconds : 0.0;
@@ -1250,7 +1255,7 @@ auto Ui::Impl::compose() -> void {
 					along.clear(); // (what left before Stage 208 says not: its vessel's)
 					break;
 				}
-				const double to_cm = w.back + drawn_along(exit_of(bit), run, run_under, front_s(bit), bit.falls_s, -1.0);
+				const double to_cm = w.back + drawn_along(exit_of(bit), run, run_under, in_air_s(j), bit.falls_s, -1.0);
 				if (along.empty() || unlike(along.back().made, *its) > ALIKE) {
 					along.push_back(Along{ to_cm, *its });
 				} else {
@@ -1284,7 +1289,7 @@ auto Ui::Impl::compose() -> void {
 					const ItemView::Aloft &bit = v.aloft[j];
 					const stream::Exit e = exit_of(bit);
 					const double bit_s = bit.began_s - bit.ended_s;
-					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, front_s(bit), bit.falls_s, -1.0);
+					const double lo = j == k && leaves_still ? 0.0 : drawn_along(e, run, run_under, (bit.ended_s + ahead), bit.falls_s, -1.0), hi = drawn_along(e, run, run_under, in_air_s(j), bit.falls_s, -1.0);
 					bits.push_back({ 0.5 * (lo + hi), bit_s > 0.0 ? bit.ml / bit_s : 0.0, e.head });
 				}
 				if (leaves_still && !bits.empty()) {

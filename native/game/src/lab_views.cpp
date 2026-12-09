@@ -129,11 +129,13 @@ auto Lab::Impl::light_into(const Item &vessel, ItemView &v) const -> void {
 	v.lightness = to_lab(optics::colour(through)).l;
 }
 
-auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from, const Item &to) const -> double {
+auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from, const Item &to) -> double {
 	if (!c.value("about", false)) {
 		return 1.0;
 	}
-	const std::string key = "hand:" + what + ":" + std::to_string(world().step()) + ":" + from.id + ":" + to.id;
+	// (Stage 340) the hand's count, not the world's step: a change to the chemistry that changes the steps the world
+	// takes no longer draws every hand's miss again
+	const std::string key = "hand:" + what + ":" + std::to_string(hands++) + ":" + from.id + ":" + to.id;
 	return 1.0 + instruments::hand() * instruments::share(seed, key);
 }
 

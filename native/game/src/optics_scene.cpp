@@ -88,7 +88,7 @@ uint64_t fnv(const void *data, size_t size, uint64_t h = 1469598103934665603ull)
 	};
 	struct Place {
 		size_t operator()(const Asked &a) const {
-			return std::hash<const void *>{}(a.data) ^ (a.size * 0x9e3779b97f4a7c15ull) ^ (a.h * 0xbf58476d1ce4e5b9ull);
+			return std::hash<const void *>{}(a.data) ^ static_cast<size_t>((a.size * 0x9e3779b97f4a7c15ull) ^ (a.h * 0xbf58476d1ce4e5b9ull)); // (Stage 363: size_t is 32 bits on the web)
 		}
 	};
 	struct Kept {

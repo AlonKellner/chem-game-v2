@@ -2,11 +2,11 @@
 {"digest":"2178de62362f1eddc6052933a016fe4a9b09f62832af96b73e031023a3ed765a","do":"step 2: Their conductivity","i":1,"step":0}
 {"digest":"c8d162002f2c056eea47703bcaa84a09b111902fd6bcb2a6ee954cc328f8ea40","do":"step 3: 25 mL of the acid","i":2,"step":1}
 {"digest":"f01f17e8c6cfa1eb3b81dfc24af712cf7536115aa39febd53f9158d1280e7b16","do":"step 4: Until it is empty","i":3,"step":2151}
-{"digest":"1b3097b27060bc7d7c9020cadc8253d335d511a115a427110dade00d4bf6cffd","do":"step 5: Water to it","i":4,"step":2855}
-{"digest":"c3347d3327ea63a498af6d105fb69a9369772da876cb9dd0eed19d010a7084db","do":"step 6: Fill the burette","i":5,"step":3054}
-{"digest":"c3347d3327ea63a498af6d105fb69a9369772da876cb9dd0eed19d010a7084db","do":"step 7: Log the conductivity","i":6,"step":3054}
-{"digest":"c3347d3327ea63a498af6d105fb69a9369772da876cb9dd0eed19d010a7084db","do":"step 8: Log the burette","i":7,"step":3054}
-{"digest":"ac2df6afa398209a8c9f63387f53d61c3e189b1c6f5e5e6ee32ffb571599fd50","do":"step 9: A slow stream","i":8,"step":3054}
-{"digest":"b1d5b57a1962e3cb160aff5e2cd786f9d96189f52df746a47225dc88fef8bbf5","do":"step 10: Well past the end point","i":9,"step":3199}
-{"digest":"aaa19220dd4fb0027ae021ccce9cfdf80c46fa5a02babca73c9c845e98c5443a","do":"step 11: Shut it","i":10,"step":3199}
-{"digest":"aaa19220dd4fb0027ae021ccce9cfdf80c46fa5a02babca73c9c845e98c5443a","do":"the report","i":11,"step":3199}
+{"digest":"b0b8a7c92dba118b5e572d53b6c9e50c75d85fe0f784a9b82be77533a7ae7fb3","do":"step 5: Water to it","i":4,"step":2865}
+{"digest":"bfebeb0f60d80d987f825eeae62e02578261279d5bc0f423ff1fb0a6a54ff18b","do":"step 6: Fill the burette","i":5,"step":3065}
+{"digest":"bfebeb0f60d80d987f825eeae62e02578261279d5bc0f423ff1fb0a6a54ff18b","do":"step 7: Log the conductivity","i":6,"step":3065}
+{"digest":"bfebeb0f60d80d987f825eeae62e02578261279d5bc0f423ff1fb0a6a54ff18b","do":"step 8: Log the burette","i":7,"step":3065}
+{"digest":"675f9039940c0b6c3dafc27e4affd5839f6c37a2e4a29492ce745ada80725db1","do":"step 9: A slow stream","i":8,"step":3065}
+{"digest":"ae663b2eb6feba3b5cc590d726e64d79255e7eb8f3da60f72bda608f3f71dfdf","do":"step 10: Well past the end point","i":9,"step":3211}
+{"digest":"79ac90f06a909029ac7d799c17d7cd4b303abbfdb66e3d147c6723ae04fef64e","do":"step 11: Shut it","i":10,"step":3211}
+{"digest":"79ac90f06a909029ac7d799c17d7cd4b303abbfdb66e3d147c6723ae04fef64e","do":"the report","i":11,"step":3211}

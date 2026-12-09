@@ -263,7 +263,7 @@ def classify(runs, lands, on_main=lambda sha: False):
         out[r["id"]] = "used"
         if r.get("name") == "preland" and r.get("conclusion") == "success":
             branch = (r.get("head_branch") or "").removeprefix("land/")
-            if branch == "train":
+            if branch.startswith("train"):  # (Stage 361: land/train2 too, a train stacked on another, Stage 309)
                 if not on_main(r.get("head_sha", "")):
                     out[r["id"]] = "superseded"
                 continue
@@ -456,8 +456,11 @@ def self_test():
                     srun(2, "land/train", "success", "2026-12-06T10:30:00Z", "halved"),
                     srun(3, "land/train", "failure", "2026-12-06T11:00:00Z", "red"),
                     srun(4, "land/stage-8", "success", "2026-12-06T10:00:00Z", "m1"),
-                    srun(5, "land/stage-8", "success", "2026-12-06T11:00:00Z", "m2")], {}, lambda sha: sha == "landed")
-    assert use == {1: "used", 2: "superseded", 3: "used", 4: "superseded", 5: "open"}, use
+                    srun(5, "land/stage-8", "success", "2026-12-06T11:00:00Z", "m2"),
+                    srun(6, "land/train2", "success", "2026-12-06T11:10:00Z", "landed2"),
+                    srun(7, "land/train2", "success", "2026-12-06T11:20:00Z", "stacked")], {},
+                   lambda sha: sha in ("landed", "landed2"))
+    assert use == {1: "used", 2: "superseded", 3: "used", 4: "superseded", 5: "open", 6: "used", 7: "superseded"}, use
     # (Stage 285) a train's stages from its merges since main, and each one's pre-land state joined
     assert train_stages(["Merge Stage 282: x (GAME_SPEC 0.1.0)", "Stage 282: GAME_SPEC 0.1.0", "Stage 289: main merged",
                          "Merge Stage 289: y", "Merge Stage 282: again"]) == [282, 289]
