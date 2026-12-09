@@ -73,4 +73,5 @@ yet landed: its plume moves onto `lab/plume.hpp` when 369 merges main after 319.
 | 1 | Sources as header blocks (319's flames as before); the C API's smoke at the new header | done |
 | 2 | `shimmer::of_wall`, `layer_m` (`data/shimmer.json` `layer`); `Lab::Impl::outside_air`; the shader's vessel source | done |
 | 3 | Tests (`test_shimmer_walls.cpp`); sources; docs | done |
-| 4 | The commit gate; the GPU's pictures; the user's look | |
+| 4 | The commit gate; the GPU's pictures; the user's look | done |
+| 5 | Signed off by the user (2026-12-09); the land, after 319's | done |
