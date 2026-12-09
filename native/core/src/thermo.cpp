@@ -1596,6 +1596,31 @@ ExcessHeat excess_heat_from(const SpeciesTable &table, const Amounts &amount) {
 	return out;
 }
 
+// (Stage 341, GAME_SPEC §10) a species' partial molar excess enthalpy, J/mol, at T, in a mixture whose layers excess_of
+// has made: -R T^2 d ln gamma / dT of a slope l and a curve c, l (-R T0^2 - 2 R T0 (T - T0)) + c (-R T0^2 (T - T0)),
+// over its particles, or its share of the solvent's
+double partial_excess_enthalpy(const SolutionDef &model, const SpeciesDef &def, const Mix &mix, double kelvin) {
+	if (!mix.layered) {
+		return 0.0;
+	}
+	const double by_slope = -GAS_CONSTANT * T0 * T0 - 2.0 * GAS_CONSTANT * T0 * (kelvin - T0), by_curve = -GAS_CONSTANT * T0 * T0 * (kelvin - T0);
+	double h = 0.0;
+	if (def.phase == Phase::Aqueous) {
+		for (const IonCount &ion : def.ions) {
+			if (ion.count <= 0) {
+				break;
+			}
+			const auto k = static_cast<size_t>(ion.ion);
+			if (k < model.ions.size()) {
+				h += static_cast<double>(ion.count) * (mix.ln_gamma_slope[k] * by_slope + mix.ln_gamma_curve[k] * by_curve);
+			}
+		}
+	} else if (def.phase == Phase::Liquid && def.dissolves && mix.solvent > 0.0) {
+		h = def.solvent_weight * (mix.solvent_slope * by_slope + mix.solvent_curve * by_curve);
+	}
+	return h;
+}
+
 ExcessHeat excess_heat(const SpeciesTable &table, const std::vector<int64_t> &amount) {
 	return excess_heat_from(table, amount);
 }
@@ -1618,6 +1643,23 @@ ExcessHeat excess_heat(const SpeciesTable &table, std::span<const SpeciesAmount>
 }
 
 } // namespace
+
+Energy enthalpy_carried(const SpeciesTable &table, const CellState &giver, std::span<const SpeciesAmount> amounts, double temperature) {
+	double joule = 0.0;
+	for (const SpeciesAmount &a : amounts) {
+		const SpeciesDef &def = table.species(a.species);
+		joule += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * (def.hf + def.cp * (temperature - T0));
+	}
+	Mix mix = mix_from(table, giver.amount, NO_EXCESS);
+	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
+		excess_of(table.solution(), mix, nullptr);
+		for (const SpeciesAmount &a : amounts) {
+			joule += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * partial_excess_enthalpy(table.solution(), table.species(a.species), mix, temperature);
+		}
+	}
+	bool ok = false;
+	return energy_from_joule(joule, ok);
+}
 
 void unsymmetrical_mixing(double x, double &j, double &x_derivative) {
 	mixing_j(x, j, x_derivative);
@@ -1849,8 +1891,6 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	}
 	mix.kelvin = heat.kelvin;
 	complete_at(table, mix);
-	// -R T^2 d ln gamma / dT of a slope l and a curve c: l (-R T0^2 - 2 R T0 (T - T0)) + c (-R T0^2 (T - T0))
-	const double by_slope = -GAS_CONSTANT * T0 * T0 - 2.0 * GAS_CONSTANT * T0 * (heat.kelvin - T0), by_curve = -GAS_CONSTANT * T0 * T0 * (heat.kelvin - T0);
 	const SolutionDef &model = table.solution();
 	for (const size_t s : wanted) {
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
@@ -1861,23 +1901,7 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 		const chem::Presence p = log_activity(def, quanta[s] > 0.0 ? quanta[s] : 0.0, mix, ln);
 		ln_activity[s] = ln;
 		presence[s] = p == chem::Presence::Present ? Presence::Present : p == chem::Presence::Absent ? Presence::Absent : Presence::Undefined;
-		double h = 0.0;
-		if (mix.layered) {
-			if (def.phase == Phase::Aqueous) {
-				for (const IonCount &ion : def.ions) {
-					if (ion.count <= 0) {
-						break;
-					}
-					const auto k = static_cast<size_t>(ion.ion);
-					if (k < model.ions.size()) {
-						h += static_cast<double>(ion.count) * (mix.ln_gamma_slope[k] * by_slope + mix.ln_gamma_curve[k] * by_curve);
-					}
-				}
-			} else if (def.phase == Phase::Liquid && def.dissolves && mix.solvent > 0.0) {
-				h = def.solvent_weight * (mix.solvent_slope * by_slope + mix.solvent_curve * by_curve);
-			}
-		}
-		excess_enthalpy[s] = h;
+		excess_enthalpy[s] = partial_excess_enthalpy(model, def, mix, heat.kelvin);
 	}
 	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }

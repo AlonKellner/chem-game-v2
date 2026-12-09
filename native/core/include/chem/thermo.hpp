@@ -395,6 +395,10 @@ double molality(const SpeciesTable &table, const CellState &cell, SpeciesId spec
 // transfer of matter takes with it (GAME_SPEC §6). (Stage 341) With their own solution's excess: a part of a
 // solution taken in proportion carries its share, and each side keeps its temperature.
 Energy enthalpy_carried(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature);
+// (Stage 341, GAME_SPEC §10) The same, taken from a giver: each species with its partial molar excess enthalpy in the
+// giver's solution at T. A part in proportion carries what the parcel form does (Euler's sum); a solute moving alone
+// carries its own, so a heat of dilution shows where it is diluted, not where it left.
+Energy enthalpy_carried(const SpeciesTable &table, const CellState &giver, std::span<const SpeciesAmount> amounts, double temperature);
 
 // (Stage 88, GAME_SPEC §6, Liquids that give) What a pressure `over` the room's adds to the enthalpy these amounts
 // carry at T, in J: what crosses carries its enthalpy at the giver's state. A solid's v_i p, a liquid's or a solute's

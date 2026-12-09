@@ -79,9 +79,10 @@ TEST_CASE("solution kinetics: the rate is k(T) times each species' molality to i
 	CHECK(solution_rate(table, cell, second, 298.15) == doctest::Approx(k * cu * cu * std::sqrt(nh3) * activity(second)).epsilon(1e-12));
 	const Kinetics catalysed = solution(builtin::copper_ion, 2.0, 50e3, { { builtin::copper_ion, 1.0 }, { builtin::ammonia_aq, 1.0 }, { builtin::sodium_ion, 1.0 } });
 	CHECK(solution_rate(table, cell, catalysed, 298.15) == doctest::Approx(k * cu * nh3 * na * activity(catalysed)).epsilon(1e-12));
-	// Arrhenius: ten kelvin up, e^(Ea/R (1/T1 - 1/T2)) faster (the molalities as they are)
+	// Arrhenius: ten kelvin up, e^(Ea/R (1/T1 - 1/T2)) faster (the molalities as they are; Stage 341: the
+	// activities at each temperature)
 	CHECK(solution_rate(table, cell, first, 308.15) / solution_rate(table, cell, first, 298.15)
-			== doctest::Approx(std::exp(50e3 / GAS_CONSTANT * (1.0 / 298.15 - 1.0 / 308.15))).epsilon(1e-12));
+			== doctest::Approx(std::exp(50e3 / GAS_CONSTANT * (1.0 / 298.15 - 1.0 / 308.15) + rate_activity(table, cell, first, 308.15) - rate_activity(table, cell, first, 298.15))).epsilon(1e-12));
 }
 
 TEST_CASE("solution kinetics: a step's extent is the decay's own solution in its first reactant, at any rate (Stage 87)") {

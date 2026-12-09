@@ -690,7 +690,7 @@ void Simulation::stratify(const Column &col) {
 	double moved_m3 = 0.0; // what the last amounts asked of carried_from take, at their giver's state
 	// (at the temperature given: read where it was read before this stage, so an open vessel's is the same to the bit)
 	const auto carried_from = [&](size_t from, std::span<const SpeciesAmount> amounts, double at_kelvin) {
-		Energy energy = enthalpy_carried(table, amounts, at_kelvin);
+		Energy energy = enthalpy_carried(table, state(from), amounts, at_kelvin); // (Stage 341: each species' own excess in its giver)
 		moved_m3 = 0.0;
 		if (pressed) {
 			const double pressure = thermal(col.cells[from]).pressure, over = pressure - world_.room_pressure(); // (its top's own; a layer's where it stands)
@@ -2378,11 +2378,11 @@ void Simulation::cross_tubes() {
 		diffusion_moves(table, world_.snapshot_cell(a), world_.snapshot_cell(b), va, vb, dz, across, 0.5 * (ka + kb), dt, flux, scaled, d_of, ab, ba, age, 0.0,
 				[this, edge](size_t sp, double quanta) { return carry_over(carry_key(Process::Column, edge.index, static_cast<int32_t>(sp)), quanta); });
 		if (!ab.empty()) {
-			const Refusal r = transfer(edge, a, ab, enthalpy_carried(table, ab, ka));
+			const Refusal r = transfer(edge, a, ab, enthalpy_carried(table, world_.snapshot_cell(a), ab, ka));
 			CHEM_ASSERT(r == Refusal::None, refusal_text(r));
 		}
 		if (!ba.empty()) {
-			const Refusal r = transfer(edge, b, ba, enthalpy_carried(table, ba, kb));
+			const Refusal r = transfer(edge, b, ba, enthalpy_carried(table, world_.snapshot_cell(b), ba, kb));
 			CHEM_ASSERT(r == Refusal::None, refusal_text(r));
 		}
 		crossed.push_back(edge);

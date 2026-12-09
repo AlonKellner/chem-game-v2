@@ -1237,7 +1237,7 @@ and CuOH⁺, each a species of its own. Read 2026-11-26 from PHREEQC v3's databa
 hydroxide, sodium sulfate, nickel sulfate, each cited in its own section) are split into their ions, H⁺(aq) at
 nought by the tables' convention: SO₄²⁻ is the acid's row, Cu²⁺ copper sulfate's less it, Na⁺ half of sodium
 sulfate's less it, OH⁻ sodium hydroxide's less Na⁺, Ni²⁺ nickel sulfate's less SO₄²⁻. Every solution keeps its
-energy, entropy, volume and solubility; the single ions' values are not NBS's own (Cu²⁺'s is Stage 19's fit), and an
+energy, entropy, volume and solubility; the single ions' values are not NBS's own (Cu²⁺'s is copper sulfate's fit, Stage 19's, made again in Stage 341 with the activities' temperature terms; every dissolved copper(II) species whose heat is measured from it, CuOH⁺, the ammines, copper EDTA and copper nitrate, moved with it by ΔfH° −7.175 kJ, S° −24.106 and Cp° −196.72 J/mol·K, so each reaction keeps its measured heat, constant and heat capacity; Cu(OH)₃⁻ and Cu(OH)₄²⁻, whose heat is the hydroxide's (their dissolving in base nought, below), keep their ΔfH° and Cp°, their S° −0.041 J/mol·K, so their constants from Cu²⁺ are MINTEQ's), and an
 ion's apparent volume may be negative.
 
 | Ion | ΔfH° kJ/mol | S° J/mol·K | Cp° J/mol·K | V cm³/mol |
@@ -1326,7 +1326,7 @@ Stage 63's Na+, OH- and SO4 2-.
   against NBS's 46.4, OH⁻ 67.85 against −148.5), the sulfuric acid's stand-in carried through the split; H⁺ was left
   at nought, so every neutral salt had NBS's heat capacity but every reaction making H⁺ 216.35 J/K too much (water's
   ionisation −7.5 against −223.8). Stage 64 puts H⁺ on the same footing, **−216.35**, and moves the bisulfate's (to
-  161.75, keeping pitzer.dat's 239.2 for its reaction) and CuOH⁺'s (to 364.635, keeping its reaction's nought) with
+  161.75, keeping pitzer.dat's 239.2 for its reaction) and CuOH⁺'s (to 364.635, keeping its reaction's nought; 167.915 since Stage 341, with Cu²⁺'s own) with
   it: water's ionisation then has NBS's −223.8, sulfuric acid's unit −293.8 against NBS's −293. The volumes keep H⁺
   at nought (the acid's apparent volume, 35.7 cm³/mol at its working strength, is right as it is), so an acid's
   volume is off by 16.74 cm³ a hydrogen ion at infinite dilution: a declared simplification.
@@ -1430,8 +1430,10 @@ Phenolphthalein, bromothymol blue and methyl red, and phthalic acid (KHP's). Rea
   (no measurement read); acetic acid's 1.35 × 10⁻⁹ and phosphoric acid's 1.25 × 10⁻⁹ likewise.
 - **Phthalic acid**: Hamer, Pinching and Acree 1945 (J. Res. NBS 35, 539): pK1 2.9496 at 25 C, ΔH −2.665 kJ/mol, ΔS
   −65.4, ΔCp −90.0; Hamer and Acree 1945 (J. Res. NBS 35, 381): pK2 5.4083, ΔH −2.074, ΔS −110.5, ΔCp −293.3 (minteq.v4.dat
-  agrees to 0.001). Its anchor, phthalate's ΔfH −749.62 kJ/mol and S° 89.23 J/K mol, is **calibrated** so that KHP
-  saturates at Hendrixson's 0.558 and 0.710 mol/kg (25 and 35 C): KHP's heat of solution then 28.1 kJ/mol. 0.05 mol/kg
+  agrees to 0.001). Its anchor, phthalate's ΔfH −751.99 kJ/mol and S° 81.06 J/K mol, is **calibrated** so that KHP
+  saturates at Hendrixson's 0.558 and 0.710 mol/kg (25 and 35 C): KHP's heat of solution then 25.7 kJ/mol (Stage 341,
+  with the activities' change with temperature, every phthalate species moved with it; −749.62, 89.23 and 28.1 until
+  then). 0.05 mol/kg
   KHP reads pH 3.987 against IUPAC's primary standard 4.005 (`measured: phthalic acid's constants`), K⁺ with hydrogen
   phthalate given no Pitzer pair.
 
@@ -1850,8 +1852,10 @@ oxidises iodide at Jette and King's rate...`, `measured: triiodide's balance is 
 | Ea | **51.39 kJ/mol** at ionic strength 0.215 (25–40 C), falling to 20.25 at 1.05 | Ahmed, Uddin and Jafri 1979, Pakistan J. Sci. Ind. Res. 22, 128, Table 3; read in the primary (a scan) | medium-low |
 | Triiodide's own | k(I₃⁻) 0.0645 L/mol/min, about half iodide's | Jette and King 1929, pp. 1046–1047, eq. 14 | not modelled |
 
-- **Calibrated in the model's own activities**: k₀ 1.09e-3 /M/s at 25 C (the prefactor 1.09159e6 times e^(−Ea/RT);
-  1.07086e6 until Stage 321's mixing terms, the iodide's E-θ with the persulfate), so
+- **Calibrated in the model's own activities**: k₀ 1.09e-3 /M/s at 25 C (the prefactor 381614 times e^(−Ea/RT), Ea 48.785 kJ/mol: since Stage 341
+  the activities change with temperature, and Ahmed, Uddin and Jafri's 51.39 is the model's apparent one at their 0.215,
+  2.6 kJ of it the activities'; 1.09159e6 and 51.39 until then; 1.07086e6 until Stage 321's mixing terms, the
+  iodide's E-θ with the persulfate), so
   that at Jette and King's solution the model's rate over [S₂O₈²⁻][I⁻] is their 2.08e-3. Its salt effect (two ions of
   like charge, z‡ −3) is Brønsted and Bjerrum's through Pitzer's model; King and Jacobs' zero-salt k is 28 % above the
   model's (24 % until Stage 321): part of the measured salt effect is persulfate's pairing with potassium (KS₂O₈⁻, K about 13 L/mol, Krishnam
@@ -1993,7 +1997,7 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
   complexes are written that way: Open). Cu(OH)₂ (s) 8.674 and tenorite (CuO) 7.644 beside them (lines 10959, 10963).
 - **The base route** (Cudennec and Lecerf 2003, Solid State Sci. 5, 1471, the abstract: the hydroxide dissolves as
   Cu(OH)₄²⁻ and the oxide precipitates from it, "very fast" in base; no rate found): black copper oxide grows from
-  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 1.2e9 mol/m²/s per mol/kg (Stage 321, with the mixing terms; 1.35e9 until then) (Stage 125: a nucleus
+  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 9e8 mol/m²/s per mol/kg (Stage 341, with the activities' temperature terms: the hot base holds more of the complex; 1.2e9 in Stage 321, with the mixing terms; 1.35e9 until then) (Stage 125: a nucleus
   a count, calibrated again where the blackening has converged, at 1/240 s: 0.73 black at two minutes; it was 3e9,
   calibrated at 1/60 s, each nucleus a quantum), Ea 60 kJ/mol, all
   **calibrated** to a class's copper cycle (the user's choice): half black within two minutes at 90 C in 0.1 M excess
@@ -2637,10 +2641,14 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   **Since Stage 321** (the mixing terms: the alum's K⁺ and Al³⁺ mix unsymmetrically, E-θ(1,3), which read −0.10 at 0 C
   to −0.58 at 90 C) fitted again on the same curve (Gauss–Newton on the eleven points): β0 0.3445, β1 10.57, Cφ −0.0465,
   every point within 0.07 (+0.038 at 0 C, +0.070 at 80, −0.037 at 90).
+  **Since Stage 341** (the activities' change with temperature: K⁺–SO₄²⁻'s, A_φ's) the 25 °C values alone leave 0.19 at
+  80 C; the pair is given a constant heat of its own, A1 for β0 and β1 (no measured one read), and fitted on the same
+  curve: β0 0.3014, β1 10.74, Cφ −0.03073, A1 −482.5 and −3545, every point within 0.071 (−0.071 at 70 C, +0.056 at 80).
 - **Its growth**: Temmel, Eicke, Lorenz and Seidel-Morgenstern (MPI Magdeburg preprint of their Cryst. Growth Des.
   paper, Table 4, online microscopy): G = 1.7e-6 m/s (S − 1)^1.04, S = c/c*, runs to 5 % over saturation, the
-  temperature's effect negligible. A face moves at G/2: the surface step's prefactor **calibrated** to 2.359e-3
-  mol/(m² s), Ea nought, so the model at 1, 2 and 5 % over its own saturation is Temmel's within 7 %. Secondary (a
+  temperature's effect negligible. A face moves at G/2: the surface step's prefactor **calibrated** to 2.477e-3
+  mol/(m² s) (Stage 341, with the pair made again; 2.359e-3 until then), Ea nought, so the model at 1, 2 and 5 % over
+  its own saturation is Temmel's within 7 %. Secondary (a
   preprint). Its nucleation the pentahydrate's (design: none read).
 - **Tetraamminecopper(II) sulfate monohydrate**, [Cu(NH₃)₄]SO₄·H₂O: not in NBS 1982, which has the anhydrous salt
   (−1263.6 kJ/mol) and a 1.5-hydrate (−1698.3), ΔfH° alone (Table 36, p. 2-157). ΔfH° −1553.4 **derived**, the
