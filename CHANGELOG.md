@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 366; a train's culprit search looks past an entry a later branch adds)
+## 0.366.0 (2026-12-09, Stage 366; a train's culprit search looks past an entry a later branch adds)
 
 - `docs/TDD_366_CULPRIT_MISSING_ENTRY.md`. Tooling alone: every digest, record and session as it was.
   - **A failed train's culprit is found where one of its failed entries is a case a later branch adds.** The search
