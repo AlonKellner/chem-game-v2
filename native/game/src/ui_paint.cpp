@@ -444,6 +444,7 @@ auto Ui::Impl::paint() -> void {
 }
 
 auto Ui::Impl::paint_room_overlays() -> void {
+	paint_areas(); // (Stage 360) the knobs' areas, under the items
 	// the items, those in hand last
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		if (view.items[static_cast<size_t>(i)].kind == "tray" || i == drag || view.items[static_cast<size_t>(i)].place == "circuit" || hidden(i)) {

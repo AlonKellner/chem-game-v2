@@ -421,6 +421,9 @@
         "knobs": {
           "type": "object"
         },
+        "areas": {
+          "type": "array"
+        },
         "limits": {
           "type": "object"
         },
