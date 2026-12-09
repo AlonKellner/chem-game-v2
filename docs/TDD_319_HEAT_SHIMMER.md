@@ -366,4 +366,5 @@ histories started over.
 | 9 | Light kept (`shimmer_box`: the pixels' boxes tile the wall); the hot gas by a B-spline, carried past its box; the field handed to the plume over a quarter of its box at least; C2 fades | done |
 | 10 | The commit gate; the user's look (speckle on a flask's sides) | done |
 | 11 | The shimmer out of the light's and shape's tags; a test of it | done |
-| 12 | The commit gate; the user's look | |
+| 12 | The commit gate; the user's look | done |
+| 13 | Signed off by the user (2026-12-09); the land | done |
