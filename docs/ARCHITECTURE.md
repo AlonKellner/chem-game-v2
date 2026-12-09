@@ -685,6 +685,8 @@ paragraph: a line break inside one reads as a space.
   `main_known`, `forgiven`, `local_failures`, `local_forgiven`, `ci_forgiven`, `FORGIVEN`, `results_path`,
   `train_failures`, `prefixes`, `probe`, `culprit_of`, `culprit_search` (in `settle`, before halving); `gates.sh`'s
   `GATE_RESULTS_OUT`; `tools/land.py`'s `records_env`, `BUILD_FAILED`, `build_failed`.
+- (Stage 371, `docs/TDD_371_PRIORITIES.md`) `tools/train.py`'s `priority_of`, `lane` (in `conduct` and `newer_entries`),
+  `prioritised` (`train.py priority`, `make land-priority`), `enqueue`'s priority; `tools/land.py`'s `LAND_PRIORITY` (`make land PRIORITY=`).
 - (Stage 366, `docs/TDD_366_CULPRIT_MISSING_ENTRY.md`) `tools/train.py`'s `present` (in `probe`: a merge's build asked
   which of the failed entries it has, `ctest -N`; none: a pass).
 - (Stage 346, `docs/TDD_346_FLAKES_AND_LIMITS.md`) `tools/gate_cache.py`'s `run_ctest`, `execute`'s retry (`RETRY`,

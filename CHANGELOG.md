@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.371.0 (2026-12-09, Stage 371; priorities in the land queue)
+
+- `docs/TDD_371_PRIORITIES.md`. Tooling alone: every digest, record and session as it was.
+  - **A stage can go first.** `make land PRIORITY=n` queues a branch at a priority (`make land-priority B=stage-N
+    P=n` sets a queued one's), and the conductor makes the highest priority queued a train of their own, before the
+    rest; a riskier stage's failure does not hold them. The user's: stages that speed every other's land go first.
+
 ## 0.368.0 (2026-12-09, Stage 368; the KPI counts the time main is red)
 
 - `docs/TDD_368_MAIN_RED.md`. Tooling alone: every digest, record and session as it was.

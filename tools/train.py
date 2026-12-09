@@ -6,6 +6,8 @@ ready beside it, after one full gate on GitHub's runners for them all.
   train.py conduct                       # the conductor: trains made and landed until the queue is empty (one at a time
                                          #   on the machine: conductor.lock; tools/land.py land starts it)
   train.py queue                         # the queue, the train on its way and each branch's last outcome
+  train.py priority BRANCH N             # (Stage 371) a queued branch's priority (make land-priority B= P=): the
+                                         #   highest queued make a train of their own, before the rest
   train.py banner                        # (Stage 277) at every make: this worktree's branch's outcome, if it has one
   train.py --self-test
 
@@ -98,11 +100,42 @@ def note_write(before, after):
 
 
 def enqueued(items, entry):
-    """ITEMS with ENTRY in its place: a branch queued again keeps its place, at its new tip."""
+    """ITEMS with ENTRY in its place: a branch queued again keeps its place, at its new tip (and, Stage 371, its
+    priority, unless ENTRY gives one)."""
     for i, it in enumerate(items):
         if it["branch"] == entry["branch"]:
-            return items[:i] + [{**it, **{k: v for k, v in entry.items() if k != "at"}}] + items[i + 1:]
-    return items + [entry]
+            return items[:i] + [{**it, **{k: v for k, v in entry.items() if k != "at" and not (k == "priority" and v is None)}}] + items[i + 1:]
+    return items + [{k: v for k, v in entry.items() if not (k == "priority" and v is None)}]
+
+
+# (Stage 371) Priorities, the user's (2026-12-09: "some PRs are more important than other and should go first on
+# the train queue"): an entry's "priority" (0 where none), set at `make land PRIORITY=n` or after (`make land-priority
+# B=stage-N P=n`). The conductor takes the highest priority queued alone, in the queue's order, as a train of its own
+# (and the train it stacks while one is gated): a stage that speeds every other's lands before them, and a riskier
+# one's failure does not hold it. The rest wait; a train under way is never changed.
+def priority_of(entry):
+    try:
+        return int(entry.get("priority") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def lane(items):
+    """(Stage 371) ITEMS' entries of the highest priority among them, in their order: the next train's."""
+    if not items:
+        return []
+    top = max(priority_of(e) for e in items)
+    return [e for e in items if priority_of(e) == top]
+
+
+def prioritised(b, n):
+    """(Stage 371) Queued branch B's priority set to N: its place in the queue, or None where it is not queued."""
+    with Queue() as q:
+        names = [it["branch"] for it in q.items]
+        if b not in names:
+            return None
+        q.items = [{**it, "priority": int(n)} if it["branch"] == b else it for it in q.items]
+        return names.index(b) + 1
 
 
 def dequeued(items, branches):
@@ -128,10 +161,10 @@ def log(text):
     print(f"{time.strftime('%m-%d %H:%M:%S')} train: {text}", flush=True)
 
 
-def enqueue(b, tip, worktree):
+def enqueue(b, tip, worktree, priority=None):
     with Queue() as q:
         q.items = enqueued(q.items, {"branch": b, "tip": tip, "worktree": worktree, "stage": L.stage_of(b),
-                                     "at": int(time.time())})
+                                     "at": int(time.time()), "priority": priority})
         place = [it["branch"] for it in q.items].index(b) + 1
     outcome(b, "queued", train_tip=tip, train_partly=None)
     return place
@@ -1012,7 +1045,7 @@ def unstacked(tip, carried, gating, why):
 def newer_entries(names):
     """(Stage 309) The queue's branches not in a train under way (NAMES): queued since it was made."""
     with Queue() as q:
-        return [e for e in q.items if e["branch"] not in names]
+        return lane([e for e in q.items if e["branch"] not in names])  # (Stage 371) the highest priority's alone
 
 
 def conduct_once(entries):
@@ -1234,6 +1267,9 @@ def conduct(args=None, restart=None):
         if not entries:
             log("the queue is empty")
             return 0
+        if len(lane(entries)) < len(entries):  # (Stage 371) the highest priority queued: a train of their own
+            entries = lane(entries)
+            log(f"priority {priority_of(entries[0])}: {', '.join(e['branch'] for e in entries)} first, a train of their own")
         for e in entries:  # (a branch's tip moved on after its sign-off: it lands as signed off; a newer one queues again)
             if L.git("cat-file", "-e", e["tip"], check=False).returncode != 0:
                 with Queue() as q:
@@ -1386,8 +1422,8 @@ def show_queue(args=None):
     print(f"train: {len(items)} queued" + (":" if items else ""))
     for i, it in enumerate(items, 1):
         s = L.load_state(it["branch"])
-        print(f"  {i}. {it['branch']} at {it['tip'][:9]}, signed off {time.strftime('%H:%M', time.localtime(it['at']))}: "
-              f"{s.get('train', 'queued')}")
+        print(f"  {i}. {it['branch']} at {it['tip'][:9]}, signed off {time.strftime('%H:%M', time.localtime(it['at']))}"
+              + (f", priority {priority_of(it)}" if priority_of(it) else "") + f": {s.get('train', 'queued')}")
     logf = os.path.join(L.cache_dir(), "train.log")
     if items and os.path.exists(logf):  # (Stage 277) where the train on its way is
         print("  the conductor's last lines:")
@@ -1536,6 +1572,7 @@ def self_test():
     assert [(i["branch"], i["tip"], i["at"]) for i in items] == [("stage-1", "c", 1), ("stage-2", "b", 2)], items
     assert [i["branch"] for i in dequeued(items, {"stage-1"})] == ["stage-2"]
     assert [halves(n) for n in (1, 2, 3, 4, 5, 8)] == [1, 1, 1, 2, 2, 4]
+    self_test_371()  # (Stage 371) priorities
     # (Stage 285) each change of the queue noted in queue.log, who made it; a write that changes nothing is not
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -1825,6 +1862,39 @@ def self_test():
     self_test_367()
     print("train: self-test ok")
     return 0
+
+
+def self_test_371():
+    """(Stage 371) Priorities: the highest queued alone, in the queue's order; a branch queued again keeps its
+    priority unless it gives one; set after queueing; a train under way's branches not counted."""
+    q = [{"branch": "stage-1"}, {"branch": "stage-2", "priority": 1}, {"branch": "stage-3"}, {"branch": "stage-4", "priority": 1}]
+    assert [e["branch"] for e in lane(q)] == ["stage-2", "stage-4"]
+    assert [e["branch"] for e in lane([q[0], q[2]])] == ["stage-1", "stage-3"] and lane([]) == []
+    assert [e["branch"] for e in lane([{"branch": "a", "priority": "x"}, {"branch": "b", "priority": -1}])] == ["a"]
+    items = enqueued([], {"branch": "stage-5", "tip": "a", "at": 1, "priority": None})
+    assert "priority" not in items[0]
+    items = enqueued(items, {"branch": "stage-5", "tip": "b", "at": 2, "priority": 2})
+    items = enqueued(items, {"branch": "stage-5", "tip": "c", "at": 3, "priority": None})
+    assert items == [{"branch": "stage-5", "tip": "c", "at": 1, "priority": 2}], items
+    items = enqueued(items, {"branch": "stage-5", "tip": "d", "at": 4, "priority": 0})
+    assert items[0]["priority"] == 0
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        saved_dir = os.environ.get("LAND_STATE_DIR")
+        os.environ["LAND_STATE_DIR"] = d
+        try:
+            with Queue() as qq:
+                qq.items = [{"branch": "stage-1", "tip": "a"}, {"branch": "stage-2", "tip": "b"}, {"branch": "stage-3", "tip": "c"}]
+            assert prioritised("stage-3", "2") == 3 and prioritised("stage-9", 1) is None
+            assert [e["branch"] for e in newer_entries({"stage-1"})] == ["stage-3"]
+            assert [e["branch"] for e in newer_entries({"stage-3"})] == ["stage-1", "stage-2"]
+            assert main(["priority", "stage-2", "2"]) == 0 and main(["priority", "stage-2", "x"]) == 2
+            assert [e["branch"] for e in newer_entries(set())] == ["stage-2", "stage-3"]
+        finally:
+            if saved_dir is None:
+                os.environ.pop("LAND_STATE_DIR", None)
+            else:
+                os.environ["LAND_STATE_DIR"] = saved_dir
 
 
 def self_test_355():
@@ -2225,6 +2295,11 @@ def main(argv):
         return conduct()
     if argv[:1] == ["queue"]:
         return show_queue()
+    if argv[:1] == ["priority"] and len(argv) == 3 and re.fullmatch(r"-?\d+", argv[2]):  # (Stage 371)
+        place = prioritised(argv[1], argv[2])
+        print(f"train: {argv[1]} " + (f"at priority {int(argv[2])}, {place} in the queue: the highest priority queued "
+                                     "make the next train of their own" if place else "is not queued"))
+        return 0 if place else 1
     if argv[:1] == ["banner"]:
         try:
             return banner()
