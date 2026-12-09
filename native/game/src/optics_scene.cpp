@@ -64,12 +64,69 @@ constexpr double GREY = 0.5; // the reflectance of a solid with no spectrum
 float tag(uint64_t h) {
 	return static_cast<float>(1 + (h % ((1u << 20) - 1)));
 }
-uint64_t fnv(const void *data, size_t size, uint64_t h = 1469598103934665603ull) {
+uint64_t fnv_made(const void *data, size_t size, uint64_t h) {
 	const auto *b = static_cast<const unsigned char *>(data);
 	for (size_t i = 0; i < size; ++i) {
 		h = (h ^ b[i]) * 1099511628211ull;
 	}
 	return h;
+}
+// (Stage 312) A long run's hash (a set's rows: 16 KB, and 12 KB of its long-wave's) is kept, on each thread, with the
+// bytes it was made of and the hash it went on from: asked again of the same place, the same bytes and the same hash
+// (a body's rows as they were a frame before), its answer is the one made then, to the bit. The bytes are compared,
+// many a cycle, where hashing them takes several cycles each: composing ksp's scene hashed some 30 KB a body a frame,
+// 18 % of composing. What was not asked since the store last filled is let go when it fills again.
+constexpr size_t FNV_KEPT_LEAST = 1024, FNV_KEPT_MOST = size_t{ 16 } << 20; // bytes
+uint64_t fnv(const void *data, size_t size, uint64_t h = 1469598103934665603ull) {
+	if (size < FNV_KEPT_LEAST) {
+		return fnv_made(data, size, h);
+	}
+	struct Asked {
+		const void *data;
+		size_t size;
+		uint64_t h;
+		bool operator==(const Asked &) const = default;
+	};
+	struct Place {
+		size_t operator()(const Asked &a) const {
+			return std::hash<const void *>{}(a.data) ^ (a.size * 0x9e3779b97f4a7c15ull) ^ (a.h * 0xbf58476d1ce4e5b9ull);
+		}
+	};
+	struct Kept {
+		std::vector<unsigned char> bytes;
+		uint64_t answer = 0, asked = 0;
+	};
+	thread_local std::unordered_map<Asked, Kept, Place> kept;
+	thread_local size_t held = 0;
+	thread_local uint64_t clock = 0, filled = 0;
+	++clock;
+	const auto *b = static_cast<const unsigned char *>(data);
+	const Asked asked{ data, size, h };
+	auto found = kept.find(asked);
+	if (found != kept.end() && std::memcmp(found->second.bytes.data(), b, size) == 0) {
+		found->second.asked = clock;
+		return found->second.answer;
+	}
+	if (found == kept.end()) {
+		if (held + size > FNV_KEPT_MOST) {
+			const size_t before = kept.size();
+			std::erase_if(kept, [&](const auto &k) { return k.second.asked < filled; });
+			if (kept.size() == before) {
+				kept.clear();
+			}
+			held = 0;
+			for (const auto &k : kept) {
+				held += k.second.bytes.size();
+			}
+			filled = clock;
+		}
+		found = kept.emplace(asked, Kept{}).first;
+		held += size;
+	}
+	found->second.bytes.assign(b, b + size);
+	found->second.answer = fnv_made(data, size, h);
+	found->second.asked = clock;
+	return found->second.answer;
 }
 
 // what a body at `kelvin` emits, as linear sRGB against the room's white:
@@ -324,6 +381,11 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]) {
 	for (int c = 0; c < 3; ++c) {
 		weights[c] = static_cast<float>(std::clamp(out[c], 0.0, 1.0));
 	}
+}
+
+surface::Liquid optics_liquid(double capillary_cm, double wall_cos, double dry_cos, bool runs) {
+	const auto stepped = [](double x) { return std::round(x * 1000.0) / 1000.0; };
+	return surface::Liquid{ capillary_cm > 0.0 ? std::exp(stepped(std::log(capillary_cm))) : 0.0, stepped(wall_cos), stepped(dry_cos), runs };
 }
 
 void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &as_given) {
@@ -1175,9 +1237,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 71) what stands in it displaces its liquid: the level the beaker alone would have with that more
 				// (Stage 165) with its surface's shape, its liquid's own (to a part in a thousand of its length and of its
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
-				const auto stepped = [](double x) { return std::round(x * 1000.0) / 1000.0; };
-				const surface::Liquid of{ v.capillary_cm > 0.0 ? std::exp(stepped(std::log(v.capillary_cm))) : 0.0, stepped(v.wall_cos), stepped(v.dry_cos),
-						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0) }; // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
+				const surface::Liquid of = optics_liquid(v.capillary_cm, v.wall_cos, v.dry_cos,
+						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0)); // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
 				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of);
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
@@ -1571,7 +1632,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 		key = fnv(&image_next, sizeof image_next, key);
 		key = fnv(&room.level, sizeof room.level, key); // (Stage 90: a screen's light against the room's lights)
-		if (key != scene.images_key || ((screens.empty() && relays.empty() && fields.empty()) != scene.images.empty())) {
+		// (Stage 312: or never made. With none to make, they are one empty place, never empty: asked whether there were
+		// none as they were empty, they were made again at every frame, and their revision moved with them)
+		if (key != scene.images_key || scene.images.empty()) {
 			scene.images.assign(static_cast<size_t>(std::max(image_next, 1)) * 4, 0.0f);
 			scene.image_weights.clear();
 			const std::array<std::array<double, 401>, 3> &light = panel().primaries;
