@@ -3261,3 +3261,36 @@ three points in acid, as the minimax:
 
 Water's own point, 1.419 mol/kg, reads +0.020 throughout.
 
+## Activities with temperature (Stage 341)
+
+The activity model's change with temperature (GAME_SPEC §10, The excess with temperature): the Debye–Hückel slope's,
+each pair's and each mixing term's. Every change is fitted, when a table is made, to the excess's two functions of T,
+u(T) and v(T), over 0 to 100 °C. That keeps the excess's enthalpy straight in T, and with it a cell's temperature a
+closed form of its energy (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`).
+
+**A_φ.** Archer and Wang 1990 (J. Phys. Chem. Ref. Data 19, 371), Table 5, at 0.1 MPa: A_φ at 0, 10, 20, 25, 30, 40,
+50, 60, 70, 80, 90 and 100 °C (`data/solutions.json`, `a_phi_by_temperature`). Its change from the 25 °C row is taken
+as a share of the data's a_phi (0.392, Pitzer and Mayorga's: every pair was fitted with it). As the excess takes it,
+A_φ is within 1.5 % of the table's at every row. Water's own A_φ from Malmberg and Maryott's dielectric constant and
+Kell's density was tried first: its slope at 25 °C was 3.6 % under the table's, so it was not used.
+
+**The pairs' and the mixing terms' changes.** Each is its source's own change from 25 °C,
+A1 (1/T − 1/Tr) + A2 ln(T/Tr) + A3 (T − Tr) + A4 (T² − Tr²) + A5 (1/T² − 1/Tr²), Tr 298.15 K (`"t"`: a pair's
+beta0, beta1, beta2 and c_phi; a θ's or ψ's own). The game's 25 °C values are kept as they are.
+- **PHREEQC v3's `pitzer.dat`** (github.com/usgs-coupled/phreeqc3, database/pitzer.dat), -B0, -B1, -B2, -C0,
+  -THETA and -PSI, A1 to A5 as written: 16 pairs (NaCl, KCl, HCl, NaOH, Na₂SO₄, K₂SO₄, the carbonates and
+  bicarbonates, MgCl₂, CaCl₂, LiCl, SrCl₂, BaCl₂, CaSO₄, MgSO₄) and 11 mixing terms.
+- **Silvester and Pitzer 1978** (J. Solution Chem. 7, 327), Tables I and II, through pytzer's transcription: the
+  first derivative at 25 °C as A3, for NH₄Cl, NaNO₃, KNO₃, KI, NaI, KH₂PO₄, the nitrates of Mg, Ca, Sr and Ba, and
+  CuCl₂. Table II's 2:1 salts are unscaled (3/4 for β, 3/2^{5/2} for Cφ); pytzer's Cφ conversion for them is a factor
+  of 2 off and is corrected.
+- **Höffler 2017** (copper sulfate solutions' Pitzer parameters, Table 11): CuSO₄'s β0′, β1′ and β2′ (3.43e-4,
+  1.269e-2 and −0.437 per K) as A3; its Cφ′ is left out.
+
+**The fit.** Least squares to u and v at every 5 °C from 0 to 100 °C (A_φ at the table's rows). Against
+`pitzer.dat`'s own model for NaCl (A_φ from Archer and Wang), ln γ± is within 0.012 from 0.1 to 6 mol/kg and 0 to
+100 °C, about 1 % in γ±. Taking the slope and curve at 25 °C instead puts it 0.06 off at 6 mol/kg and 100 °C. Every
+parameter's fitted change is within 15 % of its own change over the range, or within 1e-4.
+
+**Pairs with no temperature source** keep their 25 °C values at every temperature
+(`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).

@@ -20,16 +20,15 @@ those of 25 °C at every temperature"):
   solubility from 0 to 100 °C with 25 °C activities; its Cp came out at +212 J/mol·K, where real ions have strongly
   negative values.
 
-## 2. The design (planned)
+## 2. The design
 
-### 2a. A_φ(T) from water itself
+### 2a. A_φ(T) from Archer and Wang's table
 
-A_φ = (1/3) (2π N_A ρ_w)^½ (e² / (4π ε₀ ε_r k T))^{3/2}:
-- ε_r(T) is Malmberg and Maryott's (1956) fit, 0 to 100 °C: 87.740 − 0.40008 t + 9.398e-4 t² − 1.410e-6 t³, t in °C.
-- ρ_w(T) is water's density from the kernel's own liquid table (`data/liquids.json`).
-
-There is no fit of A_φ itself. It is held to tabulated values (Archer and Wang 1990) by a test at their temperatures.
-The Born term's water dielectric constant follows the same ε_r(T).
+A first try computed A_φ from water itself: (1/3) (2π N_A ρ_w)^½ (e² / (4π ε₀ ε_r k T))^{3/2}, with Malmberg and
+Maryott's (1956) ε_r and Kell's ρ_w. Its slope at 25 °C came out 3.6 % under Archer and Wang's, and the curve
+further off. A_φ is therefore read from Archer and Wang's (1990) Table 5 itself (0.1 MPa, 0 to 100 °C,
+`data/solutions.json`'s `a_phi_by_temperature`), taken as a share of its 25 °C row so that the data's 0.392, the one
+every pair was fitted with, holds at 25 °C.
 
 ### 2b. The pairs' temperature terms
 
@@ -56,9 +55,11 @@ kept as it is, and only the source's change with temperature is added.
 
 ### 2c. Where the temperature comes in
 
-Mix::kelvin carries the temperature. `mix_of` and `mix_from(table, amounts, kelvin)` take it (NO_EXCESS: none), and so
-do `detail::activities(..., kelvin, ...)` and `rate_activity(..., kelvin)`. The AffinityProbe sets it at its extent's
-temperature. A bare `activity()`, with no meta, reads 25 °C.
+Every temperature function enters through the excess's two layers (§2d): when a table is made, A_φ's change and each
+parameter's change are fitted to u(T) and v(T) over 0 to 100 °C (`warm_fit`, `warm_terms`, species.cpp). `excess_of`
+works out the excess at 25 °C with its slope and curve (one pass, three layers), and `warm` takes ln γ to the
+mixture's temperature, `Mix::kelvin`. `mix_of` and `mix_from(table, amounts, kelvin)` take it (NO_EXCESS: none), and
+so do `rate_activity(..., kelvin)` and the probe and the solve (§2d). A bare `activity()`, with no meta, reads 25 °C.
 
 ### 2d. The heat of dilution (the user, 2026-12-08: "Full stage")
 
@@ -82,12 +83,13 @@ H linear in T, so every closed-form temperature stays closed-form. The model is 
 probe), the order is: build the mixture, run the excess at T0 to get L and J, compute T in closed form, then apply u(T)
 and v(T). At exactly T0, u = v = 0, so activities stay bit for bit and only the energy moves.
 
-**The derivatives:**
-- **A_φ.** The ε(T) polynomial (Malmberg and Maryott's equation, not the table, whose row at 25 °C puts a kink in a
-  linear interpolation there) and Kell's density with its slope and curve. dlnA = ½ρ′/ρ − (3/2)(ε′/ε + 1/T), and
-  d²lnA = ½(ρ″/ρ − (ρ′/ρ)²) − (3/2)(ε″/ε − (ε′/ε)² − 1/T²). Computed once per table.
-- **A parameter from its A1–A5.** P′ = −t0/T0² + t1/T0 + t2 + 2T0 t3 − 2t4/T0³, and P″ = 2t0/T0³ − t1/T0² + 2t3 +
-  6t4/T0⁴.
+**The layers' coefficients (as built).** Taken as Taylor terms at 25 °C (P′, P″ from A1–A5), they put NaCl's ln γ
+0.06 off pitzer.dat's own at 6 mol/kg and 100 °C. Fitted instead by least squares to u and v over 0 to 100 °C (every
+5 °C; A_φ at Archer and Wang's rows), the worst is 0.012 (6 mol/kg at 0 °C), about 1 % in γ, Pitzer and Mayorga's
+own uncertainty there. The model's form is the same (H straight in T, S = −∂G/∂T exactly); only which straight
+line is chosen differs. The coefficients are the model's exact slope and curve at 25 °C.
+- **A_φ.** Its rows' change from the 25 °C row, as a share of a_phi.
+- **A parameter.** Its A1–A5 change at every 5 °C.
 - **One fused pass in `excess_of`.** Value, P′ and P″ accumulators for B, dB/dI, C, θ and ψ, and A, A′ and A″ for
   Debye–Hückel. E-theta, which is non-linear in A, by central differences at A(1 ± h). Cost is about 1.3×.
 - **Past the model's range (I > MOST_IONIC_STRENGTH)**, the temperature layers are evaluated with the solvent scaled
@@ -110,8 +112,8 @@ and v(T). At exactly T0, u = v = 0, so activities stay bit for bit and only the 
 - **Born and NRTL** stay independent of temperature: entropic, with no L or J.
 
 **Risks:** C + J > 0 must hold at I = 20 for every pair (a sweep test). Speed: uncached `thermal_state` now runs an
-excess pass, and the probe and solve cost about 1.3× (the pace floors). Truncating at second order puts A_eff about
-1.1 % low at 100 °C.
+excess pass, and the probe and solve cost about 1.3× (the pace floors). A_φ as the excess takes it is within 1.5 %
+of Archer and Wang's from 0 to 100 °C.
 
 ### 2e. Order of commits
 
