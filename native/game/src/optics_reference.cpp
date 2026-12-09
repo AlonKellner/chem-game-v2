@@ -2992,8 +2992,9 @@ std::string check_O2(const OpticsScene &scene, int x, int y) {
 		for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 			const size_t at = static_cast<size_t>(optics_layout::HEADER_VECS + b * optics_layout::BODY_VECS);
 			double path = scene.table[(at + optics_layout::FORM) * 4] > 4.5f ? static_cast<double>(scene.table[(at + optics_layout::RECT) * 4 + 2]) : 0.0;
-			if (scene.table[(at + optics_layout::MORE) * 4 + 1] > 2.5f) {
-				// (Stage 313) a flame's field: its longest path its visible channel's most over its grid times its
+			if (scene.table[(at + optics_layout::MORE) * 4 + 1] > 2.5f && scene.table[(at + optics_layout::FORM) * 4] > 4.5f) {
+				// (Stage 313) a flame's field (a cone's: the pass's `field`; Stage 335: another body's MORE is its own, a
+				// bar's its ends): its longest path its visible channel's most over its grid times its
 				// scale (its columns' 95th percentile is the cone's chord, the most may pass its width)
 				const int start = static_cast<int>(scene.table[(at + optics_layout::MORE) * 4] + 0.5f), channel = static_cast<int>(scene.table[(at + optics_layout::MORE) * 4 + 2] + 0.5f) % 4;
 				double most_column = 0.0;

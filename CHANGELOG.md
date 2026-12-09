@@ -40,6 +40,38 @@
     pixel whose body's shape changes at every frame, and shows five rays' estimate there. Found and filed (T-REN-4).
   - **Records**: pressure's (the bottle's burst into a puddle) within resolution, re-made, again after merging main;
     every other session as it was.
+## 0.335.1 (2026-12-08, Stage 321; mixed electrolytes: Pitzer's theta, psi and E-theta)
+
+- `docs/TDD_321_MIXED_ELECTROLYTES.md` (GAME_SPEC §10, "Mixed electrolytes"; docs/DATA_SOURCES.md, "Mixed
+  electrolytes (Stage 321)"). A behaviour change: every solution of more than one salt has new activity coefficients.
+  - **The mixing terms**: θ for two ions of one sign, ψ for those with one of the other sign (PHREEQC v3's
+    `pitzer.dat`, its 25 °C values, every entry whose ions the tables hold: 21 θ, 49 ψ), and E-θ, the unsymmetrical
+    mixing of unlike charges of one sign, from A_phi alone (Pitzer 1991, App. B; Harvie's J). Gibbs–Duhem holds by
+    construction.
+  - **Held to mixtures**: Harned's rule for HCl–NaCl (Lietzke and Stoughton, I 0.2 to 3), NaCl and KCl saturating
+    hydrochloric acid (Ingham, Linke), NaCl with Na₂SO₄ (Chrétien), K₂SO₄ and CuSO₄·5H₂O in sulfuric acid (Babajewa,
+    D'Ans; Bell and Taber, Foote). Potassium sulfate at D'Ans's point: +0.30 → −0.03.
+  - **Calibrations made again** in the model's own activities: the Al–SO₄ pair (Seidell's alum), Cu²⁺–HSO₄⁻ β0 (0.60),
+    KHSO₄'s S°, FeSCN²⁺'s and Fe(SCN)₂⁺'s constants and FeSCN²⁺–NO₃⁻ β0, Eriochrome Black T's four constants, the
+    acid surface rates in free hydrogen ions (Majima, Nicol), the persulfate's rate, the base route to copper oxide.
+  - Sulfuric acid's mean activity coefficient reads 2.5 to 4 % under Staples's (the bisulfate's and sulfate's E-θ;
+    `pitzer.dat`'s acid kept whole).
+  - **The solve's rest**: a part round no better than the best counts as no progress, as a whole one does. Rounds at
+    the numbers' floor that alternate part and whole steps had run out (`equilibrium.cpp`).
+  - The records re-made with the user's approval: both sessions (the demo's beyond resolution: its oxide dissolves
+    225 s slower, its distillate 24.9 g, its check lowered to 24 g; its crop 9.51 g); 38 of 77 golden records beyond
+    resolution, none failing its checks; the settlings' corpus harvested again.
+  - Stage 302's freezing_ideal recorded again: its bath pH 0.03 higher (the same cause).
+  - Pace floors: alum's parts recorded again (fewer steps); precipitate's most steps in a sample 83 → 135 (copper
+    hydroxide back out of the cuprate on cooling), its speed 81.8x.
+
+## 0.335.0 (2026-12-08, Stage 335; O2 reads a flame's field only from a cone)
+
+- `docs/TDD_335_O2_FLAME_READ.md`. A check's fix after Stage 313 (main's sanitizers on Linux): every digest, record and
+  session as it was. O2's bound read a flame's field from any body whose `MORE.y` passed 2.5, and a bar keeps its ends
+  there, so a bar's column was read past the images' end. It now reads a cone's alone, as the pass does. A scene
+  file's empty vector no longer calls `memcpy` with null.
+
 ## 0.334.0 (2026-12-08, Stage 334; the land train's conductor starts again on main's tools when a land changes them)
 
 - `docs/TDD_334_CONDUCTOR_RELOADS.md`. Tooling alone: every digest, record and session as it was.

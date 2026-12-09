@@ -99,6 +99,16 @@ struct PairDef {
 	double alpha1 = 2.0, alpha2 = 12.0;
 };
 
+// (Stage 321, GAME_SPEC §10, Mixed electrolytes) theta: two ions of one sign; psi: those two and one of the other sign
+struct ThetaDef {
+	int32_t a = -1, b = -1; // ions
+	double theta = 0.0;
+};
+struct PsiDef {
+	int32_t a = -1, b = -1, c = -1; // a and b of one sign, c of the other
+	double psi = 0.0;
+};
+
 // (Stage 108) The liquids a table knows apart from water (GAME_SPEC §10, Each liquid's own): water is liquid 0 (its
 // density, compressibility, viscosity and rows are the solution model's own); a liquid with no entry, and every solute,
 // is water's. MAX_LIQUIDS bounds them, water included.
@@ -176,6 +186,12 @@ struct SolutionDef {
 	// (Stage 130, GAME_SPEC §10, Salts in mixed solvents) water's static dielectric constant at 20 C (a mixture's
 	// against it: the Born term and Debye-Hückel's A in a solvent of other liquids); 0: none (salts are as in water)
 	double water_dielectric = 0.0;
+	// (Stage 321, GAME_SPEC §10, Mixed electrolytes) Pitzer's mixing terms at 25 C: theta of two ions of one sign, psi
+	// of two of one sign and one of the other; and the unsymmetrical mixing of ions of one sign and unlike charges
+	// (E-theta, from the Debye-Hückel constant alone)
+	std::vector<ThetaDef> thetas{};
+	std::vector<PsiDef> psis{};
+	bool unsymmetrical = true;
 };
 
 struct SpeciesDef {

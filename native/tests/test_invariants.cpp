@@ -595,7 +595,8 @@ TEST_CASE("invariants: P1 takes a direction with no more left than its slack as 
 	const auto acid = static_cast<size_t>(table.find("hydrogen_ion").index), bisulfate = static_cast<size_t>(table.find("hydrogen_sulfate_ion").index),
 			   sulfate = static_cast<size_t>(table.find("sulfate_ion").index);
 	const int64_t slack = table.species_count() + 1;
-	REQUIRE(honest.after.cells[0].amount[acid] > 0);
+	// (Stage 321) with Pitzer's mixing terms the film's acid goes to its bisulfate whole (psi of H+, K+ and SO4 2-, at
+	// these molalities, raises the ion's ln gamma by some 16): none is left, and the honest step is still not named
 	REQUIRE(honest.after.cells[0].amount[acid] < 3 * slack); // (its dissolution's extent left: within the slack)
 	CHECK_FALSE(has(check_all(table, honest, equilibria), "P1"));
 	{
