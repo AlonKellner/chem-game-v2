@@ -70,6 +70,10 @@ session's worktree, so this is 346). Stacked on Stage 337 (its `train.py`).
 - `tools/train.py --self-test`: `test_source`, `owner_of`, `flakes_of` (local and CI's; a local failure does not ask
   CI), `note_flakes` (the log and `flaky.jsonl`).
 - ctest itself: a limit written by `write_limits` stops a `sleep 20` entry at 2 s as a timeout.
+- On CI (the branch's commit gate, run 48202659530): no limit was written. The runners' cmake writes a test's name
+  quoted (`add_test("name" ...)`), this Mac's in brackets (`add_test([=[name]=] ...)`), and the first `write_limits`
+  read only brackets. It reads both now (a test of each), and on that run's own `CTestTestfile.cmake` it gives each
+  asked-for entry its limit and leaves `verify_keys.demo` its own 900 s.
 
 ## Open
 

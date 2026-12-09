@@ -271,6 +271,12 @@ with tempfile.TemporaryDirectory() as home:
                        'add_test([=[b.1]=] "x")\n')
     got = gate_cache.write_limits(home, ["a.1", "b.1", "k.1", "gone.1"], {"a.1": 45.0})
     check("limit: each entry asked for that is defined, its own TIMEOUT kept", got == {"a.1": 450.0, "b.1": 900.0})
+    os.makedirs(os.path.join(home, "quoted"))
+    open(os.path.join(home, "quoted", "CTestTestfile.cmake"), "w").write(  # (the runners' cmake quotes a name)
+        'add_test("a.1" "x")\nset_tests_properties("a.1" PROPERTIES  LABELS "c")\n'
+        'add_test("k.1" "x")\nset_tests_properties("k.1" PROPERTIES  TIMEOUT "900" LABELS "c")\n')
+    check("limit: a quoted name as one in brackets", gate_cache.write_limits(os.path.join(home, "quoted"), ["a.1", "k.1"],
+                                                                             {"a.1": 45.0}) == {"a.1": 450.0})
     gate_cache.write_limits(home, ["a.1"], {"a.1": 2.0})
     text = open(f).read()
     check("limit: written again, not added to", text.count(gate_cache.LIMIT_MARK) == 1 and "TIMEOUT 300" in text

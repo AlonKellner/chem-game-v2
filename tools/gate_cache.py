@@ -626,8 +626,10 @@ def write_limits(build, names, cost):
     except OSError:
         return {}
     head = text.split("\n" + LIMIT_MARK + "\n")[0].rstrip("\n")
-    defined = set(re.findall(r"add_test\(\[=\[([^\]]+)\]=\]", head))
-    own = set(re.findall(r"set_tests_properties\(\[=\[([^\]]+)\]=\] PROPERTIES[^\n]*\bTIMEOUT\b", head))
+    # (a name as cmake writes it: [=[name]=] (this Mac's cmake), or "name" (the runners'))
+    name = r'(?:\[=\[([^\]]+)\]=\]|"([^"]+)")'
+    defined = {a or b for a, b in re.findall(r"add_test\(" + name, head)}
+    own = {a or b for a, b in re.findall(r"set_tests_properties\(" + name + r" PROPERTIES[^\n]*\bTIMEOUT\b", head)}
     limits = {n: limit_of((cost or {}).get(n)) for n in names if n in defined and n not in own}
     body = "".join(f"set_tests_properties([=[{n}]=] PROPERTIES TIMEOUT {t:.0f})\n" for n, t in sorted(limits.items()))
     tmp = f"{path}.{os.getpid()}.tmp"
