@@ -881,13 +881,14 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME worktrees_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/worktrees.py --self-test)
     # (Stage 210) tools/remote.py's pure parts: what runs where, items to shards, a run's outcome, what stays here
     add_test(NAME remote_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/remote.py --self-test)
-    add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
     # (Stage 332) tools/shares.py: each reason's share merged from the runners' files, by id
     add_test(NAME shares_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/shares.py --self-test)
     # (Stage 194) tools/converge_survey.py: a remote survey's groups, its shards' rows merged, two surveys compared
     add_test(NAME converge_survey_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/converge_survey.py --self-test)
     # (Stage 239) tools/package.py: every res:// file the host reads in each export preset, the tests out; the MSI's version
     add_test(NAME package_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/package.py --self-test)
+    # (Stage 364) tools/commit_gate.py: a push's commit gate run, skipped, or on fewer shards while a train runs
+    add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)
