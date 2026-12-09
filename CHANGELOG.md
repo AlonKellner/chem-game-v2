@@ -19,7 +19,6 @@
     `solution_heat`'s (35 %; the beaker's glass).
   - The 17 tutorials' golden records and times made again; their shares measured.
 
-## Unreleased (2026-12-08, Stage 332; each reason's share)
 ## 0.337.4 (2026-12-08, Stage 336; a Bunsen as strong as a real one)
 
 - `docs/TDD_336_BUNSEN_GAS.md` (GAME_SPEC §12.5; the roadmap's T-LIQ-6, T-LIQ-11). The Bunsen's flame is drawn at a
