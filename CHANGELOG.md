@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
+## 0.346.0 (2026-12-08, Stage 346; a flake does not fail a train, and a stuck entry does not hold one)
 
 - `docs/TDD_346_FLAKES_AND_LIMITS.md`. Tooling alone: every digest, record and session as it was.
   - **A failed entry runs once more before it counts** (CI's release tree, the train's gates; never the sanitizers'):
@@ -11,6 +11,7 @@
     others on 2026-12-08).
   - **A stage's new entries are planned by their own times**, from its branch's commit gate, not by their binary's
     median (that shard held a new entry planned at 0.6 s).
+
 ## 0.337.5 (2026-12-09, Stage 312; the scene composed without making again what did not change)
 
 - `docs/TDD_312_COMPOSED_ONCE.md` (GAME_SPEC §19; the roadmap's T-GPU-5). The scene the same to the bit; every digest,
