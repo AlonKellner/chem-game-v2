@@ -77,8 +77,8 @@ as Open.
 |---|---|---|
 | 354.1 | `cmake/cached_gen.cmake`, the flame fields' rule through it, `CHEM_GEN_CACHE_DIR`; `cached_gen_test.cmake` (ctest `cached_gen_self_test`) | built |
 | 354.2 | `gate.yml`'s `CHEM_GEN_CACHE` (`check` without the result cache); docs | built |
-| 354.3 | Measured on CI | |
-| 354.4 | The user's sign-off | |
+| 354.3 | Measured on CI | after the land (main's compiler cache saved with the fields) |
+| 354.4 | The user's sign-off | signed off by the user on 2026-12-09 ("Approved, land and proceed") |
 
 ## 5. Tests
 
