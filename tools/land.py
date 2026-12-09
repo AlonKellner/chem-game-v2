@@ -259,9 +259,9 @@ def queue_conflicts(tip, main_tip, ahead, cwd=ROOT):
     queued AHEAD of it ([{branch, tip}] in the queue's order), merged as the train merges them (each onto main and
     the ones before it; one that conflicts with those is left out, as the train leaves it out). Returns (main's files,
     [(branch, its files)]): the files new to the merge with that branch. A merge's goldens are marked in a scratch
-    file, never the worktree's (CHEM_GOLDEN_MARK)."""
+    file, never the worktree's (CHEM_GOLDEN_MARK, CHEM_BUDGET_MARK)."""
     mark = os.path.join(cache_dir(), f"queue_marks.{os.getpid()}")
-    env = dict(os.environ, CHEM_GOLDEN_MARK=mark)
+    env = dict(os.environ, CHEM_GOLDEN_MARK=mark, CHEM_BUDGET_MARK=mark)  # (Stage 358's budget driver marks too)
     try:
         _, with_main = merged_probe(main_tip, tip, cwd, env)
         base, before, found = main_tip, set(with_main), []
