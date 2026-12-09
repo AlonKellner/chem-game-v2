@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-09, Stage 350; puddles evaporate)
+## 0.371.1 (2026-12-09, Stage 350; puddles evaporate)
 
 - **A puddle evaporates into the room's air**, and the room's vapour condenses onto it, at a sessile drop's rate:
   diffusion through still air, Hu and Larson 2002's law (`ṅ = π R D Δc (0.27 θ² + 1.30)`, `data/surface.json`), for
