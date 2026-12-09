@@ -33,28 +33,28 @@ namespace chem {
 inline constexpr int COLUMN_BLOCK = 4;
 // (Stage 117, GAME_SPEC §3) what a step may change, the guide's limits (calibrated: every converge scenario within an
 // instrument's resolution of its run at short steps, docs/TDD_117_GUIDED_STEPS.md)
-inline constexpr double GUIDE_KELVIN = 0.5;
-inline constexpr double GUIDE_HIDDEN_KELVIN = 0.03;
-inline constexpr double GUIDE_HIDDEN_SHARE = 0.01;
-inline constexpr double GUIDE_HIDDEN_JOULES = 0.1; // (Stage 132: calibrated by chem_tool converge, docs/TDD_132_SPEED.md)
-inline constexpr double GUIDE_SHARE = 0.02;
+inline constexpr double GUIDE_KELVIN = 0.1 * 0.5;
+inline constexpr double GUIDE_HIDDEN_KELVIN = 0.1 * 0.03;
+inline constexpr double GUIDE_HIDDEN_SHARE = 0.1 * 0.01;
+inline constexpr double GUIDE_HIDDEN_JOULES = 0.1 * 0.1; // (Stage 132: calibrated by chem_tool converge, docs/TDD_132_SPEED.md)
+inline constexpr double GUIDE_SHARE = 0.1 * 0.02;
 // (Stage 161) and of what is condensed in a cell that took it from an outlet and that no rate read in the step
 // (Simulation::guide_after): a half of itself. Not none: a rate that begins as the amount grows (a salt past its
 // solubility) begins within a step of it
-inline constexpr double GUIDE_APART = 0.5;
+inline constexpr double GUIDE_APART = 0.1 * 0.5;
 // (Stage 175) the share of itself a rated reaction's driver may change by over a step: what its step holds as the
 // step began (its rate but for its own species, which the step integrates: Simulation::rate_driver)
-inline constexpr double GUIDE_RATE = 0.02;
-inline constexpr double GUIDE_MEASURED = 0.1;
+inline constexpr double GUIDE_RATE = 0.1 * 0.02;
+inline constexpr double GUIDE_MEASURED = 0.1 * 0.1;
 // (Stage 178) the most of the difference driving its heat a cell held at a phase change may be warmed by in the
 // heat solve's step (its links' conductance times the step over its capacity): past it the solve would carry the
 // cell to its source, which only its transforms keep it from
-inline constexpr double GUIDE_PINNED = 0.025;
+inline constexpr double GUIDE_PINNED = 0.1 * 0.025;
 // (Stage 195) the share a gas may change by a step (`share` until then): what reads a gas reads it exactly over the
 // step (a mouth's exchange by its fraction, the closure by the whole gas, a rated reaction by its driver); kept at
 // `share` in a vessel a pump draws on and in any within it, and for a vapour whose own liquid lies in its cell or in
 // a vessel within it (its evaporation's heat goes with it)
-inline constexpr double GUIDE_GAS = 0.06;
+inline constexpr double GUIDE_GAS = 0.1 * 0.06;
 // (Stage 256) the share a gas's dissolved form may change by a step (the species a fast equilibrium of two dissolves a
 // gas as: CO2(aq), NH3(aq)): what a mouth's exchange brings in, the solution takes up at the step's start's
 // difference, and a long step lags it (the iodine clock's water in the room's carbon dioxide, ten minutes in guided
@@ -63,12 +63,12 @@ inline constexpr double GUIDE_DISSOLVED_GAS = 0.01;
 // (Stage 256) the part of a cell's matter under which a liquid is held by the cell's measure, not its own: a trace no
 // reading resolves (the room's water as dew on a cold wall or on ice, growing and freezing by turns) changes by `share`
 // of this part a step. 0: of itself, as until then. Not a solid: its first grains are what its salt grows on
-inline constexpr double GUIDE_TRACE = 0.01;
+inline constexpr double GUIDE_TRACE = 0.1 * 0.01;
 // (Stage 342) the same for a gas: the part of a cell's gas under which a gas is held by that part, not by itself. A
 // trace no reading resolves (two parts per million of ethanol in a dish's air, brought in by its mouth from the room's
 // as the dish cools, gone out by it, a third of itself each step) changes by its share of this part a step; the room's
 // carbon dioxide (four hundred) and what a reaction makes keep their own
-inline constexpr double GUIDE_GAS_TRACE = 1.0e-4;
+inline constexpr double GUIDE_GAS_TRACE = 0.1 * 1.0e-4;
 // (Stage 178) the most of a step's conducted heat a cell's transforms are taken to hide of the next step's
 inline constexpr double MOST_HIDDEN_SHARE = 0.999;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
