@@ -35,7 +35,7 @@ markings. Basically it's a simplified view of the vessel itself, including the m
 |---|---|---|
 | 345.1 | The print as data: `print` on each graduated kind (`data/glassware.json`); the enamels (`data/optics/media.json`); their `sources.json` entries | Done |
 | 345.2 | `glass::Vessel::marks`: each mark's volume, height, rank and number, and its height's slope in the piece's print scale. Made at build time (`chem_glassgen`), the same bits as `glass::make` | Done |
-| 345.3 | The pour bar: `Hand::Waits`, segments to a target, the bar painted from the vessel's marks and liquids, snapping, the keys | |
+| 345.3 | The pour bar: `Hand::Waits`, segments to a target, the bar painted from the vessel's marks and liquids, snapping, the keys; tests, the person's pace on a layered beaker | Done |
 | 345.4 | The print in the pass and in the truth's tracer, held ray by ray. Budgets; `pass-ab` declared | |
 | 345.5 | The print flat (`ui_flat.cpp`) | |
 | 345.6 | Records, the person's-pace play, docs | |
@@ -65,7 +65,60 @@ markings. Basically it's a simplified view of the vessel itself, including the m
 
 ## 2. The pour bar (345.3)
 
-(to be written)
+**Where it lives.** The bar belongs to the screen: `Ui::Impl` (`ui_impl.hpp`), `hand_frame` (`ui_controls.cpp`),
+`paint_pour_bar` (`ui_paint.cpp`). The lab is asked `hold`, `pour {from, rate: tilt}` and `unpour` as before. No
+command, schema or digest field is new. Plays and tests drive it through the pointer.
+
+**The hand's states.**
+- **Approach** ends in **Waits**, not in Pours, when the bar is shown.
+- **Waits** holds the vessel at its pouring place.
+  - If something ran as it came in (a target changed mid-pour), the stream dies away as a let-go one does. It follows
+    the smooth step over `BACK_SECONDS` through `Lab::pour_tilt`, then stays at the tilt where nothing runs.
+  - A segment starts once two things hold: the target has been unchanged for `STILL_S` of the screen's clock, and
+    the vessel holds more than the target plus 0.05 mL. The segment sets `pour_ml` (what is in the vessel now),
+    `pour_to` (the target) and `pour_since = MOVE_SECONDS`.
+- **`pour_means`** now pours to a target: it pours `pour_ml - pour_to` on the same smoothstep, and its catch-up aims at
+  `pour_to + A (1 - out)`. With `pour_to = 0` this is the old formula, bit for bit.
+- **The "never back while held" rule** applies only when the vessel is to be emptied.
+
+**Why each segment starts at `MOVE_SECONDS`.** Before this stage, `pour_since` counted from the press: the 5 s plan
+began 0.5 s into the approach, so the first half second of the plan was already behind it when the vessel reached the
+lip. Now a segment starts from rest at the lip. Starting the plan at 0 changed the course of a full pour, and Stage
+208's layered test failed:
+- Its green-then-blue stream showed the front receding where the layers change.
+- The cause: at peak flow, 64 mL/s, the top layer's last ~1.25 mL leaves within one lab step. With the plan shifted,
+  that step fell elsewhere.
+
+Starting each segment at `MOVE_SECONDS` makes a full pour held still the same course as main's, only 1 s later (the
+bar's second). That test's fragility was there before this stage (see Open).
+
+**The bar.**
+- It is `BAR_PX` (300) px tall at the screen's own scale, its foot at the press. It shows mL to the brim
+  (`glass::Vessel::capacity()`): the 500 mL bottle holds 663 mL to its brim, so 2.2 mL to the pixel; the 50 mL beaker
+  about 0.2 mL to the pixel.
+- Its marks are the vessel's `marks`, at their true volume `ml / f` (`ItemView::print_scale`).
+  - Rank-0 lines are drawn only where they stand at least 2 px apart.
+  - A burette or a syringe gets no lock onto its marks, which are too dense; it does lock onto the foot.
+- The fill comes from the composed scene (`bar_capture`, `ui_flat.cpp`): each liquid band's colour (`through_code` of
+  its `LIQUID_ROW`) bottom-up, against `ItemView::layers`. Where the counts differ, the body's one colour is used.
+- Locator names, for tests: `pourbar`, `pourbar:target`, `pourbar:mark@N` (N the printed value).
+
+**Tests** (`test_ui.cpp`, Stage 345):
+
+| Test | What it shows |
+|---|---|
+| The bar's geometry and marks | foot at the press, 300 px to the brim, the last mark the nominal volume |
+| Held still, to a mark | to the 100 mark: 99.50 by its marks; to the 200 mark: 199.88; the stream stopped |
+| Moved mid-pour | stopped at the lip within 0.6 s; nothing runs in the rest of its second; then on to the new mark; a target above what is left runs nothing |
+| Snapping | within 6 px the mark, 10 px off the pointer; a move that keeps the target keeps its second |
+| Fill and keys | layers' heights; Up and Down by marks |
+| A person's pace, layered | 165.8 mL; a second into a pour to 50, corrected to the 100 mark: 99.96; none of the blue under it poured; every invariant |
+| The 5-second plan, the layered stream, the over-brim tests | shifted by the bar's second, otherwise as they were |
+
+**Moved mid-pour, at its peak.** The die-away takes what runs over 0.6 s, so at a bottle's peak flow about 30 mL more
+leaves after the move: moved at 157 mL, it stopped at 126. A person correcting a target near what is left at full
+flow will overshoot. This is what a real pour's let-go does, and the user asked that the pour "stops until the cursor
+stops".
 
 ## 3. The print in the pass (345.4)
 
@@ -77,4 +130,6 @@ markings. Basically it's a simplified view of the vessel itself, including the m
 
 ## Open
 
-(to be written)
+- **The layered stream's fragility** (from Stage 208): at peak flow a layer of a millilitre or so leaves within one lab
+  step, so where the stream's colour changes depends on where the plan's steps fall. Stage 345 keeps the old course
+  (§2), so nothing here moved, but any change to the 5 s plan's timing may bring it back.

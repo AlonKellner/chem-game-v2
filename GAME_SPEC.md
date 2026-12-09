@@ -4806,13 +4806,15 @@ input to them, and a session script is a list of them.
       one curve, fast at first and slowing as it arrives (I_u(2, 3), its speed 12 u (1 - u)^2) over
       `MOVE_SECONDS` (0.5 s) for the whole way, less for part of it (its root). At any speed of the clock the
       same half second; the lab's clock runs on meanwhile at its own.
-    - **Pouring**, by the lab's clock: all that is in it in `POUR_SECONDS` (5 s) **from the press**: the rate the
-      hand means is a smooth step up over 2.5 s to `V / 2.5` (V what was in it at the press: 96 mL/s for 240 mL, 12
-      for 30) and a smooth step down over 2.5 s; what is behind or ahead of that plan is made up over a quarter of
+    - **Pouring**, by the lab's clock: all that is in it (or all but what its bar asks to be left, below) in
+      `POUR_SECONDS` (5 s) **from the pour's start** (Stage 345: the press, the approach and the bar's second; the
+      press itself until then): the rate the hand means is a smooth step up over 2.5 s to `V / 2.5` (V what was in
+      it at the start, less what is to be left: 96 mL/s for 240 mL, 12 for 30) and a smooth step down over 2.5 s; what is behind or ahead of that plan is made up over a quarter of
       a second, so that by the end all of it is out but what the lip keeps (its last few drops: the stream ends at
       5.0 s, the lip's film drips on to some 5.6 s). The vessel follows the tilt its law gives that rate at as it is
       filled now (`Lab::pour_tilt`) as a hand follows what it means, critically damped at 12 a second (`FOLLOW_RATE`:
-      no jump in how fast it turns, into its full tilt too), and never back while the button is held. Where it is
+      no jump in how fast it turns, into its full tilt too), and never back while the button is held (where something
+      is to be left, back as its law asks: a falling rate with liquid still in it is a vessel turned back). Where it is
       held follows its stream's reach the same way (the user, 2026-12-05: "After the last drop, the vessel jerks
       suddenly ... I expect it to not move or move smoothly"): a step in what runs, a lip's film taking hold of its
       last drops, moves neither the vessel nor what falls from it by a jump. Past the five seconds it comes to rest
@@ -4825,6 +4827,25 @@ input to them, and a session script is a list of them.
     - **Back**, by the screen's clock: upright and to the hand, slow from where it poured and faster after
       (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
+    - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
+      pouring"). A vessel that holds liquid shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
+      pixels tall, its foot (0 mL) at the press and its top what the vessel holds to its brim, so a larger vessel
+      is more mL to the pixel ("less sensitive/accurate than pouring with a small vessel, which is similar to real
+      life"). It is a simplified view of the vessel: its own marks, as printed on its glass (§12.3, "A vessel's
+      print": the ink, the numbered ones numbered, none past its last), each where the volume its print says stands
+      on this piece (a printed P at P / f); and what the vessel holds in it, each layer to its own height in its own
+      colour as the pass draws it (one colour where it is mixed), falling as it empties. Painted at the screen's
+      own scale; a powder alone shows none.
+      The pointer's height on it is the **target: what is to be left**, locked onto a mark (or the foot) within
+      `SNAP_PX` (6) of it. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
+      as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
+      pour above, from what is in it to the target, in its five seconds. Held still from the press, the target is
+      the foot and the pour is all of it, as before, a second later. The target changed while it pours, what runs
+      dies away as let go, the vessel staying at its pouring place (`Hand::Waits`), held where nothing runs; its
+      second over, it pours on to the new target. A target at or above what is left: nothing runs; it waits at
+      the lip. Up and Down step the target a mark (what is said: "N mL to be left"). Letting go is as before.
+      What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
+      the lab is asked `pour {from, rate}` as by any hand.
     The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
     watch a pour begin slowly (a hand at work still runs at 1x at the most).
     A powder alone is turned at 0.25, and on by what it is short of a slow stream. The pace is the screen's;

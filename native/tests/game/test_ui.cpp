@@ -2042,6 +2042,61 @@ struct LayeredPour {
 };
 } // namespace
 
+// (Stage 345) at a person's pace: the pointer brought up to a mark in half a second, shaking a pixel or so all the
+// while (within its snap: the target stays), a correction made mid-pour; the layered beaker, every invariant checked
+TEST_CASE("ui: a person pours the top of a layered beaker to a mark by its bar: shaking hands keep the target, a correction mid-pour is followed, what is left ends at the mark and the layer under it stays; every invariant held (Stage 345)") {
+	LayeredPour pour;
+	Player &p = pour.p;
+	p.ui->pointer(pour.fx, pour.fy, true);
+	p.ui->frame(1.0 / 60.0);
+	const auto shake = [](int f) { return static_cast<float>((f * 7919) % 5 - 2) * 0.5f; }; // -1 .. 1 px
+	const auto mark = [&](double printed) {
+		float x = 0, y = 0;
+		REQUIRE_MESSAGE(p.ui->locate("pourbar:mark@" + std::to_string(printed), x, y), "no mark " << printed);
+		return y;
+	};
+	const auto left = [&] { return p.item("beaker").liquid_ml * p.item("beaker").print_scale; };
+	const double full = left();
+	int f = 0;
+	const auto hold = [&](int n, float x, float y) {
+		for (int k = 0; k < n; ++k, ++f) {
+			p.ui->pointer(x + shake(f), y + shake(f + 3), true);
+			p.ui->frame(1.0 / 60.0);
+			REQUIRE_MESSAGE(!p.ui->lab().failed(), p.ui->message());
+		}
+	};
+	hold(18, pour.fx, pour.fy); // a moment's look at the bar
+	const float to50 = mark(50.0);
+	for (int k = 1; k <= 30; ++k, ++f) { // up to the 50 mark in half a second
+		p.ui->pointer(pour.fx + shake(f), pour.fy + (to50 - pour.fy) * static_cast<float>(k) / 30.0f + shake(f + 3), true);
+		p.ui->frame(1.0 / 60.0);
+	}
+	hold(60 + 30 + 60, pour.fx, to50); // its second, the approach's end, then a second into the pour
+	const double pouring = left();
+	CHECK(pouring < full - 1.0); // (shaking within the snap did not keep its second from passing)
+	CHECK(p.item("beaker").pours_ml_s > 0.0);
+	const float to100 = mark(100.0);
+	for (int k = 1; k <= 15; ++k, ++f) { // a correction: no, to the 100 mark
+		p.ui->pointer(pour.fx + shake(f), to50 + (to100 - to50) * static_cast<float>(k) / 15.0f + shake(f + 3), true);
+		p.ui->frame(1.0 / 60.0);
+	}
+	hold(600, pour.fx, to100);
+	const double ended = left();
+	MESSAGE("the layered beaker: " << full << " mL by its marks, " << pouring << " a second into the pour to 50, then corrected to the 100 mark: " << ended);
+	CHECK(std::fabs(ended - 100.0) < 2.5); // (a 250 mL beaker's bar: 1 % of its brim)
+	CHECK(p.item("beaker").pours_ml_s == 0.0);
+	hold(30, pour.fx, to100);
+	p.ui->pointer(pour.fx, to100, false); // let go
+	for (int k = 0; k < 120; ++k) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	CHECK_FALSE(p.ui->lab().failed());
+	// what was poured: the green on top, none of the blue under it
+	const lab::ItemView got = p.item("empty");
+	CHECK(lab::mol_of(got.contents, "nickel_ion") > 0.0);
+	CHECK(lab::mol_of(got.contents, "copper_ion") < 0.02 * lab::mol_of(got.contents, "nickel_ion"));
+}
+
 TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its lip, the top one's colour first, then the one under it, the change running down the stream from the lip; its last drops the last layer's (Stage 208)") {
 	// the user, at Stage 174's fourth look: "I expect the top liquid to pour first, but the color of the stream is of
 	// the bottom liquid or some mixture ... the visual color of the stream and drops are wrong"
