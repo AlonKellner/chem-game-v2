@@ -7,37 +7,63 @@
 		{
 			"part": "Measuring",
 			"title": "50 mL of the base",
-			"text": "Pick up the sodium hydroxide, right-click the cylinder, type 50 and click \"pour\". Right-click the cylinder and write down what it reads.",
+			"text": "Pick up the sodium hydroxide, right-click the cylinder, type 50 and click \"pour\". Right-click the cylinder and record what it reads.",
 			"why": "A 100 mL cylinder reads to a tenth of its 1 mL divisions, within 0.5 mL. You poured about 50: the cylinder says how much.",
-			"checks": [{"text": "base in the cylinder", "when": {"quantity": {"item": "cylinder", "what": "condensed_ml"}, "compare": "above", "value": 40}}],
-			"play": [{"drag": ["item:base", "item:cylinder"]}, {"type": "50"}, {"click": "panel:pour"}, {"click": "item:cylinder"}]
+			"checks": [{"text": "base in the cylinder", "when": {"quantity": {"item": "cylinder", "what": "condensed_ml"}, "compare": "above", "value": 40}}, {"text": "its volume recorded", "when": {"item": "cylinder", "recorded": "liquid_ml"}}],
+			"play": [{"drag": ["item:base", "item:cylinder"]}, {"type": "50"}, {"click": "panel:pour"}, {"click": "item:cylinder"}, {"click": "record:cylinder:liquid_ml"}]
 		},
 		{
 			"title": "Into the cup",
-			"text": "Pick up the cylinder, right-click the cup, drag the slider to the end and click \"pour it all\". Right-click the cup and write down its thermometer's reading: the start.",
+			"text": "Pick up the cylinder, right-click the cup, drag the slider to the end and click \"pour it all\"; a little stays behind on the glass: pour it all again. Right-click the cup and record its temperature: the start.",
 			"why": "The foam cup and its lid let little heat through: what the reaction gives out stays in the solution, nearly all of it.",
-			"checks": [{"text": "the base in the cup", "when": {"item": "cup", "species": "sodium_hydroxide_aq", "above_g": 1.5}}],
-			"play": [{"drag": ["item:cylinder", "item:cup"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}, {"click": "item:cup"}]
+			"checks": [{"text": "the base in the cup", "when": {"item": "cup", "species": "sodium_hydroxide_aq", "above_g": 1.5}}, {"text": "the cylinder drained", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "condensed_ml"}, "compare": "below", "value": 0.5}}, {"text": "its temperature recorded", "when": {"item": "cup", "recorded": "celsius"}}],
+			"play": [{"drag": ["item:cylinder", "item:cup"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}, {"drag": ["item:cylinder", "item:cup"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}, {"click": "item:cup"}, {"click": "record:cup:celsius"}]
 		},
 		{
 			"title": "25 mL of the acid",
-			"text": "Pick up the sulfuric acid, right-click the cylinder, type 25 and click \"pour\". Write down what the cylinder reads.",
+			"text": "Pick up the sulfuric acid, right-click the cylinder, type 25 and click \"pour\". Right-click the cylinder and record what it reads.",
 			"why": "25 mL of 1 M sulfuric acid neutralises 50 mL of 1 M sodium hydroxide exactly: H2SO4 + 2 NaOH -> Na2SO4 + 2 H2O, 0.050 mol of water made.",
-			"checks": [{"text": "acid in the cylinder", "when": {"quantity": {"item": "cylinder", "what": "condensed_ml"}, "compare": "above", "value": 20}}],
-			"play": [{"drag": ["item:acid", "item:cylinder"]}, {"type": "25"}, {"click": "panel:pour"}]
+			"checks": [{"text": "acid in the cylinder", "when": {"quantity": {"item": "cylinder", "what": "condensed_ml"}, "compare": "above", "value": 20}}, {"text": "its volume recorded", "when": {"item": "cylinder", "recorded": "liquid_ml", "recorded_count": 2}}],
+			"play": [{"drag": ["item:acid", "item:cylinder"]}, {"type": "25"}, {"click": "panel:pour"}, {"click": "item:cylinder"}, {"click": "record:cylinder:liquid_ml"}]
 		},
 		{
 			"part": "Mixing",
 			"title": "The acid into the cup",
 			"text": "Pick up the cylinder, right-click the cup, drag the slider to the end and click \"pour it all\". Then right-click the cup and click \"stir\".",
-			"checks": [{"text": "mixed and stirred", "when": {"all": [{"item": "cup", "species": "sodium_sulfate_aq", "above_g": 1}, {"item": "cup", "stirred": true}]}}],
+			"checks": [{"text": "mixed and stirred", "when": {"all": [{"item": "cup", "species": "sodium_sulfate_aq", "above_g": 1}, {"item": "cup", "stirred": true}]}}, {"text": "the cylinder drained", "wait": true, "when": {"quantity": {"item": "cylinder", "what": "condensed_ml"}, "compare": "below", "value": 0.5}}],
 			"play": [{"drag": ["item:cylinder", "item:cup"]}, {"click": "panel:slider@1"}, {"click": "panel:pour"}, {"click": "item:cup"}, {"click": "stir:cup"}]
 		},
 		{
 			"title": "The highest temperature",
-			"text": "Watch the thermometer climb, and write down the highest it reads.",
+			"text": "Watch the thermometer climb, and wait until it has caught up with the solution.",
 			"why": "The thermometer follows the solution a few seconds behind (its probe's lag), and the cup slowly loses heat to the room: the highest reading is a little under the rise the reaction gave. A careful lab draws the cooling back to the moment of mixing. dH = -m c dT / n(water).",
-			"checks": [{"text": "warmed by more than 6 K", "wait": true, "when": {"item": "cup", "above_c": 26}}]
+			"checks": [{"text": "warmed by more than 6 K", "wait": true, "when": {"item": "cup", "above_c": 26}}, {"text": "the thermometer caught up", "wait": true, "when": {"item": "cup", "caught_up": true}}]
+		},
+		{
+			"title": "Record the highest",
+			"text": "Right-click the cup and record its temperature: the highest it reads.",
+			"checks": [{"text": "its temperature recorded again", "when": {"item": "cup", "recorded": "celsius", "recorded_count": 2}}],
+			"play": [{"click": "item:cup"}, {"click": "record:cup:celsius"}]
+		}
+	],
+	"report": [
+		{
+			"label": "the water the reaction made",
+			"unit": "mol",
+			"truth": "2 * cup.sodium_sulfate_aq.mol",
+			"answer": "2 * entry(cylinder.liquid_ml, 2) * 1.0 / 1000",
+			"tolerance": 0.002,
+			"why": "The acid's volume in litres times its 1.0 mol/L, twice: each sulfuric acid gives two hydrogen ions, each makes a water with a hydroxide. A hand measures the base a little over 50 mL, so the acid runs out first and a little base is left over."
+		},
+		{
+			"label": "the heat of neutralisation, for each mole of water",
+			"unit": "kJ/mol",
+			"truth": "-55.84 - 8.054 * acid.hydrogen_sulfate_ion.mol / (acid.hydrogen_sulfate_ion.mol + acid.sulfate_ion.mol)",
+			"answer": "-4.18 * (entry(cylinder.liquid_ml, 1) + entry(cylinder.liquid_ml, 2)) * (last(cup.celsius) - first(cup.celsius)) / (2 * entry(cylinder.liquid_ml, 2))",
+			"ideal": -55.84,
+			"tolerance": 0.1,
+			"relative": true,
+			"why": "dH = -m c dT / n: the solution's mass (a gram a millilitre), 4.18 J/(g K), the rise, over the moles of water, in kJ/mol. H+ + OH- -> H2O gives out 55.84 kJ/mol; strong sulfuric acid holds some of its second hydrogen as hydrogen sulfate, and letting it go gives out 16.1 kJ/mol more: the truth counts the share the acid held. The cup's foam and the thermometer take a little of the heat, and the room some: the rise comes out a little short."
 		}
 	],
 	"results": [

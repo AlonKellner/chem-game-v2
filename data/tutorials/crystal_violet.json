@@ -388,6 +388,7 @@
 			"label": "k' at 0.030 M hydroxide",
 			"unit": "1/s",
 			"truth": "0.00592",
+			"answer": "-slope(time, ln(spec1.absorbance))",
 			"tolerance": 0.1,
 			"relative": true,
 			"why": "In the notebook: spec1's absorbance against time, y as ln, fit: the slope is -k'. A first-order decay, A = A0 e^(-k' t), its half-life ln 2 / k'."
@@ -396,6 +397,7 @@
 			"label": "k' at 0.015 M hydroxide",
 			"unit": "1/s",
 			"truth": "0.00292",
+			"answer": "-slope(time, ln(spec2.absorbance))",
 			"tolerance": 0.1,
 			"relative": true,
 			"why": "spec2's the same way."
@@ -404,6 +406,7 @@
 			"label": "the order in hydroxide",
 			"unit": "",
 			"truth": "1",
+			"answer": "ln(slope(time, ln(spec1.absorbance)) / slope(time, ln(spec2.absorbance))) / ln(2)",
 			"tolerance": 0.15,
 			"predict": true,
 			"why": "n = ln(k' at 0.030 / k' at 0.015) / ln 2. The rate is k2 [CV+] [OH-]: half the hydroxide, half the rate. At one ionic strength the salt effect is the same in both runs; without the sodium chloride the weaker run would be a tenth faster than half, and the order would read low."
@@ -412,6 +415,7 @@
 			"label": "k2",
 			"unit": "1/(M s)",
 			"truth": "0.197",
+			"answer": "-slope(time, ln(spec1.absorbance)) / 0.030",
 			"tolerance": 0.1,
 			"relative": true,
 			"why": "k2 = k' / [OH-], 0.00592 / 0.030. At 25 C and an ionic strength of 0.03; Begum et al. measured 0.234 at 0.007, where the salt effect slows it less."

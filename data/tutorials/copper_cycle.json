@@ -479,6 +479,7 @@
 			"label": "the copper recovered",
 			"unit": "g",
 			"truth": "0.4991",
+			"answer": "first(scale.reads_g)",
 			"tolerance": 0.005,
 			"why": "What the balance reads, the dish tared: the copper scraped off the paper."
 		},
@@ -486,6 +487,7 @@
 			"label": "the percent recovery",
 			"unit": "%",
 			"truth": "99.82",
+			"answer": "100 * first(scale.reads_g) / 0.500",
 			"tolerance": 1.5,
 			"predict": true,
 			"why": "100 x the copper recovered / 0.500 g. What is lost: on the paper, and copper never put out of the solution."

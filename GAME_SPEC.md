@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.349.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.349.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -6217,6 +6217,14 @@ stand on.
   `x_at_least(x, y)` and `x_at_most(x, y)`; and `at(y, x, x0)`, the curve read at `x0`, straight between its
   neighbours. A truth may read the notebook as an answer does; either may name a supply, which the notebook holds
   once it is taken out.
+  (Stage 344, `docs/TDD_344_WORKED_ANSWERS.md`) A curve's axis may also be `time` (each `y` entry's own moment, in
+  seconds; an `x` only), and either axis `ln(q)` or `inv(q)` as the notebook's plot draws it (`inv` of a temperature
+  is of kelvin). Of a curve: `slope(x, y[, lo, hi])` and `intercept(x, y[, lo, hi])`, its least-squares line's;
+  `x_start(x, y)`, its first `x`; `x_above(x, y, level)`, the first `x` where `y` is above `level`. Of a quantity's
+  entries: `rebound(q)`, the highest after the lowest (a supercooled liquid's freezing point); `held(q, d)`, the first
+  entry the next moves less than `d` from, past one that moved `d` or more (a plateau after warming: a boiling point).
+  Most experiments with a numeric report give an `answer` worked from their own notebook, and those whose readings
+  were never recorded record them (`docs/TDD_344_WORKED_ANSWERS.md` lists which).
 - **The lints** (Stage 203). Errors: a vessel holding something on a bench read by instruments has a `label`; every
   item a gesture names is on the bench. A warning: a tolerance tighter than the readings support (each entry the
   answer reads nudged by half its instrument's resolution, the answer's changes summed).
