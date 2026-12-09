@@ -3281,16 +3281,23 @@ beta0, beta1, beta2 and c_phi; a θ's or ψ's own). The game's 25 °C values are
   -THETA and -PSI, A1 to A5 as written: 16 pairs (NaCl, KCl, HCl, NaOH, Na₂SO₄, K₂SO₄, the carbonates and
   bicarbonates, MgCl₂, CaCl₂, LiCl, SrCl₂, BaCl₂, CaSO₄, MgSO₄) and 11 mixing terms.
 - **Silvester and Pitzer 1978** (J. Solution Chem. 7, 327), Tables I and II, through pytzer's transcription: the
-  first derivative at 25 °C as A3, for NH₄Cl, NaNO₃, KNO₃, KI, NaI, KH₂PO₄, the nitrates of Mg, Ca, Sr and Ba, and
+  first derivative at 25 °C, P′, carried as A1 = −P′ Tr² (a slope alone known: its heat held constant, no heat
+  capacity of its own; as A3, linear in T, it implied one no source gave, and took a hot KNO₃ brine's heat capacity
+  below nought), for NH₄Cl, NaNO₃, KNO₃, KI, NaI, KH₂PO₄, the nitrates of Mg, Ca, Sr and Ba, and
   CuCl₂. Table II's 2:1 salts are unscaled (3/4 for β, 3/2^{5/2} for Cφ); pytzer's Cφ conversion for them is a factor
   of 2 off and is corrected.
 - **Höffler 2017** (copper sulfate solutions' Pitzer parameters, Table 11): CuSO₄'s β0′, β1′ and β2′ (3.43e-4,
-  1.269e-2 and −0.437 per K) as A3; its Cφ′ is left out.
+  1.269e-2 and −0.437 per K), carried as A1 the same way; its Cφ′ is left out.
 
 **The fit.** Least squares to u and v at every 5 °C from 0 to 100 °C (A_φ at the table's rows). Against
 `pitzer.dat`'s own model for NaCl (A_φ from Archer and Wang), ln γ± is within 0.012 from 0.1 to 6 mol/kg and 0 to
 100 °C, about 1 % in γ±. Taking the slope and curve at 25 °C instead puts it 0.06 off at 6 mol/kg and 100 °C. Every
 parameter's fitted change is within 15 % of its own change over the range, or within 1e-4.
+
+**The range.** Past an ionic strength of 6 (the temperature fits' own range, pitzer.dat's to about 6 mol/kg of NaCl,
+Silvester and Pitzer's mostly under it), each particle's slope and curve are held at the mixture's with its solvent
+made up to I = 6. With it, every neutral salt's brine at I 1, 6, 20 and 60 keeps at least 98.7 % of its own heat
+capacity, wherever that is positive.
 
 **Pairs with no temperature source** keep their 25 °C values at every temperature
 (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).

@@ -913,3 +913,44 @@ TEST_CASE("solution: a probe's affinity at an extent is the moved state's, at th
 		CHECK(a == doctest::Approx(expected).epsilon(1e-6));
 	}
 }
+
+TEST_CASE("solution: every salt's brine keeps a positive heat capacity with its excess, to the range's edge and past it (Stage 341)") {
+	// C + J > 0 wherever C > 0: a kilogram of water and each neutral salt the table dissolves, at ionic strengths 1, 6,
+	// 20 (MOST_IONIC_STRENGTH) and 60 (a drying film), the layers past I 6 the temperature terms' edge's
+	const SpeciesTable &t = builtin_species();
+	const SolutionDef &model = t.solution();
+	int salts = 0;
+	double least = 1e300;
+	for (int k = 0; k < t.species_count(); ++k) {
+		const SpeciesDef &def = t.species(SpeciesId{ k });
+		if (def.phase != Phase::Aqueous || def.charge != 0 || def.ions[0].count <= 0 || !def.has_thermo) {
+			continue;
+		}
+		double ionic_per_mol = 0.0;
+		for (const IonCount &ion : def.ions) {
+			if (ion.count > 0) {
+				const double z = static_cast<double>(model.ions[static_cast<size_t>(ion.ion)].charge);
+				ionic_per_mol += 0.5 * static_cast<double>(ion.count) * z * z;
+			}
+		}
+		if (!(ionic_per_mol > 0.0)) {
+			continue;
+		}
+		++salts;
+		for (const double ionic : { 1.0, 6.0, MOST_IONIC_STRENGTH, 3.0 * MOST_IONIC_STRENGTH }) {
+			CellState cell{ std::vector<int64_t>(static_cast<size_t>(t.species_count()), 0), 0, {} };
+			cell.amount[static_cast<size_t>(builtin::water.index)] = mol(1.0 / 0.018015).quanta;
+			put_amount(t, cell, SpeciesId{ k }, mol(ionic / ionic_per_mol).quanta);
+			const MatterSums sums = matter_sums(t, cell);
+			REQUIRE(sums.known);
+			INFO(def.id, " at I ", ionic, ": C ", sums.capacity - sums.excess_capacity, " J/K, J ", sums.excess_capacity, " J/K");
+			const double own = sums.capacity - sums.excess_capacity;
+			if (own > 0.0) { // (some salts' own Cp, strongly negative, takes a brine past saturation below nought before any excess)
+				CHECK(sums.capacity > 0.0);
+				least = std::min(least, sums.capacity / own);
+			}
+		}
+	}
+	CHECK(salts > 30);
+	MESSAGE("the least share of a brine's own heat capacity kept with its excess: " << least);
+}

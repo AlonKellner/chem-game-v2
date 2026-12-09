@@ -111,7 +111,10 @@ line is chosen differs. The coefficients are the model's exact slope and curve a
   hidden-heat estimates.
 - **Born and NRTL** stay independent of temperature: entropic, with no L or J.
 
-**Risks:** C + J > 0 must hold at I = 20 for every pair (a sweep test). Speed: uncached `thermal_state` now runs an
+**Risks:** C + J > 0 must hold for every salt (a sweep test, I 1 to 60). Found: SP78's slopes taken as A3 (linear in
+T) imply an excess heat capacity, −2RT0Λ, that no source gave; a hot KNO₃ brine at I 20 went to −14 kJ/K. A slope
+alone is now carried as A1 = −P′ Tr² (its heat constant), and past I = 6 (`WARM_MOST_IONIC_STRENGTH`, the temperature
+fits' range) the layers are held at the edge's: every brine keeps at least 98.7 % of its own positive capacity. Speed: uncached `thermal_state` now runs an
 excess pass, and the probe and solve cost about 1.3× (the pace floors). A_φ as the excess takes it is within 1.5 %
 of Archer and Wang's from 0 to 100 °C.
 

@@ -1093,6 +1093,10 @@ struct Subset {
 // table; a parameter's: its A1-A5, PHREEQC's pitzer.dat). E-theta alone is not linear in A_phi: its slope and curve
 // by central differences in A_phi.
 constexpr size_t LAYERS = 3;
+// (Stage 341) the temperature terms' range: their sources' fits (pitzer.dat's to about 6 mol/kg of NaCl, Silvester and
+// Pitzer's to each salt's own, mostly under it) hold to an ionic strength of about 6; past it extrapolated, a nitrate's
+// m^2 terms took a brine's heat capacity below nought (KNO3 at 20 mol/kg: J -17 kJ/K against its 3 kJ/K)
+constexpr double WARM_MOST_IONIC_STRENGTH = 6.0;
 constexpr double E_THETA_STEP = 1.0e-3; // (A_phi's share, each way: truncation ~1e-7, rounding ~1e-9 of E-theta's curve)
 
 double layer_of(size_t layer, double value, const Warm &w) {
@@ -1304,8 +1308,9 @@ void excess_pass(const SolutionDef &model, Mix &mix, const Subset *subset, size_
 	}
 }
 
-// The excess at 25 °C and its layers (Stage 341): past the model's range (MOST_IONIC_STRENGTH) the layers are of the
-// mixture with its solvent made up to the range's edge, so that its heat stays bounded as a film dries. Lambda and
+// The excess at 25 °C and its layers (Stage 341): past the temperature terms' range (WARM_MOST_IONIC_STRENGTH) the
+// layers are of the mixture with its solvent made up to the range's edge: each particle's share of the excess's heat
+// held at the edge's, so that its heat stays bounded as a solution thickens and a film dries. Lambda and
 // Kappa, mol/K and mol/K^2: sum_i n_i slope_i and sum_i n_i curve_i, the solvent's with them
 void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
 	const size_t n = subset ? subset->ion_count : model.ions.size();
@@ -1316,9 +1321,9 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset) {
 		ionic += 0.5 * mix.particles[j] * z * z;
 	}
 	ionic *= SOLVENT_MOL_PER_UNIT / mix.solvent;
-	if (ionic > MOST_IONIC_STRENGTH) {
+	if (ionic > WARM_MOST_IONIC_STRENGTH) {
 		excess_pass(model, mix, subset, 0, 1, 1.0);
-		excess_pass(model, mix, subset, 1, LAYERS, MOST_IONIC_STRENGTH / ionic);
+		excess_pass(model, mix, subset, 1, LAYERS, WARM_MOST_IONIC_STRENGTH / ionic);
 	} else {
 		excess_pass(model, mix, subset, 0, LAYERS, 1.0);
 	}
