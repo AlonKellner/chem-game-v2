@@ -13,7 +13,6 @@
     rule (its harmonics holding 0.8 of it) would have stilled it at most settings.
   - `chem_flamegen` takes some 5 minutes on this machine (2.5 before): the faster stream takes more steps.
 
-## Unreleased (2026-12-08, Stage 320; a flame spreads under a floor)
 ## 0.337.3 (2026-12-08, Stage 311; the frame census: every experiment as a person plays it, against 8.3 ms)
 
 - `docs/TDD_311_CENSUS.md` (GAME_SPEC §19; the roadmap's T-GPU-5). Findings and tools: every digest, record and
