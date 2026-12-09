@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-09, Stage 373; short GPU runs before long measurements)
+
+- `docs/TDD_373_GPU_SHORT_FIRST.md`. Tooling alone: every digest, record and session as it was.
+  - **The GPU's waiters take it from a queue, short runs before long ones** (`tools/slots.py gpu`): before, they
+    blocked in one `flock`, let in in whatever order the OS woke them; over 48 hours 417 GPU runs waited 8.7 h, most
+    behind batches of `pass-times` (344 runs, 17.5 h of running). Short: `screenshots`, `gpu-parity`, `prism-shots`;
+    long: `pass-times`, `pass-cost`, `compile-cost`; `--class` / `SLOTS_GPU_CLASS` over them. The hold is the same
+    exclusive lock: nothing runs beside a measurement, and a holder is never interrupted.
+  - **A long run is passed over at most 15 minutes, or by 3 runs**, then it goes next. A dead waiter's ticket is
+    dropped; one run alone takes the GPU at once. `slots.py status` and `report` show the queue and the waits by class;
+    the log's record adds `class` and `passed`.
+  - **`make pictures` was not waiting for the GPU but for six CPU slots**, 2.9 h in 48 hours, 2.2 h of it by runs
+    that then took under two seconds (every picture already stored). It now reads the store on two slots first
+    (`pictures.py --stored`) and takes six only when a picture must be captured.
+
 ## 0.363.1 (2026-12-09, Stage 361; the dev cycle's KPI)
 
 - `docs/TDD_361_DEV_KPI.md`. Tooling alone: every digest, record and session as it was.

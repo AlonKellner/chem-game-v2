@@ -500,6 +500,14 @@ CI's twenty).
   pass (`make pass-cost`, `screenshots`, `gpu-parity`, `prism-shots`) hold this machine's one GPU lock, one at a time
   across every worktree; a run waits for it (the GPU is the five-minute rule's exception), says who holds it, and says
   when a Godot outside the lock (`make run`) shares the GPU. `tools/slots.py status` names its holder.
+  (Stage 373, `docs/TDD_373_GPU_SHORT_FIRST.md`) Its waiters take it from a **queue, short runs before long ones**: a
+  ticket a waiter (`gpu_queue/` in the slots directory), the head taking the same exclusive lock (nothing runs beside a
+  measurement, and a holder is never interrupted). Short: `screenshots`, `gpu-parity`, `prism-shots`; long:
+  `pass-times` (census too), `pass-cost`, `compile-cost`; another name short when its past runs' median is under
+  120 s; `--class` or `SLOTS_GPU_CLASS` over all. A long run is passed over at most 15 minutes
+  (`SLOTS_GPU_STARVE_S`, 900) or by 3 runs that asked after it (`SLOTS_GPU_PASS_MOST`), then it goes next by the
+  time it asked. One run alone takes it at once. `slots.py status` and `report` show the queue and the waits by class.
+  `make pictures` (no GPU: six CPU slots) reads the store on two slots first and takes six only to capture.
   (Stage 286) Each plays from a **snapshot of the project** taken when it is asked (`tools/gpu_snapshot.py`: an APFS
   clone of `engines/godot`, its extension, data and shaders as built then, at `~/Library/Caches/chem-game-v2/gpu/`,
   removed after, any left a day pruned; `GPU_PROJECT` its path), with the tree's own `build/` for its outputs: the
