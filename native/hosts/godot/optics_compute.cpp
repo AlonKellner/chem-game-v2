@@ -483,6 +483,7 @@ void main() {
 	q.y = float(px.y) + 0.5;
 	q.size = 1.0;
 	q.cover = 1.0;
+	q.layers = 0; // (Stage 319: nor looks through flames alone: a beamed pixel's)
 	q.relay = -1;
 	relay_slot = -1;
 	imageStore(shown_image, px, shown(q, s));
@@ -591,6 +592,17 @@ void main() {
 		q = path_of(p, 1.0);
 		bare = q.cover <= 0.0;
 	}
+#ifndef OPTICS_NO_SHIMMER
+	if (bare && shimmer_any(p)) {
+		// (Stage 319) the wall past a flame's shimmer: shown again every frame, keyed apart from the wall's own (so
+		// once nothing shimmers there it is shown again as the wall)
+		imageStore(shown_image, at, wall_seen(p, 1.0));
+		vec4 wall = wall_key();
+		imageStore(key_image, at, vec4(wall.x, wall.y, wall.z, -3.0));
+		imageStore(aux_image, at, vec4(0.0));
+		return;
+	}
+#endif
 	if (bare) {
 		vec4 wall = wall_key();
 		if (imageLoad(key_image, at) != wall || exposure_buffer.reshow != 0u) { // (Stage 90: or shown again at a new exposure)

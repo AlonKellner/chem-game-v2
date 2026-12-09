@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.374.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.379.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3501,8 +3501,11 @@ of every ray through its area, and its colour is their average (a box filter).
   - **One world, in pixels.** Each item is drawn at its own scale, so the screen's pixels are the
     one measure every body shares, in depth as across. Layer 0 is the bench's: its bodies' axes
     stand on one plane. Layer `k` stands `k` gaps nearer the eye (a gap: 120 px, calibrated; the
-    hand's is layer 1; up to six layers). The wall stands 284 px behind the bench's plane
-    (calibrated: 20 cm at a 250 mL vessel's scale), for every body. A body's own scale gives only
+    hand's is layer 1; up to six layers). The wall stands behind the bench's plane at half the
+    bench's depth (Stage 319: a laboratory bench's 750 mm, EN 13150's 600 to 900; its placed layer
+    in the middle of it, the wall flush at its back): 37.5 cm at the bench's scale, 220 px at 1x,
+    for every body (before: 284 px, calibrated, 20 cm at a 250 mL vessel's scale; a scene made by
+    hand keeps it). A body's own scale gives only
     its lengths in centimetres: what its liquid absorbs along a chord, its glass's share of its
     radius. A vessel picked up sees the wall from a gap further.
   - **A ray is followed layer by layer:** from the eye straight in; at each layer, nearest first,
@@ -4273,6 +4276,52 @@ draws the same flame at the same moment:
 313's: 600 mL/min through 10 mm). Its flame is two to three times taller: wide open, an inner cone some 5 cm high in a
 mantle some 15 cm high; its tip at a tripod's gauze, as a laboratory sets it. Its heat in the lab is as it was (some 475
 W into a cold vessel, 0.45 of the burner's 1.05 kW): only the flame drawn changes.
+
+**Heat shimmer** (Stage 319; `docs/TDD_319_HEAT_SHIMMER.md`; `docs/DATA_SOURCES.md`, "Heat shimmer (Stage 319)",
+"Buoyant plume (Stage 319)"; `lab/shimmer.hpp`, `data/shimmer.json`, `lab/plume.hpp`, `data/plume.json`). What is seen past a flame's hot gas wavers, at its true size, a closed form of
+the frame's time.
+
+- **The bend.** Air's index goes as its density (Gladstone and Dale): n - 1 is dry air's at the room's temperature
+  (Edlén's standard air at 589.3 nm, as the density). A line of sight through the flame is bent by its hot column's
+  gradient, -(n - 1) grad C, away from its hot core. C is the field's hot channel, the column of 1 - rho / rho_room. The
+  wall it meets moves by the bend times its depth behind the flame. So a hotter, wider or stronger flame bends more by
+  itself, and nothing is tuned per flame.
+- **Its heat is kept.** What a flame gives the room's air rises as a plume (`lab/plume.hpp`, `data/plume.json`;
+  Heskestad's laws as NIST's CFAST gives them): for an ideal gas at the room's pressure its heat flux through every
+  height is rho_room c_p T_room times the integral of its deficit delta times its speed, and the air it draws in
+  carries none, so that flux is the same at every height. Its speed and widths are Heskestad's; its centreline's
+  deficit is solved from its heat at each height. So as it spreads its contrast falls: no plume is hotter than its
+  heat allows.
+- **Its heat** is its source's: a Bunsen's, its methane at its valve burnt to steam, less its light (its radiant
+  fraction, a diffusion flame's 0.12 with its air shut, premixed 0.045 wide open) and less what a vessel over it takes
+  (the kernel's flows from its flame into the vessel); a spirit burner's, the kernel's own flame's and its plume's.
+- **Where it begins.** Within the flame's box the field's hot channel (its solved gas), blended into the plume from
+  where its light ends (its tip: the highest a row's brightest line of sight is a twentieth of its brightest row's)
+  to the box's top; no lower than where its centreline falls to 900 K over the room (Heskestad's hottest: nearer, a
+  flame is its own). Its virtual origin is Heskestad's over its bore. Under a vessel it rises from the vessel's
+  floor as wide as the vessel, carrying what the vessel did not take, and is drawn over the vessel too (the heat goes
+  round it).
+- **Its turbulence**, from where its flame's light ends (grown over a tenth of its box), its field's gas and its
+  plume's alike. Its column is times 1 + a N: a, its centreline's temperature fluctuation (0.38 of its excess)
+  averaged along a line of sight across its eddies (their integral scale 0.16 of its width), some 0.14; N, twelve
+  whole-hertz waves (2 to 90 Hz), each its share of von Kármán's spectrum about the frequency its eddies pass at (its
+  speed over their size), a slower wave a wider eddy, carried up with its gas, each averaged over the frame's span
+  (as an eye averages what is faster). It does not sway: the room's air is still.
+- **It fades as it rises**, its bend's angle with its contrast. It is drawn while it bends a line of sight by more
+  than 1e-5 rad (a twentieth of a pixel at the screen's most zoom), faded over the last fifth of that: some 2.3 m over
+  a Bunsen wide open, 0.8 m over a spirit burner. The angle is the same at every zoom; the screen's pixels are its
+  true size's.
+- **At true size it is small.** Some 0.2 px at 1x and 1.7 px at 4x for a Bunsen wide open in its box, with the wall
+  37.5 cm behind it; 0.23 px at 4x just over its box, 0.09 px 27 cm higher. It shows where the wall has lines to move.
+- **Drawn as a pixel is shown, never traced.** Each pixel's box is seen on the wall with each of its edges moved by the
+  bend there (from the columns either side of it): a pixel's edge is its neighbour's, so the boxes tile the wall, none
+  of its light missed or seen twice (radiance kept along a line of sight), however fast the bend changes. The bare
+  wall is shown as the wall's mean over that box. A pixel through the flame adds the wall over it less the wall over
+  its own box. A body covering the pixel, at the flame's layer or nearer, is not moved.
+- **Smooth everywhere.** The flame's hot gas is read by a quadratic B-spline of its grid (its gradient, the bend,
+  continuous), carried past its box's sides and under its bottom and faded there; it is handed to the plume over a
+  quarter of its box at least whatever its heat; every fade's first and second derivatives are nought at its ends.
+- **Neither state nor anything an instrument reads**, which is the mean scene's. The flat tier draws none.
 
 ### 12.6 Discharge lamps (Stage 85)
 
@@ -7706,6 +7755,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
 | A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
+| What is seen past a flame's hot gas is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); only flames have plumes (a hot vessel, a hot plate, a cold one: not yet); one index for every wavelength (589.3 nm); the flat tier draws none |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |
@@ -7716,7 +7766,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | What a vessel's clear surfaces reflect: the first one's is a ray walked as a mirror's (Stage 109: it shows what is held in front, the room's faces, the wall), the rest the room in front, one radiance, not traced (a metal's is traced, Stage 78); only a first reflection or a mirror shows another thing; a ray meets each layer once and at most one complex in it, nothing of its own layer: vessels side by side do not see each other, a mirror shows only the layers in front of it (Stage 114, the user's rules); a body of a complex is traced inside it, but what its own surfaces turn away, its haze and its heap send toward the eye through all of the outer one's liquid and surfaces, the half behind it too (Stage 83: each body's light is gathered as one, the outer first); a complex holds four bodies at most; a pixel's rays are its corners' and its middle's at four wavelengths, a ray between them the cubic through them, and what that leaves out comes by the mean of a few traced rays a frame; a ray is followed through sixteen surfaces and four turnings back in one body, then goes straight on | A glass rim's inner glints show the room's mean, not a reflected image; a tube in a coloured bath shows its own glints a little darker than they are (the bath's back wall and liquid between); a pixel on a rim, a liquid's surface or a fold is grainy for some frames after what it looks through moves, and right once it rests (`O4`); light held in the glass of a rim is not followed to its end (1 to 2% of the pixels read by rays differ visibly from rays followed without limit) |
 | A solution's index is its liquids' by volume (water's; from Stage 78 a metal's own, complex); the solutes' share (about 0.01 for 1 mol/L of copper sulfate) is not modelled; a heap of solid, the balloon and anything up and down (a liquid's surface, a vessel's floor) bend nothing | A strong solution bends as water does; a pool in a balloon is seen straight |
 | The room is a cube with black cells along its edges (twice the screen's width, sixteen cells across a face), what glass reflects is its faces' mean as one radiance (a metal's reflection is traced to them, ruled: Stage 78), the ruling of its faces is not drawn off the screen, and the wall is 20 cm behind the vessels: all design, not measured | Rims are darker than the wall, as on a lit bench; how much is the room's own |
-| The screen is one world in pixels: the wall 284 px behind the bench's plane for every body (20 cm at a 250 mL vessel's scale), the hand's plane 120 px in front of it, both calibrated; a body's own scale gives only its lengths in centimetres | A small vessel sees the wall from nearer, in its own centimetres, than a large one; a vessel picked up magnifies a little more |
+| The screen is one world in pixels: the wall behind the bench's plane at half a laboratory bench's 750 mm (Stage 319: 220 px at 1x) for every body, the hand's plane 120 px in front of it (calibrated); a body's own scale gives only its lengths in centimetres | A small vessel sees the wall from nearer, in its own centimetres, than a large one; a vessel picked up magnifies a little more |
 | Where a ray at one end of the spectrum is turned back inside a prism and at the other is not, the piece of the spectrum between is read by chance rays alone (open: `docs/TDD_35_ONE.md`); a pixel stops asking for rays when its own estimate of its error is 2 on the eye metric (8 is visible), from its last sixteen batches: about one pixel in ten thousand, where rays are chaotic (a vessel's floor near its axis), stops visibly off the truth, on the CPU in double as in single precision, and on the GPU by a cause not found (open: `docs/TDD_35_ONE.md`, `docs/TDD_37_RIGHT.md`) | A few pixels of a prism's spectrum beside the slit's image stay dark or dim; none to eight pixels of a bench's picture, of 30,000 to 69,000, are tinted where the truth is grey |
 | A vessel's glass is one thickness all round, the standard's least for a beaker of its capacity, and its floor glass all through, flat and square-cornered (calibrated: 2.6 mm at 250 mL); its lip, its flare and spout, the rounded corner of its floor and the curve of a liquid's surface against the glass are not modelled, and nothing is drawn in their place | Through an empty 250 mL vessel the wall behind is seen 1.15 times its size, as through a thin shell; a real beaker's rim distorts a little more |
 | The room's is the only light besides what glows; a hot solid's glow is seen through half a chord of the liquid it lies in | No lamp or glowing gas lights the scene yet (§12.2 is built for them); a glowing solid lights nothing else |
