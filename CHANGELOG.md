@@ -15,6 +15,21 @@
   - **Seen**: clear over the settling front, as hazy as it was held up under it; the flocs drawn falling under it on
     Stage 233's lattice at their true size (a body's vec4 11, `FLOCS_DRAWN`).
 
+## 0.380.1 (2026-12-09, Stage 370; model knobs: the ideal volumes)
+
+- `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,
+  R-KNOB-1). **Two model knobs more**, the whole bench's as S1-S3 are:
+  - `volume.expansion` (V1): every liquid at its 25 C volume, mercury included (no exception, the user's choice): a
+    mercury thermometer's thread stands at its 25 C mark;
+  - `surface.capillarity` (V3): no pull at a liquid's end along glass: no capillary rise, a flat meniscus.
+- **A switch is warned of, never refused** (the user's rule): V1 switched while a vessel is sealed, or S1 over a
+  solution (its heat of dilution, since Stage 341), moves its temperature, its energy held. The lab takes the switch
+  and notes a Warning naming the vessel and the shift; switched back, it is as it was.
+- **A preset "ideal volumes"**, and the textbook's holds them. A thermometer's fill and marks are the opened tables'.
+- **V2 (incompressible liquids) is left** for a later stage: off, a tube's liquid-full slug has no pressure, and the
+  lab fails (found by the shares' run: five experiments with tubes). The core's variant has it, tested.
+- Records: none moved. The shares are measured again, since the textbook preset holds two knobs more.
+
 ## 0.380.0 (2026-12-09, Stage 380; heat shimmer from a warm or cold vessel)
 
 - `docs/TDD_380_SHIMMER_SOURCES.md` (GAME_SPEC §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11). A vessel
