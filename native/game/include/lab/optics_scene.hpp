@@ -148,8 +148,11 @@ inline constexpr int LWIR_ROW = 301;
 // signature of them (what a pixel's history follows, in place of the body's one temperature).
 // And (Stage 78) its liquid's k, the imaginary part of its index (LIQUID_K_ROW: a metal's; nought for a clear liquid):
 // a ray that comes to a liquid with k is turned back by its complex Fresnel reflectance and never goes in.
-inline constexpr int ROWS_PER_SET = 10;
-inline constexpr int LIQUID_ROW = 0, SOLID_ROW = 1, WALL_ROW = 2, LIQUID_INDEX_ROW = 3, WALL_INDEX_ROW = 4, GLOW_ROW = 5, BUBBLE_ROW = 6, BANDS_ROW = 7, LIQUID_K_ROW = 8, TEMPS_ROW = 9;
+// And (Stage 382, GAME_SPEC §12 A gas's colour) what the gas over its contents takes from the light, 1/cm (GAS_ROW: its
+// cell's gases' Σ ε c ln 10, c the gas's moles over its volume; nought for a clear gas), crossed along a layer's
+// `gas_cm`. (The temperatures' row stays the last: a body's colour tag is made of the rows before it.)
+inline constexpr int ROWS_PER_SET = 11;
+inline constexpr int LIQUID_ROW = 0, SOLID_ROW = 1, WALL_ROW = 2, LIQUID_INDEX_ROW = 3, WALL_INDEX_ROW = 4, GLOW_ROW = 5, BUBBLE_ROW = 6, BANDS_ROW = 7, LIQUID_K_ROW = 8, GAS_ROW = 9, TEMPS_ROW = 10;
 inline constexpr int TEMPS_CONTENTS = 49, TEMPS_HOTTEST = 399, MAX_RINGS = 24;
 inline constexpr int MAX_BANDS = 133; // (1 + 3 a band in a row of 401)
 // narrow lines of the liquids: centre (nm), full width at half maximum (nm), optical depth per centimetre at the peak, unused

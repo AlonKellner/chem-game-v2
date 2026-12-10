@@ -1,0 +1,132 @@
+# TDD 382: iodine sublimes, and a gas is seen by what it absorbs (Stage 382)
+
+The user's ask (2026-12-09, after boiling water in Stage 369 and seeing nothing): "Shouldn't steam appear in the vessel
+itself as a layer before leaving through the mouth to the outside? ... Perhaps we need some experiment with a darker
+steam/smoke cloud so it's more evident. What about iodid or something like that?", then "Please do".
+
+So this stage gives the tables iodine as a solid and as a gas, lets the solid sublime (GAME_SPEC §8), and draws a gas
+by what it absorbs wherever it is: the headspace a vessel holds, and the plume its mouth sends out (§11, §12). Iodine
+is the first coloured gas the tables have; any later one (nitrogen dioxide, bromine, chlorine) is an entry in the data.
+
+**Bit:** a behaviour change only where iodine is: new species and a new equilibrium. Every digest moves all the same (a
+digest is the save's JSON, and the save lists every species of the table and each cell's amount of each), so every
+session is made again by its readings (`make sessions`: each within its instrument's resolution of its record; §7). The
+headspace and the plume are pictures of the state, never state.
+
+| Phase | What | Status |
+|---|---|---|
+| 382.1 | The data: `iodine` I2(s), `iodine_vapour` I2(g), `iodine_sublimation` (equilibrium); the vapour's spectrum, the crystals' colour; sources, gate tests | Done |
+| 382.2 | The kernel: a sealed cell saturates, an open beaker loses its iodine, a cooled cell takes crystals back | Done |
+| 382.3 | The pass: a vessel's headspace absorbs by its gas (`GAS_ROW`, a layer's `gas_cm`), the GPU's and the truth's alike | Done |
+| 382.4 | The plume: what a mouth sends absorbs as it rises and spreads (a solid's vapour a vapour too) | Planned |
+| 382.5 | The experiment "Iodine sublimes"; a person-paced screen test; its pictures, its visibility measured on the wall | Planned |
+| 382.6 | Docs, records | Planned |
+
+## 0. Seen before built (the user, 2026-12-10: "make better judgement as we add more smoke like features")
+
+Stage 369's fog was white on a pale wall: some 1 to 3 grey levels. A gas that absorbs is seen against anything bright.
+Before any code, the saturated vapour's transmission across a 100 mL beaker (7 cm), from the two sources of 382.1 (the
+vapour pressure by JANAF's ΔfG, the cross-section Saiz-Lopez et al.'s at 10 nm means), its light against a wall of
+200 grey:
+
+| Over its crystals | Vapour pressure | Through, at 530 nm | Red, green, blue through | The wall's 200 grey seen |
+|---|---|---|---|---|
+| 20 °C | 26.8 Pa | 0.86 | 0.99, 0.88, 0.97 | 198, 175, 194 |
+| 25 °C | 41.2 Pa | 0.80 | 0.98, 0.82, 0.95 | 197, 164, 191 |
+| 40 °C | 138 Pa | 0.49 | 0.95, 0.54, 0.86 | 190, 107, 172 |
+| 50 °C | 289 Pa | 0.23 | 0.90, 0.29, 0.74 | 181, 57, 149 |
+| 60 °C | 580 Pa | 0.06 | 0.82, 0.09, 0.58 | 165, 19, 117 |
+
+So a beaker of iodine on the bench is faintly pink-violet, and one warmed on a water bath to 50 or 60 °C deep violet:
+tens of grey levels at room temperature, a hundred and more warm. (Sealed, it reaches these; open, its headspace holds
+what the mouth's exchange leaves it, 382.2.)
+
+## 1. The data
+
+- **Thermochemistry**: NIST-JANAF (Chase 1998), I-024 I2(cr) (the reference state) and I-027 I2(g), at 298.15 K:
+
+  | | ΔfH (kJ/mol) | S° (J/mol K) | Cp (J/mol K) |
+  |---|---|---|---|
+  | I2(cr) | 0 | 116.142 | 54.436 |
+  | I2(g) | 62.421 | 260.685 | 36.887 |
+
+  The tables' constant-Cp form gives, against what was measured or tabulated:
+
+  | | The model | The source |
+  |---|---|---|
+  | 298.15 K | 41.15 Pa | JANAF ΔfG 19.325 kJ/mol: 41.15 Pa |
+  | 312.0 K | 125.6 Pa (0.94 mmHg) | CRC: 1 mmHg at 38.7 °C |
+  | 346.35 K | 1338 Pa (10.03 mmHg) | CRC: 10 mmHg at 73.2 °C |
+  | 350 K | 1672 Pa | JANAF ΔfG 11.910 kJ/mol: 1669 Pa |
+  | 386.75 K (it melts) | 12.33 kPa | JANAF's melting point; 12.07 kPa at the triple point |
+
+- **Its spectrum**: Saiz-Lopez, Saunders, Joseph, Ashworth and Plane 2004 (ACP 4:1443), measured at 295 K and 760 Torr,
+  4 cm⁻¹ resolution, 182 to 750 nm, the supplement's table. The peak, 533.0 nm, σ = (4.24 ± 0.50) × 10⁻¹⁸ cm². The pass
+  reads 1 nm rows, so the table is the mean over each nanometre, as L/mol/cm (decadic): ε = σ N_A / (1000 ln 10); 750 to
+  780 nm by the last 10 nm's mean, falling to nought (design).
+- **Its diffusion in air**: Takahashi 1966 (J. Nucl. Sci. Technol. 3:401), by a diffusion tube in dried air at room
+  temperature, "about 0.08 cm²/sec"; the temperature's exponent 1.75, Fuller, Schettler and Giddings's. (Langmuir's
+  1918 reading of Morse's iodine sphere, 0.053, which he took to be hindered, and its 2009 re-reading, 0.072, agree.)
+- **The crystals**: grey-black with a violet sheen, a reflectance calibrated to the colour (as every solid's in
+  `media.json` is); density 4.933 g/cm³ (CRC).
+
+## 2. The kernel
+
+`iodine_sublimation`, I2(s) → I2(g), the equilibrium law (§8), as every evaporation is: fast against a step, so a cell's
+gas holds iodine at its saturation over the crystals while there are crystals, the heat of sublimation (62.4 kJ/mol)
+from the cell. What a mouth's exchange carries out it carries out (D, convection: §6), and the crystals make it good.
+A cooled cell's supersaturated gas deposits crystals back (the solve's "a solid not there that would form joins").
+
+Tests (`native/tests/test_iodine.cpp`): the table's vapour pressure against JANAF's ΔfG at 298.15, 300 and 350 K
+(0.5 %), the CRC's 1 and 10 mmHg (8 % and 3 %: their rounding), the triple point's 12.07 kPa (3 %); the diffusion
+coefficient; the spectrum's 1 nm means against the measured peak. A sealed cell with air at 25 and 60 °C sublimes to the
+table's pressure at its cooled temperature (1e-6), entropy rising, its totals kept, nothing moving after (D3); 0.5 % of
+iodine in air at 25 °C (twelve times saturation) deposits crystals and warms the cell; a milligram in a litre at 60 °C
+all sublimes.
+
+On the bench (`native/tests/game/test_iodine_lab.cpp`): 2 g of crystals in a 250 mL beaker at 60 °C, a second on: at
+59.1 °C, 16.4 mg of vapour in its 330 mL of air, 539.5 Pa, the table's to 1e-9. Open, it lost 264 mg in two minutes,
+cooling to 45 °C: the mouth's exchange of the kernel (Stage 89's diffusion and buoyant convection) carrying the warm,
+saturated gas out some 40 mL a second, the crystals making it good.
+
+## 3. The pass
+
+A vessel's headspace is the path in it neither through liquid nor through what lies on its floor. The pass draws a gas
+there by its absorption, the cell's gas's `Σ ε_i c_i ln 10` (c the gas's moles over the gas's volume, to 0.2 % as a
+liquid's) in a row of its own (`GAS_ROW`, the set's tenth; `ROWS_PER_SET` 11, the temperatures' row kept the last: a
+body's colour tag is made of the rows before it) and a layer's path through the headspace (`gas_cm`: from the top of
+its contents, or its floor, to its rim, times its chord; an upside-down vessel, pouring, none). What the gas takes is
+added to the optical depth wherever a layer's is taken (`gas_depth`: `shade_layer`, the beam's `body_does`, a layer
+read along a bent ray, the relay), so the GPU's pass and the truth's (`exact_through`) are one source; the flat drawing
+fills the headspace with its colour where it takes any light. What it takes it gives back at the contents'
+temperature, as a liquid's does (Kirchhoff, Stage 53's `heat.x`).
+
+The beaker above, 0.206 mmol/L of vapour, 0.432 per cm at 533 nm; a pixel half way up its headspace, against the same
+beaker of air, by the truth's colour: red 0.90, green 0.11, blue 0.69 (violet). A ray through it at 450, 533 and 650 nm,
+the pass against the truth: 0.5353 and 0.5354, 0.0578 and 0.0559, 0.6085 and 0.6085 (through air 0.729): the pass's
+beam reads the chord at its corners, which shows where the vapour is darkest, some 0.002 of the room's light.
+
+The source grew by 9 lines and one function (`tools/shader_budget.json`); each pass's SPIR-V some 0.3 % more
+instructions (`tools/pass_budget.json`).
+
+## 4. The plume
+
+(after 382.3)
+
+## 5. The experiment
+
+(after 382.4)
+
+## Open
+
+- **A deposit on a cold surface.** The cell is one temperature: crystals come back where the whole cell is cooled, not
+  on a cold flask's floor over a warm beaker, the demonstration's. Wall deposits and films (GAME_SPEC §11 "Wall films")
+  are the next stage.
+- **Liquid iodine.** It melts at 113.6 °C; heated past that the crystals stay crystals here (JANAF's I2(l) is there for
+  the stage that adds it).
+- **Iodine in water.** Its solubility (0.33 g/L) and its Henry's law tie `iodine_aq` to the solid and the gas; neither
+  is here, so iodine crystals in water do not dissolve, and iodine water gives off no vapour.
+- **The headspace's profile.** The gas is one cell's, drawn uniform; a still open beaker's is richer near its crystals
+  and leaner at its mouth.
+- **Crystallites in the plume.** Cooled on its mixing line, the vapour would deposit as fine crystals (a smoke), as
+  steam's makes fog; not drawn.

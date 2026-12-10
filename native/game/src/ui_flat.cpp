@@ -310,6 +310,10 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 				const float *row = row_of(set, LIQUID_ROW);
 				inside(solid_top, liquid_top, row != nullptr ? through_code(row, chord, 0xe0) : 0xc8dcf0a0);
 			}
+			// (Stage 382) the gas over its contents, where it takes any light (iodine's violet)
+			if (const float *gas = row_of(set, GAS_ROW); gas != nullptr && *std::max_element(gas, gas + ROW) > 1e-4f && g->height > liquid_top) {
+				inside(liquid_top, g->height, through_code(gas, 2.0 * g->radius_inside(std::clamp(0.5 * (liquid_top + g->height), g->floor, g->height)), 0xe0));
+			}
 			// its surface: a line, so a clear liquid reads as one
 			const double surface = liquid_top; // (Stage 261: layered too; the top band's top is no end)
 			if (surface > solid_top) {

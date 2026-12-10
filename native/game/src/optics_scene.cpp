@@ -1045,6 +1045,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 				}
 			}
+			if (kind == Kind::Absorb && s.phase == 'g' && v.gas_ml > 0.0 && s.mol > 0.0) {
+				// (Stage 382, GAME_SPEC §12 A gas's colour) the gas over its contents, by its moles over the gas's volume
+				// (to 0.2 %, as a liquid's)
+				const double exact = s.mol / (v.gas_ml / 1000.0);
+				const double molar = std::exp(std::round(std::log(exact) / 0.002) * 0.002);
+				const Spectrum &e = chem::optics::spectrum(id);
+				float *gas = &rows[static_cast<size_t>((set * ROWS_PER_SET + GAS_ROW) * ROW)];
+				for (size_t i = 0; i < e.size(); ++i) {
+					gas[i] += static_cast<float>(e[i] * LN10 * molar);
+				}
+			}
 			if (s.phase == 's' && s.g > 0.0) {
 				// (Stage 92) a metal as fine grains (a spongy deposit) reflects less: its own factor under its size
 				const chem::optics::Fine *fine = kind == Kind::Reflect ? chem::optics::fine(id) : nullptr;

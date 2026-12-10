@@ -3536,3 +3536,41 @@ own heat capacity, wherever that is positive.
 
 **Pairs with no temperature source** keep their 25 °C values at every temperature
 (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
+
+## Iodine (Stage 382)
+
+Iodine as crystals and as a violet vapour, and the vapour's sublimation equilibrium (GAME_SPEC §8 Iodine;
+`docs/TDD_382_IODINE.md`). Read 2026-12-10.
+
+**Thermochemistry (measured).** NIST-JANAF tables I-024 (I2(cr), the reference state) and I-027 (I2(g)), Chase 1998
+(janaf.nist.gov/tables/I-024.txt, I-027.txt), the rows at 298.15 K: the crystal's Cp 54.436, S° 116.142 J/(mol K); the
+gas's Cp 36.887, S° 260.685 J/(mol K), ΔfH° 62.421 kJ/mol and ΔfG° 19.325 kJ/mol. The tables melt the crystal at
+386.750 K and give the liquid's fugacity 1 bar at 457.666 K (I-025, I-026). Held constant, the heat capacities give a
+vapour pressure over the crystals of 41.15 Pa at 298.15 K (JANAF's ΔfG: 41.15), 1672 Pa at 350 K (JANAF's ΔfG
+11.910 kJ/mol: 1669) and 12.33 kPa at the melting point (the triple point's measured 12.07 kPa). Against the CRC
+Handbook's vapour pressure table (iodine, solid): 1 mmHg at 38.7 °C (the model 0.94 mmHg at 38.85 °C) and 10 mmHg at
+73.2 °C (the model 10.03). Confidence: high.
+
+**Density (measured).** The crystal's, 4.933 g/cm³ at 20 °C (CRC Handbook, Physical constants of inorganic compounds).
+Confidence: high.
+
+**Diffusion in air (measured).** Takahashi 1966 (J. Nucl. Sci. Technol. 3, 401, "Experiments on adsorption of
+radioactive iodine vapor on small metallic fume particles"), by a diffusion tube in purified, dried air at room
+temperature: "about 0.08 cm²/sec". Langmuir 1918 read Morse's evaporating iodine sphere as 0.053 cm²/s, taking it to be
+hindered by the balance's pan; its re-reading with that hindrance (Langmuir, the journal, 2009, "Evaporation of an
+iodine sphere: hindered diffusion and Langmuir's conjecture") gives 0.072. Marrero and Mason 1972 list air-I2 among the
+pairs measured (Langmuir 1918, Mack 1925, Topley and Whytlaw-Gray 1927) without a correlation. Used: 0.08 cm²/s at
+25 °C, the temperature's exponent 1.75 (Fuller, Schettler and Giddings 1966). Confidence: medium (±15 %).
+
+**Its absorption (measured).** Saiz-Lopez, Saunders, Joseph, Ashworth and Plane 2004 (Atmos. Chem. Phys. 4, 1443,
+"Absolute absorption cross-section and photolysis rate of I2"), by Fourier transform at 4 cm⁻¹ (0.1 nm at 500 nm),
+295 K and 760 Torr, 182 to 750 nm; its supplement (acp-4-1443-2004-supplement.zip, Iodine_xsection.xls, 1474 rows).
+Their peak: σ = (4.24 ± 0.50) × 10⁻¹⁸ cm² at 533.0 nm. Used (`data/optics/iodine_vapour.csv`, `tools/iodine_vapour_csv.py`):
+each nanometre from 380 to 750 the mean of the table's points within half a nanometre, as decadic molar absorptivity,
+ε = σ N_A / (1000 ln 10) (4.24e-18 cm² is 1109 L/mol/cm); its 1 nm means 601 L/mol/cm at 500 nm, 911 at 533, 925 at
+544 (the largest), 615 at 550, 168 at 600, 52 at 650, 27 at 700. Design: past 750 nm, the mean of 741 to 750 nm falling
+in a line to nought at 780 nm (the table's last tens of nanometres are its noise). Its change with temperature is not
+taken: the bands' heads at 295 K. Confidence: high (±12 %, theirs).
+
+**The crystals' look (calibrated).** Grey-black with a violet metallic sheen: a diffuse reflectance of 0.05 with bands
+of 0.04 at 420 nm and 0.02 at 720 nm (`media.json`), the user's eye to judge.

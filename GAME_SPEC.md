@@ -1678,6 +1678,13 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   - **freezing-point depression** through the water's activity (Pitzer's, §10): copper sulfate's lowering within
     1.2 % of the International Critical Tables to 0.8 mol/kg, sodium chloride's within 3 % to 1 mol/kg;
   - ice floats (§6).
+- **Iodine** (Stage 382, `docs/TDD_382_IODINE.md`): `iodine`, I2(s), dark crystals, and `iodine_vapour`, I2(g), violet,
+  from NIST-JANAF (I-024, I-027: the crystal the reference state, the gas's ΔfH 62.421 kJ/mol, each S° and Cp at
+  298.15 K). Sublimation, `iodine_sublimation`, I2(s) → I2(g), is the equilibrium law, as every evaporation is: the gas
+  over the crystals holds iodine at its vapour pressure, 41 Pa at 25 °C (JANAF's ΔfG), 0.57 kPa at 60 °C, within 3 % of
+  the CRC's 1 and 10 mmHg at 38.7 and 73.2 °C; its heat (62 kJ/mol) from the cell; what the mouth's exchange carries
+  out (its diffusion in air Takahashi's 0.08 cm²/s), the crystals make good; a cooled cell takes crystals back. Not
+  yet: its melting (114 °C), its solubility in water and its vapour over iodine water (the TDD's Open).
 
 - **The equilibrium law** (`data/reactions.json`, `"law": "equilibrium"`): each step, in each
   cell, the reaction is taken to the last quantum before its affinity would change sign, or to the
@@ -1749,7 +1756,8 @@ brings.
 condensate drips to the beaker.
 **Status:** Stage 5 implements the equilibrium law and water's liquid/vapour equilibrium; solute
 activity is in it from Stage 19 (Pitzer's excess, §10). Stage 71: ice, melting and freezing as a kinetic phase
-change. Evaporation from a still surface and sublimation remain *PLANNED*.
+change. Stage 382: iodine's sublimation, an equilibrium as evaporation is. Evaporation and sublimation from a still
+surface, limited by transport, remain *PLANNED*.
 
 **Components** (Stage 150, `docs/TDD_150_COMPONENTS.md`; `chem/components.hpp`). What a set of reactions conserves
 is found from their stoichiometry alone, in whole numbers (`components_of`): how many of the reactions are
@@ -3300,6 +3308,10 @@ glowing body is measured against.
   it by `exp(−Σ ε_i(λ) c_i L)` at each point's wavelength, with `c_i` the live concentration of
   each liquid or dissolved species that has an absorption spectrum: water itself, as measured,
   and the solutes, each with its narrow lines if it has any.
+- **A gas's colour** (Stage 382): the gas over its contents, from their top (or its floor) to its rim, dims the light
+  by `exp(−Σ ε_i(λ) c_i L)` too, `c_i` each gas's moles over the gas's volume, `L` its chord there: iodine's vapour,
+  taking the green (Saiz-Lopez et al.'s cross-section, 911 L/mol/cm at 533 nm), shows violet over its warm crystals.
+  What it takes it gives back at its temperature (Kirchhoff, as a liquid's). The gas is its cell's, one throughout.
 - **Its solids at rest** are a heap at a powder's angle of repose (35°, packing 0.5): a cone until
   it reaches the wall. The heap is seen by the room's light: its reflectance (a mixture's by
   mass), and, under liquid, the liquid there and back, one chord.

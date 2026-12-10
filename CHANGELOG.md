@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 382; iodine sublimes, and a gas is seen by what it absorbs)
+
+- `docs/TDD_382_IODINE.md`. A behaviour change only where iodine is: no session, record or digest holds it.
+  - **Iodine** (§8): `iodine`, I2(s), and `iodine_vapour`, I2(g), from NIST-JANAF; `iodine_sublimation` the
+    equilibrium law, 41 Pa over the crystals at 25 °C, 0.57 kPa at 60 °C (the CRC's 1 and 10 mmHg within 3 %); its
+    diffusion in air Takahashi's 0.08 cm²/s. Its crystals in the cabinet, a jar as every solid's.
+  - **A gas's colour** (§12): a vessel's headspace dims the light by its gases' absorption (`GAS_ROW`, a layer's
+    `gas_cm`), the GPU's pass and the truth's alike, the flat drawing too; iodine vapour's from Saiz-Lopez et al.'s
+    measured cross-section (`data/optics/iodine_vapour.csv`): a 250 mL beaker of iodine at 60 °C passes a tenth of the
+    green its air would, nine tenths of the red: violet.
+  - The shader's budgets written again (8047 lines, 349 functions; each pass some 0.3 % more instructions).
+
 ## Unreleased (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
 
 - `docs/TDD_369_STEAM.md`. A picture of the state, never state: every digest, record and session as it was.
