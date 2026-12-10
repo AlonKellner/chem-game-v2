@@ -60,7 +60,7 @@ TEST_CASE("flocs: copper hydroxide made unstirred is a cloud through its liquid 
 		const lab::ItemView v = item(*l, "copper");
 		if (k <= 10 || k % 10 == 0) {
 			const double minutes = k * 0.5;
-			MESSAGE(minutes << " min: held up " << v.suspended << ", flocs " << v.floc_um << " um falling " << v.floc_mm_s << " mm/s; grains " << v.grain_um << " um, solid " << v.solid_ml << " mL");
+			MESSAGE((minutes) << " min: held up " << v.suspended << ", flocs " << v.floc_um << " um falling " << v.floc_mm_s << " mm/s; grains " << v.grain_um << " um, solid " << v.solid_ml << " mL");
 		}
 		if (half < 0.0 && v.suspended < 0.5 * born) {
 			half = k * 0.5;
@@ -73,4 +73,33 @@ TEST_CASE("flocs: copper hydroxide made unstirred is a cloud through its liquid 
 	CHECK(half > 1.0); // (a cloud for minutes: Guerra and others' flocs, a centimetre a few seconds' fall at their most)
 	CHECK(cleared > 0.0);
 	CHECK(cleared < 30.0); // (not the grains' day)
+}
+
+TEST_CASE("flocs: a little base makes a thinner cloud whose flocs grow slower, then sweep each other down; drawn as they grow (Stage 316)") {
+	// the same copper sulfate, 5 mL of the base: some 0.24 g of copper hydroxide through 55 mL
+	auto l = open(bench(beaker("copper", 4, R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": 0.01}})") + "," +
+			beaker("base", 10, R"({"water": {"g": 25}, "sodium_hydroxide_aq": {"mol": 0.025}})")));
+	ok(*l, R"({"do": "pour", "from": "base", "to": "copper", "ml": 5})");
+	wait(*l, 2);
+	const double born = item(*l, "copper").suspended;
+	double seen = -1.0, cleared = -1.0;
+	for (int k = 1; k <= 120; ++k) {
+		wait(*l, 30);
+		const lab::ItemView v = item(*l, "copper");
+		const bool drawn = v.flocs_per_ml > 0.0 && v.floc_um > 2.0 * v.grain_um && v.fine_share > 0.5 && v.floc_mm_s > 0.0;
+		if (k <= 10 || k % 10 == 0) {
+			MESSAGE((k * 0.5) << " min: held up " << v.suspended << " (front " << v.front << "), flocs " << v.floc_um << " um falling " << v.floc_mm_s << " mm/s, " << v.flocs_per_ml << " a mL; drawn " << drawn);
+		}
+		if (seen < 0.0 && drawn && v.floc_um > 100.0) {
+			seen = k * 0.5;
+		}
+		if (cleared < 0.0 && v.suspended == 0.0) {
+			cleared = k * 0.5;
+		}
+	}
+	MESSAGE("born held up " << born << "; flocs of 0.1 mm drawn from " << seen << " min, cleared at " << cleared << " min");
+	CHECK(born > 0.9);
+	CHECK(seen > 0.0); // (its flocs past a tenth of a millimetre while they are drawn)
+	CHECK(cleared > 5.0); // (fewer grains meet less often: slower than the 25 mL's 3 min)
+	CHECK(cleared < 20.0);
 }

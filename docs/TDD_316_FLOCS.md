@@ -37,6 +37,7 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | Case | Before | After |
 |---|---|---|
 | 0.01 mol of copper sulfate in 50 g of water, 0.025 mol of NaOH poured in, still | lies on the floor at once | a cloud through the liquid for some 2.5 min (flocs growing 1 µm → 20 µm), then flocs at the gel's size settle in some 30 s |
+| The same with 5 mL of base (0.24 g of hydroxide) | lies on the floor at once | a thinner cloud whose flocs grow slower (4 µm at 5 min), then sweep each other down: past 0.1 mm at 8.5 min, cleared by 9 min |
 | Guerra et al.'s iron(III) hydroxide, 100 mg/L, 30 min at 30 s⁻¹ | — | flocs at the 1.9 mm cap, 1.41 mm/s (measured 1.42 ± 0.30) |
 | A bench's limewater, its lime lying | lies | lies |
 
@@ -46,9 +47,28 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 |---|---|---|
 | 1 | The laws: `lab/flocs.hpp`, `data/flocs.json`, sources and their gate (Guerra et al.) | done (724eabab) |
 | 2 | The lab: born held up, flocs grown and falling, `ItemView::floc_um`; state D6. The demo session's record made again: its 432 readings that moved all within their instruments' resolution (the most, the beaker's water, 9.6e-5 of a gram's resolution) | done |
-| 3 | The records: what moves, the evidence to the user, re-recorded on approval | |
-| 4 | The picture: flocs drawn falling on 233's lattice, at their true size | |
+| 3 | The records: what moves (below), the evidence to the user, re-recorded on approval | evidence brought |
+| 4 | The picture: the front (`ItemView::front`, `held_from` saved), the liquid clear over it and as hazy as it was held up under it; the flocs drawn falling under it as two more sources of 233's lattice (a body's vec4 11, `FLOCS_DRAWN`), their clock 256 times slower and crossfaded; the play `data/plays/flocs.json`; the demo's record made again (no reading moved) | done (1d1b291f) |
 | 5 | Docs; the user's look | |
+
+## What the golden records say (phase 3)
+
+`make verify-check` on GitHub's Linux runner (run 48442854915, the branch at 111e296b): 53 experiments, 43 the same or
+within their resolution (`solubility` the most, 0.39 of one; `calorimeter` a digest alone), 10 beyond it, every
+strict run still ok. Main's own verification (48395682654) failed none of these by a reading (its alum, ammine and
+solubility entries timed out), so each move below is this stage's.
+
+| Experiment | Most moved (resolutions) | What moved | Why |
+|---|---|---|---|
+| alum | 92.5 | its ice bath: 0.92 g more ice of some 460 g at step 28 | a clock: the bath stands idle, melting, while the steps that wait on a solid (crystals, their filtering and drying) end a little sooner (its twenty largest moves all the bath's) |
+| copper_cycle | 15.9 | the funnel's filtrate 67.0 → 65.5 °C, the beaker 56.4 → 57.5 °C | a precipitate that settled before it is poured: the pour's and the filter's timing |
+| sulfate | 12.7 | the crucible at step 25, 60.05 → 61.32 °C as it cools | barium sulfate born held up, settling: the filtering's timing; its weighed masses within resolution |
+| ammine | 10.4 | its ice bath: 0.10 g more ice of 460 g at step 22 | a clock, as alum's: the hydroxide's redissolving to the deep blue 12 steps longer (623 of 611), the suction's drying 34 shorter (10350 of 10384) |
+| freezing_point, freezing_ideal | 8.85 | the bath at step 4: 0.05 g more salt undissolved of 32 g, 0.09 g more ice | as alum's |
+| precipitate | 7.63 | 0.025 g of 0.8 g of hydroxide still blue when it has darkened (step 5); the beaker's water +0.08 g of 70 g | the hydroxide settles as flocs on the hot floor, not stirred through the liquid |
+| gravimetric | 5.80 | the crucible's water as it drains, 1.78 → 1.72 g at step 11 | the precipitate settled in the flask before the pour |
+| quota | 1.58 | the beaker 37.15 → 36.99 °C | timing |
+| rates | (not comparable: 26 commands, the record 30) | its four "Stirred up" steps pass at once; each timed run to 0.050 takes 1.5 times longer (13260 → 19921 steps at 25 °C) | the oxide is born held up, so nothing waits to stir it up; in the stirred cuvette its grains floc, fall faster, and the stirrer holds less up: the haze the blank took falls as it dissolves, so 0.050 asks more copper (1.22 against 0.83 mg). The runs' ratios, the activation energy, move under 1 % (2.45 → 2.47, 2.30 → 2.32), the report's answers as they were |
 
 ## Open
 
@@ -56,7 +76,13 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
   settling), and settle to a bulky sludge many times the solid's own volume. Here they fall as free flocs of the gel's
   size, and lie as the solid's own volume.
 - **A floc's turbidity.** A floc scatters less than its grains apart. The haze and every instrument read the grains, as
-  before.
+  before. So the picture (phase 4, `data/plays/flocs.json`, at 3x and 16x) shows the front, clear over it, but hardly a
+  floc: a cloud with flocs big enough to see (0.1 to 0.6 mm, in its last half minute) is opaque with its grains' haze
+  (the precipitate's 1 g in 75 mL reads an absorbance of 200), and a thin one settles before its flocs pass some 70 µm,
+  under a pixel at 16x. A floc's own cross-section for the haze would clear it as they grow and show them as specks;
+  it moves what a spectrophotometer reads through a settling cloud (`rates`), so a stage of its own.
+- **One floc size, like meeting like**, grows by its own falling past some 20 µm faster and faster: a cloud falls in
+  its last half minute, where flocs of every size would fall over a longer while.
 - **One floc size a vessel**: a sediment of sand and a fresh precipitate settle at their volume's mean speed.
 - **Tambo and Watanabe's (1979) floc density function** for aluminium flocs and Jarvis's (2004) ferric flocs' fractal
   dimensions could not be read (scans, a 403). D is design; the cap is calibrated with it to the measured fall.

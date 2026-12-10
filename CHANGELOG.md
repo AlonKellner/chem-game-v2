@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 316; a precipitate's flocs: born through its liquid, settling in minutes, seen falling)
+
+- `docs/TDD_316_FLOCS.md` (GAME_SPEC §11 A precipitate's flocs, §11 A settling precipitate, seen, §20; the texture
+  plan's settling grains; TDD 44's Open "a real precipitate is a cloud of flocs"). **A behaviour change**, the user's
+  choice (2026-12-10).
+  - **Born held up**: what a vessel's sinking solids gain while it holds a liquid is born through it (a precipitate,
+    a powder poured in); what a bench sets out or a lab loads lies; what floats never.
+  - **Flocs**: a vessel's fine grains clump by Smoluchowski's Brownian, shear and settling rates into one fractal floc
+    size (D 2.1, Kranenburg), capped by the shear (1.9 mm to 30 s⁻¹) or a gel, and fall at Ferguson and Church's speed
+    in the liquid's viscosity at its temperature: copper hydroxide is a cloud for some 2.5 min, then settles in half a
+    minute (before, it lay on the floor at once). Calibrated to Guerra et al.'s flocs (1.41 mm/s against 1.42 ± 0.30),
+    `data/flocs.json`, its gate `measured: a metal hydroxide's flocs`.
+  - **Seen**: clear over the settling front, as hazy as it was held up under it; the flocs drawn falling under it on
+    Stage 233's lattice at their true size (a body's vec4 11, `FLOCS_DRAWN`).
+
 ## 0.380.0 (2026-12-09, Stage 380; heat shimmer from a warm or cold vessel)
 
 - `docs/TDD_380_SHIMMER_SOURCES.md` (GAME_SPEC §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11). A vessel
