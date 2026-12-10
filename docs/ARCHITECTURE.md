@@ -729,6 +729,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".
+- (Stage 379, `docs/TDD_379_UNMEASURED_IS_NOT_ZERO.md`) `tools/gate_cache.py`'s `read_cost_file`, `costs_of`,
+  `merge_state`: an entry of no runs (`name 0 0`) is unmeasured, never 0 s.
 - (Stage 374, `docs/TDD_374_VERIFY_BY_REACH.md`) `.github/workflows/verify-main.yml`'s `backstop` (decide's output: the
   daily run, Sundays', one asked for): by binary, with the smokes and the determinism probe; else by reach.
 - (Stage 310, `docs/TDD_310_POINTS_ON_THE_TRAIN.md`) `tools/land.py`'s `LAB_PATHS`, `parted`, `parts_in_doubt`,
@@ -778,6 +780,8 @@ paragraph: a line break inside one reads as a space.
   takes a merge CI passed), its local tier's slots; `tools/ci.py preland`.
 - (Stage 194) `tools/converge_survey.py`'s `--remote` (a group of experiments a shard through `tools/remote.py cmd`, the
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
+- (Stage 378, `docs/TDD_378_REMOTE_YIELDS.md`) `tools/remote.py`'s `YIELD_PARALLEL`, `parallel_now` (the build's output
+  `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
 - (Stage 212) `workflows/smoke.yml` (the game on Windows and Linux, never a gate: the engine-free build and
   `tools/ci/smoke.txt`'s entries and the demo on Windows; the Godot extension and suite on Windows and Linux),
   `actions/setup-linux`'s `libcxx`; `game/src/os_windows.hpp`/`.cpp` (Windows's threads and their CPU time behind plain
