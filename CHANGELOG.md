@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.395.0 (2026-12-10, Stage 395; a document both add lines to leaves a train's verdict)
+
+- `docs/TDD_395_ADDED_DOCS_CARRY.md`. Tooling alone: every digest, record and session is as it was.
+- **A shared `docs/ARCHITECTURE.md` no longer forces a second gate.** Before, a game train that passed CI was gated
+  again whenever a tooling land had also added lines to that file. `tools/train.py`'s `carried_over` now leaves out
+  `ADDED_FILES`: the documents the `added` driver merges and no gate reads.
+- **Why:** on 12-10 at 09:10, train 2a6e2401e (Stages 383 and 369) passed CI and was gated again for that file
+  alone, which 384 and 385 had added to meanwhile: 37 minutes and 108 runner-minutes more.
+
 ## 0.392.0 (2026-12-10, Stage 392; a train saves its build's compiler cache)
 
 - `docs/TDD_392_TRAIN_CCACHE.md`. Tooling alone: every digest, record and session is as it was.
