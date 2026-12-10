@@ -58,7 +58,7 @@ This stage changes only the tools. Every digest, record and session is as it was
 | 384.1 | `kit_key`, `kit_reuse`, the self-test; gate.yml's steps; the Godot key | built |
 | 384.2 | Live: the stage's own commit gate marks its kit (run 48435728832: built, 13 min); a tools-only push takes it (run 48439890577: the build job 1.2 min against 13.7, the Godot job skipped), but ran 1,505 entries: the kit without ninja's deps | done |
 | 384.2b | The kit with ninja's deps (run 48441697944 marked it); a tools-only push takes it (run 48442162937: the build job 1.3 min, its plan the builder's, 38 entries to run and 2,183 unchanged on both) | done |
-| 384.3 | The user's sign-off | |
+| 384.3 | The user's sign-off ("Approved, land and proceed", 2026-12-10) | done |
 
 ## 4. Tests
 
