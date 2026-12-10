@@ -1661,8 +1661,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			const int at = HEADER_VECS + b * BODY_VECS;
 			const bool flame = body.field != nullptr;
-			if (flame && static_cast<int>(t[static_cast<size_t>(at + FLAME_CYCLE) * 4]) != b + 1) {
-				continue; // (a flame's first body alone)
+			if (flame && static_cast<int>(t[static_cast<size_t>(at + FLAME_CYCLE) * 4]) != b) {
+				continue; // (a flame's first body alone; Stage 369: FLAME_CYCLE's x its own index)
 			}
 			const int block = SOURCE_BASE + sources * SOURCE_VECS;
 			for (int c = 0; c < 4; ++c) {
