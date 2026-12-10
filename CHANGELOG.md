@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 391; main's sanitizer gates yield to a train)
+## 0.391.0 (2026-12-10, Stage 391; main's sanitizer gates yield to a train)
 
 - `docs/TDD_391_SANITIZERS_YIELD.md`. Tooling alone: every digest, record and session is as it was.
 - **Main's sanitizer gates run 3 shards at a time while a land train's gate runs or waits.** These are
