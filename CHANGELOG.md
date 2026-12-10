@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 388; a cancelled run's waste is what of it was cancelled)
+## 0.388.0 (2026-12-10, Stage 388; a cancelled run's waste is what of it was cancelled)
 
 - `docs/TDD_388_CANCELLED_JOBS.md`. Tooling alone: every digest, record and session as it was.
   - **The KPI's CI waste by job**: a run that ended "cancelled" was counted whole. Main's gate after a land runs its
