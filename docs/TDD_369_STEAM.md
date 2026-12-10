@@ -17,7 +17,9 @@ or session moves: what a mouth sends is read from the state each frame.
 | 369.4 | Smooth (R-LIQ-8's row), the pass against the truth, a person-paced screen test; the cost | Done |
 | 369.5 | Fixes found on the way: a field's first body; a tall body's place in a zoomed view; a cloud with nothing drawn | Done |
 | 369.6 | Docs, the roadmap's rows for the next stages | Done |
-| 369.7 | The user's look and sign-off | Awaiting |
+| 369.7 | The user's first look (2026-12-09): too faint; the droplets from a measured scaling | Done |
+| 369.8 | The user's look (2026-12-10): "an infinite vertical cone": one plume with all the heat that rises (`lab::plume`) | Done |
+| 369.9 | The user's look and sign-off | Awaiting |
 
 ## 1. What a mouth sends out
 
@@ -55,17 +57,19 @@ leaves it out.
 
 ## 2. The plume and the fog
 
-`lab/cloud.hpp` (namespace `lab::cloud`; the plume folded in, not its own header, beside Stage 319's `lab::plume`):
+`lab/cloud.hpp` (namespace `lab::cloud`), on Stage 319's `lab::plume` since the look of 2026-12-10 (§6):
 
-- **The plume:** Morton, Taylor and Turner's lazy plume, top hat, α = 0.12: `b = 6α (z + z_v) / 5`, its virtual
-  origin `z_v = 5 r_0 / 6α` (as wide as its mouth there), `w = k ζ^−1/3`, `Q = π b² w`, the rise's time
-  `3 / 8k (ζ^4/3 − z_v^4/3)`; Gaussian, `b_g = b / √2`, its axis twice the top hat's. Held by integrating the
-  equations (RK4) against the closed forms (`steam: a plume's width grows as 6 alpha / 5`).
-- **The axis's share** of the mouth's gas at a height: `s_c(z) = min(1, 2 Σṅ / (Q(z) c Σ(x_m − x_a)))`.
-- **The mixing line:** a share `s` of mouth gas in room air is at `T_a + s (T_m − T_a)`, each vapour at `x_a + s
+- **What rises** (`cloud::Rise`): the mouth's gas (as many moles a second as carry the vapours' excess sent) and the
+  heater's (its fuel burnt), mixed: its temperature by their heats, each vapour's fraction by their moles. **The plume**
+  is `lab::plume`'s with all the heat that rises (the heater's gas's; the mouth's gases' heat and lightness, or water's
+  measured β = 5.3); its virtual origin as wide as the mouth there.
+- **The axis's share** at a height: what rises a second over the plume's flux by its own profiles, `s_c = ṅ (1 + λ²) /
+  (c u_0 π b²)`, no more than one; the rise's time the plume's.
+- **The mixing line:** a share `s` of what rises in room air is at `T_a + s (T_m − T_a)`, each vapour at `x_a + s
   (x_m − x_a)`. Past saturation it condenses, its latent heat warming the mixture back (the root by halving, c_p
   29.1 J/mol K). A boil's steam into 20 °C at 45 % RH fogs from a share of 0.015 (`steam: the fog on a mixing line`).
-- **Its extinction:** droplets of 5 µm, extinction efficiency 2: `β = Σ 3 Q c_i (P / R T) M / (4 r ρ_l)`. A line of
+- **Its extinction:** one droplet on each of the room's air's nuclei (`n = Ψ (1 − s)`, Ψ 6.4e9 a cubic metre), the
+  liquid's volume V shared among them, `r = (3V / 4πn)^(1/3)`, `β = Q π r² n`, Q 2 (5 µm each before §6). A line of
   sight's depth through the Gaussian plume is `b_g G(s_c e^−x²/b_g²)`, `G(s_0) = 2 ∫ β(s_0 e^−u²) du` tabled (256
   shares, the line at 512).
 - **Its box:** as high and wide as a line of sight through it, at its puffs' most, is deeper than 1e-3 (the eye cannot
@@ -128,20 +132,61 @@ leaves it out.
   `make` now returns no cloud when no cell is deeper than SEEN at any phase, judged by the mean plus each faded
   harmonic's amplitude.
 
+## 6. The looks: the droplets, and the heat it rises by
+
+**The user's first look (2026-12-09): "right now I can't see anything".** On the GPU the boil's cloud was there, a few
+grey levels lighter than the pale wall (TDD Open "Faint before a light wall"). The user chose the droplets' size first.
+Fourcade et al. 2026 (arXiv:2609.14787, "Size and shape of condensing steam jets and plumes", its main text read):
+each droplet grows on one of the air's condensation nuclei, so their size is the water condensed over their number,
+d ∼ (ρ_ℓ / (Ψ ρ_water))^(1/3). The fog now takes one droplet on each of the room's air's nuclei (6.4e9 a cubic metre,
+their filtered chamber's; the user's choice of their numbers), the steam bringing none. Their supplement, with the
+measured diameters, could not be fetched (refused, 2026-12-10).
+
+**The user's look (2026-12-10): "the steam plume has the same issue that the shimmer plume had, it's an infinite
+vertical cone ... Make modifications similar to how the shimmer effect did it, using energy to quantify the effect
+and its movement upwards."** The plume is now `lab::plume` (Stage 319's: its heat the same through every height), and
+what the mouth sends a tracer on it (`cloud::Rise`). Its heat, as the user chose (2026-12-10, "Steam + burner's
+heat"): the heater's gas past the vessel (`shimmer::bunsen_heat`'s, a spirit burner's plume edge), its moles and its
+water by its fuel's burning, mixed in at once; and the mouth's gases' heat and lightness, or water's measured buoyancy
+(Fourcade et al.'s β = 5.3, the latent heat its condensation releases) where it is more.
+
+| | its plume's heat | its cloud | over its mouth |
+|---|---|---|---|
+| a boil over a Bunsen wide open | 507 W from the burner + its steam's | none: the mixture over saturation everywhere | none |
+| the burner shut, 1 s | its steam's 149 mg/s: some 200 W | 103 cm high, 33 cm wide | depth 0.107 |
+| 5 s | 92 mg/s | 80 cm, 27 cm | 0.083 |
+| 30 s (98.6 °C) | 15 mg/s | 22 cm, 12 cm | 0.006 |
+
+- **Held to the source** (`steam: what rises is one plume ...`): pure steam at Fourcade et al.'s conditions (106 °C;
+  0.15, 0.22, 0.55 g/s) gives a cloud whose length goes as their ṁ^(2/5) (the ratios to theirs within 1 % of each
+  other) and is 0.63 of their Eq. 8's (0.75 m at 0.15 g/s where theirs is 1.19). `lab::plume`'s spread is Heskestad's,
+  a fire plume's, wider than their steam plume's λ = 0.07: it takes in the room's air faster.
+- The plume's heat is the same through every height (`plume::check_heat`), and what is sent the same through every
+  height by its profiles (the integral across, within 1e-3).
+- **At a person's pace** the test now heats a beaker from 90 °C on a lit Bunsen, shuts the burner when it boils
+  (29 s), and plays on: no cloud while it burns, one from the next frame, 12 beaker widths high. The shut is an event
+  of its own (the burner's gas gone in one step: the haze moved by 0.09 at its frame); each frame after moves the haze
+  by at most 0.003.
+- **The fog's least share by halving:** read off the line's table, a room near its saturation (86 % RH) moved it a
+  point at a time, and the cloud's width with it (a step's haze 0.04); now between the points (0.027).
+
 ## Open
 
 - **Below the boil, little steam.** The kernel sends what diffusion and its convection carry through a mouth: at 80 °C
   some 2 mg/s, where a real beaker sends 10–20 (a hot surface drives its own buoyant flow over it). The cloud is unseen
   below some 90 °C. A later stage could rate a hot surface's evaporation by its own free convection (a Sherwood
   number's); it moves every record of an open hot vessel, so it is a behaviour change for the user to approve.
-- **Only its own buoyancy.** The plume rises by the heat and lightness of what the mouth sends; a burner's or the
-  glass's warm air around it is not counted, so a boil's plume may rise slower, and hold its fog longer, than a real
-  one over a flame.
 - **Faint before a light wall.** Fog turns the room's light back; before the bench's pale wall it is a faint white
-  column, clear before the dark board. A look decides whether the wall's light, the albedo or the drop size wants work.
-- **The cap.** A boil's fog persists to a share of 0.015 at 45 % RH, so its box reaches the 1.5 m cap; what is past it
-  is unseen (depth under 1e-3), but a higher room would show it go on.
-- **`lab::plume`** (Stage 319's, Flame): whichever of the two lands second puts this stage's plume on it.
+  column, clear before the dark board. Over a burning Bunsen there is now none at all.
+- **The burner's gas mixed in at once.** A real beaker on a Bunsen shows wisps at its rim before the burner's hot gas,
+  rising around the glass, mixes in; here it is mixed in at the mouth. And the plume over a mouth is the source's state
+  now, not as it left the mouth some seconds before: a burner shut clears its hot gas at once.
+- **The plume's spread.** `lab::plume`'s widths are a fire plume's (Heskestad's); a steam plume's measured spread is
+  narrower, and its cloud would be some 1.6 times as long.
+- **The nuclei's count.** One count, the cleanest of Fourcade et al.'s; a room's air holds more, and its fog would be
+  denser (as Ψ^(1/3)). Their supplement's measured diameters would fix its prefactor.
+- **The cap.** A boil's fog persists to a share of 0.015 at 45 % RH; a strong one's box may reach the 1.5 m cap; what is
+  past it is unseen (depth under 1e-3).
 
 ## Next (the user: "prepare to have the rest as the next stages")
 

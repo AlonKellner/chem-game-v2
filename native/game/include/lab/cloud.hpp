@@ -14,53 +14,26 @@
 // mean the cloud at rest, so an instrument reads what it read before. Derived from the state, never state.
 
 #include "lab/flame_field.hpp"
+#include "lab/plume.hpp"
 #include <cstdint>
 #include <vector>
 
 namespace lab::cloud {
 
-// A round turbulent plume over a source (GAME_SPEC §11 Steam over a mouth). Morton,
-// Taylor and Turner's (1956) entrainment model in still, unstratified air: what rises from a round source of a radius
-// with a buoyancy flux F (m^4/s^3: g times the volume a second of the air its lightness displaces) entrains the air
-// around it at alpha times its own speed, so its width grows as 6 alpha z / 5, its volume a second as z^(5/3) and its
-// speed falls as z^(-1/3). The source's own width is met by a virtual origin under it (the far field's pure plume
-// from a point as wide as the source at its height), its own momentum left out (a lazy source: a vessel's mouth, which
-// sends its gas out slower than its buoyancy soon moves it). Top-hat quantities; the profiles across are Gaussian, of
-// the same fluxes (half the top-hat's radius squared twice: b_g = b / sqrt 2, centreline excess and speed twice the
-// top-hat's). Pure: what a source sends out gives all of it; nothing here is state.
-// the entrainment coefficient of a round turbulent plume, top-hat (Carazzo, Kaminski and Tait 2006, their review's
-// plumes 0.12 to 0.13; Morton, Taylor and Turner's 0.093 Gaussian, 0.13 top-hat)
-inline constexpr double ALPHA = 0.12;
-
-struct Plume {
-	double radius_m = 0.0; // the source's
-	double buoyancy = 0.0; // F, m^4/s^3
-	// the virtual origin's depth under the source, m: where a point source's plume is as wide as the source at it
-	double origin_m() const;
-	// at a height z over the source (m): the top-hat radius (m), the volume a second (m^3/s), the top-hat speed (m/s)
-	double radius_at(double z) const;
-	double flow_at(double z) const;
-	double speed_at(double z) const;
-	// the Gaussian profile's width and centreline speed there (b_g, the radius where the excess is 1/e of the axis's)
-	double gauss_at(double z) const { return radius_at(z) * 0.70710678118654752; }
-	double axis_speed_at(double z) const { return 2.0 * speed_at(z); }
-	// the time what is on the axis takes from the source to z, s (the integral of dz over the axis's speed, in closed
-	// form); none while the plume has no buoyancy
-	double rise_s(double z) const;
-	// the axis's share of what the source sends, of a quantity carried with it (a gas's excess, a heat's): a flux
-	// `sent` (its unit a second) over the plume's volume a second there, twice the top-hat's on the axis, its unit a m^3
-	double axis_excess(double sent, double z) const { return 2.0 * sent / flow_at(z); }
-};
-
-// the buoyancy flux of a source (m^4/s^3): g times the volume a second its lightness stands for, from `sensible_w` of
-// heat over the room's (W: Q rho c_p T at the room's air, `room_k`, `air_kg_m3`, `air_cp`) and `light_kg_s`, what its
-// gases weigh less than the room's air of the same moles (the sum over each gas of mol_s (M_air - M); a gas heavier
-// than air takes from it); never under nought (a heavy source's gas falls: no plume)
-double buoyancy(double sensible_w, double room_k, double air_kg_m3, double air_cp_j_kg_k, double light_kg_s);
-
-// the fog's droplets (GAME_SPEC §20: one size): radius, m; their extinction efficiency (far larger than the
-// wavelength: the extinction paradox's 2)
-inline constexpr double DROPLET_M = 5e-6;
+// The plume it rises in is lab::plume's (Stage 319's): one plume for all the heat that rises over the mouth, its heat
+// the same through every height, so the higher, the wider and the cooler (GAME_SPEC §11 Steam over a mouth, "The heat
+// it rises by"). What the source sends is a tracer on it: its share on the axis is what the source sends a second over
+// what the plume carries there, with the plume's own profiles.
+//
+// a condensing steam plume's buoyancy, measured: B = beta g mdot (Fourcade et al. 2026, arXiv 2609.14787: beta 5.3,
+// its steam's heat and lightness and the latent heat its partial condensation releases; 8.5 its most, all condensed).
+// As heat for lab::plume: beta mdot c_p T_room
+inline constexpr double STEAM_BETA = 5.3;
+// the room's air's condensation nuclei a cubic metre: each droplet grows on one, so their size is the water condensed
+// over their number, d ~ (rho_liquid / (Psi rho_water))^(1/3) (Fourcade et al. 2026: their filtered chamber's 6.4e9, its
+// incense-laden air 1.3e12); the steam brings none, the room's air entrained brings them
+inline constexpr double NUCLEI_M3 = 6.4e9;
+// their extinction efficiency (droplets far larger than the wavelength: the extinction paradox's 2)
 inline constexpr double EFFICIENCY = 2.0;
 // the plume's fluctuation of the share on its axis, its root mean square over its mean, in its far field
 // (Papanicolaou and List 1988: about 0.4 of a round plume's concentration on its axis), reached over a source's
@@ -76,6 +49,7 @@ struct Vapour {
 	// (J/mol K, constant)
 	double dh = 0.0, ds = 0.0, dcp = 0.0;
 	double molar_kg = 0.018, liquid_kg_m3 = 1000.0;
+	bool water = false; // (water's: its plume's buoyancy the measured STEAM_BETA's)
 	double saturation_pa(double kelvin) const;
 	double latent_j_mol(double kelvin) const;
 };
@@ -87,6 +61,10 @@ struct Source {
 	double sensible_w = 0.0; // the heat its gases carry out over the room's (W)
 	double light_kg_s = 0.0; // what those gases weigh less than as many moles of the room's air (kg/s)
 	double air_kg_m3 = 1.2, air_cp = 1005.0; // the room's air
+	// the heater under its vessel: what its burning's gas carries past the vessel into the plume, its heat over the
+	// room's (W), its moles a second, the water among them (a Bunsen's methane burnt with the air it takes: 10.52 mol of
+	// gas a mol, 2 of them water; a spirit burner's ethanol: 16.28, 3). One plume: it mixes with what the mouth sends
+	double heater_w = 0.0, heater_mol_s = 0.0, heater_water_mol_s = 0.0;
 	std::vector<Vapour> vapours;
 	// every gas the mouth sends out, condensable or not (a vapour is here too): its species' index in the table, mol/s
 	// out, its mole fractions in the mouth's gas and the room's. For what reads a gas's composition over a mouth (its
@@ -99,13 +77,28 @@ struct Source {
 	bool any() const;
 };
 
-// at a share s of the mouth's gas in the room's air (0 to 1): what has condensed, mol a mol of the mixture, each
-// vapour's summed; and the fog's extinction, 1/m
+// What rises: the mouth's gas and the heater's mixed (its temperature by their heats, each vapour's fraction by their
+// moles: the mixing line's far end), all the heat the plume rises by, and the plume
+struct Rise {
+	double moles_s = 0.0; // the mixture's, a second: the mouth's gas that carries the vapours sent, and the heater's
+	double kelvin = 0.0; // its temperature
+	std::vector<double> x; // each vapour's fraction in it
+	double heat_w = 0.0; // all the plume rises by: the heater's, the mouth's gases' heat and lightness (water's measured)
+	plume::Plume plume;
+	double origin_m = 0.0; // the mouth's height over the plume's virtual origin (as wide as the mouth there)
+	// at a height z over the mouth (m): the share of the mixture on the axis (what it sends a second over what the plume
+	// carries there, by its profiles; at most 1), the plume's 1/e radius, its axis's speed, and the time to rise to z
+	double share_at(double z) const;
+	double radius_at(double z) const;
+	double speed_at(double z) const;
+	double rise_s(double z) const;
+};
+Rise rise_of(const Source &source);
+
+// at a share s of what rises in the room's air (0 to 1): what has condensed, mol a mol of the mixture, each vapour's
+// summed; and the fog's extinction, 1/m
 double condensed(const Source &source, double s);
 double extinction(const Source &source, double s);
-
-// the plume over the source (its buoyancy from what the source sends out)
-Plume plume_of(const Source &source);
 
 // A cloud: its field over its box (flame_field's: one channel, INNER, its optical depth through each line of sight;
 // its grid across its whole width, -half to +half, not from its axis), its puffs' frequency (its mouth's diameter's,

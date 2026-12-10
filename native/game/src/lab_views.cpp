@@ -7,6 +7,7 @@
 #include "lab/drops.hpp"
 #include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
+#include "lab/shimmer.hpp"
 #include "chem/math.hpp"
 
 #include <atomic>
@@ -926,6 +927,32 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 	src.air_kg_m3 = gas_density(air);
 	src.air_cp = m_out > 0.0 ? cp_out / m_out : src.air_cp;
 	const double air_molar = m_out / nb;
+	// (GAME_SPEC §11, "The heat it rises by") the heater under it: what its burning's gas carries past the vessel joins
+	// the plume, its heat, its gas and the water it made
+	const int self = static_cast<int>(&x - items.data());
+	for (const Item &burner : items) {
+		if (burner.kind != Kind::Burner || burner.under != self) {
+			continue;
+		}
+		if (burner.spirit.on) {
+			if (!spirit_lit(burner)) {
+				continue;
+			}
+			// ethanol burnt with the air it takes: C2H5OH + 3 O2 (+ 11.28 N2) -> 2 CO2 + 3 H2O (+ 11.28 N2)
+			const double mol_s = spirit_heat_j_mol() > 0.0 ? released_w(burner.cell) / spirit_heat_j_mol() : 0.0;
+			src.heater_w += std::max(edge_w(burner.spirit.plume, burner.cell), 0.0);
+			src.heater_mol_s += 16.28 * mol_s;
+			src.heater_water_mol_s += 3.0 * mol_s;
+		} else {
+			// methane burnt with the air it takes: CH4 + 2 O2 (+ 7.52 N2) -> CO2 + 2 H2O (+ 7.52 N2)
+			const shimmer::Heat heat = shimmer::bunsen_heat(burner.valve, t, vessel_w(burner));
+			const double j_mol = -(t.species(builtin::carbon_dioxide).hf + 2.0 * t.species(builtin::steam).hf - shimmer::constants().methane_hf_j_mol - 2.0 * t.species(builtin::oxygen).hf);
+			const double mol_s = j_mol > 0.0 ? heat.released_w / j_mol : 0.0;
+			src.heater_w += heat.plume_w;
+			src.heater_mol_s += 10.52 * mol_s;
+			src.heater_water_mol_s += 2.0 * mol_s;
+		}
+	}
 	for (size_t s = 0; s < in.amount.size(); ++s) {
 		const SpeciesId id{ static_cast<int32_t>(s) };
 		const chem::SpeciesDef &d = t.species(id);
@@ -955,6 +982,7 @@ auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
 				vapour.dcp = d.cp - liquid.cp;
 				vapour.molar_kg = mass;
 				vapour.liquid_kg_m3 = mass / liquid.molar_volume;
+				vapour.water = id == builtin::steam;
 				src.vapours.push_back(vapour);
 				break;
 			}

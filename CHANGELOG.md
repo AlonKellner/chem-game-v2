@@ -6,15 +6,19 @@
   - **What a mouth sends out** (`ItemView::cloud`): each gas at the kernel's exchange law at the state now, and a
     boil's out-flow from settling; its vapours (gases whose liquid the table holds), their heat and lightness; every
     gas sent with its flow and fractions (`Source::gases`, for what reads a gas's composition over a mouth).
-  - **A cloud over it** (`lab/cloud.hpp`): Morton, Taylor and Turner's plume; the fog where its mixing line with the
-    room's air (45 % RH) passes saturation, droplets of 5 µm; its puffs at the mouth's frequency, faded where the
-    grid cannot hold them. Drawn through the optical pass as a haze (the scatterer `fog`, white), from a pixel's two
-    colours at the frame's phase; an instrument reads its mean. A boiling 250 mL beaker's steam rises to the room's
-    1.5 m cap, a sixth of haze over its mouth; below some 90 °C it is unseen (diffusion alone: Open).
+  - **A cloud over it** (`lab/cloud.hpp`): one plume with all the heat that rises over the mouth (Stage 319's
+    `lab::plume`, its heat the same through every height): a heater's gas past the vessel and its water, and the
+    steam's measured buoyancy (Fourcade et al. 2026, β 5.3); the fog where its mixing line with the room's air (45 %
+    RH) passes saturation, one droplet on each of the room's air's nuclei (their scaling); its puffs at the mouth's
+    frequency, faded where the grid cannot hold them. Drawn through the optical pass as a haze (the scatterer `fog`,
+    white), from a pixel's two colours at the frame's phase; an instrument reads its mean. Over a burning Bunsen its
+    hot gas keeps the plume over saturation: no fog; the burner shut, a just-boiled 250 mL beaker's steam stands a
+    metre high, a tenth of haze over its mouth, shrinking as it cools. A pure steam plume's cloud goes as their
+    measured length's ṁ^(2/5), 0.63 of it (a fire plume's spread: §20).
   - **R-LIQ-8's row for steam:** what is sent, the mouth's temperature, the room's humidity and the mouth's width,
-    each in 400 steps, and the time: no step over 0.013 of haze, no snap.
+    each in 400 steps, and the time: no step over 0.03 of haze, no snap.
   - **Fixed:** a field's first body (Stage 314's) was the body after it; flames held by their next part, a cloud's
-    frames read nothing. A tall body in a zoomed view went by its box's middle; a cloud goes by its mouth.
+    frames read nothing. A cloud whose grid draws nothing at any phase is none (CI's `flat.9.3`). A tall body in a zoomed view went by its box's middle; a cloud goes by its mouth.
   - The next stages, prepared: T-LIQ-12 fumes, T-LIQ-13 ammonium chloride smoke, T-LIQ-14 magnesium oxide smoke.
 
 ## 0.376.2 (2026-12-09, Stage 375; the tooling lane: a dev-cycle stage lands beside the game's trains)

@@ -15,6 +15,7 @@ constexpr double PI = 3.14159265358979323846;
 constexpr double R = 8.314462618;
 constexpr double T0 = 298.15;
 constexpr double AIR_MOLAR_CP = 29.1; // J/mol K: the mixture's, the room's air's (its vapour's few per cent left out)
+constexpr double WATER_KG_MOL = 0.01801528;
 constexpr int LINE = 512; // the extinction along the mixing line, s at its points 0 to 1
 constexpr int COLUMN = 256; // a line of sight's column, by the share on its nearest point, 0 to 1
 constexpr int PHASES = 16; // a cell's column at each, its harmonics their transform
@@ -38,20 +39,20 @@ double unit(uint64_t &state) {
 	return static_cast<double>(z >> 11) * (1.0 / 9007199254740992.0);
 }
 
-// the mixture at s: its temperature before anything condenses, and each vapour's fraction
-double line_kelvin(const Source &src, double s) {
-	return src.room_k + s * (src.mouth_k - src.room_k);
+// the mixture at s of what rises: its temperature before anything condenses
+double line_kelvin(const Source &src, const Rise &rise, double s) {
+	return src.room_k + s * (rise.kelvin - src.room_k);
 }
 
 // what condenses at s (mol a mol, each vapour's), its latent heat warming the mixture: the temperature where the
 // mixture's own heat and what condensed balance (one root: what condenses falls as the mixture warms)
-double condense(const Source &src, double s, std::vector<double> *each, double *kelvin) {
-	const double t_line = line_kelvin(src, s);
+double condense(const Source &src, const Rise &rise, double s, std::vector<double> *each, double *kelvin) {
+	const double t_line = line_kelvin(src, rise, s);
 	const auto excess = [&](double t, std::vector<double> *out) {
 		double heat = 0.0, total = 0.0;
 		for (size_t i = 0; i < src.vapours.size(); ++i) {
 			const Vapour &v = src.vapours[i];
-			const double x = v.x_room + s * (v.x_mouth - v.x_room);
+			const double x = v.x_room + s * (rise.x[i] - v.x_room);
 			const double c = std::max(x - v.saturation_pa(t) / src.pressure_pa, 0.0);
 			heat += c * v.latent_j_mol(t);
 			total += c;
@@ -84,19 +85,26 @@ double condense(const Source &src, double s, std::vector<double> *each, double *
 	return excess(hi, each).second;
 }
 
-// its extinction a metre at s: each vapour's droplets, 3 Q c M / (4 r rho_liquid) over a cubic metre of the mixture
-double extinction_at(const Source &src, double s, std::vector<double> &each) {
+// its extinction a metre at s: its droplets, one on each nucleus the room's air brought in (NUCLEI_M3 a cubic metre of
+// it, a share 1 - s of the mixture), all the liquid condensed shared among them: n = Psi (1 - s), r = (3 V / (4 pi
+// n))^(1/3) for V the liquid's volume a cubic metre, beta = Q pi r^2 n
+double extinction_at(const Source &src, const Rise &rise, double s, std::vector<double> &each) {
 	double kelvin = 0.0;
-	if (condense(src, s, &each, &kelvin) <= 0.0) {
+	if (condense(src, rise, s, &each, &kelvin) <= 0.0) {
 		return 0.0;
 	}
 	const double mol_m3 = src.pressure_pa / (R * kelvin);
-	double out = 0.0;
+	double volume = 0.0; // the liquid's, m^3 a m^3
 	for (size_t i = 0; i < each.size(); ++i) {
 		const Vapour &v = src.vapours[i];
-		out += 3.0 * EFFICIENCY * each[i] * mol_m3 * v.molar_kg / (4.0 * DROPLET_M * v.liquid_kg_m3);
+		volume += each[i] * mol_m3 * v.molar_kg / v.liquid_kg_m3;
 	}
-	return out;
+	const double n = NUCLEI_M3 * (1.0 - s);
+	if (!(n > 0.0) || !(volume > 0.0)) {
+		return 0.0;
+	}
+	const double r = pm::cbrt(3.0 * volume / (4.0 * PI * n));
+	return EFFICIENCY * PI * r * r * n;
 }
 
 // linear between a table's points over 0 to 1
@@ -127,19 +135,14 @@ bool Source::any() const {
 }
 
 double condensed(const Source &source, double s) {
-	return condense(source, s, nullptr, nullptr);
+	const Rise rise = rise_of(source);
+	return rise.x.empty() ? 0.0 : condense(source, rise, s, nullptr, nullptr);
 }
 
 double extinction(const Source &source, double s) {
+	const Rise rise = rise_of(source);
 	std::vector<double> each;
-	return extinction_at(source, s, each);
-}
-
-Plume plume_of(const Source &source) {
-	Plume p;
-	p.radius_m = source.mouth_m;
-	p.buoyancy = buoyancy(source.sensible_w, source.room_k, source.air_kg_m3, source.air_cp, source.light_kg_s);
-	return p;
+	return rise.x.empty() ? 0.0 : extinction_at(source, rise, s, each);
 }
 
 Cloud make(const Source &source, uint64_t seed) {
@@ -147,32 +150,29 @@ Cloud make(const Source &source, uint64_t seed) {
 	if (!source.any()) {
 		return out;
 	}
-	const Plume p = plume_of(source);
-	if (!(p.buoyancy > 0.0)) {
-		return out;
+	const Rise p = rise_of(source);
+	if (!(p.heat_w > 0.0) || p.x.empty()) {
+		return out; // (a plume that sinks: none drawn yet)
 	}
-	// the share on the axis at a height: the vapours' excess the axis carries over the mouth's gas's (both mol a cubic
-	// metre at the room's), no more than the mouth's gas itself
-	double sent = 0.0, excess = 0.0;
-	for (const Vapour &v : source.vapours) {
-		if (v.x_mouth > v.x_room) {
-			sent += std::max(v.mol_s, 0.0);
-			excess += v.x_mouth - v.x_room;
-		}
-	}
-	const double mol_m3 = source.pressure_pa / (R * source.room_k);
-	const auto axis = [&](double z) { return std::min(p.axis_excess(sent, z) / (excess * mol_m3), 1.0); };
+	// the share of what rises on the axis at a height over the mouth
+	const auto axis = [&](double z) { return p.share_at(z); };
 	out.share_mouth = axis(0.0);
 	// the extinction along the mixing line, then a line of sight's column over the plume's Gaussian width by the share
 	// on its nearest point: G(s0) = the integral over u of beta(s0 exp(-u^2)), each side
 	std::vector<double> beta(LINE + 1), each;
 	for (int k = 0; k <= LINE; ++k) {
-		beta[static_cast<size_t>(k)] = extinction_at(source, static_cast<double>(k) / LINE, each);
+		beta[static_cast<size_t>(k)] = extinction_at(source, p, static_cast<double>(k) / LINE, each);
 	}
-	double on = 1.0; // the least share with a fog
+	double on = 1.0; // the least share with a fog: between the table's points, by halving (R-LIQ-8: read off the table, a
+	// room near its saturation moved it a point at a time, and the cloud's width with it)
 	for (int k = 0; k <= LINE; ++k) {
 		if (beta[static_cast<size_t>(k)] > 0.0) {
-			on = std::max(static_cast<double>(k - 1), 0.0) / LINE;
+			double lo = std::max(static_cast<double>(k - 1), 0.0) / LINE, hi = static_cast<double>(k) / LINE;
+			for (int b = 0; b < 40 && k > 0; ++b) {
+				const double mid = 0.5 * (lo + hi);
+				(condense(source, p, mid, nullptr, nullptr) > 0.0 ? hi : lo) = mid;
+			}
+			on = std::max(lo, 1e-9);
 			break;
 		}
 	}
@@ -209,7 +209,7 @@ Cloud make(const Source &source, uint64_t seed) {
 	norm = 1.0 / std::sqrt(norm);
 	// its box: as high and as wide as a line of sight through it, at its puffs' most, is deeper than SEEN
 	const double most = 1.0 + INTENSITY * norm * peak;
-	const auto deepest = [&](double z, double xi) { return p.gauss_at(z) * read(column, std::min(axis(z) * most, 1.0) * pm::exp(-xi * xi)); };
+	const auto deepest = [&](double z, double xi) { return p.radius_at(z) * read(column, std::min(axis(z) * most, 1.0) * pm::exp(-xi * xi)); };
 	constexpr int HEIGHTS = 256, ACROSS = 64;
 	// (each edge found on a scan, then to where it crosses by halving: an edge at a scan's step moved the box, and every
 	// row of its grid with it, in jumps as what is sent changed smoothly; R-LIQ-8)
@@ -240,7 +240,7 @@ Cloud make(const Source &source, uint64_t seed) {
 					const double mid = 0.5 * (lo + hi);
 					(deepest(z, mid) > SEEN ? lo : hi) = mid;
 				}
-				half = std::max(half, p.gauss_at(z) * (lo + 2.0 * SWAY));
+				half = std::max(half, p.radius_at(z) * (lo + 2.0 * SWAY));
 				break;
 			}
 		}
@@ -264,13 +264,13 @@ Cloud make(const Source &source, uint64_t seed) {
 	double deepest_drawn = 0.0; // the deepest line of sight its grid draws, at any phase
 	for (int j = 0; j < flame_field::GRID_Z; ++j) {
 		const double u = (static_cast<double>(j) + 0.5) / flame_field::GRID_Z, z = u * u * height; // (its rows the closer the nearer its mouth)
-		const double b = p.gauss_at(z), s_axis = axis(z), lag = out.hz * p.rise_s(z);
+		const double b = p.radius_at(z), s_axis = axis(z), lag = out.hz * p.rise_s(z);
 		const double intensity = INTENSITY * (1.0 - pm::exp(-z / diameter));
 		// each harmonic as far as its rows hold it: its puffs' phase turns by n hz dz / w over a row's height dz, and a
 		// wave read between two rows a share g of a cycle apart is cut to cos(pi g / 2) halfway; so a harmonic fades
 		// to nothing as g passes a tenth of a cycle or so (its puffs merged into the plume's turbulence, a few mouths
 		// up). Unfaded, a box that grew slid its rows through each puff, which swelled and shrank as they passed (R-LIQ-8)
-		const double row_cycles = out.hz * (2.0 * u * height / flame_field::GRID_Z) / std::max(p.axis_speed_at(z), 1e-6);
+		const double row_cycles = out.hz * (2.0 * u * height / flame_field::GRID_Z) / std::max(p.speed_at(z), 1e-6);
 		std::array<double, flame_field::HARMONICS> held{};
 		for (int n = 0; n < flame_field::HARMONICS; ++n) {
 			const double g = (n + 1) * row_cycles / ROW_CYCLES;
@@ -333,50 +333,65 @@ Cloud make(const Source &source, uint64_t seed) {
 	return out;
 }
 
-// ---- the plume (Morton, Taylor and Turner)
+// ---- what rises, and its plume (lab::plume's)
 
-
-namespace {
-constexpr double G = 9.80665;
-// the far field's speed's coefficient: w = k zeta^(-1/3), k = (5 / 6 alpha) (9 alpha F / 10 pi)^(1/3)
-double plume_speed_k(double f) {
-	return f > 0.0 ? 5.0 / (6.0 * ALPHA) * chem::portable::cbrt(9.0 * ALPHA * f / (10.0 * PI)) : 0.0;
-}
-} // namespace
-
-double Plume::origin_m() const {
-	return 5.0 * radius_m / (6.0 * ALPHA);
-}
-
-double Plume::radius_at(double z) const {
-	return 6.0 * ALPHA / 5.0 * (std::max(z, 0.0) + origin_m());
-}
-
-double Plume::speed_at(double z) const {
-	const double zeta = std::max(z, 0.0) + origin_m();
-	return zeta > 0.0 ? plume_speed_k(buoyancy) / chem::portable::cbrt(zeta) : 0.0;
-}
-
-double Plume::flow_at(double z) const {
-	const double b = radius_at(z);
-	return PI * b * b * speed_at(z);
-}
-
-double Plume::rise_s(double z) const {
-	const double k = plume_speed_k(buoyancy);
-	if (!(k > 0.0)) {
-		return 0.0;
+Rise rise_of(const Source &source) {
+	Rise r;
+	// the mouth's gas: as many moles a second as carry the vapours' excess sent (each sent at its excess over the room's)
+	double sent = 0.0, excess = 0.0, water_sent = 0.0;
+	for (const Vapour &v : source.vapours) {
+		if (v.x_mouth > v.x_room) {
+			sent += std::max(v.mol_s, 0.0);
+			excess += v.x_mouth - v.x_room;
+			water_sent += v.water ? std::max(v.mol_s, 0.0) : 0.0;
+		}
 	}
-	const double z0 = origin_m(), zeta = std::max(z, 0.0) + z0;
-	const auto four_thirds = [](double x) { return x * chem::portable::cbrt(x); };
-	return 3.0 / (8.0 * k) * (four_thirds(zeta) - four_thirds(z0));
+	const double mouth = excess > 0.0 ? sent / excess : 0.0;
+	const double heater = std::max(source.heater_mol_s, 0.0);
+	r.moles_s = mouth + heater;
+	if (!(mouth > 0.0)) {
+		return r;
+	}
+	// its temperature: the mouth's gas's heat and the heater's gas's, over the room's (the air's heat a mol)
+	r.kelvin = source.room_k + (mouth * AIR_MOLAR_CP * (source.mouth_k - source.room_k) + std::max(source.heater_w, 0.0)) / (r.moles_s * AIR_MOLAR_CP);
+	r.x.resize(source.vapours.size());
+	for (size_t i = 0; i < source.vapours.size(); ++i) {
+		const Vapour &v = source.vapours[i];
+		// (the heater's gas: its burning's water, and no other vapour)
+		r.x[i] = (mouth * v.x_mouth + (v.water ? std::max(source.heater_water_mol_s, 0.0) : 0.0)) / r.moles_s;
+	}
+	// all it rises by: the heater's gas's heat, and the mouth's gases' heat and lightness (lightness as heat: B = g
+	// light, H = B c_p T / g), or water's measured buoyancy where it is more (its latent heat released as it condenses)
+	const double own = source.sensible_w + source.light_kg_s * source.air_cp * source.room_k;
+	const double measured = STEAM_BETA * water_sent * WATER_KG_MOL * source.air_cp * source.room_k;
+	r.heat_w = std::max(source.heater_w, 0.0) + std::max(own, measured);
+	r.plume = plume::Plume{ r.heat_w, source.room_k, source.pressure_pa };
+	r.origin_m = r.heat_w > 0.0 ? plume::zeta_for_radius(r.plume, source.mouth_m) : 0.0;
+	return r;
 }
 
-double buoyancy(double sensible_w, double room_k, double air_kg_m3, double air_cp_j_kg_k, double light_kg_s) {
-	if (!(room_k > 0.0) || !(air_kg_m3 > 0.0) || !(air_cp_j_kg_k > 0.0)) {
-		return 0.0;
+double Rise::radius_at(double z) const {
+	return plume::at(plume, origin_m + std::max(z, 0.0)).radius_m;
+}
+
+double Rise::speed_at(double z) const {
+	return plume::at(plume, origin_m + std::max(z, 0.0)).speed_m_s;
+}
+
+double Rise::rise_s(double z) const {
+	return plume::travel_s(plume, origin_m, origin_m + std::max(z, 0.0));
+}
+
+double Rise::share_at(double z) const {
+	// the tracer's flux through a height by the plume's profiles: c s0 u0 pi b^2 / (1 + lambda^2), b its 1/e radius,
+	// lambda its temperature's width over its speed's; c the room's moles a cubic metre
+	const plume::Slice at = plume::at(plume, origin_m + std::max(z, 0.0));
+	if (!(at.speed_m_s > 0.0) || !(at.radius_m > 0.0)) {
+		return 1.0;
 	}
-	return std::max(G * (sensible_w / (air_kg_m3 * air_cp_j_kg_k * room_k) + light_kg_s / air_kg_m3), 0.0);
+	const double lambda = 1.0 / plume::constants().ratio;
+	const double c = plume.room_pa / (R * plume.room_k);
+	return std::min(moles_s * (1.0 + lambda * lambda) / (c * at.speed_m_s * PI * at.radius_m * at.radius_m), 1.0);
 }
 
 
@@ -394,6 +409,9 @@ Source rounded(const Source &source) {
 	out.pressure_pa = share(out.pressure_pa, FRACTION_STEP); // (the room's, which moves a little at every step)
 	out.air_kg_m3 = share(out.air_kg_m3, FRACTION_STEP);
 	out.air_cp = share(out.air_cp, FRACTION_STEP);
+	out.heater_w = share(out.heater_w, FLOW_STEP);
+	out.heater_mol_s = share(out.heater_mol_s, FLOW_STEP);
+	out.heater_water_mol_s = share(out.heater_water_mol_s, FLOW_STEP);
 	for (Vapour &v : out.vapours) {
 		v.mol_s = share(v.mol_s, FLOW_STEP);
 		v.x_mouth = share(v.x_mouth, FRACTION_STEP);
@@ -411,11 +429,11 @@ uint64_t key(const Source &src) {
 			h = (h ^ c) * 1099511628211ULL;
 		}
 	};
-	for (const double x : { src.mouth_m, src.mouth_k, src.room_k, src.pressure_pa, src.sensible_w, src.light_kg_s, src.air_kg_m3, src.air_cp }) {
+	for (const double x : { src.mouth_m, src.mouth_k, src.room_k, src.pressure_pa, src.sensible_w, src.light_kg_s, src.air_kg_m3, src.air_cp, src.heater_w, src.heater_mol_s, src.heater_water_mol_s }) {
 		mix(x);
 	}
 	for (const Vapour &v : src.vapours) {
-		for (const double x : { v.mol_s, v.x_mouth, v.x_room, v.dh, v.ds, v.dcp, v.molar_kg, v.liquid_kg_m3 }) {
+		for (const double x : { v.mol_s, v.x_mouth, v.x_room, v.dh, v.ds, v.dcp, v.molar_kg, v.liquid_kg_m3, v.water ? 1.0 : 0.0 }) {
 			mix(x);
 		}
 	}

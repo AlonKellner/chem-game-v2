@@ -43,6 +43,7 @@ cl::Vapour water(double mol_s, double x_mouth, double x_room) {
 	v.dcp = g.cp - l.cp;
 	v.molar_kg = static_cast<double>(t.molar_mass_ug(chem::builtin::steam)) * 1e-9;
 	v.liquid_kg_m3 = v.molar_kg / l.molar_volume;
+	v.water = true;
 	return v;
 }
 
@@ -164,32 +165,84 @@ Scene scene_of(const cl::Source &src, float px_m, float cx, float top, float roo
 
 } // namespace
 
-TEST_CASE("steam: a plume's width grows as 6 alpha / 5, its volume a second as z^(5/3) and its speed as z^(-1/3): Morton, Taylor and Turner's equations integrated from the closed forms agree with them, and the rise's time is its speed's integral (Stage 369)") {
-	cl::Plume p;
-	p.radius_m = 0.035;
-	p.buoyancy = 1.3e-3;
+TEST_CASE("steam: what rises is one plume, its heat kept through every height and what the mouth sends a tracer on it; a pure steam plume's cloud ends where Fourcade et al.'s law puts it, and a burner's heat under the vessel takes it away (Stage 369)") {
+	// pure steam out of a nozzle, as Fourcade et al. (2026) sent it: 106 C, at a mass flow, into a room at 20 C and 45 % RH
+	const auto steam = [](double g_s) {
+		cl::Source s;
+		s.mouth_m = 0.0015;
+		s.mouth_k = 379.15;
+		s.room_k = 293.15;
+		s.pressure_pa = 101325.0;
+		const double mol_s = g_s * 1e-3 / 0.01801528;
+		s.vapours = { water(mol_s, 1.0, 0.0104) };
+		s.sensible_w = mol_s * 33.6 * (s.mouth_k - s.room_k);
+		s.light_kg_s = mol_s * (0.02897 - 0.01801528);
+		return s;
+	};
+	// its heat the same through every height (lab::plume's), what the mouth sends the same through every height too
+	const cl::Rise r = cl::rise_of(steam(0.15));
+	CHECK(r.heat_w == doctest::Approx(cl::STEAM_BETA * 0.15e-3 * 1005.0 * 293.15).epsilon(1e-6)); // (its measured buoyancy)
+	CHECK(lab::plume::check_heat(r.plume, { r.origin_m + 0.01, r.origin_m + 0.1, r.origin_m + 1.0 }, 1e-9) == "");
+	CHECK(cl::rise_of(boil()).radius_at(0.0) == doctest::Approx(0.0352).epsilon(1e-6)); // (as wide as a beaker's mouth there)
 	constexpr double PI = 3.14159265358979323846;
-	// dQ/dz = 2 alpha sqrt(pi) sqrt(M), dM/dz = F Q / M (top-hat, Q = pi b^2 w, M = pi b^2 w^2), from z = 0.05 to 1 m
-	double z = 0.05, q = p.flow_at(z), m = q * p.speed_at(z), rise = 0.0;
-	const double dz = 1e-4;
-	const auto dq = [&](double mm) { return 2.0 * cl::ALPHA * std::sqrt(PI) * std::sqrt(mm); };
-	const auto dm = [&](double qq, double mm) { return p.buoyancy * qq / mm; };
-	while (z < 1.0 - 1e-12) {
-		const double k1q = dq(m), k1m = dm(q, m);
-		const double k2q = dq(m + 0.5 * dz * k1m), k2m = dm(q + 0.5 * dz * k1q, m + 0.5 * dz * k1m);
-		const double k3q = dq(m + 0.5 * dz * k2m), k3m = dm(q + 0.5 * dz * k2q, m + 0.5 * dz * k2m);
-		const double k4q = dq(m + dz * k3m), k4m = dm(q + dz * k3q, m + dz * k3m);
-		rise += dz * (1.0 / p.axis_speed_at(z) + 4.0 / p.axis_speed_at(z + 0.5 * dz) + 1.0 / p.axis_speed_at(z + dz)) / 6.0;
-		q += dz * (k1q + 2 * k2q + 2 * k3q + k4q) / 6.0;
-		m += dz * (k1m + 2 * k2m + 2 * k3m + k4m) / 6.0;
-		z += dz;
+	const double lambda = 1.0 / lab::plume::constants().ratio, c = 101325.0 / (8.314462618 * 293.15);
+	for (const double z : { 0.05, 0.2, 0.8 }) {
+		// the tracer's flux by its Gaussian profiles: c s0 u0 pi b^2 / (1 + lambda^2), integrated across
+		const double s0 = r.share_at(z), b = r.radius_at(z), u0 = r.speed_at(z);
+		double flux = 0.0;
+		constexpr int N = 4000;
+		for (int k = 0; k < N; ++k) {
+			const double rr = (k + 0.5) / N * 6.0 * b;
+			flux += c * s0 * std::exp(-rr * rr / (b * b)) * u0 * std::exp(-rr * rr * lambda * lambda / (b * b)) * 2.0 * PI * rr * (6.0 * b / N);
+		}
+		CHECK(flux == doctest::Approx(r.moles_s).epsilon(1e-3));
+		CHECK(r.rise_s(z) > r.rise_s(z / 2.0));
 	}
-	CHECK(q == doctest::Approx(p.flow_at(1.0)).epsilon(1e-6));
-	CHECK(m / q == doctest::Approx(p.speed_at(1.0)).epsilon(1e-6));
-	CHECK(p.radius_at(1.0) - p.radius_at(0.0) == doctest::Approx(6.0 * cl::ALPHA / 5.0));
-	CHECK(p.radius_at(0.0) == doctest::Approx(p.radius_m)); // (as wide as its mouth there)
-	CHECK(p.rise_s(1.0) - p.rise_s(0.05) == doctest::Approx(rise).epsilon(1e-6));
-	MESSAGE("F " << p.buoyancy << ": at 1 m " << p.flow_at(1.0) * 1000 << " L/s, the axis " << p.axis_speed_at(1.0) << " m/s, risen in " << p.rise_s(1.0) << " s");
+	// Fourcade et al.'s cloud length (their Eq. 8, a buoyant plume's): l = (2 rho mdot^2 / (3 pi^2 beta rho_s^3 lambda^4
+	// g Phi^3))^(1/5), lambda 0.07, beta 5.3, Phi the share where the mixture leaves saturation (their Eq. 6); here the
+	// height where the axis's share falls to where its fog begins on the line
+	const auto line_on = [](const cl::Source &s) {
+		double lo = 0.0, hi = 1.0;
+		for (int k = 0; k < 50; ++k) {
+			const double mid = 0.5 * (lo + hi);
+			(cl::condensed(s, mid) > 0.0 ? hi : lo) = mid;
+		}
+		return hi;
+	};
+	const auto length_m = [&](const cl::Source &s) {
+		const cl::Rise rr = cl::rise_of(s);
+		const double on = line_on(s);
+		double lo = 0.0, hi = 20.0;
+		for (int k = 0; k < 60; ++k) {
+			const double mid = 0.5 * (lo + hi);
+			(rr.share_at(mid) > on ? lo : hi) = mid;
+		}
+		return lo;
+	};
+	// (its length goes as their mdot^(2/5), as theirs does; it is some 0.63 of theirs: lab::plume's widths are Heskestad's,
+	// a fire plume's, wider than their steam plume's measured lambda, so it takes in the room's air faster: GAME_SPEC §20)
+	std::vector<double> ratio;
+	for (const double g_s : { 0.15, 0.22, 0.55 }) {
+		const cl::Source s = steam(g_s);
+		const double phi = line_on(s), rho = 1.2041, rho_s = 101325.0 * 0.01801528 / (8.314462618 * 379.15), mdot = g_s * 1e-3;
+		const double fourcade = std::pow(2.0 * rho * mdot * mdot / (3.0 * PI * PI * 5.3 * rho_s * rho_s * rho_s * std::pow(0.07, 4.0) * 9.81 * phi * phi * phi), 0.2);
+		const double here = length_m(s);
+		MESSAGE(g_s << " g/s: its fog from a share of " << phi << "; its cloud " << here << " m long, Fourcade et al.'s " << fourcade << " m");
+		CHECK(here == doctest::Approx(fourcade).epsilon(0.4));
+		ratio.push_back(here / fourcade);
+	}
+	CHECK(ratio[1] == doctest::Approx(ratio[0]).epsilon(0.01));
+	CHECK(ratio[2] == doctest::Approx(ratio[0]).epsilon(0.01));
+	// a Bunsen wide open under the vessel: its gas's 600 W and its water join the plume, which stays over saturation
+	// nowhere on its line: no cloud
+	cl::Source boiled = boil();
+	CHECK_FALSE(cl::make(boiled, 1).empty());
+	cl::Source heated = boiled;
+	heated.heater_w = 600.0;
+	heated.heater_mol_s = 10.52 * 1.2e-3;
+	heated.heater_water_mol_s = 2.0 * 1.2e-3;
+	CHECK(cl::make(heated, 1).empty());
+	MESSAGE("a boil's plume " << cl::rise_of(boiled).heat_w << " W, its cloud " << cl::make(boiled, 1).field.height_m << " m; over a Bunsen " << cl::rise_of(heated).heat_w << " W, none");
 }
 
 TEST_CASE("steam: the fog on a mixing line: a boil's steam in the room's air at 20 C and 45 % RH condenses only past a share of a percent or two, its own heat holding some back; the room's air alone, and a mouth's gas under saturation, make none (Stage 369)") {
@@ -238,7 +291,7 @@ TEST_CASE("steam: the fog on a mixing line: a boil's steam in the room's air at 
 	MESSAGE("a boil's cloud made in " << ms << " ms");
 }
 
-TEST_CASE("steam: a beaker of water heated to its boil sends out more steam the hotter it is; a cool one none to see, a boiling one a cloud over its mouth (Stage 369)") {
+TEST_CASE("steam: a beaker of water heated to its boil sends out more steam the hotter it is; over the burner's hot gas none to see, the burner shut a cloud over its mouth (Stage 369)") {
 	std::string why;
 	const char *bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7],
@@ -278,11 +331,11 @@ TEST_CASE("steam: a beaker of water heated to its boil sends out more steam the 
 		if (v->boiling && v->bubbles_surface) {
 			++boiled;
 			if (boiled == 30) {
-				MESSAGE("boiling at " << v->celsius << " C: " << sent << " mg/s, a cloud " << cloud.field.height_m * 100 << " cm high and " << cloud.field.half_width_m * 200 << " cm wide, " << cloud.hz << " Hz; its depth over the mouth " << depth_at(cloud, 0.0, 0.02));
+				MESSAGE("boiling at " << v->celsius << " C: " << sent << " mg/s, the burner's gas " << v->cloud.heater_w << " W past it: a cloud " << cloud.field.height_m * 100 << " cm high; its depth over the mouth " << depth_at(cloud, 0.0, 0.02));
 				CHECK(sent > 50.0);
-				CHECK(cloud.field.height_m > 0.2);
-				// a haze of a sixth over its mouth: a column some 5 cm across at a share of a fifth, its fog some 3 a metre
-				CHECK(depth_at(cloud, 0.0, 0.02) > 0.1);
+				// (GAME_SPEC §11, "The heat it rises by") the Bunsen's hot gas past the vessel joins its plume: no fog
+				CHECK(v->cloud.heater_w > 100.0);
+				CHECK(depth_at(cloud, 0.0, 0.02) < 1e-3);
 				// every gas sent is listed, each vapour among them (for what reads the composition over a mouth)
 				CHECK(v->cloud.gases.size() >= v->cloud.vapours.size());
 				for (const cl::Source::Gas &gas : v->cloud.gases) {
@@ -296,18 +349,39 @@ TEST_CASE("steam: a beaker of water heated to its boil sends out more steam the 
 					}
 					CHECK(listed);
 				}
-				CHECK(cloud.share_mouth > 0.1);
 			}
 		}
 	}
 	CHECK(boiled == 30);
+	// the burner shut: its hot water's steam alone, a cloud over its mouth as long as it steams
+	REQUIRE_MESSAGE(lab->command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+	double deepest = 0.0, highest = 0.0;
+	for (int k = 1; k <= 30; ++k) {
+		REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 1})", why), why);
+		const lab::LabView view = lab->view();
+		const lab::ItemView *v = find(view, "beaker");
+		REQUIRE(v != nullptr);
+		double sent = 0.0;
+		for (const cl::Vapour &vap : v->cloud.vapours) {
+			sent += vap.mol_s * vap.molar_kg * 1e6;
+		}
+		const cl::Cloud cloud = cl::make(v->cloud, 1);
+		if (k == 1 || k == 5 || k == 30) {
+			MESSAGE(k << " s shut: " << v->celsius << " C, " << sent << " mg/s, the burner's " << v->cloud.heater_w << " W; a cloud " << cloud.field.height_m * 100 << " cm high and " << cloud.field.half_width_m * 200 << " cm wide; its depth over the mouth " << depth_at(cloud, 0.0, 0.02));
+			CHECK(v->cloud.heater_w == 0.0);
+		}
+		deepest = std::max(deepest, depth_at(cloud, 0.0, 0.02));
+		highest = std::max(highest, cloud.field.height_m);
+	}
+	CHECK(deepest > 0.05);
+	CHECK(highest > 0.1);
 }
 
-TEST_CASE("steam: on the screen, at a person's pace, a beaker of water heated to its boil grows a cloud over its mouth from nothing, its box moving a little each frame (Stage 369)") {
+TEST_CASE("steam: on the screen, at a person's pace, a beaker of water heated to its boil, its burner then shut, grows a cloud over its mouth from nothing, its box moving a little each frame (Stage 369)") {
 	namespace L = lab::optics_layout;
 	std::string why;
 	const char *bench = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
-		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7], "celsius": 75,
+		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7], "celsius": 90,
 			"contents": {"water": {"g": 150}}},
 		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
 	auto ui = lab::Ui::open(bench, why);
@@ -343,12 +417,24 @@ TEST_CASE("steam: on the screen, at a person's pace, a beaker of water heated to
 	};
 	int first = -1, made = 0;
 	float was[4] = { 0, 0, 0, 0 }, most_h = 0.0f, most_fall = 0.0f, foot_moved = 0.0f;
-	double most_haze = 0.0, most_haze_phase = 0.0;
+	double most_haze = 0.0, most_haze_phase = 0.0, shut_jump = 0.0;
 	uint64_t key_was = 0;
 	cl::Cloud cloud_was;
 	constexpr int FRAMES = 60 * 60;
+	int shut = -1;
 	for (int k = 0; k < FRAMES; ++k) {
 		ui->frame(1.0 / 60.0);
+		if (shut < 0) {
+			// (a person shuts the burner once it boils: its hot gas past the beaker holds the fog off while it burns)
+			const lab::LabView now = ui->lab().view();
+			const lab::ItemView *b = find(now, "beaker");
+			REQUIRE(b != nullptr);
+			if (b->boiling && b->bubbles_surface) {
+				REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+				shut = k;
+				MESSAGE("boiling at frame " << k << " (" << k / 60.0 << " s): the burner shut");
+			}
+		}
 		float rect[4] = { 0, 0, 0, 0 };
 		const lab::OpticsScene &scene = ui->optics();
 		const bool seen = cloud_of(scene, rect);
@@ -372,8 +458,10 @@ TEST_CASE("steam: on the screen, at a person's pace, a beaker of water heated to
 			const uint64_t key = b->cloud.any() ? cl::key(src) : 0;
 			if (key != key_was) {
 				const cl::Cloud cloud = key != 0 ? cl::make(src, std::hash<std::string>{}("beaker")) : cl::Cloud{};
-				most_haze = std::max(most_haze, haze_step(cloud_was, cloud));
-				most_haze_phase = std::max(most_haze_phase, haze_step(cloud_was, cloud, 0.37));
+				// (the burner shut at once is an event of its own, not a smooth change: its hot gas gone in a step)
+				double &into = shut >= 0 && k <= shut + 1 ? shut_jump : most_haze;
+				into = std::max(into, haze_step(cloud_was, cloud));
+				most_haze_phase = std::max(most_haze_phase, &into == &shut_jump ? 0.0 : haze_step(cloud_was, cloud, 0.37));
 				cloud_was = cloud;
 				key_was = key;
 				++made;
@@ -394,8 +482,9 @@ TEST_CASE("steam: on the screen, at a person's pace, a beaker of water heated to
 	const lab::LabView seen = ui->lab().view();
 	const lab::ItemView *v = find(seen, "beaker");
 	REQUIRE(v != nullptr);
-	MESSAGE("after " << FRAMES / 60 << " s: " << v->celsius << " C, boiling " << v->boiling << "; its cloud at most " << most_h << " beaker widths high, made " << made << " times; a frame's haze moved at most " << most_haze << " (at a phase " << most_haze_phase << "); its box fell at most " << most_fall * 100 << " % a frame, its foot moved at most " << foot_moved << " widths");
-	CHECK(first > 0); // (from nothing: none at the start)
+	MESSAGE("after " << FRAMES / 60 << " s: " << v->celsius << " C, boiling " << v->boiling << "; its cloud at most " << most_h << " beaker widths high, made " << made << " times; a frame's haze moved at most " << most_haze << " (at a phase " << most_haze_phase << "), at the shut " << shut_jump << "; its box fell at most " << most_fall * 100 << " % a frame, its foot moved at most " << foot_moved << " widths");
+	CHECK(shut > 0);
+	CHECK(first > shut); // (from nothing: none while the burner burns)
 	CHECK(most_h > 5.0f); // (beaker widths: a boil's cloud some 60 cm high over a beaker some 7 cm across)
 	CHECK(made < FRAMES / 4); // (made again a few times a second, not at every frame)
 	CHECK(most_haze < 0.03);
@@ -539,6 +628,10 @@ TEST_CASE("steam: pictures of a beaker's steam, by hand (Stage 369)") {
 			break;
 		}
 	}
+	// (its burner shut, a second waited: its hot gas past the beaker holds the fog off while it burns)
+	REQUIRE_MESSAGE(lab->command(R"({"do": "valve", "burner": "burner", "to": 0})", why), why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 1})", why), why);
+	v = *find(lab->view(), "beaker");
 	const lab::cloud::Cloud made = lab::cloud::make(v.cloud, std::hash<std::string>{}("beaker"));
 	double sent = 0.0;
 	for (const lab::cloud::Vapour &vap : v.cloud.vapours) {
