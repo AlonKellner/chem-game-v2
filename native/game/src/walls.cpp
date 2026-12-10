@@ -159,8 +159,40 @@ double into_water(double height_m, double wall_k, double fluid_k, const chem::Ce
 	if (!(w.k > 0.0) || !(w.nu > 0.0) || !(w.alpha > 0.0)) {
 		return 0.0;
 	}
-	const double ra = GRAVITY * std::fabs(w.beta) * std::fabs(wall_k - fluid_k) * height_m * height_m * height_m / (w.nu * w.alpha);
+	const double ra = GRAVITY * layer_drive(wall_k, fluid_k, w.beta, liquid, table) * height_m * height_m * height_m / (w.nu * w.alpha);
 	return nusselt(ra, w.pr) * w.k / height_m;
+}
+
+double layer_drive(double wall_k, double fluid_k, double film_beta, const chem::CellState *liquid, const chem::SpeciesTable *table) {
+	const double lo = std::min(wall_k, fluid_k), hi = std::max(wall_k, fluid_k);
+	double drive = std::fabs(film_beta) * (hi - lo); // (Boussinesq's: its expansion at the film's temperature)
+	const chem::SpeciesTable &t = table_of(table);
+	if (!(hi > lo) || !(lo < expansion_turns_k(t))) {
+		return drive;
+	}
+	const auto beta_at = [&](double k) { return liquid != nullptr ? chem::cell_liquid_at(t, *liquid, k).beta : chem::solvent_at(t, k).beta; };
+	const double at_lo = beta_at(lo), at_hi = beta_at(hi);
+	if ((at_lo < 0.0) == (at_hi < 0.0)) {
+		return drive;
+	}
+	// its densest water within the layer, where its expansion turns (straight between its ends): the span on each side of
+	// it; the layer's whole span the larger, Boussinesq's their difference, so the lesser added
+	const double a = std::fabs(at_lo), b = std::fabs(at_hi), densest = lo + (hi - lo) * a / (a + b);
+	return drive + 0.5 * std::min(a * (densest - lo), b * (hi - densest));
+}
+
+double expansion_turns_k(const chem::SpeciesTable &table) {
+	double turns = 0.0;
+	const auto scan = [&turns](const std::vector<chem::SolventPoint> &rows) {
+		for (size_t i = 1; i < rows.size(); ++i) {
+			turns = (rows[i - 1].beta < 0.0) != (rows[i].beta < 0.0) ? std::max(turns, rows[i].kelvin) : turns;
+		}
+	};
+	scan(table.solution().solvent);
+	for (const chem::LiquidDef &l : table.solution().liquids) {
+		scan(l.solvent);
+	}
+	return turns;
 }
 
 double into_air(double height_m, double wall_k, double fluid_k) {
