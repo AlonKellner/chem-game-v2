@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 398; main's two-hourly sanitizer runs run the cover)
+## 0.398.0 (2026-12-10, Stage 398; main's two-hourly sanitizer runs run the cover)
 
 - `docs/TDD_398_SANITIZER_COVER.md`. CI's workflows alone: every digest, record and session is as it was.
 - **verify-main's two-hourly sanitizer runs run the cover of what they reach:** the cheapest entries that between them
