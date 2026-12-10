@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 405; the readings' own knobs)
+## 0.406.1 (2026-12-10, Stage 405; the readings' own knobs)
 
 - `docs/TDD_405_READINGS_KNOBS.md` (T-KNOB-2 part 5, R-KNOB-1). Six knobs, kind "observation", a tab of their own
   ("readings"), each an item's, an area's or the bench's:
