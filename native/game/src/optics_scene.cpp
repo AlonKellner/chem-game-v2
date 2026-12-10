@@ -688,7 +688,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 											: std::string(body.surface ? body.surface : "") + "|" + (body.light ? body.light : "") + "|" + (body.light_to ? body.light_to : "") + "|" + std::to_string(body.toward) + "|" + std::to_string(body.strength) +
 						  (body.glow_add != nullptr ? "|" + std::to_string(fnv(body.glow_add->data(), body.glow_add->size() * sizeof(double))) : std::string()) + // (Stage 82: a flame's metals' light)
 						  (body.thermal != nullptr ? std::string("|t") + body.thermal + "|" + std::to_string(body.kelvin) : std::string()) + // (Stage 313)
-						  (body.field != nullptr ? "|f" + std::string(body.field_lwir_row ? body.field_lwir_row : "") + "|" + std::to_string(body.field_lwir_factor) : std::string());
+						  (body.field != nullptr ? "|f" + std::string(body.field_lwir_row ? body.field_lwir_row : "") + "|" + std::to_string(body.field_lwir_factor) : std::string()) +
+						  (body.scatter != nullptr ? std::string("|s") + body.scatter : std::string()); // (Stage 369)
 			auto found = shared.find(made);
 			if (found == shared.end()) {
 				const int set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
@@ -721,6 +722,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				if (const Spectrum *r = body.surface ? chem::optics::surface(body.surface) : nullptr) {
 					for (int i = 0; i < ROW; ++i) {
 						base[SOLID_ROW * ROW + i] = static_cast<float>((*r)[static_cast<size_t>(i)]);
+					}
+				}
+				// (Stage 369) a cloud's: what its haze turns back, its droplets' single-scattering albedo
+				if (const chem::optics::Scatterer *sc = body.scatter ? chem::optics::scatterer(body.scatter) : nullptr) {
+					for (int i = 0; i < ROW; ++i) {
+						base[SOLID_ROW * ROW + i] = static_cast<float>((*sc->albedo)[static_cast<size_t>(i)]);
 					}
 				}
 				const Spectrum *a = body.light ? chem::optics::emitter(body.light) : nullptr, *b = body.light_to ? chem::optics::emitter(body.light_to) : nullptr;
@@ -775,7 +782,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			if (body.shape == OpticsBody::Cone && body.field != nullptr) {
 				// (Stage 313) a flame's field: where its grid begins in the images' buffer (one for the bodies that share it)
-				int start = -1, first = count;
+				// (Stage 369: `count` has counted this body already; its own index is one less. Before, a flame's first body
+				// was the body after it: a flame's next part, the same box and cycle, so it held; a cloud, last, read nothing)
+				int start = -1, first = count - 1;
 				for (const FieldAt &f : fields) {
 					if (f.grid == body.field) {
 						start = f.start;
@@ -784,11 +793,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				if (start < 0) {
 					start = image_next;
-					fields.push_back(FieldAt{ body.field, body.field_wave, body.field_hash, start, count });
+					fields.push_back(FieldAt{ body.field, body.field_wave, body.field_hash, start, first });
 					image_next += FIELD_VECS;
 				}
 				put(at + MORE, 0, start);
-				put(at + MORE, 1, 3.0);
+				put(at + MORE, 1, body.field_cloud ? 4.0 : 3.0); // (Stage 369: a cloud's grid, across its whole width)
 				put(at + MORE, 2, body.field_channel + 4 * (body.field_lwir + 1));
 				put(at + MORE, 3, body.field_scale);
 				// (Stage 314) its cycle: its flame's first body, how fast it puffs (none: it stands still); each channel's weight
@@ -1649,8 +1658,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			const int at = HEADER_VECS + b * BODY_VECS;
 			const bool flame = body.field != nullptr;
-			if (flame && static_cast<int>(t[static_cast<size_t>(at + FLAME_CYCLE) * 4]) != b + 1) {
-				continue; // (a flame's first body alone)
+			if (flame && static_cast<int>(t[static_cast<size_t>(at + FLAME_CYCLE) * 4]) != b) {
+				continue; // (a flame's first body alone; Stage 369: FLAME_CYCLE's x its own index)
 			}
 			const int block = SOURCE_BASE + sources * SOURCE_VECS;
 			for (int c = 0; c < 4; ++c) {

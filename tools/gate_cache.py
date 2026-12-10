@@ -593,7 +593,8 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
              if left else ""), flush=True)
     # (Stage 123) --cover: of what is to run, the cheapest that between them run every line and branch of the game's
     # code the others run and no entry that passed here at its inputs ran (tools/impact.py, "the cover"); an entry the
-    # cover map does not hold runs. Those left are not recorded: the week's uncached run runs them
+    # cover map does not hold runs. Those left are not recorded: a run keyed by binary runs them ((Stage 398) on CI
+    # verify-main's daily backstop; the week's uncached run)
     if cover and run and deps is not None:
         cover_map = impact.load(impact.cover_file())
         held = {n: impact.cover_of(n, cover_map) for n in set(run) | set(skipped) if n in keys and key_list(keys[n])[0].startswith("reach:")}
@@ -611,7 +612,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
                   f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
                   f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
-                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to the week's run ("
+                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run by binary (the backstop: "
                   + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
                   + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's

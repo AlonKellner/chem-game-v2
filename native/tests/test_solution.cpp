@@ -9,6 +9,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -961,3 +962,37 @@ TEST_CASE("solution: every salt's brine keeps a positive heat capacity with its 
 	MESSAGE("the least share of a brine's own heat capacity kept with its excess: " << least);
 }
 
+
+TEST_CASE("solution: a mixture's excess is kept by its table and amounts alone: each table's and each cell's its own, asked in any order (Stage 383)") {
+	const SpeciesTable &t = builtin_species();
+	// a copy is a table of its own (it may be changed after, as an ideal solution's is): its serial is new
+	const SpeciesTable copy = t;
+	CHECK(copy.serial() != t.serial());
+	CHECK(copy.serial() != 0);
+	// a table with no pairs: the same species, another excess
+	std::vector<ElementDef> elements;
+	for (int e = 0; e < t.element_count(); ++e) {
+		elements.push_back(t.element(e));
+	}
+	SolutionDef bare = t.solution();
+	bare.pairs.clear();
+	const auto plain = SpeciesTable::make(elements, std::vector<SpeciesDef>(t.all_species().begin(), t.all_species().end()), nullptr, bare);
+	REQUIRE(plain.has_value());
+	const CellState salt = brine_at({ { builtin::sodium_chloride_aq, 2.0 } }, 300.0), acid = brine_at({ { builtin::copper_sulfate_aq, 0.5 } }, 300.0);
+	// each asked first alone, from a fresh thread (its memo empty), then all in turn on this one, again and again
+	const auto alone = [](const SpeciesTable &table, const CellState &cell) {
+		MatterSums out;
+		std::thread([&] { out = matter_sums(table, cell); }).join();
+		return out;
+	};
+	const MatterSums salt_t = alone(t, salt), acid_t = alone(t, acid), salt_plain = alone(*plain, salt);
+	CHECK(salt_plain.excess != salt_t.excess);
+	for (int round = 0; round < 3; ++round) {
+		CHECK(matter_sums(t, salt).excess == salt_t.excess);
+		CHECK(matter_sums(*plain, salt).excess == salt_plain.excess);
+		CHECK(matter_sums(t, acid).excess == acid_t.excess);
+		CHECK(matter_sums(t, acid).excess_capacity == acid_t.excess_capacity);
+		bool ok = false;
+		CHECK(enthalpy_at(t, salt, 310.0, ok) == enthalpy_at(t, salt, 310.0, ok));
+	}
+}

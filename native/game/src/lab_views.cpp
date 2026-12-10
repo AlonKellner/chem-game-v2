@@ -8,6 +8,7 @@
 #include "lab/drops.hpp"
 #include "lab/rivulet.hpp"
 #include "lab/surface.hpp"
+#include "lab/shimmer.hpp"
 #include "chem/math.hpp"
 
 #include <atomic>
@@ -560,6 +561,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		}
 		if (item.kind == Kind::Vessel && (shaped || bubbling)) {
 			m.bubbles_into(item, kelvin, v);
+			m.cloud_into(item, v); // (Stage 369)
 		}
 		v.gas_ml = fill.gas * 1e6;
 		v.condensed_ml = fill.condensed * 1e6;
@@ -883,6 +885,127 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 	if (b.gas_number > 0.0) { // (the plume's, where there is no other gas)
 		v.gas_radius_cm = b.gas_diameter_m * 50.0;
 		v.gas_rise_cm_s = b.gas_rise * 100.0;
+	}
+}
+
+// (Stage 369, GAME_SPEC §11 Steam over a mouth) what an open mouth sends out into the room, a second: each gas by the
+// step's own law at the mouth (Simulation::exchange_gases: by diffusion and by buoyancy, D c G + c_q Q, times its
+// fractions' difference, the rate the step's relaxation starts at) and what the last step's settling drove out (the
+// vessel's gas, as it is mixed); the liquids' vapours among them, the heat they carry over the room's, and how much
+// lighter they are than as much of the room's air. Derived from the state: a load draws the same steam
+auto Lab::Impl::cloud_into(const Item &x, ItemView &v) const -> void {
+	v.cloud = cloud::Source{};
+	if (x.kind != Kind::Vessel || x.burst || x.mouth.index < 0 || x.glassware.empty() || x.cell.index < 0) {
+		return;
+	}
+	const Edge &e = world().edges()[static_cast<size_t>(x.mouth.index)];
+	if (!e.open || e.conduit.count > 0 || (e.a != air && e.b != air) || (e.a != x.cell && e.b != x.cell)) {
+		return; // (shut, a nozzle, or a mouth on anything but the room)
+	}
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr) {
+		return;
+	}
+	const chem::SpeciesTable &t = table();
+	const CellState &in = world().snapshot_cell(x.cell), &out = world().snapshot_cell(air);
+	const double tin = kelvin(x.cell), tout = kelvin(air);
+	double na = 0.0, nb = 0.0, m_in = 0.0, m_out = 0.0, cp_out = 0.0;
+	for (size_t s = 0; s < in.amount.size(); ++s) {
+		const chem::SpeciesDef &d = t.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (d.phase == Phase::Gas) {
+			const double mass = static_cast<double>(t.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9; // kg/mol
+			na += static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM;
+			nb += static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM;
+			m_in += static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM * mass;
+			m_out += static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM * mass;
+			cp_out += static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM * d.cp;
+		}
+	}
+	if (!(na > 0.0) || !(nb > 0.0) || !(tin > 0.0) || !(tout > 0.0)) {
+		return;
+	}
+	const double mean_k = 0.5 * (tin + tout), c = chem::P_ATMOSPHERE / (chem::GAS_CONSTANT * mean_k);
+	const double pa_in = pressure_pa(x), pa_out = world().room_pressure();
+	const double c_q = 0.5 * ((pa_in > 0.0 ? pa_in : pa_out) + pa_out) / (chem::GAS_CONSTANT * mean_k);
+	// what settling drove out, mol/s of the vessel's gas as it is mixed
+	double settled = 0.0;
+	const StepFlows &flows = sim->flows();
+	const size_t slot = static_cast<size_t>(x.mouth.index) * PROCESSES + static_cast<size_t>(Process::Settle);
+	if (slot < flows.grams.size() && sim->flows_seconds() > 0.0 && m_in > 0.0) {
+		const double out_g = (e.a == x.cell ? 1.0 : -1.0) * flows.grams[slot];
+		settled = std::max(out_g, 0.0) * 1e-3 / sim->flows_seconds() / (m_in / na);
+	}
+	cloud::Source &src = v.cloud;
+	src.mouth_m = 0.01 * g->mouth();
+	if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
+		src.mouth_m = 0.5e-3 * items[static_cast<size_t>(x.holds)].bore_mm; // (through its stopper's bore)
+	}
+	src.mouth_k = tin;
+	src.room_k = tout;
+	src.pressure_pa = pa_out;
+	src.air_kg_m3 = gas_density(air);
+	src.air_cp = m_out > 0.0 ? cp_out / m_out : src.air_cp;
+	const double air_molar = m_out / nb;
+	// (GAME_SPEC §11, "The heat it rises by") the heater under it: what its burning's gas carries past the vessel joins
+	// the plume, its heat, its gas and the water it made
+	const int self = static_cast<int>(&x - items.data());
+	for (const Item &burner : items) {
+		if (burner.kind != Kind::Burner || burner.under != self) {
+			continue;
+		}
+		if (burner.spirit.on) {
+			if (!spirit_lit(burner)) {
+				continue;
+			}
+			// ethanol burnt with the air it takes: C2H5OH + 3 O2 (+ 11.28 N2) -> 2 CO2 + 3 H2O (+ 11.28 N2)
+			const double mol_s = spirit_heat_j_mol() > 0.0 ? released_w(burner.cell) / spirit_heat_j_mol() : 0.0;
+			src.heater_w += std::max(edge_w(burner.spirit.plume, burner.cell), 0.0);
+			src.heater_mol_s += 16.28 * mol_s;
+			src.heater_water_mol_s += 3.0 * mol_s;
+		} else {
+			// methane burnt with the air it takes: CH4 + 2 O2 (+ 7.52 N2) -> CO2 + 2 H2O (+ 7.52 N2)
+			const shimmer::Heat heat = shimmer::bunsen_heat(burner.valve, t, vessel_w(burner));
+			const double j_mol = -(t.species(builtin::carbon_dioxide).hf + 2.0 * t.species(builtin::steam).hf - shimmer::constants().methane_hf_j_mol - 2.0 * t.species(builtin::oxygen).hf);
+			const double mol_s = j_mol > 0.0 ? heat.released_w / j_mol : 0.0;
+			src.heater_w += heat.plume_w;
+			src.heater_mol_s += 10.52 * mol_s;
+			src.heater_water_mol_s += 2.0 * mol_s;
+		}
+	}
+	for (size_t s = 0; s < in.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const chem::SpeciesDef &d = t.species(id);
+		if (d.phase != Phase::Gas || (in.amount[s] == 0 && out.amount[s] == 0)) {
+			continue;
+		}
+		const double xa = static_cast<double>(in.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(out.amount[s]) * MOL_PER_QUANTUM / nb;
+		const double diffusion = e.exchange > 0.0 ? chem::gas_diffusion(t, id, mean_k) : 0.0;
+		const double mol_s = ((diffusion > 0.0 ? diffusion * c * e.exchange : 0.0) + c_q * e.convection) * (xa - xb) + settled * xa;
+		if (!(mol_s > 0.0)) {
+			continue;
+		}
+		const double mass = static_cast<double>(t.molar_mass_ug(id)) * 1e-9;
+		src.sensible_w += mol_s * d.cp * (tin - tout);
+		src.light_kg_s += mol_s * (air_molar - mass);
+		src.gases.push_back(cloud::Source::Gas{ id.index, mol_s, xa, xb });
+		// a liquid's vapour: the table's liquid of the same atoms
+		for (size_t l = 0; l < in.amount.size(); ++l) {
+			const chem::SpeciesDef &liquid = t.species(SpeciesId{ static_cast<int32_t>(l) });
+			if (liquid.phase == Phase::Liquid && !liquid.wall && liquid.has_thermo && d.has_thermo && liquid.atoms == d.atoms && liquid.molar_volume > 0.0) {
+				cloud::Vapour vapour;
+				vapour.mol_s = mol_s;
+				vapour.x_mouth = xa;
+				vapour.x_room = xb;
+				vapour.dh = d.hf - liquid.hf;
+				vapour.ds = d.s0 - liquid.s0;
+				vapour.dcp = d.cp - liquid.cp;
+				vapour.molar_kg = mass;
+				vapour.liquid_kg_m3 = mass / liquid.molar_volume;
+				vapour.water = id == builtin::steam;
+				src.vapours.push_back(vapour);
+				break;
+			}
+		}
 	}
 }
 

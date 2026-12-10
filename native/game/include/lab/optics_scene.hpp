@@ -461,6 +461,11 @@ struct OpticsBody {
 	int field_channel = 0, field_lwir = -1;
 	double field_scale = 0.0, field_lwir_factor = 1.0;
 	const char *field_lwir_row = nullptr;
+	// (Stage 369, GAME_SPEC §11 Steam over a mouth) its field a cloud's (lab/cloud.hpp): its grid across its whole width,
+	// its column an optical depth (field_scale 1) whose fog turns the room's light back by `scatter`'s albedo (a
+	// scatterer's of data/optics/media.json, its set's colour) and glows with nothing
+	bool field_cloud = false;
+	const char *scatter = nullptr;
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer; Stage 380: any body's) what its shimmer is drawn by, a source's block as
 	// lab/shimmer.hpp's Shape::slots gives it (the header's SOURCE_BASE: S_PLUME, S_MORE, S_WHERE's y to w, S_SIDE's y and
 	// z; all 0: none): on a flame's first body, or a vessel's

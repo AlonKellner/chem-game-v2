@@ -17,6 +17,29 @@ permissions:
   checks: read
 
 jobs:
+  # (Stage 393) main red by verify-main (its newest verdict failed): a land is likely its fix, so verify-main starts now,
+  # by reach, not at its next two-hour slot after half an hour of quiet. Main's red spans ran 6 to 20 hours (12-07 to
+  # 12-10); a fix waited for the next slot, up to 2.5 hours, more while lands went on (TDD 393). Its concurrency keeps one run
+  # waiting: lands in a row start one run, on the newest main.
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: red
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci.py main-red | tee -a "$GITHUB_OUTPUT"
+      - if: steps.red.outputs.red == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "main is red by verify-main's run ${{ steps.red.outputs.run }}: verify-main started on ${{ github.sha }}"
+          gh workflow run verify-main.yml --ref main -R "${{ github.repository }}"
+
   landed:
     runs-on: ubuntu-latest
     timeout-minutes: 50
