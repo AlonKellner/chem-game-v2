@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 387; each excess cheaper: E-theta's integral from a table, its layers analytic, a pass over the particles present)
+
+- `docs/TDD_387_EXCESS_CHEAPER.md` (GAME_SPEC §10). The bits move within resolution, except at two knife edges (alum's
+  golden record, Stage 257's chaos; and debug.2's 6 mol/kg copper sulfate flask), awaiting the user's approval.
+  - **E-θ's J from a table**: J's series kept in ln x, every 1/32 from e^-10 to e^6, each node with its first five
+    derivatives (Clenshaw's recurrence differentiated), and read by quintic Hermite interpolation: within 1e-13 of
+    Harvie's series, one log a pass instead of a power and a series a product.
+  - **The layers analytic**: E-θ's slope and curve in A_phi from x J', x^2 J'' and x^3 J''' in closed form (until
+    then central differences: two more series a product).
+  - **A pass over the particles present**: an absent particle's ln gamma is its charge's alone, worked out once a
+    charge (the same bits).
+  - Solubility 15 % less CPU, rates 12 %; the demo's step 4.7 % fewer instructions.
+
 ## Unreleased (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
 
 - `docs/TDD_383_EXCESS_KEPT.md` (GAME_SPEC §10). No behaviour changes: every digest, record and session is the same,
