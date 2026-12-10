@@ -5,6 +5,7 @@
 // a body's tags changed in is printed with the inputs of the tag that moved. A study, printed where LAB_REKEY_STUDY
 // is set (LAB_REKEY_FRAMES: the frames studied).
 #include "lab/governor.hpp"
+#include "lab/optics_print.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
@@ -517,4 +518,37 @@ TEST_CASE("rekey: a beam traced again whose rays come out as its record had them
 	// (111 % before: 12,434 for 11,198 on Linux; 83 % with Stage 377, 9,346; 52 % with Stage 401, 5,830: its water's
 	// surface, whose beams part, held through the change and read, keeps its histories by the same rule)
 	CHECK(restarted * 100 <= 60 * traced);
+}
+
+TEST_CASE("rekey: a vessel's print is made once for its piece, not at every frame: a titration's burette composed frame after frame (redox titration's, Stage 401)") {
+	// Composing a frame made every graduated vessel's print again (Stage 345): a burette's fifty marks and their numbers,
+	// most of composing a titration's frame (redox titration's 0.8 ms a frame to 3 to 4 on the runners, TDD 401 §5). Each
+	// piece's print is made once for its scale now: through 240 frames of a person titrating, composed at every frame,
+	// no print is made after the first frame's
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string text = read("data/plays/census.json");
+	const size_t at = text.find("experiment:capillary");
+	REQUIRE(at != std::string::npos);
+	text.replace(at, std::string("experiment:capillary").size(), "experiment:redox_titration");
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(text, play, why), why);
+	int64_t first = -1;
+	int person = 0;
+	for (int i = 0; i < 20000 && person < 240 && play.next(*ui, 1.0 / 120.0); ++i) {
+		ui->frame(1.0 / 120.0);
+		(void)ui->optics();
+		if (play.mark().rfind("person", 0) != 0) {
+			continue;
+		}
+		if (++person == 1) {
+			first = lab::print::strokes_made();
+		}
+	}
+	REQUIRE(person == 240);
+	CHECK(first > 0); // (its burette's print, and its flask's, made)
+	MESSAGE("prints made by the first person's frame: " << first << "; through the 240 after: " << lab::print::strokes_made() - first);
+	CHECK(lab::print::strokes_made() == first);
 }

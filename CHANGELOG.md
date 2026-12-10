@@ -12,6 +12,12 @@
     rays parting), keeps its history by Stage 377's rule (its estimate bit for bit as it was, its corrections' finding
     under what an eye sees). Thermometer's restarts a frame 32 → 20, its corrections 1,757 → 1,335 (the CPU's census);
     no pixel visible against main in 13 plays, and the truth finds 229 of the pixels that moved nearer it, 146 farther.
+  - **Every experiment's census on the GPU**: 29 % of 815,302 frames over 8.33 ms (34 % at Stage 311); waiting frames
+    42 %, acting 17 %.
+  - **Composing a frame regressed since Stage 312**, bisected on the runners to Stage 345: every graduated vessel's
+    print (a burette's fifty marks and their numbers) was made again at every frame. Each piece's print is made once
+    for its scale now: composing redox titration's acting frames 3 to 4 ms → 1.2 (the runners), its frames 30 → 18
+    million instructions (this Mac). No picture moves.
 
 ## 0.398.5 (2026-12-10, Stage 377; a beam traced again as it was keeps its history)
 

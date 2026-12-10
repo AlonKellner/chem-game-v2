@@ -63,9 +63,59 @@ Fizz's flask starts again as it did: its colour changes at each step, and its es
 
 ## 4. Every experiment on the GPU
 
-(to come: `tools/census.py` over the 77 experiments, governed, with this stage's source)
+`tools/census.py` over the 77 experiments, a player's frames (governed), this stage's source with §3's change
+(2026-12-10, 15:27 to 17:55; any other Godot window waited out, a run it overlapped run again):
 
-## 5. Tests and the picture
+| | frames | over 8.33 ms | of them, the CPU's part alone over |
+|---|---|---|---|
+| all | 815,302 | 29 % (Stage 311: 34 %) | 1 % |
+| opening | 11,550 | 37 % | 2 % |
+| acting | 432,274 | 17 % | 0 % |
+| waiting | 371,478 | 42 % | 1 % |
+
+The frames over the budget, by experiment and mark, the most first: dumas' waiting (9,791), fizz's (9,694), molar
+volume's (8,794), thermometer's (8,247), solubility's (8,187), charles' (7,323), activity series' (7,241), combustion
+ideal's (7,069), ammine's (7,056), hydrogen volume's (6,649), ksp's (6,112). The first 20 rows hold half of all.
+
+Two groups:
+
+- **The GPU's**, where what is drawn changes at every step (dumas, fizz, molar volume, thermometer, solubility,
+  charles, combustion ideal, hydrogen volume, mixtures): their CPU part is 1 to 3 ms; their frames are the pass's.
+- **The CPU's composing**, back over what Stage 312 left: in their waiting, composing the scene is 4 to 7 ms a frame
+  in eleven experiments (activity series 5.4, ammine 5.2, ksp 6.4, vinegar 4.7, hardness 4.2, antacid 4.4, redox
+  titration 7.1, carbonate curve 4.7, conductivity 5.8, flames 5.2, titration 4.4), where Stage 312's census had 2 to
+  3 (ksp 3.0, redox titration 2.3, vinegar 2.2, titration 2.0). Their frames grew with it (ksp's waiting 9.3 → 11.3
+  ms, redox titration's 7.9 → 10.3). §5.
+
+## 5. Composing a frame again: a vessel's print made at every frame
+
+Bisected on GitHub's runners (`remote.py cmd`, a runner a commit: chem_tool built at each of main's merges since
+Stage 312 and `chem_tool study compose` on redox titration's and ksp's census plays, 30 s of the person). Mean ms of
+composing a person's acting frame, the host's clock (Linux runners: one runner's speed from another's differs by
+some 0.3 ms):
+
+| Main at | redox titration | ksp |
+|---|---|---|
+| Stage 312 (a982e28a) | 1.1 | 1.5 |
+| 265, 349, 351, 353, 360, 340, 350 | 0.7 to 1.3 | 1.1 to 1.8 |
+| **Stage 345** (35137a88) | **3.0** | **2.9** |
+| 342, 341, 347, 319, 362, 380, 370, 383 | 2.7 to 3.8 | 2.7 to 3.7 |
+| 381, 369, 386 | 3.6 to 4.0 | 3.8 to 3.9 |
+| this stage | 1.2 | 1.8 |
+
+Stage 345 (a vessel's print: its graduations and their numbers on the glass) made every graduated piece's print
+(`print::strokes`: each mark's place on the glass's outline, each number's digits) at every frame of composing. A
+titration's burette has fifty marks. The strokes in the piece's own frame depend only on the piece (`glass::find`'s,
+the table's for the program's life) and its print's scale: `ui_compose.cpp` keeps them by those (`print_cm`), and
+only their place on the screen is made at a frame. The same strokes, the same scene: no picture moves.
+
+On this Mac (`chem_tool study compose`, instructions, redox titration's 30 s play): composing a frame 30.1 → 18.3
+million instructions (acting 21.0 → 10.8, waiting 46.2 → 31.3).
+
+## 6. Tests and the picture
+
+- `test_rekey.cpp`, "a vessel's print is made once for its piece" (Stage 401): redox titration's census play, 240
+  frames of the person composed: 15 prints made by the first, none after (`print::strokes_made`).
 
 - `make pass-ab BASE=origin/main PICTURE=1` (13 plays, 228 marks, double and single precision): no pixel visible, 750
   over 1 on the eye metric, the worst 6.6. The work 0.989 to 1.0 of main's instructions.
@@ -81,21 +131,27 @@ Fizz's flask starts again as it did: its colour changes at each step, and its es
   are not the same bits, 54 over 1 on the eye metric, the worst 1.9 (the noise between two histories of one
   estimate). The case holds them now under half of what is visible (4); O12 (a kept beam is the beam traced afresh)
   holds as it was.
+- The print's commit gate ran with `CHEM_PACE_CPU=off` (297 entries, all passed): the machine that afternoon ran some
+  4.5 times slower a CPU second, and nine `pace_*` entries missed their CPU floor with Stage 377's own `chem_tool`
+  too (pace_divider 13.5 against 13.9), so the misses were the machine's, not the change's. Their steps' floors held.
 
-## 6. Records
+## 7. Records
 
 No session's, experiment's or verification's record moves: the per-pixel source changes no simulation.
 
-## 7. Open
+## 8. Open
 
 - **The step's frame in fizz** (§2): what is left is the picture's own change; a budget of beams read again a frame
-  and coarser grains are the user's call, after the census.
+  and coarser grains are the user's call.
+- **The GPU's group** (§4): dumas, fizz, molar volume, thermometer, solubility, charles: the next stage's question.
 
-## 8. Phases
+## 9. Phases
 
 | Phase | What | State |
 |---|---|---|
 | 401.1 | Fizz's waiting frames pass by pass; what changes at its step | done (§1, §2) |
-| 401.2 | A beam held through a change keeps its history by Stage 377's rule; the CPU's census; the picture | done (§3, §5) |
-| 401.3 | The census of every experiment on the GPU | |
-| 401.4 | The user's look | |
+| 401.2 | A beam held through a change keeps its history by Stage 377's rule; the CPU's census; the picture | done (§3, §6) |
+| 401.3 | The census of every experiment on the GPU | done (§4) |
+| 401.4 | Composing's regression bisected (Stage 345's print at every frame); each piece's print made once | done (§5) |
+| 401.5 | The composing experiments' census again on the GPU | |
+| 401.6 | The user's look | |
