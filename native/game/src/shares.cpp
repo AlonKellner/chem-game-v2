@@ -546,6 +546,12 @@ bool measure(std::string_view catalogue_json, const std::function<std::optional<
 			const Ran &real = ran[0], &ideal = ran[reasons_mask];
 			for (const size_t i : left) {
 				const Ran &alone = ran[bit(i)];
+				if (!alone.ok) { // (Stage 405) a reason off alone that stops it, though all off play: unmeasured, as a player's run that does not play (its values none)
+					out.unmeasured = "with " + out.reasons[i] + " off, it does not play: " + alone.why;
+					out.players.clear();
+					out.runs = static_cast<int>(ran.size());
+					return true;
+				}
 				double e = 0.0;
 				bool moved = false;
 				for (size_t q = 0; q < asked.size(); ++q) {

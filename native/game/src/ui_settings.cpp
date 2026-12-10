@@ -542,18 +542,18 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	const float knobs_at = knobs_top();
 	for (size_t g = 0; g <= knobs::KNOB_GROUPS; ++g) { // (Stage 271: and the presets' after them)
 		if (name == std::string("settings:knobs:") + (g < knobs::KNOB_GROUPS ? knobs::GROUP_IDS[g] : knobs::PRESETS_TAB)) {
-			return Rect{ r.x + 432 + 93 * static_cast<float>(g), knobs_at - 46, 89, 30 }; // (Stage 362: six)
+			return Rect{ r.x + 392 + 86 * static_cast<float>(g), knobs_at - 46, 82, 30 }; // (Stage 362: six; Stage 405: seven)
 		}
 	}
 	// (Stage 360) the knobs' scope, left of the tabs: the bench's or an area's, a new area, the area taken away
 	if (name == "settings:scope") {
-		return Rect{ r.x + 96, knobs_at - 46, 140, 30 };
+		return Rect{ r.x + 96, knobs_at - 46, 124, 30 };
 	}
 	if (name == "settings:scope:new") {
-		return Rect{ r.x + 240, knobs_at - 46, 100, 30 };
+		return Rect{ r.x + 224, knobs_at - 46, 86, 30 };
 	}
 	if (name == "settings:scope:remove") {
-		return scope_shown() >= 0 ? Rect{ r.x + 344, knobs_at - 46, 80, 30 } : Rect{};
+		return scope_shown() >= 0 ? Rect{ r.x + 314, knobs_at - 46, 72, 30 } : Rect{};
 	}
 	if (knob_group == LAWS_TAB) { // (Stage 386) the reactions' laws: a search and a page, then two columns of rows
 		if (name == "settings:laws:search") {
@@ -675,9 +675,9 @@ auto Ui::Impl::paint_settings() -> void {
 			}
 			off += g == std::string("kinetics") ? kv.laws.size() : 0; // (Stage 386: its reactions' laws set)
 			button(settings_rect(std::string("settings:knobs:") + g), off > 0 ? std::string(g) + " (" + std::to_string(off) + ")" : std::string(g),
-				g == knob_group || (knob_group == LAWS_TAB && g == std::string("kinetics")), 15);
+				g == knob_group || (knob_group == LAWS_TAB && g == std::string("kinetics")), 14);
 		}
-		button(settings_rect(std::string("settings:knobs:") + knobs::PRESETS_TAB), knobs::PRESETS_TAB, knob_group == knobs::PRESETS_TAB, 15);
+		button(settings_rect(std::string("settings:knobs:") + knobs::PRESETS_TAB), knobs::PRESETS_TAB, knob_group == knobs::PRESETS_TAB, 14);
 		for (const knobs::Preset &p : knobs::presets()) { // (Stage 271) a preset: all its knobs off, or not
 			const Rect c = settings_rect("settings:preset:" + p.id);
 			if (c.w <= 0.0f) {
