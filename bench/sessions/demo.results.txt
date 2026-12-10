@@ -16,7 +16,7 @@ measured after 13825 s of simulated time (8009 steps)
     CO2(aq)            0.000333 g    0.098% of the solids and liquids
   submitted: beaker, at 19.74 C, 302.5 mL of gas, 27.89 mL of solids and liquids
     CO2(g)             0.000228 g    0.04% of the gas
-    H2O(l)            27.842304 g  100.000% of the solids and liquids
+    H2O(l)            27.842305 g  100.000% of the solids and liquids
     H2O(g)             0.005149 g    2.27% of the gas
     N2(g)              0.272107 g   77.17% of the gas
     O2(g)              0.082618 g   20.51% of the gas

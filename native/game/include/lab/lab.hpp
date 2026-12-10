@@ -165,6 +165,9 @@ struct ItemView {
 	// vortex's share (0 to 1) of the largest that fits; and the share of its solids the liquid holds up (the rest
 	// lies as sediment)
 	double swirl_j = 0.0, swirl_most_j = 0.0, vortex = 0.0, suspended = 0.0;
+	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) what it holds up: its fine grains' flocs' diameter (um; 0: none)
+	// and how fast they fall, and its grains' (um, mm/s)
+	double floc_um = 0.0, floc_mm_s = 0.0, grain_um = 0.0;
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
 	// cosines of its angles of contact with glass it has wetted and with dry glass
 	double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0;

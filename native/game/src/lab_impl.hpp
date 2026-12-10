@@ -2,6 +2,7 @@
 // the helpers and Lab::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/flocs.hpp"
 #include "lab/unknowns.hpp"
 #include "lab/lab.hpp"
 #include "lab/bubbles.hpp"
@@ -389,6 +390,14 @@ struct Item : Air {
 	EdgeId stirs;
 	double swirl = 0.0, suspended = 0.0;
 	double swirl_for = std::numeric_limits<double>::quiet_NaN(), swirl_most = 0.0, swirl_lifts = 0.0, settles = 0.0;
+	// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its fine grains' flocs, how wide (m; 0: none), and its solids'
+	// sinking volume when last looked at (m^3; NaN: not yet): what they gain in its liquid comes in it, held up (a
+	// precipitate is born through its liquid, a powder falls through it). And what its solids are, worked out with the rest: their
+	// cohesive grains' mean diameter (m) and excess density (kg/m^3), those grains' share of their volume and weight in
+	// the liquid (N), the rest's fall (m/s over all their volume) and the power it takes to hold the rest up (W), and
+	// the depth they fall through (m).
+	double floc_m = 0.0, solids_was = std::numeric_limits<double>::quiet_NaN();
+	double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, fine_weight = 0.0, coarse_fall = 0.0, coarse_lifts = 0.0, settle_depth = 0.0;
 	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
 	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
 	bool submitted = false;
@@ -1556,6 +1565,10 @@ struct Lab::Impl {
 	CellState whole(const Item &x) const;
 	double liquid_m3(const Item &x) const { return layered(x) ? liquid_m3(whole(x), kelvin(x)) : liquid_m3(x.cell); }
 	double solid_m3(const Item &x) const { return layered(x) ? solid_m3(whole(x)) : solid_m3(x.cell); }
+	// (Stage 316) its solids that sink in its liquid, m^3 (none without a liquid)
+	double sinking_m3(const Item &x) const;
+	// (Stage 316) what its held-up grains are as flocs grow among them: its cohesive grains, its liquid, its shear
+	flocs::Suspension suspension(const Item &x, double gives_w) const;
 	double liquid_g(const Item &x) const { return layered(x) ? liquid_g(whole(x)) : liquid_g(x.cell); }
 	double grams(const Item &x, SpeciesId s) const;
 	// its column's layers for the view, from the top down: each one's liquid, solids, temperature and contents

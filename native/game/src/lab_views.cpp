@@ -1,5 +1,6 @@
 // spectro, holders, item_view, bubbles, pistons, layers, item, move (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "lab/flocs.hpp"
 #include "kinds.hpp"
 #include "lab/reasons.hpp"
 
@@ -440,6 +441,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.swirl_most_j = item.swirl_most;
 		v.vortex = shaped ? vortex(item) : 0.0;
 		v.suspended = item.suspended;
+		v.floc_um = item.floc_m * 1e6;
+		v.floc_mm_s = item.grain_m > 0.0 ? flocs::floc_fall_m_s(item.floc_m, suspension(item, 0.0)) * 1e3 : 0.0;
+		v.grain_um = item.grain_m * 1e6;
 	}
 	v.submitted = item.submitted;
 	v.slot = item.slot;

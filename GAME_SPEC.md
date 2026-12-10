@@ -2471,6 +2471,18 @@ any angle about the eye's axis:
   barely turning; coarse heavy grains ask for more than the stirrer gives. Let go, they settle at
   their speed through the liquid's depth. What is held up goes with a poured liquid (§6) and is a
   haze in it (§12.3). Water's viscosity is a row of `docs/DATA_SOURCES.md`.
+- **A precipitate's flocs** (Stage 316; `lab/flocs.hpp`, `data/flocs.json`, `docs/TDD_316_FLOCS.md`). A grain falls at
+  Ferguson and Church's speed, `R g d² / (C1 ν + √(0.75 C2 R g d³))` (Stokes' where it is slow), in its liquid's own
+  viscosity at its temperature. What a vessel's sinking solids gain while it holds a liquid is born in it, held up: a
+  precipitate is made through the liquid, a powder poured in falls through it (what a bench sets out, or a lab loads,
+  lies). Its fine grains clump: they meet by their Brownian motion, the liquid's shear (`G = √(P / μ V)`, P the
+  turning's dissipation) and their falling (Smoluchowski's `8kT/3μ`, `(4/3) G d³`, `π d² · ½ v`), and grains under
+  some 20 µm stick (`1 / (1 + (d / 20 µm)⁴)` of their meetings). A floc of `k` grains is fractal (Kranenburg):
+  `d = d₀ k^(1/D)`, its excess density `Δρ₀ (d/d₀)^(D−3)`, D 2.1. It grows until the shear breaks it (1.9 mm up to
+  a slow stir's 30 s⁻¹, as `G^−½` past it) or until the flocs fill the liquid (a gel: `φ (d/d₀)^(3−D) = 1`), and
+  falls at its size: a fine precipitate is a cloud for a minute or two, then settles in a minute where its grains
+  alone would take a day. Calibrated to Guerra et al.'s measured flocs (iron(III) hydroxide's at 1.42 mm/s). One
+  floc size a vessel, its solids' mean grain; its turbidity is its grains' (§12.3, §13).
 - **H1, H2** (§18) hold what lies in a vessel to its amounts and to its bounds.
 
 Not built: sloshing, a paraboloid's vortex (a cone has its volume and its place).

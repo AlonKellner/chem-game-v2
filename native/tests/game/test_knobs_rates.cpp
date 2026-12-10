@@ -262,7 +262,7 @@ TEST_CASE("knobs: with grains settling off, a stirred powder lies on the floor a
 	for (int k = 0; k < 120; ++k) {
 		wait(*l, 0.5);
 		const double lies = item(*l, "lies").suspended, settles = item(*l, "settles").suspended;
-		CHECK(lies <= settles);
+		CHECK(lies <= settles + 1e-6 * settles); // (Stage 316: each one's flocs are what it held up, so what holds them up differs by a part in a billion)
 		most_lag = std::max(most_lag, settles - lies);
 	}
 	MESSAGE("held up stirred: " << held_up << "; the most the settling lags: " << most_lag << "; a minute on: " << item(*l, "settles").suspended << ", off " << item(*l, "lies").suspended);

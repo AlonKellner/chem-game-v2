@@ -3,6 +3,7 @@
 #include "chem/math.hpp"
 
 #include <cstdlib>
+#include "lab/flocs.hpp"
 #include "lab/reasons.hpp"
 
 namespace lab {
@@ -164,9 +165,62 @@ auto Lab::Impl::vortex(const Item &x) const -> double {
 	return x.share < 1.0 ? std::min(1.0, x.share * chem::portable::cbrt(x.swirl / x.share_energy)) : 1.0;
 }
 
+auto Lab::Impl::sinking_m3(const Item &x) const -> double {
+	const double liquid = liquid_m3(x);
+	if (!(liquid > 0.0)) {
+		return 0.0;
+	}
+	const double density = liquid_g(x) * 1e-3 / liquid; // kg/m^3
+	const CellState &state = world().snapshot_cell(x.cell);
+	double m3 = 0.0;
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table().species(id);
+		if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume > density) {
+			m3 += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+		}
+	}
+	return m3;
+}
+
+auto Lab::Impl::suspension(const Item &x, double gives_w) const -> flocs::Suspension {
+	flocs::Suspension sus;
+	const double liquid = liquid_m3(x), solid = solid_m3(x);
+	if (!(liquid > 0.0) || !(x.grain_m > 0.0)) {
+		return sus;
+	}
+	sus.grain_m = x.grain_m;
+	sus.grain_excess_kg_m3 = x.grain_excess;
+	sus.liquid_kg_m3 = liquid_g(x) * 1e-3 / liquid;
+	sus.kelvin = kelvin(x.cell);
+	sus.viscosity = chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), sus.kelvin);
+	sus.grains_m3 = x.fine_share * solid * std::clamp(x.suspended, 0.0, 1.0) / (3.14159265358979323846 / 6.0 * x.grain_m * x.grain_m * x.grain_m) / liquid;
+	sus.shear_s = gives_w > 0.0 && sus.viscosity > 0.0 ? std::sqrt(gives_w / (sus.viscosity * liquid)) : 0.0;
+	return sus;
+}
+
 auto Lab::Impl::set_stirring() -> void {
 	const double keeps = chem::portable::exp(-sim->step_seconds() / SWIRL_SECONDS); // (Stage 115: over the step's own length)
 	for (Item &x : items) {
+		if (x.kind == Kind::Vessel) {
+			// (Stage 316, GAME_SPEC §11 A precipitate's flocs) what its sinking solids gained since it was last looked at
+			// is born in its liquid, held up: a precipitate through it, a powder poured in falling through it (what floats,
+			// ice, is never held up by it). Its new grains are flocs of one: its flocs' mean, by number (their grains the
+			// same size), falls as they join. A vessel first looked at (opened, loaded) gains nothing: what it holds lies.
+			const double sinking = sinking_m3(x);
+			if (sinking > x.solids_was && liquid_m3(x) > 0.0) {
+				const double born = sinking - x.solids_was, solids = solid_m3(x), held = std::clamp(x.suspended, 0.0, 1.0) * std::max(solids - born, 0.0);
+				if (x.floc_m > x.grain_m && x.grain_m > 0.0) {
+					const double d = flocs::constants().fractal, k = chem::portable::pow(x.floc_m / x.grain_m, d);
+					x.floc_m = x.grain_m * chem::portable::pow((held + born) / (held / k + born), 1.0 / d);
+				}
+				x.suspended = std::min((held + born) / solids, 1.0);
+			}
+			x.solids_was = sinking;
+			if (!(sinking > 0.0)) {
+				x.floc_m = 0.0;
+			}
+		}
 		// (most vessels, most steps: not stirred, at rest, nothing to do)
 		const bool working = x.stirs.index >= 0 && world().edges()[static_cast<size_t>(x.stirs.index)].power != 0.0;
 		if (x.kind != Kind::Vessel || (!x.stirred && !working && !(x.swirl > 0.0) && !(x.suspended > 0.0))) {
@@ -206,12 +260,14 @@ auto Lab::Impl::set_stirring() -> void {
 				depth = chem::portable::cbrt(condensed); // a vessel made to no shape: as deep as it is wide
 				x.swirl_most = mass * 1e-3 * GRAVITY * depth * 1e-2 / 3.0;
 			}
-			// its solids: the power that holds them up (their weight in the liquid times the speed they fall at),
-			// and how fast they settle through the liquid's depth
-			x.swirl_lifts = 0.0;
-			x.settles = 0.0;
+			// its solids (Stage 316): its cohesive grains, which floc, by their volume's share that sticks; the rest, which
+			// fall as grains, at their speed (Ferguson and Church's), and the power that holds them up (their weight in
+			// the liquid times the speed they fall at)
+			x.grain_m = x.grain_excess = x.fine_share = x.fine_weight = x.coarse_fall = x.coarse_lifts = 0.0;
+			x.settle_depth = depth * 1e-2;
 			const CellState &state = world().snapshot_cell(x.cell);
-			double fall = 0.0, weight = 0.0; // m/s, by each solid's volume
+			const double viscosity = chem::cell_liquid_viscosity(table(), state, kelvin(x.cell));
+			double weight = 0.0, fine = 0.0; // m^3
 			for (size_t s = 0; s < state.amount.size(); ++s) {
 				const SpeciesId id{ static_cast<int32_t>(s) };
 				const SpeciesDef &def = table().species(id);
@@ -221,12 +277,19 @@ auto Lab::Impl::set_stirring() -> void {
 				const double volume = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume; // m^3
 				const double heavier = std::max(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume - density * 1e3, 0.0); // kg/m^3
 				const double grain = particle_diameter(table(), state, id); // m
-				const double falls = heavier * GRAVITY * grain * grain / (18.0 * WATER_VISCOSITY); // m/s (Stokes)
-				x.swirl_lifts += heavier * GRAVITY * volume * falls;
-				fall += volume * falls;
+				const double sticks = flocs::sticks(grain), falls = flocs::fall_m_s(heavier, grain, density * 1e3, viscosity); // m/s
+				x.coarse_lifts += heavier * GRAVITY * volume * (1.0 - sticks) * falls;
+				x.coarse_fall += volume * (1.0 - sticks) * falls;
+				x.fine_weight += heavier * GRAVITY * volume * sticks;
+				x.grain_m += volume * sticks * grain;
+				x.grain_excess += volume * sticks * heavier;
+				fine += volume * sticks;
 				weight += volume;
 			}
-			x.settles = weight > 0.0 && depth > 0.0 ? (fall / weight) / (depth * 1e-2) : 0.0;
+			x.grain_m = fine > 0.0 ? x.grain_m / fine : 0.0;
+			x.grain_excess = fine > 0.0 ? x.grain_excess / fine : 0.0;
+			x.fine_share = weight > 0.0 ? fine / weight : 0.0;
+			x.coarse_fall = weight > 0.0 ? x.coarse_fall / weight : 0.0;
 		}
 		// (Stage 213) the swirl goes toward what the turning holds it at exponentially over the step: what the step
 		// dissipates is its mean over the step, not its end's (a cup's ice melted by a stirrer spinning up took the end's
@@ -244,6 +307,15 @@ auto Lab::Impl::set_stirring() -> void {
 			continue;
 		}
 		const double gives = x.swirl / SWIRL_SECONDS; // W: what the turning dissipates
+		// (Stage 316) its fine grains' flocs grow over the step, as the liquid's shear lets them (its mean velocity
+		// gradient sqrt(P / mu V)), and fall at their size: the power that holds its solids up and how fast they settle
+		{
+			const flocs::Suspension sus = suspension(x, gives);
+			x.floc_m = x.grain_m > 0.0 ? flocs::grown_m(x.floc_m, sim->step_seconds(), sus) : 0.0;
+			const double floc_falls = x.grain_m > 0.0 ? flocs::floc_fall_m_s(x.floc_m, sus) : 0.0;
+			x.swirl_lifts = x.coarse_lifts + x.fine_weight * floc_falls;
+			x.settles = x.settle_depth > 0.0 ? (x.fine_share * floc_falls + x.coarse_fall) / x.settle_depth : 0.0;
+		}
 		const double holds_up = x.swirl_lifts > 0.0 ? std::min(1.0, gives / x.swirl_lifts) : (x.swirl > 0.0 ? 1.0 : 0.0);
 		if (holds_up > x.suspended) {
 			x.suspended += (holds_up - x.suspended) * (1.0 - keeps); // stirred up as fast as the liquid turns
