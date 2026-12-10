@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 399; each experiment's strict play played once, for its golden record and its pace)
+## 0.403.1 (2026-12-10, Stage 399; each experiment's strict play played once, for its golden record and its pace)
 
 - `docs/TDD_399_PLAYED_ONCE.md` (T-DEV; the dev-cycle KPI). A paced experiment's `verify_golden.ID` and its
   `pace_ID` entry played the same strict play, digest for digest: on CI's costs some 3,500 s of the script entries
