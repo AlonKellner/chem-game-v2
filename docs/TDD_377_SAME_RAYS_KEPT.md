@@ -58,25 +58,33 @@ again, and the fresh points it asks.
 ## 3. What it spares
 
 The census play, each experiment's person 40 s, every 8th pixel on the CPU (single precision, the lean pass first),
-the same build with the rule off (a temporary switch) and on, a frame:
+the rule off (a temporary switch, on this Mac) and the rule as it lands (on the runners, Linux: the lab's digests have
+been the Mac's bit for bit since Stage 257), a frame:
 
-| Experiment, mark | read | full pass | traced | corrections | started again |
-|---|---|---|---|---|---|
-| thermometer, waiting | 227 → 164 | 104 → 60 | 29.5 → 29.4 | 1,719 → 1,103 | 48.0 → 15.3 |
-| dumas, waiting | 242 → 207 | 45 → 13 | 3.8 → 3.0 | 610 → 210 | 7.7 → 2.0 |
-| capillary, waiting | 336 → 254 | 90 → 60 | 13.8 → 13.9 | 1,283 → 534 | 41.9 → 10.4 |
-| bell_jar, waiting | 1,007 → 919 | 125 → 61 | 68.2 → 56.5 | 508 → 159 | 41.3 → 2.0 |
-| ammine, waiting | 215 → 182 | 54 → 35 | 17.0 → 17.0 | 709 → 552 | 19.1 → 6.2 |
-| freezing_point, waiting | 185 → 79 | 59 → 27 | 5.1 → 5.1 | 248 → 118 | 1.7 → 0.8 |
-| seed, waiting | 125 → 116 | 17 → 11 | 0.9 → 0.9 | 189 → 114 | 1.8 → 1.0 |
-| charles, waiting | 359 → 237 | 177 → 124 | 85.1 → 85.1 | 1,274 → 1,287 | 59.0 → 23.1 |
-| fizz, waiting | 672 → 559 | 171 → 103 | 82.7 → 58.8 | 1,403 → 1,702 | 94.4 → 43.5 |
-| alum_lab, all | the same | | | | |
+| Experiment, mark | read | full pass | traced | pixels corrected | corrections | started again |
+|---|---|---|---|---|---|---|
+| thermometer, waiting | 227 → 186 | 104 → 82 | 29.5 → 29.5 | 74 → 52 | 1,719 → 1,757 | 48.0 → 32.1 |
+| dumas, waiting | 242 → 218 | 45 → 27 | 3.8 → 3.1 | 40 → 23 | 610 → 482 | 7.7 → 4.8 |
+| capillary, waiting | 336 → 333 | 90 → 89 | 13.8 → 13.8 | 77 → 75 | 1,283 → 1,281 | 41.9 → 40.3 |
+| bell_jar, waiting | 1,007 → 964 | 125 → 96 | 68.2 → 61.6 | 56 → 34 | 508 → 443 | 41.3 → 23.3 |
+| ammine, waiting | 215 → 186 | 54 → 37 | 17.0 → 17.3 | 37 → 20 | 709 → 642 | 19.1 → 7.8 |
+| freezing_point, waiting | 185 → 174 | 59 → 58 | 5.1 → 7.9 | 54 → 50 | 248 → 233 | 1.7 → 1.4 |
+| seed, waiting | 125 → 123 | 17 → 17 | 0.9 → 1.0 | 16 → 16 | 189 → 200 | 1.8 → 1.8 |
+| charles, waiting | 359 → 252 | 177 → 133 | 85.1 → 85.1 | 92 → 48 | 1,274 → 1,392 | 59.0 → 34.7 |
+| fizz, waiting | 672 → 594 | 171 → 128 | 82.7 → 64.3 | 88 → 64 | 1,403 → 1,629 | 94.4 → 66.9 |
 
-Charles' and fizz's corrections do not fall: the pixels that take them are half as many (charles' 92 to 39 a frame,
-fizz's 88 to 44), each taking twice the rays. The frames' budget of points shares itself among the pixels that ask
-(OpticsFrames' 16 a pixel, as the GPU's governor shares its rays): fewer asking, each has more of its ask. What a
-frame costs on the GPU is held to its budget either way; §4 times it.
+(Alum_lab's shard died on the runner before it ran; with the rule's first form, its census was the same to the
+digit.)
+
+The rule's first form (§4.3) spared more, started again a frame: thermometer's 48.0 → 15.3, capillary's 41.9 →
+10.4, charles' 59.0 → 23.1, fizz's 94.4 → 43.5. The conditions the truth asked for (§2) give back about half of
+that. Capillary keeps almost nothing, probably for the same reason as the tubes' edge pixels (a thin line found by the
+corrections: its tube's meniscus; not looked at pixel by pixel).
+
+The corrections a frame do not fall where the pixels that take them do (thermometer, charles, fizz): fewer pixels
+ask, each taking more rays. The frame's budget of points shares itself among the pixels that ask (OpticsFrames' 16 a
+pixel, as the GPU's governor shares its rays): with fewer asking, each gets more of what it asks. The CPU's count is
+held to that budget and does not say what the GPU spends. §4.2 times that.
 
 ## 4. On the GPU
 
