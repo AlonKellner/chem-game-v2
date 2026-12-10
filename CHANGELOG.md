@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 393; a land on a red main starts its verification at once)
+## 0.395.2 (2026-12-10, Stage 393; a land on a red main starts its verification at once)
 
 - `docs/TDD_393_RED_RECHECKED.md`. Tooling alone: every digest, record and session is as it was.
 - **A land on a red main starts verify-main straight away.** main.yml's `recheck` job asks `tools/ci.py main-red`
