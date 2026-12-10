@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.395.1 (2026-12-10, Stage 394; a cancelled gate keeps what its finished shards passed)
+
+- `docs/TDD_394_CANCELLED_KEPT.md`. Tooling alone: every digest, record and session is as it was.
+- **A cancelled gate keeps its finished shards' passes.** gate.yml's new `kept` job runs only in a cancelled run. It
+  merges the shards that finished into the gate state and saves it as a verdict would. `tools/ci.py`'s
+  `train_states` reads cancelled trains' states as well.
+- **Why:** since 12-08, cancelled trains' and main's runs held 486 runner-minutes of shards that had finished and
+  passed, and no state kept them.
+
 ## 0.395.0 (2026-12-10, Stage 395; a document both add lines to leaves a train's verdict)
 
 - `docs/TDD_395_ADDED_DOCS_CARRY.md`. Tooling alone: every digest, record and session is as it was.
