@@ -793,10 +793,21 @@ paragraph: a line break inside one reads as a space.
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
 - (Stage 378, `docs/TDD_378_REMOTE_YIELDS.md`) `tools/remote.py`'s `YIELD_PARALLEL`, `parallel_now` (the build's output
   `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
+- (Stage 396, `docs/TDD_396_TRAIN_SHAPE.md`) `tools/train_shape.py`: a build's self-tests in a train's and main's gates' shapes
+  (one commit on its branch, no `main`, `tools/ci/gate_env.sh`'s settings); `.github/workflows/gate.yml`'s build step on a
+  branch's commit gate that changes the tooling.
+- (Stage 393, `docs/TDD_393_RED_RECHECKED.md`) `tools/ci.py`'s `VERIFY_VERDICT`, `main_red` (`ci.py main-red`);
+  `.github/workflows/main.yml`'s `recheck` (verify-main started on a land while main is red by it).
+- (Stage 394, `docs/TDD_394_CANCELLED_KEPT.md`) `.github/workflows/gate.yml`'s `kept` (a cancelled run's finished
+  shards merged into the gate state); `tools/ci.py`'s `train_states` over cancelled train runs too.
+- (Stage 395, `docs/TDD_395_ADDED_DOCS_CARRY.md`) `tools/train.py`'s `ADDED_FILES` (`carried_over`: the documents the
+  `added` driver merges, read by no gate, leave a game train's verdict over a tooling land).
 - (Stage 392, `docs/TDD_392_TRAIN_CCACHE.md`) `.github/workflows/gate.yml`'s build step's `at`, "the train's compiler
   cache, its build's alone" and its save `ccache-linux-train-<run>-<attempt>` (a `land/train*` ref's release build).
 - (Stage 398, `docs/TDD_398_SANITIZER_COVER.md`) `.github/workflows/gate.yml`'s input `cover` (the cover fetched, `GATE_ASAN_COVER` at
   the plan); `verify-main.yml`'s two-hourly runs take it.
+- (Stage 397, `docs/TDD_397_EARLY_RUN.md`) `tools/train.py`'s `push_early`, `cancel_early`, `EARLY`, `LAND_EARLY` (`make_train`'s
+  `early`, `prepare`'s `ref`: CI's run on a train's merged tip while its points are checked).
 - (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
   (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
 - (Stage 390, `docs/TDD_390_PASS_AT_BOTH_KEYS.md`) `tools/gate_cache.py`'s `key_list`, `read_outside` (`select`: a
