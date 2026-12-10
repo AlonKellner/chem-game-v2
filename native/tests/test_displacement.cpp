@@ -372,6 +372,8 @@ TEST_CASE("measured: copper's hydroxo complexes are MINTEQ's; copper hydroxide t
 	// to where the trapezoid's stands. At a minute: 0.1106, 0.1114, 0.1105 at 1/120 to 1/480 s (0.1177, 0.1147, 0.1136).
 	// (Stage 321) The mixing terms dissolve more Cu(OH)4 2- in the base; its rate made again (1.2e9, was 1.35e9): 0.694,
 	// 0.622 and 0.633 at 1/240, 1/480 and 1/960 s; at a minute 0.100 at 1/120 and 1/480 s.
+	// (Stage 341) With the activities' temperature terms the hot base holds more of it; made again (9e8): 0.617, 0.600
+	// and 0.601 at 1/240, 1/480 and 1/960 s; at a minute 0.0996 and 0.0980 at 1/120 and 1/480 s.
 	const double two = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 4.0), finer = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 8.0),
 				 finest = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 16.0);
 	MESSAGE("black at two minutes: " << two << " at 1/240 s, " << finer << " at 1/480 s, " << finest << " at 1/960 s, " << blackened(0.004, 90.0, 120.0, STEP_SECONDS / 2.0) << " at 1/120 s");

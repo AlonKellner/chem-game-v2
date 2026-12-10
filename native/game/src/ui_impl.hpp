@@ -839,6 +839,7 @@ struct Ui::Impl {
 		bool moving = false;
 	};
 	std::map<std::string, CloudField> cloud_fields;
+	std::map<std::string, OpticsPrint> prints; // (Stage 345) each vessel's print as the pass is given it (its body's own)
 	std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes; // (Stage 82) and where it spikes
 	// a thermal camera's (Stage 48): its search, what it last read, the span it shows, what its screen is given
 	struct CameraState {
@@ -853,6 +854,7 @@ struct Ui::Impl {
 	};
 	std::map<std::string, CameraState> cameras;
 	mutable std::deque<OpticsRelay> relays_at_view; // (its relay at the view: the scene points at these)
+	mutable std::deque<OpticsPrint> prints_at_view; // (Stage 345) each print where the view puts it (a deque: its bodies point into it)
 	static constexpr int CAMERA_READS = 600; // a frame's reads of the scene for a camera's search
 	// a camera's frame in hand (Stage 48): which camera's, and where on it the pointer took it
 	int framing = -1;
@@ -906,7 +908,9 @@ struct Ui::Impl {
 	// - Back, by the lab's clock: let go while it runs, what runs dies away over BACK_SECONDS
 	// - Return, by the screen's clock: upright and back to the hand, slow from where it poured and faster after
 	//   (`return_share`, the approach's mirror)
-	enum class Hand { Approach, Pours, Back, Return };
+	// - (Stage 345) Waits, by the lab's clock: at the pouring place, nothing meant to run (what ran dies away as Back's
+	//   does, the vessel staying), until the pour bar's target has held for its second; then Pours to it
+	enum class Hand { Approach, Pours, Back, Return, Waits };
 	Hand hand = Hand::Approach;
 	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
 	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
@@ -939,13 +943,46 @@ struct Ui::Impl {
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
 	// out but what its lip keeps)
 	static constexpr double POUR_CATCHES = 0.25;
+	// (Stage 345, GAME_SPEC §13, To a mark) a segment of a pour leaves `pour_to` mL in it (0: all of it out, as a pour
+	// was before): what it pours is what was in it at the segment's start over that, in the same five seconds
+	double pour_to = 0.0;
 	double pour_means(double left_ml) const {
 		const double half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
-		const double at = std::min(on, off);
+		const double at = std::min(on, off), poured = std::max(pour_ml - pour_to, 0.0);
 		// what the plan has out by now: the step's own integral, up and then down
 		const double out = pour_since < half ? on * on * on - 0.5 * on * on * on * on : 1.0 - (off * off * off - 0.5 * off * off * off * off);
-		return std::max(pour_ml / half * at * at * (3.0 - 2.0 * at) + (left_ml - pour_ml * (1.0 - out)) / POUR_CATCHES, 0.0);
+		return std::max(poured / half * at * at * (3.0 - 2.0 * at) + (left_ml - pour_to - poured * (1.0 - out)) / POUR_CATCHES, 0.0);
 	}
+	// (Stage 345, GAME_SPEC §13, To a mark; the user, 2026-12-08) The pour bar: pressed over a vessel, a column in mL
+	// stands with its foot at the press (`bar_x`, `bar_y`, the layout's pixels), BAR_PX tall for what the vessel holds to
+	// its brim, linear in mL; the pointer's height on it is what is to be left in the vessel (`bar_ml`, true mL), drawn
+	// to the vessel's own marks within SNAP_PX. Held there STILL_S of the screen's clock (`bar_still_s`: since `bar_ml`
+	// last changed), the pour runs to it; moved, it waits again. Only a liquid's pour has a bar.
+	bool bar_on = false;
+	float bar_x = 0, bar_y = 0;
+	float pointer_screen_y = 0; // the pointer's height on the screen, as last given (the bar follows a move of it)
+	double bar_ml = 0.0, bar_still_s = 0.0;
+	static constexpr float BAR_PX = 300, BAR_W = 28, BAR_GAP = 18, SNAP_PX = 6, BAR_LABELS = 40;
+	static constexpr uint32_t BAR_WRITING = 0xffffffff, BAR_EDGE = 0x000000ff; // (the user, 2026-12-09: white edged in black)
+	static constexpr double STILL_S = 1.0;
+	// within this of its target what is in it is at it (mL): a segment begins only for more
+	static constexpr double BAR_NEAR_ML = 0.05;
+	// the bar's colours, from the bottom up: its liquid's layers as the pass has them (captured where the scene is made)
+	std::vector<uint32_t> bar_colours;
+	double bar_capacity() const; // what the vessel in hand holds to its brim, mL (0: no bar)
+	double bar_scale() const; // its print's scale: a value printed stands at its true volume over it
+	float bar_y_of(double ml) const; // the bar's height for a true volume, the screen's pixels
+	float bar_target_y() const; // the target's line's height on the bar: on what the vessel holds
+	double bar_target(float y) const; // the target at the pointer's height: true mL, drawn to a mark within SNAP_PX
+	void bar_follow(float y); // the pointer at a height: the target, and the second's count again if it moved
+	void bar_step(int way); // (the keys) the target to its next mark up (1) or down (-1), said
+	void paint_pour_bar();
+	void bar_capture(const std::vector<OpticsBody> &bodies); // (in compose) the bar's colours
+	static uint32_t ink_colour(const std::string &ink);
+	const float *scene_row(int set, int which) const; // a set's row of the scene made (null: none)
+	int body_set(size_t b) const; // the set of the scene's body b (-1: none)
+	// (and Waits: what ran dies away over BACK_SECONDS from `back_ml_s`, as let go, at the pouring place)
+	double wait_since = -1.0;
 	// and back, let go (the user, 2026-12-04: "I expect the liquid to simulate as if it's tilted back, slowing down
 	// with the appropriate flow at each angle"): the hand turns it back so that what runs dies away as a smooth step
 	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
@@ -1467,6 +1504,8 @@ struct Ui::Impl {
 		std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes;
 		std::map<std::string, CameraState> cameras;
 		std::deque<OpticsRelay> relays_at_view;
+		std::map<std::string, OpticsPrint> prints; // (Stage 345)
+		std::deque<OpticsPrint> prints_at_view;
 		OpticsScene reading;
 		double reading_ms = -1.0e30;
 		OpticsRoom room_was, room_drawn;
@@ -1700,6 +1739,11 @@ struct Ui::Impl {
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
+	// (Stage 319, GAME_SPEC §12.3) the bench's depth: a laboratory bench's (EN 13150's 750 mm; docs/DATA_SOURCES.md,
+	// "The bench's depth"), its placed layer in the middle of it and the wall flush at its back; so the wall stands half
+	// of it behind the bench's plane, at the bench's scale (pixels at 1x)
+	static constexpr double BENCH_DEPTH_CM = 75.0;
+	double wall_px() const { return 0.5 * BENCH_DEPTH_CM * glass_px_per_cm(); }
 	// (Stage 183) the drawn sizes, the displays and the jacks of the kinds written as components: their entries
 	// (ui_kinds.cpp; Stage 185 the instruments': a balance, a spectrophotometer, a viewer, a thermal camera)
 	static bool jack_at(const std::string &kind, const Rect &r, std::string_view name, Jack &out) {
@@ -1759,6 +1803,8 @@ struct Ui::Impl {
 	// (Stage 320, GAME_SPEC §12.5 "Under a floor") the gap from burner i's bore to that lowest bottom over its free flame
 	// (m, to a 20th of a millimetre: a pixel keeps its history while its flame is the same), or 0: nothing over it
 	double flame_gap_m(int i) const;
+	// (Stage 319) the half width of what stands over a burner's flame (m, at the flame's scale; 0: nothing)
+	double flame_over_m(int i) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
 	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
 	// that place over it); on the room, there; anywhere else, home

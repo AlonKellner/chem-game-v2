@@ -249,10 +249,14 @@ TEST_CASE("tables: nothing a lab on tables of its own does falls back to the bui
 	CHECK(!l->debug("monitor1").facts.empty());
 	// what is read of its view: a quantity, its label, a species in an item, what a search finds, an instrument's
 	// reading, a condition, the notebook as a file
-	CHECK(lab::measure(v, lab::Quantity{ "flask", "copper_sulfate_aq", "g" }).value_or(0.0) == doctest::Approx(2.0).epsilon(1e-6));
+	// (Stage 341) boiled, a thousandth of the copper comes out as its hydroxide: Cu2+'s heat, from copper sulfate's
+	// solubility to 100 C (near NBS's), makes the hydroxide less soluble hot, as copper sulfate's solution clouds on
+	// boiling
+	CHECK(lab::measure(v, lab::Quantity{ "flask", "copper_sulfate_aq", "g" }).value_or(0.0) == doctest::Approx(2.0).epsilon(0.003));
+	CHECK(lab::measure(v, lab::Quantity{ "flask", "copper_sulfate_aq", "g" }).value_or(0.0) == lab::grams(flask, "copper_sulfate_aq"));
 	CHECK(lab::measure(v, lab::Quantity{ "flask", "liquids", "g" }).value_or(0.0) == doctest::Approx(1.0));
 	CHECK(lab::label(v, lab::Quantity{ "flask", "water", "g" }) == "flask: H2O(l) (g)");
-	CHECK(lab::grams(flask, "copper_sulfate_aq") == doctest::Approx(2.0).epsilon(1e-6));
+	CHECK(lab::grams(flask, "copper_sulfate_aq") == doctest::Approx(2.0).epsilon(0.003));
 	CHECK(lab::purity(flask, "water") > 0.9);
 	CHECK(lab::mol_of(flask.contents, "copper_sulfate_aq", flask.table) > 0.0);
 	const std::vector<std::string> words = lab::search::keywords(flask);

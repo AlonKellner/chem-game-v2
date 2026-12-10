@@ -197,6 +197,9 @@ struct ItemView {
 	// (Stage 302, GAME_SPEC §13.20 Where the heat went) a spirit burner's account since it was made, kJ: what its burning
 	// released (the table's, to steam), what went into the vessel over it, what its plume took to the air, its light to the room
 	double released_kj = 0.0, vessel_kj = 0.0, plume_kj = 0.0, light_kj = 0.0;
+	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) a burner's heat over the last step, W: what went into the vessel over it;
+	// a spirit burner's what its burning released and what its plume carried to the room's air (what its shimmer carries)
+	double vessel_w = 0.0, released_w = 0.0, plume_w = 0.0;
 	// its liquid's pH (GAME_SPEC §9, Stage 43): -log10 a(H+); none without a liquid
 	std::optional<double> ph;
 	// (Stage 246) a dry supply's (in the cabinet, no liquid): the pH of 1 g of it in 100 g of water at 25 C (a supplier's
@@ -293,6 +296,9 @@ struct ItemView {
 	// a volumetric flask's); a burette's reading down from its zero line, the truth (`read_ml` the instrument's)
 	double tolerance_ml = 0.0, graduation_ml = 0.0;
 	std::optional<double> mark_ml, scale_ml;
+	// (Stage 345, GAME_SPEC §12.3, A vessel's print) its print's scale: a value printed on it stands at its true volume
+	// over this, as its readings by its marks have it (its marks' error, its class's tolerance, from the seed); 1: true
+	double print_scale = 1.0;
 	// a balance (Stage 50): its model and what it states; its load's conventional mass (what I1 holds its display
 	// to), its tare; its display (none: off the bench), and whether its load is past its capacity
 	std::string model;

@@ -159,7 +159,7 @@ if(EMSCRIPTEN)
     add_executable(chem_datagen IMPORTED)
     set_target_properties(chem_datagen PROPERTIES IMPORTED_LOCATION "${CHEM_HOST_TOOLS}/chem_datagen")
 else()
-    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp)
+    add_executable(chem_datagen datagen/datagen.cpp core/src/species.cpp core/src/math.cpp) # (Stage 341: species.cpp fits with chem::log)
     target_include_directories(chem_datagen PRIVATE core/include datagen)
     target_include_directories(chem_datagen SYSTEM PRIVATE extern)
     chem_apply_flags(chem_datagen)
@@ -208,6 +208,15 @@ configure_file(game/thermal_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/thermal
 file(READ "${CHEM_DATA_DIR}/flame.json" CHEM_FLAME_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/flame.json")
 configure_file(game/flame_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/flame_data.hpp" @ONLY)
+# Heat shimmer's constants (data/shimmer.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way (apart
+# from data/flame.json, so they are not chem_flamegen's: a change to them solves no flame again).
+file(READ "${CHEM_DATA_DIR}/shimmer.json" CHEM_SHIMMER_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/shimmer.json")
+configure_file(game/shimmer_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/shimmer_data.hpp" @ONLY)
+# A buoyant plume's laws (data/plume.json, GAME_SPEC §12.5 Heat shimmer, Stage 319), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/plume.json" CHEM_PLUME_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/plume.json")
+configure_file(game/plume_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/plume_data.hpp" @ONLY)
 # Discharge lamps' lines (data/lamps.json, GAME_SPEC §12.5, Stage 85), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/lamps.json" CHEM_LAMPS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/lamps.json")
@@ -895,6 +904,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
+    # (Stage 365) tools/gen_cache.py: the generators' cache on GitHub saved only where a build added an entry
+    add_test(NAME gen_cache_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gen_cache.py --self-test)
     # (Stage 283) tools/docs_only.py: documents alone need no commit gate
     add_test(NAME docs_only_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/docs_only.py --self-test)
     # (Stage 276) tools/train.py's pure parts: the queue's order, halving, a train's outcome
@@ -911,6 +922,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME converge_survey_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/converge_survey.py --self-test)
     # (Stage 239) tools/package.py: every res:// file the host reads in each export preset, the tests out; the MSI's version
     add_test(NAME package_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/package.py --self-test)
+    # (Stage 364) tools/commit_gate.py: a push's commit gate run, skipped, or on fewer shards while a train runs
+    add_test(NAME commit_gate_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/commit_gate.py --self-test)
     # (Stage 210) tools/slots.py: the machine's slots taken and freed, a build's and a run's estimates, the report
     add_test(NAME slots_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/slots.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)

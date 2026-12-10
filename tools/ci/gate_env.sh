@@ -14,6 +14,10 @@ if [ "$1" = asan ]; then
 else
 	RUN=core-run
 	[ "$2" = full ] || LIMITS="--limit build-core:10"
+	# (Stage 372) the commit gate runs the entries over its limit that the change reaches (keyed by what they reach,
+	# not passed at it), the cheapest first, 1200 s of their cost at most: a branch meets its long entries' failures
+	# itself, not a train of ten (2026-12-09: three of a train's four failures were such entries)
+	[ "$2" = full ] || export GATE_REACHED_MOST_S=1200
 fi
 # (Stage 346) each entry's own time limit from its cost (both trees); a failed entry run once more, the release
 # tree's alone (a sanitizer's failure now and then is a memory error, not a flake)

@@ -1383,6 +1383,11 @@ std::string check_O18(const OpticsScene &whole, const OpticsScene &zoomed, doubl
 						}
 					}
 					const double mean = sum / (n * n);
+					// (Stage 319) and at the point the pass's pixel itself is read at: through a lens (a jar's glass) a
+					// layout's pixels' rays may all miss a line on the wall that the pass's, between them, meets
+					const double own = optics_point_drawn(whole, ox + (u + 0.47 - rx) / scale, oy + (v + 0.47 - ry) / scale, nm, -1.0);
+					least = std::min(least, own);
+					most = std::max(most, own);
 					if (most - least > 2e-3 * std::max(1.0, std::fabs(mean))) {
 						continue; // (an edge within the pass's pixel)
 					}
@@ -2293,6 +2298,14 @@ void OpticsFrames::shown(const OpticsScene &scene, int x, int y, double rgba[4])
 	core_->shown(scene, x, y, rgba);
 }
 
+void OpticsFrames::bend(const OpticsScene &scene, double x, double y, double out[2]) const {
+	core_->bend(scene, x, y, out);
+}
+
+void OpticsFrames::seen_box(const OpticsScene &scene, double x, double y, double size, double out[4]) const {
+	core_->seen_box(scene, x, y, size, out);
+}
+
 void OpticsFrames::resample(const OpticsFrames &anchor, const OpticsScene &scene, const double now[3], const double from[3], bool full_key, const double *view) {
 	const double n[4] = { now[0], now[1], now[2], 0.0 }, f[4] = { from[0], from[1], from[2], 0.0 };
 	core_->resample(scene, *anchor.core_, n, f, full_key, view);
@@ -2427,8 +2440,11 @@ std::string check_O37(const OpticsFrames &whole, const OpticsFrames &apart, cons
 			apart.colour(scene, x, y, c1);
 			bool same = true;
 			for (int k = 0; k < 4; ++k) {
-				same = same && near(h0[k], h1[k]) && near(p0[k], p1[k]) && near(a0[k], a1[k]);
+				same = same && near(h0[k], h1[k]) && near(p0[k], p1[k]) && (k == 0 || near(a0[k], a1[k]));
 			}
+			// (Stage 345) its noise, the square of the eye's distance between two estimates near each other (history_take):
+			// the estimates' rounding divided by that distance, held to it (a print's thin strokes: 1.1e-12 of 1.5)
+			same = same && std::abs(a0[0] - a1[0]) <= 1.0e-10 * std::max({ 1.0, std::abs(a0[0]), std::abs(a1[0]) });
 			for (int k = 0; k < 3; ++k) {
 				same = same && near(c0[k], c1[k]);
 			}

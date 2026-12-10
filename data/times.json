@@ -8,12 +8,12 @@
 			"minutes": 7
 		},
 		"alum": {
-			"screen_s": 1874.7,
+			"screen_s": 1763.5,
 			"reading_s": 395.5,
-			"minutes": 38
+			"minutes": 36
 		},
 		"ammine": {
-			"screen_s": 591.0,
+			"screen_s": 587.2,
 			"reading_s": 588.0,
 			"minutes": 20
 		},
@@ -73,7 +73,7 @@
 			"minutes": 3
 		},
 		"carbonate_curve": {
-			"screen_s": 106.3,
+			"screen_s": 107.5,
 			"reading_s": 164.5,
 			"minutes": 5
 		},
@@ -263,7 +263,7 @@
 			"minutes": 3
 		},
 		"quota": {
-			"screen_s": 110.7,
+			"screen_s": 113.2,
 			"reading_s": 254.5,
 			"minutes": 6
 		},

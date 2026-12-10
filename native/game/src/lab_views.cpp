@@ -480,6 +480,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 	v.flame_load = item.flame_load; // (Stage 82)
 	v.lamp = item.lamp; // (Stage 85)
 	v.oven = item.oven;
+	if (item.kind == Kind::Burner) {
+		v.vessel_w = m.vessel_w(item); // (Stage 319)
+	}
 	v.capacity_ml = item.capacity * 1e6;
 	v.wall_mm = item.wall_mm;
 	v.floor_mm = item.floor_mm;
@@ -646,11 +649,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			if (g != nullptr && g->marks_ml > 0.0) {
 				v.marks_ml = g->marks_ml;
 				v.read_ml = instruments::marks_ml(v.liquid_ml, g->marks_ml, g->marks_error, instruments::share(m.seed, item.id + ":marks"));
+				v.print_scale = 1.0 + g->marks_error * instruments::share(m.seed, item.id + ":marks"); // (Stage 345: its print, as read)
 			}
 			if (g != nullptr && g->syringe) {
 				// (Stage 79) a syringe's scale at its plunger, read to half a division
 				v.graduation_ml = g->graduation_ml;
 				v.read_ml = instruments::rounded(v.plunger_ml, 0.5 * g->graduation_ml);
+				v.print_scale = 1.0; // (its scale true)
 			}
 			// volumetric glass (Stage 52): its class's tolerance; a mark's true volume; a burette's scale, read down from
 			// its zero line; a graduated cylinder's; each read by instruments with its scale's error, in proportion to
@@ -662,6 +667,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 					v.mark_ml = m.mark_ml(item);
 				}
 				const double share = instruments::share(m.seed, item.id + ":scale");
+				// (Stage 345) its print where its readings have it: a mark's at its true volume; a scale's off in proportion
+				v.print_scale = g->mark && v.mark_ml && *v.mark_ml > 0.0 ? g->nominal_ml / *v.mark_ml : 1.0 + g->tolerance_ml * share / g->nominal_ml;
 				if (g->zero > 0.0) {
 					v.scale_ml = g->volume_below(g->zero) - v.condensed_ml;
 					v.read_ml = instruments::rounded(*v.scale_ml + g->tolerance_ml * share * std::clamp(*v.scale_ml / g->nominal_ml, 0.0, 1.0), g->graduation_ml / 10.0);
@@ -688,6 +695,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 			// (Stage 313) what it burns, a share of what its wick gives: its flame's size
 			const double kg_mol = static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-9;
 			v.burning = m.released_w(item.cell) / (flame::wick_kg_s(flame::spirit()) / kg_mol * m.spirit_heat_j_mol());
+			v.released_w = m.released_w(item.cell); // (Stage 319)
+			v.plume_w = m.edge_w(item.spirit.plume, item.cell);
 		}
 		std::map<int32_t, int64_t> held;
 		double kelvin = 0.0;

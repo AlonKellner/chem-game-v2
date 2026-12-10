@@ -72,6 +72,56 @@ constexpr uint32_t FLAT_SURFACE = 0x6f8aa3b0u;
 
 } // namespace
 
+auto Ui::Impl::scene_row(int set, int which) const -> const float * {
+	using namespace optics_layout;
+	const size_t at = static_cast<size_t>((set * ROWS_PER_SET + which) * ROW);
+	return set >= 0 && at + ROW <= scene.rows.size() ? &scene.rows[at] : nullptr;
+}
+
+auto Ui::Impl::body_set(size_t b) const -> int {
+	using namespace optics_layout;
+	if (b >= scene.body_slot.size() || scene.body_slot[b] < 0) {
+		return -1;
+	}
+	const size_t at = static_cast<size_t>(HEADER_VECS + scene.body_slot[b] * BODY_VECS + SET) * 4;
+	return at < scene.table.size() ? static_cast<int>(scene.table[at]) : -1;
+}
+
+// (Stage 345, GAME_SPEC §13, To a mark) the pour bar's colours: the vessel in hand's liquid as the pass has it, its
+// layers' each (its bands' sets, from the bottom), through its inside's width where its liquid's middle stands
+auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
+	using namespace optics_layout;
+	if (!pouring || !bar_on || drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	const glass::Vessel *g = glass_of(v);
+	for (size_t b = 0; b < bodies.size() && g != nullptr; ++b) {
+		if (bodies[b].item != &v) {
+			continue;
+		}
+		const int set = body_set(b);
+		const double chord = 2.0 * g->radius_inside(std::clamp(g->level(v.solid_ml + 0.5 * v.liquid_ml), g->floor, g->height));
+		const float *bands = scene_row(set, BANDS_ROW);
+		const int count = bands != nullptr ? static_cast<int>(bands[0]) : 0;
+		bar_colours.clear();
+		for (int j = 0; j < count && j < MAX_BANDS; ++j) {
+			const float *row = scene_row(static_cast<int>(bands[1 + 3 * j]), LIQUID_ROW);
+			bar_colours.push_back(row != nullptr ? through_code(row, chord, 0xff) : 0xc8dcf0ffu);
+		}
+		if (count <= 0) {
+			const float *row = scene_row(set, LIQUID_ROW);
+			bar_colours.push_back(row != nullptr ? through_code(row, chord, 0xff) : 0xc8dcf0ffu);
+		}
+		return;
+	}
+}
+
+// (Stage 345) an enamel's colour in the room's light (a vessel's print, as drawn on its bar)
+auto Ui::Impl::ink_colour(const std::string &ink) -> uint32_t {
+	return surface_colour(ink.c_str());
+}
+
 auto Ui::Impl::paint_flat(bool only_rays) -> void {
 	using namespace optics_layout;
 	// what is drawn flat goes where the pass's picture would be: after what is under it, before what is over it
@@ -90,18 +140,8 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 	const auto line = [&](float x1, float y1, float x2, float y2, uint32_t color, float width) {
 		drawn.commands.push_back(DrawCommand{ DrawCommand::Line, color, width, 0, 0, x1, y1, x2, y2 });
 	};
-	const std::vector<float> &rows = scene.rows;
-	const auto row_of = [&](int set, int which) -> const float * {
-		const size_t at = static_cast<size_t>((set * ROWS_PER_SET + which) * ROW);
-		return set >= 0 && at + ROW <= rows.size() ? &rows[at] : nullptr;
-	};
-	const auto set_of = [&](size_t b) {
-		if (b >= scene.body_slot.size() || scene.body_slot[b] < 0) {
-			return -1;
-		}
-		const size_t at = static_cast<size_t>(HEADER_VECS + scene.body_slot[b] * BODY_VECS + SET) * 4;
-		return at < scene.table.size() ? static_cast<int>(scene.table[at]) : -1;
-	};
+	const auto row_of = [&](int set, int which) { return scene_row(set, which); };
+	const auto set_of = [&](size_t b) { return body_set(b); };
 	std::vector<size_t> order(flat_bodies.size());
 	for (size_t i = 0; i < order.size(); ++i) {
 		order[i] = i;
@@ -130,6 +170,11 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 			break;
 		case OpticsBody::Bar:
 			line(body.x0, body.y0, body.x1, body.y1, surface_colour(body.surface), std::max(body.size, 1.0f));
+			break;
+		case OpticsBody::Print: // (Stage 345) a vessel's print: its strokes, each a line no thinner than a pixel
+			for (const std::array<float, 5> &st : body.print != nullptr ? body.print->strokes : std::vector<std::array<float, 5>>{}) {
+				line(st[0], st[1], st[2], st[3], surface_colour(body.surface), std::max(2.0f * st[4], 1.0f));
+			}
 			break;
 		case OpticsBody::Cone: // a flame: its apex at the top's middle, its base the bottom
 			if (body.field != nullptr) {
