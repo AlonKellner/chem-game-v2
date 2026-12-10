@@ -879,3 +879,6 @@ paragraph: a line break inside one reads as a space.
   `pace_on_wait`, `pace_json` (pace's samples from those calls, `chem_tool pace`'s rules), `chem_tool verify ID
   --pace-out FILE`; `tools/check_pace.py ... --from FILE`; in ctest a paced experiment's `verify_golden.ID[.K]` runs
   both, and no `pace_ID` entry is made.
+- (Stage 410, `docs/TDD_410_KNOWN_FIRST.md`) a branch's commit gate runs its known failures first: `tools/ci.py`'s
+  `branch_failures` (`branch-failures BRANCH`: the entries its newest gate with a verdict failed on, as a ctest regex)
+  and gate.yml's build step "the branch's known failures first".

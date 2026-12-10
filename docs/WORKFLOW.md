@@ -477,6 +477,9 @@ merge ("Landing" above); a push's commit gate is CI's too (`make gate` before a 
 CI's twenty). (Stage 406) A Linux runner's packages go through `tools/ci/apt_install.sh` (setup-linux, the
 determinism probe, impact's llvm): where the runner's mirror leaves an empty index, every package is "Unable to
 locate" and the job is lost, so the index is read afresh and the install tried again, three tries 15 s apart.
+(Stage 410) A branch's commit gate runs first, in its build job, the entries its last gate failed on
+(`tools/ci.py branch-failures`): one that fails again ends the gate there, red, before any shard; the summary names
+them. Fix those and push: the next gate runs every shard.
 
 | When | Workflow | The check | What |
 |---|---|---|---|
