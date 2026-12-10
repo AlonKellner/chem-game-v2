@@ -796,6 +796,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 396, `docs/TDD_396_TRAIN_SHAPE.md`) `tools/train_shape.py`: a build's self-tests in a train's and main's gates' shapes
   (one commit on its branch, no `main`, `tools/ci/gate_env.sh`'s settings); `.github/workflows/gate.yml`'s build step on a
   branch's commit gate that changes the tooling.
+- (Stage 392, `docs/TDD_392_TRAIN_CCACHE.md`) `.github/workflows/gate.yml`'s build step's `at`, "the train's compiler
+  cache, its build's alone" and its save `ccache-linux-train-<run>-<attempt>` (a `land/train*` ref's release build).
 - (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
   (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
 - (Stage 390, `docs/TDD_390_PASS_AT_BOTH_KEYS.md`) `tools/gate_cache.py`'s `key_list`, `read_outside` (`select`: a

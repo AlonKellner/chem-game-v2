@@ -9,6 +9,15 @@
 - **Why:** three of nine failed trains since 12-08 were a self-test that passed on its branch: `gate_cache_fingerprint`
   under the gate's own `GATE_PLAN_COST`, and `train_self_test` (twice) with no `main` ref. Both replay as failures here.
 
+## 0.392.0 (2026-12-10, Stage 392; a train saves its build's compiler cache)
+
+- `docs/TDD_392_TRAIN_CCACHE.md`. Tooling alone: every digest, record and session is as it was.
+- **A train's build saves its compiler cache, trimmed to what it compiled or hit.** That is one build's objects
+  (`ccache --evict-older-than` the build's age), saved as `ccache-linux-train-<run>`. The next train, the branches'
+  gates and main's restore the newest.
+- **Why:** trains restored main's four-hourly save, and 57 of 428 compiles hit. 383's train built for 8.5 minutes,
+  and the tooling train before it compiled again what 370's train had compiled 7 hours earlier.
+
 ## 0.391.0 (2026-12-10, Stage 391; main's sanitizer gates yield to a train)
 
 - `docs/TDD_391_SANITIZERS_YIELD.md`. Tooling alone: every digest, record and session is as it was.
