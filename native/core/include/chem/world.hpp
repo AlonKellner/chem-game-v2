@@ -219,6 +219,13 @@ struct Piston {
 // that are measured at a pressure are measured at (a gas's diffusivity, the air's properties)
 inline constexpr double P_ATMOSPHERE = 101325.0;
 
+// (Stage 316, GAME_SPEC §6 A settling suspension) the solids' shares by volume a column's settling law is given at:
+// SETTLING_POINTS of them, evenly in their logarithm from SETTLING_LEAST to SETTLING_MOST (a heap's packing: none
+// settles into a layer that full)
+inline constexpr size_t SETTLING_POINTS = 24;
+inline constexpr double SETTLING_LEAST = 1e-5, SETTLING_MOST = 0.5;
+double settling_share(size_t k);
+
 struct CellMeta {
 	// (Stage 101, GAME_SPEC §6, The room's pressure) its world's room pressure, Pa: what an open cell stands at and what
 	// a sealed cell's energy is reckoned from (E = U + P_room V). Set by the world for every cell.
@@ -239,6 +246,12 @@ struct CellMeta {
 	// what it entrains of the layers under it up into the top. Set by whoever
 	// pours, before each step; a rate the column reads, not state.
 	double landing = 0.0;
+	// (Stage 316, GAME_SPEC §6 A settling suspension) A column's top: how fast its liquid's solids settle where they
+	// are `settling_share(k)` of a layer's volume, m/s (hindered by their crowding, or as their network drains). Set by
+	// whoever holds what they are (the lab: its flocs), before each step; a rate the column reads, not state. None set
+	// (`settles` false): its solids sink to its lowest liquid at once.
+	std::array<double, SETTLING_POINTS> settling{};
+	bool settles = false;
 	// A rigid cell with no gas path to an elastic cell (Stage 28): kept by the
 	// world from its edges, not set (V3).
 	bool sealed = false;
@@ -968,6 +981,9 @@ public:
 	Refusal set_stirring(CellId cell, double watts);
 	// the speed what drains into a cell lands at, m/s (Stage 51): at any time (a rate, as a drain's)
 	Refusal set_landing(CellId cell, double speed);
+	// (Stage 316) how fast a column's solids settle at each of the settling shares, m/s (SETTLING_POINTS of them; none:
+	// they sink at once): at any time (a rate, as a stirrer's)
+	Refusal set_settling(CellId cell, std::span<const double> speeds);
 	// (Stage 264, GAME_SPEC §6 Overflow) what an open rigid cell's liquid may stand over its volume, m^3: at any time
 	// (a rate's kind of setting, as a stirrer's); and its own spill, an elastic cell that is no reservoir (none: an
 	// invalid id, the world's)

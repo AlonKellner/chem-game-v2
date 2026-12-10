@@ -644,6 +644,9 @@ private:
 	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
 	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);
+	// (Stage 316, GAME_SPEC §6 A settling suspension) a column's solids settling through its liquid by its law
+	// (CellMeta::settling): Godunov's flux of phi v(phi) across each interface, an equal volume of liquid up
+	void settle(const Column &column);
 	std::vector<Column> columns_;
 	uint64_t columns_version_ = UINT64_MAX;
 	// (Stage 92) each cell's bubbles: the gas its reactions made last step rising through its liquid, W/kg (g u)

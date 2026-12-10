@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <limits>
 #include <cstdio>
 #include <cmath>
 #include <vector>
@@ -38,6 +39,8 @@ constexpr size_t MOST_LAYERS = 32;
 constexpr double KELVIN_UNIT = 1.0, FRACTION_UNIT = 1e-3;
 constexpr double OVERTURN_BELOW = 1e-9; // the lower lighter by more than this share overturns
 constexpr double TRACE_SHARE = 1e-3; // (Stage 63) an ion carrying less of a layer's conductance than this is a trace
+// (Stage 316) a settling suspension's layers: its liquid's depth in so many at the finest
+constexpr double RESOLVED = 16.0;
 constexpr double THINNEST = 2.5e-4; // m: no layer is split below twice this (a diffusion zone is sub-millimetre for minutes)
 // Stirred (Stage 49): of the work a stirrer's turning dissipates, this share raises the column's potential energy
 // (Linden 1979: the mixing efficiency of stirred stratified fluids, at most 0.2 +- 0.05; Osborn 1980's 0.2;
@@ -403,6 +406,11 @@ void Simulation::grow_columns() {
 		bool parts = false;
 		for (size_t i = 0; i < n && !parts && area > 0.0; ++i) {
 			parts = two_liquids(table, world_.snapshot_cell(col.cells[i]));
+		}
+		// (Stage 316) a settling column whose liquid holds solids wants layers to resolve them into
+		const CellMeta &top_meta = world_.meta(col.top);
+		for (size_t i = 0; i < n && !parts && area > 0.0 && top_meta.settles && !top_meta.sealed; ++i) {
+			parts = holds(table, world_.snapshot_cell(col.cells[i]), Phase::Solid) && holds(table, world_.snapshot_cell(col.cells[i]), Phase::Liquid);
 		}
 		if (parts) {
 			grow.push_back(col.cells[n - 1]);
@@ -806,12 +814,42 @@ void Simulation::stratify(const Column &col) {
 			}
 		}
 	}
-	// solids sink to the lowest liquid; (Stage 71) one lighter than the liquid floats up to the topmost (ice on water)
+	// solids sink to the lowest liquid; (Stage 71) one lighter than the liquid floats up to the topmost (ice on water).
+	// (Stage 316) Where the column is given how they settle, through its liquid they settle by its law, layer by layer
+	// (`settle`); out of a layer with no liquid they fall at once, as before
+	const bool settling = world_.meta(col.top).settles && !split && !pressed; // (a sealed vessel's: at once, as before)
 	for (size_t i = 0; i + 1 < n; ++i) {
-		if (holds(table, state(i), Phase::Solid) && liquid(i + 1)) {
+		if (holds(table, state(i), Phase::Solid) && liquid(i + 1) && !(settling && liquid(i))) {
 			move(i, i + 1, solids, 1.0, Solids::Sinking);
 		}
 	}
+	if (settling) {
+		settle(col);
+	}
+	// (Stage 316) a settling column's layer weighs as its suspension: its liquid's density with its solids in it, so a
+	// sludge stands under clearer liquid and a stirrer lifts it only as far as its work pays
+	const auto weight = [&](size_t i, double at_kelvin, double &rho) {
+		if (!liquid_density(table, state(i), at_kelvin, rho)) {
+			return false;
+		}
+		if (settling) {
+			const CellState &c = state(i);
+			double kg = 0.0, solid = 0.0;
+			for (size_t s = 0; s < c.amount.size(); ++s) {
+				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid) {
+					kg += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9;
+					solid += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
+				}
+			}
+			const double liquid_m3 = solution_m3(table, c, at_kelvin);
+			if (solid > 0.0 && liquid_m3 > 0.0) {
+				rho = (rho * liquid_m3 + kg) / (liquid_m3 + solid);
+			}
+		}
+		return true;
+	};
+	const auto holds_solids = [&](size_t i) { return settling && holds(table, state(i), Phase::Solid); };
 	for (size_t i = n - 1; i >= 1; --i) {
 		if (holds(table, state(i), Phase::Solid) && liquid(i) && liquid(i - 1)) {
 			move(i, i - 1, solids, 1.0, Solids::Floating);
@@ -836,12 +874,14 @@ void Simulation::stratify(const Column &col) {
 				continue;
 			}
 			double up = 0.0, down = 0.0;
-			if (!liquid_density(table, state(i), kelvin(i), up) || !liquid_density(table, state(i + 1), kelvin(i + 1), down)) {
+			if (!weight(i, kelvin(i), up) || !weight(i + 1, kelvin(i + 1), down)) {
 				continue;
 			}
 			// (a part in a billion: what rounding leaves between two halves of one layer is no instability)
 			const bool overturns = down < up * (1.0 - OVERTURN_BELOW);
-			const bool alike = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW && !(i > 0 && steep(i - 1)) && !steep(i + 1);
+			// (Stage 316: a settling column's layers that hold solids are its profile's: they stay apart while it settles)
+			const bool alike = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) < MERGE_BELOW && !(i > 0 && steep(i - 1)) && !steep(i + 1) &&
+					!holds_solids(i) && !holds_solids(i + 1);
 			if (overturns || alike || (mixed && !boundary(i))) {
 				move(i + 1, i, PHASES_ALL, 1.0);
 				// the layers under it rise a place
@@ -879,7 +919,7 @@ void Simulation::stratify(const Column &col) {
 			}
 			double up = 0.0, down = 0.0;
 			const double vu = solution_m3(table, state(i), volume_kelvin(i)), vl = solution_m3(table, state(i + 1), volume_kelvin(i + 1));
-			if (!liquid_density(table, state(i), kelvin(i), up) || !liquid_density(table, state(i + 1), kelvin(i + 1), down) || !(vu > 0.0) || !(vl > 0.0)) {
+			if (!weight(i, kelvin(i), up) || !weight(i + 1, kelvin(i + 1), down) || !(vu > 0.0) || !(vl > 0.0)) {
 				break;
 			}
 			const double whole = vu * vl / (vu + vl); // the volume exchanged that makes them one
@@ -1232,6 +1272,29 @@ void Simulation::stratify(const Column &col) {
 			move(thick, thick + 1, PHASES_ALL & ~gas, 0.5);
 		}
 	}
+	// (Stage 316) a settling column resolves its suspension: with a spare layer, the thickest layer that holds solids
+	// halves while it is thicker than a sixteenth of the liquid's depth (one a step; its halves alike, as it was)
+	if (settling && empty(state(n - 1)) && area > 0.0) {
+		const Levels levels = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
+		double depth = 0.0;
+		size_t thick = n;
+		for (size_t i = 0; i < n; ++i) {
+			if (liquid(i)) {
+				depth += levels.thick(i);
+				if (holds_solids(i) && (thick == n || levels.thick(i) > levels.thick(thick))) {
+					thick = i;
+				}
+			}
+		}
+		if (thick < n && levels.thick(thick) > std::max(2.0 * THINNEST, depth / RESOLVED)) {
+			for (size_t k = n - 1; k > thick + 1; --k) {
+				if (!empty(state(k - 1))) {
+					move(k - 1, k, PHASES_ALL, 1.0);
+				}
+			}
+			move(thick, thick + 1, PHASES_ALL & ~gas, 0.5);
+		}
+	}
 	// (Stage 88) a sealed vessel is sized: its layers at its pressure, its top what they leave there
 	if (pressed) {
 		size_vessel(col);
@@ -1251,6 +1314,157 @@ void Simulation::stratify(const Column &col) {
 	if (size != top.volume && size > 0.0) {
 		const Refusal refused = world_.resize_column_top(col.top, size);
 		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+	}
+}
+
+// (Stage 316, GAME_SPEC §6 A settling suspension) A suspension settles as its solids' share by volume phi moves down
+// the column by a conservation law, d(phi)/dt + d(phi v(phi))/dz = 0 (Kynch 1952), v the speed the column's law gives
+// at phi (CellMeta::settling: hindered by their crowding, or as their network drains). Across each interface between
+// two layers of liquid, Godunov's flux of f = phi v(phi), the upper layer upstream: the least of f between the two
+// layers' shares where the lower is the fuller, the most where it is the emptier. The solids go down (the same share
+// of each that sinks in the liquid under them: they settle as one mixture), and an equal volume of the lower layer's
+// liquid comes up, so the layers keep their volumes and a front sinks through them. Sub-steps keep each layer's
+// Courant number under a half (at most 64 of them); a layer takes no more than its share's most, SETTLING_MOST.
+// Each a transfer along the column's own edges, with the enthalpy of what it carries.
+void Simulation::settle(const Column &col) {
+	const SpeciesTable &table = world_.species();
+	const size_t n = col.cells.size();
+	const CellMeta &top = world_.meta(col.top);
+	const auto state = [&](size_t i) -> const CellState & { return world_.snapshot_cell(col.cells[i]); };
+	const auto kelvin = [&](size_t i) {
+		const Thermal &t = thermal(col.cells[i]);
+		return t.defined && t.temperature > 0.0 ? t.temperature : T0;
+	};
+	const auto liquid = [&](size_t i) { return holds(table, state(i), Phase::Liquid); };
+	const auto solid_m3 = [&](size_t i) {
+		double v = 0.0;
+		const CellState &c = state(i);
+		for (size_t s = 0; s < c.amount.size(); ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (c.amount[s] > 0 && !d.wall && d.phase == Phase::Solid) {
+				v += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
+			}
+		}
+		return v;
+	};
+	const double least = chem::log(SETTLING_LEAST), span = chem::log(SETTLING_MOST) - least;
+	const auto speed = [&](double phi) {
+		const double x = (chem::log(phi) - least) / span * static_cast<double>(SETTLING_POINTS - 1);
+		if (!(x > 0.0)) {
+			return top.settling[0];
+		}
+		const size_t k = std::min(static_cast<size_t>(x), SETTLING_POINTS - 2);
+		const double f = std::min(x - static_cast<double>(k), 1.0);
+		return top.settling[k] * (1.0 - f) + top.settling[k + 1] * f;
+	};
+	const auto f = [&](double phi) { return phi > 0.0 && phi < SETTLING_MOST ? phi * speed(phi) : 0.0; };
+	// Godunov's flux between the upper layer's share `up` and the lower's `down`: f's least over [up, down] where
+	// up <= down, its most over [down, up] where up > down (the grid's points between, and the two ends)
+	const auto godunov = [&](double up, double down) {
+		const double lo = std::min(up, down), hi = std::max(up, down);
+		double out = up <= down ? std::min(f(up), f(down)) : std::max(f(up), f(down));
+		for (size_t k = 0; k < SETTLING_POINTS; ++k) {
+			const double phi = settling_share(k);
+			if (phi > lo && phi < hi) {
+				out = up <= down ? std::min(out, f(phi)) : std::max(out, f(phi));
+			}
+		}
+		return out;
+	};
+	double fastest = 0.0;
+	for (const double v : top.settling) {
+		fastest = std::max(fastest, v);
+	}
+	if (!(fastest > 0.0)) {
+		return;
+	}
+	const auto kelvin_of = [this](CellId c) { return column_kelvin(c); };
+	const auto volume_of = [this](CellId c, double t) { return column_m3(c, t); };
+	double thinnest = std::numeric_limits<double>::infinity();
+	{
+		const Levels at = levels_of(world_, col.top, col.cells, kelvin_of, volume_of, col.share);
+		for (size_t i = 0; i < n; ++i) {
+			if (liquid(i) && at.thick(i) > 0.0) {
+				thinnest = std::min(thinnest, at.thick(i));
+			}
+		}
+	}
+	if (!std::isfinite(thinnest)) {
+		return;
+	}
+	const double courant = fastest * step_seconds_ / (0.5 * thinnest);
+	const int subs = courant >= 64.0 ? 64 : std::max(1, static_cast<int>(courant) + (courant > static_cast<double>(static_cast<int>(courant)) ? 1 : 0));
+	const double h = step_seconds_ / static_cast<double>(subs);
+	std::vector<double> liquid_v(n), solid_v(n);
+	for (int sub = 0; sub < subs; ++sub) {
+		const Levels at = levels_of(world_, col.top, col.cells, kelvin_of, volume_of, col.share);
+		bool any = false;
+		for (size_t i = 0; i < n; ++i) {
+			liquid_v[i] = liquid(i) ? solution_m3(table, state(i), kelvin(i)) : 0.0;
+			solid_v[i] = solid_m3(i);
+			any = any || (solid_v[i] > 0.0 && i + 1 < n && liquid_v[i] > 0.0);
+		}
+		if (!any) {
+			return;
+		}
+		// from the bottom up: each layer gives its solids before it is given any from above
+		for (size_t i = n - 1; i-- > 0;) {
+			if (!(solid_v[i] > 0.0) || !(liquid_v[i] > 0.0) || !(liquid_v[i + 1] > 0.0)) {
+				continue;
+			}
+			const double up = solid_v[i] / (liquid_v[i] + solid_v[i]), down = solid_v[i + 1] / (liquid_v[i + 1] + solid_v[i + 1]);
+			double q = at.across[i] * godunov(up, down) * h; // m^3 of solids
+			q = std::min({ q, solid_v[i], std::max(SETTLING_MOST * (liquid_v[i + 1] + solid_v[i + 1]) - solid_v[i + 1], 0.0), 0.5 * liquid_v[i + 1] });
+			if (!(q > 0.0)) {
+				continue;
+			}
+			// the solids down: of each that sinks in the liquid under them, the share q of the layer's solids
+			double rho_under = 0.0;
+			liquid_density(table, state(i + 1), kelvin(i + 1), rho_under);
+			const CellState &from = state(i);
+			std::vector<SpeciesAmount> down_moves;
+			for (size_t s = 0; s < from.amount.size(); ++s) {
+				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				if (from.amount[s] <= 0 || d.wall || d.phase != Phase::Solid || !(d.molar_volume > 0.0)) {
+					continue;
+				}
+				const double density = static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-9 / d.molar_volume;
+				const auto a = static_cast<int64_t>(static_cast<double>(from.amount[s]) * (q / solid_v[i]));
+				if (density >= rho_under && a > 0) {
+					down_moves.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ a } });
+				}
+			}
+			if (down_moves.empty()) {
+				continue;
+			}
+			{
+				const Energy energy = enthalpy_carried(table, state(i), down_moves, kelvin(i));
+				const Refusal refused = transfer(col.up[i], col.cells[i], down_moves, energy);
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			}
+			// as much of the liquid under them up: its share q of that layer's liquid (as it is now)
+			const double liquid_now = solution_m3(table, state(i + 1), kelvin(i + 1));
+			if (!(liquid_now > 0.0)) {
+				continue;
+			}
+			const double share = std::min(q / liquid_now, 0.5);
+			const CellState &under = state(i + 1);
+			std::vector<SpeciesAmount> up_moves;
+			for (size_t s = 0; s < under.amount.size(); ++s) {
+				const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				if (under.amount[s] > 0 && !d.wall && (d.phase == Phase::Liquid || d.phase == Phase::Aqueous)) {
+					const auto a = static_cast<int64_t>(static_cast<double>(under.amount[s]) * share);
+					if (a > 0) {
+						up_moves.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ a } });
+					}
+				}
+			}
+			if (!up_moves.empty()) {
+				const Energy energy = enthalpy_carried(table, state(i + 1), up_moves, kelvin(i + 1));
+				const Refusal refused = transfer(col.up[i], col.cells[i + 1], up_moves, energy);
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			}
+		}
 	}
 }
 

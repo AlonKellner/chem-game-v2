@@ -54,7 +54,8 @@ grains clump into flocs that settle in minutes, drawn falling at their true size
 | 5 | The user's first look (2026-12-10): failed, "nothing changes visually, until suddenly a black bottom appears". Two causes, both fixed (below) | done |
 | 6 | Docs; the user's second look (2026-12-10): failed, "bubbles can stop abruptly … the transition from colored to transparent and animating is very much not smooth and abrupt". The user chose zone settling (below) | done |
 | 7 | Zone settling: hindered fall (Richardson and Zaki), a network's drainage (Kozeny and Carman), D 2.2 and the cap 0.995 mm recalibrated, a bulky sludge that packs (`Item::bed_share`), the haze thinned as it clumps; the test `flocs: zone settling: a cloud's top sinks steadily …` every 5 s | in progress |
-| 8 | The records again (the evidence to the user first), the GPU play, the user's look | |
+| 8 | The records again (the evidence judged on the runners: 66 of 77 within resolution); the user's third look (2026-12-10): failed, "far from smooth … unrealistic". Causes: the 60x the tutorial asks for; births resetting the front (fixed); a sludge drawn as a powder heap. The user chose **the full column profile** (below) | done |
+| 9 | The column profile: a precipitate as its solids' share φ(z) over Stage 47's column layers (design below) | in progress |
 
 ## What the golden records say (phase 3)
 
@@ -170,6 +171,47 @@ within resolution; the same experiments as phase 3 beyond it, by much the same, 
 | gravimetric | 5.80 → 5.80 | the crucible's water as it drains | as before |
 | quota | 1.58 → 1.55 | the beaker 37.15 → 36.99 °C | timing |
 | rates | (not comparable, as before) | | as before |
+
+## The column profile (phase 9: the user's choice, 2026-12-10)
+
+The user asked "wouldn't it be more proper to model the precipitate as a layer with a gradient?" and chose the full
+model over a drawn gradient. A settling suspension is its solids' share by volume φ(z, t), moved by a conservation
+law, ∂φ/∂t + ∂(φ v(φ))/∂z = 0, v the hindered settling speed at φ (Kynch 1952); where its flocs fill the liquid, as
+their network drains (Bürger and Concha's sedimentation-consolidation, here by Darcy's speed through the network,
+as phase 7). The front, the cloud under it, the sludge and its packing are one profile: no front, no heap, no
+`bed_share` of their own.
+
+**K1, the kernel's settling flux** (`strata.cpp`, the column's step, in place of "solids sink to the lowest liquid"):
+across each interface between two liquid layers, the solids go down by Godunov's flux of f(φ) = φ v(φ) (the upper
+layer upstream), F = A × G(φ_upper, φ_lower) × dt, and an equal volume of the lower layer's liquid goes up (the
+layers' volumes stand: a front sinks through them, not a cloud fading in place). Sub-steps hold each layer's
+Courant number under a half. The same share of every solid of a layer moves (they settle as one mixture). Each a
+`transfer` along the column's edges: conserved and checked as any other.
+
+**K2, the law from the lab**: v(φ) is a column's table (`CellMeta::settling`, speeds at φ on a fixed grid, set by
+whoever holds its flocs: the lab, each step, from `lab/flocs.hpp` at the vessel's floc size, as it sets `stirring`).
+None set: every solid sinks at once, as before (a speed without end: the knob M7 off is that limit).
+
+**K3, a suspension's weight**: a layer's density for overturning and for the work of mixing is its suspension's,
+its solids' too. A sludge is stable over clearer liquid; a stirrer lifts it only as far as its work pays (Stage
+49's law), which replaces the lab's share held up by a swirl (`holds_up`).
+
+**K4, resolution**: a column whose liquid holds solids that settle grows its layers and splits its liquid into
+equal layers (to 32), and two layers of one cloud do not merge while it settles; clear layers merge as before.
+The front is resolved to a layer or two, blurred as real fronts are by their flocs' spread of sizes.
+
+**L1, the lab**: `Item::suspended`, `held_from`, `bed_share` and the share carried by a pour give way to the layers:
+a pour takes its top layer first (Stage 47: decanting), a burner heats the lowest (the sludge), what is born is born
+in the layer where it is made (a precipitate where the base meets the solution; an oxide from a cooling solution
+through the clear liquid). The flocs stay a vessel's (one size, grown at the concentration of its cloud). What a
+bench sets out lies: its solids at the packing in its lowest layer.
+
+**R1, the picture**: each layer's band its own haze (its solids' extinction, its flocs clumped); a sludge a dense,
+cloud-coloured band, a packed powder's band opaque; no front of its own (the bands are the profile).
+
+**Phases**: 9a the kernel (K1-K4) with chem_tests (Kynch's front speed for a constant law, a Richardson-Zaki batch
+settling's front at v(φ0), conservation, a sludge at most the packing, the off limit) and ASan; 9b the lab (L1)
+with the time-series test; 9c the picture (R1); 9d the cost, the records, the user's look.
 
 ## Open
 

@@ -226,8 +226,8 @@ auto Lab::Impl::set_stirring() -> void {
 		if (x.kind == Kind::Vessel) {
 			// (Stage 316, GAME_SPEC §11 A precipitate's flocs) what its sinking solids gained since it was last looked at
 			// is born in its liquid, held up: a precipitate through it, a powder poured in falling through it (what floats,
-			// ice, is never held up by it). Its new grains are flocs of one: its flocs' mean, by number (their grains the
-			// same size), falls as they join. A vessel first looked at (opened, loaded) gains nothing: what it holds lies.
+			// ice, is never held up by it). Its new grains are flocs of one where it held none up; where it does, its flocs
+			// sweep them up (below). A vessel first looked at (opened, loaded) gains nothing: what it holds lies.
 			// Only new grains are born so: a gain that grows the grains there (a crystal growing on the floor, a heap
 			// thickening) stays where they are, the held-up share as it was. The new grains' share of the count stands for
 			// their share of the volume (grains alike in size).
@@ -236,12 +236,15 @@ auto Lab::Impl::set_stirring() -> void {
 			const double born = sinking > x.solids_was ? std::min(sinking - x.solids_was, fresh * sinking) : 0.0;
 			if (born > 0.0 && liquid_m3(x) > 0.0) {
 				const double solids = solid_m3(x), held = std::clamp(x.suspended, 0.0, 1.0) * std::max(solids - born, 0.0);
-				if (x.floc_m > x.grain_m && x.grain_m > 0.0) {
-					const double d = flocs::constants().fractal, k = chem::portable::pow(x.floc_m / x.grain_m, d);
-					x.floc_m = x.grain_m * chem::portable::pow((held + born) / (held / k + born), 1.0 / d);
+				// (zone settling) a cloud's flocs sweep its new grains up (a floc meets grains far smaller than it many times
+				// faster than they meet each other): they grow by what is born, their number as it was
+				if (x.floc_m > x.grain_m && x.grain_m > 0.0 && held > 0.0) {
+					x.floc_m *= chem::portable::pow((held + born) / held, 1.0 / flocs::constants().fractal);
 				}
+				// born through the cloud under its front, which stays where it is (a cloud born where none was is all front)
+				const double front = x.held_from > 0.0 && x.suspended > 0.0 ? std::clamp(x.suspended / x.held_from, 0.0, 1.0) : 1.0;
 				x.suspended = std::min((held + born) / solids, 1.0);
-				x.held_from = x.suspended;
+				x.held_from = std::min(x.suspended / std::max(front, 1e-9), 1.0);
 			}
 			x.solids_was = sinking;
 			x.grains_was = grains;
