@@ -211,10 +211,13 @@ def runs_since(since):
 
 
 def jobs_of(run):
-    """A run's jobs as (name, minutes, mac): a finished run's read once and kept."""
+    """A run's jobs as (name, minutes, mac, conclusion): a finished run's read once and kept. (Stage 388) A cancelled
+    run's kept before its jobs' conclusions were (three fields) is read again: what of it was cancelled is its waste."""
     path = os.path.join(usage_dir(), f"{run['id']}.json")
     try:
-        return [tuple(j) for j in json.load(open(path))]
+        kept = [tuple(j) for j in json.load(open(path))]
+        if run.get("conclusion") != "cancelled" or all(len(j) > 3 for j in kept):
+            return kept
     except (OSError, ValueError):
         pass
     jobs, page = [], 1
@@ -223,7 +226,7 @@ def jobs_of(run):
         for j in got.get("jobs", []):
             if j.get("started_at") and j.get("completed_at"):
                 m = max(0.0, minutes_between(j["started_at"], j["completed_at"]))
-                jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", []))))
+                jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", [])), j.get("conclusion") or ""))
         if len(got.get("jobs", [])) < 100:
             break
         page += 1
@@ -279,6 +282,18 @@ def classify(runs, lands, on_main=lambda sha: False):
     return out
 
 
+def wasted_of(kind, jobs):
+    """(Stage 388) Of a run of KIND (classify's), the runner-minutes its result bought nothing with, by its JOBS
+    (jobs_of's). A cancelled run's are its cancelled jobs' alone: main's gate after a land, whose waiting sanitizers'
+    job a newer land replaced (a concurrency group keeps one waiting), had run its release gate to the end, and that
+    was used (11.6 runner-hours counted as waste in 14 hours, 2026-12-10). A job without its conclusion: all of it."""
+    if kind == "used" or kind == "open":
+        return 0.0
+    if kind == "cancelled":
+        return sum(j[1] for j in jobs if len(j) < 4 or j[3] in ("cancelled", ""))
+    return sum(j[1] for j in jobs)
+
+
 def on_main_of(ref="origin/main"):
     """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main)."""
     def on_main(sha):
@@ -301,7 +316,7 @@ def usage(since, json_out=None):
         row["minutes"] += m
         row["mac"] += sum(j[1] for j in jobs if j[2])
         if use[r["id"]] != "used":
-            row[use[r["id"]]] += m
+            row[use[r["id"]]] += m if use[r["id"]] == "open" else wasted_of(use[r["id"]], jobs)
         if i % 50 == 49:
             print(f"ci: usage: {i + 1} of {len(runs)} runs read", file=sys.stderr, flush=True)
     total = {k: sum(row[k] for row in table.values()) for k in ("runs", "minutes", "mac", "cancelled", "superseded", "open")}
