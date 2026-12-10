@@ -7,8 +7,8 @@ approve of your recommended idea", that is, a cheaper pass, with the bits moving
 records made again.
 
 **Behaviour:** the bits move, within resolution everywhere except two places, both knife edges that a 1e-14 change
-tips (§4): alum's golden record, and the debug test's supersaturated copper sulfate flask. Both await the user's
-approval.
+tips (§4): alum's golden record, and the debug test's supersaturated copper sulfate flask. The user decided both
+(2026-12-10): alum's record made again; the debug test's flask at 0.2 mol, the solver's two openings a later stage.
 
 ## 1. Where an excess's time went
 
@@ -94,7 +94,15 @@ A Time Profiler trace of `chem_tool pace solubility`, attached for 20 s to 383's
   - Not the table's error: during the case the table and the series never differ by more than 1e-12.
   - A knife edge in the equilibrium solver: at rest it takes in, one at a time, whichever absent solid is furthest
     past its saturation, so which one comes first depends on the path. On the series alone, one of fifteen nudges of
-    J of 1e-14 (x-dependent) tips it the same way.
+    J of 1e-14 (x-dependent) tips it the same way; on the table, every one of fourteen tips it back.
+  - At 0.2 mol (about three times saturated) and 0.15 mol, "no crystals yet" holds on the table and under all
+    fourteen nudges. The user's choice: the test's flask at 0.2 mol, the solver's two openings a stage of its own.
+- Alum's report, played strict on this Mac: every result within 0.009 of its resolution (the alum collected 6.99044
+  → 6.99035 g, the alum heated 1.09041 g as it was, the yield 79.518 → 79.517 %, the waters a formula 11.6973). What
+  moved beyond is the dish's temperature in the heating and the ice bath's split, not a result. The user approved
+  the record made again (APPROVED=1).
+- ASan (core, Linux) found `mixing_j_series` making the coefficients' next row after the last (one past the array, a
+  read and a write). Every output was worked out before it; stopped at the last order, every digest is as it was.
 
 ## 5. Measured
 
@@ -119,7 +127,7 @@ the time. The rest is the screen's refresh, the glass's level, the checks and co
 | P1 | profile 383's evaluations, line by line (xctrace) | done |
 | P2 | J's table and the analytic layers; the pass over particles present | done |
 | P3 | tests; sessions made again (within resolution) | done |
-| P4 | golden records checked: alum, and debug.2's flask, beyond (knife edges) | awaiting the user's approval |
+| P4 | golden records checked: alum, and debug.2's flask, beyond (knife edges); the user's decisions; records made again | done |
 | P5 | the records made again; the gate; ASan on the core (Linux); the user's look | waiting |
 
 ## Open

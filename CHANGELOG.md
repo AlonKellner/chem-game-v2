@@ -3,7 +3,7 @@
 ## Unreleased (2026-12-10, Stage 387; each excess cheaper: E-theta's integral from a table, its layers analytic, a pass over the particles present)
 
 - `docs/TDD_387_EXCESS_CHEAPER.md` (GAME_SPEC §10). The bits move within resolution, except at two knife edges (alum's
-  golden record, Stage 257's chaos; and debug.2's 6 mol/kg copper sulfate flask), awaiting the user's approval.
+  golden record, Stage 257's chaos; and debug.2's 6 mol/kg copper sulfate flask, now 0.2 mol), both decided by the user.
   - **E-θ's J from a table**: J's series kept in ln x, every 1/32 from e^-10 to e^6, each node with its first five
     derivatives (Clenshaw's recurrence differentiated), and read by quintic Hermite interpolation: within 1e-13 of
     Harvie's series, one log a pass instead of a power and a series a product.
