@@ -53,7 +53,8 @@ const Preset *find_preset(std::string_view id) {
 
 std::string group_of(const Def &d) {
 	const char letter = d.code.empty() ? '\0' : d.code.front();
-	return letter == 'H' ? "heat" : letter == 'K' ? "kinetics" : letter == 'M' ? "mixing" : letter == 'W' ? "mechanics" : letter == 'S' || letter == 'V' ? "model" : "";
+	return letter == 'H' ? "heat" : letter == 'K' ? "kinetics" : letter == 'M' ? "mixing" : letter == 'W' ? "mechanics" : letter == 'S' || letter == 'V' ? "model"
+		: letter == 'I' ? "readings" : ""; // (Stage 405)
 }
 
 bool is_model(const Def &d) {

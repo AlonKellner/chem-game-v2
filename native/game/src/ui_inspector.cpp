@@ -240,7 +240,7 @@ auto Ui::Impl::inspector_layout() const -> std::vector<InspectWidget> {
 	const auto knob_tabs = [&](const std::string &prefix, float at) {
 		for (size_t g = 0; g <= knobs::KNOB_GROUPS; ++g) { // (Stage 271: and the presets' after them)
 			const char *id = g < knobs::KNOB_GROUPS ? knobs::GROUP_IDS[g] : knobs::PRESETS_TAB;
-			pressable(prefix + id, Rect{ x + 16 + 82 * static_cast<float>(g), at, 78, 30 }, id, knob_group == id); // (Stage 362: six)
+			pressable(prefix + id, Rect{ x + 16 + 72 * static_cast<float>(g), at, 68, 30 }, id, knob_group == id); // (Stage 362: six; Stage 405: seven)
 		}
 	};
 	// (Stage 271) the presets' rows, while their tab is shown: each set (all its knobs off in `knobs_of`) or not

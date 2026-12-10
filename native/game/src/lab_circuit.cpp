@@ -255,13 +255,14 @@ std::optional<double> Lab::Impl::meter_amps_reading(const Item &meter) const {
 	if (!truth) {
 		return std::nullopt;
 	}
-	return instruments::amps_reading(instruments::multimeter(), *truth, instruments::share(seed, meter.id + ":amps"));
+	return instruments::amps_reading(instruments::multimeter(), *truth, drawn(meter, knobs::Knob::ReadingError, meter.id + ":amps"), knob_on(meter, knobs::Knob::ReadingResolution)); // (Stage 405)
 }
 
 void Lab::Impl::supply_output(const Item &x, double &volts, double &amps) const {
 	const instruments::Supply ps = instruments::supply();
-	volts = std::max(0.0, x.set_volts + (ps.accuracy_v * x.set_volts + ps.offset_v) * instruments::share(seed, x.id + ":set_v"));
-	amps = std::max(ps.step_a, x.set_amps + (ps.accuracy_a * x.set_amps + ps.offset_a) * instruments::share(seed, x.id + ":set_a"));
+	// (Stage 405, I1a off: its output at its setting)
+	volts = std::max(0.0, x.set_volts + (ps.accuracy_v * x.set_volts + ps.offset_v) * drawn(x, knobs::Knob::ReadingError, x.id + ":set_v"));
+	amps = std::max(ps.step_a, x.set_amps + (ps.accuracy_a * x.set_amps + ps.offset_a) * drawn(x, knobs::Knob::ReadingError, x.id + ":set_a"));
 }
 
 void Lab::Impl::supply_now(const Item &x, double &volts, double &amps) const {
@@ -312,9 +313,9 @@ void Lab::Impl::supply_reading(const Item &x, double &volts, double &amps) const
 	const instruments::Supply ps = instruments::supply();
 	double v = 0.0, a = 0.0;
 	supply_now(x, v, a);
-	volts = instruments::rounded(v + (ps.accuracy_v * std::abs(v) + ps.offset_v) * instruments::share(seed, x.id + ":read_v"), ps.step_v);
-	amps = instruments::rounded(a + (ps.accuracy_a * std::abs(a) + ps.offset_a) * instruments::share(seed, x.id + ":read_a"), ps.step_a);
-	amps = std::abs(a) < 0.5 * ps.step_a ? 0.0 : amps; // (open: it shows nought)
+	volts = instruments::rounded(v + (ps.accuracy_v * std::abs(v) + ps.offset_v) * drawn(x, knobs::Knob::ReadingError, x.id + ":read_v"), digits(x, ps.step_v));
+	amps = instruments::rounded(a + (ps.accuracy_a * std::abs(a) + ps.offset_a) * drawn(x, knobs::Knob::ReadingError, x.id + ":read_a"), digits(x, ps.step_a));
+	amps = std::abs(a) < 0.5 * digits(x, ps.step_a) ? 0.0 : amps; // (open: it shows nought)
 	volts = std::max(volts, 0.0);
 }
 
@@ -323,7 +324,7 @@ std::optional<double> Lab::Impl::meter_reading(const Item &meter) const {
 	if (!truth) {
 		return std::nullopt;
 	}
-	return instruments::volts_reading(instruments::multimeter(), *truth, instruments::share(seed, meter.id + ":volts"));
+	return instruments::volts_reading(instruments::multimeter(), *truth, drawn(meter, knobs::Knob::ReadingError, meter.id + ":volts"), knob_on(meter, knobs::Knob::ReadingResolution)); // (Stage 405)
 }
 
 bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::string &why) {
