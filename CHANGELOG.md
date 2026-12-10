@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 408; a land train's shards meet free runners: every other run takes one share of what is left)
+## 0.408.0 (2026-12-10, Stage 408; a land train's shards meet free runners: every other run takes one share of what is left)
 
 - `docs/TDD_408_TRAIN_FIRST.md` (T-DEV; the dev-cycle KPI). On 12-09 and 12-10 the trains waited some six hours for
   runners: a train's last shard started 14 to 34 minutes after its build. Each run yielded on its own (a branch gate
