@@ -292,16 +292,19 @@ POINTS_ONCE = os.environ.get("LAND_POINTS_ONCE", "1")
 TRAIN_SUBJECT = "The train: "  # (Stage 367) the trailing commit's subject: never "Merge Stage" (prefixes, ci.train_stages)
 
 
-def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None):
+def make_train(entries, main_tip, scratch, per_entry=None, run=None, hold=None, early=None):
     """The train on MAIN_TIP for ENTRIES in order: (tip, [(entry, its landed commit)], [(entry, why, what)]): those
     left out, why ('conflict', 'records', (Stage 337) 'build' or, Stage 318, 'version') and what (the files, or the
     lint's lines). (Stage 367) Each merge's parted experiments in doubt and marked records collected, then checked and
     made again once on the train's tip (points_once: one build, one commit after the last merge); where they cannot be
     made right there (a record beyond its resolution, the build failed), the train made again with them at each merge
     (PER_ENTRY, as before Stage 367), which leaves out the branch whose merge moved them. RUN, HOLD: points_checked's
-    (tests give their own)."""
+    (tests give their own). (Stage 397) EARLY(tip, carried): called with the merged tip before its points are checked
+    (prepare: CI's run started on it meanwhile, push_early)."""
     per_entry = POINTS_ONCE == "0" if per_entry is None else per_entry
     tip, carried, left, doubt, marked = merged_train(entries, main_tip, scratch, per_entry, run, hold)
+    if early and carried and not per_entry:
+        early(tip, carried)
     if per_entry or not (doubt or marked):
         return tip, carried, left
     top, why = points_once(scratch, main_tip, carried, doubt, marked, run, hold)
@@ -732,10 +735,13 @@ def ci_gate(tip, entries, stop=None, ref=None):
         log(f"CI's full gate passed on {before[:9]}, the same tree but the versions: not run again")
         return state, url
     # (no wait for CI's queue: the train is the run every land waits for, and GitHub queues it as it would later)
-    r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{ref}", check=False)
-    if r.returncode != 0:
-        return "offline", r.stderr.strip()[-200:]
-    log(f"{tip[:9]} pushed to {ref}: CI's full gate runs on it")
+    if EARLY.get(tip) == ref:  # (Stage 397) pushed while its points were checked: that run
+        log(f"{tip[:9]} on {ref} since its points' check: CI's full gate runs on it")
+    else:
+        r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{ref}", check=False)
+        if r.returncode != 0:
+            return "offline", r.stderr.strip()[-200:]
+        log(f"{tip[:9]} pushed to {ref}: CI's full gate runs on it")
     end, said, misses = time.time() + WAIT_S, "", 0
     while True:
         state, url = L.ci_state(tip)
@@ -802,6 +808,43 @@ def cancel_run(url):
         subprocess.run(["gh", "run", "cancel", str(run)], cwd=ROOT, capture_output=True)
 
 
+# (Stage 397) a train's tip pushed to its branch before its points were checked: {tip: ref}. The check (points_once: a
+# build, then alum's parts, 110-561 s, every one of nine held from 12-09 on) ran before CI's run was pushed; CI's run
+# now starts beside it. A tip that held is gated by that run; one that moved is pushed again (preland.yml cancels the
+# run in progress on a ref), or its run cancelled (cancel_early) where nothing is pushed after it
+EARLY = {}
+LAND_EARLY = os.environ.get("LAND_EARLY", "1")
+
+
+def push_early(tip, entries, ref):
+    """(Stage 397) TIP pushed to REF before its points are checked: True where pushed (EARLY); not where CI is not
+    asked (LAND_CI=0, no remote, LAND_EARLY=0) or a passed run on the same tree will be taken."""
+    if LAND_EARLY == "0" or L.LAND_CI == "0" or not L.git("remote", check=False).stdout.strip():
+        return False
+    if passed_before(tip, entries):
+        return False
+    r = L.git("push", "-q", "--force", "origin", f"{tip}:refs/heads/{ref}", check=False)
+    if r.returncode != 0:
+        log(f"{tip[:9]}: not pushed early ({r.stderr.strip()[-120:]}): pushed once gated")
+        return False
+    EARLY[tip] = ref
+    log(f"{tip[:9]} pushed to {ref} while its points are checked: CI's full gate runs on it")
+    return True
+
+
+def cancel_early(tip, state_of=None, cancel=None, tries=6, wait_s=5.0):
+    """(Stage 397) The run of TIP pushed early, cancelled once GitHub shows it (a minute at most)."""
+    state_of, cancel = state_of or L.ci_state, cancel or cancel_run
+    for _ in range(tries):
+        state, url = state_of(tip)
+        if run_of(url):
+            if state not in ("ok", "failed", "cancelled"):
+                cancel(url)
+            return url
+        time.sleep(wait_s)
+    return None
+
+
 def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=None, ref=None, halt=None):
     """(Stage 306) The train's local fast tier and CI's full gate side by side, not one after the other (the local
     tier took some two minutes a train before CI's run was pushed): (local, state, url). A local failure cancels CI's
@@ -811,6 +854,8 @@ def gates(scratch, tip, entries, local_tier=None, ci=None, cancel=None, here=Non
     if L.LAND_CI != "0" and LAND_HERE != "0" and (ref or TRAIN_REF) == TRAIN_REF:
         verdict = (here or gate_here)(scratch, tip, entries)
         if verdict is not None:
+            if EARLY.pop(tip, None):  # (Stage 397) gated here: CI's early run not wanted
+                cancel_early(tip, cancel=cancel)
             return verdict
     if local_tier is None and lane_of_ref(ref)[0] == "tools":  # (Stage 375) its scratch has no build: CI alone
         local_tier = lambda scratch, tip: ("ok", "(the tooling lane: CI's gate alone)")
@@ -1071,10 +1116,24 @@ LAND_STACK = os.environ.get("LAND_STACK", "1")
 STACK_POLL_S = float(os.environ.get("LAND_STACK_POLL_S", "15"))
 
 
-def prepare(entries, base, scratch, on=None):
+def prepare(entries, base, scratch, on=None, ref=None, push=None):
     """The train for ENTRIES made on BASE (main's tip; (Stage 309) or ON, the train it is stacked on): those left out
-    told and out of the queue, the rest 'on its way'. (tip, carried), or None when none is left."""
-    tip, carried, left = make_train(entries, base, scratch)
+    told and out of the queue, the rest 'on its way'. (tip, carried), or None when none is left. (Stage 397) REF, the
+    train's branch: CI's run started on the merged tip while its points are checked (PUSH: push_early); a tip that
+    then moved (points made again, a branch left out) cancels it where no later push to REF will."""
+    pushed = []
+    early = None
+    if ref:
+        def early(tip, carried):
+            if (push or push_early)(tip, [e for e, _ in carried], ref):
+                pushed.append(tip)
+    tip, carried, left = make_train(entries, base, scratch, early=early)
+    if pushed and (pushed[0] != tip or not carried):
+        log(f"the train's early run on {pushed[0][:9]}: its tip moved to {tip[:9]}"
+            + ("" if carried else " (no branch left): cancelled") + "")
+        EARLY.pop(pushed[0], None)
+        if not carried:
+            cancel_early(pushed[0])
     for e, why, what in left:
         hint = {"conflict": "merge main in by hand (the drivers do the bookkeeping), then make land again",
                 "records": "its sessions' readings on the merged build moved beyond their instruments' resolution "
@@ -1152,7 +1211,7 @@ def conduct_once(entries, which="game"):
     after it where both pass; queued again where it does not land. (Stage 375) WHICH: the lane, its scratch and refs."""
     with PUSH_LOCK:  # (Stage 375) main as it is: not between another lane's push and its checkout's
         main_tip = L.out("rev-parse", L.MAIN)
-    made = prepare(entries, main_tip, scratch_dir(0, which))
+    made = prepare(entries, main_tip, scratch_dir(0, which), ref=train_ref(0, which))
     if made is None:
         return []
     tip, carried = made
@@ -1163,7 +1222,7 @@ def conduct_once(entries, which="game"):
         if stacked is None and LAND_STACK != "0" and gating.alive():
             newer = newer_entries(names, which)
             if newer:
-                made2 = prepare(newer, tip, scratch_dir(1, which), on=tip)
+                made2 = prepare(newer, tip, scratch_dir(1, which), on=tip, ref=train_ref(1, which))
                 if made2:
                     stacked = (made2[0], made2[1], Gating(scratch_dir(1, which), made2[0], made2[1], train_ref(1, which)))
     local, state, url = gating.result
@@ -1769,6 +1828,7 @@ def self_test():
     assert [halves(n) for n in (1, 2, 3, 4, 5, 8)] == [1, 1, 1, 2, 2, 4]
     self_test_371()  # (Stage 371) priorities
     self_test_375()  # (Stage 375) lanes
+    self_test_397()
     # (Stage 285) each change of the queue noted in queue.log, who made it; a write that changes nothing is not
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -1884,7 +1944,8 @@ def self_test():
         for a_state, a_lands in (("ok", True), ("failed", False), ("ok", False)):
             b_made, said, settled, cancelled = th.Event(), [], [], []
 
-            def fake_prepare(entries, base, scratch, on=None):
+            def fake_prepare(entries, base, scratch, on=None, ref=None):
+                assert ref == (train_ref(1) if on else train_ref(0)), ref  # ((Stage 397) pushed early to its own)
                 tip = "B" * 40 if on else "A" * 40
                 return tip, [(e, "c") for e in entries]
 
@@ -2059,6 +2120,85 @@ def self_test():
     self_test_367()
     print("train: self-test ok")
     return 0
+
+
+def self_test_397():
+    """(Stage 397) CI's run started on a train's merged tip while its points are checked."""
+    import contextlib
+    import io
+    saved = {k: globals()[k] for k in ("make_train", "passed_before", "cancel_run", "LAND_EARLY")}
+    saved_git, saved_ci, saved_state = L.git, L.LAND_CI, L.ci_state
+    pushes = []
+
+    class R:
+        def __init__(self, code=0, out="origin\n", err=""):
+            self.returncode, self.stdout, self.stderr = code, out, err
+
+    def git(*a, **k):
+        if a[0] == "push":
+            pushes.append(a[-1])
+            return R(1 if "fail" in a[-1] else 0, "", "refused")
+        return R()
+    try:
+        L.git, L.LAND_CI = git, "1"
+        globals().update(passed_before=lambda tip, entries: None, LAND_EARLY="1")
+        with contextlib.redirect_stdout(io.StringIO()):
+            # push_early: pushed and noted; not where a passed run will be taken, CI is off, or the push fails
+            EARLY.clear()
+            assert push_early("a" * 40, [], "land/train") and EARLY == {"a" * 40: "land/train"}
+            assert pushes == ["a" * 40 + ":refs/heads/land/train"], pushes
+            globals()["passed_before"] = lambda tip, entries: "p" * 40
+            assert not push_early("b" * 40, [], "land/train")
+            globals()["passed_before"] = lambda tip, entries: None
+            L.LAND_CI = "0"
+            assert not push_early("c" * 40, [], "land/train")
+            L.LAND_CI = "1"
+            assert not push_early("fail", [], "land/train") and "fail" not in EARLY
+            globals()["LAND_EARLY"] = "0"
+            assert not push_early("d" * 40, [], "land/train")
+            globals()["LAND_EARLY"] = "1"
+            # cancel_early: once GitHub shows the run; a finished run left alone; none shown: None
+            cancelled, shown = [], iter([("none", ""), ("queued", "https://x/actions/runs/5")])
+            assert cancel_early("a", lambda t: next(shown), cancelled.append, wait_s=0) == "https://x/actions/runs/5"
+            assert cancelled == ["https://x/actions/runs/5"]
+            assert cancel_early("a", lambda t: ("ok", "https://x/actions/runs/6"), cancelled.append, wait_s=0)
+            assert cancelled == ["https://x/actions/runs/5"]
+            assert cancel_early("a", lambda t: ("none", ""), cancelled.append, tries=2, wait_s=0) is None
+            # prepare: the early push given the merged tip; a tip that moved forgets it; none carried cancels its run
+            globals().update(cancel_run=cancelled.append)
+            L.ci_state = lambda t: ("queued", "https://x/actions/runs/7")
+            for moved_to, carried_n in (("m" * 40, 1), ("n" * 40, 1), ("o" * 40, 0)):
+                EARLY.clear()
+                cancelled.clear()
+
+                def fake_make(entries, base, scratch, early=None, to=moved_to, n=carried_n):
+                    early("m" * 40, [({"branch": "stage-1", "stage": 1}, "c")])
+                    return to, [({"branch": "stage-1", "stage": 1}, "c")][:n], []
+                globals()["make_train"] = fake_make
+                got = prepare([{"branch": "stage-1"}], "base", "s", ref="land/train",
+                              push=lambda tip, entries, ref: EARLY.__setitem__(tip, ref) or True)
+                if moved_to == "m" * 40:
+                    assert got[0] == "m" * 40 and EARLY == {"m" * 40: "land/train"} and not cancelled
+                elif carried_n:
+                    assert got[0] == "n" * 40 and EARLY == {} and not cancelled  # (the next push cancels it)
+                else:
+                    assert got is None and EARLY == {} and cancelled == ["https://x/actions/runs/7"], (got, cancelled)
+            # ci_gate: a tip pushed early is not pushed again, its run waited on
+            EARLY.clear()
+            EARLY["e" * 40] = "land/train"
+            pushes.clear()
+            L.ci_state = lambda t: ("ok", "https://x/actions/runs/8")
+            note = globals()["note_cost"]
+            globals()["note_cost"] = lambda tip, url: None
+            try:
+                assert ci_gate("e" * 40, [], ref="land/train") == ("ok", "https://x/actions/runs/8") and pushes == []
+                assert ci_gate("f" * 40, [], ref="land/train")[0] == "ok" and pushes == ["f" * 40 + ":refs/heads/land/train"]
+            finally:
+                globals()["note_cost"] = note
+    finally:
+        globals().update(saved)
+        L.git, L.LAND_CI, L.ci_state = saved_git, saved_ci, saved_state
+        EARLY.clear()
 
 
 def self_test_375():
@@ -2333,15 +2473,20 @@ def self_test_367():
             # (a) every merge in doubt, every part holds: one build, each id's parts once, no commit after the last merge
             entries, main_tip = branches("data")
             run, hold, calls = fakes()
-            tip, carried, left = make_train(entries, main_tip, d, run=run, hold=hold)
+            early = lambda tip, carried: calls.append(f"early {tip} {len(carried)}")
+            tip, carried, left = make_train(entries, main_tip, d, run=run, hold=hold, early=early)
             assert [e["branch"] for e, _ in carried] == ["stage-1", "stage-2", "stage-3"] and not left, (carried, left)
-            assert calls == ["make -s core", "hold alum 4", "hold ksp 2"], calls
+            # ((Stage 397) the merged tip given to EARLY before its points' check: held, the tip it gave)
+            assert calls == [f"early {tip} 3", "make -s core", "hold alum 4", "hold ksp 2"], calls
             assert subjects(tip, main_tip)[0].startswith("Merge Stage 3:"), subjects(tip, main_tip)
             assert sum("points in doubt" in x for x in said) == 3, said
             # (b) alum does not hold, within its resolution: made again once, one commit after the last merge
             run, hold, calls = fakes(stale=("alum",))
-            tip, carried, left = make_train(entries, main_tip, d, run=run, hold=hold)
+            early = lambda tip, carried: calls.append(f"early {tip} {len(carried)}")
+            tip, carried, left = make_train(entries, main_tip, d, run=run, hold=hold, early=early)
             assert len(carried) == 3 and not left, (carried, left)
+            # ((Stage 397) EARLY was given the merges' tip, the points' commit after it is the train's)
+            assert calls.pop(0) == f"early {L.git('rev-parse', tip + '^', cwd=d).stdout.strip()} 3", calls
             assert calls == ["make -s core", "hold alum 4", "hold ksp 2", "chem_tool verify alum --record bench/verify",
                              f"{os.path.basename(sys.executable)} -I tools/check_pace.py --make-parts chem_tool alum"], calls
             got = subjects(tip, main_tip)
@@ -2365,8 +2510,9 @@ def self_test_367():
             assert not any(x.startswith("The train:") for x in subjects(tip, main_tip))
             # (LAND_POINTS_ONCE=0: at each merge, as before)
             run, hold, calls = fakes()
-            make_train(entries, main_tip, d, per_entry=True, run=run, hold=hold)
-            assert calls.count("make -s core") == 3, calls
+            make_train(entries, main_tip, d, per_entry=True, run=run, hold=hold,
+                       early=lambda tip, carried: calls.append("early"))
+            assert calls.count("make -s core") == 3 and "early" not in calls, calls
             # (d) none in doubt (the lab untouched): nothing built, nothing checked
             entries, main_tip = branches("docs")
             run, hold, calls = fakes()
