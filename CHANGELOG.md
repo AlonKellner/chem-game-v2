@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 385; an entry cut at its time limit is at least that long)
+## 0.385.0 (2026-12-10, Stage 385; an entry cut at its time limit is at least that long)
 
 - `docs/TDD_385_TIMEOUT_FLOORS.md`. Tooling alone: every digest, record and session as it was.
   - **A timeout is a floor of the entry's cost**: an entry cut at its time limit recorded no cost (ctest's and the
