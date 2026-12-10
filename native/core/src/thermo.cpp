@@ -1111,8 +1111,10 @@ JSeries mixing_j_series(double x, bool below) {
 			sum += c[m] * f[m] * wm;
 		}
 		out[n] = sum;
-		for (size_t m = n + 1; m >= 1; --m) { // the next row
-			c[m] = c[m - 1] + static_cast<double>(m) * k * c[m];
+		if (n + 1 < J_ORDERS) {
+			for (size_t m = n + 1; m >= 1; --m) { // the next row
+				c[m] = c[m - 1] + static_cast<double>(m) * k * c[m];
+			}
 		}
 	}
 	return out;
