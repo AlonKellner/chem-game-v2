@@ -507,7 +507,8 @@ auto Lab::Impl::set_knobs() -> void {
 		// step takes its column's)
 		static constexpr std::pair<Knob, Ideal> LIMITS[] = { { Knob::Transport, Ideal::Transport }, { Knob::Nucleation, Ideal::Barrier },
 			{ Knob::Secondary, Ideal::Secondary }, { Knob::Bubbling, Ideal::Bubbling }, { Knob::Column, Ideal::Mixed }, { Knob::Diffusion, Ideal::Diffusion },
-			{ Knob::SaltEffect, Ideal::Concentrations } }; // (Stage 386, K6)
+			{ Knob::SaltEffect, Ideal::Concentrations }, // (Stage 386, K6)
+			{ Knob::ConductivityOnsager, Ideal::Kohlrausch } }; // (Stage 402, S5)
 		for (const Item &x : items) {
 			if (x.kind != Kind::Vessel || x.retired || x.cell.index < 0) {
 				continue;
@@ -540,6 +541,13 @@ auto Lab::Impl::set_knobs() -> void {
 			}
 		}
 		knobs_were = now;
+	}
+	// (Stage 402, W1) each syringe's plunger as its knob says, where it is not (fit again: its hand, its lock as they are)
+	for (const Item &x : items) {
+		const glass::Vessel *g = x.retired || x.plunges.index < 0 ? nullptr : syringe_of(x);
+		if (g != nullptr && w.meta(x.cell).piston.area > 0.0 && w.meta(x.cell).piston.friction != (knob_on(x, Knob::PistonLosses) ? g->plunger_friction : 0.0)) {
+			fit_piston(x);
+		}
 	}
 	// (W2) a pump running at what its knob says
 	for (Item &x : items) {

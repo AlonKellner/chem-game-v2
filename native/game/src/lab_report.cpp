@@ -423,8 +423,9 @@ std::string Lab::report() const {
 			if (double p = 0.0; chem::ph(table, real, kelvin, p)) {
 				j["ph"] = p; // Stage 43
 			}
-			if (double kappa = 0.0; chem::conductivity(table, real, kelvin, kappa)) {
-				j["us_cm"] = kappa * 1e4; // Stage 65
+			const bool limiting = (m.world().meta(item.cell).ideal & chem::ideal_bit(chem::Ideal::Kohlrausch)) != 0; // (Stage 402, S5)
+			if (double kappa = 0.0, limit = 0.0; chem::conductivity(table, real, kelvin, kappa, &limit)) {
+				j["us_cm"] = (limiting ? limit : kappa) * 1e4; // Stage 65
 			}
 		}
 		j["gas_ml"] = fill.gas * 1e6;

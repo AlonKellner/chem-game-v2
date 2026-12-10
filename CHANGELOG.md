@@ -19,6 +19,32 @@
     for its scale now: composing redox titration's acting frames 3 to 4 ms → 1.2 (the runners), its frames 30 → 18
     million instructions (this Mac). No picture moves.
 
+## 0.402.0 (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
+
+- `docs/TDD_402_PLUNGER_IONS.md` (GAME_SPEC §13.19, §4.7; the roadmap's T-KNOB-2 part 4, R-KNOB-1). **Two knobs
+  more**, each a vessel's:
+  - `piston.losses` (W1): a syringe's plunger frictionless, its drag a thousandth of its glass's: a hand's push
+    reversible, a plunger let go back where its gas is at the room's pressure (100.0 mL, against 99.65 with its
+    friction);
+  - `conductivity.onsager` (S5): a liquid conducting at Kohlrausch's limit, the meter's reading and a circuit's current
+    alike (the cell's ideal bit `Kohlrausch`): the plating bench's 0.5 mol/kg copper sulfate reads 290 mS/cm, against 146,
+    and 1 V drives 278 mA, against 222.
+- **The presets**: "reversible mechanics" and "textbook ideal" hold W1, "ideal solution" S5.
+- A lab with neither set is as it was: every digest, golden record and session unchanged.
+
+## 0.398.6 (2026-12-10, Stage 387; each excess cheaper: E-theta's integral from a table, its layers analytic, a pass over the particles present)
+
+- `docs/TDD_387_EXCESS_CHEAPER.md` (GAME_SPEC §10). The bits move within resolution, except at two knife edges (alum's
+  golden record, Stage 257's chaos; and debug.2's 6 mol/kg copper sulfate flask, now 0.2 mol), both decided by the user.
+  - **E-θ's J from a table**: J's series kept in ln x, every 1/32 from e^-10 to e^6, each node with its first five
+    derivatives (Clenshaw's recurrence differentiated), and read by quintic Hermite interpolation: within 1e-13 of
+    Harvie's series, one log a pass instead of a power and a series a product.
+  - **The layers analytic**: E-θ's slope and curve in A_phi from x J', x^2 J'' and x^3 J''' in closed form (until
+    then central differences: two more series a product).
+  - **A pass over the particles present**: an absent particle's ln gamma is its charge's alone, worked out once a
+    charge (the same bits).
+  - Solubility 15 % less CPU, rates 12 %; the demo's step 4.7 % fewer instructions.
+
 ## 0.398.5 (2026-12-10, Stage 377; a beam traced again as it was keeps its history)
 
 - `docs/TDD_377_SAME_RAYS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). TDD 347's open question: why

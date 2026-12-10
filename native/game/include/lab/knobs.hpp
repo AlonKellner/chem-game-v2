@@ -52,13 +52,16 @@ enum class Knob : uint8_t {
 	// simulation's lists; each reaction's own law over it, Lab's `law`), and a vessel's rates at its concentrations
 	Instant = 28, // K1: crystals made and dissolved at once
 	SaltEffect = 29, // K6: no salt effect on a rate in solution
+	// (Stage 402)
+	PistonLosses = 30, // W1: a frictionless plunger, its drag a thousandth (a reversible compression)
+	ConductivityOnsager = 31, // S5: a liquid conducting at Kohlrausch's limit
 };
-inline constexpr size_t KNOBS = 30;
+inline constexpr size_t KNOBS = 32;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
 	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "surface.capillarity", "kinetics.instant",
-	"kinetics.salt_effect" };
+	"kinetics.salt_effect", "piston.losses", "conductivity.onsager" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue
