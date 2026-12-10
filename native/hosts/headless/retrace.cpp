@@ -39,6 +39,11 @@ const char *const REASONS[9] = { "none-asked", "held", "shape", "lies-there", "r
 struct Mark {
 	std::string name;
 	int64_t frames = 0, read = 0, lean = 0, full = 0, traced = 0, corrections = 0;
+	int64_t restarted = 0, restarted_full = 0; // (Stage 377) pixels whose history started again; of them, the full pass's
+	int64_t corrections_restarted = 0; // the corrections those took
+	// of the full pass's pixels that took corrections: how many, whose key moved (each part), and those settled by
+	// frames, by points (under SETTLED_POINTS, under the most, at the most)
+	int64_t corrected = 0, corrected_key[4] = {}, corrected_still = 0, corrected_young = 0, corrected_points[3] = {}, corrected_rays = 0;
 	int64_t reasons[9] = {};
 	int64_t traced_by[9] = {}; // of those traced, by the reason: a record held for what it looks through and traced
 	// all the same (a guard's light changed, Stage 281; a part's read) is "held"
@@ -54,6 +59,10 @@ void row(const std::string &id, const Mark &m) {
 	const double n = static_cast<double>(std::max<int64_t>(m.frames, 1));
 	std::printf("retrace %s %s frames %lld read %.1f full %.1f traced %.1f corrections %.1f a frame;", id.c_str(), m.name.c_str(), static_cast<long long>(m.frames),
 			static_cast<double>(m.read) / n, static_cast<double>(m.full) / n, static_cast<double>(m.traced) / n, static_cast<double>(m.corrections) / n);
+	std::printf(" restarted %.1f (the full pass's %.1f, their corrections %.1f);", static_cast<double>(m.restarted) / n, static_cast<double>(m.restarted_full) / n, static_cast<double>(m.corrections_restarted) / n);
+	std::printf(" corrected %.1f (rays %.1f; key x %.1f y %.1f z %.1f w %.1f, still %.1f; frames under 4 %.1f; points <128 %.1f <4096 %.1f 4096 %.1f);", static_cast<double>(m.corrected) / n, static_cast<double>(m.corrected_rays) / n,
+			static_cast<double>(m.corrected_key[0]) / n, static_cast<double>(m.corrected_key[1]) / n, static_cast<double>(m.corrected_key[2]) / n, static_cast<double>(m.corrected_key[3]) / n, static_cast<double>(m.corrected_still) / n,
+			static_cast<double>(m.corrected_young) / n, static_cast<double>(m.corrected_points[0]) / n, static_cast<double>(m.corrected_points[1]) / n, static_cast<double>(m.corrected_points[2]) / n);
 	for (int k = 2; k < 9; ++k) {
 		if (m.reasons[k] > 0) {
 			std::printf(" %s %.1f", REASONS[k], static_cast<double>(m.reasons[k]) / n);
@@ -76,11 +85,11 @@ void row(const std::string &id, const Mark &m) {
 	}
 	std::sort(most.begin(), most.end(), [](const auto &a, const auto &b) { return a.first > b.first || (a.first == b.first && a.second < b.second); });
 	std::printf("; moved:");
-	for (size_t k = 0; k < most.size() && k < 16; ++k) {
+	for (size_t k = 0; k < most.size() && k < 48; ++k) {
 		std::printf(" %s %lld", most[k].second.c_str(), static_cast<long long>(most[k].first));
 	}
 	for (const auto &[what, frames] : m.moved) {
-		if (what[0] == 's') {
+		if (m.by.count(what) > 0) {
 			std::printf("; %s %lld frames, at most %.3g", what.c_str(), static_cast<long long>(frames), m.by.at(what));
 		}
 	}
@@ -141,8 +150,10 @@ int retrace_study(int argc, char **argv) {
 	frames.study(&work);
 	const size_t block = static_cast<size_t>(lab::optics_layout::SHAPE_BLOCK) * 4;
 	std::vector<double> lies_was;
-	std::vector<float> rows_was, table_was;
+	std::vector<float> rows_was, table_was, lines_was;
 	std::vector<Mark> marks;
+	lab::OpticsScene scene_was; // (the frame before's: a corrected pixel's key then)
+	bool have_was = false;
 	Mark all;
 	all.name = "all";
 	for (int i = 0; i < 60000 && play.next(*ui, FRAME_S); ++i) {
@@ -164,9 +175,34 @@ int retrace_study(int argc, char **argv) {
 			m->read += frames.read();
 			m->lean += frames.lean();
 			m->full += static_cast<int64_t>(work.size());
+			for (int y = step / 2; y < 1080; y += step) {
+				for (int x = step / 2; x < 1920; x += step) {
+					m->restarted += frames.restarted(x, y) ? 1 : 0;
+				}
+			}
 			for (const lab::OpticsPixelWork &p : work) {
+				if (frames.restarted(p.x, p.y)) {
+					++m->restarted_full;
+					m->corrections_restarted += p.corrections;
+				}
 				m->traced += p.traced ? 1 : 0;
 				m->corrections += p.corrections;
+				if (p.corrections > 0 && have_was) {
+					++m->corrected;
+					m->corrected_rays += p.corrections;
+					double now[4], was[4], hist[4], prox[4], aux[4];
+					lab::optics_point_key(scene, p.x + 0.5, p.y + 0.5, 1.0, now);
+					lab::optics_point_key(scene_was, p.x + 0.5, p.y + 0.5, 1.0, was);
+					bool moved = false;
+					for (int c = 0; c < 4; ++c) {
+						m->corrected_key[c] += now[c] != was[c] ? 1 : 0;
+						moved = moved || now[c] != was[c];
+					}
+					m->corrected_still += moved ? 0 : 1;
+					frames.state(p.x, p.y, hist, prox, aux);
+					m->corrected_young += aux[1] < 4.0 ? 1 : 0;
+					++m->corrected_points[hist[3] < 128.0 ? 0 : hist[3] < 4096.0 ? 1 : 2];
+				}
 				++m->reasons[std::clamp(p.keep + 1, 0, 8)];
 				m->traced_by[std::clamp(p.keep + 1, 0, 8)] += p.traced ? 1 : 0;
 				if (p.keep == 3) {
@@ -189,6 +225,11 @@ int retrace_study(int argc, char **argv) {
 					if (field == 28 && scene.lies[k] != lies_was[k]) {
 						++m->moved["b" + std::to_string(k / block) + ".shape"]; // (its shape's tag)
 					}
+					if (field == 30 && scene.lies[k] != lies_was[k]) {
+						const std::string b = "b" + std::to_string(k / block);
+						++m->moved[b + ".content"]; // (its content's tag; the rows it changed on)
+						m->by[b + ".content"] = std::max(m->by[b + ".content"], scene.lies[k + 3] - scene.lies[k + 2]);
+					}
 				}
 			}
 			// each body's place in the table (its rectangle, form, more, refraction: what its shape's tag is made of)
@@ -197,7 +238,7 @@ int retrace_study(int argc, char **argv) {
 				const int count = static_cast<int>(scene.table[0]);
 				for (int b = 0; b < count; ++b) {
 					// (and its light's tag, what a guard reads, Stage 281: "light3"; its bubbles, plume, bubbles drawn, gas drawn)
-					for (const auto &[v, name] : { std::pair{ L::RECT, "rect" }, std::pair{ L::FORM, "form" }, std::pair{ L::MORE, "more" }, std::pair{ L::REFRACT, "refract" }, std::pair{ L::BUBBLES_DRAWN, "light" }, std::pair{ 6, "bubbles" },
+					for (const auto &[v, name] : { std::pair{ L::RECT, "rect" }, std::pair{ L::FORM, "form" }, std::pair{ L::MORE, "more" }, std::pair{ L::REFRACT, "refract" }, std::pair{ L::BUBBLES_DRAWN, "light" }, std::pair{ L::IDS, "ids" }, std::pair{ L::SET, "set" }, std::pair{ 6, "bubbles" },
 								 std::pair{ 8, "plume" }, std::pair{ L::GAS_DRAWN, "gas" } }) {
 						for (int c = 0; c < 4; ++c) {
 							const size_t k = static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + v) * 4 + static_cast<size_t>(c);
@@ -209,20 +250,24 @@ int retrace_study(int argc, char **argv) {
 				}
 			}
 		}
-		// and each set's rows a body's shape is hashed with (its liquid's index and k, its glass's index): the
-		// frames each moved in, and the most it moved by at a wavelength
+		// and each set's rows (what a body's shape, colour and light are hashed with), visible then long-wave: the frames
+		// each moved in, and the most it moved by at a wavelength
 		if (rows_was.size() == scene.rows.size()) {
-			const size_t sets = scene.rows.size() / static_cast<size_t>(lab::optics_layout::ROWS_PER_SET * lab::optics_layout::ROW);
+			namespace L = lab::optics_layout;
+			const char *const NAMES[L::ROWS_PER_SET] = { "liquid", "solid", "wall", "index", "glass", "glow", "bubble", "bands", "k", "temps" };
+			const size_t sets = scene.rows.size() / static_cast<size_t>(L::ROWS_PER_SET * (L::ROW + L::LWIR_ROW));
+			const size_t long_wave = sets * L::ROWS_PER_SET * L::ROW;
 			for (size_t s = 0; s < sets; ++s) {
-				for (const auto &[r, name] : { std::pair{ lab::optics_layout::LIQUID_INDEX_ROW, "index" }, std::pair{ lab::optics_layout::WALL_INDEX_ROW, "glass" }, std::pair{ lab::optics_layout::LIQUID_K_ROW, "k" },
-							 std::pair{ lab::optics_layout::LIQUID_ROW, "liquid" }, std::pair{ lab::optics_layout::SOLID_ROW, "solid" }, std::pair{ lab::optics_layout::TEMPS_ROW, "temps" } }) {
-					const size_t from = (s * lab::optics_layout::ROWS_PER_SET + static_cast<size_t>(r)) * lab::optics_layout::ROW;
+				for (int r = 0; r < 2 * L::ROWS_PER_SET; ++r) {
+					const bool lw = r >= L::ROWS_PER_SET;
+					const size_t width = lw ? L::LWIR_ROW : L::ROW;
+					const size_t from = (lw ? long_wave : 0) + (s * L::ROWS_PER_SET + static_cast<size_t>(r % L::ROWS_PER_SET)) * width;
 					double most = 0.0;
-					for (size_t k = from; k < from + lab::optics_layout::ROW; ++k) {
+					for (size_t k = from; k < from + width && k < scene.rows.size(); ++k) {
 						most = std::max(most, static_cast<double>(std::abs(scene.rows[k] - rows_was[k])));
 					}
 					if (most > 0.0) {
-						const std::string what = "s" + std::to_string(s) + "[" + name + "]";
+						const std::string what = "s" + std::to_string(s) + "[" + (lw ? "lw-" : "") + NAMES[r % L::ROWS_PER_SET] + "]";
 						for (Mark *m : { &marks.back(), &all }) {
 							++m->moved[what];
 							m->by[what] = std::max(m->by[what], most);
@@ -231,6 +276,14 @@ int retrace_study(int argc, char **argv) {
 				}
 			}
 		}
+		if (lines_was.size() == scene.lines.size() && lines_was != scene.lines) {
+			for (Mark *m : { &marks.back(), &all }) {
+				++m->moved["lines"];
+			}
+		}
+		scene_was = scene;
+		have_was = true;
+		lines_was = scene.lines;
 		rows_was = scene.rows;
 		table_was = scene.table;
 		lies_was = scene.lies;

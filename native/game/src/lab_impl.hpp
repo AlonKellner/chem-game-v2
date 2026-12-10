@@ -706,8 +706,23 @@ struct Lab::Impl {
 	// a Warning noted for each item whose temperature it moved (its energy held, the new model reads it as another
 	// temperature: a sealed vessel's volumes, since Stage 341 a solution's heat of dilution); the switch is theirs to
 	// take or to undo (none at a load or an open: what was made under the model is read by it)
-	void retable(chem::IdealParts ideal, bool warn = false);
-	void retable(bool warn = false) { retable(model_parts(), warn); }
+	// (Stage 386, GAME_SPEC §7 "Instant and inert reactions") and the reactions given to the simulation each at its law:
+	// `instant` the bench's K1 off (every crystallization and dissolution a fast equilibrium), `laws` over it
+	void retable(chem::IdealParts ideal, bool instant, bool warn = false);
+	void retable(bool warn = false) { retable(model_parts(), knobs.count(knobs::id_of(knobs::Knob::Instant)) != 0, warn); }
+	// (Stage 386) a reaction's law where a person set it (the `law` command, a bench's "laws"): held at its rate (under
+	// K1 too), a fast equilibrium, or left out; none set: the table's, K1's over it. `own_laws` what own_reactions were
+	// given by, a letter for each of the tables' reactions in their order ('.' its table's, 'i' instant, 'x' inert)
+	enum class Law : uint8_t { Rated, Instant, Inert };
+	std::map<std::string, Law, std::less<>> laws;
+	std::string own_laws;
+	static const char *law_name(Law l) { return l == Law::Rated ? "rated" : l == Law::Instant ? "instant" : "inert"; }
+	static std::optional<Law> law_of(std::string_view name);
+	// whether K1 makes a reaction instant: a crystallization or a dissolution (the surface law, its solid dissolving at
+	// transport's pace or nucleating)
+	static bool crystallizes(const Reaction &r);
+	// the reactions `r` given to the simulation at `want`'s laws, over `table`
+	static std::vector<Reaction> given(const SpeciesTable &table, const std::vector<Reaction> &r, const std::string &want);
 	// takes what it is opened on; false, with the reason: no species table, or a reaction of another
 	bool take_tables(const Tables &given, std::string &why);
 	Tables tables() const { return Tables{ opened_table, opened_reactions }; }
@@ -1768,6 +1783,7 @@ struct Lab::Impl {
 	bool cmd_preset(const json &c, std::string &why); // (Stage 271)
 	bool cmd_area(const json &c, std::string &why); // (Stage 360)
 	bool cmd_unarea(const json &c, std::string &why); // (Stage 360)
+	bool cmd_law(const json &c, std::string &why); // (Stage 386)
 	bool cmd_record(const json &c, std::string &why);
 	bool cmd_goal(const json &c, std::string &why);
 	bool cmd_submit(const json &c, std::string &why);
