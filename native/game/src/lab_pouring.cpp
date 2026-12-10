@@ -183,6 +183,24 @@ auto Lab::Impl::sinking_m3(const Item &x) const -> double {
 	return m3;
 }
 
+auto Lab::Impl::sinking_grains(const Item &x) const -> double {
+	const double liquid = liquid_m3(x);
+	if (!(liquid > 0.0)) {
+		return 0.0;
+	}
+	const double density = liquid_g(x) * 1e-3 / liquid; // kg/m^3
+	const CellState &state = world().snapshot_cell(x.cell);
+	double grains = 0.0;
+	for (size_t s = 0; s < state.amount.size() && s < state.particles.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table().species(id);
+		if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0 && static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume > density) {
+			grains += static_cast<double>(std::max<int64_t>(state.particles[s], 1));
+		}
+	}
+	return grains;
+}
+
 auto Lab::Impl::suspension(const Item &x, double gives_w) const -> flocs::Suspension {
 	flocs::Suspension sus;
 	const double liquid = liquid_m3(x), solid = solid_m3(x);
@@ -207,9 +225,14 @@ auto Lab::Impl::set_stirring() -> void {
 			// is born in its liquid, held up: a precipitate through it, a powder poured in falling through it (what floats,
 			// ice, is never held up by it). Its new grains are flocs of one: its flocs' mean, by number (their grains the
 			// same size), falls as they join. A vessel first looked at (opened, loaded) gains nothing: what it holds lies.
-			const double sinking = sinking_m3(x);
-			if (sinking > x.solids_was && liquid_m3(x) > 0.0) {
-				const double born = sinking - x.solids_was, solids = solid_m3(x), held = std::clamp(x.suspended, 0.0, 1.0) * std::max(solids - born, 0.0);
+			// Only new grains are born so: a gain that grows the grains there (a crystal growing on the floor, a heap
+			// thickening) stays where they are, the held-up share as it was. The new grains' share of the count stands for
+			// their share of the volume (grains alike in size).
+			const double sinking = sinking_m3(x), grains = sinking_grains(x);
+			const double fresh = grains > x.grains_was && grains > 0.0 ? (grains - x.grains_was) / grains : 0.0;
+			const double born = sinking > x.solids_was ? std::min(sinking - x.solids_was, fresh * sinking) : 0.0;
+			if (born > 0.0 && liquid_m3(x) > 0.0) {
+				const double solids = solid_m3(x), held = std::clamp(x.suspended, 0.0, 1.0) * std::max(solids - born, 0.0);
 				if (x.floc_m > x.grain_m && x.grain_m > 0.0) {
 					const double d = flocs::constants().fractal, k = chem::portable::pow(x.floc_m / x.grain_m, d);
 					x.floc_m = x.grain_m * chem::portable::pow((held + born) / (held / k + born), 1.0 / d);
@@ -218,6 +241,7 @@ auto Lab::Impl::set_stirring() -> void {
 				x.held_from = x.suspended;
 			}
 			x.solids_was = sinking;
+			x.grains_was = grains;
 			if (!(sinking > 0.0)) {
 				x.floc_m = 0.0;
 			}

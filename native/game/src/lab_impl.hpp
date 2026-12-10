@@ -397,6 +397,9 @@ struct Item : Air {
 	// the liquid (N), the rest's fall (m/s over all their volume) and the power it takes to hold the rest up (W), and
 	// the depth they fall through (m).
 	double floc_m = 0.0, solids_was = std::numeric_limits<double>::quiet_NaN();
+	// (and its sinking solids' grains as last looked at: only a gain that brings new grains is born held up; one that grows
+	// the grains there, a crystal growing on the floor, stays where they are)
+	double grains_was = std::numeric_limits<double>::quiet_NaN();
 	double grain_m = 0.0, grain_excess = 0.0, fine_share = 0.0, fine_weight = 0.0, coarse_fall = 0.0, coarse_lifts = 0.0, settle_depth = 0.0;
 	// and the share it held up when its settling began (as its liquid last turned, or as solids were born in it): let
 	// go, what it holds up falls as one front from there, clear over it (ItemView::front)
@@ -1595,6 +1598,7 @@ struct Lab::Impl {
 	double solid_m3(const Item &x) const { return layered(x) ? solid_m3(whole(x)) : solid_m3(x.cell); }
 	// (Stage 316) its solids that sink in its liquid, m^3 (none without a liquid)
 	double sinking_m3(const Item &x) const;
+	double sinking_grains(const Item &x) const;
 	// (Stage 316) what its held-up grains are as flocs grow among them: its cohesive grains, its liquid, its shear
 	flocs::Suspension suspension(const Item &x, double gives_w) const;
 	double liquid_g(const Item &x) const { return layered(x) ? liquid_g(whole(x)) : liquid_g(x.cell); }

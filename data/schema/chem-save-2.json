@@ -837,6 +837,9 @@
         "solids_was": {
           "type": "string"
         },
+        "grains_was": {
+          "type": "string"
+        },
         "solids_are": {
           "type": "array",
           "items": {
