@@ -4,6 +4,7 @@
 #include "chem/math.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <string>
 
@@ -51,7 +52,16 @@ void number(std::vector<Stroke> &out, double value, double x, double y, double h
 	}
 }
 
+namespace {
+std::atomic<int64_t> made{ 0 };
+} // namespace
+
+int64_t strokes_made() {
+	return made.load(std::memory_order_relaxed);
+}
+
 std::vector<Stroke> strokes(const glass::Vessel &g, double scale) {
+	made.fetch_add(1, std::memory_order_relaxed);
 	std::vector<Stroke> out;
 	const glass::Vessel::Print &p = g.print;
 	if (g.marks.empty() || p.ink.empty() || !(scale > 0.0)) {
