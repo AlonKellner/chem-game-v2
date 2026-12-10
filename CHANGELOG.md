@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 377; a beam traced again as it was keeps its history)
+
+- `docs/TDD_377_SAME_RAYS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). TDD 347's open question: why
+  thermometer's waiting frames, few of their beams traced again, took the most corrections of any experiment's.
+  - **The cause**: not a change of colour. A beam traced again for a change on its rows started its pixel's history
+    again (Stage 77), and the history's fresh points brought the corrections. A thermometer's column moving a 64th
+    of a pixel crossed the rows of every pixel of its beaker on them, and of the other beaker's (its reflections may
+    meet it); nearly all their rays came out of the tracer bit for bit as before.
+  - **The change**: a beam traced again is compared with its record (`kept_as`: every vec4 of its geometry, not the
+    light it brought); where every beam of a pixel is as it was and its rays go one way, its history follows the
+    drift rule, as a held beam's does at a change of colour. A beam whose rays part starts again as before.
+  - **What it spares**, on the CPU (every 8th pixel, the census play's waiting): histories started again a frame,
+    thermometer's 48 → 31, charles' 59 → 34, fizz's 94 → 56; on the GPU, the census turn about: fizz's acting frames
+    9.1 → 7.1 ms (56 % over 8.33 ms → 37 %), charles' waiting 9.2-9.7 → 8.1-8.5 ms (64-74 % → 44-47 %);
+    thermometer's waiting as they were (its cost is elsewhere: TDD §7).
+  - **`chem_tool study retrace`** says the pixels whose history started again, and of those that took corrections,
+    whether their key moved, their history's frames and points; each body's content tag and the rows it changed on.
+
 ## 0.380.1 (2026-12-09, Stage 370; model knobs: the ideal volumes)
 
 - `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,
