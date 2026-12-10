@@ -55,9 +55,9 @@ waits behind and since when.
   core when the machine is quiet; measured under that day's load, a spinning loop ran a sixth as fast as at the
   default class (background: a thirtieth, the efficiency cores alone). In it: the sanitizers' gate of `make gates` and
   of main's verification (`GATE_ASAN_QOS`: `utility`, `background` or `none`), `make impact-map`,
-  `tools/converge_survey.py` (`CHEM_SURVEY_QOS`). Never what measures CPU time: the `pace_*` entries and
-  `tools/pace_survey.py` (`data/pace.json`'s floors are the performance cores' seconds); the sanitizers' tree holds
-  no `pace_*` entry. A session's own long ad hoc run (pictures, a survey, an uncached check) goes the same way:
+  `tools/converge_survey.py` (`CHEM_SURVEY_QOS`). Never what measures CPU time: the `verify_golden.*` entries
+  (since Stage 399 they hold each experiment's pace) and `tools/pace_survey.py` (`data/pace.json`'s floors are the
+  performance cores' seconds); the sanitizers' tree holds no pace check. A session's own long ad hoc run (pictures, a survey, an uncached check) goes the same way:
   `tools/qos.sh utility COMMAND`, a few processes, not one a core.
 - (Stage 189) **Evidence that must outlive a reboot**: `~/Library/Caches/chem-game-v2/wip/<topic>/`, not a session's
   scratch under `/private/tmp` (a restart cleared a day's survey outputs, 2026-12-04).
@@ -645,10 +645,13 @@ into it: without this each of their builds solved the flame fields again until m
   person's gestures keep their frames.
 - **The budget** (Stage 68): the summary names every release entry over `GATE_BUDGET_S` (60 s). A new long one
   takes one of the ways here: a fixture, parts, `sparse()`, coarse frames where only its end is held.
-  (Stage 132) The `pace_<id>` entries are the exception it names: each follows its experiment's tutorial at the scene's
+  (Stage 132) The pace checks are the exception it names: each follows its experiment's tutorial at the scene's
   own cost, which is what it holds, so a slow scene's entry is long (alum's six minutes: two thirds of it the drying's
   own steps, a third its samples). They are the long tier's (the commit gate leaves them once measured; `make gates`
-  and main's verification run them), and shorten as the redesign makes the scenes faster.
+  and main's verification run them), and shorten as the redesign makes the scenes faster. Since Stage 399 an
+  experiment's pace is held in its `verify_golden.ID` entry (`.K` a part): its strict run takes pace's samples as it
+  plays (`chem_tool verify --pace-out`, then `tools/check_pace.py --from`), one play for both; `chem_tool pace` and
+  `make pace-parts` are as they were.
 - **The step's cost at every merge gate** (Stage 75): `make gates` plays the demo once unchecked beside ctest
   (`chem_tool bench`, about a minute of one core) and prints its instructions a step, against main's where the branch
   left it: `step cost: N instructions a step (demo), +X % against main's at <sha>`, and a `!!` line past
