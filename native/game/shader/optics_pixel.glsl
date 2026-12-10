@@ -6243,6 +6243,10 @@ struct Beam {
 	vec4 chord0;
 	vec4 pass1;
 	vec4 chord1;
+	// (Stage 382) the gas over each one's contents its middle ray crossed, in cm (RayMet's gas: -1 where it is the layer's,
+	// read where the ray met it), at the nodes: a vessel's gas seen through the liquid of the one it stands in
+	vec4 gas0;
+	vec4 gas1;
 	vec4 absorb0; // (Stage 46) what their glass took in
 	vec4 absorb1;
 	vec4 mshare0; // (Stage 109) their mirror: the first clear surface's share, and its light times its share
@@ -6428,6 +6432,7 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 			if (records == 0) {
 				b.pass0[w] = slot.z;
 				b.chord0[w] = slot.w * slot.w;
+				b.gas0[w] = m.gas[k]; // (Stage 382)
 				b.absorb0[w] = m.absorb[k];
 				b.mshare0[w] = m.mshare[k];
 				b.mlit0[w] = m.mlit[k];
@@ -6444,6 +6449,7 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 			} else {
 				b.pass1[w] = slot.z;
 				b.chord1[w] = slot.w * slot.w;
+				b.gas1[w] = m.gas[k];
 				b.absorb1[w] = m.absorb[k];
 				b.mshare1[w] = m.mshare[k];
 				b.mlit1[w] = m.mlit[k];
@@ -6530,6 +6536,8 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 	b.chord0 = vec4(0.0);
 	b.pass1 = vec4(1.0);
 	b.chord1 = vec4(0.0);
+	b.gas0 = vec4(-1.0); // (Stage 382: the layer's)
+	b.gas1 = vec4(-1.0);
 	b.absorb0 = vec4(0.0);
 	b.absorb1 = vec4(0.0);
 	b.mshare0 = vec4(0.0);
@@ -6681,6 +6689,8 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 		b.chord0 = vec4(b.chord0[only]);
 		b.pass1 = vec4(b.pass1[only]);
 		b.chord1 = vec4(b.chord1[only]);
+		b.gas0 = vec4(b.gas0[only]);
+		b.gas1 = vec4(b.gas1[only]);
 		b.absorb0 = vec4(b.absorb0[only]);
 		b.absorb1 = vec4(b.absorb1[only]);
 		b.mshare0 = vec4(b.mshare0[only]);
@@ -6856,6 +6866,12 @@ vec2 beam_shade(Beam b, Spots sp, bool found, vec4 wp, float nm) {
 			float m_kept = clamp(m_raw, 0.0, 1.0 - pass - absorbed);
 			mirror = vec2(m_kept, m_raw > 1.0e-12 ? m_lit * m_kept / m_raw : 0.0);
 			depth_cm = sqrt(max(record < 0.5 ? dot(b.chord0, wp) : dot(b.chord1, wp), 0.0));
+			// (Stage 382) its gas along its middle ray's way at the nodes (ray_shade's), a node's that has none the layer's
+			vec4 gas = record < 0.5 ? b.gas0 : b.gas1;
+			if (gas.x >= 0.0 || gas.y >= 0.0 || gas.z >= 0.0 || gas.w >= 0.0) {
+				vec4 own = vec4(l.gas_cm);
+				l.gas_cm = max(dot(vec4(gas.x >= 0.0 ? gas.x : own.x, gas.y >= 0.0 ? gas.y : own.y, gas.z >= 0.0 ? gas.z : own.z, gas.w >= 0.0 ? gas.w : own.w), wp), 0.0);
+			}
 		}
 		vec2 seen_at = bubble_place(body, vec2(met.z, met.w)); // (Stage 233)
 		// (Stage 287: its bubbles asked only of a body that has them; its place's part of all this found once, beam_spots)
@@ -7847,7 +7863,7 @@ OPTICS_THREAD bool beam_one_way = false; // and every beam of it is of rays that
 // corrections found was found along these rays, and its history follows its colour (the drift rule) as a held one's
 OPTICS_THREAD bool beam_same = false;
 OPTICS_THREAD bool kept_read = true; // (false: a record is written and never read, for holding the two to each other)
-const int KEPT_GEOMETRY = 46; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry; Stage 281: the body each met next)
+const int KEPT_GEOMETRY = 48; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry; Stage 281: the body each met next; Stage 382: its gas)
 const int KEPT_BEAM = KEPT_GEOMETRY + 1 + KEPT_WALLS; // (Stage 201: and the wall under it, a head and KEPT_WALLS vec4s)
 #ifndef KEPT_MOST
 #define KEPT_MOST 1
@@ -7905,6 +7921,8 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	kept_put(at + 43, b.nchord);
 	kept_put(at + 44, b.nabs);
 	kept_put(at + 45, b.nat);
+	kept_put(at + 46, b.gas0); // (Stage 382)
+	kept_put(at + 47, b.gas1);
 	kept_put(at + KEPT_GEOMETRY, vec4(-1.0, -1.0, -1.0, 0.0)); // (Stage 201: no walls yet)
 }
 
@@ -7927,7 +7945,7 @@ bool kept_as(int at, Beam b, float g_lo, float g_hi, float share) {
 	same = same && kept_vec(at + 29) == b.bshare0 && kept_vec(at + 30) == b.bown0 && kept_vec(at + 31) == b.bpass0 && kept_vec(at + 32) == b.bchord0;
 	same = same && kept_vec(at + 34) == b.bat0 && kept_vec(at + 35) == b.bshare1 && kept_vec(at + 36) == b.bown1 && kept_vec(at + 37) == b.bpass1;
 	same = same && kept_vec(at + 38) == b.bchord1 && kept_vec(at + 40) == b.bat1 && kept_vec(at + 41) == b.nhas && kept_vec(at + 42) == b.npass;
-	return same && kept_vec(at + 43) == b.nchord && kept_vec(at + 44) == b.nabs && kept_vec(at + 45) == b.nat;
+	return same && kept_vec(at + 43) == b.nchord && kept_vec(at + 44) == b.nabs && kept_vec(at + 45) == b.nat && kept_vec(at + 46) == b.gas0 && kept_vec(at + 47) == b.gas1;
 }
 
 Beam kept_beam(int at) {
@@ -7983,6 +8001,8 @@ Beam kept_beam(int at) {
 	b.nchord = kept_vec(at + 43);
 	b.nabs = kept_vec(at + 44);
 	b.nat = kept_vec(at + 45);
+	b.gas0 = kept_vec(at + 46); // (Stage 382)
+	b.gas1 = kept_vec(at + 47);
 	b.gset = guard_unpack(kept_vec(at + 22).w, rest.y); // (Stage 281)
 	b.c0 = uint(route.x) + (uint(route.y) << 16);
 	// (its other nodes' routes are kept as whether they are the first's: route.z)

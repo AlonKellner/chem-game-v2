@@ -243,6 +243,22 @@ than air, right?" Approved: the three below.
   violet from 2 to 114 px, a step at each side. The shader 37 lines more (`tools/shader_budget.json`: 8087 lines,
   353 functions).
 
+- **The crop again, by the speed** (the user, on the look after: "the crop is still an issue ... with a 100x speedup
+  the color looks correct ... with a 100x slow down the color appears as if there is no refraction. When on 1x it
+  flickers"). The fix above reached a ray read alone (`ray_shade`: a pixel's corrections, and a probe's point) but not
+  a pixel's beam, its fixed estimate: `beam_shade` read each body's layer where its middle ray met it, and the flask's
+  gas there was again its flat layer's. Settled, the corrections take a pixel to its rays' mean and the picture was
+  right; what a pixel shows while its history starts again, or while its corrections wait, is mostly its beam, so
+  how cropped it looked hung on how often each history started again (the speed, the governor's budget). Measured on
+  the CPU's frames (`OpticsFrames`), the iodine bench's row a quarter up the flask: the first frame, its beams alone,
+  violet out to the flask's outline (green over red 0.56 at it, 0.22 four pixels in; the truth's 1.01 and 1.00, its
+  wall's bright edge); settled, the most apart from the truth 9.7 on the eye metric, at that edge. Now a beam keeps
+  the gas its middle ray crossed at each node, as it keeps its chords (`Beam`'s `gas0`, `gas1`: `RayMet`'s `gas`; -1,
+  the layer's), read between the nodes by their weights; its record two vec4s more (`KEPT_GEOMETRY` 48, `KEPT_VECS`
+  and `CG_OPTICS_KEPT_VECS` 66), held by Stage 377's `kept_as` too. The first frame: clear at the outline, violet from
+  12 to 104 px as the truth; settled, the most apart 4.2 (6.1 in single precision). `test_iodine_lab.cpp`'s
+  experiment holds both.
+
 Why the plume still rises at all: a warm beaker's air at 60 °C is some 12 % lighter than the room's, and the vapour in
 it, saturated, makes it 4 % heavier: it rises, and its iodine with it, while warm (§4 "Near the balance"). A cool
 vessel's vapour, heavier than the air, would pour down its side (Open).

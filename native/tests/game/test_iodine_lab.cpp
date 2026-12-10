@@ -6,6 +6,7 @@
 #include "chem/thermo.hpp"
 #include "lab/a11y.hpp"
 #include "lab/cloud.hpp"
+#include "lab/colour.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
@@ -25,6 +26,15 @@
 #include <vector>
 
 namespace {
+
+// two colours (linear sRGB) apart on the eye's metric (test_bent.cpp's)
+double eye_apart(const double a[3], const double b[3]) {
+	const auto seen = [](const double c[3]) {
+		return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2],
+				0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+	};
+	return lab::eye_difference(seen(a), seen(b));
+}
 
 const lab::ItemView *find(const lab::LabView &view, const std::string &id) {
 	for (const lab::ItemView &v : view.items) {
@@ -504,6 +514,48 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 				CHECK(violet(edge - 1.0, truth) > 0.85);
 				CHECK(violet(edge + 1.0, truth) > 0.85);
 			}
+		}
+		// (the user's look again: the crop stayed where the pixels' histories start again, and came and went at 1x: a pixel's
+		// beam, its fixed estimate, read the flask's gas where the ray met the bath) the row as the screen's own frames draw
+		// it, in double and in single precision: the first frame, its beams' reading alone, clear at the outline as the
+		// truth is (the beams read its gas along their middle rays' ways); settled (its corrections taken), each pixel as the
+		// truth's rays bring it, within what the eye sees
+		const int x0 = static_cast<int>(r[0]) - 8, w = static_cast<int>(r[2]) + 17, yi = static_cast<int>(y);
+		const auto green_over_red = [](const double c[3]) { return c[1] / std::max(c[0], 1e-9); };
+		for (const bool single : { false, true }) {
+			CAPTURE(single);
+			lab::OpticsFrames frames(x0, yi, w, 1, 16.0, 1, single);
+			frames.frame(scene);
+			for (const double edge : { static_cast<double>(r[0]), static_cast<double>(r[0] + r[2]) }) {
+				for (const double off : { -1.0, 1.0 }) {
+					double first[3];
+					frames.colour(scene, static_cast<int>(edge + off), yi, first);
+					CAPTURE(edge + off - r[0]);
+					CHECK(green_over_red(first) > 0.85);
+				}
+			}
+			int settling = 1;
+			for (; settling < 600 && (settling < 8 || frames.asked() > 0.0); ++settling) {
+				frames.frame(scene);
+			}
+			std::ostringstream drawn;
+			double worst = 0.0;
+			int worst_x = 0;
+			for (int x = x0; x < x0 + w; ++x) {
+				double shown[3], is[3];
+				frames.colour(scene, x, yi, shown);
+				lab::optics_truth(scene, x, yi, is);
+				const double apart = eye_apart(shown, is);
+				if (apart > worst) {
+					worst = apart;
+					worst_x = x;
+				}
+				if ((x - x0) % 4 == 0) {
+					drawn << " " << x - static_cast<int>(r[0]) << ":" << static_cast<int>(100.0 * green_over_red(shown)) << "/" << static_cast<int>(100.0 * green_over_red(is));
+				}
+			}
+			MESSAGE("settled in " << settling << " frames; the row's green over red in %, the frames' and the truth's:" << drawn.str() << "; the most apart " << worst << " at " << worst_x - static_cast<int>(r[0]));
+			CHECK(worst < lab::EYE_VISIBLE);
 		}
 	}
 }
