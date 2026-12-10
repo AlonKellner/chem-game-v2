@@ -2,7 +2,7 @@
 """ctest impact_keys (Stage 118): an entry's key by what it reached (tools/impact.py) moves exactly when something it
 reached moved. In a scratch repository-like tree: a map of one entry that reached a.cpp (with its header a.hpp) and
 read data/x.json; its key unchanged by an edit to b.cpp (not reached) or data/y.json (not read); changed by a.cpp,
-by a.hpp, by data/x.json, by a generated source, by its compile command; none at all once its test file changed (its
+by a.hpp, by data/x.json, by a generated source, by a generated header a reached source includes (and by no other: Stage 389), by its compile command; none at all once its test file changed (its
 cases may have moved) or its map is of another version.
 """
 import hashlib
@@ -29,7 +29,9 @@ try:
     impact.ROOT = root
     for f, text in {"native/core/src/a.cpp": "int a;", "native/core/include/a.hpp": "#pragma once",
                     "native/core/src/b.cpp": "int b;", "data/x.json": "{}", "data/y.json": "{}",
-                    "native/tests/test_t.cpp": "TEST_CASE(\"t\") {}", "native/build-core/generated/tables.cpp": "1"}.items():
+                    "native/tests/test_t.cpp": "TEST_CASE(\"t\") {}", "native/build-core/generated/tables.cpp": "1",
+                    "native/build-core/generated/lab_include/lab/x_data.hpp": "1",
+                    "native/build-core/generated/lab_include/lab/y_data.hpp": "1"}.items():
         os.makedirs(os.path.dirname(os.path.join(root, f)), exist_ok=True)
         open(os.path.join(root, f), "w").write(text)
 
@@ -39,10 +41,12 @@ try:
             self.root = os.path.realpath(root)
             self.lines = {}
             self.of = {"native/core/src/a.cpp": [os.path.join(root, "native/core/src/a.cpp"),
-                                                  os.path.join(root, "native/core/include/a.hpp")]}
+                                                  os.path.join(root, "native/core/include/a.hpp"),
+                                                  "generated/lab_include/lab/x_data.hpp"]}
             self.command = {"native/core/src/a.cpp": command}
             self.compiler = "clang 21"
-            self.generated = [os.path.join(self.build, "generated", "tables.cpp")]
+            self.generated = sorted(os.path.join(self.build, "generated", g) for g in (
+                "tables.cpp", "lab_include/lab/x_data.hpp", "lab_include/lab/y_data.hpp"))
 
     entry = "chem_tests.t.1"
     mapped = {entry: {"sources": ["native/core/src/a.cpp", "native/tests/test_t.cpp"], "data": ["data/x.json"],
@@ -64,9 +68,13 @@ try:
     say(key() == k0, "unchanged by a source it did not reach")
     edit("data/y.json", "{\"y\": 1}")
     say(key() == k0, "unchanged by data it did not read")
+    edit("native/build-core/generated/lab_include/lab/y_data.hpp", "2")
+    say(key() == k0, "unchanged by a generated header no source it reached includes (Stage 389)")
     for f, text, what in (("native/core/src/a.cpp", "int a = 1;", "a source it reached"),
                           ("native/core/include/a.hpp", "#pragma once\nint h;", "a header of a source it reached"),
                           ("data/x.json", "{\"x\": 2}", "data it read"),
+                          ("native/build-core/generated/lab_include/lab/x_data.hpp", "2",
+                           "a generated header a source it reached includes (Stage 389)"),
                           ("native/build-core/generated/tables.cpp", "2", "a generated source")):
         before = key()
         edit(f, text)
