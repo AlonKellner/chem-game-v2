@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 394; a cancelled gate keeps what its finished shards passed)
+## 0.395.1 (2026-12-10, Stage 394; a cancelled gate keeps what its finished shards passed)
 
 - `docs/TDD_394_CANCELLED_KEPT.md`. Tooling alone: every digest, record and session is as it was.
 - **A cancelled gate keeps its finished shards' passes.** gate.yml's new `kept` job runs only in a cancelled run. It
