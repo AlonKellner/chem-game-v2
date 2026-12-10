@@ -140,6 +140,7 @@ APPROVED=1`). The most each experiment moved:
 | P3 | Tests; the probe again | done |
 | P4 | Golden records on the runners; the user's approval of what moved beyond resolution; records made again | done |
 | P5 | GAME_SPEC, CHANGELOG, ARCHITECTURE | done |
+| P6 | The user's look; signed off 2026-12-10 ("Approved, land and proceed") | done |
 
 ## Open
 
