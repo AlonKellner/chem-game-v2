@@ -796,6 +796,12 @@ paragraph: a line break inside one reads as a space.
 - (Stage 396, `docs/TDD_396_TRAIN_SHAPE.md`) `tools/train_shape.py`: a build's self-tests in a train's and main's gates' shapes
   (one commit on its branch, no `main`, `tools/ci/gate_env.sh`'s settings); `.github/workflows/gate.yml`'s build step on a
   branch's commit gate that changes the tooling.
+- (Stage 393, `docs/TDD_393_RED_RECHECKED.md`) `tools/ci.py`'s `VERIFY_VERDICT`, `main_red` (`ci.py main-red`);
+  `.github/workflows/main.yml`'s `recheck` (verify-main started on a land while main is red by it).
+- (Stage 394, `docs/TDD_394_CANCELLED_KEPT.md`) `.github/workflows/gate.yml`'s `kept` (a cancelled run's finished
+  shards merged into the gate state); `tools/ci.py`'s `train_states` over cancelled train runs too.
+- (Stage 395, `docs/TDD_395_ADDED_DOCS_CARRY.md`) `tools/train.py`'s `ADDED_FILES` (`carried_over`: the documents the
+  `added` driver merges, read by no gate, leave a game train's verdict over a tooling land).
 - (Stage 392, `docs/TDD_392_TRAIN_CCACHE.md`) `.github/workflows/gate.yml`'s build step's `at`, "the train's compiler
   cache, its build's alone" and its save `ccache-linux-train-<run>-<attempt>` (a `land/train*` ref's release build).
 - (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
