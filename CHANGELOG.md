@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.403.0 (2026-12-10, Stage 403; a solve's rounds counted from its phases' last change)
+
+- `docs/TDD_403_ROUNDS_BY_PHASES.md` (GAME_SPEC §10). This closes TDD 387's Open item: a very supersaturated copper
+  sulfate solution opened with Cu(OH)₂ or with its pentahydrate, as a 1e-14 change fell. The cause was the
+  equilibrium solve's budget of 64 rounds in all. Past the activity model's range, the dry solve takes in its solids
+  one at a time. The pentahydrate joined at about round 42 and came to rest at 56 to 102 rounds, depending on the
+  amount, and every solve over 64 fell to the step's own settling (Cu(OH)₂).
+  - **The rule**: a change of phases starts the count again. Such a change is a solid joining, going or being used up,
+    a liquid or a gas forming, or the range's bound holding or letting go. The solve gets 64 rounds since its last
+    change and 256 in all; sixteen crawling rounds still end it.
+  - The corpus, the sessions and every solve that rested before are untouched. Copper sulfate past the range
+    (0.25–0.4 mol in 50 g) now opens with its pentahydrate at every amount (a new subcase of debug.2).
+
 ## 0.402.0 (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
 
 - `docs/TDD_402_PLUNGER_IONS.md` (GAME_SPEC §13.19, §4.7; the roadmap's T-KNOB-2 part 4, R-KNOB-1). **Two knobs

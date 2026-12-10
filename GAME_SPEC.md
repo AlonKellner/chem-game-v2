@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.402.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.403.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1830,8 +1830,9 @@ The solve's answer is made a state, and a step can take it:
   extents of the cell's independent reactions (they make it exactly: the table's reactions reach every such
   change, above), a solid that appears comes as its grains, and the rigid cell's filling follows as it does a
   settling. A sealed or a pressed cell is settled as before, and so is a cell the solve has no answer for: none in
-  64 rounds, or sixteen rounds in a row that take under a thousandth of their step (a liquid alone far over its
-  boiling point: a lit wick's).
+  64 rounds since its phases last changed (a solid joining or going, a liquid or a gas forming, the range's bound
+  holding or letting go: Stage 403), nor in 256 in all, or sixteen rounds in a row that take under a thousandth of
+  their step (a liquid alone far over its boiling point: a lit wick's).
 - **One solver a simulation** (`EquilibriumSolver`): what depends only on which species a cell holds (the reactions
   that can go, their components, what turns a change into extents) is found once for each holding and kept; a
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's

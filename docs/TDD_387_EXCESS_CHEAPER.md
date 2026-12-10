@@ -146,5 +146,7 @@ the time. The rest is the screen's refresh, the glass's level, the checks and co
 - **The solver's two openings of a very supersaturated solution** (debug.2's flask). The equilibrium solver at rest
   takes in one absent solid at a time, the one furthest past its saturation, so a 1e-14 change can pick another
   solid. In 383 that left Cu(OH)₂ in an acidic copper sulfate solution. A stage of its own: every candidate solid
-  taken in together, or the solve's end state checked for one that is less stable.
+  taken in together, or the solve's end state checked for one that is less stable. *Closed by Stage 403: not the
+  order solids join in, but the solve's 64 rounds in all, run out at the 64th or not by the last bit
+  (`docs/TDD_403_ROUNDS_BY_PHASES.md`).*
 - Alum's chaos (Stage 257's Open) remains: any last bit moves it.
