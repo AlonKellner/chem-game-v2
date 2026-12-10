@@ -40,12 +40,16 @@ enum class Knob : uint8_t {
 	BurnerLosses = 21, // H9: a burner's whole heat to the vessel over it
 	// (Stage 302)
 	BurnerExhaust = 22, // H10: a burner's gases leave at the temperature of the vessel's floor over it
+	// (Stage 362) the model's: what a state means, the whole bench's (an ideal solution)
+	ActivityElectrolyte = 23, // S1: gamma 1, the solvent Raoult's
+	ActivityLiquids = 24, // S2: liquids mix ideally, every pair miscible
+	ActivityBorn = 25, // S3: salts in other solvents as in water
 };
-inline constexpr size_t KNOBS = 23;
+inline constexpr size_t KNOBS = 26;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
-	"burner.losses", "burner.exhaust" };
+	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue
@@ -55,10 +59,14 @@ struct Def {
 const std::vector<Def> &catalogue();
 // a knob's entry, or null
 const Def *find(std::string_view id);
-// (Stage 270) the panels' groups, by a knob's code's letter: heat (H), kinetics (K), mixing (M), mechanics (W); a panel
-// shows one at a time (ctest lab_tests.knobs.*: every knob in one)
-inline constexpr size_t KNOB_GROUPS = 4;
-inline constexpr const char *GROUP_IDS[KNOB_GROUPS] = { "heat", "kinetics", "mixing", "mechanics" };
+// (Stage 270) the panels' groups, by a knob's code's letter: heat (H), kinetics (K), mixing (M), mechanics (W), (Stage
+// 362) the model (S); a panel shows one at a time (ctest lab_tests.knobs.*: every knob in one)
+inline constexpr size_t KNOB_GROUPS = 5;
+inline constexpr const char *GROUP_IDS[KNOB_GROUPS] = { "heat", "kinetics", "mixing", "mechanics", "model" };
+// (Stage 362, GAME_SPEC §13.19 "Model knobs") whether a knob is the model's: what a state means, the whole bench's
+// (never an item's or an area's: FEATURE_KNOBS §3)
+bool is_model(const Def &d);
+bool is_model(std::string_view id);
 // its group's id, or "" for a code of no group
 std::string group_of(const Def &d);
 

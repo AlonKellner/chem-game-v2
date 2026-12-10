@@ -187,6 +187,10 @@ public:
 	// order: those with a rate law, and those of the equilibrium law (the
 	// others are ignored). They must be reactions of the world's species table.
 	explicit Simulation(World world, std::vector<Reaction> reactions = {});
+	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the world read by another table of its species (World::set_species)
+	// and these reactions of it, between steps: what the constructor makes of its reactions made again. False, nothing
+	// changed: a table of another count of species
+	bool retable(const SpeciesTable &table, std::vector<Reaction> reactions);
 
 	World &world() { return world_; }
 	const World &world() const { return world_; }
@@ -657,6 +661,7 @@ private:
 	std::vector<std::vector<uint64_t>> sized_;
 
 	World world_;
+	void take_reactions(std::vector<Reaction> reactions); // (Stage 362) the constructor's sorting, and retable()'s
 	std::vector<Reaction> reactions_; // with a rate law
 	std::vector<Reaction> equilibria_; // of the equilibrium law
 	std::vector<int> seen_; // project()'s scratch: the cell's version at each equilibrium's last probe

@@ -638,8 +638,9 @@ struct Ui::Impl {
 	// (Stage 148, GAME_SPEC §13, A lab's tables) the lab's own species table and reactions (lab/tables.hpp): what the
 	// screen and its study aids look up of a species or a reaction; read while the lab stands, never kept over a
 	// change of lab
-	const chem::SpeciesTable &lab_table() const { return *lab.held->tables().species; } // (the tables stand while steps run: Stage 164)
-	std::span<const chem::Reaction> lab_reactions() const { return lab.held->tables().reactions; }
+	// (Stage 362: the model's the lab runs on, what the study aids answer by)
+	const chem::SpeciesTable &lab_table() const { return *lab.held->model_tables().species; } // (the tables stand while steps run: Stage 164)
+	std::span<const chem::Reaction> lab_reactions() const { return lab.held->model_tables().reactions; }
 	std::string bench; // to open it again
 	LabView view;
 	DrawList list;
