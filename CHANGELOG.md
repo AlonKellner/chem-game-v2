@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.388.0 (2026-12-10, Stage 388; a cancelled run's waste is what of it was cancelled)
+
+- `docs/TDD_388_CANCELLED_JOBS.md`. Tooling alone: every digest, record and session as it was.
+  - **The KPI's CI waste by job**: a run that ended "cancelled" was counted whole. Main's gate after a land runs its
+    release gate to the end, while its waiting sanitizers' job is cancelled by a newer land (a concurrency group keeps
+    one waiting): 11.6 runner-hours of waste in 14 hours, of which 4.6 were jobs cancelled mid-run. `ci.jobs_of` keeps
+    each job's conclusion; `ci.wasted_of` counts a cancelled run's cancelled jobs alone (`make kpi`, `ci.py usage`).
+
 ## 0.385.0 (2026-12-10, Stage 385; an entry cut at its time limit is at least that long)
 
 - `docs/TDD_385_TIMEOUT_FLOORS.md`. Tooling alone: every digest, record and session as it was.

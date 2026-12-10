@@ -733,6 +733,8 @@ paragraph: a line break inside one reads as a space.
 - (Stage 348, `docs/TDD_348_TRAIN_COSTS.md`) `tools/ci.py`'s `iso_s`, `run_jobs`, `job_kind_of`, `median`,
   `run_cost`, `cost_said`, `run_cost_of` (`ci_usage/cost-<id>.json`), `train_runs`, `shard_counts`, `costs_report`,
   `costs` (`ci.py cost`, `costs`); `tools/train.py`'s `costs_path`, `note_cost` (in `ci_gate`), `show_queue`'s "CI:".
+- (Stage 388, `docs/TDD_388_CANCELLED_JOBS.md`) `tools/ci.py`'s `wasted_of` (in `usage`, `dev_kpi.ci_waste`), `jobs_of`'s
+  conclusions.
 - (Stage 385, `docs/TDD_385_TIMEOUT_FLOORS.md`) `tools/gate_cache.py`'s `TIMEOUT_SHARE`, `timed_out`, `timeouts_path`,
   `timeouts_of`, `record_timeouts`, `floored` (in `costs_for`, `plan_costs`, `execute`, `merge_state`; `run_ctest`'s
   failed seconds, the results' `timeouts`).
