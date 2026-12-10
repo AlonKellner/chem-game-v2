@@ -15,7 +15,7 @@ preset gains six knobs, so each experiment's shares are measured again.
 | 405.1 | The catalogue: six knobs (I1a-f), kind "observation", group "readings"; the presets | Done |
 | 405.2 | The lab: each reading's draw and resolution by its item's knob; a thermometer's lag; a mark's true volume; a hand's miss; the spectrophotometer's wavelength; the stated uncertainty | Done |
 | 405.3 | The screen: the seventh tab (both panels' tabs narrower); the readout's places | Done |
-| 405.4 | Shares measured again on the runners; the user's look | |
+| 405.4 | Shares measured again on the runners (all 85; `carbonate_curve` after the two fixes of §4); the user's look | |
 
 ## 1. The six knobs
 
@@ -59,6 +59,21 @@ colorimeter's and a mercury thermometer's are an eye's, as they were.
   syringe, a burette, a cylinder, a beaker's marks, a balance, a multimeter, a supply, absorbance). Glass that is
   true says "(true)" where it said "(class A, +-...)". The seven-segment displays (a balance's, a meter's) keep their
   digits: they are pictures of the display.
+
+## 4. Two things every digit found
+
+The shares' first run on the runners (all 85) crashed on `carbonate_curve` (a segfault). Two causes:
+
+- **A curve's end point.** `endpoint(x, y)` (notebook.cpp) is the middle of the neighbouring points with the steepest
+  change of y over x. With the burette to every digit (I1b off), its reading drifts while the stopcock is shut (its
+  liquid evaporating: 2.4e-9 mL between the first two points), and that hair's step was the steepest (a slope of 762
+  against the real step's 0.4): "the first end point" read 0 against its truth 13.82 mL. Now neighbours closer than a
+  millionth of the curve's span in x are one point, as equal ones were. A rounded reading's neighbours differ by a
+  whole resolution, far more than a millionth of any curve's span, so every golden record is as it was
+  (`test_notebook_answer.cpp`, Stage 405's case).
+- **A reason off alone that stops a play.** `shares::measure` read each reason's effect alone from its run; where
+  every reason off played but one alone did not (I1b, above), that run had no values and was read past its end. Now
+  that experiment is unmeasured, saying which knob stops it, as a players' run that does not play already was.
 
 ## Tests
 
