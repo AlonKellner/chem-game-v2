@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 395; a document both add lines to leaves a train's verdict)
+## 0.395.0 (2026-12-10, Stage 395; a document both add lines to leaves a train's verdict)
 
 - `docs/TDD_395_ADDED_DOCS_CARRY.md`. Tooling alone: every digest, record and session is as it was.
 - **A shared `docs/ARCHITECTURE.md` no longer forces a second gate.** Before, a game train that passed CI was gated
