@@ -13,7 +13,43 @@
     charge (the same bits).
   - Solubility 15 % less CPU, rates 12 %; the demo's step 4.7 % fewer instructions.
 
-## Unreleased (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
+## 0.398.3 (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
+
+- `docs/TDD_369_STEAM.md`. A picture of the state, never state: every digest, record and session as it was.
+  - **What a mouth sends out** (`ItemView::cloud`): each gas at the kernel's exchange law at the state now, and a
+    boil's out-flow from settling; its vapours (gases whose liquid the table holds), their heat and lightness; every
+    gas sent with its flow and fractions (`Source::gases`, for what reads a gas's composition over a mouth).
+  - **A cloud over it** (`lab/cloud.hpp`): one plume with all the heat that rises over the mouth (Stage 319's
+    `lab::plume`, its heat the same through every height): a heater's gas past the vessel and its water, and the
+    steam's measured buoyancy (Fourcade et al. 2026, β 5.3); the fog where its mixing line with the room's air (45 %
+    RH) passes saturation, one droplet on each of the room's air's nuclei (their scaling); its puffs at the mouth's
+    frequency, faded where the grid cannot hold them. Drawn through the optical pass as a haze (the scatterer `fog`,
+    white), from a pixel's two colours at the frame's phase; an instrument reads its mean. Over a burning Bunsen its
+    hot gas keeps the plume over saturation: no fog; the burner shut, a just-boiled 250 mL beaker's steam stands a
+    metre high, a tenth of haze over its mouth, shrinking as it cools. A pure steam plume's cloud goes as their
+    measured length's ṁ^(2/5), 0.63 of it (a fire plume's spread: §20).
+  - **R-LIQ-8's row for steam:** what is sent, the mouth's temperature, the room's humidity and the mouth's width,
+    each in 400 steps, and the time: no step over 0.03 of haze, no snap.
+  - **Fixed:** a field's first body (Stage 314's) was the body after it; flames held by their next part, a cloud's
+    frames read nothing. A cloud whose grid draws nothing at any phase is none (CI's `flat.9.3`). A tall body in a zoomed view went by its box's middle; a cloud goes by its mouth.
+  - The next stages, prepared: T-LIQ-12 fumes, T-LIQ-13 ammonium chloride smoke, T-LIQ-14 magnesium oxide smoke.
+
+## 0.398.2 (2026-12-09, Stage 381; the target bar beside the vessel poured into, the pour bar beside the vessel poured from)
+
+- `docs/TDD_381_TARGET_BAR.md` (GAME_SPEC §13, To a mark; the user, 2026-12-09). A behaviour change of the screen's
+  alone: no lab command, digest or reading moves.
+  - **The target bar**: beside the vessel poured into, its top at that vessel's top, drawn as the pour bar is (its
+    liquids, its marks and numbers, "max"). Its line is what the vessel will hold after the pour: what it held at the
+    press, plus what is to be poured. It moves against the pour bar's line. Past the vessel's brim, the line is red at
+    the brim, with a warning and "spills N mL"; the pour is never refused.
+  - **The pour bar** stands beside the vessel in hand, its foot at the pivot it turns about, on its side away from
+    the other, clear of it at any turn. Each bar's writing is on its side away from its vessel.
+  - **The pointer's height drives either bar**: at the pour bar's height, what is to be left; at the target bar's,
+    what the other will hold. Neither is read until the pointer leaves the press's height by more than 6 px.
+  - **Both vessels' marks are stops**, whichever bar is driven, and for the keys. A stop locks within 6 px and within
+    a third of the way to its nearest other stop, so there is room between any two for a target of one's own.
+
+## 0.398.1 (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
 
 - `docs/TDD_383_EXCESS_KEPT.md` (GAME_SPEC §10). No behaviour changes: every digest, record and session is the same,
   bit for bit.
@@ -26,6 +62,42 @@
   - Measured on this Mac: ksp's pace from 341's 60.6 to 53.6 CPU seconds, solubility's from 127.3 to 93.7 (61.5
     before 341). What is left is in states asked once each: a crystal's Newton steps, a probe's extents, the solve's
     iterations (§6 Open).
+
+## 0.398.0 (2026-12-10, Stage 398; main's two-hourly sanitizer runs run the cover)
+
+- `docs/TDD_398_SANITIZER_COVER.md`. CI's workflows alone: every digest, record and session is as it was.
+- **verify-main's two-hourly sanitizer runs run the cover of what they reach:** the cheapest entries that between them
+  run every line and branch the others run (Stage 123's `--cover`, impact.yml's cover). The daily backstop and
+  Sunday's uncached run still run every entry.
+- **Why:** each two-hourly run took 400 to 680 runner-minutes. On CI's map and cover, the cover runs 752 of the 2,184
+  entries it holds, and a plan's shards come to 61% of their seconds.
+
+## 0.397.0 (2026-12-10, Stage 397; a train's CI run starts while its points are checked)
+
+- `docs/TDD_397_EARLY_RUN.md`. Tooling alone: every digest, record and session is as it was.
+- **A train's merged tip is pushed to CI before its parted experiments' points are checked on it**
+  (`tools/train.py`'s `push_early`). Where the check holds, that run is the train's gate. Where the tip moves, its
+  new tip is pushed and the early run cancelled.
+- **Why:** the check (a build, then alum's parts) took 312 s on average across nine game trains, and up to 561 s,
+  before each train's run was pushed; all nine held.
+
+## 0.396.0 (2026-12-10, Stage 396; a branch's gate runs the self-tests as a train checks them out)
+
+- `docs/TDD_396_TRAIN_SHAPE.md`. Tooling alone: every digest, record and session is as it was.
+- **A branch's commit gate that changes the tooling runs every self-test as a train's and main's gates check it
+  out:** one commit on `land/train` with no `main` at the full level, and main's sanitizer settings at both levels
+  (`tools/train_shape.py`, the build job's last step).
+- **Why:** three of nine failed trains since 12-08 were a self-test that passed on its branch: `gate_cache_fingerprint`
+  under the gate's own `GATE_PLAN_COST`, and `train_self_test` (twice) with no `main` ref. Both replay as failures here.
+
+## 0.395.2 (2026-12-10, Stage 393; a land on a red main starts its verification at once)
+
+- `docs/TDD_393_RED_RECHECKED.md`. Tooling alone: every digest, record and session is as it was.
+- **A land on a red main starts verify-main straight away.** main.yml's `recheck` job asks `tools/ci.py main-red`
+  whether verify-main's newest verdict failed, and if so starts verify-main on main. It no longer waits for the next
+  two-hourly slot after half an hour of quiet.
+- **Why:** main was red 36 of 64 hours; a fix waited for that slot (up to 2.5 hours, more while lands went on) before
+  the run that could close the span.
 
 ## 0.395.1 (2026-12-10, Stage 394; a cancelled gate keeps what its finished shards passed)
 

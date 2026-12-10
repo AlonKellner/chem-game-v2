@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.395.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.398.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2854,6 +2854,54 @@ their heat to a bulk cooler than their own boiling point until they are gone, or
   reads `bubbles_cm` (§13.3).
 - **B1** (§18) holds the bubbles to the liquid and to the heat the floor took.
 
+**Steam over a mouth** (Stage 369; `lab/cloud.hpp`, `docs/TDD_369_STEAM.md`; R-LIQ-7, R-LIQ-8; asked for by the
+user, 2026-12-03, its scope 2026-12-09: steam, the cloud general, fumes and smoke the next stages). What an open
+mouth sends out rises over it and, where it is a vapour that the room's air takes past saturation, is seen as a fog.
+Derived from the state, never state: no save, digest or record holds it.
+- **What is sent out** (`ItemView::cloud`): each gas by the step's own law at the mouth (§6, Stage 50 and 111: D c G
+  and the buoyant exchange, times its fractions' difference, the rate the step's relaxation starts at) and what the
+  last step's settling drove out (a boil's steam, as the vessel's gas is mixed); a gas whose liquid the table has (the
+  same atoms) is a vapour; the heat the gases carry over the room's and how much lighter they are than as much of
+  the room's air. Through a stopper's bore, from the bore; a mouth on anything but the room sends nothing.
+- **The heat it rises by** (the user, 2026-12-10: "an infinite vertical cone ... use energy to quantify the effect and
+  its movement upwards"): one plume for all the heat that rises over the mouth, `lab::plume`'s (§12.5 Heat shimmer,
+  Heskestad's Gaussian plume, its heat the same through every height, so the higher, the wider, slower and cooler).
+  Its heat: the heater's gas past the vessel (a Bunsen's methane, or a spirit burner's ethanol, burnt with the air it
+  takes: its heat, its moles, the water it made), and the mouth's gases' heat and lightness, or water's measured
+  buoyancy where it is more (β = 5.3, B = βgṁ: the latent heat its condensation releases; Fourcade et al. 2026). What
+  rises is the mouth's gas and the heater's mixed; its share on the axis is what is sent a second over the plume's flux
+  by its own profiles, no more than one; its rise the plume's speed. Over a burning Bunsen its hot gas keeps the
+  mixture over saturation everywhere: no fog until it is shut; a beaker off its burner steams.
+- **The mixing line**: a share s of what rises in the room's air lies on a straight line in temperature and in each
+  vapour's fraction (the room's own humidity, §13). Where a vapour passes its saturation (the table's, its
+  evaporation's ΔH, ΔS and Δc_p), the excess condenses, its heat warming the mixture back toward saturation (one
+  root). The fog's droplets grow one on each of the room's air's condensation nuclei (6.4e9 a cubic metre, the share
+  1 − s of the mixture that is the room's air), the water condensed shared among them (Fourcade et al.'s scaling),
+  extinction efficiency 2: Q π r² n a metre. A pure steam plume's cloud goes as Fourcade et al.'s ṁ^(2/5), 0.63 of
+  their measured length (§20).
+- **Its picture**: a line of sight at a height sees the plume's Gaussian width times one function of the share on its
+  nearest point, tabulated once for the source; a grid of these columns over the cloud's box, as a flame's field
+  (§12.5), across its whole width, its rows the closer the nearer the mouth. Its box ends where a line of sight's
+  optical depth at its puffs' most falls under a thousandth (what the eye cannot tell from none).
+- **Its puffs**: the share on the axis fluctuates about its mean by 0.4 (its root mean square, Papanicolaou and
+  List's), reached over a mouth's diameter, in three harmonics carried up at the axis's speed (the rise's lag a
+  closed form) and slanted across, and the plume sways by a quarter of its width; at its mouth's frequency (Cetegen
+  and Ahmed's 1.5 / √D, fixed: what is sent never shifts the phase). Each cell's column at 16 phases, its mean and
+  first three harmonics kept, so it is drawn as a flame's cycle is (§12.5 "A flame moves"); its mean the cloud at
+  rest, which an instrument reads. Each harmonic as far as the grid's rows hold it: one whose phase turns by g
+  cycles between rows is faded by e^(−(g/0.12)²), so the puffs show near the mouth and merge into the plume a few
+  mouths up (unfaded, a growing box slid its rows through each puff, which swelled and shrank as they passed).
+- **Drawn**: a Cone over the box whose column is an optical depth: a haze (1 − e^(−τ)) that turns the room's light
+  back by the fog's albedo (`scatterers.fog`, white) and glows with nothing; animated from a pixel's two colours, its
+  light a straight line in the haze. The long-wave sees none of it (§20).
+- **Smooth in every parameter** (decision 6): the cloud is a continuous function of what is sent, the temperatures
+  and the mouth; it grows from nothing as the fog's least share is passed, and shrinks to nothing; its box's edges
+  are found to their crossing, not a scan's step. The screen makes it again where `cloud::rounded`'s key moves (each
+  flow to 4 % of itself, each fraction to 2 %, each temperature to half a kelvin: at most some 0.006 of haze a make),
+  so a pixel keeps its history while it moves by less.
+- **In a zoomed view** a cloud goes by its foot's middle, its mouth: by its box's middle, far over the mouth, it went
+  in and out of the viewed part as it grew.
+
 **Demo subset:** what lies in a vessel, as above. Crystals nucleate in the bulk cell.
 **Status:** Stages 30 to 32 implement it (`docs/TDD_30_CONTENTS.md`, `docs/TDD_32_VORTEX.md`); the rest is specified, after the demo.
 
@@ -5064,8 +5112,10 @@ input to them, and a session script is a list of them.
       the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
     - **To a mark** (Stage 345; the user, 2026-12-08: "a sort of compromise between free hand pouring and accurate
       pouring"). A vessel that holds liquid shows on the press a **pour bar**: a straight column `BAR_PX` (300) screen
-      pixels tall, its foot (0 mL) at the press and its top what the vessel holds to its brim, so a larger vessel
-      is more mL to the pixel ("less sensitive/accurate than pouring with a small vessel, which is similar to real
+      pixels tall, its foot (0 mL) at the pivot the vessel turns about at its pouring place (its lip's tip, `LIP_GAP`
+      over the other's mouth; Stage 381, the user, 2026-12-09), beside it on its side away from what it pours into and
+      clear of it at any turn (past the circle its farthest corner turns on), and its top what the vessel holds to its
+      brim, so a larger vessel is more mL to the pixel ("less sensitive/accurate than pouring with a small vessel, which is similar to real
       life"). It is a simplified view of the vessel: its own marks, as printed on its glass (§12.3, "A vessel's
       print": the ink, the numbered ones numbered, none past its last), each where the volume its print says stands
       on this piece (a printed P at P / f); and what the vessel holds in it, each layer to its own height in its own
@@ -5077,14 +5127,35 @@ input to them, and a session script is a list of them.
       250 mL" on a 250 mL beaker, by its mark); one nearer than 14 px to another already said is left out, the
       target's first, each by a short stub out of the bar. The target is a level line across the bar, inside it, on its
       liquid, wherever the pointer is. The vessel's own marks and numbers are drawn last, over all of these.
-      The pointer's height on it, on the screen, is the **target: what is to be left**, from nothing to what the
-      vessel holds now (the user, 2026-12-09), locked onto a mark (or the foot) within `SNAP_PX` (6) of it. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
+      **The target bar** (Stage 381; the user, 2026-12-09: "a bar for the target vessel ... exactly like the pouring
+      vessel bar ... the target line should be the expected volume after the pour, it should be reversly synced to
+      the pouring bar target line, and be in the empty section"): what it pours into, drawn as the pour bar is (its
+      liquids, its own marks and numbers, "max", its boundaries), `BAR_PX` tall to its brim, its top at that vessel's
+      top, beside it on its side away from the vessel in hand, its writing on its side away from its vessel (a bar
+      left of its vessel is written to its left, as in a mirror). Its line is what that vessel **will hold after the
+      pour**, by simple addition: what it held at the press, and what held then in the vessel poured from less the
+      target (`into0 + from0 − target`), in its empty part; it moves against the pour bar's line, by the bars'
+      capacities, and holds still as the pour fills it, its note "N mL after" as its marks read it. Past its brim (a
+      powder in it taking its room) the pour would spill: the line at the brim in red, the bar's outline red, a
+      warning over it, its note "spills N mL"; past its last printed mark but under its brim, the line amber. A pour
+      is never refused for it. A vessel of no known glass shows no target bar. The two bars' heights never overlap
+      (the pour bar over the lip, the target bar under the other's top).
+      The pointer's height on the screen is the **target: what is to be left**, from nothing to what the vessel
+      holds now (the user, 2026-12-09). At the pour bar's height it is read on the pour bar; at the target bar's
+      (Stage 381: "if it's at the height of the target bar, it should move the target bar target line") it is what
+      that vessel is to hold after, read on the target bar, and from it what is to be left; between them, the pour
+      bar's foot. It is read only once the pointer has left the press's height by more than `SNAP_PX`, so a hand's
+      shake at the press keeps "all of it". Either way it locks onto **both vessels' marks** (and the foot, and what
+      the vessel holds), placed on the bar it is read on: within `SNAP_PX` (6) of one, and within a third of the
+      way to the next stop either side of it, so that two vessels' marks a few pixels apart leave room between them
+      for a target of one's own. The target unchanged for `STILL_S` (1 s) of the screen's clock (a move that leaves it
       as it was, sideways or within a mark's lock, does not start the second again), a **segment** begins: the
       pour above, from what is in it to the target, in its five seconds. Held still from the press, the target is
       the foot and the pour is all of it, as before, a second later. The target changed while it pours, what runs
       dies away as let go, the vessel staying at its pouring place (`Hand::Waits`), held where nothing runs; its
       second over, it pours on to the new target. A target at or above what is left: nothing runs; it waits at
-      the lip. Up and Down step the target a mark, up to what it holds (what is said: "N mL to be left"). Letting go is as before.
+      the lip. Up and Down step the target a mark of either vessel, up to what it holds (what is said: "N mL to be
+      left, M mL in the <vessel> after", or what spills). Letting go is as before.
       What is left ends within 1 % of the brim of the target (the plan's own catch-up; its stream's last drops);
       the lab is asked `pour {from, rate}` as by any hand.
     The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
@@ -7771,6 +7842,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
+| Steam over a mouth (Stage 369): what the mouth sends out rises in one Heskestad plume with all the heat that rises over it (the heater's gas past the vessel, fully mixed in at once; water's buoyancy at its measured β), a fire plume's spread, wider than a steam plume's; it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, one droplet on each of the room's nuclei (one count, 6.4e9 a cubic metre), scattering the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. The plume over a mouth at the source's conditions now, not as it left the mouth some seconds before. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's | A pure steam plume's cloud some 0.63 of its measured length; over a burning burner none, where a real beaker shows wisps at its rim before the burner's gas mixes in; a burner shut clears its hot gas at once; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has |
 | Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
