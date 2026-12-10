@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## 0.398.4 (2026-12-10, Stage 386; instant and inert reactions, the salt effect off)
+
+- `docs/TDD_386_INSTANT_REACTIONS.md` (GAME_SPEC §7 Instant and inert reactions, §13.19; the roadmap's T-KNOB-2
+  part 3, R-KNOB-1). **Two kinetics knobs** and **a law for each reaction**:
+  - `kinetics.instant` (K1), the whole bench's: every crystallization and dissolution a fast equilibrium each step
+    (20 salts', ice's, copper oxide's from its hydroxide);
+  - a reaction's own law over it: `law {reaction, law}` and a bench's `"laws"`, "rated", "instant" or "inert" (left out:
+    never run, P1 not checking it), or "table" again; saved and digested where set. Inert where a vessel holds its
+    side is taken and warned of (the user's rule: warn, never refuse);
+  - `kinetics.salt_effect` (K6), a vessel's: its rates in solution at their concentrations, the activity factor 1;
+  - the simulation's lists changed between steps carry each rated reaction's state by its id (`remap_rated`).
+- **The presets**: "instant equilibrium" holds K1, "ideal solution" K6, "textbook ideal" both; freezing point's
+  subjects gain K1 (water frozen at once: no supercooling).
+- **On the screen**: the settings' kinetics tab has "each reaction's law", a list with a search and pages, a row
+  pressed in turn rated, instant, inert and its table's again.
+- A lab with no knob and no law set is as it was: every digest, golden record and session unchanged.
+
 ## 0.398.3 (2026-12-09, Stage 369; steam over a mouth, a cloud any vapour, fume or smoke can use)
 
 - `docs/TDD_369_STEAM.md`. A picture of the state, never state: every digest, record and session as it was.

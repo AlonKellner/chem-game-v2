@@ -48,12 +48,17 @@ enum class Knob : uint8_t {
 	// pressure without it, docs/TDD_370_IDEAL_VOLUMES.md)
 	VolumeExpansion = 26, // V1: every liquid at its 25 C volume
 	SurfaceCapillarity = 27, // V3: no pull at a liquid's end along glass
+	// (Stage 386) the instant reactions: every crystallization and dissolution a fast equilibrium (the bench's alone: the
+	// simulation's lists; each reaction's own law over it, Lab's `law`), and a vessel's rates at its concentrations
+	Instant = 28, // K1: crystals made and dissolved at once
+	SaltEffect = 29, // K6: no salt effect on a rate in solution
 };
-inline constexpr size_t KNOBS = 28;
+inline constexpr size_t KNOBS = 30;
 inline constexpr const char *KNOB_IDS[KNOBS] = { "loss.room", "stir.heat", "exchange.diffusion", "exchange.buoyancy", "pump.efficiency", "safety.burst",
 	"kinetics.transport", "kinetics.nucleation", "kinetics.secondary", "kinetics.bubbling", "mixing.column", "mixing.diffusion", "mixing.jet",
 	"mixing.settling", "mixing.sides", "wall.capacity", "wall.conduction", "wall.film", "boil.floor", "reaction.heat", "probe.capacity",
-	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "surface.capillarity" };
+	"burner.losses", "burner.exhaust", "activity.electrolyte", "activity.liquids", "activity.born", "volume.expansion", "surface.capillarity", "kinetics.instant",
+	"kinetics.salt_effect" };
 inline constexpr const char *id_of(Knob k) { return KNOB_IDS[static_cast<size_t>(k)]; }
 
 // one entry of the catalogue
@@ -68,7 +73,8 @@ const Def *find(std::string_view id);
 inline constexpr size_t KNOB_GROUPS = 5;
 inline constexpr const char *GROUP_IDS[KNOB_GROUPS] = { "heat", "kinetics", "mixing", "mechanics", "model" };
 // (Stage 362, GAME_SPEC §13.19 "Model knobs") whether a knob is the model's: what a state means, the whole bench's
-// (never an item's or an area's: FEATURE_KNOBS §3)
+// (never an item's or an area's: FEATURE_KNOBS §3); (Stage 386) or a process the whole bench's alone (acts on the
+// world: K1, the simulation's lists of reactions), taken as the model's are
 bool is_model(const Def &d);
 bool is_model(std::string_view id);
 // its group's id, or "" for a code of no group

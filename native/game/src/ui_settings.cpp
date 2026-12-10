@@ -5,6 +5,7 @@
 
 #include "lab/knobs.hpp"
 #include "lab/schema.hpp"
+#include "lab/search.hpp"
 
 namespace lab {
 
@@ -161,6 +162,55 @@ auto Ui::Impl::set_knob(const std::string &id) -> void {
 	rules_taken(level);
 }
 
+// (Stage 386, GAME_SPEC §7 "Instant and inert reactions") the reactions the list shows: those whose law is set, then
+// the rated, then the fast equilibria, each in the tables' order; those the typed search matches (by the words of its id)
+auto Ui::Impl::laws_listed() const -> std::vector<LabView::LawView> {
+	const LabView &v = seen().view();
+	std::vector<LabView::LawView> out;
+	for (int pass = 0; pass < 3; ++pass) {
+		for (const LabView::LawView &r : v.reaction_laws) {
+			if ((v.laws.count(r.id) != 0 ? 0 : r.rated ? 1 : 2) != pass) {
+				continue;
+			}
+			std::string name = r.id;
+			std::replace(name.begin(), name.end(), '_', ' ');
+			if (laws_typed.empty() || search::matches(laws_typed, search::words(name))) {
+				out.push_back(r);
+			}
+		}
+	}
+	return out;
+}
+
+auto Ui::Impl::laws_per_page() const -> size_t {
+	const Rect r = menu_rect();
+	const float rows = (r.y + r.h - 16 - (knobs_top() + 40)) / 34;
+	return 2 * static_cast<size_t>(std::max(1.0f, rows));
+}
+
+// (Stage 386) a reaction's law, from the list: the next of rated (where it has a rate), instant and inert; the one its
+// table (and K1) gives it set as "table". Held as a knob is
+auto Ui::Impl::set_law(const std::string &id) -> void {
+	const LevelView level = level_view();
+	if (!rules_open() && !showing_ideal()) {
+		message = "held while this level is played as published: \"edit a copy\" to change it";
+		return;
+	}
+	const std::vector<LabView::LawView> &all = seen().view().reaction_laws;
+	const auto at = std::find_if(all.begin(), all.end(), [&](const LabView::LawView &r) { return r.id == id; });
+	if (at == all.end()) {
+		return;
+	}
+	const std::string next = at->law == "rated" ? "instant" : at->law == "instant" ? "inert" : at->rated ? "rated" : "instant";
+	json c{ { "do", "law" }, { "reaction", id }, { "law", next == at->table ? std::string("table") : next } };
+	if (lab->ideal() != nullptr) { // (Stage 300, §13.20) a pair's: the lab drawn's alone
+		c["lab"] = showing_ideal() ? "ideal" : "real";
+	}
+	if (act(c) && !showing_ideal()) {
+		rules_taken(level);
+	}
+}
+
 // (Stage 271, GAME_SPEC §13.19) a preset of the bench's, from the panel: its knobs off, or on again where every one is
 // off; held as a knob is
 auto Ui::Impl::set_preset(const std::string &id) -> void {
@@ -219,6 +269,11 @@ auto Ui::Impl::rules_taken(const LevelView &level) -> void {
 				areas.push_back(std::move(one));
 			}
 			b["areas"] = areas;
+		}
+		if (lab->view().laws.empty()) { // (Stage 386) its reactions' laws, as the lab has them
+			b.erase("laws");
+		} else {
+			b["laws"] = lab->view().laws;
 		}
 		bench = b.dump();
 	}
@@ -307,6 +362,29 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 			remove_area();
 			return true;
 		}
+		// (Stage 386) the reactions' laws: from the kinetics' tab, its search, its page, a row pressed
+		laws_typing = knob_group == LAWS_TAB && pressed("settings:laws:search");
+		if (laws_typing) {
+			return true;
+		}
+		if (knob_group == "kinetics" && pressed("settings:laws")) {
+			knob_group = LAWS_TAB;
+			laws_page = 0;
+			return true;
+		}
+		if (knob_group == LAWS_TAB && pressed("settings:laws:page")) {
+			const size_t pages = std::max<size_t>(1, (laws_listed().size() + laws_per_page() - 1) / laws_per_page());
+			laws_page = static_cast<int>((static_cast<size_t>(laws_page) + 1) % pages);
+			return true;
+		}
+		if (knob_group == LAWS_TAB) {
+			for (const LabView::LawView &r : laws_listed()) {
+				if (pressed(("settings:law:" + r.id).c_str())) {
+					set_law(r.id);
+					return true;
+				}
+			}
+		}
 		for (const char *g : knobs::GROUP_IDS) { // (Stage 270)
 			if (pressed((std::string("settings:knobs:") + g).c_str())) {
 				knob_group = g;
@@ -337,6 +415,22 @@ auto Ui::Impl::settings_press(float x, float y) -> bool {
 auto Ui::Impl::type_settings(Ui::Key key, uint32_t codepoint) -> bool {
 	if (!menu_settings) {
 		return false;
+	}
+	if (laws_typing) { // (Stage 386) the reactions' search
+		if (key == Ui::KeyText && codepoint >= 32 && codepoint < 127) {
+			if (laws_typed.size() < 40) {
+				laws_typed += static_cast<char>(codepoint);
+				laws_page = 0;
+			}
+		} else if (key == Ui::KeyBackspace) {
+			if (!laws_typed.empty()) {
+				laws_typed.pop_back();
+				laws_page = 0;
+			}
+		} else if (key == Ui::KeyEnter || key == Ui::KeyEscape) {
+			laws_typing = false;
+		}
+		return true;
 	}
 	if (!settings_naming) {
 		if (key == Ui::KeyEscape) {
@@ -392,7 +486,23 @@ auto Ui::Impl::settings_names() const -> std::vector<std::string> {
 			out.push_back("settings:ideal:" + p.id); // (Stage 300)
 		}
 	}
+	if (knob_group == "kinetics") { // (Stage 386)
+		out.push_back("settings:laws");
+	}
+	if (knob_group == LAWS_TAB) {
+		out.push_back("settings:laws:search");
+		out.push_back("settings:laws:page");
+		const std::vector<LabView::LawView> listed = laws_listed();
+		const size_t per = laws_per_page(), start = static_cast<size_t>(laws_page) * per;
+		for (size_t i = start; i < listed.size() && i < start + per; ++i) {
+			out.push_back("settings:law:" + listed[i].id);
+		}
+	}
 	return out;
+}
+
+auto Ui::Impl::knobs_top() const -> float {
+	return menu_rect().y + MENU_TOP - 20 + 46 * (7.6f + static_cast<float>(rule_rows().size()) + 1.1f);
 }
 
 auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
@@ -429,7 +539,7 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	// (Stage 269) the knobs under the rules: (Stage 270) a tab a group, then the group's in two columns, a label, then its
 	// button, closer than the rows over them
-	const float knobs_at = row(7.6f + static_cast<float>(rule_rows().size()) + 1.1f);
+	const float knobs_at = knobs_top();
 	for (size_t g = 0; g <= knobs::KNOB_GROUPS; ++g) { // (Stage 271: and the presets' after them)
 		if (name == std::string("settings:knobs:") + (g < knobs::KNOB_GROUPS ? knobs::GROUP_IDS[g] : knobs::PRESETS_TAB)) {
 			return Rect{ r.x + 432 + 93 * static_cast<float>(g), knobs_at - 46, 89, 30 }; // (Stage 362: six)
@@ -444,6 +554,25 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	}
 	if (name == "settings:scope:remove") {
 		return scope_shown() >= 0 ? Rect{ r.x + 344, knobs_at - 46, 80, 30 } : Rect{};
+	}
+	if (knob_group == LAWS_TAB) { // (Stage 386) the reactions' laws: a search and a page, then two columns of rows
+		if (name == "settings:laws:search") {
+			return Rect{ r.x + 24, knobs_at, 300, 30 };
+		}
+		if (name == "settings:laws:page") {
+			return Rect{ r.x + 340, knobs_at, 150, 30 };
+		}
+		if (name.rfind("settings:law:", 0) == 0) {
+			const std::vector<LabView::LawView> listed = laws_listed();
+			const size_t per = laws_per_page(), rows = per / 2, start = static_cast<size_t>(laws_page) * per;
+			for (size_t i = start; i < listed.size() && i < start + per; ++i) {
+				if (name == "settings:law:" + listed[i].id) {
+					const size_t j = i - start;
+					return Rect{ r.x + 24 + 490 * static_cast<float>(j / rows) + 330, knobs_at + 40 + 34 * static_cast<float>(j % rows), 120, 30 };
+				}
+			}
+		}
+		return Rect{};
 	}
 	if (knob_group == knobs::PRESETS_TAB) { // (Stage 271) the presets, as the knobs are
 		const std::vector<knobs::Preset> &all = knobs::presets();
@@ -466,6 +595,9 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 		}
 	}
 	const size_t per = (shown.size() + 1) / 2;
+	if (name == "settings:laws") { // (Stage 386) under the kinetics' first column
+		return knob_group == "kinetics" ? Rect{ r.x + 300, knobs_at + 36 * static_cast<float>(per), 170, 30 } : Rect{};
+	}
 	for (size_t i = 0; i < shown.size(); ++i) {
 		if (name == "settings:knob:" + shown[i]->id) {
 			return Rect{ r.x + 300 + 500 * static_cast<float>(i / per), knobs_at + 36 * static_cast<float>(i % per), 170, 30 };
@@ -541,7 +673,9 @@ auto Ui::Impl::paint_settings() -> void {
 			for (const knobs::Def &d : knobs::catalogue()) {
 				off += knobs::group_of(d) == g && kv.knobs.count(d.id) != 0 ? 1 : 0;
 			}
-			button(settings_rect(std::string("settings:knobs:") + g), off > 0 ? std::string(g) + " (" + std::to_string(off) + ")" : std::string(g), g == knob_group, 15);
+			off += g == std::string("kinetics") ? kv.laws.size() : 0; // (Stage 386: its reactions' laws set)
+			button(settings_rect(std::string("settings:knobs:") + g), off > 0 ? std::string(g) + " (" + std::to_string(off) + ")" : std::string(g),
+				g == knob_group || (knob_group == LAWS_TAB && g == std::string("kinetics")), 15);
 		}
 		button(settings_rect(std::string("settings:knobs:") + knobs::PRESETS_TAB), knobs::PRESETS_TAB, knob_group == knobs::PRESETS_TAB, 15);
 		for (const knobs::Preset &p : knobs::presets()) { // (Stage 271) a preset: all its knobs off, or not
@@ -582,6 +716,34 @@ auto Ui::Impl::paint_settings() -> void {
 				continue;
 			}
 			button(c, std::string(bench_off ? "off: ideal" : "on") + (here ? "" : " (held)"), here && bench_off, 15);
+		}
+		const bool here = open || showing_ideal();
+		if (knob_group == "kinetics") { // (Stage 386) the reactions' laws, a list of their own
+			const Rect c = settings_rect("settings:laws");
+			text(c.x - 276, c.y + 21, "each reaction's law", INK, 15);
+			button(c, kv.laws.empty() ? std::string("as its table") : std::to_string(kv.laws.size()) + " set", !kv.laws.empty(), 15);
+		}
+		if (knob_group == LAWS_TAB) {
+			const Rect s = settings_rect("settings:laws:search");
+			rect_fill(s, BACKGROUND);
+			outline(s, laws_typing ? GUIDE : GRID, laws_typing ? 3 : 1);
+			text(s.x + 10, s.y + 21, laws_typing ? laws_typed + "_" : laws_typed.empty() ? std::string("search the reactions") : laws_typed, laws_typing || !laws_typed.empty() ? INK : DIM, 15);
+			const std::vector<LabView::LawView> listed = laws_listed();
+			const size_t per = laws_per_page(), pages = std::max<size_t>(1, (listed.size() + per - 1) / per);
+			button(settings_rect("settings:laws:page"), "page " + std::to_string(laws_page + 1) + " of " + std::to_string(pages), false, 15);
+			text(r.x + 510, s.y + 21, "rated: at its rate; instant: at its equilibrium each step; inert: never", DIM, 14);
+			if (listed.empty()) {
+				text(r.x + 24, s.y + 66, "no reaction matches", DIM, 15);
+			}
+			for (size_t i = static_cast<size_t>(laws_page) * per; i < listed.size() && i < static_cast<size_t>(laws_page + 1) * per; ++i) {
+				const LabView::LawView &one = listed[i];
+				const Rect c = settings_rect("settings:law:" + one.id);
+				std::string name = one.id;
+				std::replace(name.begin(), name.end(), '_', ' ');
+				text(c.x - 326, c.y + 21, name.size() > 40 ? name.substr(0, 39) + "." : name, INK, 14);
+				const bool set = kv.laws.count(one.id) != 0;
+				button(c, one.law + (here ? "" : " (held)"), here && set, 14);
+			}
 		}
 	}
 }
