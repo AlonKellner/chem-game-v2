@@ -55,6 +55,13 @@
       (Stage 348) every train's run since DATE (default: two days ago) so, their medians, and what other shard counts
       would have come to
 
+  ci.py kit-key TREE
+      (Stage 384; gate.yml's build) what a tree's build is made of, as one key: git's trees of every path the build
+      reads (all but KIT_FREE: tools/, docs/, the prose, .github/ but the build's own) and the runner's image
+  ci.py kit-reuse TREE KEY DIR
+      (Stage 384) the newest kit a run built of that key (its artifact kit-key-TREE-KEY) into DIR/kit.tgz: run=<id>,
+      exit 0; none, exit 1. A tooling change gated (a train of the tooling lane, a branch's commit gate) builds nothing
+
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import calendar
@@ -521,6 +528,7 @@ def self_test():
         assert joined == [[os.path.join(d, n, "gate_cache.json") for n in ("40", "30")]], joined
     self_test_337()
     self_test_348()
+    self_test_384()
     print("ci: self-test ok")
     return 0
 
@@ -785,6 +793,107 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 ENTRY_STEPS = {"shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
 KNOWN_WORKFLOWS = ("main.yml", "verify-main.yml")  # main's verification: its gate after a land, its sanitizers
 KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry first failed
+
+
+# (Stage 384) what a tree's build does not read: a change to these alone builds the same binaries. CMake reads native/,
+# data/ and bench/ (parts.json, pace.json); the Makefile and gate.yml give its flags; setup-linux its compiler; gen-cache
+# its flame fields. Every other top-level path (a new one too) is the build's.
+KIT_FREE_TOP = {"tools", "docs", ".github", "CHANGELOG.md", "CLAUDE.md", "GAME_SPEC.md", "README.md", ".gitattributes",
+                ".gitignore", "gates.sh", "run_tests_parallel.sh"}
+KIT_GITHUB = (".github/actions/setup-linux", ".github/actions/gen-cache", ".github/workflows/gate.yml")
+KIT_RUNS = 20  # the newest markers of a key looked at (a kit and its marker are kept 3 days, as long as each other)
+
+
+def kit_key(tree, rev="HEAD", image=None, tree_of=None):
+    """(Stage 384) TREE's build at REV as one key: the image (CHEM_CI_IMAGE) and git's object of every path the build
+    reads. TREE_OF(rev, path) -> the object's id or "" (tests)."""
+    import hashlib
+    tree_of = tree_of or (lambda r, p: subprocess.run(["git", "-C", ROOT, "rev-parse", "-q", "--verify", f"{r}:{p}"],
+                                                      capture_output=True, text=True).stdout.strip())
+    top = tree_of(rev, "")
+    names = subprocess.run(["git", "-C", ROOT, "ls-tree", "--name-only", rev], capture_output=True, text=True,
+                           check=True).stdout.split() if top != "-" else []
+    paths = sorted([n for n in names if n not in KIT_FREE_TOP]) + list(KIT_GITHUB)
+    h = hashlib.sha1(f"{tree}\n{image if image is not None else os.environ.get('CHEM_CI_IMAGE', '')}\n".encode())
+    for p in paths:
+        h.update(f"{p} {tree_of(rev, p)}\n".encode())
+    return h.hexdigest()[:20]
+
+
+def kit_reuse(tree, key, outdir, lookup=None, fetch=None, own=None):
+    """(Stage 384) The newest run's kit of TREE built of KEY (its marker artifact kit-key-TREE-KEY; the kit
+    kit-TREE-<level> beside it) into OUTDIR/kit.tgz. Returns the run, or None. LOOKUP(path) -> GitHub's JSON,
+    FETCH(run, name, dir) as branch_states'; OWN this run."""
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+
+    def fetch_default(run, name, d):
+        try:
+            done = subprocess.run(["gh", "run", "download", str(run), "-R", r, "-n", name, "-D", d], cwd=ROOT,
+                                  capture_output=True, text=True, timeout=600)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise Offline(str(e))
+        if done.returncode != 0:
+            raise Offline(done.stderr.strip() or "gh run download")
+    fetch = fetch or fetch_default
+    own = str(own if own is not None else os.environ.get("GITHUB_RUN_ID", ""))
+    marks = lookup(f"repos/{r}/actions/artifacts?name=kit-key-{tree}-{key}&per_page={KIT_RUNS}").get("artifacts") or []
+    runs = []
+    for a in sorted(marks, key=lambda a: a.get("created_at") or "", reverse=True):
+        run = (a.get("workflow_run") or {}).get("id")
+        if run and not a.get("expired") and str(run) != own and run not in runs:
+            runs.append(run)
+    for run in runs:
+        kits = [a.get("name") for a in lookup(f"repos/{r}/actions/runs/{run}/artifacts").get("artifacts", [])
+                if not a.get("expired") and re.fullmatch(rf"kit-{re.escape(tree)}-\w+", a.get("name") or "")]
+        if not kits:
+            continue
+        try:
+            fetch(run, kits[0], outdir)
+        except Offline as e:
+            print(f"ci: kit-reuse: run {run}'s {kits[0]} not had ({e})", flush=True)
+            continue
+        if os.path.exists(os.path.join(outdir, "kit.tgz")):
+            print(f"ci: kit-reuse: {tree} of {key}: run {run}'s {kits[0]}", flush=True)
+            return run
+    print(f"ci: kit-reuse: {tree} of {key}: none built ({len(runs)} runs marked)", flush=True)
+    return None
+
+
+def self_test_384():
+    """(Stage 384) A kit's key moves with what the build reads, not with tools/ or docs/; the newest marked run's kit."""
+    import contextlib
+    import io
+    import tempfile
+    objs = {"": "t", "native": "n1", "data": "d1", "Makefile": "m1", ".github/workflows/gate.yml": "g1",
+            ".github/actions/setup-linux": "s1", ".github/actions/gen-cache": "c1"}
+    key = lambda o, image="img", tree="core": kit_key(tree, "HEAD", image, lambda r, p: o.get(p, ""))
+    k = key(objs)
+    assert k == key(dict(objs)) and len(k) == 20
+    for path in ("native", "data", "Makefile", ".github/workflows/gate.yml", ".github/actions/setup-linux"):
+        assert key(dict(objs, **{path: "x"})) != k, path                  # what the build reads moves it
+    assert key(objs, image="img2") != k and key(objs, tree="asan") != k  # another image, another tree
+    assert key(dict(objs, tools="x", docs="y")) == k                     # (tools/, docs/: not in the key at all)
+    with tempfile.TemporaryDirectory() as d:
+        api = {"artifacts?name=kit-key-core-K": {"artifacts": [
+                   {"workflow_run": {"id": 7}, "created_at": "2026-12-09T10:00:00Z"},
+                   {"workflow_run": {"id": 9}, "created_at": "2026-12-09T12:00:00Z"},
+                   {"workflow_run": {"id": 8}, "created_at": "2026-12-09T11:00:00Z", "expired": True},
+                   {"workflow_run": {"id": 5}, "created_at": "2026-12-09T13:00:00Z"}]},
+               "runs/9/artifacts": {"artifacts": [{"name": "gate-state-core-full"}]},
+               "runs/7/artifacts": {"artifacts": [{"name": "kit-core-commit"}, {"name": "kit-asan-full"}]}}
+        got = []
+
+        def kfetch(run, name, out):
+            got.append((run, name))
+            os.makedirs(out, exist_ok=True)
+            open(os.path.join(out, "kit.tgz"), "w").write("k")
+        look = lambda path: next(v for k_, v in api.items() if k_ in path)
+        with contextlib.redirect_stdout(io.StringIO()):
+            run = kit_reuse("core", "K", d, look, kfetch, own=5)
+        assert run == 7 and got == [(7, "kit-core-commit")], (run, got)  # own run, expired and kitless passed over
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert kit_reuse("core", "none", d, lambda path: {"artifacts": []}, kfetch, own=5) is None
 
 
 def failures_dir():
@@ -1109,6 +1218,13 @@ def main(argv):
         if argv[0] == "branch-states" and len(argv) == 5:
             branch_states(*argv[1:])
             return 0
+        if argv[0] == "kit-key" and len(argv) == 2:
+            print(kit_key(argv[1]))
+            return 0
+        if argv[0] == "kit-reuse" and len(argv) == 4:
+            run = kit_reuse(*argv[1:])
+            print(f"run={run or ''}")
+            return 0 if run else 1
         if argv[0] == "compare" and len(argv) == 1:
             return compare()
         if argv[0] == "shards" and len(argv) == 2:
