@@ -94,7 +94,8 @@ LEVEL = os.environ.get("GATE_LEVEL", "commit")
 # has not passed at that key (the change reaches it: its sources, headers, data), the cheapest first, S seconds of
 # their measured cost at most; CI's commit gate (tools/ci/gate_env.sh). 0 (the default): every entry over a limit left
 REACHED_MOST_S = float(os.environ.get("GATE_REACHED_MOST_S", "0") or 0)
-KEEP = 16  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached)
+KEEP = 32  # passing keys kept per entry (a revert, a branch switch back, another worktree: still cached); (Stage 390)
+#   32, not 16: a pass keeps two keys (its reach and its binary)
 # what the native tests read from the repo (CHEM_REPO_ROOT)
 DATA = ["data", "bench"]
 
@@ -217,8 +218,16 @@ def keys_of(cache, entry):
 ANY_LEVEL = os.environ.get("GATE_ANY_LEVEL") == "1"
 
 
+def key_list(key):
+    """(Stage 390) An entry's keys: one, or its reach and its binary (a list, the reach first)."""
+    return list(key) if isinstance(key, (list, tuple)) else [key]
+
+
 def passed(cache, entry, key):
-    """Passed at this run's level: a merge run takes only a merge-level pass (GATE_ANY_LEVEL: either)."""
+    """Passed at this run's level: a merge run takes only a merge-level pass (GATE_ANY_LEVEL: either). (Stage 390)
+    KEY a list: passed at any of them."""
+    if isinstance(key, (list, tuple)):
+        return any(passed(cache, entry, k) for k in key)
     if LEVEL == "merge" and ANY_LEVEL and key in keys_of(cache, entry):
         return True
     return key in keys_of(cache, ("merge|" if LEVEL == "merge" else "") + entry)
@@ -230,9 +239,10 @@ def record_one(cache, entry, key, ok):
 
 
 def record(cache, entry, key, ok):
-    record_one(cache, entry, key, ok)
-    if LEVEL == "merge" or not ok:
-        record_one(cache, "merge|" + entry, key, ok)
+    for k in reversed(key_list(key)):  # (Stage 390) every key the entry has; the first the newest
+        record_one(cache, entry, k, ok)
+        if LEVEL == "merge" or not ok:
+            record_one(cache, "merge|" + entry, k, ok)
 
 
 def update(changes):
@@ -443,6 +453,21 @@ def reached_key(name, t, props, cmd, build, deps, impact_map, env, cache, use_ca
     return None if use_cache and passed(cache, entry_of(build, name), key) else key
 
 
+_outside = {}
+
+
+def read_outside(name, impact_map):
+    """(Stage 390) The files outside DATA an entry read (the map's: a test of the sources, a corpus under native/tests),
+    as one fingerprint: a binary's key holds them, so a pass at it is a pass of what the entry read. [] where it read
+    none or is not mapped (the key as before Stage 390)."""
+    outside = sorted(d for d in (impact_map.get(name) or {}).get("data", []) if d.split("/")[0] not in DATA)
+    if not outside:
+        return []
+    if tuple(outside) not in _outside:
+        _outside[tuple(outside)] = fingerprint(outside)
+    return [_outside[tuple(outside)]]
+
+
 def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
@@ -522,14 +547,16 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
         if cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep):
             if cmd[0] not in lib_memo:
                 lib_memo[cmd[0]] = [(os.path.relpath(l, build), sha_binary(l)) for l in linked_libs(cmd[0], build)]
-            key = None
+            # (Stage 390) its binary's key always; its reach's beside it where the map has it: passed at either, a pass
+            # kept at both. A new map moves the reach keys of every entry whose reach a day's lands changed, and the
+            # binary's key carries a pass across it (the same binaries, the same data: the same run)
+            binary = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
+                                                env, data] + read_outside(name, impact_map)).encode()).hexdigest()
+            key = binary
             if deps is not None:
                 reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
                 if reach is not None:
-                    key, by_reach = "reach:" + reach, by_reach + 1
-            if key is None:
-                key = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
-                                                 env, data]).encode()).hexdigest()
+                    key, by_reach = ["reach:" + reach, binary], by_reach + 1
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -566,10 +593,11 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
              if left else ""), flush=True)
     # (Stage 123) --cover: of what is to run, the cheapest that between them run every line and branch of the game's
     # code the others run and no entry that passed here at its inputs ran (tools/impact.py, "the cover"); an entry the
-    # cover map does not hold runs. Those left are not recorded: the week's uncached run runs them
+    # cover map does not hold runs. Those left are not recorded: a run keyed by binary runs them ((Stage 398) on CI
+    # verify-main's daily backstop; the week's uncached run)
     if cover and run and deps is not None:
         cover_map = impact.load(impact.cover_file())
-        held = {n: impact.cover_of(n, cover_map) for n in set(run) | set(skipped) if n in keys and keys[n].startswith("reach:")}
+        held = {n: impact.cover_of(n, cover_map) for n in set(run) | set(skipped) if n in keys and key_list(keys[n])[0].startswith("reach:")}
         held = {n: c for n, c in held.items() if c is not None}
         done = set().union(*(held[n] for n in skipped if n in held)) if skipped else set()
         quiet = costs_for(os.path.basename(build))
@@ -584,7 +612,7 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, lo
             print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
                   f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
                   f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
-                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to the week's run ("
+                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to a run by binary (the backstop: "
                   + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
                   + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
