@@ -21,7 +21,7 @@ textbook preset's knobs, are measured again.
 | 386.1 | The core: `Simulation::remap_rated` (the lists changed between steps, by id); `Ideal::Concentrations` and the rates' `salt_effect`; `chem_tests.instant_reactions` | Done |
 | 386.2 | The lab: K1 and K6 in the catalogue and the presets; `Lab::Impl::laws`, `law`, the bench's and the save's `laws`; inert warned of; `lab_tests.instant_reactions` | Done |
 | 386.3 | The screen: the settings' kinetics tab, "each reaction's law" (a search, a page, a row each); `lab_tests.settings` | Done |
-| 386.4 | Shares measured again on the runners (all 85: K1 a subject of copper cycle, freezing point, rates and seed; K6 of crystal violet and the iodine clock); the user's look | In progress |
+| 386.4 | Shares measured again on the runners (all 85: K1 a subject of copper cycle, freezing point, rates and seed; K6 of crystal violet and the iodine clock); the user's look (signed off 2026-12-10) | Done |
 
 ## 1. The core
 
