@@ -2909,6 +2909,18 @@ Derived from the state, never state: no save, digest or record holds it.
   so a pixel keeps its history while it moves by less.
 - **In a zoomed view** a cloud goes by its foot's middle, its mouth: by its box's middle, far over the mouth, it went
   in and out of the viewed part as it grew.
+- **A coloured gas** (Stage 382, `docs/TDD_382_IODINE.md` §4): a gas the mouth sends that absorbs light (its optics
+  `absorb`: iodine's vapour) tints the plume it rises in, whether or not anything condenses. Its fraction in what
+  rises over the room's, on the same mixing line; a line of sight's column of the mixture (s P / R T a litre, over the
+  plume's Gaussian width, as the fog's) in a second channel of the cloud's grid, and what each mol/L cm of it takes at
+  each nm (`Σ ε_i ln 10 x_i`) as the body's gas row: a second Cone over the same box and field, its gas's path a
+  layer's `gas_cm` as a headspace's (§12). Its box ends as the fog's, where the optical depth at its most falls under a
+  thousandth; a strong absorber is seen high up where the plume is wide, so a tint's rows widen with the height (the
+  narrowest straight widening that holds each height's width), its mouth not a cell or two across. What it rises by
+  counts the mouth's buoyant exchange whole: as many moles out at the vessel's gas as in at the room's, their heat and
+  lightness (counted by the gases sent out on net alone, warm air carrying iodine's heavy vapour sank). A plume that
+  sinks is not drawn yet; so that a tint does not appear at once as the balance is passed, a heavy gas's tint is
+  weighed by the plume's net buoyancy over its gross, from nothing at the balance.
 
 **Demo subset:** what lies in a vessel, as above. Crystals nucleate in the bulk cell.
 **Status:** Stages 30 to 32 implement it (`docs/TDD_30_CONTENTS.md`, `docs/TDD_32_VORTEX.md`); the rest is specified, after the demo.

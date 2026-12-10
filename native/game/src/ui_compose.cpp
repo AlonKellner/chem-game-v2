@@ -295,18 +295,29 @@ auto Ui::Impl::compose() -> void {
 		}
 		const float px_m = ks * GLASS_PX_PER_CM * 100.0f;
 		const float wide = static_cast<float>(held.cloud.field.half_width_m) * px_m, high = static_cast<float>(held.cloud.field.height_m) * px_m;
-		const size_t k = thing(who, "steam", OpticsBody::Cone, Rect{ r.cx() - wide, r.y - high, 2.0f * wide, high }, 0.0f, nullptr, nullptr, in_hand);
-		OpticsBody &b = bodies[k];
-		b.field = &held.cloud.field.grid;
-		b.field_hash = held.key;
-		b.field_channel = flame_field::INNER;
-		b.field_lwir = -1;
-		b.field_scale = 1.0;
-		b.field_wave = held.moving ? &held.cloud.field.wave : nullptr;
-		b.field_hz = held.cloud.hz;
-		b.field_weights = { 1.0f, 0.0f, 0.0f, 0.0f };
-		b.field_cloud = true;
-		b.scatter = "fog";
+		const Rect box{ r.cx() - wide, r.y - high, 2.0f * wide, high };
+		const auto field_body = [&](const char *name, int channel, double scale) -> OpticsBody & {
+			OpticsBody &b = bodies[thing(who, name, OpticsBody::Cone, box, 0.0f, nullptr, nullptr, in_hand)];
+			b.field = &held.cloud.field.grid;
+			b.field_hash = held.key;
+			b.field_channel = channel;
+			b.field_lwir = -1;
+			b.field_scale = scale;
+			b.field_wave = held.moving ? &held.cloud.field.wave : nullptr;
+			b.field_hz = held.cloud.hz;
+			b.field_weights[static_cast<size_t>(channel)] = 1.0f;
+			b.field_cloud = true;
+			b.field_foot = held.cloud.foot;
+			return b;
+		};
+		if (held.cloud.fog) {
+			field_body("steam", flame_field::INNER, 1.0).scatter = "fog";
+		}
+		// (Stage 382, GAME_SPEC §11 A coloured gas) its tint: a second body over the same box and field, its channel the
+		// column of what rises, what it takes from the light its set's gas row
+		if (!held.cloud.absorb.empty()) {
+			field_body("vapour", flame_field::MANTLE, held.cloud.absorb_most).field_absorb = &held.cloud.absorb;
+		}
 	};
 	// a signal part's bodies (Stage 22): its face (its kind's colour), a timer's strip of the time left (`left`, a share; under
 	// nought: none), its lamp, its signal port and its sensing port where it has them; (Stage 246) the bench's and the

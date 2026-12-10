@@ -689,7 +689,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						  (body.glow_add != nullptr ? "|" + std::to_string(fnv(body.glow_add->data(), body.glow_add->size() * sizeof(double))) : std::string()) + // (Stage 82: a flame's metals' light)
 						  (body.thermal != nullptr ? std::string("|t") + body.thermal + "|" + std::to_string(body.kelvin) : std::string()) + // (Stage 313)
 						  (body.field != nullptr ? "|f" + std::string(body.field_lwir_row ? body.field_lwir_row : "") + "|" + std::to_string(body.field_lwir_factor) : std::string()) +
-						  (body.scatter != nullptr ? std::string("|s") + body.scatter : std::string()); // (Stage 369)
+						  (body.scatter != nullptr ? std::string("|s") + body.scatter : std::string()) + // (Stage 369)
+						  (body.field_absorb != nullptr ? "|g" + std::to_string(fnv(body.field_absorb->data(), body.field_absorb->size() * sizeof(float))) : std::string()); // (Stage 382)
 			auto found = shared.find(made);
 			if (found == shared.end()) {
 				const int set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
@@ -729,6 +730,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					for (int i = 0; i < ROW; ++i) {
 						base[SOLID_ROW * ROW + i] = static_cast<float>((*sc->albedo)[static_cast<size_t>(i)]);
 					}
+				}
+				// (Stage 382) a cloud whose gas absorbs: what it takes at each nm, a share of its most
+				for (int i = 0; body.field_absorb != nullptr && i < ROW && static_cast<size_t>(i) < body.field_absorb->size(); ++i) {
+					base[GAS_ROW * ROW + i] = (*body.field_absorb)[static_cast<size_t>(i)];
 				}
 				const Spectrum *a = body.light ? chem::optics::emitter(body.light) : nullptr, *b = body.light_to ? chem::optics::emitter(body.light_to) : nullptr;
 				for (int i = 0; i < ROW && screen; ++i) {
@@ -797,7 +802,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					image_next += FIELD_VECS;
 				}
 				put(at + MORE, 0, start);
-				put(at + MORE, 1, body.field_cloud ? 4.0 : 3.0); // (Stage 369: a cloud's grid, across its whole width)
+				put(at + MORE, 1, body.field_absorb != nullptr ? 5.0 : body.field_cloud ? 4.0 : 3.0); // (Stage 369: a cloud's grid, across its whole width; Stage 382: 5, a gas that absorbs)
 				put(at + MORE, 2, body.field_channel + 4 * (body.field_lwir + 1));
 				put(at + MORE, 3, body.field_scale);
 				// (Stage 314) its cycle: its flame's first body, how fast it puffs (none: it stands still); each channel's weight
@@ -833,6 +838,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			put(at + FORM, 0, body.shape == OpticsBody::Screen || body.shape == OpticsBody::Sensor ? static_cast<int>(OpticsBody::Slab) : body.shape == OpticsBody::Print ? static_cast<int>(OpticsBody::Bar) : static_cast<int>(body.shape));
 			put(at + FORM, 1, 1.0);
 			put(at + FORM, 2, body.size);
+			if (body.shape == OpticsBody::Cone && body.field_cloud && body.field_foot < 1.0) {
+				put(at + FORM, 2, body.field_foot); // (Stage 382) a cloud's rows the wider the higher: its foot's share (0: as wide)
+			}
 			if (body.shape == OpticsBody::Cone && body.tube) {
 				put(at + FORM, 3, 1.0); // (Stage 85) a tube
 			}

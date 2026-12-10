@@ -18,7 +18,7 @@ headspace and the plume are pictures of the state, never state.
 | 382.1 | The data: `iodine` I2(s), `iodine_vapour` I2(g), `iodine_sublimation` (equilibrium); the vapour's spectrum, the crystals' colour; sources, gate tests | Done |
 | 382.2 | The kernel: a sealed cell saturates, an open beaker loses its iodine, a cooled cell takes crystals back | Done |
 | 382.3 | The pass: a vessel's headspace absorbs by its gas (`GAS_ROW`, a layer's `gas_cm`), the GPU's and the truth's alike | Done |
-| 382.4 | The plume: what a mouth sends absorbs as it rises and spreads (a solid's vapour a vapour too) | Planned |
+| 382.4 | The plume: what a mouth sends absorbs as it rises and spreads; the buoyant exchange counted whole; a tint's rows widen with the height | In progress |
 | 382.5 | The experiment "Iodine sublimes"; a person-paced screen test; its pictures, its visibility measured on the wall | Planned |
 | 382.6 | Docs, records | Planned |
 
@@ -111,7 +111,39 @@ instructions (`tools/pass_budget.json`).
 
 ## 4. The plume
 
-(after 382.3)
+Stage 369's cloud (`lab/cloud.hpp`) is a plume with a tracer on it: the share s of what rises on each point of its
+mixing line, and a fog where that line passes a vapour's saturation. A gas that absorbs light is a second tracer on the
+same plume, seen whether or not anything condenses:
+
+- **What it is**: each gas the mouth sends whose optics are `absorb` (`chem::optics::Kind::Absorb`), its fraction in
+  what rises over the room's (`Rise::tinted`); the mouth's gas a second carries it as it carries the vapours (sent over
+  the excess, summed with theirs).
+- **Its column**: the mixture's moles a litre along the line, `s P / (R T(s)) × 10⁻³`, over the plume's Gaussian width
+  as the fog's extinction is (`2 ∫ c(s₀ e^(−u²)) du`, no fog's edge: its whole width), tabulated by the share on a line
+  of sight's nearest point; a cell's column times its plume's width in cm, in mol/L cm, the grid's second channel
+  (MANTLE), its puffs' harmonics as the fog's.
+- **What it takes**: `Σ ε_i ln 10 x_i` at each nm (`Cloud::absorb`, a share of its most, `absorb_most`). On the screen a
+  second Cone over the cloud's box and field ("vapour"), `field_absorb` its gas row and `field_scale` its most, `MORE.y`
+  5: the pass reads its column into the layer's `gas_cm`, so what the headspace's gas takes (382.3) the plume's takes,
+  by the same `gas_depth`, the GPU's and the truth's alike; the flat drawing fills its outline with what half its most
+  column takes. A cloud with no fog draws no "steam" body.
+- **What it rises by** (a fix to Stage 369's count, every cloud's): the mouth's buoyant exchange swaps as many moles of
+  the vessel's gas out as of the room's in; its heat over the room's and its lightness are its whole gas's,
+  `n c_p,in (T_in − T_room)` and `n (M_room − M_in)`, and each gas sent adds only what diffusion and settling send of
+  it. Counted by the gases sent out on net alone (Stage 369's), the warm air an iodine beaker's mouth sends out was not
+  counted and its iodine, 8.8 times as heavy as air, made the plume sink: none drawn.
+- **Near the balance**: a plume that sinks is not drawn yet (Stage 369's), and at the balance the plume's flux falls to
+  nothing, so the share on its axis at the mouth is one: a tint would appear at full strength as the balance is
+  passed. A gas heavier than the room's air is weighed by the plume's net buoyancy over its gross, `H / (H + heavy)`
+  (heavy: its gases' heaviness as heat, `−light c_p T`), from nothing at the balance to one far from it. Steam is never
+  heavy: one.
+- **Its rows widen with the height** (`Cloud::foot`, the body's `field_foot`, the pass's `FORM.z`): a strong absorber is
+  seen far up, where its plume is wide (a box some 1.5 m wide and high over a 60 °C beaker), and the grid's 16 cells
+  across it left the mouth a cell or two. A tint's row at a share h of its height spans the box's width times
+  `foot + (1 − foot) h`, the narrowest straight widening that holds each height's width (a plume's own is straight);
+  a fog's rows as wide as its box, as before.
+
+The results are below (382.4's tests).
 
 ## 5. The experiment
 

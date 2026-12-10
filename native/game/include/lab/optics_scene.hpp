@@ -464,6 +464,12 @@ struct OpticsBody {
 	// scatterer's of data/optics/media.json, its set's colour) and glows with nothing
 	bool field_cloud = false;
 	const char *scatter = nullptr;
+	// (Stage 382, GAME_SPEC §11 A coloured gas) a cloud whose gas absorbs: its column times field_scale the optical depth
+	// at its most, and what it takes at each nm as a share of that (lab::cloud::Cloud::absorb), its set's GAS_ROW; null:
+	// a fog's
+	const std::vector<float> *field_absorb = nullptr;
+	// (Stage 382) a cloud's rows the wider the higher (lab::cloud::Cloud::foot): its bottom row's share of its width
+	double field_foot = 1.0;
 	// (Stage 319, GAME_SPEC §12.5 Heat shimmer; Stage 380: any body's) what its shimmer is drawn by, a source's block as
 	// lab/shimmer.hpp's Shape::slots gives it (the header's SOURCE_BASE: S_PLUME, S_MORE, S_WHERE's y to w, S_SIDE's y and
 	// z; all 0: none): on a flame's first body, or a vessel's

@@ -4,15 +4,20 @@
 #include "chem/optics.hpp"
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
+#include "lab/cloud.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -145,5 +150,202 @@ TEST_CASE("iodine: the headspace of a warm beaker of iodine is drawn violet by i
 		// exp, some 0.002 of the room's light)
 		CHECK(std::abs(pass - truth) < 0.005);
 		CHECK(truth < air);
+	}
+}
+
+namespace {
+
+namespace cl = lab::cloud;
+namespace ff = lab::flame_field;
+
+// what a cloud's tint takes from the light at its most at a place (m across its axis, m over its mouth) at a phase
+// (cycles; under nought its mean), as the pass reads its MANTLE channel: 1 - e^-depth
+double taken_at(const cl::Cloud &c, double x, double z, double cycles = -1.0) {
+	const ff::Field &f = c.field;
+	if (f.height_m <= 0.0 || std::fabs(x) > f.half_width_m || z < 0.0 || z > f.height_m || c.absorb.empty()) {
+		return 0.0;
+	}
+	const ff::Field shown = cycles >= 0.0 ? f.at_phase(cycles, 0.0) : f;
+	const double row_half = f.half_width_m * (c.foot + (1.0 - c.foot) * z / f.height_m); // (its rows the wider the higher)
+	const double fx = std::clamp((x / row_half * 0.5 + 0.5) * ff::GRID_X - 0.5, 0.0, ff::GRID_X - 1.0);
+	const double fz = std::clamp(std::sqrt(z / f.height_m) * ff::GRID_Z - 0.5, 0.0, ff::GRID_Z - 1.0);
+	const int i = std::min(static_cast<int>(fx), ff::GRID_X - 2), j = std::min(static_cast<int>(fz), ff::GRID_Z - 2);
+	const double ax = fx - i, az = fz - j;
+	const auto at = [&](int a, int b) { return static_cast<double>(shown.at(a, b, ff::MANTLE)); };
+	const double col = std::max((1 - ax) * ((1 - az) * at(i, j) + az * at(i, j + 1)) + ax * ((1 - az) * at(i + 1, j) + az * at(i + 1, j + 1)), 0.0);
+	return 1.0 - std::exp(-col * c.absorb_most);
+}
+
+// the most any place's share taken moves between two clouds, over a grid 0.4 m wide and 1 m high
+double taken_step(const cl::Cloud &a, const cl::Cloud &b, double cycles = -1.0) {
+	double most = 0.0;
+	for (int k = 0; k < 40; ++k) {
+		for (int j = 0; j < 80; ++j) {
+			const double x = (k + 0.5) / 40.0 * 0.4 - 0.2, z = (j + 0.5) / 80.0;
+			most = std::max(most, std::fabs(taken_at(a, x, z, cycles) - taken_at(b, x, z, cycles)));
+		}
+	}
+	return most;
+}
+
+// a warm beaker of iodine's source, as the lab sends it out (after a second)
+cl::Source iodine_source(double celsius) {
+	std::string why;
+	auto lab = lab::Lab::open(bench(celsius, 2.0), why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 1})", why), why);
+	const lab::LabView view = lab->view();
+	const lab::ItemView *v = find(view, "beaker");
+	REQUIRE(v != nullptr);
+	return v->cloud;
+}
+
+} // namespace
+
+TEST_CASE("iodine: a warm beaker of iodine sends its vapour up in a plume of its warm air, drawn by what the vapour absorbs, violet, with no fog; at the room's temperature it sends none up (Stage 382)") {
+	const cl::Source src = iodine_source(60.0);
+	REQUIRE(src.any());
+	double iodine_mol_s = 0.0;
+	for (const cl::Source::Gas &g : src.gases) {
+		iodine_mol_s += g.species == chem::builtin::iodine_vapour.index ? g.mol_s : 0.0;
+	}
+	const cl::Rise rise = cl::rise_of(src);
+	MESSAGE("at 60 C: " << iodine_mol_s * 253.809e6 << " ug of iodine a second out of its mouth; the plume rises by " << rise.heat_w << " W, " << rise.moles_s << " mol/s of its gas at " << rise.kelvin - 273.15 << " C");
+	CHECK(iodine_mol_s > 0.0);
+	CHECK(rise.heat_w > 0.0); // (its warm air's: the vapour alone is heavier than the room's)
+	REQUIRE(rise.tinted.size() == 1);
+	const cl::Cloud c = cl::make(src, 5);
+	REQUIRE(!c.empty());
+	CHECK(!c.fog);
+	REQUIRE(c.absorb.size() == static_cast<size_t>(chem::optics::COUNT));
+	// what it takes is the vapour's spectrum: most in the green, little in the red and the blue
+	const size_t peak = static_cast<size_t>(std::max_element(c.absorb.begin(), c.absorb.end()) - c.absorb.begin());
+	CHECK(c.absorb[peak] == doctest::Approx(1.0));
+	CHECK(peak + 380 >= 520);
+	CHECK(peak + 380 <= 560);
+	CHECK(c.absorb[650 - 380] < 0.1f);
+	CHECK(c.absorb[420 - 380] < 0.2f);
+	// over its mouth, its axis: green taken, by a share the eye sees
+	const double mouth = taken_at(c, 0.0, 0.01), higher = taken_at(c, 0.0, 0.1), high = taken_at(c, 0.0, 0.5);
+	MESSAGE("its box " << c.field.half_width_m * 200.0 << " cm wide (its foot " << c.foot * 100.0 << " % of it), " << c.field.height_m * 100.0 << " cm high; at its most, a cm over the mouth " << mouth << " of the green taken, 10 cm over it " << higher << ", 50 cm " << high);
+	CHECK(mouth > 0.05);
+	CHECK(high < higher);
+	// at the room's temperature: its vapour leaves by diffusion alone, with nothing to carry it up
+	const cl::Source cold = iodine_source(20.0);
+	CHECK(cl::make(cold, 5).empty());
+}
+
+TEST_CASE("iodine: a smooth change of the iodine a mouth sends, or of the mouth's temperature, is a smooth change of its tint at every phase, from nothing; and of the time (R-LIQ-8's row for a coloured gas) (Stage 382)") {
+	const cl::Source warm = iodine_source(60.0);
+	struct Sweep {
+		const char *what;
+		std::function<cl::Source(double)> at;
+	};
+	const std::vector<Sweep> sweeps = {
+		{ "the iodine sent, from nothing to twice 60 C's", [&](double u) {
+			 cl::Source s = warm;
+			 for (cl::Source::Gas &g : s.gases) {
+				 if (g.species == chem::builtin::iodine_vapour.index) {
+					 g.mol_s *= 2.0 * u;
+					 g.x_mouth *= 2.0 * u;
+				 }
+			 }
+			 return s;
+		 } },
+		{ "the mouth's temperature over the room's, from a tenth to twice 60 C's", [&](double u) {
+			 cl::Source s = warm;
+			 const double k = 0.1 + 1.9 * u;
+			 s.mouth_k = s.room_k + k * (warm.mouth_k - warm.room_k);
+			 s.sensible_w *= k;
+			 return s;
+		 } },
+	};
+	constexpr int STEPS = 400;
+	for (const Sweep &sw : sweeps) {
+		for (const double cycles : { -1.0, 0.0, 0.37 }) {
+			cl::Cloud was = cl::make(cl::rounded(sw.at(0.0)), 3);
+			double biggest = 0.0;
+			for (int k = 1; k <= STEPS; ++k) {
+				const cl::Source src = sw.at(static_cast<double>(k) / STEPS);
+				const cl::Cloud now = cl::make(cl::rounded(src), 3);
+				const double step = taken_step(was, now, cycles);
+				if (step > 0.02 && std::getenv("IODINE_WHY") != nullptr) {
+					const cl::Rise rise = cl::rise_of(cl::rounded(src));
+					MESSAGE("step " << k << ": " << step << "; heat " << rise.heat_w << " W, tint " << (rise.tinted.empty() ? 0.0 : rise.tinted[0].second) << "; box " << was.field.half_width_m << " -> " << now.field.half_width_m << " m half wide, " << was.field.height_m << " -> " << now.field.height_m << " high, foot " << was.foot << " -> " << now.foot << ", most " << was.absorb_most << " -> " << now.absorb_most);
+				}
+				biggest = std::max(biggest, step);
+				was = now;
+			}
+			MESSAGE(std::string(sw.what) << std::string(cycles < 0.0 ? " (its mean)" : " (at a phase)") << ": a step's share taken moves at most " << biggest);
+			CHECK(biggest < 0.03);
+		}
+	}
+	const cl::Cloud c = cl::make(warm, 3);
+	double biggest = 0.0;
+	for (int k = 0; k < 200; ++k) {
+		double most = 0.0;
+		for (int i = 0; i < 40; ++i) {
+			for (int j = 0; j < 80; ++j) {
+				const double x = (i + 0.5) / 40.0 * 0.4 - 0.2, z = (j + 0.5) / 80.0;
+				most = std::max(most, std::fabs(taken_at(c, x, z, k / 200.0) - taken_at(c, x, z, (k + 1) / 200.0)));
+			}
+		}
+		biggest = std::max(biggest, most);
+	}
+	MESSAGE("the time: a 200th of a cycle's step moves the share taken by at most " << biggest);
+	CHECK(biggest < 0.05);
+}
+
+TEST_CASE("iodine: on the screen, at a person's pace, a warm beaker of iodine's plume is a body of its own whose violet the pass draws as the truth; its key holds while the beaker cools a little (Stage 382)") {
+	namespace L = lab::optics_layout;
+	std::string why;
+	auto ui = lab::Ui::open(bench(60.0, 2.0), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	// its tint's body: a cone (FORM.x 5) whose field is a gas that absorbs (MORE.y 5)
+	const auto vapour_of = [](const lab::OpticsScene &scene) {
+		const int count = scene.table.empty() ? 0 : static_cast<int>(scene.table[0]);
+		for (int b = 0; b < count; ++b) {
+			if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 5.0f &&
+				scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::MORE) * 4 + 1] == 5.0f) {
+				return b;
+			}
+		}
+		return -1;
+	};
+	constexpr int FRAMES = 20 * 60;
+	int seen = 0, made = 0;
+	uint64_t key_was = 0;
+	for (int k = 0; k < FRAMES; ++k) {
+		ui->frame(1.0 / 60.0);
+		seen += vapour_of(ui->optics()) >= 0 ? 1 : 0;
+		const lab::LabView now = ui->lab().view();
+		const lab::ItemView *v = find(now, "beaker");
+		REQUIRE(v != nullptr);
+		const uint64_t key = v->cloud.any() ? cl::key(cl::rounded(v->cloud)) : 0;
+		made += key != key_was ? 1 : 0;
+		key_was = key;
+	}
+	MESSAGE("over " << FRAMES / 60 << " s: its plume drawn in " << seen << " frames, made " << made << " times");
+	CHECK(seen > FRAMES - 10);
+	CHECK(made < FRAMES / 4);
+	// a pixel over its mouth on its axis, its mean (the phase none): the pass as the truth, and green taken
+	lab::OpticsScene scene = ui->optics();
+	scene.phase = -1.0f;
+	const int body = vapour_of(scene);
+	REQUIRE(body >= 0);
+	const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+	const float *gas = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::GAS_ROW) * L::ROW)];
+	CHECK(*std::max_element(gas, gas + L::ROW) == doctest::Approx(1.0));
+	const float *r = &scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::RECT) * 4];
+	const double x = r[0] + 0.5 * r[2], y = r[1] + r[3] - 3.0;
+	lab::OpticsScene without = scene;
+	without.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::MORE) * 4 + 3] = 0.0f; // (its scale nought: none)
+	for (const double nm : { 450.0, 533.0, 650.0 }) {
+		const double pass = lab::optics_point(scene, x, y, nm), truth = lab::optics_point_truth(scene, x, y, nm), none = lab::optics_point_truth(without, x, y, nm);
+		MESSAGE(nm << " nm, " << r[1] + r[3] - y << " px over its mouth: the pass " << pass << ", the truth " << truth << ", with none " << none);
+		CHECK(std::abs(pass - truth) < 0.005);
+		if (nm == 533.0) {
+			CHECK(truth < 0.9 * none);
+		}
 	}
 }
