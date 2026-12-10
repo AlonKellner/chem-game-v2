@@ -9,6 +9,50 @@
   again, three tries 15 s apart; ctest `apt_install_self_test` plays a fake apt with a mirror empty once, twice and
   every time. No digest, record or session moves.
 
+## 0.403.2 (2026-12-10, Stage 401; a beam held through a change keeps its history)
+
+- `docs/TDD_401_HELD_PARTS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). Fizz's waiting frames, the slowest
+  of the census's after Stage 377:
+  - **Where they go**: in pairs. At the lab's step (every other frame) its full pass reads some 9,000 pixels again
+    (7.2 ms); at the frame after, those whose histories started again take their first corrections at once (17 ms,
+    ungoverned). The step's frame, some 14.5 ms with the governor, is what the governor does not hold. What changes is
+    the picture's own: the flask's malachite dissolving and its solution turning blue at every step.
+  - **The change**: a pixel whose kept beams are read, held through a change off the rows they pass (Stage 248, its
+    rays parting), keeps its history by Stage 377's rule (its estimate bit for bit as it was, its corrections' finding
+    under what an eye sees). Thermometer's restarts a frame 32 → 20, its corrections 1,757 → 1,335 (the CPU's census);
+    no pixel visible against main in 13 plays, and the truth finds 229 of the pixels that moved nearer it, 146 farther.
+  - **Every experiment's census on the GPU**: 29 % of 815,302 frames over 8.33 ms (34 % at Stage 311); waiting frames
+    42 %, acting 17 %.
+  - **Composing a frame regressed since Stage 312**, bisected on the runners to Stage 345: every graduated vessel's
+    print (a burette's fifty marks and their numbers) was made again at every frame. Each piece's print is made once
+    for its scale now: composing redox titration's acting frames 3 to 4 ms → 1.2 (the runners), its frames 30 → 18
+    million instructions (this Mac). No picture moves. The eleven composing experiments on the GPU again: frames over
+    8.33 ms 45 → 35 %, those whose CPU part alone was over 5,067 → 311 of 152,452.
+
+## 0.403.1 (2026-12-10, Stage 399; each experiment's strict play played once, for its golden record and its pace)
+
+- `docs/TDD_399_PLAYED_ONCE.md` (T-DEV; the dev-cycle KPI). A paced experiment's `verify_golden.ID` and its
+  `pace_ID` entry played the same strict play, digest for digest: on CI's costs some 3,500 s of the script entries
+  played twice.
+  - **The strict play tells who waits**: `lab::VerifyOptions::on_wait`, after a step's gestures and after each frame
+    of its wait. `chem_tool verify ID --pace-out FILE` takes pace's samples from those calls, by `chem_tool pace`'s
+    rules (the same `samples`, `all_steps` and `most_steps` for rates, battery, ksp and iodine_clock).
+  - **One entry**: `verify_golden.ID` (`.K` a part) runs `verify --pace-out`, then `tools/check_pace.py --from` on
+    its file. No `pace_ID` entry is made beside it. Every digest, record and session is as it was.
+
+## 0.403.0 (2026-12-10, Stage 403; a solve's rounds counted from its phases' last change)
+
+- `docs/TDD_403_ROUNDS_BY_PHASES.md` (GAME_SPEC §10). This closes TDD 387's Open item: a very supersaturated copper
+  sulfate solution opened with Cu(OH)₂ or with its pentahydrate, as a 1e-14 change fell. The cause was the
+  equilibrium solve's budget of 64 rounds in all. Past the activity model's range, the dry solve takes in its solids
+  one at a time. The pentahydrate joined at about round 42 and came to rest at 56 to 102 rounds, depending on the
+  amount, and every solve over 64 fell to the step's own settling (Cu(OH)₂).
+  - **The rule**: a change of phases starts the count again. Such a change is a solid joining, going or being used up,
+    a liquid or a gas forming, or the range's bound holding or letting go. The solve gets 64 rounds since its last
+    change and 256 in all; sixteen crawling rounds still end it.
+  - The corpus, the sessions and every solve that rested before are untouched. Copper sulfate past the range
+    (0.25–0.4 mol in 50 g) now opens with its pentahydrate at every amount (a new subcase of debug.2).
+
 ## 0.402.0 (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
 
 - `docs/TDD_402_PLUNGER_IONS.md` (GAME_SPEC §13.19, §4.7; the roadmap's T-KNOB-2 part 4, R-KNOB-1). **Two knobs

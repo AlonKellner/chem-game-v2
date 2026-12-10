@@ -7,6 +7,9 @@
                                                        others kept (a merge's: tools/land.py records_remade)
     python3 tools/check_pace.py --self-test            the rule fires on a slower run
     python3 tools/check_pace.py TOOL EXPERIMENT --part K   (Stage 299) its play's part K, held to the record's part
+    python3 tools/check_pace.py TOOL EXPERIMENT [--part K] --from FILE   (Stage 399) the run's JSON taken from FILE (chem_tool
+                                                       verify --pace-out: the golden record's play, played once for
+                                                       both); a CPU short alone is run once more by `TOOL pace`
     python3 tools/check_pace.py --record-parts RUN...      (Stage 299) the parts' steps into the record, from their
                                                        own runs (`chem_tool pace EXPERIMENT --part K`'s JSON)
     python3 tools/check_pace.py --make-parts TOOL [ID...]  (Stage 299, `make pace-parts`) each parted experiment's
@@ -120,7 +123,7 @@ def part_record(record, k):
 	return out
 
 
-def check(tool, experiment, part=None):
+def check(tool, experiment, part=None, given=None):
 	pace = json.load(open(PACE))
 	if experiment not in pace['experiments']:
 		print(f'check_pace: no record of "{experiment}" in {PACE}')
@@ -132,7 +135,16 @@ def check(tool, experiment, part=None):
 			print(f'check_pace: {experiment}: no part {part} in its record ({PACE}: make pace-parts)')
 			return 1
 
+	first = [given] if given is not None else []
+
 	def runs():
+		if first:  # (Stage 399) the verify run's own samples, taken as it played
+			path = first.pop()
+			try:
+				return json.load(open(path))
+			except (OSError, ValueError) as e:
+				print(f'check_pace: {experiment}: no result in {path} ({e})')
+				return None
 		done = subprocess.run([tool, 'pace', experiment] + ([] if part is None else ['--part', str(part)]),
 			capture_output=True, text=True)
 		lines = [l for l in done.stdout.splitlines() if l.startswith('{')]
@@ -378,6 +390,33 @@ def self_test():
 	if cpu_noted(mixed, 'off') != [('steps', 'over')] or cpu_noted(mixed, 'on') != mixed or cpu_noted([('cpu', 'x')], 'off'):
 		print('check_pace --self-test: CHEM_PACE_CPU=off does not keep the steps alone')
 		bad += 1
+	# (Stage 399) --from FILE: the first run is the file's (verify's play), a second (the CPU alone short) `TOOL pace`'s
+	import tempfile
+	global PACE
+	saved = PACE
+	with tempfile.TemporaryDirectory() as d:
+		PACE = os.path.join(d, 'pace.json')
+		json.dump({'rules': rules, 'experiments': {'e': held}}, open(PACE, 'w'))
+		tool = os.path.join(d, 'tool')
+		open(tool, 'w').write('#!/bin/sh\necho \'%s\'\n' % json.dumps(good))
+		os.chmod(tool, 0o755)
+		from_file = os.path.join(d, 'run.json')
+		import contextlib
+		import io
+		for run, want, what in [(good, 0, 'the file within its margins: passes, no pace run'),
+				({**good, 'all_steps': 1200}, 1, 'the file over its steps: fails'),
+				({**good, 'worst': 13.0}, 0, "the file's CPU alone short: `TOOL pace` once more, within: passes")]:
+			json.dump(run, open(from_file, 'w'))
+			with contextlib.redirect_stdout(io.StringIO()) as said:
+				got = check(tool, 'e', given=from_file)
+			if got != want or (run is good and 'run once more' in said.getvalue()):
+				print(f'check_pace --self-test: {what}: {got}')
+				bad += 1
+		with contextlib.redirect_stdout(io.StringIO()):
+			if check(tool, 'e', given=os.path.join(d, 'none.json')) != 1:
+				print('check_pace --self-test: --from a file not there passed')
+				bad += 1
+	PACE = saved
 	print('check_pace --self-test:', 'ok' if bad == 0 else f'{bad} wrong')
 	return 1 if bad else 0
 
@@ -394,9 +433,12 @@ if __name__ == '__main__':
 		sys.exit(make_parts(a[1], a[2:]))
 	if len(a) >= 2 and a[0] == '--record-parts':
 		sys.exit(record_parts(a[1:]))
+	given = None
+	if len(a) >= 4 and a[-2] == '--from':  # (Stage 399)
+		given, a = a[-1], a[:-2]
 	if len(a) == 2:
-		sys.exit(check(a[0], a[1]))
+		sys.exit(check(a[0], a[1], given=given))
 	if len(a) == 4 and a[2] == '--part':
-		sys.exit(check(a[0], a[1], int(a[3])))
+		sys.exit(check(a[0], a[1], int(a[3]), given=given))
 	print(__doc__)
 	sys.exit(2)

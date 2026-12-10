@@ -20,6 +20,9 @@ struct Stroke {
 // every stroke of a piece's print whose marks are off by its print's scale `scale` (a value P printed at its true volume
 // P / scale: ItemView::print_scale); none for a piece without a print
 std::vector<Stroke> strokes(const glass::Vessel &g, double scale);
+// (Stage 401) how many prints `strokes` has made in this process: what a study or a test counts (a screen makes each
+// piece's print once, not at every frame)
+int64_t strokes_made();
 
 // a number's strokes, its digits in a box `height` tall whose bottom left is at (x, y) along `x` across (a digit 0.6 of
 // its height wide, one every 0.8): what the print writes its numbers with

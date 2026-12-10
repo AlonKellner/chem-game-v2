@@ -20,6 +20,12 @@
 #include <vector>
 #include <vector>
 
+// (Stage 399) pace's samples, taken in the strict run (pace.cpp)
+struct PaceSamples;
+std::shared_ptr<PaceSamples> pace_samples();
+void pace_on_wait(PaceSamples &p, const lab::Lab &lab, int step, const std::string &title, int what);
+std::string pace_json(const PaceSamples &p, const std::string &id, const std::string &ended);
+
 namespace {
 
 std::optional<std::string> read_file(const std::filesystem::path &path) {
@@ -98,6 +104,9 @@ lab::VerifyOptions::At at_of(const nlohmann::json &j) {
 // (Stage 299) --record DIR also writes DIR/ID.points.jsonl for each experiment DIR/parts.json names (N parts: N - 1
 // points, between steps, splitting the strict run's CPU evenly), and --check DIR --part K plays its strict run's part K
 // alone (from point K - 1, to point K's step), its lines held to the record's own.
+// (Stage 399) --pace-out FILE: the strict run (one experiment's, or its part's) takes chem_tool pace's samples as it
+// plays, the same play digest for digest, and writes pace's JSON to FILE (tools/check_pace.py --from FILE holds it):
+// the experiment played once for its golden record and its pace.
 int verify(int argc, char **argv) {
 	std::string catalogue_path = "data/experiments.json";
 	std::vector<std::string> ids;
@@ -108,6 +117,7 @@ int verify(int argc, char **argv) {
 	bool approved = false;
 	int part = -1; // (Stage 299)
 	std::string end_point; // (Stage 299) the point a part ends at (none: the last part)
+	std::string pace_out; // (Stage 399)
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--catalogue") == 0 && i + 1 < argc) {
 			catalogue_path = argv[++i];
@@ -142,6 +152,8 @@ int verify(int argc, char **argv) {
 			++i;
 		} else if (std::strcmp(argv[i], "--part") == 0 && i + 1 < argc) {
 			part = std::atoi(argv[++i]);
+		} else if (std::strcmp(argv[i], "--pace-out") == 0 && i + 1 < argc) {
+			pace_out = argv[++i]; // (Stage 399)
 		} else if (std::strcmp(argv[i], "--approved") == 0) {
 			approved = true;
 		} else if (std::strcmp(argv[i], "--unknowns") == 0) {
@@ -229,6 +241,18 @@ int verify(int argc, char **argv) {
 			}
 		};
 	}
+	// (Stage 399) pace's samples in the strict run
+	std::shared_ptr<PaceSamples> paced;
+	if (!pace_out.empty()) {
+		if (ids.size() != 1) {
+			std::fprintf(stderr, "chem_tool verify: --pace-out FILE wants one experiment\n");
+			return 2;
+		}
+		paced = pace_samples();
+		options.on_wait = [paced](const lab::Lab &lab, int step, const std::string &title, lab::VerifyOptions::Wait what) {
+			pace_on_wait(*paced, lab, step, title, static_cast<int>(what));
+		};
+	}
 	const std::optional<std::string> catalogue = read_file(catalogue_path);
 	if (!catalogue) {
 		std::fprintf(stderr, "chem_tool verify: cannot read the catalogue %s\n", catalogue_path.c_str());
@@ -240,6 +264,28 @@ int verify(int argc, char **argv) {
 	if (!lab::verify(*catalogue, [&](const std::string &path) { return read_file(dir / path); }, ids, options, verified, why)) {
 		std::fprintf(stderr, "chem_tool verify: %s\n", why.c_str());
 		return 2;
+	}
+	if (paced) { // (Stage 399) pace's JSON, its run's end and (a part's) its part, its points
+		std::string ended = "no strict run";
+		for (const lab::Verified &v : verified) {
+			for (const lab::VerifyRun &r : v.runs) {
+				if (r.mode == lab::VerifyMode::Strict && r.point.empty()) {
+					ended = r.ok ? "complete" : r.why;
+				}
+			}
+		}
+		nlohmann::json out = nlohmann::json::parse(pace_json(*paced, ids[0], ended));
+		if (part >= 0) {
+			const int n = parts_of(check_dir)[ids[0]];
+			std::string points_digest; // (as pace's: each point's digest's first 12 hex digits)
+			for (const std::string &line : lines_of(read_file(std::filesystem::path(check_dir) / (ids[0] + ".points.jsonl")).value_or(""))) {
+				points_digest += nlohmann::json::parse(line).at("point").value("digest", "").substr(0, 12);
+			}
+			out["part"] = part;
+			out["parts_of"] = n;
+			out["points"] = points_digest;
+		}
+		std::ofstream(pace_out) << out.dump() << "\n";
 	}
 	bool ok = true;
 	int golden = 0; // (Stage 204) 3 where a record's digest moved within its readings' resolutions
