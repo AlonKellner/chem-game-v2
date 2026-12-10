@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 403; a solve's rounds counted from its phases' last change)
+## 0.403.0 (2026-12-10, Stage 403; a solve's rounds counted from its phases' last change)
 
 - `docs/TDD_403_ROUNDS_BY_PHASES.md` (GAME_SPEC §10). This closes TDD 387's Open item: a very supersaturated copper
   sulfate solution opened with Cu(OH)₂ or with its pentahydrate, as a 1e-14 change fell. The cause was the
