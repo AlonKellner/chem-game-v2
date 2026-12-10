@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 377; a beam traced again as it was keeps its history)
+## 0.398.5 (2026-12-10, Stage 377; a beam traced again as it was keeps its history)
 
 - `docs/TDD_377_SAME_RAYS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). TDD 347's open question: why
   thermometer's waiting frames, few of their beams traced again, took the most corrections of any experiment's.
