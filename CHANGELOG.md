@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 385; an entry cut at its time limit is at least that long)
+
+- `docs/TDD_385_TIMEOUT_FLOORS.md`. Tooling alone: every digest, record and session as it was.
+  - **A timeout is a floor of the entry's cost**: an entry cut at its time limit recorded no cost (ctest's and the
+    history take a pass's alone), so its limit, ten times its old cost, never grew. `chem_tests.solution.7` was cut at
+    606 s at every ASan verification once Stage 341 tripled its cost. The seconds it was cut at are now its cost's
+    floor (`costs/<tree>.timeouts.json`, merged from shards) until it passes: the next limit is ten times them.
+
 ## 0.380.1 (2026-12-09, Stage 370; model knobs: the ideal volumes)
 
 - `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,
