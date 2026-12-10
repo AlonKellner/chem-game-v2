@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 397; a train's CI run starts while its points are checked)
+## 0.397.0 (2026-12-10, Stage 397; a train's CI run starts while its points are checked)
 
 - `docs/TDD_397_EARLY_RUN.md`. Tooling alone: every digest, record and session is as it was.
 - **A train's merged tip is pushed to CI before its parted experiments' points are checked on it**
