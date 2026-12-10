@@ -8,6 +8,7 @@
 #include "chem/thermo.hpp"
 
 #include <algorithm>
+#include <type_traits>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -35,6 +36,15 @@ bool Simulation::retable(const SpeciesTable &table, std::vector<Reaction> reacti
 }
 
 void Simulation::take_reactions(std::vector<Reaction> reactions) {
+	// (Stage 386) the lists as they were, by id: what each rated reaction carries in each cell (its remainders, its
+	// tally) goes with it where it is rated still; one made instant or inert leaves its own behind
+	std::vector<std::string> was_rated, was_fast;
+	for (const Reaction &r : reactions_) {
+		was_rated.emplace_back(r.id());
+	}
+	for (const Reaction &r : equilibria_) {
+		was_fast.emplace_back(r.id());
+	}
 	reactions_.clear();
 	equilibria_.clear();
 	dry_rated_.clear();
@@ -91,6 +101,7 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			dry_solver_ = EquilibriumSolver(std::move(dry));
 		}
 	}
+	remap_rated(was_rated, was_fast);
 	// (Stage 81) what each equilibrium consumes each way, as bits
 	needs_words_ = (static_cast<size_t>(world_.species().species_count()) + 63) / 64;
 	needs_forward_.assign(equilibria_.size() * needs_words_, 0);
@@ -102,6 +113,49 @@ void Simulation::take_reactions(std::vector<Reaction> reactions) {
 			(t.nu < 0 ? needs_forward_ : needs_backward_)[e * needs_words_ + i / 64] |= uint64_t{ 1 } << (i % 64);
 		}
 	}
+}
+
+// (Stage 386) each rated reaction's state per cell moved to its place in the lists as they are now, by its id: where
+// the lists are as they were (every table's switch but a reaction's law), nothing moves, to the bit
+void Simulation::remap_rated(const std::vector<std::string> &was_rated, const std::vector<std::string> &was_fast) {
+	bool same = was_rated.size() == reactions_.size() && was_fast.size() == equilibria_.size();
+	for (size_t r = 0; same && r < reactions_.size(); ++r) {
+		same = reactions_[r].id() == was_rated[r];
+	}
+	for (size_t e = 0; same && e < equilibria_.size(); ++e) {
+		same = equilibria_[e].id() == was_fast[e];
+	}
+	if (same) {
+		return;
+	}
+	flows_ = StepFlows{}; // (the last step's, indexed by the lists that were)
+	const size_t before = was_rated.size(), now = reactions_.size();
+	std::vector<size_t> from(now, SIZE_MAX);
+	for (size_t r = 0; r < now; ++r) {
+		for (size_t k = 0; k < before; ++k) {
+			from[r] = reactions_[r].id() == was_rated[k] ? k : from[r];
+		}
+	}
+	const auto moved = [&](auto &kept) {
+		using Value = typename std::decay_t<decltype(kept)>::value_type;
+		if (before == 0 || kept.empty()) {
+			kept.clear();
+			return;
+		}
+		const size_t cells = kept.size() / before;
+		std::decay_t<decltype(kept)> out(cells * now, Value{});
+		for (size_t c = 0; c < cells; ++c) {
+			for (size_t r = 0; r < now; ++r) {
+				if (from[r] != SIZE_MAX) {
+					out[c * now + r] = kept[c * before + from[r]];
+				}
+			}
+		}
+		kept = std::move(out);
+	};
+	moved(reaction_remainder_);
+	moved(nucleation_remainder_);
+	moved(tally_);
 }
 
 namespace {
