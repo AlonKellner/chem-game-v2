@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 393; a land on a red main starts its verification at once)
+
+- `docs/TDD_393_RED_RECHECKED.md`. Tooling alone: every digest, record and session is as it was.
+- **A land on a red main starts verify-main straight away.** main.yml's `recheck` job asks `tools/ci.py main-red`
+  whether verify-main's newest verdict failed, and if so starts verify-main on main. It no longer waits for the next
+  two-hourly slot after half an hour of quiet.
+- **Why:** main was red 36 of 64 hours; a fix waited for that slot (up to 2.5 hours, more while lands went on) before
+  the run that could close the span.
+
 ## 0.390.0 (2026-12-10, Stage 390; a pass kept at its reach and its binary)
 
 - `docs/TDD_390_PASS_AT_BOTH_KEYS.md`. Tooling alone: every digest, record and session is as it was.

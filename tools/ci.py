@@ -243,6 +243,26 @@ def jobs_of(run):
     return jobs
 
 
+# (Stage 393) the job whose conclusion is verify-main's verdict on main (a run of decide alone judges nothing)
+VERIFY_VERDICT = "asan (full) / verdict"
+
+
+def main_red(runs=None, jobs=None):
+    """(Stage 393) Whether main is red by verify-main: its newest run that judged main (its verdict job passed or
+    failed; a run of `decide` alone, a cancelled one, judge nothing) failed. (red, run's id or None)."""
+    if runs is None:
+        runs = json.loads(gh("api", f"repos/{repo()}/actions/workflows/verify-main.yml/runs?branch=main&status=completed"
+                                    "&per_page=30")).get("workflow_runs", [])
+    # (the jobs read here, not jobs_of's: runs it kept before Stage 388 have no conclusions)
+    jobs = jobs or (lambda run: [(j["name"], 0.0, False, j.get("conclusion") or "") for j in json.loads(gh(
+        "api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100")).get("jobs", [])])
+    for run in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
+        for j in jobs(run):
+            if j[0] == VERIFY_VERDICT and len(j) > 3 and j[3] in ("success", "failure"):
+                return j[3] == "failure", run["id"]
+    return False, None
+
+
 def lands_since(since):
     """{branch: the time it landed} from main's first-parent merges since SINCE ("Merge Stage N": stage-N)."""
     out = {}
@@ -544,6 +564,7 @@ def self_test():
     self_test_337()
     self_test_348()
     self_test_384()
+    self_test_393()
     print("ci: self-test ok")
     return 0
 
@@ -873,6 +894,21 @@ def kit_reuse(tree, key, outdir, lookup=None, fetch=None, own=None):
             return run
     print(f"ci: kit-reuse: {tree} of {key}: none built ({len(runs)} runs marked)", flush=True)
     return None
+
+
+def self_test_393():
+    """(Stage 393) Main is red by verify-main's newest run that judged it; decide-only and cancelled runs judge nothing."""
+    runs = [{"id": 1, "created_at": "2026-12-10T01:00:00Z"}, {"id": 2, "created_at": "2026-12-10T03:00:00Z"},
+            {"id": 3, "created_at": "2026-12-10T05:00:00Z"}]
+    jobs = {1: [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")],
+            2: [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "failure")],
+            3: [("decide", 0.2, False, "success")]}  # (main quiet or verified already: decide alone)
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (True, 2)
+    jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 0.0, False, "cancelled")]
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (True, 2)
+    jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")]
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (False, 3)
+    assert main_red([], lambda r: []) == (False, None)
 
 
 def self_test_384():
@@ -1240,6 +1276,10 @@ def main(argv):
             run = kit_reuse(*argv[1:])
             print(f"run={run or ''}")
             return 0 if run else 1
+        if argv[0] == "main-red" and len(argv) == 1:
+            red, run = main_red()
+            print(f"red={'true' if red else 'false'}\nrun={run or ''}")
+            return 0
         if argv[0] == "compare" and len(argv) == 1:
             return compare()
         if argv[0] == "shards" and len(argv) == 2:
