@@ -5718,7 +5718,14 @@ gestures, and a run with a tutorial is the same lab as one without.
   pass; it runs only while every open check is waited on. The screen then advances the lab a
   second at a time and stops in the second the wait ends, at any speed: a player is never too
   slow for the lab, and a 600x clock cannot boil a flask dry while the player reaches for the
-  valve.
+  valve. (Stage 404) Where every check a step waits on is a quantity compared with a value (a
+  species' mass, a temperature, a quantity above or below; all of such), the lab watches them
+  itself each step and stops at the step they are met in, each step cut to land on it by the
+  rate of the step before (as `wait_until` does, Stage 117): the wait ends where what it waits
+  for is met, not up to a second past it, and where it ends is a smooth function of the lab (a
+  last bit no longer moves a dish heated at 30 C a second by a second's heat). What the last
+  watched step read is the lab's, saved and journaled, so a run in pieces or from a save steps
+  as the run straight through.
 - **Passing.** After every frame and every gesture, the current step is passed when all its checks
   hold, and so on while the next ones hold too: a step done early is passed when it is reached.
   The state decides, not the order the gestures came in.

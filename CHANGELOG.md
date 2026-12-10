@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-10, Stage 404; a tutorial's wait ends where what it waits for is met)
+
+- `docs/TDD_404_WAITS_MET.md` (GAME_SPEC §13.2; Stage 257's Open, the lab's sensitivity to its last bits).
+  - **The cause.** The screen checked a tutorial's step once per lab-second. A wait ended up to a second after its
+    condition was met, and a last-bit change could add that second. Alum's dish heats at 30 °C a second, so it read
+    495 or 530 °C at "burnt alum left". The ice baths moved by every wait's end.
+  - **The change.** A step whose waits are quantities compared with values gives them to the lab's runs as watches
+    (`Lab::RunOptions::until`). The run reads them each step and stops at the step they are met in. Each step is cut
+    to land there by the last step's rate, as Stage 117's `wait_until` does. What that step read is saved
+    (`watched`) and journaled (`until`), so a run in pieces, from a save or replayed steps as the run straight
+    through.
+  - **Measured.** With the room nudged by 1e-9 K eight ways, alum moved by at most 1.5 resolutions (354 before) and
+    ammine by 1.4 (2.1). Every report was the same to 0.000 of a resolution. The ice bath's 1.5 resolutions come from a
+    beaker's exchange of air at its mouth, which is Open.
+  - **Records.** 36 golden records (32 experiments; alum in four parts) were made again with the user's approval: their step-end readings move as each
+    wait now ends where it is met. Every report stays within resolution, the most 0.32 of one (bell_jar). The
+    sessions are as they were.
+
 ## 0.403.1 (2026-12-10, Stage 399; each experiment's strict play played once, for its golden record and its pace)
 
 - `docs/TDD_399_PLAYED_ONCE.md` (T-DEV; the dev-cycle KPI). A paced experiment's `verify_golden.ID` and its

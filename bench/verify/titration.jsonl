@@ -1,12 +1,12 @@
 {"digest":"488a7e6866cadc1120691083517f3d2b31b38c5d6d7e863de04e6775a756ae3c","do":"step 1: Fill the burette","i":0,"step":199}
 {"digest":"2a9150d1a44d1e8b0ee587802a9fc127dd9cb60cc89cd31c9cc680c9c6cd2282","do":"step 2: 25 mL of the acid","i":1,"step":199}
 {"digest":"d2e8fa85c3d6ad15e5b5292b1e44ebe12339ecd69fb9e412ab00534b4b13e334","do":"step 3: Into the flask","i":2,"step":200}
-{"digest":"741e0a6623fd695eb7fe0af9b4f51b3c7acaf7f4e54fe5f5142fdb37ddd75e84","do":"step 4: Until it is empty","i":3,"step":2349}
-{"digest":"ff06af1a4c45b9b956a0ecee115ae327d914e3224667a54b42fd673d3c0dfd0a","do":"step 5: The burette over the flask","i":4,"step":2349}
-{"digest":"265f7785bd08ba5e57aeb70266c7c2cfe8be6c4738c232139b5eeac4187ed7c8","do":"step 6: Open the tap","i":5,"step":2349}
-{"digest":"cfc623041bf9ecbaa1fe96f37f4d15de3a89cf49d86ed18f5ff2e534eeffda7a","do":"step 7: Nearly there","i":6,"step":2398}
-{"digest":"18232d8d368cebc3b52dbe437a6573bd7a015bad58dcf5395809eec2b3e0ffbe","do":"step 8: Shut it","i":7,"step":2398}
-{"digest":"23f52129fd25b45259abd0301d3beff379c659590c9321e1f230fb174df4dc71","do":"step 9: Drop by drop","i":8,"step":2398}
-{"digest":"9349bb93873dcffe7f0458c9e11a7595ee0029a129a478acf45fbf6d89a6e4f3","do":"step 10: The end point","i":9,"step":2604}
-{"digest":"5d80d5933b3cb900e17f7f8c33dd9f751a8df39032c260cd8b25b98b9be4aeab","do":"step 11: Shut it, read it","i":10,"step":2604}
-{"digest":"5d80d5933b3cb900e17f7f8c33dd9f751a8df39032c260cd8b25b98b9be4aeab","do":"the report","i":11,"step":2604}
+{"digest":"37e9bfaa15f619fe583c9a4c2a76ee5d74f55855f9b661a6eaab939b244e26ff","do":"step 4: Until it is empty","i":3,"step":2349}
+{"digest":"6a194ae42dca388502c3c8f36795fd3f501afbcb4fe201dc4f8bee4e036c8e0b","do":"step 5: The burette over the flask","i":4,"step":2349}
+{"digest":"aead80182bc28bed796c167581158de89cf46836f84714f7be893a7bac49b64b","do":"step 6: Open the tap","i":5,"step":2349}
+{"digest":"22b878d079cb04743903c8d6e18553015f6366feaa7a86851fba806580830694","do":"step 7: Nearly there","i":6,"step":2398}
+{"digest":"c55f67fbee22cd246536f20514f8c61c0cf06969f7dfe13904c73b2641ea0c2e","do":"step 8: Shut it","i":7,"step":2398}
+{"digest":"0248f4b156b5029e16b949044c91e7acbd83aa2f9db31d4f8e7cd1e0048e2413","do":"step 9: Drop by drop","i":8,"step":2398}
+{"digest":"16d16832c33ba223614247c2a387c5e251ab651e74f61f98b5924610f1f4ed71","do":"step 10: The end point","i":9,"step":2610}
+{"digest":"ed986722a0e8f5428beef9bb96dfe547ec145b2f7afca10497e16853d4c11137","do":"step 11: Shut it, read it","i":10,"step":2610}
+{"digest":"ed986722a0e8f5428beef9bb96dfe547ec145b2f7afca10497e16853d4c11137","do":"the report","i":11,"step":2610}
