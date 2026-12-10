@@ -43,6 +43,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -679,11 +680,38 @@ struct Lab::Impl {
 	std::optional<Simulation> sim;
 	// (Stage 148, GAME_SPEC §13, A lab's tables) what the lab was opened on: its species table (the caller's to keep
 	// alive) and its own copy of the reactions, in the order given (the simulation keeps only its rated and its fast)
+	// (Stage 362) the tables it runs on: those opened on, or their model's (the bench's model knobs off: an ideal
+	// solution, SpeciesTable::idealised), what the world and the simulation read
 	const SpeciesTable *own_table = nullptr;
 	std::vector<Reaction> own_reactions;
+	// (Stage 362) the tables the lab was opened on (what a save names, a supply's pattern is built on, a lab opened from
+	// this one is given), and each model of them made: built when first asked, kept while a lab or a copy of it holds them
+	// (a world's and a view's pointer to one stays good)
+	const SpeciesTable *opened_table = nullptr;
+	std::vector<Reaction> opened_reactions;
+	struct Models {
+		struct Made {
+			SpeciesTable table;
+			std::vector<Reaction> reactions;
+		};
+		std::mutex lock;
+		std::map<int, std::unique_ptr<Made>> made; // by the parts' bits (chem::IdealParts::bits)
+	};
+	std::shared_ptr<Models> models;
+	// the parts of the model the bench's model knobs leave out; (Stage 370) those `off` says are off, by a knob's id
+	chem::IdealParts model_parts() const;
+	static chem::IdealParts ideal_parts(const std::function<bool(const char *)> &off);
+	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the tables run on made those of `parts`, the world and the simulation
+	// taken to them between steps where they change (chem::Simulation::retable). (Stage 370) `warn`: a person's switch,
+	// a Warning noted for each item whose temperature it moved (its energy held, the new model reads it as another
+	// temperature: a sealed vessel's volumes, since Stage 341 a solution's heat of dilution); the switch is theirs to
+	// take or to undo (none at a load or an open: what was made under the model is read by it)
+	void retable(chem::IdealParts ideal, bool warn = false);
+	void retable(bool warn = false) { retable(model_parts(), warn); }
 	// takes what it is opened on; false, with the reason: no species table, or a reaction of another
 	bool take_tables(const Tables &given, std::string &why);
-	Tables tables() const { return Tables{ own_table, own_reactions }; }
+	Tables tables() const { return Tables{ opened_table, opened_reactions }; }
+	Tables run_tables() const { return Tables{ own_table, own_reactions }; }
 	std::span<const Reaction> reactions() const { return own_reactions; }
 	// a view of nothing that names the lab's table (what a quantity's label reads a species' name by)
 	LabView named_view() const {
@@ -1338,6 +1366,8 @@ struct Lab::Impl {
 	// (Stage 319) the heat a burner gave the vessel over it over the last step, W: along every edge from its cell to one
 	// of the vessel's (its column's, its own, its rings)
 	double vessel_w(const Item &burner) const;
+	// (Stage 380) a vessel's outside: what its sides and its floor's base gave the room's air by convection over the last step (W), its sides' mean temperature (K)
+	std::array<double, 3> outside_air(const Item &x) const;
 
 	// the lowest layer of a vessel's column that holds anything; its own cell where none does (Stage 47)
 	CellId lowest_cell(const Item &v) const;
@@ -1657,7 +1687,7 @@ struct Lab::Impl {
 	bool follow_stems(std::string &why);
 	bool stems_busy = false; // (a broken thermometer's stem is being taken off: its spill's step does not come back for it)
 	double thermometer_mol(const glass::Vessel &g) const;
-	double thread_at(const glass::Vessel &g, double kelvin) const;
+	double thread_at(const glass::Vessel &g, double kelvin, const SpeciesTable &t) const;
 	Marks marks_of(const glass::Vessel &g) const;
 	std::optional<double> thread_cm(const Item &x) const;
 	std::optional<double> reads_c(const Item &x) const;

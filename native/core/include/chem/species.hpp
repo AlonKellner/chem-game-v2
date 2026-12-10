@@ -226,6 +226,9 @@ struct SolutionDef {
 	// share of a_phi, (kg/mol)^1/2 per K and per K^2: worked out when a table is made (SpeciesTable::make); none: nought
 	std::vector<std::pair<double, double>> a_phi_by_temperature{};
 	double a_phi_slope = 0.0, a_phi_curve = 0.0;
+	// (Stage 370, GAME_SPEC §10 "Ideal volumes") false: no pull at a liquid's end along glass (chem/thermo.hpp,
+	// liquid_wetting): no capillary rise, no depression of mercury; its tension is its own still
+	bool capillarity = true;
 };
 
 struct SpeciesDef {
@@ -456,6 +459,20 @@ constexpr bool all_balanced(std::span<const SpeciesDef> species, std::span<const
 
 // The elements and species of a world. Immutable once made. The string views
 // of its definitions must outlive it (the build's tables are static).
+// (Stage 362, GAME_SPEC §10, §13.19 "Model knobs") the parts of the solution model an ideal one leaves out, each its
+// model knob off: the electrolyte's (S1), the liquids' (S2), Born's (S3)
+struct IdealParts {
+	bool electrolyte = false, liquids = false, born = false;
+	// (Stage 370, GAME_SPEC §10 "Ideal volumes") V1: every liquid at its 25 C density; V2: none gives under pressure;
+	// V3: no pull at a liquid's end
+	bool expansion = false, compressibility = false, capillarity = false;
+	bool any() const { return electrolyte || liquids || born || expansion || compressibility || capillarity; }
+	// one bit a part, in this order (a lab's store of the variants it made)
+	int bits() const {
+		return (electrolyte ? 1 : 0) | (liquids ? 2 : 0) | (born ? 4 : 0) | (expansion ? 8 : 0) | (compressibility ? 16 : 0) | (capillarity ? 32 : 0);
+	}
+};
+
 class SpeciesTable {
 public:
 	// Refuses (nullopt, the reason in *why): no or too many elements, a repeated
@@ -491,6 +508,16 @@ public:
 	// the particles in solution and their interactions (GAME_SPEC §10)
 	const SolutionDef &solution() const { return solution_; }
 	int particle_count() const { return static_cast<int>(solution_.ions.size()); }
+	// (Stage 362, GAME_SPEC §10 "Ideal solutions") this table with an ideal solution's parts: the electrolyte's (gamma 1,
+	// the solvent's activity Raoult's: no Debye-Hückel term, no pairs, no mixing of like ions), the liquids' (every pair
+	// mixes ideally, none splits), Born's (salts in a solvent of other liquids as in water). Every species, ion and number
+	// else as this one's: what a world holds of one it holds of the other, index for index. Each part's parameters are
+	// held at 25 C at every temperature, so neither table carries a heat of mixing the other lacks: a state's energy
+	// means the same temperature in both (FEATURE_KNOBS §3). (Stage 370, "Ideal volumes") and the volumes' parts: every
+	// liquid at its 25 C density at every temperature (its row a constant: nothing expands), none giving under pressure
+	// (every compressibility row nought), no pull at a liquid's end (`capillarity` false). These do enter a sealed or
+	// pressed cell's energy: there one state means another temperature in each (the lab warns of it)
+	SpeciesTable idealised(IdealParts parts) const;
 
 private:
 	SpeciesTable() = default;

@@ -2704,6 +2704,15 @@ void World::touch_energy(size_t cell) {
 	}
 }
 
+bool World::set_species(const SpeciesTable &table) {
+	if (table_ != nullptr && table.species_count() != table_->species_count()) {
+		return false;
+	}
+	table_ = &table;
+	touch_all();
+	return true;
+}
+
 void World::touch_all() {
 	for (size_t c = 0; c < revision_.size(); ++c) {
 		touch(c);

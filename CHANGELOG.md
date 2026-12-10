@@ -9,6 +9,49 @@
     main's. The first tooling train (2f4431219) spent 13 of its 18 minutes building for half a minute of tests.
   - **The Godot job's key** reads `.github/actions` and `gate.yml`, not every workflow: a change to `remote.yml` ran it.
 
+## 0.380.1 (2026-12-09, Stage 370; model knobs: the ideal volumes)
+
+- `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,
+  R-KNOB-1). **Two model knobs more**, the whole bench's as S1-S3 are:
+  - `volume.expansion` (V1): every liquid at its 25 C volume, mercury included (no exception, the user's choice): a
+    mercury thermometer's thread stands at its 25 C mark;
+  - `surface.capillarity` (V3): no pull at a liquid's end along glass: no capillary rise, a flat meniscus.
+- **A switch is warned of, never refused** (the user's rule): V1 switched while a vessel is sealed, or S1 over a
+  solution (its heat of dilution, since Stage 341), moves its temperature, its energy held. The lab takes the switch
+  and notes a Warning naming the vessel and the shift; switched back, it is as it was.
+- **A preset "ideal volumes"**, and the textbook's holds them. A thermometer's fill and marks are the opened tables'.
+- **V2 (incompressible liquids) is left** for a later stage: off, a tube's liquid-full slug has no pressure, and the
+  lab fails (found by the shares' run: five experiments with tubes). The core's variant has it, tested.
+- Records: none moved. The shares are measured again, since the textbook preset holds two knobs more.
+
+## 0.380.0 (2026-12-09, Stage 380; heat shimmer from a warm or cold vessel)
+
+- `docs/TDD_380_SHIMMER_SOURCES.md` (GAME_SPEC §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11). A vessel
+  warmer or colder than the room bends what is seen past its air, at its true size, as a flame's does. Display only:
+  the lab is as it was.
+  - **Its sides' boundary layer**: Squire's laminar integral solution (its thickness as the quarter power of the height,
+    its excess (1 - y / delta)^2), seen beside its glass, thicker up a warm wall and down a cold one; it passes the heat
+    the walls' own law does within 9 %.
+  - **Its plume** carries the heat its outside gives the room's air: the kernel's rings' loss to the room less what
+    they radiate, its sides' and its floor's. It rises from its top as wide as its top; a cold vessel's sinks from its
+    floor. Read back from what it bends, its heat is its outside's within 3 %. A beaker a few degrees off the room's
+    bends less than any zoom shows, and draws none.
+  - Each source of heat is now a block of the scene's header (up to eight, flames first), in no body's vectors.
+
+## 0.379.2 (2026-12-09, Stage 362; model knobs: the ideal solution)
+
+- `docs/TDD_362_MODEL_KNOBS.md` (GAME_SPEC §10 Ideal solutions, §13.19 Model knobs; the roadmap's T-KNOB-2 part 1,
+  R-KNOB-1, R-KNOB-2). **Three model knobs**:
+  - `activity.electrolyte` (S1): gamma 1, the solvent Raoult's;
+  - `activity.liquids` (S2): ideal mixing, every pair of liquids miscible;
+  - `activity.born` (S3): salts in other solvents as in water.
+- Each is **the whole bench's**: refused on an item or an area. Off, the lab runs on its tables' ideal variant,
+  the world and the simulation taken to it between steps, a bench opened so built on it.
+- **A preset "ideal solution"**, and the textbook's holds them.
+- A pair's ideal lab runs on them; the calculator and the planner answer by them; a "model" tab in the settings and
+  the inspector.
+- Records: none moved. The shares are measured again, since the textbook preset holds three knobs more.
+
 ## 0.379.1 (2026-12-09, Stage 378; a remote run's shards give way to a land train)
 
 - `docs/TDD_378_REMOTE_YIELDS.md`. Tooling alone: every digest, record and session as it was.

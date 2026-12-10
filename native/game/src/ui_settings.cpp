@@ -138,7 +138,7 @@ auto Ui::Impl::set_rule(const std::string &key) -> void {
 // (Stage 269, GAME_SPEC §13.19) a knob of the bench's, from the panel: as a rule, open where the rules are, the command
 // the lab's (journalled), the screen's bench and level as a rule leaves them
 auto Ui::Impl::set_knob(const std::string &id) -> void {
-	if (scope_shown() >= 0) { // (Stage 360) the scope's area's
+	if (scope_shown() >= 0 && !knobs::is_model(id)) { // (Stage 360) the scope's area's; (Stage 362) the model's, the bench's
 		set_area_knob(id);
 		return;
 	}
@@ -432,18 +432,18 @@ auto Ui::Impl::settings_rect(const std::string &name) const -> Rect {
 	const float knobs_at = row(7.6f + static_cast<float>(rule_rows().size()) + 1.1f);
 	for (size_t g = 0; g <= knobs::KNOB_GROUPS; ++g) { // (Stage 271: and the presets' after them)
 		if (name == std::string("settings:knobs:") + (g < knobs::KNOB_GROUPS ? knobs::GROUP_IDS[g] : knobs::PRESETS_TAB)) {
-			return Rect{ r.x + 470 + 104 * static_cast<float>(g), knobs_at - 46, 98, 30 };
+			return Rect{ r.x + 432 + 93 * static_cast<float>(g), knobs_at - 46, 89, 30 }; // (Stage 362: six)
 		}
 	}
 	// (Stage 360) the knobs' scope, left of the tabs: the bench's or an area's, a new area, the area taken away
 	if (name == "settings:scope") {
-		return Rect{ r.x + 96, knobs_at - 46, 150, 30 };
+		return Rect{ r.x + 96, knobs_at - 46, 140, 30 };
 	}
 	if (name == "settings:scope:new") {
-		return Rect{ r.x + 252, knobs_at - 46, 110, 30 };
+		return Rect{ r.x + 240, knobs_at - 46, 100, 30 };
 	}
 	if (name == "settings:scope:remove") {
-		return scope_shown() >= 0 ? Rect{ r.x + 368, knobs_at - 46, 90, 30 } : Rect{};
+		return scope_shown() >= 0 ? Rect{ r.x + 344, knobs_at - 46, 80, 30 } : Rect{};
 	}
 	if (knob_group == knobs::PRESETS_TAB) { // (Stage 271) the presets, as the knobs are
 		const std::vector<knobs::Preset> &all = knobs::presets();
@@ -551,8 +551,8 @@ auto Ui::Impl::paint_settings() -> void {
 			}
 			bool all_off = true;
 			for (const std::string &k : p.off) {
-				bool off = kv.knobs.count(k) != 0;
-				if (scope >= 0) { // (Stage 360) an area's: its own, or as the bench
+				bool off = kv.knobs.count(k) != 0 || (scope >= 0 && knobs::is_model(k)); // (Stage 362: an area's leaves the model's to the bench)
+				if (scope >= 0 && !knobs::is_model(k)) { // (Stage 360) an area's: its own, or as the bench
 					const std::map<std::string, bool> &own = areas_now()[static_cast<size_t>(scope)].knobs;
 					const auto set = own.find(k);
 					off = set != own.end() ? !set->second : off;
