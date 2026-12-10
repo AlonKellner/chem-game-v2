@@ -37,6 +37,8 @@ In the CI gate (gate.yml, Stage 224):  remote.py share linux|macos BUILD_DIR OUT
 entry, a regex; Stage 299: --leave, a land's gate, leaves FILE's entries and what needs their fixtures to main's gate:
 tools/ci/main_only.txt)
 """
+import contextlib
+import io
 import json
 import os
 import re
@@ -64,6 +66,11 @@ RECORDS = re.compile(r"--record\b|\bverify-record\b|\bmake\b[^;&|]*\bsessions\b(
                      r"\bbench\b[^;&|]*--write|\bAPPROVED=1\b")
 CORES = {"linux": 4, "macos": 3}
 SHARDS_MOST = {"linux": 8, "macos": 3}
+# (Stage 378) While a land train's gate runs or waits (tools/commit_gate.py's train_running: preland.yml on land/train*),
+# a remote run's shards run YIELD_PARALLEL at a time (the matrix's max-parallel), not all at once: the same work, longer,
+# so the train meets free runners. GitHub's free Linux runners are some twenty at once; on 2026-12-09 16:20 to 17:10
+# a train waited for them while remote shards held 6 to 14 (TDD 378).
+YIELD_PARALLEL = 3
 POLL_S = 15
 
 
@@ -552,6 +559,26 @@ def build_tree(tree, targets, jobs, env):
               + "".join(f" --target {t}" for t in targets), env)
 
 
+def parallel_now(shards, train=None):
+    """(Stage 378) How many of a run's SHARDS (their count) run at once: YIELD_PARALLEL while a train's gate runs or
+    waits (TRAIN() true), else all. A train that cannot be asked (no token, GitHub's error) yields nothing."""
+    if train is None:
+        def train():
+            sys.path.insert(0, os.path.join(ROOT, "tools"))
+            import commit_gate
+            return commit_gate.train_running(commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo()))
+    try:
+        busy = train()
+    except Exception as e:
+        print(f"remote: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", flush=True)
+        busy = False
+    n = max(1, shards)
+    if busy and n > YIELD_PARALLEL:
+        print(f"remote: a land train's gate runs or waits: {YIELD_PARALLEL} of the {n} shards at a time", flush=True)
+        return YIELD_PARALLEL
+    return n
+
+
 def runner_build(os_):
     r = load_request()
     env = run_env(r, os_)
@@ -586,7 +613,7 @@ def runner_build(os_):
         return rc
     plan = json.load(open(os.path.join(ROOT, ".ci", "plan.json")))
     held = [i for i, s in enumerate(plan["shards"]) if s]
-    output(shards=json.dumps(held), empty="true" if not held else "false")
+    output(shards=json.dumps(held), empty="true" if not held else "false", parallel=parallel_now(len(held)))
     return 0
 
 
@@ -711,6 +738,14 @@ def runner_collect(d):
 # ---------------------------------------------------------------- the self-test (ctest remote_self_test)
 
 def self_test():
+    # (Stage 378) a train's gate under way: a few shards at a time; none, or not to be asked: all
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert parallel_now(8, lambda: True) == YIELD_PARALLEL and parallel_now(8, lambda: False) == 8
+        assert parallel_now(2, lambda: True) == 2 and parallel_now(0, lambda: True) == 1
+
+        def refused():
+            raise RuntimeError("HTTP 502")
+        assert parallel_now(8, refused) == 8
     pats = ["demo_record", r"lab_tests\.state\."]
     def t(name, setup=None, required=None):
         props = ([{"name": "FIXTURES_SETUP", "value": [setup]}] if setup else []) + \

@@ -42,12 +42,15 @@ jobs:
     outputs:
       shards: ${{ steps.build.outputs.shards }}
       empty: ${{ steps.build.outputs.empty }}
+      parallel: ${{ steps.build.outputs.parallel }}  # (Stage 378) fewer at once while a land train's gate runs or waits
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-linux
         with:
           cache: ${{ needs.plan.outputs.tree == 'asan' && 'ccache-asan-linux' || 'ccache-linux' }}  # (Stage 235)
       - id: build
+        env:
+          GH_TOKEN: ${{ github.token }}  # (Stage 378: whether a land train's gate runs, asked of GitHub)
         run: python3 -I tools/remote.py build linux
       - name: kit
         run: |
@@ -67,6 +70,7 @@ jobs:
     timeout-minutes: 180
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(needs.build-linux.outputs.parallel || '8') }}  # (Stage 378, tools/remote.py's parallel_now)
       matrix:
         index: ${{ fromJSON(needs.build-linux.outputs.shards) }}
     steps:

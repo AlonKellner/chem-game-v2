@@ -1,5 +1,6 @@
 // The renderer's table, from the state (GAME_SPEC §12).
 #include "lab/optics_scene.hpp"
+#include "lab/shimmer.hpp"
 #include "lab/bubbles.hpp"
 #include "lab/glassware.hpp"
 
@@ -709,7 +710,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(r);
 						if (body.shape == OpticsBody::Cone && (fa != nullptr || fb != nullptr)) {
 							const double from = fa ? fa->per_cm(nm) : 0.0, to = fb ? fb->per_cm(nm) : from;
-							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's)
+							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.lwir_px_per_cm > 0.0 ? room.lwir_px_per_cm : room.wall_px / 20.0) * (body.field != nullptr ? body.field_lwir_factor : 1.0)); // (the wall's scale, as before a tube had one of its own; Stage 313: a field's long-wave channel's; Stage 319: its own, the wall's as it was)
 						}
 					}
 				}
@@ -1570,8 +1571,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				if (r_base > r_wall) {
 					r_base = (heap_ml / (2.0 * PI * REPOSE) + r_wall * r_wall * r_wall / 3.0) * 2.0 / (r_wall * r_wall);
 				}
-				put(at + FORM, 3, r_base * REPOSE / cm_per_px);
-				put(at + MORE, 2, r_base / cm_per_px);
+				// (Stage 347) drawn to a 1,024th of a pixel, as what lies in a vessel is drawn to a grain (Stage 33): a heap that
+				// grows by a hair at every step of the lab (a seed crystal) had every pixel whose rays pass it traced again at
+				// every step. (A 64th, the vessel's grain, moved pixels of the study's plays: this one moves none.)
+				put(at + FORM, 3, std::round(r_base * REPOSE / cm_per_px * 1024.0) / 1024.0);
+				put(at + MORE, 2, std::round(r_base / cm_per_px * 1024.0) / 1024.0);
 			}
 		}
 		if (solid_g > 0.0) {
@@ -1604,6 +1608,52 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		put(at + IDS, 3, line_count - first_line);
 	}
 	put(0, 0, count);
+	// (Stage 319, Stage 380) each source of heat's shimmer, a block of the header's (up to SOURCES_MOST): a flame's on its
+	// first body (its field read from it), a vessel's on its own. In no body's vec4s: drawn as its pixels are shown, read by
+	// no ray, it moves with the heat at every step, and a body's tags follow its vec4s
+	{
+		int sources = 0;
+		// (flames first, then vessels: a flame's the most a frame shows)
+		std::vector<size_t> order;
+		for (const bool flames : { true, false }) {
+			for (size_t i = 0; i < resolved.size() && i < placed.size(); ++i) {
+				if ((resolved[i].field != nullptr) == flames) {
+					order.push_back(i);
+				}
+			}
+		}
+		for (const size_t i : order) {
+			if (sources == SOURCES_MOST) {
+				break;
+			}
+			const OpticsBody &body = resolved[i];
+			const int b = placed[i];
+			if (b < 0 || !(body.shimmer[1] > 0.0)) {
+				continue;
+			}
+			const int at = HEADER_VECS + b * BODY_VECS;
+			const bool flame = body.field != nullptr;
+			if (flame && static_cast<int>(t[static_cast<size_t>(at + FLAME_CYCLE) * 4]) != b + 1) {
+				continue; // (a flame's first body alone)
+			}
+			const int block = SOURCE_BASE + sources * SOURCE_VECS;
+			for (int c = 0; c < 4; ++c) {
+				t[static_cast<size_t>(block + S_RECT) * 4 + static_cast<size_t>(c)] = t[static_cast<size_t>(at + RECT) * 4 + static_cast<size_t>(c)];
+				put(block + S_PLUME, c, body.shimmer[static_cast<size_t>(c)]);
+				put(block + S_MORE, c, body.shimmer[static_cast<size_t>(4 + c)]);
+			}
+			put(block + S_WHERE, 0, flame ? b + 1 : 0);
+			put(block + S_WHERE, 1, flame ? body.shimmer[8] : body.shimmer[13]);
+			put(block + S_WHERE, 2, body.shimmer[9]);
+			put(block + S_WHERE, 3, body.shimmer[10]);
+			put(block + S_SIDE, 0, t[static_cast<size_t>(at + REFRACT) * 4 + 1]);
+			put(block + S_SIDE, 1, body.shimmer[11]);
+			put(block + S_SIDE, 2, body.shimmer[12]);
+			put(block + S_SIDE, 3, body.shimmer[14]);
+			++sources;
+		}
+		put(SHIMMER_VEC, 0, sources);
+	}
 	scene.body_slot.assign(placed.begin(), placed.begin() + static_cast<std::ptrdiff_t>(std::min(placed.size(), as_given.size()))); // (Stage 244) for the flat painter
 	// (Stage 83, 114) each body's depth, and on a body of a complex not its first, that complex's first (its index in the
 	// scene) and how deep it stands: 1 + first + 1024 level (on a complex's first, what is said of it below; 0, alone)
@@ -2277,8 +2327,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// follows the vessel's condensed volume, not what lies in it, so a level that stands while the volume
 			// moves left a kept ray's route as it was)
 			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&t[at + FORM * 4 + 2], sizeof(float), lying)) : 0.0f;
+			// (Stage 347) the n-th body with its id is the n-th with it before: bodies of one thing share its id (a
+			// thermometer's), and each found the first's, its content's tag before never its own, and every pixel through it
+			// was traced again at every step of the lab
+			int nth = 0;
+			for (int e = 0; e < b; ++e) {
+				nth += t[static_cast<size_t>(HEADER_VECS + e * BODY_VECS + IDS) * 4] == t[at + IDS * 4] ? 1 : 0;
+			}
 			for (int o = 0; o < count_was; ++o) {
-				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4]) {
+				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4] && nth-- == 0) {
 					before[static_cast<size_t>(b)] = o;
 					break;
 				}
@@ -2433,10 +2490,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					h = fnv(&shape_tag[static_cast<size_t>(o)], sizeof(float), h);
 					now = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), now);
 					was = fnv(&content_was[static_cast<size_t>(o)], sizeof(float), was);
-					if (!near && zone_lo[static_cast<size_t>(o)] <= zone_hi[static_cast<size_t>(o)]) {
-						low = -1.0e300; // (Stage 109: what a reflection meets changed: on whichever rows it shows)
-						high = 1.0e300;
-					}
+					// (Stage 347) what a reflection meets changed only on its own rows: since Stage 133 a beam's rows are its
+					// reflections' too, the rows they crossed in bodies (Stage 109 took every row: a beaker's every pixel was
+					// traced again at each step of a thermometer's column standing in it)
 					low = std::min(low, zone_lo[static_cast<size_t>(o)]);
 					high = std::max(high, zone_hi[static_cast<size_t>(o)]);
 				}

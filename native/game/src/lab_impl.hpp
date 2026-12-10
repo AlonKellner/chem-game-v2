@@ -1361,6 +1361,13 @@ struct Lab::Impl {
 	double spirit_heat_j_mol() const;
 	// the heat a cell's rated reactions released over the last step, W (the table's enthalpies of their extents)
 	double released_w(CellId cell) const;
+	// (Stage 319) the heat that crossed an edge over the last step out of `from`, W (every process's)
+	double edge_w(EdgeId e, CellId from) const;
+	// (Stage 319) the heat a burner gave the vessel over it over the last step, W: along every edge from its cell to one
+	// of the vessel's (its column's, its own, its rings)
+	double vessel_w(const Item &burner) const;
+	// (Stage 380) a vessel's outside: what its sides and its floor's base gave the room's air by convection over the last step (W), its sides' mean temperature (K)
+	std::array<double, 3> outside_air(const Item &x) const;
 
 	// the lowest layer of a vessel's column that holds anything; its own cell where none does (Stage 47)
 	CellId lowest_cell(const Item &v) const;

@@ -175,6 +175,31 @@ auto Ui::Impl::flame_gap_m(int i) const -> double {
 	return lowest > f.y && per_m > 0.0 ? std::round((base - lowest) / per_m * 2e4) / 2e4 : 0.0;
 }
 
+auto Ui::Impl::flame_over_m(int i) const -> double {
+	if (i < 0 || i >= supply_base) {
+		return 0.0;
+	}
+	const Rect r = drawn(i);
+	const ItemView &v = view.items[static_cast<size_t>(i)];
+	const Rect f = flame_rect(r, v);
+	const float base = f.y + f.h;
+	float lowest = f.y, wide = 0.0f;
+	for (int j = 0; j < static_cast<int>(view.items.size()); ++j) {
+		const ItemView &o = view.items[static_cast<size_t>(j)];
+		if (j == i || o.place != "bench" || !visible(j)) {
+			continue;
+		}
+		const Rect a = drawn(j);
+		const float bottom = a.y + a.h;
+		if (bottom > lowest && bottom < base && a.x < f.x + f.w && a.x + a.w > f.x) {
+			lowest = bottom;
+			wide = 0.5f * a.w;
+		}
+	}
+	const double per_m = flame_px_m(r, v);
+	return per_m > 0.0 ? wide / per_m : 0.0;
+}
+
 auto Ui::Impl::flame_open(int i) const -> Rect {
 	const Rect r = drawn(i);
 	Rect f = flame_rect(r, view.items[static_cast<size_t>(i)], flame_gap_m(i)); // (Stage 320: its field under its floor)

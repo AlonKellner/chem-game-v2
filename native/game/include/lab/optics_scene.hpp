@@ -64,7 +64,22 @@ inline constexpr int MAX_BODIES = 256;
 // pixels: as at 1x, at the pass's scale), and (Stage 294) where the screen's own wall begins in the wall's table, as
 // drawn and behind glass: the wall a ray from past the view reads (the room's tables, the first two, are the room at the
 // view, continued past it); zero at 1x (every ray the room's).
-inline constexpr int HEADER_VECS = 11; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
+// The twelfth (Stage 319, GAME_SPEC §12.5 Heat shimmer; Stage 380: every source of heat's): its x, how many sources' shimmer
+// is drawn (up to SOURCES_MOST), each a block of SOURCE_VECS vec4s from SOURCE_BASE, the header's last.
+// A source's block (lab/shimmer.hpp's Shape::slots): S_RECT its box (pixels: a flame's drawn box, a vessel's outside);
+// S_PLUME its air's refractivity a metre of its box's half width, that half width (m), its plume's virtual origin under
+// where it begins and its rise a second there (half widths); S_MORE its turbulence (its column's rms, a share of its
+// mean's), its plume's excess ((T0 - T_room) / T_room: a cold one's negative, its plume sinking from its box's bottom),
+// radius (its deficit's 1/e, half widths) where it begins, how far past that it is drawn (half widths); S_WHERE its
+// flame's first body and one more (0: a body with no field: its sides' layer instead), where its plume begins (a share
+// of its box's height), its eddies (cycles a radius), where its turbulence begins (a share of its box's height);
+// S_SIDE its layer (REFRACT's y, the wall's depth behind it), its sides' boundary layer: the deficit at its wall
+// (1 - rho / rho_room: a cold wall's negative), how thick it grows (half widths at one half width from where it
+// begins, as the quarter power of the height), and its outside's radius at its top (a share of its half width); a
+// vessel's S_WHERE's y its outside's radius at its foot (its plume begins at its top, or a cold one's at its foot).
+inline constexpr int SHIMMER_VEC = 11, SOURCE_BASE = 12, SOURCE_VECS = 5, SOURCES_MOST = 8;
+inline constexpr int S_RECT = 0, S_PLUME = 1, S_MORE = 2, S_WHERE = 3, S_SIDE = 4;
+inline constexpr int HEADER_VECS = SOURCE_BASE + SOURCES_MOST * SOURCE_VECS; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
 inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
@@ -441,6 +456,10 @@ struct OpticsBody {
 	int field_channel = 0, field_lwir = -1;
 	double field_scale = 0.0, field_lwir_factor = 1.0;
 	const char *field_lwir_row = nullptr;
+	// (Stage 319, GAME_SPEC §12.5 Heat shimmer; Stage 380: any body's) what its shimmer is drawn by, a source's block as
+	// lab/shimmer.hpp's Shape::slots gives it (the header's SOURCE_BASE: S_PLUME, S_MORE, S_WHERE's y to w, S_SIDE's y and
+	// z; all 0: none): on a flame's first body, or a vessel's
+	std::array<double, 15> shimmer{};
 	// (Stage 313) what it gives off by heat (Kirchhoff, GAME_SPEC §12.4): an emitter's light (a flame's soot: a multiple
 	// of the room's light a pixel of path, as `light` is), which it absorbs over Planck's law at its `kelvin` and emits
 	// by that law (so it darkens what is behind it as much as it emits)
@@ -485,13 +504,18 @@ struct OpticsRoom {
 	double elsewhere = 0.02;
 	bool refraction = true; // GAME_SPEC §12.3: glass and liquids bend the light
 	std::vector<OpticsShape> shapes; // in painting order
-	// The screen is one world in pixels (GAME_SPEC §12.3): the wall stands this far behind the bench's plane
-	// (20 cm at a 250 mL vessel's scale), and each layer's plane a gap nearer the eye than the one behind it
+	// The screen is one world in pixels (GAME_SPEC §12.3): the wall stands this far behind the bench's plane, and each
+	// layer's plane a gap nearer the eye than the one behind it. (Stage 319: the lab's screen sets it from the bench's
+	// depth, its placed layer half of a laboratory bench's 750 mm in front of the wall; 284 px is a scene made by hand's,
+	// as before: 20 cm at a 250 mL vessel's scale)
 	double wall_px = 284.0;
 	double gap_px = 120.0;
 	// (Stage 97) the scale a tube's path is drawn at, pixels a centimetre at the view (the bench's glassware's own);
 	// 0: the wall's, 20 cm behind (the tubes' scene's)
 	double px_per_cm = 0.0;
+	// (Stage 319) the scale a flame's long-wave is read at, pixels a centimetre at the view (0: wall_px / 20, as every
+	// scene had it before the bench had a depth: the scale Stage 82's cone and Stage 313's field were calibrated at)
+	double lwir_px_per_cm = 0.0;
 	double front = 0.3; // the radiance of the room in front of the bench, which glass reflects
 	// (Stage 78) the room's faces ruled as the wall is: their white, their lines' radiance, a line's width and their
 	// pitch (pixels at the view); a pitch of 0: plain, each face its mean (`beyond`)
@@ -831,6 +855,12 @@ public:
 	void shown(const OpticsScene &scene, int x, int y, double rgba[4]) const;
 	// its colour before the display (linear sRGB, glow included)
 	void colour(const OpticsScene &scene, int x, int y, double rgb[3]) const;
+	// (Stage 319, GAME_SPEC §12.5 Heat shimmer) where the wall seen at the place (x, y) of the screen moves to past the
+	// flames' shimmer at the scene's phase (pixels: x, y), as optics_pixel's shimmer_bend
+	void bend(const OpticsScene &scene, double x, double y, double out[2]) const;
+	// and where a pixel's box (`size` wide at (x, y)) is seen on the wall past it (x0, x1, y0, y1), as shimmer_box: its
+	// edges its neighbours', so the boxes tile the wall
+	void seen_box(const OpticsScene &scene, double x, double y, double size, double out[4]) const;
 	double points() const; // the points spent in the last frame, all pixels
 	double asked() const; // the points asked for in the last frame
 	double beams_traced() const { return beams_traced_; } // the pixels whose beams the last frame traced

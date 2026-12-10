@@ -2484,6 +2484,103 @@ a Bunsen 155 to 160 mm (Hecht's, Marienfeld's): a gauze some 0 to 7 cm over the 
 Laboratory manuals set it at or near the inner cone's tip (UW-Madison's general chemistry, LibreTexts). Wide open, this
 Bunsen's inner cone is some 5 cm high.
 
+## Heat shimmer (Stage 319)
+
+**Air's refractivity (measured: Edlén's formula).** Edlén, B. (1966), "The refractive index of air", Metrologia 2,
+71-80: standard air (dry, 15 C, 101.325 kPa, 0.03 % CO2), (n - 1) 10^8 = 8342.13 + 2406030 / (130 - sigma^2) + 15997 /
+(38.9 - sigma^2), sigma the vacuum wavenumber in inverse micrometres. Its form read 2026-12-09 from secondary sources
+(SDSU's "Refractivity of air", the arXiv "Terrascope" paper); NIST's metrology toolbox lists it with Ciddor's (1996),
+which supersedes it at the parts in 10^8 nothing here reads. **Used**: at 589.3 nm, n - 1 = 2.77134e-4 at 288.15 K
+(`shimmer.json` `air`), as the density at the room's temperature (Gladstone and Dale's: n - 1 goes as the density; the
+ideal gas's, at one atmosphere). PDG's dry air at 0 C, 1 atm, the Na D line, gives (n - 1) 10^6 = 289; Edlén's at 0 C
+is 292.4, and the common 1.000293. Gate: `measured: dry air's refractivity is Edlen's standard air's ...` (the formula at
+its own conditions within 1e-8; the density's share exact). Confidence: high; humidity and CO2 move it by parts in
+10^6 of n, under a thousandth of the shimmer.
+
+**The bend (derived).** A line of sight through gas of density rho has optical path more than vacuum's by
+integral (n0 - 1) rho / rho_room ds, which is (n0 - 1) (L - C). Here C is the column of 1 - rho / rho_room: the flame's
+field's hot channel (Stage 313's solver: rho from its Burke and Schumann temperature). The ray turns by its gradient
+across the line, theta = -(n0 - 1) grad C. The wall seen moves by theta times its depth behind the flame. **Measured
+here** (`test_shimmer.cpp`): a Bunsen wide open bends by some 0.2 px at 1x, about 1e-3 rad, in its flame's box (its
+field's); over it its plume's bend falls with its contrast as it spreads (0.23 px at 4x just over its box, 0.09 at
+27 cm). That is the order a schlieren picture of a small flame shows (1e-4 to some 1e-3 rad; not a fitted source).
+
+**Buoyant plume (Stage 319)** (`data/plume.json`, `lab/plume.hpp`): what carries a flame's heat into the room, its
+energy kept. For an ideal gas at the room's pressure, rho c_p (T - T_room) = rho_room c_p T_room delta (delta = 1 -
+rho / rho_room), so a plume's heat flux through any height is rho_room c_p T_room times the integral of delta w over
+it; the room's entrained air carries none, so it is the same at every height (held: `plume: its heat flux through
+every height is its source's heat ...`, the check firing on a plume that is not). **Measured** (Heskestad's
+correlations, as NIST TN 1889v1, CFAST's technical reference, gives them, eqs. 3.16 and 3.20 to 3.23; read 2026-12-09):
+the centreline's speed u0 = 3.4 (g / (c_p rho T))^(1/3) Q_c^(1/3) (z - z0)^(-1/3) (`speed`); its temperature's 1/e
+radius 0.14 sqrt(T0 / T) (z - z0) (`width`), its speed's some 1.1 times that (`ratio`); its virtual origin z0 = D (1.4
+Q*^(2/5) - 1.02) (`origin_q`, `origin_bore`; Q* = Q / (rho c_p T sqrt(g D) D^2), Q all the source releases), some
+7 cm over a 1 kW Bunsen's 13 mm bore; its centreline excess 9.1 (T / (g c_p^2 rho^2))^(1/3) Q_c^(2/3) (z - z0)^(-5/3)
+(`excess`), at most 900 K (`most_k`, Heskestad's, CFAST's cap: nearer its source a fire's flame is its own). **Used**:
+the speed and the widths as given, the centreline's deficit solved from the heat at each height, so the heat is
+exact and the excess what the three give: within 5 % of Heskestad's 9.1 law at every height (`plume: Heskestad's
+centreline excess ...`; 876 W at 30 cm, 162 K). Tamanini (2018, on extracting a fire's convective heat release from a
+plume) finds Heskestad's profiles carry some 0.75 of the convective heat in their mean flux, the rest turbulent; here
+the mean carries it all. The width with sqrt(T0 / T) (the non-Boussinesq form) keeps delta under 1 at every height.
+Confidence: high for a fire's far field; the law's start near a small flame is an extrapolation, so it begins where
+the flame's light ends or where its excess falls to 900 K, whichever is higher, and over the flame's box the solved
+field's hot gas is blended into it.
+
+**Its turbulence (measured, calibrated).** A round plume's centreline temperature fluctuation, its rms 0.38 of its
+mean excess (`turbulence.intensity`; George, Alpert and Tamanini 1977, as Shabbir and George 1994, NASA TM 105955,
+report it). Its eddies' integral scale some 0.16 of its temperature's 1/e radius (`turbulence.eddy`; Papantoniou and
+List 1989, J. Fluid Mech. 209, 151, table 4: some 10 % of the large scale, 0.10 to 0.21 of a Gaussian half width; the
+middle taken). A line of sight across it averages over its eddies: its column's fluctuation is the intensity times
+sqrt(2 Lambda sqrt(pi / 2) / (pi b)), 0.136 of its mean's; its eddies some 1.25 cycles a radius, passing at its
+centreline's speed. Held: `plume: a line of sight's share of its turbulence ...`. Its waves are whole hertz, 2 to 90,
+each its share of von Kármán's spectrum (its variance in a band of log frequency x / (1 + x^2)^(5/6), its most where the
+eddies pass; a slower wave a wider eddy, by Taylor's hypothesis): the spectrum's form standard, its waves design. It
+begins where the flame's light ends, as over its box within it. It does not sway: the room's air is taken still (the user, 2026-12-09: a room's
+airflow is another matter).
+
+**Where it is drawn (design).** While it bends a line of sight by more than `least_rad` = 1e-5 rad, its turbulence's
+peaks (2.5 of its rms) included: at the screen's most zoom (16x) a twentieth of a pixel past the wall's depth, so no
+zoom shows where it ends. The angle is the same at every zoom; a Bunsen wide open is drawn some 2.3 m up, a spirit
+burner some 0.8 m, its bend there a hundredth of a pixel at 1x.
+
+**A Bunsen's heat (Stage 319)** (`shimmer.json` `bunsen`). **Measured**: methane's enthalpy of formation, -74.87
+kJ/mol (NIST Chemistry WebBook, Chase 1998); with the table's carbon dioxide and steam its lower heating value is 802.3
+kJ/mol (held: `measured: a Bunsen's heat is its gas burnt ...`). The burner's gas at its valve (Stage 313's stream)
+burnt so gives some 950 W wide open, a laboratory Bunsen's kilowatt. **Calibrated**: its light's share, the radiant
+fraction: 0.12 with no primary air (a methane diffusion flame's 0.10 to 0.14, NIST TN 1926), 0.045 wide open (premixed
+methane-air 2.7 to 6 %, Ranganathan 2018, WPI's thesis on premixed flames), between them as its air's share. Low to
+medium confidence: neither was measured on a Bunsen. What a vessel over it takes (the kernel's flows from its flame's
+cell into the vessel) is not in its plume; a spirit burner's heat, its light (0.22, NIST TN 2082's ethanol 0.19 to
+0.21) and its plume are the kernel's own.
+
+**The bench's depth (design, within a standard).** EN 13150:2020 (workbenches for laboratories in educational
+institutions) gives a clear work surface depth of 600 to 900 mm. **Used**: 750 mm (the user's, 2026-12-09), the placed
+layer in its middle: the wall 37.5 cm behind the bench's plane (`Ui::Impl::BENCH_DEPTH_CM`).
+
+## A vessel's outside (Stage 380)
+
+**Its sides' boundary layer (measured: Squire's integral solution, as Eckert and Holman give it).** A vertical wall in
+still air at a temperature other than the room's grows a laminar boundary layer, its excess (1 - y / delta)^2 across it,
+delta / x = 3.93 Pr^(-1/2) (0.952 + Pr)^(1/4) Gr_x^(-1/4) (`shimmer.json` `layer`: `thickness`, `pr_offset`; Gr_x = g
+beta dT x^3 / nu^2, beta 1 / T_room for an ideal gas, air's properties at the film's temperature from the walls'
+own table, Lienhard's A.6). Its form (the half power of Pr, the quarter powers of 0.952 + Pr and of Gr) read 2026-12-09
+from a University of Glasgow thesis's integral analysis (core.ac.uk) and IIETA's review of Squire's method; its
+coefficient 3.93 is Holman's (Heat Transfer, the integral analysis of free convection on a vertical plate), not read here
+from Squire (1938) himself. **Used**: the layer's thickness at each height (`shimmer::layer_m`), its density deficit at
+the wall 1 - T_room / T_wall, its column across a line of sight past a vessel's side (16/15) sqrt(2 r delta) delta_w
+(1 - s / delta)^(5/2) (the thin layer on a radius r; derived). **Gate**: `measured: a vessel's sides' boundary layer
+...` holds the heat its wall gradient (2 k dT / delta) passes, averaged over a wall 4 to 20 cm tall at -15 to +80 K, to
+Churchill and Chu's laminar correlation (Lienhard eq. 8.13a, the walls' own `walls::into_air`) within 9 %: the
+integral solution's known error against the exact similarity solution and the measurements. Confidence: medium (its
+coefficient's source a textbook's; the gate holds it to measured heat).
+
+**What its plume carries (derived from the kernel).** Each ring's loss to the room is the kernel's (Stage 53:
+convection by Churchill and Chu on its sides, Kadambi and Drake or Raithby and Hollands under its floor, and
+radiation, in parallel through half its glass); the convective share at its own temperature (each film's coefficient
+over its and radiation's) is the heat its outside gives the room's air. Its plume is `lab/plume.hpp`'s on that heat,
+rising from its top as wide as its top (sinking from its floor as wide as its foot, a cold vessel's). Held: `shimmer: a
+warm vessel's plume carries the heat its outside gives the air ...` (read back from what it bends within 3 %), and in
+the game a beaker over a Bunsen's sides to the walls' law at their mean temperature within a tenth.
+
 ## A flame under a floor (Stage 320)
 
 **A cold floor's quench layer (calibrated).** No flame lives within a little of a cold wall: the wall takes its heat
