@@ -33,6 +33,61 @@
     frames read nothing. A cloud whose grid draws nothing at any phase is none (CI's `flat.9.3`). A tall body in a zoomed view went by its box's middle; a cloud goes by its mouth.
   - The next stages, prepared: T-LIQ-12 fumes, T-LIQ-13 ammonium chloride smoke, T-LIQ-14 magnesium oxide smoke.
 
+## 0.391.0 (2026-12-10, Stage 391; main's sanitizer gates yield to a train)
+
+- `docs/TDD_391_SANITIZERS_YIELD.md`. Tooling alone: every digest, record and session is as it was.
+- **Main's sanitizer gates run 3 shards at a time while a land train's gate runs or waits.** These are
+  verify-main's runs and main.yml's short tier. `tools/ci.py`'s `parallel_of` decides; `gate.yml`'s shard matrix
+  takes it as `max-parallel`.
+- **Why:** over 63 trains, shards waited 369 minutes for runners, 110 of them while six or more one-hour sanitizer
+  shards ran. On 12-10 at 01:31, 14 of the 17 jobs running were sanitizer shards (10 of verify-main's, 4 of
+  main.yml's).
+
+## 0.390.0 (2026-12-10, Stage 390; a pass kept at its reach and its binary)
+
+- `docs/TDD_390_PASS_AT_BOTH_KEYS.md`. Tooling alone: every digest, record and session is as it was.
+- **A pass is kept at two keys.** `tools/gate_cache.py` keys a mapped entry by its reach and by its binary, and the
+  entry is unchanged if it passed at either.
+- **Why:** each night's new impact map moves the reach keys of every entry the day's lands touched. Stage 384's
+  tooling train, on a tree Stage 370's train had just passed, ran 1,822 of 2,499 entries because of it.
+- **The binary key holds the files an entry read outside `data/` and `bench/`** (the map's). `KEEP` goes from 16 to
+  32.
+
+## 0.389.0 (2026-12-10, Stage 389; a generated header moves only the keys that reach it)
+
+- `docs/TDD_389_GENERATED_BY_REACH.md`. Tooling alone: every digest, record and session is as it was.
+- **A reach key holds the generated sources alone.** `tools/impact.py`'s `key_of` hashed every generated file into
+  every key. Now only the embedded tables' sources (`.cpp`) go into every key. A generated header (the lab's
+  `*_data.hpp`, `*_built.inc`) moves a key only through a reached source that includes it.
+- **Why:** train run 48426621702 changed one lab data file (319's shimmer), and 448 of the 449 kernel tests keyed by
+  reach ran again; 10 of 2,461 entries were unchanged.
+- **One full run after the land,** since every reach key changes once.
+
+## 0.388.0 (2026-12-10, Stage 388; a cancelled run's waste is what of it was cancelled)
+
+- `docs/TDD_388_CANCELLED_JOBS.md`. Tooling alone: every digest, record and session as it was.
+  - **The KPI's CI waste by job**: a run that ended "cancelled" was counted whole. Main's gate after a land runs its
+    release gate to the end, while its waiting sanitizers' job is cancelled by a newer land (a concurrency group keeps
+    one waiting): 11.6 runner-hours of waste in 14 hours, of which 4.6 were jobs cancelled mid-run. `ci.jobs_of` keeps
+    each job's conclusion; `ci.wasted_of` counts a cancelled run's cancelled jobs alone (`make kpi`, `ci.py usage`).
+
+## 0.385.0 (2026-12-10, Stage 385; an entry cut at its time limit is at least that long)
+
+- `docs/TDD_385_TIMEOUT_FLOORS.md`. Tooling alone: every digest, record and session as it was.
+  - **A timeout is a floor of the entry's cost**: an entry cut at its time limit recorded no cost (ctest's and the
+    history take a pass's alone), so its limit, ten times its old cost, never grew. `chem_tests.solution.7` was cut at
+    606 s at every ASan verification once Stage 341 tripled its cost. The seconds it was cut at are now its cost's
+    floor (`costs/<tree>.timeouts.json`, merged from shards) until it passes: the next limit is ten times them.
+
+## 0.384.0 (2026-12-10, Stage 384; a gate whose build is one CI built already takes its kit)
+
+- `docs/TDD_384_KIT_REUSE.md`. Tooling alone: every digest, record and session as it was.
+  - **A kit by what it is made of**: gate.yml's build keys its tree (`tools/ci.py kit-key`: git's trees of every path
+    the build reads, and the runner's image) and marks its kit with the key. A run of the same key takes that kit
+    (`kit-reuse`) and builds nothing: a train of the tooling lane, and a tooling branch's commit gate, whose trees are
+    main's. The first tooling train (2f4431219) spent 13 of its 18 minutes building for half a minute of tests.
+  - **The Godot job's key** reads `.github/actions` and `gate.yml`, not every workflow: a change to `remote.yml` ran it.
+
 ## 0.380.1 (2026-12-09, Stage 370; model knobs: the ideal volumes)
 
 - `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,
