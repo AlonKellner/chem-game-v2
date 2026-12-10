@@ -100,7 +100,19 @@ auto Ui::Impl::rect(int index) const -> Rect {
 				const glass::Vessel *g = o.glassware.empty() ? nullptr : glass::find(o.glassware, o.nominal_ml);
 				const float floor_px = g != nullptr ? static_cast<float>(g->floor / g->height) * outer.h : 0.0f;
 				const float share = before == 0 ? 0.28f : before == 1 ? 0.72f : 0.5f;
-				return Rect{ outer.x + outer.w * share - w / 2, outer.y + outer.h - floor_px - h, w, h };
+				float cx = outer.x + outer.w * share;
+				if (g != nullptr && g->widest() > 0.0 && g->height > g->floor) {
+					// (Stage 382) inside the outer one's walls: its centre held where its sides clear the inside's
+					// narrowest over the height it stands to (centred where it is wider than that)
+					const double px_cm = outer.w / (2.0 * g->widest()), top = std::fmin(g->height, g->floor + h / (outer.h / g->height));
+					double inside = g->radius_inside(g->floor + 1e-3);
+					for (int s = 1; s <= 8; ++s) {
+						inside = std::fmin(inside, g->radius_inside(g->floor + (top - g->floor) * s / 8.0 - (s == 8 ? 1e-3 : 0.0)));
+					}
+					const float room = std::fmax(0.0f, static_cast<float>(inside * px_cm) - w / 2);
+					cx = std::clamp(cx, outer.cx() - room, outer.cx() + room);
+				}
+				return Rect{ cx - w / 2, outer.y + outer.h - floor_px - h, w, h };
 			}
 		}
 	}
