@@ -61,7 +61,13 @@ worktree. The runs alternated, twice each.
 The 341 and 383 columns were taken side by side, under the same load; the earlier 383 figure was taken beside the
 before-341 build.
 
-CI_TO_FILL
+The step's cost in instructions (`chem_tool bench data/sessions/demo.json`, Stage 75's measure: the same on any
+load): before 341, 2,997,413 a step; 341, 4,355,959 (+45 %); 383, 3,827,416 (+28 %). The memo takes away 39 % of
+what 341 added to the demo.
+
+On GitHub's runners, the 11 entries Dev listed (one shard, ctest's own parallelism) took 1,883 runner seconds at
+341's build and 876 at 383's (642 and 270 s of wall). An earlier pair of runs, on other runners, read 1,902 and
+2,234. Runners differ more than these builds do, so the instruction count is the measure.
 
 ## 5. Phases
 
@@ -69,7 +75,7 @@ CI_TO_FILL
 |---|---|---|
 | P1 | profile 341's cost; a pre-341 build to time against | done |
 | P2 | the excess kept by table and amounts; the table's serial | done |
-| P3 | tests; bit for bit; CI's times | in progress |
+| P3 | tests; bit for bit; ASan on the core (Linux); the step's instructions | done |
 | P4 | the user's look | waiting |
 
 ## 6. Open
