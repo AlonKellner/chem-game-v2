@@ -61,12 +61,12 @@ double neck_base(const Vessel &v, double r) {
 } // namespace
 
 TEST_CASE("glassware: every kind's rows are its standard's (Stage 24)") {
-	// ISO 3819 Table: 50 mL 42 x 60 mm, 0.8 mm; 250 mL 70 x 95, 1.1 mm; (Stage 108) 1000 mL 105 x 145, 1.3 mm. ISO 1773 Table 1: 250 mL 85, neck 34,
+	// ISO 3819 Table: 50 mL 42 x 60 mm, 0.8 mm; 250 mL 70 x 95, 1.1 mm; (Stage 108) 1000 mL 105 x 145, 1.3 mm; (Stage 382) 2000 mL 130 x 185, 1.4 mm. ISO 1773 Table 1: 250 mL 85, neck 34,
 	// 145 mm, 0.9 mm. ISO 4796-1 Table 1: 500 mL 86 across, 110 to the shoulder, 176 high, 1.5 mm
 	const struct {
 		const char *kind;
 		double ml, diameter, height, wall;
-	} rows[] = { { "beaker", 50, 4.2, 6.0, 0.08 }, { "beaker", 250, 7.0, 9.5, 0.11 }, { "beaker", 1000, 10.5, 14.5, 0.13 }, { "conical_flask", 250, 8.5, 14.5, 0.09 }, { "bottle", 500, 8.6, 17.6, 0.15 } };
+	} rows[] = { { "beaker", 50, 4.2, 6.0, 0.08 }, { "beaker", 250, 7.0, 9.5, 0.11 }, { "beaker", 1000, 10.5, 14.5, 0.13 }, { "beaker", 2000, 13.0, 18.5, 0.14 }, { "conical_flask", 250, 8.5, 14.5, 0.09 }, { "bottle", 500, 8.6, 17.6, 0.15 } };
 	for (const auto &row : rows) {
 		CAPTURE(row.kind);
 		CAPTURE(row.ml);
@@ -152,7 +152,7 @@ TEST_CASE("glassware: volumes against closed forms: a cylinder, and a rounded co
 TEST_CASE("capacity: the standards' own volumes (Stage 24)") {
 	// ISO 3819 §5: a beaker's overflow capacity exceeds its nominal by 10 %, or its nominal level is 10 mm
 	// under the overflow, whichever is the greater
-	for (const double ml : { 50.0, 250.0 }) {
+	for (const double ml : { 50.0, 250.0, 1000.0, 2000.0 }) {
 		CAPTURE(ml);
 		const Vessel v = vessel("beaker", ml);
 		const double nominal_level = v.level(ml);

@@ -11,15 +11,15 @@
 			"id": "bath",
 			"kind": "vessel",
 			"glassware": "beaker",
-			"volume_ml": 1000,
+			"volume_ml": 2000,
 			"wall": "glass",
-			"wall_g": 350,
+			"wall_g": 580,
 			"at": [22, 22],
 			"label": "a water bath, 80 C",
 			"celsius": 80,
 			"contents": {
 				"water": {
-					"g": 600
+					"g": 1000
 				}
 			}
 		},

@@ -432,7 +432,7 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 		}
 		REQUIRE(f != nullptr);
 		REQUIRE(b != nullptr);
-		const lab::glass::Vessel *beaker = lab::glass::find("beaker", 1000.0);
+		const lab::glass::Vessel *beaker = lab::glass::find("beaker", 2000.0);
 		REQUIRE(beaker != nullptr);
 		const float wall = b->w * static_cast<float>((beaker->widest() - beaker->radius_inside(beaker->floor + 0.5)) / (2.0 * beaker->widest()));
 		MESSAGE("the bath " << b->x << " to " << b->x + b->w << " (its walls " << wall << " px), the flask " << f->x << " to " << f->x + f->w);

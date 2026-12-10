@@ -18,6 +18,8 @@
   - **A vessel stood in another stays within its walls** (a fix to Stage 71): each where it was placed, held where its
     sides clear the outer's inside (a conical flask stood through a 1000 mL beaker's wall by 13 mm; Dumas's flask in
     its bath alike).
+  - **A 2000 mL beaker** (ISO 3819's low form: 130 mm across, 185 high, a 1.4 mm wall), in the palette; the iodine
+    experiment's bath.
   - **A gas's colour** (§12): a vessel's headspace dims the light by its gases' absorption (`GAS_ROW`, a layer's
     `gas_cm`), the GPU's pass and the truth's alike, the flat drawing too; iodine vapour's from Saiz-Lopez et al.'s
     measured cross-section (`data/optics/iodine_vapour.csv`): a 250 mL beaker of iodine powder at 60 °C passes a third of

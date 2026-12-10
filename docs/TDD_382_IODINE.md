@@ -194,15 +194,15 @@ its air near the table's; a lump's sends a five-hundredth of it):
 ## 5. The experiment
 
 "Iodine sublimes" (`data/benches/iodine.json`, `data/experiments.json`; a showcase with no tutorial, as "mercury" and
-"layers": no golden record, its shares `unmeasured`): a water bath of 600 g in a 1000 mL beaker at 80 °C with a
+"layers": no golden record, its shares `unmeasured`): a water bath of 1000 g in a 2000 mL beaker (ISO 3819's low form, 130 mm across, §6) at 80 °C with a
 burner; a 250 mL conical flask with a gram of iodine (50 crystals, some 2 mm each) at the room's 20 °C; a 250 mL
 beaker with two grams (100 crystals) at 60 °C; a stopper for the flask. The trust page's simplifications
 `iodine_sublimes` (the model) and `coloured_gas_drawn` (the picture), §20 written from them.
 
 A person's pace (`test_iodine_lab.cpp`, the experiment): a second and a half before each gesture; the burner dragged
 under the bath, its valve half open; the stopper put in the flask; the flask carried onto the bath and stood in it,
-drawn within the bath's walls (§6); the clock at 10×; 9 s of the screen. The flask at 80.4 °C, its headspace at 533 nm
-by the truth 0.077 of the light against 0.726 at 20 °C; the open beaker, cooled to 49 °C, 0.602: its crystals give
+drawn within the bath's walls (§6); the clock at 10×; 9 s of the screen. The flask at 79.1 °C, its headspace at 533 nm
+by the truth 0.085 of the light against 0.726 at 20 °C; the open beaker, cooled to 49 °C, 0.602: its crystals give
 the vapour slower than its mouth lets it out, its plume drawn in every frame and faint. (On the equilibrium law, the
 flask open: 0.079; the beaker's plume a violet haze a metre high, §6.)
 
@@ -217,6 +217,13 @@ than air, right?" Approved: the three below.
   beaker's 105 mm stood through its wall by some 13 mm (Dumas's flask in its bath alike). Now each keeps its place
   where it fits and is held where its sides clear the outer's inside, its narrowest over the height the inner stands
   to; one wider than that stands at the middle. The flask now 21 px inside each wall of the bath's 162 px.
+- **A larger bath** (the user, on the next look: "The bath doesn't look large enough for the flask"; then "find
+  official large bath shapes and use those"): ISO 3819's 2000 mL low-form beaker, 130 mm across, at most 188 mm high,
+  a least wall of 1.4 mm (its table read again in Wikipedia's reproduction of ISO 3819:2015), taken 185 high as the
+  1000 mL's is 3 mm under its most; in the palette as `beaker_2000ml` (580 g of glass, the 1000 mL's 350 by its area
+  and wall). The bath 1000 g of water in it, as deep round the flask as 600 g was in the 1000 mL beaker; the flask
+  38 and 41 px clear of its walls. A crystallising dish (a wide, shallow bath; DIN 12337) was begun and set aside: its
+  maker's table could not be read (the page refuses automated reading); a candidate stage of its own.
 - **The vapour's rate** (§2): on the equilibrium law an open beaker's air held the table's pressure, its mouth sending
   out 3.9 mg a second; with its rate the air's, two grams in a hundred crystals at 60 °C keep the air pale. Its plume
   is a little warm air with a trace of iodine in it, as is a real one: the haze the user saw had no source.
