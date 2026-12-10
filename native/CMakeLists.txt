@@ -947,6 +947,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
     # (Stage 396) tools/train_shape.py: a self-test in a train's checkout (one commit, no main) and environment
     add_test(NAME train_shape_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/train_shape.py --self-test)
+    # (Stage 406) tools/ci/apt_install.sh: a Linux runner's packages, the index read again where its mirror left it empty
+    add_test(NAME apt_install_self_test COMMAND bash ${CHEM_REPO_ROOT}/tools/ci/apt_install.sh --self-test)
+    set_property(TEST apt_install_self_test APPEND PROPERTY LABELS "reads:tools/ci/apt_install.sh")
     # (Stage 365) tools/gen_cache.py: the generators' cache on GitHub saved only where a build added an entry
     add_test(NAME gen_cache_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/gen_cache.py --self-test)
     # (Stage 283) tools/docs_only.py: documents alone need no commit gate

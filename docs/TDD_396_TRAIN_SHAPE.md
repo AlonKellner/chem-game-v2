@@ -79,4 +79,4 @@ are covered as well.
 | 396.1 | `tools/train_shape.py`, its self-test, ctest `train_shape_self_test` | done |
 | 396.2 | gate.yml's build step on a branch's commit gate | done |
 | 396.3 | the past failures replayed | done |
-| 396.4 | after the land: the step's time on a tooling branch's gate | after the land |
+| 396.4 | after the land: the step's time on a tooling branch's gate: 91 s on a runner (Stage 406's commit gate, run 48628957584: 46 of 46 in each shape, 30 s a shape) | done |
