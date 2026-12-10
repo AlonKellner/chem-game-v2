@@ -259,6 +259,22 @@ than air, right?" Approved: the three below.
   12 to 104 px as the truth; settled, the most apart 4.2 (6.1 in single precision). `test_iodine_lab.cpp`'s
   experiment holds both.
 
+- **Why the violet is not stretched with the flask** (the user, on the look after: "the flask shape is refracted, but
+  the iodine cloud is not"). It is the physics, and the truth draws it so. Seen from afar through a round bath, a ray
+  keeps its angular momentum about the axis, n times its distance from it times the sine of its angle with the radius
+  (Bouguer's law). A ray that enters the water h from the axis passes h/n from it, so the flask's outside, radius a,
+  is seen out to n·a: stretched by the water's 1.33. Inside the flask's air the same ray needs n sin θ = h/a under one,
+  that is h < a, or it is turned back at the wall: the air, and its violet, is seen out to a, its own width. Between
+  the two the wall shines by total internal reflection: an empty test tube in a glass of water looks silver at its
+  sides. The bench's numbers: the flask 117 px wide where it stands, its violet under the water 107 px at its foot (the
+  rest its wall's thickness and its rounded corner), its glass seen some 150 px wide. `data/plays/iodine.json` (a
+  play: the experiment set going, pictures at 1x, slowed, sped up and closer, LAB_SHOTS) took the GPU's: as the
+  truth's, slowed or not (the frames' flicker at 1x before this was the beams' crop above).
+
+- **The GPU's cost of the flask in the bath** (Open, found on that play): the whole view's frames 22 to 31 ms, and
+  zoomed to 1.25x 600 ms, with Metal's "timeout waiting for fence" (107 of them): what the user saw. The same play
+  headless, no pass, 7 ms. Not yet measured by pass.
+
 Why the plume still rises at all: a warm beaker's air at 60 °C is some 12 % lighter than the room's, and the vapour in
 it, saturated, makes it 4 % heavier: it rises, and its iodine with it, while warm (§4 "Near the balance"). A cool
 vessel's vapour, heavier than the air, would pour down its side (Open).
