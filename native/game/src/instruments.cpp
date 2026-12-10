@@ -106,7 +106,7 @@ ConductivityMeter conductivity_meter() {
 	return data().conductivity;
 }
 
-double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, double share, double *resolution) {
+double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, double share, double *resolution, bool rounds) {
 	const double offset = truth_us_cm * (1.0 + meter.accuracy * share);
 	double step = meter.ranges.empty() ? 0.01 : meter.ranges.back().second;
 	for (const auto &[top, r] : meter.ranges) {
@@ -118,7 +118,7 @@ double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, 
 	if (resolution != nullptr) {
 		*resolution = step;
 	}
-	return rounded(offset, step);
+	return rounded(offset, rounds ? step : 0.0);
 }
 
 Meter gauge() {
@@ -133,18 +133,18 @@ double lead_ohms() {
 	return data().lead_ohms;
 }
 
-double volts_reading(const Multimeter &meter, double truth_v, double share) {
+double volts_reading(const Multimeter &meter, double truth_v, double share, bool rounds) {
 	const double step = meter.volts_step(truth_v);
 	const double offset = truth_v + (meter.accuracy * std::abs(truth_v) + static_cast<double>(meter.counts) * step) * share;
-	return rounded(offset, step);
+	return rounded(offset, rounds ? step : 0.0);
 }
 
-std::optional<double> amps_reading(const Multimeter &meter, double truth_a, double share) {
+std::optional<double> amps_reading(const Multimeter &meter, double truth_a, double share, bool rounds) {
 	if (!(std::abs(truth_a) <= meter.range2_a)) {
 		return std::nullopt;
 	}
 	const double step = meter.amps_step(truth_a);
-	return rounded(truth_a + (meter.accuracy_a * std::abs(truth_a) + static_cast<double>(meter.counts_a) * step) * share, step);
+	return rounded(truth_a + (meter.accuracy_a * std::abs(truth_a) + static_cast<double>(meter.counts_a) * step) * share, rounds ? step : 0.0);
 }
 
 Supply supply() {
@@ -232,8 +232,8 @@ double linearity_g(const Balance &model, double gross_g, double share) {
 	return share * model.linearity_g * std::clamp(gross_g / model.capacity_g, 0.0, 1.0);
 }
 
-double display_g(const Balance &model, double gross_g, double tare_g, double share) {
-	return rounded(gross_g + linearity_g(model, gross_g, share) - (tare_g + linearity_g(model, tare_g, share)), model.readability_g);
+double display_g(const Balance &model, double gross_g, double tare_g, double share, bool rounds) {
+	return rounded(gross_g + linearity_g(model, gross_g, share) - (tare_g + linearity_g(model, tare_g, share)), rounds ? model.readability_g : 0.0);
 }
 
 double marks_ml(double ml, double spacing_ml, double error, double share) {
