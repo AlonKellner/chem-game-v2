@@ -793,6 +793,8 @@ paragraph: a line break inside one reads as a space.
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
 - (Stage 378, `docs/TDD_378_REMOTE_YIELDS.md`) `tools/remote.py`'s `YIELD_PARALLEL`, `parallel_now` (the build's output
   `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
+- (Stage 393, `docs/TDD_393_RED_RECHECKED.md`) `tools/ci.py`'s `VERIFY_VERDICT`, `main_red` (`ci.py main-red`);
+  `.github/workflows/main.yml`'s `recheck` (verify-main started on a land while main is red by it).
 - (Stage 394, `docs/TDD_394_CANCELLED_KEPT.md`) `.github/workflows/gate.yml`'s `kept` (a cancelled run's finished
   shards merged into the gate state); `tools/ci.py`'s `train_states` over cancelled train runs too.
 - (Stage 395, `docs/TDD_395_ADDED_DOCS_CARRY.md`) `tools/train.py`'s `ADDED_FILES` (`carried_over`: the documents the
