@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 409; a train's gates here hold pace's steps, not this Mac's CPU)
+## 0.409.0 (2026-12-10, Stage 409; a train's gates here hold pace's steps, not this Mac's CPU)
 
 - `docs/TDD_409_TRAIN_CPU_FREE.md` (T-DEV; the dev-cycle KPI). Every flake a train noted on 12-09 and 12-10 (five:
   `pace_heating_curve`, `pace_molar_volume`, `pace_galvanic_cell`) was pace's CPU floor missed on this Mac by the
