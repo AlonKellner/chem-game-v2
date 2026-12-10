@@ -9,6 +9,25 @@
 - **Why:** on 12-10 at 09:10, train 2a6e2401e (Stages 383 and 369) passed CI and was gated again for that file
   alone, which 384 and 385 had added to meanwhile: 37 minutes and 108 runner-minutes more.
 
+## 0.392.0 (2026-12-10, Stage 392; a train saves its build's compiler cache)
+
+- `docs/TDD_392_TRAIN_CCACHE.md`. Tooling alone: every digest, record and session is as it was.
+- **A train's build saves its compiler cache, trimmed to what it compiled or hit.** That is one build's objects
+  (`ccache --evict-older-than` the build's age), saved as `ccache-linux-train-<run>`. The next train, the branches'
+  gates and main's restore the newest.
+- **Why:** trains restored main's four-hourly save, and 57 of 428 compiles hit. 383's train built for 8.5 minutes,
+  and the tooling train before it compiled again what 370's train had compiled 7 hours earlier.
+
+## 0.391.0 (2026-12-10, Stage 391; main's sanitizer gates yield to a train)
+
+- `docs/TDD_391_SANITIZERS_YIELD.md`. Tooling alone: every digest, record and session is as it was.
+- **Main's sanitizer gates run 3 shards at a time while a land train's gate runs or waits.** These are
+  verify-main's runs and main.yml's short tier. `tools/ci.py`'s `parallel_of` decides; `gate.yml`'s shard matrix
+  takes it as `max-parallel`.
+- **Why:** over 63 trains, shards waited 369 minutes for runners, 110 of them while six or more one-hour sanitizer
+  shards ran. On 12-10 at 01:31, 14 of the 17 jobs running were sanitizer shards (10 of verify-main's, 4 of
+  main.yml's).
+
 ## 0.390.0 (2026-12-10, Stage 390; a pass kept at its reach and its binary)
 
 - `docs/TDD_390_PASS_AT_BOTH_KEYS.md`. Tooling alone: every digest, record and session is as it was.

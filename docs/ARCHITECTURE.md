@@ -795,6 +795,10 @@ paragraph: a line break inside one reads as a space.
   `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
 - (Stage 395, `docs/TDD_395_ADDED_DOCS_CARRY.md`) `tools/train.py`'s `ADDED_FILES` (`carried_over`: the documents the
   `added` driver merges, read by no gate, leave a game train's verdict over a tooling land).
+- (Stage 392, `docs/TDD_392_TRAIN_CCACHE.md`) `.github/workflows/gate.yml`'s build step's `at`, "the train's compiler
+  cache, its build's alone" and its save `ccache-linux-train-<run>-<attempt>` (a `land/train*` ref's release build).
+- (Stage 391, `docs/TDD_391_SANITIZERS_YIELD.md`) `tools/ci.py`'s `SANITIZER_YIELD`, `parallel_of`, `shards`' `parallel=`
+  (`.github/workflows/gate.yml`'s build output `parallel`: the shard matrix's `max-parallel`).
 - (Stage 390, `docs/TDD_390_PASS_AT_BOTH_KEYS.md`) `tools/gate_cache.py`'s `key_list`, `read_outside` (`select`: a
   mapped entry's key the pair [reach, binary]; `passed` at either, `record` at both), `KEEP` 32.
 - (Stage 389, `docs/TDD_389_GENERATED_BY_REACH.md`) `tools/impact.py`'s `GENERATED_SOURCES` (`key_of`: the generated
