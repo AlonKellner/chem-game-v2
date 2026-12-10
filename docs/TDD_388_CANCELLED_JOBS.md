@@ -33,7 +33,7 @@ This stage changes only the tools. Every digest, record and session is as it was
 |---|---|---|
 | 388.1 | `jobs_of`'s conclusions, `wasted_of`, `ci_waste`, `usage`; tests | built |
 | 388.2 | The real window: main's waste 11.6 runner-hours → 4.6 (the jobs cancelled mid-run alone); the KPI, 14 h to 08:50: 3.354 h a stage | done |
-| 388.3 | The user's sign-off | |
+| 388.3 | The user's sign-off ("Approved, land and proceed", 2026-12-10) | done |
 
 ## 4. Tests
 
