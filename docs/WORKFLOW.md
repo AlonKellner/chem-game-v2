@@ -197,7 +197,9 @@ repository.
   train: alum's points and pace parts made again on the merged build ...`). Before, each merge had a build and a
   check: some three minutes a stage, 30 minutes for a train of eleven. Where one moves beyond its resolution on the
   tip (or the build fails), the train is made again with the check at each merge, which leaves out the branch whose
-  merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
+  merge moved it (`records`; `LAND_POINTS_ONCE=0`: at each merge always). (Stage 397) CI's run starts on the merged tip
+  while the check runs (`push_early`; `LAND_EARLY=0`: after it): a tip that holds is gated by that run, one that moves is
+  pushed again (the ref's run in progress cancelled). A pre-land checks its one merge. The train's fast tier runs here (if the machine's slots are free within a minute,
   `LAND_TRAIN_SLOTS_WAIT_S`; else left to CI), then **one** CI full gate on `land/train` for them all
   (unless a passed run's tree differs from the train's only by the version lines: a train of one whose pre-land
   passed runs nothing again). Passed: main and every branch pushed at once
