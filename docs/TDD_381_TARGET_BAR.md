@@ -41,7 +41,7 @@ These are the screen's alone: no lab command, schema, digest or reading moves (�
 | 381.4 | Tests: Stage 345's moved to the new place, seven new | Done |
 | 381.5 | GAME_SPEC §13, ARCHITECTURE, CHANGELOG | Done |
 | 381.6 | The user's first look: the bars' colours flicker (§5) | Done |
-| 381.7 | The user's look and sign-off | |
+| 381.7 | The user's look and sign-off | Done (2026-12-10, after two looks: "Approved, land and proceed") |
 
 ## 1. The two bars
 
@@ -192,3 +192,13 @@ It failed on 106 frames before the fix.
   from it upright. If that reads too far at the look, the bound can be the envelope of the vessel's own full turn.
 - **Text widths** are estimated (0.58 of the size a character) for the mirrored writing. The screen has no measure of
   a string's width.
+
+## Sign-off
+
+The user signed off on 2026-12-10 ("Approved, land and proceed"), after two looks. At the first ("Overall it looks
+good"), the one note was the bars' colours flickering (§5), fixed. My own choices stand as built and were not
+objected to:
+- the lock's third of the way to the next stop;
+- no target until the pointer leaves the press's height by more than 6 px;
+- the amber line past the last printed mark;
+- the pour bar's distance by the turn's circle.
