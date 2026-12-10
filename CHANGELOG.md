@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.406.0 (2026-12-10, Stage 406; a Linux runner's packages installed again where its mirror's index is empty)
+
+- `docs/TDD_406_APT_RETRIED.md` (T-DEV; the dev-cycle KPI). Three times on 2026-12-10 a runner's `apt-get update`
+  exited 0 with an empty index and every package was "Unable to locate" (exit 100): main 0ca706773's
+  verification shard, main's sanitizer shard at 010cd2115, a remote check of Stage 399. Each lost a job and a gate
+  run. `tools/ci/apt_install.sh` (setup-linux, determinism.yml, impact.yml's llvm) reads the index afresh and tries
+  again, three tries 15 s apart; ctest `apt_install_self_test` plays a fake apt with a mirror empty once, twice and
+  every time. No digest, record or session moves.
+
 ## 0.403.2 (2026-12-10, Stage 401; a beam held through a change keeps its history)
 
 - `docs/TDD_401_HELD_PARTS_KEPT.md` (GAME_SPEC §12.2, §19, R-GPU-5; T-GPU-5). Fizz's waiting frames, the slowest

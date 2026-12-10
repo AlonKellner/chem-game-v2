@@ -869,6 +869,9 @@ paragraph: a line break inside one reads as a space.
   part drawn by the pass (`ui_compose.cpp`: the bench's `part_bodies`, at `part_side()`; the stock tubing a
   `TubingView`), a picture like a supply's (`part_picture_key`, `part:<kind>` in `picture_keys`, `capture_picture`,
   `follow_pictures`; `ui_notebook.cpp`, `ui.cpp`), `paint_parts` its name alone.
+- (Stage 406, `docs/TDD_406_APT_RETRIED.md`) `tools/ci/apt_install.sh [--no-update] PACKAGE...`: a Linux runner's
+  packages, the index read again and the install tried again (three tries) where the mirror left it empty;
+  `actions/setup-linux`, `determinism.yml` and `impact.yml` install through it; ctest `apt_install_self_test`.
 - (Stage 399, `docs/TDD_399_PLAYED_ONCE.md`) each experiment's strict play played once for its golden record and its
   pace: `verify.hpp`'s `VerifyOptions::on_wait` (`Wait::Start`, `Resumed`, `Frame`) and `Pupil::after_frame`, told by
   `follow_through` after a step's gestures and each frame of its wait; `hosts/headless/pace.cpp`'s `pace_samples`,
