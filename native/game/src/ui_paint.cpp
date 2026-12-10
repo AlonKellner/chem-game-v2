@@ -522,7 +522,9 @@ auto Ui::Impl::paint_bar(const Bar &bar, double target_ml, const std::string &sa
 	double under = 0.0;
 	std::vector<double> bounds; // (each layer's top: the boundaries between its liquids, and its surface)
 	for (size_t k = 0; k < layers.size(); ++k) {
-		const uint32_t colour = colours.size() == layers.size() ? colours[k] : !colours.empty() ? colours.back() : 0xc8dcf0ffu;
+		// (Stage 381) each layer its band's colour from the bottom; where the scene was made with a layer more or fewer
+		// (a step's change since), the nearest band to its place from the bottom, never the top's for all of them
+		const uint32_t colour = !colours.empty() ? colours[std::min(k, colours.size() - 1)] : 0xc8dcf0ffu;
 		const float lo = bar.y_of(under), hi = bar.y_of(std::min(under + layers[k], capacity));
 		if (lo - hi > 0.0f) {
 			rect_fill(Rect{ left + 1, hi, BAR_W - 2, lo - hi }, colour);

@@ -102,7 +102,9 @@ auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 		const ItemView &v = view.items[static_cast<size_t>(index)];
 		const glass::Vessel *g = glass_of(v);
 		for (size_t b = 0; b < bodies.size() && g != nullptr; ++b) {
-			if (bodies[b].item != &v) {
+			// (Stage 381) its own body, by its id: while it fills or empties its body is a copy of it at the frame's time
+			// (`drawn_item`), not it (not a stream of it, nor its print, nor a supply's box named for it)
+			if (bodies[b].shape != OpticsBody::Item || bodies[b].item == nullptr || bodies[b].named != nullptr || bodies[b].item->id != v.id) {
 				continue;
 			}
 			const int set = body_set(b);
@@ -122,7 +124,6 @@ auto Ui::Impl::bar_capture(const std::vector<OpticsBody> &bodies) -> void {
 		}
 	};
 	capture(drag, bar_colours);
-	into_colours.clear();
 	capture(pour_over, into_colours);
 }
 

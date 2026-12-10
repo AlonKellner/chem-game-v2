@@ -2821,3 +2821,55 @@ TEST_CASE("ui: while the host's optical pass compiles for its GPU, a card over t
 	p.ui->set_preparing(0, 0);
 	CHECK(said().empty());
 }
+
+// (Stage 381; the user, 2026-12-10: "The liquid colors on the bars flicker during a pour ... the bottom layer can take
+// the color of the top layer for a moment as the top layer depletes, the target vessel color can become a pale white")
+// The bars' fills, frame by frame, the scene composed each frame as the host has it: from the bottom up, each fill's
+// colour (its rectangle within the bar's box, BAR_W - 2 wide)
+std::vector<std::pair<float, uint32_t>> bar_fills(lab::Ui &ui, const std::string &bar) {
+	float bx = 0, by = 0;
+	std::vector<std::pair<float, uint32_t>> fills;
+	if (!ui.locate(bar, bx, by)) {
+		return fills;
+	}
+	for (const lab::DrawCommand &c : ui.draw().commands) {
+		if (c.type == lab::DrawCommand::Rect && std::fabs(c.x - (bx - 14.0f + 1.0f)) < 0.01f && std::fabs(c.w - 26.0f) < 0.01f && c.h > 1.5f && c.h <= 300.0f) {
+			fills.emplace_back(c.y + c.h, c.color);
+		}
+	}
+	std::sort(fills.begin(), fills.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+	return fills;
+}
+
+TEST_CASE("ui: a layered beaker poured by hand keeps each bar's liquids in their own colours at every frame: the bottom layer never the top's, nothing pale where a liquid is (Stage 381)") {
+	LayeredPour pour;
+	Player &p = pour.p;
+	int layered = 0, filled = 0;
+	for (int f = 0; f < 520; ++f) {
+		CAPTURE(f);
+		p.ui->pointer(pour.fx, pour.fy, true);
+		p.ui->frame(1.0 / 60.0);
+		(void)p.ui->optics(); // (the host's: the scene made each frame)
+		const ItemView beaker = p.item("beaker"), empty = p.item("empty");
+		const std::vector<std::pair<float, uint32_t>> from = bar_fills(*p.ui, "pourbar"), into = bar_fills(*p.ui, "intobar");
+		for (const auto &[y, colour] : from) {
+			CHECK(colour != 0xc8dcf0ffu); // (the fill's colour when none was taken)
+		}
+		for (const auto &[y, colour] : into) {
+			CHECK(colour != 0xc8dcf0ffu);
+		}
+		if (empty.liquid_ml > 5.0) {
+			++filled;
+			CHECK_FALSE(into.empty());
+		}
+		// the bottom layer, the blue, while there is more than a little of it under the green: its own colour
+		if (beaker.layers.size() >= 2 && beaker.layers.back().liquid_ml > 5.0 && !from.empty()) {
+			++layered;
+			const uint32_t c = from.front().second;
+			CHECK(((c >> 8) & 0xffu) > ((c >> 16) & 0xffu)); // (blue over green)
+		}
+	}
+	CHECK(layered > 30);
+	CHECK(filled > 100);
+}
+

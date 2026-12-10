@@ -982,6 +982,8 @@ auto Ui::Impl::hand_frame(double seconds) -> void {
 		bar_ml = 0.0;
 		bar_still_s = 0.0;
 		bar_armed = false;
+		bar_colours.clear(); // (Stage 381: taken again from the scene for this pour)
+		into_colours.clear();
 		from0 = pour_ml;
 		into0 = pour_over >= 0 && pour_over < static_cast<int>(view.items.size()) ? std::max(view.items[static_cast<size_t>(pour_over)].liquid_ml, 0.0) : 0.0;
 		bar_anchor();

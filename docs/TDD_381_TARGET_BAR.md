@@ -40,7 +40,8 @@ These are the screen's alone: no lab command, schema, digest or reading moves (�
 | 381.3 | Driving by height, the press's shake, both vessels' marks as stops with the lock's third (`lock_px`), the keys | Done |
 | 381.4 | Tests: Stage 345's moved to the new place, seven new | Done |
 | 381.5 | GAME_SPEC §13, ARCHITECTURE, CHANGELOG | Done |
-| 381.6 | The user's look and sign-off | |
+| 381.6 | The user's first look: the bars' colours flicker (§5) | Done |
+| 381.7 | The user's look and sign-off | |
 
 ## 1. The two bars
 
@@ -147,6 +148,43 @@ Screen only: the lab is asked `hold`, `pour {from, rate}` and `unpour` as before
 the plays moves the pointer while a hand pours: their moves with the button down are drags and a plunger, and
 `cost.json`'s pour is held still. So each play's course is as it was. Only the bars' drawn places differ (overlays,
 over the pass).
+
+## 5. The user's first look (2026-12-10): the colours flicker
+
+> Overall it looks good, but for one note: The liquid colors on the bars flicker during a pour. Specifically when I
+> test when the pouring vessel or target vessel have two layers [...] the bottom layer can take the color of the top
+> layer for a moment as the top layer depletes, the target vessel color can become a pale white instead of the
+> expected color for moments.
+
+**What was found.** A trace of `bar_capture` through Stage 345's layered pour (a 160 mL two-liquid beaker into an
+empty one, the scene made each frame as the host makes it) showed two faults.
+
+**The vessel's own body was missed.** Stage 345 matched it by its address: `bodies[b].item == &view.items[i]`. But
+while a vessel fills or empties by a visible amount, its body is a copy of it at the frame's time (`drawn_item`,
+Stage 265), not the view's item. So on most frames of a pour, neither vessel's body was found:
+- **The target bar** had its colours cleared and found none. It was painted the fallback, `0xc8dcf0`, the pale white
+  the user saw: 106 of the pour's frames.
+- **The pour bar** kept colours taken before the pour, for a different number of layers. The beaker's view went
+  from 4 layers to 6 as its boundaries' diffused bands were listed, then to one.
+
+**The count match.** Where the colours' count and the layers' differed, Stage 345 painted every layer the *last*
+colour, the top band's: the bottom layer took the top layer's colour.
+
+**The fix:**
+- A vessel's body is found by its id, as an item's body that is not a supply's box (`named`), not a stream of it and
+  not its print (`shape == Item`).
+- A layer takes its band's colour by its place from the bottom, the nearest band where the scene was made with a
+  layer more or fewer (one step's change). It never takes the top's for all.
+- The colours are cleared at a press, and kept between scenes otherwise: while the view moves, the scene stands as
+  it was made.
+
+**The test.** "A layered beaker poured by hand keeps each bar's liquids in their own colours at every frame" holds
+the layered pour, the scene made each frame, through all 520 frames:
+- no fill of either bar is the fallback colour;
+- the target bar is filled whenever it holds over 5 mL;
+- the pour bar's lowest fill is the blue (blue over green) while the blue layer holds over 5 mL under the green.
+
+It failed on 106 frames before the fix.
 
 ## Open
 
