@@ -210,6 +210,8 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 					grid = &at_phase_now.grid;
 				}
 				const auto col = [&](int x, int z) { return (*grid)[static_cast<size_t>((z * GRID_X + x) * CHANNELS + body.field_channel)]; };
+				// (Stage 369) a cloud's grid spans its whole width, its rows at the square root of the height's share
+				const bool cloud = body.field_cloud;
 				std::vector<float> right, left;
 				for (int z = 0; z < GRID_Z && most > 0.0f; ++z) {
 					int x = GRID_X - 1;
@@ -220,13 +222,16 @@ auto Ui::Impl::paint_flat(bool only_rays) -> void {
 						continue;
 					}
 					const float past = x + 1 < GRID_X ? (col(x, z) - most / 6.0f) / std::max(col(x, z) - col(x + 1, z), 1e-12f) : 0.5f;
-					const float reach = (static_cast<float>(x) + 0.5f + std::clamp(past, 0.0f, 1.0f)) / GRID_X * body.w * 0.5f;
-					const float y = body.y + body.h - (static_cast<float>(z) + 0.5f) / GRID_Z * body.h;
+					const float cell = (static_cast<float>(x) + 0.5f + std::clamp(past, 0.0f, 1.0f)) / GRID_X;
+					const float reach = std::max(cloud ? 2.0f * cell - 1.0f : cell, 0.0f) * body.w * 0.5f;
+					const float u = (static_cast<float>(z) + 0.5f) / GRID_Z;
+					const float y = body.y + body.h - (cloud ? u * u : u) * body.h;
 					right.insert(right.end(), { body.x + body.w * 0.5f + reach, y });
 					left.insert(left.begin(), { body.x + body.w * 0.5f - reach, y });
 				}
 				right.insert(right.end(), left.begin(), left.end());
-				poly(right, light_code(body.light != nullptr ? body.light : body.thermal, body.glow_add, body.field_channel == MANTLE ? 0xa0u : 0xffu));
+				// (a cloud: a pale haze, the fog's white half seen through)
+				poly(right, cloud ? 0xeef2f670u : light_code(body.light != nullptr ? body.light : body.thermal, body.glow_add, body.field_channel == MANTLE ? 0xa0u : 0xffu));
 				break;
 			}
 			poly({ body.x, body.y + body.h, body.x + body.w, body.y + body.h, body.x + body.w / 2, body.y }, light_code(body.light));

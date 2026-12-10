@@ -12,8 +12,10 @@ auto Ui::Impl::at_view(const std::vector<OpticsBody> &bodies, float s) const -> 
 		// (Stage 290) a body by where its middle is: the view's within VIEWED, the panels' (and what is in hand over them)
 		// as they are
 		// (Stage 320) a bar by its ends' middle: its rectangle is none
+		// (Stage 369) a cloud by its foot's middle, its mouth: its box reaches far over it, and by its own middle it went
+		// in and out of the view's part as it grew, drawn at the view and then not, a frame to the next
 		const bool bar = b.shape == OpticsBody::Bar;
-		const bool by_view = bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.y + b.h / 2.0f);
+		const bool by_view = bar ? in_view(0.5f * (b.x0 + b.x1), 0.5f * (b.y0 + b.y1)) : in_view(b.x + b.w / 2.0f, b.field_cloud ? b.y + b.h : b.y + b.h / 2.0f);
 		const float scale = (by_view ? vw.scale : 1.0f) * s;
 		const auto qx = [&](float x) { return s * (by_view ? sx(x) : x); };
 		const auto qy = [&](float y) { return s * (by_view ? sy(y) : y); };
