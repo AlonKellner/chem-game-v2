@@ -30,48 +30,48 @@
 			},
 			"parts": [
 				{
-					"all_steps": 12149,
-					"most_steps": 2400,
-					"samples": 80,
+					"all_steps": 11560,
+					"most_steps": 2397,
+					"samples": 88,
 					"x100": {
-						"all_steps": 8910,
-						"most_steps": 2400,
-						"samples": 80
+						"all_steps": 7902,
+						"most_steps": 2397,
+						"samples": 88
 					},
-					"points": "80cf50dd2ff4727cced98728d15de145deb6"
+					"points": "0ee288d871513bafae6fa9a7ce1275431486"
 				},
 				{
-					"all_steps": 4108,
-					"most_steps": 179,
-					"samples": 65,
+					"all_steps": 4482,
+					"most_steps": 255,
+					"samples": 71,
 					"x100": {
-						"all_steps": 1388,
-						"most_steps": 168,
-						"samples": 65
+						"all_steps": 3160,
+						"most_steps": 233,
+						"samples": 71
 					},
-					"points": "80cf50dd2ff4727cced98728d15de145deb6"
+					"points": "0ee288d871513bafae6fa9a7ce1275431486"
 				},
 				{
-					"all_steps": 3780,
+					"all_steps": 4020,
 					"most_steps": 60,
-					"samples": 63,
+					"samples": 67,
 					"x100": {
-						"all_steps": 2417,
-						"most_steps": 39,
-						"samples": 63
+						"all_steps": 4160,
+						"most_steps": 74,
+						"samples": 67
 					},
-					"points": "80cf50dd2ff4727cced98728d15de145deb6"
+					"points": "0ee288d871513bafae6fa9a7ce1275431486"
 				},
 				{
-					"all_steps": 7715,
-					"most_steps": 397,
-					"samples": 112,
+					"all_steps": 6763,
+					"most_steps": 401,
+					"samples": 96,
 					"x100": {
-						"all_steps": 3202,
-						"most_steps": 448,
-						"samples": 112
+						"all_steps": 4180,
+						"most_steps": 441,
+						"samples": 96
 					},
-					"points": "80cf50dd2ff4727cced98728d15de145deb6"
+					"points": "0ee288d871513bafae6fa9a7ce1275431486"
 				}
 			]
 		},
@@ -604,15 +604,15 @@
 			}
 		},
 		"precipitate": {
-			"all_steps": 3298,
-			"most_steps": 135,
+			"all_steps": 3339,
+			"most_steps": 183,
 			"samples": 53,
-			"worst": 231.0,
+			"worst": 139.6,
 			"x100": {
-				"all_steps": 708,
-				"most_steps": 115,
+				"all_steps": 736,
+				"most_steps": 163,
 				"samples": 53,
-				"worst": 425.1
+				"worst": 219.9
 			}
 		},
 		"prepare": {
@@ -640,15 +640,15 @@
 			}
 		},
 		"quota": {
-			"all_steps": 2586,
-			"most_steps": 261,
+			"all_steps": 2627,
+			"most_steps": 306,
 			"samples": 31,
-			"worst": 62.2,
+			"worst": 79.3,
 			"x100": {
-				"all_steps": 1490,
-				"most_steps": 292,
+				"all_steps": 1495,
+				"most_steps": 301,
 				"samples": 31,
-				"worst": 72.6
+				"worst": 90.3
 			}
 		},
 		"rate": {
@@ -796,15 +796,15 @@
 			}
 		},
 		"standardise": {
-			"all_steps": 1415,
-			"most_steps": 92,
+			"all_steps": 1424,
+			"most_steps": 101,
 			"samples": 22,
-			"worst": 119.8,
+			"worst": 141.1,
 			"x100": {
-				"all_steps": 337,
-				"most_steps": 45,
+				"all_steps": 348,
+				"most_steps": 56,
 				"samples": 22,
-				"worst": 346.2
+				"worst": 473.1
 			}
 		},
 		"syringes": {
