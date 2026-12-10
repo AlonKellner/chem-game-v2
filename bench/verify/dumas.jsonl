@@ -10,6 +10,6 @@
 {"digest":"b6cc918d6473d2ad693c2ab3327b5ddf37f7a1cf9901e72a3d1337e902e357c3","do":"step 10: At the bath's temperature","i":9,"step":14821}
 {"digest":"b6cc918d6473d2ad693c2ab3327b5ddf37f7a1cf9901e72a3d1337e902e357c3","do":"step 11: The vapour's temperature","i":10,"step":14821}
 {"digest":"d3ad68dd06fa6fb6e1a73ad63da107e9fb0b77656e0e52efa10be184d62fe0bd","do":"step 12: Out of the bath","i":11,"step":14821}
-{"digest":"2a83361d00ba7b272d54ac32b54463aa74eef8417f3c122fdb3df12f063999fd","do":"step 13: Cooled","i":12,"step":111483}
-{"digest":"40e5ef88fbe313164add7e99ce37a7c811331e97dbfc7269e1aa2f8a569ad0c3","do":"step 14: Weigh it again","i":13,"step":111483}
-{"digest":"40e5ef88fbe313164add7e99ce37a7c811331e97dbfc7269e1aa2f8a569ad0c3","do":"the report","i":14,"step":111483}
+{"digest":"2a0d63be834aa9ef618bc43d64a5b0b07c9ea2d55429c5ea4aabe6ce1de7abe7","do":"step 13: Cooled","i":12,"step":111483}
+{"digest":"bae9e0e5d0df5f7af61fefc0b3af69c1c0d98648d2da5e7c612b8ff6ed0fdbd9","do":"step 14: Weigh it again","i":13,"step":111483}
+{"digest":"bae9e0e5d0df5f7af61fefc0b3af69c1c0d98648d2da5e7c612b8ff6ed0fdbd9","do":"the report","i":14,"step":111483}
