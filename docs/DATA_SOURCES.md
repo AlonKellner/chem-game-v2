@@ -3539,7 +3539,7 @@ own heat capacity, wherever that is positive.
 
 ## Iodine (Stage 382)
 
-Iodine as crystals and as a violet vapour, and the vapour's sublimation equilibrium (GAME_SPEC §8 Iodine;
+Iodine as crystals and as a violet vapour, and its sublimation (GAME_SPEC §8 Iodine;
 `docs/TDD_382_IODINE.md`). Read 2026-12-10.
 
 **Thermochemistry (measured).** NIST-JANAF tables I-024 (I2(cr), the reference state) and I-027 (I2(g)), Chase 1998
@@ -3561,6 +3561,18 @@ hindered by the balance's pan; its re-reading with that hindrance (Langmuir, the
 iodine sphere: hindered diffusion and Langmuir's conjecture") gives 0.072. Marrero and Mason 1972 list air-I2 among the
 pairs measured (Langmuir 1918, Mack 1925, Topley and Whytlaw-Gray 1927) without a correlation. Used: 0.08 cm²/s at
 25 °C, the temperature's exponent 1.75 (Fuller, Schettler and Giddings 1966). Confidence: medium (±15 %).
+
+**Its rate of sublimation (design, on the measured).** The crystals' surface step by Hertz and Knudsen, the flux off a
+surface into vacuum `α P_sat / √(2π M R T)` with a sticking coefficient α of one (none measured for iodine read):
+`P_sat` from the JANAF rows above (ΔH 62.421 kJ/mol, ΔS 144.543 J/(mol K)), the root at 298.15 K, as the surface law's
+prefactor 5.6432e10 mol/(m² s) and activation 62.421 kJ/mol (`reactions.json`, `iodine_sublimation`). It is 4000 to
+18000 times the air's step, the vapour's diffusion from a sphere through still air (Maxwell's law, `2π d D (c_sat −
+c)`, with the diffusion coefficient above), so the rate is Maxwell's, α any value from some 10⁻³ up alike. Morse 1910
+(Proc. Am. Acad. Arts Sci. 45, 363, "On the evaporation from the surface of a solid sphere", read at archive.org) found
+an iodine sphere's loss in still air in proportion to its radius, not its surface, as Maxwell's law has it; his
+numbers give no temperature or times to gate on. The gate: a sealed cell's first step at Maxwell's rate (2 %) and its
+pressure the table's ten minutes on (`test_iodine.cpp`). Confidence: the law high; a real crystal's rate as its shape
+and the air's stillness allow (±50 %).
 
 **Its absorption (measured).** Saiz-Lopez, Saunders, Joseph, Ashworth and Plane 2004 (Atmos. Chem. Phys. 4, 1443,
 "Absolute absorption cross-section and photolysis rate of I2"), by Fourier transform at 4 cm⁻¹ (0.1 nm at 500 nm),

@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Iodine sublimes (GAME_SPEC §8 Iodine, §11 A coloured gas, §12 A gas's colour; Stage 382, docs/TDD_382_IODINE.md): grey-black crystals of iodine give off a violet vapour without melting, its pressure over them the table's (41 Pa at 25 C, some 580 at 60 C: NIST-JANAF). A 250 mL conical flask with a gram of crystals at the room's 20 C, its air faintly pink; stand it in the water bath at 80 C (the burner keeps it hot) and its air turns deep violet as the crystals warm; stopper it and the violet stays in. Beside it an open beaker of two grams already at 60 C: its warm, violet air rises out of its mouth in a plume of its own, fading as it mixes with the room's. The vapour is seen by what it absorbs, green most (Saiz-Lopez et al. 2004), so it shows against anything bright. Not here: the crystals that deposit on a cold surface over the warm ones, liquid iodine past 113.6 C, iodine in water.",
+	"note": "Iodine sublimes (GAME_SPEC §8 Iodine, §11 A coloured gas, §12 A gas's colour; Stage 382, docs/TDD_382_IODINE.md): grey-black crystals of iodine give off a violet vapour without melting, as fast as it spreads from them through the air, until the air over them holds the table's vapour pressure (41 Pa at 25 C, some 580 at 60 C: NIST-JANAF). A 250 mL conical flask with a gram of crystals at the room's 20 C, its air faintly pink: stopper it, stand it in the water bath at 80 C (the burner keeps it hot), and its air turns deep violet as the crystals warm. Beside it an open beaker of two grams at 60 C: its mouth lets the vapour out faster than the crystals give it, so its air stays pale, and the little violet that leaves is heavier than the room's air and thins out at once. The vapour is seen by what it absorbs, green most (Saiz-Lopez et al. 2004), so it shows against anything bright. Not here: the crystals that deposit on a cold surface over the warm ones, liquid iodine past 113.6 C, iodine in water.",
 	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
@@ -40,7 +40,8 @@
 			"label": "iodine, 1 g, at 20 C",
 			"contents": {
 				"iodine": {
-					"g": 1
+					"g": 1,
+					"particles": 50
 				}
 			}
 		},
@@ -56,7 +57,8 @@
 			"celsius": 60,
 			"contents": {
 				"iodine": {
-					"g": 2
+					"g": 2,
+					"particles": 100
 				}
 			}
 		},

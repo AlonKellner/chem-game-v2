@@ -116,61 +116,106 @@ TEST_CASE("measured: iodine vapour absorbs as Saiz-Lopez et al. measured, in the
 	}
 }
 
-TEST_CASE("iodine: crystals sealed with air sublime until the gas holds the table's vapour pressure, and cool doing it (Stage 382)") {
+namespace {
+
+// a cell of crystals (`crystals` of them) and air at a temperature, glass to hold its heat
+Simulation sealed(double iodine_mol, int64_t crystals, double vapour_mol, double air_mol, double kelvin) {
+	World::Builder b(builtin_species());
+	const CellId cell = b.add_cell("cell");
+	if (iodine_mol > 0.0) {
+		b.set_amount(cell, builtin::iodine, mol(iodine_mol)).set_particles(cell, builtin::iodine, crystals);
+	}
+	if (vapour_mol > 0.0) {
+		b.set_amount(cell, builtin::iodine_vapour, mol(vapour_mol));
+	}
+	b.set_amount(cell, builtin::glass, mol(1.0));
+	add_air(b, cell, air_mol);
+	b.set_temperature(cell, kelvin);
+	Simulation sim(build(b), shipped());
+	sim.set_checking(true);
+	sim.set_step_seconds(0.25);
+	return sim;
+}
+
+} // namespace
+
+TEST_CASE("iodine: crystals sealed with air sublime as fast as their vapour spreads from them through the air (Maxwell's law: a sphere in still gas, Sh 2), until the gas holds the table's vapour pressure; they cool doing it (Stage 382)") {
 	for (const double kelvin : { 298.15, 333.15 }) {
 		CAPTURE(kelvin);
-		World::Builder b(builtin_species());
-		const CellId cell = b.add_cell("cell");
-		b.set_amount(cell, builtin::iodine, mol(0.01)).set_amount(cell, builtin::glass, mol(1.0));
-		add_air(b, cell, 0.01);
-		b.set_temperature(cell, kelvin);
-		Simulation sim(build(b), shipped());
-		sim.set_checking(true);
+		Simulation sim = sealed(0.01, 20, 0.0, 0.01, kelvin);
+		const CellId cell{ 0 };
 		const Totals genesis = totals(builtin_species(), sim.world().snapshot());
-		const StepTrace trace = sim.step();
-		const double t = temperature(sim.world(), cell);
-		CHECK(t < kelvin); // its heat of sublimation, from the cell
-		CHECK(sim.world().amount(cell, builtin::iodine).mol() > 0.0);
-		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE == doctest::Approx(table_sublimation(t)).scale(0.0).epsilon(1e-6));
-		CHECK(entropy_change(builtin_species(), trace) > 0.0);
-		CHECK(totals(builtin_species(), sim.world().snapshot()) == genesis);
-		// D3: at its balance nothing moves
-		const Snapshot rest = sim.world().snapshot();
-		for (int i = 0; i < 100; ++i) {
-			REQUIRE(sim.step().ledger.empty());
+		// its first step from none: each crystal gives off 2 pi d D c_sat a second (its surface's own step some five
+		// thousand times faster, in series)
+		const double d = particle_diameter(builtin_species(), sim.world().snapshot_cell(cell), builtin::iodine);
+		const double each = 2.0 * 3.14159265358979 * d * gas_diffusion(builtin_species(), builtin::iodine_vapour, kelvin) * table_sublimation(kelvin) / (GAS_CONSTANT * kelvin);
+		const StepTrace first = sim.step();
+		const double sublimed = 0.01 - sim.world().amount(cell, builtin::iodine).mol();
+		MESSAGE("at " << kelvin << " K: crystals of " << d * 1000.0 << " mm, " << sublimed / sim.step_seconds() * 253.809e6 << " ug/s at first (Maxwell's " << 20.0 * each * 253.809e6 << ")");
+		CHECK(sublimed / sim.step_seconds() == doctest::Approx(20.0 * each).scale(0.0).epsilon(0.02));
+		CHECK(entropy_change(builtin_species(), first) > 0.0);
+		// ten minutes on: at its vapour pressure, the cell cooler by its heat of sublimation
+		double half = -1.0;
+		for (int i = 0; i < 2400; ++i) {
+			sim.step();
+			if (half < 0.0 && iodine_fraction(sim.world(), cell) * P_ATMOSPHERE > 0.5 * table_sublimation(temperature(sim.world(), cell))) {
+				half = (i + 2) * sim.step_seconds();
+			}
 		}
-		CHECK(sim.world().snapshot() == rest);
+		const double t = temperature(sim.world(), cell);
+		MESSAGE("half its vapour pressure in " << half << " s; after ten minutes " << iodine_fraction(sim.world(), cell) * P_ATMOSPHERE << " Pa at " << t << " K (the table's " << table_sublimation(t) << ")");
+		CHECK(half > 5.0); // (not at once)
+		CHECK(t < kelvin);
+		CHECK(sim.world().amount(cell, builtin::iodine).mol() > 0.0);
+		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE == doctest::Approx(table_sublimation(t)).scale(0.0).epsilon(1e-3));
+		CHECK(totals(builtin_species(), sim.world().snapshot()) == genesis);
+		// D3: at its balance, all but nothing moves
+		const double held = sim.world().amount(cell, builtin::iodine_vapour).mol();
+		for (int i = 0; i < 100; ++i) {
+			sim.step();
+		}
+		CHECK(std::fabs(sim.world().amount(cell, builtin::iodine_vapour).mol() - held) < 1e-4 * held);
 	}
 }
 
-TEST_CASE("iodine: its vapour past saturation deposits crystals and warms the cell; a little in a warm cell all sublimes (Stage 382)") {
+TEST_CASE("iodine: its vapour past saturation deposits on crystals there and warms the cell, and with none it stays (a surface to grow on: no nuclei form in the gas); a little in a warm cell all sublimes (Stage 382)") {
+	// 0.5 % of the gas at 25 C (1.2 L), twelve times its vapour pressure, over 20 crystals: at first each takes 2 pi d D
+	// (c - c_sat) a second; in an hour most of the excess is on them, the cell warmed by its heat
 	{
-		World::Builder b(builtin_species());
-		const CellId cell = b.add_cell("cell");
-		// 0.5 % of the gas at 25 C: twelve times its vapour pressure
-		b.set_amount(cell, builtin::iodine_vapour, mol(0.005)).set_amount(cell, builtin::glass, mol(1.0));
-		add_air(b, cell, 0.995);
-		b.set_temperature(cell, 298.15);
-		Simulation sim(build(b), shipped());
-		sim.set_checking(true);
+		Simulation sim = sealed(0.001, 20, 2.5e-4, 0.04975, 298.15);
+		const CellId cell{ 0 };
+		const double d = particle_diameter(builtin_species(), sim.world().snapshot_cell(cell), builtin::iodine);
+		const double c = 0.005 * P_ATMOSPHERE / (GAS_CONSTANT * 298.15), c_sat = table_sublimation(298.15) / (GAS_CONSTANT * 298.15);
+		const double each = 2.0 * 3.14159265358979 * d * gas_diffusion(builtin_species(), builtin::iodine_vapour, 298.15) * (c - c_sat);
 		sim.step();
+		const double grown = sim.world().amount(cell, builtin::iodine).mol() - 0.001;
+		CHECK(grown / sim.step_seconds() == doctest::Approx(20.0 * each).scale(0.0).epsilon(0.03));
+		for (int i = 0; i < 4 * 3600; ++i) {
+			sim.step();
+		}
 		const double t = temperature(sim.world(), cell);
+		MESSAGE("supersaturated over 20 crystals: " << grown / sim.step_seconds() * 253.809e6 << " ug/s at first (Maxwell's " << 20.0 * each * 253.809e6 << "); after an hour " << iodine_fraction(sim.world(), cell) * P_ATMOSPHERE << " Pa at " << t << " K (the table's " << table_sublimation(t) << "), " << sim.world().amount(cell, builtin::iodine).mol() * 1e3 << " mmol of crystals");
 		CHECK(t > 298.15);
-		CHECK(sim.world().amount(cell, builtin::iodine).mol() > 0.004);
-		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE == doctest::Approx(table_sublimation(t)).scale(0.0).epsilon(1e-6));
+		CHECK(sim.world().amount(cell, builtin::iodine).mol() > 0.001 + 0.8 * (2.5e-4 - 0.05 * table_sublimation(298.15) / P_ATMOSPHERE));
+		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE < 2.0 * table_sublimation(t));
 	}
 	{
-		World::Builder b(builtin_species());
-		const CellId cell = b.add_cell("cell");
-		// a milligram in a litre of air at 60 C: under its vapour pressure, so it all goes
-		b.set_amount(cell, builtin::iodine, mol(1e-3 / 253.809)).set_amount(cell, builtin::glass, mol(1.0));
-		add_air(b, cell, 0.0366);
-		b.set_temperature(cell, 333.15);
-		Simulation sim(build(b), shipped());
-		sim.set_checking(true);
-		sim.step();
+		Simulation sim = sealed(0.0, 0, 0.005, 0.995, 298.15);
+		const CellId cell{ 0 };
+		for (int i = 0; i < 240; ++i) {
+			sim.step();
+		}
+		CHECK(sim.world().amount(cell, builtin::iodine).quanta == 0);
+		CHECK(iodine_fraction(sim.world(), cell) == doctest::Approx(0.005).scale(0.0).epsilon(1e-9));
+	}
+	// a milligram in a litre of air at 60 C: under its vapour pressure, so it all goes, in its time
+	{
+		Simulation sim = sealed(1e-3 / 253.809, 1, 0.0, 0.0366, 333.15);
+		const CellId cell{ 0 };
+		for (int i = 0; i < 4800 && sim.world().amount(cell, builtin::iodine).quanta > 0; ++i) {
+			sim.step();
+		}
 		CHECK(sim.world().amount(cell, builtin::iodine).quanta == 0);
 		CHECK(iodine_fraction(sim.world(), cell) * P_ATMOSPHERE < table_sublimation(temperature(sim.world(), cell)));
-		CHECK(sim.step().ledger.empty());
 	}
 }

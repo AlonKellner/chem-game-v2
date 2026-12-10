@@ -1550,6 +1550,14 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
     cell's gas to nought at a surface that takes it as it comes. Magnesium burns so (Ea 148 kJ/mol, calibrated to Wu et
     al.'s bulk magnesium at 500 C); so does its nitride, and nitrogen takes it a thousand times more slowly than oxygen
     (a calibration: no rate measured), so the nitride forms only where the oxygen has run out.
+  - (Stage 382, `docs/TDD_382_IODINE.md` §2) **A solid and its own gas**: with no driver and nothing dissolved, one gas
+    among its terms (a solid subliming, its vapour depositing), that gas carried through the cell's gas round the
+    grains by diffusion (`Sh = 2`: Maxwell's law, a sphere's `2π d D (c_eq − c)`), from its concentration in the cell's
+    gas `c` to the equilibrium's at the surface, `c_eq = c e^(A / ν R T)` (the table's vapour pressure over the
+    solid), per its coefficient; the way it goes the affinity's. The surface step, Hertz and Knudsen's flux
+    `P_sat / √(2π M R T)` (a sticking coefficient of one), is thousands of times faster, so the air sets the pace:
+    a sealed flask of crystals fills with vapour in tens of seconds, an open beaker of a few crystals stays pale as its
+    mouth lets the vapour out faster than they give it. With no grains the gas deposits on nothing.
   - **Mixing** is the cell's stirring: 1 at rest. It multiplies the Sherwood number, and so the
     transport step, and nothing else (Stage 23; until then it multiplied every surface rate).
   - With this area the cube root of the amount moves linearly in time, so the step is exact: a
@@ -1680,11 +1688,14 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   - ice floats (§6).
 - **Iodine** (Stage 382, `docs/TDD_382_IODINE.md`): `iodine`, I2(s), dark crystals, and `iodine_vapour`, I2(g), violet,
   from NIST-JANAF (I-024, I-027: the crystal the reference state, the gas's ΔfH 62.421 kJ/mol, each S° and Cp at
-  298.15 K). Sublimation, `iodine_sublimation`, I2(s) → I2(g), is the equilibrium law, as every evaporation is: the gas
-  over the crystals holds iodine at its vapour pressure, 41 Pa at 25 °C (JANAF's ΔfG), 0.57 kPa at 60 °C, within 3 % of
-  the CRC's 1 and 10 mmHg at 38.7 and 73.2 °C; its heat (62 kJ/mol) from the cell; what the mouth's exchange carries
-  out (its diffusion in air Takahashi's 0.08 cm²/s), the crystals make good; a cooled cell takes crystals back. Not
-  yet: its melting (114 °C), its solubility in water and its vapour over iodine water (the TDD's Open).
+  298.15 K). Sublimation, `iodine_sublimation`, I2(s) → I2(g), the surface law's (§7, "A solid and its own gas"): the
+  crystals give their vapour as fast as it spreads from them through the air (its diffusion Takahashi's 0.08 cm²/s),
+  until the gas over them holds iodine at its vapour pressure, 41 Pa at 25 °C (JANAF's ΔfG), 0.57 kPa at 60 °C, within
+  3 % of the CRC's 1 and 10 mmHg at 38.7 and 73.2 °C; its heat (62 kJ/mol) from the cell; what the mouth's exchange
+  carries out, the crystals make good as fast as their surface lets them (a powder keeps an open beaker's air near its
+  vapour pressure, a few crystals leave it pale); a supersaturated gas deposits on the crystals there. Not yet: its
+  melting (114 °C), its solubility in water and its vapour over iodine water (the TDD's Open).
+  (Stage 382 first made it the equilibrium law, as every evaporation is.)
 
 - **The equilibrium law** (`data/reactions.json`, `"law": "equilibrium"`): each step, in each
   cell, the reaction is taken to the last quantum before its affinity would change sign, or to the
@@ -1756,8 +1767,8 @@ brings.
 condensate drips to the beaker.
 **Status:** Stage 5 implements the equilibrium law and water's liquid/vapour equilibrium; solute
 activity is in it from Stage 19 (Pitzer's excess, §10). Stage 71: ice, melting and freezing as a kinetic phase
-change. Stage 382: iodine's sublimation, an equilibrium as evaporation is. Evaporation and sublimation from a still
-surface, limited by transport, remain *PLANNED*.
+change. Stage 382: iodine's sublimation, limited by its vapour's diffusion from the crystals through the air (§7's
+surface law). Evaporation from a still liquid's surface, limited by transport, remains *PLANNED*.
 
 **Components** (Stage 150, `docs/TDD_150_COMPONENTS.md`; `chem/components.hpp`). What a set of reactions conserves
 is found from their stoichiometry alone, in whole numbers (`components_of`): how many of the reactions are
@@ -7844,7 +7855,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
 | Steam over a mouth (Stage 369): what the mouth sends out rises in one Heskestad plume with all the heat that rises over it (the heater's gas past the vessel, fully mixed in at once; water's buoyancy at its measured β), a fire plume's spread, wider than a steam plume's; it mixes with the room's air on a straight line, condensing at equilibrium where that passes saturation, one droplet on each of the room's nuclei (one count, 6.4e9 a cubic metre), scattering the room's light once, white; its puffs a fluctuation of 0.4 about the mean in three harmonics; the long-wave sees none of it. The plume over a mouth at the source's conditions now, not as it left the mouth some seconds before. Below a boil an open vessel's vapour leaves by diffusion alone (Stage 111's choice), so its steam is far thinner than a real one's | A pure steam plume's cloud some 0.63 of its measured length; over a burning burner none, where a real beaker shows wisps at its rim before the burner's gas mixes in; a burner shut clears its hot gas at once; a hot but not boiling vessel shows no steam where a real one shows faint wisps; steam drawn white over a dark ground and faint over a light one, without the bright rim real backlit steam has |
-| Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C), at equilibrium in a cell at every step; a cell one temperature, so crystals come back only where the whole cell cools; no liquid iodine and no iodine in water | Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; no deposit on a cold flask over warm crystals (the demonstration's); crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour |
+| Iodine (Stage 382): its crystals and its vapour ideal, each with a constant heat capacity (NIST-JANAF's at 25 C); the crystals equal spheres giving their vapour as it diffuses from each through still air (Maxwell's law), their surface's own step with a sticking coefficient of one; the cell's gas one mixture, as rich at the crystals as at the mouth; a cell one temperature, so crystals come back only where the whole cell cools; no liquid iodine and no iodine in water | Its vapour pressure within 0.5 % of JANAF's from 25 to 77 C and 3 % of the triple point's 12.07 kPa; real crystals, flat and clumped, a share slower or faster than spheres of their mass, and stirred or warm air faster than still; no deposit on a cold flask over warm crystals (the demonstration's); crystals heated past 113.6 C stay crystals; crystals in water neither dissolve (0.33 g/L) nor give the water a colour |
 | A gas's colour (Stage 382): a vessel's headspace drawn uniform, the cell's gas at its mean; what a mouth sends out a tracer on Stage 369's plume, its rise counting the mouth's buoyant exchange whole; a heavy gas's tint weighed by the square of the plume's net buoyancy over its gross, and none drawn where the plume would sink; a vapour cooled on its mixing line stays a vapour | An open beaker's headspace drawn as dark at its mouth as over its crystals; a plume that barely rises shown fainter than its mouth's gas, and one that sinks not at all, where real iodine vapour pours down a vessel's side; no smoke of fine crystals where the plume cools past saturation |
 | Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s | A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md) |
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |

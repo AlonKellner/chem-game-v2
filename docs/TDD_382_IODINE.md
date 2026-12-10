@@ -8,19 +8,21 @@ So this stage gives the tables iodine as a solid and as a gas, lets the solid su
 by what it absorbs wherever it is: the headspace a vessel holds, and the plume its mouth sends out (§11, §12). Iodine
 is the first coloured gas the tables have; any later one (nitrogen dioxide, bromine, chlorine) is an entry in the data.
 
-**Bit:** a behaviour change only where iodine is: new species and a new equilibrium. Every digest moves all the same (a
+**Bit:** a behaviour change only where iodine is: new species, and a new reaction whose rate the crystals' surface sets
+(§2; the surface law's new branch takes no other reaction of the tables). Every digest moves all the same (a
 digest is the save's JSON, and the save lists every species of the table and each cell's amount of each), so every
 session is made again by its readings (`make sessions`: each within its instrument's resolution of its record; §7). The
 headspace and the plume are pictures of the state, never state.
 
 | Phase | What | Status |
 |---|---|---|
-| 382.1 | The data: `iodine` I2(s), `iodine_vapour` I2(g), `iodine_sublimation` (equilibrium); the vapour's spectrum, the crystals' colour; sources, gate tests | Done |
+| 382.1 | The data: `iodine` I2(s), `iodine_vapour` I2(g), `iodine_sublimation`; the vapour's spectrum, the crystals' colour; sources, gate tests | Done |
 | 382.2 | The kernel: a sealed cell saturates, an open beaker loses its iodine, a cooled cell takes crystals back | Done |
 | 382.3 | The pass: a vessel's headspace absorbs by its gas (`GAS_ROW`, a layer's `gas_cm`), the GPU's and the truth's alike | Done |
 | 382.4 | The plume: what a mouth sends absorbs as it rises and spreads; the buoyant exchange counted whole; a tint's rows widen with the height | Done |
 | 382.5 | The experiment "Iodine sublimes"; a person-paced screen test | Done |
-| 382.6 | Docs, records | Planned |
+| 382.6 | The user's look (§6): a vessel stood in another within its walls; sublimation at the rate its vapour leaves the crystals through the air (§2); the flask stoppered | Done |
+| 382.7 | Docs, records | Planned |
 
 ## 0. Seen before built (the user, 2026-12-10: "make better judgement as we add more smoke like features")
 
@@ -39,7 +41,7 @@ vapour pressure by JANAF's ΔfG, the cross-section Saiz-Lopez et al.'s at 10 nm 
 
 So a beaker of iodine on the bench is faintly pink-violet, and one warmed on a water bath to 50 or 60 °C deep violet:
 tens of grey levels at room temperature, a hundred and more warm. (Sealed, it reaches these; open, its headspace holds
-what the mouth's exchange leaves it, 382.2.)
+what its crystals give against what the mouth's exchange takes, §2: a fine powder's near these, a few crystals' pale.)
 
 ## 1. The data
 
@@ -72,22 +74,50 @@ what the mouth's exchange leaves it, 382.2.)
 
 ## 2. The kernel
 
-`iodine_sublimation`, I2(s) → I2(g), the equilibrium law (§8), as every evaporation is: fast against a step, so a cell's
-gas holds iodine at its saturation over the crystals while there are crystals, the heat of sublimation (62.4 kJ/mol)
-from the cell. What a mouth's exchange carries out it carries out (D, convection: §6), and the crystals make it good.
-A cooled cell's supersaturated gas deposits crystals back (the solve's "a solid not there that would form joins").
+`iodine_sublimation`, I2(s) → I2(g), the heat of sublimation (62.4 kJ/mol) from the cell. What a mouth's exchange
+carries out it carries out (D, convection: §6), and the crystals make it good as fast as they can.
+
+**How fast** (382.6; first built on the equilibrium law, §8, as every evaporation is, which the user's look undid: an
+open beaker's air held the table's 572 Pa however few its crystals, and its plume rose violet a metre and more). By the
+surface law (§7), its two resistances in series, `1/r = 1/s + 1/t`, times the crystals' area:
+
+- **The surface** `s`, Hertz and Knudsen's flux off a crystal into vacuum with a sticking coefficient of one, `P_sat /
+  √(2π M R T)`, as the law's `prefactor e^(−Ea/RT) (1 − e^(−|A|/RT))`: `P_sat` JANAF's (ΔH 62.421 kJ/mol, ΔS 144.543
+  J/mol K) and the root at 298.15 K, `5.6432 × 10¹⁰` mol/m² s, `Ea` the ΔH. No sticking coefficient measured for
+  iodine was read; it does not matter, as follows.
+- **The air** `t`, a new branch of the surface law for a reaction with nothing dissolved and no driver, one gas among
+  its terms: that gas carried through the cell's gas round each grain by diffusion, Maxwell's law for a sphere in still
+  gas (Sh 2), `2 D / d × |c_eq − c|` per area, `c` its concentration in the cell's gas, `c_eq = c e^(A / ν R T)` the
+  equilibrium's at the surface (an ideal gas's activity its fraction: the table's pressure over the crystals; an
+  absent vapour read from one quantum's worth), `D` the measured one (Takahashi's, §1). The way it goes is the
+  affinity's: a supersaturated gas deposits on the crystals by the same law. Stage 111's branch is the same law with
+  the gas a driver taken at a surface that holds none of it (magnesium burning).
+
+The surface step is 4000 to 18000 times faster than the air's, so the rate is Maxwell's: a sphere's `2π d D (c_sat −
+c)`, in proportion to its diameter, which Morse 1910 found for iodine spheres in still air (Proc. Am. Acad. 45, 363;
+its numbers too few for a gate: no temperature, no times). The crystals' number and so their size from the bench's
+`particles` (one lump without it); none there, the vapour deposits on nothing (no nuclei form in the gas).
 
 Tests (`native/tests/test_iodine.cpp`): the table's vapour pressure against JANAF's ΔfG at 298.15, 300 and 350 K
 (0.5 %), the CRC's 1 and 10 mmHg (8 % and 3 %: their rounding), the triple point's 12.07 kPa (3 %); the diffusion
-coefficient; the spectrum's 1 nm means against the measured peak. A sealed cell with air at 25 and 60 °C sublimes to the
-table's pressure at its cooled temperature (1e-6), entropy rising, its totals kept, nothing moving after (D3); 0.5 % of
-iodine in air at 25 °C (twelve times saturation) deposits crystals and warms the cell; a milligram in a litre at 60 °C
-all sublimes.
+coefficient; the spectrum's 1 nm means against the measured peak. A sealed cell, 2.5 g of iodine in 20 crystals with a
+quarter of a litre of air at 25 and 60 °C (a quarter-second step): its first step's rate Maxwell's (at 60 °C to 0.1 %,
+234.52 µg/s against 234.55), half the table's pressure no sooner than 5 s, ten minutes on the table's at its cooled
+temperature to 1e-3 (at 60 °C 569.70 Pa against 569.74), entropy rising, its totals kept, nothing moving after (D3).
+0.5 % of iodine in 1.2 L of air at 25 °C (twelve times saturation) over 20 crystals: deposits at Maxwell's rate (81.21
+µg/s against 81.45), an hour on 44.4 Pa at 25.3 °C (the table's 42.2 there) and the crystals grown, the cell warmed;
+with no crystals the vapour stays; a milligram in a litre at 60 °C, one crystal, all sublimes.
 
-On the bench (`native/tests/game/test_iodine_lab.cpp`): 2 g of crystals in a 250 mL beaker at 60 °C, a second on: at
-59.1 °C, 16.4 mg of vapour in its 330 mL of air, 539.5 Pa, the table's to 1e-9. Open, it lost 264 mg in two minutes,
-cooling to 45 °C: the mouth's exchange of the kernel (Stage 89's diffusion and buoyant convection) carrying the warm,
-saturated gas out some 40 mL a second, the crystals making it good.
+On the bench (`native/tests/game/test_iodine_lab.cpp`), 2 g of iodine in a 250 mL beaker at 60 °C, a second on, then
+two minutes open:
+
+| The iodine | Its air, a second on | The table's there | Lost in two minutes |
+|---|---|---|---|
+| A powder, a million grains (75 µm) | 433 Pa at 56.1 °C | 441 Pa | 262 mg, cooled to 45 °C |
+| One lump (9 mm) | 0.80 Pa at 60.0 °C | 572 Pa | 2.3 mg, cooled to 48 °C |
+
+The mouth's exchange of the kernel (Stage 89's diffusion and buoyant convection) carries the warm gas out some 40 mL a
+second: a powder's surface keeps up with it, a lump's a thousandth of it does not.
 
 ## 3. The pass
 
@@ -101,10 +131,11 @@ read along a bent ray, the relay), so the GPU's pass and the truth's (`exact_thr
 fills the headspace with its colour where it takes any light. What it takes it gives back at the contents'
 temperature, as a liquid's does (Kirchhoff, Stage 53's `heat.x`).
 
-The beaker above, 0.206 mmol/L of vapour, 0.432 per cm at 533 nm; a pixel half way up its headspace, against the same
-beaker of air, by the truth's colour: red 0.90, green 0.11, blue 0.69 (violet). A ray through it at 450, 533 and 650 nm,
-the pass against the truth: 0.5353 and 0.5354, 0.0578 and 0.0559, 0.6085 and 0.6085 (through air 0.729): the pass's
-beam reads the chord at its corners, which shows where the vapour is darkest, some 0.002 of the room's light.
+The powder's beaker above (§2), 0.104 mmol/L of vapour, 0.218 per cm at 533 nm; a pixel half way up its headspace,
+against the same beaker of air, by the truth's colour: red 1.02, green 0.31, blue 0.82 (violet). A ray through it at
+450, 533 and 650 nm, the pass against the truth: 0.6239 and 0.6237, 0.1631 and 0.1616, 0.6656 and 0.6656 (through air
+0.729): the pass's beam reads the chord at its corners, which shows where the vapour is darkest, some 0.002 of the
+room's light. (On the equilibrium law, a second on: 0.206 mmol/L, green 0.11.)
 
 The source grew by 9 lines and one function (`tools/shader_budget.json`); each pass's SPIR-V some 0.3 % more
 instructions (`tools/pass_budget.json`).
@@ -143,34 +174,58 @@ same plume, seen whether or not anything condenses:
   `foot + (1 − foot) h`, the narrowest straight widening that holds each height's width (a plume's own is straight);
   a fog's rows as wide as its box, as before.
 
-Tests (`native/tests/game/test_iodine_lab.cpp`), a 250 mL beaker of 2 g of iodine at 60 °C, a second on:
+Tests (`native/tests/game/test_iodine_lab.cpp`), a 250 mL beaker of 2 g of iodine powder at 60 °C, a second on (§2:
+its air near the table's; a lump's sends a five-hundredth of it):
 
-- What it sends: 3.9 mg of iodine a second; the plume rises by 2.27 W (its warm air's), 2.9 mmol/s of its gas at 59 °C;
-  no fog. Its box 138 cm wide, its foot a fifth of it, 150 cm high (the most a cloud is followed). On its axis, of the
-  green at its most: 0.17 taken a centimetre over the mouth, 0.14 ten centimetres up, 0.09 half a metre up. What it
+- What it sends: 3.2 mg of iodine a second; the plume rises by 2.23 W (its warm air's), 2.9 mmol/s of its gas at 56 °C;
+  no fog. Its box 137 cm wide, its foot a fifth of it, 150 cm high (the most a cloud is followed). On its axis, of the
+  green at its most: 0.16 taken a centimetre over the mouth, 0.13 ten centimetres up, 0.08 half a metre up. What it
   takes is the vapour's spectrum: most at 520 to 560 nm, under a tenth of that at 650 nm and a fifth at 420. At the
   room's 20 °C the same beaker sends its vapour by diffusion with nothing to lift it: none drawn.
-- R-LIQ-8 (400 steps each, its mean and two phases): what is sent, from nothing to twice 60 °C's, at most 0.010 of the
-  green a step; the mouth's temperature over the room's, a tenth to twice 60 °C's, 0.008. Before the fade was squared
+- R-LIQ-8 (400 steps each, its mean and two phases): what is sent, from nothing to twice 60 °C's, at most 0.0096 of the
+  green a step; the mouth's temperature over the room's, a tenth to twice 60 °C's, 0.0075. Before the fade was squared
   (by the net over the gross alone) the tint came in at the balance by 0.057 in one step: a plume barely rising is its
   mouth's gas a long way up. The time: a 200th of a cycle, 0.0001.
-- On the screen at a person's pace, 20 s: the "vapour" body drawn in every frame, made again 225 times (the beaker
+- On the screen at a person's pace, 20 s: the "vapour" body drawn in every frame, made again 286 times (the beaker
   cooling, `cloud::rounded`'s key); a pixel 3 px over the mouth on its axis, the pass and the truth the same to the
-  bit at 450, 533 and 650 nm, 533 nm 0.619 against 0.730 without it.
+  bit at 450, 533 and 650 nm, 533 nm 0.617 against 0.730 without it.
 - The steam's tests (Stage 369) pass with the exchange counted whole.
 
 ## 5. The experiment
 
 "Iodine sublimes" (`data/benches/iodine.json`, `data/experiments.json`; a showcase with no tutorial, as "mercury" and
 "layers": no golden record, its shares `unmeasured`): a water bath of 600 g in a 1000 mL beaker at 80 °C with a
-burner; a 250 mL conical flask with a gram of iodine at the room's 20 °C; a 250 mL beaker with two grams at 60 °C; a
-stopper for the flask. The trust page's simplifications `iodine_sublimes` (the model) and `coloured_gas_drawn` (the
-picture), §20 written from them.
+burner; a 250 mL conical flask with a gram of iodine (50 crystals, some 2 mm each) at the room's 20 °C; a 250 mL
+beaker with two grams (100 crystals) at 60 °C; a stopper for the flask. The trust page's simplifications
+`iodine_sublimes` (the model) and `coloured_gas_drawn` (the picture), §20 written from them.
 
 A person's pace (`test_iodine_lab.cpp`, the experiment): a second and a half before each gesture; the burner dragged
-under the bath, its valve half open; the flask carried onto the bath and stood in it; the clock at 10×; 9 s of the
-screen. The flask at 79.6 °C, its headspace at 533 nm by the truth 0.079 of the light against 0.605 at 20 °C; the warm
-beaker, cooled to 47 °C, its violet plume drawn in every frame.
+under the bath, its valve half open; the stopper put in the flask; the flask carried onto the bath and stood in it,
+drawn within the bath's walls (§6); the clock at 10×; 9 s of the screen. The flask at 80.4 °C, its headspace at 533 nm
+by the truth 0.077 of the light against 0.726 at 20 °C; the open beaker, cooled to 49 °C, 0.602: its crystals give
+the vapour slower than its mouth lets it out, its plume drawn in every frame and faint. (On the equilibrium law, the
+flask open: 0.079; the beaker's plume a violet haze a metre high, §6.)
+
+## 6. The user's look (2026-12-10)
+
+"When the flask stand in the bath it protrudes out of the bath, creating overlapping and intersecting geometries. Also,
+the iodine plumes high above the vessels in a faint pink purple haze, which is impossible ... because it's heavier
+than air, right?" Approved: the three below.
+
+- **Standing in a vessel** (`Ui::Impl::rect`, `place` "in"; Stage 71's): the first stood a little left of the outer's
+  middle (28 % of its width), the second right of it, whatever their widths: a 85 mm conical flask in a 1000 mL
+  beaker's 105 mm stood through its wall by some 13 mm (Dumas's flask in its bath alike). Now each keeps its place
+  where it fits and is held where its sides clear the outer's inside, its narrowest over the height the inner stands
+  to; one wider than that stands at the middle. The flask now 21 px inside each wall of the bath's 162 px.
+- **The vapour's rate** (§2): on the equilibrium law an open beaker's air held the table's pressure, its mouth sending
+  out 3.9 mg a second; with its rate the air's, two grams in a hundred crystals at 60 °C keep the air pale. Its plume
+  is a little warm air with a trace of iodine in it, as is a real one: the haze the user saw had no source.
+- **The experiment**: the flask stoppered before it goes in the bath (the violet kept in, as a demonstration's); the
+  open beaker beside it shows how little leaves an open vessel.
+
+Why the plume still rises at all: a warm beaker's air at 60 °C is some 12 % lighter than the room's, and the vapour in
+it, saturated, makes it 4 % heavier: it rises, and its iodine with it, while warm (§4 "Near the balance"). A cool
+vessel's vapour, heavier than the air, would pour down its side (Open).
 
 ## Open
 

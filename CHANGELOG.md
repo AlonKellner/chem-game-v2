@@ -4,23 +4,35 @@
 
 - `docs/TDD_382_IODINE.md`. A behaviour change only where iodine is; every digest moves all the same (a save lists every
   species of the table), the sessions made again by their readings, none of which moved.
-  - **Iodine** (§8): `iodine`, I2(s), and `iodine_vapour`, I2(g), from NIST-JANAF; `iodine_sublimation` the
-    equilibrium law, 41 Pa over the crystals at 25 °C, 0.57 kPa at 60 °C (the CRC's 1 and 10 mmHg within 3 %); its
-    diffusion in air Takahashi's 0.08 cm²/s. Its crystals in the cabinet, a jar as every solid's.
+  - **Iodine** (§8): `iodine`, I2(s), and `iodine_vapour`, I2(g), from NIST-JANAF; `iodine_sublimation` to
+    41 Pa over the crystals at 25 °C, 0.57 kPa at 60 °C (the CRC's 1 and 10 mmHg within 3 %), as fast as the vapour
+    spreads from the crystals through the air (its diffusion in air Takahashi's 0.08 cm²/s). Its crystals in the
+    cabinet, a jar as every solid's.
+  - **A solid and its own gas** (§7, the surface law): with no driver and nothing dissolved, the gas carried through
+    the gas round the grains (Maxwell's law, Sh 2) from its concentration to the equilibrium's at the surface, the
+    surface's own step Hertz and Knudsen's; the way it goes the affinity's (a supersaturated gas deposits on the
+    grains). Only iodine's sublimation takes it: a sealed flask fills with violet in tens of seconds, an open beaker of
+    a hundred crystals at 60 °C stays pale (its mouth lets the vapour out faster), a powder's holds the table's
+    pressure. (First built as the equilibrium law: the user's look found an open beaker's plume a violet haze a metre
+    high.)
+  - **A vessel stood in another stays within its walls** (a fix to Stage 71): each where it was placed, held where its
+    sides clear the outer's inside (a conical flask stood through a 1000 mL beaker's wall by 13 mm; Dumas's flask in
+    its bath alike).
   - **A gas's colour** (§12): a vessel's headspace dims the light by its gases' absorption (`GAS_ROW`, a layer's
     `gas_cm`), the GPU's pass and the truth's alike, the flat drawing too; iodine vapour's from Saiz-Lopez et al.'s
-    measured cross-section (`data/optics/iodine_vapour.csv`): a 250 mL beaker of iodine at 60 °C passes a tenth of the
-    green its air would, nine tenths of the red: violet.
+    measured cross-section (`data/optics/iodine_vapour.csv`): a 250 mL beaker of iodine powder at 60 °C passes a third of
+    the green its air would, all of the red: violet.
   - **A coloured gas over a mouth** (§11): what a mouth sends that absorbs tints the plume it rises in, on Stage
     369's cloud: a second channel of its grid (the mixture's column), a second body ("vapour") whose gas row is what it
-    takes; the GPU's pass and the truth's alike. Over a 250 mL beaker of iodine at 60 °C, a sixth of the green taken
+    takes; the GPU's pass and the truth's alike. Over a 250 mL beaker of iodine powder at 60 °C, a sixth of the green taken
     over its mouth, a tenth half a metre up. A tint's rows widen with the height (a strong absorber is seen high up,
     where its plume is wide). R-LIQ-8's row for a coloured gas: what is sent and the mouth's temperature.
   - **Every plume rises by the mouth's buoyant exchange whole** (a fix to Stage 369): the warm gas it swaps for the
     room's, its heat and lightness; counted by the gases sent out on net alone, iodine's plume sank. A heavy gas's tint
     fades in with the plume's net buoyancy over its gross (a sinking plume is not drawn yet).
-  - **The experiment "Iodine sublimes"** (`benches/iodine.json`, no tutorial): a flask of iodine faintly pink at 20 °C
-    turns deep violet stood in a water bath at 80 °C; a warm open beaker beside it sends up its violet plume.
+  - **The experiment "Iodine sublimes"** (`benches/iodine.json`, no tutorial): a flask of iodine faintly pink at 20 °C,
+    stoppered and stood in a water bath at 80 °C, turns deep violet; a warm open beaker beside it stays pale, its
+    plume faint.
     Simplifications `iodine_sublimes` and `coloured_gas_drawn` (§20).
   - The shader's budgets written again (8057 lines, 350 functions).
 

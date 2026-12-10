@@ -4,7 +4,9 @@
 #include "chem/optics.hpp"
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
+#include "lab/a11y.hpp"
 #include "lab/cloud.hpp"
+#include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
@@ -52,8 +54,10 @@ double sublimation_pa(double kelvin) {
 	return chem::P_STANDARD * std::exp(-(dh - kelvin * ds) / (chem::GAS_CONSTANT * kelvin));
 }
 
-std::string bench(double celsius, double iodine_g) {
-	std::string contents = iodine_g > 0.0 ? R"("contents": {"iodine": {"g": )" + std::to_string(iodine_g) + "}}" : R"("contents": {})";
+// a 250 mL beaker at a temperature with grams of iodine in it: a powder of a million grains (some 75 um each) by
+// default, its surface enough to keep its air at the table's pressure as its mouth lets it out; or in `particles`
+std::string bench(double celsius, double iodine_g, long particles = 1000000) {
+	std::string contents = iodine_g > 0.0 ? R"("contents": {"iodine": {"g": )" + std::to_string(iodine_g) + R"(, "particles": )" + std::to_string(particles) + "}}" : R"("contents": {})";
 	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "beaker", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "beaker", "wall_g": 80, "at": [10, 7], "celsius": )" +
 		std::to_string(celsius) + ", " + contents + "}]}";
@@ -61,38 +65,43 @@ std::string bench(double celsius, double iodine_g) {
 
 } // namespace
 
-TEST_CASE("iodine: crystals in a warm beaker fill its air with their vapour at its vapour pressure, which its open mouth lets out into the room (Stage 382)") {
-	std::string why;
-	auto lab = lab::Lab::open(bench(60.0, 2.0), why);
-	REQUIRE_MESSAGE(lab != nullptr, why);
-	REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 1})", why), why);
-	const lab::LabView view = lab->view();
-	const lab::ItemView *v = find(view, "beaker");
-	REQUIRE(v != nullptr);
-	REQUIRE(v->gas_ml > 0.0);
-	const double vapour = held(*v, "iodine_vapour");
-	REQUIRE(vapour > 0.0);
-	// its share of the gas at the pressure there is the table's over the crystals at its temperature (the air's
-	// moles: the gas's volume at the room's pressure)
-	double gas_mol = 0.0;
-	for (const lab::SubstanceView &s : v->contents) {
-		if (s.phase == 'g') {
-			gas_mol += s.mol;
+TEST_CASE("iodine: a powder of iodine in a warm open beaker fills its air with its vapour at the table's pressure, which its mouth lets out into the room; a lump of it, its surface a thousandth of theirs, leaves the air pale (Stage 382)") {
+	// the vapour pressure in a beaker's air after a second, and what it lost in the two minutes after
+	const auto run = [](long particles, double &pa, double &table, double &lost_mg) {
+		std::string why;
+		auto lab = lab::Lab::open(bench(60.0, 2.0, particles), why);
+		REQUIRE_MESSAGE(lab != nullptr, why);
+		REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 1})", why), why);
+		const lab::LabView view = lab->view();
+		const lab::ItemView *v = find(view, "beaker");
+		REQUIRE(v != nullptr);
+		REQUIRE(v->gas_ml > 0.0);
+		const double vapour = held(*v, "iodine_vapour");
+		REQUIRE(vapour > 0.0);
+		// its share of the gas at the pressure there (the air's moles: the gas's volume at the room's pressure)
+		double gas_mol = 0.0;
+		for (const lab::SubstanceView &s : v->contents) {
+			gas_mol += s.phase == 'g' ? s.mol : 0.0;
 		}
-	}
-	const double kelvin = v->celsius + 273.15;
-	MESSAGE("at " << v->celsius << " C: " << vapour * 253.809e3 << " mg of iodine in its " << v->gas_ml << " mL of air, " << vapour / gas_mol * chem::P_ATMOSPHERE << " Pa (the table's " << sublimation_pa(kelvin) << ")");
-	CHECK(vapour / gas_mol * chem::P_ATMOSPHERE == doctest::Approx(sublimation_pa(kelvin)).scale(0.0).epsilon(0.01));
-	// open, it loses iodine to the room's air, the crystals making it good
-	const double before = held(*v, "iodine") + vapour;
-	REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 120})", why), why);
-	const lab::LabView later = lab->view();
-	const lab::ItemView *w = find(later, "beaker");
-	REQUIRE(w != nullptr);
-	const double after = held(*w, "iodine") + held(*w, "iodine_vapour");
-	MESSAGE("in two minutes it lost " << (before - after) * 253.809e3 << " mg of its " << before * 253.809e3 << " mg; at " << w->celsius << " C");
-	CHECK(after < before);
-	CHECK(held(*w, "iodine") > 0.0);
+		pa = vapour / gas_mol * chem::P_ATMOSPHERE;
+		table = sublimation_pa(v->celsius + 273.15);
+		const double before = held(*v, "iodine") + vapour;
+		REQUIRE_MESSAGE(lab->command(R"({"do": "wait", "seconds": 120})", why), why);
+		const lab::LabView later = lab->view();
+		const lab::ItemView *w = find(later, "beaker");
+		REQUIRE(w != nullptr);
+		lost_mg = (before - held(*w, "iodine") - held(*w, "iodine_vapour")) * 253.809e3;
+		CHECK(held(*w, "iodine") > 0.0);
+		MESSAGE(particles << " crystals: " << pa << " Pa in its air at " << v->celsius << " C (the table's " << table << "); in two minutes it lost " << lost_mg << " mg, at " << w->celsius << " C");
+	};
+	double powder = 0.0, powder_table = 0.0, powder_lost = 0.0, lump = 0.0, lump_table = 0.0, lump_lost = 0.0;
+	run(1000000, powder, powder_table, powder_lost);
+	run(1, lump, lump_table, lump_lost);
+	CHECK(powder == doctest::Approx(powder_table).scale(0.0).epsilon(0.05));
+	CHECK(powder_lost > 0.0);
+	CHECK(lump > 0.0);
+	CHECK(lump < 0.02 * lump_table);
+	CHECK(lump_lost < powder_lost);
 }
 
 TEST_CASE("iodine: the headspace of a warm beaker of iodine is drawn violet by its vapour's absorption, the pass as the truth; a beaker of air is not (Stage 382)") {
@@ -353,7 +362,7 @@ TEST_CASE("iodine: on the screen, at a person's pace, a warm beaker of iodine's 
 	}
 }
 
-TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the bath, the flask of iodine stood in it turns violet as it warms, and the warm beaker beside it sends up its violet plume (Stage 382)") {
+TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the bath, the flask of iodine stoppered and stood in it, within its walls, turns violet as it warms; the open warm beaker beside it stays pale, its plume faint (Stage 382)") {
 	namespace L = lab::optics_layout;
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/benches/iodine.json");
 	REQUIRE(static_cast<bool>(in));
@@ -401,14 +410,34 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 	pause(1.0);
 	REQUIRE_MESSAGE(lab::tap(*ui, "valve:burner@0.5", missed), missed);
 	pause(1.5);
+	REQUIRE_MESSAGE(lab::drag(*ui, "item:stopper", "item:flask", missed), missed);
+	pause(1.5);
 	REQUIRE_MESSAGE(lab::drag(*ui, "item:flask", "item:bath", missed), missed);
 	pause(1.0);
 	REQUIRE_MESSAGE(lab::tap(*ui, "panel:stand", missed), missed);
 	{
 		const lab::LabView view = ui->lab().view();
-		const lab::ItemView *flask = find(view, "flask");
+		const lab::ItemView *flask = find(view, "flask"), *stopper = find(view, "stopper");
 		REQUIRE(flask != nullptr);
+		REQUIRE(stopper != nullptr);
 		CHECK(flask->place == "in");
+		CHECK(stopper->place == "on");
+		// stood in the bath, it is drawn within the bath's walls (the user's look: it stood through them)
+		ui->frame(1.0 / 60.0);
+		const lab::a11y::Element *f = nullptr, *b = nullptr;
+		const std::vector<lab::a11y::Element> tree = ui->elements();
+		for (const lab::a11y::Element &e : tree) {
+			f = e.name == "item:flask" ? &e : f;
+			b = e.name == "item:bath" ? &e : b;
+		}
+		REQUIRE(f != nullptr);
+		REQUIRE(b != nullptr);
+		const lab::glass::Vessel *beaker = lab::glass::find("beaker", 1000.0);
+		REQUIRE(beaker != nullptr);
+		const float wall = b->w * static_cast<float>((beaker->widest() - beaker->radius_inside(beaker->floor + 0.5)) / (2.0 * beaker->widest()));
+		MESSAGE("the bath " << b->x << " to " << b->x + b->w << " (its walls " << wall << " px), the flask " << f->x << " to " << f->x + f->w);
+		CHECK(f->x >= b->x + wall - 0.01f);
+		CHECK(f->x + f->w <= b->x + b->w - wall + 0.01f);
 	}
 	// the clock sped up ten times for a minute and a half of the lab's, as a person does to watch it warm
 	pause(1.5);
@@ -429,9 +458,11 @@ TEST_CASE("iodine: the experiment, at a person's pace: the burner lit under the 
 	const lab::ItemView *flask = find(view, "flask"), *warm = find(view, "warm");
 	REQUIRE(flask != nullptr);
 	REQUIRE(warm != nullptr);
-	const double hot = headspace_green("flask");
-	MESSAGE("the flask's headspace at 533 nm: " << cold << " at " << 20 << " C, " << hot << " at " << flask->celsius << " C; the warm beaker at " << warm->celsius << " C; a violet plume drawn in " << plume_frames << " of " << 9 * 60 << " frames");
+	const double hot = headspace_green("flask"), open = headspace_green("warm");
+	MESSAGE("the flask's headspace at 533 nm: " << cold << " at " << 20 << " C, " << hot << " at " << flask->celsius << " C; the warm beaker's " << open << " at " << warm->celsius << " C; a violet plume drawn in " << plume_frames << " of " << 9 * 60 << " frames");
 	CHECK(flask->celsius > 40.0);
 	CHECK(hot < 0.6 * cold);
+	// (its crystals give the vapour slower than the open mouth lets it out: its air pale beside the stoppered flask's)
+	CHECK(open > hot + 0.3);
 	CHECK(plume_frames > 9 * 60 / 2);
 }
