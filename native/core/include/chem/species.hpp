@@ -491,6 +491,9 @@ public:
 	// the particles in solution and their interactions (GAME_SPEC §10)
 	const SolutionDef &solution() const { return solution_; }
 	int particle_count() const { return static_cast<int>(solution_.ions.size()); }
+	// (Stage 383) which table this is: a number of its own, drawn when it is made and again for each copy (a copy may be
+	// changed after, as idealised() changes one's model): what a memo of a function of the table and amounts is keyed by
+	uint64_t serial() const { return serial_.value; }
 
 private:
 	SpeciesTable() = default;
@@ -498,6 +501,23 @@ private:
 	std::vector<SpeciesDef> species_;
 	std::vector<int64_t> molar_mass_;
 	SolutionDef solution_;
+	// (Stage 383) a number no other table has had: new with each table, copied or moved
+	struct Serial {
+		uint64_t value = next();
+		Serial() = default;
+		Serial(const Serial &) : value(next()) {}
+		Serial(Serial &&) noexcept : value(next()) {}
+		Serial &operator=(const Serial &) {
+			value = next();
+			return *this;
+		}
+		Serial &operator=(Serial &&) noexcept {
+			value = next();
+			return *this;
+		}
+		static uint64_t next();
+	};
+	Serial serial_;
 };
 
 // A balanced reaction over one species table. There is no other kind: make()

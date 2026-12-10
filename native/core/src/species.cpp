@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <utility>
 
@@ -427,6 +428,11 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	// (Stage 341) every change with temperature fitted to the excess's two functions of T (GAME_SPEC §10)
 	warm_terms(table.solution_);
 	return table;
+}
+
+uint64_t SpeciesTable::Serial::next() {
+	static std::atomic<uint64_t> made{ 0 }; // (Stage 383)
+	return ++made;
 }
 
 std::vector<std::pair<SpeciesId, int32_t>> SpeciesTable::as_species(SpeciesId s) const {

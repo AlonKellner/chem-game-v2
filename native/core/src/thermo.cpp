@@ -3,6 +3,7 @@
 #include "thermo_detail.hpp"
 
 #include <algorithm>
+#include <cstring>
 
 #include "chem/conduit.hpp"
 #include "chem/math.hpp"
@@ -1539,10 +1540,74 @@ void born(const SpeciesTable &table, Mix &mix, const Subset *subset, double eps,
 	mix.mixes = true;
 }
 
+// (Stage 383) excess_of of a whole mixture, kept: its three layers are each at 25 °C, a function of the table and the
+// mixture's particles and solvent alone (its temperature is warm()'s, after), and one cell's are asked again and again
+// in a step (its temperature, its pressure and walls, each rated reaction's affinity, the settling's entropy, the
+// checks), each two passes of Pitzer's model in its layers. The same inputs, the same bits: no digest moves by it.
+void excess_of_kept(const SpeciesTable &table, Mix &mix) {
+	const SolutionDef &model = table.solution();
+	const size_t n = model.ions.size();
+	uint64_t hash = 1469598103934665603ull ^ table.serial();
+	const auto mixin = [&hash](double x) {
+		uint64_t bits = 0;
+		std::memcpy(&bits, &x, sizeof bits);
+		hash = (hash ^ bits) * 1099511628211ull;
+		hash ^= hash >> 29;
+	};
+	mixin(mix.solvent);
+	for (size_t k = 0; k < n; ++k) {
+		if (mix.particles[k] != 0.0) {
+			mixin(static_cast<double>(k));
+			mixin(mix.particles[k]);
+		}
+	}
+	struct Slot {
+		uint64_t table = 0, hash = 0;
+		double solvent = 0.0;
+		std::array<double, MAX_PARTICLES> particles, ln_gamma, slope, curve;
+		double solvent_excess = 0.0, solvent_slope = 0.0, solvent_curve = 0.0, lambda = 0.0, kappa = 0.0;
+		bool set = false;
+	};
+	static constexpr size_t SLOTS = 16;
+	thread_local std::array<Slot, SLOTS> slots{};
+	Slot &slot = slots[hash % SLOTS];
+	const auto to = static_cast<std::ptrdiff_t>(n);
+	if (slot.set && slot.table == table.serial() && slot.hash == hash && slot.solvent == mix.solvent && std::equal(mix.particles.begin(), mix.particles.begin() + to, slot.particles.begin())) {
+		std::copy(slot.ln_gamma.begin(), slot.ln_gamma.begin() + to, mix.ln_gamma.begin());
+		std::copy(slot.slope.begin(), slot.slope.begin() + to, mix.ln_gamma_slope.begin());
+		std::copy(slot.curve.begin(), slot.curve.begin() + to, mix.ln_gamma_curve.begin());
+		mix.solvent_excess = slot.solvent_excess;
+		mix.solvent_slope = slot.solvent_slope;
+		mix.solvent_curve = slot.solvent_curve;
+		mix.lambda = slot.lambda;
+		mix.kappa = slot.kappa;
+		mix.layered = true;
+		return;
+	}
+	excess_of(model, mix, nullptr);
+	slot.table = table.serial();
+	slot.hash = hash;
+	slot.solvent = mix.solvent;
+	std::copy(mix.particles.begin(), mix.particles.begin() + to, slot.particles.begin());
+	std::copy(mix.ln_gamma.begin(), mix.ln_gamma.begin() + to, slot.ln_gamma.begin());
+	std::copy(mix.ln_gamma_slope.begin(), mix.ln_gamma_slope.begin() + to, slot.slope.begin());
+	std::copy(mix.ln_gamma_curve.begin(), mix.ln_gamma_curve.begin() + to, slot.curve.begin());
+	slot.solvent_excess = mix.solvent_excess;
+	slot.solvent_slope = mix.solvent_slope;
+	slot.solvent_curve = mix.solvent_curve;
+	slot.lambda = mix.lambda;
+	slot.kappa = mix.kappa;
+	slot.set = true;
+}
+
 // (Stage 341) the excess at 25 °C and its layers, once the mixture's amounts are known: what its heat is
 void excess_first(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr) {
 	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
-		excess_of(table.solution(), mix, subset);
+		if (subset == nullptr) {
+			excess_of_kept(table, mix); // (Stage 383)
+		} else {
+			excess_of(table.solution(), mix, subset);
+		}
 	}
 }
 
@@ -1618,7 +1683,7 @@ ExcessHeat excess_heat_from(const SpeciesTable &table, const Amounts &amount) {
 	if (!(mix.solvent > 0.0) || !(mix.dissolved > 0.0)) {
 		return out;
 	}
-	excess_of(table.solution(), mix, nullptr);
+	excess_of_kept(table, mix); // (Stage 383)
 	out.enthalpy = -GAS_CONSTANT * T0 * T0 * mix.lambda;
 	out.capacity = -2.0 * GAS_CONSTANT * T0 * mix.lambda - GAS_CONSTANT * T0 * T0 * mix.kappa;
 	return out;
@@ -1680,7 +1745,7 @@ Energy enthalpy_carried(const SpeciesTable &table, const CellState &giver, std::
 	}
 	Mix mix = mix_from(table, giver.amount, NO_EXCESS);
 	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
-		excess_of(table.solution(), mix, nullptr);
+		excess_of_kept(table, mix); // (Stage 383)
 		for (const SpeciesAmount &a : amounts) {
 			joule += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * partial_excess_enthalpy(table.solution(), table.species(a.species), mix, temperature);
 		}
