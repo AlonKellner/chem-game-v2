@@ -74,9 +74,10 @@ void body_meter(Ui::Impl &ui, const KindBody &b) {
 void readout_meter(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	// (Stage 110) what it reads, and what its leads are clipped to
-	row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of("reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+	// (Stage 405, I1b off: two places more)
+	row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of(v.read_exact ? "reads %.5f V" : "reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
 	if (v.amps) {
-		row(text_of("on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
+		row(text_of(v.read_exact ? "on its mA input: %.4f mA" : "on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
 	}
 	for (const char *end : { "com", "v", "a" }) {
 		std::string led;
@@ -209,7 +210,7 @@ void readout_supply(Ui::Impl &ui, const KindReadout &o) {
 		y += 42;
 		row(ui.supply_text.empty() ? "type a number, then set volts or set amps" : "typed: " + ui.supply_text, ui.supply_text.empty() ? DIM : INK, 15);
 	}
-	row(v.place != "bench" ? "off: put it on the bench" : text_of("reads %.2f V, ", v.volts ? *v.volts : 0.0) + text_of("%.3f A", v.amps ? *v.amps : 0.0), INK, 18);
+	row(v.place != "bench" ? "off: put it on the bench" : text_of(v.read_exact ? "reads %.4f V, " : "reads %.2f V, ", v.volts ? *v.volts : 0.0) + text_of(v.read_exact ? "%.5f A" : "%.3f A", v.amps ? *v.amps : 0.0), INK, 18);
 	row(text_of("set to %.2f V, ", v.set_volts) + text_of("its current held under %.3f A", v.set_amps), DIM, 15);
 	for (const char *end : { "pos", "neg" }) {
 		std::string led;
@@ -423,7 +424,9 @@ void readout_balance(Ui::Impl &ui, const KindReadout &o) {
 		y += 42;
 	}
 	const instruments::Balance *model = instruments::balance(v.model);
-	const std::string says = model != nullptr ? instruments::display_text(*model, v.display_g, v.overload) : std::string();
+	instruments::Balance finer = model != nullptr ? *model : instruments::Balance{};
+	finer.readability_g *= v.read_exact ? 0.01 : 1.0; // (Stage 405, I1b off: two places more than its display's)
+	const std::string says = model != nullptr ? instruments::display_text(finer, v.display_g, v.overload) : std::string();
 	row(says.empty() ? "off: put it on the bench to weigh" : v.overload ? text_of("OL: past its %.0f g", v.capacity_g) : "reads " + says, v.overload ? WARN : INK, 18);
 	row(v.under >= 0 ? "on its pan: " + ui.view.items[static_cast<size_t>(v.under)].id : "set a vessel on its pan to weigh it", DIM, 15);
 	std::string name = v.model;
@@ -473,7 +476,7 @@ void readout_spectro(Ui::Impl &ui, const KindReadout &o) {
 	const auto &[row, y, v, showing] = o;
 	// (Stage 55) what it reads, against what blank, what is in its well
 	const bool on = v.place == "bench" || v.place == "under";
-	row(!on ? "off: put it on the bench to read" : !v.blanked ? "no blank yet: a cuvette of the solvent in its well, then blank" : v.overload ? "OL: past its range of absorbance" : text_of("absorbance %.3f", *v.absorbance),
+	row(!on ? "off: put it on the bench to read" : !v.blanked ? "no blank yet: a cuvette of the solvent in its well, then blank" : v.overload ? "OL: past its range of absorbance" : text_of(v.read_exact ? "absorbance %.5f" : "absorbance %.3f", *v.absorbance),
 		on && v.blanked && !v.overload ? INK : DIM, 18);
 	if (v.blanked && v.blank_nm != v.nm) {
 		row(text_of("blanked at %.0f nm, set to ", v.blank_nm) + text_of("%.0f nm: blank again", v.nm), WARN, 15);

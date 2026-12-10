@@ -6,6 +6,7 @@
 #include "lab/knobs.hpp"
 #include "lab/lab.hpp"
 #include "lab/notebook.hpp"
+#include "lab/ui.hpp"
 #include "pupil.hpp"
 
 #include <doctest/doctest.h>
@@ -279,4 +280,30 @@ TEST_CASE("knobs I1e: a spectrophotometer at its wavelength set reads the same w
 	CHECK(a == doctest::Approx(b).epsilon(1e-12));
 	CHECK(std::fabs(a / 0.001 - std::round(a / 0.001)) > 1e-6); // (every digit)
 	CHECK(absorbance(9, false) != absorbance(10, false));
+}
+
+TEST_CASE("knobs I1 on the screen: a vessel chosen reads its thermometer and its pH to more places where its every digit is; its marks true (Stage 405)") {
+	for (const bool exact : { false, true }) {
+		std::string why;
+		auto ui = lab::Ui::open(bench(6, exact ? off({ "reading.resolution", "reading.tolerance" }) : ""), why);
+		REQUIRE_MESSAGE(ui != nullptr, why);
+		ui->frame(1.0 / 60.0);
+		ui->whole_view();
+		float x = 0.0f, y = 0.0f;
+		REQUIRE(ui->locate("item:acid", x, y));
+		for (const bool down : { false, true, false }) { // (chosen by the right button, Stage 27)
+			ui->pointer(x, y, down, lab::Ui::ModRight);
+		}
+		for (int k = 0; k < 3; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		const lab::ItemView acid = item(ui->lab().view(), "acid");
+		const std::string text = ui->draw().text;
+		char want[64];
+		std::snprintf(want, sizeof want, exact ? "thermometer %.3f C" : "thermometer %.1f C", *acid.read_c);
+		CHECK_MESSAGE(text.find(want) != std::string::npos, want);
+		std::snprintf(want, sizeof want, exact ? "pH meter %.4f" : "pH meter %.2f", *acid.read_ph);
+		CHECK_MESSAGE(text.find(want) != std::string::npos, want);
+		CHECK((text.find("by its marks") != std::string::npos));
+	}
 }
