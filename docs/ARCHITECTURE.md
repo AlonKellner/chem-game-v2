@@ -786,6 +786,8 @@ paragraph: a line break inside one reads as a space.
   rows merged), `--compare` and `--show` over several; `tools/remote.py`'s `out_name`.
 - (Stage 378, `docs/TDD_378_REMOTE_YIELDS.md`) `tools/remote.py`'s `YIELD_PARALLEL`, `parallel_now` (the build's output
   `parallel`: `.github/workflows/remote.yml`'s shards' `max-parallel`).
+- (Stage 389, `docs/TDD_389_GENERATED_BY_REACH.md`) `tools/impact.py`'s `GENERATED_SOURCES` (`key_of`: the generated
+  sources alone in every key; a generated header through the closures of the reached sources that include it).
 - (Stage 212) `workflows/smoke.yml` (the game on Windows and Linux, never a gate: the engine-free build and
   `tools/ci/smoke.txt`'s entries and the demo on Windows; the Godot extension and suite on Windows and Linux),
   `actions/setup-linux`'s `libcxx`; `game/src/os_windows.hpp`/`.cpp` (Windows's threads and their CPU time behind plain

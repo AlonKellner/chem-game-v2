@@ -18,7 +18,7 @@ sources with a line it executed (clang's source-based coverage, `llvm-cov export
 it opened (data/, bench/, docs/, ...) (tests/support/trace_reads.c), and its test file's content when it was mapped. The key (key_of, read by
 tools/gate_cache.py) hashes, for each source reached, its content and every header its object was compiled from
 (the release tree's `ninja -t deps`) and its compile command; every generated source (the embedded tables, which
-are read as data, not run as code); each data file read; and the entry's arguments and environment. An entry whose
+are read as data, not run as code; a generated header only through the sources that include it, Stage 389); each data file read; and the entry's arguments and environment. An entry whose
 test file has changed since it was mapped (its cases may have moved: an entry is its case's place in the file), or
 that has no map, is keyed by its binary as before. Main's verification (tools/verify_main.py) maps everything again.
 """
@@ -430,6 +430,9 @@ class Deps:
         return self.lines[dep]
 
 
+GENERATED_SOURCES = (".cpp", ".cc", ".c")
+
+
 def key_of(entry, impact, deps, args, environment, env):
     """An entry's key by its reach, or None: no map, an old map, or its test file changed since it was mapped."""
     m = impact.get(entry)
@@ -442,6 +445,10 @@ def key_of(entry, impact, deps, args, environment, env):
     for src in m["sources"]:
         h.update(f"S {src} {deps.closure(src)}\n".encode())
     for g in deps.generated:
+        # (Stage 389) a generated source alone: its tables are read as data, never a line run, so no map holds them;
+        # a generated header or .inc enters by the closure of each source that includes it (ninja -t deps)
+        if not g.endswith(GENERATED_SOURCES):
+            continue
         h.update(f"G {os.path.relpath(g, deps.build)} {sha_file(g)}\n".encode())
     for d in m["data"]:
         h.update(f"D {d} {sha_file(os.path.join(ROOT, d))}\n".encode())
