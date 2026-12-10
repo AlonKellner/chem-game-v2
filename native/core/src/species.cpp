@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <utility>
 
@@ -429,6 +430,11 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	return table;
 }
 
+uint64_t SpeciesTable::Serial::next() {
+	static std::atomic<uint64_t> made{ 0 }; // (Stage 383)
+	return ++made;
+}
+
 std::vector<std::pair<SpeciesId, int32_t>> SpeciesTable::as_species(SpeciesId s) const {
 	std::vector<std::pair<SpeciesId, int32_t>> out;
 	if (!has(s)) {
@@ -450,6 +456,56 @@ std::vector<std::pair<SpeciesId, int32_t>> SpeciesTable::as_species(SpeciesId s)
 				break;
 			}
 		}
+	}
+	return out;
+}
+
+SpeciesTable SpeciesTable::idealised(IdealParts parts) const {
+	SpeciesTable out = *this;
+	SolutionDef &model = out.solution_;
+	if (parts.electrolyte) { // (S1) gamma 1: Debye and Hückel's term, Pitzer's pairs and the mixing of like ions, none
+		model.a_phi = 0.0;
+		model.a_phi_slope = model.a_phi_curve = 0.0; // (Stage 341's change of A_phi with temperature: none either)
+		model.a_phi_by_temperature.clear();
+		model.pairs.clear();
+		model.thetas.clear();
+		model.psis.clear();
+		model.unsymmetrical = false;
+	}
+	if (parts.liquids) { // (S2) every pair of liquids mixes ideally: no NRTL pair, none that splits
+		model.liquid_pairs.clear();
+	}
+	if (parts.born) { // (S3) salts as in water: no water's dielectric constant, no Born term
+		model.water_dielectric = 0.0;
+	}
+	if (parts.expansion) { // (V1) each liquid's row its value at 25 C: nothing expands, every volume its 25 C one
+		const auto at25 = [](std::array<double, 6> &n, double &b, double low, double high) {
+			if (n[0] == 0.0 && b == 0.0) {
+				return; // (none known: nothing expands already)
+			}
+			const double t = 25.0, end = t < low ? low : t > high ? high : t;
+			double top = 0.0, slope = 0.0;
+			for (size_t i = n.size(); i-- > 0;) {
+				slope = slope * end + top;
+				top = top * end + n[i];
+			}
+			const double under = 1.0 + b * end, rho = top / under, d = (slope * under - top * b) / (under * under);
+			n = { rho + d * (t - end), 0.0, 0.0, 0.0, 0.0, 0.0 };
+			b = 0.0;
+		};
+		at25(model.density, model.density_b, model.density_low, model.density_high);
+		for (LiquidDef &l : model.liquids) {
+			at25(l.density, l.density_b, l.density_low, l.density_high);
+		}
+	}
+	if (parts.compressibility) { // (V2) no liquid gives: every row nought (a liquid's own nought is the solvent's)
+		model.compressibility = {};
+		for (LiquidDef &l : model.liquids) {
+			l.compressibility = {};
+		}
+	}
+	if (parts.capillarity) { // (V3) no pull at a liquid's end
+		model.capillarity = false;
 	}
 	return out;
 }

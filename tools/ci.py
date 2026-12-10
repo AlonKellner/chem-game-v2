@@ -55,6 +55,13 @@
       (Stage 348) every train's run since DATE (default: two days ago) so, their medians, and what other shard counts
       would have come to
 
+  ci.py kit-key TREE
+      (Stage 384; gate.yml's build) what a tree's build is made of, as one key: git's trees of every path the build
+      reads (all but KIT_FREE: tools/, docs/, the prose, .github/ but the build's own) and the runner's image
+  ci.py kit-reuse TREE KEY DIR
+      (Stage 384) the newest kit a run built of that key (its artifact kit-key-TREE-KEY) into DIR/kit.tgz: run=<id>,
+      exit 0; none, exit 1. A tooling change gated (a train of the tooling lane, a branch's commit gate) builds nothing
+
 Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
 """
 import calendar
@@ -68,10 +75,43 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def shards(plan_path):
+def shards(plan_path, tree=None, ref=None, train=None):
+    """The plan's shards with work, as the build's outputs; (Stage 391) with TREE and REF, how many run at once."""
     plan = json.load(open(plan_path))
     held = [i for i, s in enumerate(plan["shards"]) if s]
-    return f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
+    out = f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
+    if tree is not None:
+        out += f"\nparallel={parallel_of(tree, ref or '', len(held), train)}"
+    return out
+
+
+# (Stage 391) main's sanitizer gates (verify-main's, every two hours and the daily backstop; main.yml's short tier after
+# a land) run this many shards at a time while a land train's gate runs or waits: an hour a shard, ten of them, they
+# held the runners a train's shards waited for (TDD 391: 12-10 01:31, ten of verify-main's and four of main's of the
+# seventeen running; 110 of the 369 minutes 63 trains' shards waited, six or more sanitizer shards running)
+SANITIZER_YIELD = 3
+
+
+def parallel_of(tree, ref, n, train=None):
+    """How many of a gate's N shards run at once: SANITIZER_YIELD for the sanitizers' tree off a land branch while a
+    train's gate runs or waits (TRAIN() true), else every one. A train that cannot be asked yields nothing."""
+    n = max(1, n)
+    if tree != "asan" or ref.startswith("refs/heads/land/") or n <= SANITIZER_YIELD:
+        return n
+    if train is None:
+        def train():
+            sys.path.insert(0, os.path.join(ROOT, "tools"))
+            import commit_gate
+            return commit_gate.train_running(commit_gate.gh_api(os.environ.get("GITHUB_REPOSITORY") or repo()))
+    try:
+        busy = train()
+    except Exception as e:
+        print(f"ci: whether a train runs could not be asked ({str(e)[:120]}): every shard at once", file=sys.stderr)
+        busy = False
+    if busy:
+        print(f"ci: a land train's gate runs or waits: {SANITIZER_YIELD} of the {n} sanitizer shards at a time", file=sys.stderr)
+        return SANITIZER_YIELD
+    return n
 
 
 class Offline(Exception):
@@ -211,10 +251,13 @@ def runs_since(since):
 
 
 def jobs_of(run):
-    """A run's jobs as (name, minutes, mac): a finished run's read once and kept."""
+    """A run's jobs as (name, minutes, mac, conclusion): a finished run's read once and kept. (Stage 388) A cancelled
+    run's kept before its jobs' conclusions were (three fields) is read again: what of it was cancelled is its waste."""
     path = os.path.join(usage_dir(), f"{run['id']}.json")
     try:
-        return [tuple(j) for j in json.load(open(path))]
+        kept = [tuple(j) for j in json.load(open(path))]
+        if run.get("conclusion") != "cancelled" or all(len(j) > 3 for j in kept):
+            return kept
     except (OSError, ValueError):
         pass
     jobs, page = [], 1
@@ -223,7 +266,7 @@ def jobs_of(run):
         for j in got.get("jobs", []):
             if j.get("started_at") and j.get("completed_at"):
                 m = max(0.0, minutes_between(j["started_at"], j["completed_at"]))
-                jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", []))))
+                jobs.append((j["name"], m, any("macos" in l for l in j.get("labels", [])), j.get("conclusion") or ""))
         if len(got.get("jobs", [])) < 100:
             break
         page += 1
@@ -231,6 +274,26 @@ def jobs_of(run):
         os.makedirs(usage_dir(), exist_ok=True)
         json.dump(jobs, open(path, "w"))
     return jobs
+
+
+# (Stage 393) the job whose conclusion is verify-main's verdict on main (a run of decide alone judges nothing)
+VERIFY_VERDICT = "asan (full) / verdict"
+
+
+def main_red(runs=None, jobs=None):
+    """(Stage 393) Whether main is red by verify-main: its newest run that judged main (its verdict job passed or
+    failed; a run of `decide` alone, a cancelled one, judge nothing) failed. (red, run's id or None)."""
+    if runs is None:
+        runs = json.loads(gh("api", f"repos/{repo()}/actions/workflows/verify-main.yml/runs?branch=main&status=completed"
+                                    "&per_page=30")).get("workflow_runs", [])
+    # (the jobs read here, not jobs_of's: runs it kept before Stage 388 have no conclusions)
+    jobs = jobs or (lambda run: [(j["name"], 0.0, False, j.get("conclusion") or "") for j in json.loads(gh(
+        "api", f"repos/{repo()}/actions/runs/{run['id']}/jobs?per_page=100")).get("jobs", [])])
+    for run in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
+        for j in jobs(run):
+            if j[0] == VERIFY_VERDICT and len(j) > 3 and j[3] in ("success", "failure"):
+                return j[3] == "failure", run["id"]
+    return False, None
 
 
 def lands_since(since):
@@ -279,6 +342,18 @@ def classify(runs, lands, on_main=lambda sha: False):
     return out
 
 
+def wasted_of(kind, jobs):
+    """(Stage 388) Of a run of KIND (classify's), the runner-minutes its result bought nothing with, by its JOBS
+    (jobs_of's). A cancelled run's are its cancelled jobs' alone: main's gate after a land, whose waiting sanitizers'
+    job a newer land replaced (a concurrency group keeps one waiting), had run its release gate to the end, and that
+    was used (11.6 runner-hours counted as waste in 14 hours, 2026-12-10). A job without its conclusion: all of it."""
+    if kind == "used" or kind == "open":
+        return 0.0
+    if kind == "cancelled":
+        return sum(j[1] for j in jobs if len(j) < 4 or j[3] in ("cancelled", ""))
+    return sum(j[1] for j in jobs)
+
+
 def on_main_of(ref="origin/main"):
     """(Stage 298) ON_MAIN for classify: a commit main's history holds (the train's runs' commits land as main)."""
     def on_main(sha):
@@ -301,7 +376,7 @@ def usage(since, json_out=None):
         row["minutes"] += m
         row["mac"] += sum(j[1] for j in jobs if j[2])
         if use[r["id"]] != "used":
-            row[use[r["id"]]] += m
+            row[use[r["id"]]] += m if use[r["id"]] == "open" else wasted_of(use[r["id"]], jobs)
         if i % 50 == 49:
             print(f"ci: usage: {i + 1} of {len(runs)} runs read", file=sys.stderr, flush=True)
     total = {k: sum(row[k] for row in table.values()) for k in ("runs", "minutes", "mac", "cancelled", "superseded", "open")}
@@ -500,6 +575,16 @@ def self_test():
             got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
                                joined.append, timed=lambda files: None)
         assert got == ([], [("train", 92)]) and joined == [[os.path.join(d, "92", "gate_cache.json")]], (got, joined)
+    with tempfile.TemporaryDirectory() as d:  # (Stage 394) a cancelled train's kept state, the newest, taken too
+        api = {"compare": {"commits": [{"commit": {"message": "Stage 9: main merged"}}]},
+               "branch=land/train&status=cancelled": {"workflow_runs": [{"id": 93, "created_at": "2026-12-08T12:00:00Z"}]},
+               "branch=land/train&": {"workflow_runs": [{"id": 92, "created_at": "2026-12-08T10:00:00Z"}]},
+               "branch=land/train2&": {}, "branch=land/train-tools": {}}
+        joined = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = train_states("p", "release", d, lambda path: next(v for k, v in api.items() if k in path), fetch,
+                               joined.append, timed=lambda files: None)
+        assert got == ([], [("train", 93), ("train", 92)]), got
     with tempfile.TemporaryDirectory() as d:  # (Stage 305) a branch's newest state from its runs' artifacts
         api = {"branch=land/stage-9&": {"workflow_runs": [{"id": 50}, {"id": 41}, {"id": 40}]},
                "branch=stage-9&": {"workflow_runs": [{"id": 30}]},
@@ -521,6 +606,9 @@ def self_test():
         assert joined == [[os.path.join(d, n, "gate_cache.json") for n in ("40", "30")]], joined
     self_test_337()
     self_test_348()
+    self_test_384()
+    self_test_391()
+    self_test_393()
     print("ci: self-test ok")
     return 0
 
@@ -705,10 +793,13 @@ def train_states(sha, tree, outdir, lookup=None, fetch=None, join=None, recent=R
     if times:
         timed(times)
     # (Stage 309) a stacked train's runs (land/train2) as well: the newest RECENT of both
+    # (Stage 394) and a cancelled train's (gate.yml's `kept`: what its finished shards passed)
     runs = []
     for ref in TRAIN_REFS:
-        got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status=success&per_page={recent}")
-        runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+        for status in ("success", "cancelled"):
+            got = lookup(f"repos/{r}/actions/workflows/preland.yml/runs?branch={ref}&status={status}&per_page={recent}")
+            runs += [w for w in (got.get("workflow_runs") or [])[:recent] if w.get("id")]
+    runs = list({w["id"]: w for w in runs}.values())
     runs.sort(key=lambda w: w.get("created_at", ""), reverse=True)
     for run in [w["id"] for w in runs[:recent]]:
         d = os.path.join(outdir, str(run))
@@ -785,6 +876,146 @@ def branch_states(ref, tree, level, outdir, lookup=None, fetch=None, join=None, 
 ENTRY_STEPS = {"shard-linux": {"run"}, "verdict": {"merge", "verdict"}}
 KNOWN_WORKFLOWS = ("main.yml", "verify-main.yml")  # main's verification: its gate after a land, its sanitizers
 KNOWN_RUNS = 15  # how far back main's runs are read to find where an entry first failed
+
+
+# (Stage 384) what a tree's build does not read: a change to these alone builds the same binaries. CMake reads native/,
+# data/ and bench/ (parts.json, pace.json); the Makefile and gate.yml give its flags; setup-linux its compiler; gen-cache
+# its flame fields. Every other top-level path (a new one too) is the build's.
+KIT_FREE_TOP = {"tools", "docs", ".github", "CHANGELOG.md", "CLAUDE.md", "GAME_SPEC.md", "README.md", ".gitattributes",
+                ".gitignore", "gates.sh", "run_tests_parallel.sh"}
+KIT_GITHUB = (".github/actions/setup-linux", ".github/actions/gen-cache", ".github/workflows/gate.yml")
+KIT_RUNS = 20  # the newest markers of a key looked at (a kit and its marker are kept 3 days, as long as each other)
+
+
+def kit_key(tree, rev="HEAD", image=None, tree_of=None):
+    """(Stage 384) TREE's build at REV as one key: the image (CHEM_CI_IMAGE) and git's object of every path the build
+    reads. TREE_OF(rev, path) -> the object's id or "" (tests)."""
+    import hashlib
+    tree_of = tree_of or (lambda r, p: subprocess.run(["git", "-C", ROOT, "rev-parse", "-q", "--verify", f"{r}:{p}"],
+                                                      capture_output=True, text=True).stdout.strip())
+    top = tree_of(rev, "")
+    names = subprocess.run(["git", "-C", ROOT, "ls-tree", "--name-only", rev], capture_output=True, text=True,
+                           check=True).stdout.split() if top != "-" else []
+    paths = sorted([n for n in names if n not in KIT_FREE_TOP]) + list(KIT_GITHUB)
+    h = hashlib.sha1(f"{tree}\n{image if image is not None else os.environ.get('CHEM_CI_IMAGE', '')}\n".encode())
+    for p in paths:
+        h.update(f"{p} {tree_of(rev, p)}\n".encode())
+    return h.hexdigest()[:20]
+
+
+def kit_reuse(tree, key, outdir, lookup=None, fetch=None, own=None):
+    """(Stage 384) The newest run's kit of TREE built of KEY (its marker artifact kit-key-TREE-KEY; the kit
+    kit-TREE-<level> beside it) into OUTDIR/kit.tgz. Returns the run, or None. LOOKUP(path) -> GitHub's JSON,
+    FETCH(run, name, dir) as branch_states'; OWN this run."""
+    r = os.environ.get("GITHUB_REPOSITORY") or repo()
+    lookup = lookup or (lambda path: json.loads(gh("api", path)))
+
+    def fetch_default(run, name, d):
+        try:
+            done = subprocess.run(["gh", "run", "download", str(run), "-R", r, "-n", name, "-D", d], cwd=ROOT,
+                                  capture_output=True, text=True, timeout=600)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise Offline(str(e))
+        if done.returncode != 0:
+            raise Offline(done.stderr.strip() or "gh run download")
+    fetch = fetch or fetch_default
+    own = str(own if own is not None else os.environ.get("GITHUB_RUN_ID", ""))
+    marks = lookup(f"repos/{r}/actions/artifacts?name=kit-key-{tree}-{key}&per_page={KIT_RUNS}").get("artifacts") or []
+    runs = []
+    for a in sorted(marks, key=lambda a: a.get("created_at") or "", reverse=True):
+        run = (a.get("workflow_run") or {}).get("id")
+        if run and not a.get("expired") and str(run) != own and run not in runs:
+            runs.append(run)
+    for run in runs:
+        kits = [a.get("name") for a in lookup(f"repos/{r}/actions/runs/{run}/artifacts").get("artifacts", [])
+                if not a.get("expired") and re.fullmatch(rf"kit-{re.escape(tree)}-\w+", a.get("name") or "")]
+        if not kits:
+            continue
+        try:
+            fetch(run, kits[0], outdir)
+        except Offline as e:
+            print(f"ci: kit-reuse: run {run}'s {kits[0]} not had ({e})", flush=True)
+            continue
+        if os.path.exists(os.path.join(outdir, "kit.tgz")):
+            print(f"ci: kit-reuse: {tree} of {key}: run {run}'s {kits[0]}", flush=True)
+            return run
+    print(f"ci: kit-reuse: {tree} of {key}: none built ({len(runs)} runs marked)", flush=True)
+    return None
+
+
+def self_test_393():
+    """(Stage 393) Main is red by verify-main's newest run that judged it; decide-only and cancelled runs judge nothing."""
+    runs = [{"id": 1, "created_at": "2026-12-10T01:00:00Z"}, {"id": 2, "created_at": "2026-12-10T03:00:00Z"},
+            {"id": 3, "created_at": "2026-12-10T05:00:00Z"}]
+    jobs = {1: [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")],
+            2: [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "failure")],
+            3: [("decide", 0.2, False, "success")]}  # (main quiet or verified already: decide alone)
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (True, 2)
+    jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 0.0, False, "cancelled")]
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (True, 2)
+    jobs[3] = [("decide", 0.2, False, "success"), (VERIFY_VERDICT, 1.0, False, "success")]
+    assert main_red(runs, lambda r: jobs[r["id"]]) == (False, 3)
+    assert main_red([], lambda r: []) == (False, None)
+
+
+def self_test_391():
+    """(Stage 391) The sanitizers' shards yield to a train; a train's, a release tree's, a few shards' never."""
+    import contextlib
+    import io
+    import tempfile
+    with contextlib.redirect_stderr(io.StringIO()):
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: True) == SANITIZER_YIELD
+        assert parallel_of("asan", "refs/heads/main", 10, lambda: False) == 10
+        assert parallel_of("core", "refs/heads/main", 12, lambda: True) == 12
+        assert parallel_of("asan", "refs/heads/land/train", 10, lambda: True) == 10
+        assert parallel_of("asan", "refs/heads/main", 2, lambda: True) == 2 and parallel_of("asan", "", 0, lambda: True) == 1
+
+        def refused():
+            raise RuntimeError("no token")
+        assert parallel_of("asan", "refs/heads/main", 10, refused) == 10
+        with tempfile.TemporaryDirectory() as d:
+            plan = os.path.join(d, "plan.json")
+            json.dump({"shards": [["a"], [], ["b"], ["c"], ["d"]]}, open(plan, "w"))
+            assert shards(plan) == "shards=[0, 2, 3, 4]\nempty=false", shards(plan)
+            got = shards(plan, "asan", "refs/heads/main", lambda: True)
+            assert got.endswith("\nparallel=3"), got
+            assert shards(plan, "core", "refs/heads/main", lambda: True).endswith("\nparallel=4")
+
+
+def self_test_384():
+    """(Stage 384) A kit's key moves with what the build reads, not with tools/ or docs/; the newest marked run's kit."""
+    import contextlib
+    import io
+    import tempfile
+    objs = {"": "t", "native": "n1", "data": "d1", "Makefile": "m1", ".github/workflows/gate.yml": "g1",
+            ".github/actions/setup-linux": "s1", ".github/actions/gen-cache": "c1"}
+    key = lambda o, image="img", tree="core": kit_key(tree, "HEAD", image, lambda r, p: o.get(p, ""))
+    k = key(objs)
+    assert k == key(dict(objs)) and len(k) == 20
+    for path in ("native", "data", "Makefile", ".github/workflows/gate.yml", ".github/actions/setup-linux"):
+        assert key(dict(objs, **{path: "x"})) != k, path                  # what the build reads moves it
+    assert key(objs, image="img2") != k and key(objs, tree="asan") != k  # another image, another tree
+    assert key(dict(objs, tools="x", docs="y")) == k                     # (tools/, docs/: not in the key at all)
+    with tempfile.TemporaryDirectory() as d:
+        api = {"artifacts?name=kit-key-core-K": {"artifacts": [
+                   {"workflow_run": {"id": 7}, "created_at": "2026-12-09T10:00:00Z"},
+                   {"workflow_run": {"id": 9}, "created_at": "2026-12-09T12:00:00Z"},
+                   {"workflow_run": {"id": 8}, "created_at": "2026-12-09T11:00:00Z", "expired": True},
+                   {"workflow_run": {"id": 5}, "created_at": "2026-12-09T13:00:00Z"}]},
+               "runs/9/artifacts": {"artifacts": [{"name": "gate-state-core-full"}]},
+               "runs/7/artifacts": {"artifacts": [{"name": "kit-core-commit"}, {"name": "kit-asan-full"}]}}
+        got = []
+
+        def kfetch(run, name, out):
+            got.append((run, name))
+            os.makedirs(out, exist_ok=True)
+            open(os.path.join(out, "kit.tgz"), "w").write("k")
+        look = lambda path: next(v for k_, v in api.items() if k_ in path)
+        with contextlib.redirect_stdout(io.StringIO()):
+            run = kit_reuse("core", "K", d, look, kfetch, own=5)
+        assert run == 7 and got == [(7, "kit-core-commit")], (run, got)  # own run, expired and kitless passed over
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert kit_reuse("core", "none", d, lambda path: {"artifacts": []}, kfetch, own=5) is None
 
 
 def failures_dir():
@@ -1109,10 +1340,21 @@ def main(argv):
         if argv[0] == "branch-states" and len(argv) == 5:
             branch_states(*argv[1:])
             return 0
+        if argv[0] == "kit-key" and len(argv) == 2:
+            print(kit_key(argv[1]))
+            return 0
+        if argv[0] == "kit-reuse" and len(argv) == 4:
+            run = kit_reuse(*argv[1:])
+            print(f"run={run or ''}")
+            return 0 if run else 1
+        if argv[0] == "main-red" and len(argv) == 1:
+            red, run = main_red()
+            print(f"red={'true' if red else 'false'}\nrun={run or ''}")
+            return 0
         if argv[0] == "compare" and len(argv) == 1:
             return compare()
-        if argv[0] == "shards" and len(argv) == 2:
-            print(shards(argv[1]))
+        if argv[0] == "shards" and len(argv) in (2, 4):
+            print(shards(*argv[1:]))
             return 0
         if argv[0] == "result" and len(argv) in (2, 3):
             state, url = result(*argv[1:])

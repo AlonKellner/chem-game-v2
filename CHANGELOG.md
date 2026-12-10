@@ -15,6 +15,181 @@
   - **Both vessels' marks are stops**, whichever bar is driven, and for the keys. A stop locks within 6 px and within
     a third of the way to its nearest other stop, so there is room between any two for a target of one's own.
 
+## 0.398.1 (2026-12-10, Stage 383; a mixture's excess kept: Stage 341's cost a step cut, every digest as it was)
+
+- `docs/TDD_383_EXCESS_KEPT.md` (GAME_SPEC §10). No behaviour changes: every digest, record and session is the same,
+  bit for bit.
+  - **The cause**: Stage 341's excess (three layers and a soft edge) costs about three times a pass, and a cell's was
+    asked again and again in a step (its temperature, pressure and walls, each rated reaction's affinity, the
+    settling's entropy, the checks), each time a whole pass. CI's solution-chemistry entries ran 2.5 to 4 times slower.
+  - **The fix**: `excess_of` of a whole mixture is kept by the table and the mixture's particles and solvent
+    (`excess_of_kept`), as its layers are each at 25 °C. A table's `serial()` is new for every copy, so an ideal
+    solution's copy (Stage 362) is never taken for its original.
+  - Measured on this Mac: ksp's pace from 341's 60.6 to 53.6 CPU seconds, solubility's from 127.3 to 93.7 (61.5
+    before 341). What is left is in states asked once each: a crystal's Newton steps, a probe's extents, the solve's
+    iterations (§6 Open).
+
+## 0.398.0 (2026-12-10, Stage 398; main's two-hourly sanitizer runs run the cover)
+
+- `docs/TDD_398_SANITIZER_COVER.md`. CI's workflows alone: every digest, record and session is as it was.
+- **verify-main's two-hourly sanitizer runs run the cover of what they reach:** the cheapest entries that between them
+  run every line and branch the others run (Stage 123's `--cover`, impact.yml's cover). The daily backstop and
+  Sunday's uncached run still run every entry.
+- **Why:** each two-hourly run took 400 to 680 runner-minutes. On CI's map and cover, the cover runs 752 of the 2,184
+  entries it holds, and a plan's shards come to 61% of their seconds.
+
+## 0.397.0 (2026-12-10, Stage 397; a train's CI run starts while its points are checked)
+
+- `docs/TDD_397_EARLY_RUN.md`. Tooling alone: every digest, record and session is as it was.
+- **A train's merged tip is pushed to CI before its parted experiments' points are checked on it**
+  (`tools/train.py`'s `push_early`). Where the check holds, that run is the train's gate. Where the tip moves, its
+  new tip is pushed and the early run cancelled.
+- **Why:** the check (a build, then alum's parts) took 312 s on average across nine game trains, and up to 561 s,
+  before each train's run was pushed; all nine held.
+
+## 0.396.0 (2026-12-10, Stage 396; a branch's gate runs the self-tests as a train checks them out)
+
+- `docs/TDD_396_TRAIN_SHAPE.md`. Tooling alone: every digest, record and session is as it was.
+- **A branch's commit gate that changes the tooling runs every self-test as a train's and main's gates check it
+  out:** one commit on `land/train` with no `main` at the full level, and main's sanitizer settings at both levels
+  (`tools/train_shape.py`, the build job's last step).
+- **Why:** three of nine failed trains since 12-08 were a self-test that passed on its branch: `gate_cache_fingerprint`
+  under the gate's own `GATE_PLAN_COST`, and `train_self_test` (twice) with no `main` ref. Both replay as failures here.
+
+## 0.395.2 (2026-12-10, Stage 393; a land on a red main starts its verification at once)
+
+- `docs/TDD_393_RED_RECHECKED.md`. Tooling alone: every digest, record and session is as it was.
+- **A land on a red main starts verify-main straight away.** main.yml's `recheck` job asks `tools/ci.py main-red`
+  whether verify-main's newest verdict failed, and if so starts verify-main on main. It no longer waits for the next
+  two-hourly slot after half an hour of quiet.
+- **Why:** main was red 36 of 64 hours; a fix waited for that slot (up to 2.5 hours, more while lands went on) before
+  the run that could close the span.
+
+## 0.395.1 (2026-12-10, Stage 394; a cancelled gate keeps what its finished shards passed)
+
+- `docs/TDD_394_CANCELLED_KEPT.md`. Tooling alone: every digest, record and session is as it was.
+- **A cancelled gate keeps its finished shards' passes.** gate.yml's new `kept` job runs only in a cancelled run. It
+  merges the shards that finished into the gate state and saves it as a verdict would. `tools/ci.py`'s
+  `train_states` reads cancelled trains' states as well.
+- **Why:** since 12-08, cancelled trains' and main's runs held 486 runner-minutes of shards that had finished and
+  passed, and no state kept them.
+
+## 0.395.0 (2026-12-10, Stage 395; a document both add lines to leaves a train's verdict)
+
+- `docs/TDD_395_ADDED_DOCS_CARRY.md`. Tooling alone: every digest, record and session is as it was.
+- **A shared `docs/ARCHITECTURE.md` no longer forces a second gate.** Before, a game train that passed CI was gated
+  again whenever a tooling land had also added lines to that file. `tools/train.py`'s `carried_over` now leaves out
+  `ADDED_FILES`: the documents the `added` driver merges and no gate reads.
+- **Why:** on 12-10 at 09:10, train 2a6e2401e (Stages 383 and 369) passed CI and was gated again for that file
+  alone, which 384 and 385 had added to meanwhile: 37 minutes and 108 runner-minutes more.
+
+## 0.392.0 (2026-12-10, Stage 392; a train saves its build's compiler cache)
+
+- `docs/TDD_392_TRAIN_CCACHE.md`. Tooling alone: every digest, record and session is as it was.
+- **A train's build saves its compiler cache, trimmed to what it compiled or hit.** That is one build's objects
+  (`ccache --evict-older-than` the build's age), saved as `ccache-linux-train-<run>`. The next train, the branches'
+  gates and main's restore the newest.
+- **Why:** trains restored main's four-hourly save, and 57 of 428 compiles hit. 383's train built for 8.5 minutes,
+  and the tooling train before it compiled again what 370's train had compiled 7 hours earlier.
+
+## 0.391.0 (2026-12-10, Stage 391; main's sanitizer gates yield to a train)
+
+- `docs/TDD_391_SANITIZERS_YIELD.md`. Tooling alone: every digest, record and session is as it was.
+- **Main's sanitizer gates run 3 shards at a time while a land train's gate runs or waits.** These are
+  verify-main's runs and main.yml's short tier. `tools/ci.py`'s `parallel_of` decides; `gate.yml`'s shard matrix
+  takes it as `max-parallel`.
+- **Why:** over 63 trains, shards waited 369 minutes for runners, 110 of them while six or more one-hour sanitizer
+  shards ran. On 12-10 at 01:31, 14 of the 17 jobs running were sanitizer shards (10 of verify-main's, 4 of
+  main.yml's).
+
+## 0.390.0 (2026-12-10, Stage 390; a pass kept at its reach and its binary)
+
+- `docs/TDD_390_PASS_AT_BOTH_KEYS.md`. Tooling alone: every digest, record and session is as it was.
+- **A pass is kept at two keys.** `tools/gate_cache.py` keys a mapped entry by its reach and by its binary, and the
+  entry is unchanged if it passed at either.
+- **Why:** each night's new impact map moves the reach keys of every entry the day's lands touched. Stage 384's
+  tooling train, on a tree Stage 370's train had just passed, ran 1,822 of 2,499 entries because of it.
+- **The binary key holds the files an entry read outside `data/` and `bench/`** (the map's). `KEEP` goes from 16 to
+  32.
+
+## 0.389.0 (2026-12-10, Stage 389; a generated header moves only the keys that reach it)
+
+- `docs/TDD_389_GENERATED_BY_REACH.md`. Tooling alone: every digest, record and session is as it was.
+- **A reach key holds the generated sources alone.** `tools/impact.py`'s `key_of` hashed every generated file into
+  every key. Now only the embedded tables' sources (`.cpp`) go into every key. A generated header (the lab's
+  `*_data.hpp`, `*_built.inc`) moves a key only through a reached source that includes it.
+- **Why:** train run 48426621702 changed one lab data file (319's shimmer), and 448 of the 449 kernel tests keyed by
+  reach ran again; 10 of 2,461 entries were unchanged.
+- **One full run after the land,** since every reach key changes once.
+
+## 0.388.0 (2026-12-10, Stage 388; a cancelled run's waste is what of it was cancelled)
+
+- `docs/TDD_388_CANCELLED_JOBS.md`. Tooling alone: every digest, record and session as it was.
+  - **The KPI's CI waste by job**: a run that ended "cancelled" was counted whole. Main's gate after a land runs its
+    release gate to the end, while its waiting sanitizers' job is cancelled by a newer land (a concurrency group keeps
+    one waiting): 11.6 runner-hours of waste in 14 hours, of which 4.6 were jobs cancelled mid-run. `ci.jobs_of` keeps
+    each job's conclusion; `ci.wasted_of` counts a cancelled run's cancelled jobs alone (`make kpi`, `ci.py usage`).
+
+## 0.385.0 (2026-12-10, Stage 385; an entry cut at its time limit is at least that long)
+
+- `docs/TDD_385_TIMEOUT_FLOORS.md`. Tooling alone: every digest, record and session as it was.
+  - **A timeout is a floor of the entry's cost**: an entry cut at its time limit recorded no cost (ctest's and the
+    history take a pass's alone), so its limit, ten times its old cost, never grew. `chem_tests.solution.7` was cut at
+    606 s at every ASan verification once Stage 341 tripled its cost. The seconds it was cut at are now its cost's
+    floor (`costs/<tree>.timeouts.json`, merged from shards) until it passes: the next limit is ten times them.
+
+## 0.384.0 (2026-12-10, Stage 384; a gate whose build is one CI built already takes its kit)
+
+- `docs/TDD_384_KIT_REUSE.md`. Tooling alone: every digest, record and session as it was.
+  - **A kit by what it is made of**: gate.yml's build keys its tree (`tools/ci.py kit-key`: git's trees of every path
+    the build reads, and the runner's image) and marks its kit with the key. A run of the same key takes that kit
+    (`kit-reuse`) and builds nothing: a train of the tooling lane, and a tooling branch's commit gate, whose trees are
+    main's. The first tooling train (2f4431219) spent 13 of its 18 minutes building for half a minute of tests.
+  - **The Godot job's key** reads `.github/actions` and `gate.yml`, not every workflow: a change to `remote.yml` ran it.
+
+## 0.380.1 (2026-12-09, Stage 370; model knobs: the ideal volumes)
+
+- `docs/TDD_370_IDEAL_VOLUMES.md` (GAME_SPEC §10 Ideal volumes, §13.19 Model knobs; the roadmap's T-KNOB-2 part 2,
+  R-KNOB-1). **Two model knobs more**, the whole bench's as S1-S3 are:
+  - `volume.expansion` (V1): every liquid at its 25 C volume, mercury included (no exception, the user's choice): a
+    mercury thermometer's thread stands at its 25 C mark;
+  - `surface.capillarity` (V3): no pull at a liquid's end along glass: no capillary rise, a flat meniscus.
+- **A switch is warned of, never refused** (the user's rule): V1 switched while a vessel is sealed, or S1 over a
+  solution (its heat of dilution, since Stage 341), moves its temperature, its energy held. The lab takes the switch
+  and notes a Warning naming the vessel and the shift; switched back, it is as it was.
+- **A preset "ideal volumes"**, and the textbook's holds them. A thermometer's fill and marks are the opened tables'.
+- **V2 (incompressible liquids) is left** for a later stage: off, a tube's liquid-full slug has no pressure, and the
+  lab fails (found by the shares' run: five experiments with tubes). The core's variant has it, tested.
+- Records: none moved. The shares are measured again, since the textbook preset holds two knobs more.
+
+## 0.380.0 (2026-12-09, Stage 380; heat shimmer from a warm or cold vessel)
+
+- `docs/TDD_380_SHIMMER_SOURCES.md` (GAME_SPEC §12.5 Heat shimmer, §20; the roadmap's T-LIQ-10, R-LIQ-11). A vessel
+  warmer or colder than the room bends what is seen past its air, at its true size, as a flame's does. Display only:
+  the lab is as it was.
+  - **Its sides' boundary layer**: Squire's laminar integral solution (its thickness as the quarter power of the height,
+    its excess (1 - y / delta)^2), seen beside its glass, thicker up a warm wall and down a cold one; it passes the heat
+    the walls' own law does within 9 %.
+  - **Its plume** carries the heat its outside gives the room's air: the kernel's rings' loss to the room less what
+    they radiate, its sides' and its floor's. It rises from its top as wide as its top; a cold vessel's sinks from its
+    floor. Read back from what it bends, its heat is its outside's within 3 %. A beaker a few degrees off the room's
+    bends less than any zoom shows, and draws none.
+  - Each source of heat is now a block of the scene's header (up to eight, flames first), in no body's vectors.
+
+## 0.379.2 (2026-12-09, Stage 362; model knobs: the ideal solution)
+
+- `docs/TDD_362_MODEL_KNOBS.md` (GAME_SPEC §10 Ideal solutions, §13.19 Model knobs; the roadmap's T-KNOB-2 part 1,
+  R-KNOB-1, R-KNOB-2). **Three model knobs**:
+  - `activity.electrolyte` (S1): gamma 1, the solvent Raoult's;
+  - `activity.liquids` (S2): ideal mixing, every pair of liquids miscible;
+  - `activity.born` (S3): salts in other solvents as in water.
+- Each is **the whole bench's**: refused on an item or an area. Off, the lab runs on its tables' ideal variant,
+  the world and the simulation taken to it between steps, a bench opened so built on it.
+- **A preset "ideal solution"**, and the textbook's holds them.
+- A pair's ideal lab runs on them; the calculator and the planner answer by them; a "model" tab in the settings and
+  the inspector.
+- Records: none moved. The shares are measured again, since the textbook preset holds three knobs more.
+
 ## 0.379.1 (2026-12-09, Stage 378; a remote run's shards give way to a land train)
 
 - `docs/TDD_378_REMOTE_YIELDS.md`. Tooling alone: every digest, record and session as it was.

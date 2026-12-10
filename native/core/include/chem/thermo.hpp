@@ -170,7 +170,8 @@ double liquid_tension(const SpeciesTable &table, int32_t liquid, double temperat
 double cell_liquid_tension(const SpeciesTable &table, const CellState &cell, double temperature);
 // (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) what a liquid's end pulls with along glass, N/m: its surface
 // tension times the cosine of its angle of contact with glass (under nought where it does not wet it: mercury); a
-// cell's liquid's, the mean of its liquids' by their volumes (no liquid: 0)
+// cell's liquid's, the mean of its liquids' by their volumes (no liquid: 0); (Stage 370) nought where the table has no
+// capillarity (SolutionDef::capillarity, the knob V3)
 double liquid_wetting(const SpeciesTable &table, int32_t liquid, double temperature);
 double cell_liquid_wetting(const SpeciesTable &table, const CellState &cell, double temperature);
 // What a liquid's and a solute's volume at T is of the table's (at 25 C): rho(25 C) / rho(T), and its derivatives by

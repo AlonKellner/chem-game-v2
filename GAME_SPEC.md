@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.379.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.398.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2347,6 +2347,29 @@ taken to second order about T0 = 298.15 K:
 - At 25 °C every activity is as before; only the energy holds the heat of dilution.
 - A pair with no temperature source keeps its 25 °C values (`docs/TDD_341_ACTIVITIES_WITH_TEMPERATURE.md`, §7).
 
+**Ideal solutions** (Stage 362; `docs/TDD_362_MODEL_KNOBS.md`; the model knobs S1-S3, §13.19). A table's
+solution model with parts left out (`SpeciesTable::idealised`), every species, ion and number else as its own: the
+electrolyte's (S1: `a_phi` nought, no pairs, thetas or psis, no E-theta: gamma 1 and the solvent's activity
+`exp(-M_w Σm)`, Raoult's; a salt's affinity moves by `2 RT ln` of its molality's ratio; and, since Stage 341, no
+change of A_phi with temperature: `a_phi_slope`, `a_phi_curve` nought), the liquids' (S2: no NRTL
+pair: each liquid at its mole fraction, every pair one liquid) and Born's (S3: `water_dielectric` nought: a salt in
+water-ethanol as in water at its molality). A world may be read by either between steps, its amounts and its energy
+held (`chem_tests.ideal_solution`). Since Stage 341 the real model's excess has an enthalpy (the heat of dilution, in
+a cell's energy) and the ideal's has none, so a solution's held energy is another temperature in each: 2 mol/kg of
+potassium chloride in 20 % ethanol at 25 C reads 0.40 K colder ideal; back, it is as it was, to the bit.
+
+**Ideal volumes** (Stage 370; `docs/TDD_370_IDEAL_VOLUMES.md`; the model knobs V1 and V3, §13.19; V2 the core's alone as yet). The same variant table's
+volumes' parts: every liquid at its 25 C density at every temperature (V1: each Kell row a constant, its value at 25 C,
+water's, mercury's and every liquid's alike: `expansion` 1, its slopes nought; every molar volume its 25 C one, so no
+warm layer stands over a cold one, nothing overflows on warming, and a mercury thermometer's thread stands where its
+25 C volume puts it), none giving under pressure (V2: every compressibility row nought, a liquid's own and the
+solvent's that a liquid without one would take) and no pull at a liquid's end along glass (V3: `capillarity` false,
+`liquid_wetting` nought: no capillary rise, no depression of mercury, a meniscus square to the glass; each liquid's
+surface tension its own still). Convection's rows (the solvent's `beta`, §6) stay the table's: how a wall's film and a
+hot floor carry heat are the heat knobs' (H4, H5). Unlike an ideal solution these enter a sealed or pressed cell's
+energy (its `−T V_c′(T)(P − P_atm)` and its cushion's terms), so there one state is another temperature in each; in an
+open cell they do not, to the bit (`chem_tests.ideal_volumes`).
+
 **Conductivity** (Stage 65; `docs/TDD_65_TITRATIONS.md`; `chem/thermo.hpp`, `conductivity`). A solution's, read from its
 ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of the liquid at its temperature.
 - Each ion's limiting molar conductivity is Nernst and Einstein's from its diffusion coefficient, `λ°_i = z_i² F² D_i /
@@ -4321,6 +4344,17 @@ the frame's time.
 - **Smooth everywhere.** The flame's hot gas is read by a quadratic B-spline of its grid (its gradient, the bend,
   continuous), carried past its box's sides and under its bottom and faded there; it is handed to the plume over a
   quarter of its box at least whatever its heat; every fade's first and second derivatives are nought at its ends.
+- **A vessel's outside** (Stage 380; `docs/TDD_380_SHIMMER_SOURCES.md`; `docs/DATA_SOURCES.md`, "A vessel's outside
+  (Stage 380)"). A vessel warmer or colder than the room is a source too. Its sides grow a laminar boundary layer
+  (Squire's integral solution: its excess (1 - y / delta)^2 across it, delta growing as the quarter power of the height
+  from its foot, a cold wall's from its top), seen beside its glass as its shell's chord, (16/15) sqrt(2 r delta)
+  delta_w (1 - s / delta)^(5/2), its outside a frustum from its foot to its top (a conical flask's narrowing to its
+  neck). Its plume carries the heat its outside gives the room's air by convection: the kernel's rings' loss to the
+  room less what they radiate (each at its own temperature), its sides' and its floor's base's. It rises from its top as
+  wide as its top, a cold vessel's sinking from its floor as wide as its foot, the layer handed to it over a half width.
+  A vessel whose layer and plume bend light by less than 1e-5 rad is none (a beaker a few degrees off the room's).
+  Each source is a block of the scene's header (up to eight: flames first), in no body's vectors (a body's tags follow
+  them, and a source's heat moves at every step).
 - **Neither state nor anything an instrument reads**, which is the mean scene's. The flat tier draws none.
 
 ### 12.6 Discharge lamps (Stage 85)
@@ -7168,6 +7202,42 @@ lets no water out, a pump with no losses, glass that never bursts.
   | `burner.losses` | H9 | a spirit burner's whole heat to the vessel over it: its plume's and its light's conductances added to its edge to the vessel's floor, their own edges held off for Heat (alone, it loses as it does) |
   | `burner.exhaust` | H10 | (Stage 302) its gases cooled to what it heats before they leave: its air's edge's exhaust (§6) its edge to the vessel's floor, or, the vessel's wall massless (H2), its massless wall's edge from its zone to that vessel's column with the most conductance. With H9 too (no_losses, textbook), all but some tenth of what it releases reaches the vessel: what boils its fuel at its wick and warms the burner. What its steam carries as vapour still leaves (the table's 1367 kJ/mol is to liquid water) |
 
+- (Stage 362, `docs/TDD_362_MODEL_KNOBS.md`; T-KNOB-2, R-KNOB-1) **Model knobs**: what a state *means*, not a rate.
+  Three, the ideal solution (`kind` "model", group "model", code S), and (Stage 370, `docs/TDD_370_IDEAL_VOLUMES.md`)
+  two of the ideal volumes (code V, group "model" too; V2, incompressible liquids, left, Open in the TDD):
+
+  | Id | Code | Off |
+  |---|---|---|
+  | `activity.electrolyte` | S1 | an ideal electrolyte: every ion's activity its molality (gamma 1), the solvent's Raoult's (phi 1): no Debye-Hückel term, no Pitzer pairs, no mixing of like ions (theta, psi, E-theta), nor the activated complex's Debye-Hückel part (§10) |
+  | `activity.liquids` | S2 | ideal mixing: each liquid's activity its mole fraction, no NRTL pair, so none splits (water and cyclohexane one liquid) |
+  | `activity.born` | S3 | salts in a solvent of other liquids as in water: no Born term at the mixture's dielectric constant (§10, Salts in mixed solvents) |
+  | `volume.expansion` | V1 | every liquid at its 25 C volume at every temperature (§10, Ideal volumes): no warm layer over a cold one, no overflow on warming; a mercury thermometer's thread at its 25 C mark (its glass's own growth aside: it reads about 26 C in ice water, 23 C in hot). No liquid is exempt, mercury included (the user, 2026-12-09) |
+  | `surface.capillarity` | V3 | no pull at a liquid's end along glass: no capillary rise, no depression of mercury, a meniscus square to the glass |
+
+  A model knob is the whole bench's, never an item's or an area's (refused: `model_knob_bench`; an item's or an
+  area's preset leaves them to the bench): an entropy that changed meaning across a pour would fail T2 on an honest
+  step, so theory against reality for a model is two labs, a pair's (§13.20). Off, the lab runs on its tables'
+  model (`SpeciesTable::idealised`, §10 "Ideal solutions": every species and number else as the table's, made once a
+  lab and kept by its copies), the world and the simulation taken to it between steps (`World::set_species`,
+  `Simulation::retable`: every cell's kept state worked out again); on again, on the tables it was opened on. A
+  bench opened with one off is built and settled on its model. A model may change at any time; since Stage 341 the
+  real model's excess carries a heat of dilution the ideal's lacks, so a solution's held energy is another temperature
+  in each (Stage 370 warns of a switch that moves one). What a lab is opened on, saves name and its supplies are made on stays the tables given; the study aids
+  answer by the model's (`Lab::model_tables`). The preset "ideal solution" holds the three, and "textbook ideal" holds
+  them too.
+
+  (Stage 370) A switch of V1 or S1 (their `when` "warns") is never refused. V1 moves nothing in an open vessel, but a
+  sealed or pressed vessel's energy holds its volumes' terms; S1 moves a solution's temperature by its heat of dilution
+  (since Stage 341, in its energy: 2.5 mol/kg of potassium chloride at 25 C reads 0.63 K colder ideal). In each, so the new model reads its held energy as another
+  temperature. The switch is taken, and for each item whose temperature it moved (by over a microkelvin) the lab notes
+  a Warning naming it and the shift ("flask: the model's change moved its temperature from 94.70 C by -0.00795 K. ...
+  Switch the knob back to undo it"): the person decides whether to take the model's break with their vessel. Switched
+  back, its temperature is what it was. A load or an open is never warned of: what was made under a model is read by
+  it. (The user's rule, 2026-12-09: warn, and let the player decide, rather than refuse.) A thermometer's mercury fill
+  and its marks are facts of its making, the opened tables'. The preset "ideal volumes" holds V1 and V3, and
+  "textbook ideal" holds them too. (V2 is no knob yet: off, a tube's slug full of liquid, a rigid sealed cell with no
+  gas, has no pressure but its liquid's squeeze, so the closure overfills it and V2 of §18 fails; the core's
+  `IdealParts::compressibility` is made and tested, the lab offers it once a slug has a pressure without it.)
 - **Where a knob is set**: a bench's `"knobs": {"loss.room": false}` (every item's), an item's own `"knobs"` (over its
   bench's), and the command `knob {id, on, item?}` (journalled). An item's knob is its own, else its bench's, else on.
   What is kept is what differs from on: a bench's only those off; an item's not one on where its bench's is on too (a
@@ -7198,7 +7268,7 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **On the screen**: the author mode's inspector (§13.11) shows the bench's knobs under its rules, a row each, "on"
   or "off: ideal"; a chosen item's "knobs" shows its own in its contents' place ("as the bench", or its own the
   other way). (Stage 270) Each panel shows one group at a time, by a tab a group, the group by its code's letter: heat
-  (H), kinetics (K), mixing (M), mechanics (W); the settings' tab says how many of its group are off. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
+  (H), kinetics (K), mixing (M), mechanics (W), (Stage 362) the model (S); the settings' tab says how many of its group are off. A model knob's row in an area's scope is the bench's ("(bench)"), and sets the bench's; an item's knobs in the inspector show none. The settings (§13.13) show the lab's knobs under its rules, set as the rules are: from the panel in the
   free lab, a level of the player's own and an open bench (the `knob` command, the screen's bench taking them, a
   level so set an edited copy); held in a published challenge ("(held)"), since they are its rules.
   (Stage 360) Both panels' knobs are "knobs of" a scope: the bench's, or each area's in turn (a button that steps
@@ -7217,8 +7287,8 @@ lets no water out, a pump with no losses, glass that never bursts.
 - **Shown where it acts**: a sealed vessel whose glass cannot burst says "sealed: its glass unbreakable" in the readout
   and the report's facts in place of the pressure it gives way past.
 - **Convergence**: under each knob that changes a rate (K2-K5), the lab's guided steps read as short ones (§3).
-- **Later**: a bath's set point of its own (H6 at another temperature); model knobs, and a model knob in an area of
-  the bench (T-KNOB-2).
+- **Later**: a bath's set point of its own (H6 at another temperature); the volumes' model knobs (V1-V3) and the
+  instant reactions (K1, K6) (T-KNOB-2); a model knob in an area of the bench (a shadow lab for part of it).
 
 ### 13.20 The shadow lab: theory beside reality
 
@@ -7778,7 +7848,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A heap of mixed powders has the mass-weighted mean of their reflectances | Real powders mix darker than that |
 | Haze is single scattering, with the return path taken as half a chord | A stirred suspension's colour is approximate; its opacity follows the particles' count and size |
 | A balloon is seen only by the light through it; a flame's shape is solved ahead of time, not by the lab (Stage 313): a jet without chemistry burnt as Burke and Schumann's sheet, its mean and its cycle's first three harmonics (Stage 314), its soot calibrated by eye; under what stands over it a Bunsen's flame is solved again against a cold, endless floor at four gaps and read between them (Stage 320) | No sheen on the rubber; the burner is a hot reservoir with no chemistry; a flame is some quarter shorter than Roper's height (a lazy Bunsen's at a laboratory burner's gas up to a third, a spirit burner's up to two fifths); a flame puffs at its bore's frequency where its solved fluctuation is near it, and draws only what of it repeats (Stage 336), a spirit burner's at a third of its rate standing still (its fluctuation noise), and where soot and mantle mix as it puffs their hue is off by a few units; a floor is as wide as the flame spreads (a narrow crucible's flame does not curl up its sides), cold whatever its temperature, and solid (a gauze's mesh lets no flame through); its quench layer is below the solver's cell (only the wall's cell faded); a spirit burner's flame is not spread by a floor, only cut at it |
-| What is seen past a flame's hot gas is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); only flames have plumes (a hot vessel, a hot plate, a cold one: not yet); one index for every wavelength (589.3 nm); the flat tier draws none |
+| What is seen past a flame's hot gas, or a warm or cold vessel's air (Stage 380), is bent by it at its true size (Stage 319): Gladstone and Dale's index from its field's hot column, then a plume carrying the heat its flame gives the air, its energy kept at every height (Heskestad's speed and widths, its contrast solved from its heat, so it falls as it spreads), turbulent as waves about its eddies' frequency carried up with it, standing upright in still air, drawn while it bends light by more than 1e-5 rad, as a pixel is shown, a closed form of the time; a vessel's sides' laminar boundary layer (Squire's integral solution) and a plume carrying the heat its outside gives the air by convection, rising from its top or sinking from a cold one's floor | Only the bare wall, and the wall through the flame, are moved (a vessel or the burner at the flame's layer, or glass past it, are not); over a vessel its plume rises from the floor as wide as the vessel, not round its sides; Heskestad's far-field laws are taken near a small flame (begun where its light ends, no hotter than 900 K over the room), its mean carrying all its heat (his profiles some 0.75, the rest turbulent); a Bunsen's radiant fraction is a diffusion and a premixed flame's, not measured on one; the turbulence is a band of waves, not eddies of every size; no draught (the room's air still); a vessel's outside a frustum from its foot to its top (a flask's neck and shoulder not followed), its layer laminar and Squire's (some 8 % from the exact solution), its plume Heskestad's turbulent one from its top however weak, its mouth's outflow not yet its own (Stage 369's cloud), a flame's plume and its vessel's added, not merged; at most eight sources drawn; one index for every wavelength (589.3 nm); the flat tier draws none |
 | A flame test's drop is the burner's display state, not matter (Stage 82): its atoms' lines and their molecules' bands by a Boltzmann sum and calibrated shares, the partition function a ground level's g | The drop is not taken from the vessel (0.02 mL, under the hand's resolution); no self-absorption (a strong sodium flame's lines do not reverse); a chloride's own bands (CuCl's blue) and the continuum (potassium's lilac) are not modelled; a solid's grains on the loop are not taken (a solution only) |
 | A discharge lamp's lines are NIST's relative intensities, not a radiometric calibration; a lamp and a drying oven are burners (Stage 85) | A lamp's lines against each other as their sources saw them; no lamp lights the room (its light is seen where it is, as a flame's); an oven is a reservoir with a conductance to what stands in it, drawn as its shelf, not a box around it |
 | A filter crucible's suction is its frit's flow law, not a pressure in its flask; its wet cake's porosity one value (Stage 85) | The flask is not evacuated; the cake holds half its bulk of water, whatever its grains; a funnel's paper residue is still scraped dry as drained (Stage 59) |

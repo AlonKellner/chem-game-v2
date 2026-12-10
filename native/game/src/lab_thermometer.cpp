@@ -32,17 +32,18 @@ auto Lab::Impl::stem_of(int item) const -> int {
 }
 
 // The mercury a thermometer of this glass is filled with, mol: what puts its thread's end at its ice mark with all of
-// it at the ice point (reckoned at the room's pressure).
+// it at the ice point (reckoned at the room's pressure). (Stage 370) A fact of its making: the opened table's, whatever
+// the bench's model (with V1 off its thread stands where its 25 C volume puts it: at its 25 C mark).
 auto Lab::Impl::thermometer_mol(const glass::Vessel &g) const -> double {
+	const SpeciesTable &printed = opened_table != nullptr ? *opened_table : table();
 	const double section = 0.25 * PI * g.stem_bore * g.stem_bore * 1e-4;
-	return (bulb_m3(g, ICE) + section * g.ice_mark * 1e-2) / molar_volume_at(table(), table().species(builtin::mercury), ICE);
+	return (bulb_m3(g, ICE) + section * g.ice_mark * 1e-2) / molar_volume_at(printed, printed.species(builtin::mercury), ICE);
 }
 
 // Where its thread ends, cm up the stem, with all of it at a temperature: its mercury's volume over its bulb's, the
 // mercury at the pressure it stands at there (its end's push against nothing over it, and its own weight up to the
 // end: a tenth of the room's, 4 parts in a million of its volume).
-auto Lab::Impl::thread_at(const glass::Vessel &g, double kelvin) const -> double {
-	const SpeciesTable &t = table();
+auto Lab::Impl::thread_at(const glass::Vessel &g, double kelvin, const SpeciesTable &t) const -> double {
 	const SpeciesDef &hg = t.species(builtin::mercury);
 	const double section = 0.25 * PI * g.stem_bore * g.stem_bore * 1e-4, molar = molar_volume_at(t, hg, kelvin), mol = thermometer_mol(g);
 	const double density = 1e-9 * static_cast<double>(t.molar_mass_ug(builtin::mercury)) / molar; // kg/m^3
@@ -63,7 +64,9 @@ auto Lab::Impl::marks_of(const glass::Vessel &g) const -> Marks {
 	const auto key = std::make_pair(g.kind, g.nominal_ml);
 	auto found = kept.find(key);
 	if (found == kept.end()) {
-		found = kept.emplace(key, Marks{ thread_at(g, ICE), thread_at(g, STEAM) }).first;
+		// (Stage 370) its marks are printed on it: the opened table's, whatever the bench's model
+		const SpeciesTable &printed = opened_table != nullptr ? *opened_table : table();
+		found = kept.emplace(key, Marks{ thread_at(g, ICE, printed), thread_at(g, STEAM, printed) }).first;
 	}
 	return found->second;
 }
@@ -79,7 +82,7 @@ auto Lab::Impl::thread_cm(const Item &x) const -> std::optional<double> {
 	// (Stage 271, H8 off) a massless thermometer: its thread where all its mercury at what its bulb touches puts it
 	if (!knob_on(x, knobs::Knob::ProbeCapacity)) {
 		if (const std::optional<double> k = probe_k(x)) {
-			return thread_at(*thermometer_of(x), *k);
+			return thread_at(*thermometer_of(x), *k, table());
 		}
 	}
 	const Tube &tube = world().tubes()[static_cast<size_t>(tubings[static_cast<size_t>(at)].tube)];
