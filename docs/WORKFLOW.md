@@ -444,7 +444,9 @@ re-recorded). Everything else that is long goes to GitHub's runners.
   result cache off), each shard a runner, the outcome and every shard's files gathered and fetched into
   `~/Library/Caches/chem-game-v2/wip/remote/<run>/`; the run deletes its ref. Waiting costs this machine nothing: wait
   in the background (`tools/remote.py wait`), or go on working. (Stage 284) A shard that fails has its log fetched as soon as it ends, into the
-  run's `early/`, and its failed entries said, while the others run on.
+  run's `early/`, and its failed entries said, while the others run on. (Stage 378) While a land train's gate runs or
+  waits when the build ends (`preland.yml` on `land/train*`), the shards run three at a time (`YIELD_PARALLEL`, the
+  matrix's `max-parallel`), not all at once: the same work, longer, so the train meets free runners.
 
 | Command | What runs remotely |
 |---|---|

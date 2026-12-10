@@ -23,6 +23,23 @@ namespace chem {
 
 Simulation::Simulation(World world, std::vector<Reaction> reactions) :
 		world_(std::move(world)), checking_(CHEM_ASSERT_ABORTS != 0) {
+	take_reactions(std::move(reactions));
+}
+
+bool Simulation::retable(const SpeciesTable &table, std::vector<Reaction> reactions) {
+	if (!world_.set_species(table)) {
+		return false;
+	}
+	take_reactions(std::move(reactions));
+	return true;
+}
+
+void Simulation::take_reactions(std::vector<Reaction> reactions) {
+	reactions_.clear();
+	equilibria_.clear();
+	dry_rated_.clear();
+	dry_slot_.clear();
+	dry_solver_ = EquilibriumSolver();
 	for (Reaction &r : reactions) {
 		if (r.table() != &world_.species()) {
 			continue;

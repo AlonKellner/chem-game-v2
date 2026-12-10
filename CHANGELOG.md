@@ -14,6 +14,36 @@
     bends less than any zoom shows, and draws none.
   - Each source of heat is now a block of the scene's header (up to eight, flames first), in no body's vectors.
 
+## 0.379.2 (2026-12-09, Stage 362; model knobs: the ideal solution)
+
+- `docs/TDD_362_MODEL_KNOBS.md` (GAME_SPEC §10 Ideal solutions, §13.19 Model knobs; the roadmap's T-KNOB-2 part 1,
+  R-KNOB-1, R-KNOB-2). **Three model knobs**:
+  - `activity.electrolyte` (S1): gamma 1, the solvent Raoult's;
+  - `activity.liquids` (S2): ideal mixing, every pair of liquids miscible;
+  - `activity.born` (S3): salts in other solvents as in water.
+- Each is **the whole bench's**: refused on an item or an area. Off, the lab runs on its tables' ideal variant,
+  the world and the simulation taken to it between steps, a bench opened so built on it.
+- **A preset "ideal solution"**, and the textbook's holds them.
+- A pair's ideal lab runs on them; the calculator and the planner answer by them; a "model" tab in the settings and
+  the inspector.
+- Records: none moved. The shares are measured again, since the textbook preset holds three knobs more.
+
+## 0.379.1 (2026-12-09, Stage 378; a remote run's shards give way to a land train)
+
+- `docs/TDD_378_REMOTE_YIELDS.md`. Tooling alone: every digest, record and session as it was.
+  - **`make remote` and `make remote-check` run three shards at a time while a land train's gate runs or waits**, not
+    all eight at once: the same work, longer, so the train meets free runners. On 2026-12-09 from 16:20 to 17:10 a
+    train waited for runners while remote shards held 6 to 14 of the twenty.
+
+## 0.379.0 (2026-12-09, Stage 379; an entry never measured is not 0 s)
+
+- `docs/TDD_379_UNMEASURED_IS_NOT_ZERO.md` (tools only; no behaviour change).
+  - **No runs is unmeasured**: ctest writes `name 0 0` for an entry it has never seen pass. `tools/gate_cache.py`
+    read that as 0 s, which put 16 entries in main's ASan short tier on the least limit, 300 s; they timed out, and
+    their lines stayed at 0 0. Cost files now leave such a line out, on reading and on merging.
+  - **The self-test in any tree**: `gate_cache_fingerprint` pins the limits' bounds (300 to 900 s), which the
+    sanitizers' `GATE_LIMIT_MAX_S=7200` no longer moves.
+
 ## 0.376.2 (2026-12-09, Stage 375; the tooling lane: a dev-cycle stage lands beside the game's trains)
 
 - `docs/TDD_375_TOOLING_LANE.md`. Tooling alone: every digest, record and session as it was.

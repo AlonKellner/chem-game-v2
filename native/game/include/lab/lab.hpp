@@ -547,6 +547,9 @@ public:
 	static std::unique_ptr<Lab> open(std::string_view bench_json, std::string &why, const Tables &tables);
 	// the lab's own: its species table, and its reactions in the order it was given them (while the lab lives)
 	Tables tables() const;
+	// (Stage 362, GAME_SPEC §13.19 "Model knobs") the tables it runs on now: those it was opened on, or their model's
+	// where the bench's model knobs are off (an ideal solution): what a study aid answers by (while the lab lives)
+	Tables model_tables() const;
 	~Lab();
 
 	// One command, a JSON object with a "do" (GAME_SPEC §13 lists them).
