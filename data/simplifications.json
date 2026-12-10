@@ -161,8 +161,20 @@
 					"phase:liquid"
 				]
 			],
-			"text": "Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature",
-			"error": "Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this"
+			"text": "Grains settle at Ferguson and Church's speed (Stokes' where it is slow), through their liquid's viscosity at its temperature (Stage 316; Stokes' through water's at 20 °C before it); a vessel's solids settle at their volume's mean speed",
+			"error": "Ferguson and Church's drag is fitted to natural sands (C2 1.0 for smooth grains): within some 10 % of a sphere's fall to a Reynolds number of 1000; a vessel's grains of two sizes settle as one, at their mean"
+		},
+		{
+			"id": "flocs",
+			"about": "model",
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
+			"text": "A precipitate is born held up through its liquid, and its fine grains clump into one floc size a vessel: fractal (D 2.1), grown by Smoluchowski's three rates for like flocs to a cap of the shear (1.9 mm up to 30 s⁻¹) or of a gel, falling at its size (Stage 316)",
+			"error": "Real flocs span a range of sizes and the large sweep the small (here one size, like meeting like); a dense precipitate settles as a network (Kynch's zone settling) to a sludge many times the solid's volume (here free flocs of the gel's size, lying as the solid's own volume); D and the cap are calibrated together to one measurement, Guerra et al.'s iron(III) hydroxide flocs at 1.42 mm/s, and other solids' flocs may fall at half or twice that (docs/TDD_316_FLOCS.md)"
 		},
 		{
 			"id": "lip_hold_stream",
@@ -226,6 +238,18 @@
 			],
 			"text": "Bubbles are drawn as a texture on their haze (Stage 233): each a soft disc at its true size, born on a lattice of lanes and birth times fixed in the vessel, through its volume (more seen through its middle than at its sides), rising at the model's speed and shrinking as it says, as many as it counts on average; the picture's phase the lab's clock, wrapped at 64 s",
 			"error": "A real bubble is a sphere that refracts and glints (here a disc of haze, white where it is dense; TDD_159's glints still Open); real bubbles come from nucleation sites fixed in the floor and wobble as they rise (here hashed places on lanes, rising straight); two vessels boiling alike show the same bubbles at the same places, and the pattern repeats every 64 s; a bubble slower than some 2 cm/s is drawn from fewer birth times than reach it (none of the model's are); a vessel's own bubbles are drawn where the pixel looks into it, not magnified by its curved wall; seen through another vessel that bends the light, they are placed by where its beams meet them, not by every ray (up to half of what an eye tells apart); instruments read the mean haze, not the bubbles in front of them at a moment (docs/TDD_233_BUBBLE_TEXTURE.md)"
+		},
+		{
+			"id": "flocs_drawn",
+			"about": "picture",
+			"touches": [
+				[
+					"phase:solid",
+					"phase:liquid"
+				]
+			],
+			"text": "A settling precipitate is seen as a front: the liquid clear over it, as hazy as it was held up under it; its flocs drawn falling under it on the bubbles' lattice, at their true size, their clock 256 times slower than the bubbles' (Stage 316)",
+			"error": "The front is a level, not the blurred edge a range of floc sizes gives; a floc scatters less than its grains apart, but the haze and the instruments read the grains; flocs are drawn only where the cohesive share is past half and they are more than twice their grains, so a coarse powder settles as a haze that clears from the top (docs/TDD_316_FLOCS.md)"
 		},
 		{
 			"id": "long_wave_range",

@@ -444,6 +444,15 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling, bool lit
 		v.floc_um = item.floc_m * 1e6;
 		v.floc_mm_s = item.grain_m > 0.0 ? flocs::floc_fall_m_s(item.floc_m, suspension(item, 0.0)) * 1e3 : 0.0;
 		v.grain_um = item.grain_m * 1e6;
+		v.held_from = std::max(item.held_from, item.suspended);
+		v.front = v.held_from > 0.0 ? std::clamp(item.suspended / v.held_from, 0.0, 1.0) : 1.0;
+		v.fine_share = item.fine_share;
+		if (item.grain_m > 0.0 && item.floc_m > 0.0) {
+			// its flocs a mL where they are: its cohesive solids held up, at the front's concentration, over a floc's grains
+			const double liquid = liquid_m3(item), floc_k = chem::portable::pow(item.floc_m / item.grain_m, flocs::constants().fractal);
+			const double grain = 3.14159265358979323846 / 6.0 * item.grain_m * item.grain_m * item.grain_m;
+			v.flocs_per_ml = liquid > 0.0 ? item.fine_share * solid_m3(item) * v.held_from / (liquid * 1e6) / (floc_k * grain) : 0.0;
+		}
 	}
 	v.submitted = item.submitted;
 	v.slot = item.slot;

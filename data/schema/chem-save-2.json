@@ -842,8 +842,8 @@
           "items": {
             "type": "string"
           },
-          "minItems": 7,
-          "maxItems": 7
+          "minItems": 8,
+          "maxItems": 8
         },
         "balance": {
           "$ref": "#/$defs/item_s_balance"

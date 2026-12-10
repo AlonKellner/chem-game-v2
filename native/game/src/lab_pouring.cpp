@@ -215,6 +215,7 @@ auto Lab::Impl::set_stirring() -> void {
 					x.floc_m = x.grain_m * chem::portable::pow((held + born) / (held / k + born), 1.0 / d);
 				}
 				x.suspended = std::min((held + born) / solids, 1.0);
+				x.held_from = x.suspended;
 			}
 			x.solids_was = sinking;
 			if (!(sinking > 0.0)) {
@@ -329,6 +330,9 @@ auto Lab::Impl::set_stirring() -> void {
 		}
 		if (x.suspended < 1e-6) {
 			x.suspended = 0.0; // (the last of a haze: nothing to see, and the sediment is whole again)
+		}
+		if (x.swirl > 0.0 || x.suspended > x.held_from) {
+			x.held_from = x.suspended; // (Stage 316: turning, it is mixed through; let go, it falls from here)
 		}
 	}
 }

@@ -31,7 +31,8 @@
 //                            linear); x and y clamped to the screen (below: a view's change)
 
 const int HEADER_VECS = 12; // (Stage 319: its twelfth, the flames whose shimmer is drawn)
-const int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
+const int BODY_VECS = 12; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs)
+const int FLOCS_DRAWN = 11;
 const int MAX_BODIES = 256;
 const float GRID_SQUARE = 40.0;
 const int GRID_COLS = 48;
@@ -452,6 +453,30 @@ float bubbles_at(int body, float x, float y, float chord_cm) {
 	return steam + b.w + column;
 }
 
+// (Stage 316, GAME_SPEC §11 A precipitate's flocs) the share of a sample at row y, `up` rows tall, under its vessel's
+// held-up solids' front (FLOCS_DRAWN's w: a share of its liquid's height over its floor; none, 1: mixed through)
+float under_front(int at, float y, float up) {
+	float f = scene_vec(at + FLOCS_DRAWN).w;
+	if (!(f > 0.0)) {
+		return 1.0;
+	}
+	vec4 rect = scene_vec(at);
+	vec4 form = scene_vec(at + 1);
+	float floor_row = rect.y + rect.w - scene_vec(at + 5).z / form.y;
+	float front_row = floor_row - f * (floor_row - form.z);
+	return clamp((y - front_row) / max(up, 1.0e-3) + 0.5, 0.0, 1.0);
+}
+// its flocs' extinction a centimetre at y, in the mean: its held-up solids', under their front, where they are drawn as
+// flocs (FLOCS_DRAWN's x); 0 where they are not
+float flocs_at(int body, float y) {
+	int at = HEADER_VECS + body * BODY_VECS;
+	return scene_vec(at + FLOCS_DRAWN).x > 0.0 ? scene_vec(at + 2).x * under_front(at, y, 1.0) : 0.0;
+}
+// what is drawn moving in it, in the mean: its bubbles and its flocs
+float animated_at(int body, float x, float y, float chord_cm) {
+	return bubbles_at(body, x, y, chord_cm) + flocs_at(body, y);
+}
+
 // ---- Bubbles as a texture (GAME_SPEC §11, Stage 233)
 // The animation's phase: the lab's simulated seconds at the frame's clock, wrapped at BUBBLE_PERIOD_S (a frame's own
 // setting, never state); negative, nothing is animated and every bubble is the haze it was (Stage 45).
@@ -467,6 +492,10 @@ const float BUBBLE_SLOT_S = 0.0078125; // 1/128 s: BUBBLE_SLOTS of them a period
 const int BUBBLE_SLOTS = 8192;
 const float BUBBLE_LANE_CM = 0.5;
 const int BUBBLE_EACH = 6;
+// (Stage 316) flocs fall slowly: their lattice's clock runs FLOC_SLOW times slower (its slots that much longer), so a
+// pixel's window holds every floc that reaches it down to a fiftieth of a mm/s; it is drawn twice, half a period apart,
+// each faded out where its clock wraps with the phase (their sum's mean one, and no jump)
+const float FLOC_SLOW = 256.0;
 const int BUBBLE_WINDOW = 24; // slots a pixel reads, at most (a bubble that rises slower than its own size and a
 // pixel's in this many slots, under some 2 cm/s, is drawn from the nearest of them: none of the model's do)
 const float BUBBLE_EASE = 0.1; // a bubble grows from nothing as its slot's share rises this much of itself past its hash
@@ -688,7 +717,7 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 		return bubbles_at(body, x, y, chord_cm) * force_w;
 	}
 	if (bubble_phase < 0.0) {
-		float mean = bubbles_at(body, x, y, chord_cm);
+		float mean = animated_at(body, x, y, chord_cm);
 		if (tap_on && mean > 0.0) {
 			tap_note(body, x, y, chord_cm);
 		}
@@ -714,8 +743,9 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 b = scene_vec(at + 6);
 	vec4 plume = scene_vec(at + 8);
+	vec4 flocs = scene_vec(at + FLOCS_DRAWN);
 	float value = 0.0;
-	if ((b.x > 0.0 || b.w > 0.0 || plume.x > 0.0) && !(scene_vec(at + 1).x > 0.5) && !flipped(body)) {
+	if ((b.x > 0.0 || b.w > 0.0 || plume.x > 0.0 || flocs.x > 0.0) && !(scene_vec(at + 1).x > 0.5) && !flipped(body)) {
 		vec4 rect = scene_vec(at);
 		vec4 form = scene_vec(at + 1);
 		vec4 steam_drawn = scene_vec(at + 9);
@@ -724,9 +754,10 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 		float x_cm = (x - (rect.x + rect.z * 0.5)) * form.y;
 		float sigma = bubble_sigma >= 0.0 ? bubble_sigma : form.y;
 		float section = rect.z * 0.5 * form.y; // (a cylinder's: its section the same at every height)
-		// its three sources (steam's, a gas's through the liquid, an electrode's plume), each its own lattice, by one
-		// call of the weight (the GPU writes a call out where it is made: one copy where there were three)
-		for (int source = 0; source < 3; source++) {
+		// its three sources (steam's, a gas's through the liquid, an electrode's plume), each its own lattice, and (Stage
+		// 316) its flocs', twice, by one call of the weight (the GPU writes a call out where it is made: one copy where
+		// there were five)
+		for (int source = 0; source < 5; source++) {
 			if (z < 0.0) {
 				break;
 			}
@@ -738,7 +769,27 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 			float end_cm = 1.0e6;
 			float shrink = 0.0;
 			float own_section = section;
-			if (source == 0) {
+			float t = bubble_phase;
+			vec2 size_rise = source == 0 ? vec2(steam_drawn.y, steam_drawn.z) : vec2(gas_drawn.y, gas_drawn.z);
+			if (source >= 3) {
+				// (Stage 316) its flocs: born at its surface, falling at their speed through its depth, drawn under its
+				// solids' front; on a clock FLOC_SLOW times slower, each copy faded out where its clock wraps
+				if (!(flocs.x > 0.0)) {
+					break;
+				}
+				float shifted = source == 3 ? bubble_phase : bubble_phase + 0.5 * BUBBLE_PERIOD_S;
+				shifted = shifted >= BUBBLE_PERIOD_S ? shifted - BUBBLE_PERIOD_S : shifted;
+				float fade = 1.0 - abs(shifted - 0.5 * BUBBLE_PERIOD_S) / (0.5 * BUBBLE_PERIOD_S);
+				amount = flocs_at(body, y) * fade;
+				if (!(amount > 0.0)) {
+					continue;
+				}
+				up = (y - form.z) * form.y;
+				end_cm = (rect.y + rect.w - scene_vec(at + 5).z / form.y - form.z) * form.y;
+				number = flocs.x;
+				t = shifted / FLOC_SLOW;
+				size_rise = vec2(flocs.y, flocs.z * FLOC_SLOW);
+			} else if (source == 0) {
 				if (!(b.y > 0.0 && z < b.y && b.x > 0.0)) {
 					continue;
 				}
@@ -767,8 +818,7 @@ float bubbles_seen(int body, float x, float y, float chord_cm) {
 				chord = 2.0 * half_cm;
 				own_section = plume.z * form.y;
 			}
-			vec2 size_rise = source == 0 ? vec2(steam_drawn.y, steam_drawn.z) : vec2(gas_drawn.y, gas_drawn.z);
-			value = value + amount * bubble_weight(across, up, bubble_phase, number, chord, size_rise.x, size_rise.y, end_cm, shrink, sigma, own_section, source);
+			value = value + amount * bubble_weight(across, up, t, number, chord, size_rise.x, size_rise.y, end_cm, shrink, sigma, own_section, source);
 		}
 	}
 	if (seen_next == 0) {
@@ -798,7 +848,7 @@ float haze_seen(Layer l, float x, float y) {
 	if (bubble_phase < 0.0 && body != force_body && !tap_on) {
 		return l.haze;
 	}
-	float extra = bubbles_seen(body, x, y, l.depth_cm) - bubbles_at(body, x, y, l.depth_cm);
+	float extra = bubbles_seen(body, x, y, l.depth_cm) - animated_at(body, x, y, l.depth_cm);
 	if (extra == 0.0) {
 		return l.haze; // (the mean's, to the bit: 1 - (1 - h) is not h in floating point, and a kept beam is held to the bit, O12)
 	}
@@ -808,8 +858,10 @@ float haze_seen(Layer l, float x, float y) {
 // the share of a body's haze at height y that is bubbles, which turn the room's light back white, rather than its
 // stirred-up solids, which turn it back in their colour
 float white_at(int body, float x, float y, float chord_cm) {
-	float solids = scene_vec(HEADER_VECS + body * BODY_VECS + 2).x;
-	float bubbles = bubbles_seen(body, x, y, chord_cm);
+	int at = HEADER_VECS + body * BODY_VECS;
+	float solids = scene_vec(at + 2).x * under_front(at, y, 1.0);
+	// (Stage 316: where its flocs are drawn, its bubbles' share in the mean: what is drawn holds both)
+	float bubbles = scene_vec(at + FLOCS_DRAWN).x > 0.0 ? bubbles_at(body, x, y, chord_cm) : bubbles_seen(body, x, y, chord_cm);
 	return solids + bubbles > 0.0 ? bubbles / (solids + bubbles) : 0.0;
 }
 
@@ -936,7 +988,7 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 	float wet = form.x < 0.5 ? max(clamp((p.y - form.z) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - form.z) / up + 0.5, 0.0, 1.0) * cover;
 	float heap = form.x > 1.5 ? 0.0 : form.w * max(1.0 - abs(from_axis) / max(more.z, 0.001), 0.0);
 	l.depth_cm = cm * wet;
-	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
+	l.haze = form.x > 1.5 ? 0.0 : 1.0 - exp(-(more.x * under_front(at, p.y, up) + bubbles_at(i, p.x, p.y, cm)) * cm * wet);
 	l.solid = form.w <= 0.0 ? 0.0 : (form.x < 0.5 ? max(clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) - under, 0.0) * side : clamp((p.y - (ground - heap)) / up + 0.5, 0.0, 1.0) * cover);
 	l.wall = wall * cover;
 	l.cover = cover;
@@ -1713,7 +1765,8 @@ vec4 thirds_weights(float g) {
 // grey rectangle past the cone's sides)
 float haze_along(int body, float chord_cm, float x, float y) {
 	int at = HEADER_VECS + body * BODY_VECS;
-	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(scene_vec(at + 2).x + bubbles_seen(body, x, y, chord_cm)) * max(chord_cm, 0.0)) : 0.0; // (Stage 233: as drawn)
+	// (Stage 233: as drawn; Stage 316: its solids under their front, drawn as flocs in what is drawn moving)
+	return scene_vec(at + 1).x < 0.5 ? 1.0 - exp(-(scene_vec(at + 2).x * under_front(at, y, 1.0) + bubbles_seen(body, x, y, chord_cm) - flocs_at(body, y)) * max(chord_cm, 0.0)) : 0.0;
 }
 
 float chord_of_part(float c0, float c1, float per_cm) {
@@ -1905,7 +1958,7 @@ Spot spot_at(int body, int start, vec2 p, bool long_wave) {
 	s.warm = heat_place(body, start, p, long_wave);
 	int at = HEADER_VECS + body * BODY_VECS;
 	vec4 steam = scene_vec(at + 6);
-	bool bubbly = !(steam.x <= 0.0 && steam.w <= 0.0 && scene_vec(at + 8).x <= 0.0);
+	bool bubbly = !(steam.x <= 0.0 && steam.w <= 0.0 && scene_vec(at + 8).x <= 0.0 && scene_vec(at + FLOCS_DRAWN).x <= 0.0);
 	s.solids = scene_vec(at + 2).x;
 	s.haze = (scene_vec(at + 1).x < 0.5 ? 1 : 0) + (bubbly ? 2 : 0);
 	return s;
@@ -1916,7 +1969,9 @@ float spot_haze(Spot s, int body, float chord_cm, float x, float y) {
 	if (s.haze != 1 && s.haze != 3) {
 		return 0.0;
 	}
-	return 1.0 - exp(-(s.solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm) : 0.0)) * max(chord_cm, 0.0));
+	// (Stage 316: its solids under their front; drawn as flocs, theirs are in what is drawn moving)
+	float solids = s.solids * under_front(HEADER_VECS + body * BODY_VECS, y, 1.0);
+	return 1.0 - exp(-(solids + (s.haze == 3 ? bubbles_seen(body, x, y, chord_cm) - flocs_at(body, y) : 0.0)) * max(chord_cm, 0.0));
 }
 
 // a pixel's or a beam's layers' spots: four named fields, as the layers are (an array written at a runtime index lives
@@ -8646,7 +8701,7 @@ vec3 bubbles_shown(PixelState s) {
 		return flame_shown(s, body); // (Stage 314)
 	}
 	float chord = s.tap.w;
-	float mean = bubbles_at(body, s.tap.x, s.tap.y, chord);
+	float mean = animated_at(body, s.tap.x, s.tap.y, chord);
 	if (!(mean * chord > 0.0)) {
 		return vec3(0.0);
 	}

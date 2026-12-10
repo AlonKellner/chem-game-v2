@@ -69,12 +69,17 @@ inline constexpr int MAX_BODIES = 256;
 inline constexpr int HEADER_VECS = 12; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr int SHIMMER_VEC = 11, SHIMMER_MOST = 4;
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
-inline constexpr int BODY_VECS = 11; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn)
+inline constexpr int BODY_VECS = 12; // (Stage 159: its vec4 8, a vessel's bubble plume; Stage 233: 9 and 10, its bubbles drawn; Stage 316: 11, its flocs)
 // (Stage 233, GAME_SPEC §11 Bubbles as a texture) its vec4 9: its steam bubbles' number a cubic centimetre at its floor,
 // their radius there (cm) and their rise (cm/s), and (Stage 281, every body's) its light's tag: everything of it the
 // pass's shading reads, which a kept beam that brought its light as light is held to; its vec4 10: a reaction's gas's bubbles' number a cubic
 // centimetre, their radius and rise, and the plume's number (its bubbles the gas's). 0 for any other body.
 inline constexpr int BUBBLES_DRAWN = 9, GAS_DRAWN = 10;
+// (Stage 316, GAME_SPEC §11 A precipitate's flocs) its vec4 11: its flocs' number a cubic centimetre where they are, their
+// radius (cm) and fall (cm/s), drawn as its haze is (its solids' extinction then not MORE's x but its bubbles'); and the
+// front its held-up solids settle as, a share of its liquid's height over its floor (0: none, mixed through). 0 for any
+// other body.
+inline constexpr int FLOCS_DRAWN = 11;
 // (Stage 314, GAME_SPEC §12.5 "A flame moves") A flame's field's Cone: FLAME_CYCLE (BUBBLES_DRAWN's x, y, z) its flame's
 // first body (the one a pixel's cache names for all of them), how fast it puffs (Hz), and 0; FLAME_WEIGHTS (GAS_DRAWN)
 // each channel's light a unit of its column (its luminance: inner, mantle, soot, hot), what its cache's ratio weighs by.

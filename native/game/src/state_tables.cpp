@@ -315,7 +315,7 @@ Record<Item> make_item_record() {
 	f.push_back(num<Item>("floc_m", ITEM(floc_m)).when([](const Item &x) { return x.floc_m > 0.0; }).since(316));
 	f.push_back(num<Item>("solids_was", ITEM(solids_was)).when([](const Item &x) { return !std::isnan(x.solids_was); }).since(316).not_digested());
 	f.push_back(tuple<Item>("solids_are", { num<Item>("grain_m", ITEM(grain_m)), num<Item>("grain_excess", ITEM(grain_excess)), num<Item>("fine_share", ITEM(fine_share)), num<Item>("fine_weight", ITEM(fine_weight)),
-			num<Item>("coarse_fall", ITEM(coarse_fall)), num<Item>("coarse_lifts", ITEM(coarse_lifts)), num<Item>("settle_depth", ITEM(settle_depth)) })
+			num<Item>("coarse_fall", ITEM(coarse_fall)), num<Item>("coarse_lifts", ITEM(coarse_lifts)), num<Item>("settle_depth", ITEM(settle_depth)), num<Item>("held_from", ITEM(held_from)) })
 			.when(swirls)
 			.since(316));
 

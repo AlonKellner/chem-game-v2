@@ -266,6 +266,29 @@ TEST_CASE("optics: stirred up, a powder clouds the liquid; at rest it lies under
 	CHECK(lab::difference(seen(scene_of(v), MIDDLE, y), reference(0.2 * DIAMETER_CM)) <= TRUTH_FIT);
 }
 
+TEST_CASE("optics: settling, a cloud is clear over its front and as it was held up under it (Stage 316)") {
+	ItemView v = solution(0.2);
+	v.condensed_ml += 0.6;
+	v.solid_ml = 0.6;
+	v.contents.push_back(substance("copper_oxide", 's', 0.045, 3.6, 2000000, 80.0));
+	v.suspended = 1.0;
+	const OpticsScene mixed = scene_of(v);
+	// half of it fallen: the half held up fills its liquid's lower half at the concentration it was all held up at
+	v.suspended = 0.5;
+	v.held_from = 1.0;
+	v.front = 0.5;
+	const OpticsScene settling = scene_of(v);
+	namespace L = lab::optics_layout;
+	const auto vec = [&](int k, int part) { return static_cast<double>(settling.table[static_cast<size_t>(L::HEADER_VECS + k) * 4 + static_cast<size_t>(part)]); };
+	const double level = vec(L::FORM, 2), floor_row = vec(L::RECT, 1) + vec(L::RECT, 3) - vec(L::REFRACT, 2) / vec(L::FORM, 1);
+	CHECK(vec(L::FLOCS_DRAWN, 3) == doctest::Approx(0.5));
+	const int over = static_cast<int>(level + 0.25 * (floor_row - level)), under = static_cast<int>(floor_row - 0.3 * (floor_row - level));
+	MESSAGE("level " << level << ", floor " << floor_row << ": over the front at " << over << ", under it at " << under);
+	CHECK(lab::difference(seen(settling, MIDDLE, over), reference(0.2 * DIAMETER_CM)) <= TRUTH_FIT);
+	CHECK(lab::difference(seen(settling, MIDDLE, under), seen(mixed, MIDDLE, under)) <= TRUTH_FIT);
+	CHECK(seen(settling, MIDDLE, under).l < seen(settling, MIDDLE, over).l - 20.0);
+}
+
 TEST_CASE("optics: a hot solid glows, as hot as it is (Stage 10)") {
 	// what the pixel shows of the room's light, taken away: what glows
 	const auto glow_of = [](const OpticsScene &scene, int x, int y, double rgb[3]) {

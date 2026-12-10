@@ -1538,8 +1538,24 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// what the liquid holds up of its solids (Stage 32), and what lies at rest
 			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (1.0 - held_up) * solid_ml;
 			if (solid_ml > 0.0 && held_up > 0.0) {
-				// stirred up: every particle shades its own cross-section, twice over
-				put(at + MORE, 0, EXTINCTION_EFFICIENCY * held_up * cross_section_cm2 / v.liquid_ml);
+				// stirred up: every particle shades its own cross-section, twice over. (Stage 316) Let go, they settle as one
+				// front: under it at what they were held up at, clear over it (its height a ten-thousandth of the liquid's)
+				const bool front = v.front < 1.0 && !body.flipped;
+				const double haze = EXTINCTION_EFFICIENCY * (front ? std::min(v.held_from, 1.0) : held_up) * cross_section_cm2 / v.liquid_ml;
+				if (front) {
+					put(at + FLOCS_DRAWN, 3, std::max(std::round(v.front * 1e4) / 1e4, 1e-4));
+				}
+				// (Stage 316, GAME_SPEC §11 A precipitate's flocs) clumped, its flocs drawn falling, each at its true size: its
+				// solids' haze (MORE's x, under its front) is then theirs, drawn as bubbles are, at their number, radius and
+				// fall (as finely as bubbles')
+				const double floc_cm = v.floc_um * 1e-4;
+				if (!body.flipped && v.flocs_per_ml > 0.0 && v.floc_um > 2.0 * v.grain_um && v.fine_share > 0.5 && v.floc_mm_s > 0.0) {
+					const auto fine = [](double x) { return x > 0.0 ? std::exp(std::round(std::log(x) / 0.001) * 0.001) : 0.0; };
+					put(at + FLOCS_DRAWN, 0, fine(v.flocs_per_ml));
+					put(at + FLOCS_DRAWN, 1, std::round(0.5 * floc_cm * 1e5) / 1e5);
+					put(at + FLOCS_DRAWN, 2, std::round(v.floc_mm_s * 0.1 * 1e5) / 1e5);
+				}
+				put(at + MORE, 0, haze);
 			}
 			// boiling's bubbles (Stage 45): steam's from the floor up to where they end, a reaction's gas's all the way
 			// up; each a haze, white, of their extinction times 1 - g (they scatter mostly forward). Quantised (steps of 3 % in extinction, a twentieth in the exponent, a hundredth
@@ -2180,6 +2196,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		h = fnv(unshimmered(b, 8).data(), 4 * sizeof(float), h); // (an electrode's plume, Stage 159)
 		h = fnv(unshimmered(b, BUBBLES_DRAWN).data(), 3 * sizeof(float), h);
 		h = fnv(&t[vec + GAS_DRAWN * 4], 4 * sizeof(float), h);
+		h = fnv(&t[vec + FLOCS_DRAWN * 4], 4 * sizeof(float), h); // (Stage 316: its flocs and its solids' front)
 		if (warm) {
 			h = fnv(&t[vec + KELVIN_VEC * 4 + KELVIN_PART], sizeof(float), h);
 		}
