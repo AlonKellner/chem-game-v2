@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
+## 0.402.0 (2026-12-10, Stage 402; a frictionless plunger, conductivity at Kohlrausch's limit)
 
 - `docs/TDD_402_PLUNGER_IONS.md` (GAME_SPEC §13.19, §4.7; the roadmap's T-KNOB-2 part 4, R-KNOB-1). **Two knobs
   more**, each a vessel's:
