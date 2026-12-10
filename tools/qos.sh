@@ -8,7 +8,8 @@
 #
 # CLASS: utility (yields to every interactive run, uses any core when the machine is quiet), background (efficiency
 # cores only, throttled disk: about a thirtieth of the speed under the day's load, 2026-12-04), or none (as it is).
-# Off macOS, or without taskpolicy, every class is none. Never for what measures CPU time (pace_*: data/pace.json's
+# Off macOS, or without taskpolicy, every class is none. Never for what measures CPU time (verify_golden.*, which holds
+# each experiment's pace since Stage 399: data/pace.json's
 # floors are the performance cores' seconds).
 set -uo pipefail
 [ $# -lt 2 ] && { echo "usage: tools/qos.sh utility|background|none COMMAND..." >&2; exit 2; }

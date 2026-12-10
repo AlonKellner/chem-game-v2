@@ -147,6 +147,27 @@ TEST_CASE("debug: each reaction says why it happens and what limits it: too cold
 		CHECK((r.limit.find("growing on ") != std::string::npos || r.limit == "at equilibrium"));
 		CHECK(r.rate_mol_s >= 0.0);
 	}
+	SUBCASE("past the range: copper sulfate over 20 in ionic strength opens with its pentahydrate, whatever its amount (Stage 403)") {
+		// 0.25 to 0.4 mol in 50 g (5 to 8 mol/kg, 20 to 32 in ionic strength): the opening solve brings the solution to
+		// its range's edge by the pentahydrate (Stage 256). Its second solid joins late, and until Stage 403 its rounds
+		// ran out at 64 or not as the last bit fell: Cu(OH)2 by the step's own settling, or the pentahydrate
+		for (const char *mol : {"0.25", "0.27", "0.29", "0.3", "0.31", "0.33", "0.35", "0.4"}) {
+			INFO(mol, " mol");
+			auto l = one(std::string(R"({"water": {"g": 50}, "copper_sulfate_aq": {"mol": )") + mol + "}}");
+			const lab::ItemDebug d = l->debug("flask");
+			double pentahydrate = 0.0, hydroxide = 0.0, molality = 0.0;
+			for (const lab::SpeciesDebug &s : d.species) {
+				pentahydrate += s.species == "copper_sulfate_pentahydrate" ? s.mol : 0.0;
+				hydroxide += s.species == "copper_hydroxide" ? s.mol : 0.0;
+				molality = s.species == "copper_ion" ? s.molality : molality;
+			}
+			INFO("pentahydrate ", pentahydrate, " mol, Cu(OH)2 ", hydroxide, " mol, ", molality, " mol/kg");
+			CHECK(pentahydrate > 0.01);
+			CHECK(hydroxide < 1e-6);
+			CHECK(molality > 0.0);
+			CHECK(4.0 * molality <= 20.0 + 1e-6); // its ionic strength (Cu2+ and SO4 2-: 4 m) at the edge, or under
+		}
+	}
 	SUBCASE("dry crystals: the first dehydration too cold, fast from about 94 C (Stage 19); in a dry room (Stage 256)") {
 		auto l = one(R"({"copper_sulfate_pentahydrate": {"g": 5, "particles": 1000}})", R"("celsius": 20, "humidity_pct": 0)");
 		const lab::ReactionDebug c = reaction(l->debug("flask"), "pentahydrate_dehydration");
