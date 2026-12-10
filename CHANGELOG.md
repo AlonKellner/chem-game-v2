@@ -9,6 +9,24 @@
 - **Why:** since 12-08, cancelled trains' and main's runs held 486 runner-minutes of shards that had finished and
   passed, and no state kept them.
 
+## 0.395.0 (2026-12-10, Stage 395; a document both add lines to leaves a train's verdict)
+
+- `docs/TDD_395_ADDED_DOCS_CARRY.md`. Tooling alone: every digest, record and session is as it was.
+- **A shared `docs/ARCHITECTURE.md` no longer forces a second gate.** Before, a game train that passed CI was gated
+  again whenever a tooling land had also added lines to that file. `tools/train.py`'s `carried_over` now leaves out
+  `ADDED_FILES`: the documents the `added` driver merges and no gate reads.
+- **Why:** on 12-10 at 09:10, train 2a6e2401e (Stages 383 and 369) passed CI and was gated again for that file
+  alone, which 384 and 385 had added to meanwhile: 37 minutes and 108 runner-minutes more.
+
+## 0.392.0 (2026-12-10, Stage 392; a train saves its build's compiler cache)
+
+- `docs/TDD_392_TRAIN_CCACHE.md`. Tooling alone: every digest, record and session is as it was.
+- **A train's build saves its compiler cache, trimmed to what it compiled or hit.** That is one build's objects
+  (`ccache --evict-older-than` the build's age), saved as `ccache-linux-train-<run>`. The next train, the branches'
+  gates and main's restore the newest.
+- **Why:** trains restored main's four-hourly save, and 57 of 428 compiles hit. 383's train built for 8.5 minutes,
+  and the tooling train before it compiled again what 370's train had compiled 7 hours earlier.
+
 ## 0.391.0 (2026-12-10, Stage 391; main's sanitizer gates yield to a train)
 
 - `docs/TDD_391_SANITIZERS_YIELD.md`. Tooling alone: every digest, record and session is as it was.
